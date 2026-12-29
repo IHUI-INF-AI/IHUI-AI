@@ -453,7 +453,7 @@ export function MasterComposer({
   const voiceButton = (
     <Button
       variant={voiceActive ? 'default' : 'ghost'}
-      size={voiceIconOnly ? 'icon-sm' : 'sm'}
+      size={voiceIconOnly ? 'icon' : 'sm'}
       testID="master-composer-voice"
       onPress={holdMode ? undefined : onVoicePress}
       onPressIn={
@@ -512,7 +512,7 @@ export function MasterComposer({
   const handsFreeButton = onVoiceHandsFreeToggle ? (
     <Button
       variant={voiceHandsFree ? 'default' : 'ghost'}
-      size={voiceHandsFreeIconOnly ? 'icon-sm' : 'sm'}
+      size={voiceHandsFreeIconOnly ? 'icon' : 'sm'}
       testID="master-composer-hands-free"
       onPress={onVoiceHandsFreeToggle}
       disabled={voiceHandsFreeDisabled}

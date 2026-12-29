@@ -290,7 +290,7 @@ export function MoneyCtaButton({
       {/* button-exempt: 资金主钮专用黑金/金色渐变底板与圆角裁切,共享 Button 变体无此渐变外观(李总 2026-12-18 定调) */}
       <Button
         variant="ghost"
-        size={compact ? 'mini' : 'md'}
+        size={compact ? 'xs' : 'default'}
         style={[
           styles.button,
           gold ? styles.buttonGold : styles.buttonObsidian,
