@@ -42,6 +42,7 @@ import {
   addBitableRecord,
   addBitableTable,
   addBitableView,
+  duplicateBitableRecords,
   isBitableComputedField,
   isBitableSystemField,
   parseBitable,
@@ -1018,6 +1019,21 @@ export function OfficeFilePreviewScreen() {
                           />
                         )
                       })}
+                      <Text
+                        className="w-8 text-xs text-primary"
+                        onPress={() => {
+                          setDirty(true)
+                          setSaveHint('')
+                          setSaveError('')
+                          setBitable((current) =>
+                            current
+                              ? duplicateBitableRecords(current, activeTable.id, [record.id])
+                              : current,
+                          )
+                        }}
+                      >
+                        复
+                      </Text>
                       <Text
                         className="w-10 text-xs text-red-500"
                         onPress={() => {

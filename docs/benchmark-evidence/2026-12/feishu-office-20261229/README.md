@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 72 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 73 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -621,6 +621,11 @@
 ### 第七十二轮落地（2026-12-29 续）：RN `.ibase` 记录勾选与批量删除
 
 - `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：每行前新增勾选框（☐/☑），底部「删除所选（N）」调用 shared `removeBitableRecords` 一次删除所选记录；切换数据表/重载时清空选择
+- 检查：RN ESLint 0 error
+
+### 第七十三轮落地（2026-12-29 续）：RN `.ibase` 记录复制
+
+- `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：每行「删」前新增「复」按钮，调用 shared `duplicateBitableRecords(tableId, [recordId])` 复制该记录
 - 检查：RN ESLint 0 error
 
 ## 七、复现方式
