@@ -52,9 +52,11 @@ class MonitorPointTests(unittest.TestCase):
 
 
 class P2PDefaultTests(unittest.TestCase):
-    def test_p2p_disabled_by_default_and_can_be_enabled_explicitly(self) -> None:
+    def test_p2p_enabled_by_default_and_can_be_disabled_explicitly(self) -> None:
         old = os.environ.pop("IHUI_REMOTE_P2P", None)
         try:
+            self.assertTrue(host.remote_p2p_enabled())
+            os.environ["IHUI_REMOTE_P2P"] = "0"
             self.assertFalse(host.remote_p2p_enabled())
             os.environ["IHUI_REMOTE_P2P"] = "1"
             self.assertTrue(host.remote_p2p_enabled())
@@ -62,6 +64,10 @@ class P2PDefaultTests(unittest.TestCase):
             os.environ.pop("IHUI_REMOTE_P2P", None)
             if old is not None:
                 os.environ["IHUI_REMOTE_P2P"] = old
+
+    def test_pipelines_track_direct_mode_for_quality_caps(self) -> None:
+        self.assertTrue(host.CapturePipeline(60, 30, 0, p2p_direct=True).p2p_direct)
+        self.assertFalse(host.Fmp4Pipeline(60, 30, 0).p2p_direct)
 
 
 class ClientCursorSkipTests(unittest.TestCase):
@@ -139,10 +145,19 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertIn('frame is avcc_yuv_cache["frame"]', source)
         self.assertIn('avcc_yuv_cache["yuv"] = yuv', source)
 
-    def test_avcc_defaults_cap_width_to_1080p_client_and_bitrate_to_8mbps(self) -> None:
+    def test_avcc_defaults_cap_width_to_1080p_and_bitrate_by_direct_mode(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
         self.assertIn('os.environ.get("IHUI_AVCC_MAX_WIDTH", "1920")', source)
-        self.assertIn('os.environ.get("IHUI_AVCC_MAX_BITRATE_MBPS", "8")', source)
+        self.assertIn(
+            'os.environ.get("IHUI_AVCC_MAX_BITRATE_MBPS", "30" if self.p2p_direct else "8")',
+            source,
+        )
+        fmp4_source = inspect.getsource(host.Fmp4Pipeline._make_writer)
+        self.assertIn('os.environ.get("IHUI_AVCC_MAX_WIDTH", "1920")', fmp4_source)
+        self.assertIn(
+            'os.environ.get("IHUI_AVCC_MAX_BITRATE_MBPS", "30" if self.p2p_direct else "8")',
+            fmp4_source,
+        )
 
 
 class FastLaneFailoverTests(unittest.TestCase):
@@ -190,6 +205,47 @@ class StopClearsWatchingTests(unittest.TestCase):
         self.assertIn("apply_anti_sleep(False)", block)
         # 观看态必须在进入 pipeline_lock 停管线之前清掉，避免看门狗在停流过程中抢重建
         self.assertLess(block.index("viewer_watching = False"), block.index("async with pipeline_lock:"))
+
+
+class P2POutboxTests(unittest.TestCase):
+    class _FakeVideoChannel:
+        def __init__(self) -> None:
+            self.readyState = "open"
+            self.bufferedAmount = 0
+            self.sent: list[bytes] = []
+
+        def send(self, data: bytes) -> None:
+            self.sent.append(data)
+
+    class _FakePC:
+        def __init__(self, state: str) -> None:
+            self.connectionState = state
+
+    def test_send_unit_queues_segments_without_blocking_event_loop(self) -> None:
+        session = host.P2PSession(lambda _event: None)
+        channel = self._FakeVideoChannel()
+        session.video = channel
+        session.pc = self._FakePC("connected")
+        self.assertTrue(session.active)
+        self.assertTrue(session.send_unit(b"x" * (host.P2P_SEG * 2 + 10)))
+        self.assertEqual(channel.sent, [])
+        self.assertEqual(len(session._outbox), 3)
+        self.assertEqual(session._outbox_bytes, sum(len(msg) for msg in session._outbox))
+
+    def test_disconnected_pc_stops_accepting_even_if_channel_still_says_open(self) -> None:
+        session = host.P2PSession(lambda _event: None)
+        channel = self._FakeVideoChannel()
+        session.video = channel
+        session.pc = self._FakePC("disconnected")
+        self.assertFalse(session.active)
+        self.assertFalse(session.send_unit(b"frame"))
+        self.assertEqual(session._outbox_bytes, 0)
+
+    def test_drain_loop_has_real_yield_and_channel_backpressure(self) -> None:
+        source = inspect.getsource(host.P2PSession.drain_loop)
+        self.assertIn("512 * 1024", source)
+        self.assertIn("await asyncio.sleep(0.002)", source)
+        self.assertNotIn("await asyncio.sleep(0)\n", source)
 
 
 if __name__ == "__main__":

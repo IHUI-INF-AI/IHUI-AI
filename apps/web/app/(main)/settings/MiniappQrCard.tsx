@@ -27,7 +27,7 @@ export function MiniappQrCard({ t }: Props) {
             src="/images/common/miniapp-qr.png"
             alt={t('miniappQr')}
             size="md"
-            loading="lazy"
+            loading="eager"
           />
           <p className="min-w-0 text-body leading-relaxed text-muted-foreground">
             {t('miniappQrDesc')}

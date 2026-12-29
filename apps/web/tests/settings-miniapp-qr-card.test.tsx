@@ -15,6 +15,7 @@ describe('设置页小程序码卡', () => {
     const image = screen.getByAltText('miniappQr')
     expect(image.parentElement?.className).toContain('h-36')
     expect(image.parentElement?.className).not.toContain('h-48')
+    expect(image.getAttribute('loading')).toBe('eager')
 
     const row = card.querySelector('.flex.items-center.gap-4')
     expect(row).toBeTruthy()

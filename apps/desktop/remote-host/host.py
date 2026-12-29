@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
+from collections import deque
 import ctypes
 import faulthandler
 import hashlib
@@ -1520,6 +1521,7 @@ class CapturePipeline:
         encode_width: int | None = None,
         monitor: int = 0,
         client_cursor: bool = False,
+        p2p_direct: bool = False,
     ):
         self.fps = requested_fps(fps)
         self.bitrate_mbps = float(bitrate_mbps)
@@ -1527,6 +1529,9 @@ class CapturePipeline:
         # 触控端自己在画面上叠一枚大光标；被控端再叠一层系统光标就会出现两个鼠标。
         # 由控制端 start.clientCursor 显式声明后，采集线程跳过系统光标叠加。
         self.client_cursor = bool(client_cursor)
+        # 直连（P2P）建立后按观看端所选档位放开码率上限（8→30Mbps）；中继沿用 8Mbps 安全档，
+        # 避免压垮服务器约 8.9Mbps 的公网上行。宽度仍封顶 1920 保证所有档位稳定 60 帧。
+        self.p2p_direct = bool(p2p_direct)
         self.frames: queue.Queue = queue.Queue(maxsize=8)
         self.ready_info: queue.Queue = queue.Queue(maxsize=1)
         self.running = False
@@ -1687,7 +1692,7 @@ class CapturePipeline:
             out_h = max(2, int(round(h * (out_w / w))) & ~1)
         need_scale = (out_w, out_h) != (w, h)
         bitrate_mbps = self.bitrate_mbps
-        max_bitrate = float(os.environ.get("IHUI_AVCC_MAX_BITRATE_MBPS", "8") or "0")
+        max_bitrate = float(os.environ.get("IHUI_AVCC_MAX_BITRATE_MBPS", "30" if self.p2p_direct else "8") or "0")
         if max_bitrate > 0 and bitrate_mbps > max_bitrate:
             bitrate_mbps = max_bitrate
         if need_scale:
@@ -2039,11 +2044,13 @@ class Fmp4Pipeline:
         encode_width: int | None = None,
         monitor: int = 0,
         client_cursor: bool = False,
+        p2p_direct: bool = False,
     ) -> None:
         self.fps = requested_fps(fps)
         self.bitrate_mbps = float(bitrate_mbps)
         self.monitor = max(0, int(monitor))
         self.client_cursor = bool(client_cursor)
+        self.p2p_direct = bool(p2p_direct)
         self.frames: queue.Queue = queue.Queue(maxsize=8)
         self.ready_info: queue.Queue = queue.Queue(maxsize=1)
         self.splitter = Fmp4Splitter()
@@ -2093,9 +2100,17 @@ class Fmp4Pipeline:
 
     def _make_writer(self, w: int, h: int):
         out_w, out_h = w, h
-        if self.encode_width and w > self.encode_width:
-            out_w = self.encode_width
+        max_width = int(os.environ.get("IHUI_AVCC_MAX_WIDTH", "1920") or "0")
+        target_width = self.encode_width if self.encode_width > 0 else max_width
+        if max_width > 0 and target_width > max_width:
+            target_width = max_width
+        if target_width > 0 and w > target_width:
+            out_w = target_width
             out_h = max(2, int(round(h * (out_w / w))) & ~1)
+        bitrate_mbps = self.bitrate_mbps
+        max_bitrate = float(os.environ.get("IHUI_AVCC_MAX_BITRATE_MBPS", "30" if self.p2p_direct else "8") or "0")
+        if max_bitrate > 0 and bitrate_mbps > max_bitrate:
+            bitrate_mbps = max_bitrate
         self._out_w, self._out_h = out_w, out_h
         self._need_scale = (out_w, out_h) != (w, h)
         if self._need_scale:
@@ -2132,7 +2147,7 @@ class Fmp4Pipeline:
                 # 所以保留 RGB + yuv420p 这条；bgr0 只作为以后换采集器时的备选。
                 stream.pix_fmt = "yuv420p"
                 self.src_format = "rgb24"
-                stream.bit_rate = int(self.bitrate_mbps * 1_000_000)
+                stream.bit_rate = int(bitrate_mbps * 1_000_000)
                 stream.options = options
                 stream.max_b_frames = 0
                 encoder = stream
@@ -2605,10 +2620,11 @@ _AIORTC = None
 
 
 def remote_p2p_enabled() -> bool:
-    """P2P 默认关闭：2026-12-29 生产实测开启后 aiortc 协商会拖垮主事件循环，
-    表现为画面 2–3 秒后掉到 0 fps、每 12 秒重建采集管线、控制端反复重连，
-    中继通道（WS）稳定可用。需要直连调试时显式设 IHUI_REMOTE_P2P=1 再验证。"""
-    return os.environ.get("IHUI_REMOTE_P2P", "0").strip() != "0"
+    """P2P 默认开启：直连走 UDP DataChannel，绕开中继服务器 8.9Mbps 上行瓶颈与 TCP 丢包队头阻塞。
+    2026-12-29 曾因 aiortc 首次导入与采集线程抢模块锁拖垮事件循环而临时默认关闭；
+    现首次导入统一经 _HEAVY_IMPORT_LOCK 串行并放到工作线程，生产信令验证 30Mbps 直连 60fps
+    稳定；打洞失败/被 NAT 拦截时自动回落中继，设 IHUI_REMOTE_P2P=0 可强制关闭。"""
+    return os.environ.get("IHUI_REMOTE_P2P", "1").strip() != "0"
 
 
 def load_aiortc():
@@ -2644,17 +2660,29 @@ class P2PSession:
         self.video = None
         self.input = None
         self.frame_id = 0
+        # 发送队列：动画关键帧可达 300~400KB，若在一次事件循环回调里同步 ch.send 全部分片，
+        # aiortc 纯 Python 的 SCTP 封包/加密会阻塞主循环近 100ms，采集队列溢出丢帧且画面起顿。
+        # 改由后台 drain_loop 每片 yield 一次，让主循环继续把采集帧搬进队列，稳定 60 帧。
+        self._outbox: deque[bytes] = deque()
+        self._outbox_bytes = 0
 
     @property
     def active(self) -> bool:
         v = self.video
-        return v is not None and v.readyState == "open"
+        return self.connected and v is not None and v.readyState == "open"
+
+    @property
+    def connected(self) -> bool:
+        pc = self.pc
+        return pc is not None and str(getattr(pc, "connectionState", "")) in ("connected", "completed")
 
     async def close(self) -> None:
         v, i, pc = self.video, self.input, self.pc
         self.video = None
         self.input = None
         self.pc = None
+        self._outbox.clear()
+        self._outbox_bytes = 0
         for ch in (v, i):
             try:
                 if ch is not None:
@@ -2751,13 +2779,14 @@ class P2PSession:
         )
 
     def send_unit(self, data: bytes) -> bool:
-        """把一个完整单元（AVCC 帧或 fMP4 分片）切成段发到 video 通道。"""
+        """把一个完整单元（AVCC 帧或 fMP4 分片）切成段放入 P2P 发送队列，不阻塞主循环。"""
         ch = self.video
-        if ch is None or ch.readyState != "open":
+        if ch is None or ch.readyState != "open" or not self.connected:
             return False
         try:
-            # 拥塞背压：通道里压了超过 3MB 就丢这一帧，让下一帧追上（与 WS 队列满同策略）
-            if ch.bufferedAmount > 3 * 1024 * 1024:
+            # 拥塞背压：通道缓冲 + 本会话待发队列合计超过 3MB 就丢这一帧，让后续帧追上。
+            buffered = int(getattr(ch, "bufferedAmount", 0) or 0)
+            if buffered + self._outbox_bytes > 3 * 1024 * 1024:
                 return False
         except Exception:  # noqa: BLE001
             return False
@@ -2765,18 +2794,54 @@ class P2PSession:
         fid = self.frame_id
         total = len(data)
         segs = max(1, (total + P2P_SEG - 1) // P2P_SEG)
-        try:
-            for idx in range(segs):
-                part = data[idx * P2P_SEG : (idx + 1) * P2P_SEG]
-                ch.send(
-                    fid.to_bytes(4, "little")
-                    + idx.to_bytes(2, "little")
-                    + segs.to_bytes(2, "little")
-                    + part
-                )
-        except Exception:  # noqa: BLE001
-            return False
+        header_prefix = fid.to_bytes(4, "little")
+        for idx in range(segs):
+            part = data[idx * P2P_SEG : (idx + 1) * P2P_SEG]
+            msg = (
+                header_prefix
+                + idx.to_bytes(2, "little")
+                + segs.to_bytes(2, "little")
+                + part
+            )
+            self._outbox.append(msg)
+            self._outbox_bytes += len(msg)
         return True
+
+    async def drain_loop(self) -> None:
+        """逐片发送并让出事件循环，避免大关键帧的一整串 ch.send 卡死采集泵与心跳。"""
+        while True:
+            ch = self.video
+            if ch is None or ch.readyState != "open" or not self.connected:
+                self._outbox.clear()
+                self._outbox_bytes = 0
+                await asyncio.sleep(0.01)
+                continue
+            if not self._outbox:
+                await asyncio.sleep(0.003)
+                continue
+            # 背压节流：aiortc 通道里还压着较多数据就先别继续灌，并真正睡 2ms 把 CPU/GIL
+            # 让给采集编码线程；否则关键帧期间后台任务空转会把编码从 60 帧拖到 40 帧。
+            try:
+                if int(getattr(ch, "bufferedAmount", 0) or 0) > 512 * 1024:
+                    await asyncio.sleep(0.003)
+                    continue
+            except Exception:  # noqa: BLE001
+                pass
+            msg = self._outbox.popleft()
+            self._outbox_bytes = max(0, self._outbox_bytes - len(msg))
+            try:
+                t0 = time.perf_counter()
+                ch.send(msg)
+                dt = time.perf_counter() - t0
+                if dt > 0.05:
+                    print(f"[host] P2P 分片发送耗时 {dt * 1000:.0f}ms size={len(msg)}", flush=True)
+            except Exception:  # noqa: BLE001
+                self._outbox.clear()
+                self._outbox_bytes = 0
+                await asyncio.sleep(0.01)
+                continue
+            # 每片后睡 2ms（最高约 64Mbps，仍高于原画 30Mbps），确保编码线程有稳定时间片。
+            await asyncio.sleep(0.002)
 
 
 def pick_avcc_lane(pending: list[int], cursor: int = 0) -> int:
@@ -3341,6 +3406,7 @@ async def run(
         apply_input(event, active_input_monitor["index"])
 
     p2p = P2PSession(handle_input_event)
+    p2p_send_task = asyncio.create_task(p2p.drain_loop())
     print("[host] P2P 打洞：按需启用（首次协商时加载）", flush=True)
 
     # 多连接（2026-12-06）：一条 WS 经 Cloudflare 实测只有约 600kbps（带宽时延积
@@ -3850,6 +3916,7 @@ async def run(
                 req_width = spec.get("width")
                 req_width = int(req_width) if req_width is not None else None
                 req_monitor = max(0, int(spec.get("monitor") or 0))
+                direct_active = bool(spec.get("direct")) and p2p.connected
                 newp = (
                     Fmp4Pipeline(
                         req_fps,
@@ -3857,6 +3924,7 @@ async def run(
                         req_width,
                         req_monitor,
                         client_cursor=bool(spec.get("client_cursor")),
+                        p2p_direct=direct_active,
                     )
                     if bool(spec.get("want_fmp4"))
                     else CapturePipeline(
@@ -3865,6 +3933,7 @@ async def run(
                         req_width,
                         req_monitor,
                         client_cursor=bool(spec.get("client_cursor")),
+                        p2p_direct=direct_active,
                     )
                 )
                 pipeline = newp
@@ -3905,6 +3974,10 @@ async def run(
                     # P2P 直连优先（2026-12-07）：打洞通了帧走 DataChannel（UDP），
                     # 只有通道拥塞/未就绪才回落到 WS 老路。
                     if p2p.active and p2p.send_unit(item):
+                        continue
+                    if getattr(pipe, "p2p_direct", False):
+                        # 高码率直连管线绝不在直连断开/拥塞时倒灌中继：等观看端回落并重建
+                        # 8Mbps 安全档，避免 30Mbps 瞬间打满服务器 8.9Mbps 上行。
                         continue
                     if isinstance(pipe, Fmp4Pipeline):
                         # fMP4 是连续字节流，P2P 在线时宁可丢片也不能回 WS ——
@@ -4512,6 +4585,9 @@ async def run(
                 active_input_monitor["index"] = req_monitor
                 want_client_cursor = bool(event.get("clientCursor"))
                 force_rebuild = bool(event.get("rebuild"))
+                # 观看端明确声明当前在 P2P 直连时才放开高码率档；老旧端/中继端不声明即为安全档。
+                want_direct = bool(event.get("direct"))
+                direct_active = want_direct and p2p.connected
                 width_effective = (
                     req_width if req_width is not None else int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
                 )
@@ -4522,6 +4598,7 @@ async def run(
                     "monitor": req_monitor,
                     "want_fmp4": want_fmp4,
                     "client_cursor": want_client_cursor,
+                    "direct": want_direct,
                 }
                 # 2026-12-29 生产实修：只要现有管线还在正常推流且屏幕尺寸没变，就沿用
                 # 现有管线，不因 fps/bitrate/width/transport 请求值有差异而重建——
@@ -4547,6 +4624,7 @@ async def run(
                             and isinstance(cur_pipe, Fmp4Pipeline) == want_fmp4
                             and getattr(cur_pipe, "monitor", 0) == req_monitor
                             and getattr(cur_pipe, "encode_width", None) == width_effective
+                            and bool(getattr(cur_pipe, "p2p_direct", False)) == direct_active
                         )
                         if same_params:
                             print("[host] 已在推流，忽略重复 start", flush=True)
@@ -4586,10 +4664,22 @@ async def run(
                     restart_state["count"] = 0
                     last_ready_payload = None
                     new_pipe = (
-                        Fmp4Pipeline(req_fps, req_bitrate, req_width, req_monitor, client_cursor=want_client_cursor)
+                        Fmp4Pipeline(
+                            req_fps,
+                            req_bitrate,
+                            req_width,
+                            req_monitor,
+                            client_cursor=want_client_cursor,
+                            p2p_direct=direct_active,
+                        )
                         if want_fmp4
                         else CapturePipeline(
-                            req_fps, req_bitrate, req_width, req_monitor, client_cursor=want_client_cursor
+                            req_fps,
+                            req_bitrate,
+                            req_width,
+                            req_monitor,
+                            client_cursor=want_client_cursor,
+                            p2p_direct=direct_active,
                         )
                     )
                     pipeline = new_pipe
@@ -4778,6 +4868,12 @@ async def run(
                 except OSError:
                     pass
         uploads.clear()
+        if p2p_send_task is not None:
+            p2p_send_task.cancel()
+            try:
+                await p2p_send_task
+            except (asyncio.CancelledError, Exception):
+                pass
         await p2p.close()
         power_layer.close()
         apply_anti_sleep(False)
