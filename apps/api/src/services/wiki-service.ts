@@ -101,3 +101,53 @@ export function isWikiDescendant(
   }
   return false
 }
+
+/** 知识库主页模板页面节点（支持子页）。 */
+export interface WikiHomeTemplatePage {
+  title: string
+  content: string
+  children?: WikiHomeTemplatePage[]
+}
+
+export const WIKI_HOME_TEMPLATE_KEYS = ['blank', 'team', 'project'] as const
+export type WikiHomeTemplateKey = (typeof WIKI_HOME_TEMPLATE_KEYS)[number]
+
+export interface WikiHomeTemplate {
+  key: Exclude<WikiHomeTemplateKey, 'blank'>
+  label: string
+  pages: WikiHomeTemplatePage[]
+}
+
+/** 新建知识库可选的主页模板（blank 不生成页面）。 */
+export const WIKI_HOME_TEMPLATES: Record<Exclude<WikiHomeTemplateKey, 'blank'>, WikiHomeTemplate> = {
+  team: {
+    key: 'team',
+    label: '团队协作',
+    pages: [
+      {
+        title: '团队主页',
+        content: '# 团队主页\n\n欢迎使用团队知识库，这里沉淀团队的公告、会议纪要与工作手册。',
+        children: [
+          { title: '团队公告', content: '在这里发布团队公告。' },
+          { title: '会议纪要', content: '记录每次会议的时间、参与人与结论。' },
+          { title: '成员手册', content: '新人入职指引与团队协作规范。' },
+        ],
+      },
+    ],
+  },
+  project: {
+    key: 'project',
+    label: '项目文档',
+    pages: [
+      {
+        title: '项目主页',
+        content: '# 项目主页\n\n项目背景、目标与里程碑总览。',
+        children: [
+          { title: '需求文档', content: '需求清单与验收标准。' },
+          { title: '设计文档', content: '架构与接口设计说明。' },
+          { title: '发布记录', content: '版本发布记录与变更日志。' },
+        ],
+      },
+    ],
+  },
+}

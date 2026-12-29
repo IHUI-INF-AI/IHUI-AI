@@ -3,7 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
-import { buildWikiTree, collectWikiDescendantIds, isWikiDescendant } from '../wiki-service'
+import {
+  buildWikiTree,
+  collectWikiDescendantIds,
+  isWikiDescendant,
+  WIKI_HOME_TEMPLATES,
+} from '../wiki-service'
 
 describe('知识库 Wiki 页面树', () => {
   it('按 parentId 组树，同级按 sortOrder 排，父缺失/成环降级为根', () => {
@@ -60,5 +65,15 @@ describe('知识库 Wiki 页面树', () => {
     expect(isWikiDescendant(pages, 'a', 'a')).toBe(false)
     expect(isWikiDescendant(pages, 'root', 'x')).toBe(false)
     expect(isWikiDescendant(pages, 'x', 'y')).toBe(true)
+  })
+
+  it('主页模板均有主页与子页且标题非空', () => {
+    for (const template of Object.values(WIKI_HOME_TEMPLATES)) {
+      expect(template.pages.length).toBeGreaterThan(0)
+      const home = template.pages[0]
+      expect(home.title.trim().length).toBeGreaterThan(0)
+      expect((home.children ?? []).length).toBeGreaterThan(0)
+      expect(home.content.trim().length).toBeGreaterThan(0)
+    }
   })
 })

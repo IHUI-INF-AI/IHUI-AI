@@ -59,10 +59,14 @@ export interface WikiTrashItem {
   deletedAt: string | null
 }
 
+export const WIKI_HOME_TEMPLATE_KEYS = ['blank', 'team', 'project'] as const
+export type WikiHomeTemplateKey = (typeof WIKI_HOME_TEMPLATE_KEYS)[number]
+
 export interface CreateWikiSpaceInput {
   name: string
   description?: string
   visibility?: WikiVisibility
+  template?: WikiHomeTemplateKey
 }
 
 export interface UpdateWikiSpaceInput {

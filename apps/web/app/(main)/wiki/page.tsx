@@ -88,6 +88,7 @@ export default function WikiPage() {
   const [title, setTitle] = React.useState('')
   const [content, setContent] = React.useState('')
   const [newSpaceName, setNewSpaceName] = React.useState('')
+  const [newSpaceTemplate, setNewSpaceTemplate] = React.useState<'blank' | 'team' | 'project'>('blank')
   const [newPageTitle, setNewPageTitle] = React.useState('')
   const [trash, setTrash] = React.useState<WikiTrashItem[] | null>(null)
   const [versions, setVersions] = React.useState<WikiPageVersionSummaryDTO[] | null>(null)
@@ -149,7 +150,7 @@ export default function WikiPage() {
     setSaving(true)
     setError(null)
     try {
-      const space = await createWikiSpace({ name })
+      const space = await createWikiSpace({ name, template: newSpaceTemplate })
       setNewSpaceName('')
       setSpaces((prev) => [space, ...prev])
       setActiveSpaceId(space.id)
@@ -369,6 +370,18 @@ export default function WikiPage() {
               <Plus className="h-4 w-4" />
             </Button>
           </div>
+          <select
+            aria-label="知识库模板"
+            className="h-8 rounded-md border border-border bg-background px-2 text-sm"
+            value={newSpaceTemplate}
+            onChange={(e) =>
+              setNewSpaceTemplate(e.target.value as 'blank' | 'team' | 'project')
+            }
+          >
+            <option value="blank">空白知识库</option>
+            <option value="team">团队协作模板</option>
+            <option value="project">项目文档模板</option>
+          </select>
 
           {loading && spaces.length === 0 ? (
             <Loading />

@@ -25,7 +25,14 @@ import { db } from '../db/index.js'
 import { WIKI_VISIBILITIES, wikiPageVersions, wikiPages, wikiSpaces } from '@ihui/database'
 import { authenticate } from '../plugins/auth.js'
 import { parseOrThrow, success, error } from '../utils/response.js'
-import { buildWikiTree, collectWikiDescendantIds, isWikiDescendant } from '../services/wiki-service.js'
+import {
+  buildWikiTree,
+  collectWikiDescendantIds,
+  isWikiDescendant,
+  WIKI_HOME_TEMPLATE_KEYS,
+  WIKI_HOME_TEMPLATES,
+  type WikiHomeTemplatePage,
+} from '../services/wiki-service.js'
 
 /** 登录校验(authenticate 失败 → 401;成功后 request.userId 可用) */
 async function requireLogin(request: FastifyRequest, reply: FastifyReply): Promise<void> {
@@ -48,6 +55,7 @@ const createSpaceSchema = z.object({
   name: z.string().trim().min(1, '知识库名称不能为空').max(128),
   description: z.string().trim().max(500).optional(),
   visibility: z.enum(WIKI_VISIBILITIES).optional(),
+  template: z.enum(WIKI_HOME_TEMPLATE_KEYS).optional(),
 })
 
 const createPageSchema = z.object({
@@ -126,7 +134,38 @@ export const wikiRoutes: FastifyPluginAsync = async (app) => {
         visibility: body.visibility ?? 'private',
       })
       .returning()
-    return reply.status(201).send(success({ space: inserted[0] }))
+    const space = inserted[0]
+    const templateKey =
+      body.template && body.template !== 'blank' ? body.template : null
+    if (templateKey) {
+      const template = WIKI_HOME_TEMPLATES[templateKey]
+      const createTemplatePages = async (
+        items: ReadonlyArray<WikiHomeTemplatePage>,
+        parentId: string | null,
+      ): Promise<void> => {
+        let sort = 0
+        for (const item of items) {
+          const rows = await db
+            .insert(wikiPages)
+            .values({
+              spaceId: space.id,
+              parentId,
+              title: item.title,
+              content: item.content,
+              sortOrder: sort,
+              createdBy: userId,
+              updatedBy: userId,
+            })
+            .returning({ id: wikiPages.id })
+          sort += 1
+          if (item.children?.length && rows[0]) {
+            await createTemplatePages(item.children, rows[0].id)
+          }
+        }
+      }
+      await createTemplatePages(template.pages, null)
+    }
+    return reply.status(201).send(success({ space }))
   })
 
   // DELETE /spaces/:spaceId — 软删知识库（仅创建者）
