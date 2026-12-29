@@ -9,26 +9,36 @@ import { render, screen } from '@testing-library/react'
 
 import { MiniappQrCard } from '../app/(main)/settings/MiniappQrCard'
 
-describe('设置页小程序码卡', () => {
-  it('横向紧凑排布、码尺寸为 md,不再用超大竖排卡占满整列', () => {
+describe('设置页小程序卡', () => {
+  it('三端小程序并排紧凑展示，各自有码与点击直达入口', () => {
     render(<MiniappQrCard t={(k) => k} />)
 
     const card = screen.getByTestId('settings-miniapp-qr')
     expect(card).toBeTruthy()
+    expect(card.querySelector('.grid.grid-cols-3')).toBeTruthy()
 
-    const image = screen.getByAltText('miniappQr')
-    expect(image.parentElement?.className).toContain('h-36')
-    expect(image.parentElement?.className).not.toContain('h-48')
-    expect(image.getAttribute('loading')).toBe('eager')
+    for (const platform of ['wechat', 'alipay', 'douyin']) {
+      const image = screen.getByTestId(`settings-miniapp-qr-${platform}`)
+      expect(image.getAttribute('loading')).toBe('eager')
+      expect(image.parentElement?.className).toContain('h-20')
+      expect(image.parentElement?.className).not.toContain('h-48')
+      expect(screen.getByTestId(`settings-miniapp-open-${platform}`)).toBeTruthy()
+    }
 
-    const row = card.querySelector('.flex.items-center.gap-4')
-    expect(row).toBeTruthy()
-    expect(row?.className).not.toContain('flex-col')
+    const wechat = screen.getByTestId('settings-miniapp-open-wechat')
+    expect(wechat.getAttribute('href')).toBe('/api/public/miniapp/open?platform=wechat')
+    expect(wechat.getAttribute('target')).toBe('_blank')
+    expect(wechat.getAttribute('rel')).toContain('noopener')
 
-    const link = screen.getByTestId('settings-miniapp-open')
-    expect(link.getAttribute('href')).toBe('/api/public/miniapp/open')
-    expect(link.getAttribute('target')).toBe('_blank')
-    expect(link.getAttribute('rel')).toContain('noopener')
+    const alipay = screen.getByTestId('settings-miniapp-open-alipay')
+    expect(alipay.getAttribute('href')).toBe('/api/public/miniapp/open?platform=alipay')
+    expect(alipay.getAttribute('target')).toBe('_blank')
+    expect(alipay.getAttribute('rel')).toContain('noopener')
+
+    const douyin = screen.getByTestId('settings-miniapp-open-douyin')
+    expect(douyin.getAttribute('href')).toBe(
+      'snssdk1128://microapp?version=v2&app_id=ttf3ce85736d84f66c01&scene=021002&version_type=current',
+    )
+    expect(douyin.getAttribute('target')).toBeNull()
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

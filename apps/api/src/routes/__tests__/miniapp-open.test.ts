@@ -32,11 +32,14 @@ describe('GET /api/public/miniapp/open', () => {
     if (server) await server.close()
   })
 
-  it('302 跳到现生成的小程序链接，并禁止缓存', async () => {
+  it('微信：302 跳到现生成的小程序链接，并禁止缓存', async () => {
     mockIsWechatMiniConfigured.mockReturnValue(true)
     mockCreateWechatMiniUrlLink.mockResolvedValue('https://wxmpurl.cn/abc')
 
-    const res = await server.inject({ method: 'GET', url: '/api/public/miniapp/open' })
+    const res = await server.inject({
+      method: 'GET',
+      url: '/api/public/miniapp/open?platform=wechat',
+    })
 
     expect(res.statusCode).toBe(302)
     expect(res.headers.location).toBe('https://wxmpurl.cn/abc')
@@ -44,7 +47,21 @@ describe('GET /api/public/miniapp/open', () => {
     expect(mockCreateWechatMiniUrlLink).toHaveBeenCalledTimes(1)
   })
 
-  it('生成失败时返回可读兜底页，不抛出 500', async () => {
+  it('支付宝：302 到支付宝官方跳转页，不调用微信接口', async () => {
+    const res = await server.inject({
+      method: 'GET',
+      url: '/api/public/miniapp/open?platform=alipay',
+    })
+
+    expect(res.statusCode).toBe(302)
+    expect(res.headers.location).toBe(
+      'https://render.alipay.com/p/s/i/?scheme=alipays%3A%2F%2Fplatformapi%2Fstartapp%3FappId%3D2021006179680080',
+    )
+    expect(res.headers['cache-control']).toBe('no-store')
+    expect(mockCreateWechatMiniUrlLink).not.toHaveBeenCalled()
+  })
+
+  it('微信生成失败时返回可读兜底页，不抛出 500', async () => {
     mockIsWechatMiniConfigured.mockReturnValue(true)
     mockCreateWechatMiniUrlLink.mockRejectedValue(new Error('wechat unavailable'))
 
@@ -53,6 +70,7 @@ describe('GET /api/public/miniapp/open', () => {
     expect(res.statusCode).toBe(503)
     expect(res.headers['cache-control']).toBe('no-store')
     expect(res.body).toContain('暂时无法直接打开小程序')
+    expect(res.body).toContain('使用微信扫描小程序码')
   })
 
   it('未配置微信小程序凭据时直接返回兜底页，不调用微信接口', async () => {
@@ -62,6 +80,17 @@ describe('GET /api/public/miniapp/open', () => {
 
     expect(res.statusCode).toBe(503)
     expect(res.body).toContain('扫描小程序码')
+    expect(mockCreateWechatMiniUrlLink).not.toHaveBeenCalled()
+  })
+
+  it('未知平台返回 400 兜底页，不跳转', async () => {
+    const res = await server.inject({
+      method: 'GET',
+      url: '/api/public/miniapp/open?platform=unknown',
+    })
+
+    expect(res.statusCode).toBe(400)
+    expect(res.body).toContain('暂时无法直接打开小程序')
     expect(mockCreateWechatMiniUrlLink).not.toHaveBeenCalled()
   })
 })
