@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 23 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 24 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -34,6 +34,7 @@
 | 21 | Wiki 第三刀：Web + RN 知识库页面（同批交付 + 路由台账登记） | 见下方第二十一轮 |
 | 22 | Wiki 第四刀：页面移动/同级排序 UI（Web + RN） | 见下方第二十二轮 |
 | 23 | Wiki 第五刀：页面历史版本（快照表 + 列表/详情/回滚 API + 客户端） | 见下方第二十三轮 |
+| 24 | Wiki 第六刀：历史版本查看与回滚 UI（Web + RN） | 见下方第二十四轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -281,6 +282,14 @@
 - 客户端 `packages/api-client/src/endpoints/wiki.ts`：新增 `listWikiPageVersions` / `getWikiPageVersion` / `restoreWikiPageVersion`
 - 检查：Wiki 单测 3/3 通过；eslint 0 error；api-client tsc 无错；database 仅存量无关报错
 - 未做：Web/RN 版本历史 UI（下一步）
+
+### 第二十四轮落地（2026-12-29 续）：知识库 Wiki 第六刀（历史版本 UI）
+
+- Web `apps/web/app/(main)/wiki/page.tsx`：编辑器加「历史版本」开关，列出最近版本（时间·标题）、点击预览正文、一键回滚（确认后调 restoreWikiPageVersion 并刷新树）
+- RN `apps/mobile-rn/src/screens/WikiScreen.tsx`：页卡内加「历史版本」列表，点击标题预览正文，「回滚」二次确认后恢复并刷新
+- 复用第二十三刀的 listWikiPageVersions / getWikiPageVersion / restoreWikiPageVersion
+- 检查：两端 eslint 0 error
+- 未做：Wiki 主页模板、页面级权限细化
 
 ## 七、复现方式
 

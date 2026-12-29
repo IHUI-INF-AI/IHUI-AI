@@ -292,8 +292,16 @@ const { db, getRows, upsertLog } = vi.hoisted(() => {
           const filtered = () => getRows(table).filter((r) => matches(r, constraints))
           const chain: any = {
             orderBy: () => chain,
-            limit: (n: number) => Promise.resolve(filtered().slice(0, n)),
-            for: () => chain, // for('update') 行锁 — 内存 DB 无需真实锁定
+            for: () => chain,
+          }
+          chain.limit = (n: number) => {
+            const limited: any = {
+              orderBy: () => limited,
+              for: () => limited,
+              then: (resolve: any, reject: any) =>
+                Promise.resolve(filtered().slice(0, n)).then(resolve, reject),
+            }
+            return limited
           }
           chain.then = (resolve: any, reject: any) =>
             Promise.resolve(filtered()).then(resolve, reject)
