@@ -3110,11 +3110,12 @@ let lastUserRequestAt = 0
 // 远程控制 WS（/ws/remote）活跃视频流连接数：视频/输入对尾延迟极敏感，活跃期间让后台预热
 // 全部让路（原先只认 HTTP 冷页面回源，远控页面加载 800ms 后预热又全速开跑，压垮事件循环）。
 // 2026-12-29：不能把“页面开着但没在看”的 viewer 也算活跃——手机忘关远控页会让部署切流
-// 无限等待。只有最近 2 秒内服务端→viewer 方向收到过真实视频数据（≥256 字节；空闲时只有
-// 15 秒一条的文本保活约 50 字节）才算正在观看。
+// 无限等待。只有最近 2 秒内服务端→viewer 方向收到过真实视频数据才算正在观看：
+// 空闲 viewer 只收 15 秒一条文本保活（约 50 字节）和少量控制/心跳文本帧，2 秒合计不足 1KB；
+// 真实 60 帧视频即使最低码率也在数百 KB/2s 量级，阈值取 8KB/2s（4KB/s）可彻底避开文本噪声。
 let activeRemoteWsSockets = 0
 const remoteViewerStreams = new Set()
-const REMOTE_VIEWER_STREAM_MIN_BYTES = 256
+const REMOTE_VIEWER_STREAM_MIN_BYTES = 8192
 function recomputeActiveRemoteViewers() {
   let active = 0
   for (const st of remoteViewerStreams) {

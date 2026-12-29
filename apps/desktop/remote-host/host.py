@@ -1465,6 +1465,15 @@ def _raise_current_thread_priority() -> None:
         pass
 
 
+def _prepare_cv2(cv2_module) -> None:
+    """OpenCV 并行线程封顶 4：3440x1440→1920x804 实测比默认 20 线程更快，也不与编码/构建抢核。"""
+    try:
+        if cv2_module.getNumThreads() > 4:
+            cv2_module.setNumThreads(4)
+    except Exception:  # noqa: BLE001 - 设置失败不影响推流
+        pass
+
+
 def requested_fps(value, fallback: int = 60) -> int:
     """远控最低 60 帧：旧缓存控制端误传 30 帧时也强制拉回 60，避免卡顿回潮。"""
     return max(60, int(value or fallback))
@@ -1695,6 +1704,7 @@ class CapturePipeline:
         # 预览/远控都能稳定贴住 60fps。cv2 不可用时回落 PyAV reformat。
         try:
             import cv2
+            _prepare_cv2(cv2)
             _has_cv2 = True
         except Exception:  # noqa: BLE001
             _has_cv2 = False
@@ -2166,6 +2176,7 @@ class Fmp4Pipeline:
         """
         try:
             import cv2
+            _prepare_cv2(cv2)
         except Exception as exc:  # noqa: BLE001
             print(f"[host] fMP4 cv2 不可用，保留单线程编码：{exc}", flush=True)
             return False
@@ -2341,6 +2352,7 @@ class Fmp4Pipeline:
         if self._need_scale:
             import cv2
 
+            _prepare_cv2(cv2)
             frame = cv2.resize(frame, (self._out_w, self._out_h), interpolation=cv2.INTER_LINEAR)
             scale = self._out_w / max(1, self.width)
             inplace = True  # resize 出来是新数组，可以直接画
