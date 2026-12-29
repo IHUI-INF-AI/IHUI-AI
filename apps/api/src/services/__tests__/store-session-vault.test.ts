@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { describe, expect, it } from 'vitest'
 
 import { STORE_PLATFORMS, storePlatformOf } from '@ihui/shared/constants/store-platforms'
@@ -130,11 +134,71 @@ describe('store-session-vault 纯逻辑', () => {
       'https://open.oppomobile.com/user/index/check-login.json',
     )
     expect(resolveStoreKeepaliveTarget(honor, { cookies: [] })?.url).toBe(
-      'https://developer.honor.com/portal/app/getAppList',
+      'https://developer.honor.com/portal/auth/csrf?withSite=true',
     )
     expect(resolveStoreKeepaliveTarget(yyb, { cookies: [] })?.url).toBe(
-      'https://app.open.qq.com/api/org/user/staffs',
+      'https://app.open.qq.com/api/xy/runtime/env/prod/manage/datasource/collection/request/open/home/current_user_info/request',
     )
+    expect(resolveStoreKeepaliveTarget(huawei, { cookies: [] })?.url).toBe(
+      'https://agc-drcn.developer.huawei.com/agc/edge/sfs/service-management/v1/user/queryMyFavorite',
+    )
+  })
+
+  it('华为 AGC 探针自动带上团队 ID 与 Cookie 里的 CSRF 校验头', async () => {
+    let seen: Record<string, string> = {}
+    const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {
+      seen = (init?.headers ?? {}) as Record<string, string>
+      return new Response('{"ret":{"code":0,"msg":"OK"},"favorites":[]}', {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    }) as typeof fetch
+    const snapshot: StoreSessionSnapshot = {
+      cookies: [
+        {
+          name: 'csrfToken',
+          value: 'csrf-123',
+          domain: '.developer.huawei.com',
+          path: '/',
+        },
+      ],
+      sessionStorage: { 'x-teamID-AGC': '30086000664519769' },
+    }
+    const target = resolveStoreKeepaliveTarget(huawei, snapshot)
+    expect(target?.headers['x-hd-csrf']).toBe('csrf-123')
+    expect(target?.headers.agcTeamId).toBe('30086000664519769')
+    const result = await probeStoreSnapshot(huawei, snapshot, {
+      fetchImpl,
+      nowSec: 1_000,
+      timeoutMs: 1_000,
+    })
+    expect(seen['x-hd-csrf']).toBe('csrf-123')
+    expect(seen.agcTeamId).toBe('30086000664519769')
+    expect(result.state).toBe('alive')
+  })
+
+  it('Cookie 值含非 Latin-1 损坏字符时跳过坏项，不能让保活请求抛 ByteString 错误', async () => {
+    let seenCookie = ''
+    const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {
+      seenCookie = String((init?.headers as Record<string, string>)?.Cookie ?? '')
+      return new Response('{"ret":0,"data":{"name":"ok"}}', {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    }) as typeof fetch
+    const result = await probeStoreSnapshot(
+      yyb,
+      {
+        cookies: [
+          { name: 'good', value: 'v', domain: '.app.open.qq.com', path: '/' },
+          { name: 'broken', value: 'bad\uFFFDvalue', domain: '.app.open.qq.com', path: '/' },
+        ],
+      },
+      { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(seenCookie).toContain('good=v')
+    expect(seenCookie).not.toContain('broken')
+    expect(result.state).toBe('alive')
   })
 
   it('HTTP 200 但业务码已掉线时必须判 expired，不能误报 healthy', () => {
@@ -155,9 +219,15 @@ describe('store-session-vault 纯逻辑', () => {
     )
     expect(probe(oppo, '{"errno":0,"data":{"nickName":"ok"}}')).toBe('alive')
     expect(probe(honor, '{"code":"BE000401","msg":"无权限"}')).toBe('expired')
-    expect(probe(honor, '{"code":"200","data":[]}')).toBe('alive')
+    expect(probe(honor, '{"code":"BE000403","msg":"用户未登录"}')).toBe('expired')
+    expect(probe(honor, '{"code":"200","msg":"success","data":{"csrfToken":"t"}}')).toBe('alive')
     expect(probe(yyb, '{"error":"forbidden","code":500}')).toBe('expired')
-    expect(probe(yyb, '{"code":0,"data":[]}')).toBe('alive')
+    expect(probe(yyb, '{"message":"type:business, code:-7, msg:request auth fail","code":-7}')).toBe(
+      'expired',
+    )
+    expect(probe(yyb, '{"ret":0,"msg":"","data":{"name":"吉林省爱智汇人工智能科技有限公司"}}')).toBe(
+      'alive',
+    )
     expect(
       probe(
         huawei,
@@ -165,7 +235,7 @@ describe('store-session-vault 纯逻辑', () => {
         'text/html;charset=UTF-8',
       ),
     ).toBe('expired')
-    expect(probe(huawei, '{"code":0,"data":{"credentials":[]}}')).toBe('alive')
+    expect(probe(huawei, '{"ret":{"code":0,"msg":"OK"},"favorites":[]}')).toBe('alive')
   })
 
   it('上传快照规范化兼容旧 Cookie 数组且拒绝空快照', () => {
@@ -179,3 +249,4 @@ describe('store-session-vault 纯逻辑', () => {
     expect(huawei.providerCode).toBe('huawei-agc')
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
