@@ -5,6 +5,8 @@
  * 把「网络加速 · 8K」需要的二进制备齐到 `apps/desktop/src-tauri/resources/net-accel/`：
  *   - mihomo.exe（Mihomo Meta 内核，GPL-3.0，免费开源）
  *   - geoip.metadb / geosite.dat / country.mmdb（内核启动要读的数据库；缺了会联网下载，离线机器起不来）
+ *   - wintun.dll（TUN 虚拟网卡驱动，WireGuard 官方免费发布；全机接管靠它）
+ *   - ruleset/rule00..rule26.list（分流规则集，纯文本已随仓库跟踪，不归本脚本管）
  * JS 四件（cert/setup/accel/nodes/warp_tpl）已随仓库跟踪，本脚本只管二进制。
  *
  * 来源优先级：已有文件 → `IHUI_NET_ACCEL_SRC` 指定目录 → 免费公开直链下载（GitHub Releases）。
@@ -23,7 +25,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dstDir = path.join(root, 'apps', 'desktop', 'src-tauri', 'resources', 'net-accel')
 const checkOnly = process.argv.includes('--check')
 
-const REQUIRED = ['mihomo.exe', 'geoip.metadb', 'geosite.dat', 'country.mmdb']
+const REQUIRED = ['mihomo.exe', 'geoip.metadb', 'geosite.dat', 'country.mmdb', 'wintun.dll']
 
 // 免费公开直链（零付费；GitHub Releases，Mihomo Meta 官方仓库）
 const DOWNLOADS = {
@@ -79,6 +81,45 @@ function download(name) {
   }
 }
 
+// wintun.dll：TUN 虚拟网卡驱动（WireGuard 官方免费发布，无账号/零付费）。
+// 官方包是 zip（含 amd64/x86/arm64 等目录），只要 amd64/wintun.dll；用系统自带 tar(bsdtar) 解压。
+const WINTUN_ZIP = 'https://www.wintun.net/builds/wintun-0.14.1.zip'
+
+function downloadWintun(dst) {
+  const zip = `${dst}.zip`
+  const tmp = `${dst}.unpack`
+  try {
+    execFileSync(
+      'curl.exe',
+      ['-fL', '--retry', '3', '--connect-timeout', '20', '-o', zip, WINTUN_ZIP],
+      {
+        stdio: 'ignore',
+        timeout: 180_000,
+      },
+    )
+    fs.rmSync(tmp, { recursive: true, force: true })
+    fs.mkdirSync(tmp, { recursive: true })
+    execFileSync('tar.exe', ['-xf', zip, '-C', tmp, 'wintun/bin/amd64/wintun.dll'], {
+      stdio: 'ignore',
+      timeout: 60_000,
+    })
+    const got = path.join(tmp, 'wintun', 'bin', 'amd64', 'wintun.dll')
+    if (!present(got)) throw new Error('解压后缺少 wintun/bin/amd64/wintun.dll')
+    fs.copyFileSync(got, dst)
+    fs.rmSync(zip, { force: true })
+    fs.rmSync(tmp, { recursive: true, force: true })
+    return true
+  } catch {
+    try {
+      fs.rmSync(zip, { force: true })
+      fs.rmSync(tmp, { recursive: true, force: true })
+    } catch {
+      /* 清残片失败不影响结论 */
+    }
+    return false
+  }
+}
+
 fs.mkdirSync(dstDir, { recursive: true })
 
 const missing = REQUIRED.filter((n) => !present(path.join(dstDir, n)))
@@ -103,7 +144,8 @@ if (missing.length > 0 && explicit && fs.existsSync(explicit)) {
 for (const name of REQUIRED) {
   const dst = path.join(dstDir, name)
   if (present(dst)) continue
-  if (download(name)) {
+  const ok = name === 'wintun.dll' ? downloadWintun(dst) : download(name)
+  if (ok) {
     fetched++
   } else {
     console.error(

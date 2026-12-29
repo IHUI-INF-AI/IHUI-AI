@@ -58,6 +58,8 @@ const API_PORT = Number(args['api-port'] || 19090)
 const MIXED_PORT = Number(args['mixed-port'] || 17890)
 const FALLBACK_PORT = Number(args['fallback-port'] || 17891)
 const UPSTREAM = args.upstream && args.upstream !== 'none' ? String(args.upstream).trim() : ''
+// 全机 TUN 接管（默认开）。客户端非管理员时由 Rust 侧显式传 --tun false，退回「系统代理」模式。
+const TUN_ON = !['false', '0', 'off', 'no'].includes(String(args.tun ?? 'true').trim().toLowerCase())
 
 function log(s) {
   console.log(s)
@@ -431,6 +433,51 @@ const DIRECT_CN_DOMAINS = [
   'feishu.cn',
 ]
 
+// 国产大模型厂商域名（老 WarpMihomo「全球直连」清单里的同类项）：国产模型永远直连，不绕境外节点。
+const DIRECT_DOMESTIC_AI_DOMAINS = [
+  'deepseek.com',
+  'moonshot.cn',
+  'moonshotai.com',
+  'kimi.com',
+  'bigmodel.cn',
+  'zhipuai.cn',
+  'minimaxi.com',
+  'hailuoai.com',
+  'siliconflow.cn',
+  'dashscope.aliyuncs.com',
+  'coze.cn',
+]
+
+// 国外 AI 服务域名：从老 WarpMihomo 配置的「AI服务」清单逐条移植（去掉上面已直连的国产域名）。
+const AI_SERVICE_DOMAINS = [
+  'ai21.com', 'aistudio.google.com', 'anthropic.com', 'assemblyai.com', 'bolt.new', 'chat.com',
+  'chat.mistral.ai', 'chromadb.com', 'civitai.com', 'claude.ai', 'claudeusercontent.com', 'codeium.com',
+  'cognition.ai', 'cohere.ai', 'cohere.com', 'copy.ai', 'cursor.com', 'cursor.sh', 'deepgram.com',
+  'deepmind.com', 'devin.ai', 'eleven-labs.com', 'elevenlabs.io', 'exa.ai', 'fireworks.ai',
+  'gemini.google.com', 'generativelanguage.googleapis.com', 'grok.com', 'groq.com', 'hf.co',
+  'huggingface.co', 'huggingface.js.org', 'ideogram.ai', 'jasper.ai', 'kagi.com', 'krea.ai', 'labs.google',
+  'langchain.com', 'langsmith.com', 'leonardo.ai', 'lovable.dev', 'lumalabs.ai', 'meta.ai', 'midjourney.com',
+  'minimax.io', 'mistral.ai', 'modal.com', 'notebooklm.google', 'notebooklm.google.com', 'notion.so',
+  'openai.fm', 'openrouter.ai', 'operator.chatgpt.com', 'perplexity.ai', 'perplexity.com', 'phind.com',
+  'pika.art', 'pinecone.io', 'play.ht', 'poe.com', 'pplx.ai', 'qdrant.tech', 'quora.com', 'recraft.ai',
+  'replicate.com', 'replicate.delivery', 'runpod.io', 'runwayml.com', 'sourcegraph.com', 'stability.ai',
+  'stablediffusionweb.com', 'suno.ai', 'suno.com', 'tabnine.com', 'tavily.com', 'together.ai',
+  'together.xyz', 'udio.com', 'v0.app', 'v0.dev', 'wandb.ai', 'weaviate.io', 'weightsandbiases.com',
+  'windsurf.com', 'writesonic.com', 'x.ai', 'you.com', 'z.ai',
+]
+
+// 分流规则集清单（rule00..rule26）：只读本地文件，不依赖 GitHub 在线拉取（离线/被墙也能起）。
+const RULESET_IDS = Array.from({ length: 27 }, (_, i) => `rule${String(i).padStart(2, '0')}`)
+
+// TUN 模式下 DNS 用 fake-ip；这套国内/豆包域名走真实解析（直连规则才不会被假 IP 干扰）。
+const DNS_FAKE_IP_FILTER = [
+  '+.lan',
+  '+.local',
+  '*.msftconnecttest.com',
+  '*.msftncsi.com',
+  ...DIRECT_CN_DOMAINS.map((d) => `+.${d}`),
+]
+
 function buildConfig(ids, nodes, tpl, interfaceName = '') {
   const proxies = []
   ids.forEach((it, i) => {
@@ -495,8 +542,34 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
   })
   // 2026-12-29 李总定规：豆包与字节系国内域名无论何时都直连（不走任何代理出口）。
   // 必须排在规则最前面——即使以后有人往前面加代理规则或配置了 UPSTREAM，豆包也不会被拐去境外。
+  // 其后完整移植老 WarpMihomo 的分流链：国产大模型/国内域名直连 → 国外 AI 服务 → 广告拦截/应用净化 →
+  // 谷歌FCM/微软/苹果/电报 → AI 规则集 → 油管(googlevideo 走本地 8K 加速) → 奈飞/国外媒体 → 节点选择 →
+  // 国内域名/IP 直连 → 未命中走「漏网之鱼」（代理出口，和旧配置一致）。
   const rules = [
     ...DIRECT_CN_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},DIRECT`),
+    'DOMAIN-SUFFIX,challenges.cloudflare.com,DIRECT',
+    'AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,enzonic.com)),REJECT',
+    ...DIRECT_DOMESTIC_AI_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},🎯 全球直连`),
+    ...AI_SERVICE_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},🤖 AI服务`),
+    'RULE-SET,rule00,🎯 全球直连',
+    'RULE-SET,rule01,🎯 全球直连',
+    'RULE-SET,rule02,🎯 全球直连',
+    'RULE-SET,rule03,🛑 全球拦截',
+    'RULE-SET,rule04,🍃 应用净化',
+    'RULE-SET,rule05,🍃 应用净化',
+    'RULE-SET,rule06,🍃 应用净化',
+    'RULE-SET,rule07,📢 谷歌FCM',
+    'RULE-SET,rule08,🎯 全球直连',
+    'RULE-SET,rule09,🎯 全球直连',
+    'RULE-SET,rule10,Ⓜ️ 微软服务',
+    'RULE-SET,rule11,🍎 苹果服务',
+    'RULE-SET,rule12,📲 电报信息',
+    'RULE-SET,rule13,🤖 AI服务',
+    'RULE-SET,rule14,🤖 AI服务',
+    'RULE-SET,rule15,🤖 AI服务',
+    'RULE-SET,rule16,🤖 AI服务',
+    'RULE-SET,rule17,🤖 AI服务',
+    'RULE-SET,rule18,🤖 AI服务',
     'AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,googlevideo.com)),REJECT',
     'DOMAIN-SUFFIX,googlevideo.com,🎬 本地8K加速',
     'DOMAIN-SUFFIX,youtube.com,📹 油管视频',
@@ -505,7 +578,7 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
     'DOMAIN-SUFFIX,ggpht.com,📹 油管视频',
     'DOMAIN-SUFFIX,googleusercontent.com,📹 油管视频',
     'DOMAIN-SUFFIX,youtubei.googleapis.com,📹 油管视频',
-    // 系统代理接管后，浏览器/系统的 Google 后台请求如果落 MATCH,DIRECT 会在国内直连超时刷屏，统一走代理出口
+    // 接管后，浏览器/系统的 Google 后台请求如果落直连会在国内超时刷屏，统一走代理出口
     'DOMAIN-SUFFIX,googleapis.com,📹 油管视频',
     'DOMAIN-SUFFIX,gstatic.com,📹 油管视频',
     'DOMAIN-SUFFIX,google.com,📹 油管视频',
@@ -514,9 +587,46 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
     'DOMAIN-SUFFIX,doubleclick.net,📹 油管视频',
     'DOMAIN-SUFFIX,gvt1.com,📹 油管视频',
     'DOMAIN-SUFFIX,gvt2.com,📹 油管视频',
+    'RULE-SET,rule19,📹 油管视频',
+    'RULE-SET,rule20,🎥 奈飞视频',
+    'RULE-SET,rule21,🌍 国外媒体',
+    'RULE-SET,rule22,🌍 国外媒体',
+    'RULE-SET,rule23,🚀 节点选择',
+    'RULE-SET,rule24,🚀 节点选择',
+    'RULE-SET,rule25,🎯 全球直连',
+    'RULE-SET,rule26,🎯 全球直连',
+    'GEOIP,LAN,🎯 全球直连,no-resolve',
+    'GEOIP,CN,🎯 全球直连',
   ]
   if (upstreamName) rules.push(`MATCH,${upstreamName}`)
-  else rules.push('MATCH,DIRECT')
+  else rules.push('MATCH,🐟 漏网之鱼')
+
+  // 本地规则集（file 型 reader）：路径指向数据目录里的 ruleset/*.list，由 setup.cjs 主流程从资源目录同步。
+  const ruleProviders = {}
+  for (const id of RULESET_IDS) {
+    ruleProviders[id] = {
+      type: 'file',
+      behavior: 'classical',
+      format: 'text',
+      path: path.join(DATA, 'ruleset', `${id}.list`),
+    }
+  }
+
+  // 分类代理组（名字与老 WarpMihomo 一致，方便对照；默认出口沿用现有节点组，不另起第二套节点池）。
+  const extraGroups = [
+    { name: '🚀 节点选择', type: 'select', proxies: ['⚡ 精选快节点', '♻️ 自动选择', '🛰 整合代理', 'DIRECT'] },
+    { name: '🤖 AI服务', type: 'select', proxies: ['🚀 节点选择', '♻️ 自动选择', '⚡ 精选快节点', 'DIRECT'] },
+    { name: '🎥 奈飞视频', type: 'select', proxies: ['🚀 节点选择', '♻️ 自动选择', '⚡ 精选快节点', 'DIRECT'] },
+    { name: '🌍 国外媒体', type: 'select', proxies: ['🚀 节点选择', '♻️ 自动选择', '⚡ 精选快节点', '🎯 全球直连'] },
+    { name: '📲 电报信息', type: 'select', proxies: ['🚀 节点选择', '♻️ 自动选择', '🎯 全球直连'] },
+    { name: '📢 谷歌FCM', type: 'select', proxies: ['🚀 节点选择', '🎯 全球直连', '♻️ 自动选择'] },
+    { name: 'Ⓜ️ 微软服务', type: 'select', proxies: ['🎯 全球直连', '🚀 节点选择', '♻️ 自动选择'] },
+    { name: '🍎 苹果服务', type: 'select', proxies: ['🎯 全球直连', '🚀 节点选择', '♻️ 自动选择'] },
+    { name: '🎯 全球直连', type: 'select', proxies: ['DIRECT', '🚀 节点选择', '♻️ 自动选择'] },
+    { name: '🛑 全球拦截', type: 'select', proxies: ['REJECT', 'DIRECT'] },
+    { name: '🍃 应用净化', type: 'select', proxies: ['REJECT', 'DIRECT'] },
+    { name: '🐟 漏网之鱼', type: 'select', proxies: ['🚀 节点选择', '🎯 全球直连', '♻️ 自动选择'] },
+  ]
 
   const doc = {
     'mixed-port': MIXED_PORT,
@@ -529,14 +639,30 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
     'find-process-mode': 'off',
     'external-controller': `127.0.0.1:${API_PORT}`,
     'geo-auto-update': false,
+    'rule-providers': ruleProviders,
     profile: { 'store-selected': false, 'store-fake-ip': false },
-    dns: {
-      enable: true,
-      ipv6: true,
-      'default-nameserver': ['223.5.5.5', '119.29.29.29'],
-      nameserver: ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query'],
-      'proxy-server-nameserver': ['https://223.5.5.5/dns-query'],
-    },
+    dns: TUN_ON
+      ? {
+          enable: true,
+          ipv6: true,
+          'enhanced-mode': 'fake-ip',
+          'fake-ip-range': '198.18.0.1/16',
+          'fake-ip-filter': DNS_FAKE_IP_FILTER,
+          'default-nameserver': ['223.5.5.5', '119.29.29.29'],
+          nameserver: ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query'],
+          'proxy-server-nameserver': ['https://223.5.5.5/dns-query'],
+          'nameserver-policy': {
+            'geosite:cn,private': ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query'],
+            'geosite:geolocation-!cn': ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query'],
+          },
+        }
+      : {
+          enable: true,
+          ipv6: true,
+          'default-nameserver': ['223.5.5.5', '119.29.29.29'],
+          nameserver: ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query'],
+          'proxy-server-nameserver': ['https://223.5.5.5/dns-query'],
+        },
     proxies,
     'proxy-groups': [
       {
@@ -576,9 +702,33 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
         type: 'select',
         proxies: ['🛰 整合代理', '🎯 8K 节点', '♻️ 自动选择', '⚡ 精选快节点', 'DIRECT'],
       },
+      ...extraGroups,
     ],
     rules,
     listeners,
+  }
+  if (TUN_ON) {
+    // 全机 TUN 接管（与老 WarpMihomo 同一套参数）：mixed 栈 + 自动路由 + DNS 劫持；退出即随内核消失。
+    doc.tun = {
+      enable: true,
+      stack: 'mixed',
+      'auto-route': true,
+      'auto-detect-interface': true,
+      'strict-route': true,
+      'dns-hijack': ['any:53', 'tcp://any:53'],
+      device: 'Mihomo',
+      mtu: 1500,
+    }
+    // TLS SNI / QUIC 嗅探：TUN 按 IP 收包时靠嗅探还原域名，域名规则才能命中
+    doc.sniffer = {
+      enable: true,
+      sniff: {
+        HTTP: { ports: [80, '8080-8880'], 'override-destination': true },
+        TLS: { ports: [443, 8443] },
+        QUIC: { ports: [443, 8443] },
+      },
+      'skip-domain': ['+.push.apple.com', '+.apple.com'],
+    }
   }
   if (interfaceName) doc['interface-name'] = interfaceName
   return doc
@@ -629,14 +779,41 @@ async function main() {
   }
   log(`STEP 免费 WARP 身份就绪 ${ids.length} 个`)
 
-  // 3) 生成配置（检测到其它 TUN 时绑定默认物理网卡，与旧代理并存不断流）
+  // 3) 同步分流规则集（资源目录 ruleset/*.list → 数据目录；只读本地文件，不联网）
+  const rsSrc = path.join(RES, 'ruleset')
+  const rsDst = path.join(DATA, 'ruleset')
+  if (!fs.existsSync(rsSrc)) throw new Error('缺少分流规则集目录 ' + rsSrc)
+  fs.mkdirSync(rsDst, { recursive: true })
+  let rsCopied = 0
+  for (const id of RULESET_IDS) {
+    const s = path.join(rsSrc, `${id}.list`)
+    const d = path.join(rsDst, `${id}.list`)
+    if (!fs.existsSync(s)) throw new Error(`缺少分流规则集文件 ${s}`)
+    const sb = fs.readFileSync(s)
+    let same = false
+    try {
+      same = fs.existsSync(d) && fs.readFileSync(d).equals(sb)
+    } catch {
+      same = false
+    }
+    if (!same) {
+      fs.writeFileSync(d, sb)
+      rsCopied++
+    }
+  }
+  log(`STEP 分流规则集就绪 ${RULESET_IDS.length} 个（更新 ${rsCopied} 个）`)
+
+  // 4) 生成配置（检测到其它 TUN 时绑定默认物理网卡，与旧代理并存不断流）
   const netInfo = detectNetInfo()
   const cfg = buildConfig(ids, nodes, tpl, netInfo.interfaceName)
   const cfgText = toYaml(cfg)
   fs.writeFileSync(path.join(DATA, 'mihomo.yaml'), cfgText)
   const ports = Array.from({ length: Math.min(SLOT_COUNT, nodes.length) }, (_, i) => String(SLOT_BASE + i))
   fs.writeFileSync(path.join(DATA, 'ports.txt'), ports.join('\n') + '\n')
-  log(`STEP 已生成 mihomo.yaml（${ids.length} 身份 × ${nodes.length} 节点，${ports.length} 通道）`)
+  log(
+    `STEP 已生成 mihomo.yaml（${ids.length} 身份 × ${nodes.length} 节点，${ports.length} 通道，` +
+      `分流规则 ${cfg.rules.length} 条，${TUN_ON ? '全机 TUN 接管：开' : '系统代理模式：TUN 关'}）`
+  )
   if (netInfo.tun) {
     log(
       netInfo.interfaceName
@@ -655,6 +832,8 @@ async function main() {
     mixedPort: MIXED_PORT,
     dataDir: DATA,
     thumbprint: certInfo && certInfo.thumbprint,
+    tun: TUN_ON,
+    rulesets: RULESET_IDS.length,
   })
 }
 
