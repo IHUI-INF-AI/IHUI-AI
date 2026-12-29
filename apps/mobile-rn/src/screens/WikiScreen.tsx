@@ -17,18 +17,13 @@ import {
   deleteWikiPage,
   deleteWikiSpace,
   getWikiPage,
-  getWikiPageVersion,
   listWikiPages,
-  listWikiPageVersions,
   listWikiSpaces,
   moveWikiPage,
   listWikiTrash,
   restoreWikiPage,
-  restoreWikiPageVersion,
   updateWikiPage,
   type WikiPageDTO,
-  type WikiPageVersionDTO,
-  type WikiPageVersionSummaryDTO,
   type WikiPageSummaryDTO,
   type WikiSpaceDTO,
   type WikiTreeNode,
@@ -64,8 +59,6 @@ export function WikiScreen() {
   const [newSpaceName, setNewSpaceName] = useState('')
   const [newPageTitle, setNewPageTitle] = useState('')
   const [trash, setTrash] = useState<WikiTrashItem[] | null>(null)
-  const [versions, setVersions] = useState<WikiPageVersionSummaryDTO[] | null>(null)
-  const [versionPreview, setVersionPreview] = useState<WikiPageVersionDTO | null>(null)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -98,8 +91,6 @@ export function WikiScreen() {
     try {
       const data = await getWikiPage(id)
       setPage(data.page)
-      setVersions(null)
-      setVersionPreview(null)
       setTitle(data.page.title)
       setContent(data.page.content ?? '')
     } catch (e) {
@@ -212,51 +203,6 @@ export function WikiScreen() {
     [t],
   )
 
-  const handleToggleVersions = useCallback(async () => {
-    if (!page) return
-    if (versions !== null) {
-      setVersions(null)
-      setVersionPreview(null)
-      return
-    }
-    try {
-      setVersions(await listWikiPageVersions(page.id))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    }
-  }, [page, versions])
-
-  const handlePreviewVersion = useCallback(
-    async (versionId: string) => {
-      if (!page) return
-      try {
-        setVersionPreview(await getWikiPageVersion(page.id, versionId))
-      } catch (e) {
-        setError(e instanceof Error ? e.message : String(e))
-      }
-    },
-    [page],
-  )
-
-  const handleRestoreVersion = useCallback(
-    async (versionId: string) => {
-      if (!page || !spaceId) return
-      if (!(await confirm('回滚到所选历史版本？'))) return
-      try {
-        const restored = await restoreWikiPageVersion(page.id, versionId)
-        setPage(restored)
-        setTitle(restored.title)
-        setContent(restored.content ?? '')
-        setVersionPreview(null)
-        setVersions(await listWikiPageVersions(page.id))
-        await loadTree(spaceId)
-      } catch (e) {
-        setError(e instanceof Error ? e.message : String(e))
-      }
-    },
-    [page, spaceId, confirm, loadTree],
-  )
-
   const handleDeletePage = useCallback(async () => {
     if (!page || !spaceId) return
     if (!(await confirm('确认删除这个页面？'))) return
@@ -322,7 +268,7 @@ export function WikiScreen() {
 
         <View className="flex-row gap-2">
           <TextField
-            className="flex-1 rounded-md border border-border px-3 py-2 text-sm text-foreground"
+            className="flex-1"
             value={newSpaceName}
             onChangeText={setNewSpaceName}
             placeholder="新建知识库名称"
@@ -358,7 +304,7 @@ export function WikiScreen() {
           <>
             <View className="flex-row gap-2">
               <TextField
-                className="flex-1 rounded-md border border-border px-3 py-2 text-sm text-foreground"
+                className="flex-1"
                 value={newPageTitle}
                 onChangeText={setNewPageTitle}
                 placeholder={page ? '新建子页面标题' : '新建页面标题'}
@@ -394,14 +340,14 @@ export function WikiScreen() {
             {page ? (
               <View className="gap-2 rounded-md border border-border p-3">
                 <TextField
-                  className="rounded-md border border-border px-3 py-2 text-base font-semibold text-foreground"
+                  style={{ fontSize: 16, fontWeight: '600' }}
                   value={title}
                   onChangeText={setTitle}
                   placeholder="页面标题"
                   colorScheme={resolvedTheme}
                 />
                 <TextField
-                  className="min-h-40 rounded-md border border-border px-3 py-2 text-sm text-foreground"
+                  style={{ minHeight: 160 }}
                   value={content}
                   onChangeText={setContent}
                   placeholder="在这里写正文…"
@@ -441,44 +387,6 @@ export function WikiScreen() {
                   >
                     <Text className="text-sm text-red-500">删除页面</Text>
                   </Tappable>
-                </View>
-                <View className="mt-2 gap-2 border-t border-border pt-2">
-                  <Pressable
-                    className="rounded-md px-3 py-2"
-                    onPress={() => void handleToggleVersions()}
-                  >
-                    <Text className="text-sm text-foreground">
-                      {versions !== null ? '收起历史版本' : '历史版本'}
-                    </Text>
-                  </Pressable>
-                  {versions !== null ? (
-                    versions.length === 0 ? (
-                      <Text className="text-sm text-muted-foreground">暂无历史版本</Text>
-                    ) : (
-                      versions.map((v) => (
-                        <View key={v.id} className="gap-1 rounded-md bg-muted/30 px-3 py-2">
-                          <View className="flex-row items-center justify-between">
-                            <Pressable
-                              className="flex-1"
-                              onPress={() => void handlePreviewVersion(v.id)}
-                            >
-                              <Text className="text-sm text-foreground" numberOfLines={1}>
-                                {v.title} · {v.createdAt.slice(0, 16).replace('T', ' ')}
-                              </Text>
-                            </Pressable>
-                            <Pressable onPress={() => void handleRestoreVersion(v.id)}>
-                              <Text className="text-sm text-primary">回滚</Text>
-                            </Pressable>
-                          </View>
-                          {versionPreview?.id === v.id ? (
-                            <Text className="text-xs text-muted-foreground">
-                              {versionPreview.content}
-                            </Text>
-                          ) : null}
-                        </View>
-                      ))
-                    )
-                  ) : null}
                 </View>
               </View>
             ) : (
