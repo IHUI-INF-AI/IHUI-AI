@@ -22952,13 +22952,16 @@ pub(crate) fn schedule_idle_external_prewarm_later(app: AppHandle, delay_ms: u64
     });
 }
 
-/// 首条外链到达时若后台预暖正在主线程建控制器，先等它落定再决定接管，
-/// 避免在点击路径上又排队建第二个 WebView2。
+/// 首条外链到达时若后台预暖正在主线程建控制器，只给一个很短的让路窗口：
+/// 24 压实测预暖正常 90~250ms 完成，但标签位很满/系统忙时会拖到数百毫秒甚至数秒，
+/// 旧逻辑死等 1800ms 会把“点击外链”直接拖成 1.8 秒不可用。这里只等到顶 300ms：
+/// 期间预暖落定就接管；没落定就立刻走现场建标签保证响应，未消费的预暖位建完后
+/// 自然留给下一次外链使用（状态机不变）。
 pub(crate) async fn wait_for_idle_external_prewarm() {
     if PREWARM_STATE.load(Ordering::SeqCst) != PREWARM_CREATING {
         return;
     }
-    let deadline = Instant::now() + Duration::from_millis(1800);
+    let deadline = Instant::now() + Duration::from_millis(300);
     while PREWARM_STATE.load(Ordering::SeqCst) == PREWARM_CREATING
         && Instant::now() < deadline
     {
@@ -23318,6 +23321,14 @@ fn new_tab_with_id_container(
         // 预暖位已被本次新标签消费：稍后补建下一个空白预暖位，后续外链/新标签继续走
         // 控制器接管快路，而不是每次现场冷建 WebView2。延迟避免与本次页面加载抢主线程。
         schedule_idle_external_prewarm_later(app.clone(), 900);
+    } else if target != "about:blank" {
+        // 2026-12-29(二十四压·冷路径自愈补位):预暖位缺席也会发生——带外链/深链参数
+        // 启动时启动期跳过预暖、自定义容器/移动站点不可接管、或预暖位被关闭/失效。
+        // 旧逻辑只在"已接管"时补位，首次冷建后永远不再建预暖位，后续每次外链都现场
+        // add_child 冷建 WebView2(正式版实测 115~145ms 且标签满时反复腾位)。任何真实
+        // 新标签建完后都排一次补位，下一次外链即可回到接管快路；延迟 900ms 避开本次加载。
+        crate::startup_trace("dock-prewarm-rearm-cold-path");
+        schedule_idle_external_prewarm_later(app.clone(), 900);
     }
     crate::startup_trace("newtab-after-show-only");
     emit_tabs(app);
@@ -23501,6 +23512,7 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     // 关标签前先把店铺账号的会话票转持久并回写号池种子;webview 销毁后再读就晚了。
     crate::store_browser::flush_store_tab_before_close(app, id);
     close_host(app, id);
+    let mut prewarm_closed = false;
     let next = {
         let mut s = state(app);
         let old_index = s.tabs.iter().position(|t| t.id == id);
@@ -23508,6 +23520,7 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
         if s.prewarm_id == Some(id) {
             s.prewarm_id = None;
             PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
+            prewarm_closed = true;
         }
         s.last_used_ms.remove(&id);
         s.openers.remove(&id);
@@ -23538,6 +23551,13 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     };
     // 把失败建窗留下的其他孤儿也一并收掉。
     sweep_orphan_hosts(app, next);
+    if prewarm_closed {
+        // 2026-12-29(二十四压·预暖位被关闭后自愈):关闭其他/全部标签会连带收掉隐藏
+        // 预暖位；不补位的话后续外链全部退回现场冷建。稍后重新建一个隐藏空白位，
+        // 仍走同一 PREWARM_NONE→CREATING→READY 状态机与“全局最多一个”约束。
+        crate::startup_trace("dock-prewarm-rearm-after-close");
+        schedule_idle_external_prewarm_later(app.clone(), 300);
+    }
     if let Some(next) = next {
         show_only(app, next);
     }

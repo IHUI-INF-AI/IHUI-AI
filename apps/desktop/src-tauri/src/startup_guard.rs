@@ -657,6 +657,10 @@ pub fn preflight(app_id: &str, log_stem: &str) {
     /// 隐藏消息窗口应答探测超时(毫秒)。插件自身的 `SendMessageW` 无超时,
     /// 本探测必须带超时,否则预检自己也会卡在挂死实例上。
     const SIW_PROBE_TIMEOUT_MS: DWORD = 2000;
+    /// 2026-12-29(二十四压):健康单例快速移交前只问 `{id}-siw` 的短探针上限(毫秒)。
+    /// 健康窗口毫秒内应答;150ms 内不应答(忙/挂死)就落回原 2s 探针+完整采样，
+    /// 只决定“要不要走快路”，不参与任何“杀/等/继续启动”的结论。
+    const FAST_SIW_PROBE_TIMEOUT_MS: DWORD = 150;
     /// 等待被终止进程退出的上限(毫秒)。
     const KILL_WAIT_MS: DWORD = 5000;
     /// 等待 EBWebView 目录锁释放的上限(毫秒)。十九压起先按 Restart Manager 精确清理
@@ -711,6 +715,34 @@ pub fn preflight(app_id: &str, log_stem: &str) {
         ) != 0
     }
 
+    /// 2026-12-29(二十四压):两条健康快速移交出口共用同一份收尾(仅外部唤起留一行
+    /// 快速移交证据，普通双击不刷日志)，然后立刻 exit(0) 免 Tauri 初始化。
+    fn finish_fast_handoff_exit(
+        app_id: &str,
+        log_stem: &str,
+        started: std::time::Instant,
+    ) -> ! {
+        let args: Vec<String> = std::env::args().collect();
+        let external = args.iter().skip(1).any(|a| {
+            let l = a.to_ascii_lowercase();
+            l.starts_with("--ihui-url")
+                || l.starts_with("ihui://")
+                || l.starts_with("http://")
+                || l.starts_with("https://")
+        }) || crate::file_open_arg(&args).is_some();
+        if external {
+            let _ = append_to_app_log(
+                app_id,
+                log_stem,
+                &format!(
+                    "[startup-guard] 快速移交:WM_COPYDATA 已直投已有实例并立即退出(免 Tauri 初始化,预检耗时 {}ms)",
+                    started.elapsed().as_millis()
+                ),
+            );
+        }
+        std::process::exit(0);
+    }
+
     let mutex_name = encode_wide(&format!("{app_id}-sim"));
     let class_name = encode_wide(&format!("{app_id}-sic"));
     let window_name = encode_wide(&format!("{app_id}-siw"));
@@ -736,6 +768,33 @@ pub fn preflight(app_id: &str, log_stem: &str) {
         let mut sole_instance = !mutex_exists;
 
         if mutex_exists {
+            // 2026-12-29(二十四压·热链跳过全量进程采样):mutex 已在时，健康单例正常
+            // 已经建好 `{id}-siw` 隐藏消息窗。先用 150ms 短探针只问这一个窗口：应答即与
+            // decide() 第 2 条「隐藏窗口在位且应答 ⇒ HandoffToExisting」同一结论，直接
+            // 投 WM_COPYDATA 退出；不再为一次移交做全进程快照+句柄/可见窗枚举(实测 12~24ms)。
+            // 短探针不应答就原样落回 sample_other 的 2s 探针与完整 decide 分支，不改变
+            // 任何挂死/启动相位/清理语义。
+            let siw_hwnd = FindWindowW(class_name.as_ptr(), window_name.as_ptr());
+            if !siw_hwnd.is_null() {
+                let mut probe_result: usize = 0;
+                let fast_responsive = SendMessageTimeoutW(
+                    siw_hwnd,
+                    WM_NULL,
+                    0,
+                    0,
+                    SMTO_ABORTIFHUNG | SMTO_BLOCK,
+                    FAST_SIW_PROBE_TIMEOUT_MS,
+                    &mut probe_result as *mut usize,
+                ) != 0;
+                if fast_responsive && send_fast_handoff(&class_name, &window_name) {
+                    CloseHandle(hmutex);
+                    reading.mutex_exists = Some(true);
+                    reading.siw_found = true;
+                    reading.responsive = true;
+                    record_last_reading(&reading);
+                    finish_fast_handoff_exit(app_id, log_stem, preflight_started);
+                }
+            }
             let mut sample = sample_other(&class_name, &window_name);
             apply_to_reading(&mut reading, &sample);
 
@@ -844,25 +903,7 @@ pub fn preflight(app_id: &str, log_stem: &str) {
                     // 1.4s 花在 Tauri Builder 与全部插件初始化上。普通双击不落盘避免刷日志;
                     // 外部唤起(URL/深链/文件)留一行快速移交证据,便于核对耗时链路。
                     record_last_reading(&reading);
-                    let args: Vec<String> = std::env::args().collect();
-                    let external = args.iter().skip(1).any(|a| {
-                        let l = a.to_ascii_lowercase();
-                        l.starts_with("--ihui-url")
-                            || l.starts_with("ihui://")
-                            || l.starts_with("http://")
-                            || l.starts_with("https://")
-                    }) || crate::file_open_arg(&args).is_some();
-                    if external {
-                        let _ = append_to_app_log(
-                            app_id,
-                            log_stem,
-                            &format!(
-                                "[startup-guard] 快速移交:WM_COPYDATA 已直投已有实例并立即退出(免 Tauri 初始化,预检耗时 {}ms)",
-                                preflight_started.elapsed().as_millis()
-                            ),
-                        );
-                    }
-                    std::process::exit(0);
+                    finish_fast_handoff_exit(app_id, log_stem, preflight_started);
                 }
                 PreflightAction::KillStaleThenContinue => {
                     let killed = kill_collected_instances(sample.cleanable);

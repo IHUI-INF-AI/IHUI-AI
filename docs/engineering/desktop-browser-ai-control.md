@@ -1314,3 +1314,42 @@ egister_all() 前过 should_register_system_links() 闸门。
 - 全新 WebView2 profile 第一条外链仍约 1.0s(首条渲染/缓存初始化),且预暖补位 `add_child` 进行中的极短窗口仍可能等待/冷建;本轮只压掉多标签停放线性开销、主线程亮窗抢占导航、预暖建立中亮窗等待三处。
 - 试过的 about:blank 渲染预热实验实测负收益已回退,不作为成果。
 - 本轮因未重启生产运行中的客户端,`1.41.2` 尚未做生产实机读数;devx 实测使用独立标识与隔离数据目录。
+
+## 外链唤起二十四压(冷路径补位预暖 + 关闭预暖自愈 + 健康单例 150ms 快探针 + 预暖等待窗 300ms)(2026-12-29)
+
+**问题**:二十三压后热链应用内回调到探针命中约 31~44ms,但正式版日志与源码审计又发现三类结构性慢点:
+- **带外链启动后预暖永久缺失**:启动期 `lib.rs` 因本次带外链参数跳过初始预暖,旧逻辑只有“新标签成功接管旧预暖位”后才安排补位;首次冷建标签没可接管的预暖位 ⇒ 永远不补位 ⇒ 之后每条外链都现场 `add_child` 冷建控制器(正式日志连续 `新建宿位开始` + `add_child`,无 `dock-prewarm-*`)。用户关闭隐藏预暖位时也只置状态 NONE,不补位,同样永久退回冷建。
+- **健康单例仍做全量进程采样**:`startup_guard::preflight` 无视 `{id}-siw` 单实例窗口已应答,每次外部唤起仍先枚举全系统进程/句柄/可见窗(`sample_other`),正式 trace `single-instance-callback` 前每条白花约 12~24ms。
+- **预暖建立中死等 1.8s**:`wait_for_idle_external_prewarm` 旧上限 1800ms;标签很满时一次后台预暖 `add_child` 偶发拖到 3.8s,点击会被拖成 1.8s+ 的卡顿。
+
+**结构性改动**:
+- `apps/desktop/src-tauri/src/embedded_browser_dock.rs`:
+  - `new_tab_with_id_container` 末尾由“仅接管成功才补位”扩为“接管成功补位;未接管且目标不是 `about:blank` 的任何真实新标签(冷建外链、带外链启动、自定义容器/移动站点)`dock-prewarm-rearm-cold-path` + 900ms 后补位预暖”,从根上消除带外链启动/非接管路径的永久无预暖状态。
+  - `close_tab` 增加“关闭的是隐藏预暖位”判定:在既有 `sweep_orphan_hosts` 之后记录 `dock-prewarm-rearm-after-close` 并 300ms 后自愈补位,关闭预暖标签不再永久退化为冷建。
+  - `wait_for_idle_external_prewarm` 等待上限从 1800ms 压到 300ms(预暖正常 90~250ms;超时立刻走现场建标签保证点击响应,未消费的预暖位保留给下一跳)。
+- `apps/desktop/src-tauri/src/startup_guard.rs`:
+  - 新增 `FAST_SIW_PROBE_TIMEOUT_MS=150` 快路:`preflight` 在确认单实例互斥体存在后,先用 `FindWindowW({id}-sic, {id}-siw)` 找到已有实例窗口并投 150ms `WM_NULL` 探测;有应答就立即 `send_fast_handoff` 并退出,不再进入 `sample_other` 全量采样;150ms 内无应答/发送失败原样落回 2s 探针与完整 `decide`,不改挂死判定、启动相位与清理语义。
+  - 抽出 `finish_fast_handoff_exit` 复用“外部唤起记一行快速移交日志并 exit(0)”,删除原 `HandoffToExisting` 分支重复代码。
+
+**dev24x 独立标识隔离实测(`com.ihui.desktop.dev24x`,独立数据目录;直接第二实例 + 探针 127.0.0.1:18767)**:
+- 带外链启动(模拟默认浏览器唤起)后日志出现 `dock-prewarm-rearm-cold-path` 并成功补位;后续外链全部 `dock-prewarm-adopted`,不再现场冷建控制器。
+- 应用内 `single-instance-callback → 探针命中`:热链常见 **24~48ms**,顺序填满标签/满标签后仍为 **41~89ms**;直接第二实例预检耗时从旧 12~16ms 降为 **2~3ms**(日志 `免 Tauri 初始化,预检耗时 2ms/3ms`)。
+- 预暖偶发 3.85s 的样本不再拖住点击:等待窗 300ms 到点走现场建标签,该次点击墙钟明显回落。
+
+**正式版构建与部署**:
+- 正式标识 `com.ihui.desktop`、版本沿当前正式版本线从并发会话已部署的 `1.43.3` 前进为 **`1.43.4`**(遵守末位递增,不回退);构建产物 29,197,824 字节,SHA256 `3000D39CB2DED656C738FDCE6BE4992CDFC5779C7E0E698AB47067C590E31A33`,FileVersion/ProductVersion 均 `1.43.4`;部署到 `D:\software\智汇AI\versions\1.43.4\ihui-app.exe`;`state.json` 由 `current=1.43.3 / previous=1.41.2` 更新为 `current=1.43.4 / previous=1.43.3 / pending=null / fail_count=0`。
+
+**正式 Launcher 路径实测(真实入口 `D:\software\智汇AI\智汇AI.exe --ihui-url "http://127.0.0.1:18767/probe?tag=..."`,探针 0.5ms 轮询,`IHUI_STARTUP_TRACE=1`)**:
+
+| 样本 | 条件 | 墙钟(起进程→探针命中) | 小 Launcher 退出耗时 | 应用内 `single-instance-callback → 探针命中` | 路径 |
+| --- | --- | --- | --- | --- | --- |
+| `p24pr-1` | 停旧实例后首次冷启动 + 首条外链(已有 profile) | **974.7ms** | 小 Launcher 退出后由新主进程接管 | 应用内 `run-start→命中` 936ms(原生窗 shown 约 432ms、首条 `add_child` 约 475ms、`dock-prewarm-rearm-cold-path` 在首条创建末尾立即安排补位) | 冷建首条,首条创建结束即补位预暖,预暖随后 READY |
+| `p24pr-2` | 首条后约 2.5s 第二次点击 | **37.9ms** | 19.7ms | 21ms | `dock-prewarm-adopted` 接管预暖导航 |
+| `p24pr-3` | 同上 | **44.9ms** | 20.8ms | 29ms | 同上 |
+| `p24pr-4` | 同上 | **64.8ms** | 30.4ms | 38ms | 同上 |
+| `p24pr-5` | 同上 | **42.8ms** | 17.2ms | 29ms | 同上 |
+
+- trace 验证:首次冷建首条 `dock-cold-direct-nav` 完成后 1ms 即出现 `dock-prewarm-rearm-cold-path`,补位预暖 `dock-prewarm-create-start → dock-prewarm-ready` 约 235ms(在第二次点击前早已 READY);后续 4 条全部 `dock-prewarm-adopted`,无现场 `新建宿位` 冷建,小 Launcher 走 `secondary: fast-handoff via WM_COPYDATA` 后 17~30ms 退出。
+- **真实窗口证据**:`docs/benchmark-evidence/2026-12/desktop-external-url-rearm-fastprobe24-prod-2026-12-29.png`(正式版 1.43.4 PrintWindow 抓拍:顶栏「首页/浏览器」、停靠标签 `cb-probe` 多标签、当前地址 `http://127.0.0.1:18767/probe?tag=p24pr-5`、页面绿色 `HIT tag: p24pr-5`,停靠位置正常无漂移)。
+
+**结论与边界**:本轮把“带外链启动后永远不建预暖位”“关闭预暖后永久冷建”“健康单例白做全量进程采样”“预暖建立中死等 1.8s”四处结构性慢点消除;正式入口后续热链墙钟 **37.9~64.8ms**(小 Launcher 退出 17~30ms,应用内收到回调到探针命中 21~38ms)。首次冷启动首条外链仍为 **974.7ms** 量级(全新 WebView2 profile/首条控制器创建无法靠补位预暖缩短),不宣称首条毫秒级;首次启动 trace 中主页恢复旧标签时也会新生标签并触发补位(补位调度有 900ms 去抖合并,最终仅保留一个预暖位),属于预期行为。
