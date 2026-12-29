@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { useMounted } from '@/hooks/use-mounted'
-import { useLanguageStore, type Language } from '@/stores/language'
+import { useLanguageStore, type LanguagePreference } from '@/stores/language'
 import { useAppearanceStore } from '@/stores/appearance-settings'
 import { applySkinChoice, resolveSkinChoice } from '@/lib/theme-skins'
 import { useNotificationStore } from '@/stores/notification'
@@ -154,7 +154,7 @@ export function SidebarUserRow({
   const user = useAuthStore((s) => s.user)
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const logout = useAuthStore((s) => s.logout)
-  const { locale, setLocale } = useLanguageStore()
+  const { locale, preference, setLocale, setSystemPreference } = useLanguageStore()
   // 展示货币:auto 时按生效币种勾选(菜单每次打开重新渲染,读取模块级偏好即可)
   const selectedDisplayCurrency = getSelectedCurrency()
   const effectiveDisplayCurrency = getActiveCurrency()
@@ -316,9 +316,15 @@ export function SidebarUserRow({
   }
 
   // 语言切换:store 更新 → I18nProvider 重新渲染 → NextIntlClientProvider 拿到新 locale+messages。
-  const handleLocaleChange = (code: Language) => {
-    if (code === locale) return
-    // setLocale 内部会镜像写 `locale` cookie 供 SSR 首帧取用(见 @/lib/locale-cookie)
+  // 2026-12-30:新增「跟随系统」选项;判断是否当前项看 preference 而非 locale(否则系统偏好下
+  // 当前解析语言和显式项会同时打勾),显式选择写 locale_source=user,跟随系统写 system。
+  const handleLocaleChange = (code: LanguagePreference) => {
+    if (code === preference) return
+    if (code === 'system') {
+      setSystemPreference()
+      return
+    }
+    // setLocale 内部会镜像写带来源标记的 `locale` cookie 供 SSR 首帧取用(见 @/lib/locale-cookie)
     setLocale(code)
   }
 
@@ -639,23 +645,42 @@ export function SidebarUserRow({
       {
         key: 'appearance-language',
         label: t('language'),
-        trailing: subValue(LANGUAGES.find((l) => l.code === locale)?.name ?? locale),
-        children: LANGUAGES.map((lang) => ({
-          key: `lang-${lang.code}`,
-          label: (
-            <span className="flex items-center gap-2">
-              <span
-                data-lang-code={lang.code}
-                className="flex h-5 w-7 shrink-0 items-center justify-center rounded-md border border-line-container text-badge font-bold tracking-wide text-foreground"
-              >
-                {lang.badge}
+        trailing: subValue(
+          preference === 'system'
+            ? ts('themeSystem')
+            : (LANGUAGES.find((l) => l.code === preference)?.name ?? locale),
+        ),
+        children: [
+          {
+            key: 'lang-system',
+            label: (
+              <span className="flex items-center gap-2">
+                <span className="flex h-5 w-7 shrink-0 items-center justify-center rounded-md border border-line-container text-badge font-bold tracking-wide text-foreground">
+                  SYS
+                </span>
+                <span>{ts('themeSystem')}</span>
               </span>
-              <span>{lang.name}</span>
-            </span>
-          ),
-          trailing: checkMark(locale === lang.code),
-          onSelect: () => handleLocaleChange(lang.code),
-        })),
+            ),
+            trailing: checkMark(preference === 'system'),
+            onSelect: () => handleLocaleChange('system'),
+          },
+          ...LANGUAGES.map((lang) => ({
+            key: `lang-${lang.code}`,
+            label: (
+              <span className="flex items-center gap-2">
+                <span
+                  data-lang-code={lang.code}
+                  className="flex h-5 w-7 shrink-0 items-center justify-center rounded-md border border-line-container text-badge font-bold tracking-wide text-foreground"
+                >
+                  {lang.badge}
+                </span>
+                <span>{lang.name}</span>
+              </span>
+            ),
+            trailing: checkMark(preference === lang.code),
+            onSelect: () => handleLocaleChange(lang.code),
+          })),
+        ],
       },
       {
         key: 'appearance-theme-skin',

@@ -6,7 +6,7 @@
 
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import { useTranslations, useLocale } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { Building2, ChevronRight, Palette } from 'lucide-react'
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
@@ -54,11 +54,14 @@ import { useAuthStore } from '@/stores/auth'
 import { canSeeTenantAdminEntry } from '@/components/sidebar/use-nav-visibility'
 import { useMyTenantRoles } from '@/hooks/use-my-tenant-roles'
 import { PageShell } from '@/components/common'
+import { useLanguageStore, type Language } from '@/stores/language'
 
 export default function SettingsPage() {
   const t = useTranslations('settings')
   const tTenantApps = useTranslations('tenantApps')
-  const locale = useLocale()
+  const preference = useLanguageStore((s) => s.preference)
+  const setLocalePreference = useLanguageStore((s) => s.setLocale)
+  const setSystemPreference = useLanguageStore((s) => s.setSystemPreference)
   const [collapsed, setCollapsed] = useSidebarCollapsed()
 
   const roleId = useAuthStore((s) => s.user?.roleId)
@@ -70,10 +73,15 @@ export default function SettingsPage() {
     tenantRoles: loaded ? roles : undefined,
   })
 
-  const switchLocale = (l: string) => {
-    if (l === locale) return
-    document.cookie = `locale=${l};path=/;max-age=31536000`
-    window.location.reload()
+  // 2026-12-30:语言改由 store 统一落盘(localStorage + 带 locale_source 的 cookie),
+  // 不再手写裸 cookie 后整页 reload;旧版裸 locale 由 store 启动迁移自动跟随系统纠正。
+  const switchLocale = (next: string) => {
+    if (next === 'system') {
+      if (preference !== 'system') setSystemPreference()
+      return
+    }
+    if (next === preference) return
+    setLocalePreference(next as Language)
   }
 
   return (
@@ -111,7 +119,7 @@ export default function SettingsPage() {
                 {/* 2026-12-26「网络加速 · 8K」：桌面端独占（浏览器里卡片自己不渲染） */}
                 <NetAccelCard />
                 <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
-                  <LanguageCard t={t} locale={locale} onSelect={switchLocale} />
+                  <LanguageCard t={t} locale={preference} onSelect={switchLocale} />
                   <SidebarCard t={t} collapsed={collapsed} onToggle={setCollapsed} />
                 </div>
                 <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">

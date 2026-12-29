@@ -33,7 +33,8 @@ export function LanguageCard({ t, locale, onSelect }: Props) {
       </CardHeader>
       <CardContent>
         {/* P2-12(2026-12-04):五个语言大按钮占掉首屏近一半,改为下拉选择,
-            默认只显示当前语言,选中即切换。 */}
+            默认只显示当前语言,选中即切换。2026-12-30:新增「跟随系统」,默认选中它;
+            旧版残留语言不再被当成用户显式选择。 */}
         <div className="relative max-w-xs">
           <NativeSelect
             aria-label={t('language')}
@@ -41,6 +42,7 @@ export function LanguageCard({ t, locale, onSelect }: Props) {
             onChange={(event) => onSelect(event.target.value)}
             className="h-10 w-full appearance-none rounded-md border border-line-container bg-background pl-3 pr-[calc(var(--spacing-3xl)_+_var(--spacing-xs))] text-body transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
           >
+            <option value="system">{t('themeSystem')}</option>
             {LOCALES.map((item) => (
               <option key={item.key} value={item.key}>
                 {item.label}

@@ -13,7 +13,7 @@
 
 import * as React from 'react'
 import dynamic from 'next/dynamic'
-import { useTranslations, useLocale } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import { Monitor, Globe, Languages, Check, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
@@ -28,7 +28,7 @@ import {
 } from '@ihui/ui-react'
 import { useDesktop } from '@/hooks/use-desktop'
 import { clearWebViewCache } from '@/lib/tauri-bridge'
-import { useLanguageStore, type Language } from '@/stores/language'
+import { useLanguageStore, type Language, type LanguagePreference } from '@/stores/language'
 import { PageShell } from '@/components/common'
 import { useSidebarCollapsed } from '@/hooks/use-sidebar-collapsed'
 
@@ -105,19 +105,24 @@ const DataCard = dynamic(
 export default function PreferencesPage() {
   const t = useTranslations('settings')
   const t2 = useTranslations('appearanceSettings')
-  const locale = useLocale()
+  const preference = useLanguageStore((s) => s.preference)
   const [collapsed, setCollapsed] = useSidebarCollapsed()
   const [cacheCleaning, setCacheCleaning] = React.useState(false)
   const { isDesktop } = useDesktop()
 
-  const switchLocale = (l: string) => {
-    if (l === locale) return
+  const switchLocale = (next: string) => {
+    const value = next as LanguagePreference
+    if (value === preference) return
     // 2026-12-05:原实现只写 cookie + window.location.reload(),绕开了 useLanguageStore —
     // 结果是 localStorage('ihui-language') 不被更新(i18n-provider 与下次冷启动都从它取值),
     // 也不会触发 setLocale 里的账号级上推,服务端永远收不到用户改过语言。
     // 改为走 store:Provider 监听 locale 变化自动换词包、写 cookie、补齐 <html lang>、上推服务端,
     // 不再需要整页重载,也就没有重载带来的白屏与滚动位置丢失。
-    useLanguageStore.getState().setLocale(l as Language)
+    if (value === 'system') {
+      useLanguageStore.getState().setSystemPreference()
+      return
+    }
+    useLanguageStore.getState().setLocale(value as Language)
   }
 
   const handleClearCache = async () => {
@@ -140,6 +145,7 @@ export default function PreferencesPage() {
   // 用户都能一眼认出自己的母语。原列表只有中简/英两种,与系统实际支持的 5 种对不上,
   // 繁中、日、韩用户在极简设置页里根本选不到(只能在侧边栏那一处切换)。
   const locales = [
+    { key: 'system', label: t('themeSystem') },
     { key: 'zh-CN', label: '简体中文' },
     { key: 'zh-TW', label: '繁體中文' },
     { key: 'en', label: 'English' },
@@ -204,7 +210,7 @@ export default function PreferencesPage() {
               <CardContent>
                 <div className="grid grid-cols-2 gap-2">
                   {locales.map((item) => {
-                    const active = locale === item.key
+                    const active = preference === item.key
                     return (
                       <SelectableCard
                         key={item.key}
@@ -213,7 +219,11 @@ export default function PreferencesPage() {
                         onClick={() => switchLocale(item.key)}
                         className="justify-center text-body"
                       >
-                        <Globe className="h-4 w-4" />
+                        {item.key === 'system' ? (
+                          <Monitor className="h-4 w-4" />
+                        ) : (
+                          <Globe className="h-4 w-4" />
+                        )}
                         {item.label}
                         {active && <Check className="h-4 w-4" />}
                       </SelectableCard>
