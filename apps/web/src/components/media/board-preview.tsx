@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { Loading } from '@ihui/ui-react'
-import { parseBoard, type BoardDoc } from './board-model'
+import { boardConnectorEndpoints, parseBoard, type BoardDoc } from './board-model'
 
 interface BoardPreviewProps {
   readonly src: string
@@ -69,6 +69,37 @@ export function BoardPreview({ src, className }: BoardPreviewProps) {
       className={`overflow-auto rounded-lg border border-line-container bg-background ${className ?? ''}`}
     >
       <div className="relative" style={{ width, height }}>
+        {(doc.connectors ?? []).map((connector) => {
+          const points = boardConnectorEndpoints(doc, connector)
+          if (!points) return null
+          return (
+            <svg
+              key={connector.id}
+              className="pointer-events-none absolute inset-0 text-muted-foreground"
+              width={width}
+              height={height}
+            >
+              <line
+                x1={points.x1}
+                y1={points.y1}
+                x2={points.x2}
+                y2={points.y2}
+                stroke="currentColor"
+                strokeWidth={2}
+              />
+              {connector.label ? (
+                <text
+                  x={(points.x1 + points.x2) / 2}
+                  y={(points.y1 + points.y2) / 2 - 4}
+                  textAnchor="middle"
+                  className="fill-muted-foreground text-[10px]"
+                >
+                  {connector.label}
+                </text>
+              ) : null}
+            </svg>
+          )
+        })}
         {doc.elements.length === 0 ? (
           <p className="p-4 text-body text-muted-foreground">画板还是空的</p>
         ) : null}

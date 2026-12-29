@@ -8,10 +8,13 @@ import * as React from 'react'
 import { Save, Trash2, X } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import {
+  addBoardConnector,
   addBoardElement,
+  boardConnectorEndpoints,
   bringBoardElementToFront,
   createBoardElement,
   parseBoard,
+  removeBoardConnector,
   removeBoardElement,
   serializeBoard,
   updateBoardElement,
@@ -48,6 +51,7 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
   const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
   const [dirty, setDirty] = React.useState(false)
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
+  const [connectTarget, setConnectTarget] = React.useState('')
   const docRef = React.useRef<BoardDoc | null>(null)
   const dragRef = React.useRef<DragState | null>(null)
 
@@ -219,6 +223,37 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
         onPointerCancel={endDrag}
       >
         <div className="relative" style={{ width: 960, height: 520 }}>
+          {(doc.connectors ?? []).map((connector) => {
+            const points = boardConnectorEndpoints(doc, connector)
+            if (!points) return null
+            return (
+              <svg
+                key={connector.id}
+                className="pointer-events-none absolute inset-0 text-muted-foreground"
+                width={960}
+                height={520}
+              >
+                <line
+                  x1={points.x1}
+                  y1={points.y1}
+                  x2={points.x2}
+                  y2={points.y2}
+                  stroke="currentColor"
+                  strokeWidth={2}
+                />
+                {connector.label ? (
+                  <text
+                    x={(points.x1 + points.x2) / 2}
+                    y={(points.y1 + points.y2) / 2 - 4}
+                    textAnchor="middle"
+                    className="fill-muted-foreground text-[10px]"
+                  >
+                    {connector.label}
+                  </text>
+                ) : null}
+              </svg>
+            )
+          })}
           {doc.elements.length === 0 ? (
             <p className="p-4 text-body text-muted-foreground">画板还是空的，先添加一个元素。</p>
           ) : null}
@@ -330,6 +365,66 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                   />
                 </label>
               </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="连线到"
+                  data-testid="board-connect-target"
+                  value={connectTarget}
+                  onChange={(event) => setConnectTarget(event.target.value)}
+                  className="h-8 rounded-md border border-line-container bg-background px-2 text-body"
+                >
+                  <option value="">连线到…</option>
+                  {doc.elements
+                    .filter((item) => item.id !== selected.id)
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {TYPE_LABEL[item.type]} · {item.text || '（空）'}
+                      </option>
+                    ))}
+                </select>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  data-testid="board-connect-add"
+                  disabled={!connectTarget}
+                  onClick={() => {
+                    apply((current) => addBoardConnector(current, selected.id, connectTarget))
+                    setConnectTarget('')
+                  }}
+                >
+                  添加连线
+                </Button>
+              </div>
+              {(doc.connectors ?? []).length > 0 ? (
+                <div className="flex flex-col gap-1" data-testid="board-connector-list">
+                  <span className="text-label text-muted-foreground">
+                    连线（{doc.connectors?.length ?? 0}）
+                  </span>
+                  {(doc.connectors ?? []).map((connector) => {
+                    const from = doc.elements.find((item) => item.id === connector.from)
+                    const to = doc.elements.find((item) => item.id === connector.to)
+                    return (
+                      <div
+                        key={connector.id}
+                        className="flex items-center justify-between gap-2 text-label text-foreground"
+                      >
+                        <span className="truncate">
+                          {from?.text || '（空）'} → {to?.text || '（空）'}
+                          {connector.label ? `（${connector.label}）` : ''}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="icon-2xs"
+                          aria-label="删除连线"
+                          onClick={() => apply((current) => removeBoardConnector(current, connector.id))}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : null}
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"

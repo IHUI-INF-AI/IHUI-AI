@@ -1,13 +1,17 @@
-
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 import { describe, expect, it } from 'vitest'
 import {
+  addBoardConnector,
   addBoardElement,
+  boardConnectorEndpoints,
   bringBoardElementToFront,
   createBoardDoc,
   createBoardElement,
   findBoardElement,
   parseBoard,
+  removeBoardConnector,
   removeBoardElement,
   serializeBoard,
   updateBoardElement,
@@ -36,5 +40,33 @@ describe('画板模型', () => {
 
     const removed = removeBoardElement(round, rect.id)
     expect(removed.elements.length).toBe(1)
+  })
+
+  it('连线：添加去重/端点中心坐标/删除元素级联清理/序列化往返', () => {
+    let doc = createBoardDoc('连线测试')
+    const a = createBoardElement('note', { x: 0, y: 0, w: 100, h: 40 })
+    const b = createBoardElement('rect', { x: 200, y: 100, w: 100, h: 40 })
+    doc = addBoardElement(addBoardElement(doc, a), b)
+
+    doc = addBoardConnector(doc, a.id, b.id, '流向')
+    expect(doc.connectors?.length).toBe(1)
+    // 自连 / 重复 / 不存在元素都不新增
+    expect(addBoardConnector(doc, a.id, a.id)).toBe(doc)
+    expect(addBoardConnector(doc, a.id, b.id)).toBe(doc)
+    expect(addBoardConnector(doc, a.id, 'missing')).toBe(doc)
+
+    const connector = doc.connectors![0]!
+    const endpoints = boardConnectorEndpoints(doc, connector)
+    expect(endpoints).toEqual({ x1: 50, y1: 20, x2: 250, y2: 120 })
+
+    const round = parseBoard(serializeBoard(doc))
+    expect(round.connectors?.length).toBe(1)
+    expect(round.connectors?.[0]?.label).toBe('流向')
+
+    const detached = removeBoardConnector(round, connector.id)
+    expect(detached.connectors).toBeUndefined()
+
+    const withRemoved = removeBoardElement(round, b.id)
+    expect(withRemoved.connectors).toBeUndefined()
   })
 })
