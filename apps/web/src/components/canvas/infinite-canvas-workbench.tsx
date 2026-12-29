@@ -149,8 +149,10 @@ export function InfiniteCanvasWorkbench() {
   const chatStore = usePaneChatStore()
   const chatStreaming = chatStore((state) => state.isStreaming)
   const containerRef = React.useRef<HTMLDivElement>(null)
+  const workbenchRef = React.useRef<HTMLDivElement>(null)
   const rfNodeCacheRef = React.useRef(new Map<string, RfNodeCacheEntry>())
   const [paletteOpen, setPaletteOpen] = React.useState(false)
+  const [dockPanels, setDockPanels] = React.useState(false)
   const [aiActivity, setAiActivity] = React.useState<CanvasAiActivityState | null>(null)
   const [aiActivitySettled, setAiActivitySettled] = React.useState(false)
   const [aiActivityOutcome, setAiActivityOutcome] = React.useState<'done' | 'error'>('done')
@@ -181,6 +183,20 @@ export function InfiniteCanvasWorkbench() {
     () => summarizeCanvasGeneratingNodes(doc.nodes),
     [doc.nodes],
   )
+  // 画布宿主宽度足够时把侧栏与属性面板停靠在画布两侧,窄面板内才退回悬浮抽屉,
+  // 避免宽屏下两层浮层一起压住节点。
+  React.useEffect(() => {
+    const el = workbenchRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const update = (width: number) => setDockPanels(width >= 1080)
+    update(el.getBoundingClientRect().width)
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0]
+      if (entry) update(entry.contentRect.width)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   // 正在生成的占位节点、以及工具调用刚开始就点名的目标节点,都持续显示 AI 高亮与徽标。
   const aiActiveNodeIdSet = React.useMemo(() => {
     const ids = new Set<string>(aiActivity?.targetNodeIds ?? [])
@@ -964,11 +980,13 @@ export function InfiniteCanvasWorkbench() {
   const hasProject = Boolean(sync.currentProjectId)
   // 画布样式由文档里的「画布样式」节点决定;节点改动后容器圆角与点阵立即跟着变。
   const stylePreset = canvasStylePresetOfDocument(doc)
+  const activityLeft = paletteOpen && !dockPanels ? 260 : 12
 
   return (
     <CanvasWorkbenchContext.Provider value={ctx}>
       <div
-        className="flex h-full min-h-0 flex-col gap-2 bg-background px-2 pb-2 pt-2"
+        ref={workbenchRef}
+        className="flex h-full min-h-0 flex-col gap-2 bg-muted-soft/40 p-2"
         data-testid="ai-panel-infinite-canvas"
       >
         <CanvasToolbar
@@ -995,161 +1013,8 @@ export function InfiniteCanvasWorkbench() {
           compact
         />
 
-        <div
-          ref={containerRef}
-          data-testid="infinite-canvas"
-          data-canvas-style={stylePreset.id}
-          style={canvasStyleCssVars(stylePreset)}
-          data-canvas-sync={[
-            sync.currentVersion ?? '0',
-            doc.nodes.length,
-            dirty ? 'dirty' : 'clean',
-            doc.viewport.zoom.toFixed(2),
-            Math.round(doc.viewport.x),
-            Math.round(doc.viewport.y),
-          ].join(':')}
-          className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-line-container bg-background shadow-elevation-sm"
-        >
-          <ReactFlow
-            nodes={rfNodes}
-            edges={rfEdges}
-            nodeTypes={nodeTypes}
-            edgeTypes={edgeTypes}
-            onlyRenderVisibleElements
-            viewport={doc.viewport}
-            onViewportChange={(viewport) => {
-              const current = store.getState().doc.viewport
-              if (
-                current.x === viewport.x &&
-                current.y === viewport.y &&
-                current.zoom === viewport.zoom
-              ) {
-                return
-              }
-              store.setViewport(viewport, { dirty: false })
-            }}
-            onNodesChange={handleNodesChange}
-            onEdgesChange={handleEdgesChange}
-            onConnect={handleConnect}
-            onNodeClick={handleNodeClick}
-            onEdgeClick={handleEdgeClick}
-            onPaneClick={handlePaneClick}
-            onNodeDragStart={handleNodeDragStart}
-            onNodeDragStop={handleNodeDragStop}
-            connectionLineType={ConnectionLineType.Bezier}
-            connectionLineStyle={{
-              stroke: 'var(--color-line-selected)',
-              strokeWidth: 2,
-              strokeLinecap: 'round',
-            }}
-            connectionRadius={24}
-            fitView={false}
-            minZoom={CANVAS_MIN_ZOOM}
-            maxZoom={CANVAS_MAX_ZOOM}
-            deleteKeyCode={['Backspace', 'Delete']}
-            multiSelectionKeyCode="Shift"
-            zoomOnDoubleClick={false}
-            proOptions={{ hideAttribution: true }}
-            className="bg-transparent [&_.react-flow__attribution]:!bg-transparent [&_.react-flow__pane]:cursor-grab [&_.react-flow__pane.dragging]:cursor-grabbing"
-          >
-            <Background
-              variant={BackgroundVariant.Dots}
-              gap={stylePreset.gridGap}
-              size={stylePreset.gridSize}
-              color="var(--color-line-container-strong)"
-            />
-            {!stylePreset.hideMiniMap && (
-              <MiniMap
-                pannable
-                zoomable
-                nodeColor={(node) =>
-                  node.selected ? 'var(--color-foreground)' : 'var(--color-muted-foreground)'
-                }
-                nodeStrokeWidth={0}
-                style={{ width: 104, height: 66 }}
-                className="!m-3 !rounded-lg !border !border-line-container !bg-card !shadow-elevation-md !transition-opacity"
-                maskColor="rgba(127,127,127,0.14)"
-              />
-            )}
-          </ReactFlow>
-
-          <CanvasAiCursor point={aiCursorPoint} state={aiCursor?.state ?? 'acting'} />
-
-          {(activeLabel || aiLog.length > 0 || generatingSummary) && (
-            <div
-              data-testid="canvas-ai-activity"
-              data-ai-state={activeLabel ? 'active' : 'recent'}
-              data-ai-kind={
-                aiActivity
-                  ? 'tool'
-                  : generatingSummary
-                    ? 'generating'
-                    : chatStreaming
-                      ? 'thinking'
-                      : 'recent'
-              }
-              role="status"
-              aria-live="polite"
-              className="pointer-events-none absolute left-3 top-3 z-20 w-[min(320px,calc(100%-24px))] rounded-xl border border-line-container bg-card px-3 py-2.5 shadow-elevation-md"
-            >
-              <div className="flex items-start gap-2 text-label font-medium text-foreground">
-                {activeLabel ? (
-                  <Loading
-                    iconOnly
-                    size="md"
-                    motionSafe
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
-                  />
-                ) : (
-                  <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                )}
-                <span className="min-w-0 flex-1 break-words leading-snug">
-                  {activeLabel ?? t('aiRecent')}
-                </span>
-              </div>
-              {activeLabel && (
-                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-size-caption text-muted-foreground">
-                  <span className="shrink-0 tabular-nums" aria-hidden="true">
-                    {activeElapsed !== null
-                      ? t('elapsedPrefix', { elapsed: formatElapsedLabel(activeElapsed, t) })
-                      : fastSyncing
-                        ? t('syncingRealtime')
-                        : t('syncingBackground')}
-                  </span>
-                  <span aria-hidden="true" className="shrink-0 opacity-50">
-                    ·
-                  </span>
-                  <span className="min-w-0">{activeHint}</span>
-                </div>
-              )}
-              {aiLog.length > 0 && (
-                <ul className="mt-1.5 space-y-1">
-                  {aiLog.slice(0, 5).map((entry) => (
-                    <li
-                      key={entry.id}
-                      className="flex items-start gap-1.5 text-size-caption text-muted-foreground"
-                    >
-                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary" />
-                      <span className="min-w-0 flex-1 break-words">{entry.text}</span>
-                      <span className="shrink-0 tabular-nums opacity-70">
-                        {AI_LOG_TIME_FORMAT.format(entry.time)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {activeLabel && (
-                <div
-                  className="mt-2 h-0.5 overflow-hidden rounded-xs bg-primary/15"
-                  aria-hidden="true"
-                >
-                  <div className="h-full w-1/2 rounded-xs bg-primary motion-safe:animate-pulse" />
-                </div>
-              )}
-            </div>
-          )}
-
-          {paletteOpen && (
+        <div className="flex min-h-0 flex-1 gap-2">
+          {paletteOpen && dockPanels && (
             <CanvasSidebar
               projects={sync.projects}
               currentProjectId={sync.currentProjectId}
@@ -1162,63 +1027,249 @@ export function InfiniteCanvasWorkbench() {
               onAddNode={addNodeAtViewportCenter}
               onAddCapability={addCapabilityAtViewportCenter}
               onClose={() => setPaletteOpen(false)}
+              docked
             />
           )}
+          <div
+            ref={containerRef}
+            data-testid="infinite-canvas"
+            data-canvas-style={stylePreset.id}
+            style={canvasStyleCssVars(stylePreset)}
+            data-canvas-sync={[
+              sync.currentVersion ?? '0',
+              doc.nodes.length,
+              dirty ? 'dirty' : 'clean',
+              doc.viewport.zoom.toFixed(2),
+              Math.round(doc.viewport.x),
+              Math.round(doc.viewport.y),
+            ].join(':')}
+            className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-line-container bg-card shadow-elevation-sm"
+          >
+            <ReactFlow
+              nodes={rfNodes}
+              edges={rfEdges}
+              nodeTypes={nodeTypes}
+              edgeTypes={edgeTypes}
+              onlyRenderVisibleElements
+              viewport={doc.viewport}
+              onViewportChange={(viewport) => {
+                const current = store.getState().doc.viewport
+                if (
+                  current.x === viewport.x &&
+                  current.y === viewport.y &&
+                  current.zoom === viewport.zoom
+                ) {
+                  return
+                }
+                store.setViewport(viewport, { dirty: false })
+              }}
+              onNodesChange={handleNodesChange}
+              onEdgesChange={handleEdgesChange}
+              onConnect={handleConnect}
+              onNodeClick={handleNodeClick}
+              onEdgeClick={handleEdgeClick}
+              onPaneClick={handlePaneClick}
+              onNodeDragStart={handleNodeDragStart}
+              onNodeDragStop={handleNodeDragStop}
+              connectionLineType={ConnectionLineType.Bezier}
+              connectionLineStyle={{
+                stroke: 'var(--color-line-selected)',
+                strokeWidth: 2,
+                strokeLinecap: 'round',
+              }}
+              connectionRadius={24}
+              fitView={false}
+              minZoom={CANVAS_MIN_ZOOM}
+              maxZoom={CANVAS_MAX_ZOOM}
+              deleteKeyCode={['Backspace', 'Delete']}
+              multiSelectionKeyCode="Shift"
+              zoomOnDoubleClick={false}
+              proOptions={{ hideAttribution: true }}
+              className="bg-transparent [&_.react-flow__attribution]:!bg-transparent [&_.react-flow__pane]:cursor-grab [&_.react-flow__pane.dragging]:cursor-grabbing"
+            >
+              <Background
+                variant={BackgroundVariant.Dots}
+                gap={stylePreset.gridGap}
+                size={stylePreset.gridSize}
+                color="var(--color-line-container-strong)"
+              />
+              {!stylePreset.hideMiniMap && (
+                <MiniMap
+                  pannable
+                  zoomable
+                  nodeColor={(node) =>
+                    node.selected ? 'var(--color-foreground)' : 'var(--color-muted-foreground)'
+                  }
+                  nodeStrokeWidth={0}
+                  style={{ width: 112, height: 72 }}
+                  className="!m-3 !rounded-lg !border !border-line-container !bg-card/95 !shadow-elevation-sm !transition-opacity"
+                  maskColor="rgba(127,127,127,0.14)"
+                />
+              )}
+            </ReactFlow>
 
-          {selectedNode && (
+            <CanvasAiCursor point={aiCursorPoint} state={aiCursor?.state ?? 'acting'} />
+
+            {(activeLabel || aiLog.length > 0 || generatingSummary) && (
+              <div
+                data-testid="canvas-ai-activity"
+                data-ai-state={activeLabel ? 'active' : 'recent'}
+                data-ai-kind={
+                  aiActivity
+                    ? 'tool'
+                    : generatingSummary
+                      ? 'generating'
+                      : chatStreaming
+                        ? 'thinking'
+                        : 'recent'
+                }
+                role="status"
+                aria-live="polite"
+                style={{
+                  left: activityLeft,
+                  top: 12,
+                  width: `min(300px, calc(100% - ${activityLeft + 12}px))`,
+                }}
+                className="pointer-events-none absolute z-20 rounded-xl border border-line-container bg-card px-3 py-2.5 shadow-elevation-md"
+              >
+                <div className="flex items-start gap-2 text-label font-medium text-foreground">
+                  {activeLabel ? (
+                    <Loading
+                      iconOnly
+                      size="md"
+                      motionSafe
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
+                    />
+                  ) : (
+                    <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  )}
+                  <span className="min-w-0 flex-1 break-words leading-snug">
+                    {activeLabel ?? t('aiRecent')}
+                  </span>
+                </div>
+                {activeLabel && (
+                  <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-size-caption text-muted-foreground">
+                    <span className="shrink-0 tabular-nums" aria-hidden="true">
+                      {activeElapsed !== null
+                        ? t('elapsedPrefix', { elapsed: formatElapsedLabel(activeElapsed, t) })
+                        : fastSyncing
+                          ? t('syncingRealtime')
+                          : t('syncingBackground')}
+                    </span>
+                    <span aria-hidden="true" className="shrink-0 opacity-50">
+                      ·
+                    </span>
+                    <span className="min-w-0">{activeHint}</span>
+                  </div>
+                )}
+                {aiLog.length > 0 && (
+                  <ul className="mt-1.5 space-y-1">
+                    {aiLog.slice(0, 5).map((entry) => (
+                      <li
+                        key={entry.id}
+                        className="flex items-start gap-1.5 text-size-caption text-muted-foreground"
+                      >
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary" />
+                        <span className="min-w-0 flex-1 break-words">{entry.text}</span>
+                        <span className="shrink-0 tabular-nums opacity-70">
+                          {AI_LOG_TIME_FORMAT.format(entry.time)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {activeLabel && (
+                  <div
+                    className="mt-2 h-0.5 overflow-hidden rounded-xs bg-primary/15"
+                    aria-hidden="true"
+                  >
+                    <div className="h-full w-1/2 rounded-xs bg-primary motion-safe:animate-pulse" />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {paletteOpen && !dockPanels && (
+              <CanvasSidebar
+                projects={sync.projects}
+                currentProjectId={sync.currentProjectId}
+                onOpenProject={(id) => void handleOpenProject(id)}
+                onCreateStarter={() => void handleCreateStarter()}
+                onCreateWorkflow={() => void handleCreateWorkflow()}
+                onCreateAiBoard={() => void handleCreateAiBoard()}
+                onDeleteProject={(id) => void handleDeleteProject(id)}
+                onImportAiPanels={handleImportAiPanels}
+                onAddNode={addNodeAtViewportCenter}
+                onAddCapability={addCapabilityAtViewportCenter}
+                onClose={() => setPaletteOpen(false)}
+              />
+            )}
+
+            {selectedNode && !dockPanels && (
+              <CanvasInspector
+                node={selectedNode}
+                onClose={() => store.clearSelection()}
+                onDelete={() => store.removeNodes([selectedNode.id])}
+                onDuplicate={() => store.duplicateNode(selectedNode.id)}
+                onBringToFront={() => store.bringNodeToFront(selectedNode.id)}
+              />
+            )}
+
+            <CanvasSelectionBar offsetLeft={paletteOpen && !dockPanels ? 260 : 0} />
+
+            {doc.nodes.length === 0 && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <p className="rounded-xl border border-dashed border-line-container-strong bg-card/90 px-5 py-3 text-center text-label text-muted-foreground shadow-elevation-sm">
+                  {t('emptyCanvasHint')}
+                </p>
+              </div>
+            )}
+
+            {sync.status === 'conflict' && (
+              <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
+                <span className="text-label text-foreground">{sync.error ?? t('cloudNewer')}</span>
+                <Button type="button" size="sm" onClick={() => void controller.overwriteRemote()}>
+                  {t('keepLocalOverwrite')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void controller.adoptRemote()}
+                >
+                  {t('adoptCloud')}
+                </Button>
+              </div>
+            )}
+
+            {sync.status === 'error' && (
+              <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
+                <span className="truncate text-label text-destructive">
+                  {sync.error ?? t('saveFailed')}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    if (controller.getState().currentProjectId) void controller.saveNow()
+                    else void handleSave()
+                  }}
+                >
+                  {t('retry')}
+                </Button>
+              </div>
+            )}
+          </div>
+          {selectedNode && dockPanels && (
             <CanvasInspector
               node={selectedNode}
               onClose={() => store.clearSelection()}
               onDelete={() => store.removeNodes([selectedNode.id])}
               onDuplicate={() => store.duplicateNode(selectedNode.id)}
               onBringToFront={() => store.bringNodeToFront(selectedNode.id)}
+              docked
             />
-          )}
-
-          <CanvasSelectionBar offsetLeft={paletteOpen ? 264 : 0} />
-
-          {doc.nodes.length === 0 && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <p className="rounded-xl border border-line-container bg-card px-4 py-2.5 text-label text-muted-foreground shadow-elevation-sm">
-                {t('emptyCanvasHint')}
-              </p>
-            </div>
-          )}
-
-          {sync.status === 'conflict' && (
-            <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
-              <span className="text-label text-foreground">{sync.error ?? t('cloudNewer')}</span>
-              <Button type="button" size="sm" onClick={() => void controller.overwriteRemote()}>
-                {t('keepLocalOverwrite')}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => void controller.adoptRemote()}
-              >
-                {t('adoptCloud')}
-              </Button>
-            </div>
-          )}
-
-          {sync.status === 'error' && (
-            <div className="absolute bottom-4 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-lg border border-line-container-strong bg-card px-3 py-2 shadow-elevation-md">
-              <span className="truncate text-label text-destructive">
-                {sync.error ?? t('saveFailed')}
-              </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  if (controller.getState().currentProjectId) void controller.saveNow()
-                  else void handleSave()
-                }}
-              >
-                {t('retry')}
-              </Button>
-            </div>
           )}
         </div>
       </div>

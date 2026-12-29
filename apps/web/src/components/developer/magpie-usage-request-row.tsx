@@ -9,6 +9,7 @@
 import { useTranslations } from 'next-intl'
 import type { UsageAttempt, UsageRow } from './magpie-usage-types'
 import { fmtUsageTime, fmtUsageTokens } from './magpie-usage-format'
+import { StatusPill } from '@ihui/ui-react'
 
 function attemptTone(status: UsageAttempt['status']): string {
   if (status === 'success') return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
@@ -56,15 +57,15 @@ export function MagpieUsageRequestRow({ row }: { row: UsageRow }) {
     <div className="space-y-1.5 rounded-md bg-muted/40 p-2 text-label">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span
-            className={`rounded-md px-2 py-0.5 font-medium ${
+          <StatusPill
+            className={`    ${
               row.failed
                 ? 'bg-red-500/10 text-red-600 dark:text-red-400'
                 : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
             }`}
           >
             {row.failed ? t('failed') : t('success')}
-          </span>
+          </StatusPill>
           <span className="font-medium">{row.agent}</span>
           <span className="truncate">{row.model}</span>
           {row.provider ? <span className="text-muted-foreground">{t('source', { provider: row.provider })}</span> : null}

@@ -7,26 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Handle, NodeResizer, Position, useStore, type Node, type NodeProps } from '@xyflow/react'
-import {
-  AppWindow,
-  BarChart3,
-  BookOpen,
-  Bot,
-  Clock,
-  FileText,
-  GitBranch,
-  GripVertical,
-  Image as ImageIcon,
-  Lock,
-  Music,
-  Paperclip,
-  SlidersHorizontal,
-  Sparkles,
-  Terminal,
-  Type,
-  Video,
-  Wrench,
-} from 'lucide-react'
+import { GripVertical, Lock } from 'lucide-react'
 import {
   CANVAS_ACTION_NODE_TYPE,
   CANVAS_FILE_NODE_TYPE,
@@ -37,14 +18,13 @@ import {
   getCanvasNodeSpec,
   isCanvasNodeLive,
   type CanvasNode,
-  type CanvasNodeCategory,
 } from '@ihui/shared/canvas'
 import { useCanvasWorkbench } from './canvas-context'
 import { CanvasActionNodeBody } from './canvas-action-node-body'
 import { CanvasFileNodeBody } from './canvas-file-node-body'
 import { CanvasMediaNodeBody } from './canvas-media-node-body'
 import { CanvasAiPanelNodeBody } from './canvas-ai-panel-body'
-import { CanvasAiPanelTabIcon } from './canvas-ai-panel-icon'
+import { CanvasNodeTypeIcon } from './canvas-node-icon'
 import { CanvasSurfaceNodeBody } from './canvas-surface-node-body'
 import { CanvasWorkNodeBody } from './canvas-work-node-body'
 import { cn } from '@/lib/utils'
@@ -55,21 +35,6 @@ export type CanvasFlowNode = Node<
   'ihuiCanvasNode'
 >
 
-const CATEGORY_ICON: Record<CanvasNodeCategory, React.ComponentType<{ className?: string }>> = {
-  media: Type,
-  'ai-panel': Sparkles,
-  control: GitBranch,
-  context: SlidersHorizontal,
-  knowledge: BookOpen,
-  document: FileText,
-  data: BarChart3,
-  tool: Wrench,
-  environment: Terminal,
-  app: AppWindow,
-  agent: Bot,
-  structure: Clock,
-}
-
 const ACCENT_DOT_CLASS: Record<string, string> = {
   neutral: 'bg-muted-foreground',
   blue: 'bg-sky-500',
@@ -77,20 +42,6 @@ const ACCENT_DOT_CLASS: Record<string, string> = {
   amber: 'bg-amber-500',
   red: 'bg-rose-500',
   purple: 'bg-violet-500',
-}
-
-function NodeIcon({ node }: { node: CanvasNode }) {
-  const cls = 'h-4 w-4 shrink-0'
-  if (node.type.startsWith('ai-panel:'))
-    return <CanvasAiPanelTabIcon type={node.type} className={cls} />
-  if (node.type === 'image') return <ImageIcon className={cls} />
-  if (node.type === 'video') return <Video className={cls} />
-  if (node.type === 'audio') return <Music className={cls} />
-  if (node.type === CANVAS_FILE_NODE_TYPE) return <Paperclip className={cls} />
-  if (node.type === 'script') return <FileText className={cls} />
-  const spec = getCanvasNodeSpec(node.type)
-  const Icon = CATEGORY_ICON[spec.category] ?? Type
-  return <Icon className={cls} />
 }
 
 function handleTop(index: number, total: number): string {
@@ -112,6 +63,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
   const { store, beginEdit, endEdit } = useCanvasWorkbench()
   // 只订阅「是否达到放大阈值」这个布尔值:平移画布时不再每帧重渲染 28 张节点卡片。
   const liveZoom = useStore((state) => isCanvasNodeLive(false, state.transform[2]))
+  const overviewZoom = useStore((state) => state.transform[2] < 0.4)
   const node = data.node
   if (!node) return null
   const aiActive = Boolean(data.aiActive)
@@ -135,6 +87,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
   const isMedia = MEDIA_TYPES.has(node.type)
   // AI 面板画布默认总览态只显示内容型摘要卡片;单独选中或放大到 175% 以上才挂载完整组件。
   const live = Boolean(selected) || liveZoom
+  const overview = overviewZoom && !selected
   const inputPorts = canvasInputPortsOf(node.type)
   const outputPorts = canvasOutputPortsOf(node.type)
   const accent = node.accent && node.accent !== 'neutral' ? node.accent : null
@@ -178,88 +131,107 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
         className={cn(
           'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border bg-card text-foreground transition-[border-color,box-shadow] duration-150',
           selected
-            ? 'border-line-focus shadow-elevation-lg ring-2 ring-line-focus'
+            ? 'border-line-focus shadow-elevation-lg ring-2 ring-line-focus/80'
             : aiActive
               ? 'border-line-selected shadow-elevation-lg ring-2 ring-line-selected'
               : 'border-line-container shadow-elevation-sm hover:border-line-container-strong hover:shadow-elevation-md',
         )}
       >
-        <div className="canvas-node-drag-handle flex h-11 shrink-0 cursor-grab items-center gap-2.5 bg-card px-3 transition-colors group-hover:bg-muted-soft active:cursor-grabbing">
-          <span
-            className={cn(
-              'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border',
-              isAiPanel
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-line-divider bg-secondary text-foreground',
-            )}
-          >
-            <NodeIcon node={node} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-label font-semibold leading-tight">{node.title}</div>
-            {!isAiPanel && (
-              <div className="mt-0.5 truncate text-size-caption leading-tight text-muted-foreground">
-                {spec.group}
-              </div>
-            )}
-          </div>
-          {accent && (
-            <Tooltip content={t('accentLabel', { color: accent })}>
-              <span
-                className={cn(
-                  'h-2 w-2 shrink-0 rounded-full ring-2 ring-card',
-                  ACCENT_DOT_CLASS[accent],
-                )}
-              />
-            </Tooltip>
-          )}
-          {node.locked && (
-            <Tooltip content={t('nodeLocked')}>
-              <span
-                aria-label={t('nodeLocked')}
-                className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-xs bg-muted text-muted-foreground"
-              >
-                <Lock className="h-2.5 w-2.5" />
-              </span>
-            </Tooltip>
-          )}
-          {aiActive && (
+        {overview ? (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-card p-2 text-center">
             <span
-              data-testid="canvas-node-ai-badge"
-              data-ai-badge={aiBadgeText}
-              aria-label={aiBadgeAria}
-              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-size-caption font-medium text-foreground"
+              aria-hidden="true"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted-soft text-muted-foreground"
             >
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'h-1.5 w-1.5 shrink-0 rounded-full bg-foreground',
-                  aiBadgeBusy && 'animate-pulse',
-                )}
-              />
-              {aiBadgeText}
+              <CanvasNodeTypeIcon type={node.type} className="h-5 w-5 shrink-0" />
             </span>
-          )}
-          <GripVertical
-            aria-hidden="true"
-            className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
-          />
-        </div>
-        <div className={cn('min-h-0 flex-1', isAiPanel || isSurface ? 'overflow-hidden' : 'p-3')}>
-          {isAiPanel ? (
-            <CanvasAiPanelNodeBody node={node} live={live} />
-          ) : isSurface ? (
-            <CanvasSurfaceNodeBody node={node} live={live} />
-          ) : isAction ? (
-            <CanvasActionNodeBody node={node} live={live} />
-          ) : isFile ? (
-            <CanvasFileNodeBody node={node} />
-          ) : isMedia ? (
-            <CanvasMediaNodeBody node={node} />
-          ) : (
-            <CanvasWorkNodeBody node={node} live={live} />
-          )}
-        </div>
+            <div className="line-clamp-2 text-size-caption font-medium leading-tight text-foreground">
+              {node.title}
+            </div>
+            <div className="truncate text-size-badge leading-tight text-muted-foreground">
+              {spec.group}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="canvas-node-drag-handle flex h-10 shrink-0 cursor-grab items-center gap-2 border-b border-line-divider/70 bg-card px-2.5 transition-colors group-hover:bg-muted-soft active:cursor-grabbing">
+              <span
+                className={cn(
+                  'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border',
+                  isAiPanel
+                    ? 'border-line-container bg-secondary text-foreground'
+                    : 'border-line-divider bg-muted-soft text-muted-foreground',
+                )}
+              >
+                <CanvasNodeTypeIcon type={node.type} className="h-3.5 w-3.5 shrink-0" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-label font-semibold leading-tight">{node.title}</div>
+                {!isAiPanel && (
+                  <div className="mt-0.5 truncate text-size-badge leading-tight text-muted-foreground">
+                    {spec.group}
+                  </div>
+                )}
+              </div>
+              {accent && (
+                <Tooltip content={t('accentLabel', { color: accent })}>
+                  <span
+                    className={cn(
+                      'h-2 w-2 shrink-0 rounded-full ring-2 ring-card',
+                      ACCENT_DOT_CLASS[accent],
+                    )}
+                  />
+                </Tooltip>
+              )}
+              {node.locked && (
+                <Tooltip content={t('nodeLocked')}>
+                  <span
+                    aria-label={t('nodeLocked')}
+                    className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-xs bg-muted text-muted-foreground"
+                  >
+                    <Lock className="h-2.5 w-2.5" />
+                  </span>
+                </Tooltip>
+              )}
+              {aiActive && (
+                <span
+                  data-testid="canvas-node-ai-badge"
+                  data-ai-badge={aiBadgeText}
+                  aria-label={aiBadgeAria}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-size-caption font-medium text-foreground"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'h-1.5 w-1.5 shrink-0 rounded-full bg-foreground',
+                      aiBadgeBusy && 'animate-pulse',
+                    )}
+                  />
+                  {aiBadgeText}
+                </span>
+              )}
+              <GripVertical
+                aria-hidden="true"
+                className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
+              />
+            </div>
+            <div className="min-h-0 flex-1 overflow-hidden">
+              {isAiPanel ? (
+                <CanvasAiPanelNodeBody node={node} live={live} />
+              ) : isSurface ? (
+                <CanvasSurfaceNodeBody node={node} live={live} />
+              ) : isAction ? (
+                <CanvasActionNodeBody node={node} live={live} />
+              ) : isFile ? (
+                <CanvasFileNodeBody node={node} />
+              ) : isMedia ? (
+                <CanvasMediaNodeBody node={node} />
+              ) : (
+                <CanvasWorkNodeBody node={node} live={live} />
+              )}
+            </div>
+          </>
+        )}
       </div>
       {outputPorts.map((port, index) => (
         <Handle

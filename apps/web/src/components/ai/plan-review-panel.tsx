@@ -9,7 +9,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ClipboardList, Check, Pencil, Play, Flag, Undo2, RotateCcw, FileEdit } from 'lucide-react'
 
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, Textarea, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 // ============================================================================
@@ -170,9 +170,9 @@ export function PlanReviewPanel({
           <React.Fragment key={p}>
             {/* 阶段连接位:§4 禁分割线,只留间距维持原排布几何 */}
             {i > 0 && <span className="w-3 shrink-0" aria-hidden="true" />}
-            <span
+            <StatusPill
               className={cn(
-                'inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-size-badge font-medium transition-colors',
+                '      text-size-badge  transition-colors',
                 i < phaseIdx
                   ? 'bg-primary/10 text-primary'
                   : i === phaseIdx
@@ -183,7 +183,7 @@ export function PlanReviewPanel({
               aria-current={p === phase ? 'step' : undefined}
             >
               {t(PHASE_LABEL_KEYS[p])}
-            </span>
+            </StatusPill>
           </React.Fragment>
         ))}
       </div>

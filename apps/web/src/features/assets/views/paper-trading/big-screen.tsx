@@ -638,15 +638,15 @@ export function QuantBigScreen({
                           {fmtPct(item.changePct)}）
                         </div>
                       </div>
-                      <span
-                        className={`shrink-0 rounded-md px-2 py-0.5 font-medium ${
+                      <StatusPill
+                        className={`shrink-0     ${
                           item.correct
                             ? 'bg-emerald-400/15 text-emerald-300'
                             : 'bg-rose-400/15 text-rose-300'
                         }`}
                       >
                         {item.correct ? '判断正确' : '判断错误'}
-                      </span>
+                      </StatusPill>
                     </div>
                   ))}
                 </div>

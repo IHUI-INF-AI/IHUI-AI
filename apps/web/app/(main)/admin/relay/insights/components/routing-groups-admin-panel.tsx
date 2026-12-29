@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -128,15 +128,15 @@ export function RoutingGroupsAdminPanel() {
                       </div>
                       <div className="truncate text-muted-foreground">group/{g.slug}</div>
                     </div>
-                    <span
+                    <StatusPill
                       className={
                         g.enabled === false
-                          ? 'shrink-0 rounded-md bg-muted px-2 py-0.5 text-muted-foreground'
-                          : 'shrink-0 rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-600 dark:text-emerald-400'
+                          ? 'shrink-0  bg-muted   text-muted-foreground'
+                          : 'shrink-0  bg-emerald-500/10   text-emerald-600 dark:text-emerald-400'
                       }
                     >
                       {g.enabled === false ? t('disabled') : t('enabled')}
-                    </span>
+                    </StatusPill>
                   </div>
                   <div className="space-y-0.5 text-muted-foreground">
                     <div>

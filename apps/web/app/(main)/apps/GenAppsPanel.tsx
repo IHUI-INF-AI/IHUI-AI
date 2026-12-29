@@ -16,7 +16,7 @@ import { toast } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-app/client'
 import type { GenAppDetail } from '@/gen-app/types'
-import { Loading, Button, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, NativeSelect, StatusPill } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { createDateFormatter } from '@/lib/date-format'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -321,9 +321,9 @@ export function GenAppsPanel() {
                       {app.description || t('noDesc')}
                     </p>
                   </div>
-                  <span
+                  <StatusPill
                     className={cn(
-                      'shrink-0 rounded-md px-2 py-0.5 text-caption font-medium',
+                      'shrink-0    text-caption ',
                       STATUS_STYLE[app.status] ?? STATUS_STYLE.archived,
                     )}
                   >
@@ -334,7 +334,7 @@ export function GenAppsPanel() {
                         : app.status === 'archived'
                           ? t('statusArchived')
                           : app.status}
-                  </span>
+                  </StatusPill>
                 </div>
 
                 <p className="mt-2 text-caption text-muted-foreground">
