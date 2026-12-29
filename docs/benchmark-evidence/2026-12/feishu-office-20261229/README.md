@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 84 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 86 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -119,6 +119,7 @@
 | 9 | 思维笔记 / 画板 | `common.unnamed_mindnote`、`LarkCCM_Docx_Board`（画板） | **第三十二～三十四轮** `.imind` 思维笔记：模型+单测、类型注册/新建/只读预览、大纲编辑器；**第三十八～四十四轮** `.iboard` 画板：模型+单测、类型注册/新建/只读预览、编辑器（加便签/文本/矩形、拖拽移动、缩放、颜色、置顶/置底、复制、删除、连线与标签） | 已做（Web） |
 | 10 | 移动端（RN）办公编辑覆盖 | —（IHUI 跨端红线，非飞书差距） | 仅 Web；RN 无 office 屏 | 独立议题 |
 | 11 | 多维表格「更改图标」 | `Bitable_ChangeIcon`（6 键） | **第七轮已补**：`BitableTable.icon` 字段 + 网格数据表栏图标选择器（10 个预设 + 清除），存进 `.ibase` | 已做 |
+| 12 | 多维表格「编辑历史」 | `Bitable_EditHistory_Onboard`（4 键）、`Bitable_History_FunctionUpdates` | **第八十六轮已补**：`BitableDoc.editHistory`（最新在前，最多 200 条），`updateBitableCell` 值变更时自动留痕（字段名/旧值/新值/时间）+ `listBitableEditHistory` / `clearBitableEditHistory`；网格工具栏「编辑历史」面板可查看与清空 | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -689,6 +690,14 @@
 - Web `apps/web/app/(main)/wiki/page.tsx` 与 RN `apps/mobile-rn/src/screens/WikiScreen.tsx` 同批新增「复制页面」入口（Web 带 `data-testid="wiki-copy-page"`），复制后刷新树并打开副本
 - 测试：`wiki-service.test.ts` 新增第 6 例（含子页复制/排序/缺页/标题上限），6/6 通过；改动文件 ESLint 0 error、Prettier 通过
 - 检查：API / API 客户端 / Web / RN 六文件改动；未新增路由页面、未新增数据库表
+
+### 第八十六轮落地（2026-12-29 追加）：多维表格「编辑历史」
+
+- 对齐飞书 `Bitable_EditHistory_Onboard`：`packages/shared/src/utils/bitable-model.ts` 新增 `BitableEditHistoryEntry` 与 `BitableDoc.editHistory`（最新在前，上限 `BITABLE_EDIT_HISTORY_MAX = 200`）；`updateBitableCell` 检测到值变更时追加留痕（字段名/旧值/新值/时间），并新增 `appendBitableEditHistory` / `listBitableEditHistory`（可按数据表、记录过滤）/ `clearBitableEditHistory`；序列化/解析往返保留、超限自动丢弃最旧条目
+- `apps/web/src/components/media/bitable-grid.tsx`：视图工具栏新增「编辑历史」按钮（`data-testid="bitable-toggle-edit-history"`，带条数计数）与面板（`bitable-edit-history-panel`：时间、记录、字段、旧值→新值，最多展示 50 条；「清空历史」`bitable-edit-history-clear`；空态 `bitable-edit-history-empty`）
+- 五语 i18n `docs.projectFiles` 新增 5 键：`bitableEditHistory`、`bitableEditHistoryHint`、`bitableEditHistoryEmpty`、`bitableEditHistoryEmptyValue`、`bitableEditHistoryClear`
+- 测试：新增 `__tests__/bitable-edit-history.test.ts` 2 例（变更留痕/同值不记/往返/清空 + 上限丢弃最旧），与 `bitable-model` / 高级权限 / 订阅记录回归合计 46/46 通过
+- 检查：ESLint 本轮新代码 0 error（`bitable-grid.tsx:732` 的 `!=` 是 HEAD 存量行）；改动文件 Prettier 通过
 
 ## 七、复现方式
 

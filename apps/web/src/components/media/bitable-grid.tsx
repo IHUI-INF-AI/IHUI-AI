@@ -67,6 +67,7 @@ import {
   buildBitableDashboard,
   buildBitableGantt,
   buildBitablePivot,
+  clearBitableEditHistory,
   clearBitableSubscriptionNotices,
   clampBitableColumnWidth,
   createBitableDashboardWidget,
@@ -87,6 +88,7 @@ import {
   isBitableRecordSubscribed,
   isBitableShareBlocked,
   isSafeAttachmentUrl,
+  listBitableEditHistory,
   moveBitableFieldOrder,
   moveBitableView,
   orderedBitableFields,
@@ -240,6 +242,7 @@ export function BitableGrid({
   const [activeViewId, setActiveViewId] = React.useState('')
   const [iconPickerOpen, setIconPickerOpen] = React.useState(false)
   const [permissionOpen, setPermissionOpen] = React.useState(false)
+  const [editHistoryOpen, setEditHistoryOpen] = React.useState(false)
   const [recordCopyHint, setRecordCopyHint] = React.useState('')
   const [selectedRecordIds, setSelectedRecordIds] = React.useState<string[]>([])
   const [batchEditOpen, setBatchEditOpen] = React.useState(false)
@@ -1838,6 +1841,18 @@ export function BitableGrid({
               >
                 {t('bitableAdvancedPermission')}
                 {doc.permissions?.enabled ? ' ✓' : ''}
+              </Button>
+            ) : null}
+            {activeView.type === 'grid' ? (
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid="bitable-toggle-edit-history"
+                aria-expanded={editHistoryOpen}
+                onClick={() => setEditHistoryOpen((open) => !open)}
+              >
+                {t('bitableEditHistory')}
+                {(doc.editHistory?.length ?? 0) > 0 ? ` (${doc.editHistory?.length ?? 0})` : ''}
               </Button>
             ) : null}
             {activeView.type === 'grid' ? (
@@ -3814,6 +3829,61 @@ export function BitableGrid({
               </>
             ) : null}
           </div>
+        </div>
+      ) : null}
+
+      {activeView.type === 'grid' && editHistoryOpen ? (
+        <div
+          className="flex flex-col gap-1.5 rounded-md border border-line-container bg-background/60 px-2 py-1.5 text-label"
+          data-testid="bitable-edit-history-panel"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-foreground">{t('bitableEditHistory')}</span>
+            <span className="text-muted-foreground">{t('bitableEditHistoryHint')}</span>
+            {(doc.editHistory?.length ?? 0) > 0 ? (
+              <Button
+                variant="bare"
+                size="auto"
+                type="button"
+                className="underline underline-offset-2"
+                data-testid="bitable-edit-history-clear"
+                onClick={() => patch((current) => clearBitableEditHistory(current))}
+              >
+                {t('bitableEditHistoryClear')}
+              </Button>
+            ) : null}
+          </div>
+          {listBitableEditHistory(doc, { tableId: table.id, limit: 50 }).length === 0 ? (
+            <span className="text-muted-foreground" data-testid="bitable-edit-history-empty">
+              {t('bitableEditHistoryEmpty')}
+            </span>
+          ) : (
+            <ul
+              className="font-[weight:inherit] flex max-h-48 flex-col gap-1 overflow-auto"
+              data-testid="bitable-edit-history-list"
+            >
+              {listBitableEditHistory(doc, { tableId: table.id, limit: 50 }).map((entry) => {
+                const record = table.records.find((item) => item.id === entry.recordId)
+                const recordLabel = record ? bitableRecordTitle(table, record, doc) : ''
+                return (
+                  <li key={entry.id} className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-muted-foreground">
+                      {formatAutomationLogTime(entry.at)}
+                    </span>
+                    {recordLabel ? (
+                      <span className="text-muted-foreground">「{recordLabel}」</span>
+                    ) : null}
+                    <span className="font-medium">{entry.fieldName || entry.fieldId}</span>
+                    <span className="text-muted-foreground line-through">
+                      {entry.before || t('bitableEditHistoryEmptyValue')}
+                    </span>
+                    <span>→</span>
+                    <span>{entry.after || t('bitableEditHistoryEmptyValue')}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </div>
       ) : null}
 

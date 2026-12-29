@@ -16,10 +16,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   ADMIN_IMMUTABLE_MESSAGE,
-  INVALID_UUID_PARAM_MESSAGE,
+  INVALID_PARAM_FORMAT_MESSAGE,
   adminImmutabilityMessage,
   causeChainText,
-  invalidUuidParamMessage,
+  invalidInputSyntaxMessage,
 } from '../src/utils/error-cause-chain.js'
 
 describe('causeChainText', () => {
@@ -104,29 +104,40 @@ describe('adminImmutabilityMessage', () => {
 })
 
 /**
- * 「非 UUID 路径参数 → PG 22P02」的改判(2026-12-29)。
- * 全站 API fuzz：835 条带参 GET 打非 UUID 值，61 条把值直接送进 uuid 列 → 500。
+ * 「非法路径参数(非 UUID / 非数字 NaN) → PG 22P02」的改判(2026-12-29)。
+ * 全站 API fuzz：835 条带参 GET 打非 UUID 值，上百条把值直接送进 uuid/integer/bigint 列 → 500。
  * 应在错误处理器统一改判 400「参数格式不正确」，而不是服务端故障。
  */
-describe('invalidUuidParamMessage', () => {
+describe('invalidInputSyntaxMessage', () => {
   it('沿 cause 链认出 PG 22P02 + invalid input syntax for type uuid', () => {
     const root = Object.assign(new Error('invalid input syntax for type uuid: "list"'), {
       code: '22P02',
     })
     const wrapper = new Error('Failed query: select ...', { cause: root })
-    expect(invalidUuidParamMessage(wrapper)).toBe(INVALID_UUID_PARAM_MESSAGE)
+    expect(invalidInputSyntaxMessage(wrapper)).toBe(INVALID_PARAM_FORMAT_MESSAGE)
   })
 
   it('直接抛出的 22P02 也认', () => {
     const e = Object.assign(new Error('invalid input syntax for type uuid: "1"'), { code: '22P02' })
-    expect(invalidUuidParamMessage(e)).toBe(INVALID_UUID_PARAM_MESSAGE)
+    expect(invalidInputSyntaxMessage(e)).toBe(INVALID_PARAM_FORMAT_MESSAGE)
   })
 
-  it('别的 22P02 / 普通错误不吞', () => {
-    const other = Object.assign(new Error('invalid input syntax for type integer: "x"'), { code: '22P02' })
-    expect(invalidUuidParamMessage(other)).toBeNull()
-    expect(invalidUuidParamMessage(new Error('boom'))).toBeNull()
-    expect(invalidUuidParamMessage(undefined)).toBeNull()
+  it('integer / bigint 的 22P02 同样改判 400（Number("list")=NaN 场景）', () => {
+    const a = Object.assign(new Error('invalid input syntax for type integer: "NaN"'), {
+      code: '22P02',
+    })
+    const b = Object.assign(new Error('invalid input syntax for type bigint: "NaN"'), {
+      code: '22P02',
+    })
+    expect(invalidInputSyntaxMessage(a)).toBe(INVALID_PARAM_FORMAT_MESSAGE)
+    expect(invalidInputSyntaxMessage(b)).toBe(INVALID_PARAM_FORMAT_MESSAGE)
+  })
+
+  it('非 22P02 / 普通错误不吞', () => {
+    const other = Object.assign(new Error('column "x" does not exist'), { code: '42703' })
+    expect(invalidInputSyntaxMessage(other)).toBeNull()
+    expect(invalidInputSyntaxMessage(new Error('boom'))).toBeNull()
+    expect(invalidInputSyntaxMessage(undefined)).toBeNull()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
