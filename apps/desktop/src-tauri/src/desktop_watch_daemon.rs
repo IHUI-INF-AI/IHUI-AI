@@ -39,7 +39,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use futures_util::{SinkExt, StreamExt};
+use futures_util::{future::Either, future::select, pin_mut, SinkExt, StreamExt};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 use tokio::time::timeout;
@@ -47,9 +47,13 @@ use tokio_tungstenite::{connect_async, tungstenite::Message};
 
 /// 未显式给会话标识时的默认看屏会话名。
 const DEFAULT_SESSION: &str = "watch_daemon";
-/// 取帧轮询节拍(8ms 一拍):引擎每 30ms 生成一帧,及时取走帧槽里的最新帧。
-const VIDEO_TICK_MS: u64 = 8;
-/// 单次等待服务端下行消息的时间片,保证 8ms 取帧轮询不被阻塞。
+/// 独立取帧线程空闲时的休眠间隔;Windows 下用 1ms 定时器精度,两屏 30fps 时取帧线程约 3ms 一拍。
+const FRAME_SENDER_IDLE_SLEEP_MS: u64 = 4;
+/// 独立取帧线程刚取到帧后的短休眠,避免忙等同时继续及时取下一屏的帧。
+const FRAME_SENDER_BUSY_SLEEP_MS: u64 = 1;
+/// 取帧线程到异步发送循环之间的帧缓冲上限,足够吸收偶发的发送抖动。
+const FRAME_SENDER_CHANNEL_CAPACITY: usize = 64;
+/// 单次等待服务端下行消息的时间片,避免下行消息处理拖住帧上送。
 const READ_SLICE_MS: u64 = 4;
 /// 连接心跳周期:与网页语音客户端一致,10 秒一次 ping。
 const PING_INTERVAL_MS: u64 = 10_000;
@@ -176,6 +180,7 @@ pub fn status() -> Value {
         "lastFrameAt",
         "focusWindow",
         "pid",
+        "engine",
     ] {
         if let Some(value) = side.get(key) {
             snapshot[key] = value.clone();
@@ -779,6 +784,9 @@ fn lock_sidecar_status(status: &Mutex<SidecarStatus>) -> MutexGuard<'_, SidecarS
 }
 
 fn flush_sidecar_status(config: &SidecarConfig, status: &Mutex<SidecarStatus>) {
+    let engine = crate::desktop_background_watch::handle_action("watch-engine:status")
+        .and_then(|result| result.ok())
+        .unwrap_or(Value::Null);
     let snapshot = lock_sidecar_status(status);
     let payload = json!({
         "mode": "sidecar",
@@ -792,6 +800,7 @@ fn flush_sidecar_status(config: &SidecarConfig, status: &Mutex<SidecarStatus>) {
         "startedAt": snapshot.started_at_ms,
         "lastFrameAt": snapshot.last_frame_at_ms,
         "focusWindow": snapshot.focus_window,
+        "engine": engine,
     });
     drop(snapshot);
     if let Some(parent) = config.status_file.parent() {
@@ -1064,6 +1073,127 @@ async fn run_loop(
     finalize(generation);
 }
 
+/// 独立取帧线程:Windows 异步定时器最小粒度常被量化到约 15.6ms,原先在异步循环里
+/// 等下行消息(4ms)加取帧节拍(8ms)交替,两屏 30fps 时每屏实际只能取走约 31 帧/秒,
+/// 引擎产出的帧在帧槽里被下一帧覆盖。这里把取帧挪到独立高精度线程按约 2–5ms 轮询,
+/// 帧经有界通道交给异步循环立即发送,发送与下行消息读取互不阻塞。
+struct FrameSender {
+    enabled: Arc<AtomicBool>,
+    stop: Arc<AtomicBool>,
+    handle: Option<std::thread::JoinHandle<()>>,
+}
+
+impl FrameSender {
+    fn start(tx: tokio::sync::mpsc::Sender<String>, session: &str) -> Result<Self, String> {
+        let enabled = Arc::new(AtomicBool::new(false));
+        let stop = Arc::new(AtomicBool::new(false));
+        let thread_enabled = enabled.clone();
+        let thread_stop = stop.clone();
+        let thread_session = session.to_string();
+        let handle = std::thread::Builder::new()
+            .name("ihui-watch-frame-sender".to_string())
+            .spawn(move || {
+                #[cfg(target_os = "windows")]
+                unsafe {
+                    timeBeginPeriod(1);
+                }
+                while !thread_stop.load(Ordering::Acquire) {
+                    if !thread_enabled.load(Ordering::Acquire) {
+                        std::thread::sleep(Duration::from_millis(FRAME_SENDER_IDLE_SLEEP_MS));
+                        continue;
+                    }
+                    let texts = collect_changed_frame_texts(&thread_session);
+                    let sent_any = !texts.is_empty();
+                    let mut closed = false;
+                    for text in texts {
+                        match tx.try_send(text) {
+                            Ok(()) => {}
+                            Err(tokio::sync::mpsc::error::TrySendError::Closed(_)) => {
+                                closed = true;
+                                break;
+                            }
+                            Err(tokio::sync::mpsc::error::TrySendError::Full(_)) => {}
+                        }
+                    }
+                    if closed {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(if sent_any {
+                        FRAME_SENDER_BUSY_SLEEP_MS
+                    } else {
+                        FRAME_SENDER_IDLE_SLEEP_MS
+                    }));
+                }
+                #[cfg(target_os = "windows")]
+                unsafe {
+                    timeEndPeriod(1);
+                }
+            })
+            .map_err(|error| format!("启动看屏上送线程失败: {error}"))?;
+        Ok(Self {
+            enabled,
+            stop,
+            handle: Some(handle),
+        })
+    }
+
+    fn set_enabled(&self, enabled: bool) {
+        self.enabled.store(enabled, Ordering::Release);
+    }
+}
+
+impl Drop for FrameSender {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+#[link(name = "winmm")]
+extern "system" {
+    fn timeBeginPeriod(u_period: u32) -> u32;
+    fn timeEndPeriod(u_period: u32) -> u32;
+}
+
+/// 同步逐屏取走当前已产出的最新帧并序列化成 `screen_frame` 文本;不触碰 WebSocket。
+fn collect_changed_frame_texts(session: &str) -> Vec<String> {
+    let mut texts = Vec::new();
+    for index in 0..MAX_DAEMON_DISPLAYS {
+        // 多屏时必须逐屏显式取帧:无编号的 `watch-engine:next` 只挑"最新入队的那一帧",
+        // 两屏 30fps 交替入队会让另一屏长期抢不到出队机会、队列被新帧覆盖,总帧率卡在
+        // 40–50fps。这里 0 号屏也走 `next:0`,保证每拍按屏各自取走最新帧。
+        let action = format!("watch-engine:next:{index}");
+        let value = match crate::desktop_background_watch::handle_action(&action) {
+            Some(Ok(value)) => value,
+            _ => break,
+        };
+        if value.get("engineActive").and_then(Value::as_bool) == Some(false) {
+            // 引擎可能已因租约超时休眠:按同一会话重新开启视频模式,下一拍再取。
+            let _ = crate::desktop_background_watch::handle_action(&format!(
+                "watch-engine:video-start:{session}"
+            ));
+            break;
+        }
+        let count = value
+            .get("displayCount")
+            .and_then(Value::as_u64)
+            .filter(|count| *count > 0)
+            .unwrap_or(1) as usize;
+        if let Some(payload) = build_screen_frame_payload(&value) {
+            if let Ok(text) = serde_json::to_string(&payload) {
+                texts.push(text);
+            }
+        }
+        if index + 1 >= count.min(MAX_DAEMON_DISPLAYS) {
+            break;
+        }
+    }
+    texts
+}
+
 async fn pump_session(
     ws: &mut tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>,
     observer: &dyn WatchObserver,
@@ -1082,12 +1212,19 @@ async fn pump_session(
         Some(Err(error)) => return Err(format!("启动原生看屏引擎失败: {error}")),
         None => return Err("原生看屏引擎未响应".to_string()),
     }
+    let (frame_tx, mut frame_rx) =
+        tokio::sync::mpsc::channel::<String>(FRAME_SENDER_CHANNEL_CAPACITY);
+    let frame_sender = FrameSender::start(frame_tx, session)?;
     let mut watch_enabled = false;
     let mut needs_retry = true;
     let mut last_ping = Instant::now();
     let mut next_retry = Instant::now() + Duration::from_millis(WATCH_RETRY_MS);
-    let mut next_tick = Instant::now();
     let mut last_flush = Instant::now();
+    enum WaitEvent {
+        Frame(Option<String>),
+        Read(Option<Result<Message, tokio_tungstenite::tungstenite::Error>>),
+        Tick,
+    }
     loop {
         if observer.is_stopped() {
             let _ = ws
@@ -1095,10 +1232,36 @@ async fn pump_session(
                 .await;
             return Ok(());
         }
-        match timeout(Duration::from_millis(READ_SLICE_MS), ws.next()).await {
-            Ok(Some(Ok(Message::Text(text)))) => {
+        // 同时等"独立取帧线程送来待发帧"与"服务端下行消息",4ms 没事件就醒来做心跳/重发/刷新。
+        let event = {
+            let recv = frame_rx.recv();
+            let read = ws.next();
+            pin_mut!(recv);
+            pin_mut!(read);
+            match timeout(
+                Duration::from_millis(READ_SLICE_MS),
+                select(recv, read),
+            )
+            .await
+            {
+                Ok(Either::Left((frame, _))) => WaitEvent::Frame(frame),
+                Ok(Either::Right((message, _))) => WaitEvent::Read(message),
+                Err(_) => WaitEvent::Tick,
+            }
+        };
+        match event {
+            WaitEvent::Frame(Some(text)) => {
+                ws.send(Message::Text(text.into()))
+                    .await
+                    .map_err(|error| format!("上送画面帧失败: {error}"))?;
+                observer.on_frames(1);
+                continue;
+            }
+            WaitEvent::Frame(None) => {}
+            WaitEvent::Read(Some(Ok(Message::Text(text)))) => {
                 if let Some(update) = parse_screen_watch(&text) {
                     watch_enabled = update.enabled;
+                    frame_sender.set_enabled(watch_enabled);
                     needs_retry = !update.enabled && update.reason != "superseded";
                     observer.on_focus(&update.focus_window);
                     if update.reason == "unavailable" {
@@ -1110,18 +1273,18 @@ async fn pump_session(
                     }
                 }
             }
-            Ok(Some(Ok(Message::Ping(payload)))) => {
+            WaitEvent::Read(Some(Ok(Message::Ping(payload)))) => {
                 ws.send(Message::Pong(payload))
                     .await
                     .map_err(|error| format!("回复 ping 失败: {error}"))?;
             }
-            Ok(Some(Ok(Message::Close(_)))) => {
+            WaitEvent::Read(Some(Ok(Message::Close(_)))) => {
                 return Err("语音流被服务端关闭".to_string());
             }
-            Ok(Some(Ok(_))) => {}
-            Ok(Some(Err(error))) => return Err(format!("语音流读失败: {error}")),
-            Ok(None) => return Err("语音流连接结束".to_string()),
-            Err(_) => {}
+            WaitEvent::Read(Some(Ok(_))) => {}
+            WaitEvent::Read(Some(Err(error))) => return Err(format!("语音流读失败: {error}")),
+            WaitEvent::Read(None) => return Err("语音流连接结束".to_string()),
+            WaitEvent::Tick => {}
         }
         let now = Instant::now();
         if now.duration_since(last_ping) >= Duration::from_millis(PING_INTERVAL_MS) {
@@ -1136,64 +1299,11 @@ async fn pump_session(
                 .map_err(|error| format!("重发 watch_start 失败: {error}"))?;
             next_retry = now + Duration::from_millis(WATCH_RETRY_MS);
         }
-        if watch_enabled && now >= next_tick {
-            next_tick = now + Duration::from_millis(VIDEO_TICK_MS);
-            send_changed_frames(ws, observer, session).await?;
-        }
         if now.duration_since(last_flush) >= Duration::from_millis(1_000) {
             observer.flush();
             last_flush = now;
         }
     }
-}
-
-async fn send_changed_frames(
-    ws: &mut tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>,
-    observer: &dyn WatchObserver,
-    session: &str,
-) -> Result<(), String> {
-    let mut sent = 0u64;
-    for index in 0..MAX_DAEMON_DISPLAYS {
-        if observer.is_stopped() {
-            break;
-        }
-        let action = if index == 0 {
-            "watch-engine:next".to_string()
-        } else {
-            format!("watch-engine:next:{index}")
-        };
-        let value = match crate::desktop_background_watch::handle_action(&action) {
-            Some(Ok(value)) => value,
-            _ => break,
-        };
-        if value.get("engineActive").and_then(Value::as_bool) == Some(false) {
-            // 引擎可能已因租约超时休眠:按同一会话重新开启视频模式,下一拍再取。
-            let _ = crate::desktop_background_watch::handle_action(&format!(
-                "watch-engine:video-start:{session}"
-            ));
-            break;
-        }
-        let count = value
-            .get("displayCount")
-            .and_then(Value::as_u64)
-            .filter(|count| *count > 0)
-            .unwrap_or(1) as usize;
-        if let Some(payload) = build_screen_frame_payload(&value) {
-            let text = serde_json::to_string(&payload)
-                .map_err(|error| format!("序列化画面帧失败: {error}"))?;
-            ws.send(Message::Text(text.into()))
-                .await
-                .map_err(|error| format!("上送画面帧失败: {error}"))?;
-            sent = sent.saturating_add(1);
-        }
-        if index + 1 >= count.min(MAX_DAEMON_DISPLAYS) {
-            break;
-        }
-    }
-    if sent > 0 {
-        observer.on_frames(sent);
-    }
-    Ok(())
 }
 
 #[cfg(test)]

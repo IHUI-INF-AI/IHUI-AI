@@ -18,7 +18,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{LazyLock, Mutex, MutexGuard};
+use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -28,8 +28,9 @@ use serde_json::{json, Value};
 const MAX_ENGINE_DISPLAYS: usize = 4;
 /// 持续帧流签名采样上限:每块屏最高 10 帧/秒(100ms 一拍)。
 const STREAM_SAMPLE_INTERVAL_MS: u64 = 100;
-/// 30fps 连续视频流模式:签名采样与变化画面发布按 30fps 档节拍(30ms 一拍,给调度留余量)。
-const VIDEO_SAMPLE_INTERVAL_MS: u64 = 30;
+/// 30fps 连续视频流模式:采样节拍取 26ms(约 38.5 帧/秒),比 30 帧目标多留约 28% 余量,
+/// 吸收 WGC 轮询、系统调度与跨进程取帧抖动;端侧限速与模型消费仍按 30fps 档口径。
+const VIDEO_SAMPLE_INTERVAL_MS: u64 = 26;
 /// 显示器布局核对周期:布局变化或拔插后清空并重建 WGC 采集会话。
 const STREAM_LAYOUT_CHECK_MS: u64 = 1000;
 /// 单屏采集会话打开失败后的重试冷却,避免坏屏每 40ms 重建一次。
@@ -41,10 +42,7 @@ const LOOP_SLEEP_MS: u64 = 40;
 const STREAM_CONSUMER_LEASE_MS: u64 = 15_000;
 const MAX_SESSION_ID_CHARS: usize = 128;
 
-/// 视频模式下密码框焦点的后台巡查结果:UI Automation 查询放到独立线程,采集线程只读原子量,
-/// 避免焦点查询阻塞把 30fps 采样节拍拖出十几毫秒空档。
-static PASSWORD_SHIELDED: AtomicBool = AtomicBool::new(false);
-static PASSWORD_WATCH_ACTIVE: AtomicBool = AtomicBool::new(false);
+
 
 #[derive(Clone, Debug)]
 struct QueuedFrame {
@@ -77,6 +75,12 @@ struct EngineState {
     sample_fps: f64,
     /// 最近一次消费者取帧时间(毫秒时间戳);无人取帧超过租约即自动停采。
     last_consumer_ms: u64,
+    /// 视频模式逐屏诊断:每屏采样次数、产出帧数与 poll_latest 墙钟耗时累计/峰值(毫秒)。
+    display_samples: BTreeMap<usize, u64>,
+    display_changed: BTreeMap<usize, u64>,
+    display_poll_ms_sum: BTreeMap<usize, u64>,
+    display_poll_ms_max: BTreeMap<usize, u64>,
+    display_empty: BTreeMap<usize, u64>,
     seq: u64,
 }
 
@@ -114,6 +118,11 @@ impl EngineState {
         self.window_samples = 0;
         self.sample_fps = 0.0;
         self.last_consumer_ms = now_ms();
+        self.display_samples.clear();
+        self.display_changed.clear();
+        self.display_poll_ms_sum.clear();
+        self.display_poll_ms_max.clear();
+        self.display_empty.clear();
         self.seq = 0;
     }
 
@@ -191,6 +200,29 @@ impl EngineState {
             self.window_started_ms = now_ms;
             self.window_samples = 0;
         }
+    }
+
+    /// 记录一次视频模式采集结果:用于定位多屏掉帧出在采集/编码耗时还是无新帧/无变化。
+    fn record_video_sample(
+        &mut self,
+        display_index: usize,
+        now_ms: u64,
+        drained: u32,
+        poll_ms: u64,
+        emitted: bool,
+        empty: bool,
+    ) {
+        self.record_sample(now_ms, drained);
+        *self.display_samples.entry(display_index).or_insert(0) += 1;
+        if emitted {
+            *self.display_changed.entry(display_index).or_insert(0) += 1;
+        }
+        if empty {
+            *self.display_empty.entry(display_index).or_insert(0) += 1;
+        }
+        *self.display_poll_ms_sum.entry(display_index).or_insert(0) += poll_ms;
+        let peak = self.display_poll_ms_max.entry(display_index).or_insert(0);
+        *peak = (*peak).max(poll_ms);
     }
 
     /// 显示器布局变化或屏数减少时更新屏数,顺手裁掉越界屏的最新帧。
@@ -272,6 +304,20 @@ impl EngineState {
             "lastChangeMs": self.last_change_ms,
             "consumerLeaseMs": STREAM_CONSUMER_LEASE_MS,
             "lastConsumerMs": self.last_consumer_ms,
+            "displayStats": self.display_samples.iter().map(|(index, samples)| {
+                let changed = self.display_changed.get(index).copied().unwrap_or(0);
+                let sum_ms = self.display_poll_ms_sum.get(index).copied().unwrap_or(0);
+                let max_ms = self.display_poll_ms_max.get(index).copied().unwrap_or(0);
+                let empty = self.display_empty.get(index).copied().unwrap_or(0);
+                json!({
+                    "index": index,
+                    "samples": samples,
+                    "emitted": changed,
+                    "empty": empty,
+                    "avgPollMs": if *samples > 0 { (sum_ms as f64) / (*samples as f64) } else { 0.0 },
+                    "maxPollMs": max_ms,
+                })
+            }).collect::<Vec<_>>(),
         })
     }
 }
@@ -399,10 +445,16 @@ fn touch() -> Result<Value, String> {
 }
 
 fn take_next(display_index: Option<usize>) -> Result<Value, String> {
+    let mut state = lock_engine();
+    // 引擎已经拿到显示器数量时不再枚举显示器:多屏 30fps 取帧每拍都会调用两次本函数,
+    // 每次走 EnumDisplayMonitors 会把 8ms 取帧节拍拖慢一倍,造成两屏交替串行取帧时掉帧。
+    // 只有引擎还没测出显示器数量时才需要回落到系统枚举结果。
+    if state.display_count > 0 {
+        return Ok(state.take(display_index, 0));
+    }
     let fallback_count = crate::remote::capture::list_monitors()
         .len()
         .min(MAX_ENGINE_DISPLAYS);
-    let mut state = lock_engine();
     Ok(state.take(display_index, fallback_count))
 }
 
@@ -443,23 +495,376 @@ extern "system" {
     fn timeEndPeriod(u_period: u32) -> u32;
 }
 
-fn spawn_password_watch_thread() {
-    let _ = thread::Builder::new()
-        .name("ihui-watch-password".to_string())
-        .spawn(|| loop {
-            if PASSWORD_WATCH_ACTIVE.load(Ordering::Relaxed) {
-                let shielded = crate::desktop_uia::focused_is_password();
-                PASSWORD_SHIELDED.store(shielded, Ordering::Release);
-                thread::sleep(Duration::from_millis(150));
-            } else {
-                PASSWORD_SHIELDED.store(false, Ordering::Release);
-                thread::sleep(Duration::from_millis(100));
-            }
-        });
+
+
+struct VideoWorker {
+    stop: Arc<AtomicBool>,
+    ok: Arc<AtomicBool>,
+    error: Arc<Mutex<Option<String>>>,
+    handle: Option<thread::JoinHandle<()>>,
 }
 
+impl VideoWorker {
+    fn stop_now(&mut self) {
+        self.stop.store(true, Ordering::Release);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
+
+    fn is_finished(&self) -> bool {
+        self.handle
+            .as_ref()
+            .map(|handle| handle.is_finished())
+            .unwrap_or(true)
+    }
+}
+
+struct VideoWorkerPool {
+    workers: BTreeMap<usize, VideoWorker>,
+}
+
+impl VideoWorkerPool {
+    fn new() -> Self {
+        Self {
+            workers: BTreeMap::new(),
+        }
+    }
+
+    fn stop_index(&mut self, index: usize) {
+        if let Some(mut worker) = self.workers.remove(&index) {
+            worker.stop_now();
+        }
+    }
+
+    fn stop_all(&mut self) {
+        let workers = std::mem::take(&mut self.workers);
+        for (_, mut worker) in workers {
+            worker.stop_now();
+        }
+    }
+
+    fn prune_finished(&mut self) {
+        let finished: Vec<usize> = self
+            .workers
+            .iter()
+            .filter(|(_, worker)| worker.is_finished())
+            .map(|(index, _)| *index)
+            .collect();
+        for index in finished {
+            self.stop_index(index);
+        }
+    }
+
+    fn active_count(&self) -> usize {
+        self.workers
+            .values()
+            .filter(|worker| worker.ok.load(Ordering::Acquire))
+            .count()
+    }
+
+    fn first_error(&self) -> Option<String> {
+        self.workers
+            .values()
+            .filter_map(|worker| worker.error.lock().ok().and_then(|guard| guard.clone()))
+            .next()
+    }
+}
+
+/// 单屏 30fps 采集线程:每块屏一条独立 WGC 会话与编码线程,多屏可以同时各跑 30fps
+/// (单线程串行采样两屏时每屏约 14ms,两屏 28ms 已经吃掉全部 30ms 预算,系统稍有抖动就掉帧)。
+fn video_capture_worker_loop(
+    display_index: usize,
+    generation: u64,
+    stop: Arc<AtomicBool>,
+    ok: Arc<AtomicBool>,
+    error: Arc<Mutex<Option<String>>>,
+) {
+    #[cfg(target_os = "windows")]
+    unsafe {
+        use windows::Win32::System::Threading::{
+            GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST,
+        };
+        let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+    }
+    let mut stream: Option<crate::desktop_computer::WatchCaptureStream> = None;
+    let mut next_due = Instant::now();
+    let mut retry_after: Option<Instant> = None;
+    let mut last_error: Option<String> = None;
+    loop {
+        if stop.load(Ordering::Acquire) {
+            break;
+        }
+        let still_active = {
+            let state = lock_engine();
+            state.active && state.video_mode && state.generation == generation
+        };
+        if !still_active {
+            break;
+        }
+        if !crate::computer_control_enabled() {
+            ok.store(false, Ordering::Release);
+            stream = None;
+            thread::sleep(Duration::from_millis(30));
+            next_due = Instant::now();
+            continue;
+        }
+        if let Some(reason) = crate::desktop_privacy::video_shield_reason() {
+            if last_error.as_deref() != Some(reason.as_str()) {
+                last_error = Some(reason.clone());
+                if let Ok(mut guard) = error.lock() {
+                    *guard = Some(reason);
+                }
+            }
+            ok.store(false, Ordering::Release);
+            stream = None;
+            thread::sleep(Duration::from_millis(20));
+            next_due = Instant::now();
+            continue;
+        }
+        let now = Instant::now();
+        if now < next_due {
+            let wait = (next_due - now).min(Duration::from_millis(20));
+            thread::sleep(wait);
+            continue;
+        }
+        if stream.is_none() {
+            if let Some(until) = retry_after {
+                if Instant::now() < until {
+                    thread::sleep(Duration::from_millis(30));
+                    continue;
+                }
+            }
+            match crate::desktop_computer::WatchCaptureStream::open_video(display_index) {
+                Ok(opened) => {
+                    stream = Some(opened);
+                    retry_after = None;
+                    last_error = None;
+                    if let Ok(mut guard) = error.lock() {
+                        *guard = None;
+                    }
+                }
+                Err(failure) => {
+                    ok.store(false, Ordering::Release);
+                    last_error = Some(failure.message.clone());
+                    if let Ok(mut guard) = error.lock() {
+                        *guard = Some(failure.message);
+                    }
+                    retry_after = Some(Instant::now() + Duration::from_millis(STREAM_OPEN_RETRY_MS));
+                    thread::sleep(Duration::from_millis(40));
+                    next_due = Instant::now();
+                    continue;
+                }
+            }
+        }
+        let sample_start = Instant::now();
+        // 固定节拍:在上一拍到点时刻上加采样间隔,而不是在“本轮真正开始采样”的时刻上加。
+        // 每拍前的隐私判定/唤醒约花 3-5ms,若每次跟着实际开始时刻重排,采样周期会被拖长约 4ms,
+        // 两屏容易掉到 30 帧/秒边缘;按原到点时刻推进可把平均周期稳定拉回设定值。
+        let interval = Duration::from_millis(VIDEO_SAMPLE_INTERVAL_MS);
+        let scheduled_next = next_due + interval;
+        next_due = if scheduled_next > sample_start {
+            scheduled_next
+        } else {
+            sample_start + interval
+        };
+        let poll_started = Instant::now();
+        let polled = match stream.as_mut() {
+            Some(capture) => capture.poll_latest(),
+            None => Ok(None),
+        };
+        let poll_ms = poll_started.elapsed().as_millis() as u64;
+        match polled {
+            Ok(Some(sample)) => {
+                ok.store(true, Ordering::Release);
+                let emitted = sample.changed && sample.has_image;
+                let mut state = lock_engine();
+                if state.active && state.video_mode && state.generation == generation {
+                    if emitted {
+                        state.enqueue(display_index, sample.value);
+                    }
+                    state.record_video_sample(
+                        display_index,
+                        now_ms(),
+                        sample.drained_frames,
+                        poll_ms,
+                        emitted,
+                        false,
+                    );
+                }
+            }
+            Ok(None) => {
+                ok.store(true, Ordering::Release);
+                let mut state = lock_engine();
+                if state.active && state.video_mode && state.generation == generation {
+                    state.record_video_sample(display_index, now_ms(), 0, poll_ms, false, true);
+                }
+            }
+            Err(failure) => {
+                ok.store(false, Ordering::Release);
+                stream = None;
+                last_error = Some(failure.message.clone());
+                if let Ok(mut guard) = error.lock() {
+                    *guard = Some(failure.message);
+                }
+                retry_after = Some(Instant::now() + Duration::from_millis(STREAM_OPEN_RETRY_MS));
+                thread::sleep(Duration::from_millis(20));
+                next_due = Instant::now();
+            }
+        }
+    }
+    ok.store(false, Ordering::Release);
+}
+
+/// 30fps 连续视频流模式:所有显示器(最多前 4 块)各一条采集线程并发 30fps,主线程只做租约、
+/// 隐私、布局核对与线程池重建,不再在单线程里串行采样多屏。
+fn run_video_engine(generation: u64) {
+    let mut high_res = false;
+    #[cfg(target_os = "windows")]
+    {
+        unsafe { timeBeginPeriod(1) };
+        high_res = true;
+    }
+    crate::desktop_privacy::set_password_watch_active(true);
+    let mut pool = VideoWorkerPool::new();
+    let mut layout: Option<Vec<(usize, String, i32, i32)>> = None;
+    let mut last_layout_check: Option<Instant> = None;
+    loop {
+        let (active, video_mode, current_generation) = {
+            let mut state = lock_engine();
+            let _ = state.stop_expired_consumer(now_ms());
+            (state.active, state.video_mode, state.generation)
+        };
+        if !active || !video_mode || current_generation != generation {
+            break;
+        }
+        if !crate::computer_control_enabled() {
+            pool.stop_all();
+            layout = None;
+            last_layout_check = None;
+            let mut state = lock_engine();
+            if state.active && state.video_mode && state.generation == generation {
+                state.active_captures = 0;
+                state.set_display_count(0);
+                state.queued.clear();
+                state.privacy_paused = false;
+                state.last_error = Some(
+                    "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启"
+                        .to_string(),
+                );
+            }
+            thread::sleep(Duration::from_millis(40));
+            continue;
+        }
+        if let Some(reason) = crate::desktop_privacy::video_shield_reason() {
+            pool.stop_all();
+            layout = None;
+            last_layout_check = None;
+            let mut state = lock_engine();
+            if state.active && state.video_mode && state.generation == generation {
+                state.active_captures = 0;
+                state.privacy_paused = true;
+                state.queued.clear();
+                state.last_error = Some(reason);
+            }
+            thread::sleep(Duration::from_millis(40));
+            continue;
+        }
+        let now = Instant::now();
+        let layout_due = layout.is_none()
+            || last_layout_check
+                .map(|checked| {
+                    now.duration_since(checked) >= Duration::from_millis(STREAM_LAYOUT_CHECK_MS)
+                })
+                .unwrap_or(true);
+        if layout_due {
+            last_layout_check = Some(now);
+            let monitors = crate::remote::capture::list_monitors();
+            let current = layout_signature(&monitors);
+            if layout.as_ref() != Some(&current) {
+                pool.stop_all();
+                let mut state = lock_engine();
+                if state.active && state.video_mode && state.generation == generation {
+                    state.stream_rebuilds = state.stream_rebuilds.saturating_add(1);
+                    state.set_display_count(current.len());
+                    state.queued.clear();
+                }
+                layout = Some(current);
+            }
+        }
+        let display_count = layout.as_ref().map(Vec::len).unwrap_or(0);
+        if display_count == 0 {
+            pool.stop_all();
+            let mut state = lock_engine();
+            if state.active && state.video_mode && state.generation == generation {
+                state.active_captures = 0;
+                state.privacy_paused = false;
+                state.last_error = Some("没有可用显示器".to_string());
+            }
+            thread::sleep(Duration::from_millis(40));
+            continue;
+        }
+        let stale: Vec<usize> = pool
+            .workers
+            .keys()
+            .copied()
+            .filter(|index| *index >= display_count)
+            .collect();
+        for index in stale {
+            pool.stop_index(index);
+        }
+        pool.prune_finished();
+        for index in 0..display_count {
+            if !pool.workers.contains_key(&index) {
+                let stop = Arc::new(AtomicBool::new(false));
+                let ok = Arc::new(AtomicBool::new(false));
+                let error = Arc::new(Mutex::new(None::<String>));
+                let spawned = thread::Builder::new()
+                    .name(format!("ihui-video-display-{index}"))
+                    .spawn({
+                        let stop = Arc::clone(&stop);
+                        let ok = Arc::clone(&ok);
+                        let error = Arc::clone(&error);
+                        move || video_capture_worker_loop(index, generation, stop, ok, error)
+                    });
+                match spawned {
+                    Ok(handle) => {
+                        pool.workers.insert(
+                            index,
+                            VideoWorker {
+                                stop,
+                                ok,
+                                error,
+                                handle: Some(handle),
+                            },
+                        );
+                    }
+                    Err(failure) => {
+                        log::warn!("[watch-engine] 启动显示器 {index} 的 30fps 采集线程失败: {failure}");
+                    }
+                }
+            }
+        }
+        let active_captures = pool.active_count();
+        let first_error = pool.first_error();
+        let mut state = lock_engine();
+        if state.active && state.video_mode && state.generation == generation {
+            state.active_captures = active_captures;
+            state.privacy_paused = false;
+            state.last_error = first_error;
+            state.set_display_count(display_count);
+        }
+        thread::sleep(Duration::from_millis(15));
+    }
+    pool.stop_all();
+    crate::desktop_privacy::set_password_watch_active(false);
+    #[cfg(target_os = "windows")]
+    if high_res {
+        unsafe { timeEndPeriod(1) };
+    }
+}
 fn engine_loop() {
-    spawn_password_watch_thread();
+    crate::desktop_privacy::ensure_video_password_watch();
     // 30fps 视频流是近实时采集:普通线程优先级下系统繁忙时容易错过 30ms 采样窗口(实测会掉到 24-27fps);
     // 提到 HIGHEST 只影响这一条采集线程的调度优先级,不改变其他线程/进程行为。
     #[cfg(target_os = "windows")]
@@ -480,11 +885,27 @@ fn engine_loop() {
     let mut streamed_video_mode = false;
     let mut high_res_timer = false;
     loop {
-        let video_mode_active = {
-            let state = lock_engine();
-            state.active && state.video_mode
+        let (video_mode_active, video_generation) = {
+            let mut state = lock_engine();
+            let _ = state.stop_expired_consumer(now_ms());
+            (state.active && state.video_mode, state.generation)
         };
-        PASSWORD_WATCH_ACTIVE.store(video_mode_active, Ordering::Relaxed);
+        crate::desktop_privacy::set_password_watch_active(video_mode_active);
+        if video_mode_active {
+            // 视频模式交给独立采集线程池:每块屏一条线程并发 30fps,这里负责清掉变化帧流状态并守到模式结束。
+            if !streams.is_empty() || layout.is_some() {
+                streams.clear();
+                last_samples.clear();
+                retry_after.clear();
+                stream_errors.clear();
+                layout = None;
+                last_layout_check = None;
+            }
+            streamed_generation = video_generation;
+            run_video_engine(video_generation);
+            crate::desktop_privacy::set_password_watch_active(false);
+            continue;
+        }
         // 视频流模式改为直接睡到下一拍到期时刻:原来固定睡 1ms 再回来轮询,
         // Windows 下每轮睡眠+加锁实际约 1.9ms,8 轮就把 30ms 节拍拖成 36ms(掉到 27fps)。
         let wait = if video_mode_active {
@@ -570,13 +991,7 @@ fn engine_loop() {
         // 视频模式下前台应用/标题仍每帧立即判定(毫秒级);密码框焦点由独立巡查线程每 150ms 更新原子结果,
         // 采集线程不再被 UI Automation 跨进程查询阻塞,避免偶发十几毫秒停顿把 30fps 节拍吃掉。
         let privacy_reason = if video_mode {
-            crate::desktop_privacy::active_window_shield_reason().or_else(|| {
-                if PASSWORD_SHIELDED.load(Ordering::Acquire) {
-                    Some("密码输入框已拦截截屏".to_string())
-                } else {
-                    None
-                }
-            })
+            crate::desktop_privacy::video_shield_reason()
         } else {
             crate::desktop_privacy::active_shield_reason()
         };

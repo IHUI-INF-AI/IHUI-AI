@@ -241,6 +241,7 @@
       return;
     }
     var text = textarea.value.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+    var shortcutWarning = '';
     saveBtn.disabled = true;
     setStatus('正在保存…', 'muted');
     invoke('desktop_hud_action', { action: 'speed:' + state.actionSpeed })
@@ -254,7 +255,12 @@
         return invoke('desktop_hud_action', { action: 'corner:' + state.hudCorner });
       })
       .then(function () {
-        return invoke('desktop_hud_action', { action: 'shortcut:' + state.hudShortcut });
+        // 快捷键被系统或其它应用占用时只提示、不阻断其余设置保存;旧快捷键继续生效,
+        // 保存后重新读回设置,界面显示实际生效的快捷键。
+        return invoke('desktop_hud_action', { action: 'shortcut:' + state.hudShortcut }).catch(function (err) {
+          // 只给用户看中文原因，去掉底层热键库追加的英文调试尾巴（日志里仍保留完整错误）。
+          shortcutWarning = messageOf(err).split(': HotKey')[0];
+        });
       })
       .then(function () {
         return invoke('desktop_hud_action', { action: 'instructions:' + text });
@@ -274,7 +280,11 @@
       })
       .then(function (data) {
         applySettings(data);
-        setStatus('已保存，立即生效', '');
+        if (shortcutWarning) {
+          setStatus('其余设置已保存；快捷键未生效：' + shortcutWarning, 'error');
+        } else {
+          setStatus('已保存，立即生效', '');
+        }
       })
       .catch(function (err) {
         setStatus('保存失败：' + messageOf(err), 'error');

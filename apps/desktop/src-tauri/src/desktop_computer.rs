@@ -5349,7 +5349,14 @@ impl WatchCaptureStream {
                 "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启",
             ));
         }
-        if let Some(reason) = crate::desktop_privacy::active_shield_reason() {
+        // 视频模式每帧都走非阻塞隐私判定(前台应用/标题立即判定 + 密码框焦点读后台巡查缓存),
+        // 避免每帧初始化 UI Automation 跨进程查询拖慢或偶发卡住 30fps 采集;变化帧/按需路径仍实时全量判定。
+        let privacy_reason = if self.video {
+            crate::desktop_privacy::video_shield_reason()
+        } else {
+            crate::desktop_privacy::active_shield_reason()
+        };
+        if let Some(reason) = privacy_reason {
             return Err(ComputerError::new("PRIVACY_SHIELDED", reason));
         }
         let mut latest = None;
@@ -5399,7 +5406,11 @@ impl WatchCaptureStream {
                 dirty: Some([0, 0, width, height]),
             },
         };
-        if !diff.changed {
+        // 30fps 视频流不按签名去重/节流:WGC 只在桌面内容变化时送出帧(静态屏实测每拍都
+        // 拿不到新帧),能排到帧就代表是新画面;逐屏采集线程已按 30ms 节拍驱动,再按 256×160
+        // 粗签名去重会把局部小窗变化(高 DPI 下约 3% 屏面积)或临界采样误判为"没变"而丢帧。
+        // 变化帧流(非 video)保持原有去重与 200ms 节流行为不变。
+        if !self.video && !diff.changed {
             return Ok(Some(WatchStreamFrame {
                 value: Value::Null,
                 changed: false,
@@ -5407,15 +5418,16 @@ impl WatchCaptureStream {
                 drained_frames: drained,
             }));
         }
-        let publish_due = self
-            .last_publish
-            .map(|last| {
-                // 留 2ms 边界容差:采样起点比 poll_latest 略早,严格 >=33ms 会把下一拍
-                // 刚好 32.99ms 的合法采样误判为节流未到,帧率直接腰斩。
-                last.elapsed()
-                    >= Duration::from_millis(self.publish_interval_ms.saturating_sub(2))
-            })
-            .unwrap_or(true);
+        let publish_due = self.video
+            || self
+                .last_publish
+                .map(|last| {
+                    // 留 2ms 边界容差:采样起点比 poll_latest 略早,严格 >=33ms 会把下一拍
+                    // 刚好 32.99ms 的合法采样误判为节流未到,帧率直接腰斩。
+                    last.elapsed()
+                        >= Duration::from_millis(self.publish_interval_ms.saturating_sub(2))
+                })
+                .unwrap_or(true);
         if !publish_due {
             // 节流期间保留旧签名基线,下一拍仍会与旧基线比较,避免漏掉尚未发布的新画面。
             return Ok(Some(WatchStreamFrame {

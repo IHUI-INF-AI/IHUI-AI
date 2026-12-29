@@ -8,6 +8,10 @@
 //! 或键盘焦点落在任何应用的密码输入框时,拒绝截屏并把原因交回模型与 HUD,
 //! 不把可能含密码的画面送进模型。屏蔽逻辑在端侧安全内核里硬执行,模型参数无法关闭。
 
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread;
+use std::time::Duration;
+
 use windows::Win32::Foundation::{CloseHandle, HWND};
 use windows::Win32::System::Threading::{
     OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_FORMAT, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -197,6 +201,55 @@ pub fn active_window_shield_reason() -> Option<String> {
     let extra_titles = env_list("IHUI_DESKTOP_PRIVACY_TITLES");
     let (process, title) = foreground_window_info();
     shield_reason_for(&process, &title, &extra_apps, &extra_titles)
+}
+
+/// 视频看屏模式的密码框焦点后台巡查结果。`focused_is_password()` 每次都会新建线程并初始化
+/// UI Automation 跨进程查询,放在 30fps 采集路径里会偶发阻塞十几毫秒;视频路径改为读原子缓存,
+/// 由独立线程每 150ms 更新一次(密码框聚焦后最多一个周期内拦截)。
+static PASSWORD_SHIELDED: AtomicBool = AtomicBool::new(false);
+static PASSWORD_WATCH_ACTIVE: AtomicBool = AtomicBool::new(false);
+static PASSWORD_WATCH_STARTED: AtomicBool = AtomicBool::new(false);
+
+pub fn ensure_video_password_watch() {
+    if PASSWORD_WATCH_STARTED
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return;
+    }
+    let spawned = thread::Builder::new()
+        .name("ihui-password-watch".to_string())
+        .spawn(|| loop {
+            if PASSWORD_WATCH_ACTIVE.load(Ordering::Relaxed) {
+                let shielded = crate::desktop_uia::focused_is_password();
+                PASSWORD_SHIELDED.store(shielded, Ordering::Release);
+                thread::sleep(Duration::from_millis(150));
+            } else {
+                PASSWORD_SHIELDED.store(false, Ordering::Release);
+                thread::sleep(Duration::from_millis(100));
+            }
+        });
+    if spawned.is_err() {
+        PASSWORD_WATCH_STARTED.store(false, Ordering::SeqCst);
+    }
+}
+
+pub fn set_password_watch_active(active: bool) {
+    PASSWORD_WATCH_ACTIVE.store(active, Ordering::Relaxed);
+    if !active {
+        PASSWORD_SHIELDED.store(false, Ordering::Release);
+    }
+}
+
+/// 视频流路径专用的非阻塞隐私判定:前台应用/标题立即判定 + 密码框焦点读后台缓存。
+pub fn video_shield_reason() -> Option<String> {
+    active_window_shield_reason().or_else(|| {
+        if PASSWORD_SHIELDED.load(Ordering::Acquire) {
+            Some("密码输入框已拦截截屏".to_string())
+        } else {
+            None
+        }
+    })
 }
 
 /// 键鼠/文本/剪贴板注入前实时检查:命中隐私应用/隐私标题或焦点在密码框时返回人话原因。
