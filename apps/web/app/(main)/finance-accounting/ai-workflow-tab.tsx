@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 
 import { Button, Input, NativeSelect, StatusPill } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { api, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
@@ -1656,14 +1657,11 @@ export function AiWorkflowTab({
                         </div>
                         {prefillOpenId === item.returnId && (
                           <div className="mt-2 space-y-2 rounded border border-line-container p-2">
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                checked={prefillManual}
-                                onChange={(e) => setPrefillManual(e.target.checked)}
-                              />
-                              平台无预填，已人工核对
-                            </label>
+                            <Checkbox
+                              checked={prefillManual}
+                              onChange={setPrefillManual}
+                              label="平台无预填，已人工核对"
+                            />
                             {prefillManual ? (
                               <Input
                                 className={`${field} w-full`}
@@ -1793,15 +1791,12 @@ export function AiWorkflowTab({
                     <p className="mt-2 leading-relaxed text-muted-foreground">
                       正式报送会向电子税务局提交申报，提交成功后不能当作草稿撤回；本操作不会自动扣款，缴款仍需另行确认。
                     </p>
-                    <label className="mt-2 flex items-start gap-2 leading-relaxed">
-                      <input
-                        type="checkbox"
-                        className="mt-0.5"
-                        checked={officialChecked}
-                        onChange={(e) => setOfficialChecked(e.target.checked)}
-                      />
-                      我已核对上述申报表、所属期和应纳税额，确认正式报送
-                    </label>
+                    <Checkbox
+                      className="mt-2"
+                      checked={officialChecked}
+                      onChange={setOfficialChecked}
+                      label="我已核对上述申报表、所属期和应纳税额，确认正式报送"
+                    />
                     <div className="mt-2 flex flex-wrap gap-2">
                       <Button
                         size="sm"
@@ -1970,16 +1965,17 @@ export function AiWorkflowTab({
                         <p className="mt-1 leading-relaxed text-muted-foreground">
                           确认后会打开电子税务局按脚本执行缴款；一旦进入缴款阶段失败，会标记为结果不确定并停止后续任务，禁止自动重试，请先到电子税务局核对缴款记录和税票。
                         </p>
-                        <label className="mt-2 flex items-start gap-2 leading-relaxed">
-                          <input
-                            type="checkbox"
-                            className="mt-0.5"
-                            checked={paymentChecked}
-                            onChange={(e) => setPaymentChecked(e.target.checked)}
-                          />
-                          我已核对上述缴款任务、所属期和应纳税额，确认合计缴纳 ¥
-                          {closureQ.data.payment.readyAmount}
-                        </label>
+                        <Checkbox
+                          className="mt-2"
+                          checked={paymentChecked}
+                          onChange={setPaymentChecked}
+                          label={
+                            <>
+                              我已核对上述缴款任务、所属期和应纳税额，确认合计缴纳 ¥
+                              {closureQ.data.payment.readyAmount}
+                            </>
+                          }
+                        />
                         <div className="mt-2 flex flex-wrap gap-2">
                           <Button
                             size="sm"

@@ -17,6 +17,7 @@ import {
   NativeSelect,
 } from '@ihui/ui-react'
 import { toast } from '@/components/common'
+import { Checkbox } from '@/components/form'
 import { cn } from '@/lib/utils'
 import {
   buildSpreadsheetPrintHtml,
@@ -597,34 +598,25 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 <p className="text-size-badge text-muted-foreground">{t.raw('printRangeHint')}</p>
               </div>
               <div className="flex flex-wrap items-center gap-4">
-                <label className="inline-flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={sheetOptions.fitToWidth}
-                    disabled={busyAny}
-                    onChange={(event) => updateSheet('fitToWidth', event.target.checked)}
-                  />
-                  {t('fitWidth')}
-                </label>
-                <label className="inline-flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={sheetOptions.gridlines}
-                    disabled={busyAny}
-                    onChange={(event) => updateSheet('gridlines', event.target.checked)}
-                  />
-                  {t('gridlines')}
-                </label>
-                <label className="inline-flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={sheetOptions.showSheetTitle !== false}
-                    disabled={busyAny}
-                    onChange={(event) => updateSheet('showSheetTitle', event.target.checked)}
+                <Checkbox
+                  checked={sheetOptions.fitToWidth}
+                  disabled={busyAny}
+                  onChange={(checked) => updateSheet('fitToWidth', checked)}
+                  label={t('fitWidth')}
+                />
+                <Checkbox
+                  checked={sheetOptions.gridlines}
+                  disabled={busyAny}
+                  onChange={(checked) => updateSheet('gridlines', checked)}
+                  label={t('gridlines')}
+                />
+                <Checkbox
+                  checked={sheetOptions.showSheetTitle !== false}
+                  disabled={busyAny}
+                  onChange={(checked) => updateSheet('showSheetTitle', checked)}
                     data-testid="office-print-sheet-title"
-                  />
-                  {t('showSheetTitle')}
-                </label>
+                  label={t('showSheetTitle')}
+                />
                 <label className="inline-flex items-center gap-1.5">
                   <span className="text-muted-foreground">{t('colorMode')}</span>
                   <NativeSelect

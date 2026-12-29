@@ -22,6 +22,7 @@ import {
   Input,
   Label,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import {
   checkinAuditTraeResidual,
   checkinGetPublicIp,
@@ -504,42 +505,30 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
             >
               {t('maintReset')}
             </Button>
-            <label className="flex items-center gap-1 text-label text-muted-foreground">
-              <input
-                type="checkbox"
-                disabled={maintBusy || wizardBusy}
-                checked={maintIncludeGuid}
-                onChange={(e) => setMaintIncludeGuid(e.target.checked)}
-              />
-              {t('maintIncludeGuid')}
-            </label>
-            <label className="flex items-center gap-1 text-label text-muted-foreground">
-              <input
-                type="checkbox"
-                disabled={maintBusy || wizardBusy}
-                checked={maintIncludeBrowser}
-                onChange={(e) => setMaintIncludeBrowser(e.target.checked)}
-              />
-              {t('maintIncludeBrowser')}
-            </label>
-            <label className="flex items-center gap-1 text-label text-muted-foreground">
-              <input
-                type="checkbox"
-                disabled={maintBusy || wizardBusy}
-                checked={maintDeepReset}
-                onChange={(e) => setMaintDeepReset(e.target.checked)}
-              />
-              {t('maintDeepReset')}
-            </label>
-            <label className="flex items-center gap-1 text-label text-muted-foreground">
-              <input
-                type="checkbox"
-                disabled={maintBusy || wizardBusy}
-                checked={maintIncludeMac}
-                onChange={(e) => setMaintIncludeMac(e.target.checked)}
-              />
-              {t('maintIncludeMac')}
-            </label>
+            <Checkbox
+              disabled={maintBusy || wizardBusy}
+              checked={maintIncludeGuid}
+              onChange={setMaintIncludeGuid}
+              label={t('maintIncludeGuid')}
+            />
+            <Checkbox
+              disabled={maintBusy || wizardBusy}
+              checked={maintIncludeBrowser}
+              onChange={setMaintIncludeBrowser}
+              label={t('maintIncludeBrowser')}
+            />
+            <Checkbox
+              disabled={maintBusy || wizardBusy}
+              checked={maintDeepReset}
+              onChange={setMaintDeepReset}
+              label={t('maintDeepReset')}
+            />
+            <Checkbox
+              disabled={maintBusy || wizardBusy}
+              checked={maintIncludeMac}
+              onChange={setMaintIncludeMac}
+              label={t('maintIncludeMac')}
+            />
             <Button
               variant="outline"
               size="sm"
