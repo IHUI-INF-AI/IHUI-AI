@@ -9,7 +9,12 @@
  * 因此这里只做搬迁，不做改名 —— 任何改名都要同步三处。
  */
 import type { ReactNode } from 'react'
-import type { MasterModelTier, MasterPulseCounts, MasterTierModelMap } from '@ihui/shared'
+import type {
+  MasterModelTier,
+  MasterPulseCounts,
+  MasterStarterPromptItem,
+  MasterTierModelMap,
+} from '@ihui/shared'
 import type {
   MasterReportBatchExecuteResult,
   MasterReportBatchFollowupResult,
@@ -188,7 +193,7 @@ export interface SharedMasterScreenProps {
    * 空态「开口示例」（2026-12-17 对齐 Web 空态）：点一下把这句话填进输入框、不自动发送；
    * 不传或空数组就不显示（子智能体单聊不传，避免误导成可以派活）。
    */
-  starterPrompts?: readonly string[]
+  starterPrompts?: readonly MasterStarterPromptItem[]
   placeholder?: string
   sendLabel?: string
   /**

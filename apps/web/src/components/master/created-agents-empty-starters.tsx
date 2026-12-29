@@ -26,7 +26,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowRight, Sparkles } from 'lucide-react'
 
 import { QuickActionButton, TapTarget } from '@ihui/ui-react'
-import { agentAvatarStatus, getMasterStarterPrompts } from '@ihui/shared'
+import { agentAvatarStatus, getMasterStarterPromptItems } from '@ihui/shared'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import type { CreatedAgentsCtx } from './created-agents-data'
@@ -51,7 +51,7 @@ export function CreatedAgentsEmptyStart({
   const t = useTranslations('createdAgents')
   // 无命名空间取词，才能解析共享词库里的完整路径 `master.starters.*`（与 RN/小程序同一份文案）。
   const rootT = useTranslations()
-  const starterPrompts = getMasterStarterPrompts(rootT)
+  const starterPromptItems = getMasterStarterPromptItems(rootT)
   const unified = ctx.unified
   const loading = ctx.unifiedLoading
   const loadUnified = ctx.loadUnified
@@ -215,15 +215,17 @@ export function CreatedAgentsEmptyStart({
       <div className="mt-1 flex flex-col gap-1.5">
         <span className="text-size-caption text-master-ink-faint">{t('starterHint')}</span>
         <div className="flex max-w-[560px] flex-wrap gap-1.5">
-          {starterPrompts.map((text) => (
+          {starterPromptItems.map(({ label, prompt }) => (
             <QuickActionButton
-              key={text}
+              key={prompt}
+              data-tooltip={prompt}
+              aria-label={prompt}
               onClick={() => {
-                setPendingAiPrompt(text)
+                setPendingAiPrompt(prompt)
                 useAiPanelStore.getState().openMaster()
               }}
             >
-              {text}
+              {label}
             </QuickActionButton>
           ))}
         </div>

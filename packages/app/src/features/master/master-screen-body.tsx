@@ -23,7 +23,11 @@ import {
 import { getTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterMemoryDistilled } from './master-chat-types'
-import { masterStatusLabel, type MasterPulseCounts } from '@ihui/shared'
+import {
+  masterStatusLabel,
+  type MasterPulseCounts,
+  type MasterStarterPromptItem,
+} from '@ihui/shared'
 import { MasterTodayBoard } from './master-today-board'
 
 import { CloseButton, Button, FadeSlideIn, QuickActionButton, Tappable } from '@ihui/ui-native'
@@ -50,7 +54,7 @@ export function MasterEmptyState({
   styles: ScreenStyles
   restoring: boolean
   welcomeLines: string[]
-  starterPrompts?: readonly string[]
+  starterPrompts?: readonly MasterStarterPromptItem[]
   onPickStarter?: (text: string) => void
   originLabel: string | null
   tk: ReturnType<typeof getTokens>
@@ -102,14 +106,14 @@ export function MasterEmptyState({
           <FadeSlideIn delay={80 + welcomeLines.length * 70}>
             <View style={styles.starterBox}>
               <Text style={styles.starterHint}>{t('master.body.starterHint')}</Text>
-              {starterPrompts.map((text, index) => (
+              {starterPrompts.map((item, index) => (
                 <QuickActionButton
-                  key={text}
-                  label={text}
+                  key={item.prompt}
+                  label={item.label}
                   fullWidth
                   testID={`master-starter-${index}`}
-                  onPress={() => onPickStarter(text)}
-                  accessibilityLabel={t('master.body.fillExampleA11y', { text })}
+                  onPress={() => onPickStarter(item.prompt)}
+                  accessibilityLabel={t('master.body.fillExampleA11y', { text: item.prompt })}
                 />
               ))}
             </View>

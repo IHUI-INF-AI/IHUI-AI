@@ -10,13 +10,43 @@
  * 2026-12-29：此前三句硬编码中文，RN/小程序切到英日韩繁仍是中文；改为从共享词库
  * `master.starters.*` 按当前语言读取，五个语言包各有一份真文案。
  */
-export const MASTER_STARTER_PROMPT_KEYS = [
-  'master.starters.watchCompetitor',
-  'master.starters.failureTriage',
-  'master.starters.weeklyReview',
+export const MASTER_STARTER_SPECS = [
+  {
+    promptKey: 'master.starters.watchCompetitor',
+    labelKey: 'master.starters.watchCompetitorLabel',
+  },
+  {
+    promptKey: 'master.starters.failureTriage',
+    labelKey: 'master.starters.failureTriageLabel',
+  },
+  {
+    promptKey: 'master.starters.weeklyReview',
+    labelKey: 'master.starters.weeklyReviewLabel',
+  },
 ] as const
 
-/** 按当前语言取三条空态开口示例；翻译器由宿主（RN / 小程序）注入。 */
+export const MASTER_STARTER_PROMPT_KEYS = MASTER_STARTER_SPECS.map(
+  (item) => item.promptKey,
+) as readonly (typeof MASTER_STARTER_SPECS)[number]['promptKey'][]
+
+export interface MasterStarterPromptItem {
+  /** 按钮上看得到的 2-3 字短标签，不要让用户先读完整句话。 */
+  label: string
+  /** 点一下真正预填进输入框的完整示例。 */
+  prompt: string
+}
+
+/** 按当前语言取三条空态开口示例（短标签 + 完整示例）；翻译器由宿主注入。 */
+export function getMasterStarterPromptItems(
+  t: (key: string) => string,
+): readonly MasterStarterPromptItem[] {
+  return MASTER_STARTER_SPECS.map(({ labelKey, promptKey }) => ({
+    label: t(labelKey),
+    prompt: t(promptKey),
+  }))
+}
+
+/** 兼容旧调用：只取三条完整示例文本。 */
 export function getMasterStarterPrompts(t: (key: string) => string): readonly string[] {
   return MASTER_STARTER_PROMPT_KEYS.map((key) => t(key))
 }

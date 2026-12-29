@@ -209,8 +209,19 @@ describe('CreatedAgentsEmptyStart', () => {
     expect(screen.getByText(/你自己那份清单这次没读到/)).toBeTruthy()
   })
 
-  it('三句开口示例取共享词库真中文，点一下只预填不自动发', () => {
+  it('三句开口示例取共享词库真中文，按钮只露短标签、点一下只预填不自动发', () => {
     render(<CreatedAgentsEmptyStart ctx={makeCtx()} />)
+
+    const cases: Array<[string, string]> = [
+      ['帮我建一个每天盯竞品更新的智能体', '盯竞品'],
+      ['让代码助手把这周失败的任务归一下类，说说共同的卡点', '查卡点'],
+      ['每周一早上帮我出一份上周的运行复盘', '周复盘'],
+    ]
+    for (const [prompt, label] of cases) {
+      const button = screen.getByRole('button', { name: prompt })
+      expect(button.textContent).toBe(label)
+      expect(button.getAttribute('data-tooltip')).toBe(prompt)
+    }
 
     fireEvent.click(screen.getByRole('button', { name: '帮我建一个每天盯竞品更新的智能体' }))
     expect(spies.setPendingAiPrompt).toHaveBeenCalledWith('帮我建一个每天盯竞品更新的智能体')

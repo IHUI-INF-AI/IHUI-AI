@@ -140,7 +140,10 @@ describe('MasterScreen 空态开口示例', () => {
       <MasterScreen
         {...baseProps}
         onSend={onSend}
-        starterPrompts={['帮我建一个每天盯竞品更新的智能体', '每周一早上出一份复盘']}
+        starterPrompts={[
+          { label: '盯竞品', prompt: '帮我建一个每天盯竞品更新的智能体' },
+          { label: '周复盘', prompt: '每周一早上出一份复盘' },
+        ]}
       />,
     )
     expect(screen.getByText(/点一句填进输入框/)).toBeTruthy()
