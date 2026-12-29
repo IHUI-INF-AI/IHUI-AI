@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 34 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 35 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -44,6 +44,7 @@
 | 32 | 思维笔记第一刀：`.imind` 思维笔记模型（树形大纲 + 单测） | 见下方第三十二轮 |
 | 33 | 思维笔记第二刀：`.imind` 文件类型注册 + 新建入口 + 只读大纲预览 | 见下方第三十三轮 |
 | 34 | 思维笔记第三刀：大纲编辑器面板（改文案/加子项/缩进反缩进/折叠/删除/保存新版本） | 见下方第三十四轮 |
+| 35 | 高级权限成员角色第一刀：文件协作成员（按用户名加成员 + viewer/editor 角色 + 移除，API） | 见下方第三十五轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -372,6 +373,14 @@
 - `file-viewer-dialog.tsx`：`editableExt === "imind"` 纳入可编辑，编辑按钮文案「编辑思维笔记」，编辑面板分支接 `MindNoteEditPanel`（动态加载 ssr:false）
 - 检查：两个改动文件 ESLint 0 error
 - 未做：RN 端思维笔记屏（下一刀）
+
+### 第三十五轮落地（2026-12-29 续）：高级权限成员角色第一刀（文件协作成员 API）
+
+- 新增 `apps/api/src/routes/file-members.ts`（挂 `/api`）：`GET /files/:id/members`（成员列表，关联用户名/昵称，角色 viewer/editor）、`POST /files/:id/members`（按用户名添加成员，已存在则更新角色；禁止加自己）、`DELETE /files/:id/members/:memberId`（仅分享创建者移除）
+- 复用 `fileSharing` 既有 `file_shares.shared_with + permissions`，成员角色映射：viewer→view、editor→edit；链接型匿名分享不受影响
+- `apps/api/src/routes/index.ts` 注册 `fileMemberRoutes`
+- 检查：eslint 0 error
+- 未做：Web/RN 成员管理 UI、成员身份在访问鉴权中的放行（下一刀）
 
 ## 七、复现方式
 

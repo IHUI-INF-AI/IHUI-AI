@@ -14,6 +14,7 @@ import { workspacePermissionRoutes } from './workspace-permissions.js'
 // 行级归因读取面(2026-11-04):GET/PUT /api/workspace/attribution,判据住 @ihui/shared/attribution
 import { workspaceAttributionRoutes } from './workspace-attribution.js'
 import { fileRoutes } from './files.js'
+import { fileMemberRoutes } from './file-members.js'
 import { adminRoutes } from './admin.js'
 import { i18nDashboardRoutes } from './i18n-dashboard.js'
 import { notificationRoutes } from './notifications.js'
@@ -794,6 +795,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(workspaceAttributionRoutes, { prefix: '/api/workspace' })
   // 文件管理增强 API：/api/files/*（/api/tags 已迁至 socialRoutes）
   server.register(fileRoutes, { prefix: '/api' })
+  server.register(fileMemberRoutes, { prefix: '/api' })
   // mcode 号池媒体生成：/api/minimax-mcode/{pool,credits,images,videos}
   server.register(minimaxMcodeMediaRoutes, { prefix: '/api/minimax-mcode' })
   server.register(adminRoutes, { prefix: '/api/admin' })

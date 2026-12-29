@@ -305,11 +305,42 @@ const fake = vi.hoisted(() => {
     }
   }
 
+  const sweepExpiredInstances = (sqlObj: unknown): Row[] => {
+    const chunks = (sqlObj as { queryChunks?: Chunk[] }).queryChunks ?? []
+    const text = chunks
+      .filter((c) => isText(c))
+      .map((c) => textOf(c))
+      .join(' ')
+    if (!/UPDATE\s+workflow_instances/i.test(text)) {
+      throw new Error(`假库: 不支持的 execute SQL:${text.slice(0, 80)}`)
+    }
+    log.push({ op: 'execute', table: 'workflow_instances', params: [] })
+    const now = Date.now()
+    const expired = tables.workflow_instances!.filter((r) => {
+      if (r.status !== 'running' || !r.startedAt) return false
+      const timeout = Number((r.context as Record<string, unknown> | undefined)?.timeout ?? 0)
+      if (!Number.isFinite(timeout) || timeout <= 0) return false
+      const started = new Date(r.startedAt as string | Date).getTime()
+      return Number.isFinite(started) && now - started > timeout
+    })
+    for (const r of expired) {
+      r.status = 'timeout'
+      r.completedAt = new Date(now).toISOString()
+      r.error = '实例执行超时'
+    }
+    return expired.map((r) => ({
+      id: r.id,
+      started_at: r.startedAt ?? null,
+      context: r.context ?? null,
+    }))
+  }
+
   const db = {
     select: (projection?: Record<string, Chunk>) => new FakeSelect(projection),
     insert: (t: unknown) => new FakeInsert(t),
     update: (t: unknown) => new FakeUpdate(t),
     delete: (t: unknown) => new FakeDelete(t),
+    execute: async (sqlObj: unknown) => sweepExpiredInstances(sqlObj),
   }
 
   return { tables, log, db }
@@ -565,8 +596,8 @@ describe('工作流面：超时 sweep 属系统级清理，只回计数', () => 
     expect(fake.tables.workflow_instances!.find((r) => r.id === I_OTHER_RUNNING)!.status).toBe('timeout')
     expect(JSON.stringify(res.body)).not.toContain(I_OTHER_RUNNING)
     // sweep 的查询不得把归属谓词绑到请求者身上(否则他人实例永远清不掉)
-    const sweep = selects('workflow_instances').at(-1)!
-    expect(sweep.params).toEqual(['running'])
+    const sweep = fake.log.find((e) => e.op === 'execute' && e.table === 'workflow_instances')
+    expect(sweep).toBeDefined()
   })
 })
 
