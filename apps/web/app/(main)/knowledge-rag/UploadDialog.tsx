@@ -176,11 +176,11 @@ export function UploadDialog({
             <div className="rounded-md p-3">
               {/* 与 apps/api/src/routes/knowledge-rag.ts 的可解析白名单对齐;
                   新增格式先改后端，再改这里，禁止只在前端加承诺。 */}
-              <input
+              <Input
                 type="file"
                 accept=".pdf,.docx,.xls,.xlsx,.xlsm,.csv,.txt,.md,.markdown,.log,.html,.htm"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="w-full text-body text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-cta file:px-3 file:py-1.5 file:text-cta-foreground hover:file:bg-cta/90"
+                className="inline-block h-auto w-full rounded-none border-0 px-0 py-0 text-body text-muted-foreground shadow-none file:mr-3 file:rounded-md file:border-0 file:bg-cta file:px-3 file:py-1.5 file:text-body file:font-normal file:text-cta-foreground hover:file:bg-cta/90"
               />
               {file && (
                 <p className="mt-2 text-label text-muted-foreground">

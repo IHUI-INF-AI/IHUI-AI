@@ -17,7 +17,7 @@ import { useTranslations } from 'next-intl'
 import { Moon, Palette, RotateCcw, Sun } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
-import { Button, StatusPill } from '@ihui/ui-react'
+import { Input, Button, StatusPill } from '@ihui/ui-react'
 import { contrastForeground, contrastRatio } from '@/lib/color-contrast'
 import {
   DEFAULT_CUSTOM_THEME,
@@ -111,13 +111,13 @@ export function CustomThemeCard() {
                 <label key={key} className="flex items-center justify-between gap-2 text-label">
                   <span className="text-muted-foreground">{paletteLabels[key]}</span>
                   <span className="flex items-center gap-1.5">
-                    <input
+                    <Input
                       type="color"
                       value={palette[key]}
                       onChange={(event) => updatePalette(mode, key, event.target.value)}
                       aria-label={`${mode} ${paletteLabels[key]}`}
                       data-testid={`appearance-custom-${mode}-${key}`}
-                      className="h-7 w-9 cursor-pointer rounded-md border border-line-container bg-transparent p-0.5 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                      className="inline-block h-7 w-9 cursor-pointer rounded-md border border-line-container bg-transparent p-0.5 shadow-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     />
                     <span className="w-16 font-mono text-size-caption uppercase text-muted-foreground">
                       {palette[key]}

@@ -4343,7 +4343,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                         ) : null}
                       </NativeSelect>
                       <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
-                        <input
+                        <Input
                           type="color"
                           value={safeHexColor(activeEffectiveBackground)}
                           onChange={(event) =>
@@ -4351,7 +4351,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                           }
                           aria-label={t('slideBackgroundCustomAria', { number: activeNumber })}
                           data-testid={`pptx-edit-background-color-${activeNumber}`}
-                          className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+                          className="inline-block h-4 w-4 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none"
                         />
                         {t('customColor')}
                       </label>
@@ -5613,7 +5613,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               ))}
                               <span className="mx-0.5 h-4" aria-hidden />
                               <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
-                                <input
+                                <Input
                                   type="color"
                                   value={safeHexColor(style.color)}
                                   onChange={(event) =>
@@ -5624,7 +5624,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   aria-label={t('textColorAria', { name: block.name })}
                                   data-tooltip={t('textColorTitle')}
                                   data-testid={`pptx-edit-color-${activeNumber}-${block.sourceIndex}`}
-                                  className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+                                  className="inline-block h-4 w-4 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none"
                                 />
                                 {t('textColorShort')}
                               </label>
@@ -6252,7 +6252,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   ))}
                                 </NativeSelect>
                                 <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
-                                  <input
+                                  <Input
                                     type="color"
                                     value={safeHexColor(selectedCellStyle.color)}
                                     onChange={(event) =>
@@ -6263,7 +6263,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     aria-label={t('textColorAria', { name: selectedCell.name })}
                                     data-tooltip={t('textColorTitle')}
                                     data-testid={`pptx-edit-cell-color-${activeNumber}-${table.sourceIndex}`}
-                                    className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+                                    className="inline-block h-4 w-4 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none"
                                   />
                                   {t('textColorShort')}
                                 </label>
@@ -6307,7 +6307,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   </NativeSelect>
                                 </label>
                                 <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-size-badge text-muted-foreground hover:bg-muted">
-                                  <input
+                                  <Input
                                     type="color"
                                     value={safeHexColor(
                                       selectedCellStyle.borderColor ?? PPTX_CELL_BORDER_LINE_COLOR,
@@ -6326,7 +6326,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                       name: selectedCell.name,
                                     })}
                                     data-testid={`pptx-edit-cell-bordercolor-${activeNumber}-${table.sourceIndex}`}
-                                    className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                                    className="inline-block h-4 w-4 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                                   />
                                   {t('borderColorLabel')}
                                 </label>

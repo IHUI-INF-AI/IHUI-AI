@@ -2624,7 +2624,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               <div className="mt-3 flex flex-wrap items-center gap-3 text-size-badge text-muted-foreground">
                 <label className="flex items-center gap-1">
                   {t('pageBackground')}
-                  <input
+                  <Input
                     type="color"
                     value={`#${pageLayout.backgroundColor ?? 'FFFFFF'}`}
                     onChange={(event) =>
@@ -2634,7 +2634,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       }))
                     }
                     data-testid="doc-edit-page-background-color"
-                    className="h-6 w-8 cursor-pointer rounded-md border border-line-container bg-background p-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                    className="inline-block h-6 w-8 cursor-pointer rounded-md border border-line-container bg-background p-0 shadow-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                 </label>
                 {pageLayout.backgroundColor ? (
@@ -2724,7 +2724,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       />
                       pt
                     </label>
-                    <input
+                    <Input
                       type="color"
                       value={`#${pageLayout.pageBorders.color}`}
                       onChange={(event) =>
@@ -2739,7 +2739,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                         }))
                       }
                       data-testid="doc-edit-page-border-color"
-                      className="h-6 w-8 cursor-pointer rounded-md border border-line-container bg-background p-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                      className="inline-block h-6 w-8 cursor-pointer rounded-md border border-line-container bg-background p-0 shadow-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                     />
                   </>
                 ) : null}
@@ -3443,7 +3443,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               </label>
                               <label className="flex items-center gap-1 text-muted-foreground">
                                 {t('textColor')}
-                                <input
+                                <Input
                                   type="color"
                                   value={`#${activeStyle?.color ?? '000000'}`}
                                   onChange={(event) =>
@@ -3455,7 +3455,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     )
                                   }
                                   data-testid={`doc-edit-table-cell-color-${table.sourceIndex}`}
-                                  className="h-5 w-6 cursor-pointer rounded-md border border-line-container bg-background p-0 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                                  className="inline-block h-5 w-6 cursor-pointer rounded-md border border-line-container bg-background p-0 shadow-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                                 />
                                 {activeStyle?.color ? (
                                   <Button

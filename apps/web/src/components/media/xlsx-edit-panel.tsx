@@ -4020,13 +4020,13 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               )}
             >
               <span aria-hidden>{t('textColorLabel')}</span>
-              <input
+              <Input
                 type="color"
                 aria-label={t('textColorAria')}
                 disabled={!stylesSupported || !activeSheet}
                 value={currentStyle?.color ?? '#111827'}
                 onChange={(event) => applyStylePatchFromSelection({ color: event.target.value })}
-                className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+                className="inline-block h-4 w-5 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none"
               />
             </label>
             <label
@@ -4036,13 +4036,13 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               )}
             >
               <span aria-hidden>{t('fillColorLabel')}</span>
-              <input
+              <Input
                 type="color"
                 aria-label={t('fillColorAria')}
                 disabled={!stylesSupported || !activeSheet}
                 value={currentStyle?.fill ?? '#FFF2CC'}
                 onChange={(event) => applyStylePatchFromSelection({ fill: event.target.value })}
-                className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+                className="inline-block h-4 w-5 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none"
               />
             </label>
             <label
@@ -4052,13 +4052,13 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               )}
             >
               <span aria-hidden>{t('borderColorLabel')}</span>
-              <input
+              <Input
                 type="color"
                 aria-label={t('borderColorAria')}
                 disabled={!stylesSupported || !activeSheet}
                 value={borderColor}
                 onChange={(event) => setBorderColor(event.target.value)}
-                className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+                className="inline-block h-4 w-5 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none"
               />
             </label>
             <NativeSelect
@@ -4726,22 +4726,22 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               ) : null}
               <label className="inline-flex h-7 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground">
                 <span>{t('condFillLabel')}</span>
-                <input
+                <Input
                   type="color"
                   aria-label={t('condFillLabel')}
                   value={condFill}
                   onChange={(event) => setCondFill(event.target.value)}
-                  className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+                  className="inline-block h-4 w-5 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none"
                 />
               </label>
               <label className="inline-flex h-7 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground">
                 <span>{t('condColorLabel')}</span>
-                <input
+                <Input
                   type="color"
                   aria-label={t('condColorLabel')}
                   value={condColor}
                   onChange={(event) => setCondColor(event.target.value)}
-                  className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+                  className="inline-block h-4 w-5 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none"
                 />
               </label>
               <ToolButton
@@ -4875,12 +4875,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               </label>
               <label className="inline-flex h-7 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground">
                 <span>{t('sparklineColorLabel')}</span>
-                <input
+                <Input
                   type="color"
                   aria-label={t('sparklineColorLabel')}
                   value={sparklineColor}
                   onChange={(event) => setSparklineColor(event.target.value)}
-                  className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+                  className="inline-block h-4 w-5 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none"
                 />
               </label>
               <ToolButton

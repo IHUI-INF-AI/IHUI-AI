@@ -1281,12 +1281,12 @@ export function UnitOfficialPanel({
           <div className="mt-2 rounded-md border border-dashed border-line-container p-2 text-label">
             <p className="font-medium">{tp('materialsLabel', { max: maxMaterials })}</p>
             <p className="mt-0.5 text-muted-foreground">{tp('materialsHint')}</p>
-            <input
+            <Input
               key={fileInputKey}
               type="file"
               multiple
               accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-              className="mt-1.5 block text-label"
+              className="mt-1.5 block h-auto w-auto rounded-none border-0 px-0 py-0 text-label shadow-none file:mr-3 file:rounded-md file:border-0 file:bg-cta file:px-3 file:py-1.5 file:text-label file:font-normal file:text-cta-foreground hover:file:bg-cta/90"
               onChange={(e) => {
                 const picked = Array.from(e.target.files ?? [])
                 const check = checkOfficialMaterialFiles(picked, maxMaterials)

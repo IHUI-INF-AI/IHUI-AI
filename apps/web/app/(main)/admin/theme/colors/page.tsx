@@ -108,7 +108,12 @@ export default function ColorsPage() {
               <div className="flex items-center justify-between">
                 <p className="truncate section-title-sm">{c.name}</p>
                 <div className="flex gap-1">
-                  <Button aria-label={t('edit')} variant="ghost" size="icon" onClick={() => openEdit(c)}>
+                  <Button
+                    aria-label={t('edit')}
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => openEdit(c)}
+                  >
                     <Edit className="h-4 w-4" />
                   </Button>
                   <RowDeleteButton
@@ -153,7 +158,7 @@ export default function ColorsPage() {
                 <div className="flex flex-wrap gap-2">
                   {form.colors.map((color, i) => (
                     <div key={i} className="flex items-center gap-1">
-                      <input
+                      <Input
                         type="color"
                         value={color}
                         onChange={(e) =>
@@ -162,7 +167,7 @@ export default function ColorsPage() {
                             colors: f.colors.map((c, idx) => (idx === i ? e.target.value : c)),
                           }))
                         }
-                        className="h-8 w-10 cursor-pointer rounded-md border border-line-container bg-transparent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                        className="inline-block h-8 w-10 cursor-pointer rounded-md border border-line-container bg-transparent p-0 shadow-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                       />
                       <RowDeleteButton
                         aria-label={t('delete')}

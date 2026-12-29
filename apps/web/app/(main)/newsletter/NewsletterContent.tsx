@@ -141,7 +141,7 @@ export function NewsletterContent(): React.JSX.Element {
                 </div>
 
                 {/* honeypot */}
-                <input
+                <Input
                   type="text"
                   name="website"
                   value={honeypot}

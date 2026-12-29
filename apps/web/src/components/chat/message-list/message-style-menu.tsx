@@ -24,7 +24,7 @@ import {
   useAppearanceScopeStore,
   type MessageStyleOverride,
 } from '@/stores/appearance-scope'
-import { Button, buttonVariants, NativeSelect } from '@ihui/ui-react'
+import { Input, Button, buttonVariants, NativeSelect } from '@ihui/ui-react'
 
 const SELECT_CLASS =
   'h-7 rounded-md border border-line-container bg-transparent px-1.5 text-size-caption text-foreground outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
@@ -87,7 +87,7 @@ export function MessageStyleMenu({ messageId }: { messageId: string }) {
 
         <Row label={t('messageStyleFontSize')}>
           <span className="flex items-center gap-1.5">
-            <input
+            <Input
               type="range"
               min={MESSAGE_FONT_SCALE_MIN * 100}
               max={MESSAGE_FONT_SCALE_MAX * 100}
@@ -98,7 +98,7 @@ export function MessageStyleMenu({ messageId }: { messageId: string }) {
                 setField('fontScale', percent === 100 ? undefined : percent / 100)
               }}
               aria-label={t('messageStyleFontSize')}
-              className="h-1.5 w-24 cursor-pointer appearance-none rounded-md bg-muted accent-[var(--color-primary)]"
+              className="inline-block h-1.5 w-24 cursor-pointer appearance-none rounded-md border-0 bg-muted p-0 shadow-none accent-[var(--color-primary)]"
             />
             <span className="w-9 text-right tabular-nums">{fontScalePercent}%</span>
           </span>

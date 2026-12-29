@@ -17,7 +17,7 @@
  * 不引入第二套设置页样式。
  */
 
-import { Button, SettingsSectionCard, Switch } from '@ihui/ui-react'
+import { Input, Button, SettingsSectionCard, Switch } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 export const SectionCard = SettingsSectionCard
@@ -111,7 +111,7 @@ export function RangeField({
         <span className="text-body font-medium">{label}</span>
         <span className="shrink-0 text-body tabular-nums text-muted-foreground">{valueText}</span>
       </div>
-      <input
+      <Input
         type="range"
         min={min}
         max={max}
@@ -120,7 +120,7 @@ export function RangeField({
         aria-label={label}
         data-testid={testId}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="h-1.5 w-full cursor-pointer appearance-none rounded-md bg-muted accent-[var(--color-primary)]"
+        className="inline-block h-1.5 w-full cursor-pointer appearance-none rounded-md border-0 bg-muted p-0 shadow-none accent-[var(--color-primary)]"
       />
       {hint ? <p className="text-size-caption leading-snug text-muted-foreground">{hint}</p> : null}
     </div>

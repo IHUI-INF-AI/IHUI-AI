@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RotateCcw, RotateCw } from 'lucide-react'
 import {
+  Input,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -241,7 +242,7 @@ export function AvatarCropper({ open, src, onConfirm, onCancel }: Props) {
               </span>
             </Tooltip>
             <span className="text-label text-muted-foreground">{t('cropScale')}</span>
-            <input
+            <Input
               type="range"
               min={MIN_SCALE}
               max={MAX_SCALE}
@@ -250,7 +251,7 @@ export function AvatarCropper({ open, src, onConfirm, onCancel }: Props) {
               onChange={(e) => setUserScale(Number(e.target.value))}
               disabled={!loaded}
               aria-label={t('cropScale')}
-              className="h-1 flex-1 cursor-pointer appearance-none rounded-md bg-muted accent-primary disabled:opacity-50"
+              className="inline-block h-1 w-auto flex-1 cursor-pointer appearance-none rounded-md border-0 bg-muted p-0 shadow-none accent-primary disabled:opacity-50"
             />
             <span className="w-10 text-right text-label tabular-nums text-muted-foreground">
               {userScale.toFixed(2)}x

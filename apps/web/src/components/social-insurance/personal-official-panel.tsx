@@ -17,12 +17,7 @@ import { localDayKey } from '@/lib/date-utils'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Card, field } from '../../../app/(main)/admin/hr-lifecycle/ui'
-import {
-  FALLBACK_STATUS,
-  STATUS_COPY,
-  type JobRow,
-  type SessionState,
-} from './unit-official-panel'
+import { FALLBACK_STATUS, STATUS_COPY, type JobRow, type SessionState } from './unit-official-panel'
 import {
   arePortalChannelsLoggedIn,
   isPreCommitLoginFailure,
@@ -486,7 +481,11 @@ export function PersonalOfficialPanel({
         body: JSON.stringify({ confirmed: true }),
       })
       toast.success(
-        t('itemDone', { label: item.label ?? t('stopDefault'), official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
+        t('itemDone', {
+          label: item.label ?? t('stopDefault'),
+          official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '',
+          evidence: result.hasEvidence ? t('evidenceSaved') : '',
+        }),
       )
       await load()
       await onChanged?.()
@@ -540,7 +539,8 @@ export function PersonalOfficialPanel({
             value: `${(reasons[item.jobType] ?? '').trim() || '按官方默认原因'}${notes[item.jobType]?.trim() ? `（备注：${notes[item.jobType]?.trim()}）` : ''}`,
           })),
         ],
-        warning: '一键停保会按以上原因依次向官方提交全部在缴险种；请逐项核对实际停保原因与停保日期后再确认。',
+        warning:
+          '一键停保会按以上原因依次向官方提交全部在缴险种；请逐项核对实际停保原因与停保日期后再确认。',
         run: () => void runAllStops({ confirmed: true }),
       })
       return
@@ -571,7 +571,9 @@ export function PersonalOfficialPanel({
           (entry) => entry.jobType === item.jobType && entry.status !== 'succeeded',
         )
         const wantsMaterials = (itemMeta?.maxMaterials ?? 0) > 0
-        const pendingFiles = wantsMaterials ? pendingOfficialMaterials(job?.materials, fileList) : []
+        const pendingFiles = wantsMaterials
+          ? pendingOfficialMaterials(job?.materials, fileList)
+          : []
         if (!job || pendingFiles.length > 0) {
           const made = await ensureJob(item.jobType, pendingFiles)
           job = made.job
@@ -607,7 +609,9 @@ export function PersonalOfficialPanel({
           (entry) => entry.status === 'session_missing' || isPreCommitLoginFailure(entry.message),
         )
       ) {
-        const queued = await queueLoginResume(channels, () => runAllStops({ autoResumed: true, confirmed: true }))
+        const queued = await queueLoginResume(channels, () =>
+          runAllStops({ autoResumed: true, confirmed: true }),
+        )
         if (queued) {
           await load()
           await onChanged?.()
@@ -620,7 +624,9 @@ export function PersonalOfficialPanel({
       await onChanged?.()
     } catch (err) {
       if (!options.autoResumed && channels.length > 0 && isPreCommitLoginFailure(err)) {
-        const queued = await queueLoginResume(channels, () => runAllStops({ autoResumed: true, confirmed: true }))
+        const queued = await queueLoginResume(channels, () =>
+          runAllStops({ autoResumed: true, confirmed: true }),
+        )
         if (queued) {
           await load()
           await onChanged?.()
@@ -665,7 +671,9 @@ export function PersonalOfficialPanel({
     let uploadedHere = false
     try {
       const fileList = [...materials]
-      const pending = options.materialsReady ? [] : pendingOfficialMaterials(job.materials, fileList)
+      const pending = options.materialsReady
+        ? []
+        : pendingOfficialMaterials(job.materials, fileList)
       if (pending.length > 0) {
         await uploadMaterials(job.id, pending)
         uploadedHere = true
@@ -678,7 +686,11 @@ export function PersonalOfficialPanel({
         body: JSON.stringify({ confirmed: true }),
       })
       toast.success(
-        t('jobDone', { label: job.jobLabel, official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
+        t('jobDone', {
+          label: job.jobLabel,
+          official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '',
+          evidence: result.hasEvidence ? t('evidenceSaved') : '',
+        }),
       )
       await load()
       await onChanged?.()
@@ -719,14 +731,23 @@ export function PersonalOfficialPanel({
       }>(`${OFFICIAL}/jobs/${job.id}/refresh`, { method: 'POST' })
       if (res.state === 'approved') {
         toast.success(
-          t('approved', { label: job.jobLabel, evidence: res.evidenceUpdated ? t('resultEvidence') : '' }),
+          t('approved', {
+            label: job.jobLabel,
+            evidence: res.evidenceUpdated ? t('resultEvidence') : '',
+          }),
         )
       } else if (res.state === 'rejected') {
         toast.error(
-          t('rejected', { label: job.jobLabel, reason: res.reason ?? res.statusText ?? t('viewOfficialResult') }),
+          t('rejected', {
+            label: job.jobLabel,
+            reason: res.reason ?? res.statusText ?? t('viewOfficialResult'),
+          }),
         )
       } else if (res.state === 'pending') {
-        if (!silent) toast.info(t('stillProcessing', { label: job.jobLabel, text: res.statusText ?? t('reviewing') }))
+        if (!silent)
+          toast.info(
+            t('stillProcessing', { label: job.jobLabel, text: res.statusText ?? t('reviewing') }),
+          )
       } else if (!silent) {
         toast.info(res.message || t('noResultYet'))
       }
@@ -786,7 +807,11 @@ export function PersonalOfficialPanel({
       title: t('colEvidence'),
       render: (row) =>
         row.hasEvidence ? (
-          <Button size="sm" variant="outline" onClick={() => void downloadOfficialEvidence(row, ta as unknown as EvidenceTranslator)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void downloadOfficialEvidence(row, ta as unknown as EvidenceTranslator)}
+          >
             <Download className="mr-1 h-3.5 w-3.5" />
             {t('downloadEvidence')}
           </Button>
@@ -807,7 +832,11 @@ export function PersonalOfficialPanel({
             }
             onClick={() => void runExisting(row)}
           >
-            {busyKey === row.id ? t('executing') : row.status === 'succeeded' ? t('done') : t('execute')}
+            {busyKey === row.id
+              ? t('executing')
+              : row.status === 'succeeded'
+                ? t('done')
+                : t('execute')}
           </Button>
           {row.status === 'succeeded' || row.status === 'failed' ? (
             <Button
@@ -847,9 +876,7 @@ export function PersonalOfficialPanel({
       }
     >
       <div className="space-y-3">
-        <p className="text-label text-muted-foreground">
-          {t('intro')}
-        </p>
+        <p className="text-label text-muted-foreground">{t('intro')}</p>
 
         {error ? (
           <div className="rounded-md bg-destructive/10 p-2 text-label text-destructive">
@@ -890,8 +917,7 @@ export function PersonalOfficialPanel({
                   {loggedIn
                     ? t('loggedInUrl', { url: state?.url ?? '' })
                     : available
-                      ? (state?.message ??
-                        (loginPage ? t('loginOpened') : t('openedPending')))
+                      ? (state?.message ?? (loginPage ? t('loginOpened') : t('openedPending')))
                       : (state?.message ?? t('checkingLogin'))}
                 </p>
                 {portal.key === 'medical' && !loggedIn ? (
@@ -910,18 +936,22 @@ export function PersonalOfficialPanel({
 
         {session ? (
           <p className="text-label text-muted-foreground">
-            {t('sessionsSaved', { tax: session.savedSessions?.tax ?? 0, hrss: session.savedSessions?.hrss ?? 0, medical: session.savedSessions?.medical ?? 0, taxApi: session.discoveredApis?.tax ?? 0, hrssApi: session.discoveredApis?.hrss ?? 0, medicalApi: session.discoveredApis?.medical ?? 0, registered: session.registeredApis?.medical ?? 0 })}
+            {t('sessionsSaved', {
+              tax: session.savedSessions?.tax ?? 0,
+              hrss: session.savedSessions?.hrss ?? 0,
+              medical: session.savedSessions?.medical ?? 0,
+              taxApi: session.discoveredApis?.tax ?? 0,
+              hrssApi: session.discoveredApis?.hrss ?? 0,
+              medicalApi: session.discoveredApis?.medical ?? 0,
+              registered: session.registeredApis?.medical ?? 0,
+            })}
           </p>
         ) : null}
 
         {!profile ? (
-          <p className="text-label text-warning">
-            {t('saveFirstHint')}
-          </p>
+          <p className="text-label text-warning">{t('saveFirstHint')}</p>
         ) : profile.insuredType === 'unit' ? (
-          <p className="text-label text-warning">
-            {t('unitHint')}
-          </p>
+          <p className="text-label text-warning">{t('unitHint')}</p>
         ) : (
           <div className="space-y-3 rounded-md border border-line-container p-3">
             <div className="flex flex-wrap items-end justify-between gap-2">
@@ -937,9 +967,7 @@ export function PersonalOfficialPanel({
               </label>
             </div>
             {!profile.insuredIdCard?.trim() ? (
-              <p className="text-label text-warning">
-                {t('idHint')}
-              </p>
+              <p className="text-label text-warning">{t('idHint')}</p>
             ) : null}
 
             {stopItems.map((item) => {
@@ -984,7 +1012,8 @@ export function PersonalOfficialPanel({
                   {active ? (
                     <div className="mt-2 grid gap-2 md:grid-cols-2">
                       <label className="text-label">
-                        {t('stopReason')}{itemMeta?.reasonRequired === false ? t('optional') : ''}
+                        {t('stopReason')}
+                        {itemMeta?.reasonRequired === false ? t('optional') : ''}
                         {reasonOptions.length ? (
                           <NativeSelect
                             className={`${field} mt-1 h-8`}
@@ -1039,15 +1068,13 @@ export function PersonalOfficialPanel({
                       <p className="font-medium">
                         {t('materialsLabel', { max: itemMeta?.maxMaterials ?? 3 })}
                       </p>
-                      <p className="mt-0.5 text-muted-foreground">
-                        {t('materialsHint')}
-                      </p>
-                      <input
+                      <p className="mt-0.5 text-muted-foreground">{t('materialsHint')}</p>
+                      <Input
                         key={fileInputKey}
                         type="file"
                         multiple
                         accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-                        className="mt-1.5 block text-label"
+                        className="mt-1.5 block h-auto w-auto rounded-none border-0 px-0 py-0 text-label shadow-none file:mr-3 file:rounded-md file:border-0 file:bg-cta file:px-3 file:py-1.5 file:text-label file:font-normal file:text-cta-foreground hover:file:bg-cta/90"
                         onChange={(e) => {
                           const picked = Array.from(e.target.files ?? [])
                           const max = itemMeta?.maxMaterials ?? 3
@@ -1093,14 +1120,15 @@ export function PersonalOfficialPanel({
                     ? t('batchProcessing')
                     : t('batchAll', { count: activeStopItems.length })}
                 </Button>
-                <span className="text-label text-muted-foreground">
-                  {t('batchHint')}
-                </span>
+                <span className="text-label text-muted-foreground">{t('batchHint')}</span>
               </div>
             ) : null}
 
             <p className="text-label text-muted-foreground">
-              {t('currentStatus', { pension: statusText(profile.pensionStatus, t), medical: statusText(profile.medicalStatus, t) })}
+              {t('currentStatus', {
+                pension: statusText(profile.pensionStatus, t),
+                medical: statusText(profile.medicalStatus, t),
+              })}
               {t('statusAfterHint')}
             </p>
           </div>

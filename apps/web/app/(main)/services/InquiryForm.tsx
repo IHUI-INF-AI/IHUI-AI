@@ -142,7 +142,7 @@ export function InquiryForm(): React.JSX.Element {
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       {/* honeypot:对用户隐藏,机器人会填 */}
-      <input
+      <Input
         type="text"
         name="website"
         value={form.website}
@@ -150,7 +150,7 @@ export function InquiryForm(): React.JSX.Element {
         tabIndex={-1}
         autoComplete="off"
         aria-hidden="true"
-        className="absolute left-[-9999px] h-0 w-0 opacity-0"
+        className="absolute left-[-9999px] inline-block h-0 w-0 border-0 p-0 opacity-0 shadow-none"
       />
       <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
         <div className="space-y-1.5">

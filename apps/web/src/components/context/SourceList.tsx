@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { AtSign, Code2, Database, File, Folder, Globe, History } from 'lucide-react'
-import { Switch } from '@ihui/ui-react'
+import { Input, Switch } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { ContextSource, ContextType } from '@ihui/shared/context/index'
@@ -64,7 +64,7 @@ export function SourceList({ sources, onToggle, onBudgetChange, className }: Sou
                 </span>
               </div>
               <p className="truncate text-label text-muted-foreground">{s.description}</p>
-              <input
+              <Input
                 type="range"
                 min={0}
                 max={100}
@@ -72,7 +72,7 @@ export function SourceList({ sources, onToggle, onBudgetChange, className }: Sou
                 value={s.budgetPercent}
                 disabled={!s.enabled}
                 onChange={(e) => onBudgetChange?.(s.type, Number(e.target.value))}
-                className="mt-2 h-1 w-full cursor-pointer appearance-none rounded-md bg-muted accent-primary disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-block mt-2 h-1 w-full cursor-pointer appearance-none rounded-md border-0 bg-muted p-0 shadow-none accent-primary disabled:cursor-not-allowed disabled:opacity-50"
                 aria-label={t('budgetPercentAria', { label: s.label })}
               />
             </div>
