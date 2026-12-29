@@ -34,6 +34,9 @@ describe('桌面壁纸模式壳层布局契约', () => {
       "html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) .wb-scroll-host",
     )
     expect(css).toContain("html.ihui-wallpaper-boot[data-wallpaper='1']")
+    // 加载期防闪不能依赖 :has 等大屏根节点先渲染，否则 chunk 到位前会闪一帧顶栏/AI 面板
+    expect(css).toContain("html.ihui-wallpaper-boot[data-wallpaper='1'] [data-global-topbar]")
+    expect(css).toContain("html.ihui-wallpaper-boot[data-wallpaper='1'] [data-testid='ai-panel-root']")
   })
 
   it('顶部缓冲归右侧工作区列容器所有，不随顶栏隐藏丢失（结构根治，无壁纸专用 padding 补丁）', () => {
@@ -74,6 +77,9 @@ describe('桌面壁纸模式壳层布局契约', () => {
     expect(page).toContain('useAiPanelStore')
     expect(page).toContain('hidePanels')
     expect(page).toContain('requestSidebarCollapsed')
+    // 普通浏览器预览离开时清理标记，避免 data-wallpaper/boot class 污染后续路由
+    expect(page).toContain("removeAttribute('data-wallpaper')")
+    expect(page).toContain('hadWallpaperAttr')
   })
 
   it('壁纸宿主不再注入布局 CSS / 交互脚本，只写 data-wallpaper 标记并携带 wallpaper=1', () => {
