@@ -78,6 +78,7 @@ vi.mock('../../utils/logger.js', () => ({
 vi.mock('../relay-account-pool-checkin-sync.js', () => ({
   buildPoolSyncAccount: (x: Record<string, unknown>) => ({ ...x, poolAccountId: x['id'] }),
   checkinPlatformFor: (p: string) => (p === 'trae' ? 'trae' : null),
+  isCheckinEligiblePoolRow: (p: string) => p === 'trae',
   extractCosy: () => null,
   pemFromSecrets: () => null,
   // 2026-11-12 消费面新增:service.ts 的推送载荷装配会问这一把 plan 票读取器,

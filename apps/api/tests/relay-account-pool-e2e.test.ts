@@ -183,6 +183,7 @@ import type {
 } from '../src/services/relay-upstream-adapters.js'
 import {
   __test__ as sharedState,
+  clearAccountCooldown,
   getAccountsInCooldown,
 } from '../src/services/relay-account-shared-state.js'
 
@@ -409,9 +410,12 @@ describe('号池导入 → 转发 端到端', () => {
     // 风控不重放:被命中号只出现一次;冷却已落 shared-state
     const cooling = await getAccountsInCooldown(store.map((r) => r.id))
     const rowA = store.find((r) => r.uid === uidA)!
+    const rowB = store.find((r) => r.uid === uidB)!
     expect(cooling.has(rowA.id)).toBe(true)
-
-    // 下一请求跳过冷却号,只打 B
+    // 2026-12-12 既定行为:命中号 30min 长冷却,同族兄弟号 90s 短退避(防同秒挤压)
+    expect(cooling.has(rowB.id)).toBe(true)
+    // 模拟 90s 短退避到期:命中号仍冷却,下一请求跳过 A 只打 B
+    await clearAccountCooldown(rowB.id)
     executeCalls.length = 0
     failMode = 'none'
     const res2 = await forwardToAccountPool(req(model), model)
