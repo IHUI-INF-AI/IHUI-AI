@@ -557,8 +557,8 @@ async function runLeg(leg, state) {
     appendLog(`leg=${leg}-collect status=${collect.code === 0 ? 'ok' : 'fail'} exit=${collect.exitCode ?? '-'}`)
     if (rn) {
       const providers = Array.isArray(rn.summary?.providers) ? rn.summary.providers : []
-      // 只要有平台成功就记时间；全失败下一轮立即重试，不空等。
-      if (providers.some((p) => p.ok)) {
+      // 只要有一家真续上、或全部归云端续期（skip）就算正常，全失败下一轮立即重试。
+      if (providers.some((p) => p.ok || p.skipped)) {
         state.lastStoreRenewAt = now.toISOString()
         state.lastStoreRenewAtMs = now.getTime()
       }
@@ -566,11 +566,14 @@ async function runLeg(leg, state) {
         `leg=${leg}-renew ` +
           (providers.length
             ? providers
-                .map((p) => `${p.provider}:${p.ok ? 'ok' : 'fail'}${p.cookieChanged ? '*' : ''}${p.restored ? '(回滚)' : ''}`)
+                .map(
+                  (p) =>
+                    `${p.provider}:${p.ok ? 'ok' : p.skipped ? 'skip' : 'fail'}${p.cookieChanged ? '*' : ''}${p.restored ? '(回滚)' : ''}`,
+                )
                 .join(' ')
             : `status=fail err=${String(rn.summary?.error ?? rn.stderr ?? '').slice(0, 120)}`),
       )
-      const failed = providers.filter((p) => !p.ok)
+      const failed = providers.filter((p) => !p.ok && !p.skipped)
       if (failed.length) {
         state.lastStoreRenewError = failed.map((p) => `${p.provider}:${p.detail ?? ''}`).join(' | ').slice(0, 240)
       } else {
