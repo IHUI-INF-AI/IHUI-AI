@@ -57,73 +57,77 @@ export function MasterPulseHeader({
 }) {
   const t = useTranslations('masterPulse')
   return (
-    <header className="flex shrink-0 items-center justify-between gap-2 px-3 pt-3">
-      <h2 className="section-title-sm shrink-0 text-master-ink">{t('title')}</h2>
-      <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">
-        {loading ? (
-          <span className="inline-flex items-center gap-1 text-size-caption text-master-ink-faint">
-            <span
-              className="h-1.5 w-1.5 animate-pulse rounded-full bg-master-ink-faint"
-              aria-hidden
-            />
-            {t('syncing')}
-          </span>
-        ) : guest ? (
-          <TooltipProvider>
-            <Tooltip content={t('guestTip')}>
-              <TapTarget
-                type="button"
-                onClick={() => openLoginDialogOnce('/master')}
-                aria-label={t('guestTip')}
-                className="cursor-pointer text-size-caption text-master-ink-subtle underline decoration-dotted underline-offset-2 transition hover:text-master-ink"
-              >
-                {t('guestBadge')}
-              </TapTarget>
-            </Tooltip>
-          </TooltipProvider>
-        ) : unavailable ? (
-          <TooltipProvider>
-            <Tooltip content={t('unavailableTip')}>
-              <TapTarget
-                type="button"
-                onClick={refreshMasterRunPulse}
-                aria-label={t('retryPulseAria')}
-                className="cursor-pointer text-size-caption text-master-ink-subtle underline decoration-dotted underline-offset-2 transition hover:text-master-ink"
-              >
-                {t('unsynced')}
-              </TapTarget>
-            </Tooltip>
-          </TooltipProvider>
-        ) : null}
-        <Button
-          variant="bare"
-          size="icon-3xs"
-          type="button"
-          onClick={() => void onToggleNotify()}
-          aria-pressed={notifyOn}
-          aria-label={notifyOn ? t('notifyOffAria') : t('notifyOnAria')}
-          className="flex items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
-        >
-          {notifyOn ? (
-            <Bell className="h-3.5 w-3.5" aria-hidden />
-          ) : (
-            <BellOff className="h-3.5 w-3.5" aria-hidden />
-          )}
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          onClick={onOpenSchedule}
-          aria-label={t('todoAria')}
-          className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
-        >
-          <ListTodo className="h-3 w-3" aria-hidden />
-          {t('todo')}
-          {/* 角标只在真读到条数且 >0 时出现:读不到不画 0,与侧栏/托盘同一份读数。 */}
-          {typeof pending === 'number' && pending > 0 ? (
-            <CountBadge count={pending} toneClassName="bg-master-gold-soft text-master-gold" />
+    <header className="flex shrink-0 flex-col gap-1.5 px-3 pt-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="section-title-sm shrink-0 text-master-ink">{t('title')}</h2>
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">
+          {loading ? (
+            <span className="inline-flex items-center gap-1 text-size-caption text-master-ink-faint">
+              <span
+                className="h-1.5 w-1.5 animate-pulse rounded-full bg-master-ink-faint"
+                aria-hidden
+              />
+              {t('syncing')}
+            </span>
+          ) : guest ? (
+            <TooltipProvider>
+              <Tooltip content={t('guestTip')}>
+                <TapTarget
+                  type="button"
+                  onClick={() => openLoginDialogOnce('/master')}
+                  aria-label={t('guestTip')}
+                  className="cursor-pointer text-size-caption text-master-ink-subtle underline decoration-dotted underline-offset-2 transition hover:text-master-ink"
+                >
+                  {t('guestBadge')}
+                </TapTarget>
+              </Tooltip>
+            </TooltipProvider>
+          ) : unavailable ? (
+            <TooltipProvider>
+              <Tooltip content={t('unavailableTip')}>
+                <TapTarget
+                  type="button"
+                  onClick={refreshMasterRunPulse}
+                  aria-label={t('retryPulseAria')}
+                  className="cursor-pointer text-size-caption text-master-ink-subtle underline decoration-dotted underline-offset-2 transition hover:text-master-ink"
+                >
+                  {t('unsynced')}
+                </TapTarget>
+              </Tooltip>
+            </TooltipProvider>
           ) : null}
-        </Button>
+          <Button
+            variant="bare"
+            size="icon-3xs"
+            type="button"
+            onClick={() => void onToggleNotify()}
+            aria-pressed={notifyOn}
+            aria-label={notifyOn ? t('notifyOffAria') : t('notifyOnAria')}
+            className="flex items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+          >
+            {notifyOn ? (
+              <Bell className="h-3.5 w-3.5" aria-hidden />
+            ) : (
+              <BellOff className="h-3.5 w-3.5" aria-hidden />
+            )}
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={onOpenSchedule}
+            aria-label={t('todoAria')}
+            className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          >
+            <ListTodo className="h-3 w-3" aria-hidden />
+            {t('todo')}
+            {/* 角标只在真读到条数且 >0 时出现:读不到不画 0,与侧栏/托盘同一份读数。 */}
+            {typeof pending === 'number' && pending > 0 ? (
+              <CountBadge count={pending} toneClassName="bg-master-gold-soft text-master-gold" />
+            ) : null}
+          </Button>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Button
           variant="ghost"
           size="xs"
@@ -135,9 +139,7 @@ export function MasterPulseHeader({
           className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <History className="h-3 w-3" aria-hidden />
-          {/* 右栏可拖拽变宽（260–420）：按钮文字按栏宽显隐（@container），
-              而不是看浏览器视口——拖宽就出字，拖窄就只留图标，aria-label 已经说全了动作。 */}
-          <span className="hidden @[400px]:inline">{t('digest')}</span>
+          {t('digest')}
         </Button>
         {/* 体检入口（2026-12-14）：有红灯才出角标。健康时不画 0，
             避免「0」被读成「能力为空」；读不到也不画。 */}
@@ -153,13 +155,13 @@ export function MasterPulseHeader({
           className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <Stethoscope className="h-3 w-3" aria-hidden />
-          <span className="hidden @[400px]:inline">{t('health')}</span>
+          {t('health')}
           {typeof sickCount === 'number' && sickCount > 0 ? (
             <CountBadge count={sickCount} toneClassName="bg-master-red-soft text-master-red" />
           ) : null}
         </Button>
         {/* 账本入口（2026-12-17）：产出与成本一屏，与「体检」同档；
-            同样窄屏只留图标（aria-label 说全），拓到 2xl 再出字。 */}
+            与其余运营入口统一显示短标签，窄栏也看得懂去向。 */}
         <Button
           variant="ghost"
           size="xs"
@@ -168,28 +170,29 @@ export function MasterPulseHeader({
           className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <BookOpen className="h-3 w-3" aria-hidden />
-          <span className="hidden @[400px]:inline">{t('ledger')}</span>
+          {t('ledger')}
         </Button>
         {/* 扩编 / 变现入口（2026-12-18）：与体检 / 账本同属运营四屏，四屏已并入
-            工作区同一条页签；这两枚在动态栏只留图标（栏宽最多 420，放不下六个字），
-            aria-label 说全去向。 */}
+            工作区同一条页签；2026-12-29 起与其余运营入口统一显示短标签，窄栏也看得懂去向。 */}
         <Button
           variant="ghost"
-          size="icon-2xs"
+          size="xs"
           onClick={() => onOpenExpand?.()}
           aria-label={t('expandAria')}
-          className="text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <UserPlus className="h-3 w-3" aria-hidden />
+          {t('expand')}
         </Button>
         <Button
           variant="ghost"
-          size="icon-2xs"
+          size="xs"
           onClick={() => onOpenMonetize?.()}
           aria-label={t('monetizeAria')}
-          className="text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+          className="h-auto gap-1 px-1.5 py-0.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
         >
           <Store className="h-3 w-3" aria-hidden />
+          {t('monetize')}
         </Button>
       </div>
     </header>

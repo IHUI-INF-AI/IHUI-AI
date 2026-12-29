@@ -8493,8 +8493,7 @@
         "l54a223bc52d7665a": "메시지 QPS 추이",
         "l5869c74267b61e62": "메시지 지연(ms)",
         "l90165d1db03e9a8b": "채팅방 수(인스턴스별)"
-      }
-,
+      },
       "returnWallboard": "모니터링 대시보드로 돌아가기"
     },
     "biDashboard": {
@@ -45128,7 +45127,9 @@
     "ledgerAria": "경영 장부: 산출과 비용",
     "ledger": "장부",
     "expandAria": "확장: 팀 부족 직무 한 번에 채우기",
+    "expand": "확장",
     "monetizeAria": "수익화 경로: 산출 점검과 계획 작성",
+    "monetize": "수익화",
     "active": "실행 중",
     "pending": "확인 대기",
     "failed": "실패",
