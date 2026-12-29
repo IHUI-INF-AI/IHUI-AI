@@ -208,18 +208,6 @@ fn token_cache() -> &'static Mutex<Option<String>> {
     CACHE.get_or_init(|| Mutex::new(None))
 }
 
-fn cached_token() -> Option<String> {
-    let token = token_cache().lock().ok().and_then(|g| g.clone())?;
-    if token_expired(&token, unix_secs()) {
-        // 2026-12-29:过期缓存绝不再当登录态用 —— 线上实测 capability/ws 拿着过期
-        // access token 连续 401 三小时+(5 分钟一枪),主窗 Cookie 换新后该桥也看不见。
-        // 过期即丢,让 agent_token 回到读主窗 Cookie 的路径。
-        forget_cached_token();
-        return None;
-    }
-    Some(token)
-}
-
 fn remember_token(token: &str) {
     if let Ok(mut g) = token_cache().lock() {
         *g = Some(token.to_string());
@@ -256,48 +244,62 @@ fn token_expired(token: &str, now_secs: u64) -> bool {
     matches!(jwt_exp_secs(token), Some(exp) if exp <= now_secs.saturating_add(30))
 }
 
-/// 登录态取值序的唯一实现:环境变量 → 主窗 cookie → 首次成功缓存。
-/// `pub(crate)` 是为了让 `desktop_browser_selftest` 复用同一条取值序,
-/// 而不是自建第二套(自建必然漂移:自检只认 cookie,产品还认环境变量)。
-pub(crate) fn agent_token(app: &AppHandle) -> Option<String> {
-    if let Ok(v) = env::var("IHUI_DESKTOP_AGENT_TOKEN") {
-        let v = v.trim().to_string();
-        if !v.is_empty() {
-            remember_token(&v);
-            return Some(v);
-        }
-    }
-    let now = unix_secs();
+/// 登录态取值序的唯一实现(2026-12-29 加固):主窗第一方 Cookie → 环境变量兜底 → 首次成功缓存。
+///
+/// 为什么 Cookie 排第一(而不是环境变量):本机曾留下一个 64 位不透明串
+/// `IHUI_DESKTOP_AGENT_TOKEN`;旧序环境变量优先,而 `token_expired` 只对 JWT 判过期
+/// (不透明串恒判「未过期」)⇒ 它永久盖住主窗里刚轮转的有效 Cookie,401 后清缓存也只会
+/// 再次取回同一个死串,capability/WS 永远连不上。主窗 Cookie 无效/过期时才轮到环境变量
+/// (本地验证入口)与缓存兜底。纯函数便于单测钉住优先级。
+fn pick_agent_token(
+    cookie: Option<&str>,
+    env_token: Option<&str>,
+    cached: Option<&str>,
+    now_secs: u64,
+) -> Option<String> {
+    [cookie, env_token, cached]
+        .into_iter()
+        .flatten()
+        .map(str::trim)
+        .find(|v| !v.is_empty() && !token_expired(v, now_secs))
+        .map(str::to_string)
+}
+
+/// 读主窗第一方 `auth_token` Cookie(macOS 走持久 Cookie 仓库)。
+fn main_window_cookie_token(app: &AppHandle) -> Option<String> {
     #[cfg(target_os = "macos")]
     {
-        if let Some(v) = macos_cookie_store::auth_token() {
-            if token_expired(&v, now) {
-                forget_cached_token();
-                return None;
-            }
-            remember_token(&v);
-            return Some(v);
-        }
+        macos_cookie_store::auth_token()
     }
     #[cfg(not(target_os = "macos"))]
-    if let Some(win) = app.get_webview_window("main") {
-        if let Ok(cookies) = win.cookies() {
-            if let Some(c) = cookies.iter().find(|c| c.name() == "auth_token") {
-                let v = c.value().trim().to_string();
-                if !v.is_empty() {
-                    // Cookie 本身就是过期令牌(主窗尚未刷新):不返回旧值去空打 401,
-                    // 调用方按「暂无可用登录态」短周期重试,主窗刷新 Cookie 后自然接回。
-                    if token_expired(&v, now) {
-                        forget_cached_token();
-                        return None;
-                    }
-                    remember_token(&v);
-                    return Some(v);
-                }
-            }
+    {
+        let win = app.get_webview_window("main")?;
+        let cookies = win.cookies().ok()?;
+        let c = cookies.iter().find(|c| c.name() == "auth_token")?;
+        let v = c.value().trim().to_string();
+        (!v.is_empty()).then_some(v)
+    }
+}
+
+/// `pub(crate)` 是为了让 `desktop_browser_selftest` 复用同一条取值序,
+/// 而不是自建第二套(自建必然漂移)。
+pub(crate) fn agent_token(app: &AppHandle) -> Option<String> {
+    let now = unix_secs();
+    let cookie = main_window_cookie_token(app);
+    let env_token = env::var("IHUI_DESKTOP_AGENT_TOKEN").ok();
+    let cached = token_cache().lock().ok().and_then(|g| g.clone());
+    match pick_agent_token(cookie.as_deref(), env_token.as_deref(), cached.as_deref(), now) {
+        Some(token) => {
+            remember_token(&token);
+            Some(token)
+        }
+        None => {
+            // 过期/无效缓存绝不再当登录态用 —— 线上实测 capability/ws 拿着过期
+            // access token 连续 401 三小时+(5 分钟一枪),主窗 Cookie 换新后该桥也看不见。
+            forget_cached_token();
+            None
         }
     }
-    cached_token()
 }
 
 /// macOS 主线程 setup 期初始化持久 Cookie 仓库指针(见 `macos_cookie_store` 头注)。
@@ -365,7 +367,9 @@ async fn capability_report(app: &AppHandle) -> Result<Value, String> {
 /// POST `/ws/ticket`(根路径)和 `/api/ws/ticket`(带 api 前缀)两路都试:
 /// 不同部署版本把 ws 插件挂在不同的前缀上,端上只认一条就会“明明登录了却连不上”。
 async fn ws_ticket(app: &AppHandle, client: &reqwest::Client, token: &str) -> Result<String, String> {
-    let mut last = String::new();
+    // 两路都失败时把每路的错误都保留(此前只留最后一条,/ws/ticket 的 401 被
+    // /api/ws/ticket 的 404 盖住,日志读起来像"路由不存在"而真凶是令牌被拒)。
+    let mut failures: Vec<String> = Vec::new();
     for path in ["/ws/ticket", "/api/ws/ticket"] {
         let url = format!("{}{}", api_base(app), path);
         match client
@@ -379,13 +383,16 @@ async fn ws_ticket(app: &AppHandle, client: &reqwest::Client, token: &str) -> Re
                 let status = resp.status();
                 let text = resp.text().await.unwrap_or_default();
                 if !status.is_success() {
-                    last = format!("POST {url} HTTP {status}: {}", text.chars().take(200).collect::<String>());
+                    failures.push(format!(
+                        "POST {url} HTTP {status}: {}",
+                        text.chars().take(200).collect::<String>()
+                    ));
                     continue;
                 }
                 let v: Value = match serde_json::from_str(&text) {
                     Ok(v) => v,
                     Err(e) => {
-                        last = format!("解析 {url} 失败: {e}");
+                        failures.push(format!("解析 {url} 失败: {e}"));
                         continue;
                     }
                 };
@@ -397,12 +404,15 @@ async fn ws_ticket(app: &AppHandle, client: &reqwest::Client, token: &str) -> Re
                 if !field.is_empty() && field != "***" {
                     return Ok(field.to_string());
                 }
-                last = format!("{url} 没有返回可用 wsToken: {}", text.chars().take(200).collect::<String>());
+                failures.push(format!(
+                    "{url} 没有返回可用 wsToken: {}",
+                    text.chars().take(200).collect::<String>()
+                ));
             }
-            Err(e) => last = format!("POST {url} 失败: {e}"),
+            Err(e) => failures.push(format!("POST {url} 失败: {e}")),
         }
     }
-    Err(last)
+    Err(failures.join("; "))
 }
 
 fn ws_url(app: &AppHandle, ticket: &str) -> Result<String, String> {
@@ -927,6 +937,52 @@ mod tests {
         assert!(!token_expired(&jwt, 968));
         // 非 JWT(环境变量里的不透明令牌)不凭猜测判过期
         assert!(!token_expired("opaque-token", u64::MAX));
+    }
+
+    #[test]
+    fn pick_agent_token_prefers_window_cookie_and_falls_back_safely() {
+        use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+        use base64::Engine as _;
+        let enc = |s: &str| URL_SAFE_NO_PAD.encode(s.as_bytes());
+        let valid = format!(
+            "{}.{}.sig",
+            enc(r#"{"alg":"HS256"}"#),
+            enc(r#"{"sub":"u","exp":2000}"#)
+        );
+        let expired = format!(
+            "{}.{}.sig",
+            enc(r#"{"alg":"HS256"}"#),
+            enc(r#"{"sub":"u","exp":1000}"#)
+        );
+        let opaque = "opaque-env-token";
+        // 主窗 Cookie 有效 ⇒ 一律优先(旧环境变量串不得再盖住第一方登录态)
+        assert_eq!(
+            pick_agent_token(Some(&valid), Some(opaque), Some(opaque), 1500),
+            Some(valid.clone())
+        );
+        // Cookie 缺失/空白/过期 ⇒ 环境变量兜底(本地验证入口仍可用)
+        assert_eq!(
+            pick_agent_token(None, Some(opaque), None, 1500),
+            Some(opaque.to_string())
+        );
+        assert_eq!(
+            pick_agent_token(Some("  "), Some(opaque), None, 1500),
+            Some(opaque.to_string())
+        );
+        assert_eq!(
+            pick_agent_token(Some(&expired), Some(opaque), None, 1500),
+            Some(opaque.to_string())
+        );
+        // 都没有有效令牌 ⇒ None(过期缓存在这一档被一起筛掉)
+        assert_eq!(
+            pick_agent_token(Some(&expired), None, Some(&expired), 1500),
+            None
+        );
+        // 仅缓存有效 ⇒ 缓存兜底
+        assert_eq!(
+            pick_agent_token(None, None, Some(&valid), 1500),
+            Some(valid.clone())
+        );
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
