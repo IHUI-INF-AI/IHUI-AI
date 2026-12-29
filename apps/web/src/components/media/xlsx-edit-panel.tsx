@@ -4036,7 +4036,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               onChange={(event) =>
                 applyStylePatchFromSelection({ fontSize: Number(event.target.value) })
               }
-              className="h-7 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
+              className="h-7 w-20 max-w-[96px] shrink-0 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground outline-none disabled:opacity-45"
             >
               {fontSizeOptions.map((size) => (
                 <option key={size} value={String(size)}>
@@ -5685,7 +5685,7 @@ function ToolButton({
           onMouseDown={(event) => event.preventDefault()}
           onClick={onClick}
           className={cn(
-            'min-w-7 items-center justify-center gap-1 rounded-md border px-1.5 text-size-badge transition-colors',
+            'min-w-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-size-badge transition-colors',
             active
               ? 'border-line-selected bg-primary/10 text-foreground'
               : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
