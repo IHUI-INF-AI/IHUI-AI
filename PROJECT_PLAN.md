@@ -52,4 +52,3 @@
 - [ ] RP-19 远程体验P3｜大文件与文件传输链路重构（2026-12-27 登记，待排期）
 - [ ] RP-20 远程体验P4｜剪贴板同步补全与安全边界（2026-12-27 登记，待排期）
 
-- [ ] O73 [deploy-feedback] [deploy_outcome/alert_firing] build-fail /deploy/build-fail 部署异常 ⇒ 排查链路并修复（登记@2026-12-29/deploy-feedback;来源:deploy_outcome;证据:dims=web action=build-fail 窗口=1440min count=1 first=2026-12-29T04:13:13.334Z last=2026-12-29T04:13:13.334Z route=/deploy/build-fail cause="构建失败,未切流,保持当前在线版本:next build 失败(确定性错误,不重试;exit=1)"）
