@@ -2559,6 +2559,56 @@ const STORE_PAGE_SCRIPT: &str = r#"
     setTimeout(pick, 1000);
     document.addEventListener("DOMContentLoaded", function () { setTimeout(pick, 800); });
   })();
+  // APKPure 掉线自动重登(2026-12-30):云端探活判 down 时桌面端会把标签导航到带
+  // __ihui_relogin=1 的登录页;本脚本自动点「使用 Google 账号登录」、在 Google 账号
+  // 选择页点 ok502319984@gmail.com、在同意授权页点「继续」。只在带标记的 URL 生效,
+  // 不干扰正常浏览;密码 / 短信验证码等必须人来做的步骤不在这里处理。
+  (function apkpureAutoRelogin() {
+    try {
+      if ((location.search || "").indexOf("__ihui_relogin=1") < 0) return;
+      var host = location.hostname || "";
+      var RELOGIN_EMAIL = "ok502319984@gmail.com";
+      var attempts = 0;
+      function fire(el) {
+        try {
+          ["mousedown", "mouseup", "click"].forEach(function (t) {
+            el.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, view: window }));
+          });
+          if (typeof el.click === "function") el.click();
+        } catch (e) {}
+      }
+      function textOf(el) {
+        return String((el && (el.innerText || el.textContent || el.getAttribute("aria-label"))) || "");
+      }
+      function step() {
+        if (++attempts > 72) return; // 最多约 3 分钟
+        try {
+          if (/(^|\.)apkpure\.com$/.test(host)) {
+            if (location.pathname.indexOf("/login") === 0) {
+              var els = document.querySelectorAll('button, a, div[role="button"], span[role="button"]');
+              for (var i = 0; i < els.length; i++) {
+                if (textOf(els[i]).indexOf("使用 Google 账号登录") >= 0) { fire(els[i]); break; }
+              }
+            }
+            return;
+          }
+          if (/(^|\.)google\.com$/.test(host)) {
+            var nodes = document.querySelectorAll('a, li, div[role="link"], div[role="button"], button, span[role="button"]');
+            for (var j = 0; j < nodes.length; j++) {
+              if (textOf(nodes[j]).indexOf(RELOGIN_EMAIL) >= 0 && nodes[j].offsetParent !== null) { fire(nodes[j]); return; }
+            }
+            for (var k = 0; k < nodes.length; k++) {
+              var t2 = textOf(nodes[k]).trim();
+              if ((t2 === "继续" || t2 === "允许" || t2 === "确认" || t2 === "Continue" || t2 === "Allow") && nodes[k].offsetParent !== null) { fire(nodes[k]); return; }
+            }
+          }
+        } catch (e) {}
+      }
+      setTimeout(step, 1200);
+      var reloginTimer = setInterval(step, 2500);
+      setTimeout(function () { clearInterval(reloginTimer); }, 180000);
+    } catch (e) {}
+  })();
   window.__ihuiStoreKeepaliveInstalled = true;
 })();
 "#;
@@ -3411,6 +3461,21 @@ fn keepalive_worker_loop(app: AppHandle) {
             // 魅族以账号状态接口探针为准，页面隐藏模板文案不参与掉线判定。
             let page_lost = if code == "meizu" { false } else { webview_page_logged_out(&wv, &code) };
             if probe_lost || page_lost {
+                if code == "apkpure" {
+                    // APKPure 掉线自动重登(2026-12-30):导航到带标记的登录页,由页面脚本
+                    // 自动点 Google 登录/选账号;已在登录页(带标记)时不反复导航。
+                    let on_relogin_page = wv
+                        .url()
+                        .map(|u| u.as_str().contains("__ihui_relogin=1"))
+                        .unwrap_or(false);
+                    if !on_relogin_page {
+                        let _ = native_webview_navigate(
+                            &wv,
+                            "https://apkpure.com/login?dev_next=%2F&hl=en&__ihui_relogin=1",
+                        );
+                        log::info!("[store-browser] apkpure 已掉线，自动打开登录页尝试重新登录");
+                    }
+                }
                 let _ = native_webview_eval_bounded(
                     &wv,
                     "window.__ihuiStoreSessionLost = true;",
