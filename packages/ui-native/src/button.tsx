@@ -14,11 +14,12 @@ import {
   ICON_SIZES,
   cn,
   BUTTON_HEIGHT,
+  BUTTON_PADDING_X,
+  BUTTON_GAP,
   rnCssLight,
   rnDarkTokens,
   rnLightTokens,
   rnRadius,
-  rnSpacing,
   rnTokens,
   SHARED_BUTTON_BASE_CLASS,
   SHARED_BUTTON_SIZE_CLASSES,
@@ -78,7 +79,7 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       auto: '',
       // 2026-12-30 全端统一四档高度:28(xs) / 32(sm) / 36(default) / 40(lg),
       // 图标按钮同源四档:28(icon-xs) / 32(icon) / 36(icon-lg) / 40(icon-xl)。
-      xs: 'h-7 px-2',
+      xs: 'h-7 px-2.5',
       default: 'h-9 px-4',
       lg: SHARED_BUTTON_SIZE_CLASSES.lg,
       'icon-xs': ICON_BUTTON_SIZES.xs.box,
@@ -344,13 +345,6 @@ export function buttonLabelColor(tk: RnThemeTokens, variant?: string): string {
  */
 export const BUTTON_DISABLED_OPACITY = 0.5
 
-const BUTTON_PADDING_X: Record<string, number> = {
-  xs: rnSpacing.sm,
-  sm: rnSpacing.md,
-  default: rnSpacing.lg,
-  lg: rnSpacing['3xl'],
-}
-
 /** 尺寸档到控件高度真相源 rnControlHeight 的映射；minHeight 兜底 h-auto/自定义高度覆盖时仍守住统一档位。 */
 const BUTTON_MIN_HEIGHT: Record<string, number> = {
   xs: BUTTON_HEIGHT.xs,
@@ -486,7 +480,9 @@ export function Button({
   const flatStyle = flattenButtonStyle(style)
   const ownHeight = 'height' in flatStyle || 'minHeight' in flatStyle
   const minHeight = isBare ? undefined : BUTTON_MIN_HEIGHT[size ?? 'default']
-  const paddingHorizontal = isBare ? undefined : BUTTON_PADDING_X[size ?? 'default']
+  const metricSize = size === 'xs' || size === 'sm' || size === 'default' || size === 'lg' ? size : size === undefined || size === null ? 'default' : undefined
+  const paddingHorizontal = isBare || metricSize === undefined ? undefined : BUTTON_PADDING_X[metricSize]
+  const gap = isBare || metricSize === undefined ? undefined : BUTTON_GAP[metricSize]
   // 图标档的高度由 h-*/w-* 尺寸类直接给,不落 minHeight(免与固定方形盒互相撑高)。
   // bare 档不注入任何基座样式,否则会盖掉调用方 className/style 的 flex 方向与盒模型。
   const baseStyle: ViewStyle = isBare
@@ -496,6 +492,7 @@ export function Button({
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: rnRadius.md,
+        ...(gap === undefined ? {} : { gap }),
         ...(paddingHorizontal === undefined ? {} : { paddingHorizontal }),
         ...(ownHeight || minHeight === undefined ? {} : { minHeight }),
       }
@@ -554,7 +551,7 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <Loading size={ICON_SIZES.xl} />
+        <Loading size={size === 'xs' || size === 'sm' || size === 'icon-xs' || size === 'icon' ? ICON_SIZES.md : ICON_SIZES.xl} />
       ) : (
         renderButtonLabel(children, variantKey, labelStyle, size)
       )}

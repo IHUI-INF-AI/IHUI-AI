@@ -75,7 +75,7 @@ export function ShareButton({
   const scheme = useAppColorScheme()
   const tk = scheme === 'dark' ? rnDarkTokens : rnLightTokens
   const resolvedVariant = variant ?? (label ? 'secondary' : 'icon-muted')
-  const resolvedSize = size ?? (label ? 'default' : 'icon')
+  const resolvedSize = size ?? (label ? 'sm' : 'icon')
   const inkColor =
     iconColor ??
     (resolvedVariant === 'icon-muted' ? tk.text.secondary : buttonLabelColor(tk, resolvedVariant))

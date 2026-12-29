@@ -38,6 +38,12 @@ export type ControlHeightStep = keyof typeof CONTROL_HEIGHT
  */
 export const BUTTON_HEIGHT = { xs: 28, sm: 32, default: 36, lg: 40 } as const
 
+/** 按钮四档水平内边距(px)唯一源,与 Web Button size 类 px-2.5/px-3/px-4/px-8 一一对应。 */
+export const BUTTON_PADDING_X = { xs: 10, sm: 12, default: 16, lg: 32 } as const
+
+/** 按钮四档图标与文字间距(px)唯一源,与 Web gap-1.5/gap-2 一一对应。 */
+export const BUTTON_GAP = { xs: 6, sm: 6, default: 8, lg: 8 } as const
+
 export type ButtonHeightStep = keyof typeof BUTTON_HEIGHT
 
 /** RN / 共享包侧消费入口:StyleSheet 里写 `height: rnControlHeight.touch` */

@@ -241,6 +241,8 @@ export {
 export {
   CONTROL_HEIGHT,
   BUTTON_HEIGHT,
+  BUTTON_PADDING_X,
+  BUTTON_GAP,
   type ButtonHeightStep,
   rnControlHeight,
   taroControlHeight,
