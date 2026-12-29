@@ -78,7 +78,7 @@ export function UnitWorkbench() {
       title={t('workbenchTitle')}
       actions={
         <div className="flex items-center gap-2">
-          <input
+          <Input
             type="month"
             className={`${field} h-8`}
             value={period}

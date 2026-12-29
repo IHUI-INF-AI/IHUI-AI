@@ -99,7 +99,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
         <div className="grid grid-cols-2 gap-2">
           <label className="space-y-1 text-size-caption text-muted-foreground">
             <span>{t('profileHeight')}</span>
-            <input
+            <Input
               type="number"
               className={FIELD_CLASS}
               value={form.heightCm ?? ''}
@@ -108,7 +108,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
           </label>
           <label className="space-y-1 text-size-caption text-muted-foreground">
             <span>{t('profileBirthYear')}</span>
-            <input
+            <Input
               type="number"
               className={FIELD_CLASS}
               value={form.birthYear ?? ''}

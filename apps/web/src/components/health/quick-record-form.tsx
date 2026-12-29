@@ -100,7 +100,7 @@ export function QuickRecordForm({ onCreated }: QuickRecordFormProps) {
             className={`${FIELD_CLASS} col-span-3`}
           />
         ) : (
-          <input
+          <Input
             aria-label={t('valueLabel')}
             type="number"
             step={def.step ?? 'any'}
@@ -114,7 +114,7 @@ export function QuickRecordForm({ onCreated }: QuickRecordFormProps) {
         )}
         {def.text ? null : (
           <>
-            <input
+            <Input
               aria-label={t('timeLabel')}
               type="datetime-local"
               value={measuredAt}
@@ -133,7 +133,7 @@ export function QuickRecordForm({ onCreated }: QuickRecordFormProps) {
       </div>
       {def.text ? (
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          <input
+          <Input
             aria-label={t('timeLabel')}
             type="datetime-local"
             value={measuredAt}

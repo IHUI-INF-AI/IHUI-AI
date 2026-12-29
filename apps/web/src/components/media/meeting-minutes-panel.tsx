@@ -643,13 +643,13 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                           >
                             {t('minutesTodoHint')}
                           </label>
-                          <input
+                          <Input
                             id={`meeting-minutes-todo-at-${index}`}
                             data-testid={`meeting-minutes-todo-at-${index}`}
                             type="datetime-local"
                             value={todoDraft.at}
                             onChange={(event) => setTodoDraft({ index, at: event.target.value })}
-                            className="mt-1 w-full rounded-md border border-line-container bg-background px-2 py-1 text-label outline-none focus:border-violet-500"
+                            className="mt-1 h-auto w-full rounded-md border border-line-container bg-background px-2 py-1 text-label shadow-none outline-none focus:border-violet-500"
                           />
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             <Button

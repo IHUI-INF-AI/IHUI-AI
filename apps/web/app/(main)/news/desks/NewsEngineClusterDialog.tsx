@@ -275,13 +275,13 @@ export function NewsEngineClusterDialog({
             </label>
             <label className="space-y-1 text-caption text-muted-foreground">
               {t('budget')}
-              <input
+              <Input
                 type="number"
                 min={1}
                 max={120}
                 value={budget}
                 onChange={(e) => setBudget(Math.max(1, Number(e.target.value) || 1))}
-                className="h-8 w-full rounded-md bg-background px-2 text-body-sm tabular-nums text-foreground outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-selected"
+                className="h-8 w-full rounded-md border-0 bg-background px-2 text-body-sm tabular-nums text-foreground shadow-none outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-selected"
               />
             </label>
           </div>

@@ -385,16 +385,16 @@ export function NewsSourceOpsDialog({
             </label>
             <label className="space-y-1 text-caption">
               <span className="text-muted-foreground">{t('since')}</span>
-              <input
+              <Input
                 type="date"
                 value={since}
                 onChange={(e) => setSince(e.target.value)}
-                className="h-8 rounded-md bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
+                className="h-8 rounded-md border-0 bg-background px-2 shadow-none outline-none focus:ring-2 focus:ring-line-focus"
               />
             </label>
             <label className="space-y-1 text-caption">
               <span className="text-muted-foreground">{t('maxItems')}</span>
-              <input
+              <Input
                 type="number"
                 min={1}
                 max={200}
@@ -402,7 +402,7 @@ export function NewsSourceOpsDialog({
                 onChange={(e) =>
                   setMaxItems(Math.max(1, Math.min(200, Number(e.target.value) || 1)))
                 }
-                className="h-8 w-20 rounded-md bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
+                className="h-8 w-20 rounded-md border-0 bg-background px-2 shadow-none outline-none focus:ring-2 focus:ring-line-focus"
               />
             </label>
             <Button

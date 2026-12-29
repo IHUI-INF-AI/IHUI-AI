@@ -75,7 +75,7 @@ function CssPropRow({
     )
   } else if (prop.type === 'number') {
     inputEl = (
-      <input
+      <Input
         type="number"
         value={extractNumber(value)}
         onChange={(e) => onChange(e.target.value)}

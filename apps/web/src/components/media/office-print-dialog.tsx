@@ -445,7 +445,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-muted-foreground">{t('copiesLocal')}</span>
-              <input
+              <Input
                 type="number"
                 min={1}
                 max={99}

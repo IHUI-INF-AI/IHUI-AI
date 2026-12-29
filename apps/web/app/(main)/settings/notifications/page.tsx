@@ -12,6 +12,7 @@ import { Mail, MessageSquare, Bell, Volume2, Check, Play, Moon } from 'lucide-re
 
 import { iconButtonClasses } from '@ihui/design-tokens'
 import {
+  Input,
   Loading,
   Card,
   CardHeader,
@@ -494,26 +495,26 @@ export default function NotificationsPage() {
                   <div className="grid grid-cols-2 gap-3 rounded-md bg-muted/40 p-3">
                     <label className="space-y-1 text-label text-muted-foreground">
                       <span>{t('notifPref.quietHoursStart')}</span>
-                      <input
+                      <Input
                         type="time"
                         aria-label={t('notifPref.quietHoursStart')}
                         value={delivery.quietHoursStart}
                         onChange={(e) =>
                           setDelivery((prev) => ({ ...prev, quietHoursStart: e.target.value }))
                         }
-                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground"
+                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground shadow-none"
                       />
                     </label>
                     <label className="space-y-1 text-label text-muted-foreground">
                       <span>{t('notifPref.quietHoursEnd')}</span>
-                      <input
+                      <Input
                         type="time"
                         aria-label={t('notifPref.quietHoursEnd')}
                         value={delivery.quietHoursEnd}
                         onChange={(e) =>
                           setDelivery((prev) => ({ ...prev, quietHoursEnd: e.target.value }))
                         }
-                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground"
+                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground shadow-none"
                       />
                     </label>
                   </div>
@@ -529,7 +530,7 @@ export default function NotificationsPage() {
                   <div className="grid grid-cols-2 gap-3">
                     <label className="space-y-1 text-label text-muted-foreground">
                       <span>{t('notifPref.maxPerHour')}</span>
-                      <input
+                      <Input
                         type="number"
                         min={0}
                         max={1000}
@@ -537,12 +538,12 @@ export default function NotificationsPage() {
                         onChange={(e) =>
                           setDelivery((prev) => ({ ...prev, maxPerHour: e.target.value }))
                         }
-                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground"
+                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground shadow-none"
                       />
                     </label>
                     <label className="space-y-1 text-label text-muted-foreground">
                       <span>{t('notifPref.maxPerDay')}</span>
-                      <input
+                      <Input
                         type="number"
                         min={0}
                         max={10000}
@@ -550,7 +551,7 @@ export default function NotificationsPage() {
                         onChange={(e) =>
                           setDelivery((prev) => ({ ...prev, maxPerDay: e.target.value }))
                         }
-                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground"
+                        className="block h-8 w-full rounded-md border border-line-container bg-background px-2 text-body text-foreground shadow-none"
                       />
                     </label>
                   </div>
@@ -573,13 +574,17 @@ export default function NotificationsPage() {
                           className="rounded-full"
                           onClick={() => toggleType(type)}
                         >
-                          {({
-                            system: t('notifPref.types.system'),
-                            order: t('notifPref.types.order'),
-                            project: t('notifPref.types.project'),
-                            comment: t('notifPref.types.comment'),
-                            mention: t('notifPref.types.mention'),
-                          } as const)[type]}
+                          {
+                            (
+                              {
+                                system: t('notifPref.types.system'),
+                                order: t('notifPref.types.order'),
+                                project: t('notifPref.types.project'),
+                                comment: t('notifPref.types.comment'),
+                                mention: t('notifPref.types.mention'),
+                              } as const
+                            )[type]
+                          }
                         </SelectableChip>
                       )
                     })}

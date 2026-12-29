@@ -320,7 +320,7 @@ export function DesignToolbar({
                 gap: 4,
               }}
             >
-              <input
+              <Input
                 type="number"
                 value={customWidthInput}
                 onChange={(e) => onCustomWidthInputChange(e.target.value)}
