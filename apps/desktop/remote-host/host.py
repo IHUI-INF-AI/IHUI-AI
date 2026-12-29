@@ -1353,6 +1353,11 @@ def draw_cursor(
         return frame
 
 
+def requested_fps(value, fallback: int = 60) -> int:
+    """远控最低 60 帧：旧缓存控制端误传 30 帧时也强制拉回 60，避免卡顿回潮。"""
+    return max(60, int(value or fallback))
+
+
 _CAPTURE_CAM_LOCK = threading.Lock()
 _CAPTURE_CAMS: dict[int, object] = {}
 
@@ -3267,7 +3272,7 @@ async def run(
             if not viewer_watching:
                 return
             try:
-                req_fps = int(spec.get("fps") or fps)
+                req_fps = requested_fps(spec.get("fps"), fps)
                 req_bitrate = float(spec.get("bitrate") or bitrate_mbps)
                 req_width = spec.get("width")
                 req_width = int(req_width) if req_width is not None else None
@@ -3877,7 +3882,7 @@ async def run(
                     viewer_stop_task.cancel()
                 viewer_stop_task = None
                 apply_anti_sleep(True)
-                req_fps = int(event.get("fps") or fps)
+                req_fps = requested_fps(event.get("fps"), fps)
                 req_bitrate = float(event.get("bitrateMbps") or bitrate_mbps)
                 want_fmp4 = str(event.get("transport") or "") == "fmp4"
                 req_width = event.get("width")

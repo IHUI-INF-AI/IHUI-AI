@@ -18,6 +18,8 @@ describe('远程控制 60 帧 + 单光标接线锁（2026-12-29 李总实报）'
     expect(signaling).toContain('clientCursor: isCoarsePointerDevice()')
     expect(signaling).toContain('rebuild: true')
     const page = read('apps/web/app/(main)/remote/page.tsx')
+    expect(page).not.toMatch(/\bfps:\s*30\b/)
+    expect(page).toMatch(/fps:\s*QUALITY_PRESETS\.smooth\.fps/)
     expect(page).toContain('sendStart(true, true)')
     const control = read('apps/web/app/(main)/remote/use-remote-control-handler.ts')
     expect(control).toContain('sendStart(true, true)')

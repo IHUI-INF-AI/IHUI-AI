@@ -134,7 +134,11 @@ export default function RemotePage() {
 
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   // start 的 fps/码率/宽度、当前显示器、延迟心跳：都是事件回调里要读的最新值
-  const qualityRef = React.useRef({ fps: 30, bitrateMbps: 1.2, width: 960 })
+  const qualityRef = React.useRef({
+    fps: QUALITY_PRESETS.smooth.fps,
+    bitrateMbps: QUALITY_PRESETS.smooth.bitrateMbps,
+    width: QUALITY_PRESETS.smooth.width,
+  })
   const monitorRef = React.useRef(0)
   const pingTimerRef = React.useRef(0)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
