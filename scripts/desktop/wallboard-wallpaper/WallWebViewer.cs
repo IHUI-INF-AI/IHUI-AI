@@ -695,10 +695,10 @@ namespace IHUIWallpaper
             Program.Log("toggle interactive=" + _interactive);
         }
 
-        // 正常桌面模式：不隐藏宿主，而是把已加载项目页面的 WebView 窗口脱离桌面层、收成顶部居中的胶囊，
-        // 页面切换为项目原生 Button 的「返回监控大屏」视图；点击后经 ihui:wallpaper-return-wallboard 回到大屏。
-        private const double DesktopBarCssWidth = 208;
-        private const double DesktopBarCssHeight = 56;
+        // 正常桌面模式：不隐藏宿主，而是把已加载项目页面的 WebView 窗口脱离桌面层、收成顶部居中的标准按钮小窗，
+        // 页面切换为项目标准 outline Button「返回监控大屏」（标准圆角/描边，不做胶囊化）；点击后经 ihui:wallpaper-return-wallboard 回到大屏。
+        private const double DesktopBarCssWidth = 152;
+        private const double DesktopBarCssHeight = 36;
 
         private static void RunWebEvent(WebView2 view, string eventName)
         {
@@ -736,7 +736,9 @@ namespace IHUIWallpaper
             int x = wa.Left + Math.Max(0, (wa.Right - wa.Left - w) / 2);
             int y = wa.Top + (int)Math.Round(12 * scale);
             Native.MoveWindow(Handle, x, y, w, h, true);
-            IntPtr rgn = Native.CreateRoundRectRgn(0, 0, w + 1, h + 1, h, h);
+            // 项目 Button 标准圆角 rounded-md = 6px 半径(直径 12 CSS px)，与窗口同形裁剪
+            int corner = (int)Math.Round(12 * scale);
+            IntPtr rgn = Native.CreateRoundRectRgn(0, 0, w + 1, h + 1, corner, corner);
             Native.SetWindowRgn(Handle, rgn, true);
         }
 
@@ -890,8 +892,8 @@ namespace IHUIWallpaper
             {
                 if (_interactive) return;
                 if (!Native.IsWindow(Handle)) return;
-                // 正常桌面模式：壁纸窗口已脱离桌面层并收成顶部居中胶囊（页面渲染项目原生「返回监控大屏」按钮），
-                // 这里只保持桌面图标层可见、胶囊置顶与几何位置，不走尺寸校正/隐藏图标/内容看门狗。
+                // 正常桌面模式：壁纸窗口已脱离桌面层并收成顶部居中标准按钮小窗（页面渲染项目原生「返回监控大屏」按钮），
+                // 这里只保持桌面图标层可见、小窗置顶与几何位置，不走尺寸校正/隐藏图标/内容看门狗。
                 if (_desktopMode)
                 {
                     if (!Native.IsWindow(_defView))

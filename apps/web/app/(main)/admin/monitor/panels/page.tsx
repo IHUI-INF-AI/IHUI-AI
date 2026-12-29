@@ -238,14 +238,13 @@ export default function MonitorPanelsPage() {
   }, [wallpaperMode])
 
   if (desktopBar) {
-    // 挂到 body 顶层并盖住整个小窗视口，避免外壳顶栏/侧栏在桌面胶囊窗里露出
+    // 挂到 body 顶层并盖住整个小窗视口，用项目标准 outline Button（标准圆角/描边/hover），不做任何胶囊化改造
     const returnBar = (
-      <div className="fixed inset-0 z-[9999] flex h-screen w-screen items-center justify-center bg-card">
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background">
         <Button
           variant="outline"
-          size="3xl"
           type="button"
-          className="w-full gap-2 rounded-full border-line-container bg-card px-4 text-body font-medium text-foreground"
+          className="w-full"
           onClick={() => {
             requestReturnToWallboard()
           }}
