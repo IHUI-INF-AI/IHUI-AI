@@ -43,6 +43,7 @@ import {
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { AuthGatePrompt, PageShell, toast as sonnerToast } from '@/components/common'
 import { PasswordInput } from '@/components/ui/password-input'
+import { PasswordChangeCard } from '@/components/settings/PasswordChangeCard'
 import {
   fetchLoginPreferences,
   saveLoginPreferences,
@@ -450,6 +451,8 @@ export default function LoginSecurityPage() {
 
   return (
     <PageShell className="space-y-4">
+      <PasswordChangeCard />
+
       {/* 自动登录 */}
       <Card>
         <CardHeader>

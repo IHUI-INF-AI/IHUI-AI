@@ -372,6 +372,37 @@ export interface NotificationRingtoneConfig {
   onPreviewRingtone: (id: string) => void
 }
 
+/** 通知免打扰/频率/类型配置（可选；RN 与小程序按需注入） */
+export interface NotificationDeliveryConfig {
+  quietHoursEnabled: boolean
+  quietHoursStart: string
+  quietHoursEnd: string
+  maxPerHour: string
+  maxPerDay: string
+  types: readonly string[]
+  typeKeys: readonly string[]
+  typeLabels: Readonly<Record<string, string>>
+  labels: {
+    deliveryTitle: string
+    quietHours: string
+    quietHoursDesc: string
+    quietHoursStart: string
+    quietHoursEnd: string
+    rateLimit: string
+    rateLimitDesc: string
+    maxPerHour: string
+    maxPerDay: string
+    typesTitle: string
+    typesDesc: string
+  }
+  onToggleQuietHours: (enabled: boolean) => void
+  onChangeQuietHoursStart: (value: string) => void
+  onChangeQuietHoursEnd: (value: string) => void
+  onChangeMaxPerHour: (value: string) => void
+  onChangeMaxPerDay: (value: string) => void
+  onToggleType: (type: string) => void
+}
+
 /** NotificationSettingsScreen props */
 export interface NotificationSettingsScreenProps {
   t: TFunction
@@ -390,6 +421,8 @@ export interface NotificationSettingsScreenProps {
   colorScheme?: 'light' | 'dark'
   /** 可选:传了才渲染铃声区块;未传的端维持旧形态,零波及。 */
   ringtone?: NotificationRingtoneConfig
+  /** 可选:传了才渲染免打扰/频率/通知类型区块。 */
+  delivery?: NotificationDeliveryConfig
 }
 
 /** 客服信息(CustomerServiceScreen) */

@@ -9,10 +9,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import {
-  rnSpacing,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import {
   ErrorState,
   NotificationSettingsScreen as SharedNotificationSettingsScreen,
@@ -39,13 +36,22 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 /** 后端 notifications 偏好键值记录(任意 string 键,GET 整体返回)。 */
 type NotificationSettingsMap = Record<string, unknown>
 
-/** 与 /notifications/preferences 真正生效的渠道开关字段对齐。 */
+/** 与 /notifications/preferences 真正生效的渠道开关及免打扰/类型字段对齐。 */
 interface ChannelSettings {
   pushEnabled: boolean
   inAppEnabled: boolean
   emailEnabled: boolean
   smsEnabled: boolean
+  quietHoursEnabled: boolean
+  quietHoursStart: string
+  quietHoursEnd: string
+  maxPerHour: string
+  maxPerDay: string
+  types: string[]
 }
+
+const NOTIFICATION_TYPE_KEYS = ['system', 'order', 'project', 'comment', 'mention'] as const
+const QUIET_HOURS_RE = /^([01]\d|2[0-3]):[0-5]\d$/
 
 /** 服务端无行时的默认偏好（与 API /notifications/preferences 的默认返回同口径）。 */
 const DEFAULT_CHANNEL_SETTINGS: ChannelSettings = {
@@ -53,10 +59,16 @@ const DEFAULT_CHANNEL_SETTINGS: ChannelSettings = {
   inAppEnabled: true,
   emailEnabled: true,
   smsEnabled: false,
+  quietHoursEnabled: false,
+  quietHoursStart: '22:00',
+  quietHoursEnd: '07:00',
+  maxPerHour: '20',
+  maxPerDay: '100',
+  types: [...NOTIFICATION_TYPE_KEYS],
 }
 
 interface ChannelRow {
-  key: keyof ChannelSettings
+  key: 'pushEnabled' | 'inAppEnabled' | 'emailEnabled' | 'smsEnabled'
   labelKey: string
 }
 
@@ -110,11 +122,35 @@ export function NotificationSettingsScreen() {
           return
         }
         const pref = prefRes.data ?? {}
+        const parsedTypes = Array.isArray(pref.types)
+          ? pref.types.filter((item): item is string => typeof item === 'string')
+          : null
         setSettings({
           pushEnabled: toBoolean(pref.pushEnabled, DEFAULT_CHANNEL_SETTINGS.pushEnabled),
           inAppEnabled: toBoolean(pref.inAppEnabled, DEFAULT_CHANNEL_SETTINGS.inAppEnabled),
           emailEnabled: toBoolean(pref.emailEnabled, DEFAULT_CHANNEL_SETTINGS.emailEnabled),
           smsEnabled: toBoolean(pref.smsEnabled, DEFAULT_CHANNEL_SETTINGS.smsEnabled),
+          quietHoursEnabled: toBoolean(
+            pref.quietHoursEnabled,
+            DEFAULT_CHANNEL_SETTINGS.quietHoursEnabled,
+          ),
+          quietHoursStart:
+            typeof pref.quietHoursStart === 'string'
+              ? pref.quietHoursStart
+              : DEFAULT_CHANNEL_SETTINGS.quietHoursStart,
+          quietHoursEnd:
+            typeof pref.quietHoursEnd === 'string'
+              ? pref.quietHoursEnd
+              : DEFAULT_CHANNEL_SETTINGS.quietHoursEnd,
+          maxPerHour:
+            typeof pref.maxPerHour === 'string' && pref.maxPerHour !== ''
+              ? pref.maxPerHour
+              : DEFAULT_CHANNEL_SETTINGS.maxPerHour,
+          maxPerDay:
+            typeof pref.maxPerDay === 'string' && pref.maxPerDay !== ''
+              ? pref.maxPerDay
+              : DEFAULT_CHANNEL_SETTINGS.maxPerDay,
+          types: parsedTypes && parsedTypes.length > 0 ? parsedTypes : [...NOTIFICATION_TYPE_KEYS],
         })
         const raw = localRes.success ? (localRes.data?.settings ?? {}) : {}
         const serverRingtone = typeof raw.ringtone === 'string' ? raw.ringtone : null
@@ -137,6 +173,19 @@ export function NotificationSettingsScreen() {
   const handleChannelToggle = useCallback((key: string, value: boolean) => {
     if (!(key in DEFAULT_CHANNEL_SETTINGS)) return
     setSettings((prev) => (prev ? ({ ...prev, [key]: value } as ChannelSettings) : prev))
+  }, [])
+
+  const patchSettings = useCallback((patch: Partial<ChannelSettings>) => {
+    setSettings((prev) => (prev ? { ...prev, ...patch } : prev))
+  }, [])
+
+  const handleToggleType = useCallback((type: string) => {
+    setSettings((prev) => {
+      if (!prev) return prev
+      const active = prev.types.includes(type)
+      const nextTypes = active ? prev.types.filter((item) => item !== type) : [...prev.types, type]
+      return { ...prev, types: nextTypes }
+    })
   }, [])
 
   // 提示音开关:本地镜像先改(关闭立即静音,不等刷新),再同步后端;后端失败回滚本地。
@@ -175,13 +224,49 @@ export function NotificationSettingsScreen() {
 
   const handleSave = async () => {
     if (!settings) return
+    if (settings.quietHoursEnabled) {
+      if (
+        !QUIET_HOURS_RE.test(settings.quietHoursStart.trim()) ||
+        !QUIET_HOURS_RE.test(settings.quietHoursEnd.trim()) ||
+        settings.quietHoursStart.trim() === settings.quietHoursEnd.trim()
+      ) {
+        setError(t('notificationSettings.invalidQuietHours'))
+        setSuccess('')
+        return
+      }
+    }
+    const maxPerHour = Number(settings.maxPerHour)
+    const maxPerDay = Number(settings.maxPerDay)
+    if (
+      !Number.isInteger(maxPerHour) ||
+      maxPerHour < 0 ||
+      maxPerHour > 1000 ||
+      !Number.isInteger(maxPerDay) ||
+      maxPerDay < 0 ||
+      maxPerDay > 10000
+    ) {
+      setError(t('notificationSettings.invalidLimit'))
+      setSuccess('')
+      return
+    }
     setSaving(true)
     setError('')
     setSuccess('')
     try {
       const channelRes = await fetchApi('/notifications/preferences', {
         method: 'PUT',
-        body: JSON.stringify(settings),
+        body: JSON.stringify({
+          pushEnabled: settings.pushEnabled,
+          inAppEnabled: settings.inAppEnabled,
+          emailEnabled: settings.emailEnabled,
+          smsEnabled: settings.smsEnabled,
+          quietHoursEnabled: settings.quietHoursEnabled,
+          quietHoursStart: settings.quietHoursStart.trim() || null,
+          quietHoursEnd: settings.quietHoursEnd.trim() || null,
+          maxPerHour,
+          maxPerDay,
+          types: settings.types,
+        }),
       })
       if (!channelRes.success) {
         setError(channelRes.error || t('notificationSettings.saveFailed'))
@@ -243,10 +328,48 @@ export function NotificationSettingsScreen() {
             onRetry={reload}
             loading={false}
             saving={saving}
-            error=""
+            error={error}
             success={success}
             showHeader={false}
             colorScheme={resolvedTheme}
+            delivery={
+              settings
+                ? {
+                    quietHoursEnabled: settings.quietHoursEnabled,
+                    quietHoursStart: settings.quietHoursStart,
+                    quietHoursEnd: settings.quietHoursEnd,
+                    maxPerHour: settings.maxPerHour,
+                    maxPerDay: settings.maxPerDay,
+                    types: settings.types,
+                    typeKeys: NOTIFICATION_TYPE_KEYS,
+                    typeLabels: Object.fromEntries(
+                      NOTIFICATION_TYPE_KEYS.map((key) => [
+                        key,
+                        t(`notificationSettings.types.${key}`),
+                      ]),
+                    ),
+                    labels: {
+                      deliveryTitle: t('notificationSettings.deliveryTitle'),
+                      quietHours: t('notificationSettings.quietHours'),
+                      quietHoursDesc: t('notificationSettings.quietHoursDesc'),
+                      quietHoursStart: t('notificationSettings.quietHoursStart'),
+                      quietHoursEnd: t('notificationSettings.quietHoursEnd'),
+                      rateLimit: t('notificationSettings.rateLimit'),
+                      rateLimitDesc: t('notificationSettings.rateLimitDesc'),
+                      maxPerHour: t('notificationSettings.maxPerHour'),
+                      maxPerDay: t('notificationSettings.maxPerDay'),
+                      typesTitle: t('notificationSettings.typesTitle'),
+                      typesDesc: t('notificationSettings.typesDesc'),
+                    },
+                    onToggleQuietHours: (enabled) => patchSettings({ quietHoursEnabled: enabled }),
+                    onChangeQuietHoursStart: (value) => patchSettings({ quietHoursStart: value }),
+                    onChangeQuietHoursEnd: (value) => patchSettings({ quietHoursEnd: value }),
+                    onChangeMaxPerHour: (value) => patchSettings({ maxPerHour: value }),
+                    onChangeMaxPerDay: (value) => patchSettings({ maxPerDay: value }),
+                    onToggleType: handleToggleType,
+                  }
+                : undefined
+            }
             extraLinks={[
               {
                 key: 'notification-diagnostics',

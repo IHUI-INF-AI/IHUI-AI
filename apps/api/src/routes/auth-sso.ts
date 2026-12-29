@@ -20,6 +20,8 @@ import {
 import { getUserPermissions } from '../db/rbac-queries.js'
 import { success, error } from '../utils/response.js'
 import { gateLoginIpWhitelist } from './user/ip-whitelist-guard.js'
+import { recordSecurityEvent } from '../db/security-logs-queries.js'
+import { recordLoginDevice } from '../utils/login-device.js'
 import { randomBytes } from 'node:crypto'
 
 const SSO_CODE_PREFIX = 'sso:code:'
@@ -319,6 +321,14 @@ export const authSsoRoutes: FastifyPluginAsync = async (server) => {
       const tokens = await buildTokenPair(user, reply)
       const permissions = await resolveUserPermissions(user.id, user.roleId)
 
+      // 桌面端/移动端最常用的登录入口：同样登记设备并写入登录历史，避免安全中心的设备与登录记录长期为空。
+      await recordLoginDevice(request, user.id)
+      await recordSecurityEvent(
+        request,
+        'login_success',
+        { method: 'sso', clientId },
+        { principalUserId: user.id },
+      )
       request.log.info({ userId: user.id, clientId }, 'SSO token exchanged')
 
       return reply.send(

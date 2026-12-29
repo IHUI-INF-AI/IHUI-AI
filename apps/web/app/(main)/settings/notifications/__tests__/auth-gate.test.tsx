@@ -49,6 +49,7 @@ vi.mock('@/components/common', () => ({
   AuthGatePrompt: ({ message }: { message: string }) => <div>{message}</div>,
   BackButton: () => <div />,
   PageShell: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  TapTarget: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }))
 
 vi.mock('@/components/layout', () => ({
@@ -60,11 +61,14 @@ vi.mock('@/hooks/use-notification', () => ({
 }))
 
 vi.mock('@ihui/ui-react', () => ({
+  Loading: () => <div />,
   Card: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   CardHeader: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   CardTitle: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   CardContent: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   Switch: () => <div />,
+  TapTarget: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  Button: ({ children }: { children?: React.ReactNode }) => <button>{children}</button>,
 }))
 
 vi.mock('lucide-react', () => {
@@ -79,6 +83,9 @@ vi.mock('lucide-react', () => {
     CheckCircle: Icon,
     AlertTriangle: Icon,
     XCircle: Icon,
+    Check: Icon,
+    Play: Icon,
+    Moon: Icon,
   }
 })
 

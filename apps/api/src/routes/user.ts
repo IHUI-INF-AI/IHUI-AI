@@ -6,7 +6,13 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { and, eq, desc, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { userThirdPartyAccounts, users, auditLogs, signInRecords } from '@ihui/database'
+import {
+  userThirdPartyAccounts,
+  users,
+  auditLogs,
+  signInRecords,
+  securityLogs,
+} from '@ihui/database'
 import { checkAuth } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { revokeRefreshToken } from '../db/queries.js'
@@ -27,7 +33,7 @@ export const userCheckinRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ ended: sessionId }))
   })
 
-  // GET /user/login-history - 登录历史(查 audit_logs 中 action='auth.login' 的记录)
+  // GET /user/login-history - 登录历史（合并 security_logs 的 login_success 与历史 audit_logs 的 auth.login）
   server.get('/user/login-history', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
     const { page, pageSize } = z
@@ -36,7 +42,22 @@ export const userCheckinRoutes: FastifyPluginAsync = async (server) => {
         pageSize: z.coerce.number().int().min(1).max(50).default(10),
       })
       .parse(request.query)
-    const [list, totalRows] = await Promise.all([
+    const userId = request.userId!
+    // 两代登录记录并存：新登录写 security_logs(login_success)，历史登录在 audit_logs(auth.login)。
+    // 两边各取前 page*pageSize 条在内存归并，保证老账号也能看到旧记录。
+    const [secRows, auditRows, secCount, auditCount] = await Promise.all([
+      db
+        .select({
+          id: securityLogs.id,
+          action: securityLogs.action,
+          ip: securityLogs.ip,
+          userAgent: securityLogs.userAgent,
+          createdAt: securityLogs.createdAt,
+        })
+        .from(securityLogs)
+        .where(and(eq(securityLogs.userId, userId), eq(securityLogs.action, 'login_success')))
+        .orderBy(desc(securityLogs.createdAt))
+        .limit(page * pageSize),
       db
         .select({
           id: auditLogs.id,
@@ -46,23 +67,36 @@ export const userCheckinRoutes: FastifyPluginAsync = async (server) => {
           createdAt: auditLogs.createdAt,
         })
         .from(auditLogs)
-        .where(and(eq(auditLogs.userId, request.userId!), eq(auditLogs.action, 'auth.login')))
+        .where(and(eq(auditLogs.userId, userId), eq(auditLogs.action, 'auth.login')))
         .orderBy(desc(auditLogs.createdAt))
-        .limit(pageSize)
-        .offset((page - 1) * pageSize),
+        .limit(page * pageSize),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(securityLogs)
+        .where(and(eq(securityLogs.userId, userId), eq(securityLogs.action, 'login_success'))),
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(auditLogs)
-        .where(and(eq(auditLogs.userId, request.userId!), eq(auditLogs.action, 'auth.login'))),
+        .where(and(eq(auditLogs.userId, userId), eq(auditLogs.action, 'auth.login'))),
     ])
-    return reply.send(success({ list, total: totalRows[0]?.count ?? 0, page, pageSize }))
+    const list = [...secRows, ...auditRows]
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice((page - 1) * pageSize, page * pageSize)
+    const total = (secCount[0]?.count ?? 0) + (auditCount[0]?.count ?? 0)
+    return reply.send(success({ list, total, page, pageSize }))
   })
 
-  // GET /user/security-score - 安全评分(基于密码强度/绑定第三方/会话数的启发式计算)
+  // GET /user/security-score - 安全评分（密码/双因素/邮箱/手机号/第三方绑定，明细与总分同源）
   server.get('/user/security-score', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
     const [user] = await db
-      .select({ id: users.id, passwordHash: users.passwordHash, email: users.email })
+      .select({
+        id: users.id,
+        passwordHash: users.passwordHash,
+        email: users.email,
+        phone: users.phone,
+        twoFactorEnabled: users.twoFactorEnabled,
+      })
       .from(users)
       .where(eq(users.id, request.userId!))
       .limit(1)
@@ -71,13 +105,54 @@ export const userCheckinRoutes: FastifyPluginAsync = async (server) => {
       .select({ count: sql<number>`count(*)::int` })
       .from(userThirdPartyAccounts)
       .where(and(eq(userThirdPartyAccounts.userId, user.id)))
-    let score = 40 // 基础分
-    if (user.passwordHash) score += 30 // 已设密码
-    if (user.email) score += 15 // 已绑邮箱
-    if ((thirdParty?.count ?? 0) > 0) score += 15 // 已绑第三方
-    score = Math.min(score, 100)
+    const items = [
+      {
+        id: 'password',
+        name: 'password',
+        score: user.passwordHash ? 25 : 0,
+        maxScore: 25,
+        status: user.passwordHash ? 'good' : 'bad',
+      },
+      {
+        id: 'two_factor',
+        name: 'two_factor',
+        score: user.twoFactorEnabled ? 30 : 0,
+        maxScore: 30,
+        status: user.twoFactorEnabled ? 'good' : 'bad',
+      },
+      {
+        id: 'email',
+        name: 'email',
+        score: user.email ? 15 : 0,
+        maxScore: 15,
+        status: user.email ? 'good' : 'bad',
+      },
+      {
+        id: 'phone',
+        name: 'phone',
+        score: user.phone ? 15 : 0,
+        maxScore: 15,
+        status: user.phone ? 'good' : 'bad',
+      },
+      {
+        id: 'third_party',
+        name: 'third_party',
+        score: (thirdParty?.count ?? 0) > 0 ? 15 : 0,
+        maxScore: 15,
+        status: (thirdParty?.count ?? 0) > 0 ? 'good' : 'bad',
+      },
+    ] as const
+    const score = Math.min(
+      items.reduce((sum, item) => sum + item.score, 0),
+      100,
+    )
     return reply.send(
-      success({ score, level: score >= 80 ? 'high' : score >= 60 ? 'medium' : 'low' }),
+      success({
+        score,
+        maxScore: 100,
+        level: score >= 80 ? 'high' : score >= 60 ? 'medium' : 'low',
+        items,
+      }),
     )
   })
 
@@ -205,12 +280,7 @@ export const userCheckinRoutes: FastifyPluginAsync = async (server) => {
         rewardPoints: signInRecords.rewardPoints,
       })
       .from(signInRecords)
-      .where(
-        and(
-          eq(signInRecords.userId, request.userId!),
-          eq(signInRecords.signInDate, today),
-        ),
-      )
+      .where(and(eq(signInRecords.userId, request.userId!), eq(signInRecords.signInDate, today)))
       .limit(1)
     if (todayRecord) {
       return reply.send(
@@ -248,12 +318,7 @@ export const userCheckinRoutes: FastifyPluginAsync = async (server) => {
     const [existing] = await db
       .select({ id: signInRecords.id })
       .from(signInRecords)
-      .where(
-        and(
-          eq(signInRecords.userId, request.userId!),
-          eq(signInRecords.signInDate, today),
-        ),
-      )
+      .where(and(eq(signInRecords.userId, request.userId!), eq(signInRecords.signInDate, today)))
       .limit(1)
     if (existing) return reply.status(409).send(error(409, '今日已签到'))
     const [yesterdayRecord] = await db
