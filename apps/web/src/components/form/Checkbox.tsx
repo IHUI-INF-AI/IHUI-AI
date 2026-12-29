@@ -16,6 +16,7 @@ interface CheckboxProps {
   disabled?: boolean
   /** 复选框原生 a11y 标签;不传时回退到 label 文本/aria-labelledby 关联 */
   'aria-label'?: string
+  'data-testid'?: string
   className?: string
 }
 
@@ -34,6 +35,7 @@ export const Checkbox = React.forwardRef<React.ElementRef<typeof UiCheckbox>, Ch
       disabled = false,
       className,
       'aria-label': ariaLabel,
+      'data-testid': dataTestId,
     },
     ref,
   ) {
@@ -44,6 +46,7 @@ export const Checkbox = React.forwardRef<React.ElementRef<typeof UiCheckbox>, Ch
         onCheckedChange={(state) => onChange?.(state === true)}
         disabled={disabled}
         aria-label={ariaLabel}
+        data-testid={dataTestId}
         className={cn(!label && className)}
       />
     )

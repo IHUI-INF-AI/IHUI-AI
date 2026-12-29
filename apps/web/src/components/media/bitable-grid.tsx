@@ -36,6 +36,7 @@ import {
 import { CHART_PALETTE } from '@ihui/design-tokens'
 import { ChevronDown, Eye } from '@/components/icons/lucide-safe'
 import { Tooltip } from '@/components/feedback'
+import { Checkbox } from '@/components/form'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import {
@@ -1296,12 +1297,11 @@ export function BitableGrid({
       const checked = raw === true
       if (isEditable) {
         return (
-          <input
-            type="checkbox"
+          <Checkbox
             aria-label={label}
             checked={checked}
-            onChange={(event) => setValue(event.target.checked)}
-            className="h-4 w-4 cursor-pointer"
+            onChange={setValue}
+            className="cursor-pointer"
           />
         )
       }
@@ -2777,26 +2777,18 @@ export function BitableGrid({
                 ))}
               </NativeSelect>
               <div className="flex flex-wrap items-center gap-3 pt-1 text-label text-muted-foreground">
-                <label className="inline-flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    data-testid="bitable-new-field-link-multiple"
-                    checked={newFieldLinkMultiple}
-                    onChange={(event) => setNewFieldLinkMultiple(event.target.checked)}
-                    className="h-4 w-4 cursor-pointer"
-                  />
-                  {t('bitableFieldLinkMultiple')}
-                </label>
-                <label className="inline-flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    data-testid="bitable-new-field-link-bidirectional"
-                    checked={newFieldLinkBidirectional}
-                    onChange={(event) => setNewFieldLinkBidirectional(event.target.checked)}
-                    className="h-4 w-4 cursor-pointer"
-                  />
-                  {t('bitableFieldLinkBidirectional')}
-                </label>
+                <Checkbox
+                  data-testid="bitable-new-field-link-multiple"
+                  checked={newFieldLinkMultiple}
+                  onChange={setNewFieldLinkMultiple}
+                  label={t('bitableFieldLinkMultiple')}
+                />
+                <Checkbox
+                  data-testid="bitable-new-field-link-bidirectional"
+                  checked={newFieldLinkBidirectional}
+                  onChange={setNewFieldLinkBidirectional}
+                  label={t('bitableFieldLinkBidirectional')}
+                />
               </div>
             </div>
           ) : null}
@@ -3037,18 +3029,13 @@ export function BitableGrid({
                     className="flex flex-col gap-2 rounded-md border border-line-container bg-background/70 p-2"
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <label className="inline-flex h-8 items-center gap-1.5 text-label text-foreground">
-                        <input
-                          type="checkbox"
-                          checked={rule.enabled}
-                          aria-label={`${t('bitableAutomationEnabled')} ${index + 1}`}
-                          onChange={(event) =>
-                            updateRule(rule.id, { enabled: event.target.checked })
-                          }
-                          className="h-4 w-4 cursor-pointer"
-                        />
-                        {t('bitableAutomationEnabled')}
-                      </label>
+                      <Checkbox
+                        checked={rule.enabled}
+                        aria-label={`${t('bitableAutomationEnabled')} ${index + 1}`}
+                        onChange={(checked) => updateRule(rule.id, { enabled: checked })}
+                        label={t('bitableAutomationEnabled')}
+                        className="h-8"
+                      />
                       <label className="inline-flex h-8 items-center gap-1.5 text-label text-muted-foreground">
                         <span>{t('bitableAutomationTriggerEvent')}</span>
                         <NativeSelect
@@ -3092,25 +3079,19 @@ export function BitableGrid({
                           {table.fields.map((field, fieldIndex) => {
                             const watched = rule.triggerChangedFieldIds ?? []
                             return (
-                              <label
+                              <Checkbox
                                 key={field.id}
-                                className="inline-flex items-center gap-1 text-foreground"
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={watched.includes(field.id)}
-                                  aria-label={`${t('bitableAutomationWatchedFields')} ${field.name}`}
-                                  data-testid={`bitable-automation-watch-field-${index}-${fieldIndex}`}
-                                  onChange={(event) => {
-                                    const nextWatched = event.target.checked
-                                      ? Array.from(new Set([...watched, field.id]))
-                                      : watched.filter((id) => id !== field.id)
-                                    updateRule(rule.id, { triggerChangedFieldIds: nextWatched })
-                                  }}
-                                  className="h-4 w-4 cursor-pointer"
-                                />
-                                {field.name}
-                              </label>
+                                checked={watched.includes(field.id)}
+                                aria-label={`${t('bitableAutomationWatchedFields')} ${field.name}`}
+                                data-testid={`bitable-automation-watch-field-${index}-${fieldIndex}`}
+                                onChange={(checked) => {
+                                  const nextWatched = checked
+                                    ? Array.from(new Set([...watched, field.id]))
+                                    : watched.filter((id) => id !== field.id)
+                                  updateRule(rule.id, { triggerChangedFieldIds: nextWatched })
+                                }}
+                                label={field.name}
+                              />
                             )
                           })}
                           <span className="w-full text-label text-muted-foreground">
@@ -3698,102 +3679,72 @@ export function BitableGrid({
           className="flex flex-wrap items-center gap-3 rounded-md border border-line-container bg-background/60 px-2 py-1.5 text-label"
           data-testid="bitable-permission-panel"
         >
-          <label className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              data-testid="bitable-permission-enabled"
-              checked={doc.permissions?.enabled === true}
-              onChange={(event) =>
-                patch((current) =>
-                  setBitableAdvancedPermissionEnabled(current, event.target.checked),
-                )
-              }
-            />
-            <span className="font-medium text-foreground">
-              {t('bitableAdvancedPermissionEnable')}
-            </span>
-          </label>
+          <Checkbox
+            data-testid="bitable-permission-enabled"
+            checked={doc.permissions?.enabled === true}
+            onChange={(checked) =>
+              patch((current) => setBitableAdvancedPermissionEnabled(current, checked))
+            }
+            label={
+              <span className="font-medium text-foreground">
+                {t('bitableAdvancedPermissionEnable')}
+              </span>
+            }
+          />
           <span className="text-muted-foreground">{t('bitableAdvancedPermissionHint')}</span>
-          <label className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              data-testid="bitable-permission-block-export"
-              checked={doc.permissions?.blockExport === true}
-              disabled={doc.permissions?.enabled !== true}
-              onChange={(event) =>
-                patch((current) => setBitableBlockExport(current, event.target.checked))
-              }
-            />
-            <span>{t('bitablePermissionBlockExport')}</span>
-          </label>
-          <label className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              data-testid="bitable-permission-block-record-copy"
-              checked={doc.permissions?.blockRecordCopy === true}
-              disabled={doc.permissions?.enabled !== true}
-              onChange={(event) =>
-                patch((current) => setBitableBlockRecordCopy(current, event.target.checked))
-              }
-            />
-            <span>{t('bitablePermissionBlockRecordCopy')}</span>
-          </label>
-          <label className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              data-testid="bitable-permission-block-record-delete"
-              checked={doc.permissions?.blockRecordDelete === true}
-              disabled={doc.permissions?.enabled !== true}
-              onChange={(event) =>
-                patch((current) => setBitableBlockRecordDelete(current, event.target.checked))
-              }
-            />
-            <span>{t('bitablePermissionBlockRecordDelete')}</span>
-          </label>
-          <label className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              data-testid="bitable-permission-block-add-record"
-              checked={doc.permissions?.blockAddRecord === true}
-              disabled={doc.permissions?.enabled !== true}
-              onChange={(event) =>
-                patch((current) => setBitableBlockAddRecord(current, event.target.checked))
-              }
-            />
-            <span>{t('bitablePermissionBlockAddRecord')}</span>
-          </label>
-          <label className="flex items-center gap-1.5">
-            <input
-              type="checkbox"
-              data-testid="bitable-permission-block-share"
-              checked={doc.permissions?.blockShare === true}
-              disabled={doc.permissions?.enabled !== true}
-              onChange={(event) =>
-                patch((current) => setBitableBlockShare(current, event.target.checked))
-              }
-            />
-            <span>{t('bitablePermissionBlockShare')}</span>
-          </label>
+          <Checkbox
+            data-testid="bitable-permission-block-export"
+            checked={doc.permissions?.blockExport === true}
+            disabled={doc.permissions?.enabled !== true}
+            onChange={(checked) => patch((current) => setBitableBlockExport(current, checked))}
+            label={t('bitablePermissionBlockExport')}
+          />
+          <Checkbox
+            data-testid="bitable-permission-block-record-copy"
+            checked={doc.permissions?.blockRecordCopy === true}
+            disabled={doc.permissions?.enabled !== true}
+            onChange={(checked) => patch((current) => setBitableBlockRecordCopy(current, checked))}
+            label={t('bitablePermissionBlockRecordCopy')}
+          />
+          <Checkbox
+            data-testid="bitable-permission-block-record-delete"
+            checked={doc.permissions?.blockRecordDelete === true}
+            disabled={doc.permissions?.enabled !== true}
+            onChange={(checked) =>
+              patch((current) => setBitableBlockRecordDelete(current, checked))
+            }
+            label={t('bitablePermissionBlockRecordDelete')}
+          />
+          <Checkbox
+            data-testid="bitable-permission-block-add-record"
+            checked={doc.permissions?.blockAddRecord === true}
+            disabled={doc.permissions?.enabled !== true}
+            onChange={(checked) => patch((current) => setBitableBlockAddRecord(current, checked))}
+            label={t('bitablePermissionBlockAddRecord')}
+          />
+          <Checkbox
+            data-testid="bitable-permission-block-share"
+            checked={doc.permissions?.blockShare === true}
+            disabled={doc.permissions?.enabled !== true}
+            onChange={(checked) => patch((current) => setBitableBlockShare(current, checked))}
+            label={t('bitablePermissionBlockShare')}
+          />
           <div
             className="flex flex-wrap items-center gap-2"
             data-testid="bitable-permission-fields"
           >
             <span className="text-muted-foreground">{t('bitableFieldReadOnly')}</span>
             {orderedFields.map((field) => (
-              <label key={field.id} className="flex items-center gap-1">
-                <input
-                  type="checkbox"
-                  data-testid={`bitable-permission-readonly-${field.id}`}
-                  checked={doc.permissions?.readOnlyFieldIds.includes(field.id) === true}
-                  disabled={doc.permissions?.enabled !== true}
-                  onChange={(event) =>
-                    patch((current) =>
-                      setBitableFieldReadOnly(current, field.id, event.target.checked),
-                    )
-                  }
-                />
-                <span>{field.name}</span>
-              </label>
+              <Checkbox
+                key={field.id}
+                data-testid={`bitable-permission-readonly-${field.id}`}
+                checked={doc.permissions?.readOnlyFieldIds.includes(field.id) === true}
+                disabled={doc.permissions?.enabled !== true}
+                onChange={(checked) =>
+                  patch((current) => setBitableFieldReadOnly(current, field.id, checked))
+                }
+                label={field.name}
+              />
             ))}
           </div>
           <div
@@ -3807,20 +3758,16 @@ export function BitableGrid({
               const label =
                 typeof rawVal === 'string' && rawVal.trim() ? rawVal.trim() : `记录 ${idx + 1}`
               return (
-                <label key={record.id} className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    data-testid={`bitable-permission-locked-${record.id}`}
-                    checked={doc.permissions?.lockedRecordIds?.includes(record.id) === true}
-                    disabled={doc.permissions?.enabled !== true}
-                    onChange={(event) =>
-                      patch((current) =>
-                        setBitableRecordLocked(current, record.id, event.target.checked),
-                      )
-                    }
-                  />
-                  <span>{label}</span>
-                </label>
+                <Checkbox
+                  key={record.id}
+                  data-testid={`bitable-permission-locked-${record.id}`}
+                  checked={doc.permissions?.lockedRecordIds?.includes(record.id) === true}
+                  disabled={doc.permissions?.enabled !== true}
+                  onChange={(checked) =>
+                    patch((current) => setBitableRecordLocked(current, record.id, checked))
+                  }
+                  label={label}
+                />
               )
             })}
           </div>
@@ -3836,21 +3783,19 @@ export function BitableGrid({
                 typeof rawVal === 'string' && rawVal.trim() ? rawVal.trim() : `记录 ${idx + 1}`
               const subscribed = isBitableRecordSubscribed(doc, table.id, record.id)
               return (
-                <label key={record.id} className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    data-testid={`bitable-permission-subscribe-${record.id}`}
-                    checked={subscribed}
-                    onChange={(event) =>
-                      patch((current) =>
-                        event.target.checked
-                          ? subscribeBitableRecord(current, table.id, record.id)
-                          : unsubscribeBitableRecord(current, table.id, record.id),
-                      )
-                    }
-                  />
-                  <span>{label}</span>
-                </label>
+                <Checkbox
+                  key={record.id}
+                  data-testid={`bitable-permission-subscribe-${record.id}`}
+                  checked={subscribed}
+                  onChange={(checked) =>
+                    patch((current) =>
+                      checked
+                        ? subscribeBitableRecord(current, table.id, record.id)
+                        : unsubscribeBitableRecord(current, table.id, record.id),
+                    )
+                  }
+                  label={label}
+                />
               )
             })}
             {(doc.subscriptionNotices?.length ?? 0) > 0 ? (
@@ -3939,16 +3884,13 @@ export function BitableGrid({
             const onlyVisible = visible && displayFields.length <= 1
             return (
               <span key={field.id} className="inline-flex items-center gap-1">
-                <label className="inline-flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    checked={visible}
-                    disabled={onlyVisible}
-                    data-testid={`bitable-field-visible-${field.id}`}
-                    onChange={(event) => toggleFieldVisibility(field.id, event.target.checked)}
-                  />
-                  <span>{field.name}</span>
-                </label>
+                <Checkbox
+                  checked={visible}
+                  disabled={onlyVisible}
+                  data-testid={`bitable-field-visible-${field.id}`}
+                  onChange={(checked) => toggleFieldVisibility(field.id, checked)}
+                  label={field.name}
+                />
                 <Button
                   type="button"
                   variant="ghost"
@@ -4157,27 +4099,19 @@ export function BitableGrid({
                             : 'border-line-container bg-muted/20 text-muted-foreground',
                         )}
                       >
-                        <label className="flex items-center gap-1.5">
-                          <input
-                            type="checkbox"
-                            checked={included}
-                            data-testid={`bitable-form-config-field-${field.id}`}
-                            onChange={(event) => toggleFormField(field.id, event.target.checked)}
-                          />
-                          <span>{field.name}</span>
-                        </label>
+                        <Checkbox
+                          checked={included}
+                          data-testid={`bitable-form-config-field-${field.id}`}
+                          onChange={(checked) => toggleFormField(field.id, checked)}
+                          label={field.name}
+                        />
                         {included ? (
-                          <label className="flex items-center gap-1 text-label text-muted-foreground">
-                            <input
-                              type="checkbox"
-                              checked={required}
-                              data-testid={`bitable-form-config-required-${field.id}`}
-                              onChange={(event) =>
-                                toggleFormRequired(field.id, event.target.checked)
-                              }
-                            />
-                            <span>{t('bitableFormRequired')}</span>
-                          </label>
+                          <Checkbox
+                            checked={required}
+                            data-testid={`bitable-form-config-required-${field.id}`}
+                            onChange={(checked) => toggleFormRequired(field.id, checked)}
+                            label={t('bitableFormRequired')}
+                          />
                         ) : null}
                       </div>
                     )
@@ -4797,15 +4731,12 @@ export function BitableGrid({
               <tr>
                 {editable ? (
                   <th className="w-8 border-b border-line-container px-2 py-2 text-center">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       aria-label={t('bitableSelectAllRecords')}
-                      aria-checked={someVisibleSelected ? 'mixed' : allVisibleSelected}
                       checked={allVisibleSelected}
-                      ref={(element) => {
-                        if (element) element.indeterminate = someVisibleSelected
-                      }}
-                      onChange={(event) => toggleAllVisibleRecords(event.target.checked)}
+                      indeterminate={someVisibleSelected}
+                      onChange={toggleAllVisibleRecords}
+                      className="cursor-pointer"
                     />
                   </th>
                 ) : null}
@@ -5014,13 +4945,11 @@ export function BitableGrid({
                             rowConditionalClass,
                           )}
                         >
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             aria-label={t('bitableSelectRecord', { index: globalIndex + 1 })}
                             checked={visibleSelectedSet.has(record.id)}
-                            onChange={(event) =>
-                              toggleRecordSelected(record.id, event.target.checked)
-                            }
+                            onChange={(checked) => toggleRecordSelected(record.id, checked)}
+                            className="cursor-pointer"
                           />
                         </td>
                       ) : null}
