@@ -11,6 +11,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { checkMarketingRange, isInScope } from '../check-marketing-visual-language.mjs';
+import { checkCanvasRange } from '../check-canvas-visual-language.mjs';
 import {
   INTENTIONAL_FILE_DELETION_FILE,
   judgeResurrection,
@@ -752,6 +753,26 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     } else {
       for (const v of marketing.violations) {
         errors.push(`官网营销页视觉语言红线 ${v.file}:${v.line} [${v.rule}] ${v.label}`);
+      }
+    }
+  }
+  // 2026-12-29 立(画布视觉根治):无限画布视觉语言红线在推送中继接收端同样硬拦。
+  // 单靠 pre-commit 会被 commit-tree / --no-verify / 旁路入库器绕过;接收端按区间逐新增行复核。
+  const canvasCandidates = changed.filter(({ status }) => status !== 'D').map(({ file }) => file);
+  if (canvasCandidates.length) {
+    const canvas = checkCanvasRange({
+      root: cwd,
+      base: diffBase || '4b825dc642cb6eb9a060e54bf8d69288fbee4904',
+      target: newrev,
+      only: canvasCandidates,
+      env,
+    });
+    stats.canvas = canvas.scanned || 0;
+    if (canvas.error) {
+      errors.push(`无限画布视觉语言守门未判定:${canvas.error}`);
+    } else {
+      for (const v of canvas.violations) {
+        errors.push(`无限画布视觉语言红线 ${v.file}:${v.line} [${v.rule}] ${v.label}`);
       }
     }
   }

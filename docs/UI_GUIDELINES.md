@@ -540,7 +540,7 @@ export function UserCard() {
 - **RN 预览单源**:`CanvasNodeCard` 传给 `CanvasNodePreview` 的 `toneHex` 只能传中性文字令牌 `tk.text.tertiary`,禁止传 `tk.text.primary` 或 `tk.text.secondary` 把整张预览刷黑;节点图标底座的品牌黑白块属于控件语义,不在此限,但节点普通描边仍走 `line.*` 中性令牌。
 - **普通描边与选中态分开**:节点卡片静息描边继续用 `--color-line-container` / `--color-line-divider` 浅灰令牌;黑色聚焦环 `--color-line-focus` 只允许真实键盘/选中状态使用,不得当作装饰描边铺到所有卡片上。
 - **动手前先读**:任何画布视觉/样式/预览相关任务,动代码前必须先读本节与 `packages/design-tokens` / `globals.css` 中现有语义令牌,先查是否有可复用组件或预览形态,禁止自创色值和第二套占位实现;改完必须用真实页面截图请李总确认,截图前专门检查有无纯黑占位块、黑横线和重描边。
-- **守门**:`scripts/check-canvas-visual-language.mjs --staged` 已接入 `scripts/lib/pre-commit-hook.js`(无放行变量);支持 `--all` 全检工作树中 Web 画布全部生产组件与 RN 画布、`--self-test` 纯函数自检。除预览占位规则外,画布任意生产组件出现 Tailwind 彩色名调色板即判红;另在 Web 画布预览测试中钉住源码不得出现 `bg-foreground` / `text-foreground` / 全浓度 `bg-muted-foreground` 等回潮标记。违反即阻断提交,不得以「黑白墨色」「统一风格」为理由绕过。
+- **守门**:`scripts/check-canvas-visual-language.mjs` 是全链路硬门(无放行变量):pre-commit、`land-file.mjs`、`object-space-land.mjs` 造树预检与推送中继 pre-receive(`checkCanvasRange`)均拦截,即使 `--no-verify` 或 commit-tree 绕开本地钩子也会在推送接收端按新增行复核被拒;支持 `--all` 全检工作树中 Web 画布全部生产组件与 RN 画布、`--self-test` 纯函数自检。除预览占位规则外,画布任意生产组件出现 Tailwind 彩色名调色板即判红;另在 Web 画布预览测试中钉住源码不得出现 `bg-foreground` / `text-foreground` / 全浓度 `bg-muted-foreground` 等回潮标记。违反即阻断提交,不得以「黑白墨色」「统一风格」为理由绕过。
 
 ---
 

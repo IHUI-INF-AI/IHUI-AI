@@ -194,6 +194,23 @@ for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
       console.error('处置:把新增的彩色渐变/极光/渐变文字改回语义令牌与品牌黑白语言;风格方向调整须先获李总明确同意。')
       process.exit(1)
     }
+    // 2026-12-29 立(李总定规):无限画布视觉语言红线同样是无条件硬门,--no-guard 不可绕过。
+    try {
+      execFileSync(process.execPath, ['scripts/check-canvas-visual-language.mjs', '--staged'], {
+        cwd: CWD,
+        env,
+        encoding: 'utf8',
+        stdio: 'pipe',
+        maxBuffer: 32 * 1024 * 1024,
+        windowsHide: true,
+      })
+    } catch (e) {
+      console.error('❌ 无限画布视觉语言守门拦下本次入库(无条件硬门,--no-guard 不可绕过):')
+      console.error(String(e.stdout ?? '').trim() || String(e.message ?? e))
+      console.error(String(e.stderr ?? '').trim())
+      console.error('处置:画布组件只用全局语义 token / 全局 CSS 变量,禁止 Tailwind 彩色名调色板与彩色硬编码。')
+      process.exit(1)
+    }
     // 2026-12-14 立(实证):commit-tree 不跑 git 钩子 —— 这条「写即入库」的捷径此前是
     // **闸门盲区**。当日两枚实证:①`WebPortalScreen.tsx` 裸 `Linking.openURL` 被并发腿的
     // 陈旧树写回 HEAD,单源守门 R18 判 1 却没人拦;②根目录错拼目录 `.iihui-agent/` 进树后

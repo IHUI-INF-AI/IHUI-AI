@@ -189,17 +189,19 @@ export function ReasoningEffortAxis({
         {onRefreshModels ? (
           <TooltipProvider>
             <Tooltip content={refreshingModels ? t('modelRefreshRunning') : t('modelRefresh')}>
-              <Button
-                variant="icon-muted"
-                size="icon-2xs"
-                type="button"
-                onClick={onRefreshModels}
-                disabled={disabled === true || refreshingModels === true}
-                aria-label={refreshingModels ? t('modelRefreshRunning') : t('modelRefresh')}
-                data-testid="reasoning-effort-refresh-models"
-              >
-                <RefreshCw className={cn('h-4 w-4', refreshingModels && 'animate-spin')} />
-              </Button>
+              <span className="inline-flex">
+                <Button
+                  variant="icon-muted"
+                  size="icon-2xs"
+                  type="button"
+                  onClick={onRefreshModels}
+                  disabled={disabled === true || refreshingModels === true}
+                  aria-label={refreshingModels ? t('modelRefreshRunning') : t('modelRefresh')}
+                  data-testid="reasoning-effort-refresh-models"
+                >
+                  <RefreshCw className={cn('h-4 w-4', refreshingModels && 'animate-spin')} />
+                </Button>
+              </span>
             </Tooltip>
           </TooltipProvider>
         ) : null}

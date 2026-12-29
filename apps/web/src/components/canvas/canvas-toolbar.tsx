@@ -290,16 +290,18 @@ export function CanvasToolbar({
   const saveButton =
     compact && !stacked ? (
       <Tooltip content={t('save')}>
-        <Button
-          type="button"
-          size={controlSize}
-          aria-label={t('save')}
-          className="px-0 shadow-elevation-sm"
-          onClick={onSave}
-          disabled={sync.saving}
-        >
-          {saveButtonIcon}
-        </Button>
+        <span className="inline-flex">
+          <Button
+            type="button"
+            size={controlSize}
+            aria-label={t('save')}
+            className="px-0 shadow-elevation-sm"
+            onClick={onSave}
+            disabled={sync.saving}
+          >
+            {saveButtonIcon}
+          </Button>
+        </span>
       </Tooltip>
     ) : (
       <Button

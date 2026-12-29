@@ -140,35 +140,39 @@ export function MessageActionsBar({
       {/* AI 消息:Regenerate(重新生成)— 原项目 regenerateMessage,streaming 时禁用 */}
       {!isUser && (
         <Tooltip content={t('message.regenerate')} side="top">
-          <Button
-            variant="bare"
-            size="icon-2xs"
-            type="button"
-            onClick={onRegenerate}
-            disabled={streamingThis}
-            data-testid={`message-regenerate-${messageId}`}
-            aria-label={t('message.regenerate')}
-            className={cn(ACTION_BTN_CLASS, 'disabled:opacity-40 disabled:cursor-not-allowed')}
-          >
-            <RefreshCw className="h-4 w-4" aria-hidden />
-          </Button>
+          <span className="inline-flex">
+            <Button
+              variant="bare"
+              size="icon-2xs"
+              type="button"
+              onClick={onRegenerate}
+              disabled={streamingThis}
+              data-testid={`message-regenerate-${messageId}`}
+              aria-label={t('message.regenerate')}
+              className={cn(ACTION_BTN_CLASS, 'disabled:opacity-40 disabled:cursor-not-allowed')}
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden />
+            </Button>
+          </span>
         </Tooltip>
       )}
       {/* 用户消息:Edit(编辑)— 2026-09-12 立,四竞品对齐 P0-1,保存后从该条重跑。高频,留在外面。 */}
       {isUser && (
         <Tooltip content={t('message.edit')} side="top">
-          <Button
-            variant="bare"
-            size="icon-2xs"
-            type="button"
-            onClick={onEdit}
-            disabled={isStreaming}
-            data-testid={`message-edit-${messageId}`}
-            aria-label={t('message.edit')}
-            className={cn(ACTION_BTN_CLASS, 'disabled:opacity-40 disabled:cursor-not-allowed')}
-          >
-            <Pencil className="h-4 w-4" aria-hidden />
-          </Button>
+          <span className="inline-flex">
+            <Button
+              variant="bare"
+              size="icon-2xs"
+              type="button"
+              onClick={onEdit}
+              disabled={isStreaming}
+              data-testid={`message-edit-${messageId}`}
+              aria-label={t('message.edit')}
+              className={cn(ACTION_BTN_CLASS, 'disabled:opacity-40 disabled:cursor-not-allowed')}
+            >
+              <Pencil className="h-4 w-4" aria-hidden />
+            </Button>
+          </span>
         </Tooltip>
       )}
       {/* 2026-11-16「更多」下拉:收纳其余低频操作。仅当确实存在可显示项时才渲染(≥1 条)。 */}
