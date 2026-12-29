@@ -535,6 +535,7 @@ namespace IHUIWallpaper
                     {
                         _lastContentCheck = DateTime.Now;
                         _contentMisses = 0;
+                        _contentCheckInFlight = false;
                         try
                         {
                             // 登录态被清/失效时会 307 到 /sso/login：补种 cookie 并回大屏（5 分钟最多一次，防死循环）
@@ -732,7 +733,18 @@ namespace IHUIWallpaper
                                         {
                                             _contentMisses = 0;
                                             Program.Log("content watchdog -> reload");
-                                            core2.Reload();
+                                            try
+                                            {
+                                                if (!IsDisposed && IsHandleCreated)
+                                                {
+                                                    BeginInvoke(new MethodInvoker(delegate()
+                                                    {
+                                                        try { core2.Reload(); }
+                                                        catch (Exception ex3) { Program.Log("content watchdog reload error: " + ex3.Message); }
+                                                    }));
+                                                }
+                                            }
+                                            catch (Exception ex3) { Program.Log("content watchdog invoke error: " + ex3.Message); }
                                         }
                                     }
                                     catch (Exception ex2) { Program.Log("content watchdog callback error: " + ex2.Message); }
