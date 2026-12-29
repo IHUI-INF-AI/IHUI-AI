@@ -40,6 +40,7 @@ const BOARD_COLORS = ['#fde68a', '#bfdbfe', '#bbf7d0', '#fecaca', '#ddd6fe']
 import {
   addBitableField,
   addBitableRecord,
+  addBitableView,
   isBitableComputedField,
   isBitableSystemField,
   parseBitable,
@@ -712,8 +713,8 @@ export function OfficeFilePreviewScreen() {
               ))}
             </View>
           ) : null}
-          {activeTable && activeTable.views.length > 0 ? (
-            <View className="mb-2 flex-row flex-wrap gap-2">
+          {activeTable ? (
+            <View className="mb-2 flex-row flex-wrap items-center gap-2">
               {activeTable.views.map((view, index) => (
                 <Text
                   key={view.id}
@@ -727,6 +728,22 @@ export function OfficeFilePreviewScreen() {
                   {view.name}
                 </Text>
               ))}
+              <Text
+                className="text-xs text-primary"
+                onPress={() => {
+                  if (!activeTable) return
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  const nextIndex = activeTable.views.length
+                  setBitable((current) =>
+                    current ? addBitableView(current, activeTable.id, 'grid') : current,
+                  )
+                  setViewIndex(nextIndex)
+                }}
+              >
+                ＋ 新建视图
+              </Text>
             </View>
           ) : null}
           <ScrollView horizontal>
