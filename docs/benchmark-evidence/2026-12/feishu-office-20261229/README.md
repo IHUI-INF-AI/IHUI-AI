@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 25 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 26 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -36,6 +36,7 @@
 | 23 | Wiki 第五刀：页面历史版本（快照表 + 列表/详情/回滚 API + 客户端） | 见下方第二十三轮 |
 | 24 | Wiki 第六刀：历史版本查看与回滚 UI（Web + RN） | 见下方第二十四轮 |
 | 25 | Wiki 第七刀：新建知识库主页模板（团队协作 / 项目文档，Web + RN） | 见下方第二十五轮 |
+| 26 | Wiki 第八刀：页面级权限（随知识库 / 仅创建者 / 登录用户可见） | 见下方第二十六轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -300,6 +301,15 @@
 - Web：新建知识库区加「知识库模板」下拉（空白/团队协作/项目文档）；RN：新建区加三个模板选项，创建时带上模板
 - 检查：Wiki 单测 4/4、三端 eslint 0 error、api-client tsc 无错
 - 未做：页面级权限细化（下一步）
+
+### 第二十六轮落地（2026-12-29 续）：知识库 Wiki 第八刀（页面级权限）
+
+- 数据层：`wiki_pages` 新增 `visibility` 列（inherit/private/public，默认 inherit）；迁移 `20261229140000_wiki_page_visibility.sql` + journal idx 590
+- 服务层：`wiki-service.ts` 新增 `WIKI_PAGE_VISIBILITIES` 与 `canReadWikiPage(page, space, userId)`（创建者始终可读；private 拒非创建者；public 放行；inherit 随空间可见性），测试补第 5 例（5/5 通过）
+- 路由：`GET /pages/:id` 改用 `canReadWikiPage`；`PUT /pages/:id` 接受 `visibility`
+- 客户端：`WikiPageDTO.visibility` / `UpdateWikiPageInput.visibility`
+- UI：Web 编辑器加「页面权限」下拉；RN 页卡加三个权限选项；保存时带上
+- 检查：Wiki 单测 5/5、三端 eslint 0 error、api-client tsc 无错
 
 ## 七、复现方式
 

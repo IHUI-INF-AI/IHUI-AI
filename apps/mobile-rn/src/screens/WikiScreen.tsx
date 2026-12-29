@@ -64,6 +64,7 @@ export function WikiScreen() {
   const [page, setPage] = useState<WikiPageDTO | null>(null)
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
+  const [visibility, setVisibility] = useState<'inherit' | 'private' | 'public'>('inherit')
   const [newSpaceName, setNewSpaceName] = useState('')
   const [newSpaceTemplate, setNewSpaceTemplate] = useState<'blank' | 'team' | 'project'>('blank')
   const [newPageTitle, setNewPageTitle] = useState('')
@@ -106,6 +107,7 @@ export function WikiScreen() {
       setVersionPreview(null)
       setTitle(data.page.title)
       setContent(data.page.content ?? '')
+      setVisibility(data.page.visibility ?? 'inherit')
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -433,6 +435,25 @@ export function WikiScreen() {
                   multiline
                   textAlignVertical="top"
                 />
+                <View className="flex-row gap-2">
+                  {(
+                    [
+                      ['inherit', '权限随知识库'],
+                      ['private', '仅创建者可见'],
+                      ['public', '登录用户可见'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <Pressable
+                      key={key}
+                      className={`rounded-md px-2 py-1 ${
+                        visibility === key ? 'bg-primary/10' : 'bg-muted/40'
+                      }`}
+                      onPress={() => setVisibility(key)}
+                    >
+                      <Text className="text-xs text-foreground">{label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
                 <View className="flex-row gap-2">
                   <Pressable className="rounded-md bg-muted px-3 py-2" onPress={() => void handleReorder(-1)}>
                     <Text className="text-sm text-foreground">上移</Text>

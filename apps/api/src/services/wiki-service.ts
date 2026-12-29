@@ -151,3 +151,19 @@ export const WIKI_HOME_TEMPLATES: Record<Exclude<WikiHomeTemplateKey, 'blank'>, 
     ],
   },
 }
+
+/** 知识库页面级权限：inherit 随知识库可见性，private 仅创建者，public 所有登录用户可见。 */
+export const WIKI_PAGE_VISIBILITIES = ['inherit', 'private', 'public'] as const
+export type WikiPageVisibility = (typeof WIKI_PAGE_VISIBILITIES)[number]
+
+/** 判定某登录用户能否读取某页面（页面权限优先于空间可见性，仅对非创建者生效）。 */
+export function canReadWikiPage(
+  page: { visibility?: string | null },
+  space: { ownerId: string | null; visibility: string },
+  userId: string,
+): boolean {
+  if (space.ownerId === userId) return true
+  if (page.visibility === 'private') return false
+  if (page.visibility === 'public') return true
+  return space.visibility === 'public'
+}
