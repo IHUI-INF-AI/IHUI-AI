@@ -7368,14 +7368,20 @@ fn ensure_file_associations_registered() {
             let prog = format!("IHUI.File{ext}");
             let label = format!("智汇AI {ext} 文件");
             let ext_icon = file_icons.join(format!("{ext}.ico"));
-            let format_icon = if ext_icon.is_file() {
+            let has_ext_icon = ext_icon.is_file();
+            let format_icon = if has_ext_icon {
                 format!("{},0", ext_icon.to_string_lossy())
             } else {
                 icon.clone()
             };
             writes.push((format!("Software\\Classes\\{prog}"), "".to_string(), label.clone()));
             writes.push((format!("Software\\Classes\\{prog}"), "FriendlyTypeName".to_string(), label));
-            writes.push((format!("Software\\Classes\\{prog}\\DefaultIcon"), "".to_string(), format_icon));
+            writes.push((format!("Software\\Classes\\{prog}\\DefaultIcon"), "".to_string(), format_icon.clone()));
+            if has_ext_icon {
+                // 扩展名自身的 DefaultIcon 兜底：未指定默认应用的格式在资源管理器里也不会退回
+                // 通用空白图标；不改扩展名默认值，因此不会抢走用户已有的默认打开程序。
+                writes.push((format!("Software\\Classes\\{ext}\\DefaultIcon"), "".to_string(), format_icon));
+            }
             writes.push((format!("Software\\Classes\\{prog}\\shell\\open"), "".to_string(), "用智汇AI 打开".to_string()));
             writes.push((format!("Software\\Classes\\{prog}\\shell\\open\\command"), "".to_string(), command.clone()));
             writes.push((format!("Software\\Classes\\{ext}\\OpenWithProgids"), prog.clone(), String::new()));

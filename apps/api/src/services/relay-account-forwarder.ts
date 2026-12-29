@@ -1246,6 +1246,30 @@ function withUpstreamTimeout(
 /** 同账号并发刷新合并:refresh token 轮换制下并发刷新会互相覆盖,可能把号刷死 */
 const refreshInFlight = new Map<string, Promise<AiRelayAccountPool | null>>()
 
+/**
+ * 单个模型请求被上游 401/403 时,先问一次只读判活端点(模型目录),确认是不是「整张凭据失效」。
+ *
+ * WorkBuddy 实证(2026-12-29):同一枚仍有效的 access token,免费模型 hy4flash 正常出字,
+ * 而账号无权益的 deepseek-v4-flash 会回 HTTP 401;若把这种模型级 401 当成凭据失效触发换票,
+ * 一次性 refreshToken 被无谓消费/并发轮换,反而把好号判死。判活 ok ⇒ 只算该模型本次请求失败,
+ * 不换票、不罚号、不写 accessTokenRejected 留痕,继续 failover 到下一候选号。
+ */
+async function credentialStillAliveByHealth(
+  row: AiRelayAccountPool,
+  adapter: RelayUpstreamAdapter,
+): Promise<boolean> {
+  if (!adapter.checkHealth) return false
+  try {
+    const verdict = await adapter.checkHealth(
+      { row, credentials: decryptAccountCredentials(row) },
+      { proxyUrl: row.proxyUrl },
+    )
+    return verdict.ok === true
+  } catch {
+    return false
+  }
+}
+
 /** 刷新单账号凭证并回写号池;返回合并后的新行(供就地重试),失败返回 null */
 async function refreshRowInPlace(
   row: AiRelayAccountPool,
@@ -2242,6 +2266,21 @@ async function attemptWithAccount(
   if (!resp.ok || !resp.body) {
     const bodyText = await safeText(resp)
     const kind = resp.ok ? 'server' : classifyFailure(adapter, resp.status, bodyText)
+    // 模型级 401/403 ≠ 整张凭据失效:先只读判活一次;凭据仍好就不换票、不罚号,让上层换号。
+    if (kind === 'auth' && adapter.refreshToken && adapter.checkHealth) {
+      if (await credentialStillAliveByHealth(row, adapter)) {
+        logger.warn('[relay-account-forwarder] 单请求鉴权拒绝但凭据判活仍有效,按模型级失败处理不换票', {
+          accountId: row.id,
+          providerCode: row.providerCode,
+          model: rawModel,
+          upstreamStatus: resp.status,
+        })
+        return fail(
+          'request',
+          `上游 ${resp.status} 拒绝当前模型请求(凭据经模型目录判活仍有效,不换票): ${bodyText.slice(0, 180) || '(空响应体)'}`,
+        )
+      }
+    }
     // 401 自愈:刷新凭证 → 重建请求 → 重试一次
     if (kind === 'auth' && adapter.refreshToken) {
       const refreshed = await refreshRowInPlace(row, adapter)

@@ -163,11 +163,12 @@ function FeaturedPlatformButton({
   const disabled = provider.forceDisabled || !provider.enabled || isLoading
   const isBusy = isLoading
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+      size="lg"
       disabled={disabled}
       onClick={() => !disabled && onLogin(provider.key)}
-      className="flex h-10 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+      className="w-full justify-center gap-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       style={backgroundColor ? { backgroundColor } : undefined}
       data-testid={`third-party-featured-${provider.key}`}
     >
@@ -185,7 +186,7 @@ function FeaturedPlatformButton({
           <span>{provider.label}</span>
         </>
       )}
-    </button>
+    </Button>
   )
 }
 

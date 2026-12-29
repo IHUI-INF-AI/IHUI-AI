@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { cn } from '../lib/utils'
+import { Button } from './button'
 
 interface CollapsibleContextValue {
   open: boolean
@@ -72,20 +73,21 @@ const CollapsibleTrigger = React.forwardRef<HTMLButtonElement, CollapsibleTrigge
   ({ className, onClick, children, ...props }, ref) => {
     const { open, toggle, contentId } = useCollapsibleContext('CollapsibleTrigger')
     return (
-      <button
+      <Button
         ref={ref}
-        type="button"
+        variant="bare"
+        size="auto"
         aria-expanded={open}
         aria-controls={contentId}
         onClick={(e) => {
           onClick?.(e)
           if (!e.defaultPrevented) toggle()
         }}
-        className={cn('flex w-full items-center', className)}
+        className={cn('flex w-full items-center justify-start gap-0', className)}
         {...props}
       >
         {children}
-      </button>
+      </Button>
     )
   },
 )

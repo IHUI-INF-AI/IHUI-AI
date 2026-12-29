@@ -11,6 +11,7 @@ import { Input } from '../input'
 import { TapTarget } from '../tap-target'
 import { isTopOverlay, popOverlay, pushOverlay } from '../../lib/overlay-stack'
 import { cn } from '../../lib/utils'
+import { Button } from '../button'
 import {
   loadLoginHistory,
   removeFromLoginHistory,
@@ -202,13 +203,14 @@ export function AccountHistoryInput({
                       : 'hover:bg-accent hover:text-accent-foreground',
                   )}
                 >
-                  <button
-                    type="button"
+                  <Button
+                    variant="bare"
+                    size="auto"
                     onClick={() => selectAccount(account)}
-                    className="min-w-0 flex-1 truncate text-left"
+                    className="min-w-0 flex-1 justify-start truncate text-left"
                   >
                     {account}
-                  </button>
+                  </Button>
                   <TapTarget
                     onClick={(e) => {
                       e.stopPropagation()
