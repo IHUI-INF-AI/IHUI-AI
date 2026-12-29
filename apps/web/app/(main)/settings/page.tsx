@@ -86,12 +86,12 @@ export default function SettingsPage() {
         </TabsList>
 
         <TabsContent value="appearance" className="min-h-0">
-          <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+          <div className="space-y-3">
             {/* 2026-12-17:外观与排版已并入偏好设置统一入口 */}
             <Link
               href="/settings/preferences"
               data-testid="settings-appearance-entry"
-              className="group flex items-center gap-3 rounded-xs border border-line-container p-4 transition-colors hover:bg-accent min-[640px]:col-span-2"
+              className="group flex items-center gap-3 rounded-xs border border-line-container p-4 transition-colors hover:bg-accent"
             >
               <Palette className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0 flex-1">
@@ -103,18 +103,32 @@ export default function SettingsPage() {
                 aria-hidden="true"
               />
             </Link>
-            <LanguageCard t={t} locale={locale} onSelect={switchLocale} />
-            <SidebarCard t={t} collapsed={collapsed} onToggle={setCollapsed} />
-            <MiniappQrCard t={t} />
-            <DesktopSettingsCard />
-            {/* 2026-12-26「网络加速 · 8K」：桌面端独占（浏览器里卡片自己不渲染） */}
-            <NetAccelCard />
-            <ThemeBackupSync />
+
+            {/* 2026-12-29:外观页改为主次分栏——左侧先放网络加速与常用偏好,右侧放客户端设置。
+                原两列等宽栅格会把小程序码卡拉到和超长客户端卡同高,产生整屏空白,并把网络加速压到页底。 */}
+            <div className="grid grid-cols-1 items-start gap-3 min-[1600px]:grid-cols-12">
+              <div className="min-w-0 space-y-3 min-[1600px]:col-span-7">
+                {/* 2026-12-26「网络加速 · 8K」：桌面端独占（浏览器里卡片自己不渲染） */}
+                <NetAccelCard />
+                <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+                  <LanguageCard t={t} locale={locale} onSelect={switchLocale} />
+                  <SidebarCard t={t} collapsed={collapsed} onToggle={setCollapsed} />
+                </div>
+                <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+                  <MiniappQrCard t={t} />
+                  <ThemeBackupSync />
+                </div>
+              </div>
+              <div className="min-w-0 min-[1600px]:col-span-5">
+                <DesktopSettingsCard />
+              </div>
+            </div>
+
             {canManageTenantApps && (
               <Link
                 href="/settings/tenant-apps"
                 data-testid="tenant-apps-entry"
-                className="group flex items-center gap-3 rounded-xs border border-line-container p-4 transition-colors hover:bg-accent min-[640px]:col-span-2"
+                className="group flex items-center gap-3 rounded-xs border border-line-container p-4 transition-colors hover:bg-accent"
               >
                 <Building2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 <div className="min-w-0 flex-1">

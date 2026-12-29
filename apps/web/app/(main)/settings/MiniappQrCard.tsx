@@ -13,7 +13,7 @@ interface Props {
 
 export function MiniappQrCard({ t }: Props) {
   return (
-    <Card>
+    <Card data-testid="settings-miniapp-qr">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Smartphone className="h-4 w-4 shrink-0" />
@@ -21,14 +21,17 @@ export function MiniappQrCard({ t }: Props) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-col items-center gap-3">
+        {/* 2026-12-29:小程序码是次要入口,不再竖排大图独占一列;改为横向紧凑卡,码缩到 md 仍保证可扫。 */}
+        <div className="flex items-center gap-4">
           <QrImage
             src="/images/common/miniapp-qr.png"
             alt={t('miniappQr')}
-            size="xl"
+            size="md"
             loading="lazy"
           />
-          <p className="line-clamp-2 text-body text-muted-foreground">{t('miniappQrDesc')}</p>
+          <p className="min-w-0 text-body leading-relaxed text-muted-foreground">
+            {t('miniappQrDesc')}
+          </p>
         </div>
       </CardContent>
     </Card>
