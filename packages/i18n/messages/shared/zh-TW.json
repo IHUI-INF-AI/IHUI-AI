@@ -7389,6 +7389,11 @@
     "aiDisclaimer": "健康建議僅供參考，不能替代醫師診斷。"
   },
   "master": {
+    "starters": {
+    "watchCompetitor": "幫我建一個每天盯競品更新的智慧體",
+    "failureTriage": "讓程式助手把這週失敗的任務歸類一下，說說共同的卡點",
+    "weeklyReview": "每週一早上幫我出一份上週的運行復盤"
+    },
     "ledger": {
       "title": "經營帳本",
       "refreshA11y": "重新整理經營帳本",

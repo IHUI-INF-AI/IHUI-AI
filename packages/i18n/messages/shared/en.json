@@ -7389,6 +7389,11 @@
     "aiDisclaimer": "Health suggestions are for reference only and cannot replace a doctor diagnosis."
   },
   "master": {
+    "starters": {
+    "watchCompetitor": "Create an agent that watches competitor updates every day",
+    "failureTriage": "Have the code assistant group this week's failed tasks and tell me the common blockers",
+    "weeklyReview": "Every Monday morning, give me a review of last week's runs"
+    },
     "ledger": {
       "title": "Operations Ledger",
       "refreshA11y": "Refresh operations ledger",

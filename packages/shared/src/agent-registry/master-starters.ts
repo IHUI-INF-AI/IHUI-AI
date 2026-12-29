@@ -6,9 +6,17 @@
  *
  * 卡住人的常常不是不会点，是不知道怎么开口；三句都写成一件具体、当轮就能交结果的活。
  * 点击只预填进输入框、不自动发送，用户还能改。
+ *
+ * 2026-12-29：此前三句硬编码中文，RN/小程序切到英日韩繁仍是中文；改为从共享词库
+ * `master.starters.*` 按当前语言读取，五个语言包各有一份真文案。
  */
-export const MASTER_STARTER_PROMPTS: readonly string[] = [
-  '帮我建一个每天盯竞品更新的智能体',
-  '让代码助手把这周失败的任务归一下类，说说共同的卡点',
-  '每周一早上帮我出一份上周的运行复盘',
-]
+export const MASTER_STARTER_PROMPT_KEYS = [
+  'master.starters.watchCompetitor',
+  'master.starters.failureTriage',
+  'master.starters.weeklyReview',
+] as const
+
+/** 按当前语言取三条空态开口示例；翻译器由宿主（RN / 小程序）注入。 */
+export function getMasterStarterPrompts(t: (key: string) => string): readonly string[] {
+  return MASTER_STARTER_PROMPT_KEYS.map((key) => t(key))
+}

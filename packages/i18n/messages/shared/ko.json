@@ -7389,6 +7389,11 @@
     "aiDisclaimer": "건강 조언은 참고용이며 의사 진단을 대신할 수 없습니다."
   },
   "master": {
+    "starters": {
+    "watchCompetitor": "매일 경쟁사 업데이트를 확인하는 에이전트를 만들어 주세요",
+    "failureTriage": "코드 어시스턴트에게 이번 주 실패한 작업을 분류하고 공통된 병목을 알려 주세요",
+    "weeklyReview": "매주 월요일 아침에 지난주 실행 리뷰를 만들어 주세요"
+    },
     "ledger": {
       "title": "경영 장부",
       "refreshA11y": "경영 장부 새로고침",

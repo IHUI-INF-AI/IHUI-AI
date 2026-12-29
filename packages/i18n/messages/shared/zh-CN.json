@@ -7390,6 +7390,11 @@
     "aiDisclaimer": "健康建议仅供参考，不能替代医生诊断。"
   },
   "master": {
+    "starters": {
+    "watchCompetitor": "帮我建一个每天盯竞品更新的智能体",
+    "failureTriage": "让代码助手把这周失败的任务归一下类，说说共同的卡点",
+    "weeklyReview": "每周一早上帮我出一份上周的运行复盘"
+    },
     "ledger": {
       "title": "经营账本",
       "refreshA11y": "刷新经营账本",

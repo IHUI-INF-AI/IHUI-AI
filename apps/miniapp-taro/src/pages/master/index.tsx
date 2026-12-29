@@ -9,11 +9,11 @@
  * 把 Taro storage 接给共享 hook。刻意走 deep path 引 hook 而不是包根 ——
  * 包根会把整棵 app 模块图拉进主包(主包硬上限 2,097,152 B 的教训见 pages/agent-market)。
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Taro from '@tarojs/taro'
 
 import { fetchApi } from '@ihui/api-client'
-import { countTodaySchedules, MASTER_STARTER_PROMPTS, type TodayScheduleLite } from '@ihui/shared'
+import { countTodaySchedules, getMasterStarterPrompts, type TodayScheduleLite } from '@ihui/shared'
 import { MasterScreen as SharedMasterScreen } from '@ihui/rn-app/features/master/MasterScreen'
 import { parseMasterHealthPayload } from '@ihui/rn-app/features/master/master-health-meta'
 import { useMasterChat } from '@ihui/rn-app/features/master/use-master-chat'
@@ -40,6 +40,7 @@ import {
 } from '@ihui/rn-app/features/master/master-origin'
 
 import ThemeRoot from '@/components/ThemeRoot'
+import { useI18n } from '@/i18n'
 import { useTheme } from '@/rn-compat/theme'
 import { masterStream } from '@/api/master-stream'
 import { BASE_URL } from '@/utils/api-config'
@@ -58,6 +59,9 @@ async function copyText(text: string): Promise<boolean> {
 
 export default function MasterPage() {
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
+  // 空态开口示例跟随当前语言（此前硬编码中文，切英日韩仍是中文）。
+  const starterPrompts = useMemo(() => getMasterStarterPrompts(t), [t])
   const chat = useMasterChat({ request, stream: masterStream, storage })
   const agents = useMasterAgents({ request })
   // 页面可见性：与 RN useIsFocused 同口径，失焦/后台时停掉留言条与晨报轮询。
@@ -345,7 +349,7 @@ export default function MasterPage() {
       <SharedMasterScreen
         colorScheme={resolvedTheme}
         messages={chat.messages}
-        starterPrompts={MASTER_STARTER_PROMPTS}
+        starterPrompts={starterPrompts}
         sending={chat.sending}
         errorText={chat.errorText || undefined}
         restoring={chat.restoring}

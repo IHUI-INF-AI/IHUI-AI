@@ -26,7 +26,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowRight, Sparkles } from 'lucide-react'
 
 import { QuickActionButton, TapTarget } from '@ihui/ui-react'
-import { agentAvatarStatus, MASTER_STARTER_PROMPTS } from '@ihui/shared'
+import { agentAvatarStatus, getMasterStarterPrompts } from '@ihui/shared'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 import type { CreatedAgentsCtx } from './created-agents-data'
@@ -36,8 +36,8 @@ import { MasterDispatchTextTrigger } from './master-dispatch-composer'
 
 const SHOW_LIMIT = 4
 /**
- * 三句「开口就能跑」的话（2026-12-17 上收 @ihui/shared 的 MASTER_STARTER_PROMPTS，
- * 与移动端总管空态共用一份；点一下只预填，你还能改）。
+ * 三句「开口就能跑」的话（2026-12-17 上收 @ihui/shared，2026-12-29 随当前语言取词；
+ * 与 RN/小程序总管空态共用一份，点一下只预填，你还能改）。
  */
 
 export function CreatedAgentsEmptyStart({
@@ -49,6 +49,9 @@ export function CreatedAgentsEmptyStart({
   listError?: string
 }) {
   const t = useTranslations('createdAgents')
+  // 无命名空间取词，才能解析共享词库里的完整路径 `master.starters.*`（与 RN/小程序同一份文案）。
+  const rootT = useTranslations()
+  const starterPrompts = getMasterStarterPrompts(rootT)
   const unified = ctx.unified
   const loading = ctx.unifiedLoading
   const loadUnified = ctx.loadUnified
@@ -212,7 +215,7 @@ export function CreatedAgentsEmptyStart({
       <div className="mt-1 flex flex-col gap-1.5">
         <span className="text-size-caption text-master-ink-faint">{t('starterHint')}</span>
         <div className="flex max-w-[560px] flex-wrap gap-1.5">
-          {MASTER_STARTER_PROMPTS.map((text) => (
+          {starterPrompts.map((text) => (
             <QuickActionButton
               key={text}
               onClick={() => {

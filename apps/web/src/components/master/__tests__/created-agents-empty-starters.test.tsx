@@ -7,13 +7,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
-  const lookup = (ns: string, key: string) => {
-    let node: unknown = zh
-    for (const part of `${ns}.${key}`.split('.')) {
+  const { default: sharedZh } = await import('@ihui/i18n/messages/shared/zh-CN.json')
+  const lookupIn = (root: unknown, ns: string, key: string) => {
+    let node: unknown = root
+    const path = ns ? `${ns}.${key}` : key
+    for (const part of path.split('.')) {
       node = (node as Record<string, unknown> | undefined)?.[part]
     }
-    return typeof node === 'string' ? node : key
+    return typeof node === 'string' ? node : undefined
   }
+  const lookup = (ns: string, key: string) =>
+    lookupIn(zh, ns, key) ?? lookupIn(sharedZh, ns, key) ?? key
   const nsCache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
   const withNs = (ns: string) => {
     const cached = nsCache.get(ns)
@@ -203,6 +207,14 @@ describe('CreatedAgentsEmptyStart', () => {
 
     expect(screen.getAllByRole('listitem')).toHaveLength(4)
     expect(screen.getByText(/你自己那份清单这次没读到/)).toBeTruthy()
+  })
+
+  it('三句开口示例取共享词库真中文，点一下只预填不自动发', () => {
+    render(<CreatedAgentsEmptyStart ctx={makeCtx()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: '帮我建一个每天盯竞品更新的智能体' }))
+    expect(spies.setPendingAiPrompt).toHaveBeenCalledWith('帮我建一个每天盯竞品更新的智能体')
+    expect(spies.enqueue).not.toHaveBeenCalled()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

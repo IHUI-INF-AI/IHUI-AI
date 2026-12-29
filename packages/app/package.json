@@ -108,6 +108,16 @@
       "import": "./src/features/master/use-master-nudge.ts",
       "default": "./src/features/master/use-master-nudge.ts"
     },
+    "./features/master/master-health-meta": {
+      "types": "./src/features/master/master-health-meta.ts",
+      "import": "./src/features/master/master-health-meta.ts",
+      "default": "./src/features/master/master-health-meta.ts"
+    },
+    "./features/master/use-master-reports": {
+      "types": "./src/features/master/use-master-reports.ts",
+      "import": "./src/features/master/use-master-reports.ts",
+      "default": "./src/features/master/use-master-reports.ts"
+    },
     "./features/distribution-order-list/distribution-order-status": {
       "types": "./src/features/distribution-order-list/distribution-order-status.ts",
       "import": "./src/features/distribution-order-list/distribution-order-status.ts",
