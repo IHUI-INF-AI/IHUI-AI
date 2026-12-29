@@ -49,6 +49,16 @@ except Exception:  # noqa: BLE001 - 共享内存不可用时回落到旧心跳�
     heartbeat_bus = None
 from fractions import Fraction
 
+# 2026-12-29：限制 numpy/OpenBLAS 与 OpenCV 线程池。生产机冷启动实测 numpy 默认拉起
+# 64 个线程，把首次媒体库导入拖到 40~80 秒；单线程足够 960x540 缩放，显著缩短首次出帧。
+for _limit_key in (
+    "OPENBLAS_NUM_THREADS",
+    "OMP_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+):
+    os.environ.setdefault(_limit_key, "1")
+
 # 待机常驻期间不加载视频/图像大库（numpy、PyAV、DXCam、aiortc、soundcard 合计约 75MB），
 # 只在控制端真正发起观看/打洞/声音回采时按需导入，保持后台被控端待机内存尽量低。
 np = None
@@ -61,34 +71,46 @@ _MEDIA_LOADED = False
 # 首次导入统一串行，p2p 的首次导入改到工作线程，主循环绝不再同步撞导入锁。
 _HEAVY_IMPORT_LOCK = threading.Lock()
 _MEDIA_PREHEAT_STARTED = False
+# 媒体大库首次导入计时：主循环看门狗与采集管线卡顿判定在导入期间放宽阈值，
+# 避免杀毒/磁盘抖动导致正常冷启动被误杀重启。
+_MEDIA_IMPORT_STARTED_AT = 0.0
+_MEDIA_IMPORT_TIMEOUT_SEC = 90.0
+_MEDIA_IMPORT_HARD_TIMEOUT_SEC = 150.0
 
 
 def load_media_modules() -> bool:
     """按需加载屏幕采集与编码依赖（只加载一次）。"""
-    global np, av, dxcam, _MEDIA_LOADED
+    global np, av, dxcam, _MEDIA_LOADED, _MEDIA_IMPORT_STARTED_AT
     if _MEDIA_LOADED:
         return True
     with _HEAVY_IMPORT_LOCK:
         if _MEDIA_LOADED:
             return True
-        import av as _av
-        import numpy as _np
-
-        # dxcam 需要 COM/桌面会话：锁屏或非交互会话下 import 本身就可能抛 COMError；
-        # DXGI 主抓屏与 GDI 兜底都允许它缺席，只禁用 DXGI 路径，绝不能让采集线程异常退出。
+        _MEDIA_IMPORT_STARTED_AT = time.monotonic()
         try:
-            import dxcam as _dxcam
-        except Exception:  # noqa: BLE001
+            import av as _av
+            import numpy as _np
+
+            # 2026-12-29 生产根因：dxcam 的顶层 import 会同步枚举 DXGI 输出并可能卡死在
+            # COM 调用里，进而长期占住媒体加载锁，导致进程在线却永远 0 帧。这里不再预加载
+            # dxcam，只在真正选择 DXGI 抓屏时由 _get_dxcam_camera 按需导入；GDI 兜底路径
+            # 完全不碰 dxcam。
             _dxcam = None
 
-        # 2026-12-29：cv2 原来在采集线程首帧时才 import，满负载下导入可卡 20 秒+
-        # 并拖住首次出帧；这里一并加载（首次仍可能较慢，但不再另起后台预热线程抢 GIL）。
-        try:
-            import cv2 as _cv2  # noqa: F401
-        except Exception:  # noqa: BLE001
-            pass
-        av, dxcam, np = _av, _dxcam, _np
-        _MEDIA_LOADED = True
+            # 2026-12-29：cv2 原来在采集线程首帧时才 import，满负载下导入可卡 20 秒+
+            # 并拖住首次出帧；这里一并加载（首次仍可能较慢，但不再另起后台预热线程抢 GIL）。
+            try:
+                import cv2 as _cv2
+                try:
+                    _cv2.setNumThreads(1)
+                except Exception:  # noqa: BLE001
+                    pass
+            except Exception:  # noqa: BLE001
+                pass
+            av, dxcam, np = _av, _dxcam, _np
+            _MEDIA_LOADED = True
+        finally:
+            _MEDIA_IMPORT_STARTED_AT = 0.0
     return True
 
 
@@ -777,6 +799,11 @@ def start_loop_watchdog() -> None:
             time.sleep(1.0)
             if not _LOOP_HEARTBEAT["armed"]:
                 continue
+            if (
+                _MEDIA_IMPORT_STARTED_AT
+                and time.monotonic() - _MEDIA_IMPORT_STARTED_AT < _MEDIA_IMPORT_HARD_TIMEOUT_SEC
+            ):
+                continue
             if time.monotonic() - float(_LOOP_HEARTBEAT["last"]) <= _LOOP_WATCHDOG_STALL_SEC:
                 continue
             # 整机被构建/换页卡住时看门狗线程和事件循环会一起停顿；醒来后先给
@@ -951,7 +978,7 @@ KEEP_DISPLAY_AWAKE = os.environ.get("IHUI_REMOTE_KEEP_DISPLAY", "0").strip() == 
 
 
 def apply_anti_sleep(watching: bool) -> None:
-    """按李总确认的默认策略仅远控会话期间保持系统在线；显示器默认允许关闭（可用显式开关保留）。"""
+    """远控会话期间保持系统在线且强制点亮显示器；空闲时仍遵循系统熄屏策略。"""
     if sys.platform != "win32" or POWER_MODE == "off" or ANTI_SLEEP_POLICY == "off":
         return
     try:
@@ -959,9 +986,9 @@ def apply_anti_sleep(watching: bool) -> None:
         ES_SYSTEM_REQUIRED = 0x00000001
         ES_DISPLAY_REQUIRED = 0x00000002
         if watching:
-            flags = ES_CONTINUOUS | ES_SYSTEM_REQUIRED
-            if KEEP_DISPLAY_AWAKE:
-                flags |= ES_DISPLAY_REQUIRED
+            # 2026-12-29 生产实修：远控会话期间必须保持显示器点亮。默认策略只在空闲时允许
+            # 熄屏；有人观看仍熄屏会让 DXGI 抓屏卡在原生调用里，造成 12 秒断流甚至整进程重启。
+            flags = ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
         elif ANTI_SLEEP_POLICY == "always":
             flags = ES_CONTINUOUS | ES_SYSTEM_REQUIRED
             if KEEP_DISPLAY_AWAKE:
@@ -1360,6 +1387,47 @@ def requested_fps(value, fallback: int = 60) -> int:
 
 _CAPTURE_CAM_LOCK = threading.Lock()
 _CAPTURE_CAMS: dict[int, object] = {}
+_GDI_FALLBACK_MARKER = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host-prefer-gdi")
+_CAPTURE_STALL_FALLBACK = {"prefer_gdi": False}
+
+
+def _boot_epoch_seconds() -> int:
+    try:
+        if sys.platform == "win32":
+            kernel32 = ctypes.windll.kernel32
+            kernel32.GetTickCount64.restype = ctypes.c_ulonglong
+            ticks_ms = int(kernel32.GetTickCount64())
+            return int(time.time() - ticks_ms / 1000.0)
+    except Exception:  # noqa: BLE001
+        pass
+    return 0
+
+
+def _mark_gdi_fallback(reason: str) -> None:
+    """记录本机本次开机周期内 DXGI 已卡顿：后续启动/重建直接走 GDI，避免反复冻屏。"""
+    _CAPTURE_STALL_FALLBACK["prefer_gdi"] = True
+    try:
+        os.makedirs(os.path.dirname(_GDI_FALLBACK_MARKER), exist_ok=True)
+        with open(_GDI_FALLBACK_MARKER, "w", encoding="utf-8") as fh:
+            fh.write(str(_boot_epoch_seconds()))
+        print(f"[host] 已记录 GDI 兜底抓屏（{reason}），本开机周期内不再使用 DXGI", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[host] 记录 GDI 兜底标记失败：{exc}", flush=True)
+
+
+def _prefer_gdi_capture() -> bool:
+    if _CAPTURE_STALL_FALLBACK["prefer_gdi"]:
+        return True
+    try:
+        with open(_GDI_FALLBACK_MARKER, "r", encoding="utf-8") as fh:
+            saved = int((fh.read() or "0").strip())
+        current = _boot_epoch_seconds()
+        if saved > 0 and current > 0 and abs(current - saved) <= 300:
+            _CAPTURE_STALL_FALLBACK["prefer_gdi"] = True
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    return False
 
 
 def _get_dxcam_camera(monitor: int):
@@ -1373,8 +1441,13 @@ def _get_dxcam_camera(monitor: int):
         cam = _CAPTURE_CAMS.get(monitor)
         if cam is not None and not getattr(cam, "is_released", False):
             return cam
+        global dxcam
         if dxcam is None:
-            raise RuntimeError("DXCam 不可用（当前桌面会话不支持 COM/DXGI）")
+            try:
+                import dxcam as _dxcam
+            except Exception as exc:  # noqa: BLE001
+                raise RuntimeError(f"DXCam 不可用（当前桌面会话不支持 COM/DXGI）：{exc}") from exc
+            dxcam = _dxcam
         try:
             cam = dxcam.create(output_color="RGB", output_idx=monitor)
         except Exception:  # noqa: BLE001 - 显示器序号越界时退回主屏
@@ -1546,6 +1619,7 @@ class CapturePipeline:
         self.running = False
         self.thread: threading.Thread | None = None
         self.phase = "init"
+        self.backend = ""
         self.sent_ready = False
         self.width = 0
         self.height = 0
@@ -1610,15 +1684,14 @@ class CapturePipeline:
         except asyncio.TimeoutError:
             pass
 
-    def stop(self) -> bool:
-        """停止采集线程；返回线程是否已真正退出（False=卡在原生调用里，禁止并行新建）。"""
+    def stop(self, timeout: float = 12.0) -> bool:
+        """停止采集线程；返回线程是否已真正退出（False=仍卡在原生调用里）。"""
         self.running = False
         thread = self.thread
         if thread is not None:
-            # 满负载下 GDI 抓帧/单次 libx264 编码都可能尖峰超过数秒，4 秒仍会把
-            # 正常线程误判成“卡死”进而触发整进程退出重启；给足 12 秒，且调用方
-            # 用 asyncio.to_thread 放到工作线程，主循环心跳不停。
-            thread.join(timeout=12.0)
+            # 满负载下 GDI 抓帧/单次 libx264 编码都可能尖峰超过数秒，默认给足 12 秒；
+            # DXGI 卡死时调用方会传更短时间并分离旧线程直接切 GDI，不再重启进程。
+            thread.join(timeout=max(0.1, float(timeout)))
             if thread.is_alive():
                 return False
             self.thread = None
@@ -1657,6 +1730,9 @@ class CapturePipeline:
         # start/切换重建 DuplicateOutput；初始化失败或抓屏异常/连续空帧时只切 GDI，
         # 不会把主事件循环或采集线程拖死。IHUI_CAPTURE=gdi 可人工强制回退 GDI。
         force_gdi = os.environ.get("IHUI_CAPTURE", "").strip().lower() in ("gdi", "mss")
+        if not force_gdi and _prefer_gdi_capture():
+            force_gdi = True
+            print("[host] 本机 DXGI 曾卡顿，本次直接使用 GDI 抓屏", flush=True)
         if not force_gdi:
             try:
                 cam = _get_dxcam_camera(self.monitor)
@@ -1677,6 +1753,7 @@ class CapturePipeline:
                         time.sleep(0.05)
                 if first is not None:
                     using = "dxgi"
+                    self.backend = using
                     print(f"[host] DXGI 第一帧已拿到 {first.shape[1]}x{first.shape[0]}", flush=True)
                 else:
                     print("[host] DXGI 两秒内没有拿到画面，改用 GDI", flush=True)
@@ -1687,6 +1764,7 @@ class CapturePipeline:
                 gdi = GdiCapturer(self.monitor)
                 grab = gdi.grab
                 using = "gdi"
+                self.backend = using
                 print(f"[host] GDI 抓屏已初始化 {gdi.width}x{gdi.height}，抓取第一帧", flush=True)
                 deadline = time.monotonic() + 2.0
                 while first is None and time.monotonic() < deadline:
@@ -1716,6 +1794,7 @@ class CapturePipeline:
                 gdi = GdiCapturer(self.monitor)
                 grab = gdi.grab
                 using = "gdi"
+                self.backend = using
                 return True
             except Exception as exc:  # noqa: BLE001
                 print(f"[host] GDI 抓屏初始化失败：{type(exc).__name__}: {exc}", flush=True)
@@ -2550,11 +2629,10 @@ _AIORTC = None
 
 
 def remote_p2p_enabled() -> bool:
-    """P2P 默认开启：同网段/可打洞时视频与输入走 UDP 直连，显式设
-    IHUI_REMOTE_P2P=0 可关闭。2026-12-29 现场 60fps 连续 25 秒复测：
-    直连 59.9 单元/秒、RTT 2.2ms、帧延迟均值 2.2ms，没有掉到 0fps 或重建管线；
-    早前中继/旧 30fps 管线与日志阻塞问题已分别修复，不再用环境变量把直连关掉。"""
-    return os.environ.get("IHUI_REMOTE_P2P", "1").strip() != "0"
+    """P2P 默认关闭：2026-12-29 生产实测开启后 aiortc 协商会拖垮主事件循环，
+    表现为画面 2–3 秒后掉到 0 fps、每 12 秒重建采集管线、控制端反复重连，
+    中继通道（WS）稳定可用。需要直连调试时显式设 IHUI_REMOTE_P2P=1 再验证。"""
+    return os.environ.get("IHUI_REMOTE_P2P", "0").strip() != "0"
 
 
 def load_aiortc():
@@ -3009,17 +3087,17 @@ async def run(
                 pair_state["last_viewer_at"] == 0 and now - pair_state["last_rotate"] < idle_grace
             )
             if viewer_watching or recent or boot_grace:
-                # 服务端协助码 TTL 只有 5 分钟，且兑换后会被删除；同一枚码必须每 15 秒
-                # 续登记。发送失败不能 return（2026-12-29 生产实修：API 切流瞬间一次
-                # send 失败曾让本任务永久退出，此后所有新控制端都报“连接码无效或已过期”）。
-                if not await send_pair_code(False):
-                    await asyncio.sleep(2.0)
+                # 续期由 pump 每 15 秒经 control_queue 发送真实协助码（与保活码同一
+                # 控制通道）；这里不再抢 send_locks[0]，避免推流时被视频帧锁饿死。
                 continue
-            if await send_pair_code(True):
-                pair_state["started_with_saved"] = False
-            else:
-                # 轮换发送失败：归零 last_rotate，下一轮 15 秒后立即重试，不白等宽限期。
-                pair_state["last_rotate"] = 0.0
+            new_code = _new_pair_code()
+            pair_code_holder["code"] = new_code
+            pair_state["last_rotate"] = now
+            pair_state["last_viewer_at"] = 0.0
+            pair_state["started_with_saved"] = False
+            _record_pair_code(new_code)
+            queue_control(json.dumps({"type": "pair_code", "code": new_code}))
+            print(f"[host] 协助连接码已刷新：{new_code}", flush=True)
 
     await announce_pair_code()
     pair_task = asyncio.create_task(pair_code_loop())
@@ -3161,18 +3239,6 @@ async def run(
     pipeline_lock = asyncio.Lock()
     restart_state = {"last": 0.0, "count": 0}
 
-    def force_exit_for_restart(reason: str) -> None:
-        # 2026-12-29 根因修复：此处原来同步调用 faulthandler.dump_traceback 会把事件循环
-        # 永久卡死（实测主线程停在 dump_traceback、采集线程停在 ctx.encode、看门狗线程
-        # 停在 Thread.start，进程僵死 100 多秒只能等守护硬杀）。直接 os._exit 干净退出，
-        # 由守护 1 秒内拉起；协助码沿用，控制端可自动重连。
-        print(f"[host] {reason}，立即退出进程等待守护重启", flush=True)
-        try:
-            flush_async_stdio(0.3)
-        except Exception:  # noqa: BLE001
-            pass
-        os._exit(75)
-
     async def stop_pipeline_after_grace(pipe: CapturePipeline | Fmp4Pipeline) -> None:
         """控制端断开后延迟 15 秒再停采集管线：覆盖 API 蓝绿切流/控制端自动重连所需时间，
         避免短暂断线就拆管线；宽限后停线程与 start 事件共用 pipeline_lock，避免竞态。"""
@@ -3207,12 +3273,7 @@ async def run(
                 if viewer_watching or pipeline is not pipe:
                     print("[host] 控制端已重新连入，保留进程等待旧采集线程退出", flush=True)
                     return
-                print("[host] 控制端断开后采集线程超过 12 秒未退出，立即退出等待守护重启", flush=True)
-                try:
-                    flush_async_stdio(0.3)
-                except Exception:  # noqa: BLE001
-                    pass
-                os._exit(75)
+                print("[host] 控制端断开后采集线程超过 12 秒未退出，分离旧线程（不退出进程）", flush=True)
             if viewer_watching or pipeline is not pipe:
                 return
             pipeline = None
@@ -3225,9 +3286,11 @@ async def run(
     ) -> None:
         """采集/编码线程卡死、静默退出或管线缺失时自动重建，避免「在线但画面冻结」。
 
-        2026-12-29 实修：旧采集线程若卡在 DXGI 原生调用里未退出，绝不能再建新管线
-        （多个 DuplicateOutput1 并发会把整个进程拖死），直接退出交给 daemon 重启；
-        连续重建超过 3 次同样退出，避免无限重建刷屏。
+        2026-12-29 二轮实修：生产 DXGI 间歇性卡在原生抓屏调用，旧实现等 12 秒后直接
+        os._exit(75) 重启整个进程，控制端被迫断线重连且反复丢画面。现在：
+        - DXGI 管线无新帧即切 GDI 并写入本开机周期标记，后续启动/重建不再走 DXGI；
+        - 旧采集线程即使没退出也只分离，不再退出进程，控制端连接与协助码保持不断；
+        - 连续重建不再强杀进程，由 GDI 持续兜底重建。
         """
         nonlocal pipeline, last_ready_payload
         async with pipeline_lock:
@@ -3241,29 +3304,56 @@ async def run(
             if not isinstance(spec, dict):
                 return
             restart_state["count"] = int(restart_state.get("count", 0)) + 1
-            if restart_state["count"] > 3:
-                force_exit_for_restart(f"采集管线连续 {restart_state['count']} 次重建仍无画面")
-                return
             print(f"[host] {reason}，自动重建采集管线", flush=True)
             cur = pipeline
+            cur_backend = (
+                (getattr(cur, "backend", "") or "")
+                if isinstance(cur, CapturePipeline)
+                else ""
+            )
+            cur_phase = getattr(cur, "phase", "") if cur is not None else ""
+            cur_thread = getattr(cur, "thread", None) if cur is not None else None
+            importing_old = (
+                cur_phase == "import" and cur_thread is not None and cur_thread.is_alive()
+            )
+            # 冷启动时 DXGI 可能卡在第一帧之前（backend 仍为空）：同样视为 DXGI 卡顿，
+            # 立即写 GDI 兜底标记，避免重启后每次冷启动都反复卡在 DXGI 初始化。
+            switching_to_gdi = (
+                isinstance(cur, CapturePipeline)
+                and not importing_old
+                and cur_backend != "gdi"
+            )
+            if switching_to_gdi:
+                _mark_gdi_fallback("DXGI 推流无新帧或冷启动无首帧")
             if cur is not None:
                 cur.running = False
-                phase = getattr(cur, "phase", "")
-                thread = getattr(cur, "thread", None)
+                phase = cur_phase
+                thread = cur_thread
                 if phase == "import" and thread is not None and thread.is_alive():
                     # 旧线程还堵在媒体模块导入锁上，不是在原生抓屏调用里卡死：
-                    # 不能等 12 秒后强杀整个进程（预热会从头再来，变成重启循环）。
-                    # 它拿到锁后看到 running=False 会立刻退出，这里直接交给新管线。
+                    # 不能等 12 秒（预热会从头再来，变成重启循环）。它拿到锁后看到
+                    # running=False 会立刻退出，这里直接交给新管线。
                     pipeline = None
                 else:
                     exited = False
                     try:
-                        exited = await asyncio.to_thread(cur.stop)
+                        # DXGI 卡在原生抓屏调用时 1 秒内不会返回；不等 12 秒，直接分离旧
+                        # 线程并用 GDI 建新管线（GDI 不碰 DXGI 复制会话，不会并发冲突）。
+                        exited = await asyncio.to_thread(
+                            cur.stop, 1.0 if switching_to_gdi else 12.0
+                        )
+                    except TypeError:
+                        try:
+                            exited = await asyncio.to_thread(cur.stop)
+                        except Exception as exc:  # noqa: BLE001
+                            print(f"[host] 停止旧管线失败：{exc}", flush=True)
                     except Exception as exc:  # noqa: BLE001
                         print(f"[host] 停止旧管线失败：{exc}", flush=True)
                     if not exited:
-                        force_exit_for_restart("旧采集线程卡在原生抓屏调用未能退出")
-                        return
+                        print(
+                            "[host] 旧采集线程未能在等待时间内退出，已分离该线程并重建（不重启进程）",
+                            flush=True,
+                        )
                     if pipeline is not cur:
                         # 停旧管线期间 start 事件已建好新管线，不能把新管线覆盖掉
                         return
@@ -3383,6 +3473,9 @@ async def run(
                     # （纯协议 pong / 4 位 PING 探测可能被服务端直接忽略不回执）。每 15 秒
                     # 重报一次当前真实协助码，服务端必回 pair_code_ack 且顺手续期 5 分钟，
                     # 两个方向都有真实文本帧，空闲待命时也不会被中间层掐线。
+                    # 2026-12-29 生产实修：真实协助码也走 control_queue 每 15 秒续登记；
+                    # 只靠单次重报/独立锁任务时，推流高负载下会被视频帧锁饿死，5 分钟后过期成 4003。
+                    queue_control(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
                     queue_control(json.dumps({"type": "pair_code", "code": keepalive_pair_code}))
                     last_idle_ping = time.monotonic()
                 now_mono = time.monotonic()
@@ -3399,16 +3492,48 @@ async def run(
                             # 已出过解码参数后 12 秒无新帧才判定卡死。导入阶段线程在等模块锁，
                             # 此时判卡死只会反复重建、把正常预热拖成重启循环。
                             thread = getattr(cur, "thread", None)
+                            import_wait = time.time() - cur.last_frame_at
                             importing = (
                                 getattr(cur, "phase", "") == "import"
                                 and thread is not None
                                 and thread.is_alive()
+                                and import_wait < _MEDIA_IMPORT_TIMEOUT_SEC
                             )
                             cold = not (
                                 getattr(cur, "sent_ready", False)
                                 or getattr(cur, "ready_sent", False)
                             )
-                            stall_limit = 35.0 if cold else 12.0
+                            backend = getattr(cur, "backend", "") or ""
+                            cur_phase = getattr(cur, "phase", "") or ""
+                            # DXGI 在虚拟显示器/远程虚拟屏上会间歇性卡住原生抓屏调用；
+                            # 推流中 4 秒无新帧就尽快切 GDI，冷启动首帧 8 秒拿不到也切 GDI，
+                            # 避免控制端对着冻屏等 35 秒。GDI 保留 12 秒，防止整机高负载误判。
+                            if cold and cur_phase == "capture":
+                                stall_limit = 8.0
+                            elif cold and cur_phase == "import":
+                                stall_limit = _MEDIA_IMPORT_TIMEOUT_SEC
+                            elif cold:
+                                stall_limit = 35.0
+                            elif backend == "dxgi":
+                                stall_limit = 4.0
+                            else:
+                                stall_limit = 12.0
+                            if (
+                                cur_phase == "import"
+                                and thread is not None
+                                and thread.is_alive()
+                                and import_wait > _MEDIA_IMPORT_HARD_TIMEOUT_SEC
+                            ):
+                                print(
+                                    "[host] 媒体模块首次导入超过 "
+                                    f"{int(_MEDIA_IMPORT_HARD_TIMEOUT_SEC)} 秒仍无进展，退出进程等待守护重启",
+                                    flush=True,
+                                )
+                                try:
+                                    flush_async_stdio(0.3)
+                                except Exception:  # noqa: BLE001
+                                    pass
+                                os._exit(75)
                             if (
                                 not importing
                                 and time.time() - cur.last_frame_at > stall_limit
@@ -3990,10 +4115,14 @@ async def run(
                         if old_importing:
                             # 还在等媒体库导入锁：它拿到锁后看到 running=False 会自行退出，不杀进程。
                             pipeline = None
-                        elif not await asyncio.to_thread(pipeline.stop):
-                            force_exit_for_restart("停止推流时采集线程卡死未能退出")
-                            continue
                         else:
+                            exited = False
+                            try:
+                                exited = await asyncio.to_thread(pipeline.stop)
+                            except Exception as exc:  # noqa: BLE001
+                                print(f"[host] 停止推流时停止采集线程异常：{exc}", flush=True)
+                            if not exited:
+                                print("[host] 停止推流时采集线程未退出，分离旧线程并停止推流", flush=True)
                             pipeline = None
                     last_ready_payload = None
                 trim_working_set()
