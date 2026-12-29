@@ -35,6 +35,7 @@ import { masterApi } from './master-api'
 
 export function useMasterMonetize(onClose: () => void) {
   const t = useTranslations('masterMonetize')
+  const rootT = useTranslations()
   const ledger = useMasterLedger()
   // 等账本先判定完登录态再拉产物/上架：游客不触发两条必然 401 的请求，
   // 登录用户也只在确认已登录后取数（与账本、体检的游客守卫同一口径）。
@@ -112,12 +113,15 @@ export function useMasterMonetize(onClose: () => void) {
         ? pinIndex
         : 0
   const focusName = focusIndex >= 0 ? (artifactItems[focusIndex]?.name ?? '') : ''
-  const monetizePrompt = buildMonetizePrompt({
-    artifacts,
-    staffTotal: rosterTotal,
-    market,
-    focusName,
-  })
+  const monetizePrompt = buildMonetizePrompt(
+    {
+      artifacts,
+      staffTotal: rosterTotal,
+      market,
+      focusName,
+    },
+    rootT,
+  )
 
   // 上架草案（2026-12-17）：把面板现读到的真实数字交给 /api/master/monetize-draft，
   // 模型只出文案与定价建议；没生成出来就明说，不拿半成品冒充草案。
@@ -151,13 +155,13 @@ export function useMasterMonetize(onClose: () => void) {
 
   const copyDraft = React.useCallback(
     async (draft: ListingDraft) => {
-      if (await copyTextToClipboard(draftToText(draft))) {
+      if (await copyTextToClipboard(draftToText(draft, rootT))) {
         toast.success(t('copiedDraftTitle'), { description: t('copiedDraftDesc') })
       } else {
         toast.error(t('copyDraftFailed'))
       }
     },
-    [t],
+    [rootT, t],
   )
 
   const staffValue = rosterReady ? String(ledger.roster?.total ?? 0) : ledger.settled ? '—' : '…'

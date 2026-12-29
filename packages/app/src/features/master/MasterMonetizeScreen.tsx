@@ -172,7 +172,7 @@ export function MasterMonetizeScreen({
 
   const copyDraft = async (draft: ListingDraft) => {
     try {
-      const ok = await onCopyDraft(draftToText(draft))
+      const ok = await onCopyDraft(draftToText(draft, t))
       setCopyHint(ok ? t('master.monetize.copiedHint') : t('master.monetize.copyFailedHint'))
     } catch {
       setCopyHint(t('master.monetize.copyFailedHint'))
@@ -189,13 +189,18 @@ export function MasterMonetizeScreen({
       )
       return
     }
-    const applied = applyListingMetric(metrics.data, {
-      name: metricName,
-      exposure: metricExposure,
-      inquiries: metricInquiries,
-      orders: metricOrders,
-      revenueYuan: metricRevenue,
-    }, new Date().toISOString(), t)
+    const applied = applyListingMetric(
+      metrics.data,
+      {
+        name: metricName,
+        exposure: metricExposure,
+        inquiries: metricInquiries,
+        orders: metricOrders,
+        revenueYuan: metricRevenue,
+      },
+      new Date().toISOString(),
+      t,
+    )
     if (!applied.ok) {
       setMetricMsg(applied.error)
       return
@@ -250,7 +255,7 @@ export function MasterMonetizeScreen({
     {
       key: 'agents',
       title: t('master.monetize.link.agents.title'),
-      caption: marketCaption(market),
+      caption: marketCaption(market, t),
       icon: Store,
       onPress: onOpenAgents,
     },
@@ -390,7 +395,9 @@ export function MasterMonetizeScreen({
             <Text style={styles.sectionTitle}>{t('master.monetize.s2.title')}</Text>
             <Text style={styles.sectionText}>{t('master.monetize.s2.text')}</Text>
             {focusName ? (
-              <Text style={styles.subNote}>{t('master.monetize.focusNote', { name: focusName })}</Text>
+              <Text style={styles.subNote}>
+                {t('master.monetize.focusNote', { name: focusName })}
+              </Text>
             ) : null}
             <View style={styles.actions}>
               {onAskMaster ? (
@@ -398,7 +405,9 @@ export function MasterMonetizeScreen({
                   variant="default"
                   size="sm"
                   onPress={() =>
-                    onAskMaster(buildMonetizePrompt({ artifacts, staffTotal, market, focusName }))
+                    onAskMaster(
+                      buildMonetizePrompt({ artifacts, staffTotal, market, focusName }, t),
+                    )
                   }
                 >
                   {t('master.monetize.askMaster')}
@@ -426,7 +435,11 @@ export function MasterMonetizeScreen({
                 <Text style={styles.subNote}>{t('master.monetize.draftLoading')}</Text>
               ) : null}
               {draftState.status === 'empty' ? (
-                <EmptyState dense title={t('master.monetize.draftEmpty')} colorScheme={colorScheme} />
+                <EmptyState
+                  dense
+                  title={t('master.monetize.draftEmpty')}
+                  colorScheme={colorScheme}
+                />
               ) : null}
               {draftState.status === 'error' ? (
                 <ErrorToast message={t('master.monetize.draftError')} />
@@ -439,10 +452,12 @@ export function MasterMonetizeScreen({
                   {draftState.data.summary ? (
                     <Text style={styles.sectionText}>{draftState.data.summary}</Text>
                   ) : null}
-                  {draftPriceRangeText(draftState.data) || draftState.data.priceBasis ? (
+                  {draftPriceRangeText(draftState.data, t) || draftState.data.priceBasis ? (
                     <Text style={styles.sectionText}>
                       {t('master.monetize.pricing', {
-                        price: draftPriceRangeText(draftState.data) || t('master.monetize.notProvided'),
+                        price:
+                          draftPriceRangeText(draftState.data, t) ||
+                          t('master.monetize.notProvided'),
                       })}
                       {draftState.data.priceBasis
                         ? t('master.monetize.priceBasis', { basis: draftState.data.priceBasis })
@@ -468,7 +483,7 @@ export function MasterMonetizeScreen({
                   ) : null}
 
                   <Text style={styles.sectionTitle}>{t('master.monetize.checklistTitle')}</Text>
-                  {checkListingDraft(draftState.data).map((item) => (
+                  {checkListingDraft(draftState.data, t).map((item) => (
                     <View key={item.key} style={styles.checkRow}>
                       {item.ok ? (
                         <Check size={ICON_SIZES.sm} color={tk.success.deepText} />
@@ -543,6 +558,7 @@ export function MasterMonetizeScreen({
                     onAskMaster(
                       buildFollowupPrompt(
                         draftState.status === 'ok' ? draftState.data.title : focusName,
+                        t,
                       ),
                     )
                   }
@@ -654,7 +670,9 @@ export function MasterMonetizeScreen({
                         variant="ghost"
                         size="mini"
                         onPress={() => void deleteMetric(item.name)}
-                        accessibilityLabel={t('master.monetize.deleteMetricA11y', { name: item.name })}
+                        accessibilityLabel={t('master.monetize.deleteMetricA11y', {
+                          name: item.name,
+                        })}
                       >
                         <Text style={styles.subNote}>{t('master.monetize.deleteMetric')}</Text>
                       </Button>
@@ -666,7 +684,7 @@ export function MasterMonetizeScreen({
                     variant="secondary"
                     size="sm"
                     disabled={metrics.data.items.length === 0}
-                    onPress={() => onAskMaster(buildMetricsPrompt(metrics.data, focusName))}
+                    onPress={() => onAskMaster(buildMetricsPrompt(metrics.data, focusName, t))}
                   >
                     {t('master.monetize.metricsNext')}
                   </Button>

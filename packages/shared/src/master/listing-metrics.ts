@@ -245,19 +245,75 @@ export function metricsSummaryText(store: ListingMetricsStore, t?: MasterTextFn)
  * 让总管按真实录入数据给下一步。明确写「老板手工记的」与记录日期，
  * 不许模型把它当成后台自动同步的数据；空 store 不调用（界面不显示按钮）。
  */
-export function buildMetricsPrompt(store: ListingMetricsStore, focusName?: string): string {
-  const t = summarizeListingMetrics(store)
+export function buildMetricsPrompt(
+  store: ListingMetricsStore,
+  focusName?: string,
+  t?: MasterTextFn,
+): string {
+  const tr =
+    t && t('master.monetizeDraft.metricsPromptIntro') !== 'master.monetizeDraft.metricsPromptIntro'
+      ? t
+      : undefined
+  const fill = (template: string, params?: Record<string, string | number>) =>
+    params
+      ? template.replace(/\{(\w+)\}/g, (match, name: string) =>
+          Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match,
+        )
+      : template
+  const say = (key: string, fallback: string, params?: Record<string, string | number>) => {
+    if (!tr) return fill(fallback, params)
+    const fullKey = `master.monetizeDraft.${key}`
+    const out = tr(fullKey, params)
+    return out && out !== fullKey ? out : fill(fallback, params)
+  }
+  const total = summarizeListingMetrics(store)
   const lines = store.items.map((item) => {
-    const day = item.recordedAt ? item.recordedAt.slice(0, 10) : '未记日期'
-    return `- 《${item.name}》：曝光 ${item.exposure}、咨询 ${item.inquiries}、成交 ${item.orders}、收入 ${yuanText(item.revenueYuan)}（最近记录 ${day}）`
+    const day = item.recordedAt
+      ? item.recordedAt.slice(0, 10)
+      : say('metricsPromptNoDate', '未记日期')
+    return say(
+      'metricsPromptLine',
+      `- 《${item.name}》：曝光 ${item.exposure}、咨询 ${item.inquiries}、成交 ${item.orders}、收入 ${yuanText(item.revenueYuan)}（最近记录 ${day}）`,
+      {
+        name: item.name,
+        exposure: item.exposure,
+        inquiries: item.inquiries,
+        orders: item.orders,
+        revenue: yuanText(item.revenueYuan),
+        day,
+      },
+    )
   })
   const focus = focusName && store.items.some((item) => item.name === focusName) ? focusName : ''
+  const avg =
+    total.revenuePerOrderYuan !== null
+      ? yuanText(Math.round(total.revenuePerOrderYuan * 100) / 100)
+      : ''
+  const totals = say(
+    avg ? 'metricsPromptTotalWithAvg' : 'metricsPromptTotal',
+    `合计：曝光 ${total.exposure}、咨询 ${total.inquiries}、成交 ${total.orders}、收入 ${yuanText(total.revenueYuan)}；曝光转咨询 ${metricPercentText(total.inquiryRate)}，咨询转成交 ${metricPercentText(total.conversionRate)}${avg ? `，平均每单 ${avg}` : ''}。`,
+    {
+      exposure: total.exposure,
+      inquiries: total.inquiries,
+      orders: total.orders,
+      revenue: yuanText(total.revenueYuan),
+      inquiryRate: metricPercentText(total.inquiryRate),
+      conversionRate: metricPercentText(total.conversionRate),
+      avg,
+    },
+  )
   return [
-    '这是我上架后自己一笔一笔记下的真实数据（不是平台后台自动同步的，只有我填过的条目）：',
+    say(
+      'metricsPromptIntro',
+      '这是我上架后自己一笔一笔记下的真实数据（不是平台后台自动同步的，只有我填过的条目）：',
+    ),
     ...lines,
-    `合计：曝光 ${t.exposure}、咨询 ${t.inquiries}、成交 ${t.orders}、收入 ${yuanText(t.revenueYuan)}；曝光转咨询 ${metricPercentText(t.inquiryRate)}，咨询转成交 ${metricPercentText(t.conversionRate)}${t.revenuePerOrderYuan !== null ? `，平均每单 ${yuanText(Math.round(t.revenuePerOrderYuan * 100) / 100)}` : ''}。`,
-    focus ? `今天重点看《${focus}》。` : '',
-    '请按这些真实数字帮我判断：问题更可能卡在曝光、咨询还是成交？今天只给 1 个最值得先做的改进动作；如果该改标题/定价/发布文案，直接给我能复制去改的版本。别编我没记过的数据，也别替我对外发送或改价。',
+    totals,
+    focus ? say('metricsPromptFocus', `今天重点看《${focus}》。`, { focus }) : '',
+    say(
+      'metricsPromptAsk',
+      '请按这些真实数字帮我判断：问题更可能卡在曝光、咨询还是成交？今天只给 1 个最值得先做的改进动作；如果该改标题/定价/发布文案，直接给我能复制去改的版本。别编我没记过的数据，也别替我对外发送或改价。',
+    ),
   ]
     .filter(Boolean)
     .join('\n')
