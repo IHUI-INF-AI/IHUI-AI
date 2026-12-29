@@ -25,8 +25,7 @@ const SEED_FILE = process.env.IHUI_STORE_SEED || 'D:\\BaiduSyncdisk\\密钥\\sto
 const RENOTIFY_MS = 6 * 60 * 60 * 1000
 const EXPIRY_WARN_MS = 5 * 24 * 60 * 60 * 1000
 const EXPIRY_RENOTIFY_MS = 3 * 24 * 60 * 60 * 1000
-// 只盯真正在用的这几家；apkpure/ali/samsung 等长期未接的平台不在这里刷屏。
-const WATCH = ['huawei-agc', 'oppo-store', 'honor-store', 'yyb-store', 'wechat-mp']
+// 盯全量：云端挂了几家就盯几家（同一轮掉线合并成一条，见 main 里的 downItems）。
 
 function readJson(file) {
   try {
@@ -128,11 +127,13 @@ async function main() {
   const rows = await fetchRows(token)
   const byCode = new Map(rows.map((r) => [r?.providerCode, r]))
 
-  for (const code of WATCH) {
+  // 全量盯：云端有哪家就盯哪家；同一轮的掉线合并成一条消息，避免一次登录多家时刷屏。
+  const watched = rows.map((r) => r?.providerCode).filter(Boolean)
+  const downItems = []
+  for (const code of watched) {
     const row = byCode.get(code)
-    if (!row) continue
-    const label = row.label || code
-    const down = row.healthStatus === 'down'
+    const label = row?.label || code
+    const down = row?.healthStatus === 'down'
     const prev = state.providers[code] || {}
     if (down) {
       const due = !prev.alertedAtMs || now - prev.alertedAtMs > RENOTIFY_MS
@@ -140,15 +141,7 @@ async function main() {
         out.skipped.push(code)
         continue
       }
-      const err = row.lastErrorMessage ? `：${row.lastErrorMessage}` : ''
-      try {
-        sendLark(`⚠️ 商店会话掉线\n${label} 已失效${err}\n云端会自动重试，但需要重新登录才能恢复。`)
-        state.providers[code] = { ...prev, alertedAtMs: now, down: true }
-        out.alerts.push(code)
-      } catch (e) {
-        out.ok = false
-        out.skipped.push(`${code}(发送失败:${String(e).slice(0, 80)})`)
-      }
+      downItems.push({ code, label, err: row.lastErrorMessage ? `：${row.lastErrorMessage}` : '' })
     } else if (prev.down) {
       try {
         sendLark(`✅ 商店会话已恢复\n${label} 已重新在线，云端继续自动续期。`)
@@ -160,10 +153,25 @@ async function main() {
       }
     }
   }
+  if (downItems.length) {
+    try {
+      const lines = downItems.map((i) => `• ${i.label}${i.err}`).join('\n')
+      sendLark(
+        `⚠️ 商店会话掉线（${downItems.length} 家）\n${lines}\n云端会自动重试，但需要登录一次才能恢复。`,
+      )
+      for (const item of downItems) {
+        state.providers[item.code] = { ...(state.providers[item.code] || {}), alertedAtMs: now, down: true }
+        out.alerts.push(item.code)
+      }
+    } catch (e) {
+      out.ok = false
+      out.skipped.push(`合并掉线通知发送失败:${String(e).slice(0, 80)}`)
+    }
+  }
 
   // 到期预警：只管还在线的平台。已经掉线的走掉线提醒，不重复啰嗦。
   const deadlines = loadSessionDeadlines()
-  for (const code of WATCH) {
+  for (const code of watched) {
     const deadline = deadlines.get(code)
     if (!deadline) continue
     const row = byCode.get(code)
