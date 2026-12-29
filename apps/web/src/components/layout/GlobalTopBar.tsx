@@ -315,9 +315,11 @@ export function GlobalTopBar() {
   //
   // 触发场景覆盖:
   // 1. 首次 measure + 两次 setTimeout(100ms/500ms):兜底 Suspense lazy-loaded 搜索按钮挂载
-  // 2. ResizeObserver:内层 flex 容器尺寸变化触发(如 TagsView 标签数量变化)
-  // 3. matchMedia(640px):跨断点布局档位切换时主动重测兜底(ResizeObserver 不保证覆盖所有断点布局变化)
-  // 4. window resize 由 ResizeObserver 覆盖
+  // 2. ResizeObserver:内层 flex 容器 + 稳定工作区列容器 #work-area-portal-root 尺寸变化触发
+  //    (标签增减/侧栏或 AI 面板开合/跨断点布局切换);顶栏隐藏时 inner 恒为 0，仍能靠
+  //    portal-root 的尺寸变化重算真实工作区左界，避免隐藏期间 work-area-left 残留旧值
+  // 3. matchMedia(640px):跨断点布局档位切换时主动重测兜底
+  // 4. window resize:scheduleMeasure rAF 去重兜底
   // 5. 顶栏被隐藏(如壁纸沉浸模式 display:none ⇒ innerRect.width=0):主动 removeProperty 清掉
   //    测量写入的 --topbar-content-left / --topbar-tags-right 内联覆盖，回落到 :root 默认 0px，
   //    不让旧的测量值残留在 documentElement 上造成工作区左侧漂移；
@@ -380,6 +382,10 @@ export function GlobalTopBar() {
     const t2 = setTimeout(measure, 500)
     const ro = new ResizeObserver(measure)
     ro.observe(inner)
+    // 顶栏隐藏时自身宽高恒为 0(ResizeObserver 不会再触发)；同时观察稳定容器，保证视口/侧栏/
+    // 面板尺寸变化后仍更新 --work-area-left，不残留隐藏前的旧左界。
+    const portalRoot = document.getElementById('work-area-portal-root')
+    if (portalRoot) ro.observe(portalRoot)
     // 标签增删/切换不改变顶栏总宽,ResizeObserver 不会触发;监听顶栏子节点变化重算
     // 标签右边界,保证悬浮提示条不会在新标签展开后压住它。rAF 去重避免高频 DOM 变动抖动。
     let raf = 0
@@ -390,6 +396,7 @@ export function GlobalTopBar() {
         measure()
       })
     }
+    window.addEventListener('resize', scheduleMeasure)
     const mo = new MutationObserver(scheduleMeasure)
     mo.observe(inner, { childList: true, subtree: true })
     // 视口跨断点(640px 等)时布局档位会变化,主动重测一次兜底(与 ResizeObserver 互补)。
@@ -400,6 +407,7 @@ export function GlobalTopBar() {
       clearTimeout(t2)
       ro.disconnect()
       mo.disconnect()
+      window.removeEventListener('resize', scheduleMeasure)
       if (raf) cancelAnimationFrame(raf)
       mql.removeEventListener('change', measure)
     }
