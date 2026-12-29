@@ -36,7 +36,7 @@ import {
   type WikiTrashItem,
 } from '@ihui/api-client/endpoints/wiki'
 import { ICON_SIZES, rnType } from '@ihui/design-tokens'
-import { TextField } from '@ihui/rn-app'
+import { EmptyState, TextField } from '@ihui/rn-app'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import NavBar from '../components/NavBar'
@@ -393,7 +393,12 @@ export function WikiScreen() {
           </Tappable>
         ))}
         {!loading && spaces.length === 0 ? (
-          <Text className="text-sm text-muted-foreground">还没有知识库，先新建一个吧</Text>
+          <EmptyState
+            dense
+            title="还没有知识库，先新建一个吧"
+            aiPrompt="我还没创建知识库，请告诉我知识库适合放什么、怎样新建第一个知识库。"
+            colorScheme={resolvedTheme}
+          />
         ) : null}
 
         {spaceId ? (
@@ -430,7 +435,12 @@ export function WikiScreen() {
               </Tappable>
             ))}
             {tree.length === 0 ? (
-              <Text className="text-sm text-muted-foreground">这个知识库还没有页面</Text>
+              <EmptyState
+                dense
+                title="这个知识库还没有页面"
+                aiPrompt="这个知识库还没有页面，请告诉我怎样新建页面或导入现有文档。"
+                colorScheme={resolvedTheme}
+              />
             ) : null}
 
             {page ? (
@@ -531,7 +541,12 @@ export function WikiScreen() {
                   </Tappable>
                   {versions !== null ? (
                     versions.length === 0 ? (
-                      <Text className="text-sm text-muted-foreground">暂无历史版本</Text>
+                      <EmptyState
+                        dense
+                        title="暂无历史版本"
+                        aiPrompt="这个页面暂无历史版本，请告诉我知识库页面在什么情况下会保存历史版本。"
+                        colorScheme={resolvedTheme}
+                      />
                     ) : (
                       versions.map((v) => (
                         <View key={v.id} className="gap-1 rounded-md bg-muted/30 px-3 py-2">

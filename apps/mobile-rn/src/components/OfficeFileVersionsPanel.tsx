@@ -6,7 +6,9 @@ import { Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 import { formatFileSize } from '@ihui/shared/utils/format'
+import { EmptyState } from '@ihui/rn-app'
 import { Button } from '@ihui/ui-native'
+import { useTheme } from '../context/ThemeContext'
 
 type VersionRow = {
   id: string
@@ -28,6 +30,7 @@ export function OfficeFileVersionsPanel({
   fileId: string
   onRolledBack?: () => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [versions, setVersions] = useState<VersionRow[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -84,7 +87,12 @@ export function OfficeFileVersionsPanel({
       {versions === null ? (
         <Text className="text-xs text-muted-foreground">加载版本历史…</Text>
       ) : versions.length === 0 ? (
-        <Text className="text-xs text-muted-foreground">暂无版本历史</Text>
+        <EmptyState
+          dense
+          title="暂无版本历史"
+          aiPrompt="我在文件版本历史面板看到暂无版本历史，请帮我说明文件什么时候会生成版本以及如何回滚。"
+          colorScheme={resolvedTheme}
+        />
       ) : (
         versions.map((version) => (
           <View key={version.id} className="flex-row items-center gap-2">

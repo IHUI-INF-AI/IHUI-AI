@@ -10,7 +10,7 @@ import { getBaseUrl, getToken } from '@ihui/api-client'
 import { Button, Input, Loading } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useShare } from '../share/share-service'
-import { SearchInput } from '@ihui/rn-app'
+import { EmptyState, SearchInput } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import {
   addMindNoteChild,
@@ -1221,7 +1221,12 @@ export function OfficeFilePreviewScreen() {
             <View className="mb-3 gap-1 rounded border border-border p-2">
               <Text className="text-xs font-semibold text-foreground">日历视图</Text>
               {calendarResult.items.length === 0 ? (
-                <Text className="text-xs text-muted-foreground">暂无带日期的记录</Text>
+                <EmptyState
+                  dense
+                  title="暂无带日期的记录"
+                  aiPrompt="我在办公文件的多维表格日历视图看到暂无带日期的记录，请告诉我怎样给记录补充日期。"
+                  colorScheme={resolvedTheme}
+                />
               ) : (
                 calendarResult.items.slice(0, 30).map((item) => (
                   <Text key={item.recordId + item.date} className="text-xs text-muted-foreground">
@@ -1235,7 +1240,12 @@ export function OfficeFilePreviewScreen() {
             <View className="mb-3 gap-1 rounded border border-border p-2">
               <Text className="text-xs font-semibold text-foreground">甘特视图</Text>
               {ganttResult.items.length === 0 ? (
-                <Text className="text-xs text-muted-foreground">暂无带开始/结束日期的记录</Text>
+                <EmptyState
+                  dense
+                  title="暂无带开始/结束日期的记录"
+                  aiPrompt="我在办公文件的多维表格甘特视图看到暂无带开始或结束日期的记录，请告诉我怎样补齐起止日期。"
+                  colorScheme={resolvedTheme}
+                />
               ) : (
                 ganttResult.items.slice(0, 30).map((item) => (
                   <Text key={item.recordId} className="text-xs text-muted-foreground">

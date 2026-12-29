@@ -4,7 +4,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
+import { EmptyState } from '@ihui/rn-app'
 import { Button, Input } from '@ihui/ui-native'
+import { useTheme } from '../context/ThemeContext'
 
 type MemberRole = 'viewer' | 'editor' | 'manager'
 
@@ -35,6 +37,7 @@ function nextRole(role: string | undefined): MemberRole {
  * 与 Web file-share-panel 的 FileMembersSection 同一契约。
  */
 export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
+  const { resolvedTheme } = useTheme()
   const [members, setMembers] = useState<MemberRow[] | null>(null)
   const [username, setUsername] = useState('')
   const [role, setRole] = useState<MemberRole>('viewer')
@@ -130,7 +133,12 @@ export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
       {members === null ? (
         <Text className="text-xs text-muted-foreground">加载协作成员…</Text>
       ) : members.length === 0 ? (
-        <Text className="text-xs text-muted-foreground">暂无协作成员</Text>
+        <EmptyState
+          dense
+          title="暂无协作成员"
+          aiPrompt="我在文件协作成员面板看到暂无协作成员，请告诉我如何添加协作成员或检查文件权限。"
+          colorScheme={resolvedTheme}
+        />
       ) : (
         members.map((member) => (
           <View key={member.id} className="flex-row items-center gap-2">
