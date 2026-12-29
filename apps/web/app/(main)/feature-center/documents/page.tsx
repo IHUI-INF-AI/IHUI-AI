@@ -513,7 +513,7 @@ export default function DocumentsPage() {
                   {/* 顶部:format 标签 + 分类徽章 */}
                   <div className="flex items-center justify-between gap-2">
                     <StatusPill
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium ${
+                      className={`        ${
                         FORMAT_BADGE_CLASS[item.format] ?? 'bg-muted text-muted-foreground'
                       }`}
                     >

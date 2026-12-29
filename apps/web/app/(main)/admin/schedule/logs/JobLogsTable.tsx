@@ -70,7 +70,7 @@ export function JobLogsTable({ list, isLoading, onDetail, onDelete }: Props) {
       render: (item) => {
         const s = normalizeStatus(item.status)
         return (
-          <StatusPill className={`inline-flex rounded-md px-2 py-0.5 text-label ${BADGE[s]}`}>
+          <StatusPill className={`     ${BADGE[s]}`}>
             {s === 'success'
               ? t('statusSuccess')
               : s === 'fail'

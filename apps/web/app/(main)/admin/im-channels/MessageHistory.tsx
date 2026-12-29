@@ -122,7 +122,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
         const dir = DIRECTION_BADGE[m.direction]
         return (
           <StatusPill
-            className={`inline-flex items-center rounded-md px-2 py-0.5 text-label ${dir.className}`}
+            className={`      ${dir.className}`}
           >
             {t(dir.labelKey)}
           </StatusPill>
@@ -138,7 +138,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
         if (!outStatus) return <span className="text-label text-muted-foreground">—</span>
         return (
           <StatusPill
-            className={`inline-flex items-center rounded-md px-2 py-0.5 text-label ${
+            className={`      ${
               outStatus === 'sent'
                 ? 'bg-green-500/10 text-green-700 dark:text-green-400'
                 : 'bg-red-500/10 text-red-700 dark:text-red-400'

@@ -1058,7 +1058,7 @@ export function AiWorkflowTab({
                     )}
                     {dueInfo && (
                       <StatusPill
-                        className={`rounded-md px-2 py-0.5 text-size-caption font-medium ${
+                        className={`   text-size-caption  ${
                           dueInfo.overdue
                             ? 'bg-destructive/10 text-destructive'
                             : 'bg-primary/10 text-primary'

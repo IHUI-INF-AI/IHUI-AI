@@ -114,7 +114,7 @@ export function AgentDefinitionCard({
                 <Tooltip content={health.hint}>
                   <StatusPill
                     aria-label={health.hint}
-                    className={`rounded-md px-2 py-0.5 text-size-caption ${health.badgeClass}`}
+                    className={`   text-size-caption ${health.badgeClass}`}
                   >
                     {health.label}
                   </StatusPill>
@@ -122,7 +122,7 @@ export function AgentDefinitionCard({
               </TooltipProvider>
             )}
             <StatusPill
-              className={`rounded-md px-2 py-0.5 text-size-caption ${
+              className={`   text-size-caption ${
                 STATUS_STYLES[item.status] ?? 'bg-master-soft text-master-ink-muted'
               }`}
             >

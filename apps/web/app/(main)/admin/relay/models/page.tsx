@@ -425,7 +425,7 @@ export default function AdminRelayModelsPage() {
       render: (m) => (
         <Tooltip content={!m.configEnabled ? '所属渠道配置已停用，前台不可用' : ''}>
           <StatusPill
-            className={`rounded-md px-2 py-0.5 text-label ${
+            className={`    ${
               !m.enabled || !m.configEnabled
                 ? 'bg-muted text-muted-foreground'
                 : m.isRelayPublic

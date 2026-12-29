@@ -153,7 +153,7 @@ export default function AdminRelayKeyPoolPage() {
       title: t('colEnabled'),
       render: (k) => (
         <StatusPill
-          className={`rounded-md px-2 py-0.5 text-label ${
+          className={`    ${
             k.isEnabled
               ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
               : 'bg-muted text-muted-foreground'
@@ -168,7 +168,7 @@ export default function AdminRelayKeyPoolPage() {
       title: t('colHealth'),
       render: (k) => (
         <StatusPill
-          className={`rounded-md px-2 py-0.5 text-label ${
+          className={`    ${
             HEALTH_CLASS[k.healthStatus ?? 'unknown'] ?? 'bg-muted text-muted-foreground'
           }`}
         >

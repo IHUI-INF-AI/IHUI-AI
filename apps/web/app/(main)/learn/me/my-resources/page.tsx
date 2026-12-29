@@ -156,7 +156,7 @@ export default function MyResourcesPage() {
                     <StatusPill
                       className={cn(
                         '',
-                        `inline-flex rounded-md px-2 py-0.5 text-label font-medium ${
+                        `      ${
                           STATUS_STYLE[resource.status] ?? STATUS_STYLE[0]
                         }`,
                       )}

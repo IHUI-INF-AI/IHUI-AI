@@ -244,7 +244,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
       title: tf('colHealth'),
       render: (k) => (
         <StatusPill
-          className={`whitespace-nowrap rounded-md px-2 py-0.5 text-label ${
+          className={`     ${
             HEALTH_CLASS[k.healthStatus] ?? HEALTH_CLASS.unknown
           }`}
         >
@@ -273,7 +273,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
           >
             <span className="inline-flex items-center gap-1">
               <StatusPill
-                className={`whitespace-nowrap rounded-md px-2 py-0.5 text-label ${
+                className={`     ${
                   VERDICT_CLASS[k.verdict] ?? VERDICT_CLASS.indeterminate
                 }`}
               >

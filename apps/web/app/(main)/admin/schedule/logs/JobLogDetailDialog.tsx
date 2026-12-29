@@ -75,7 +75,7 @@ export function JobLogDetailDialog({ open, log, onClose }: Props) {
           <div className="space-y-1">
             <label className="text-label text-muted-foreground">{t('fieldStatus')}</label>
             <div>
-              <StatusPill className={`inline-flex rounded-md px-2 py-0.5 text-label ${BADGE[s]}`}>
+              <StatusPill className={`     ${BADGE[s]}`}>
                 {s === 'success'
                   ? t('statusSuccess')
                   : s === 'fail'

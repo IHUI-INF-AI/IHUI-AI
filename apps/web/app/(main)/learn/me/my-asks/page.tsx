@@ -174,7 +174,7 @@ export default function MyAsksPage() {
                       <StatusPill
                         className={cn(
                           '',
-                          `inline-flex rounded-md px-2 py-0.5 text-label font-medium ${
+                          `      ${
                             STATUS_STYLE[ask.status] ?? STATUS_STYLE[0]
                           }`,
                         )}

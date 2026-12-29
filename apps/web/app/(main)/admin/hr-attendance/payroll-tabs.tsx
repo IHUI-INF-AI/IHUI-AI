@@ -389,7 +389,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
         </HasPermi>
         {readyQuery.data && (
           <StatusPill
-            className={`ml-2 rounded-md px-2 py-0.5 text-label ${
+            className={`ml-2     ${
               readyQuery.data.ready
                 ? 'bg-success/10 text-success'
                 : 'bg-destructive/10 text-destructive'
@@ -402,7 +402,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
         )}
         {status && (
           <StatusPill
-            className={`font-[weight:inherit] ml-2 rounded-md px-2 py-0.5 text-label ${
+            className={`font-[weight:inherit] ml-2     ${
               status === 'paid'
                 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
                 : status === 'approved'
@@ -445,7 +445,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
             <BookOpen className="h-4 w-4 text-primary" />
             {t('handoffTitle', { month })}
             <StatusPill
-              className={`font-[weight:inherit] rounded-md px-2 py-0.5 text-label ${
+              className={`font-[weight:inherit]     ${
                 handoff.balanced
                   ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
                   : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
@@ -583,7 +583,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
             {(periodsQuery.data ?? []).map((p) => (
               <StatusPill
                 key={p.id}
-                className={`font-[weight:inherit] rounded-md px-2 py-0.5 text-label ${
+                className={`font-[weight:inherit]     ${
                   p.status === 'paid'
                     ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
                     : p.status === 'approved'

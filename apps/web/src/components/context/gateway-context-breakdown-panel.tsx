@@ -149,7 +149,7 @@ export function GatewayContextBreakdownPanel({
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium">{a.agent}</span>
                         <StatusPill
-                          className={`rounded-md px-2 py-0.5 text-label ${scoreClass(a.score)}`}
+                          className={`    ${scoreClass(a.score)}`}
                         >
                           {t('score', { score: a.score })}
                         </StatusPill>
