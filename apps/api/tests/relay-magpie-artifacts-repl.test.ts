@@ -235,7 +235,7 @@ describe('artifact_repl DOM sandbox', () => {
     const res = await callArtifactsMcpTool(
       'artifact_repl',
       { id: p.meta.id, op: 'eval', expression: 'document.title' },
-      { owner: true, agentId: 'test' },
+      { owner: true, agentId: 'test' } as never,
     )
     expect(res.isError).toBeFalsy()
     expect(res.content[0]?.text ?? '').toContain('Via MCP')

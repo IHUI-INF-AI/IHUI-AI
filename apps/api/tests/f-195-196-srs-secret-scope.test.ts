@@ -67,7 +67,7 @@ vi.mock('../src/db/index.js', () => ({
       let rows: Record<string, unknown>[] = []
       const builder: Record<string, unknown> = {
         from(table: Record<string, unknown>) {
-          rows = table === srsTables.streams ? [...state.streams] : [...state.servers]
+          rows = table === (srsTables.streams as never) ? [...state.streams] : [...state.servers]
           return builder
         },
         where(cond: unknown) {

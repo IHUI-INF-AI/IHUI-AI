@@ -201,7 +201,7 @@ describe('③ 自证:回退成裸 await 即变红', () => {
       let bareAwaitAssemblyDone = false
       void (async () => {
         for (const job of SCHEDULED_JOBS) {
-          await queue.upsertJobScheduler(job.name, {}, {})
+          await (queue.upsertJobScheduler as unknown as (...args: unknown[]) => Promise<unknown>)(job.name, {}, {})
         }
         bareAwaitAssemblyDone = true
       })()

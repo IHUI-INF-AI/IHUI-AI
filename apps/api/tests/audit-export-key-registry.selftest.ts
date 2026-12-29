@@ -291,7 +291,7 @@ export function runAuditExportKeyRegistrySelfTest(): SelfTestCase[] {
   )
   c(
     '抽取器在真实源文件上必须锚定到登记数组(而不是判据里的 kid 字面量)',
-    registryArrayText(ownSource).length > 0 &&
+    (registryArrayText(ownSource) ?? '').length > 0 &&
       extractRegistryBlocks(ownSource).length === AUDIT_EXPORT_KEY_REGISTRY.length,
     `实得块数:${String(extractRegistryBlocks(ownSource).length)}`,
   )

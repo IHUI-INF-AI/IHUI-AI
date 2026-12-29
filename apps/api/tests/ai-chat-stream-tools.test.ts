@@ -220,7 +220,10 @@ function makeConversationRow(
     pinned: false,
     pinnedAt: null,
     groupId: null,
+    source: 'chat',
     shareToken: null,
+    shareTokenExpiresAt: null,
+    sourceRef: null,
     historyProjectionState: null,
     ...over,
   }

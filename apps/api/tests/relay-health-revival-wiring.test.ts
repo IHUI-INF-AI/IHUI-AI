@@ -103,7 +103,7 @@ describe('单源 healthRevivalPatchOf · 反向牙', () => {
   it('健康行且失败面干净 ⇒ null(不产生无意义写)', () => {
     expect(
       healthRevivalPatchOf(
-        { ...HEALTHY_CLEAN, uid: 'u', credVersion: 3 },
+        { ...HEALTHY_CLEAN, uid: 'u', credVersion: 3 } as never,
         { clientExpiresAt: FUTURE },
       ),
     ).toBeNull()

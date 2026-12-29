@@ -218,7 +218,7 @@ vi.mock('../src/db/index.js', async () => {
     }
   }
 
-  const db = {
+  const db: any = {
     select,
     update,
     delete: (t: unknown) => ({

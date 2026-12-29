@@ -1005,6 +1005,7 @@ describe('agent-control ui category — /api/agent-control/*', () => {
       endpoint: AgentControlCapability['endpoint']
       instanceId: string
       desktopBrowserActions?: string[]
+      computerActions?: string[]
     }> = [
       { endpoint: 'extension', instanceId: 'seed-ext-a' },
       { endpoint: 'extension', instanceId: 'seed-ext-b' },
