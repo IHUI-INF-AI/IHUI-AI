@@ -27,7 +27,7 @@ export interface AgreementCheckboxProps {
  * 视觉规范(对齐 apps/web/src/components/auth/AgreementCheckbox.tsx):
  *   - 16x16 方形 rounded-md 边框,hover 描边加深,勾选用 Check 图标(strokeWidth=3)
  *   - 文字部分:前缀 + 主色链接(用户协议、隐私政策),target="_blank"
- *   - 完整 a11y:role="checkbox" + aria-checked + tabIndex + onKeyDown(Space/Enter) + 内嵌 sr-only input
+ *   - 完整 a11y:共享 Checkbox（Radix role="checkbox" 按钮）+ aria-checked + tabIndex + Enter 提交表单 / Space 切换
  *
  * 共享包关键差异(2026-07-26):**不依赖 next/link**,改用普通 <a> target="_blank"
  * rel="noopener noreferrer",这样能在 extension popup/sidepanel 中工作
