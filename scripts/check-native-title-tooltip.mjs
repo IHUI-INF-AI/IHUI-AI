@@ -36,7 +36,7 @@
  *   node scripts/check-native-title-tooltip.mjs             (全量扫描, 有违规 exit 1)
  */
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { extname, join, relative } from 'node:path'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
 import { gitRaw, stagedAddedLines } from './lib/face-reader.mjs'
 
@@ -94,6 +94,9 @@ const EXCLUDE_DIRS = new Set([
 ])
 
 const SCAN_EXTS = ['.ts', '.tsx', '.js', '.jsx', '.html']
+
+/** 只有可承载 JSX 的文件才跑 JSX 标签扫描；.ts 服务端文件里的正则/字符串字面量 title= 不是原生 title 属性 */
+const JSX_SCAN_EXTS = new Set(['.tsx', '.jsx', '.js', '.html'])
 
 /** Component prop 形式的 title 豁免清单(这些 component 自己的 prop,不是 HTML title 属性) */
 const COMPONENT_TITLE_EXEMPT = new Set([
@@ -296,7 +299,11 @@ function scanDynamicDomTitle(src) {
     const decl = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(.+)$/.exec(trimmed)
     if (decl) {
       const [, name, rhs] = decl
+      // iframe.title 是 WCAG 要求的无障碍名称(等价 <iframe title>),不是 hover 原生提示;
+      // 内嵌脚本里 fr = document.createElement('iframe') 的 title 赋值不纳入违规。
+      const createsIframe = /document\s*\.\s*createElement(?:NS)?\s*\(\s*['"`]iframe['"`]/.test(rhs)
       if (
+        !createsIframe &&
         /(?:\bdocument\s*\.\s*(?:createElement|createElementNS)|querySelector(?:All)?\s*\(|\b(?:makeEl|makeElement|createEl|createDomElement)\s*\()/.test(
           rhs,
         )
@@ -615,7 +622,7 @@ for (const file of files) {
   if (src === null) continue
   // 2026-08-07:改为文件级扫描,支持多行 JSX title= 检测
   const allFindings = [
-    ...scanFile(src),
+    ...(JSX_SCAN_EXTS.has(extname(file)) ? scanFile(src) : []),
     ...scanDynamicDomTitle(src),
     ...scanSanitizerNativeTitle(src),
   ]
