@@ -22,6 +22,7 @@ import {
   Textarea,
   NativeSelect,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { activeDispatchesKey, swarmTopologyKey } from '@/hooks/use-subagent-dispatch'
@@ -332,15 +333,11 @@ export function DispatchForm({
       </Field>
       {/* DAG 编辑器 */}
       <div className="space-y-1.5 rounded-lg bg-card px-2.5 py-2">
-        <label className="flex items-center gap-1.5 text-label font-medium text-foreground">
-          <input
-            type="checkbox"
-            checked={enableDag}
-            onChange={(e) => setEnableDag(e.target.checked)}
-            className="h-3 w-3 rounded-md"
-          />
-          <span>{t('dagTitle')}</span>
-        </label>
+        <Checkbox
+          checked={enableDag}
+          onChange={setEnableDag}
+          label={t('dagTitle')}
+        />
         {enableDag && (
           <div className="space-y-2">
             <div className="space-y-1">
@@ -503,15 +500,11 @@ export function DispatchForm({
       </div>
       {/* 配额 */}
       <div className="space-y-1.5 rounded-lg bg-card px-2.5 py-2">
-        <label className="flex items-center gap-1.5 text-label font-medium text-foreground">
-          <input
-            type="checkbox"
-            checked={enableQuotas}
-            onChange={(e) => setEnableQuotas(e.target.checked)}
-            className="h-3 w-3 rounded-md"
-          />
-          <span>{t('quotasSection')}</span>
-        </label>
+        <Checkbox
+          checked={enableQuotas}
+          onChange={setEnableQuotas}
+          label={t('quotasSection')}
+        />
         {enableQuotas && (
           <div className="grid grid-cols-2 gap-2 min-[640px]:grid-cols-3">
             <div>

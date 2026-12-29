@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { Loading, Button, Textarea, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 
 /** 网页工具中心(2026-09-09 立):Firecrawl 四件套融合的只读网页抓取操作页。
  *  贴 URL → 选工具(读正文 / 站点地图 / 结构化抽取)→ 展示结果。
@@ -200,15 +201,11 @@ export default function WebToolsPage() {
             </label>
           )}
           {tool === 'fetch_readable' && (
-            <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={includeLinks}
-                onChange={(e) => setIncludeLinks(e.target.checked)}
-                className="h-3.5 w-3.5"
-              />
-              {t('includeLinks')}
-            </label>
+            <Checkbox
+              checked={includeLinks}
+              onChange={setIncludeLinks}
+              label={t('includeLinks')}
+            />
           )}
           {tool === 'map_site' && (
             <>
@@ -221,15 +218,11 @@ export default function WebToolsPage() {
                   className="h-7 w-20 rounded-md border border-line-container bg-background px-2 text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 />
               </label>
-              <label className="flex items-center gap-1.5">
-                <input
-                  type="checkbox"
-                  checked={sameDomain}
-                  onChange={(e) => setSameDomain(e.target.checked)}
-                  className="h-3.5 w-3.5"
-                />
-                {t('sameDomainOnly')}
-              </label>
+              <Checkbox
+                checked={sameDomain}
+                onChange={setSameDomain}
+                label={t('sameDomainOnly')}
+              />
             </>
           )}
         </div>

@@ -32,6 +32,7 @@ import { formatIsoDateTimeText } from '@ihui/shared/utils/date-utils'
 import { TruncatedText } from '@/components/common/TruncatedText'
 import { useCheckinResultLabel } from './use-checkin-result-label'
 import { Tooltip } from '@/components/feedback'
+import { Checkbox } from '@/components/form'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 const DAY_MS = 86_400_000
@@ -260,12 +261,10 @@ export function AccountTable({
           <TableHeader>
             <TableRow>
               <TableHead className="w-8">
-                <input
-                  type="checkbox"
+                <Checkbox
                   aria-label={t('selectAllVisible')}
                   checked={allVisibleSelected}
-                  onChange={toggleSelectAllVisible}
-                  className="h-3.5 w-3.5 accent-primary"
+                  onChange={() => toggleSelectAllVisible()}
                 />
               </TableHead>
               <TableHead>{t('colName')}</TableHead>
@@ -283,12 +282,10 @@ export function AccountTable({
             {visibleAccounts.map((account) => (
               <TableRow key={account.id}>
                 <TableCell>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     aria-label={t('selectAccount', { name: account.name })}
                     checked={selectedIds.has(account.id)}
                     onChange={() => toggleSelected(account.id)}
-                    className="h-3.5 w-3.5 accent-primary"
                   />
                 </TableCell>
                 <TableCell>
