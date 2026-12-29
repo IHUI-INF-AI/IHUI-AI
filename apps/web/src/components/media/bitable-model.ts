@@ -357,10 +357,13 @@ export interface BitableRecord {
   cells: Record<string, BitableCellValue>
 }
 
-/** 自动化写入动作：把指定可写字段设为固定值。 */
+/** 自动化动作：缺省写字段；kind='bot' 为机器人通知（不改记录，只写执行记录/机器人提醒）。 */
 export interface BitableAutomationAction {
+  kind?: 'field' | 'bot'
   fieldId: string
   value: string
+  /** kind='bot' 时的机器人通知文案。 */
+  message?: string
 }
 
 export type BitableAutomationEvent = 'any' | 'created' | 'updated' | 'field_changed' | 'scheduled'
@@ -413,6 +416,8 @@ export interface BitableAutomationLogEntry {
   error?: string
   /** 累计执行次数；首次执行或旧记录缺省为 1。 */
   attempts?: number
+  /** 机器人通知动作写下的提醒文案。 */
+  botMessage?: string
 }
 
 export interface BitableTable {
@@ -1300,6 +1305,11 @@ function sanitizeAutomationAction(
 ): BitableAutomationAction | null {
   if (!raw || typeof raw !== 'object') return null
   const entry = raw as Record<string, unknown>
+  if (entry.kind === 'bot') {
+    const message = typeof entry.message === 'string' ? entry.message.trim().slice(0, 500) : ''
+    if (!message) return null
+    return { kind: 'bot', fieldId: '', value: '', message }
+  }
   if (typeof entry.fieldId !== 'string' || !writableIds.has(entry.fieldId)) return null
   return {
     fieldId: entry.fieldId,
@@ -1476,12 +1486,16 @@ function sanitizeBitableAutomationLogs(raw: unknown): BitableAutomationLogEntry[
         if (changes.length >= BITABLE_AUTOMATION_MAX_ACTIONS) break
       }
     }
+    const botMessage =
+      typeof entry.botMessage === 'string' && entry.botMessage.trim()
+        ? entry.botMessage.trim().slice(0, 500)
+        : undefined
     const status = entry.status === 'failed' ? ('failed' as const) : undefined
     const error =
       typeof entry.error === 'string' && entry.error.trim()
         ? entry.error.trim().slice(0, 300)
         : undefined
-    if (changes.length === 0 && !(status === 'failed' && error)) continue
+    if (changes.length === 0 && !(status === 'failed' && error) && !botMessage) continue
     const rawId =
       typeof entry.id === 'string' && entry.id.trim() && !seenIds.has(entry.id.trim())
         ? entry.id.trim()
@@ -1500,6 +1514,7 @@ function sanitizeBitableAutomationLogs(raw: unknown): BitableAutomationLogEntry[
             : 'updated',
       changes,
     }
+    if (botMessage) log.botMessage = botMessage
     if (typeof entry.ruleName === 'string' && entry.ruleName.trim()) {
       log.ruleName = entry.ruleName.trim().slice(0, MAX_AUTOMATION_NAME)
     }
@@ -1622,15 +1637,22 @@ function applyBitableAutomations(
       continue
     }
     const actions = bitableAutomationActions(rule)
-    if (actions.length === 0 || actions.some((action) => !action.value.trim())) continue
+    if (actions.length === 0 || actions.some((action) => action.kind !== 'bot' && !action.value.trim()))
+      continue
     const matched = conditions.map((condition) =>
       matchesBitableCondition(table, { ...record, cells }, condition),
     )
     const ok = rule.triggerLogic === 'or' ? matched.some(Boolean) : matched.every(Boolean)
     if (!ok) continue
     const pending: { fieldId: string; nextValue: BitableCellValue; text: string }[] = []
+    const botMessages: string[] = []
     const actionErrors: string[] = []
     for (const action of actions) {
+      if (action.kind === 'bot') {
+        const message = (action.message ?? '').trim()
+        if (message) botMessages.push(message)
+        continue
+      }
       const actionField = table.fields.find((field) => field.id === action.fieldId)
       if (!actionField || isBitableComputedField(actionField)) {
         actionErrors.push('写入字段不存在或不可写')
@@ -1675,7 +1697,7 @@ function applyBitableAutomations(
       changed = true
       changes.push({ fieldId: item.fieldId, value: item.text })
     }
-    if (changes.length > 0) {
+    if (changes.length > 0 || botMessages.length > 0) {
       const log: BitableAutomationLogEntry = {
         id: makeId('log'),
         ruleId: rule.id,
@@ -1683,6 +1705,7 @@ function applyBitableAutomations(
         at,
         event,
         changes,
+        ...(botMessages.length > 0 ? { botMessage: botMessages.join('；').slice(0, 500) } : {}),
       }
       if (rule.name?.trim()) log.ruleName = rule.name.trim()
       if (options.attempts && options.attempts > 1) log.attempts = options.attempts

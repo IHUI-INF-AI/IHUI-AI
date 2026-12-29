@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 28 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 30 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -39,6 +39,7 @@
 | 26 | Wiki 第八刀：页面级权限（随知识库 / 仅创建者 / 登录用户可见） | 见下方第二十六轮 |
 | 27 | 多维表格高级权限第七刀：行级保护（锁定指定记录不可编辑/删除） | 见下方第二十七轮 |
 | 28 | 多维表格「订阅记录」第一刀：关注记录变更提醒 | 见下方第二十八轮 |
+| 30 | 多维表格「机器人 / 插件」第一刀：自动化机器人通知动作（模型层） | 见下方第三十轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -97,7 +98,7 @@
 | 5 | 文档/记录「分享」体系（对外分享、自定义密码） | `LarkCCM_CM_CustomPassword`（18）、`ExSharing`（11）、`SharePanel`、`ShareSingleRecord` | **第四轮已补第一刀**：文件查看器「分享」按钮 → 复用 `/api/files/:id/share` 生成只读链接 + 新增 `/api/files/shared/:token/download` 公开下载；**第五轮已补分享管理**：`GET /api/files/:id/shares` + 文件查看器右上「分享」打开管理面板（列表 / 新建 / 复制 / 撤销）；**第六轮已补分享设置**：新建时可选「仅查看 / 可编辑」与有效期（永久 / 1 天 / 7 天 / 30 天，沿用 `expiresAt`），列表显示有效期；**第十三轮已补自定义密码**：`file_shares.password_hash` 迁移 + 创建分享可设访问密码（4~64 位，随机盐 sha256）+ 公开下载端点校验（`?pwd=` 或 `x-share-password` 头，失败 401），分享面板可填密码、列表显示「需密码」；**第十四轮已补对外分享落地页**：`GET /api/files/shared/:token/page` 服务端直出 HTML（文件名/大小/有效期 + 下载按钮，设密分享先出密码表单，错误提示重试），分享面板复制的链接改为落地页；**第十五轮已补单记录分享第一刀**：记录行内「复制记录内容」按钮（按字段名: 值复制到剪贴板，受「禁止复制记录」权限约束）；**第十六轮已补记录级公开链接（API 侧）**：落地页 `?record=<id>` 对 `.ibase` 文件展示该记录字段行；**第十七轮已补 UI 入口**：`.ibase` 编辑网格行内新增「复制记录链接」按钮（复用文件分享 token 拼 `?record=`）；**第十八轮第六刀**：`blockShare` 禁止分享记录链接（按钮禁用 + 处理器兜底） | 已做（记录级+6 项权限） |
 | 6 | 知识库 Wiki（权限/存储/移动/回收站/主页模板） | `LarkCCM_Wiki_*`（116 键） | **第十九轮第一刀**：`wiki_spaces` / `wiki_pages` 两表 + 迁移 + `/api/wiki` 8 条路由（空间列表/新建/软删、页面列表+树、新建/详情/更新/级联软删），按 owner + public/private 鉴权；**第二十轮第二刀**：`PATCH /spaces/:id` 更新空间、`POST /pages/:id/move` 移动+同级重排（防挂到子孙下）、`GET /spaces/:id/trash` 回收站、`POST /pages/:id/restore` 恢复（父缺失挂根）；Web/RN 页面未做 | 部分已做（后端） |
 | 7 | 多维表格「订阅记录」 | `Bitable_SubscribeRecords`（3 键） | 无 | P2 |
-| 8 | 多维表格「机器人 / 插件」 | `Bitable_ChatBot`（4 键）、`MiniAppsInBase`（2 键） | 无 | P2 |
+| 8 | 多维表格「机器人 / 插件」 | `Bitable_ChatBot`（4 键）、`MiniAppsInBase`（2 键） | **第三十轮第一刀**：自动化新增 `kind: "bot"` 机器人通知动作（模型层：清洗/执行/执行记录 `botMessage`），面板 UI 下一刀 | 部分已做（模型层） |
 | 9 | 思维笔记 / 画板 | `common.unnamed_mindnote`、`LarkCCM_Docx_Board`（画板） | 无 | P2 |
 | 10 | 移动端（RN）办公编辑覆盖 | —（IHUI 跨端红线，非飞书差距） | 仅 Web；RN 无 office 屏 | 独立议题 |
 | 11 | 多维表格「更改图标」 | `Bitable_ChangeIcon`（6 键） | **第七轮已补**：`BitableTable.icon` 字段 + 网格数据表栏图标选择器（10 个预设 + 清除），存进 `.ibase` | 已做 |
@@ -332,6 +333,13 @@
 - 网格 `bitable-grid.tsx`：高级权限面板新增「订阅记录（变更时提醒）」勾选列表（前 50 条）与「最近提醒 N 条 / 清空提醒」
 - 测试：新增 `bitable-subscription.test.ts` 1 例，与高级权限测试合计 8/8 通过
 - 检查：模型/测试 eslint 0 error，网格仅存量 `event.button != null` 报错
+
+### 第三十轮落地（2026-12-29 续）：多维表格「机器人 / 插件」第一刀（机器人通知动作，模型层）
+
+- 模型 `bitable-model.ts`：`BitableAutomationAction` 新增 `kind?: "field" | "bot"` 与 `message?`；`sanitizeAutomationAction` 支持 bot 动作（通知文案必填）；`applyBitableAutomations` 对 bot 动作不改写字段、把文案写入执行日志 `botMessage`；`sanitizeBitableAutomationLogs` 接受 botMessage-only 日志并序列化往返
+- 测试：新增 `bitable-bot-action.test.ts` 1 例；相关三套测试 9/9 通过，既有自动化/模型回归 55/55 通过
+- 检查：模型与新测试 eslint 0 error
+- 未做：自动化面板里添加/编辑机器人通知动作的 UI（下一刀）
 
 ## 七、复现方式
 
