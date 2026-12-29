@@ -7353,13 +7353,6 @@ fn ensure_file_associations_registered() {
     writes.push((app_key.to_string(), "FriendlyAppName".to_string(), "智汇AI".to_string()));
     writes.push((format!("{app_key}\\DefaultIcon"), "".to_string(), icon.clone()));
     writes.push((format!("{app_key}\\shell\\open\\command"), "".to_string(), command.clone()));
-    for (prog, label) in [("IHUI.Document", "智汇AI 文档"), ("IHUI.Media", "智汇AI 媒体")] {
-        writes.push((format!("Software\\Classes\\{prog}"), "".to_string(), label.to_string()));
-        writes.push((format!("Software\\Classes\\{prog}"), "FriendlyTypeName".to_string(), label.to_string()));
-        writes.push((format!("Software\\Classes\\{prog}\\DefaultIcon"), "".to_string(), icon.clone()));
-        writes.push((format!("Software\\Classes\\{prog}\\shell\\open"), "".to_string(), "用智汇AI 打开".to_string()));
-        writes.push((format!("Software\\Classes\\{prog}\\shell\\open\\command"), "".to_string(), command.clone()));
-    }
     // 逐扩展名独立 ProgID + 右下角扩展名角标图标：Windows「打开方式」与默认应用列表按 ProgID 的
     // DefaultIcon 显示格式图标；之前 700+ 扩展名共用两个 ProgID 和 exe 图标，选完默认应用后全是同一个图标。
     let file_icons = root.join("file-icons");
@@ -7388,7 +7381,49 @@ fn ensure_file_associations_registered() {
     writes.push(("Software\\IHUI\\Capabilities".to_string(), "ApplicationIcon".to_string(), icon));
     writes.push(("Software\\RegisteredApplications".to_string(), "智汇AI".to_string(), "Software\\IHUI\\Capabilities".to_string()));
 
-    let mut changed = 0usize;
+    // 旧版把全部扩展名挂在共用 IHUI.Document / IHUI.Media 上，DefaultIcon 是 exe 通用图标；
+    // 升级后旧 ProgID 若继续留在 OpenWithProgids，打开方式里仍会选中它而看不到逐格式角标。
+    // 幂等清理旧候选、把曾经选过旧 ProgID 的默认项迁到逐格式 ProgID，并删除旧键。
+    let legacy_progids = ["IHUI.Document", "IHUI.Media"];
+    let legacy_flags = winreg::enums::KEY_SET_VALUE | winreg::enums::KEY_READ;
+    let mut legacy_changed = 0usize;
+    for exts in [DOCUMENT_EXTS, MEDIA_EXTS] {
+        for ext in exts.iter().copied() {
+            if let Ok(key) = hkcu.open_subkey_with_flags(
+                format!("Software\\Classes\\{ext}\\OpenWithProgids"),
+                legacy_flags,
+            ) {
+                for legacy in legacy_progids {
+                    if key.delete_value(legacy).is_ok() {
+                        legacy_changed += 1;
+                    }
+                }
+            }
+            if let Ok(uc) = hkcu.open_subkey_with_flags(
+                format!(
+                    "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\{ext}\\UserChoice"
+                ),
+                winreg::enums::KEY_READ,
+            ) {
+                if let Ok(prog) = uc.get_value::<String, _>("ProgId") {
+                    if legacy_progids.contains(&prog.as_str()) {
+                        if let Ok((class_key, _)) =
+                            hkcu.create_subkey(format!("Software\\Classes\\{ext}"))
+                        {
+                            if class_key.set_value("", &format!("IHUI.File{ext}")).is_ok() {
+                                legacy_changed += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for legacy in legacy_progids {
+        let _ = hkcu.delete_subkey_all(format!("Software\\Classes\\{legacy}"));
+    }
+
+    let mut changed = legacy_changed;
     for (path, name, value) in &writes {
         let Ok((key, _)) = hkcu.create_subkey(path) else {
             continue;
