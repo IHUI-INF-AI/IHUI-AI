@@ -598,7 +598,6 @@ export function LocalFolderPicker({
                           variant="bare"
                           size="auto"
                           type="button"
-                          type="button"
                           onClick={() => setFilter('')}
                           className="font-[weight:inherit] text-label text-amber-700 transition-colors hover:underline dark:text-amber-400"
                         >
