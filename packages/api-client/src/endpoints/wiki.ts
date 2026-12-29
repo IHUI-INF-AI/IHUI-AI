@@ -61,6 +61,13 @@ export interface WikiTrashItem {
   deletedAt: string | null
 }
 
+export interface WikiSpaceOverviewDTO {
+  pageCount: number
+  rootCount: number
+  maxDepth: number
+  totalChars: number
+}
+
 export const WIKI_HOME_TEMPLATE_KEYS = ['blank', 'team', 'project'] as const
 export type WikiHomeTemplateKey = (typeof WIKI_HOME_TEMPLATE_KEYS)[number]
 
@@ -207,6 +214,14 @@ export async function copyWikiPage(
   )
   if (!res.success) throw new Error(res.error || '复制页面失败')
   return res.data
+}
+
+export async function getWikiSpaceOverview(spaceId: string): Promise<WikiSpaceOverviewDTO> {
+  const res = await fetchApi<{ overview: WikiSpaceOverviewDTO }>(
+    `/api/wiki/spaces/${encodeURIComponent(spaceId)}/overview`,
+  )
+  if (!res.success) throw new Error(res.error || '加载数据概览失败')
+  return res.data.overview
 }
 
 export async function listWikiTrash(spaceId: string): Promise<WikiTrashItem[]> {

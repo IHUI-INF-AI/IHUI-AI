@@ -9,6 +9,7 @@ import {
   copyWikiPageTitle,
   collectWikiDescendantIds,
   isWikiDescendant,
+  summarizeWikiSpace,
   WIKI_HOME_TEMPLATES,
   canReadWikiPage,
 } from '../wiki-service'
@@ -107,5 +108,26 @@ describe('知识库 Wiki 页面树', () => {
     expect(buildWikiCopyTree(pages, 'missing')).toBeNull()
     expect(copyWikiPageTitle('')).toBe('未命名页面 副本')
     expect(copyWikiPageTitle('a'.repeat(300)).length).toBe(255)
+  })
+
+  it('summarizeWikiSpace 统计页面数/根页面/最大层级/总字数（成环不误算）', () => {
+    const overview = summarizeWikiSpace([
+      { id: 'a', parentId: null, content: '12345' },
+      { id: 'b', parentId: 'a', content: '123' },
+      { id: 'c', parentId: 'b', content: '' },
+      { id: 'd', parentId: 'missing', content: 'x' },
+      { id: 'x', parentId: 'y', content: '' },
+      { id: 'y', parentId: 'x', content: '' },
+    ])
+    expect(overview.pageCount).toBe(6)
+    expect(overview.rootCount).toBe(2)
+    expect(overview.maxDepth).toBe(3)
+    expect(overview.totalChars).toBe(9)
+    expect(summarizeWikiSpace([])).toEqual({
+      pageCount: 0,
+      rootCount: 0,
+      maxDepth: 0,
+      totalChars: 0,
+    })
   })
 })

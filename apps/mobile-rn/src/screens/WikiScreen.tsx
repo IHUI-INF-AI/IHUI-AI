@@ -19,6 +19,7 @@ import {
   deleteWikiSpace,
   getWikiPage,
   getWikiPageVersion,
+  getWikiSpaceOverview,
   listWikiPages,
   listWikiPageVersions,
   listWikiSpaces,
@@ -32,6 +33,7 @@ import {
   type WikiPageVersionSummaryDTO,
   type WikiPageSummaryDTO,
   type WikiSpaceDTO,
+  type WikiSpaceOverviewDTO,
   type WikiTreeNode,
   type WikiTrashItem,
 } from '@ihui/api-client/endpoints/wiki'
@@ -71,6 +73,7 @@ export function WikiScreen() {
   const [newSpaceTemplate, setNewSpaceTemplate] = useState<'blank' | 'team' | 'project'>('blank')
   const [newPageTitle, setNewPageTitle] = useState('')
   const [trash, setTrash] = useState<WikiTrashItem[] | null>(null)
+  const [overview, setOverview] = useState<WikiSpaceOverviewDTO | null>(null)
   const [versions, setVersions] = useState<WikiPageVersionSummaryDTO[] | null>(null)
   const [versionPreview, setVersionPreview] = useState<WikiPageVersionDTO | null>(null)
   const [loading, setLoading] = useState(false)
@@ -124,6 +127,7 @@ export function WikiScreen() {
     setPage(null)
     setTree([])
     setTrash(null)
+    setOverview(null)
     void loadTree(spaceId)
   }, [spaceId, loadTree])
 
@@ -305,6 +309,19 @@ export function WikiScreen() {
       setError(e instanceof Error ? e.message : String(e))
     }
   }, [spaceId, trash])
+
+  const handleToggleOverview = useCallback(async () => {
+    if (!spaceId) return
+    if (overview !== null) {
+      setOverview(null)
+      return
+    }
+    try {
+      setOverview(await getWikiSpaceOverview(spaceId))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
+  }, [spaceId, overview])
 
   const handleRestore = useCallback(
     async (id: string) => {
@@ -594,10 +611,29 @@ export function WikiScreen() {
                   {trash !== null ? '收起回收站' : '回收站'}
                 </Text>
               </Tappable>
+              <Tappable
+                className="rounded-md px-3 py-2"
+                onPress={() => void handleToggleOverview()}
+              >
+                <Text className="text-sm text-foreground">
+                  {overview !== null ? '收起数据概览' : '数据概览'}
+                </Text>
+              </Tappable>
               <Tappable className="rounded-md px-3 py-2" onPress={() => void handleDeleteSpace()}>
                 <Text className="text-sm text-destructive">删除知识库</Text>
               </Tappable>
             </View>
+
+            {overview !== null ? (
+              <View className="gap-1 rounded-md bg-muted/30 px-3 py-2">
+                <Text className="text-sm text-foreground">
+                  页面总数：{overview.pageCount} 篇 · 根页面：{overview.rootCount} 个
+                </Text>
+                <Text className="text-sm text-foreground">
+                  最大层级：{overview.maxDepth} 层 · 正文总字数：{overview.totalChars} 字
+                </Text>
+              </View>
+            ) : null}
 
             {trash !== null ? (
               trash.length === 0 ? (
