@@ -49,6 +49,7 @@ import {
   removeBitableField,
   renameBitableTable,
   removeBitableRecord,
+  removeBitableRecords,
   removeBitableTable,
   removeBitableView,
   serializeBitable,
@@ -96,6 +97,7 @@ export function OfficeFilePreviewScreen() {
   const [tableIndex, setTableIndex] = useState(0)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
+  const [selectedRecordIds, setSelectedRecordIds] = useState<string[]>([])
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveHint, setSaveHint] = useState('')
@@ -110,6 +112,7 @@ export function OfficeFilePreviewScreen() {
     setTableIndex(0)
     setLinkFromId(null)
     setViewIndex(0)
+    setSelectedRecordIds([])
     setDirty(false)
     setSaveHint('')
     setSaveError('')
@@ -843,6 +846,7 @@ export function OfficeFilePreviewScreen() {
               {activeTable ? (
                 <>
                   <View className="flex-row border-b border-border pb-1">
+                    <Text className="w-8 text-xs text-muted-foreground">选</Text>
                     {activeTable.fields.map((field) => (
                       <View key={field.id} className="w-28 flex-row items-center">
                         {isBitableSystemField(field) || isBitableComputedField(field) ? (
@@ -892,6 +896,18 @@ export function OfficeFilePreviewScreen() {
                   </View>
                   {visibleBitableRecords.map((record) => (
                     <View key={record.id} className="flex-row border-b border-border py-1">
+                      <Text
+                        className="w-8 text-xs text-foreground"
+                        onPress={() =>
+                          setSelectedRecordIds((current) =>
+                            current.includes(record.id)
+                              ? current.filter((id) => id !== record.id)
+                              : [...current, record.id],
+                          )
+                        }
+                      >
+                        {selectedRecordIds.includes(record.id) ? '☑' : '☐'}
+                      </Text>
                       {activeTable.fields.map((field) => {
                         const value = record.cells[field.id]
                         if (isBitableComputedField(field) || isBitableSystemField(field)) {
@@ -1040,6 +1056,24 @@ export function OfficeFilePreviewScreen() {
               >
                 ＋ 添加记录
               </Text>
+              {selectedRecordIds.length > 0 ? (
+                <Text
+                  className="text-sm text-red-500"
+                  onPress={() => {
+                    setDirty(true)
+                    setSaveHint('')
+                    setSaveError('')
+                    setBitable((current) =>
+                      current
+                        ? removeBitableRecords(current, activeTable.id, selectedRecordIds)
+                        : current,
+                    )
+                    setSelectedRecordIds([])
+                  }}
+                >
+                  删除所选（{selectedRecordIds.length}）
+                </Text>
+              ) : null}
               <Text
                 className="text-sm text-primary"
                 onPress={() => {
