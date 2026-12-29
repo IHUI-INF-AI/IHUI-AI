@@ -13,6 +13,8 @@ const MESSAGES: Record<string, string> = {
   bitableDeleteTable: '删除数据表',
   bitableAddField: '添加字段',
   bitableFieldName: '字段名称',
+  bitableFieldDescription: '字段说明',
+  bitableFieldDescriptionPlaceholder: '可选：说明该字段的填写要求',
   bitableFieldType: '字段类型',
   bitableFieldOptions: '选项（用逗号分隔）',
   bitableDeleteField: '删除字段',
@@ -134,6 +136,24 @@ describe('BitableEditPanel 多维表格编辑面板', () => {
     const table = saved.tables[0]!
     expect(table.records).toHaveLength(1)
     expect(table.records[0]?.cells[table.fields[0]!.id]).toBe('整理验收清单')
+  })
+
+  it('字段说明输入后保存写回 .ibase 字段定义', async () => {
+    const blob = new Blob([serializeBitable(createBitableDoc('任务看板'))], {
+      type: 'application/json',
+    })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel file={blob} name="任务看板.ibase" onClose={vi.fn()} onSaved={onSaved} />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    fireEvent.change(screen.getAllByLabelText('字段说明')[0]!, {
+      target: { value: '填写任务名称' },
+    })
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    expect(saved.tables[0]!.fields[0]!.description).toBe('填写任务名称')
   })
 
   it('可以新增单选字段并保存到字段列表', async () => {

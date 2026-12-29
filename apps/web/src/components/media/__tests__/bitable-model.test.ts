@@ -2437,5 +2437,22 @@ describe('bitable-model 多维表格文件模型', () => {
     })
     expect(kanban.tables[0]!.views[0]!.groupBy).toBe(statusField.id)
   })
+
+  it('字段说明：更新/截断 200 字/清空删除/序列化往返保留', () => {
+    let doc = createBitableDoc('字段说明')
+    const tableId = doc.tables[0]!.id
+    const field = doc.tables[0]!.fields[0]!
+    doc = updateBitableField(doc, tableId, field.id, { description: '  填写任务的全称  ' })
+    expect(doc.tables[0]!.fields[0]!.description).toBe('填写任务的全称')
+    const round = parseBitable(serializeBitable(doc))
+    expect(round.tables[0]!.fields[0]!.description).toBe('填写任务的全称')
+    const long = '说'.repeat(260)
+    doc = updateBitableField(doc, tableId, field.id, { description: long })
+    expect(doc.tables[0]!.fields[0]!.description).toHaveLength(200)
+    const cleared = updateBitableField(doc, tableId, field.id, { description: '   ' })
+    expect(cleared.tables[0]!.fields[0]!.description).toBeUndefined()
+    const parsedCleared = parseBitable(serializeBitable(cleared))
+    expect(parsedCleared.tables[0]!.fields[0]!.description).toBeUndefined()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

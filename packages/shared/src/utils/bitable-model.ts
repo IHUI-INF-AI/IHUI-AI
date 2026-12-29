@@ -48,11 +48,16 @@ export const BITABLE_FIELD_TYPES: readonly BitableFieldType[] = [
   'updated_time',
 ]
 
+/** 字段说明最大长度（trim 后截断）。 */
+export const BITABLE_FIELD_DESCRIPTION_MAX = 200
+
 export interface BitableField {
   id: string
   name: string
   type: BitableFieldType
   options?: string[]
+  /** 字段说明（可选，编辑面板与表单展示，最多 200 字）。 */
+  description?: string
   /** 仅公式字段使用：支持 {字段名} 引用、四则运算与常用函数。 */
   formula?: string
   /** 仅关联记录字段使用：目标数据表 ID。 */
@@ -2298,6 +2303,9 @@ function parseField(raw: unknown, tableIndex: number, fieldIndex: number): Bitab
     typeof field.name === 'string' && field.name.trim() ? field.name.trim() : '未命名字段'
   const id = typeof field.id === 'string' && field.id ? field.id : makeId('fld')
   const base: BitableField = { id, name, type: field.type }
+  if (typeof field.description === 'string' && field.description.trim()) {
+    base.description = field.description.trim().slice(0, BITABLE_FIELD_DESCRIPTION_MAX)
+  }
   if (field.type === 'single_select' || field.type === 'multi_select') {
     const options = Array.isArray(field.options)
       ? field.options
@@ -2940,6 +2948,7 @@ export function updateBitableField(
       | 'lookupLinkFieldId'
       | 'lookupTargetFieldId'
       | 'rollupFunction'
+      | 'description'
     >
   >,
   now = new Date(),
@@ -2952,6 +2961,11 @@ export function updateBitableField(
         ...field,
         name: patch.name !== undefined ? patch.name : field.name,
         type: nextType,
+      }
+      if (patch.description !== undefined) {
+        const description = patch.description.trim().slice(0, BITABLE_FIELD_DESCRIPTION_MAX)
+        if (description) next.description = description
+        else delete next.description
       }
       if (nextType === 'single_select' || nextType === 'multi_select') {
         const options = (patch.options ?? field.options ?? ['选项一', '选项二'])

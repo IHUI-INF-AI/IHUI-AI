@@ -24920,6 +24920,8 @@
       "bitableDeleteTable": "删除数据表",
       "bitableAddField": "添加字段",
       "bitableFieldName": "字段名称",
+      "bitableFieldDescription": "字段说明",
+      "bitableFieldDescriptionPlaceholder": "可选：说明该字段的填写要求",
       "bitableFieldType": "字段类型",
       "bitableFieldOptions": "选项（用逗号分隔）",
       "bitableDeleteField": "删除字段",

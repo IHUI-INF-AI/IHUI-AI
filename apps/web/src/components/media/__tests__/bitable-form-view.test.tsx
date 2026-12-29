@@ -8,6 +8,8 @@ const MESSAGES: Record<string, string> = {
   bitableDeleteTable: '删除数据表',
   bitableAddField: '添加字段',
   bitableFieldName: '字段名称',
+  bitableFieldDescription: '字段说明',
+  bitableFieldDescriptionPlaceholder: '可选：说明该字段的填写要求',
   bitableFieldType: '字段类型',
   bitableFieldTypeText: '文本',
   bitableFieldTypeNumber: '数字',
@@ -113,7 +115,12 @@ vi.mock('next-intl', () => ({
 }))
 
 import { BitableEditPanel } from '../bitable-edit-panel'
-import { createBitableDoc, parseBitable, serializeBitable } from '../bitable-model'
+import {
+  createBitableDoc,
+  parseBitable,
+  serializeBitable,
+  updateBitableField,
+} from '../bitable-model'
 
 afterEach(() => {
   cleanup()
@@ -122,10 +129,13 @@ afterEach(() => {
 
 describe('BitableFormView 多维表格表单视图', () => {
   it('支持表单设计、必填校验、提交新增记录并随文件保存', async () => {
-    const baseDoc = createBitableDoc('信息收集')
-    const table = baseDoc.tables[0]!
+    const created = createBitableDoc('信息收集')
+    const table = created.tables[0]!
     const nameField = table.fields[0]!
     const statusField = table.fields[1]!
+    const baseDoc = updateBitableField(created, table.id, nameField.id, {
+      description: '请填写真实姓名',
+    })
     const blob = new Blob([serializeBitable(baseDoc)], { type: 'application/json' })
     const onSaved = vi.fn()
     render(
@@ -152,6 +162,10 @@ describe('BitableFormView 多维表格表单视图', () => {
     fireEvent.click(screen.getByTestId(`bitable-form-config-required-${nameField.id}`))
     expect(screen.getByTestId('bitable-form-heading').textContent).toBe('报名登记')
 
+    expect(screen.getByTestId(`bitable-form-field-description-${nameField.id}`).textContent).toBe(
+      '请填写真实姓名',
+    )
+
     fireEvent.click(screen.getByTestId('bitable-form-submit'))
     expect(screen.getByTestId('bitable-form-status').textContent).toContain('请填写必填项')
     expect(screen.getByTestId(`bitable-form-missing-${nameField.id}`).textContent).toContain(
@@ -172,6 +186,7 @@ describe('BitableFormView 多维表格表单视图', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
     const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
     const savedTable = saved.tables[0]!
+    expect(savedTable.fields[0]!.description).toBe('请填写真实姓名')
     expect(savedTable.records).toHaveLength(1)
     expect(savedTable.records[0]!.cells[nameField.id]).toBe('李四')
     expect(savedTable.records[0]!.cells[statusField.id]).toBe('进行中')

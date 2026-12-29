@@ -3988,6 +3988,14 @@ export function BitableGrid({
                             {fieldTypeLabel(field.type)}
                           </span>
                         </label>
+                        {field.description ? (
+                          <p
+                            className="whitespace-pre-wrap text-size-badge text-muted-foreground"
+                            data-testid={`bitable-form-field-description-${field.id}`}
+                          >
+                            {field.description}
+                          </p>
+                        ) : null}
                         {cellInput(field, draftRecord, {
                           label: field.name,
                           forceEditable: true,
@@ -4806,6 +4814,20 @@ export function BitableGrid({
                             </span>
                           </Tooltip>
                         </div>
+                        <Input
+                          aria-label={t('bitableFieldDescription')}
+                          data-testid={`bitable-field-description-${field.id}`}
+                          value={field.description ?? ''}
+                          placeholder={t('bitableFieldDescriptionPlaceholder')}
+                          onChange={(event) =>
+                            patch((current) =>
+                              updateBitableField(current, table.id, field.id, {
+                                description: event.target.value,
+                              }),
+                            )
+                          }
+                          className="h-7 text-label"
+                        />
                         {field.type === 'single_select' || field.type === 'multi_select' ? (
                           <FieldOptionsInput
                             field={field}
@@ -4836,7 +4858,7 @@ export function BitableGrid({
                       </div>
                     ) : (
                       <div className="flex items-center gap-1.5">
-                        <span>{field.name}</span>
+                        <span title={field.description || undefined}>{field.name}</span>
                         <span className="rounded bg-background px-1.5 py-0.5 text-label font-normal text-muted-foreground">
                           {fieldTypeLabel(field.type)}
                         </span>

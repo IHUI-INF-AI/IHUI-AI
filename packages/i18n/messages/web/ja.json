@@ -24910,6 +24910,8 @@
       "bitableDeleteTable": "テーブルを削除",
       "bitableAddField": "フィールドを追加",
       "bitableFieldName": "フィールド名",
+      "bitableFieldDescription": "フィールドの説明",
+      "bitableFieldDescriptionPlaceholder": "任意：この項目の入力ルールを入力",
       "bitableFieldType": "フィールドの種類",
       "bitableFieldOptions": "選択肢（カンマ区切り）",
       "bitableDeleteField": "フィールドを削除",

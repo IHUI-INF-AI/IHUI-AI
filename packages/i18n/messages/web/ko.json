@@ -24910,6 +24910,8 @@
       "bitableDeleteTable": "테이블 삭제",
       "bitableAddField": "필드 추가",
       "bitableFieldName": "필드 이름",
+      "bitableFieldDescription": "필드 설명",
+      "bitableFieldDescriptionPlaceholder": "선택 사항: 이 필드의 입력 방법을 설명",
       "bitableFieldType": "필드 유형",
       "bitableFieldOptions": "옵션(쉼표로 구분)",
       "bitableDeleteField": "필드 삭제",

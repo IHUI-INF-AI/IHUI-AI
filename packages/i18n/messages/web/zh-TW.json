@@ -24920,6 +24920,8 @@
       "bitableDeleteTable": "刪除資料表",
       "bitableAddField": "新增欄位",
       "bitableFieldName": "欄位名稱",
+      "bitableFieldDescription": "欄位說明",
+      "bitableFieldDescriptionPlaceholder": "選填：說明該欄位的填寫要求",
       "bitableFieldType": "欄位類型",
       "bitableFieldOptions": "選項（以逗號分隔）",
       "bitableDeleteField": "刪除欄位",
