@@ -17,7 +17,7 @@
 //   WallWebViewer.exe --url=<url>              覆盖加载地址（两种模式通用）
 //   WallWebViewer.exe --install-autostart      写登录自启快捷方式（按模式命名）
 //   WallWebViewer.exe --remove-autostart       删登录自启快捷方式
-//   WallWebViewer.exe --toggle / --stop        切换 / 恢复桌面原状并退出
+//   WallWebViewer.exe --toggle / --stop        切换 / 恢复桌面原状并退出（桌面模式下 --toggle 回到大屏壁纸）
 //   WallWebViewer.exe --taskbar-black|--restore 任务栏纯黑/恢复
 // 日志：%LOCALAPPDATA%\IHUIWallpaper\host.log（[wv2] / [wv2-user]）
 // 运行标记：%LOCALAPPDATA%\IHUIWallpaper\mode.txt（admin/user，正常退出即删）
@@ -388,6 +388,7 @@ namespace IHUIWallpaper
         internal const int WS_EX_APPWINDOW = 0x00040000;
         internal const int SW_SHOWNORMAL = 1;
         internal const int SW_SHOW = 5;
+        internal const int SW_HIDE = 0;
         internal const int MOD_ALT = 0x0001;
         internal const int MOD_CONTROL = 0x0002;
         internal const int WM_HOTKEY = 0x0312;
@@ -427,6 +428,9 @@ namespace IHUIWallpaper
         private int _origEx;
         private bool _mounted;
         private bool _interactive;
+        // 页面顶栏「桌面」按钮触发的正常桌面模式：隐藏壁纸窗口、恢复资源管理器桌面图标层（带快捷方式图标的桌面），
+        // 巡检不得把图标再藏回去；Ctrl+Alt+B / --toggle 回到大屏壁纸。
+        private bool _desktopMode;
         private DateTime _lastAuthRecover = DateTime.MinValue;
         private DateTime _lastAutoReload = DateTime.Now;
         private DateTime _lastContentCheck = DateTime.Now;
@@ -573,6 +577,19 @@ namespace IHUIWallpaper
                     Program.Log("user mode: no token injected, page will ask for login");
                 }
 
+                // 页面顶栏「桌面」按钮：WebView2 postMessage 通知宿主切到带快捷方式图标的正常 Windows 桌面
+                core.WebMessageReceived += delegate(object s4, CoreWebView2WebMessageReceivedEventArgs e4)
+                {
+                    try
+                    {
+                        string msg = e4.TryGetWebMessageAsString() ?? "";
+                        if (msg == "ihui:wallpaper-show-desktop")
+                        {
+                            try { BeginInvoke(new MethodInvoker(ShowDesktop)); } catch (Exception) { }
+                        }
+                    }
+                    catch (Exception ex) { Program.Log("web message error: " + ex.Message); }
+                };
                 core.NavigationCompleted += delegate(object s2, CoreWebView2NavigationCompletedEventArgs e2)
                 {
                     Program.Log("nav done ok=" + e2.IsSuccess + " err=" + e2.WebErrorStatus);
@@ -659,15 +676,49 @@ namespace IHUIWallpaper
         internal void Toggle()
         {
             if (!Native.IsWindow(Handle)) return;
+            // 正常桌面模式下按切换热键先回到大屏壁纸（而不是直接弹交互窗口）
+            if (_desktopMode) { ExitDesktopMode(); return; }
             _interactive = !_interactive;
             if (_interactive) Unmount(); else Mount();
             Program.Log("toggle interactive=" + _interactive);
+        }
+
+        // 页面「桌面」按钮：切到带快捷方式图标的正常 Windows 桌面（壁纸窗口隐藏、桌面图标层恢复）
+        internal void ShowDesktop()
+        {
+            if (!Cfg.InjectToken) return;
+            if (!_mounted || _interactive) { Program.Log("show desktop skipped (mounted=" + _mounted + ", interactive=" + _interactive + ")"); return; }
+            try
+            {
+                if (!Native.IsWindow(_defView) || Native.GetParent(Handle) != _defView) return;
+                if (!Native.IsWindow(_iconList)) _iconList = Native.IconList(_defView);
+                if (Native.IsWindow(Handle)) Native.ShowWindow(Handle, Native.SW_HIDE);
+                if (Native.IsWindow(_iconList)) Native.ShowWindow(_iconList, Native.SW_SHOW);
+                _desktopMode = true;
+                Program.Log("show desktop -> icons visible");
+            }
+            catch (Exception ex) { Program.Log("show desktop error: " + ex.Message); }
+        }
+
+        internal void ExitDesktopMode()
+        {
+            if (!_desktopMode) return;
+            _desktopMode = false;
+            try
+            {
+                if (Native.IsWindow(_iconList)) Native.ShowWindow(_iconList, (int)0);
+                if (Native.IsWindow(Handle)) Native.ShowWindow(Handle, Native.SW_SHOW);
+                Program.Log("exit desktop -> wallboard");
+            }
+            catch (Exception ex) { Program.Log("exit desktop error: " + ex.Message); }
         }
 
         // Ctrl+Alt+V / --switch-view：在两个大屏视图间切换（只派发语义事件，由页面原生壁纸模式监听并切换/记忆视图）
         internal void SwitchView()
         {
             if (!Cfg.InjectToken) return;
+            // 正常桌面模式下按切换热键先回到大屏壁纸，不翻页
+            if (_desktopMode) { ExitDesktopMode(); return; }
             try
             {
                 var core = _webView.CoreWebView2;
@@ -772,6 +823,29 @@ namespace IHUIWallpaper
             {
                 if (_interactive) return;
                 if (!Native.IsWindow(Handle)) return;
+                // 正常桌面模式：保持壁纸窗口隐藏、桌面图标层可见；资源管理器重挂桌面层时重新挂载后再切回桌面。
+                // 此模式下不走尺寸校正/隐藏图标/内容看门狗，避免把刚切出来的正常桌面又盖回去。
+                if (_desktopMode)
+                {
+                    if (!Native.IsWindow(_defView))
+                    {
+                        IntPtr host0;
+                        Native.FindDefView(out host0, out _defView);
+                    }
+                    if (Native.IsWindow(_defView) && Native.GetParent(Handle) != _defView)
+                    {
+                        _mounted = false;
+                        Mount();
+                        if (Native.IsWindow(Handle)) Native.ShowWindow(Handle, Native.SW_HIDE);
+                        if (Native.IsWindow(_iconList)) Native.ShowWindow(_iconList, Native.SW_SHOW);
+                        return;
+                    }
+                    if (!Native.IsWindow(_iconList)) _iconList = Native.IconList(_defView);
+                    if (Native.IsWindow(_iconList) && !Native.IsWindowVisible(_iconList))
+                        Native.ShowWindow(_iconList, Native.SW_SHOW);
+                    if (Native.IsWindowVisible(Handle)) Native.ShowWindow(Handle, Native.SW_HIDE);
+                    return;
+                }
                 // 长挂机保活：每 6 小时整页重载一次，清掉长期运行的渲染内存与脚本状态（重载后收起脚本会自动再执行）
                 if (Cfg.InjectToken && (DateTime.Now - _lastAutoReload).TotalHours >= 6)
                 {

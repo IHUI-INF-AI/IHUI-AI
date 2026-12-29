@@ -32,6 +32,7 @@ import {
   isWallpaperMonitorView,
   markWallpaperMode,
   readSavedWallpaperView,
+  requestShowNormalDesktop,
   WALLPAPER_SWITCH_VIEW_EVENT,
   writeSavedWallpaperView,
 } from '@/lib/wallpaper-mode'
@@ -117,6 +118,11 @@ function MonitorViewSwitch({ hidePanels }: { hidePanels: boolean }) {
       <TabsTrigger value="pnl" className={TRIGGER_CLS}>
         {translate('viewPnl')}
       </TabsTrigger>
+      {hidePanels && (
+        <TabsTrigger value="desktop" data-monitor-tab="desktop" className={TRIGGER_CLS}>
+          {translate('viewDesktop')}
+        </TabsTrigger>
+      )}
     </TabsList>
   )
 }
@@ -207,7 +213,14 @@ export default function MonitorPanelsPage() {
       <WallpaperModeBridge active={wallpaperMode} />
       <Tabs
         value={view}
-        onValueChange={(v) => switchView(v as MonitorView)}
+        onValueChange={(v) => {
+          // 「桌面」是壁纸模式的切屏按钮：不是页面内的视图档位，通知宿主切到正常桌面后保持原视图选中
+          if (v === 'desktop') {
+            requestShowNormalDesktop()
+            return
+          }
+          switchView(v as MonitorView)
+        }}
         className="flex min-h-0 flex-1 flex-col"
       >
         {/* 面板视图自带「侧栏 + 面板区」两条独立滚动腿,外层不能再滚,否则会多出一层嵌套滚动 */}

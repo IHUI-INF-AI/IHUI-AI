@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 桌面大屏壁纸模式（Windows 壁纸宿主带 `?wallpaper=1` 打开）的唯一前端真相源。
@@ -13,6 +14,7 @@ export const WALLPAPER_VIEW_STORAGE_KEY = 'ihui-wallpaper-view'
 export const WALLPAPER_VIEW_COOKIE = 'ihui_wallpaper_view'
 export const WALLPAPER_VIEW_COOKIE_MAX_AGE = 31536000
 export const WALLPAPER_SWITCH_VIEW_EVENT = 'ihui:wallpaper-switch-view'
+export const WALLPAPER_SHOW_DESKTOP_MESSAGE = 'ihui:wallpaper-show-desktop'
 export const WALLPAPER_BOOT_CLASS = 'ihui-wallpaper-boot'
 
 export function isWallpaperMonitorView(
@@ -74,3 +76,26 @@ export function writeSavedWallpaperView(view: WallpaperMonitorView): void {
     // document 不可用(SSR):忽略
   }
 }
+
+type WallpaperWebViewBridge = {
+  postMessage: (message: string) => void
+}
+
+/**
+ * 壁纸大屏顶栏「桌面」按钮：通过 WebView2 宿主通道通知 WallWebViewer 切到
+ * 带快捷方式图标的正常 Windows 桌面（隐藏壁纸大屏、恢复资源管理器桌面图标层）。
+ * 普通浏览器打开的预览页没有 chrome.webview 桥，返回 false 不报错。
+ */
+export function requestShowNormalDesktop(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const bridge = (window as unknown as { chrome?: { webview?: WallpaperWebViewBridge } }).chrome
+      ?.webview
+    if (!bridge || typeof bridge.postMessage !== 'function') return false
+    bridge.postMessage(WALLPAPER_SHOW_DESKTOP_MESSAGE)
+    return true
+  } catch {
+    return false
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
