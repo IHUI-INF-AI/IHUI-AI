@@ -30,6 +30,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -374,6 +375,9 @@ namespace IHUIWallpaper
         private bool _inited;
         private DateTime _lastAuthRecover = DateTime.MinValue;
         private DateTime _lastAutoReload = DateTime.Now;
+        private DateTime _lastContentCheck = DateTime.Now;
+        private int _contentMisses;
+        private bool _contentCheckInFlight;
 
         // admin 模式注入登录态与侧边栏折叠 cookie（初始化与「落到统一登录页」自愈共用这一处）
         private void InjectAuthState(CoreWebView2 core)
@@ -529,6 +533,8 @@ namespace IHUIWallpaper
                     Program.Log("nav done ok=" + e2.IsSuccess + " err=" + e2.WebErrorStatus);
                     if (Cfg.InjectToken && e2.IsSuccess)
                     {
+                        _lastContentCheck = DateTime.Now;
+                        _contentMisses = 0;
                         try
                         {
                             // 登录态被清/失效时会 307 到 /sso/login：补种 cookie 并回大屏（5 分钟最多一次，防死循环）
@@ -701,6 +707,40 @@ namespace IHUIWallpaper
                 if (!Native.IsWindow(_iconList)) _iconList = Native.IconList(_defView);
                 if (Native.IsWindow(_iconList) && Native.IsWindowVisible(_iconList))
                     Native.ShowWindow(_iconList, (int)0);
+                // 内容看门狗：每 60 秒确认页面确实渲染出了大屏正文（两个大屏的标题锚点任一在场）；
+                // 连续 3 次都没有（卡在管理员权限校验、白屏等）就自动整页重载恢复。
+                if (Cfg.InjectToken && !_contentCheckInFlight && (DateTime.Now - _lastContentCheck).TotalSeconds >= 60)
+                {
+                    _lastContentCheck = DateTime.Now;
+                    var core2 = _webView.CoreWebView2;
+                    if (core2 != null)
+                    {
+                        _contentCheckInFlight = true;
+                        try
+                        {
+                            core2.ExecuteScriptAsync("(function(){var t=document.body?document.body.innerText:'';return (t.indexOf('生产在线监控大屏')>=0||t.indexOf('模型成本利润实时监控')>=0)?'ok':'miss';})()")
+                                .ContinueWith(delegate(Task<string> t)
+                                {
+                                    _contentCheckInFlight = false;
+                                    try
+                                    {
+                                        string res = (t.Status == TaskStatus.RanToCompletion && t.Result != null) ? t.Result : "";
+                                        if (res.IndexOf("\"ok\"", StringComparison.Ordinal) >= 0) { _contentMisses = 0; return; }
+                                        _contentMisses++;
+                                        Program.Log("content watchdog miss=" + _contentMisses);
+                                        if (_contentMisses >= 3)
+                                        {
+                                            _contentMisses = 0;
+                                            Program.Log("content watchdog -> reload");
+                                            core2.Reload();
+                                        }
+                                    }
+                                    catch (Exception ex2) { Program.Log("content watchdog callback error: " + ex2.Message); }
+                                });
+                        }
+                        catch (Exception ex2) { _contentCheckInFlight = false; Program.Log("content watchdog error: " + ex2.Message); }
+                    }
+                }
             }
             catch (Exception ex) { Program.Log("tick error: " + ex.Message); }
         }
