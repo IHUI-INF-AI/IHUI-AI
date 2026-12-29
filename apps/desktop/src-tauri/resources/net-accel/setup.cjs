@@ -406,6 +406,31 @@ function detectNetInfo() {
 }
 
 // ---------- 配置生成 ----------
+// 豆包 + 字节系国内域名白名单（与 Clash Verge 脚本、WarpMihomo 旧配置保持同一份清单）：
+// 这些域名必须永远直连，命中第一条 DOMAIN-SUFFIX 就直接出网，不经过任何 WARP 节点/代理组。
+const DIRECT_CN_DOMAINS = [
+  'doubao.com',
+  'doubao.cn',
+  'doubaocdn.com',
+  'bytedance.com',
+  'bytedanceapi.com',
+  'bytedancevod.com',
+  'byteimg.com',
+  'bytecdn.cn',
+  'bytedns1.com',
+  'bytedns2.com',
+  'bytegoofy.com',
+  'ibytedtos.com',
+  'ibytedapm.com',
+  'zijieapi.com',
+  'pstatp.com',
+  'snssdk.com',
+  'volces.com',
+  'volcengine.com',
+  'volccdn.com',
+  'feishu.cn',
+]
+
 function buildConfig(ids, nodes, tpl, interfaceName = '') {
   const proxies = []
   ids.forEach((it, i) => {
@@ -468,7 +493,10 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
     listen: '127.0.0.1',
     proxy: '♻️ 自动选择',
   })
+  // 2026-12-29 李总定规：豆包与字节系国内域名无论何时都直连（不走任何代理出口）。
+  // 必须排在规则最前面——即使以后有人往前面加代理规则或配置了 UPSTREAM，豆包也不会被拐去境外。
   const rules = [
+    ...DIRECT_CN_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},DIRECT`),
     'AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,googlevideo.com)),REJECT',
     'DOMAIN-SUFFIX,googlevideo.com,🎬 本地8K加速',
     'DOMAIN-SUFFIX,youtube.com,📹 油管视频',
