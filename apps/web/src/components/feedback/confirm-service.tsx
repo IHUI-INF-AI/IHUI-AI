@@ -24,6 +24,8 @@ import { workspaceHostFromLastInteraction } from '@/lib/workspace-fixed-layer'
 
 interface ConfirmServiceOptions {
   title?: string
+  /** 说明文本（与 ConfirmDialog 的 description 同口径；与 content 同时存在时以 content 为准） */
+  description?: React.ReactNode
   content?: React.ReactNode
   confirmText?: string
   cancelText?: string
@@ -172,6 +174,7 @@ export function ConfirmServiceHost() {
       open
       portalContainer={current.container}
       title={current.options.title}
+      description={current.options.description}
       content={current.options.content}
       confirmText={current.options.confirmText}
       cancelText={current.options.cancelText}
