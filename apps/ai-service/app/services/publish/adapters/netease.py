@@ -25,6 +25,9 @@ class NeteaseAdapter(PlaywrightBaseAdapter):
 
     platform_id = "netease"
     platform_name = "网易号"
+    # verify_credentials 复用 cookie_session.verify_cookie_session(已在探针里回写轮换 cookie),
+    # session_keeper 不必再额外开一轮浏览器刷新，避免双倍浏览器启动拖慢体检/超时。
+    verify_refreshes_cookies = True
     supported_formats = ["md", "html", "image"]
     requires_credentials = ["P_INFO", "S_INFO", "NTES_SESS"]
 

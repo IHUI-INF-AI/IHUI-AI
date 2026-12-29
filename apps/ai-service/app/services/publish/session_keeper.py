@@ -387,6 +387,9 @@ async def _refresh_session(
     """
     if not getattr(adapter, "needs_browser", False):
         return True, "API 凭证无需刷新", 0
+    if getattr(adapter, "verify_refreshes_cookies", False):
+        # verify 阶段走 cookie_session 已回写轮换后的 cookie，不再重复开一轮浏览器。
+        return True, "校验阶段已回写轮换 cookie", 0
     try:
         from app.services.scan_login import PLATFORM_SCAN_CONFIG
     except Exception:

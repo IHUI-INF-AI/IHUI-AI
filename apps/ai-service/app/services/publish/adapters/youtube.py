@@ -45,6 +45,13 @@ class YouTubeAdapter(BasePlatformAdapter):
     # 2026-12-24:Google 网页登录态保存的是 Cookie(无 OAuth access_token),
     # 体检可直接走 cookie_session 真进 studio.youtube.com 校验,云端恢复判据也要认它。
     accepts_cookie_credentials = True
+    # Cookie 路径 verify 复用 cookie_session(已把轮换 cookie 回写)，session_keeper 无需再开一轮浏览器。
+    verify_refreshes_cookies = True
+
+    @property
+    def needs_browser(self) -> bool:
+        """Cookie 网页登录态需要浏览器(校验时已回写轮换 cookie);OAuth 账号仍走 API 不刷新。"""
+        return bool(getattr(self, "_cookie_auth_path", False))
 
     async def _refresh_access_token(self, credentials: dict[str, Any]) -> tuple[bool, str, dict[str, Any]]:
         """用 refresh_token 刷新 access_token。
@@ -109,6 +116,7 @@ class YouTubeAdapter(BasePlatformAdapter):
             from ..web_fallback import _has_cookie_material
 
             if cookie_platform("youtube") and _has_cookie_material("youtube", credentials):
+                self._cookie_auth_path = True
                 account_id = self.db_account_id
                 if account_id is None:
                     return False, "cookie 账号缺少 account_id,无法校验网页登录态"

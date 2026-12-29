@@ -350,6 +350,36 @@ async def verify_cookie_session(
                     hit = next((m for m in body_markers if m in body), "")
                     if hit:
                         return False, f"cookie expired (login layer visible: {hit})"
+                # 2026-12-29:Google/YouTube 等登录 cookie 会随访问轮换(__Secure-*PSIDTS 等),
+                # 此前探针只验不存,静态快照几小时后必掉号(实测 YouTube 22 号 07:21 还通过、
+                # 08:14 就过期)。探针通过时把浏览器最终持有的 cookie 合并回库,保持轮换链不断。
+                try:
+                    final_cookies = await context.cookies()
+                    from app.services.publish.cookie_refresh_daemon import CookieRefreshDaemon
+
+                    rotated = CookieRefreshDaemon._merge_rotated_cookies(credentials, final_cookies)
+                    changed = {k: v for k, v in rotated.items() if credentials.get(k) != v}
+                    if changed and account_id and str(account_id).isdigit():
+                        from app.core.db import get_db_conn
+                        from app.services.publish.credential_history import apply_credentials_update
+                        from app.services.publish.credentials_crypto import encrypt
+
+                        conn = await get_db_conn()
+                        try:
+                            await apply_credentials_update(
+                                conn,
+                                int(account_id),
+                                encrypt({**credentials, **changed}),
+                                source_note="网页登录态探针轮换回写",
+                            )
+                            logger.info(
+                                "[cookie_session] account=%s 探针轮换回写字段=%s",
+                                account_id, sorted(changed),
+                            )
+                        finally:
+                            await conn.close()
+                except Exception as persist_err:  # noqa: BLE001 -- 回写失败不改变校验结论
+                    logger.warning("[cookie_session] 探针轮换 cookie 回写失败(不影响判定): %s", persist_err)
                 return True, f"web cookie valid ({final_url[:120]})"
             finally:
                 await close_stealth_context(browser, context)

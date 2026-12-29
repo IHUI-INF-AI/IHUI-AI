@@ -25,6 +25,9 @@ class QqAdapter(PlaywrightBaseAdapter):
 
     platform_id = "qq"
     platform_name = "企鹅号"
+    # verify_credentials 复用 cookie_session.verify_cookie_session(已在探针里回写轮换 cookie),
+    # session_keeper 不必再额外开一轮浏览器刷新，避免双倍浏览器启动拖慢体检/超时。
+    verify_refreshes_cookies = True
     supported_formats = ["md", "html", "image"]
     # 2026-12-24:新版微信扫码登录写的是 om.qq.com 会话 cookie(omtoken/userid/
     # srcopenid 等),不再下发旧的 RK/ptcz/pgv_pvid 三件套;静态必填清单不能还卡旧名。
