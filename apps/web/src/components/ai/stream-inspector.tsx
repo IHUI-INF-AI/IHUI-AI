@@ -150,7 +150,7 @@ export function StreamInspector() {
                     role="button"
                     tabIndex={0}
                     aria-label={t('copyOne')}
-                    className={`ml-auto ${iconButtonClasses('compact')}`}
+                    className={`ml-auto ${iconButtonClasses('xs')}`}
                     onClick={(e) => {
                       e.stopPropagation()
                       void copyFrame(f)

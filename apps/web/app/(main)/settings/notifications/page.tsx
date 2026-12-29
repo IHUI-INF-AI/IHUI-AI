@@ -720,7 +720,7 @@ export default function NotificationsPage() {
                                 preview(ring.id)
                               }
                             }}
-                            className={iconButtonClasses('default')}
+                            className={iconButtonClasses('sm')}
                           >
                             <Play className="h-4 w-4" />
                           </span>

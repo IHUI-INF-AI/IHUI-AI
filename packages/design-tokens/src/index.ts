@@ -126,7 +126,7 @@ export type { CloseButtonSize } from './close-button.js'
 // 图标按钮统一样式 token — 全项目图标按钮尺寸单一真相源,
 // 五档制(2026-12-13 归一):3xs 24 / 2xs 28 / sm 32 / lg 36 / xl 40,
 // <Button size="icon-*"> 与 IconButton 薄壳都引用它;
-// IconButton 对外的 default/compact/large 只是 sm/3xs/xl 三个别名(见 ICON_BUTTON_SIZE_ALIAS)。
+// IconButton 组件对外的 default/compact/large 只是 sm/xs/xl 三个别名(见 ICON_BUTTON_SIZE_ALIAS)。
 // 主行动档(发送/停止/Steer)尺寸同源 sm 档(2026-10-08 收编)。
 export {
   ICON_BUTTON_SIZES,

@@ -185,7 +185,7 @@ export default function BusinessCardPage() {
                         <Link
                           href={`/business-card/share/${card.id}`}
                           aria-label={t('share')}
-                          className={iconButtonClasses('compact')}
+                          className={iconButtonClasses('xs')}
                         >
                           <ShareGlyph className={ICON_BUTTON_SIZES.xs.icon} />
                         </Link>
@@ -194,7 +194,7 @@ export default function BusinessCardPage() {
                         <Link
                           href={`/business-card/edit?id=${card.id}`}
                           aria-label={t('edit')}
-                          className={iconButtonClasses('compact')}
+                          className={iconButtonClasses('xs')}
                         >
                           <Pencil className={ICON_BUTTON_SIZES.xs.icon} />
                         </Link>
