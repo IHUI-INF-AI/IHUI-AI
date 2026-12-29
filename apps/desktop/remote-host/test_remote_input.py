@@ -161,6 +161,13 @@ class CaptureZeroCopyTests(unittest.TestCase):
             fmp4_source,
         )
 
+    def test_fmp4_uses_p4_keyframe_preset_with_one_second_gop(self) -> None:
+        # p1 的 IDR 约 344KB，要多拆一段串行发；p4 编得动且关键帧更小，
+        # 同时保留 1 秒 GOP 保证断线重连/随机访问恢复速度，不能退回 p1 或放大 GOP。
+        self.assertEqual(host.NVENC_FMP4_OPTS.get("preset"), "p4")
+        source = inspect.getsource(host.Fmp4Pipeline._make_writer)
+        self.assertIn('nvenc_opts["g"] = str(max(1, self.fps))', source)
+
 
 class FastLaneFailoverTests(unittest.TestCase):
     def test_normal_uses_lane0_even_when_backups_empty(self) -> None:

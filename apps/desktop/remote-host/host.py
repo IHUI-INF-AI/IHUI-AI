@@ -1958,7 +1958,10 @@ class Fmp4Sink(io.RawIOBase):
 
 
 NVENC_FMP4_OPTS = {
-    "preset": "p1",
+    # p1 最快但关键帧偏大（原画实测约 344KB，要拆 6 段串行发完，造成 47~63ms 到达缺口）；
+    # p4 实测单帧编码仅 3.45ms（上限 5.8ms，远低于 16.7ms 帧预算），关键帧反而小 14%，
+    # 发送段数 6→5，直接缩短关键帧在 P2P DataChannel 上的串行发送耗时。
+    "preset": "p4",
     "tune": "ull",
     "rc": "cbr",
     "zerolatency": "1",
@@ -2127,7 +2130,9 @@ class Fmp4Pipeline:
         )
         encoder = None
         last_exc = None
-        # NVENC 的分片/关键帧周期跟随帧率：60fps 时每秒一个关键帧，断流/重连不用等 4 秒。
+        # NVENC 的关键帧周期跟随帧率：60fps 时每秒一个关键帧，断流/重连不用等 4 秒。
+        # 2 秒关键帧虽把尖峰次数减半，但单个 IDR 会涨到约 490KB（6 段发完要 62~78ms），
+        # 单次缺口更长；保留 1 秒周期 + p4 把 IDR 压到约 300KB，兼顾快恢复与更短缺口。
         nvenc_opts = dict(NVENC_FMP4_OPTS)
         nvenc_opts["g"] = str(max(1, self.fps))
         for name, options in (
