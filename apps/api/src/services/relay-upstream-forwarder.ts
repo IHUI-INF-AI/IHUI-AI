@@ -121,6 +121,8 @@ export interface UpstreamForwardRequest {
   /** chat 端点必填;images/embeddings/rerank 端点忽略(body 由 bodyOverride 提供)。
    *  2026-10-22 放宽:支持 function-calling 回环(role tool/assistant.tool_calls/多模态 content 数组) */
   messages?: Array<{ role: string; content?: unknown; [key: string]: unknown }>;
+  /** 可选系统提示词；转发时自动作为首条 system 消息拼到 messages 前。 */
+  system?: string;
   /** 上游端点(2026-09-13):chat=POST /chat/completions(默认);images=POST /images/generations;
    *  embeddings=POST /embeddings;rerank=POST /rerank */
   endpoint?: UpstreamEndpoint;
@@ -582,9 +584,12 @@ function buildOutboundBody(
     // 检索端点按 Magpie 口径：调用方 body 原样送到上游（vendor 专有字段一个不丢），只强制回填 model。
     return { ...(req.bodyOverride ?? {}), model: rawModel };
   }
+  const chatMessages = req.messages ?? [];
   const chatBody: Record<string, unknown> = {
     model: rawModel,
-    messages: req.messages ?? [],
+    messages: req.system
+      ? [{ role: "system", content: req.system }, ...chatMessages]
+      : chatMessages,
     stream: req.stream,
   };
   if (req.temperature !== undefined) chatBody.temperature = req.temperature;
