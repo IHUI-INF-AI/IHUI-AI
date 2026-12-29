@@ -209,7 +209,7 @@ export function ExamQuestionScreen({
         <View style={styles.actionRow}>
           <Button
             variant="secondary"
-            size="touch"
+            size="lg"
             style={current === 0 && styles.navDisabled}
             onPress={onPrev}
             disabled={current === 0}
@@ -226,7 +226,7 @@ export function ExamQuestionScreen({
               <Text style={styles.submitText}>{t('examQuestion.submit')}</Text>
             </Button>
           ) : (
-            <Button variant="secondary" size="touch" style={styles.navBtn} onPress={onNext}>
+            <Button variant="secondary" size="lg" style={styles.navBtn} onPress={onNext}>
               <Text style={styles.navText}>{t('examQuestion.next')}</Text>
             </Button>
           )}

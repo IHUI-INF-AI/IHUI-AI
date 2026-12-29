@@ -131,7 +131,7 @@ export function ContextReferencePanel({
                       </Tooltip>
                       {onRetry && (
                         <Button
-                          size="icon-3xs"
+                          size="icon-xs"
                           className="shrink-0 text-destructive hover:text-destructive/80"
                           onClick={() => onRetry(ref.id)}
                           aria-label={t('attachRetry')}
@@ -166,7 +166,7 @@ export function ContextReferencePanel({
                     <Tooltip content={t('contextUsage.annotateImage')}>
                       <Button
                         variant="ghost"
-                        size="icon-2xs"
+                        size="icon-xs"
                         className="text-muted-foreground hover:text-primary"
                         onClick={() => onAnnotate(ref.id)}
                         aria-label={t('contextUsage.annotateImage')}
@@ -180,7 +180,7 @@ export function ContextReferencePanel({
                     <Tooltip content={td('aiRevise')}>
                       <Button
                         variant="ghost"
-                        size="icon-2xs"
+                        size="icon-xs"
                         className="text-muted-foreground hover:text-primary"
                         onClick={() => onRevise(ref.id)}
                         aria-label={td('aiRevise')}
@@ -192,7 +192,7 @@ export function ContextReferencePanel({
                   )}
                   {onRemove && (
                     <Button
-                      size="icon-3xs"
+                      size="icon-xs"
                       aria-label={ta('close')}
                       className="shrink-0 text-muted-foreground hover:text-destructive"
                       onClick={() => onRemove(ref.id)}

@@ -110,7 +110,7 @@ export function WithdrawScreen({
           <View style={styles.labelRow}>
             <Text style={styles.label}>{tx.amountLabel ?? t('wallet.withdrawAmount')}</Text>
             {seg.showFillAll ? (
-              <Button variant="ghost" size="mini" onPress={onFillAll}>
+              <Button variant="ghost" size="xs" onPress={onFillAll}>
                 <Text style={styles.fillAll}>{tx.fillAll ?? t('withdraw.fillAll')}</Text>
               </Button>
             ) : null}
@@ -228,7 +228,7 @@ export function WithdrawScreen({
             <Text style={styles.hint}>{tx.feeHint ?? t('withdraw.feeHint', { fee: '0' })}</Text>
           )}
           {seg.showRecords ? (
-            <Button variant="ghost" size="mini" onPress={onRecords} style={styles.recordsRow}>
+            <Button variant="ghost" size="xs" onPress={onRecords} style={styles.recordsRow}>
               <Text style={styles.recordsText}>{recordsLabel}</Text>
             </Button>
           ) : null}

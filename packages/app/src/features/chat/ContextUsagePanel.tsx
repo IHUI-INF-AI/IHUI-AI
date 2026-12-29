@@ -127,7 +127,7 @@ export function ContextUsagePanel({
             原来顶端直接写 `0% · 44 / 128,000`,在 0% 档读起来像一行坏掉的乱码。 */}
         <Button
           variant="tertiary"
-          size="mini"
+          size="xs"
           onPress={() => setExpanded((v) => !v)}
           accessibilityState={{ expanded }}
         >

@@ -198,7 +198,7 @@ function ProviderStatusSummary() {
           <span className="inline-flex">
             <Button
               variant="ghost"
-              size="icon-2xs"
+              size="icon-xs"
               onClick={() => refetch()}
               disabled={isFetching}
               className="text-size-caption text-muted-foreground"

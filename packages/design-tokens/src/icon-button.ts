@@ -26,13 +26,12 @@
  *
  * 消费方式:
  *   - React: import { IconButton } from '@ihui/ui-react'  → <IconButton size="compact" />
- *   - React: import { Button } from '@ihui/ui-react'      → <Button size="icon-3xs" />
+ *   - React: import { Button } from '@ihui/ui-react'      → <Button size="icon-xs" />
  *   - 仅要类名: import { ICON_BUTTON_SIZES } from '@ihui/design-tokens'
  */
 
 export const ICON_BUTTON_SIZES = {
-  '3xs': { box: 'h-7 w-7', icon: 'h-4 w-4', svg: '' },
-  '2xs': { box: 'h-7 w-7', icon: 'h-4 w-4', svg: '' },
+  xs: { box: 'h-7 w-7', icon: 'h-4 w-4', svg: '' },
   sm: { box: 'h-8 w-8', icon: 'h-4 w-4', svg: '' },
   lg: { box: 'h-9 w-9', icon: 'h-4 w-4', svg: '' },
   xl: { box: 'h-10 w-10', icon: 'h-5 w-5', svg: '[&_svg]:size-5' },
@@ -42,13 +41,13 @@ export const ICON_BUTTON_SIZES = {
 export type IconButtonTierName = keyof typeof ICON_BUTTON_SIZES
 
 /**
- * IconButton 组件对外的 size 三档 —— 与上表五档的别名映射。
+ * IconButton 组件对外的 size 三档 —— 与上表四档的别名映射。
  * 保留 default/compact/large 三个名字是为了不破坏 81 处既有调用;
- * 名字只是别名,值与上表同源(compact→3xs / default→sm / large→xl)。
+ * 名字只是别名,值与上表同源(compact→xs / default→sm / large→xl)。
  */
 export const ICON_BUTTON_SIZE_ALIAS = {
   default: 'sm',
-  compact: '3xs',
+  compact: 'xs',
   large: 'xl',
 } as const
 

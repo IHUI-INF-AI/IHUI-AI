@@ -91,7 +91,7 @@ export function ChatHeader({
         {hasModel ? (
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             onPress={onModelPress}
             disabled={onModelPress === undefined}
             style={styles.modelRow}
@@ -124,7 +124,7 @@ export function ChatHeader({
               <Button
                 key={item.key}
                 variant="ghost"
-                size="mini"
+                size="xs"
                 onPress={item.onPress}
                 disabled={item.onPress === undefined}
                 hitSlop={{
@@ -145,7 +145,7 @@ export function ChatHeader({
             {agentName ? (
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 onPress={onAgentPress}
                 disabled={onAgentPress === undefined}
                 hitSlop={{
@@ -163,7 +163,7 @@ export function ChatHeader({
             {onHelpPress ? (
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 onPress={onHelpPress}
                 hitSlop={{
                   top: rnSpacing.sm,
@@ -179,7 +179,7 @@ export function ChatHeader({
             {onHistoryPress ? (
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 onPress={onHistoryPress}
                 hitSlop={{
                   top: rnSpacing.sm,
@@ -194,7 +194,7 @@ export function ChatHeader({
             {showClear && onClearPress ? (
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 onPress={onClearPress}
                 hitSlop={{
                   top: rnSpacing.sm,
@@ -228,7 +228,7 @@ export function ChatCollapsibleCard({
     <View style={styles.card}>
       <Button
         variant="tertiary"
-        size="mini"
+        size="xs"
         onPress={onToggle}
         style={styles.cardButton}
         hitSlop={{

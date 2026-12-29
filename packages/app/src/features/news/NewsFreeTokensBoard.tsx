@@ -233,14 +233,14 @@ export function NewsFreeTokensBoard({ t, colorScheme = 'light', header, onOpenLi
           {t('aiNews.freeTokens.desc')}
         </Text>
         <View style={styles.actionRow}>
-          <Button variant="secondary" size="mini" onPress={() => setReportOpen((open) => !open)}>
+          <Button variant="secondary" size="xs" onPress={() => setReportOpen((open) => !open)}>
             <Text style={[styles.actionText, { color: secondaryInk }]}>
               {reportOpen
                 ? t('aiNews.freeTokens.reportCollapse')
                 : t('aiNews.freeTokens.reportOpen')}
             </Text>
           </Button>
-          <Button variant="tertiary" size="mini" disabled={loading} onPress={() => void load()}>
+          <Button variant="tertiary" size="xs" disabled={loading} onPress={() => void load()}>
             <Text style={styles.actionText}>
               {loading ? t('aiNews.freeTokens.refreshing') : t('aiNews.freeTokens.refresh')}
             </Text>
@@ -336,7 +336,7 @@ export function NewsFreeTokensBoard({ t, colorScheme = 'light', header, onOpenLi
           <View style={styles.actionRow}>
             <Button
               variant="default"
-              size="mini"
+              size="xs"
               disabled={reportBusy || !reportUrl.trim()}
               onPress={() => void submitReport()}
             >

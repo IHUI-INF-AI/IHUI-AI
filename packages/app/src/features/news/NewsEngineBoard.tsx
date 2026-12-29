@@ -112,7 +112,7 @@ export function NewsEngineBoard({ t, colorScheme = 'light', header }: Props) {
                   <View style={styles.actionRow}>
                     <Button
                       variant="tertiary"
-                      size="mini"
+                      size="xs"
                       onPress={() => void openExternal(cluster.representativeUrl)}
                     >
                       <Text style={styles.actionText}>{t('aiNews.newsEngine.clusterReadRep')}</Text>
@@ -173,7 +173,7 @@ export function NewsEngineBoard({ t, colorScheme = 'light', header }: Props) {
                   <View style={styles.actionRow}>
                     <Button
                       variant="tertiary"
-                      size="mini"
+                      size="xs"
                       onPress={() => void openExternal(item.url)}
                     >
                       <Text style={styles.actionText}>{t('aiNews.newsEngine.rnReadArticle')}</Text>
@@ -219,7 +219,7 @@ export function NewsEngineBoard({ t, colorScheme = 'light', header }: Props) {
                 {source.url ? (
                   <Button
                     variant="tertiary"
-                    size="mini"
+                    size="xs"
                     onPress={() => void openExternal(source.url)}
                   >
                     <Text style={styles.actionText}>{t('aiNews.newsEngine.rnOpenSource')}</Text>

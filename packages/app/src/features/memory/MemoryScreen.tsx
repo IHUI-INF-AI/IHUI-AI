@@ -215,7 +215,7 @@ export function MemoryScreen({
           {onOpenDetail ? (
             <Button
               variant="outline"
-              size="mini"
+              size="xs"
               style={styles.detailBtn}
               onPress={() => onOpenDetail(item.id)}
               accessibilityLabel={t('memory.detail')}
@@ -225,7 +225,7 @@ export function MemoryScreen({
           ) : null}
           <Button
             variant="destructive-outline"
-            size="mini"
+            size="xs"
             style={styles.deleteBtn}
             onPress={() => onDelete(item)}
             disabled={deleting}
@@ -266,7 +266,7 @@ export function MemoryScreen({
         {onLongTermImportant ? (
           <Button
             variant="outline"
-            size="mini"
+            size="xs"
             style={styles.detailBtn}
             onPress={() => onLongTermImportant(item.memory_id)}
           >
@@ -276,7 +276,7 @@ export function MemoryScreen({
         {onLongTermDelete ? (
           <Button
             variant="destructive-outline"
-            size="mini"
+            size="xs"
             style={styles.deleteBtn}
             onPress={() => onLongTermDelete(item.memory_id)}
           >
@@ -452,7 +452,7 @@ export function MemoryScreen({
         headerAction={
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             onPress={onCloseCreate}
             accessibilityLabel={t('common.cancel')}
           >
@@ -499,7 +499,7 @@ export function MemoryScreen({
         />
         <Button
           variant="default"
-          size="touch"
+          size="lg"
           style={styles.saveBtn}
           onPress={onCreateSubmit}
           disabled={saving}

@@ -367,7 +367,7 @@ export function NavBar({
           {onJoinClick ? (
             <Button
               variant="secondary"
-              size="touch"
+              size="lg"
               onPress={onJoinClick}
               hitSlop={ACTION_HIT_SLOP}
               style={styles.joinButton}
@@ -391,7 +391,7 @@ export function NavBar({
           {rightText ? (
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               onPress={onRightClick}
               hitSlop={ACTION_HIT_SLOP}
               style={styles.rightTextBtn}

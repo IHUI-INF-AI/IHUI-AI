@@ -45,7 +45,7 @@ export function MasterTasksHeader({
       {onRefresh ? (
         <Button
           variant="outline"
-          size="mini"
+          size="xs"
           onPress={onRefresh}
           style={styles.headerAction as ViewStyle}
           accessibilityLabel={t('masterTasks.refresh')}

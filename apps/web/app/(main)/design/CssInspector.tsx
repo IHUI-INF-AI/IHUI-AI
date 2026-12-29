@@ -51,8 +51,8 @@ function CssPropRow({
     const hex = normalizeColorHex(value)
     inputEl = (
       <div style={{ display: 'flex', gap: 4, flex: 1, minWidth: 0 }}>
-        <Input
-          className="inline-block shadow-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+        <input
+          className="focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           type="color"
           value={hex || '#000000'}
           onChange={(e) => onChange(e.target.value)}

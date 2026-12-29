@@ -172,7 +172,7 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
             />
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               aria-label="添加子项"
               onClick={() => apply((current) => addMindNoteChild(current, node.id, '新节点'))}
             >
@@ -200,7 +200,7 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
                 </Button>
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   aria-label="删除节点"
                   onClick={() => apply((current) => removeMindNoteNode(current, node.id))}
                 >

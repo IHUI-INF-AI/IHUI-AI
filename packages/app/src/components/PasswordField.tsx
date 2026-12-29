@@ -106,7 +106,7 @@ export function PasswordField({
       <View style={[styles.eye, eyeStyle]}>
         <Button
           variant="icon-muted"
-          size="icon-3xs"
+          size="icon-xs"
           accessibilityLabel={visible ? hideLabel : showLabel}
           disabled={!editable}
           hitSlop={8}

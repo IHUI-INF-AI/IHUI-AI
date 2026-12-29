@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
@@ -110,29 +114,29 @@ export function HomeTickerPreview() {
     <Card className="p-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold">{t('title')}</h2>
-          <p className="text-xs text-muted-foreground">{t('desc')}</p>
+          <h2 className="text-body font-semibold">{t('title')}</h2>
+          <p className="font-[weight:inherit] text-label text-muted-foreground">{t('desc')}</p>
         </div>
         <Link
           href="/"
           target="_blank"
           rel="noreferrer"
-          className="shrink-0 text-xs font-medium text-primary hover:underline"
+          className="shrink-0 text-label font-medium text-primary hover:underline"
         >
           {t('openHome')}
         </Link>
       </div>
 
       {err ? (
-        <p className="mt-2 text-xs text-danger-text" role="alert">
+        <p className="font-[weight:inherit] mt-2 text-label text-danger-text" role="alert">
           {err}
         </p>
       ) : null}
 
       {isLoading || !live ? (
-        <p className="mt-3 text-xs text-muted-foreground">{t('loading')}</p>
+        <p className="font-[weight:inherit] mt-3 text-label text-muted-foreground">{t('loading')}</p>
       ) : live.length === 0 ? (
-        <p className="mt-3 text-xs text-muted-foreground">{t('empty')}</p>
+        <p className="font-[weight:inherit] mt-3 text-label text-muted-foreground">{t('empty')}</p>
       ) : (
         <div className="mt-3 flex flex-col gap-1.5">
           {live.map((item) => {
@@ -151,12 +155,12 @@ export function HomeTickerPreview() {
                 >
                   {tm(KIND_BADGE[item.kind])}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm">{item.text}</span>
+                <span className="font-[weight:inherit] min-w-0 flex-1 truncate text-body">{item.text}</span>
                 {isAuto ? (
                   <div className="flex shrink-0 items-center gap-1">
                     <Button
                       type="button"
-                      size="2xs"
+                      size="xs"
                       variant="tertiary"
                       disabled={saveMut.isPending}
                       onClick={() => togglePin(item.text)}
@@ -165,7 +169,7 @@ export function HomeTickerPreview() {
                     </Button>
                     <Button
                       type="button"
-                      size="2xs"
+                      size="xs"
                       variant="ghost"
                       disabled={saveMut.isPending}
                       onClick={() => toggleHide(item.text)}
@@ -182,19 +186,19 @@ export function HomeTickerPreview() {
 
       {hiddenItems.length > 0 ? (
         <div className="mt-3">
-          <p className="text-xs font-medium text-muted-foreground">{t('hiddenTitle')}</p>
+          <p className="text-label font-medium text-muted-foreground">{t('hiddenTitle')}</p>
           <div className="mt-1.5 flex flex-col gap-1">
             {hiddenItems.map((item) => (
               <div
                 key={item.id}
                 className="flex items-center gap-2 rounded-md bg-muted/50 px-2.5 py-1.5"
               >
-                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                <span className="font-[weight:inherit] min-w-0 flex-1 truncate text-label text-muted-foreground">
                   {item.text}
                 </span>
                 <Button
                   type="button"
-                  size="2xs"
+                  size="xs"
                   variant="tertiary"
                   disabled={saveMut.isPending}
                   onClick={() => toggleHide(item.text)}
@@ -209,3 +213,4 @@ export function HomeTickerPreview() {
     </Card>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

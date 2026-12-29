@@ -133,7 +133,7 @@ export default function AdminPromotionRulePage() {
           <Button
             aria-label={translate('edit')}
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             onClick={() => crud.openEdit(row)}
           >
             <Pencil className="h-4 w-4" />
@@ -141,7 +141,7 @@ export default function AdminPromotionRulePage() {
           <RowDeleteButton
             aria-label={translate('delete')}
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             onClick={() => void crud.remove(row.id)}
             tone="default"
             iconClassName="h-4 w-4 text-rose-500"

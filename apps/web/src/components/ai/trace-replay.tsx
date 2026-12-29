@@ -163,7 +163,7 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
           <div className="mt-1 flex items-center justify-end gap-1.5">
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={handlePlay}
               disabled={total === 0}
@@ -175,7 +175,7 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
             </Button>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={handleStep}
               disabled={pb.finished}
@@ -187,7 +187,7 @@ export function TraceReplay({ toolCalls }: { toolCalls: ToolCall[] }) {
             </Button>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={handleReset}
               aria-label={t('reset')}

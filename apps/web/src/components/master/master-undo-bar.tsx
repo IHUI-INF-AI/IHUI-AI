@@ -66,7 +66,7 @@ export function MasterUndoBar({
         <Button
           type="button"
           variant="ghost"
-          size="2xs"
+          size="xs"
           disabled={undoing}
           onClick={() => void handleUndo()}
           className="shrink-0"

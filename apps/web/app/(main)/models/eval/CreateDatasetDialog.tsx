@@ -150,7 +150,7 @@ export function CreateDatasetDialog({ open, onOpenChange, onSuccess }: CreateDat
                     </span>
                     {items.length > 1 && (
                       <Button
-                        size="icon-3xs"
+                        size="icon-xs"
                         type="button"
                         className="text-muted-foreground hover:text-destructive"
                         onClick={() => removeItem(i)}

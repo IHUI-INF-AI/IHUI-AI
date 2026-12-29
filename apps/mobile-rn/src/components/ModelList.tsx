@@ -500,7 +500,7 @@ function PickerRow({
           </Tappable>
           <Button
             variant={detailsOpen ? 'secondary' : 'icon-muted'}
-            size="icon-sm"
+            size="icon"
             style={styles.detailBtn}
             onPress={() => setDetailsOpen((v) => !v)}
             accessibilityRole="button"

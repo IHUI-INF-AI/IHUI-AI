@@ -249,7 +249,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
               return (
                 <Button
                   variant="bare"
-                  size="2xs"
+                  size="xs"
                   key={option.key}
                   type="button"
                   onClick={() => setMessageView(option.key)}

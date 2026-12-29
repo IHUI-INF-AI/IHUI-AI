@@ -417,7 +417,7 @@ export function UnifiedPasteReferencePreview({
           </span>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={onDismiss}
             aria-label={t('pastePreviewDismiss')}
@@ -537,7 +537,7 @@ export function UnifiedPasteReferencePreview({
       ))}
       <Button
         variant="bare"
-        size="icon-3xs"
+        size="icon-xs"
         type="button"
         onClick={onDismiss}
         aria-label={t('pastePreviewDismiss')}

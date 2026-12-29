@@ -76,7 +76,7 @@ export function CodeBlock({ code, language }: CodeBlockProps): React.ReactElemen
         >
           {language ?? 'text'}
         </span>
-        <Button size="icon-2xs" variant="ghost" onClick={handleCopy} aria-label={tA11y('copyCode')}>
+        <Button size="icon-xs" variant="ghost" onClick={handleCopy} aria-label={tA11y('copyCode')}>
           {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
         </Button>
       </div>

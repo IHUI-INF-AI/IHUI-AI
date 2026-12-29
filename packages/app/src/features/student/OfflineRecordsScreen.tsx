@@ -278,7 +278,7 @@ export function OfflineRecordsScreen({
                 </View>
                 <Button
                   variant="icon-muted"
-                  size="icon-2xs"
+                  size="icon-xs"
 
                   accessibilityLabel={t('offlineRecordsPage.edit')}
                   onPress={() => onEdit?.(record)}
@@ -287,7 +287,7 @@ export function OfflineRecordsScreen({
                 </Button>
                 <Button
                   variant="icon-muted"
-                  size="icon-2xs"
+                  size="icon-xs"
 
                   accessibilityLabel={t('studentPage.delete')}
                   onPress={() => onDelete?.(record)}

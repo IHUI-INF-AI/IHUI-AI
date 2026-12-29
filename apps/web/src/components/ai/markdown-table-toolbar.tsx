@@ -96,7 +96,7 @@ export function buildCsvText(rows: string[][]): string {
 }
 
 // 原实现是本文件私有的一份图标按钮样式:漏 shrink-0 与 disabled 三件、hover 用 bg-muted、焦点环写裸 outline(一旦被 cn() 合并就会被 twMerge 吞掉,环直接画不出来)。改走共享层。
-const ICON_BUTTON_BASE = `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_SIZES['3xs'].box}`
+const ICON_BUTTON_BASE = `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_SIZES.xs.box}`
 
 /** 工具栏按钮:文案走 §19 五语言词表 chat.markdownTable.*,hover 提示用项目 Tooltip(禁原生 title) */
 function ToolbarButton({
@@ -278,7 +278,7 @@ export function MarkdownTableToolbar({ tableRef }: MarkdownTableToolbarProps) {
           className="max-w-[95vw] [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-muted"
         >
           <DialogHeader>
-            <DialogTitle className="text-sm">{t('markdownTable.fullscreenTitle')}</DialogTitle>
+            <DialogTitle className="font-[weight:inherit] text-body">{t('markdownTable.fullscreenTitle')}</DialogTitle>
           </DialogHeader>
           {/* 2026-09-25:全屏里放同一张表的克隆(appendChild 会把原节点搬走,
               工具栏随即失去回读源)。克隆发生在点击那一刻,用户点击前对表做的

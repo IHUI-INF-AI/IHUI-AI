@@ -64,7 +64,7 @@ export function PurchaseNoticePopUp({
         <Button
           style={{ flex: 1 }}
           variant="default"
-          size="touch"
+          size="lg"
           onPress={onPrimary}
           accessibilityLabel={primaryLabel}
         >

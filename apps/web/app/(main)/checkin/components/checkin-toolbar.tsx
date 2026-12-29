@@ -88,7 +88,7 @@ export function CheckinToolbar({
         )}
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button variant="ghost" size="icon-sm" onClick={onRefresh} aria-label={t('refresh')}>
+        <Button variant="ghost" size="icon" onClick={onRefresh} aria-label={t('refresh')}>
           <RefreshCw className="h-4 w-4" />
         </Button>
         <Button

@@ -109,7 +109,7 @@ export function MessageFeedbackActions({
   const btn = (r: Rating, Icon: typeof ThumbsUp, testId: string) => (
     <Button
       variant="bare"
-      size="icon-2xs"
+      size="icon-xs"
       type="button"
       onClick={() => void submit(r)}
       disabled={disabled || busy}

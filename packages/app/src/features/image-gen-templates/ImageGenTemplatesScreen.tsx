@@ -228,7 +228,7 @@ export function ImageGenTemplatesScreen({
             {notice ? <Text style={styles.notice}>{notice}</Text> : null}
             <Button
               variant="default"
-              size="touch"
+              size="lg"
               disabled={!preview?.prompt}
               onPress={() => {
                 if (preview?.prompt) onCopy(preview.prompt)
@@ -239,7 +239,7 @@ export function ImageGenTemplatesScreen({
             </Button>
             <Button
               variant="outline"
-              size="touch"
+              size="lg"
               disabled={!preview?.prompt}
               onPress={() => {
                 if (preview) onCopyAndCreate(preview)

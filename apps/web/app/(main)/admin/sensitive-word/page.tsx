@@ -119,13 +119,13 @@ export default function AdminSensitiveWordPage() {
       align: 'right',
       render: (w) => (
         <div className="flex items-center justify-end gap-1">
-          <Button aria-label={tf('edit')} variant="ghost" size="icon-sm" onClick={() => crud.openEdit(w)}>
+          <Button aria-label={tf('edit')} variant="ghost" size="icon" onClick={() => crud.openEdit(w)}>
             <Pencil className="h-4 w-4" />
           </Button>
           <RowDeleteButton
             aria-label={tf('delete')}
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             onClick={() => void crud.remove(w.id)}
             tone="default"
             iconClassName="h-4 w-4 text-rose-500"

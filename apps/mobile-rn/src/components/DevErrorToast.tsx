@@ -161,7 +161,7 @@ export function DevErrorToast() {
           </View>
         ) : null}
         <CloseButton
-          size="3xs"
+          size="xs"
           tone="onDark"
           hitSlop={8}
           onPress={clearErrors}

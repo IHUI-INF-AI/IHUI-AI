@@ -41,7 +41,7 @@ export function UnifiedBulkBar({
         {pickedStoppedCount > 0 && (
           <Button
             variant="ghost"
-            size="2xs"
+            size="xs"
             disabled={ctx.bulkBusy}
             onClick={() => void ctx.bulkApplyByIds(stoppedIds, 'enable')}
             className="px-1.5 text-size-caption"
@@ -53,7 +53,7 @@ export function UnifiedBulkBar({
         {pickedActiveCount > 0 && (
           <Button
             variant="ghost"
-            size="2xs"
+            size="xs"
             disabled={ctx.bulkBusy}
             onClick={() => void ctx.bulkApplyByIds(activeIds, 'disable')}
             className="px-1.5 text-size-caption"
@@ -64,7 +64,7 @@ export function UnifiedBulkBar({
         )}
         <Button
           variant="ghost"
-          size="2xs"
+          size="xs"
           disabled={ctx.bulkBusy}
           onClick={onClear}
           className="px-1.5 text-size-caption text-master-ink-subtle"

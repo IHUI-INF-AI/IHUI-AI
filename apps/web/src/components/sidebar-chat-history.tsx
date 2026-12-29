@@ -917,7 +917,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
           <DropdownMenuTrigger asChild>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={(e) => e.stopPropagation()}
               disabled={busyId === item.id}
@@ -1211,7 +1211,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
             {/* V3 #62:搜索开关(收起态放大镜,激活态 X + 高亮;展开的输入框渲染在标题行下方) */}
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               aria-label={t2('searchAriaLabel')}
               aria-expanded={searchOpen}
@@ -1228,7 +1228,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
                 它开的是一条动作条而不是输入框,且再点一次是"退出并清空选中"。 */}
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               aria-label={t('selectModeAriaLabel')}
               aria-pressed={selection.selectionMode}
@@ -1247,7 +1247,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="bare"
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     aria-label={tc('org.filterLabel')}
                     data-testid="conversation-folder-filter"
@@ -1287,7 +1287,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
                         </DropdownMenuItem>
                         <Button
                           variant="bare"
-                          size="icon-3xs"
+                          size="icon-xs"
                           type="button"
                           onClick={() => handleGroupPinToggle(f)}
                           aria-label={pinned ? t('groupUnpin') : t('groupPin')}
@@ -1313,7 +1313,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   type="button"
                   aria-label={t('sorting.label')}
                   data-testid="conversation-sort-toggle"

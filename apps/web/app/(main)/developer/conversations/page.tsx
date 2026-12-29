@@ -219,7 +219,7 @@ export default function ConversationsPage() {
                     <div className="flex items-center gap-3">
                       <Button
                         variant="icon-muted"
-                        size="icon-3xs"
+                        size="icon-xs"
                         onClick={() => toggleExpand(c.conversationId)}
                         className="shrink-0 text-muted-foreground hover:text-foreground"
                         aria-label={isExpanded ? t('collapse') : t('expand')}
@@ -265,7 +265,7 @@ export default function ConversationsPage() {
                             </Button>
                             <Button
                               variant="icon-muted"
-                              size="icon-3xs"
+                              size="icon-xs"
                               onClick={() => startEdit(c)}
                               className="shrink-0 text-muted-foreground hover:text-foreground"
                               aria-label={t('editTitle')}

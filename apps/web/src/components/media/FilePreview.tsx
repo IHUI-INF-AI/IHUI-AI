@@ -739,7 +739,7 @@ function ImagePreview({
             <Button
               type="button"
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               className={toolBtn}
               onClick={() => go(-1)}
               aria-label={te('imagePreview.prev')}
@@ -750,7 +750,7 @@ function ImagePreview({
             <Button
               type="button"
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               className={toolBtn}
               onClick={() => go(1)}
               aria-label={te('imagePreview.next')}
@@ -770,7 +770,7 @@ function ImagePreview({
             <Button
               type="button"
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               className={toolBtn}
               onClick={() => zoomBy('out')}
               aria-label={te('imagePreview.zoomOut')}
@@ -784,7 +784,7 @@ function ImagePreview({
             <Button
               type="button"
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               className={toolBtn}
               onClick={() => zoomBy('in')}
               aria-label={te('imagePreview.zoomIn')}
@@ -811,7 +811,7 @@ function ImagePreview({
             <Button
               type="button"
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               className={toolBtn}
               onClick={() => void handleSave()}
               aria-label={te('imagePreview.save')}
@@ -825,7 +825,7 @@ function ImagePreview({
               <Button
                 type="button"
                 variant="bare"
-                size="icon-3xs"
+                size="icon-xs"
                 className={toolBtn}
                 onClick={handleSaveFallback}
                 aria-label={t('download')}
@@ -837,7 +837,7 @@ function ImagePreview({
             <Button
               type="button"
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               className={toolBtn}
               onClick={() => void handleCopy()}
               aria-label={te('imagePreview.copy')}

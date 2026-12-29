@@ -308,7 +308,7 @@ export function LoginPopUp({
             </Button>
             <Button
               variant="secondary"
-              size="touch"
+              size="lg"
               style={styles.secondaryButton}
               onPress={onSecondary}
             >
@@ -569,7 +569,7 @@ function ProfileForm({
         {showUpgrade ? (
           <Button
             variant="vip"
-            size="mini"
+            size="xs"
             style={styles.upgradeButton}
             onPress={onUpgrade}
             accessibilityLabel={t('lp.upgradeA11y')}
@@ -600,7 +600,7 @@ function ProfileForm({
         {onBindPhone ? (
           <Button
             variant="default"
-            size="mini"
+            size="xs"
             onPress={() => void handleBindPhone()}
             disabled={bindPhoneLoading}
             accessibilityLabel={t('lp.bindA11y')}
@@ -626,7 +626,7 @@ function ProfileForm({
         {onSave ? (
           <Button
             variant="outline"
-            size="touch"
+            size="lg"
             style={styles.footerButtonLayout}
             onPress={handleSave}
             accessibilityLabel={t('lp.saveA11y')}
@@ -637,7 +637,7 @@ function ProfileForm({
         {onLogout ? (
           <Button
             variant="destructive-outline"
-            size="touch"
+            size="lg"
             style={styles.footerButtonLayout}
             onPress={onLogout}
             accessibilityLabel={t('lp.logoutA11y')}

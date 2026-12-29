@@ -122,7 +122,7 @@ export function CategoryTable({
         <>
           <div className="flex justify-end gap-1">
             <Tooltip content={tc('edit')}>
-              <Button size="icon-sm" variant="ghost" onClick={() => onEdit(c)}>
+              <Button size="icon" variant="ghost" onClick={() => onEdit(c)}>
                 <Pencil className="h-4 w-4" />
               </Button>
             </Tooltip>

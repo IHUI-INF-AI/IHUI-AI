@@ -78,7 +78,7 @@ export function MasterArtifactCard({
         {onOpenArtifact ? (
           <Button
             variant="outline"
-            size="mini"
+            size="xs"
             onPress={() => {
               onError('')
               // 打开是宿主的活（下载/预览/唤起系统）。失败只在这里留一行提示，

@@ -93,7 +93,7 @@ export function ProductTable({ list, isLoading, error, deletePending, onEdit, on
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="icon-sm" onClick={() => onEdit(p)}>
+              <Button variant="ghost" size="icon" onClick={() => onEdit(p)}>
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>

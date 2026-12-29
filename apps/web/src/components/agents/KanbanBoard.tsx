@@ -260,7 +260,7 @@ export function KanbanBoard() {
           <Button
             aria-label={tk('refreshBoard')}
             variant="outline"
-            size="icon-sm"
+            size="icon"
             onClick={() => refetch()}
             disabled={isLoading}
           >

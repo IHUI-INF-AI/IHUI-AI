@@ -168,7 +168,7 @@ export function AgentPlanProgressScreen() {
             colorScheme={resolvedTheme}
             style={styles.input}
           />
-          <Button variant="default" size="regular" onPress={() => void load()}>
+          <Button variant="default" size="default" onPress={() => void load()}>
             {t('planProgress.load')}
           </Button>
         </View>

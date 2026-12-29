@@ -74,7 +74,7 @@ export function LevelTable({
             <Tooltip content={t('edit')}>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 aria-label={t('edit')}
                 onClick={() => onEdit(l)}
               >

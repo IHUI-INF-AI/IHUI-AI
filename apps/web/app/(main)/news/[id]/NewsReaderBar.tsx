@@ -329,7 +329,7 @@ export function NewsReaderBar({
               <Button
                 type="button"
                 variant="secondary"
-                size="2xs"
+                size="xs"
                 onClick={speech.cycleRate}
                 aria-label="切换朗读语速"
               >
@@ -338,7 +338,7 @@ export function NewsReaderBar({
               <Button
                 type="button"
                 variant="secondary"
-                size="icon-3xs"
+                size="icon-xs"
                 aria-label="停止朗读"
                 onClick={speech.stop}
               >

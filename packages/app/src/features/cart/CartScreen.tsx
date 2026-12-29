@@ -109,7 +109,7 @@ export function CartScreen({
         <View style={styles.qtyRow}>
           <Button
             variant="secondary"
-            size="icon-3xs"
+            size="icon-xs"
 
             disabled={item.quantity <= 1}
             onPress={() => onQuantityChange(item.id, -1)}
@@ -124,7 +124,7 @@ export function CartScreen({
           <Text style={styles.qtyValue}>{item.quantity}</Text>
           <Button
             variant="secondary"
-            size="icon-3xs"
+            size="icon-xs"
 
             onPress={() => onQuantityChange(item.id, 1)}
 
@@ -136,7 +136,7 @@ export function CartScreen({
       </View>
       <Button
         variant="icon-muted"
-        size="icon-sm"
+        size="icon"
 
         onPress={() => onRemove(item.id)}
 

@@ -87,7 +87,7 @@ export function CertDetailScreen({
           </View>
           <Button
             variant="success-outline"
-            size="md"
+            size="default"
             style={styles.verifyBtn}
             onPress={() => onVerify?.(item.certNo)}
             hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm}}

@@ -171,7 +171,7 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
       <div className="flex items-center gap-2.5 bg-muted/40 px-4 py-3">
         {onBack ? (
           <Button
-            size="icon-sm"
+            size="icon"
             variant="bare"
             type="button"
             onClick={onBack}

@@ -264,7 +264,7 @@ export default function AddressesScreen() {
             </Button>
             <Button
               variant="ghost"
-              size="md"
+              size="default"
               onPress={() => {
                 setForm(null)
                 setEditId(null)
@@ -318,19 +318,19 @@ export default function AddressesScreen() {
                     {!a.isDefault ? (
                       <Button
                         variant="ghost"
-                        size="mini"
+                        size="xs"
                         onPress={() => void onSetDefault(a)}
                         disabled={busyId === a.id}
                       >
                         <Text style={styles.actionText}>{t('addresses.setDefault')}</Text>
                       </Button>
                     ) : null}
-                    <Button variant="ghost" size="mini" onPress={() => startEdit(a)}>
+                    <Button variant="ghost" size="xs" onPress={() => startEdit(a)}>
                       <Text style={styles.actionText}>{t('addresses.edit')}</Text>
                     </Button>
                     <Button
                       variant="ghost"
-                      size="mini"
+                      size="xs"
                       onPress={() => onDelete(a)}
                       disabled={busyId === a.id}
                     >

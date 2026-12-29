@@ -803,7 +803,7 @@ export function Leaderboard({ entries }: Props) {
                     <td className="px-2 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
                       <Button
                         variant="bare"
-                        size="icon-3xs"
+                        size="icon-xs"
                         type="button"
                         onClick={() => toggleFav(entry)}
                         className="transition-colors hover:bg-accent"
@@ -908,7 +908,7 @@ export function Leaderboard({ entries }: Props) {
                       <Button
                         asChild
                         variant="bare"
-                        size="icon-3xs"
+                        size="icon-xs"
                         aria-label={t('modelPage.detailLink')}
                         className="text-muted-foreground/60 transition-colors hover:bg-accent hover:text-foreground"
                       >

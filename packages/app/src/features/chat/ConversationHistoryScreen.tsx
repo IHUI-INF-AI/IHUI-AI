@@ -142,7 +142,7 @@ export function ConversationHistoryScreen({
           />
         </View>
         {showClearAll ? (
-          <Button variant="ghost" size="mini" onPress={onClearAll} testID="history-clear-all">
+          <Button variant="ghost" size="xs" onPress={onClearAll} testID="history-clear-all">
             <Text style={styles.clearAll}>{t('ai.historyPage.clearAll')}</Text>
           </Button>
         ) : null}
@@ -156,7 +156,7 @@ export function ConversationHistoryScreen({
       {degraded && !loading ? (
         <View style={styles.noticeRow}>
           <Text style={styles.noticeText}>{t('ai.historyPage.fallbackNotice')}</Text>
-          <Button variant="tertiary" size="mini" style={styles.retry} onPress={onRetry}>
+          <Button variant="tertiary" size="xs" style={styles.retry} onPress={onRetry}>
             <Text style={styles.retryText}>{t('common.retry')}</Text>
           </Button>
         </View>

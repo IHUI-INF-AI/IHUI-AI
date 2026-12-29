@@ -51,7 +51,7 @@ export function CirclePostImagePicker({
           >
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={() => onRemoveImage(img.key)}
               className="absolute right-1 top-1 bg-background/80 text-foreground"

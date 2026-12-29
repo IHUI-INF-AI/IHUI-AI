@@ -65,7 +65,7 @@ export function MobileVoiceFab({ className }: { className?: string }) {
     <>
       <Button
         variant="bare"
-        size="2xl"
+        size="lg"
         ref={fabRef}
         type="button"
         onClick={() => setOpen(true)}

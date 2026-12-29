@@ -40,7 +40,7 @@ export function AiDiagnoseOverlay({
         <Tooltip content={t('terminalPanel.close')}>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={onClose}

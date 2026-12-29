@@ -135,7 +135,7 @@ export function NewsInfoTable(props: Props) {
           <div className="flex items-center justify-end gap-1">
             <HasPermi code="ai:information:edit">
               <Tooltip content={tc('edit')}>
-                <Button variant="ghost" size="icon-sm" onClick={() => openEditInfo(info)}>
+                <Button variant="ghost" size="icon" onClick={() => openEditInfo(info)}>
                   <Edit className="h-4 w-4" />
                 </Button>
               </Tooltip>

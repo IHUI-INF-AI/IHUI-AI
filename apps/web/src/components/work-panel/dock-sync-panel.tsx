@@ -71,7 +71,7 @@ export function DockSyncPanel({ t, controller }: DockSyncPanelProps) {
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <Button
           type="button"
-          size="2xs"
+          size="xs"
           variant="tertiary"
           disabled={signedOut || syncing}
           onClick={() => void syncNow()}

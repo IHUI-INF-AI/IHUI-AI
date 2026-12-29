@@ -49,7 +49,7 @@ export function HomeHeader({
           trailingSlot={
             <span className="flex items-center gap-0.5">
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="bare"
                 type="button"
                 onClick={() => toast.info(t('voiceHint'))}
@@ -60,7 +60,7 @@ export function HomeHeader({
                 <Mic className="h-4 w-4" />
               </Button>
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="bare"
                 type="button"
                 onClick={() => toast.info(t('imageHint'))}

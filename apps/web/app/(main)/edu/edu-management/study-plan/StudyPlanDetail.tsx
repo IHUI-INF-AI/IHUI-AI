@@ -281,7 +281,7 @@ export function StudyPlanDetail({
                 <Button
                   aria-label={t('prevWeek')}
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   onClick={() => onWeekOffset((o) => o - 1)}
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -297,7 +297,7 @@ export function StudyPlanDetail({
                 <Button
                   aria-label={t('nextWeek')}
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   onClick={() => onWeekOffset((o) => o + 1)}
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -524,7 +524,7 @@ export function StudyPlanDetail({
                           )}
                           {!isStudentMode && (
                             <RowDeleteButton
-                              size="icon-3xs"
+                              size="icon-xs"
                               aria-label={t('delete')}
                               className="text-destructive"
                               onClick={() => onDeleteChildItem(child.id)}

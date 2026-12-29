@@ -207,7 +207,7 @@ export function NewsletterScreen({
 
               <Button
                 variant="default"
-                size="touch"
+                size="lg"
                 accessibilityRole="button"
                 accessibilityState={{
                   disabled: status === 'loading' || !agreed || !email,

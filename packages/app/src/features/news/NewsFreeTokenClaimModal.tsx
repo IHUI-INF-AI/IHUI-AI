@@ -144,7 +144,7 @@ export function NewsFreeTokenClaimModal({
               <Text style={styles.provider}>{offer.provider}</Text>
               <Text style={styles.title}>{t('aiNews.freeTokens.claim.title')}</Text>
             </View>
-            <Button variant="tertiary" size="mini" onPress={onClose}>
+            <Button variant="tertiary" size="xs" onPress={onClose}>
               <Text style={[styles.actionText, { color: secondaryInk }]}>
                 {t('aiNews.freeTokens.claim.close')}
               </Text>
@@ -213,7 +213,7 @@ export function NewsFreeTokenClaimModal({
           {(status === 'needs_login' || status === 'needs_human') && !run?.resumeRequestedAt ? (
             <Button
               variant="default"
-              size="mini"
+              size="xs"
               disabled={resuming}
               onPress={() => void resume()}
               accessibilityLabel={t('aiNews.freeTokens.claim.resumeLabel')}
@@ -260,7 +260,7 @@ export function NewsFreeTokenClaimModal({
               {offer.claimUrl ? (
                 <Button
                   variant="tertiary"
-                  size="mini"
+                  size="xs"
                   onPress={() => onOpenUrl(offer.claimUrl || '')}
                   accessibilityLabel={t('aiNews.freeTokens.claim.manualLabel')}
                 >

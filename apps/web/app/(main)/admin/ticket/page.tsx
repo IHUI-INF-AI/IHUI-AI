@@ -143,7 +143,7 @@ export default function AdminTicketPage() {
           )}
           <Button
             aria-label={t('replyTicket')}
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             onClick={() => setReply({ id: row.id, content: '' })}
           >

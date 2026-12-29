@@ -65,7 +65,7 @@ export function TemplateDialog({ open, onClose, onApplyTemplate }: TemplateDialo
           </h3>
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={onClose}
             style={{

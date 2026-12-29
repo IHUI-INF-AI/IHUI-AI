@@ -202,7 +202,7 @@ export function EditorTabBar() {
             ) : (
               <Button
                 variant="icon-muted"
-                size="icon-3xs"
+                size="icon-xs"
                 onClick={(e) => {
                   e.stopPropagation()
                   closeTab(tab.id)

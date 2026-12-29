@@ -113,7 +113,7 @@ export function CreatedAgentsBulkReceipt({ ctx, t }: { ctx: CreatedAgentsCtx; t:
           </p>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             aria-label={t('closeReceipt')}
             onClick={() => ctx.setBulkReceipt(null)}

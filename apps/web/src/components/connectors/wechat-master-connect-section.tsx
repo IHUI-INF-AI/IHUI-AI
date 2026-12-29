@@ -247,7 +247,7 @@ export function WechatMasterConnectSection() {
         </div>
         <Button
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           onClick={() => void refresh()}
           aria-label={t('refreshAria')}
         >

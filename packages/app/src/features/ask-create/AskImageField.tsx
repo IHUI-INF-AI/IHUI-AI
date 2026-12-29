@@ -127,7 +127,7 @@ export function AskImageField({
           <AppImage source={{ uri }} style={styles.tile} resizeMode="cover" />
           <Button
             variant="destructive"
-            size="icon-3xs"
+            size="icon-xs"
             style={styles.del}
             onPress={() => onRemove(index)}
 

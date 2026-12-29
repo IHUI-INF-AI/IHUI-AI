@@ -124,7 +124,7 @@ export function SearchHistoryScreen({
                 </Tappable>
                 <Button
                   variant="icon-muted"
-                  size="icon-3xs"
+                  size="icon-xs"
                   accessibilityLabel={t('common.delete')}
                   onPress={() => onDelete(item.id)}
                   disabled={deletingId !== null}

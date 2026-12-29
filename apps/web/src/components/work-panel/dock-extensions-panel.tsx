@@ -127,7 +127,7 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
         </div>
         <Button
           type="button"
-          size="2xs"
+          size="xs"
           variant="tertiary"
           className="shrink-0 gap-1"
           disabled={disabled}
@@ -145,7 +145,7 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
       ) : error ? (
         <div className="flex flex-col items-center gap-2 px-2 py-6 text-center">
           <div className="text-label text-danger">{t('extensionsLoadFailed', { error })}</div>
-          <Button type="button" size="2xs" variant="tertiary" onClick={() => void refresh()}>
+          <Button type="button" size="xs" variant="tertiary" onClick={() => void refresh()}>
             {t('extensionsRetry')}
           </Button>
         </div>
@@ -193,7 +193,7 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
                     <span className="inline-flex">
                       <Button
                         type="button"
-                        size="icon-2xs"
+                        size="icon-xs"
                         variant="icon-muted"
                         disabled={disabled || rowBusy || !ext.enabled}
                         aria-label={`${t('extensionsOpenPopup')}: ${ext.name}`}
@@ -209,7 +209,7 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
                     <span className="inline-flex">
                       <Button
                         type="button"
-                        size="icon-2xs"
+                        size="icon-xs"
                         variant="icon-muted"
                         disabled={disabled || rowBusy || !ext.enabled}
                         aria-label={`${t('extensionsOpenOptions')}: ${ext.name}`}
@@ -238,7 +238,7 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
                 />
                 <RowDeleteButton
                   type="button"
-                  size="icon-2xs"
+                  size="icon-xs"
                   variant="icon-muted"
                   disabled={disabled || rowBusy}
                   aria-label={`${t('extensionsRemoveAria')}: ${ext.name}`}

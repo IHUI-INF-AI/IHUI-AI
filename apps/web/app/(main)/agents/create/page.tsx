@@ -140,7 +140,7 @@ export default function CreateAgentPage() {
           <Button
             type="button"
             variant="ghost"
-            size="2xs"
+            size="xs"
             onClick={clearPrefill}
             className="shrink-0"
           >

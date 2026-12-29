@@ -134,7 +134,7 @@ export function MasterTaskCard({
       />
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             onPress={() => {
               const message = talkText.trim()
               if (!message) return
@@ -196,7 +196,7 @@ export function MasterTaskCard({
                 <Button
                   key={kind}
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   onPress={() => onFollowupRun(run, kind)}
                   accessibilityLabel={t(key)}
                 >
@@ -206,7 +206,7 @@ export function MasterTaskCard({
             : null}
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             onPress={() => onFollowupRun(run, 'recap')}
             accessibilityLabel={t('masterTasks.recap')}
           >
@@ -221,7 +221,7 @@ export function MasterTaskCard({
             {run.status === 'paused' ? (
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 onPress={() => void onControl(run.id, 'resume')}
                 disabled={controlBusy !== ''}
               >
@@ -230,7 +230,7 @@ export function MasterTaskCard({
             ) : (
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 onPress={() => void onControl(run.id, 'pause')}
                 disabled={controlBusy !== ''}
               >
@@ -239,7 +239,7 @@ export function MasterTaskCard({
             )}
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               onPress={() => void onControl(run.id, 'stop')}
               disabled={controlBusy !== ''}
             >
@@ -250,7 +250,7 @@ export function MasterTaskCard({
         {onControlRun && active && onTalk ? (
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             onPress={() => setTalking((prev) => !prev)}
             disabled={controlBusy !== ''}
             accessibilityLabel={t('masterTasks.talk')}
@@ -259,7 +259,7 @@ export function MasterTaskCard({
           </Button>
         ) : null}
         {onInspect ? (
-          <Button variant="ghost" size="mini" onPress={() => onInspect(run)}>
+          <Button variant="ghost" size="xs" onPress={() => onInspect(run)}>
             {t('masterTasks.inspect')}
           </Button>
         ) : null}
@@ -268,7 +268,7 @@ export function MasterTaskCard({
         ) : (
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             onPress={() => void onToggle(run)}
           >
             <ChevronDown

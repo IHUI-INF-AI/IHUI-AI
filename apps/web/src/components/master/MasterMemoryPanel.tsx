@@ -51,7 +51,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
         {m.guest ? null : (
           <Button
             variant="bare"
-            size="icon-2xs"
+            size="icon-xs"
             type="button"
             onClick={() => void m.load()}
             className="flex text-master-ink-muted hover:bg-master-soft"

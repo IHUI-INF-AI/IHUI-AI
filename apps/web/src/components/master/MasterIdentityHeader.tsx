@@ -169,7 +169,7 @@ export function MasterIdentityHeader({
             </TooltipProvider>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               ref={renameButtonRef}
               type="button"
               aria-label={t('identityRenameAria')}
@@ -184,7 +184,7 @@ export function MasterIdentityHeader({
             {name !== resolvedDefaultName && (
               <Button
                 variant="bare"
-                size="icon-3xs"
+                size="icon-xs"
                 type="button"
                 aria-label={t('identityResetAria')}
                 disabled={saving}

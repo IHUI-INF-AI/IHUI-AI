@@ -164,7 +164,7 @@ export default function KnowledgeGraphPage() {
     <div className="py-4 container mx-auto max-w-6xl px-4 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Button aria-label={tCommon('back')} asChild variant="ghost" size="icon-sm">
+          <Button aria-label={tCommon('back')} asChild variant="ghost" size="icon">
             <Link href="/knowledge-rag" aria-label={tCommon('back')}>
               <ArrowLeft className="h-4 w-4" />
             </Link>

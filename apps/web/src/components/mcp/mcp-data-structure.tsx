@@ -68,7 +68,7 @@ function TreeNode({ name, value, depth }: TreeNodeProps) {
         {isContainer ? (
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             aria-label={expanded ? t('collapseNode') : t('expandNode')}
             aria-expanded={expanded}
             type="button"

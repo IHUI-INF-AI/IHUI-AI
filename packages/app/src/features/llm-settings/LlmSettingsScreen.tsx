@@ -457,7 +457,7 @@ export function LlmSettingsScreen({
                       {onAddModel ? (
                         <Button
                           variant="ghost"
-                          size="mini"
+                          size="xs"
                           onPress={() => onAddModel(p)}
                           style={styles.linkBtn}
                         >
@@ -474,7 +474,7 @@ export function LlmSettingsScreen({
                           {onAddModel ? (
                             <Button
                               variant="ghost"
-                              size="mini"
+                              size="xs"
                               onPress={() => onAddModel(p)}
                               style={styles.linkBtn}
                             >
@@ -514,7 +514,7 @@ export function LlmSettingsScreen({
                                   {onTestModel ? (
                                     <Button
                                       variant="icon-muted"
-                                      size="icon-2xs"
+                                      size="icon-xs"
                                       onPress={() => onTestModel(p, m)}
                                       hitSlop={4}
                                       pressedStyle={styles.btnPressed}
@@ -534,7 +534,7 @@ export function LlmSettingsScreen({
                                   {onCompareModel ? (
                                     <Button
                                       variant="icon-muted"
-                                      size="icon-2xs"
+                                      size="icon-xs"
                                       onPress={() => onCompareModel(p, m)}
                                       hitSlop={4}
                                       pressedStyle={styles.btnPressed}
@@ -546,7 +546,7 @@ export function LlmSettingsScreen({
                                   {onCopyModel ? (
                                     <Button
                                       variant="icon-muted"
-                                      size="icon-2xs"
+                                      size="icon-xs"
                                       onPress={() => onCopyModel(p, m)}
                                       hitSlop={4}
 
@@ -560,7 +560,7 @@ export function LlmSettingsScreen({
                                   {onEditModel ? (
                                     <Button
                                       variant="icon-muted"
-                                      size="icon-2xs"
+                                      size="icon-xs"
                                       onPress={() => onEditModel(p, m)}
                                       hitSlop={4}
 
@@ -574,7 +574,7 @@ export function LlmSettingsScreen({
                                   {onDeleteModel ? (
                                     <Button
                                       variant="icon-muted"
-                                      size="icon-2xs"
+                                      size="icon-xs"
                                       onPress={() => onDeleteModel(p, m)}
                                       hitSlop={4}
                                       pressedStyle={styles.btnPressed}
@@ -683,7 +683,7 @@ export function LlmSettingsScreen({
                         {onDeleteProvider ? (
                           <Button
                             variant="icon-muted"
-                            size="icon-2xs"
+                            size="icon-xs"
                             onPress={() => onDeleteProvider(p)}
                             hitSlop={4}
                             pressedStyle={styles.btnPressed}
@@ -831,7 +831,7 @@ export function LlmSettingsScreen({
           <View style={styles.wizardFooter}>
             <Button
               variant="default"
-              size="touch"
+              size="lg"
               onPress={
                 wizardStep === 3
                   ? onWizardClose

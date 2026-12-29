@@ -299,7 +299,7 @@ export function CategoryShell({
         <SheetTrigger asChild>
           <Button
             variant="icon-muted"
-            size="icon-sm"
+            size="icon"
             type="button"
             className={SHELL_TOKENS.trigger}
             aria-label={t('openNavMenu')}

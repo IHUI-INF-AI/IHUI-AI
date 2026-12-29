@@ -65,7 +65,7 @@ export function MasterTaskHierarchy({
         {onClearHierarchy ? (
           <Button
             variant="secondary"
-            size="mini"
+            size="xs"
             style={{ marginLeft: 'auto' }}
             onPress={onClearHierarchy}
             disabled={clearBusy}

@@ -244,7 +244,7 @@ export function ModelRecordScreen({
             </View>
             <Button
               variant="default"
-              size="regular"
+              size="default"
               style={styles.cta}
               onPress={onSearch}
               accessibilityLabel={t('modelRecord.search')}
@@ -326,7 +326,7 @@ export function ModelRecordScreen({
                     <View style={styles.recordActions}>
                       <Button
                         variant="ghost"
-                        size="mini"
+                        size="xs"
                         onPress={() => handleCopy(item.recordNo)}
                         accessibilityLabel={
                           copied ? t('modelRecord.copied') : t('modelRecord.copy')
@@ -345,7 +345,7 @@ export function ModelRecordScreen({
                       {item.sourceUrl ? (
                         <Button
                           variant="ghost"
-                          size="mini"
+                          size="xs"
                           accessibilityRole="link"
                           onPress={() => {
                             const url = item.sourceUrl
@@ -442,7 +442,7 @@ function SelectField({ label, value, options, onChange, styles, tk }: SelectFiel
       </Text>
       <Button
         variant="secondary"
-        size="regular"
+        size="default"
         className="justify-between"
         onPress={() => setOpen(true)}
         accessibilityLabel={`${label}: ${currentLabel}`}
@@ -469,7 +469,7 @@ function SelectField({ label, value, options, onChange, styles, tk }: SelectFiel
               <Button
                 key={opt.value || '__all__'}
                 variant={selected ? 'default' : 'ghost'}
-                size="md"
+                size="default"
                 className="justify-between"
                 onPress={() => {
                   onChange(opt.value)

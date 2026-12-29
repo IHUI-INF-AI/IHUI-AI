@@ -518,7 +518,7 @@ export function WebViewScreen({
             <Text className="mb-3 text-sm text-muted-foreground">{t('webView.loadFailed')}</Text>
             <Button
               variant="tertiary"
-              size="regular"
+              size="default"
               onPress={retry}
               accessibilityLabel={t('webView.retry')}
             >

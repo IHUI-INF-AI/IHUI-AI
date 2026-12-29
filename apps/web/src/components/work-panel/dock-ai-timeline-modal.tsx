@@ -542,7 +542,7 @@ export function DockAiTimelineModal({
           <div className="flex shrink-0 items-center gap-1">
             <Button
               type="button"
-              size="icon-2xs"
+              size="icon-xs"
               variant="icon-muted"
               aria-label={t('aiTimelineExport')}
               disabled={exporting || newestFirst.length === 0}
@@ -552,7 +552,7 @@ export function DockAiTimelineModal({
             </Button>
             <Button
               type="button"
-              size="icon-2xs"
+              size="icon-xs"
               variant="icon-muted"
               aria-label={t('aiTimelineRefresh')}
               disabled={refreshing}
@@ -562,7 +562,7 @@ export function DockAiTimelineModal({
             </Button>
             <Button
               type="button"
-              size="icon-2xs"
+              size="icon-xs"
               variant="icon-muted"
               aria-label={t('aiTimelineClose')}
               data-dock-autofocus=""
@@ -626,7 +626,7 @@ export function DockAiTimelineModal({
               >
                 <Button
                   type="button"
-                  size="2xs"
+                  size="xs"
                   variant={onlyFailed ? 'ghost' : 'secondary'}
                   aria-pressed={!onlyFailed}
                   onClick={() => setOnlyFailed(false)}
@@ -635,7 +635,7 @@ export function DockAiTimelineModal({
                 </Button>
                 <Button
                   type="button"
-                  size="2xs"
+                  size="xs"
                   variant={onlyFailed ? 'secondary' : 'ghost'}
                   aria-pressed={onlyFailed}
                   onClick={() => setOnlyFailed(true)}
@@ -659,7 +659,7 @@ export function DockAiTimelineModal({
                   <Button
                     key={value}
                     type="button"
-                    size="2xs"
+                    size="xs"
                     variant={range === value ? 'secondary' : 'ghost'}
                     aria-pressed={range === value}
                     onClick={() => setRange(value)}
@@ -683,7 +683,7 @@ export function DockAiTimelineModal({
             </div>
             <Button
               type="button"
-              size="2xs"
+              size="xs"
               variant={wfRecording ? 'secondary' : 'tertiary'}
               disabled={wfBusy === 'record' || wfRunning}
               aria-label={wfRecording ? t('aiWorkflowRecordStop') : t('aiWorkflowRecordStart')}
@@ -740,7 +740,7 @@ export function DockAiTimelineModal({
                     </div>
                     <Button
                       type="button"
-                      size="icon-2xs"
+                      size="icon-xs"
                       variant="icon-muted"
                       aria-label={t('aiWorkflowRunAria', { name: workflow.name })}
                       disabled={!!wfBusy || wfRecording || wfRunning}
@@ -754,7 +754,7 @@ export function DockAiTimelineModal({
                     </Button>
                     <Button
                       type="button"
-                      size="icon-2xs"
+                      size="icon-xs"
                       variant="icon-muted"
                       aria-label={t('aiWorkflowDeleteAria', { name: workflow.name })}
                       disabled={!!wfBusy || wfRunning}
@@ -796,7 +796,7 @@ export function DockAiTimelineModal({
               </div>
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="tertiary"
                 onClick={() => void refresh(true)}
               >

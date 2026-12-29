@@ -76,7 +76,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       </StatusPill>
       <Button
         type="button"
-        size="icon-sm"
+        size="icon"
         variant="icon-muted"
         aria-label={t('runSelectedChain')}
         data-testid="canvas-selection-run-chain"
@@ -92,7 +92,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
         <Button
           key={mode}
           type="button"
-          size="icon-sm"
+          size="icon"
           variant="icon-muted"
           aria-label={t(labelKey)}
           disabled={!canAlign}
@@ -104,7 +104,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       <span className="mx-1 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
       <Button
         type="button"
-        size="icon-sm"
+        size="icon"
         variant="icon-muted"
         aria-label={t('distributeH')}
         disabled={!canDistribute}
@@ -114,7 +114,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       </Button>
       <Button
         type="button"
-        size="icon-sm"
+        size="icon"
         variant="icon-muted"
         aria-label={t('distributeV')}
         disabled={!canDistribute}
@@ -125,7 +125,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       <span className="mx-1 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
       <Button
         type="button"
-        size="icon-sm"
+        size="icon"
         variant="icon-muted"
         aria-label={t('rowLayout')}
         disabled={!canAlign}
@@ -135,7 +135,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       </Button>
       <Button
         type="button"
-        size="icon-sm"
+        size="icon"
         variant="icon-muted"
         aria-label={t('columnLayout')}
         disabled={!canAlign}
@@ -145,7 +145,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       </Button>
       <Button
         type="button"
-        size="icon-sm"
+        size="icon"
         variant="icon-muted"
         aria-label={t('gridLayout')}
         disabled={!canAlign}
@@ -156,7 +156,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       <span className="mx-1 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
       <Button
         type="button"
-        size="icon-sm"
+        size="icon"
         variant="icon-muted"
         aria-label={t('duplicateSelected')}
         onClick={() => store.duplicateSelected()}
@@ -165,7 +165,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       </Button>
       <Button
         type="button"
-        size="icon-sm"
+        size="icon"
         variant="icon-muted"
         aria-label={allLocked ? t('unlockSelected') : t('lockSelected')}
         onClick={() => store.setSelectedLocked(!allLocked)}
@@ -174,7 +174,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       </Button>
       <RowDeleteButton
         type="button"
-        size="icon-sm"
+        size="icon"
         variant="icon-muted"
         aria-label={t('deleteSelected')}
         className="text-destructive"

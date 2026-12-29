@@ -119,7 +119,7 @@ export function CouponScreen({
       {onOpenCouponCenter ? (
         <Button
           variant="default"
-          size="touch"
+          size="lg"
           style={styles.couponCenterBtn}
           onPress={onOpenCouponCenter}
         >

@@ -225,7 +225,7 @@ export function SourceControlPanel() {
           <span className="text-red-600 dark:text-red-400">-{file.deletions}</span>
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             onClick={() => toggleStage(file, staged)}
             className="text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
             aria-label={staged ? t('sourceControl.unstage') : t('sourceControl.stage')}
@@ -299,7 +299,7 @@ export function SourceControlPanel() {
         <div className="ml-auto flex gap-1">
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             onClick={handlePull}
             disabled={pulling}
             className="text-muted-foreground hover:bg-muted/50 disabled:opacity-50"
@@ -309,7 +309,7 @@ export function SourceControlPanel() {
           </Button>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             onClick={handlePush}
             disabled={pushing}
             className="text-muted-foreground hover:bg-muted/50 disabled:opacity-50"
@@ -319,7 +319,7 @@ export function SourceControlPanel() {
           </Button>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             onClick={handleRefresh}
             className="text-muted-foreground hover:bg-muted/50"
             aria-label={t('sourceControl.refresh')}
@@ -328,7 +328,7 @@ export function SourceControlPanel() {
           </Button>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             className="text-muted-foreground hover:bg-muted/50"
             aria-label={t('sourceControl.more')}
           >

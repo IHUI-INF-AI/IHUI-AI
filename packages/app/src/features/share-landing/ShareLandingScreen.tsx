@@ -214,7 +214,7 @@ export function ShareLandingScreen({
               <View style={styles.thinkingBlock}>
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   style={styles.thinkingHeader}
                   onPress={() => setThinkingOpen((open) => !open)}
                 >

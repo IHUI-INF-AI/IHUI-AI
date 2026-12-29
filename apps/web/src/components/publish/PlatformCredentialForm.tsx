@@ -131,7 +131,7 @@ function FieldRenderer({ field, value, onChange, onPaste, onClear, disabled }: F
           <TooltipTrigger asChild>
             <Button
               variant="icon-muted"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               className="text-muted-foreground hover:text-foreground"
               aria-label={t('helpAria', { field: field.label })}

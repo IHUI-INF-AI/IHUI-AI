@@ -668,7 +668,7 @@ export function MasterMonetizeScreen({
                     {onSaveMetric ? (
                       <Button
                         variant="ghost"
-                        size="mini"
+                        size="xs"
                         onPress={() => void deleteMetric(item.name)}
                         accessibilityLabel={t('master.monetize.deleteMetricA11y', {
                           name: item.name,

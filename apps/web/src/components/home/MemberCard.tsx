@@ -147,7 +147,7 @@ export function MemberCard() {
                 <div className="min-w-0 flex-1">
                   <Link
                     href="/settings"
-                    className="block truncate text-sm font-semibold leading-5 hover:text-primary"
+                    className="block truncate text-body font-semibold leading-5 hover:text-primary"
                   >
                     {user?.nickname ?? t('defaultUser')}
                   </Link>
@@ -197,7 +197,7 @@ export function MemberCard() {
                         </>
                       ) : (
                         <>
-                          <strong className="max-w-full break-words text-center text-sm font-semibold leading-5 tabular-nums text-foreground">
+                          <strong className="max-w-full break-words text-center text-body font-semibold leading-5 tabular-nums text-foreground">
                             {s.value}
                           </strong>
                           <span className="text-label text-muted-foreground">{s.label}</span>
@@ -262,3 +262,4 @@ export function MemberCard() {
     </aside>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

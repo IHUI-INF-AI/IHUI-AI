@@ -154,7 +154,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
           </div>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={onClose}
             aria-label={t('claimAgentClose')}

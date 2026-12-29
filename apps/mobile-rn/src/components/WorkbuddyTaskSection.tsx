@@ -344,7 +344,7 @@ export function WorkbuddyTaskSection({
           <View style={styles.actions}>
             <Button
               variant="tertiary"
-              size="mini"
+              size="xs"
               disabled={blocked}
               onPress={() => void loadTasks()}
             >
@@ -352,7 +352,7 @@ export function WorkbuddyTaskSection({
             </Button>
             <Button
               variant="tertiary"
-              size="mini"
+              size="xs"
               disabled={blocked}
               onPress={() => void runAll('dry')}
             >
@@ -360,7 +360,7 @@ export function WorkbuddyTaskSection({
             </Button>
             <Button
               variant="default"
-              size="mini"
+              size="xs"
               disabled={blocked}
               onPress={() => void runAll('run')}
             >

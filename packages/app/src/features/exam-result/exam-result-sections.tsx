@@ -183,7 +183,7 @@ export function ExamResultActions({
         label={t('examResult.share')}
         hideIcon
         variant="secondary"
-        size="regular"
+        size="default"
         onPress={onShare}
         style={styles.actionButton}
         textStyle={styles.actionGhostText}
@@ -205,7 +205,7 @@ export function ExamResultActions({
             <Button
               key={action.key}
               variant="default"
-              size="regular"
+              size="default"
               onPress={action.onPress}
               style={styles.actionGrow}
             >
@@ -217,7 +217,7 @@ export function ExamResultActions({
           <Button
             key={action.key}
             variant="secondary"
-            size="regular"
+            size="default"
             onPress={action.onPress}
             style={styles.actionButton}
           >

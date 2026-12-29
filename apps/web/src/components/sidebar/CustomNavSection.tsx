@@ -243,7 +243,7 @@ const CustomNavSection = React.memo(function CustomNavSection({
         <Tooltip content={t('customAddTitle')}>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             onClick={openDialog}
             aria-label={t('customAddTitle')}
             data-testid="nav-custom-add"

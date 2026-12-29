@@ -73,7 +73,7 @@ export function MasterPulseRecentRuns({
           {guest ? null : (
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={refreshMasterRunPulse}
               aria-label={t('refreshAria')}

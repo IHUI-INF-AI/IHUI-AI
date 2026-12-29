@@ -232,7 +232,7 @@ export default function H5SharePage(): React.JSX.Element {
                       {images.map((url, index) => (
                         <Button
                           variant="bare"
-                          size="icon-3xs"
+                          size="icon-xs"
                           key={`${url}-${index}`}
                           type="button"
                           onClick={() => window.open(url, '_blank', 'noopener')}

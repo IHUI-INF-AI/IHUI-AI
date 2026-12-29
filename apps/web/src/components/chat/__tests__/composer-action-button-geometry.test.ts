@@ -5,7 +5,7 @@
 // 2026-12-27 事故:收编批次在 className 里加了 h-auto/px-0/justify-start 去抵消 Button 默认档,
 // tailwind-merge 让 h-auto 吃掉了图标常量的 h-8、justify-start 盖掉 justify-center,
 // 发送按钮塌成 32×16 黑色扁条、箭头左偏。本测试用真实的 buttonVariants + cn 合并结果钉死几何。
-// 同日按用户「按钮太大」反馈对标主流 IDE:发送/停止主操作收为 icon-3xs(28×28 + 16px 图标),
+// 同日按用户「按钮太大」反馈对标主流 IDE:发送/停止主操作收为 icon-xs(28×28 + 16px 图标),
 // 引用当前页面等普通工具仍走 icon-sm(32×32)。
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -32,7 +32,7 @@ const AI_SEND_SOURCES = [
 
 /** 与 Button 组件内部一致的真实合并链路:cn(buttonVariants({ variant, size, className })) */
 function merged(className: string): string[] {
-  return cn(buttonVariants({ variant: 'bare', size: 'icon-3xs', className }))
+  return cn(buttonVariants({ variant: 'bare', size: 'icon-xs', className }))
     .split(/\s+/)
     .filter(Boolean)
 }
@@ -83,12 +83,12 @@ function buttonTagByTestId(testId: string): string {
 
 const ACTION_TIERS = [
   { id: 'workspace-context-attach', size: 'icon-sm', icon: 'h-4 w-4' },
-  { id: 'stop-button', size: 'icon-3xs', icon: null },
-  { id: 'send-button', size: 'icon-3xs', icon: null },
+  { id: 'stop-button', size: 'icon-xs', icon: null },
+  { id: 'send-button', size: 'icon-xs', icon: null },
 ] as const
 
 describe('AI 对话框主操作按钮几何回归锁', () => {
-  it('主操作 size="icon-3xs" 档位合并后是 28×28 方形 + 图标居中,不含任何抵消类', () => {
+  it('主操作 size="icon-xs" 档位合并后是 28×28 方形 + 图标居中,不含任何抵消类', () => {
     const tokens = merged('bg-cta text-cta-foreground hover:bg-cta/90')
     expect(tokens).toContain('h-7')
     expect(tokens).toContain('w-7')
@@ -127,7 +127,7 @@ describe('AI 对话框主操作按钮几何回归锁', () => {
     if (icon) {
       expect(tag).toContain(icon)
     } else {
-      // icon-3xs 档位自带 [&_svg]:size-4,图标不再手写尺寸,避免与 token 漂移
+      // icon-xs 档位自带 [&_svg]:size-4,图标不再手写尺寸,避免与 token 漂移
       expect(tag).not.toContain('h-3.5 w-3.5')
       expect(merged('bg-cta text-cta-foreground')).toContain('[&_svg]:size-4')
     }
@@ -143,9 +143,9 @@ describe('AI 对话框主操作按钮几何回归锁', () => {
     expect(stop).toContain('relative bg-cta text-cta-foreground hover:bg-cta/90')
   })
 
-  it.each(AI_SEND_SOURCES)('%s 的 AI 发送按钮也走 size="icon-3xs" 统一档位', (relative) => {
+  it.each(AI_SEND_SOURCES)('%s 的 AI 发送按钮也走 size="icon-xs" 统一档位', (relative) => {
     const source = fs.readFileSync(path.resolve(WEB_ROOT, relative), 'utf8')
-    expect(source).toContain('size="icon-3xs"')
+    expect(source).toContain('size="icon-xs"')
     expect(source).not.toMatch(/size="(?:icon|sm)"[^>]*>\s*<Send\b/)
   })
 

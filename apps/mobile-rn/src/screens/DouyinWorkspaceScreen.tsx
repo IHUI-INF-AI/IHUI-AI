@@ -276,7 +276,7 @@ export function DouyinWorkspaceScreen() {
               {item.shareUrl ? (
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   onPress={() => item.shareUrl && void openExternal(item.shareUrl)}
                   accessibilityLabel={t('douyinWorkspace.openOriginal')}
                 >

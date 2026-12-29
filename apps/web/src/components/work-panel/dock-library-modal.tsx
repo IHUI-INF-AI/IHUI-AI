@@ -203,7 +203,7 @@ export function DockLibraryModal({
               aria-controls={tabPanelId}
               tabIndex={tab === 'bookmarks' ? 0 : -1}
               data-dock-library-tab="bookmarks"
-              size="2xs"
+              size="xs"
               variant={tab === 'bookmarks' ? 'secondary' : 'ghost'}
               onClick={() => setTab('bookmarks')}
               className="gap-1"
@@ -220,7 +220,7 @@ export function DockLibraryModal({
               aria-controls={tabPanelId}
               tabIndex={tab === 'history' ? 0 : -1}
               data-dock-library-tab="history"
-              size="2xs"
+              size="xs"
               variant={tab === 'history' ? 'secondary' : 'ghost'}
               onClick={() => setTab('history')}
               className="gap-1"
@@ -237,7 +237,7 @@ export function DockLibraryModal({
               aria-controls={tabPanelId}
               tabIndex={tab === 'extensions' ? 0 : -1}
               data-dock-library-tab="extensions"
-              size="2xs"
+              size="xs"
               variant={tab === 'extensions' ? 'secondary' : 'ghost'}
               onClick={() => setTab('extensions')}
               className="gap-1"
@@ -251,7 +251,7 @@ export function DockLibraryModal({
           </div>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={t('libraryClose')}
             onClick={onClose}
@@ -272,7 +272,7 @@ export function DockLibraryModal({
             {tab === 'history' && data.history.length > 0 && (
               <RowDeleteButton
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="tertiary"
                 tone="default"
                 iconClassName="h-3.5 w-3.5"
@@ -328,7 +328,7 @@ export function DockLibraryModal({
                 </InputShell>
                 <Button
                   type="button"
-                  size="2xs"
+                  size="xs"
                   variant="tertiary"
                   disabled={!newUrl.trim()}
                   onClick={() => void handleAdd()}
@@ -338,7 +338,7 @@ export function DockLibraryModal({
                 {currentUrl && (
                   <Button
                     type="button"
-                    size="2xs"
+                    size="xs"
                     variant="tertiary"
                     onClick={() => {
                       setNewUrl(currentUrl)
@@ -404,7 +404,7 @@ export function DockLibraryModal({
                           </div>
                           <Button
                             type="button"
-                            size="icon-2xs"
+                            size="icon-xs"
                             variant="icon-muted"
                             aria-label={t('librarySaveTitle')}
                             onClick={() => void handleSaveEdit(b)}
@@ -413,7 +413,7 @@ export function DockLibraryModal({
                           </Button>
                           <Button
                             type="button"
-                            size="icon-2xs"
+                            size="icon-xs"
                             variant="icon-muted"
                             aria-label={t('libraryCancelEdit')}
                             onClick={cancelEdit}
@@ -450,7 +450,7 @@ export function DockLibraryModal({
                         </span>
                         <Button
                           type="button"
-                          size="icon-2xs"
+                          size="icon-xs"
                           variant="icon-muted"
                           aria-label={`${t('libraryRename')}: ${b.title || b.url}`}
                           data-dock-rename-id={b.id}
@@ -465,7 +465,7 @@ export function DockLibraryModal({
                         </Button>
                         <RowDeleteButton
                           type="button"
-                          size="icon-2xs"
+                          size="icon-xs"
                           variant="icon-muted"
                           tone="default"
                           iconClassName="h-3.5 w-3.5"
@@ -510,7 +510,7 @@ export function DockLibraryModal({
                   </span>
                   <RowDeleteButton
                     type="button"
-                    size="icon-2xs"
+                    size="icon-xs"
                     variant="icon-muted"
                     tone="default"
                     iconClassName="h-3.5 w-3.5"
@@ -534,7 +534,7 @@ export function DockLibraryModal({
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="tertiary"
                 className="gap-1"
                 onClick={() => void handleImport()}
@@ -545,7 +545,7 @@ export function DockLibraryModal({
               </Button>
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="tertiary"
                 className="gap-1"
                 onClick={() => void onImportHtml()}
@@ -556,7 +556,7 @@ export function DockLibraryModal({
               </Button>
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="tertiary"
                 className="gap-1"
                 onClick={() => void onExportHtml()}
@@ -571,7 +571,7 @@ export function DockLibraryModal({
             {tab !== 'extensions' && currentUrl && (
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="tertiary"
                 className="gap-1"
                 onClick={() => {
@@ -583,7 +583,7 @@ export function DockLibraryModal({
                 {t('libraryOpenCurrent')}
               </Button>
             )}
-            <Button type="button" size="2xs" variant="tertiary" onClick={onClose}>
+            <Button type="button" size="xs" variant="tertiary" onClick={onClose}>
               {t('libraryClose')}
             </Button>
           </div>

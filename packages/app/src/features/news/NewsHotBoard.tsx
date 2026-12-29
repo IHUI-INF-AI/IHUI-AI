@@ -60,7 +60,7 @@ export function NewsHotBoard({
               {item.articleId && onOpenArticle ? (
                 <Button
                   variant="tertiary"
-                  size="mini"
+                  size="xs"
                   onPress={() => onOpenArticle(item.articleId as string)}
                 >
                   <Text style={styles.actionText}>{t('newsDesk.readDetail')}</Text>
@@ -69,7 +69,7 @@ export function NewsHotBoard({
               {item.originalUrl ? (
                 <Button
                   variant="tertiary"
-                  size="mini"
+                  size="xs"
                   onPress={() => void openExternal(item.originalUrl as string)}
                 >
                   <Text style={styles.actionText}>{t('newsDesk.readOriginal')}</Text>

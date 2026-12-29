@@ -191,7 +191,7 @@ export function DeveloperScreen({
             <Text style={styles.problemDesc}>{t(problem.descKey)}</Text>
             <Button
               variant="default"
-              size="mini"
+              size="xs"
               style={styles.problemBtn}
               onPress={() => onProblemPress(problem.url)}
             >
@@ -235,7 +235,7 @@ function InfoRow({ styles, label, value, lines = 1, danger = false, action = nul
       {action ? (
         <Button
           variant="ghost"
-          size="mini"
+          size="xs"
           onPress={action.onPress}
           accessibilityLabel={action.label}
         >

@@ -219,7 +219,7 @@ export function MemoryDetailScreen({
                 </Button>
                 <Button
                   variant="default"
-                  size="regular"
+                  size="default"
                   style={[styles.primaryBtn, busy !== null && styles.btnDisabled]}
                   disabled={busy !== null}
                   onPress={() => void handleSave()}
@@ -238,7 +238,7 @@ export function MemoryDetailScreen({
                 </Button>
                 <Button
                   variant="destructive-outline"
-                  size="regular"
+                  size="default"
                   style={styles.dangerBtn}
                   disabled={busy !== null}
                   onPress={() => void handleDelete()}

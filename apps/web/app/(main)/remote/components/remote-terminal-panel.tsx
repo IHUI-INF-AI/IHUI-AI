@@ -39,7 +39,7 @@ export function RemoteTerminalPanel({
           {t('terminal')}
         </span>
         <Button
-          size="icon-3xs"
+          size="icon-xs"
           onClick={onClose}
           aria-label={t('closeTerminal')}
           className="text-white/70 hover:bg-white/10 hover:text-white"

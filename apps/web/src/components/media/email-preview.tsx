@@ -178,7 +178,7 @@ export function EmailPreview({ src, name, className }: EmailPreviewProps) {
           {hasHtml ? (
             <Button
               type="button"
-              size="2xs"
+              size="xs"
               variant={mode === 'html' ? 'secondary' : 'ghost'}
               onClick={() => setMode('html')}
             >
@@ -188,7 +188,7 @@ export function EmailPreview({ src, name, className }: EmailPreviewProps) {
           {hasText ? (
             <Button
               type="button"
-              size="2xs"
+              size="xs"
               variant={mode === 'text' ? 'secondary' : 'ghost'}
               onClick={() => setMode('text')}
             >

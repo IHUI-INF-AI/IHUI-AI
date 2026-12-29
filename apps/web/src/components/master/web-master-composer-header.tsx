@@ -53,7 +53,7 @@ export function WebMasterComposerHeader({
               ) : item.uploadState === 'error' || item.uploadState === 'terminal' ? (
                 <Button
                   variant="ghost"
-                  size="2xs"
+                  size="xs"
                   className="shrink-0 text-destructive"
                   onClick={() => onRetryReference(item.id)}
                 >
@@ -62,7 +62,7 @@ export function WebMasterComposerHeader({
               ) : null}
               <Button
                 variant="icon-muted"
-                size="icon-3xs"
+                size="icon-xs"
                 aria-label={t('removeRefAria', { name: item.label })}
                 onClick={() => onRemoveReference(item.id)}
               >
@@ -79,7 +79,7 @@ export function WebMasterComposerHeader({
         >
           <Button
             variant="ghost"
-            size="2xs"
+            size="xs"
             className="justify-start"
             role="menuitem"
             onClick={onPickAttachment}
@@ -89,7 +89,7 @@ export function WebMasterComposerHeader({
           {onNewSession ? (
             <Button
               variant="ghost"
-              size="2xs"
+              size="xs"
               className="justify-start"
               role="menuitem"
               onClick={onNewSession}
@@ -100,7 +100,7 @@ export function WebMasterComposerHeader({
           {hasValue || references.length > 0 ? (
             <Button
               variant="ghost"
-              size="2xs"
+              size="xs"
               className="justify-start"
               role="menuitem"
               onClick={onClearDraft}

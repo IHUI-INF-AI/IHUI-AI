@@ -102,7 +102,7 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
           </ol>
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             <Button
-              size="2xs"
+              size="xs"
               type="button"
               onClick={startTour}
               data-tooltip={t('guidePrompt')}
@@ -114,7 +114,7 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
             </Button>
             <Button
               variant="bare"
-              size="2xs"
+              size="xs"
               type="button"
               onClick={dismissForever}
               className="text-master-ink-muted"
@@ -124,7 +124,7 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
           </div>
         </div>
         <Button
-          size="icon-2xs"
+          size="icon-xs"
           variant="bare"
           type="button"
           aria-label={t('guideCloseAria')}

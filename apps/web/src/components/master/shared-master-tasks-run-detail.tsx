@@ -100,7 +100,7 @@ export function RunDetailDialog({
             </div>
           </div>
           <Button
-            size="icon-3xs"
+            size="icon-xs"
             onClick={onClose}
             className="border border-line-container bg-master-surface text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink-muted"
             aria-label={t('closeAria')}

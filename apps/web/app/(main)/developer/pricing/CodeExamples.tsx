@@ -90,7 +90,7 @@ export function CodeExamples(): React.JSX.Element {
             <code className="font-mono">{t(codeKeys[active])}</code>
           </pre>
           <Button
-            size="icon-3xs"
+            size="icon-xs"
             onClick={() => copyCode(active)}
             className="absolute right-2 top-2 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100"
             aria-label={t('copyAria')}

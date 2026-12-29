@@ -264,7 +264,7 @@ export function CliImportPanel() {
             <Text className="text-sm font-semibold text-foreground">
               {t('cliImport.previewTitle', { count: preview.providers.length })}
             </Text>
-            <Button variant="ghost" size="mini" onPress={toggleAll}>
+            <Button variant="ghost" size="xs" onPress={toggleAll}>
               <Text className="text-xs text-muted-foreground">
                 {allSelected ? t('cliImport.unselectAll') : t('cliImport.selectAll')}
               </Text>

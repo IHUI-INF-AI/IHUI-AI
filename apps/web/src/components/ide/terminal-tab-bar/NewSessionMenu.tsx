@@ -87,7 +87,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
       {/* 主按钮(默认新建)+ 展开箭头(打开菜单) */}
       <Button
         variant="bare"
-        size="icon-3xs"
+        size="icon-xs"
         type="button"
         className={cn(
           'flex items-center justify-center rounded-md text-muted-foreground transition-colors',
@@ -102,7 +102,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
       </Button>
       <Button
         variant="bare"
-        size="icon-3xs"
+        size="icon-xs"
         type="button"
         className={cn(
           'flex text-muted-foreground transition-colors',

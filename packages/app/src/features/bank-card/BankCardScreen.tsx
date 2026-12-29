@@ -291,7 +291,7 @@ export function BankCardScreen({
                     <View style={styles.confirmActions}>
                       <Button
                         variant="ghost"
-                        size="mini"
+                        size="xs"
                         style={styles.confirmCancel}
                         onPress={() => setConfirmId(null)}
                         disabled={busy}
@@ -300,7 +300,7 @@ export function BankCardScreen({
                       </Button>
                       <Button
                         variant="overlay-soft"
-                        size="mini"
+                        size="xs"
                         onPress={() => void submitDelete(item.id)}
                         disabled={busy}
                         accessibilityRole="button"
@@ -317,7 +317,7 @@ export function BankCardScreen({
                     {!item.isDefault && onSetDefaultCard ? (
                       <Button
                         variant="ghost"
-                        size="mini"
+                        size="xs"
                         style={styles.actionBtn}
                         onPress={() => void submitDefault(item.id)}
                         disabled={busy}
@@ -331,7 +331,7 @@ export function BankCardScreen({
                     {onDeleteCard ? (
                       <Button
                         variant="ghost"
-                        size="mini"
+                        size="xs"
                         style={styles.actionBtn}
                         onPress={() => {
                           setActionError('')

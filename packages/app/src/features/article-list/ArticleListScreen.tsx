@@ -445,7 +445,7 @@ export function ArticleListScreen({
                       ) : null}
                       <Button
                         variant="ghost"
-                        size="mini"
+                        size="xs"
                         onPress={() => setExpandedStoryId(isStoryExpanded ? null : storyId)}
                         accessibilityState={{ expanded: isStoryExpanded }}
                         style={styles.storyToggle}

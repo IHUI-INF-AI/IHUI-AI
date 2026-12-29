@@ -107,7 +107,7 @@ export function MemberDashboardScreen({
               ? t('memberDashboard.expireAt', { date: expireAtText })
               : t('memberDashboard.noExpire')}
           </Text>
-          <Button variant="ghost" size="mini" onPress={() => onPressCard('level')}>
+          <Button variant="ghost" size="xs" onPress={() => onPressCard('level')}>
             {t('memberDashboard.renew')}
           </Button>
         </View>
@@ -115,7 +115,7 @@ export function MemberDashboardScreen({
         <View style={styles.section}>
           <View style={styles.sectionHead}>
             <Text style={styles.sectionTitle}>{t('memberDashboard.recentOrders')}</Text>
-            <Button variant="ghost" size="mini" onPress={() => onPressCard('orders')}>
+            <Button variant="ghost" size="xs" onPress={() => onPressCard('orders')}>
               {t('memberDashboard.viewAll')}
             </Button>
           </View>

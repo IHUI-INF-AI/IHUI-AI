@@ -130,7 +130,7 @@ export function TaskCenterScreen({
                     </Text>
                   </View>
                   {task.claimed ? (
-                    <Button variant="secondary" size="regular" disabled style={styles.actionBtn}>
+                    <Button variant="secondary" size="default" disabled style={styles.actionBtn}>
                       <Text style={styles.claimedBtnText}>{t('taskCenter.claimed')}</Text>
                     </Button>
                   ) : task.completed ? (

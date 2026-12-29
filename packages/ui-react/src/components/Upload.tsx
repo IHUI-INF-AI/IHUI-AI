@@ -532,7 +532,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
               </div>
               <Button
                 variant="icon-muted"
-                size="icon-3xs"
+                size="icon-xs"
                 onClick={() => handleRemoveItem(item.key)}
                 aria-label={labels.removeItemAriaLabel}
                 className="shrink-0"

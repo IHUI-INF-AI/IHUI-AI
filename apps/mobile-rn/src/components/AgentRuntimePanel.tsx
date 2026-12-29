@@ -70,7 +70,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
         <View className="flex-1" />
         <Button
           variant="tertiary"
-          size="mini"
+          size="xs"
           onPress={handleClear}
           disabled={status === 'running'}
         >

@@ -281,7 +281,7 @@ export function HealthTracker({
                           {t(SOURCE_KEY[r.source] ?? 'sourceManual')}
                         </span>
                         <Button
-                          size="icon-3xs"
+                          size="icon-xs"
                           variant="icon-muted"
                           aria-label={t('deleteRecord')}
                           disabled={deletingId === r.id}

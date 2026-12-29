@@ -68,7 +68,7 @@ export function MasterReportToolbar({
               <Button
                 variant="bare"
                 type="button"
-                size="2xs"
+                size="xs"
                 disabled={
                   b.autoHandling ||
                   b.batchExecuting ||
@@ -90,7 +90,7 @@ export function MasterReportToolbar({
               <Button
                 variant="bare"
                 type="button"
-                size="2xs"
+                size="xs"
                 disabled={b.batchExecuting || b.autoHandling}
                 onClick={() => void b.executeBatch()}
                 className="gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
@@ -105,7 +105,7 @@ export function MasterReportToolbar({
               <Button
                 variant="bare"
                 type="button"
-                size="2xs"
+                size="xs"
                 disabled={b.batchFollowupExecuting || v.requestingId !== null || b.autoHandling}
                 onClick={() => void b.executeBatchFollowup()}
                 className="gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"

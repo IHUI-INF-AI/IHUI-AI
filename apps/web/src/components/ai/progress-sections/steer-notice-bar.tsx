@@ -165,7 +165,7 @@ export const SteerNoticeBar = React.memo(function SteerNoticeBar({
                 <span className="flex shrink-0 items-center">
                   <Button
                     variant="bare"
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     onClick={() => void handleMove(n.queuedAt as string, -1)}
                     disabled={queuedAts.indexOf(n.queuedAt) <= 0}
@@ -177,7 +177,7 @@ export const SteerNoticeBar = React.memo(function SteerNoticeBar({
                   </Button>
                   <Button
                     variant="bare"
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     onClick={() => void handleMove(n.queuedAt as string, 1)}
                     disabled={queuedAts.indexOf(n.queuedAt) >= queuedAts.length - 1}

@@ -57,7 +57,7 @@ export function MasterInlineNotice({
       {onDismiss ? (
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           aria-label={dismissLabel ?? inlineNoticeDismissLabel()}
           onClick={onDismiss}

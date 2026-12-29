@@ -193,7 +193,7 @@ export function GenAppBlocks({
                   <Button
                     key={`${key}-nav-${i}`}
                     variant="tertiary"
-                    size="regular"
+                    size="default"
                     style={styles.navButton}
                     onPress={() => {
                       const page = text(item.page)

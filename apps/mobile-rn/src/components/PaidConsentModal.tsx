@@ -271,7 +271,7 @@ export function PaidConsentModal(): React.JSX.Element | null {
         <View style={styles.modalActions}>
           <Button
             variant="ghost"
-            size="regular"
+            size="default"
             disabled={saving}
             onPress={close}
             accessibilityLabel="暂不允许"
@@ -280,7 +280,7 @@ export function PaidConsentModal(): React.JSX.Element | null {
           </Button>
           <Button
             variant="default"
-            size="regular"
+            size="default"
             loading={saving}
             disabled={!canSubmit}
             onPress={() => {
@@ -347,7 +347,7 @@ export function PaidConsentModal(): React.JSX.Element | null {
       {allChannels.length > requiredKeys.length ? (
         <Button
           variant="ghost"
-          size="mini"
+          size="xs"
           className="h-auto"
           onPress={() => setShowAll((prev) => !prev)}
           style={styles.expandBtn}

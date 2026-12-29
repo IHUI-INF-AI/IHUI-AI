@@ -140,7 +140,7 @@ export function NewsSubscriptionsDesk() {
                 {data.channels.items.length > 0 ? ` · ${data.channels.items.length} 个频道` : ''}
               </span>
               <Button
-                size="icon-2xs"
+                size="icon-xs"
                 variant="bare"
                 type="button"
                 onClick={refresh}

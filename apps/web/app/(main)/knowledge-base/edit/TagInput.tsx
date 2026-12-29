@@ -47,7 +47,7 @@ export function TagInput({ tags, value, onChange, onAdd, onRemove }: Props) {
               {tag}
               <Button
                 variant="icon-muted"
-                size="icon-3xs"
+                size="icon-xs"
                 type="button"
                 aria-label={t('removeTagAria', { tag })}
                 onClick={() => onRemove(tag)}

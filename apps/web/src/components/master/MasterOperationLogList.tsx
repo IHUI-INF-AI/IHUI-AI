@@ -84,7 +84,7 @@ export function MasterOperationLogList({
         {remaining > 0 ? (
           <Button
             variant="tertiary"
-            size="2xs"
+            size="xs"
             type="button"
             onClick={onLoadMore}
             disabled={loadingMore}

@@ -44,7 +44,7 @@ export function WatchSection() {
         />
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           onClick={addWatch}
           className="text-muted-foreground hover:bg-muted/50"
           aria-label={t('debug.add')}
@@ -64,7 +64,7 @@ export function WatchSection() {
           </span>
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             onClick={() => removeWatchAction(i)}
             className="text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
             aria-label={t('debug.delete')}

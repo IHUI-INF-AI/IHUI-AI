@@ -58,7 +58,7 @@ export function FlowVersionSwitcher({
     <>
       <Button
         variant="ghost"
-        size="mini"
+        size="xs"
         accessibilityLabel={t('ai.messageVersion.history')}
         testID={testID}
         onPress={() => setOpen(true)}

@@ -249,7 +249,7 @@ export default function WechatPage() {
                   <Button
                     type="button"
                     variant="outline"
-                    size="2xs"
+                    size="xs"
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Upload className="h-3 w-3" />
@@ -257,18 +257,18 @@ export default function WechatPage() {
                   </Button>
                   {mdContent && (
                     <>
-                      <Button type="button" variant="ghost" size="2xs" onClick={copyMd}>
+                      <Button type="button" variant="ghost" size="xs" onClick={copyMd}>
                         {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                         {copied ? '已复制' : '复制'}
                       </Button>
-                      <Button type="button" variant="ghost" size="2xs" onClick={downloadMd}>
+                      <Button type="button" variant="ghost" size="xs" onClick={downloadMd}>
                         <Download className="h-3 w-3" />
                         下载
                       </Button>
                       <Button
                         type="button"
                         variant="ghost"
-                        size="2xs"
+                        size="xs"
                         onClick={() => setMdContent('')}
                       >
                         清空

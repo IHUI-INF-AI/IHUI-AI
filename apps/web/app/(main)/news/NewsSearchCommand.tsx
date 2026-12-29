@@ -31,7 +31,7 @@ export function NewsSearchCommand() {
   return (
     <>
       <Button
-        size="icon-sm"
+        size="icon"
         variant="bare"
         type="button"
         onClick={() => setOpen(true)}

@@ -182,7 +182,7 @@ export function SearchPanel() {
       <div className="flex items-center gap-1 px-2 py-1.5">
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           onClick={() => setShowReplace(!showReplace)}
           className="text-muted-foreground hover:bg-muted/50"
           aria-label={t('searchPanel.toggleReplace')}
@@ -203,7 +203,7 @@ export function SearchPanel() {
         </div>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={() => setCaseSensitive(!caseSensitive)}
           className={toggleBtn(caseSensitive)}
@@ -213,7 +213,7 @@ export function SearchPanel() {
         </Button>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={() => setWholeWord(!wholeWord)}
           className={toggleBtn(wholeWord)}
@@ -223,7 +223,7 @@ export function SearchPanel() {
         </Button>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={() => setUseRegex(!useRegex)}
           className={toggleBtn(useRegex)}
@@ -246,7 +246,7 @@ export function SearchPanel() {
           </div>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             className="text-muted-foreground hover:bg-muted/50"
             aria-label={t('searchPanel.replace')}
           >
@@ -254,7 +254,7 @@ export function SearchPanel() {
           </Button>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             className="text-muted-foreground hover:bg-muted/50"
             aria-label={t('searchPanel.replaceAll')}
           >
@@ -372,7 +372,7 @@ export function SearchPanel() {
                 </Button>
                 <Button
                   variant="icon-muted"
-                  size="icon-3xs"
+                  size="icon-xs"
                   onClick={() => setHistory((prev) => prev.filter((_, idx) => idx !== i))}
                   className="text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
                   aria-label={t('searchPanel.remove')}

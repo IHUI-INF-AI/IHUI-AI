@@ -67,7 +67,7 @@ export function MasterAgentCreateFields({
           />
           <Button
             variant="default"
-            size="mini"
+            size="xs"
             onPress={() => applySeed(seedAgentDraft(oneLiner, t))}
             accessibilityLabel={t('master.agentForm.generateDraft')}
           >

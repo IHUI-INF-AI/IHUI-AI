@@ -112,7 +112,7 @@ export default function MasterFloatPage() {
           <div className="flex items-center gap-0.5">
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={() => void minimizeWindow()}
               aria-label="最小化悬浮窗"
@@ -122,7 +122,7 @@ export default function MasterFloatPage() {
             </Button>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={() => void hideWindow()}
               aria-label="关闭悬浮窗"

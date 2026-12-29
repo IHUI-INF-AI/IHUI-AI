@@ -375,7 +375,7 @@ function openDivergences(native, react) {
   )
     open.push('圆角:web lg=rounded-sm vs RN 基座=rounded-md')
   // ② 默认档高度:RN 独占 md=h-10(40) 对 web 的 default=h-9(36)
-  const rnMd = finalClassOf(native, 'size', 'md', SHARED.size)
+  const rnMd = finalClassOf(native, 'size', 'default', SHARED.size)
   const webDefault = finalClassOf(react, 'size', 'default', SHARED.size)
   if (/\bh-10\b/.test(rnMd) && /\bh-9\b/.test(webDefault))
     open.push(
@@ -404,7 +404,7 @@ test('T12 三格账的牙:构造面把 RN 默认档改回 h-10 必须报出默�
   const native = readHead('packages/ui-native/src/button.tsx')
   const react = readHead('packages/ui-react/src/components/button.tsx')
   assert.equal(openDivergences(native, react).length, 0, '2026-12-30 起三格已统一,控制测量应读到 0 格')
-  const mutated = native.replace("md: 'h-9 px-4'", "md: 'h-10 px-4'")
+  const mutated = native.replace("default: 'h-9 px-4'", "default: 'h-10 px-4'")
   assert.notEqual(mutated, native, '夹具未命中 ⇒ 对照无效(测的是"没跑到"而不是"已统一")')
   const after = openDivergences(mutated, react)
   assert.equal(after.length, 1, `默认档回退后应报出 1 格,实得 ${after.join('; ')}`)

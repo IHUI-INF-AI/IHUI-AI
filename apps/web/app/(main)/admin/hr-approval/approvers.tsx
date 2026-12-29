@@ -87,7 +87,7 @@ export function ApproverChain({
               {i + 1}. {nameOf(id)}
               <Button
                 variant="icon-muted"
-                size="icon-3xs"
+                size="icon-xs"
                 aria-label={t('removeApprover')}
                 onClick={() => onChange(value.filter((_, j) => j !== i))}
               >

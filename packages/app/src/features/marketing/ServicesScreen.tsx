@@ -64,7 +64,7 @@ export function ServicesScreen({ t, colorScheme, onBack, onOpenHref }: ServicesS
       <ScrollView contentContainerStyle={styles.scroll}>
         <Button
           variant="default"
-          size="md"
+          size="default"
           accessibilityRole="button"
           style={styles.cta}
           onPress={() => onOpenHref('/enterprise/inquiry')}
@@ -96,7 +96,7 @@ export function ServicesScreen({ t, colorScheme, onBack, onOpenHref }: ServicesS
               ))}
               <Button
                 variant="secondary"
-                size="md"
+                size="default"
                 accessibilityRole="button"
                 style={styles.ctaGhost}
                 onPress={() => onOpenHref(`/enterprise/inquiry?service=${key}`)}
@@ -136,7 +136,7 @@ export function ServicesScreen({ t, colorScheme, onBack, onOpenHref }: ServicesS
           <Text style={styles.cardDesc}>{t('services.inquiry.subtitle')}</Text>
           <Button
             variant="default"
-            size="md"
+            size="default"
             accessibilityRole="button"
             style={styles.cta}
             onPress={() => onOpenHref('/enterprise/inquiry')}
@@ -145,7 +145,7 @@ export function ServicesScreen({ t, colorScheme, onBack, onOpenHref }: ServicesS
           </Button>
           <Button
             variant="secondary"
-            size="md"
+            size="default"
             accessibilityRole="button"
             style={styles.ctaGhost}
             onPress={() => onOpenHref(marketingMailto(t('services.hero.title')))}

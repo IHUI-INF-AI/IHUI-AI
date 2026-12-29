@@ -196,7 +196,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
             {collapsible && onToggleCollapse && (
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="ghost"
                 aria-label={collapsed ? ta('expand') : ta('collapse')}
                 aria-expanded={!collapsed}
@@ -208,7 +208,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
             {node.kind === 'output' && onRetry && node.messageId && (
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="ghost"
                 className="shrink-0"
                 data-testid={`flow-node-regenerate-${node.id}`}
@@ -221,7 +221,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
               (node.kind === 'user' || node.kind === 'output' || node.kind === 'reasoning') && (
                 <Button
                   type="button"
-                  size="2xs"
+                  size="xs"
                   variant="ghost"
                   aria-label={t('flow.quoteAria')}
                   onClick={() => onQuote(node.text)}
@@ -231,7 +231,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
               )}
             <Button
               type="button"
-              size="2xs"
+              size="xs"
               variant="ghost"
               className="shrink-0"
               onClick={() => onCopy(node)}
@@ -359,7 +359,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
                 <>
                   <Button
                     type="button"
-                    size="2xs"
+                    size="xs"
                     variant="outline"
                     onClick={() => void onApplyDiff?.(node.messageId ?? '', tc.id, diffInfo)}
                   >
@@ -367,7 +367,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
                   </Button>
                   <Button
                     type="button"
-                    size="2xs"
+                    size="xs"
                     variant="ghost"
                     onClick={() => onRejectDiff?.(node.messageId ?? '', tc.id)}
                   >
@@ -401,7 +401,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
             <div data-flow-no-pan>
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="default"
                 data-testid={`flow-node-error-retry-${node.id}`}
                 onClick={() => onRetry(node.messageId as string)}
@@ -414,7 +414,7 @@ export const FlowNodeCard = React.memo(function FlowNodeCard({
             <div data-flow-no-pan>
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="ghost"
                 data-testid={`flow-node-error-detail-${node.id}`}
                 aria-expanded={errorDetailOpen}

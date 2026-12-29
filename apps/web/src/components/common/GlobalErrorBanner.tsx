@@ -47,7 +47,7 @@ export function GlobalErrorBanner() {
           <span className="flex-1 break-words">{toUserFriendlyMessage(err)}</span>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={() => clearError(err.id)}
             className="flex-shrink-0 transition-colors hover:bg-destructive/20"

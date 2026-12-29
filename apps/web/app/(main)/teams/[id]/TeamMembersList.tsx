@@ -91,7 +91,7 @@ export function TeamMembersList({
                 <Tooltip content={t('removeMember')}>
                   <span className="inline-flex">
                     <RowDeleteButton
-                      size="icon-sm"
+                      size="icon"
                       variant="ghost"
                       className="text-destructive hover:bg-destructive/10"
                       onClick={() => onRemove(m.userId)}

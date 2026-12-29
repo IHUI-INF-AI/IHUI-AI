@@ -238,7 +238,7 @@ export default function AccountsPanel({
                     )}
                     {account.status === 'awaiting_scan' ? (
                       <Button
-                        size="icon-sm"
+                        size="icon"
                         variant="outline"
                         onClick={() => setQrAccountId(account.id)}
                         aria-label={t('qrAria', { label: account.label })}
@@ -248,7 +248,7 @@ export default function AccountsPanel({
                     ) : null}
                     <Tooltip content={t('policyTip')}>
                       <Button
-                        size="icon-sm"
+                        size="icon"
                         variant="icon-muted"
                         aria-label={t('policyAria', { label: account.label })}
                         onClick={() => setSettingsTarget(account)}
@@ -259,7 +259,7 @@ export default function AccountsPanel({
                     <Tooltip content={t('deleteTip')}>
                       <span className="inline-flex">
                         <RowDeleteButton
-                          size="icon-sm"
+                          size="icon"
                           variant="ghost"
                           tone="default"
                           className="text-muted-foreground hover:text-destructive"

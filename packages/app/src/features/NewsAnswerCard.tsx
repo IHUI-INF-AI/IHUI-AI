@@ -133,7 +133,7 @@ export function NewsAnswerCard({ t, query, colorScheme = 'light', onOpenArticle,
 
           <View style={styles.footerRow}>
             <Text style={styles.footnote}>{t('newsDesk.answerFootnote')}</Text>
-            <Button variant="tertiary" size="mini" onPress={retry}>
+            <Button variant="tertiary" size="xs" onPress={retry}>
               <Text style={styles.actionText}>{t('newsDesk.answerRefresh')}</Text>
             </Button>
           </View>

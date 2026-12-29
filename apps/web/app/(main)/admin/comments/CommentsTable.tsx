@@ -127,7 +127,7 @@ export function CommentsTable({
       render: (item) => (
         <div className="flex items-center justify-end gap-1">
           <Tooltip content={t('viewDetail')}>
-            <Button variant="ghost" size="icon-sm" onClick={() => onOpenDetail(item.id)}>
+            <Button variant="ghost" size="icon" onClick={() => onOpenDetail(item.id)}>
               <Eye className="h-4 w-4" />
             </Button>
           </Tooltip>

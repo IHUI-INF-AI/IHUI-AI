@@ -66,7 +66,7 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
       <CategoryBar items={statusItems} value={status} onChange={setStatus} />
       <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1 rounded-lg p-1">
         <Button
-          size="icon-2xs"
+          size="icon-xs"
           variant="bare"
           onClick={() => setView('table')}
           className={cn(
@@ -81,7 +81,7 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
           <Table className="h-4 w-4" />
         </Button>
         <Button
-          size="icon-2xs"
+          size="icon-xs"
           variant="bare"
           onClick={() => setView('card')}
           className={cn(

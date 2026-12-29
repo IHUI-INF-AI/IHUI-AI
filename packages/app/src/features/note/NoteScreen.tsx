@@ -157,7 +157,7 @@ export function NoteScreen({
         <View style={styles.modalActions}>
           <Button
             variant="secondary"
-            size="md"
+            size="default"
             style={styles.cancelBtn}
             onPress={onCloseModal}
             disabled={saving}

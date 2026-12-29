@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { useMediaRelease } from './media-release'
 // CSP media-src 为 'self' blob:(无 https: 通配)⇒ 外部 http(s) 源必须走同源代理 /api/media/stream
 import { toMediaStreamUrl } from '@/lib/media-proxy'
-import { Input, TapTarget, Button } from '@ihui/ui-react'
+import { TapTarget, Button } from '@ihui/ui-react'
 
 interface VideoPlayerProps {
   src: string
@@ -169,19 +169,19 @@ export function VideoPlayer({
       )}
       {controls && status !== 'error' && (
         <div className="absolute bottom-0 left-0 right-0 bg-black/70 p-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-          <Input
+          <input
             type="range"
             aria-label={t('seekBar')}
             min={0}
             max={100}
             value={progress}
             onChange={handleSeek}
-            className="inline-block mb-2 h-1 w-full cursor-pointer appearance-none rounded-md border-0 bg-white/30 p-0 shadow-none accent-primary"
+            className="mb-2 h-1 w-full cursor-pointer appearance-none rounded-md bg-white/30 accent-primary"
           />
           <div className="flex items-center gap-2 text-white">
             <Button
               variant="bare"
-              size="icon-2xs"
+              size="icon-xs"
               onClick={togglePlay}
               aria-label={playing ? t('pause') : t('play')}
               className="hover:bg-white/20"
@@ -190,7 +190,7 @@ export function VideoPlayer({
             </Button>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               onClick={() => skip(-10)}
               aria-label={t('seekBackward')}
               className="hover:bg-white/20"
@@ -199,7 +199,7 @@ export function VideoPlayer({
             </Button>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               onClick={() => skip(10)}
               aria-label={t('seekForward')}
               className="hover:bg-white/20"
@@ -208,7 +208,7 @@ export function VideoPlayer({
             </Button>
             <Button
               variant="bare"
-              size="icon-2xs"
+              size="icon-xs"
               onClick={toggleMute}
               aria-label={mutedState ? t('unmute') : t('mute')}
               className="hover:bg-white/20"
@@ -220,7 +220,7 @@ export function VideoPlayer({
             </span>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               onClick={fullscreen}
               aria-label={t('fullscreen')}
               className="ml-auto hover:bg-white/20"

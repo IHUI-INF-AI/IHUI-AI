@@ -263,7 +263,7 @@ function FormPanel({
   return (
     <View style={s.chipWrap}>
       {/* 收起 ≠ 决策:被拒/收起后仍留重新打开的入口(与同族 ToolApprovalSheet 同语义) */}
-      <Button variant="secondary" size="md" style={s.chipLayout} onPress={onReopen}>
+      <Button variant="secondary" size="default" style={s.chipLayout} onPress={onReopen}>
         {kind === 'calendarEvent' ? (
           <CalendarDays size={ICON_SIZES.md} color={tokens.text.primary} />
         ) : (
@@ -322,7 +322,7 @@ function FormPanel({
                         </Text>
                       ))}
                       {fold.foldNeeded ? (
-                        <Button variant="ghost" size="mini" onPress={onFold}>
+                        <Button variant="ghost" size="xs" onPress={onFold}>
                           <Text style={s.fold}>
                             {entry.foldOpen
                               ? t(`${NS}.${fold.collapseKey}`)
@@ -350,7 +350,7 @@ function FormPanel({
           <View style={s.chrome}>
             <Button
               variant="secondary"
-              size="md"
+              size="default"
               style={[s.action, s.reject]}
               onPress={onReject}
               disabled={busy || decided}

@@ -101,7 +101,7 @@ export function LetterChatScreen({
               <View style={item.mine ? styles.rowMine : styles.rowTheirs}>
                 <Button
                   variant="icon-muted"
-                  size="icon-3xs"
+                  size="icon-xs"
 
                   accessibilityLabel={t('lettersPage.delete')}
                   onPress={() => onRequestDelete(item)}

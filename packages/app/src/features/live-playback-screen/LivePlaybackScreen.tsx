@@ -106,7 +106,7 @@ export function LivePlaybackScreen({
             <View style={styles.cardFooter}>
               <Button
                 variant="default"
-                size="regular"
+                size="default"
                 style={styles.playBtn}
                 onPress={() => onPressItem(item)}
                 disabled={!item.playUrl}
@@ -139,7 +139,7 @@ export function LivePlaybackScreen({
             </View>
             <Button
               variant="default"
-              size="md"
+              size="default"
               accessibilityRole="button"
               style={styles.closeBtn}
               onPress={onClosePlayer}

@@ -109,7 +109,7 @@ export function StudentTable({
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('viewDetail')}>
               <span className="inline-flex">
-                <Button asChild variant="ghost" size="icon-sm">
+                <Button asChild variant="ghost" size="icon">
                   <Link
                     href={`/admin/edu/student/detail?id=${encodeURIComponent(s.id)}`}
                     aria-label={t('viewDetail')}
@@ -122,7 +122,7 @@ export function StudentTable({
             <Tooltip content={t('edit')}>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 aria-label={t('edit')}
                 onClick={() => onEdit(s)}
               >

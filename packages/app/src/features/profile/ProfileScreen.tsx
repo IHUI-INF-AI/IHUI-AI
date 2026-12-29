@@ -242,7 +242,7 @@ export function ProfileScreen({
         {onLogout ? (
           <Button
             variant="secondary"
-            size="md"
+            size="default"
             style={styles.logoutBtn}
             onPress={onLogout}
             accessibilityLabel={t('profile.logout')}

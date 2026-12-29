@@ -183,7 +183,7 @@ export function AccountPoolScreen({
           />
           <Button
             variant={canSave ? 'default' : 'secondary'}
-            size="md"
+            size="default"
             accessibilityRole="button"
             style={styles.submit}
             disabled={!canSave}

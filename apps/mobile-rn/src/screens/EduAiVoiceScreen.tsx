@@ -200,7 +200,7 @@ export function EduAiVoiceScreen() {
           {!active ? (
             <Button
               variant="default"
-              size="md"
+              size="default"
               onPress={() => void startCall()}
               disabled={starting || !calleeId.trim()}
               style={styles.actionButton}
@@ -224,7 +224,7 @@ export function EduAiVoiceScreen() {
             {active ? (
               <Button
                 variant="destructive"
-                size="md"
+                size="default"
                 onPress={() => void endCall()}
                 disabled={ending}
                 style={styles.actionButton}

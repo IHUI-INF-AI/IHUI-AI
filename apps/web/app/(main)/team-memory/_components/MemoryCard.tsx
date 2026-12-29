@@ -36,7 +36,7 @@ export function MemoryCard({ row, onEdit, onDelete }: MemoryCardProps) {
           <span className="flex-1 truncate text-body font-medium">{row.title}</span>
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             onClick={() => onEdit(row)}
             aria-label={t('editBtn')}
           >
@@ -44,7 +44,7 @@ export function MemoryCard({ row, onEdit, onDelete }: MemoryCardProps) {
           </Button>
           <RowDeleteButton
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             onClick={() => onDelete(row)}
             aria-label={t('deleteBtn')}
             tone="default"

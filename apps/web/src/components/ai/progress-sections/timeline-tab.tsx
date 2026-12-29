@@ -419,7 +419,7 @@ export const TimelineTab = React.memo(function TimelineTab({
           <Tooltip content={exported ? t('copied') : t('timelineExport')}>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={onExportMarkdown}
               aria-label={exported ? t('copied') : t('timelineExport')}

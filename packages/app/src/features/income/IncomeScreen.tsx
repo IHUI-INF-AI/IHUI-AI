@@ -250,7 +250,7 @@ export function IncomeScreen({
                   {item.orderId ? (
                     <Button
                       variant="brand-outline"
-                      size="mini"
+                      size="xs"
                       style={styles.copyBtn}
                       onPress={() => handleCopy(item)}
                       hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}

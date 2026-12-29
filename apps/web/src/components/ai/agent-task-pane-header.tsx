@@ -110,7 +110,7 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
           <Tooltip content={expandAll === true ? t('collapseAll') : t('expandAll')}>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={() => setExpandAll(expandAll === true ? false : true)}
               aria-label={expandAll === true ? t('collapseAll') : t('expandAll')}
@@ -128,7 +128,7 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
           <Tooltip content={t('helpToggle')}>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={() => setShowHelp((v) => !v)}
               aria-label={t('helpToggle')}
@@ -154,7 +154,7 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
           >
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={togglePin}
               aria-label={pinned ? t('unpin') : t('pin')}
@@ -172,7 +172,7 @@ export function AgentTaskPaneHeader(props: AgentTaskPaneHeaderProps) {
           <Tooltip content={`${t('minimize')}(${t('minimizeHint')})`}>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={() => setIsMinimized(true)}
               aria-label={t('minimize')}

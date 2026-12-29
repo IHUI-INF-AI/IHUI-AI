@@ -77,7 +77,7 @@ export function ContextLimitAxis({ value, capacity, onChange, disabled }: Contex
         <Button
           type="button"
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
           aria-label={t('contextLimitLabel')}

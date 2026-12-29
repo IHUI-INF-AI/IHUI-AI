@@ -164,7 +164,7 @@ export function LearnDevelopScreen({
         {onContact ? (
           <Button
             variant="ghost"
-            size="regular"
+            size="default"
             onPress={onContact}
             accessibilityLabel={t('learnDevelop.contactLabel')}
             style={[styles.detailsButtonBox, styles.detailsButton]}

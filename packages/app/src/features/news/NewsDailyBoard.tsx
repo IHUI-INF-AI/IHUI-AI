@@ -245,14 +245,14 @@ export function NewsDailyBoard({
         {report && (onCopyReport || onCopyLink) ? (
           <View style={styles.toolbarActions}>
             {onCopyReport ? (
-              <Button variant="tertiary" size="mini" onPress={() => void handleCopy()}>
+              <Button variant="tertiary" size="xs" onPress={() => void handleCopy()}>
                 <Text style={styles.actionText}>
                   {copied ? t('newsDesk.copiedReport') : t('newsDesk.copyReport')}
                 </Text>
               </Button>
             ) : null}
             {onCopyLink ? (
-              <Button variant="tertiary" size="mini" onPress={() => void handleCopyLink()}>
+              <Button variant="tertiary" size="xs" onPress={() => void handleCopyLink()}>
                 <Text style={styles.actionText}>
                   {linkCopied ? t('newsDesk.copiedLink') : t('newsDesk.copyLink')}
                 </Text>

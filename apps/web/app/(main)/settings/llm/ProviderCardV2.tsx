@@ -389,7 +389,7 @@ export function ProviderCardV2({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon-3xs"
+                    size="icon-xs"
                     className="text-muted-foreground [&_svg]:size-3"
                     onClick={() => void refetchBalance()}
                     disabled={balanceFetching}
@@ -474,7 +474,7 @@ export function ProviderCardV2({
                         <Button
                           type="button"
                           variant="ghost"
-                          size="icon-3xs"
+                          size="icon-xs"
                           onClick={() => testModelMut.mutate(m.id)}
                           disabled={testModelMut.isPending || !provider.hasApiKey}
                         >
@@ -486,7 +486,7 @@ export function ProviderCardV2({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon-3xs"
+                        size="icon-xs"
                         onClick={() => onCompareModel(provider, m)}
                       >
                         <ArrowLeftRight />
@@ -496,7 +496,7 @@ export function ProviderCardV2({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon-3xs"
+                        size="icon-xs"
                         onClick={() => onCopyModelToProvider(provider, m)}
                       >
                         <Copy />
@@ -506,7 +506,7 @@ export function ProviderCardV2({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon-3xs"
+                        size="icon-xs"
                         onClick={() => onEditModel(provider, m)}
                       >
                         <Edit3 />
@@ -517,7 +517,7 @@ export function ProviderCardV2({
                         <RowDeleteButton
                           type="button"
                           variant="ghost"
-                          size="icon-3xs"
+                          size="icon-xs"
                           className="text-muted-foreground hover:text-destructive"
                           onClick={() => handleDeleteModel(m)}
                           disabled={delModelMut.isPending}

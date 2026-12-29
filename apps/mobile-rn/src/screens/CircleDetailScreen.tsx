@@ -168,7 +168,7 @@ export function CircleDetailScreen() {
           行盒 + pressed 淡出落内层数组形态。 */}
       <Button
         variant="ghost"
-        size="touch"
+        size="lg"
         onPress={() =>
           navigation.navigate('CircleChat', {
             circleId: circle?.id ?? id,

@@ -101,7 +101,7 @@ export default function SpecDetailPage() {
     <div className="px-4 py-4 mx-auto w-full max-w-7xl space-y-4">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button asChild variant="icon-muted" size="icon-sm" aria-label="返回 Spec 列表">
+          <Button asChild variant="icon-muted" size="icon" aria-label="返回 Spec 列表">
             <Link href="/spec">
               <ArrowLeft />
             </Link>

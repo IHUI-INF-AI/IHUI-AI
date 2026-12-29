@@ -40,7 +40,7 @@ import {
   Eraser,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Input, Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { RICH_TEXT_TOOLBAR_CLASS } from '@/components/editor/rich-text-theme'
 
@@ -351,7 +351,7 @@ export function TiptapToolbar({
                   title={item.label}
                   value={current}
                   onChange={(event) => applyTextStyle({ [item.name]: event.target.value || null })}
-                  className="h-8 max-w-[9.5rem] rounded-md border border-line-container bg-background px-1.5 text-xs text-foreground outline-none focus-visible:border-line-focus"
+                  className="font-[weight:inherit] h-8 max-w-[9.5rem] rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                 >
                   <option value="">{`${item.label}：${t('optionDefault')}`}</option>
                   {options.map((value) => (
@@ -362,14 +362,14 @@ export function TiptapToolbar({
                 </NativeSelect>
               )
             })}
-            <label className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-xs text-foreground">
+            <label className="font-[weight:inherit] inline-flex h-8 items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground">
               <span>{t('textColor')}</span>
-              <Input
+              <input
                 type="color"
                 value={typeof textStyleAttrs.color === 'string' ? textStyleAttrs.color : '#111827'}
                 onChange={(event) => applyTextStyle({ color: event.target.value.toUpperCase() })}
                 aria-label={t('textColor')}
-                className="inline-block h-5 w-6 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none"
+                className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
               />
               {textStyleAttrs.color ? (
                 <Button
@@ -378,15 +378,15 @@ export function TiptapToolbar({
                   type="button"
                   onClick={() => applyTextStyle({ color: null })}
                   aria-label={`${t('textColor')} ${t('optionDefault')}`}
-                  className="text-xs text-muted-foreground hover:text-foreground"
+                  className="font-[weight:inherit] text-label text-muted-foreground hover:text-foreground"
                 >
                   {t('optionDefault')}
                 </Button>
               ) : null}
             </label>
-            <label className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-xs text-foreground">
+            <label className="font-[weight:inherit] inline-flex h-8 items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground">
               <span>{t('highlightColor')}</span>
-              <Input
+              <input
                 type="color"
                 value={
                   typeof textStyleAttrs.highlight === 'string'
@@ -397,7 +397,7 @@ export function TiptapToolbar({
                   applyTextStyle({ highlight: event.target.value.toUpperCase() })
                 }
                 aria-label={t('highlightColor')}
-                className="inline-block h-5 w-6 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none"
+                className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
               />
               {textStyleAttrs.highlight ? (
                 <Button
@@ -406,7 +406,7 @@ export function TiptapToolbar({
                   type="button"
                   onClick={() => applyTextStyle({ highlight: null })}
                   aria-label={`${t('highlightColor')} ${t('optionDefault')}`}
-                  className="text-xs text-muted-foreground hover:text-foreground"
+                  className="font-[weight:inherit] text-label text-muted-foreground hover:text-foreground"
                 >
                   {t('optionDefault')}
                 </Button>
@@ -426,7 +426,7 @@ export function TiptapToolbar({
                   title={item.label}
                   value={current}
                   onChange={(event) => setBlockAttr(item.name, event.target.value)}
-                  className="h-8 max-w-[8.5rem] rounded-md border border-line-container bg-background px-1.5 text-xs text-foreground outline-none focus-visible:border-line-focus"
+                  className="font-[weight:inherit] h-8 max-w-[8.5rem] rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                 >
                   <option value="">{`${item.label}：${t('optionDefault')}`}</option>
                   {options.map((value) => (

@@ -223,7 +223,7 @@ export function TicketDetailDialog({
                 {[1, 2, 3, 4, 5].map((n) => (
                   <Button
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
                     key={n}
                     type="button"
                     aria-label={`${t('serviceRating')} ${n}`}

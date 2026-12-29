@@ -163,7 +163,7 @@ export function MembersTable({
                 <span className="inline-flex">
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     className="shrink-0"
                     onClick={() => actionMut.mutate({ action: 'approved', id: member.id })}
                     disabled={actionMut.isPending}
@@ -176,7 +176,7 @@ export function MembersTable({
                 <span className="inline-flex">
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     className="shrink-0"
                     onClick={() => actionMut.mutate({ action: 'reject', id: member.id })}
                     disabled={actionMut.isPending}
@@ -192,7 +192,7 @@ export function MembersTable({
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   className="shrink-0"
                   onClick={() => actionMut.mutate({ action: 'seal', id: member.id })}
                   disabled={actionMut.isPending}
@@ -207,7 +207,7 @@ export function MembersTable({
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   className="shrink-0"
                   onClick={() => actionMut.mutate({ action: 'unseal', id: member.id })}
                   disabled={actionMut.isPending}
@@ -220,7 +220,7 @@ export function MembersTable({
           <Tooltip content={t('resetPwd')}>
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               className="shrink-0"
               onClick={() => onReset(member)}
             >

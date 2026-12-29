@@ -75,7 +75,7 @@ export default function MetricsComparisonPage() {
               <CenteredText>{t('compareTitle')}</CenteredText>
             </CardTitle>
             <Tooltip content={t('openNewWindow')}>
-              <Button size="icon-2xs" variant="ghost" asChild className="text-label">
+              <Button size="icon-xs" variant="ghost" asChild className="text-label">
                 {/* Grafana 退役:外链改指项目原生监控面板(多租户业务监控盘) */}
                 <a href="/admin/monitor/panels" target="_blank" rel="noreferrer">
                   <ExternalLink className="h-3 w-3" />

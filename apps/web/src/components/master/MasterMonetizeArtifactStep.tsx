@@ -60,7 +60,7 @@ export function MasterMonetizeArtifactStep({
               <li key={`${item.name}-${index}`}>
                 <Button
                   variant="ghost"
-                  size="2xs"
+                  size="xs"
                   type="button"
                   onClick={() => onPin(index)}
                   aria-pressed={focused}

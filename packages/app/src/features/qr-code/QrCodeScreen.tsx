@@ -121,7 +121,7 @@ export function QrCodeScreen({
             {onCopyCode ? (
               <Button
                 variant="outline"
-                size="mini"
+                size="xs"
                 style={styles.copyBtn}
                 onPress={onCopyCode}
                 accessibilityLabel={t('qrCode.copyCode')}

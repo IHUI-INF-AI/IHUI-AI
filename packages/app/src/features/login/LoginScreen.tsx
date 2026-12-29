@@ -364,7 +364,7 @@ function AgreementRow({
 /** 主登录按钮(对齐 web h-10 Button bg-primary) */
 function PrimaryLoginButton({ t, styles, loading, onPress }: PrimaryLoginButtonProps) {
   return (
-    <Button variant="default" size="md" onPress={onPress} disabled={loading}>
+    <Button variant="default" size="default" onPress={onPress} disabled={loading}>
       <Text style={styles.loginBtnText}>
         {loading ? t('auth.loginBtnLoading') : t('auth.loginBtn')}
       </Text>
@@ -562,7 +562,7 @@ function HistoryDropdown({
           {onRemove ? (
             <Button
               variant="icon-muted"
-              size="icon-3xs"
+              size="icon-xs"
 
               onPress={() => {
                 onRemove(acc)
@@ -673,7 +673,7 @@ function EmailTabContent({
           />
           <Button
             variant="outline"
-            size="md"
+            size="default"
             style={styles.sendCodeBtn}
             onPress={onSendCode}
             disabled={sendDisabled}
@@ -874,7 +874,7 @@ function PhoneTabContent({
           />
           <Button
             variant="outline"
-            size="md"
+            size="default"
             style={styles.sendCodeBtn}
             onPress={onSendCode}
             disabled={sendDisabled}
@@ -978,7 +978,7 @@ function PasswordTabContent({
           {onForgotPassword ? (
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               onPress={onForgotPassword}
               accessibilityRole="link"
               accessibilityLabel={t('auth.forgotPassword')}
@@ -1166,7 +1166,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
           {showRefresh ? (
             <Button
               variant="outline"
-              size="regular"
+              size="default"
               style={styles.qrRefreshBtn}
               onPress={() => {
                 setRefreshKey((k) => k + 1)
@@ -1180,7 +1180,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
           {currentPlatform?.webUrl ? (
             <Button
               variant="default"
-              size="regular"
+              size="default"
               style={styles.qrOpenWebBtn}
               onPress={handleOpenWeb}
               accessibilityLabel={t('auth.qrOpenWeb')}
@@ -1209,7 +1209,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
       {showRefresh && qrConfig?.onRefresh ? (
         <Button
           variant="outline"
-          size="regular"
+          size="default"
           style={styles.qrRefreshBtn}
           onPress={qrConfig.onRefresh}
           accessibilityLabel={t('auth.qrRefresh')}
@@ -1525,7 +1525,7 @@ export function LoginScreen(props: LoginScreenProps) {
         {onSsoLogin ? (
           <Button
             variant="outline"
-            size="regular"
+            size="default"
             style={styles.ssoBtn}
             onPress={onSsoLogin}
             disabled={disabled}
@@ -1542,7 +1542,7 @@ export function LoginScreen(props: LoginScreenProps) {
             <Text style={styles.registerText}>{t('auth.noAccount')}</Text>
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               onPress={onRegister}
               accessibilityRole="link"
               accessibilityLabel={t('auth.registerNow')}

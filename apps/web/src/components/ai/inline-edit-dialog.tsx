@@ -110,7 +110,7 @@ export function InlineEditDialog() {
         {isStreaming ? (
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             onClick={() => {
               closeInlineEdit()
             }}

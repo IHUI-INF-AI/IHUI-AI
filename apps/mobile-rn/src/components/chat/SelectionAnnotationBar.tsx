@@ -121,7 +121,7 @@ export function SelectionAnnotationBar({
       <View style={styles.barRow}>
         <Button
           variant="tertiary"
-          size="mini"
+          size="xs"
           onPress={() => setOpen((p) => !p)}
           style={styles.trigger}
           accessibilityRole="button"
@@ -180,7 +180,7 @@ export function SelectionAnnotationBar({
                   </Button>
                   <Button
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
                     onPress={() => removeAnnotation(conversationId, messageId, a.id)}
 
                     accessibilityLabel={t('selectionAnnotations.removeOne')}

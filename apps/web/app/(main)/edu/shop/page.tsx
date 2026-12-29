@@ -260,7 +260,7 @@ export default function EduShopPage() {
                   <div className="flex items-center gap-2">
                     <Button
                       variant="outline"
-                      size="icon-sm"
+                      size="icon"
                       aria-label={t('prev')}
                       disabled={coursesPage <= 1}
                       onClick={() => setCoursesPage((p) => p - 1)}
@@ -269,7 +269,7 @@ export default function EduShopPage() {
                     </Button>
                     <Button
                       variant="outline"
-                      size="icon-sm"
+                      size="icon"
                       aria-label={t('next')}
                       disabled={coursesPage >= coursesTotalPages}
                       onClick={() => setCoursesPage((p) => p + 1)}
@@ -371,7 +371,7 @@ export default function EduShopPage() {
                   <div className="flex items-center gap-2">
                     <Button
                       variant="outline"
-                      size="icon-sm"
+                      size="icon"
                       aria-label={t('prev')}
                       disabled={ordersPage <= 1}
                       onClick={() => setOrdersPage((p) => p - 1)}
@@ -380,7 +380,7 @@ export default function EduShopPage() {
                     </Button>
                     <Button
                       variant="outline"
-                      size="icon-sm"
+                      size="icon"
                       aria-label={t('next')}
                       disabled={ordersPage >= ordersTotalPages}
                       onClick={() => setOrdersPage((p) => p + 1)}

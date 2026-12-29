@@ -132,7 +132,7 @@ export function SheetAiInsightsPanel({
         </div>
         <Button
           variant="ghost"
-          size="icon-2xs"
+          size="icon-xs"
           onClick={onClose}
           aria-label={t('aiInsightsClose')}
           data-testid="xlsx-edit-ai-insights-close"

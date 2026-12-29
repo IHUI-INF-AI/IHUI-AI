@@ -94,7 +94,7 @@ export function MasterApprovalItemCard({
           <View style={styles.confirmFoot}>
             <Button
               variant="outline"
-              size="mini"
+              size="xs"
               onPress={() => void submit('reject', item)}
               disabled={busy !== ''}
               style={styles.ghostButton as ViewStyle}
@@ -104,7 +104,7 @@ export function MasterApprovalItemCard({
             </Button>
             <Button
               variant="destructive"
-              size="mini"
+              size="xs"
               onPress={() => void submit('approve', item)}
               disabled={!matched || busy !== ''}
               style={[styles.dangerButton, !matched || busy !== '' ? styles.disabled : null]}
@@ -122,7 +122,7 @@ export function MasterApprovalItemCard({
         <View style={styles.cardFoot}>
           <Button
             variant="outline"
-            size="mini"
+            size="xs"
             onPress={() => {
               setOpenId(item.id)
               setTypedName('')

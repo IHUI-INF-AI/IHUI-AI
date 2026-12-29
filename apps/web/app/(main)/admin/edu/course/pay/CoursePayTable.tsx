@@ -52,7 +52,7 @@ export function CoursePayTable({
     {
       key: 'c3',
       title: t('userUuid'),
-      render: (r) => <span className="font-mono text-xs">{r.userUuid}</span>,
+      render: (r) => <span className="font-[weight:inherit] font-mono text-label">{r.userUuid}</span>,
     },
     {
       key: 'c4',
@@ -103,7 +103,7 @@ export function CoursePayTable({
               <Tooltip content={t('edit')}>
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   aria-label={t('edit')}
                   onClick={() => onEdit(r)}
                 >

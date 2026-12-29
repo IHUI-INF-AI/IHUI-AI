@@ -162,7 +162,7 @@ export function MyCommentsScreen({
                   </Tappable>
                   <Button
                     variant="icon-muted"
-                    size="icon-2xs"
+                    size="icon-xs"
 
                     disabled={deleting}
 

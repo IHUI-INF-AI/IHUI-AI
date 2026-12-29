@@ -165,7 +165,7 @@ export function NewsEngineLatest({
                   <Button
                     asChild
                     variant="bare"
-                    size="icon-3xs"
+                    size="icon-xs"
                     aria-label={t('newsEngine.latestOpenAria', { title: item.title })}
                     className="shrink-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >

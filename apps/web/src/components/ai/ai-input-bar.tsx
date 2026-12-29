@@ -120,7 +120,7 @@ export function AiInputBar({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={img.url} alt={img.name ?? ''} className="h-full w-full object-cover" />
               <Button
-                size="icon-3xs"
+                size="icon-xs"
                 aria-label={removeLabel}
                 onClick={() => onRemoveImage(index)}
                 className="absolute right-1 top-1 rounded-md bg-black/60 text-white hover:bg-black/70 hover:text-white"
@@ -179,7 +179,7 @@ export function AiInputBar({
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           aria-label={cameraLabel}
           disabled={disabled || uploading || atLimit}
           onClick={() => cameraRef.current?.click()}
@@ -189,7 +189,7 @@ export function AiInputBar({
         <Button
           type="button"
           variant="ghost"
-          size="icon-sm"
+          size="icon"
           aria-label={albumLabel}
           disabled={disabled || uploading || atLimit}
           onClick={() => albumRef.current?.click()}

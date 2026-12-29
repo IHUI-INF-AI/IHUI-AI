@@ -603,7 +603,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
             <div className="flex items-center gap-0.5 px-1 pb-1">
               <Button
                 variant="bare"
-                size="2xs"
+                size="xs"
                 onClick={() => setDropdownTab('favorites')}
                 className={cn(
                   'gap-1 transition-colors',
@@ -620,7 +620,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
               </Button>
               <Button
                 variant="bare"
-                size="2xs"
+                size="xs"
                 onClick={() => setDropdownTab('history')}
                 className={cn(
                   'gap-1 transition-colors',
@@ -690,7 +690,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                         <TooltipTrigger asChild>
                           <Button
                             variant="icon-muted"
-                            size="icon-3xs"
+                            size="icon-xs"
                             onClick={(e) => {
                               e.stopPropagation()
                               onRemoveFavorite(item.url)
@@ -709,7 +709,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                         <TooltipTrigger asChild>
                           <Button
                             variant="icon-muted"
-                            size="icon-3xs"
+                            size="icon-xs"
                             onClick={(e) => {
                               e.stopPropagation()
                               onRemoveHistory(item.url)
@@ -735,7 +735,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                 {dropdownTab === 'history' && rawDropdownItems.length > 0 && onClearHistory ? (
                   <Button
                     variant="bare"
-                    size="2xs"
+                    size="xs"
                     onClick={() => {
                       onClearHistory()
                       setDropdownOpen(false)
@@ -751,7 +751,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                 {onManageLibrary && (
                   <Button
                     variant="bare"
-                    size="2xs"
+                    size="xs"
                     onClick={() => {
                       setDropdownOpen(false)
                       onManageLibrary()

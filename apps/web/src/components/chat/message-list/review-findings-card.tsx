@@ -195,7 +195,7 @@ export function ReviewFindingsCard({
                     )}
                     {onDispatchFix && (
                       <Button
-                        size="icon-3xs"
+                        size="icon-xs"
                         variant="bare"
                         type="button"
                         data-testid={`review-dispatch-${finding.findingId}`}

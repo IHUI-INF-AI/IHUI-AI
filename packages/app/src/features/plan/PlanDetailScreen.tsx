@@ -472,7 +472,7 @@ export function PlanDetailScreen({
               </Text>
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 style={styles.headerBtn}
                 onPress={() => onSelectVersion(null)}
               >
@@ -708,7 +708,7 @@ export function PlanDetailScreen({
                       <View style={styles.stepFoot}>
                         <Button
                           variant="icon-muted"
-                          size="icon-2xs"
+                          size="icon-xs"
 
                           accessibilityLabel={t('planPage.moveUp')}
                           disabled={i === 0}
@@ -722,7 +722,7 @@ export function PlanDetailScreen({
                         </Button>
                         <Button
                           variant="icon-muted"
-                          size="icon-2xs"
+                          size="icon-xs"
 
                           accessibilityLabel={t('planPage.moveDown')}
                           disabled={i === displaySteps.length - 1}
@@ -736,7 +736,7 @@ export function PlanDetailScreen({
                         </Button>
                         <Button
                           variant="icon-muted"
-                          size="icon-2xs"
+                          size="icon-xs"
 
                           accessibilityLabel={t('planPage.removeStep')}
                           onPress={() => onRemoveStep(step.id)}

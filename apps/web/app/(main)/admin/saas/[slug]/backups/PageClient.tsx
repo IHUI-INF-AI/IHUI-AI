@@ -144,7 +144,7 @@ export default function TenantBackupsPage() {
           <Tooltip content={t('restore')}>
             <span className="inline-flex">
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 onClick={() => setConfirmAction({ type: 'restore', backup: b })}
                 disabled={pending !== null}
@@ -169,7 +169,7 @@ export default function TenantBackupsPage() {
             </span>
           </Tooltip>
           <Tooltip content={t('download')}>
-            <Button size="icon-sm" variant="ghost" asChild aria-label={t('download')}>
+            <Button size="icon" variant="ghost" asChild aria-label={t('download')}>
               <a
                 href={`/api/admin-saas/customers/${encodeURIComponent(
                   b.timestamp,

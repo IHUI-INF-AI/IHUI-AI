@@ -46,7 +46,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
       <Tooltip content={t('terminalTabBar.recordingList')}>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           className={cn(
             'flex items-center justify-center rounded-md text-muted-foreground transition-colors',
@@ -79,7 +79,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
           </span>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={() => setOpen(false)}
@@ -116,7 +116,7 @@ export function RecordingDrawer({ recordings, onRefresh, onPlay, onDelete }: Rec
                 <Tooltip content={t('terminalTabBar.play')}>
                   <Button
                     variant="bare"
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     className="flex shrink-0 text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
                     onClick={(e) => {

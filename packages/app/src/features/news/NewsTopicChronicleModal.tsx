@@ -62,7 +62,7 @@ export function NewsTopicChronicleModal({
                 days,
               })}
             </Text>
-            <Button variant="tertiary" size="mini" onPress={onClose}>
+            <Button variant="tertiary" size="xs" onPress={onClose}>
               <Text style={styles.actionText}>{t('aiNews.newsTopics.rnClose')}</Text>
             </Button>
           </View>
@@ -127,7 +127,7 @@ export function NewsTopicChronicleModal({
                       <View style={styles.actionRow}>
                         <Button
                           variant="tertiary"
-                          size="mini"
+                          size="xs"
                           onPress={() => {
                             onClose()
                             onOpenArticle(event.articleId)

@@ -379,7 +379,7 @@ export function DispatchForm({
                   />
                   <Button
                     variant="bare"
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     onClick={() => removeDagNode(node.id)}
                     className="border border-line-container bg-background text-size-badge text-red-500 hover:bg-red-500/10"
@@ -439,7 +439,7 @@ export function DispatchForm({
                   />
                   <Button
                     variant="bare"
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     onClick={() => removeDagEdge(idx)}
                     className="border border-line-container bg-background text-size-badge text-red-500 hover:bg-red-500/10"
@@ -467,7 +467,7 @@ export function DispatchForm({
                   key={n}
                   type="button"
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   aria-label={`${t('fields.retryCount')} ${n}`}
                   onClick={() => setMaxAttempts(n)}
                   className={

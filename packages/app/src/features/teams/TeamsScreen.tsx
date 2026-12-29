@@ -160,7 +160,7 @@ export function TeamsScreen({
           <View style={styles.formActions}>
             <Button
               variant="secondary"
-              size="touch"
+              size="lg"
               style={styles.cancelBtn}
               accessibilityRole="button"
               onPress={() => onCreateOpenChange(false)}
@@ -229,7 +229,7 @@ export function TeamsScreen({
                 </Text>
                 <Button
                   variant="default"
-                  size="regular"
+                  size="default"
                   style={styles.enterBtn}
                   onPress={() => onEnterTeam(item.id)}
                 >

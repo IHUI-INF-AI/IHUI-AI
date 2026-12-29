@@ -565,7 +565,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
           <div className="flex items-center gap-1 px-2 py-1 text-label">
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               aria-label={t('diffReview.toggleFileList')}
               aria-expanded={showFileList}
               onClick={() => setShowFileList(!showFileList)}
@@ -584,7 +584,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
               <div className="flex items-center gap-0.5">
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   aria-label={t('diffReview.prevFile')}
                   onClick={goPrev}
                   disabled={activeIdx <= 0}
@@ -594,7 +594,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
                 </Button>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   aria-label={t('diffReview.nextFile')}
                   onClick={goNext}
                   disabled={activeIdx >= diffFiles.length - 1}
@@ -609,7 +609,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
             )}
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               aria-label={t('diffReview.toggleFullscreen')}
               aria-pressed={isFullscreen}
               onClick={() => setIsFullscreen(!isFullscreen)}

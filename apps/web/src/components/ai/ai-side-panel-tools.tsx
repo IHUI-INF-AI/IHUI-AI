@@ -283,7 +283,7 @@ function TaskCenterOverlay() {
         <span className="section-title-sm">{tCenter('panelTitle')}</span>
         <Button
           variant="bare"
-          size="icon-2xs"
+          size="icon-xs"
           type="button"
           data-testid="task-center-close"
           aria-label={tCenter('close')}

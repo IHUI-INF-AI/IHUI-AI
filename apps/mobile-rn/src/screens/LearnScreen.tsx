@@ -103,7 +103,7 @@ export function LearnScreen() {
         <Button
           variant="default"
 
-          size="md"
+          size="default"
 
           style={styles.entryBtnHit}
 
@@ -116,7 +116,7 @@ export function LearnScreen() {
         <Button
           variant="default"
 
-          size="md"
+          size="default"
 
           style={styles.entryBtnHit}
 

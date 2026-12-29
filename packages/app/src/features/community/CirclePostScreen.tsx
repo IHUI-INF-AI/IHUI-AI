@@ -147,7 +147,7 @@ export function CirclePostScreen({
                 <AppImage source={{ uri: img.uri }} style={styles.thumb} />
                 <Button
                   variant="overlay"
-                  size="icon-3xs"
+                  size="icon-xs"
 
                   style={styles.thumbRemove}
                   accessibilityLabel={t('circlePostPage.removeImage')}

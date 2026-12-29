@@ -79,7 +79,7 @@ export function TerminalStatusIndicators({
         <Tooltip content={t('terminalPanel.dismissErrorTitle')}>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={onDismissError}
             className="pointer-events-auto shrink-0 text-label leading-none text-muted-foreground hover:bg-accent hover:text-foreground"

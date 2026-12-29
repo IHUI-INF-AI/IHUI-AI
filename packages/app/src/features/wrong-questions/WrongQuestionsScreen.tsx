@@ -253,7 +253,7 @@ export function WrongQuestionsScreen({
             <View style={styles.actions}>
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 style={styles.actionBtn}
                 onPress={() => onExplain(item)}
                 disabled={explainingId !== null}
@@ -269,7 +269,7 @@ export function WrongQuestionsScreen({
               {!item.isMastered ? (
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   style={styles.actionBtn}
                   onPress={() => onResolve(item)}
                   disabled={resolvingId !== null}

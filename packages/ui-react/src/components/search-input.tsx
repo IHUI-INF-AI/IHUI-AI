@@ -336,7 +336,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
               <Button
                 type="button"
                 variant="icon-muted"
-                size="icon-2xs"
+                size="icon-xs"
                 aria-label={triggerLabel}
                 disabled={disabled}
                 onClick={onSearchIconPress}
@@ -373,7 +373,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
               <Button
                 type="button"
                 variant="icon-muted"
-                size="icon-2xs"
+                size="icon-xs"
                 aria-label={clearAriaLabel}
                 data-testid={clearTestId}
                 disabled={disabled}
@@ -410,7 +410,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
               <Button
                 type="button"
                 variant="icon-muted"
-                size="icon-2xs"
+                size="icon-xs"
                 aria-label={triggerLabel}
                 disabled={disabled}
                 onClick={onSearchIconPress}
@@ -445,7 +445,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
               <Button
                 type="button"
                 variant="icon-muted"
-                size="icon-2xs"
+                size="icon-xs"
                 aria-label={clearAriaLabel}
                 data-testid={panelOpen ? undefined : clearTestId}
                 disabled={disabled}

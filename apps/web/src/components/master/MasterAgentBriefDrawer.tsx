@@ -157,7 +157,7 @@ export function MasterAgentBriefDrawer({
           </div>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             aria-label={t('close')}
             onClick={onClose}

@@ -121,7 +121,7 @@ export function RemoteAssistScanScreen() {
           {denied ? (
             <Button
               variant="default"
-              size="regular"
+              size="default"
               style={styles.cta}
               onPress={() => void openAppSettings()}
               accessibilityRole="button"
@@ -131,7 +131,7 @@ export function RemoteAssistScanScreen() {
           ) : (
             <Button
               variant="default"
-              size="regular"
+              size="default"
               style={styles.cta}
               onPress={() => void requestPermission()}
               accessibilityRole="button"
@@ -139,7 +139,7 @@ export function RemoteAssistScanScreen() {
               允许使用相机
             </Button>
           )}
-          <Button variant="ghost" size="regular" onPress={() => navigation.goBack()}>
+          <Button variant="ghost" size="default" onPress={() => navigation.goBack()}>
             取消
           </Button>
         </SafeAreaView>

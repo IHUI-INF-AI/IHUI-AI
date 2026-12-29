@@ -94,14 +94,14 @@ export function OauthPlatformScreen() {
           ))}
         </View>
 
-        <Button variant="default" size="md" onPress={() => navigation.navigate('SecurityCenter')}>
+        <Button variant="default" size="default" onPress={() => navigation.navigate('SecurityCenter')}>
           查看我的授权
         </Button>
 
         <Text style={caption}>{t('oauthPlatform.manageHint')}</Text>
         <Button
           variant="outline"
-          size="md"
+          size="default"
           onPress={() => navigation.navigate('AdminConsole', { route: 'admin/oauth/apps' })}
         >
           {t('oauthPlatform.manageApps')}

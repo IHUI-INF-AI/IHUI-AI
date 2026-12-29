@@ -82,7 +82,7 @@ export function MasterAttachmentBar({ items, onRetry, onRemove }: MasterAttachme
             {item.uploadState === 'error' ? (
               <Button
                 variant="icon-muted"
-                size="icon-3xs"
+                size="icon-xs"
                 onPress={() => onRetry(item.id)}
                 accessibilityLabel={mat(locale, 'retry')}
                 hitSlop={8}
@@ -93,7 +93,7 @@ export function MasterAttachmentBar({ items, onRetry, onRemove }: MasterAttachme
             ) : null}
             <Button
               variant="icon-muted"
-              size="icon-3xs"
+              size="icon-xs"
               onPress={() => onRemove(item.id)}
               accessibilityLabel={mat(locale, 'remove')}
               hitSlop={8}

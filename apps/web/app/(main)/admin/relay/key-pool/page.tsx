@@ -206,7 +206,7 @@ export default function AdminRelayKeyPoolPage() {
           <Tooltip content={t('healthCheck')}>
             <span className="inline-flex">
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 disabled={act.isPending}
                 onClick={() =>
@@ -223,7 +223,7 @@ export default function AdminRelayKeyPoolPage() {
           <Tooltip content={t('toggleEnabled')}>
             <span className="inline-flex">
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 disabled={act.isPending}
                 onClick={() =>

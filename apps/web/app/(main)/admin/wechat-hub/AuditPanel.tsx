@@ -66,7 +66,7 @@ export default function AuditPanel({ accountId }: { accountId: string }) {
         </CardTitle>
         <Button
           aria-label={t('refreshAudit')}
-          size="icon-sm"
+          size="icon"
           variant="ghost"
           onClick={() => void actionsQuery.refetch()}
           disabled={actionsQuery.isFetching}

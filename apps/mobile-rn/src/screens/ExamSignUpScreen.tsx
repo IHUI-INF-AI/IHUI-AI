@@ -178,7 +178,7 @@ export function ExamSignUpScreen() {
                     {item.status === 'pending' ? (
                       <Button
                         variant="default"
-                        size="mini"
+                        size="xs"
                         disabled={busy}
                         onPress={() => act(item, 'submit')}
                       >
@@ -187,7 +187,7 @@ export function ExamSignUpScreen() {
                     ) : null}
                     <Button
                       variant="ghost"
-                      size="mini"
+                      size="xs"
                       disabled={busy}
                       onPress={() => act(item, 'cancel')}
                     >

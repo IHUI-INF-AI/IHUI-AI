@@ -493,7 +493,7 @@ function LocalServersSection({
           )}
         </TapTarget>
         <Button
-          size="icon-3xs"
+          size="icon-xs"
           variant="icon-muted"
           onClick={() => void probe()}
           aria-label={t('refreshLocalServers')}

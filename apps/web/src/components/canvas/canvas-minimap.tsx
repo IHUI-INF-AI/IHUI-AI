@@ -79,7 +79,7 @@ export function CanvasMinimap() {
             <Button
               type="button"
               variant="icon-muted"
-              size="icon-2xs"
+              size="icon-xs"
               data-testid="canvas-minimap-collapse"
               aria-label={t('minimizeMinimap')}
               aria-expanded={true}

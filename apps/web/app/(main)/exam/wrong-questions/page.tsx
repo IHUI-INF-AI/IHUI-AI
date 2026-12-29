@@ -319,7 +319,7 @@ export default function WrongQuestionsPage() {
                 </span>
               </p>
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 aria-label="close"
                 onClick={() => setExplanation(null)}

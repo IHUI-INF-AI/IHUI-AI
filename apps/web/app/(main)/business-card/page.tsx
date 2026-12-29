@@ -187,7 +187,7 @@ export default function BusinessCardPage() {
                           aria-label={t('share')}
                           className={iconButtonClasses('compact')}
                         >
-                          <ShareGlyph className={ICON_BUTTON_SIZES['3xs'].icon} />
+                          <ShareGlyph className={ICON_BUTTON_SIZES.xs.icon} />
                         </Link>
                       </Tooltip>
                       <Tooltip content={t('edit')}>
@@ -196,7 +196,7 @@ export default function BusinessCardPage() {
                           aria-label={t('edit')}
                           className={iconButtonClasses('compact')}
                         >
-                          <Pencil className={ICON_BUTTON_SIZES['3xs'].icon} />
+                          <Pencil className={ICON_BUTTON_SIZES.xs.icon} />
                         </Link>
                       </Tooltip>
                       <Tooltip content={t('delete')}>

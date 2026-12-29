@@ -115,13 +115,13 @@ export function BusinessCardManageScreen({
                   <ShareButton
                     label={t('businessCardManage.share')}
                     variant="ghost"
-                    size="mini"
+                    size="xs"
                     onPress={() => onShare(card.id)}
                   />
-                  <Button variant="ghost" size="mini" onPress={() => onEdit(card.id)}>
+                  <Button variant="ghost" size="xs" onPress={() => onEdit(card.id)}>
                     <Text style={styles.actionText}>{t('businessCardManage.edit')}</Text>
                   </Button>
-                  <Button variant="ghost" size="mini" onPress={() => onDelete(card.id)}>
+                  <Button variant="ghost" size="xs" onPress={() => onDelete(card.id)}>
                     <Text style={[styles.actionText, styles.dangerText]}>
                       {t('businessCardManage.delete')}
                     </Text>
@@ -154,7 +154,7 @@ export function BusinessCardManageScreen({
                     </Text>
                   ) : null}
                 </View>
-                <Button variant="ghost" size="mini" onPress={() => onUnfavorite(card.id)}>
+                <Button variant="ghost" size="xs" onPress={() => onUnfavorite(card.id)}>
                   <Text style={styles.actionText}>{t('businessCardManage.unfavorite')}</Text>
                 </Button>
               </View>

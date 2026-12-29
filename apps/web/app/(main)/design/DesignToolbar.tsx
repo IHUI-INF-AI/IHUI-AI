@@ -286,7 +286,7 @@ export function DesignToolbar({
               <Tooltip key={device.id} content={title}>
                 <Button
                   variant="icon-muted"
-                  size="icon-3xs"
+                  size="icon-xs"
                   type="button"
                   onClick={() => onSelectDevice(device.id)}
                   aria-label={title}

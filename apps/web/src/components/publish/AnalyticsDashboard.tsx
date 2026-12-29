@@ -282,7 +282,7 @@ export function AnalyticsDashboard({
                     <Button
                       asChild
                       variant="icon-muted"
-                      size="icon-3xs"
+                      size="icon-xs"
                       aria-label={t('analytics.openItem', { title: item.title })}
                       className="shrink-0 hover:text-primary"
                     >

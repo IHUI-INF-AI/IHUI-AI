@@ -108,10 +108,6 @@ const buttonVariants = cva(
         lg: `${SHARED_BUTTON_SIZE_CLASSES.lg} rounded-md`,
         // 2026-12-27 立档:44 / 48 / 56px 大触控档(移动端远程控制等「可点区域至少 44px」场景)。
         // 这三档只给高度与圆角,不加水平内边距 —— 消费方多是整宽/宫格控件,内边距由 className 决定。
-        // 2026-12-30 高度整合:44/48/56 全部并入 40px 大档(统一四档 28/32/36/40)。
-        xl: 'h-10 rounded-md',
-        '2xl': 'h-10 rounded-md',
-        '3xl': 'h-10 rounded-md',
         // web 独占档位
         // 2026-12-13 立档:24px 紧凑档。全项目 68 处"小标签按钮"此前只能写
         // `h-6 px-2 text-label` 这类 className 拼装(门 361 靠 h-5/h-6 豁免口径放行),
@@ -119,8 +115,6 @@ const buttonVariants = cva(
         // font-normal 必写:基座带 font-medium(500),而 text-label 令牌是 400 ——
         // 补上才与"小标签"语义一致,否则谁用这档都会比原先粗一号(视觉保真要求)。
         // 高度由 h-6 定,故不写 py(与 xs 档形态对齐,避免同族两套写法)。
-        // 2026-12-30 高度整合:原 24px 并入 28px 小档(保留旧名作同高兼容别名)。
-        '2xs': 'h-7 rounded-md px-2 text-xs font-normal',
         xs: 'h-7 rounded-md px-3 text-xs',
         default: 'h-9 px-4 py-2',
         // 2026-09-21 立档:28px 紧凑图标档(表格行内操作钮 / 密集工具条)。
@@ -131,26 +125,12 @@ const buttonVariants = cva(
         // 2026-12-13 全量归一到「一份表」:下面五档的容器/图标值全部引用
         // @ihui/design-tokens icon-button.ts 的 ICON_BUTTON_SIZES,不再在处内各写一份。
         // 此前 24/32/40 在 IconButton 与 Button 两处重复声明、28/36 只在 Button 有。
-        'icon-2xs': ICON_BUTTON_SIZES['2xs'].box,
         // 2026-12-13 立档:24px 图标档,补「IconButton compact」那一段刻度。
         // 图标随档缩到 14px(58% 填充率),比 32px 档的 50% 略大 —— 小按钮里图标要更醒目。
-        'icon-3xs': `${ICON_BUTTON_SIZES['3xs'].box} ${ICON_BUTTON_SIZES['3xs'].svg}`,
-        // 注意:icon-xs/icon-sm/icon 三档当前同值(ICON_BUTTON_SIZE = 'h-8 w-8'),
-        // 仅保留名称以兼容既有调用。AGENTS.md §4 曾把它们描述成 h-7/h-8/h-9 三个
-        // 不同高度,属文档与实现的漂移,已于同日一并修正(误按文档用 icon-xs 期望
-        // 28px 是「覆盖补丁」的成因之一)。
-        'icon-xs': ICON_BUTTON_SIZE,
-        'icon-sm': ICON_BUTTON_SIZE,
+        // 2026-12-30 高度收编:全站图标按钮只保留四档 28/32/36/40(icon-xs/icon/icon-lg/icon-xl)。
+        'icon-xs': `${ICON_BUTTON_SIZES.xs.box} ${ICON_BUTTON_SIZES.xs.svg}`,
         icon: ICON_BUTTON_SIZE,
-        // 2026-12-12 立档:36px 图标档。此前仅 agent-runtime-panel 的"硬停"钮用 h-9 w-9
-        // 覆盖(运行时掐断本地流,视觉上要与同排 default 高按钮齐平,32 太小 40 太大),
-        // 按 §4 立档收编,禁止继续用 className 覆盖。
         'icon-lg': ICON_BUTTON_SIZES.lg.box,
-        // 2026-12-13 立档:40px 图标档,补「IconButton large」那一段刻度。
-        // 对齐关系(现已归一到 ICON_BUTTON_SIZES 一份表):24(icon-3xs)/28(icon-2xs)/
-        // 32(icon-*)/36(icon-lg)/40(icon-xl) 五段全部落在 <Button> 一处;
-        // IconButton 的 default/compact/large 是 32/24/40 三个别名,值同源同表。
-        // 图标随档到 20px(svg 字段给 [&_svg]:size-5,覆盖基座的 size-4 —— 同组冲突后写胜出,已实测)。
         'icon-xl': `${ICON_BUTTON_SIZES.xl.box} ${ICON_BUTTON_SIZES.xl.svg}`,
       },
     },

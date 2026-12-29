@@ -59,7 +59,7 @@ export function InlineAiAsk({
     /* button-exempt: 「问 AI」暖纸底属品牌身份色,与 ScreenStates 整屏问 AI 同一套视觉语言 */
     <Button
       variant="ghost"
-      size="mini"
+      size="xs"
       accessibilityLabel={label}
       testID={testID}
       onPress={onPress ?? (() => void openAiAsk(prompt))}

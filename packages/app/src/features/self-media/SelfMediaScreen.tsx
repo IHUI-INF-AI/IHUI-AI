@@ -243,7 +243,7 @@ export function SelfMediaScreen({
                                 label={t('selfMedia.share')}
                                 hideIcon
                                 variant="ghost"
-                                size="mini"
+                                size="xs"
                                 textStyle={styles.resultShare}
                                 onPress={onShare}
                                 hitSlop={6}

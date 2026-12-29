@@ -28,7 +28,7 @@ export function VariableRow({ v, depth = 0 }: { v: VariableNode; depth?: number 
         {hasChildren ? (
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             onClick={() => sessionId && toggleVariable(sessionId, ref)}
             className="text-muted-foreground"
             aria-label={`expand ${v.name}`}

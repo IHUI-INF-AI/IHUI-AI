@@ -104,7 +104,7 @@ export function MasterMonetizeLandingStep({
         </p>
         <Button
           variant="ghost"
-          size="2xs"
+          size="xs"
           type="button"
           onClick={() => onAskMaster(buildFollowupPrompt(followupTitle, rootT))}
           aria-label={t('followupAria')}

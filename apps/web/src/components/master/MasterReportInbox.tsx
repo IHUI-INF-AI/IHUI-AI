@@ -85,7 +85,7 @@ export function MasterReportInbox({
       ) : null}
       <Button
         variant="bare"
-        size="2xs"
+        size="xs"
         ref={triggerRef}
         type="button"
         onClick={() => {
@@ -132,7 +132,7 @@ export function MasterReportInbox({
               <Button
                 variant="bare"
                 type="button"
-                size="2xs"
+                size="xs"
                 disabled={clip.copyingBriefing || v.fullDigest.total === 0}
                 onClick={() => void clip.copyBriefing(v.items, v.total, v.execution)}
                 className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
@@ -145,7 +145,7 @@ export function MasterReportInbox({
               <Button
                 variant="bare"
                 type="button"
-                size="2xs"
+                size="xs"
                 disabled={v.marking || v.unread <= 0}
                 onClick={() => void v.markAllRead()}
                 className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
@@ -159,7 +159,7 @@ export function MasterReportInbox({
               </Button>
               <Button
                 variant="bare"
-                size="icon-3xs"
+                size="icon-xs"
                 type="button"
                 onClick={() => void v.reportsQuery.refetch()}
                 aria-label={t('refreshAria')}
@@ -256,7 +256,7 @@ export function MasterReportInbox({
                     <Button
                       variant="bare"
                       type="button"
-                      size="2xs"
+                      size="xs"
                       disabled={v.reportsQuery.isFetching}
                       onClick={() => v.setReportLimit(nextReportLimit(v.reportLimit))}
                       className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
@@ -272,7 +272,7 @@ export function MasterReportInbox({
                   <Button
                     variant="bare"
                     type="button"
-                    size="2xs"
+                    size="xs"
                     onClick={v.openFullHistory}
                     className="px-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
                   >

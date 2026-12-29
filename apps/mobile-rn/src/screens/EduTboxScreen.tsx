@@ -227,7 +227,7 @@ export function EduTboxScreen() {
                 <Button
                   key={command.key}
                   variant="secondary"
-                  size="mini"
+                  size="xs"
                   disabled={sending === command.key}
                   onPress={() => void send(command.key)}
                 >

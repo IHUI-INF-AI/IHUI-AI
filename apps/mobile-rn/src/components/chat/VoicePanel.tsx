@@ -168,7 +168,7 @@ export function VoicePanel({
         {realtimeState === 'error' ? <ErrorToast message={errText} /> : null}
         <Button
           variant="tertiary"
-          size="touch"
+          size="lg"
           style={styles.realtimeBtn}
           onPress={() => {
             void onStartRealtimeVoice?.()
@@ -189,7 +189,7 @@ export function VoicePanel({
           <>
             <Button
               variant="tertiary"
-              size="touch"
+              size="lg"
               style={styles.talkBtn}
               onPressIn={() => onTalkPress?.(true)}
               onPressOut={() => onTalkPress?.(false)}
@@ -223,7 +223,7 @@ export function VoicePanel({
             <Button
               key={opt}
               variant="tertiary"
-              size="touch"
+              size="lg"
               onPress={() => onSelect(opt)}
               style={styles.ttsOptionBtnSlot}
               accessibilityLabel={opt}
@@ -236,7 +236,7 @@ export function VoicePanel({
       {!loading ? (
         <Button
           variant="tertiary"
-          size="touch"
+          size="lg"
           onPress={onClose}
           style={styles.ttsCancelBtn}
           accessibilityRole="button"

@@ -45,7 +45,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
           {t('agentTerminal.failed')}: {error}
         </span>
         <Button
-          size="icon-3xs"
+          size="icon-xs"
           variant="bare"
           type="button"
           onClick={refresh}
@@ -95,7 +95,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
         })}
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={refresh}
           aria-label={t('agentTerminal.refresh')}

@@ -92,7 +92,7 @@ export function CourseFileListBody<T extends CourseFileRow>({
                   {openable ? (
                     <Button
                       variant="ghost"
-                      size="mini"
+                      size="xs"
                       onPress={() => onOpen?.(item)}
                       accessibilityLabel={t(actionKey)}
                     >

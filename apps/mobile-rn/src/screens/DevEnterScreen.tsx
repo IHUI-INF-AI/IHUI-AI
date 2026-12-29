@@ -201,7 +201,7 @@ export default function DevEnterScreen() {
               </Text>
               <View style={styles.cardFooter}>
                 {isPublished ? (
-                  <Button variant="ghost" size="mini" onPress={() => setOfflineTarget(item)}>
+                  <Button variant="ghost" size="xs" onPress={() => setOfflineTarget(item)}>
                     <Text style={styles.offlineBtn}>{t('devEnter.offlineBtn')}</Text>
                   </Button>
                 ) : isPending ? (
@@ -211,7 +211,7 @@ export default function DevEnterScreen() {
                     {item.status === 'draft' ? (
                       <Button
                         variant="default"
-                        size="mini"
+                        size="xs"
                         onPress={() => navigation.navigate('ModelEdit', { agentId: item.agentId })}
                       >
                         <Text style={styles.setBtnText}>{t('devEnter.setBtn')}</Text>
@@ -274,7 +274,7 @@ export default function DevEnterScreen() {
             voiceEnabled={false}
           />
         </View>
-        <Button variant="default" size="regular" onPress={handleSearch}>
+        <Button variant="default" size="default" onPress={handleSearch}>
           <Text style={styles.searchBtnText}>{t('devEnter.searchBtn')}</Text>
         </Button>
       </View>
@@ -330,7 +330,7 @@ export default function DevEnterScreen() {
             <View style={styles.promptFooter}>
               <Button
                 variant="tertiary"
-                size="mini"
+                size="xs"
                 style={styles.promptBtn}
                 onPress={() => setOfflineTarget(null)}
                 disabled={offlining}
@@ -339,7 +339,7 @@ export default function DevEnterScreen() {
               </Button>
               <Button
                 variant="default"
-                size="mini"
+                size="xs"
                 style={styles.promptBtn}
                 onPress={() => void confirmOffline()}
                 disabled={offlining}

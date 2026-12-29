@@ -245,7 +245,7 @@ export default function InvoicesScreen() {
             />
             <Button
               variant="default"
-              size="md"
+              size="default"
               style={[styles.submitBtn, submitting && styles.btnDisabled]}
               onPress={() => void onSubmit()}
               disabled={submitting}

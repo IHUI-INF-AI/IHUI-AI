@@ -142,7 +142,7 @@ export function IpWhitelistPanel() {
               </Text>
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 onPress={() => onRemove(ip)}
                 disabled={busy}
                 accessibilityLabel={t('common.delete')}
@@ -167,7 +167,7 @@ export function IpWhitelistPanel() {
         />
         <Button
           variant="default"
-          size="regular"
+          size="default"
           onPress={onAdd}
           disabled={busy || draft.trim() === ''}
           accessibilityRole="button"

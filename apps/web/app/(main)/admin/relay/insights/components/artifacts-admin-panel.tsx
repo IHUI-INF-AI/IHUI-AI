@@ -418,7 +418,7 @@ export function ArtifactsAdminPanel() {
             <div className="flex items-start justify-between gap-2">
               <h3 className="text-body font-medium">{t('guideTitle')}</h3>
               <Button
-                size="icon-3xs"
+                size="icon-xs"
                 variant="ghost"
                 onClick={toggleGuide}
                 aria-label={t('guideCollapse')}
@@ -719,7 +719,7 @@ export function ArtifactsAdminPanel() {
                 <p className="text-label text-muted-foreground">{renameTarget.id}</p>
               </div>
               <Button
-                size="icon-3xs"
+                size="icon-xs"
                 variant="ghost"
                 onClick={closeDialogs}
                 aria-label={t('renameClose')}
@@ -780,7 +780,7 @@ export function ArtifactsAdminPanel() {
                 </p>
               </div>
               <Button
-                size="icon-3xs"
+                size="icon-xs"
                 variant="ghost"
                 onClick={closeDialogs}
                 aria-label={t('folderClose')}
@@ -847,7 +847,7 @@ export function ArtifactsAdminPanel() {
                 </p>
               </div>
               <Button
-                size="icon-3xs"
+                size="icon-xs"
                 variant="ghost"
                 onClick={closeDialogs}
                 aria-label={copy('ownerClose')}
@@ -903,7 +903,7 @@ export function ArtifactsAdminPanel() {
                 </p>
               </div>
               <Button
-                size="icon-3xs"
+                size="icon-xs"
                 variant="ghost"
                 onClick={closeDialogs}
                 aria-label={t('storageClose')}

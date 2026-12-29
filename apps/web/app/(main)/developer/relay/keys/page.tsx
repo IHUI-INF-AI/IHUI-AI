@@ -425,7 +425,7 @@ export default function RelayKeysPage() {
                         </code>
                         <Button
                           variant="icon-muted"
-                          size="icon-3xs"
+                          size="icon-xs"
                           onClick={() => setVisible((v) => ({ ...v, [k.id]: !v[k.id] }))}
                           className="text-muted-foreground hover:text-foreground"
                           aria-label={t('toggleVisibility')}
@@ -438,7 +438,7 @@ export default function RelayKeysPage() {
                         </Button>
                         <Button
                           variant="icon-muted"
-                          size="icon-3xs"
+                          size="icon-xs"
                           onClick={() => copyKey(k.key)}
                           className="text-muted-foreground hover:text-foreground"
                           aria-label={td('bootstrap.copy')}
@@ -785,7 +785,7 @@ export default function RelayKeysPage() {
                 </code>
                 <Button
                   aria-label={t('copyKeyAria')}
-                  size="icon-sm"
+                  size="icon"
                   variant="outline"
                   onClick={() => created && copyKey(created.apiKey.key)}
                 >
@@ -801,7 +801,7 @@ export default function RelayKeysPage() {
                 </code>
                 <Button
                   variant="icon-muted"
-                  size="icon-3xs"
+                  size="icon-xs"
                   onClick={() => setSecretVisible((v) => !v)}
                   className="text-muted-foreground hover:text-foreground"
                   aria-label={t('toggleVisibility')}
@@ -814,7 +814,7 @@ export default function RelayKeysPage() {
                 </Button>
                 <Button
                   aria-label={t('copySecretAria')}
-                  size="icon-sm"
+                  size="icon"
                   variant="outline"
                   onClick={() => created && copyKey(created.secret)}
                 >
@@ -832,7 +832,7 @@ export default function RelayKeysPage() {
                 </code>
                 <Button
                   aria-label={t('copyCredentialAria')}
-                  size="icon-sm"
+                  size="icon"
                   variant="outline"
                   onClick={() => created && copyKey(`${created.apiKey.key}.${created.secret}`)}
                 >

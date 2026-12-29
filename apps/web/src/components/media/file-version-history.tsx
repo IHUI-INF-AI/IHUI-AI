@@ -278,7 +278,7 @@ export function FileVersionHistory({
           {index > 0 ? (
             <Button
               variant="bare"
-              size="icon-2xs"
+              size="icon-xs"
               type="button"
               onClick={() => void compare(row)}
               disabled={comparing !== null || restoring !== null || downloading !== null}
@@ -299,7 +299,7 @@ export function FileVersionHistory({
           {index > 0 ? (
             <Button
               variant="bare"
-              size="icon-2xs"
+              size="icon-xs"
               type="button"
               onClick={() => void restore(row)}
               disabled={restoring !== null || downloading !== null}
@@ -317,7 +317,7 @@ export function FileVersionHistory({
           ) : null}
           <Button
             variant="bare"
-            size="icon-2xs"
+            size="icon-xs"
             type="button"
             onClick={() => void download(row)}
             disabled={downloading === row.version || restoring !== null}
@@ -378,7 +378,7 @@ export function FileVersionHistory({
               ) : null}
               <Button
                 variant="bare"
-                size="icon-3xs"
+                size="icon-xs"
                 type="button"
                 onClick={() => setCompareView(null)}
                 aria-label={t('versionCompareClose')}

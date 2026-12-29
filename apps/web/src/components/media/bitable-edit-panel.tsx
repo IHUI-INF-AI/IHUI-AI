@@ -177,7 +177,7 @@ export function BitableEditPanel({
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 data-testid="bitable-undo"
                 aria-label={t('bitableUndo')}
                 disabled={!doc || history.past.length === 0}
@@ -191,7 +191,7 @@ export function BitableEditPanel({
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 data-testid="bitable-redo"
                 aria-label={t('bitableRedo')}
                 disabled={!doc || history.future.length === 0}

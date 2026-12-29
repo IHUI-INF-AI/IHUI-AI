@@ -270,7 +270,7 @@ export function ConfirmPurchasePopUp({
             />
             <Button
               variant="secondary"
-              size="md"
+              size="default"
               style={styles.cancelButton}
               onPress={onCancel}
               disabled={loading}

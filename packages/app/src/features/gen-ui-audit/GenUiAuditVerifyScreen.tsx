@@ -203,7 +203,7 @@ export function GenUiAuditVerifyScreen({
           <View style={styles.row}>
             <Button
               variant="outline"
-              size="mini"
+              size="xs"
               onPress={onTogglePublicKey}
               accessibilityLabel={t('genUiVerify.publicKey')}
             >
@@ -218,7 +218,7 @@ export function GenUiAuditVerifyScreen({
             {fileName ? (
               <Button
                 variant="outline"
-                size="mini"
+                size="xs"
                 onPress={() => {
                   setFileName(null)
                   setError(null)

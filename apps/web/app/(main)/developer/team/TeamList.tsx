@@ -64,7 +64,7 @@ export function TeamList({ list, isLoading, dateFmt, removePending, onEdit, onRe
                     <div className="flex shrink-0 gap-1">
                       <Button
                         aria-label="编辑成员"
-                        size="icon-sm"
+                        size="icon"
                         variant="outline"
                         onClick={() => onEdit(m)}
                       >

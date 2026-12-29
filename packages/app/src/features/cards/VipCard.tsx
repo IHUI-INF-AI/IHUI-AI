@@ -117,7 +117,7 @@ export function VipCard({
       {showPurchase ? (
         <Button
           variant="vip"
-          size="regular"
+          size="default"
           style={styles.purchaseBtnSlot}
           onPress={onPurchasePress}
         >

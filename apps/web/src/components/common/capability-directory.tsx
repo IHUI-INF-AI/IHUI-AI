@@ -148,7 +148,7 @@ export function CapabilityDirectory<T extends CapabilityDirectoryItem>({
                       </code>
                       <Button
                         variant="ghost"
-                        size="icon-sm"
+                        size="icon"
                         aria-label={t('capabilityCopyPathAria', { target: c.target })}
                         onClick={() => copyTarget(c.target)}
                       >

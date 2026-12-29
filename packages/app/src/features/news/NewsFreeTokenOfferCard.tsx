@@ -127,7 +127,7 @@ export function NewsFreeTokenOfferCard({
         <>
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             accessibilityRole="button"
             accessibilityState={{ expanded }}
             onPress={onToggleQuote}
@@ -151,7 +151,7 @@ export function NewsFreeTokenOfferCard({
           {primaryLink ? (
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               onPress={() => onOpenUrl(primaryLink)}
               accessibilityLabel={
                 offer.deepLink
@@ -170,7 +170,7 @@ export function NewsFreeTokenOfferCard({
           {offer.deepLink && offer.downloadUrl ? (
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               onPress={() => onOpenUrl(offer.downloadUrl || '')}
               accessibilityLabel={t('aiNews.freeTokens.offer.downloadClient')}
             >
@@ -183,7 +183,7 @@ export function NewsFreeTokenOfferCard({
             {agentAvailable ? (
               <Button
                 variant="secondary"
-                size="mini"
+                size="xs"
                 onPress={onAgentClaim}
                 accessibilityLabel={t('aiNews.freeTokens.offer.agentClaim')}
               >
@@ -197,7 +197,7 @@ export function NewsFreeTokenOfferCard({
             ) : null}
             <Button
               variant={claimVariant}
-              size="mini"
+              size="xs"
               disabled={busy}
               onPress={onToggleClaim}
               accessibilityLabel={

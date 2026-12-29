@@ -235,7 +235,7 @@ export default function MyPapersScreen() {
               <View style={styles.actions}>
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   onPress={() => onDelete(item)}
                   accessibilityLabel={t('myPapers.delete')}
                 >

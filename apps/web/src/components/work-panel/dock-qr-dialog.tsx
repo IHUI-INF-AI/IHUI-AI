@@ -79,7 +79,7 @@ export function DockQrDialog({ url, title, t, onCopy, onSaveImage, onClose }: Do
           </div>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={t('qrDialogClose')}
             onClick={onClose}

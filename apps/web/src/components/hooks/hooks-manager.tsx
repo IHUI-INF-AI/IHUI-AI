@@ -322,15 +322,15 @@ function HookRow({ hook, onEdit, onDelete, onToggle, onViewLogs }: HookRowProps)
 
         {/* 操作按钮 */}
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon-sm" onClick={onViewLogs} aria-label={t('viewLogs')}>
+          <Button variant="ghost" size="icon" onClick={onViewLogs} aria-label={t('viewLogs')}>
             <ScrollText className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon-sm" onClick={onEdit} aria-label={t('edit')}>
+          <Button variant="ghost" size="icon" onClick={onEdit} aria-label={t('edit')}>
             <Pencil className="h-4 w-4" />
           </Button>
           <RowDeleteButton
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             className="hover:text-destructive"
             onClick={onDelete}
             aria-label={tc('delete')}

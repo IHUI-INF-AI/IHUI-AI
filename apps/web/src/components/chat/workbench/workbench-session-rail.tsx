@@ -275,7 +275,7 @@ function RailRowMenu({
       <DropdownMenuTrigger asChild>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           aria-label={t('actions.menu')}
           className="inline-flex items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"

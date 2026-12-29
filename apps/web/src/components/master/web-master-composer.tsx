@@ -282,7 +282,7 @@ export function WebMasterComposer({
 
         <ComposerToolbar>
           <Button
-            size="icon-sm"
+            size="icon"
             variant="bare"
             type="button"
             data-testid="master-composer-plus"
@@ -294,7 +294,7 @@ export function WebMasterComposer({
             <Plus className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
-            size="icon-sm"
+            size="icon"
             variant="bare"
             ref={voiceBtnRef}
             type="button"

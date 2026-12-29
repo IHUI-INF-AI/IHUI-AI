@@ -98,7 +98,7 @@ export function SpecScreen({
         {onGenerate ? (
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             onPress={onGenerate}
             accessibilityLabel={t('spec.generateEntry')}
           >

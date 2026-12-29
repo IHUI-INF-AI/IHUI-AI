@@ -200,7 +200,7 @@ export function EduShopScreen({
                 ))}
                 {coursesLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.cta} /> : null}
                 {hasMoreCourses && !coursesLoading ? (
-                  <Button variant="tertiary" size="regular" onPress={onLoadMoreCourses}>
+                  <Button variant="tertiary" size="default" onPress={onLoadMoreCourses}>
                     <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
                   </Button>
                 ) : null}
@@ -239,7 +239,7 @@ export function EduShopScreen({
                     {o.status === 'pending' ? (
                       <Button
                         variant="tertiary"
-                        size="regular"
+                        size="default"
                         onPress={() => setCancelTarget(o)}
                         style={styles.minorBtn}
                       >
@@ -251,7 +251,7 @@ export function EduShopScreen({
               ))}
               {ordersLoading ? <Loading size={ICON_SIZES.xl} color={tk.brand.cta} /> : null}
               {hasMoreOrders && !ordersLoading ? (
-                <Button variant="tertiary" size="regular" onPress={onLoadMoreOrders}>
+                <Button variant="tertiary" size="default" onPress={onLoadMoreOrders}>
                   <Text style={styles.moreBtnText}>{t('eduShop.loadMore')}</Text>
                 </Button>
               ) : null}
@@ -273,7 +273,7 @@ export function EduShopScreen({
         <View style={styles.modalActions}>
           <Button
             variant="tertiary"
-            size="regular"
+            size="default"
             onPress={() => setCancelTarget(null)}
             style={styles.minorBtn}
           >

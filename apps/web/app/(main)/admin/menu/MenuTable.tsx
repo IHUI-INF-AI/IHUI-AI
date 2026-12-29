@@ -115,7 +115,7 @@ export function MenuTable({
         <div className="flex justify-end gap-1">
           <Button
             aria-label={t('ariaEdit')}
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             onClick={() => onEdit(m)}
           >
@@ -123,7 +123,7 @@ export function MenuTable({
           </Button>
           <Button
             aria-label={t('ariaAddChild')}
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             onClick={() => onAddChild(m.id)}
           >

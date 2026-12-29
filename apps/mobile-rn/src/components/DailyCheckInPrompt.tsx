@@ -248,7 +248,7 @@ export function DailyCheckInPrompt({
                 </View>
                 <Text style={styles.rewardSuccess}>+{formatZhihui(reward)}</Text>
               </View>
-              <Button variant="default" size="md" style={styles.fullButton} onPress={handleClose}>
+              <Button variant="default" size="default" style={styles.fullButton} onPress={handleClose}>
                 {t('dailyCheckin.gotIt')}
               </Button>
             </>
@@ -308,7 +308,7 @@ export function DailyCheckInPrompt({
               <View style={styles.actions}>
                 <Button
                   variant="default"
-                  size="md"
+                  size="default"
                   style={styles.fullButton}
                   loading={signing}
                   disabled={signing}
@@ -318,7 +318,7 @@ export function DailyCheckInPrompt({
                 </Button>
                 <Button
                   variant="tertiary"
-                  size="md"
+                  size="default"
                   style={styles.fullButton}
                   disabled={signing}
                   onPress={handleClose}

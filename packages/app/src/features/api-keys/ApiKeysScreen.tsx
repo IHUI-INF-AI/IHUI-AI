@@ -220,7 +220,7 @@ export function ApiKeysScreen({
           <View style={styles.secretRow}>
             <Button
               variant="default"
-              size="touch"
+              size="lg"
               style={[styles.button, styles.secretBtn]}
               onPress={() => onCopy?.(secret.value, 'secret')}
             >
@@ -228,7 +228,7 @@ export function ApiKeysScreen({
             </Button>
             <Button
               variant="default"
-              size="touch"
+              size="lg"
               style={[styles.button, styles.secretBtn, !canCloseSecret && styles.disabled]}
               onPress={() => canCloseSecret && onCloseSecret()}
               disabled={!canCloseSecret}
@@ -313,7 +313,7 @@ export function ApiKeysScreen({
         {localError ? <FieldError message={localError} colorScheme={colorScheme} /> : null}
         <Button
           variant="default"
-          size="touch"
+          size="lg"
           style={[styles.button, creating && styles.disabled]}
           onPress={() => void submitCreate()}
           disabled={creating}
@@ -371,7 +371,7 @@ export function ApiKeysScreen({
                   </Text>
                   <Button
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
                     accessibilityLabel={visible[key.id] ? t('common.hide') : t('common.show')}
                     onPress={() => setVisible((v) => ({ ...v, [key.id]: !v[key.id] }))}
                     hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'], left: rnSpacing['xs-loose'], right: rnSpacing['xs-loose']}}
@@ -384,7 +384,7 @@ export function ApiKeysScreen({
                   </Button>
                   <Button
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
 
                     accessibilityLabel={t('apiKeys.copySecret')}
                     onPress={() => onCopy?.(key.key, 'key')}
@@ -410,12 +410,12 @@ export function ApiKeysScreen({
                     : ''}
                 </Text>
                 <View style={styles.actions}>
-                  <Button variant="ghost" size="mini" onPress={() => void toggleUsage(key.id)}>
+                  <Button variant="ghost" size="xs" onPress={() => void toggleUsage(key.id)}>
                     <Text style={styles.link}>{t('apiKeys.usage')}</Text>
                   </Button>
                   <Button
                     variant="ghost"
-                    size="mini"
+                    size="xs"
                     onPress={() => void askRotate(key)}
                     disabled={rotatingId === key.id}
                   >
@@ -423,7 +423,7 @@ export function ApiKeysScreen({
                   </Button>
                   <Button
                     variant="ghost"
-                    size="mini"
+                    size="xs"
                     onPress={() => void askDelete(key)}
                     disabled={deletingId === key.id}
                   >

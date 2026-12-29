@@ -86,7 +86,7 @@ export function MasterContextCapsule({
             <Button
               type="button"
               variant="ghost"
-              size="2xs"
+              size="xs"
               onClick={onRestore}
               aria-label={t('restoreAria', { page: context.pageName })}
               className="shrink-0 gap-1 px-1.5 text-size-badge"
@@ -98,7 +98,7 @@ export function MasterContextCapsule({
             <Button
               type="button"
               variant="ghost"
-              size="icon-3xs"
+              size="icon-xs"
               onClick={onDismiss}
               aria-label={t('dismissAria', { page: context.pageName })}
               className="shrink-0 [&_svg]:size-3"

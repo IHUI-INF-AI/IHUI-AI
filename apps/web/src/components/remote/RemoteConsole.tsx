@@ -529,7 +529,7 @@ export function RemoteConsole() {
               <div className="flex items-center gap-0.5">
                 <Button
                   variant="bare"
-                  size="icon-2xs"
+                  size="icon-xs"
                   type="button"
                   onClick={() => void refresh()}
                   className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -539,7 +539,7 @@ export function RemoteConsole() {
                 </Button>
                 <Button
                   variant="bare"
-                  size="icon-2xs"
+                  size="icon-xs"
                   type="button"
                   onClick={() => {
                     setLocalError(null)
@@ -667,7 +667,7 @@ export function RemoteConsole() {
                       </Button>
                       <RowDeleteButton
                         variant="bare"
-                        size="icon-3xs"
+                        size="icon-xs"
                         tone="default"
                         type="button"
                         onClick={() => {

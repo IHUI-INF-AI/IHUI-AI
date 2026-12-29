@@ -114,7 +114,7 @@ export function LearnTable({
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('chapters')}>
-              <Button asChild variant="ghost" size="icon-sm">
+              <Button asChild variant="ghost" size="icon">
                 <Link
                   href={`/admin/edu/course/chapters?lessonId=${l.id}`}
                   aria-label={t('chapters')}
@@ -126,7 +126,7 @@ export function LearnTable({
             <Tooltip content={t('edit')}>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 aria-label={t('edit')}
                 onClick={() => onEdit(l)}
               >

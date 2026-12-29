@@ -211,7 +211,7 @@ export function WithdrawalDetailTable(props: Props) {
           )}
           <HasPermi code="ai:withdrawaldetail:edit">
             <Button
-              size="icon-sm"
+              size="icon"
               variant="ghost"
               aria-label={tc('edit')}
               onClick={() => openEditDetail(w)}

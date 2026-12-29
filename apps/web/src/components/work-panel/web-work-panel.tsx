@@ -2437,7 +2437,7 @@ export function WebWorkPanel() {
             <span className="text-label text-foreground">{permissionLabel(kind)}</span>
             <Button
               type="button"
-              size="2xs"
+              size="xs"
               variant={allowed ? 'default' : 'tertiary'}
               aria-pressed={allowed}
               aria-label={`${permissionLabel(kind)} · ${origin}：${allowed ? tw('permissionAllow') : tw('permissionBlock')}`}
@@ -3055,7 +3055,7 @@ export function WebWorkPanel() {
             </Tooltip>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               aria-label={`${workPanelLabels.closeTab}: ${dockTabLabel(t)}`}
               tabIndex={t.active ? 0 : -1}
@@ -3072,7 +3072,7 @@ export function WebWorkPanel() {
         <Tooltip content={workPanelLabels.newTab}>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={workPanelLabels.newTab}
             onClick={handleDockTabNew}
@@ -3126,7 +3126,7 @@ export function WebWorkPanel() {
         <Tooltip content={tr('dockTabSearchTitle')}>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={tr('dockTabSearchTitle')}
             aria-haspopup="dialog"
@@ -3158,7 +3158,7 @@ export function WebWorkPanel() {
             <span className="inline-flex">
               <Button
                 type="button"
-                size="icon-2xs"
+                size="icon-xs"
                 variant="icon-muted"
                 aria-label={`${tr('extensionsOpenPopup')}: ${ext.name}`}
                 data-testid={`dock-extension-action-${ext.id}`}
@@ -3184,7 +3184,7 @@ export function WebWorkPanel() {
         <Tooltip content={tw('sitePermissions')}>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             aria-label={tw('sitePermissions')}
             onClick={openPermissions}
             className={cn(
@@ -3209,7 +3209,7 @@ export function WebWorkPanel() {
         >
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={tw('download')}
             onClick={openDownloads}
@@ -3226,7 +3226,7 @@ export function WebWorkPanel() {
         <Tooltip content={tw('printSavePdf')}>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={tw('printOrSavePdfAria')}
             onClick={() => void dockedBrowserPrint().then((err) => err && toast.error(err))}
@@ -3237,7 +3237,7 @@ export function WebWorkPanel() {
         <Tooltip content={tw('pageTools')}>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={tw('pageTools')}
             aria-haspopup="menu"
@@ -3266,7 +3266,7 @@ export function WebWorkPanel() {
         <Tooltip content={tw('aiTimelineOpen')}>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={tw('aiTimelineOpen')}
             onClick={openAiTimeline}
@@ -3277,7 +3277,7 @@ export function WebWorkPanel() {
         <Tooltip content={tw('browserSettingsTitle')}>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={tw('browserSettingsTitle')}
             onClick={openSettings}
@@ -3289,7 +3289,7 @@ export function WebWorkPanel() {
         <Tooltip content={tw('zoomOutTip')}>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={tw('zoomOutAria')}
             onClick={() => void applyZoom('out')}
@@ -3312,7 +3312,7 @@ export function WebWorkPanel() {
         <Tooltip content={tw('zoomInTip')}>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={tw('zoomInAria')}
             onClick={() => void applyZoom('in')}
@@ -3324,7 +3324,7 @@ export function WebWorkPanel() {
         <Tooltip content={panelLayout === 'float' ? tw('unfloat') : tw('float')}>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={panelLayout === 'float' ? tw('unfloat') : tw('float')}
             aria-pressed={panelLayout === 'float'}
@@ -3339,7 +3339,7 @@ export function WebWorkPanel() {
         <Tooltip content={panelLayout === 'full' ? tw('exitFullscreen') : tw('fullscreen')}>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={panelLayout === 'full' ? tw('exitFullscreen') : tw('fullscreen')}
             aria-pressed={panelLayout === 'full'}
@@ -3713,7 +3713,7 @@ export function WebWorkPanel() {
             <Tooltip content={tw('findMatchCase')}>
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant={findMatchCase ? 'secondary' : 'ghost'}
                 aria-label={tw('findMatchCase')}
                 aria-pressed={findMatchCase}
@@ -3732,7 +3732,7 @@ export function WebWorkPanel() {
             <Tooltip content={tw('findPrevious')}>
               <Button
                 type="button"
-                size="icon-2xs"
+                size="icon-xs"
                 variant="icon-muted"
                 aria-label={tw('findPrevious')}
                 onClick={() => runFind(true)}
@@ -3743,7 +3743,7 @@ export function WebWorkPanel() {
             <Tooltip content={tw('findNext')}>
               <Button
                 type="button"
-                size="icon-2xs"
+                size="icon-xs"
                 variant="icon-muted"
                 aria-label={tw('findNext')}
                 onClick={() => runFind(false)}
@@ -3754,7 +3754,7 @@ export function WebWorkPanel() {
             <Tooltip content={tw('findClose')}>
               <Button
                 type="button"
-                size="icon-2xs"
+                size="icon-xs"
                 variant="icon-muted"
                 aria-label={tw('findClose')}
                 onClick={closeFind}
@@ -3796,7 +3796,7 @@ export function WebWorkPanel() {
                     <Tooltip content={tw('clearDownloads')}>
                       <RowDeleteButton
                         type="button"
-                        size="2xs"
+                        size="xs"
                         variant="ghost"
                         tone="default"
                         iconClassName="h-3.5 w-3.5"
@@ -3812,7 +3812,7 @@ export function WebWorkPanel() {
                   <Tooltip content={tw('downloadsClose')}>
                     <Button
                       type="button"
-                      size="icon-2xs"
+                      size="icon-xs"
                       variant="icon-muted"
                       aria-label={tw('downloadsClose')}
                       data-dock-autofocus=""
@@ -3936,7 +3936,7 @@ export function WebWorkPanel() {
                                 <Tooltip content={tw('downloadResume')}>
                                   <Button
                                     type="button"
-                                    size="icon-2xs"
+                                    size="icon-xs"
                                     variant="icon-muted"
                                     aria-label={tw('downloadResume')}
                                     onClick={() => void controlDownload(d.id, 'resume')}
@@ -3948,7 +3948,7 @@ export function WebWorkPanel() {
                                 <Tooltip content={tw('downloadPause')}>
                                   <Button
                                     type="button"
-                                    size="icon-2xs"
+                                    size="icon-xs"
                                     variant="icon-muted"
                                     aria-label={tw('downloadPause')}
                                     onClick={() => void controlDownload(d.id, 'pause')}
@@ -3960,7 +3960,7 @@ export function WebWorkPanel() {
                               <Tooltip content={tw('downloadCancel')}>
                                 <Button
                                   type="button"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   variant="icon-muted"
                                   aria-label={tw('downloadCancel')}
                                   onClick={() => void controlDownload(d.id, 'cancel')}
@@ -3974,7 +3974,7 @@ export function WebWorkPanel() {
                               <Tooltip content={tw('openFile')}>
                                 <Button
                                   type="button"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   variant="icon-muted"
                                   aria-label={tw('openDownloadedFileAria')}
                                   onClick={() =>
@@ -3989,7 +3989,7 @@ export function WebWorkPanel() {
                               <Tooltip content={tw('openFolder')}>
                                 <Button
                                   type="button"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   variant="icon-muted"
                                   aria-label={tw('openDownloadedFolderAria')}
                                   onClick={() =>
@@ -4004,7 +4004,7 @@ export function WebWorkPanel() {
                               <Tooltip content={tw('downloadSaveAs')}>
                                 <Button
                                   type="button"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   variant="icon-muted"
                                   aria-label={tw('downloadSaveAs')}
                                   onClick={() => void handleSaveAsDownload(d)}
@@ -4017,7 +4017,7 @@ export function WebWorkPanel() {
                             <Tooltip content={tw('downloadRetry')}>
                               <Button
                                 type="button"
-                                size="icon-2xs"
+                                size="icon-xs"
                                 variant="icon-muted"
                                 aria-label={tw('downloadRetry')}
                                 onClick={() => void handleRetryDownload(d)}
@@ -4060,7 +4060,7 @@ export function WebWorkPanel() {
                 <Tooltip content={tw('permissionsClose')}>
                   <Button
                     type="button"
-                    size="icon-2xs"
+                    size="icon-xs"
                     variant="icon-muted"
                     aria-label={tw('permissionsClose')}
                     onClick={() => setPermissionsOpen(false)}
@@ -4085,7 +4085,7 @@ export function WebWorkPanel() {
                       </div>
                       <Button
                         type="button"
-                        size="2xs"
+                        size="xs"
                         variant="tertiary"
                         disabled={!permissionData.origin}
                         onClick={() => void handleClearPermissions(permissionData.origin)}
@@ -4107,7 +4107,7 @@ export function WebWorkPanel() {
                         </span>
                         <Button
                           type="button"
-                          size="2xs"
+                          size="xs"
                           variant="ghost"
                           disabled={!permissionData.sites?.length}
                           onClick={() => void handleClearPermissions()}
@@ -4139,7 +4139,7 @@ export function WebWorkPanel() {
                                   <div className="mt-2 flex justify-end">
                                     <Button
                                       type="button"
-                                      size="2xs"
+                                      size="xs"
                                       variant="tertiary"
                                       onClick={() => void handleClearPermissions(site.origin)}
                                     >

@@ -149,7 +149,7 @@ export function ContextChipsRow({
           </div>
           {onClearWorkspaceContext ? (
             <Button
-              size="icon-3xs"
+              size="icon-xs"
               variant="bare"
               type="button"
               onClick={onClearWorkspaceContext}
@@ -176,7 +176,7 @@ export function ContextChipsRow({
             <p className="truncate text-label text-muted-foreground">{quoted.content}</p>
           </div>
           <Button
-            size="icon-3xs"
+            size="icon-xs"
             variant="bare"
             type="button"
             onClick={onClearQuoted}
@@ -249,7 +249,7 @@ export function ContextChipsRow({
                     <>
                       <Button
                         variant="bare"
-                        size="icon-3xs"
+                        size="icon-xs"
                         type="button"
                         data-testid={`input-queue-moveup-${i}`}
                         aria-label={tp('moveUp')}
@@ -264,7 +264,7 @@ export function ContextChipsRow({
                       </Button>
                       <Button
                         variant="bare"
-                        size="icon-3xs"
+                        size="icon-xs"
                         type="button"
                         data-testid={`input-queue-movedown-${i}`}
                         aria-label={tp('moveDown')}
@@ -282,7 +282,7 @@ export function ContextChipsRow({
                   <Tooltip content={tq('undo')}>
                     <Button
                       variant="bare"
-                      size="icon-3xs"
+                      size="icon-xs"
                       type="button"
                       data-testid={`input-queue-remove-${i}`}
                       aria-label={tq('undo')}

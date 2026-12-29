@@ -378,7 +378,7 @@ export function GenAppWorkspaceHost() {
                 </Button>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   type="button"
                   aria-label={t('closeTab')}
                   onClick={() => closeTabAndNavigate(tab.key)}
@@ -513,7 +513,7 @@ export function GenAppWorkspaceHost() {
           <Tooltip content={isFullscreen ? t('exitFullscreen') : t('fullscreen')}>
             <Button
               variant="bare"
-              size="icon-2xs"
+              size="icon-xs"
               type="button"
               onClick={() => activeTab && setFullscreen(activeTab.key, !activeTab.fullscreen)}
               aria-label={isFullscreen ? t('exitFullscreen') : t('fullscreen')}
@@ -559,7 +559,7 @@ export function GenAppWorkspaceHost() {
               </div>
               <Button
                 variant="bare"
-                size="icon-3xs"
+                size="icon-xs"
                 aria-label="关闭标签页上限提示"
                 type="button"
                 onClick={() => setLimitOpen(false)}

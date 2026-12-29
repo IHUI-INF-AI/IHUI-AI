@@ -74,7 +74,7 @@ export function MasterMemoryNotice({
           <Button
             type="button"
             variant="ghost"
-            size="2xs"
+            size="xs"
             disabled={busy}
             onClick={() => void undo()}
             className="shrink-0"
@@ -84,7 +84,7 @@ export function MasterMemoryNotice({
         ) : null}
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={onDismiss}
           aria-label={t('collapseAria')}

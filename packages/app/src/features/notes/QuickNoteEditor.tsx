@@ -80,7 +80,7 @@ export function QuickNoteEditor({
       <View style={styles.modalActions}>
         <Button
           variant="tertiary"
-          size="regular"
+          size="default"
           accessibilityRole="button"
           style={styles.cancelBtn}
           onPress={onClose}

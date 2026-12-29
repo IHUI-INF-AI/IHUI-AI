@@ -83,7 +83,7 @@ export function RemoteTuneupPanel({
           </span>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={onClose}
             className="flex items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"

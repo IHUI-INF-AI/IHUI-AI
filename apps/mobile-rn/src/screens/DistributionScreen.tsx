@@ -437,7 +437,7 @@ export function DistributionScreen() {
         <View style={shellStyles.shareBtnWrap}>
           <Button
             variant="default"
-            size="touch"
+            size="lg"
             onPress={() => setShareQrVisible(true)}
             accessibilityLabel={t('dist.shareQrA11y')}
           >

@@ -157,7 +157,7 @@ export function HomeRoi() {
                 {String(i + 1).padStart(2, '0')}
               </span>
             </div>
-            <p className="mt-3 text-xl font-bold leading-tight tracking-tight text-foreground">
+            <p className="mt-3 text-heading font-bold leading-tight tracking-tight text-foreground">
               {value}
             </p>
             <h3 className="mt-1 text-label font-semibold text-foreground">{title}</h3>

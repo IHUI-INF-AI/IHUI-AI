@@ -139,7 +139,7 @@ export function ResourcesTable({
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   onClick={() => togglePublish(res)}
                   disabled={publishMut.isPending}
                 >
@@ -148,7 +148,7 @@ export function ResourcesTable({
               </span>
             </Tooltip>
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="icon-sm" onClick={() => onEdit(res)}>
+              <Button variant="ghost" size="icon" onClick={() => onEdit(res)}>
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>

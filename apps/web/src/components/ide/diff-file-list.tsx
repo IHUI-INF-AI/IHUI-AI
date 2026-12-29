@@ -397,7 +397,7 @@ function FileRow({
         <Tooltip content={reviewed ? t('diffReview.markedAsViewed') : t('diffReview.markAsViewed')}>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={(e) => {
               e.stopPropagation()

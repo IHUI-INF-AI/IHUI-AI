@@ -71,7 +71,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
         </div>
         <div className="flex items-center gap-1">
           <Button
-            size="icon-sm"
+            size="icon"
             variant="bare"
             type="button"
             aria-label={t('resetMonitor.prevMonth')}
@@ -84,7 +84,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
             {monthLabel(cursor.year, cursor.month)}
           </span>
           <Button
-            size="icon-sm"
+            size="icon"
             variant="bare"
             type="button"
             aria-label={t('resetMonitor.nextMonth')}
@@ -115,7 +115,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
               const clickable = items.length > 0
               return (
                 <Button
-                  size="2xl"
+                  size="lg"
                   variant="bare"
                   key={cell.date}
                   type="button"

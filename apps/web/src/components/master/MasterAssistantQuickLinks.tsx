@@ -245,7 +245,7 @@ export function MasterAssistantQuickLinks({
         {onOpenAudit ? (
           <Tooltip content={t('audit')}>
             <Button
-              size="icon-3xs"
+              size="icon-xs"
               variant="bare"
               type="button"
               data-testid="master-open-audit"

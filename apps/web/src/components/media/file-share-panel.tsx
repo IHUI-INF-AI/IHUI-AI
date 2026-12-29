@@ -163,7 +163,7 @@ function FileMembersSection({ fileId }: { fileId: string }) {
               </span>
               <Button
                 variant="ghost"
-                size="icon-2xs"
+                size="icon-xs"
                 aria-label="移除成员"
                 disabled={busy}
                 onClick={() => void removeMember(member.id)}
@@ -361,7 +361,7 @@ export function FileSharePanel({ fileId }: { fileId: string }) {
               <div className="flex shrink-0 items-center gap-1">
                 <Button
                   variant="ghost"
-                  size="icon-2xs"
+                  size="icon-xs"
                   onClick={() => void copy(row.shareToken)}
                   aria-label={t('shareCopy')}
                   data-testid="file-share-copy"
@@ -370,7 +370,7 @@ export function FileSharePanel({ fileId }: { fileId: string }) {
                 </Button>
                 <Button
                   variant="ghost"
-                  size="icon-2xs"
+                  size="icon-xs"
                   onClick={() => void revoke(row.id)}
                   disabled={revoking === row.id}
                   aria-label={t('shareRevoke')}

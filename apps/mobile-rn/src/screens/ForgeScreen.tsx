@@ -300,7 +300,7 @@ export function ForgeScreen() {
           </View>
           <Button
             variant="default"
-            size="regular"
+            size="default"
             loading={submitting}
             disabled={submitting}
             onPress={() => void startRun()}
@@ -315,7 +315,7 @@ export function ForgeScreen() {
               <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>运行阶段</Text>
               <Button
                 variant="outline"
-                size="mini"
+                size="xs"
                 disabled={submitting}
                 onPress={() => void resumeRun()}
               >

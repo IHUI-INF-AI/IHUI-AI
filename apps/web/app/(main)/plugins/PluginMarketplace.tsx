@@ -618,7 +618,7 @@ function PluginCardActions({
         <span className="inline-flex">
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={(e) => {
             e.preventDefault()
@@ -646,7 +646,7 @@ function PluginCardActions({
       <Tooltip content={isInstalled ? uninstallLabel : installLabel}>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={(e) => {
             e.preventDefault()

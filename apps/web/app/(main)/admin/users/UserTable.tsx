@@ -104,7 +104,7 @@ function SortableUserRow({
       <td className="w-8 px-1 py-2.5">
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           {...listeners}
           aria-label={t('dragToSort')}
@@ -172,7 +172,7 @@ function SortableUserRow({
       <td className="px-4 py-2.5 text-right">
         <div className="flex flex-nowrap justify-end gap-0.5">
           <Button
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             className="shrink-0"
             onClick={() => onDetail(user)}
@@ -181,7 +181,7 @@ function SortableUserRow({
             <Eye className="h-4 w-4 shrink-0" />
           </Button>
           <Button
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             className="shrink-0"
             onClick={() => onRoleAssign(user)}
@@ -191,7 +191,7 @@ function SortableUserRow({
             <KeyRound className="h-4 w-4 shrink-0" />
           </Button>
           <Button
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             className="shrink-0"
             onClick={() => onResetPassword(user)}
@@ -200,7 +200,7 @@ function SortableUserRow({
             <RotateCcw className="h-4 w-4 shrink-0" />
           </Button>
           <Button
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             disabled={patchPending}
             onClick={() => onStatusToggle(user)}

@@ -620,7 +620,7 @@ export function DeveloperConsoleScreen() {
             </Text>
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               onPress={() => navigation.navigate('Purchase')}
               style={styles.guideLink}
             >
@@ -641,7 +641,7 @@ export function DeveloperConsoleScreen() {
                 {g.route ? (
                   <Button
                     variant="ghost"
-                    size="mini"
+                    size="xs"
                     onPress={() => navigation.navigate(g.route as never)}
                     style={styles.guideLink}
                   >
@@ -786,7 +786,7 @@ export function DeveloperConsoleScreen() {
                     </Text>
                     <Button
                       variant="destructive-outline"
-                      size="mini"
+                      size="xs"
                       onPress={() => void removeHook(hook.id)}
                     >
                       {t('developer.relayKeys.delete')}
@@ -813,7 +813,7 @@ export function DeveloperConsoleScreen() {
                 <Text style={caption}>最近 7 天请求明细</Text>
                 <Button
                   variant="outline"
-                  size="mini"
+                  size="xs"
                   disabled={ledgerLoading}
                   onPress={() => void loadLedger()}
                 >
@@ -889,7 +889,7 @@ export function DeveloperConsoleScreen() {
                         />
                         <Button
                           variant="default"
-                          size="mini"
+                          size="xs"
                           disabled={!dirty || mcpSavingId === key.id}
                           onPress={() => void saveMcp(key)}
                         >
@@ -902,7 +902,7 @@ export function DeveloperConsoleScreen() {
                             <Button
                               key={server.name}
                               variant="outline"
-                              size="mini"
+                              size="xs"
                               onPress={() =>
                                 setMcpDrafts((prev) => ({
                                   ...prev,
@@ -967,7 +967,7 @@ export function DeveloperConsoleScreen() {
                     <View style={styles.hookFoot}>
                       <Button
                         variant="outline"
-                        size="mini"
+                        size="xs"
                         onPress={() => confirmKeyAction(key.id, 'reset')}
                       >
                         轮换
@@ -975,7 +975,7 @@ export function DeveloperConsoleScreen() {
                       {revoked ? (
                         <Button
                           variant="outline"
-                          size="mini"
+                          size="xs"
                           onPress={() => void runKeyAction(key.id, 'restore')}
                         >
                           恢复启用
@@ -983,7 +983,7 @@ export function DeveloperConsoleScreen() {
                       ) : (
                         <Button
                           variant="destructive-outline"
-                          size="mini"
+                          size="xs"
                           onPress={() => confirmKeyAction(key.id, 'revoke')}
                         >
                           {t('developer.relayKeys.revoke')}
@@ -991,7 +991,7 @@ export function DeveloperConsoleScreen() {
                       )}
                       <Button
                         variant="destructive-outline"
-                        size="mini"
+                        size="xs"
                         onPress={() => confirmKeyAction(key.id, 'delete')}
                       >
                         彻底删除

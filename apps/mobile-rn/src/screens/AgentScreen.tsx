@@ -796,7 +796,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
                     </Text>
                     <Button
                       variant="default"
-                      size="mini"
+                      size="xs"
                       onPress={handleStartModelChat}
                       accessibilityRole="button"
                       accessibilityLabel={t('aiAssistant.startChat')}

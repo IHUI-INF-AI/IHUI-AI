@@ -426,7 +426,7 @@ export default function MealPage() {
           </div>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             aria-label={t('aria.addMealType', { type: mtLabelKey ? t(mtLabelKey) : mealType })}
             className="text-muted-foreground transition-colors hover:bg-accent"
@@ -576,7 +576,7 @@ export default function MealPage() {
                 <Button
                   aria-label={t('aria.prevDay')}
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   onClick={() => setDayOffset((o) => o - 1)}
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -592,7 +592,7 @@ export default function MealPage() {
                 <Button
                   aria-label={t('aria.nextDay')}
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   onClick={() => setDayOffset((o) => o + 1)}
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -626,7 +626,7 @@ export default function MealPage() {
                 <Button
                   aria-label={t('aria.prevWeek')}
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   onClick={() => setWeekOffset((o) => o - 1)}
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -642,7 +642,7 @@ export default function MealPage() {
                 <Button
                   aria-label={t('aria.nextWeek')}
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   onClick={() => setWeekOffset((o) => o + 1)}
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -706,7 +706,7 @@ export default function MealPage() {
                               <div className="flex items-center justify-end">
                                 <Button
                                   variant="bare"
-                                  size="icon-3xs"
+                                  size="icon-xs"
                                   type="button"
                                   aria-label={t('aria.addMealDate', { date: dateStr })}
                                   className="text-muted-foreground opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100 group-focus-within:opacity-100 hover:opacity-100"
@@ -744,7 +744,7 @@ export default function MealPage() {
                 <Button
                   aria-label={t('aria.prevMonth')}
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   onClick={() => setMonthOffset((o) => o - 1)}
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -760,7 +760,7 @@ export default function MealPage() {
                 <Button
                   aria-label={t('aria.nextMonth')}
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   onClick={() => setMonthOffset((o) => o + 1)}
                 >
                   <ChevronRight className="h-4 w-4" />

@@ -109,7 +109,7 @@ export function NewsResetsBoard({ t, colorScheme = 'light', header, onOpenLink }
           </Text>
         ) : null}
         <View style={styles.actionRow}>
-          <Button variant="tertiary" size="mini" disabled={isLoading} onPress={refresh}>
+          <Button variant="tertiary" size="xs" disabled={isLoading} onPress={refresh}>
             <Text style={styles.actionText}>{isLoading ? t('aiNews.resetMonitor.rnRefreshing') : t('aiNews.resetMonitor.refresh')}</Text>
           </Button>
         </View>
@@ -256,14 +256,14 @@ export function NewsResetsBoard({ t, colorScheme = 'light', header, onOpenLink }
               ))}
               <View style={styles.actionRow}>
                 {event.url ? (
-                  <Button variant="tertiary" size="mini" onPress={() => openNewsUrl(event.url as string, onOpenLink)}>
+                  <Button variant="tertiary" size="xs" onPress={() => openNewsUrl(event.url as string, onOpenLink)}>
                     <Text style={styles.actionText}>{t('aiNews.resetMonitor.recordPage')}</Text>
                   </Button>
                 ) : null}
                 {event.posts[0]?.url ? (
                   <Button
                     variant="tertiary"
-                    size="mini"
+                    size="xs"
                     onPress={() => openNewsUrl(event.posts[0]?.url as string, onOpenLink)}
                   >
                     <Text style={styles.actionText}>{t('aiNews.resetMonitor.rnViewOriginal')}</Text>
@@ -290,7 +290,7 @@ export function NewsResetsBoard({ t, colorScheme = 'light', header, onOpenLink }
               <View style={styles.actionRow}>
                 <Button
                   variant="tertiary"
-                  size="mini"
+                  size="xs"
                   onPress={() => {
                     setProvider(item.provider)
                     setSelectedDay(null)

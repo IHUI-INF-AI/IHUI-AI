@@ -170,7 +170,7 @@ export function CourseDetailScreen() {
         <Button
           variant="default"
 
-          size="touch"
+          size="lg"
 
           style={styles.entryBtnHit}
 
@@ -183,7 +183,7 @@ export function CourseDetailScreen() {
         <Button
           variant="default"
 
-          size="touch"
+          size="lg"
 
           style={styles.entryBtnHit}
 
@@ -196,7 +196,7 @@ export function CourseDetailScreen() {
         <Button
           variant="default"
 
-          size="touch"
+          size="lg"
 
           style={styles.entryBtnHit}
 
@@ -210,7 +210,7 @@ export function CourseDetailScreen() {
         <Button
           variant="default"
 
-          size="touch"
+          size="lg"
 
           style={styles.entryBtnHit}
 

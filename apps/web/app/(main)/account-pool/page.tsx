@@ -161,7 +161,7 @@ export default function AccountPoolPage() {
           </Button>
           <Button
             variant="outline"
-            size="icon-sm"
+            size="icon"
             onClick={() => void listQ.refetch()}
             disabled={!allow || listQ.isFetching}
             aria-label={t('loading')}

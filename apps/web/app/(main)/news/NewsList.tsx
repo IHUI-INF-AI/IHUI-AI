@@ -352,7 +352,7 @@ export function NewsList({
                             )}
                             {canExpand && item.storyPublicId && (
                               <Button
-                                size="icon-2xs"
+                                size="icon-xs"
                                 variant="bare"
                                 type="button"
                                 aria-expanded={expanded}

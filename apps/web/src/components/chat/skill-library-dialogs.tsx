@@ -84,7 +84,7 @@ export function CustomSkillItem({
       <div className="flex shrink-0 items-center gap-0.5">
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={() => onToggleEnabled(!skill.enabled)}
           aria-label={skill.enabled ? t('disable') : t('enable')}
@@ -94,7 +94,7 @@ export function CustomSkillItem({
         </Button>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={onEdit}
           aria-label={t('edit')}
@@ -104,7 +104,7 @@ export function CustomSkillItem({
         </Button>
         <RowDeleteButton
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           tone="default"
           type="button"
           onClick={onDelete}
@@ -155,7 +155,7 @@ export function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProp
         </span>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={onCancel}
           aria-label={t('cancel')}

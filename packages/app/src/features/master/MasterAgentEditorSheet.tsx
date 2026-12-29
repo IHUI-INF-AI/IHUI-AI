@@ -266,7 +266,7 @@ export function MasterAgentEditorSheet({
                     {!current && rollbackDraft ? (
                       <Button
                         variant="outline"
-                        size="mini"
+                        size="xs"
                         onPress={() => setRollbackTarget(item)}
                         accessibilityLabel={t('master.agentEditor.rollbackVersionA11y', {
                           version: item.version,
@@ -288,7 +288,7 @@ export function MasterAgentEditorSheet({
             <>
               <Button
                 variant="secondary"
-                size="regular"
+                size="default"
                 style={styles.confirmButton}
                 onPress={() => setRollbackTarget(null)}
                 accessibilityLabel={t('master.agentEditor.cancelRollbackA11y')}
@@ -311,7 +311,7 @@ export function MasterAgentEditorSheet({
             <>
               <Button
                 variant="secondary"
-                size="regular"
+                size="default"
                 style={styles.confirmButton}
                 onPress={onClose}
                 accessibilityLabel={t('common.cancel')}

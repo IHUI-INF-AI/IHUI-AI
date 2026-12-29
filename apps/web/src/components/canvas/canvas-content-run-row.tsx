@@ -19,7 +19,7 @@ export function CanvasContentRunRow({ node }: { node: CanvasNode }) {
     <div className="nodrag nopan flex shrink-0 items-center gap-1.5">
       <Button
         type="button"
-        size="2xs"
+        size="xs"
         variant="outline"
         data-testid={`canvas-content-run-${node.id}`}
         data-run-status={status || 'idle'}

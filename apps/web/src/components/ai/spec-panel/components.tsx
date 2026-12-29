@@ -157,7 +157,7 @@ export function SpecTabNav({ p }: { p: SpecPanelApi }) {
         const Icon = tab.icon
         return (
           <Button
-            size="2xs"
+            size="xs"
             variant="bare"
             key={tab.mode}
             type="button"
@@ -222,7 +222,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
       <Eye className="h-3 w-3 text-muted-foreground" />
       <span className="text-label text-muted-foreground">{t('watchLabel')}</span>
       <Button
-        size="2xs"
+        size="xs"
         variant="bare"
         type="button"
         onClick={p.handleStartWatch}
@@ -236,7 +236,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         <span>{t('startAction')}</span>
       </Button>
       <Button
-        size="2xs"
+        size="xs"
         variant="outline"
         type="button"
         onClick={p.refreshWatchStatus}
@@ -259,7 +259,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
                 <Tooltip content={t('stopListening')}>
                   <Button
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     onClick={() => void p.handleStopWatch(w.watchId)}
                     className="text-red-500 hover:text-red-600"

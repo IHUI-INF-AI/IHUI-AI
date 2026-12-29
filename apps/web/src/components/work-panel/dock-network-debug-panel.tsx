@@ -456,7 +456,7 @@ export function DockNetworkDebugPanel({
         <div className="flex shrink-0 items-center gap-1">
           <Button
             type="button"
-            size="2xs"
+            size="xs"
             variant={showForm ? 'secondary' : 'tertiary'}
             disabled={saving}
             aria-expanded={showForm}
@@ -471,7 +471,7 @@ export function DockNetworkDebugPanel({
           </Button>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={t('aiNetworkRefresh')}
             disabled={refreshing}
@@ -481,7 +481,7 @@ export function DockNetworkDebugPanel({
           </Button>
           <Button
             type="button"
-            size="2xs"
+            size="xs"
             variant="tertiary"
             disabled={exporting}
             data-testid="dock-network-export-har"
@@ -520,7 +520,7 @@ export function DockNetworkDebugPanel({
               <Button
                 key={item}
                 type="button"
-                size="2xs"
+                size="xs"
                 variant={action === item ? 'secondary' : 'ghost'}
                 aria-pressed={action === item}
                 onClick={() => chooseAction(item)}
@@ -622,12 +622,12 @@ export function DockNetworkDebugPanel({
             </div>
           ) : null}
           <div className="flex items-center justify-end gap-1">
-            <Button type="button" size="2xs" variant="ghost" disabled={saving} onClick={resetForm}>
+            <Button type="button" size="xs" variant="ghost" disabled={saving} onClick={resetForm}>
               {t('aiNetworkCancel')}
             </Button>
             <Button
               type="button"
-              size="2xs"
+              size="xs"
               variant="secondary"
               disabled={saving || !pattern.trim() || (action === 'redirect' && !redirectTo.trim())}
               data-testid="dock-network-save-rule"
@@ -686,7 +686,7 @@ export function DockNetworkDebugPanel({
               </span>
               <Button
                 type="button"
-                size="icon-2xs"
+                size="icon-xs"
                 variant="icon-muted"
                 aria-label={t('aiNetworkDeleteRule', { pattern: rule.pattern })}
                 disabled={deletingId === rule.id}

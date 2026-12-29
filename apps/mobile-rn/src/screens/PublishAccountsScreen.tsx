@@ -421,7 +421,7 @@ export default function PublishAccountsScreen() {
               <Loading size={ICON_SIZES.xl} color={tokens.text.secondary} />
             )}
             <Text style={styles.hint}>{t('publishAccounts.scanHint')}</Text>
-            <Button variant="outline" size="md" style={styles.outlineBtn} onPress={closePanel}>
+            <Button variant="outline" size="default" style={styles.outlineBtn} onPress={closePanel}>
               <Text style={styles.outlineBtnText}>{t('publish.accounts.cancelScan')}</Text>
             </Button>
           </View>
@@ -457,7 +457,7 @@ export default function PublishAccountsScreen() {
             </Button>
             <Button
               variant="ghost"
-              size="md"
+              size="default"
               style={styles.dangerBtn}
               onPress={() => onUnbind(panel)}
             >

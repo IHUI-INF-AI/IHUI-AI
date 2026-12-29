@@ -242,19 +242,19 @@ export function ToolApprovalRow({
     <View style={disclosureStyles.approvalRow}>
       <Button
         variant="tertiary"
-        size="mini"
+        size="xs"
         onPress={() => respond(APPROVAL_ACTION_WIRE.allowOnce)}
       >
         <Text style={disclosureStyles.approvalText}>{t('toolApproval.scopeOnce')}</Text>
       </Button>
       <Button
         variant="tertiary"
-        size="mini"
+        size="xs"
         onPress={() => respond(APPROVAL_ACTION_WIRE.alwaysAllow)}
       >
         <Text style={disclosureStyles.approvalText}>{t('toolApproval.scopeAlways')}</Text>
       </Button>
-      <Button variant="tertiary" size="mini" onPress={() => respond(APPROVAL_ACTION_WIRE.reject)}>
+      <Button variant="tertiary" size="xs" onPress={() => respond(APPROVAL_ACTION_WIRE.reject)}>
         <Text style={disclosureStyles.approvalText}>{t('common.cancel')}</Text>
       </Button>
     </View>

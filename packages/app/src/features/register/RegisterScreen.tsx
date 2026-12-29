@@ -171,7 +171,7 @@ export function RegisterScreen({
             />
             <Button
               variant="outline"
-              size="touch"
+              size="lg"
               style={[
                 styles.codeBtn,
                 (countdown > 0 || sending || !onSendCode) && styles.codeBtnDisabled,
@@ -255,7 +255,7 @@ export function RegisterScreen({
           ) : null}
           <Button
             variant="default"
-            size="touch"
+            size="lg"
             style={[styles.submitBtn, loading && styles.btnDisabled]}
             onPress={onRegister}
             disabled={loading}

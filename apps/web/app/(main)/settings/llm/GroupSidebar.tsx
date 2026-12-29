@@ -122,7 +122,7 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
           <Button
             type="button"
             variant="ghost"
-            size="icon-3xs"
+            size="icon-xs"
             onClick={() => setShowAddInput((s) => !s)}
           >
             <FolderPlus />
@@ -247,7 +247,7 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
                 <RowDeleteButton
                   type="button"
                   variant="ghost"
-                  size="icon-3xs"
+                  size="icon-xs"
                   className="shrink-0"
                   onClick={(e) => handleDeleteGroup(g, e)}
                   aria-label={t('deleteGroup')}

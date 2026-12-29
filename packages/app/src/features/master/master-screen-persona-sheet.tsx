@@ -253,7 +253,7 @@ export function MasterPersonaSheet({
           >
             <Button
               variant="outline"
-              size="regular"
+              size="default"
               onPress={() => {
                 setDraft(EMPTY_PERSONA)
                 setDraftName('')
@@ -265,7 +265,7 @@ export function MasterPersonaSheet({
             </Button>
             <Button
               variant="default"
-              size="regular"
+              size="default"
               onPress={() => void submit(draft)}
               disabled={saving}
               style={{ gap: rnSpacing.xs }}

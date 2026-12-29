@@ -102,7 +102,7 @@ export function EduClassTable({
       render: (c) => (
         <div className="flex items-center justify-end gap-1">
           <Tooltip content={t('members')}>
-            <Button asChild variant="ghost" size="icon-sm">
+            <Button asChild variant="ghost" size="icon">
               <Link
                 href={`/admin/edu/class/members?classId=${encodeURIComponent(c.id)}`}
                 aria-label={`${t('members')}：${c.name}`}
@@ -114,7 +114,7 @@ export function EduClassTable({
           <Tooltip content={t('edit')}>
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               onClick={() => onEdit(c)}
               aria-label={`${t('edit')}：${c.name}`}
             >

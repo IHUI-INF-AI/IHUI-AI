@@ -547,7 +547,7 @@ export function PlazaScreen() {
             </View>
             <Button
               variant="default"
-              size="touch"
+              size="lg"
               style={styles.identityBtn}
               onPress={() => setNoticeVisible(false)}
               accessibilityRole="button"

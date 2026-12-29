@@ -389,7 +389,7 @@ export function CommunityHomeScreen({
           {onPressPosts ? (
             <Button
               variant="secondary"
-              size="regular"
+              size="default"
               style={styles.postsBtn}
               onPress={onPressPosts}
             >

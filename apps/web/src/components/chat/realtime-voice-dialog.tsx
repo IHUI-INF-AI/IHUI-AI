@@ -291,7 +291,7 @@ export function RealtimeVoiceDialog({
 
           {heardText.trim() ? (
             <Button
-              size="icon-sm"
+              size="icon"
               variant="icon-muted"
               type="button"
               aria-label={t('realtimeVoiceToDraft')}
@@ -305,7 +305,7 @@ export function RealtimeVoiceDialog({
 
           {active ? (
             <Button
-              size="icon-sm"
+              size="icon"
               variant="icon-muted"
               type="button"
               aria-label={t('realtimeVoiceType')}
@@ -327,7 +327,7 @@ export function RealtimeVoiceDialog({
 
           {active ? (
             <Button
-              size="icon-sm"
+              size="icon"
               variant="icon-muted"
               type="button"
               aria-label={voice.muted ? ta('unmute') : ta('muteMic')}
@@ -348,7 +348,7 @@ export function RealtimeVoiceDialog({
 
           {active ? (
             <Button
-              size="icon-sm"
+              size="icon"
               variant="icon-muted"
               type="button"
               aria-label={t('realtimeVoiceInterrupt')}
@@ -360,7 +360,7 @@ export function RealtimeVoiceDialog({
           ) : null}
 
           <Button
-            size="icon-sm"
+            size="icon"
             variant="default"
             type="button"
             aria-label={active ? t('realtimeVoiceEnd') : t('realtimeVoiceStart')}
@@ -381,7 +381,7 @@ export function RealtimeVoiceDialog({
           {active ? (
             <>
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="icon-muted"
                 type="button"
                 aria-label={t('realtimeVoiceFileTest')}
@@ -408,7 +408,7 @@ export function RealtimeVoiceDialog({
           ) : null}
 
           <Button
-            size="icon-sm"
+            size="icon"
             variant="icon-muted"
             type="button"
             aria-label={t('realtimeVoiceClose')}
@@ -509,7 +509,7 @@ export function RealtimeVoiceDialog({
             data-testid="realtime-voice-type-row"
           >
             <Button
-              size="icon-sm"
+              size="icon"
               variant="icon-muted"
               type="button"
               aria-label={t('realtimeVoiceSendDraft')}
@@ -539,7 +539,7 @@ export function RealtimeVoiceDialog({
               className="h-8 min-w-0 flex-1 border-0 bg-transparent px-1 text-size-label text-background shadow-none outline-none placeholder:text-background/45"
             />
             <Button
-              size="icon-sm"
+              size="icon"
               variant="icon-muted"
               type="button"
               aria-label={t('realtimeVoiceSendText')}

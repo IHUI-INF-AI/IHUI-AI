@@ -186,7 +186,7 @@ export function WalletScreen({
             <View style={styles.secondaryActions}>
               <Button
                 variant="secondary"
-                size="md"
+                size="default"
                 accessibilityRole="button"
                 style={styles.actionBtn}
                 onPress={() => onAction('withdraw')}
@@ -195,7 +195,7 @@ export function WalletScreen({
               </Button>
               <Button
                 variant="secondary"
-                size="md"
+                size="default"
                 accessibilityRole="button"
                 style={styles.actionBtn}
                 onPress={() => onAction('income')}
@@ -247,7 +247,7 @@ export function WalletScreen({
             moreFlows ? (
               <Button
                 variant="outline"
-                size="md"
+                size="default"
                 onPress={moreFlows}
                 disabled={!!flows.loadingMore}
                 accessibilityLabel={t('wallet.flowsLoadMore')}

@@ -106,7 +106,7 @@ export function IdentityVerifyScreen({
                 <Text style={styles.label}>{item.desc}</Text>
                 <Button
                   variant="tertiary"
-                  size="touch"
+                  size="lg"
                   style={styles.uploadBtn}
                   accessibilityLabel={item.desc}
                 >

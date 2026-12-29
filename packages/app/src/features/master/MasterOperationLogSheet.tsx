@@ -92,7 +92,7 @@ export function MasterOperationLogSheet({
           </View>
           <Button
             variant="icon-muted"
-            size="icon-sm"
+            size="icon"
             onPress={refresh}
             disabled={loading || !request}
             accessibilityLabel={t('master.opsLog.refreshA11y')}

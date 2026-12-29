@@ -215,7 +215,7 @@ export function PreviewFileUpdatedBar({
             预览宿主里,故自带一层,避免宿主没挂 provider 时整块预览抛错白屏 */}
         <TooltipProvider>
           <Tooltip content={closeLabel}>
-            <Button size="icon-2xs" variant="ghost" aria-label={closeLabel} onClick={onDismiss}>
+            <Button size="icon-xs" variant="ghost" aria-label={closeLabel} onClick={onDismiss}>
               <X className="h-3.5 w-3.5" />
             </Button>
           </Tooltip>

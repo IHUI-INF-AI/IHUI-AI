@@ -161,7 +161,7 @@ export function ConversationOrgDialog({
                     <span className="min-w-0 truncate">{tag}</span>
                     <Button
                       variant="icon-muted"
-                      size="icon-3xs"
+                      size="icon-xs"
                       type="button"
                       onClick={() => setTags((prev) => prev.filter((x) => x !== tag))}
                       aria-label={t('removeTagAria', { tag })}

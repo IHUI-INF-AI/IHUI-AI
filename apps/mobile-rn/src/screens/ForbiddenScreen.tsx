@@ -35,7 +35,7 @@ export function ForbiddenScreen() {
         </Text>
         <Button
           variant="default"
-          size="md"
+          size="default"
           onPress={() => navigation.reset({ index: 0, routes: [{ name: 'Main' }] })}
           style={{ marginTop: rnSpacing.sm }}
         >

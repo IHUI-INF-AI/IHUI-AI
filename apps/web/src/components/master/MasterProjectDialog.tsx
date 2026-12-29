@@ -193,7 +193,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
           <span className="text-sm font-medium text-master-ink">{t('projectTitle')}</span>
           <Button
             variant="bare"
-            size="icon-2xs"
+            size="icon-xs"
             type="button"
             onClick={onClose}
             aria-label={t('projectCloseAria')}
@@ -274,7 +274,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
               <div className="flex shrink-0 items-center gap-1">
                 <Button
                   variant="tertiary"
-                  size="2xs"
+                  size="xs"
                   type="button"
                   onClick={refresh}
                   aria-label={t('projectRefreshAria')}
@@ -288,7 +288,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                 </Button>
                 <Button
                   variant="tertiary"
-                  size="2xs"
+                  size="xs"
                   type="button"
                   onClick={() => {
                     if (brief?.brief) void copy(brief.brief)
@@ -316,7 +316,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                 <div className={SOFT_BLOCK}>
                   <p className="break-words text-master-ink-muted">{briefError}</p>
                   <Button
-                    size="2xs"
+                    size="xs"
                     variant="tertiary"
                     type="button"
                     onClick={refresh}

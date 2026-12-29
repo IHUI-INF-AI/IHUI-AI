@@ -402,7 +402,7 @@ export function ChatMessageItem({
     <>
       <Button
         variant="icon-muted"
-        size="icon-3xs"
+        size="icon-xs"
         style={styles.msgActionBtn}
         hitSlop={8}
         onPress={() => void toggleMessageFlag(item, 'pinned')}
@@ -416,7 +416,7 @@ export function ChatMessageItem({
       </Button>
       <Button
         variant="icon-muted"
-        size="icon-3xs"
+        size="icon-xs"
         style={styles.msgActionBtn}
         hitSlop={8}
         onPress={() => void toggleMessageFlag(item, 'bookmarked')}
@@ -499,7 +499,7 @@ export function ChatMessageItem({
               {retryable ? (
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   style={styles.msgAlertRetry}
                   onPress={retryLastTurn}
                   accessibilityLabel={t('chatAlert.errorRetry')}
@@ -592,7 +592,7 @@ export function ChatMessageItem({
                       <View style={styles.codeBlockActions}>
                         <Button
                           variant="icon-muted"
-                          size="icon-3xs"
+                          size="icon-xs"
                           style={styles.codeBlockBtn}
                           hitSlop={10}
                           onPress={() => {
@@ -606,7 +606,7 @@ export function ChatMessageItem({
                         </Button>
                         <Button
                           variant="ghost"
-                          size="mini"
+                          size="xs"
                           style={styles.codeBlockBtn}
                           onPress={() =>
                             setExpandedCodeBlocks((prev) => {
@@ -692,7 +692,7 @@ export function ChatMessageItem({
             {versionMenuSlot}
             <Button
               variant="icon-muted"
-              size="icon-3xs"
+              size="icon-xs"
               style={styles.msgActionBtn}
               hitSlop={8}
               onPress={() => {
@@ -709,7 +709,7 @@ export function ChatMessageItem({
             {isFailed ? null : (
               <ShareButton
                 variant="icon-muted"
-                size="icon-3xs"
+                size="icon-xs"
                 iconSize={ICON_SIZES.sm}
                 style={styles.msgActionBtn}
                 hitSlop={8}
@@ -727,7 +727,7 @@ export function ChatMessageItem({
             {isFailed ? null : (
               <Button
                 variant="icon-muted"
-                size="icon-3xs"
+                size="icon-xs"
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => void rateMessage(item.id, 'like')}
@@ -739,7 +739,7 @@ export function ChatMessageItem({
             {isFailed ? null : (
               <Button
                 variant="icon-muted"
-                size="icon-3xs"
+                size="icon-xs"
                 style={styles.msgActionBtn}
                 hitSlop={8}
                 onPress={() => void rateMessage(item.id, 'dislike')}

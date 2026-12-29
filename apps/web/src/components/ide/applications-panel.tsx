@@ -123,7 +123,7 @@ export function ApplicationsPanel() {
         <span className="text-label font-medium">{t('applications.title')}</span>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           onClick={() => setShowForm(!showForm)}
           className={cn(
             'ml-auto transition-colors',
@@ -206,7 +206,7 @@ export function ApplicationsPanel() {
               <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   onClick={() => runConfig(config)}
                   className="text-green-600 hover:bg-muted/50"
                   aria-label={t('applications.run')}
@@ -215,7 +215,7 @@ export function ApplicationsPanel() {
                 </Button>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   onClick={() => runConfig(config)}
                   className="text-amber-600 hover:bg-muted/50"
                   aria-label={t('applications.debug')}

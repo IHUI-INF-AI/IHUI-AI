@@ -199,7 +199,7 @@ export function VoiceRecord({ maxDuration = 60, onRecordComplete }: VoiceRecordP
 
       {audioUrl && !isRecording && (
         <div className="flex w-full items-center gap-2 rounded-lg bg-muted/30 p-2">
-          <Button aria-label={t('pause')} variant="ghost" size="icon-sm" onClick={togglePlay}>
+          <Button aria-label={t('pause')} variant="ghost" size="icon" onClick={togglePlay}>
             {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
           </Button>
           <span className="font-mono text-label tabular-nums">{formatTime(duration)}</span>
@@ -217,7 +217,7 @@ export function VoiceRecord({ maxDuration = 60, onRecordComplete }: VoiceRecordP
             <Tooltip content={t('download')} className={NESTED_FLOATING_Z_CLASS}>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 onClick={downloadRecording}
                 data-testid="voice-record-download"
               >
@@ -227,7 +227,7 @@ export function VoiceRecord({ maxDuration = 60, onRecordComplete }: VoiceRecordP
             <Tooltip content={t('remove')} className={NESTED_FLOATING_Z_CLASS}>
               <RowDeleteButton
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 onClick={deleteRecording}
                 data-testid="voice-record-remove"
                 tone="default"

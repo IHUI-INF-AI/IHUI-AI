@@ -440,7 +440,7 @@ function DataTable<TData>({
           <div className="flex items-center gap-1">
             <Button
               variant="bare"
-              size="icon-sm"
+              size="icon"
               type="button"
               onClick={() => handlePageChange(Math.max(0, currentPageIndex - 1))}
               disabled={currentPageIndex <= 0}
@@ -457,7 +457,7 @@ function DataTable<TData>({
               ) : (
                 <Button
                   variant="bare"
-                  size="icon-sm"
+                  size="icon"
                   type="button"
                   key={p}
                   onClick={() => handlePageChange(p)}
@@ -476,7 +476,7 @@ function DataTable<TData>({
             )}
             <Button
               variant="bare"
-              size="icon-sm"
+              size="icon"
               type="button"
               onClick={() => handlePageChange(Math.min(currentPageCount - 1, currentPageIndex + 1))}
               disabled={currentPageIndex >= currentPageCount - 1}

@@ -371,7 +371,7 @@ export function VoiceNote({
       {hideTrigger ? null : (
         <Button
           variant="icon-muted"
-          size="icon-3xs"
+          size="icon-xs"
           onPress={() => {
             if (visible === undefined) {
               setOpenInternal((v) => !v)
@@ -592,7 +592,7 @@ export function VoiceNote({
                     {voiceNoteHasInsertableText(note) && (
                       <Button
                         variant="ghost"
-                        size="mini"
+                        size="xs"
                         onPress={() => onInsert(note.transcript ?? '')}
                         accessibilityLabel={t('chat.voiceNote.action.insertToInput')}
                         testID="voice-note-insert"
@@ -605,7 +605,7 @@ export function VoiceNote({
                     {/* 改分组:分组键只落服务端,输入框开在本行下方 */}
                     <Button
                       variant="icon-muted"
-                      size="icon-3xs"
+                      size="icon-xs"
                       onPress={() => {
                         setGroupEditing(note.id)
                         setGroupDraft('')
@@ -620,7 +620,7 @@ export function VoiceNote({
                     {partition === 'active' ? (
                       <Button
                         variant="icon-muted"
-                        size="icon-3xs"
+                        size="icon-xs"
                         onPress={() => void toggleArchived(note.id, true)}
                         hitSlop={6}
                         accessibilityLabel={t('quickNotes.archive')}
@@ -631,7 +631,7 @@ export function VoiceNote({
                     ) : (
                       <Button
                         variant="icon-muted"
-                        size="icon-3xs"
+                        size="icon-xs"
                         onPress={() => void toggleArchived(note.id, false)}
                         hitSlop={6}
                         accessibilityLabel={t('quickNotes.unarchive')}
@@ -642,7 +642,7 @@ export function VoiceNote({
                     )}
                     <Button
                       variant="icon-muted"
-                      size="icon-3xs"
+                      size="icon-xs"
                       onPress={() => void removeNote(note.id)}
                       hitSlop={6}
 
@@ -665,7 +665,7 @@ export function VoiceNote({
                       />
                       <Button
                         variant="icon-muted"
-                        size="icon-3xs"
+                        size="icon-xs"
                         onPress={() => void assignGroup(note.id, groupDraft)}
                         hitSlop={6}
 

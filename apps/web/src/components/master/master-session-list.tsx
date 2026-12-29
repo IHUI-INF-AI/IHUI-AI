@@ -60,7 +60,7 @@ function SessionRenameEditor({
       />
       <Button
         variant="bare"
-        size="icon-3xs"
+        size="icon-xs"
         type="button"
         disabled={busy}
         onClick={() => onSave(sessionId, value)}
@@ -71,7 +71,7 @@ function SessionRenameEditor({
       </Button>
       <Button
         variant="bare"
-        size="icon-3xs"
+        size="icon-xs"
         type="button"
         onClick={onCancel}
         aria-label={t('sessionCancelRenameAria')}
@@ -165,7 +165,7 @@ export function MasterSessionList({
               </TapTarget>
               <Button
                 variant="bare"
-                size="icon-3xs"
+                size="icon-xs"
                 ref={(node) => {
                   if (node) triggerRefs.current.set(item.session_id, node)
                   else triggerRefs.current.delete(item.session_id)

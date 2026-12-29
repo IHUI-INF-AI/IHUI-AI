@@ -487,7 +487,7 @@ export function RemoteScreen() {
             {hostRunning && !a11yReady ? (
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 onPress={() => void openAccessibilitySettings()}
                 style={{
                   alignSelf: 'stretch',
@@ -514,7 +514,7 @@ export function RemoteScreen() {
                 </Text>
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   onPress={() => void openBatterySettings()}
                   style={{
                     alignSelf: 'stretch',

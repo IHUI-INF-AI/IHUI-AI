@@ -115,7 +115,7 @@ export default function ModelsPageClient() {
           {errText.length > 0 && (
             <span className="text-caption text-destructive/80">{errText.slice(0, 120)}</span>
           )}
-          <Button size="2xs" variant="outline" onClick={() => void refetch()}>
+          <Button size="xs" variant="outline" onClick={() => void refetch()}>
             重试
           </Button>
         </div>

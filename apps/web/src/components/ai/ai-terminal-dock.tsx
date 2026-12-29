@@ -93,7 +93,7 @@ export function AiTerminalDock() {
           >
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={() => setShowAgentFace((v) => !v)}
               aria-expanded={showAgentFace}
@@ -113,7 +113,7 @@ export function AiTerminalDock() {
           <Tooltip content={t('terminalDock.newSession')}>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={handleNew}
               aria-label={t('terminalDock.newSession')}
@@ -125,7 +125,7 @@ export function AiTerminalDock() {
           <Tooltip content={t('terminalDock.collapse')}>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('terminalDock.collapse')}

@@ -76,7 +76,7 @@ export function AIMultimodalScreen({
           return (
             <Button
               variant={mode === m ? 'default' : 'secondary'}
-              size="regular"
+              size="default"
               accessibilityRole="button"
               key={m}
               style={styles.modeBtn}
@@ -174,7 +174,7 @@ export function AIMultimodalScreen({
             <Text style={styles.sendText}>{t('aiMultimodal.send')}</Text>
           )}
         </Button>
-        <Button variant="secondary" size="md" style={styles.clearBtn} onPress={onClear}>
+        <Button variant="secondary" size="default" style={styles.clearBtn} onPress={onClear}>
           <Text style={styles.clearText}>{t('aiMultimodal.clear')}</Text>
         </Button>
       </View>

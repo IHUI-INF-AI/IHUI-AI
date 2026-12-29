@@ -52,7 +52,7 @@ export function NewsArticleInsightPanel({
         {article.sourceUrl ? (
           <Button
             variant="tertiary"
-            size="mini"
+            size="xs"
             style={styles.originLink}
             onPress={() => {
               if (article.sourceUrl) void openExternal(article.sourceUrl)
@@ -123,7 +123,7 @@ export function NewsStoryTracePanel({
           {item.sourceUrl ? (
             <Button
               variant="tertiary"
-              size="mini"
+              size="xs"
               onPress={() => {
                 if (item.sourceUrl) void openExternal(item.sourceUrl)
               }}

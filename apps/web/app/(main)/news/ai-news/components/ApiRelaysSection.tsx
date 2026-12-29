@@ -377,7 +377,7 @@ export function ApiRelaysSection() {
                       <Button
                         asChild
                         variant="icon-muted"
-                        size="icon-3xs"
+                        size="icon-xs"
                         aria-label={t('openSiteAria', { name })}
                         className="hover:text-primary [&_svg]:size-3"
                       >

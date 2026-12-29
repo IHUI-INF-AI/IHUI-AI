@@ -197,7 +197,7 @@ export function IntroducePopup({
               <Button
                 key={btn.key}
                 variant={btn.primary ? 'default' : 'tertiary'}
-                size="md"
+                size="default"
                 style={btn.primary ? styles.primaryButton : styles.secondaryButton}
                 onPress={() => handleButton(btn.action)}
                 accessibilityLabel={btnText}

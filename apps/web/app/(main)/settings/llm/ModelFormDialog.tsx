@@ -262,7 +262,7 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon-3xs"
+                    size="icon-xs"
                     className="text-label [&_svg]:size-3"
                     onClick={copyAsJson}
                   >

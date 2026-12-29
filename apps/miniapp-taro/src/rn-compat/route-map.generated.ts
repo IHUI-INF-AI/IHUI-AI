@@ -363,7 +363,6 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   Register: '/pages/register/index',
   Remote: '/pkg-mirror3/remote/index',
   RemoteControl: '/pkg-mirror3/remote-control/index',
-  RemoteAssistScan: '/pkg-mirror3/remote-assist-scan/index',
   RepoWiki: '/pkg-mirror3/repo-wiki/index',
   ResourceEdit: '/pkg-user/resource-edit/index',
   Resources: '/pkg-mirror3/resources/index',

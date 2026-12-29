@@ -117,7 +117,7 @@ export function CourseFilterScreen({
         />
 
         <View style={styles.actionRow}>
-          <Button variant="secondary" size="regular" style={styles.actionBtn} onPress={onReset}>
+          <Button variant="secondary" size="default" style={styles.actionBtn} onPress={onReset}>
             <Text style={styles.resetText}>{t('courseFilter.reset')}</Text>
           </Button>
           <Button style={{ flex: 1 }} onPress={onApply}>

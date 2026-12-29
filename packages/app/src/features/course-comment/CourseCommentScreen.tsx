@@ -37,7 +37,7 @@ export function CourseCommentScreen({
         <ErrorState message={error} colorScheme={colorScheme} dense />
         <Button
           variant="default"
-          size="regular"
+          size="default"
           accessibilityRole="button"
           style={styles.btn}
           onPress={onBack}

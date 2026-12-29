@@ -153,7 +153,7 @@ export function ConnectedAccountsScreen({
             {L.refresh ? (
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 className="h-auto"
                 style={styles.refresh}
                 onPress={onRefresh}

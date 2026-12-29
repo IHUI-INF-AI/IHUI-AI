@@ -42,7 +42,7 @@ export function CanvasVersionMenu({ versions, onRevert }: CanvasVersionMenuProps
     <div ref={rootRef} className="relative">
       <Tooltip content={t('canvasVersions')}>
         <Button
-          size="icon-3xs"
+          size="icon-xs"
           onClick={() => setOpen((v) => !v)}
           aria-label={t('canvasVersions')}
           aria-expanded={open}

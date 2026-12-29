@@ -225,7 +225,7 @@ export function ContextScreen({
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionLabel}>{t('context.gatewayBreakdownTitle')}</Text>
             {onRefreshGatewayBreakdown ? (
-              <Button variant="ghost" size="mini" onPress={onRefreshGatewayBreakdown}>
+              <Button variant="ghost" size="xs" onPress={onRefreshGatewayBreakdown}>
                 {t('context.gatewayBreakdownRefresh')}
               </Button>
             ) : null}

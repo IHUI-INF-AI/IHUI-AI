@@ -286,7 +286,7 @@ export function DocumentAnnotationsPanel({
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 onClick={() => void load()}
                 disabled={loading}
                 aria-label={t('refresh')}
@@ -297,7 +297,7 @@ export function DocumentAnnotationsPanel({
           </Tooltip>
           {onClose ? (
             <Tooltip content={t('closePanel')}>
-              <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label={t('closePanel')}>
+              <Button variant="ghost" size="icon" onClick={onClose} aria-label={t('closePanel')}>
                 <X className="h-4 w-4" />
               </Button>
             </Tooltip>

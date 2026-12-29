@@ -135,7 +135,7 @@ export function MasterAgentsSheet({
             {canBatch ? (
               <Button
                 variant="outline"
-                size="mini"
+                size="xs"
                 style={styles.headerAction}
                 onPress={() => {
                   if (selectionMode) exitSelection()
@@ -157,7 +157,7 @@ export function MasterAgentsSheet({
             {onCreate && !selectionMode ? (
               <Button
                 variant="outline"
-                size="mini"
+                size="xs"
                 style={styles.headerAction}
                 onPress={onCreate}
                 accessibilityLabel={createAgentLabel}
@@ -178,7 +178,7 @@ export function MasterAgentsSheet({
               <View style={styles.sheetBatchActions}>
                 <Button
                   variant="outline"
-                  size="mini"
+                  size="xs"
                   style={styles.headerAction}
                   disabled={selectedCount === 0 || definitionToggling}
                   onPress={() => void runBatch('disable')}
@@ -187,7 +187,7 @@ export function MasterAgentsSheet({
                 </Button>
                 <Button
                   variant="outline"
-                  size="mini"
+                  size="xs"
                   style={styles.headerAction}
                   disabled={selectedCount === 0 || definitionToggling}
                   onPress={() => void runBatch('enable')}

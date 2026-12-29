@@ -299,7 +299,7 @@ function FlowNodeBody({
           <View style={stylesStatic.errorDetailWrap}>
             <Button
               variant="default"
-              size="mini"
+              size="xs"
               onPress={onRetryPress}
               testID={`flow-node-error-retry-${node.id}`}
             >
@@ -313,7 +313,7 @@ function FlowNodeBody({
           <View style={stylesStatic.errorDetailWrap}>
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               onPress={onToggleErrorDetail}
               accessibilityState={{ expanded: errorDetailOpen }}
               testID={`flow-node-error-detail-${node.id}`}
@@ -579,7 +579,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
               {collapsible ? (
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   onPress={() => onToggleCollapse(node.id)}
                   accessibilityLabel={collapsed ? t('chat.msg.expand') : t('chat.msg.collapse')}
                   accessibilityState={{ expanded: !collapsed }}
@@ -609,7 +609,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
               {node.kind === 'output' && onRetryPress ? (
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   onPress={onRetryPress}
                   testID={`flow-node-regenerate-${node.id}`}
                 >
@@ -621,7 +621,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
               {canQuote ? (
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   onPress={() => onQuote(node.text)}
                   testID={`flow-node-quote-${node.id}`}
                 >
@@ -633,7 +633,7 @@ const FlowNodeCard = memo(function FlowNodeCard({
               {canCopy ? (
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   onPress={() => onCopy(node.id, node.text)}
                   testID={`flow-node-copy-${node.id}`}
                 >
@@ -1267,7 +1267,7 @@ export function ChatFlowCanvas({
         <View style={stylesStatic.topGroup}>
           <Button
             variant="secondary"
-            size="icon-sm"
+            size="icon"
             accessibilityLabel={t('chat.flowCanvas.zoomOut')}
             testID="flow-zoom-out"
             onPress={() => zoomAroundCenter(viewportRef.current.zoom / 1.2)}
@@ -1287,7 +1287,7 @@ export function ChatFlowCanvas({
           </Button>
           <Button
             variant="secondary"
-            size="icon-sm"
+            size="icon"
             accessibilityLabel={t('chat.flowCanvas.zoomIn')}
             testID="flow-zoom-in"
             onPress={() => zoomAroundCenter(viewportRef.current.zoom * 1.2)}
@@ -1322,7 +1322,7 @@ export function ChatFlowCanvas({
           >
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               accessibilityLabel={t('chat.flowCanvas.searchRecenter')}
               testID="flow-search-position"
               onPress={recenterSearchHit}
@@ -1336,7 +1336,7 @@ export function ChatFlowCanvas({
             </Button>
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               accessibilityLabel={t('chat.flowCanvas.searchResults')}
               testID="flow-search-results"
               onPress={reopenSearchResults}
@@ -1347,7 +1347,7 @@ export function ChatFlowCanvas({
             </Button>
             <Button
               variant="secondary"
-              size="mini"
+              size="xs"
               accessibilityLabel={t('chat.flowCanvas.searchPrev')}
               testID="flow-search-prev"
               onPress={() => stepSearchNav(-1)}
@@ -1358,7 +1358,7 @@ export function ChatFlowCanvas({
             </Button>
             <Button
               variant="secondary"
-              size="mini"
+              size="xs"
               accessibilityLabel={t('chat.flowCanvas.searchNext')}
               testID="flow-search-next"
               onPress={() => stepSearchNav(1)}
@@ -1369,7 +1369,7 @@ export function ChatFlowCanvas({
             </Button>
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               accessibilityLabel={t('common.close')}
               testID="flow-search-close"
               onPress={closeSearchNav}
@@ -1556,7 +1556,7 @@ export function ChatFlowCanvas({
               <View style={stylesStatic.dirHeadActions}>
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   onPress={() => setDirOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
                   accessibilityLabel={
                     dirOrder === 'newest'
@@ -1574,7 +1574,7 @@ export function ChatFlowCanvas({
                 {onCopy && copyAllText ? (
                   <Button
                     variant="ghost"
-                    size="mini"
+                    size="xs"
                     onPress={handleCopyAll}
                     accessibilityLabel={
                       copiedAll ? t('chat.flowCanvas.copyAllDone') : t('chat.flowCanvas.copyAll')
@@ -1671,7 +1671,7 @@ export function ChatFlowCanvas({
                   {dirFiltered ? (
                     <Button
                       variant="secondary"
-                      size="mini"
+                      size="xs"
                       onPress={() => {
                         setDirQuery('')
                         setDirKind('all')
@@ -1805,7 +1805,7 @@ export function ChatFlowCanvas({
                           {canQuote ? (
                             <Button
                               variant="ghost"
-                              size="mini"
+                              size="xs"
                               onPress={() => {
                                 handleQuote(node.text)
                                 closeDirectory()
@@ -1830,7 +1830,7 @@ export function ChatFlowCanvas({
                           {onCopy && hasText ? (
                             <Button
                               variant="ghost"
-                              size="mini"
+                              size="xs"
                               onPress={() => handleCopy(node.id, node.text)}
                               accessibilityLabel={
                                 copied ? t('chat.flowCanvas.copied') : t('chat.flowCanvas.copy')

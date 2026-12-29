@@ -105,7 +105,7 @@ export function ExamTable({
         <>
           <div className="flex items-center justify-end gap-1">
             <Tooltip content={t('questionsTitle')}>
-              <Button asChild variant="ghost" size="icon-sm">
+              <Button asChild variant="ghost" size="icon">
                 <Link
                   href={`/admin/edu/exam/questions?paperId=${p.id}`}
                   aria-label={t('questionsTitle')}
@@ -117,7 +117,7 @@ export function ExamTable({
             <Tooltip content={t('editTitle')}>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 aria-label={t('editTitle')}
                 onClick={() => onEdit(p)}
               >

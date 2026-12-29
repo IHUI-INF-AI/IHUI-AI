@@ -210,7 +210,7 @@ export default function NotificationsPage() {
           <div className="flex shrink-0 items-center gap-1.5">
             <Button
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               onClick={() => void qc.invalidateQueries({ queryKey: ['notifications'] })}
               disabled={refreshing}
               aria-label={t('refresh')}

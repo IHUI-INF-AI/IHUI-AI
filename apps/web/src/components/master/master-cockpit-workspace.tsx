@@ -64,7 +64,7 @@ export function MasterCockpitWorkspace({
           </Link>
           <Button
             variant="bare"
-            size="icon-2xs"
+            size="icon-xs"
             type="button"
             onClick={onClose}
             aria-label={t('collapseWorkspaceAria')}

@@ -69,7 +69,7 @@ export function AgentChatScreen({
         <ErrorState dense message={error} colorScheme={colorScheme} />
         <Button
           variant="default"
-          size="regular"
+          size="default"
           accessibilityRole="button"
           onPress={onBack}
           accessibilityLabel={t('common.back')}
@@ -135,7 +135,7 @@ export function AgentChatScreen({
           {streaming === true && onStopStreaming ? (
             <Button
               variant="tertiary"
-              size="touch"
+              size="lg"
               accessibilityRole="button"
               onPress={onStopStreaming}
               accessibilityLabel={t('agentChat.stop')}
@@ -145,7 +145,7 @@ export function AgentChatScreen({
           ) : (
             <Button
               variant="default"
-              size="touch"
+              size="lg"
               style={styles.sendBtn}
               onPress={onSend}
               disabled={!input.trim() || sending}

@@ -422,7 +422,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
                 <View style={styles.actions}>
                   <Button
                     variant="outline"
-                    size="touch"
+                    size="lg"
                     accessibilityRole="button"
                     testID="tool-approval-reject"
                     disabled={sending}
@@ -433,7 +433,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
                   </Button>
                   <Button
                     variant="default"
-                    size="touch"
+                    size="lg"
                     accessibilityRole="button"
                     testID="tool-approval-approve"
                     disabled={sending}
@@ -469,7 +469,7 @@ export function useToolApprovalQueue(): UseToolApprovalQueueResult {
           ))}
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             accessibilityRole="button"
             testID="tool-approval-clear-history"
             onPress={dismissAnswered}

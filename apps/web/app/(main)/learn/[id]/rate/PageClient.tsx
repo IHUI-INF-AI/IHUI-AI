@@ -158,7 +158,7 @@ export default function CourseRatePage() {
                 {[1, 2, 3, 4, 5].map((n) => (
                   <Button
                     variant="bare"
-                    size="icon-3xs"
+                    size="icon-xs"
                     key={n}
                     type="button"
                     onClick={() => setRating(n)}

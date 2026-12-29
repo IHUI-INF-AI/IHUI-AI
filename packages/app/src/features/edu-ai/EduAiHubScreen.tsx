@@ -373,7 +373,7 @@ function LinkText({
   return (
     <Button
       variant="ghost"
-      size="mini"
+      size="xs"
       className="h-auto"
       style={[styles.linkRow, { paddingHorizontal: 0 }]}
       onPress={() => {

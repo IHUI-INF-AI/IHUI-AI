@@ -129,7 +129,7 @@ export function FigmaImportScreen() {
 
         <Button
           variant="default"
-          size="regular"
+          size="default"
           loading={busy}
           disabled={busy}
           onPress={() => void run()}

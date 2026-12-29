@@ -167,7 +167,7 @@ export function DockSavedDataPanel({
         <div className="text-label text-danger">{loadError}</div>
         <Button
           type="button"
-          size="2xs"
+          size="xs"
           variant="tertiary"
           className="mt-2"
           onClick={() => void refresh()}
@@ -233,7 +233,7 @@ export function DockSavedDataPanel({
                   <div className="flex shrink-0 items-center gap-1">
                     <Button
                       type="button"
-                      size="icon-2xs"
+                      size="icon-xs"
                       variant="icon-muted"
                       aria-label={
                         plain !== undefined
@@ -251,7 +251,7 @@ export function DockSavedDataPanel({
                     </Button>
                     <Button
                       type="button"
-                      size="icon-2xs"
+                      size="icon-xs"
                       variant="icon-muted"
                       aria-label={t('savedDataDeletePassword')}
                       disabled={busy === `password:${item.id}`}
@@ -303,7 +303,7 @@ export function DockSavedDataPanel({
                   </div>
                   <Button
                     type="button"
-                    size="icon-2xs"
+                    size="icon-xs"
                     variant="icon-muted"
                     aria-label={t('savedDataDeleteAutofill')}
                     disabled={busy === `autofill:${key}`}

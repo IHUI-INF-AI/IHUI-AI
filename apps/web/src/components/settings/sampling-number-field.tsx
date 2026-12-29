@@ -70,7 +70,7 @@ export function SamplingNumberField({
           {value !== undefined && (
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               aria-label={t('clearParam', { name: label })}
               data-testid={`${testId}-clear`}

@@ -105,7 +105,7 @@ export default function ContactsPanel({
             />
             <Button
               aria-label={t('refreshAria')}
-              size="icon-sm"
+              size="icon"
               variant="outline"
               onClick={() => void contactsQuery.refetch()}
             >

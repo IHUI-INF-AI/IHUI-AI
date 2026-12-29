@@ -183,7 +183,7 @@ function ThreeDViewerImpl({ url, format = 'glb', className }: ThreeDViewerProps)
       )}
       <Tooltip content={autoRotate ? t('stopAutoRotate') : t('autoRotate')}>
         <Button
-          size="icon-3xs"
+          size="icon-xs"
           onClick={() => setAutoRotate((v) => !v)}
           className={cn(
             'absolute right-2 top-2 border border-line-container bg-background shadow-elevation-sm',

@@ -232,7 +232,7 @@ export function PlanFormScreen({
                 />
                 <Button
                   variant="icon-muted"
-                  size="icon-2xs"
+                  size="icon-xs"
 
                   accessibilityLabel={t('planPage.moveUp')}
                   disabled={i === 0}
@@ -242,7 +242,7 @@ export function PlanFormScreen({
                 </Button>
                 <Button
                   variant="icon-muted"
-                  size="icon-2xs"
+                  size="icon-xs"
 
                   accessibilityLabel={t('planPage.moveDown')}
                   disabled={i === steps.length - 1}
@@ -252,7 +252,7 @@ export function PlanFormScreen({
                 </Button>
                 <Button
                   variant="icon-muted"
-                  size="icon-2xs"
+                  size="icon-xs"
 
                   accessibilityLabel={t('planPage.removeStep')}
                   onPress={() => removeStep(i)}

@@ -46,7 +46,7 @@ function CodeBlock({
         {onCopy ? (
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             onPress={() => {
               onCopy(code)
               setCopied(true)

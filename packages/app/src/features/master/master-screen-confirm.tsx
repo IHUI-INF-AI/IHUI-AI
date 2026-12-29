@@ -54,7 +54,7 @@ export function MasterAgentDeleteConfirm({
         <View style={styles.confirmRow}>
           <Button
             variant="secondary"
-            size="regular"
+            size="default"
             style={styles.confirmButton}
             onPress={onCancel}
             accessibilityLabel={t(copy.cancelLabel)}
@@ -63,7 +63,7 @@ export function MasterAgentDeleteConfirm({
           </Button>
           <Button
             variant="destructive"
-            size="regular"
+            size="default"
             style={[styles.confirmButton, styles.confirmButtonDanger]}
             onPress={onConfirm}
             accessibilityLabel={t(copy.confirmLabel)}

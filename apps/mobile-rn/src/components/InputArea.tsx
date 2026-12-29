@@ -509,7 +509,7 @@ export function InputArea({
         )}
         <Button
           variant="secondary"
-          size="icon-3xs"
+          size="icon-xs"
           style={styles.thumbClose}
           onPress={() => onImageRemove?.(index)}
           hitSlop={{
@@ -584,7 +584,7 @@ export function InputArea({
     <View style={styles.modelRow}>
       <Button
         variant="ghost"
-        size="md"
+        size="default"
         style={styles.catChip}
         onPress={onOpenModelSelect}
         onLongPress={onOpenModelConfig}
@@ -604,7 +604,7 @@ export function InputArea({
       {hasExplicitModel && onClearModel ? (
         <Button
           variant="icon-muted"
-          size="icon-3xs"
+          size="icon-xs"
           onPress={onClearModel}
           hitSlop={4}
 
@@ -789,7 +789,7 @@ export function InputArea({
                   {value.length > 0 ? (
                     <Button
                       variant="icon-muted"
-                      size="icon-3xs"
+                      size="icon-xs"
                       style={styles.clearInTextRow}
                       onPress={() => onChangeText('')}
                       disabled={disabled || loading}
@@ -934,7 +934,7 @@ export function InputArea({
               ) : (
                 <Button
                   variant={micActive ? 'tertiary' : 'icon-muted'}
-                  size="icon-sm"
+                  size="icon"
                   onPress={onMicPress}
                   onLongPress={() => {
                     longPressStartedRef.current = true
@@ -1026,7 +1026,7 @@ export function InputArea({
         loading && onStop ? (
           <Button
             variant="destructive"
-            size="touch"
+            size="lg"
             style={styles.sendButton}
             onPress={onStop}
             accessibilityRole="button"
@@ -1037,7 +1037,7 @@ export function InputArea({
         ) : (
           <Button
             variant="default"
-            size="touch"
+            size="lg"
             style={styles.sendButton}
             onPressIn={sendPlaneMotion.pressIn}
             onPressOut={sendPlaneMotion.pressOut}

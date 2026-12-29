@@ -274,7 +274,7 @@ export function SubAgentActivityFeed({
     >
       <Button
         variant="bare"
-        size="icon-3xs"
+        size="icon-xs"
         type="button"
         role="radio"
         aria-checked={view === 'canvas'}
@@ -292,7 +292,7 @@ export function SubAgentActivityFeed({
       </Button>
       <Button
         variant="bare"
-        size="icon-3xs"
+        size="icon-xs"
         type="button"
         role="radio"
         aria-checked={view === 'feed'}

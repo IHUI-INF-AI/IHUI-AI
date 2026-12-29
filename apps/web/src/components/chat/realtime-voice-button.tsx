@@ -54,7 +54,7 @@ export function RealtimeVoiceButton({ disabled, className, paneId }: RealtimeVoi
           <Button
             ref={entryRef}
             variant="icon-muted"
-            size="icon-sm"
+            size="icon"
             type="button"
             onClick={() => setOpen(true)}
             disabled={disabled}

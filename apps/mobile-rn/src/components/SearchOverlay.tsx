@@ -221,7 +221,7 @@ export const SearchOverlay = memo(function SearchOverlay({
                 <Text style={styles.sectionLabel}>{t('common.searchHistory')}</Text>
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   onPress={clearHistory}
                   accessibilityLabel={t('searchHistory.clearAll')}
                 >
@@ -243,7 +243,7 @@ export const SearchOverlay = memo(function SearchOverlay({
                   <Button
                     key={item}
                     variant="tertiary"
-                    size="mini"
+                    size="xs"
                     onPress={() => handlePick(item)}
                     accessibilityLabel={item}
                   >

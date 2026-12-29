@@ -104,7 +104,7 @@ export default function OnboardingPage() {
               >
                 <Button
                   variant="icon-muted"
-                  size="icon-3xs"
+                  size="icon-xs"
                   onClick={() => toggle(key)}
                   className="mt-0.5 shrink-0"
                   aria-label={t('markDone')}

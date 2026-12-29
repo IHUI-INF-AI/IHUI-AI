@@ -345,7 +345,7 @@ export const ThinkingSection = React.memo(function ThinkingSection({
             <Tooltip content={copied ? t('copied') : t('copyThinking')}>
               <Button
                 variant="bare"
-                size="icon-3xs"
+                size="icon-xs"
                 type="button"
                 onClick={onCopy}
                 className="absolute right-1 top-1 text-muted-foreground/50 transition-colors hover:text-foreground/70"

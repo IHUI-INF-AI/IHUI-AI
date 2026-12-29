@@ -201,7 +201,7 @@ export function StudyIndexScreen({
           </View>
           <Button
             variant="secondary"
-            size="touch"
+            size="lg"
             className="px-0"
             style={styles.tipMyModel}
             onPress={onPressMyModel}

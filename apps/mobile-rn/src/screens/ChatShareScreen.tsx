@@ -148,7 +148,7 @@ export function ChatShareScreen() {
           <ShareButton
             label={t('share.creation.shareFriend')}
             variant="tertiary"
-            size="md"
+            size="default"
             onPress={onShare}
           />
         </ScrollView>

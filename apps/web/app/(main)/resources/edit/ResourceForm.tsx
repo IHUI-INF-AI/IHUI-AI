@@ -205,7 +205,7 @@ export function ResourceForm({
               </span>
               <Button
                 variant="icon-muted"
-                size="icon-3xs"
+                size="icon-xs"
                 type="button"
                 onClick={onRemoveFile}
                 className="text-muted-foreground hover:text-destructive"

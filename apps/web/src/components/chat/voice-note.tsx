@@ -483,7 +483,7 @@ export function VoiceNote({
               <span className="text-label font-medium">{t('title')}</span>
               <Button
                 variant="icon-muted"
-                size="icon-3xs"
+                size="icon-xs"
                 type="button"
                 aria-label={t('action.dismiss')}
                 className="text-muted-foreground hover:text-foreground"
@@ -635,7 +635,7 @@ export function VoiceNote({
                   也是票面②「新建→归档」在界面上可见的那一半 */}
                 <Tooltip content={tTeam('status.archived')} className={NESTED_FLOATING_Z_CLASS}>
                   <Button
-                    size="icon-sm"
+                    size="icon"
                     variant={partition === 'archived' ? 'secondary' : 'ghost'}
                     aria-label={tTeam('status.archived')}
                     aria-pressed={partition === 'archived'}
@@ -709,7 +709,7 @@ export function VoiceNote({
                           >
                             <Button
                               variant="ghost"
-                              size="icon-sm"
+                              size="icon"
                               data-testid="voice-note-insert"
                               onClick={() => insertToInput(note.transcript ?? '')}
                             >
@@ -721,7 +721,7 @@ export function VoiceNote({
                         <Tooltip content={tLlm('group')} className={NESTED_FLOATING_Z_CLASS}>
                           <Button
                             variant="ghost"
-                            size="icon-sm"
+                            size="icon"
                             aria-label={tLlm('group')}
                             data-testid="voice-note-group-set"
                             onClick={() => {
@@ -740,7 +740,7 @@ export function VoiceNote({
                           >
                             <Button
                               variant="ghost"
-                              size="icon-sm"
+                              size="icon"
                               aria-label={tAiChat('actions.archive')}
                               data-testid="voice-note-archive-action"
                               onClick={() => void toggleArchived(note.id, true)}
@@ -755,7 +755,7 @@ export function VoiceNote({
                           >
                             <Button
                               variant="ghost"
-                              size="icon-sm"
+                              size="icon"
                               aria-label={tAiChat('actions.unarchive')}
                               data-testid="voice-note-unarchive-action"
                               onClick={() => void toggleArchived(note.id, false)}
@@ -767,7 +767,7 @@ export function VoiceNote({
                         <RowDeleteButton
                           aria-label={tAiChat('actions.delete')}
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon"
                           data-testid="voice-note-archive-delete"
                           onClick={() => void removeNote(note.id)}
                           tone="default"

@@ -2692,7 +2692,7 @@ export function ConnectivityAnalysisPanel({
                               <td className="px-1 py-1 align-top">
                                 <Button
                                   variant="bare"
-                                  size="icon-3xs"
+                                  size="icon-xs"
                                   type="button"
                                   onClick={() => setExpandedRow(expanded ? null : rowKey)}
                                   aria-expanded={expanded}

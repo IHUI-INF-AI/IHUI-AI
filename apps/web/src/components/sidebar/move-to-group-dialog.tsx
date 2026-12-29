@@ -119,7 +119,7 @@ export function MoveToGroupDialog({
                 </Button>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   type="button"
                   aria-label={pinned ? t('groupUnpin') : t('groupPin')}
                   aria-pressed={pinned}

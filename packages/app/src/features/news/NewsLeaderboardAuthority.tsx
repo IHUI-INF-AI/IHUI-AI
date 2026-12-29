@@ -71,7 +71,7 @@ export function NewsLeaderboardAuthority({
     <View style={styles.card}>
       <View style={styles.cardHead}>
         <Text style={styles.sectionTitle}>{t('aiNews.authority.title')}</Text>
-        <Button variant="ghost" size="mini" onPress={onRefresh}>
+        <Button variant="ghost" size="xs" onPress={onRefresh}>
           {t('aiNews.authority.refreshAction')}
         </Button>
       </View>
@@ -244,7 +244,7 @@ export function NewsLeaderboardAuthority({
             <View key={board.id} style={styles.codeBlock}>
               <View style={styles.row}>
                 <Text style={styles.cardTitle}>{board.name}</Text>
-                <Button variant="ghost" size="mini" onPress={() => onOpenLink(board.url)}>
+                <Button variant="ghost" size="xs" onPress={() => onOpenLink(board.url)}>
                   {t('aiNews.authority.officialSite')}
                 </Button>
               </View>
@@ -274,7 +274,7 @@ export function NewsLeaderboardAuthority({
           <Button
             key={source.id}
             variant="ghost"
-            size="mini"
+            size="xs"
             onPress={() => onOpenLink(source.url)}
           >
             {source.name} ·{' '}

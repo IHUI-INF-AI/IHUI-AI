@@ -406,7 +406,7 @@ export function ProviderFormDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  size="icon-sm"
+                  size="icon"
                   onClick={async () => {
                     try {
                       const text = await navigator.clipboard.readText()

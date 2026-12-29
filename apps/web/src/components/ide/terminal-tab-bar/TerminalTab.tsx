@@ -137,7 +137,7 @@ export function TerminalTab({
       )}
       <Button
         variant="bare"
-        size="icon-3xs"
+        size="icon-xs"
         type="button"
         className={cn(
           'ml-0.5 flex opacity-0 transition-opacity',

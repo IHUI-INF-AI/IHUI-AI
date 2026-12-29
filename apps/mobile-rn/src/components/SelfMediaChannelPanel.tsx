@@ -243,7 +243,7 @@ export function SelfMediaChannelPanel({
               <ActionButton
                 label={running === 'all' ? '执行中…' : '一键生成校验发布'}
                 busy={running !== null}
-                size="mini"
+                size="xs"
                 style={styles.actionBtn}
                 accessibilityLabel={running === 'all' ? '执行中…' : '一键生成校验发布'}
                 onPress={() => void runWechat('all')}
@@ -252,7 +252,7 @@ export function SelfMediaChannelPanel({
                 label={running === 'generate' ? '生成中…' : '生成'}
                 busy={running !== null}
                 variant="secondary"
-                size="mini"
+                size="xs"
                 style={styles.actionBtn}
                 accessibilityLabel={running === 'generate' ? '生成中…' : '生成'}
                 onPress={() => void runWechat('generate')}
@@ -261,7 +261,7 @@ export function SelfMediaChannelPanel({
                 label={running === 'validate' ? '校验中…' : '校验'}
                 busy={running !== null}
                 variant="secondary"
-                size="mini"
+                size="xs"
                 style={styles.actionBtn}
                 accessibilityLabel={running === 'validate' ? '校验中…' : '校验'}
                 onPress={() => void runWechat('validate')}
@@ -270,7 +270,7 @@ export function SelfMediaChannelPanel({
                 label={running === 'publish' ? '发布中…' : '发布'}
                 busy={running !== null}
                 variant="secondary"
-                size="mini"
+                size="xs"
                 style={styles.actionBtn}
                 accessibilityLabel={running === 'publish' ? '发布中…' : '发布'}
                 onPress={() => void runWechat('publish')}
@@ -300,7 +300,7 @@ export function SelfMediaChannelPanel({
               <ActionButton
                 label={running === 'all' ? '执行中…' : '一键生成并校验'}
                 busy={running !== null}
-                size="mini"
+                size="xs"
                 style={styles.actionBtn}
                 accessibilityLabel={running === 'all' ? '执行中…' : '一键生成并校验'}
                 onPress={() => void runKoubo('all')}
@@ -309,7 +309,7 @@ export function SelfMediaChannelPanel({
                 label={running === 'generate' ? '生成中…' : '生成'}
                 busy={running !== null}
                 variant="secondary"
-                size="mini"
+                size="xs"
                 style={styles.actionBtn}
                 accessibilityLabel={running === 'generate' ? '生成中…' : '生成'}
                 onPress={() => void runKoubo('generate')}
@@ -318,7 +318,7 @@ export function SelfMediaChannelPanel({
                 label={running === 'validate' ? '校验中…' : '校验'}
                 busy={running !== null}
                 variant="secondary"
-                size="mini"
+                size="xs"
                 style={styles.actionBtn}
                 accessibilityLabel={running === 'validate' ? '校验中…' : '校验'}
                 onPress={() => void runKoubo('validate')}

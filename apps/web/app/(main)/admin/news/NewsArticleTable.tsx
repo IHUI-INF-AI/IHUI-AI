@@ -157,7 +157,7 @@ export function NewsArticleTable(props: Props) {
             <Tooltip content={t('edit')}>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 className="shrink-0"
                 onClick={() => openEdit(article)}
               >

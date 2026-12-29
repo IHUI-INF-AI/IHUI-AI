@@ -331,7 +331,7 @@ export function GroupsScreen({
           <View style={styles.actionsRow}>
             <Button
               variant="tertiary"
-              size="md"
+              size="default"
               style={styles.secondaryButton}
               onPress={() => setEditing(null)}
               disabled={saving}
@@ -487,7 +487,7 @@ export function GroupsScreen({
                         />
                         <Button
                           variant="outline"
-                          size="md"
+                          size="default"
                           style={styles.smallButton}
                           onPress={() => void handleAddMember(group)}
                           disabled={adding || !memberId.trim()}
@@ -502,7 +502,7 @@ export function GroupsScreen({
                   <View style={styles.actionsRow}>
                     <Button
                       variant="outline"
-                      size="md"
+                      size="default"
                       style={[styles.secondaryButton, styles.actionGrow]}
                       onPress={() => togglePanel(group)}
                     >
@@ -515,7 +515,7 @@ export function GroupsScreen({
                     </Button>
                     <Button
                       variant="outline"
-                      size="md"
+                      size="default"
                       style={[styles.secondaryButton, styles.iconSquare]}
                       onPress={() => startEdit(group)}
                       accessibilityLabel={t('eduAi.groups.edit')}
@@ -524,7 +524,7 @@ export function GroupsScreen({
                     </Button>
                     <Button
                       variant="outline"
-                      size="md"
+                      size="default"
                       style={[styles.secondaryButton, styles.iconSquare]}
                       onPress={() => void handleDelete(group)}
                       disabled={busy}

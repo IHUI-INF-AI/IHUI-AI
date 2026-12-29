@@ -184,7 +184,7 @@ export function MessageCenterScreen({
             />
             <Button
               variant="default"
-              size="regular"
+              size="default"
               disabled={!privateChat.inputValue.trim()}
               onPress={privateChat.onSend}
             >
@@ -343,7 +343,7 @@ export function MessageCenterScreen({
                             {onMarkReadConversation && conv.unread && conv.unread > 0 ? (
                               <Button
                                 variant="secondary"
-                                size="regular"
+                                size="default"
                                 onPress={() => onMarkReadConversation(conv)}
                               >
                                 <Text style={styles.convActionText}>
@@ -355,7 +355,7 @@ export function MessageCenterScreen({
                             {onDeleteConversation ? (
                               <Button
                                 variant="icon-muted"
-                                size="icon-3xs"
+                                size="icon-xs"
 
                                 hitSlop={{ top: rnSpacing['sm-loose'], bottom: rnSpacing['sm-loose'], left: rnSpacing.sm, right: rnSpacing.sm}}
 
@@ -370,7 +370,7 @@ export function MessageCenterScreen({
                             {onTogglePin ? (
                               <Button
                                 variant="icon-muted"
-                                size="icon-3xs"
+                                size="icon-xs"
                                 hitSlop={{ top: rnSpacing['sm-loose'], bottom: rnSpacing['sm-loose'], left: rnSpacing.sm, right: rnSpacing.sm}}
                                 accessibilityLabel={pinActionLabel(conv.pinned)}
                                 onPress={() => onTogglePin(conv)}
@@ -418,7 +418,7 @@ export function MessageCenterScreen({
                 {onLoadMore && hasMore !== false && items.length > 0 ? (
                   <Button
                     variant="secondary"
-                    size="regular"
+                    size="default"
                     style={[styles.loadMoreBtn, loadingMore === true && styles.loadMoreBtnDisabled]}
                     onPress={onLoadMore}
                     disabled={loadingMore === true}
@@ -441,7 +441,7 @@ export function MessageCenterScreen({
           }}
           title={settingsModal.title}
           headerAction={
-            <Button variant="ghost" size="regular" onPress={settingsModal.onClose}>
+            <Button variant="ghost" size="default" onPress={settingsModal.onClose}>
               <Text style={styles.settingsCloseText}>{settingsModal.closeLabel}</Text>
             </Button>
           }

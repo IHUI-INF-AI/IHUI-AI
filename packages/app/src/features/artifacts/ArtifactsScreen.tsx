@@ -573,7 +573,7 @@ export function ArtifactsScreen({
             <Button
               testID={`session-link-${item.id}`}
               variant="ghost"
-              size="mini"
+              size="xs"
               style={styles.sessionBtn}
               accessibilityLabel={t('artifacts.viewSession')}
               onPress={() => onViewSession(item)}
@@ -588,7 +588,7 @@ export function ArtifactsScreen({
             <>
               <Button
                 variant="outline"
-                size="mini"
+                size="xs"
                 testID={`download-artifact-${item.id}`}
                 style={styles.actionBtn}
                 accessibilityLabel={t('artifacts.download')}
@@ -601,7 +601,7 @@ export function ArtifactsScreen({
               {item.kind === 'html_report' && onPreview ? (
                 <Button
                   variant="outline"
-                  size="mini"
+                  size="xs"
                   testID={`preview-artifact-${item.id}`}
                   style={styles.actionBtn}
                   accessibilityLabel={t('artifacts.preview')}
@@ -617,7 +617,7 @@ export function ArtifactsScreen({
               <Button
                 key={action}
                 variant={action === 'clear_storage' || action === 'unshare' ? 'ghost' : 'outline'}
-                size="mini"
+                size="xs"
                 testID={`magpie-action-${action}-${item.id}`}
                 style={styles.actionBtn}
                 accessibilityLabel={renderActionLabel(action)}
@@ -665,7 +665,7 @@ export function ArtifactsScreen({
             />
             <Button
               variant="outline"
-              size="mini"
+              size="xs"
               style={styles.actionBtn}
               onPress={submitSearch}
               disabled={!onFilterChange}
@@ -678,7 +678,7 @@ export function ArtifactsScreen({
             <View style={styles.toolbar}>
               <Button
                 variant="outline"
-                size="mini"
+                size="xs"
                 style={styles.actionBtn}
                 testID="artifacts-new"
                 onPress={() => openEditor({ kind: 'new', item: null, value: '', second: 'docs' })}
@@ -688,7 +688,7 @@ export function ArtifactsScreen({
               </Button>
               <Button
                 variant="outline"
-                size="mini"
+                size="xs"
                 style={styles.actionBtn}
                 testID="artifacts-import"
                 onPress={() => openEditor({ kind: 'import', item: null, value: '', second: '' })}
@@ -699,7 +699,7 @@ export function ArtifactsScreen({
               {onSortChange ? (
                 <Button
                   variant="outline"
-                  size="mini"
+                  size="xs"
                   style={styles.actionBtn}
                   testID="artifacts-sort-cycle"
                   onPress={() => {
@@ -730,7 +730,7 @@ export function ArtifactsScreen({
                   {(['all', 'g3', 'magpie'] as const).map((source) => (
                     <Button
                       key={source}
-                      size="mini"
+                      size="xs"
                       variant={filter.source === source ? 'default' : 'outline'}
                       style={styles.actionBtn}
                       testID={`artifacts-source-${source}`}
@@ -759,7 +759,7 @@ export function ArtifactsScreen({
                   {KIND_OPTIONS.map((kind) => (
                     <Button
                       key={kind}
-                      size="mini"
+                      size="xs"
                       variant={filter.kind === kind ? 'default' : 'outline'}
                       style={styles.actionBtn}
                       testID={`artifacts-kind-${kind}`}
@@ -783,7 +783,7 @@ export function ArtifactsScreen({
                   {STATUS_OPTIONS.map((status) => (
                     <Button
                       key={status}
-                      size="mini"
+                      size="xs"
                       variant={filter.status === status ? 'default' : 'outline'}
                       style={styles.actionBtn}
                       testID={`artifacts-status-${status}`}
@@ -801,7 +801,7 @@ export function ArtifactsScreen({
                   {folders.map((folder) => (
                     <Button
                       key={folder}
-                      size="mini"
+                      size="xs"
                       variant={filter.folder === folder ? 'default' : 'outline'}
                       style={styles.actionBtn}
                       testID={`artifacts-folder-${folder}`}
@@ -851,7 +851,7 @@ export function ArtifactsScreen({
                       {MAGPIE_TYPE_OPTIONS.map((type) => (
                         <Button
                           key={type}
-                          size="mini"
+                          size="xs"
                           variant={editor.second === type ? 'default' : 'outline'}
                           style={styles.actionBtn}
                           onPress={() => setEditor({ ...editor, second: type })}
@@ -902,7 +902,7 @@ export function ArtifactsScreen({
                   <Text style={styles.metaText}>{copy('clearStorageHint')}</Text>
                   <View style={styles.toolbar}>
                     <Button
-                      size="mini"
+                      size="xs"
                       variant={editor.second === 'db' ? 'default' : 'outline'}
                       style={styles.actionBtn}
                       onPress={() => setEditor({ ...editor, second: 'db' })}
@@ -910,7 +910,7 @@ export function ArtifactsScreen({
                       <Text style={styles.actionText}>{copy('clearDb')}</Text>
                     </Button>
                     <Button
-                      size="mini"
+                      size="xs"
                       variant={editor.second === 'assets' ? 'default' : 'outline'}
                       style={styles.actionBtn}
                       onPress={() => setEditor({ ...editor, second: 'assets' })}
@@ -922,7 +922,7 @@ export function ArtifactsScreen({
               ) : null}
               <View style={styles.toolbar}>
                 <Button
-                  size="mini"
+                  size="xs"
                   variant="outline"
                   style={styles.actionBtn}
                   onPress={closeEditor}
@@ -932,7 +932,7 @@ export function ArtifactsScreen({
                   <Text style={styles.actionText}>{copy('cancel')}</Text>
                 </Button>
                 <Button
-                  size="mini"
+                  size="xs"
                   variant="default"
                   style={styles.actionBtn}
                   onPress={submitEditor}
@@ -989,7 +989,7 @@ export function ArtifactsScreen({
             </Text>
             <Button
               variant="outline"
-              size="mini"
+              size="xs"
               style={styles.refreshBtn}
               accessibilityLabel={t('artifacts.refresh')}
               disabled={loadingMore}

@@ -250,7 +250,7 @@ export function AiWorkspaceProjectScreen({
           {onUpload ? (
             <Button
               variant="default"
-              size="md"
+              size="default"
               style={[styles.uploadBtn, uploading ? styles.btnDisabled : null]}
               onPress={onUpload}
               disabled={uploading}

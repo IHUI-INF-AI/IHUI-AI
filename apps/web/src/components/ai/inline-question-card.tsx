@@ -177,7 +177,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
         </p>
         <Button
           type="button"
-          size="2xs"
+          size="xs"
           variant="ghost"
           aria-expanded={false}
           aria-controls={cardId}
@@ -374,7 +374,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
           {phase === 'idle' && (
             <Button
               type="button"
-              size="icon-2xs"
+              size="icon-xs"
               variant="ghost"
               aria-label={t('collapse')}
               aria-expanded

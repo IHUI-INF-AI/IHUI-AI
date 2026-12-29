@@ -282,7 +282,7 @@ export function MasterNoticeBars({
           </View>
           {onDismissNudge ? (
             <CloseButton
-              size="3xs"
+              size="xs"
               onPress={onDismissNudge}
               hitSlop={8}
               accessibilityLabel={t('master.body.dismissNudgeA11y')}
@@ -302,7 +302,7 @@ export function MasterNoticeBars({
           </View>
           {onDismissMorningBrief ? (
             <CloseButton
-              size="3xs"
+              size="xs"
               onPress={onDismissMorningBrief}
               hitSlop={8}
               accessibilityLabel={t('master.body.dismissMorningBriefA11y')}
@@ -349,7 +349,7 @@ export function MasterNoticeBars({
           {canUndo ? (
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               onPress={() => void undoMemory()}
               disabled={undoBusy}
               accessibilityLabel={t('master.body.undoMemoryA11y')}
@@ -359,7 +359,7 @@ export function MasterNoticeBars({
           ) : null}
           {onDismissMemoryNotice ? (
             <CloseButton
-              size="3xs"
+              size="xs"
               onPress={onDismissMemoryNotice}
               hitSlop={8}
               accessibilityLabel={t('master.body.dismissMemoryA11y')}

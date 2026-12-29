@@ -79,7 +79,7 @@ export function ContextLimitAxis({
         </View>
         <Button
           variant="icon-muted"
-          size="icon-3xs"
+          size="icon-xs"
           accessibilityRole="button"
           accessibilityLabel={t('chat.contextLimitLabel')}
           accessibilityState={{ expanded, disabled }}

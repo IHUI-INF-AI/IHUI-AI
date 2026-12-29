@@ -67,7 +67,7 @@ export function RemoteHostForm({
         </div>
         <Button
           variant="bare"
-          size="icon-2xs"
+          size="icon-xs"
           type="button"
           className="flex text-muted-foreground hover:bg-accent hover:text-foreground"
           onClick={onClose}

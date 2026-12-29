@@ -160,7 +160,7 @@ export default function VoiceSttScreen() {
                 </View>
                 <Button
                   variant="icon-muted"
-                  size="icon-sm"
+                  size="icon"
                   onPress={clearFile}
                   disabled={busy}
                   hitSlop={8}

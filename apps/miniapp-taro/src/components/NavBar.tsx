@@ -484,7 +484,7 @@ export default function NavBar({
             {onJoinClick ? (
               <Button
                 variant="secondary"
-                size="touch"
+                size="lg"
                 className="flex flex-shrink-0 items-center justify-center"
                 style={{ minWidth: toUnit(NAVBAR_SIDE_PLACEHOLDER_PX) }}
                 onClick={onJoinClick}

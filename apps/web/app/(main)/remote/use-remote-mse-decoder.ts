@@ -47,13 +47,10 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
   // HUD 更新、输入事件）时不会把旧帧一帧帧排队画完，避免画面越播越落后；缓存 2D 上下文
   // 省掉每帧 getContext 查找。rAF 暂停（后台标签页/被遮挡窗口）时也只压住 1 帧，不会泄漏解码帧。
   // 2026-12-30 生产实修：内嵌浏览器窗口被遮挡时 rAF 可能完全暂停（实测 visibilityState=visible
-  // 但 1.2 秒无回调），只靠 rAF 会导致 HUD 显示 60 帧但画布永远 300×150 黑屏。
-  // 正常可见时优先 rAF；rAF 超过 50ms 不回调即切定时器兜底（8ms 小于 16.7ms 帧间隔，
-  // 保证每帧都画上屏而不是只画 30 帧），同时保留 rAF 请求，rAF 恢复后自动切回。
+  // 但 1.2 秒无回调），只靠 rAF 会导致 HUD 显示 60 帧但画布永远 300×150 黑屏；增加 32ms 定时器兜底。
   const pendingFrameRef = React.useRef<VideoFrame | null>(null)
   const rafRef = React.useRef(0)
   const drawTimerRef = React.useRef(0)
-  const rafStalledRef = React.useRef(false)
   const canvasCtxRef = React.useRef<CanvasRenderingContext2D | null>(null)
   const flushMse = React.useCallback(() => {
     const sb = sourceBufferRef.current
@@ -159,49 +156,46 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
     [flushMse, onMseUpdate],
   )
 
-  const drawPending = React.useCallback(
-    (cancelRaf = true) => {
-      if (cancelRaf && rafRef.current) {
-        window.cancelAnimationFrame(rafRef.current)
-        rafRef.current = 0
+  const drawPending = React.useCallback(() => {
+    if (rafRef.current) {
+      window.cancelAnimationFrame(rafRef.current)
+      rafRef.current = 0
+    }
+    if (drawTimerRef.current) {
+      window.clearTimeout(drawTimerRef.current)
+      drawTimerRef.current = 0
+    }
+    const next = pendingFrameRef.current
+    pendingFrameRef.current = null
+    if (!next) return
+    try {
+      const canvas = canvasRef.current
+      const nw = next.displayWidth
+      const nh = next.displayHeight
+      if (canvas && nw > 0 && nh > 0) {
+        // 超清档源画面是 1920×1080，画布不要再封顶 1600 把 1080p 二次缩糊；
+        // 1:1 绘制到 1920 宽画布，再由 CSS 按视口等比显示。
+        const MAX_AVCC_CANVAS_WIDTH = 1920
+        const dw = Math.min(nw, MAX_AVCC_CANVAS_WIDTH)
+        const dh = Math.max(1, Math.round((nh * dw) / nw))
+        if (canvas.width !== dw || canvas.height !== dh) {
+          canvas.width = dw
+          canvas.height = dh
+          canvasCtxRef.current = null
+        }
+        const ctx =
+          canvasCtxRef.current ?? canvas.getContext('2d', { alpha: false, desynchronized: true })
+        canvasCtxRef.current = ctx
+        ctx?.drawImage(next, 0, 0, dw, dh)
       }
-      if (drawTimerRef.current) {
-        window.clearTimeout(drawTimerRef.current)
-        drawTimerRef.current = 0
-      }
-      const next = pendingFrameRef.current
-      pendingFrameRef.current = null
-      if (!next) return
+    } finally {
       try {
-        const canvas = canvasRef.current
-        const nw = next.displayWidth
-        const nh = next.displayHeight
-        if (canvas && nw > 0 && nh > 0) {
-          // 超清档源画面是 1920×1080，画布不要再封顶 1600 把 1080p 二次缩糊；
-          // 1:1 绘制到 1920 宽画布，再由 CSS 按视口等比显示。
-          const MAX_AVCC_CANVAS_WIDTH = 1920
-          const dw = Math.min(nw, MAX_AVCC_CANVAS_WIDTH)
-          const dh = Math.max(1, Math.round((nh * dw) / nw))
-          if (canvas.width !== dw || canvas.height !== dh) {
-            canvas.width = dw
-            canvas.height = dh
-            canvasCtxRef.current = null
-          }
-          const ctx =
-            canvasCtxRef.current ?? canvas.getContext('2d', { alpha: false, desynchronized: true })
-          canvasCtxRef.current = ctx
-          ctx?.drawImage(next, 0, 0, dw, dh)
-        }
-      } finally {
-        try {
-          next.close()
-        } catch {
-          // 已被关闭
-        }
+        next.close()
+      } catch {
+        // 已被关闭
       }
-    },
-    [canvasRef],
-  )
+    }
+  }, [canvasRef])
 
   const onFrame = React.useCallback(
     (frame: VideoFrame) => {
@@ -223,35 +217,13 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
         }
       }
       pendingFrameRef.current = frame
-      if (rafStalledRef.current) {
-        // 遮挡场景：8ms 定时器按最新帧上屏，同时持续挂 rAF 请求用于感知窗口恢复可见。
-        if (!rafRef.current) {
-          rafRef.current = window.requestAnimationFrame(() => {
-            rafRef.current = 0
-            rafStalledRef.current = false
-            drawPending()
-          })
-        }
-        if (!drawTimerRef.current) {
-          drawTimerRef.current = window.setTimeout(() => {
-            drawTimerRef.current = 0
-            drawPending(false)
-          }, 8)
-        }
-        return
-      }
       if (rafRef.current || drawTimerRef.current) return
-      rafRef.current = window.requestAnimationFrame(() => {
-        rafRef.current = 0
-        rafStalledRef.current = false
-        drawPending()
-      })
-      // rAF 超过 50ms 未回调视为被遮挡暂停；下一帧起改走定时器兜底，避免黑屏。
+      rafRef.current = window.requestAnimationFrame(drawPending)
+      // rAF 被后台/遮挡暂停时，32ms 定时器兜底把最新帧画上屏（不影响正常 rAF 的 60 帧对齐）。
       drawTimerRef.current = window.setTimeout(() => {
         drawTimerRef.current = 0
-        rafStalledRef.current = true
         drawPending()
-      }, 50)
+      }, 32)
     },
     [drawPending],
   )
@@ -275,7 +247,6 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
           // 已被关闭
         }
       }
-      rafStalledRef.current = false
       canvasCtxRef.current = null
     },
     [],

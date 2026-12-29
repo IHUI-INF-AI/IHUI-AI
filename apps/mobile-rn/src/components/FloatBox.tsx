@@ -284,7 +284,7 @@ export function FloatBox({
         </Text>
       </View>
       <CloseButton
-        size="3xs"
+        size="xs"
         tone="onDark"
         accessibilityLabel="关闭"
         onPress={dismiss}

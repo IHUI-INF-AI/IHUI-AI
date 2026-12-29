@@ -358,7 +358,7 @@ export function SdkExamples(): React.JSX.Element {
                         <code className="font-mono">{code}</code>
                       </pre>
                       <Button
-                        size="icon-3xs"
+                        size="icon-xs"
                         onClick={() => handleCopy(id, code)}
                         className="absolute right-2 top-2 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:text-zinc-100"
                         aria-label={t('copyCodeAriaLabel')}

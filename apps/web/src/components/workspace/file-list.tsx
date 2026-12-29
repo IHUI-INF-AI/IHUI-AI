@@ -107,7 +107,7 @@ export function FileList({
                         <span className="inline-flex">
                           <Button
                             variant="ghost"
-                            size="icon-sm"
+                            size="icon"
                             onClick={() => onConvertMarkdown?.(file)}
                             disabled={isConverting}
                           >
@@ -124,7 +124,7 @@ export function FileList({
                       <Tooltip content={t('renameFile')}>
                         <Button
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon"
                           data-testid={`file-rename-${file.id}`}
                           aria-label={t('renameFile')}
                           onClick={() => onRename(file)}
@@ -138,7 +138,7 @@ export function FileList({
                         <span className="inline-flex">
                           <Button
                             variant="ghost"
-                            size="icon-sm"
+                            size="icon"
                             data-testid={`file-copy-${file.id}`}
                             aria-label={t('copyFile')}
                             onClick={() => onCopy(file)}
@@ -155,7 +155,7 @@ export function FileList({
                     )}
                     {onPreview && (
                       <Tooltip content={t('preview.title')}>
-                        <Button variant="ghost" size="icon-sm" onClick={() => onPreview(file)}>
+                        <Button variant="ghost" size="icon" onClick={() => onPreview(file)}>
                           <Eye className="h-4 w-4" />
                         </Button>
                       </Tooltip>
@@ -164,7 +164,7 @@ export function FileList({
                       <span className="inline-flex">
                         <Button
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon"
                           onClick={() => onDownload(file)}
                           disabled={isDownloading}
                         >
@@ -177,7 +177,7 @@ export function FileList({
                       </span>
                     </Tooltip>
                     <Tooltip content={t('deleteFile')}>
-                      <RowDeleteButton size="icon-sm" onClick={() => onDelete(file)} />
+                      <RowDeleteButton size="icon" onClick={() => onDelete(file)} />
                     </Tooltip>
                   </div>
                 </td>

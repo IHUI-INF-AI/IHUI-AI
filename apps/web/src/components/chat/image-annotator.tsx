@@ -178,7 +178,7 @@ function ToolButton({ active, label, testId, onClick, children }: ToolButtonProp
       <Button
         type="button"
         variant={active ? 'secondary' : 'ghost'}
-        size="icon-sm"
+        size="icon"
         aria-label={label}
         aria-pressed={active}
         onClick={onClick}
@@ -404,7 +404,7 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   aria-label={t('contextUsage.annotator.undo')}
                   disabled={shapes.length === 0}
                   onClick={handleUndo}
@@ -419,7 +419,7 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   aria-label={t('contextUsage.annotator.redo')}
                   disabled={redoStack.length === 0}
                   onClick={handleRedo}
@@ -474,7 +474,7 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
                   <Button
                     type="button"
                     variant={lineWidth === width ? 'secondary' : 'ghost'}
-                    size="icon-sm"
+                    size="icon"
                     aria-label={label ?? String(width)}
                     aria-pressed={lineWidth === width}
                     onClick={() => setLineWidth(width)}

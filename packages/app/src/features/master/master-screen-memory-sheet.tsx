@@ -92,7 +92,7 @@ export function MasterMemorySheet({
           {onRefresh ? (
             <Button
               variant="icon-muted"
-              size="icon-sm"
+              size="icon"
               onPress={onRefresh}
               disabled={loading}
               accessibilityLabel={t('master.memory.refreshA11y')}

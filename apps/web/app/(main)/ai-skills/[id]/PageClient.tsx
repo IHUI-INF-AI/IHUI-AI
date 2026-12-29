@@ -573,7 +573,7 @@ function FeedbackSection({
               {[1, 2, 3, 4, 5].map((star) => (
                 <Button
                   variant="icon-muted"
-                  size="icon-3xs"
+                  size="icon-xs"
                   key={star}
                   type="button"
                   onClick={() => setRating(star)}

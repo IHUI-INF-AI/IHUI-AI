@@ -73,7 +73,7 @@ export function SelfCheckOutAction({
   return (
     <Button
       variant="secondary"
-      size="regular"
+      size="default"
       onPress={() => void run()}
       disabled={busy}
       style={st.btn}

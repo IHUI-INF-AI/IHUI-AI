@@ -293,7 +293,7 @@ export function FileExplorer() {
             <span className="inline-flex">
               <Button
                 variant="bare"
-                size="icon-3xs"
+                size="icon-xs"
                 onClick={() => {
                   setCreating('file')
                   setCreateName('')
@@ -310,7 +310,7 @@ export function FileExplorer() {
             <span className="inline-flex">
               <Button
                 variant="bare"
-                size="icon-3xs"
+                size="icon-xs"
                 onClick={() => {
                   setCreating('folder')
                   setCreateName('')
@@ -326,7 +326,7 @@ export function FileExplorer() {
           <Tooltip content={t('fileExplorer.refresh')}>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               onClick={() => void fetchFileTree()}
               aria-label={t('fileExplorer.refresh')}
               className="text-muted-foreground hover:bg-muted/50"

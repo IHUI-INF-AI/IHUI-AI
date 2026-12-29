@@ -359,7 +359,7 @@ export function PointsScreen({
                 onLoadMoreHistory ? (
                   <Button
                     variant="outline"
-                    size="md"
+                    size="default"
                     onPress={onLoadMoreHistory}
                     accessibilityLabel={t('points.loadMore')}
                   >
@@ -374,7 +374,7 @@ export function PointsScreen({
             <View style={styles.entryRow}>
               <Button
                 variant="secondary"
-                size="md"
+                size="default"
                 style={styles.entryBtn}
                 onPress={onOpenTasks}
                 accessibilityLabel={t('points.tasks.title')}
@@ -384,7 +384,7 @@ export function PointsScreen({
               </Button>
               <Button
                 variant="secondary"
-                size="md"
+                size="default"
                 style={styles.entryBtn}
                 onPress={onOpenRules}
                 accessibilityLabel={t('points.ruleLink')}
@@ -432,7 +432,7 @@ export function PointsScreen({
               {!txLoading && txs.length < txTotal ? (
                 <Button
                   variant="outline"
-                  size="md"
+                  size="default"
                   onPress={onLoadMoreTxs}
                   accessibilityLabel={t('points.loadMore')}
                 >

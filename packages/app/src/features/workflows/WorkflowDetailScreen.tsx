@@ -348,7 +348,7 @@ export function WorkflowDetailScreen({
               <View style={styles.formActions}>
                 <Button
                   variant="secondary"
-                  size="regular"
+                  size="default"
                   style={styles.secondaryBtn}
                   disabled={busy}
                   onPress={() => setEditInfoMode(false)}
@@ -357,7 +357,7 @@ export function WorkflowDetailScreen({
                 </Button>
                 <Button
                   variant="default"
-                  size="regular"
+                  size="default"
                   style={[styles.primaryBtn, busy && styles.btnDisabled]}
                   disabled={busy}
                   onPress={() => void handleSaveInfo()}
@@ -370,7 +370,7 @@ export function WorkflowDetailScreen({
             <View style={styles.actionRow}>
               <Button
                 variant="secondary"
-                size="regular"
+                size="default"
                 style={styles.outlineBtn}
                 disabled={busy}
                 onPress={startEditInfo}
@@ -380,7 +380,7 @@ export function WorkflowDetailScreen({
               </Button>
               <Button
                 variant="secondary"
-                size="regular"
+                size="default"
                 style={styles.outlineBtn}
                 disabled={busy}
                 onPress={() => void runAction(() => onToggleActive(!wf.isActive))}
@@ -391,7 +391,7 @@ export function WorkflowDetailScreen({
               </Button>
               <Button
                 variant="default"
-                size="regular"
+                size="default"
                 style={[styles.primaryBtn, (busy || !wf.isActive) && styles.btnDisabled]}
                 disabled={busy || !wf.isActive}
                 onPress={() => void runAction(onTrigger)}
@@ -423,7 +423,7 @@ export function WorkflowDetailScreen({
               <View style={styles.formActions}>
                 <Button
                   variant="secondary"
-                  size="regular"
+                  size="default"
                   style={styles.secondaryBtn}
                   onPress={() => setDeleteConfirm(false)}
                 >
@@ -497,7 +497,7 @@ export function WorkflowDetailScreen({
                   <View style={styles.instActions}>
                     <Button
                       variant="ghost"
-                      size="mini"
+                      size="xs"
                       style={styles.linkBtn}
                       onPress={() => onOpenInstance(i.id)}
                     >
@@ -506,7 +506,7 @@ export function WorkflowDetailScreen({
                     {(i.status === 'running' || i.status === 'pending') && (
                       <Button
                         variant="ghost"
-                        size="mini"
+                        size="xs"
                         style={styles.linkBtn}
                         disabled={busy}
                         onPress={() => void runAction(() => onCancelInstance(i.id))}
@@ -520,7 +520,7 @@ export function WorkflowDetailScreen({
                     {(i.status === 'failed' || i.status === 'cancelled') && (
                       <Button
                         variant="ghost"
-                        size="mini"
+                        size="xs"
                         style={styles.linkBtn}
                         disabled={busy}
                         onPress={() => void runAction(() => onRetryInstance(i.id))}
@@ -552,7 +552,7 @@ export function WorkflowDetailScreen({
                 <View style={styles.formActions}>
                   <Button
                     variant="secondary"
-                    size="regular"
+                    size="default"
                     style={styles.secondaryBtn}
                     disabled={busy}
                     onPress={() => setEditStepsMode(false)}
@@ -561,7 +561,7 @@ export function WorkflowDetailScreen({
                   </Button>
                   <Button
                     variant="default"
-                    size="regular"
+                    size="default"
                     style={[styles.primaryBtn, busy && styles.btnDisabled]}
                     disabled={busy}
                     onPress={() => void handleSaveSteps()}
@@ -572,7 +572,7 @@ export function WorkflowDetailScreen({
               ) : (
                 <Button
                   variant="secondary"
-                  size="regular"
+                  size="default"
                   style={styles.outlineBtn}
                   onPress={startEditSteps}
                 >

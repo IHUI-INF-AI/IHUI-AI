@@ -154,7 +154,7 @@ export function NotesPanel({
     >
       <Button
         variant="tertiary"
-        size="touch"
+        size="lg"
         style={styles.newRecordSlot}
         onPress={onRecordNew}
         accessibilityLabel={t('chat.notes.recordNew')}
@@ -170,7 +170,7 @@ export function NotesPanel({
           <ErrorToast message={error} />
           <Button
             variant="tertiary"
-            size="regular"
+            size="default"
             onPress={() => void load()}
             style={styles.retryBtn}
             accessibilityRole="button"
@@ -210,7 +210,7 @@ export function NotesPanel({
 
       <Button
         variant="tertiary"
-        size="touch"
+        size="lg"
         onPress={onClose}
         style={styles.notesCancelBtn}
         accessibilityRole="button"

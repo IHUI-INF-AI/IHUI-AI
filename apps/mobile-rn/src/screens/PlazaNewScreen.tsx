@@ -166,7 +166,7 @@ export default function PlazaNewScreen() {
           editable={!saving}
         />
 
-        <Button variant="default" size="touch" onPress={() => void onSubmit()} disabled={saving}>
+        <Button variant="default" size="lg" onPress={() => void onSubmit()} disabled={saving}>
           <Text style={styles.submitText}>
             {saving ? t('plazaNew.submitting') : t('plazaNew.submit')}
           </Text>

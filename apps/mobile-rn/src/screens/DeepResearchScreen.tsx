@@ -196,11 +196,11 @@ export function DeepResearchScreen() {
             <Text className="mr-2 text-xs text-muted-foreground">
               {t('deepResearch.maxIterations')}
             </Text>
-            <Button variant="tertiary" size="mini" onPress={() => clampIterations(iterations - 1)}>
+            <Button variant="tertiary" size="xs" onPress={() => clampIterations(iterations - 1)}>
               <Text className="text-xs text-foreground">-</Text>
             </Button>
             <Text className="mx-3 min-w-6 text-center text-sm text-foreground">{iterations}</Text>
-            <Button variant="tertiary" size="mini" onPress={() => clampIterations(iterations + 1)}>
+            <Button variant="tertiary" size="xs" onPress={() => clampIterations(iterations + 1)}>
               <Text className="text-xs text-foreground">+</Text>
             </Button>
             <View className="flex-1" />

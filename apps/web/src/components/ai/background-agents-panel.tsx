@@ -334,7 +334,7 @@ export function BackgroundAgentsPanel({
                         {view.action === 'stop' && (
                           <Button
                             variant="ghost"
-                            size="2xs"
+                            size="xs"
                             className="text-red-600 hover:text-red-600"
                             onClick={() => void handleStop(agent.agent_id)}
                           >
@@ -345,7 +345,7 @@ export function BackgroundAgentsPanel({
                           <>
                             <Button
                               variant="ghost"
-                              size="2xs"
+                              size="xs"
                               className="text-red-600 hover:text-red-600"
                               onClick={() => void handleStop(agent.agent_id)}
                             >
@@ -353,7 +353,7 @@ export function BackgroundAgentsPanel({
                             </Button>
                             <Button
                               variant="ghost"
-                              size="2xs"
+                              size="xs"
 
                               onClick={() => ignoreStopFailure(agent.agent_id)}
                             >
@@ -364,7 +364,7 @@ export function BackgroundAgentsPanel({
                         {agent.status === 'completed' && (
                           <Button
                             variant="ghost"
-                            size="2xs"
+                            size="xs"
 
                             onClick={() => onViewResult?.(agent.agent_id)}
                           >
@@ -374,7 +374,7 @@ export function BackgroundAgentsPanel({
                         {agent.status !== 'running' && (
                           <Button
                             variant="ghost"
-                            size="2xs"
+                            size="xs"
 
                             onClick={() => onPurge?.(agent.agent_id)}
                           >

@@ -33,7 +33,7 @@ export function RegistryConsoleHeader({
       <Button
         asChild
         variant="bare"
-        size="icon-sm"
+        size="icon"
         aria-label={t('backWorkspaceAria')}
         className="mr-1 text-master-ink-subtle transition hover:bg-master-soft-4 hover:text-master-ink-muted"
       >
@@ -43,7 +43,7 @@ export function RegistryConsoleHeader({
       </Button>
       <Button
         variant="bare"
-        size="icon-sm"
+        size="icon"
         type="button"
         aria-label={t('menuAria')}
         aria-expanded={sidebarOpen}
@@ -55,7 +55,7 @@ export function RegistryConsoleHeader({
       </Button>
       <Button
         variant="bare"
-        size="icon-sm"
+        size="icon"
         type="button"
         aria-label={t('searchAria')}
         onClick={onSearch ?? (() => ctx.setView('registry'))}

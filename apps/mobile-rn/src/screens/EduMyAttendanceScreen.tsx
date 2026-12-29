@@ -177,7 +177,7 @@ function EduMyAttendanceScreen() {
     <View style={action.shell}>
       <Button
         variant="default"
-        size="regular"
+        size="default"
         onPress={() => void selfCheckIn()}
         style={action.primaryBtn}
       >
@@ -188,7 +188,7 @@ function EduMyAttendanceScreen() {
       {/* 扫码签到:出码方是教师屏(RN/Web),本屏只负责扫载荷 → POST qrcode-check-in {token} */}
       <Button
         variant="secondary"
-        size="regular"
+        size="default"
         onPress={() => navigation.navigate('EduAttendanceScan')}
         style={action.secondaryBtn}
       >

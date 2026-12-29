@@ -390,7 +390,7 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
                       </Text>
                       <Button
                         variant="default"
-                        size="md"
+                        size="default"
                         style={[
                           styles.payBtn,
                           (current || subscribingId !== null) && styles.btnDisabled,
@@ -487,7 +487,7 @@ export default function PurchaseScreen({ initialTab }: { initialTab?: Tab } = {}
 
             <Button
               variant="default"
-              size="md"
+              size="default"
               style={[styles.payBtn, busy && styles.btnDisabled]}
               onPress={() => void onTopup()}
               disabled={busy}

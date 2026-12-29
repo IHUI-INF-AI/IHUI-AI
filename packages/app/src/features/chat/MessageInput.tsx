@@ -172,7 +172,7 @@ export function MessageInput({
                 )}
                 <Button
                   variant="destructive"
-                  size="icon-3xs"
+                  size="icon-xs"
 
                   hitSlop={15}
                   style={styles.fileRemove}
@@ -312,7 +312,7 @@ export function MessageInput({
           {isStreaming ? (
             <Button
               variant="secondary"
-              size="regular"
+              size="default"
               style={styles.sendBtn}
               onPress={onStop}
               accessibilityRole="button"
@@ -322,7 +322,7 @@ export function MessageInput({
           ) : isSending ? (
             <Button
               variant="default"
-              size="regular"
+              size="default"
               style={styles.sendBtn}
               onPress={onSend}
               disabled
@@ -333,7 +333,7 @@ export function MessageInput({
           ) : (
             <Button
               variant="default"
-              size="regular"
+              size="default"
               style={styles.sendBtn}
               onPress={onSend}
               disabled={!canSend}

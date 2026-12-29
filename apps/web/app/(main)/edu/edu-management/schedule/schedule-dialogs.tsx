@@ -228,7 +228,7 @@ export function ScheduleEditDialog({
                 <Tooltip key={c.value} content={t(c.labelKey)}>
                   <Button
                     variant="bare"
-                    size="icon-2xs"
+                    size="icon-xs"
                     type="button"
                     className={cn(
                       'rounded-md transition-all',

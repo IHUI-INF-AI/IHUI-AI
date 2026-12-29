@@ -430,7 +430,7 @@ export function AccountTable({
                     </Button>
                     <Button
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon"
                       aria-label={t('editJwt')}
                       onClick={() => onEditJwt(account)}
                     >
@@ -438,7 +438,7 @@ export function AccountTable({
                     </Button>
                     <Button
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon"
                       aria-label={t('editGroup')}
                       onClick={() => onEditGroup(account)}
                     >
@@ -446,7 +446,7 @@ export function AccountTable({
                     </Button>
                     <Button
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon"
                       aria-label={t('editDeviceMap')}
                       onClick={() => onEditDeviceMap(account)}
                     >

@@ -111,7 +111,7 @@ export function AccountCancelScreen({
             />
             <Button
               variant="default"
-              size="touch"
+              size="lg"
               style={styles.smsBtn}
               onPress={onSendSms}
               disabled={countdown > 0}
@@ -137,7 +137,7 @@ export function AccountCancelScreen({
 
         <Button
           variant="destructive"
-          size="touch"
+          size="lg"
           style={styles.submitBtn}
           onPress={onSubmit}
           disabled={submitDisabled}
@@ -165,7 +165,7 @@ export function AccountCancelScreen({
             <View style={styles.modalActions}>
               <Button
                 variant="tertiary"
-                size="touch"
+                size="lg"
                 style={styles.modalCancel}
                 onPress={onCloseModal}
               >
@@ -173,7 +173,7 @@ export function AccountCancelScreen({
               </Button>
               <Button
                 variant="destructive"
-                size="touch"
+                size="lg"
                 style={styles.modalConfirm}
                 onPress={onSubmit}
                 disabled={confirmCountdown > 0}

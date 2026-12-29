@@ -340,7 +340,7 @@ export function BannerAdminPage({
           <div className="flex justify-end gap-1">
             <HasPermi code={`ai:${permissionPrefix}:edit`}>
               <Tooltip content={copy.edit}>
-                <Button variant="ghost" size="icon-sm" onClick={() => openEdit(item)}>
+                <Button variant="ghost" size="icon" onClick={() => openEdit(item)}>
                   <Edit className="h-4 w-4" />
                 </Button>
               </Tooltip>

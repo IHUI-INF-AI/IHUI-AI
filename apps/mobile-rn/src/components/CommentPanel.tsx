@@ -179,7 +179,7 @@ export function CommentPanel({ visible, onClose, resourceId, onTotalChange }: Co
         />
         <Button
           variant="default"
-          size="regular"
+          size="default"
           onPress={() => void handleSubmit()}
           disabled={!text.trim() || submitting}
           accessibilityLabel={t('comment.send')}

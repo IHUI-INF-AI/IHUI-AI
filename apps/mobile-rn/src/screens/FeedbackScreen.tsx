@@ -99,7 +99,7 @@ export function FeedbackScreen() {
           行盒 + pressed 淡出落内层数组形态。 */}
       <Button
         variant="ghost"
-        size="md"
+        size="default"
         style={styles.historyBtn}
         onPress={() => navigation.navigate('FeedbackHistory')}
       >

@@ -89,10 +89,10 @@ export function TopupSuccessScreen({
           ))}
         </View>
         <View style={styles.actions}>
-          <Button variant="secondary" size="touch" accessibilityRole="button" onPress={onViewOrder}>
+          <Button variant="secondary" size="lg" accessibilityRole="button" onPress={onViewOrder}>
             {secondaryLabel ?? t('topupSuccess.viewOrder')}
           </Button>
-          <Button variant="default" size="touch" onPress={onGoHome}>
+          <Button variant="default" size="lg" onPress={onGoHome}>
             {primaryLabel ?? t('topupSuccess.goHome')}
           </Button>
           {faqItems && faqItems.length > 0 && onFaqVisibleChange && (

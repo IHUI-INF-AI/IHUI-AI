@@ -138,7 +138,7 @@ export function ReviewTargetSelector({
           <Button
             type="button"
             variant="ghost"
-            size="icon-2xs"
+            size="icon-xs"
             aria-label={t('reviewTargetClear')}
             onClick={() => onChange(null)}
             data-testid="review-target-clear"

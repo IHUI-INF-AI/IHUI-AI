@@ -523,7 +523,7 @@ export default function SocialInsurancePage() {
                   actions={
                     <Button
                       aria-label={t('refreshUnitRate')}
-                      size="icon-sm"
+                      size="icon"
                       variant="ghost"
                       onClick={() => void load()}
                       disabled={loading}
@@ -630,7 +630,7 @@ export default function SocialInsurancePage() {
                   <div className="flex items-center gap-2">
                     <Button
                       type="button"
-                      size="2xs"
+                      size="xs"
                       variant="tertiary"
                       disabled={autoFilling}
                       onClick={() => void autoFillProfile()}
@@ -639,7 +639,7 @@ export default function SocialInsurancePage() {
                     </Button>
                     <Button
                       type="button"
-                      size="2xs"
+                      size="xs"
                       variant="tertiary"
                       disabled={syncingOfficial}
                       onClick={() => void syncOfficialProfile()}
@@ -815,7 +815,7 @@ export default function SocialInsurancePage() {
                   <div className="flex items-center gap-2">
                     <Button
                       type="button"
-                      size="2xs"
+                      size="xs"
                       variant="tertiary"
                       disabled={syncingPayments || !summary?.profile}
                       onClick={() => void syncOfficialPayments()}

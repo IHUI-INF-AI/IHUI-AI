@@ -160,7 +160,7 @@ export function VipScreen({
             {introduce ? (
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 className="h-auto"
                 onPress={introduce.onPress}
                 style={styles.introduceRow}
@@ -198,7 +198,7 @@ export function VipScreen({
             {viewBenefits ? (
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 style={styles.viewBenefits}
                 onPress={viewBenefits.onPress}
               >

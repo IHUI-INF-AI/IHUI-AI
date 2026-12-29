@@ -61,7 +61,7 @@ export function Nudge({ tone, icon: Icon, title, body, className, onClose }: Nud
       {onClose && (
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={onClose}
           aria-label={t('closeAria')}

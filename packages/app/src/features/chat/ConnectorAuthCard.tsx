@@ -124,7 +124,7 @@ export function ConnectorAuthCard({
             // alignItems 居中 + 主轴线 hug),故盒子尺寸与改前逐像素相同。
             <Button
               variant="secondary"
-              size="mini"
+              size="xs"
               testID={`${testID}-action-connect`}
               onPress={() => onAction('connect')}
             >
@@ -134,7 +134,7 @@ export function ConnectorAuthCard({
           {state === 'reconnect' ? (
             <Button
               variant="secondary"
-              size="mini"
+              size="xs"
               testID={`${testID}-action-reconnect`}
               onPress={() => onAction('reconnect')}
             >
@@ -144,7 +144,7 @@ export function ConnectorAuthCard({
           {/* 负向出口:三态恒在,拒绝只影响该连接器动作,不阻断本轮对话 */}
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             testID={`${testID}-action-decline`}
             onPress={() => onAction('decline')}
           >
@@ -157,7 +157,7 @@ export function ConnectorAuthCard({
       {onAction ? (
         <Button
           variant="ghost"
-          size="mini"
+          size="xs"
           testID={`${testID}-action-moreInfo`}
           onPress={() => onAction('moreInfo')}
           style={styles.moreInfoBox}

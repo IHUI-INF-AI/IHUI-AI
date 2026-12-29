@@ -84,7 +84,7 @@ function SortableCustomItem({
         <Tooltip content={dragLabel}>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             {...attributes}
             {...listeners}
             aria-label={dragLabel}
@@ -97,7 +97,7 @@ function SortableCustomItem({
         <Tooltip content={removeLabel}>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             onClick={(e) => {
               e.preventDefault()
               e.stopPropagation()

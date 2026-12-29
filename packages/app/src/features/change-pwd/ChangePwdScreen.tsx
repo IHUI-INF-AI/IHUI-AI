@@ -112,7 +112,7 @@ export function ChangePwdScreen({
           <View style={styles.forgotRow}>
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               onPress={() => onForgotOld()}
               accessibilityLabel={forgotLabel}
             >

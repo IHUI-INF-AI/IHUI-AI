@@ -330,7 +330,7 @@ export function PdfToolsHubScreen({
       </View>
       <Button
         variant="icon-muted"
-        size="icon-2xs"
+        size="icon-xs"
 
         hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose']}}
 
@@ -399,7 +399,7 @@ export function PdfToolsHubScreen({
           <View style={styles.orderBtns}>
             <Button
               variant="icon-muted"
-              size="icon-2xs"
+              size="icon-xs"
 
               hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose']}}
 
@@ -410,7 +410,7 @@ export function PdfToolsHubScreen({
             </Button>
             <Button
               variant="icon-muted"
-              size="icon-2xs"
+              size="icon-xs"
 
               hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose']}}
 
@@ -422,7 +422,7 @@ export function PdfToolsHubScreen({
           </View>
           <Button
             variant="icon-muted"
-            size="icon-2xs"
+            size="icon-xs"
 
             hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose']}}
 

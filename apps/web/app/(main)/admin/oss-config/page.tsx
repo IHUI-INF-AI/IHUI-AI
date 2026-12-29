@@ -125,7 +125,7 @@ export default function AdminOssConfigPage() {
         <div className="flex justify-end gap-1">
           <Button
             aria-label={t('editAria')}
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             onClick={() => {
               setEditing(c)

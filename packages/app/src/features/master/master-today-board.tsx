@@ -81,7 +81,7 @@ export function MasterTodayBoard({
         {onRefresh ? (
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             onPress={() => {
               if (!refreshing) onRefresh()
             }}

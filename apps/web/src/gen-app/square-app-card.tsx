@@ -79,7 +79,7 @@ export function SquareAppCard({
           <Tooltip content={item.favorited ? '取消收藏' : '收藏'}>
             <Button
               variant="bare"
-              size="icon-2xs"
+              size="icon-xs"
               type="button"
               onClick={() => onFavorite(item)}
               aria-label={item.favorited ? '取消收藏' : '收藏'}
@@ -95,7 +95,7 @@ export function SquareAppCard({
             <Tooltip content="举报应用">
               <Button
                 variant="bare"
-                size="icon-2xs"
+                size="icon-xs"
                 type="button"
                 onClick={() => onReport(item)}
                 aria-label="举报应用"

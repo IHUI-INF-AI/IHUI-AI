@@ -236,7 +236,7 @@ export function VoiceInput({
       {/* 语音按钮:长按录音,松开转写 */}
       <Button
         variant={recording ? 'destructive-soft' : 'tertiary'}
-        size="md"
+        size="default"
         onLongPress={handleLongPress}
         onPressOut={handlePressOut}
         delayLongPress={300}
@@ -264,7 +264,7 @@ export function VoiceInput({
       {lastResult !== '' ? (
         <Button
           variant="tertiary"
-          size="icon-3xs"
+          size="icon-xs"
 
           onPress={handleClear}
           hitSlop={6}

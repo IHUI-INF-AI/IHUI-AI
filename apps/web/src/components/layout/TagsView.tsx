@@ -57,7 +57,7 @@ function deriveTitle(pathname: string): string {
   return decoded.split('-').map(toTitleCase).join(' ')
 }
 
-const TAG_CLOSE_BUTTON_SIZE = ICON_BUTTON_SIZES['3xs']
+const TAG_CLOSE_BUTTON_SIZE = ICON_BUTTON_SIZES.xs
 /** 顶栏「重新打开最近关闭的页面」事件：由 TagsView 统一执行，确保同时收起挡在前面的浏览器面板。 */
 const TAGS_REOPEN_EVENT = 'ihui:tags-request-reopen-closed'
 

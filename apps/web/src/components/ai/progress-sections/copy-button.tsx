@@ -53,7 +53,7 @@ export const CopyButton = React.memo(function CopyButton({
     <Tooltip content={copied ? t('copied') : resolvedLabel}>
       <Button
         variant="bare"
-        size="icon-3xs"
+        size="icon-xs"
         type="button"
         onClick={onCopy}
         aria-label={resolvedLabel}

@@ -363,7 +363,7 @@ export function ConversationImportScreen({
           <View style={styles.card}>
             <View style={styles.cardHead}>
               <Text style={styles.sectionTitle}>{t('conversationImport.previewTitle')}</Text>
-              <Button variant="ghost" size="mini" onPress={toggleAll}>
+              <Button variant="ghost" size="xs" onPress={toggleAll}>
                 <Text style={styles.linkText}>
                   {allSelected
                     ? t('conversationImport.deselectAll')

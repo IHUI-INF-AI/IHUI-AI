@@ -164,7 +164,7 @@ export function CirclePostDetailScreen({
                 {onDeleteComment && (!canDeleteComment || canDeleteComment(comment.id)) ? (
                   <Button
                     variant="ghost"
-                    size="mini"
+                    size="xs"
                     onPress={() => onDeleteComment(comment.id)}
                     accessibilityLabel={t('circlePostDetail.deleteComment')}
                     style={styles.commentDelete}

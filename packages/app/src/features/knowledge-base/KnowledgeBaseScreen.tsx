@@ -139,7 +139,7 @@ export function KnowledgeBaseScreen({
         {!selectionMode ? (
           <Button
             variant="destructive-outline"
-            size="mini"
+            size="xs"
             onPress={() => onDeleteDoc(item)}
             disabled={deleting}
             style={styles.deleteBtn}

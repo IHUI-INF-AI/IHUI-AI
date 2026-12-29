@@ -136,7 +136,7 @@ export function UserFansScreen({
             {rows.length < total ? (
               <Button
                 variant="outline"
-                size="md"
+                size="default"
                 style={styles.moreBtn}
                 onPress={onLoadMore}
                 disabled={loadingMore}

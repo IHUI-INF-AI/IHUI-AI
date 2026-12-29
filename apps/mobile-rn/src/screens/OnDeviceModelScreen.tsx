@@ -193,13 +193,13 @@ export default function OnDeviceModelScreen() {
           {present ? '模型已下载' : '下载模型（约 1.06GB）'}
         </Button>
 
-        <Button variant="secondary" size="touch" disabled={busy} onPress={() => void startImport()}>
+        <Button variant="secondary" size="lg" disabled={busy} onPress={() => void startImport()}>
           <Text style={styles.secondaryText}>从手机导入 .gguf 文件</Text>
         </Button>
 
         <Button
           variant="secondary"
-          size="touch"
+          size="lg"
           disabled={busy || !present}
           onPress={() => {
             setMessage('正在重新加载…')
@@ -214,7 +214,7 @@ export default function OnDeviceModelScreen() {
           <Text style={styles.secondaryText}>重新加载模型</Text>
         </Button>
 
-        <Button variant="ghost" size="md" disabled={busy || !present} onPress={removeModel}>
+        <Button variant="ghost" size="default" disabled={busy || !present} onPress={removeModel}>
           <Text style={styles.deleteText}>删除模型文件</Text>
         </Button>
 

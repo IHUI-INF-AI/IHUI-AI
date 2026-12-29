@@ -652,7 +652,7 @@ function QuestionDock(props: {
       <View style={styles.questionActions}>
         <Button
           variant="default"
-          size="mini"
+          size="xs"
           onPress={() => onSubmit(question, 'answer')}
           disabled={disabled || !canAnswer}
           accessibilityState={{ disabled: disabled || !canAnswer }}
@@ -664,7 +664,7 @@ function QuestionDock(props: {
         </Button>
         <Button
           variant="ghost"
-          size="mini"
+          size="xs"
           onPress={() => onSubmit(question, 'withdraw')}
           disabled={submitting}
         >
@@ -3604,7 +3604,7 @@ export function ChatScreen() {
             <View key={card.id} style={styles.materialCard}>
               <Button
                 variant="tertiary"
-                size="icon-3xs"
+                size="icon-xs"
                 hitSlop={10}
                 onPress={() => removeMaterialCard(card.id)}
                 style={styles.materialCardClose}
@@ -3637,7 +3637,7 @@ export function ChatScreen() {
             <View key={file.id} style={styles.imgsListItem}>
               <Button
                 variant="destructive"
-                size="icon-3xs"
+                size="icon-xs"
                 hitSlop={10}
                 onPress={() => removeImage(file.id)}
                 style={styles.imgsListClose}
@@ -4802,7 +4802,7 @@ export function ChatScreen() {
           />
           <Button
             variant="default"
-            size="touch"
+            size="lg"
             onPress={() => {
               void handleUrlConfirm()
             }}
@@ -4833,7 +4833,7 @@ export function ChatScreen() {
           <Text style={styles.fileUploadHint}>{tStatic('uiText.fileUploadHint')}</Text>
           <Button
             variant="default"
-            size="touch"
+            size="lg"
             style={styles.fileUploadConfirmBtn}
             onPress={() => void handleFileUpload()}
             accessibilityRole="button"
@@ -4955,7 +4955,7 @@ export function ChatScreen() {
         ))}
         <Button
           variant="tertiary"
-          size="touch"
+          size="lg"
           onPress={closeFunctionPanel}
           style={styles.panelCancelBtnSlot}
           accessibilityLabel={t('common.cancel')}

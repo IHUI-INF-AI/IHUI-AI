@@ -442,7 +442,7 @@ export function PermissionModePopover({
             <Button
               ref={triggerRef}
               variant="bare"
-              size="icon-sm"
+              size="icon"
               type="button"
               disabled={disabled}
               aria-label={`${t('buttonLabel')} · ${t('buttonHintShortcut')}`}
@@ -537,7 +537,7 @@ export function PermissionModePopover({
                 <Tooltip content={t('infoButtonTitle')} className={NESTED_FLOATING_Z_CLASS}>
                   <Button
                     variant="bare"
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     onClick={() => onExplainMode('bypass-permissions')}
                     className="text-amber-700 transition-colors hover:bg-amber-500/15 dark:text-amber-400"

@@ -228,7 +228,7 @@ export default function KnowledgeRagManageScreen() {
         </View>
         <Button
           variant="icon-muted"
-          size="icon-sm"
+          size="icon"
           onPress={() => onDeleteOne(item)}
           disabled={busy}
           hitSlop={8}

@@ -186,7 +186,7 @@ export function ArticleDetailScreen() {
         <View style={styles.bottomBar}>
           <Button
             variant="ghost"
-            size="md"
+            size="default"
             style={styles.actionItem}
             onPress={() => void handleLike()}
             disabled={likePending}
@@ -202,7 +202,7 @@ export function ArticleDetailScreen() {
           </Button>
           <Button
             variant="ghost"
-            size="md"
+            size="default"
             style={styles.actionItem}
             onPress={handleComment}
             accessibilityLabel={tStatic('tagsPage.groupComment')}
@@ -213,7 +213,7 @@ export function ArticleDetailScreen() {
           </Button>
           <ShareButton
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             iconSize={ICON_SIZES.sm}
             style={styles.actionItem}
             onPress={handleShare}

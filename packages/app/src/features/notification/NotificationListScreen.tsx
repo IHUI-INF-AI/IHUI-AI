@@ -167,7 +167,7 @@ export function NotificationListScreen({
           ) : null}
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             accessibilityRole="button"
             accessibilityLabel={t(
               isArchivedView ? 'notificationList.restore' : 'notificationList.hide',
@@ -216,7 +216,7 @@ export function NotificationListScreen({
           {onUnreadOnlyChange ? (
             <Button
               variant={unreadOnly ? 'default' : 'outline'}
-              size="mini"
+              size="xs"
               accessibilityRole="button"
               accessibilityState={{ selected: unreadOnly === true }}
               onPress={() => onUnreadOnlyChange(!unreadOnly)}
@@ -246,7 +246,7 @@ export function NotificationListScreen({
           {onMarkAllRead ? (
             <Button
               variant="outline"
-              size="mini"
+              size="xs"
               accessibilityRole="button"
               disabled={markingAllRead === true || unreadCount === 0}
               loading={markingAllRead === true}
@@ -339,7 +339,7 @@ export function NotificationListScreen({
           <View style={styles.loadMoreWrap}>
             <Button
               variant="outline"
-              size="regular"
+              size="default"
               loading={loadingMore === true}
               accessibilityRole="button"
               onPress={onLoadMore}

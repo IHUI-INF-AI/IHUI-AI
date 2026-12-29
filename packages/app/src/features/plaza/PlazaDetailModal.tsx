@@ -49,7 +49,7 @@ export function PlazaDetailModal({
   const footer = (
     <Button
       variant="default"
-      size="md"
+      size="default"
       style={styles.btn}
       onPress={() => onOpenDetail(item)}
       accessibilityLabel={t('plaza.index.viewDetail')}

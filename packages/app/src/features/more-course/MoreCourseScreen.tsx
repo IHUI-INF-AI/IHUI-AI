@@ -211,7 +211,7 @@ export function MoreCourseScreen({
                     {planet.onEnter ? (
                       <Button
                         variant="ghost"
-                        size="mini"
+                        size="xs"
                         onPress={planet.onEnter}
                         accessibilityLabel={t('moreCourse.enterPlanet')}
                       >

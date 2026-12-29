@@ -523,7 +523,7 @@ export function AgentPanel() {
                 </span>
                 <div className="flex items-center gap-1">
                   <Button
-                    size="icon-3xs"
+                    size="icon-xs"
                     onClick={handleClear}
                     disabled={lines.length === 0}
                     className="border border-line-container text-muted-foreground hover:text-foreground"

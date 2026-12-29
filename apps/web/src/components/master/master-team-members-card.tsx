@@ -79,7 +79,7 @@ export function MasterTeamMembersCard({ team }: { team: MasterTeamsController })
                   <Button
                     type="button"
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
                     disabled={memberBusy}
                     aria-label={t('teamsRemoveMemberAria', { name: label })}
                     onClick={() => void removeMember(member)}

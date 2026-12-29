@@ -185,7 +185,7 @@ export function LecturerDetailScreen({
             {introOverflow ? (
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 style={{ alignSelf: 'flex-start' }}
                 onPress={() => setIntroExpanded((v) => !v)}
               >

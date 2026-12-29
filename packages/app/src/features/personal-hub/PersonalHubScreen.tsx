@@ -141,7 +141,7 @@ export function PersonalHubScreen({
           <View style={styles.composerRow}>
             <Button
               variant="default"
-              size="md"
+              size="default"
               style={[styles.submitButton, !canSubmit && styles.submitButtonDisabled]}
               onPress={onSubmit}
               disabled={!canSubmit}
@@ -222,7 +222,7 @@ export function PersonalHubScreen({
                       {item.unread ? (
                         <Button
                           variant="ghost"
-                          size="mini"
+                          size="xs"
                           onPress={() => onMarkRead(item.id)}
                           disabled={markingId === item.id}
                         >

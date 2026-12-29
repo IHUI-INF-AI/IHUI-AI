@@ -118,7 +118,7 @@ export function WithdrawalFlowTable(props: Props) {
         <div className="flex justify-end gap-1">
           <HasPermi code="ai:withdrawal_flow:edit">
             <Button
-              size="icon-sm"
+              size="icon"
               variant="ghost"
               aria-label={tc('edit')}
               onClick={() => openEditFlow(w)}

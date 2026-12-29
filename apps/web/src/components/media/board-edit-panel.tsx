@@ -442,7 +442,7 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                         />
                         <Button
                           variant="ghost"
-                          size="icon-2xs"
+                          size="icon-xs"
                           aria-label="删除连线"
                           onClick={() =>
                             apply((current) => removeBoardConnector(current, connector.id))

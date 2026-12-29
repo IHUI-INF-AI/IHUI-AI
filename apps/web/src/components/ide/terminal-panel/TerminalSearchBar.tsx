@@ -88,7 +88,7 @@ export function TerminalSearchBar({
           <span className="inline-flex">
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
               onClick={() => doSearch(false)}
@@ -103,7 +103,7 @@ export function TerminalSearchBar({
           <span className="inline-flex">
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
               onClick={() => doSearch(true)}
@@ -117,7 +117,7 @@ export function TerminalSearchBar({
         <Tooltip content={t('terminalPanel.closeSearchTitle')}>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={handleClose}

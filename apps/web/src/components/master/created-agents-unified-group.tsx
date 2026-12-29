@@ -77,7 +77,7 @@ export function UnifiedAgentGroup({
           // 全选只覆盖「这一组能停用的」：总管本人与读不到详情的行不在其中。
           <Button
             variant="ghost"
-            size="2xs"
+            size="xs"
             onClick={() => onSelectGroup(allPicked ? [] : pickableIds)}
             className="px-1.5 text-size-caption text-master-ink-subtle"
           >

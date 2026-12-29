@@ -254,7 +254,7 @@ export function SkillMarketPurchasesScreen({
                     <View style={styles.formActions}>
                       <Button
                         variant="tertiary"
-                        size="md"
+                        size="default"
                         style={styles.secondaryBtn}
                         onPress={() => {
                           setOpenId(null)
@@ -285,7 +285,7 @@ export function SkillMarketPurchasesScreen({
                 ) : (
                   <Button
                     variant="secondary"
-                    size="md"
+                    size="default"
                     style={styles.requestBtn}
                     onPress={() => {
                       setOpenId(item.id)

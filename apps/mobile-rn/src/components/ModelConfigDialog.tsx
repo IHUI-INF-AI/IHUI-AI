@@ -639,7 +639,7 @@ function BasicModelConfigDialog({
       headerAction={
         <Button
           variant="ghost"
-          size="mini"
+          size="xs"
           onPress={onClose}
           accessibilityLabel={t('common.cancel')}
         >

@@ -206,7 +206,7 @@ export function FeedbackScreen({
                     <AppImage source={{ uri: img }} style={styles.imageThumb} resizeMode="cover" />
                     <Button
                       variant="overlay"
-                      size="icon-3xs"
+                      size="icon-xs"
 
                       onPress={() => handleRemoveImage(index)}
                       style={styles.imageRemove}

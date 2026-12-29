@@ -191,7 +191,7 @@ export function LinkPreviewCard({
         <div className="min-w-0 flex-1">{body}</div>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={onDismiss}
           aria-label={t('dismiss')}

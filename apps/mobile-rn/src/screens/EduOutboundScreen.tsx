@@ -206,7 +206,7 @@ export function EduOutboundScreen() {
               <View style={styles.actions}>
                 <Button
                   variant="secondary"
-                  size="mini"
+                  size="xs"
                   disabled={actionId === row.id}
                   onPress={() => void act(row.id, 'start')}
                 >
@@ -214,7 +214,7 @@ export function EduOutboundScreen() {
                 </Button>
                 <Button
                   variant="secondary"
-                  size="mini"
+                  size="xs"
                   disabled={actionId === row.id}
                   onPress={() => void act(row.id, 'stop')}
                 >
@@ -222,7 +222,7 @@ export function EduOutboundScreen() {
                 </Button>
                 <Button
                   variant="secondary"
-                  size="mini"
+                  size="xs"
                   disabled={actionId === row.id}
                   onPress={() => void showStats(row.id)}
                 >

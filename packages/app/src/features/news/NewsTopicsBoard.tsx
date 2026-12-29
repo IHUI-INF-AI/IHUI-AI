@@ -272,11 +272,11 @@ function TopicCard({
         </View>
       ) : null}
       <View style={styles.actionRow}>
-        <Button variant="secondary" size="mini" onPress={onChronicle}>
+        <Button variant="secondary" size="xs" onPress={onChronicle}>
           <Text style={styles.secondaryActionText}>{t('aiNews.newsTopics.rnChronicle')}</Text>
         </Button>
         {onSelect ? (
-          <Button variant="tertiary" size="mini" onPress={onSelect}>
+          <Button variant="tertiary" size="xs" onPress={onSelect}>
             <Text style={styles.actionText}>{t('aiNews.newsTopics.viewTopic')}</Text>
           </Button>
         ) : null}

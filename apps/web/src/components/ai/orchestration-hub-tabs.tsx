@@ -206,7 +206,7 @@ export function EventFeedTab() {
                   {e.payload !== null && e.payload !== undefined && (
                     <Button
                       variant="bare"
-                      size="icon-3xs"
+                      size="icon-xs"
                       type="button"
                       onClick={() => setExpanded((p) => ({ ...p, [id]: !p[id] }))}
                       className="shrink-0 text-muted-foreground transition-colors hover:bg-accent"

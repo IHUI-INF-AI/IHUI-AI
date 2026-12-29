@@ -173,7 +173,7 @@ export function CourseTable({
               <Tooltip content={t('editTitle')}>
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   onClick={() => onEdit(r)}
                   aria-label={`${t('editTitle')}：${r.title}`}
                 >
@@ -193,7 +193,7 @@ export function CourseTable({
               </Tooltip>
             </HasPermi>
             <Tooltip content={t('videoManageTitle')}>
-              <Button asChild variant="ghost" size="icon-sm">
+              <Button asChild variant="ghost" size="icon">
                 <Link
                   href={`/admin/edu/learn/recorded?courseId=${r.id}`}
                   aria-label={`${t('videoManageTitle')}：${r.title}`}
@@ -203,7 +203,7 @@ export function CourseTable({
               </Button>
             </Tooltip>
             <Tooltip content={t('priceManageTitle')}>
-              <Button asChild variant="ghost" size="icon-sm">
+              <Button asChild variant="ghost" size="icon">
                 <Link
                   href={`/admin/edu/course/pay?courseId=${r.id}`}
                   aria-label={`${t('priceManageTitle')}：${r.title}`}

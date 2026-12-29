@@ -189,7 +189,7 @@ export function NewsReaderAnnotations({
                     key={item}
                     type="button"
                     variant="ghost"
-                    size="icon-3xs"
+                    size="icon-xs"
                     aria-label={READER_NOTE_COLOR_LABEL[item]}
                     aria-pressed={color === item}
                     className={cn(
@@ -210,7 +210,7 @@ export function NewsReaderAnnotations({
                 <span aria-hidden className="mx-0.5 h-4 shrink-0" />
                 <Button
                   type="button"
-                  size="2xs"
+                  size="xs"
                   variant="ghost"
                   className="shrink-0 px-1.5"
                   onClick={() => saveHighlight(false)}
@@ -219,7 +219,7 @@ export function NewsReaderAnnotations({
                 </Button>
                 <Button
                   type="button"
-                  size="2xs"
+                  size="xs"
                   variant="secondary"
                   className="shrink-0 px-1.5"
                   onClick={() => saveHighlight(true)}
@@ -228,7 +228,7 @@ export function NewsReaderAnnotations({
                 </Button>
                 <Button
                   type="button"
-                  size="icon-3xs"
+                  size="icon-xs"
                   variant="ghost"
                   aria-label="关闭选区工具栏"
                   className="ml-auto shrink-0"
@@ -311,7 +311,7 @@ export function NewsReaderAnnotations({
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
                             type="button"
-                            size="2xs"
+                            size="xs"
                             variant="secondary"
                             onClick={() => handleLocate(item.id)}
                           >
@@ -320,7 +320,7 @@ export function NewsReaderAnnotations({
                           </Button>
                           <Button
                             type="button"
-                            size="2xs"
+                            size="xs"
                             variant="ghost"
                             className="text-muted-foreground hover:text-destructive"
                             onClick={() => removeAnnotation(item.id)}
@@ -342,7 +342,7 @@ export function NewsReaderAnnotations({
               {annotations.length > 0 && (
                 <Button
                   type="button"
-                  size="2xs"
+                  size="xs"
                   variant="ghost"
                   className={cn(
                     'text-muted-foreground hover:text-destructive',
@@ -357,7 +357,7 @@ export function NewsReaderAnnotations({
             <div className="flex items-center gap-2">
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="secondary"
                 disabled={annotations.length === 0}
                 onClick={() => void copyNotesMarkdown()}
@@ -365,7 +365,7 @@ export function NewsReaderAnnotations({
                 <Copy className="h-3.5 w-3.5" aria-hidden />
                 复制笔记 MD
               </Button>
-              <Button type="button" size="2xs" onClick={() => setPanelOpen(false)}>
+              <Button type="button" size="xs" onClick={() => setPanelOpen(false)}>
                 完成
               </Button>
             </div>

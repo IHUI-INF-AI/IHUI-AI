@@ -125,7 +125,7 @@ export function PptxSlideRewritePanel({
         </div>
         <Button
           variant="ghost"
-          size="icon-2xs"
+          size="icon-xs"
           onClick={onClose}
           aria-label={t('aiRewriteClose')}
           data-testid="pptx-rewrite-close"

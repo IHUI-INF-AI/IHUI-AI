@@ -231,7 +231,7 @@ export default function AiModelCard({
               <Button
                 key={action.key}
                 variant="icon-muted"
-                size="icon-3xs"
+                size="icon-xs"
                 onPress={stopBubble(() => actionCallbacks[action.key]?.(data))}
                 accessibilityLabel={t(action.label)}
               >
@@ -248,7 +248,7 @@ export default function AiModelCard({
             ))}
             <ShareButton
               variant="icon-muted"
-              size="icon-3xs"
+              size="icon-xs"
               iconSize={ICON_SIZES.md}
               onPress={stopBubble(() => actionCallbacks.share?.(data))}
               accessibilityLabel={t('aiCard.btnShare')}
@@ -263,7 +263,7 @@ export default function AiModelCard({
             ) : hasDetail ? (
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 style={styles.payDetailRow}
                 onPress={stopBubble(toggleDetail)}
               >

@@ -32,7 +32,7 @@ export function MasterMonetizeDraftCard({
         <div className="flex shrink-0 items-center gap-1">
           <Button
             variant="ghost"
-            size="2xs"
+            size="xs"
             onClick={() => onCopy(draft)}
             aria-label={t('copyDraftAria')}
             className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"

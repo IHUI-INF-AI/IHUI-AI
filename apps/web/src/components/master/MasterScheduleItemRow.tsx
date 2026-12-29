@@ -75,7 +75,7 @@ export function MasterScheduleItemRow({
         ) : null}
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={() => onTogglePause(item)}
           disabled={toggleBusyId === item.taskId || busyId === item.taskId}
@@ -99,7 +99,7 @@ export function MasterScheduleItemRow({
         </Button>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={() => onRunNow(item)}
           disabled={runBusyId === item.taskId}
@@ -114,7 +114,7 @@ export function MasterScheduleItemRow({
         </Button>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={() => onEdit(item)}
           aria-label={t('editAria', { name: item.title || item.text || item.taskId })}
@@ -124,7 +124,7 @@ export function MasterScheduleItemRow({
         </Button>
         <RowDeleteButton
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           tone="default"
           type="button"
           onClick={() => onCancelClick(item)}

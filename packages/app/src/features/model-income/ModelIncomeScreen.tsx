@@ -104,7 +104,7 @@ export function ModelIncomeScreen({
         <ScrollView contentContainerStyle={styles.cashListBody}>
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             onPress={cashDetail.onBack}
             style={styles.cashBackLink}
           >
@@ -247,7 +247,7 @@ export function ModelIncomeScreen({
       <Text style={styles.tip}>{t('modelIncome.tip')}</Text>
       {feeTip ? <Text style={styles.feeTip}>{feeTip}</Text> : null}
       {cashEntry ? (
-        <Button variant="ghost" size="mini" onPress={cashEntry.onPress} style={styles.cashEntry}>
+        <Button variant="ghost" size="xs" onPress={cashEntry.onPress} style={styles.cashEntry}>
           <Text style={styles.cashEntryLabel}>{cashEntry.label}</Text>
           <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
         </Button>
@@ -357,7 +357,7 @@ export function ModelIncomeScreen({
         headerAction={
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             onPress={onCloseWithdraw}
             accessibilityLabel={t('common.cancel')}
           >
@@ -433,7 +433,7 @@ export function ModelIncomeScreen({
             </View>
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               onPress={withdrawAmountModal.onAll}
               style={styles.allRow}
             >

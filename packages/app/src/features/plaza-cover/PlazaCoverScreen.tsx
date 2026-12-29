@@ -92,7 +92,7 @@ export function PlazaCoverScreen({
           <Button variant="default" onPress={onEnter}>
             <Text style={styles.primaryBtnText}>{t('plazaCover.enter')}</Text>
           </Button>
-          <Button variant="secondary" size="touch" className="bg-transparent" onPress={onPublish}>
+          <Button variant="secondary" size="lg" className="bg-transparent" onPress={onPublish}>
             <Text style={styles.secondaryBtnText}>{t('plazaCover.publish')}</Text>
           </Button>
         </View>

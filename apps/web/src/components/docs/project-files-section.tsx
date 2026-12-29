@@ -346,7 +346,7 @@ export function ProjectFilesSection() {
                 </div>
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   data-testid={`rename-project-file-${file.id}`}
                   aria-label={tw('renameFile')}
                   onClick={() => setRenamingFile(file)}
@@ -355,7 +355,7 @@ export function ProjectFilesSection() {
                 </Button>
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   data-testid={`copy-project-file-${file.id}`}
                   aria-label={tw('copyFile')}
                   disabled={copyingId === file.id}

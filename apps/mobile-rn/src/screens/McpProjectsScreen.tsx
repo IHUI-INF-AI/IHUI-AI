@@ -224,12 +224,12 @@ export function McpProjectsScreen() {
                     {server.transport.toUpperCase()} · {server.url}
                   </Text>
                   <View style={styles.actionRow}>
-                    <Button variant="outline" size="mini" onPress={() => void toggleServer(server)}>
+                    <Button variant="outline" size="xs" onPress={() => void toggleServer(server)}>
                       {busy === server.id ? '处理中…' : connected ? '断开' : '连接'}
                     </Button>
                     <Button
                       variant="outline"
-                      size="mini"
+                      size="xs"
                       onPress={() => {
                         setActiveServer(server)
                         setTab('tools')

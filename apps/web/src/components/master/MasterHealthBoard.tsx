@@ -31,7 +31,6 @@ import { useMasterFollowupStore } from '@/stores/master-followup'
 import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { MasterHealthRowList } from './MasterHealthRowList'
-import { MasterEvalSummaryCard } from './MasterEvalSummaryCard'
 import { VERDICT_META } from './master-health-board-model'
 
 export function MasterHealthBoard({
@@ -84,7 +83,7 @@ export function MasterHealthBoard({
           {guest ? null : (
             <Button
               variant="ghost"
-              size="2xs"
+              size="xs"
               onClick={refreshMasterHealth}
               aria-label={t('refreshHealthAria')}
               className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
@@ -95,7 +94,7 @@ export function MasterHealthBoard({
           )}
           <Button
             variant="bare"
-            size="icon-2xs"
+            size="icon-xs"
             type="button"
             onClick={onClose}
             aria-label={t('closeAria')}
@@ -164,8 +163,6 @@ export function MasterHealthBoard({
             })}
           </div>
 
-          <MasterEvalSummaryCard />
-
           <div className="flex shrink-0 items-center gap-1 px-3 pb-1.5">
             <span className="text-size-badge leading-4 text-master-ink-faint">
               {filter === 'all'
@@ -175,7 +172,7 @@ export function MasterHealthBoard({
             {filter === 'all' ? null : (
               <Button
                 variant="ghost"
-                size="2xs"
+                size="xs"
                 onClick={() => setFilter('all')}
                 className="px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
               >

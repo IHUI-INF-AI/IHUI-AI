@@ -156,7 +156,7 @@ export function ChatScreen({
       {showModelBar ? (
         <Button
           variant="ghost"
-          size="regular"
+          size="default"
           accessibilityLabel={`${t('chatSettingsPage.model')}: ${currentModelName}`}
           onPress={() => onPickerOpenChange(true)}
           style={styles.modelBar}

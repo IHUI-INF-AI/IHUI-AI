@@ -424,7 +424,7 @@ export function MasterReportsSheet({
           {onCopyBriefing && hasItems ? (
             <Button
               variant="outline"
-              size="mini"
+              size="xs"
               style={styles.headerAction}
               onPress={() => void handleCopyBriefing()}
               accessibilityLabel={t('master.reports.copyBriefingA11y')}
@@ -436,7 +436,7 @@ export function MasterReportsSheet({
           {onRefresh ? (
             <Button
               variant="icon-muted"
-              size="icon-sm"
+              size="icon"
               onPress={onRefresh}
               disabled={loading || refreshing}
               accessibilityLabel={t('master.reports.refreshA11y')}
@@ -545,7 +545,7 @@ export function MasterReportsSheet({
               {batchTargets.length > 0 && batchFollowupTargets.length > 0 ? (
                 <Button
                   variant="outline"
-                  size="mini"
+                  size="xs"
                   onPress={() => void handleAllPending()}
                   disabled={
                     autoHandling ||
@@ -570,7 +570,7 @@ export function MasterReportsSheet({
               {batchTargets.length > 0 ? (
                 <Button
                   variant="outline"
-                  size="mini"
+                  size="xs"
                   onPress={() => void handleExecuteBatch()}
                   disabled={batchExecuting || autoHandling || !onExecuteBatch}
                   accessibilityRole="button"
@@ -586,7 +586,7 @@ export function MasterReportsSheet({
               {batchFollowupTargets.length > 0 ? (
                 <Button
                   variant="outline"
-                  size="mini"
+                  size="xs"
                   onPress={() => void handleFollowupBatch()}
                   disabled={
                     batchFollowupExecuting ||
@@ -622,7 +622,7 @@ export function MasterReportsSheet({
                   </Text>
                   <Button
                     variant="ghost"
-                    size="mini"
+                    size="xs"
                     onPress={() => setBatchReceipt(null)}
                     accessibilityLabel={t('master.reports.collapseBatchA11y')}
                   >
@@ -658,7 +658,7 @@ export function MasterReportsSheet({
                   </Text>
                   <Button
                     variant="ghost"
-                    size="mini"
+                    size="xs"
                     onPress={() => setFollowupReceipt(null)}
                     accessibilityLabel={t('master.reports.collapseFollowupA11y')}
                   >
@@ -696,7 +696,7 @@ export function MasterReportsSheet({
                 {trimmedSearch ? (
                   <Button
                     variant="outline"
-                    size="mini"
+                    size="xs"
                     onPress={() => {
                       setSearch('')
                       setExpandedKey(null)
@@ -709,7 +709,7 @@ export function MasterReportsSheet({
                 ) : filter !== 'all' ? (
                   <Button
                     variant="outline"
-                    size="mini"
+                    size="xs"
                     onPress={() => {
                       setFilter('all')
                       setExpandedKey(null)
@@ -862,7 +862,7 @@ export function MasterReportsSheet({
                                 {isExecutableReport(item) && onExecute ? (
                                   <Button
                                     variant="outline"
-                                    size="mini"
+                                    size="xs"
                                     onPress={() => void handleExecute(item)}
                                     disabled={running || executed}
                                     accessibilityRole="button"
@@ -935,7 +935,7 @@ export function MasterReportsSheet({
                                 {canRequestReportFollowup(item) && onRequestFollowup ? (
                                   <Button
                                     variant="outline"
-                                    size="mini"
+                                    size="xs"
                                     onPress={() => void handleRequestFollowup(item)}
                                     disabled={followupBusy}
                                     accessibilityRole="button"
@@ -974,7 +974,7 @@ export function MasterReportsSheet({
                                 {onCopyReport ? (
                                   <Button
                                     variant="outline"
-                                    size="mini"
+                                    size="xs"
                                     onPress={() => void handleCopyReport(item)}
                                     accessibilityRole="button"
                                     accessibilityLabel={t('master.reports.copyReportA11y', {
@@ -993,7 +993,7 @@ export function MasterReportsSheet({
                         <View style={styles.reportGroupMore}>
                           <Button
                             variant="outline"
-                            size="mini"
+                            size="xs"
                             onPress={() =>
                               setExpandedLimit(
                                 nextReportGroupLimit(expandedLimit, group.items.length),
@@ -1031,7 +1031,7 @@ export function MasterReportsSheet({
                 {hasMore && onLoadMore ? (
                   <Button
                     variant="outline"
-                    size="mini"
+                    size="xs"
                     onPress={onLoadMore}
                     disabled={loadingMore}
                     accessibilityRole="button"
@@ -1054,7 +1054,7 @@ export function MasterReportsSheet({
                 ) : null}
                 <Button
                   variant="outline"
-                  size="mini"
+                  size="xs"
                   onPress={() => void onMarkAllRead?.()}
                   disabled={marking || unread <= 0 || !onMarkAllRead}
                   accessibilityRole="button"
@@ -1067,7 +1067,7 @@ export function MasterReportsSheet({
                 </Button>
                 <Button
                   variant="outline"
-                  size="mini"
+                  size="xs"
                   onPress={openHistory}
                   accessibilityRole="button"
                   accessibilityLabel={t('master.reports.openHistory')}

@@ -112,7 +112,7 @@ export function CanvasSurfaceNodeBody({ node, live = true }: { node: CanvasNode;
           {workbench ? (
             <Button
               type="button"
-              size="icon-sm"
+              size="icon"
               variant="icon-muted"
               data-testid={`canvas-surface-run-${node.id}`}
               data-run-status={runStatus || 'idle'}
@@ -125,7 +125,7 @@ export function CanvasSurfaceNodeBody({ node, live = true }: { node: CanvasNode;
           ) : null}
           <Button
             type="button"
-            size="icon-sm"
+            size="icon"
             variant="icon-muted"
             data-testid={`canvas-surface-config-toggle-${node.id}`}
             aria-label={configOpen ? '收起界面配置' : '配置界面参数'}

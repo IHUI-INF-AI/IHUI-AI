@@ -2369,7 +2369,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                   <td className="max-w-[320px] px-2 py-1.5 font-mono text-size-caption">
                                     <div className="flex min-w-0 items-center gap-1">
                                       <Button
-                                        size="icon-3xs"
+                                        size="icon-xs"
                                         variant="bare"
                                         type="button"
                                         onClick={() => togglePin(rowKey)}

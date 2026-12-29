@@ -129,7 +129,7 @@ export function AgentResultFooter({
           </span>
         )}
         <Button
-          size="2xs"
+          size="xs"
           variant="outline"
           type="button"
           onClick={onStop}
@@ -142,7 +142,7 @@ export function AgentResultFooter({
         </Button>
         {showPause && (
           <Button
-            size="2xs"
+            size="xs"
             variant="outline"
             type="button"
             onClick={onPause}
@@ -157,7 +157,7 @@ export function AgentResultFooter({
         )}
         {showResume && (
           <Button
-            size="2xs"
+            size="xs"
             variant="outline"
             type="button"
             onClick={onResume}
@@ -171,7 +171,7 @@ export function AgentResultFooter({
           </Button>
         )}
         <RowDeleteButton
-          size="2xs"
+          size="xs"
           variant="outline"
           type="button"
           onClick={onClear}

@@ -168,7 +168,7 @@ export function VerifyCodeModal({
           />
         </View>
 
-        <Button variant="ghost" size="mini" onPress={handleResend} disabled={remaining > 0}>
+        <Button variant="ghost" size="xs" onPress={handleResend} disabled={remaining > 0}>
           <Text
             style={[
               styles.countdown,

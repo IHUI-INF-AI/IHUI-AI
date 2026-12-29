@@ -160,7 +160,7 @@ export function SharedMasterApprovalsView() {
           <h1 className="text-title font-semibold">{t('masterApprovals.title')}</h1>
           <Button
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             aria-label={t('masterApprovals.refresh')}
             onClick={() => void load()}
             disabled={loading}

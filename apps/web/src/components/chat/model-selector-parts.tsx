@@ -310,7 +310,7 @@ export function ModelOptionRow({
             避免每行都挂一条灰色说明;点按钮才展开全部能力与价格。 */}
         <Button
           type="button"
-          size="icon-sm"
+          size="icon"
           variant="ghost"
           className={cn(
             'shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground',

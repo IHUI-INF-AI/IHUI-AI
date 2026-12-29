@@ -215,7 +215,7 @@ export function AigcPublishScreen({
                   <AppImage source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
                   <Button
                     variant="destructive"
-                    size="icon-3xs"
+                    size="icon-xs"
 
                     hitSlop={11}
                     style={styles.fileRemove}

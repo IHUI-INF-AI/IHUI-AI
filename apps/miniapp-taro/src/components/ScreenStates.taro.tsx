@@ -368,7 +368,7 @@ export function EmptyState({
       {askAiLabel && onAskAi ? (
         <Button
           variant="ghost"
-          size="touch"
+          size="lg"
           className="ihui-state-btn"
           hoverClass="opacity-60"
           style={{ ...stateAskBtnStyle, height: 'auto' }}
@@ -450,7 +450,7 @@ export function ErrorState({
       {askAiLabel && onAskAi ? (
         <Button
           variant="ghost"
-          size="touch"
+          size="lg"
           className="ihui-state-btn"
           hoverClass="opacity-60"
           style={{ ...stateAskBtnStyle, height: 'auto' }}

@@ -237,7 +237,7 @@ export function McpPane() {
             <span className="inline-flex">
               <Button
                 variant="bare"
-                size="icon-3xs"
+                size="icon-xs"
                 type="button"
                 className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 onClick={() => void load(activeTab)}
@@ -338,7 +338,7 @@ export function McpPane() {
                   <Tooltip content={t('mcpPane.copy')}>
                     <Button
                       variant="bare"
-                      size="icon-3xs"
+                      size="icon-xs"
                       type="button"
                       className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                       onClick={() => handleCopy(result)}

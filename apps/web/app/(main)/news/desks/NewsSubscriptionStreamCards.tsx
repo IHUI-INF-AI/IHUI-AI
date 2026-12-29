@@ -158,7 +158,7 @@ export function NewsFeedTopicCard({
           </a>
         ))}
         <Button
-          size="icon-2xs"
+          size="icon-xs"
           variant="bare"
           type="button"
           aria-label={t('feedTopic.copyAria', { topic: topic.label, format: formatLabel })}

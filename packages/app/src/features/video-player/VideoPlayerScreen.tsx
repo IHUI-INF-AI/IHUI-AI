@@ -232,7 +232,7 @@ export function VideoPlayerScreen({
                   {info.onPressShare ? (
                     <ShareButton
                       variant="icon-muted"
-                      size="icon-sm"
+                      size="icon"
                       iconSize={ICON_SIZES.md}
                       style={styles.infoShareBtn}
                       accessibilityLabel={t('chat.menuShare')}
@@ -288,7 +288,7 @@ export function VideoPlayerScreen({
                 </Tappable>
                 <ShareButton
                   variant="icon-muted"
-                  size="icon-3xs"
+                  size="icon-xs"
                   stacked
                   label={
                     actions.shareCount && actions.shareCount > 0

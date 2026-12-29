@@ -354,7 +354,7 @@ export function CodeEditorPane() {
               <div className="absolute bottom-2 right-3 z-10 flex items-center gap-0.5 rounded-md border border-line-container bg-background px-1 py-0.5 shadow-elevation-sm">
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   onClick={() => setFontSize((s) => Math.max(MIN_FONT_SIZE, s - 1))}
                   className="text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label={t('codeEditor.zoomOut')}
@@ -366,7 +366,7 @@ export function CodeEditorPane() {
                 </span>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   onClick={() => setFontSize((s) => Math.min(MAX_FONT_SIZE, s + 1))}
                   className="text-muted-foreground hover:bg-muted hover:text-foreground"
                   aria-label={t('codeEditor.zoomIn')}

@@ -102,7 +102,7 @@ export function ReportItemRow({
           <Button
             variant="bare"
             type="button"
-            size="2xs"
+            size="xs"
             disabled={running || executed}
             onClick={() => onExecute(item)}
             className="mt-1.5 gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
@@ -155,7 +155,7 @@ export function ReportItemRow({
           <Button
             variant="bare"
             type="button"
-            size="2xs"
+            size="xs"
             disabled={followupRunning || suggested}
             onClick={() => {
               if (!suggested && !liveSuggestingRunning) onRequestFollowup(item)
@@ -177,7 +177,7 @@ export function ReportItemRow({
           <Button
             variant="bare"
             type="button"
-            size="2xs"
+            size="xs"
             onClick={() => onCopyReport(item)}
             className="mt-1.5 gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           >

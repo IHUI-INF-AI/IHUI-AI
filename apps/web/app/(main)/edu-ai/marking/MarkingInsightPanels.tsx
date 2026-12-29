@@ -255,7 +255,7 @@ export function MarkingHistoryPanel() {
                 </span>
                 <Button
                   variant="bare"
-                  size="icon-2xs"
+                  size="icon-xs"
                   type="button"
                   onClick={() => void handleDelete(rec.id)}
                   disabled={deletingId === rec.id}
@@ -521,7 +521,7 @@ export function MarkingReportPanel() {
       <Card className="border-line-selected bg-primary/5">
         <CardContent className="min-[640px]:p-3 space-y-1 p-3">
           <p className="text-label text-muted-foreground">{t('reportPeriod', { days })}</p>
-          <p className="text-xl font-bold">
+          <p className="text-heading font-bold">
             {t('reportSummary', {
               count: data.totalCount,
               rate: data.avgRate,

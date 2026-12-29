@@ -282,7 +282,7 @@ export default function ParentBindPage() {
                           <span className="inline-flex">
                             <Button
                               variant="bare"
-                              size="icon-sm"
+                              size="icon"
                               type="button"
                               aria-label={t('bind.confirm')}
                               disabled={actionPending}
@@ -297,7 +297,7 @@ export default function ParentBindPage() {
                           <span className="inline-flex">
                             <Button
                               variant="bare"
-                              size="icon-sm"
+                              size="icon"
                               type="button"
                               aria-label={t('bind.reject')}
                               disabled={actionPending}

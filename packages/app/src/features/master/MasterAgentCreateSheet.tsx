@@ -107,7 +107,7 @@ export function MasterAgentCreateSheet({
         <View style={styles.editorFooter}>
           <Button
             variant="secondary"
-            size="regular"
+            size="default"
             style={styles.confirmButton}
             onPress={onClose}
             disabled={busy}

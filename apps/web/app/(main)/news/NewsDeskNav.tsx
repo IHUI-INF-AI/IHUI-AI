@@ -81,7 +81,7 @@ export function NewsDeskActions({ onRefresh, isRefreshing = false }: ActionsProp
       </details>
       {onRefresh ? (
         <Button
-          size="icon-sm"
+          size="icon"
           variant="bare"
           type="button"
           onClick={onRefresh}

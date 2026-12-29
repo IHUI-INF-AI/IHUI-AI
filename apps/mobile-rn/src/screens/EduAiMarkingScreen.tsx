@@ -262,7 +262,7 @@ export function EduAiMarkingScreen() {
               <View style={styles.quickPickRow}>
                 <Button
                   variant="tertiary"
-                  size="md"
+                  size="default"
                   style={styles.quickPickBtn}
                   onPress={() => void pickPhoto('camera')}
                   accessibilityRole="button"
@@ -273,7 +273,7 @@ export function EduAiMarkingScreen() {
                 </Button>
                 <Button
                   variant="tertiary"
-                  size="md"
+                  size="default"
                   style={styles.quickPickBtn}
                   onPress={() => void pickPhoto('album')}
                   accessibilityRole="button"

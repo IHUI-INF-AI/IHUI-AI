@@ -232,7 +232,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
           <Text style={styles.mandatoryBody}>{t('appUpdate.readyBody')}</Text>
           <Button
             variant="default"
-            size="regular"
+            size="default"
             onPress={() => void handleUpdate()}
             accessibilityLabel={t('appUpdate.restartNow')}
           >
@@ -303,7 +303,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
                   {t('appUpdate.title')}
                 </Text>
                 <CloseButton
-                  size="2xs"
+                  size="xs"
                   onPress={dismissOtaPrompt}
                   hitSlop={4}
                   accessibilityLabel={t('appUpdate.close')}
@@ -329,7 +329,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
             <View style={UPDATE_CARD_STYLES.actionsRow}>
               <Button
                 variant="outline"
-                size="regular"
+                size="default"
                 style={UPDATE_CARD_STYLES.laterSlot}
                 onPress={handleLater}
                 hitSlop={4}
@@ -339,7 +339,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
               </Button>
               <Button
                 variant="default"
-                size="regular"
+                size="default"
                 style={UPDATE_CARD_STYLES.actionSlot}
                 onPress={() => void handleUpdate()}
                 hitSlop={4}

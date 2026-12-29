@@ -419,7 +419,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
           <Tooltip content={t('clearInputTitle')}>
             <span className="absolute right-3 top-1 inline-flex">
               <Button
-                size="icon-3xs"
+                size="icon-xs"
                 aria-label={t('clearInputAriaLabel')}
                 onClick={onClear}
                 disabled={isStreaming}

@@ -36,7 +36,7 @@ function RailButton({
 }) {
   return (
     <Button
-      size="xl"
+      size="lg"
       variant="bare"
       type="button"
       aria-label={label}
@@ -166,7 +166,7 @@ export function MobileDockRail({
       />
       <div className="mx-2 my-0.5 h-px w-8 shrink-0 bg-white/10" />
       <Button
-        size="icon-sm"
+        size="icon"
         variant="bare"
         type="button"
         aria-label={t('collapseDock')}

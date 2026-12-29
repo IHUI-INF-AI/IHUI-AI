@@ -440,7 +440,7 @@ function LegacyAdminActionDetail({
                 {!confirmDelete ? (
                   <Button
                     variant="ghost"
-                    size="mini"
+                    size="xs"
                     style={styles.deleteLink}
                     onPress={() => setConfirmDelete(true)}
                   >

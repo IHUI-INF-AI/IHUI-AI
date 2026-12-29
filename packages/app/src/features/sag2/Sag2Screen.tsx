@@ -186,7 +186,7 @@ function SearchPanel({
         placeholderTextColor={styles.meta.color}
         multiline
       />
-      <Button variant="default" size="regular" onPress={onSearch} disabled={loading}>
+      <Button variant="default" size="default" onPress={onSearch} disabled={loading}>
         <Text style={styles.primaryBtnText}>
           {loading ? t('sag2Lexical.loading') : t(mode === 'quick' ? 'quick' : 'deep')}
         </Text>

@@ -82,7 +82,7 @@ export function RoutingGroupMembersEditor({
                 aria-label={t('enabledAria', { n: i + 1 })}
               />
               <Button
-                size="icon-2xs"
+                size="icon-xs"
                 variant="outline"
                 onClick={() => onChange(members.filter((_, idx) => idx !== i))}
                 aria-label={t('removeAria', { n: i + 1 })}

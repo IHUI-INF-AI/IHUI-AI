@@ -89,7 +89,7 @@ export function IDETopBar() {
           <span>{configLabel}</span>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             onClick={() => setActiveTopTab('editor')}
             aria-label={t('topBar.close')}
             className="ml-1 flex text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"

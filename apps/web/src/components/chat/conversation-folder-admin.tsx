@@ -145,7 +145,7 @@ export function ConversationFolderAdmin() {
                   />
                   <Button
                     variant="bare"
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     aria-label={t('confirmRenameAria')}
                     data-testid={`org-admin-rename-save-${f.id}`}
@@ -156,7 +156,7 @@ export function ConversationFolderAdmin() {
                   </Button>
                   <Button
                     variant="bare"
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     aria-label={t('cancelRenameAria')}
                     data-testid={`org-admin-rename-cancel-${f.id}`}
@@ -174,7 +174,7 @@ export function ConversationFolderAdmin() {
                   </span>
                   <Button
                     variant="bare"
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     aria-label={f.pinned ? t('unpinAria') : t('pinAria')}
                     data-testid={`org-admin-pin-${f.id}`}
@@ -189,7 +189,7 @@ export function ConversationFolderAdmin() {
                   </Button>
                   <Button
                     variant="bare"
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     aria-label={t('renameAria')}
                     data-testid={`org-admin-rename-${f.id}`}

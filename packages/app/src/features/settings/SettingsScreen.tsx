@@ -278,7 +278,7 @@ export function SettingsScreen({
           </GroupedListSection>
         ))}
 
-        <Button variant="secondary" size="touch" style={styles.logoutBtn} onPress={onLogoutPress}>
+        <Button variant="secondary" size="lg" style={styles.logoutBtn} onPress={onLogoutPress}>
           <Text style={styles.logoutText}>{t('profile.logout')}</Text>
         </Button>
 
@@ -331,7 +331,7 @@ export function SettingsScreen({
             <View style={styles.modalActions}>
               <Button
                 variant="secondary"
-                size="touch"
+                size="lg"
                 style={styles.modalBtn}
                 onPress={() => setPwdModalVisible(false)}
                 disabled={changingPwd}
@@ -340,7 +340,7 @@ export function SettingsScreen({
               </Button>
               <Button
                 variant="default"
-                size="touch"
+                size="lg"
                 style={styles.modalBtn}
                 onPress={submitChangePassword}
                 disabled={changingPwd}

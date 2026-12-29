@@ -279,7 +279,7 @@ export default function AdminRelayLogsPage() {
         <div className="flex items-center justify-end">
           <Tooltip content={t('viewDetailTooltip')}>
             <span className="inline-flex">
-              <Button size="icon-2xs" variant="ghost" onClick={() => setDetailId(l.id)}>
+              <Button size="icon-xs" variant="ghost" onClick={() => setDetailId(l.id)}>
                 <Eye className="h-4 w-4" />
                 <span className="sr-only">{t('viewDetailAria')}</span>
               </Button>

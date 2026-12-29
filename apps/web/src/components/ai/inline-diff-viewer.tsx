@@ -114,7 +114,7 @@ function RowCommentButton({
   return (
     <Button
       variant="bare"
-      size="icon-3xs"
+      size="icon-xs"
       type="button"
       onClick={() => onComment(lineNo, text)}
       aria-label={label}

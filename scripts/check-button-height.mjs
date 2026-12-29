@@ -91,18 +91,12 @@ const EXCLUDE_FILE = 'packages/ui-react/src/components/button.tsx' // size 档�
 // 解析失败时才用它,缺项会让合法档位在兜底路径上被误报「不在档位表」。
 // 它只是"解析不到时的最后一道防线",不是第二真相源 —— 真源仍是 button.tsx。
 const FALLBACK_SIZES = [
-  '2xs',
   'xs',
   'sm',
   'default',
   'lg',
-  'xl',
-  '2xl',
-  '3xl',
-  'icon-2xs',
-  'icon-3xs',
+  'auto',
   'icon-xs',
-  'icon-sm',
   'icon',
   'icon-lg',
   'icon-xl',

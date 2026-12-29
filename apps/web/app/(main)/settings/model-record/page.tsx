@@ -356,7 +356,7 @@ export default function ModelRecordPage() {
                               <Button
                                 asChild
                                 variant="bare"
-                                size="icon-3xs"
+                                size="icon-xs"
                                 aria-label={t('modelRecordSource')}
                                 className="text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
                               >

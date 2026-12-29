@@ -381,7 +381,7 @@ function SkillCard({
             <span className="inline-flex">
               <Button
                 variant="outline"
-                size="icon-sm"
+                size="icon"
                 disabled={subscribeMut.isPending}
                 onClick={() => subscribeMut.mutate(!isSubscribed)}
                 className={cn(isSubscribed && 'bg-muted text-foreground')}
@@ -445,7 +445,7 @@ function RatingDialog({ skill, onClose }: { skill: SkillMarketEntry | null; onCl
             {Array.from({ length: 5 }).map((_, i) => (
               <Button
                 variant="bare"
-                size="icon-3xs"
+                size="icon-xs"
                 key={i}
                 type="button"
                 aria-label={`评分 ${i + 1} 星`}

@@ -28,10 +28,14 @@ import { Button } from './button'
 
 /**
  * 旧三档 → Button 的 icon-* 档:由 ICON_BUTTON_SIZE_ALIAS 单源派生(不再本地抄一份映射表)。
- * default → sm(32) / compact → 3xs(24) / large → xl(40)。
+ * default → icon(32) / compact → icon-xs(28) / large → icon-xl(40)。
  */
-const buttonSizeOf = (size: IconButtonSize) =>
-  `icon-${ICON_BUTTON_SIZE_ALIAS[size]}` as 'icon-sm' | 'icon-3xs' | 'icon-xl'
+const BUTTON_ICON_SIZE = {
+  default: 'icon',
+  compact: 'icon-xs',
+  large: 'icon-xl',
+} as const
+const buttonSizeOf = (size: IconButtonSize) => BUTTON_ICON_SIZE[size]
 
 export type IconButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   /** 尺寸档:default 32×32(默认) / compact 24×24(行内紧凑) / large 40×40(浮层翻页) */

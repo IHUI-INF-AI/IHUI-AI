@@ -289,7 +289,7 @@ export function TenantAppsScreen() {
           <View style={styles.actionRow}>
             <Button
               variant="secondary"
-              size="regular"
+              size="default"
               onPress={() => void load()}
               disabled={loading}
               style={styles.action}
@@ -298,7 +298,7 @@ export function TenantAppsScreen() {
             </Button>
             <Button
               variant="secondary"
-              size="regular"
+              size="default"
               onPress={() => void importEnv()}
               disabled={busy === 'import'}
               style={styles.action}
@@ -383,7 +383,7 @@ export function TenantAppsScreen() {
                 </Button>
                 <Button
                   variant="secondary"
-                  size="regular"
+                  size="default"
                   onPress={() => patchApp(app.platform, { enabled: !app.enabled })}
                   style={styles.action}
                 >
@@ -392,7 +392,7 @@ export function TenantAppsScreen() {
                 {app.source === 'tenant' ? (
                   <Button
                     variant="destructive-outline"
-                    size="regular"
+                    size="default"
                     onPress={() => remove(app)}
                     disabled={isBusy}
                     style={styles.action}

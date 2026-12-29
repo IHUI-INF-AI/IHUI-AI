@@ -430,7 +430,7 @@ export function MasterComposer({
   const plusButton = onPlusPress ? (
     <Button
       variant={plusActive ? 'default' : 'icon-muted'}
-      size="icon-sm"
+      size="icon"
       testID="master-composer-plus"
       onPress={onPlusPress}
       disabled={plusDisabled || disabled}
@@ -696,7 +696,7 @@ export function MasterComposer({
                   /* button-exempt: 悬浮在输入框内的清除钮需与卡片同底色遮住正文，属浮层身份色 */
                   <Button
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
                     style={[
                       styles.clearInTextRow,
                       {

@@ -73,11 +73,11 @@ function CopyBlock({
       <Text style={styles.meta}>{label}</Text>
       <Text style={styles.code}>{value}</Text>
       <View style={styles.row}>
-        <Button variant="secondary" size="mini" onPress={() => onCopy(value, copyKey)}>
+        <Button variant="secondary" size="xs" onPress={() => onCopy(value, copyKey)}>
           {copiedKey === copyKey ? t('newsAgentHub.copied') : t('newsAgentHub.copy')}
         </Button>
         {onOpenLink ? (
-          <Button variant="ghost" size="mini" onPress={() => onOpenLink(value)}>
+          <Button variant="ghost" size="xs" onPress={() => onOpenLink(value)}>
             {t('newsAgentHub.rnOpen')}
           </Button>
         ) : null}
@@ -264,7 +264,7 @@ function NewsAgentApiPanel(ctx: PanelContext) {
           <Button
             key={path}
             variant="ghost"
-            size="mini"
+            size="xs"
             onPress={() => ctx.onOpenLink(newsAgentSiteUrl(path, origin))}
           >
             {path}
@@ -281,7 +281,7 @@ function NewsAgentApiPanel(ctx: PanelContext) {
               <Text style={ctx.styles.sectionTitle}>{title}</Text>
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 onPress={() => ctx.onOpenLink(absoluteDiscoveryUrl(link.path, link.path))}
               >
                 {t('newsAgentHub.rnOpen')}

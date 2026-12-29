@@ -180,7 +180,7 @@ export function TopicDetailScreen({
         </View>
       ) : null}
       {topic.name ? (
-        <Button variant="ghost" size="regular" style={styles.publishBar} onPress={onPublish}>
+        <Button variant="ghost" size="default" style={styles.publishBar} onPress={onPublish}>
           <PenLine size={ICON_SIZES.md} color={tk.text.secondary} />
           <Text style={styles.publishText} numberOfLines={1}>
             {t('topic.detail.publishPlaceholder')}

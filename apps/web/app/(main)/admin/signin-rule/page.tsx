@@ -95,13 +95,13 @@ export default function AdminSigninRulePage() {
       align: 'right',
       render: (r) => (
         <div className="flex items-center justify-end gap-1">
-          <Button aria-label={t('edit')} variant="ghost" size="icon-sm" onClick={() => crud.openEdit(r)}>
+          <Button aria-label={t('edit')} variant="ghost" size="icon" onClick={() => crud.openEdit(r)}>
             <Pencil className="h-4 w-4" />
           </Button>
           <RowDeleteButton
             aria-label={t('delete')}
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             onClick={() => void crud.remove(r.id)}
             tone="default"
             iconClassName="h-4 w-4 text-rose-500"

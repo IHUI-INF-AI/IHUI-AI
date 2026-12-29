@@ -79,7 +79,7 @@ export function StreamAlertBar() {
           </span>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             data-testid={`stream-alert-dismiss-${kind}`}
             aria-label={t('streamAlert.dismiss')}

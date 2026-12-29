@@ -171,7 +171,7 @@ export function ReasoningEffortAxis({
         {hasRail ? (
           <Button
             variant="icon-muted"
-            size="icon-2xs"
+            size="icon-xs"
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
@@ -192,7 +192,7 @@ export function ReasoningEffortAxis({
               <span className="inline-flex">
                 <Button
                   variant="icon-muted"
-                  size="icon-2xs"
+                  size="icon-xs"
                   type="button"
                   onClick={onRefreshModels}
                   disabled={disabled === true || refreshingModels === true}

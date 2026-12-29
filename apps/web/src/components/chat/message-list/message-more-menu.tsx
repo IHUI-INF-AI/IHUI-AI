@@ -67,7 +67,7 @@ export function MessageMoreMenu({ label, items, testId, className }: MessageMore
       <Tooltip content={label} side="top">
         <Button
           variant="bare"
-          size="icon-2xs"
+          size="icon-xs"
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-label={label}

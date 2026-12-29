@@ -102,7 +102,7 @@ export function RemoteConnectionStatusBar({
               {uploadPaused ? (
                 <Button
                   variant="outline"
-                  size="2xs"
+                  size="xs"
                   onClick={onResumeUpload}
                   className="gap-0 rounded-md border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
                 >
@@ -111,7 +111,7 @@ export function RemoteConnectionStatusBar({
               ) : (
                 <Button
                   variant="outline"
-                  size="2xs"
+                  size="xs"
                   onClick={onPauseUpload}
                   className="gap-0 rounded-md border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
                 >
@@ -120,7 +120,7 @@ export function RemoteConnectionStatusBar({
               )}
               <Button
                 variant="outline"
-                size="2xs"
+                size="xs"
                 onClick={onCancelUpload}
                 className="gap-0 rounded-md border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
               >
@@ -133,7 +133,7 @@ export function RemoteConnectionStatusBar({
               {downloadPaused ? (
                 <Button
                   variant="outline"
-                  size="2xs"
+                  size="xs"
                   onClick={onResumeDownload}
                   className="gap-0 rounded-md border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
                 >
@@ -142,7 +142,7 @@ export function RemoteConnectionStatusBar({
               ) : (
                 <Button
                   variant="outline"
-                  size="2xs"
+                  size="xs"
                   onClick={onPauseDownload}
                   className="gap-0 rounded-md border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
                 >
@@ -151,7 +151,7 @@ export function RemoteConnectionStatusBar({
               )}
               <Button
                 variant="outline"
-                size="2xs"
+                size="xs"
                 onClick={onCancelDownload}
                 className="gap-0 rounded-md border-line-container-strong text-[length:inherit] shadow-none hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:hover:bg-white/5"
               >

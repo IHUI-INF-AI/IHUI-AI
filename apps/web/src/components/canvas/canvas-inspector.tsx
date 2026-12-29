@@ -83,7 +83,7 @@ export function CanvasInspector({
           </span>
           {t('nodeProps')}
         </span>
-        <CloseButton size="2xs" aria-label={t('closeAria')} onClick={onClose} />
+        <CloseButton size="xs" aria-label={t('closeAria')} onClick={onClose} />
       </div>
       <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-3.5">
         <div className="flex items-start gap-2.5">

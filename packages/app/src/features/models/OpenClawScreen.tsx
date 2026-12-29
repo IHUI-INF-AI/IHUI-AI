@@ -65,7 +65,7 @@ export function OpenClawScreen({
           <View style={styles.ctaRow}>
             <Button
               variant="default"
-              size="md"
+              size="default"
               accessibilityRole="button"
               style={styles.cta}
               onPress={onDeploy}
@@ -75,7 +75,7 @@ export function OpenClawScreen({
             </Button>
             <Button
               variant="outline"
-              size="md"
+              size="default"
               accessibilityRole="link"
               style={styles.ghost}
               onPress={onOpenDocs}

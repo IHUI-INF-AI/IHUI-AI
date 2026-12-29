@@ -232,7 +232,7 @@ export function WithdrawScreen() {
       >
         <Button
           variant="ghost"
-          size="mini"
+          size="xs"
           onPress={() => navigation.navigate('WithdrawalRecords', { title: '提现记录' })}
         >
           提现记录
@@ -305,7 +305,7 @@ export function WithdrawScreen() {
             <Button
               style={{ flex: 1 }}
               variant="tertiary"
-              size="touch"
+              size="lg"
               onPress={() => setStepUpOpen(false)}
               disabled={stepUpBusy}
             >
@@ -314,7 +314,7 @@ export function WithdrawScreen() {
             <Button
               style={{ flex: 1 }}
               variant="default"
-              size="touch"
+              size="lg"
               loading={stepUpBusy}
               disabled={stepUpBusy}
               onPress={() => void submitStepUp()}

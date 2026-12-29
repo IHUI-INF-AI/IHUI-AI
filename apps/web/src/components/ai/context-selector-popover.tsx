@@ -161,7 +161,7 @@ export function ContextSelectorChips({ rows, onRemove }: ContextSelectorChipsPro
             {name && <span className="truncate">{name}</span>}
             <Button
               variant="icon-muted"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               data-testid={`mention-chip-remove-${selection.id}`}
               onClick={() => onRemove(selection)}

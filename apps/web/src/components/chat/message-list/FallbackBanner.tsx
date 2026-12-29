@@ -118,7 +118,7 @@ export function FallbackBanner({
         {onClearFallbackNotice && (
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={onClearFallbackNotice}
             className="shrink-0 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200"

@@ -101,7 +101,7 @@ export function MasterPulseActiveRuns({
                 </TapTarget>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   ref={(node) => {
                     if (node) talkTriggerRefs.current.set(run.id, node)
                     else talkTriggerRefs.current.delete(run.id)
@@ -117,7 +117,7 @@ export function MasterPulseActiveRuns({
                 </Button>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   type="button"
                   disabled={busyThis}
                   onClick={() => controlRun(run.id, 'pause')}
@@ -132,7 +132,7 @@ export function MasterPulseActiveRuns({
                 </Button>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   type="button"
                   disabled={busyThis}
                   onClick={() => controlRun(run.id, 'stop')}
@@ -143,7 +143,7 @@ export function MasterPulseActiveRuns({
                 </Button>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   type="button"
                   onClick={() => askWhyRun(run.id, agentName)}
                   aria-label={t('whyAria', { name: agentName })}
@@ -175,7 +175,7 @@ export function MasterPulseActiveRuns({
                   <Button
                     type="submit"
                     variant="ghost"
-                    size="2xs"
+                    size="xs"
                     disabled={busyThis || !talkText.trim()}
                     className="shrink-0"
                   >

@@ -67,7 +67,7 @@ export function AgentLibraryMarketCard({
               {t('like')}
             </Button>
             <Button
-              size="icon-sm"
+              size="icon"
               variant="ghost"
               onClick={() => onDelete(item.id)}
               disabled={busy}

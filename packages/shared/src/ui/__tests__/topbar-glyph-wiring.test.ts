@@ -244,7 +244,7 @@ describe('顶栏图标单一真相源（PageShell.Header + NavBar 右槽）', ()
     const dirty = `
       <PageShell.Header>
         <BackChevron />
-        <Button size="regular"><Plus size={ICON_SIZES['4xl']} /></Button>
+        <Button size="default"><Plus size={ICON_SIZES['4xl']} /></Button>
         <Loading size={ICON_SIZES.md} />
         <X size={36} />
       </PageShell.Header>`
@@ -268,7 +268,7 @@ describe('顶栏图标单一真相源（PageShell.Header + NavBar 右槽）', ()
     const cleanHeader = `
       <PageShell.Header>
         <BackChevron />
-        <Button size="regular"><Plus size={NAVBAR_ACTION_GLYPH_PX} /></Button>
+        <Button size="default"><Plus size={NAVBAR_ACTION_GLYPH_PX} /></Button>
         <Avatar size={36} />
       </PageShell.Header>`
     expect(navBarRightActionProblems(dirty, 'dirty-nav').length).toBeGreaterThan(0)

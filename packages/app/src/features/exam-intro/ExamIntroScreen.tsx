@@ -155,7 +155,7 @@ export function ExamIntroScreen({
 
             <Button
               variant="default"
-              size="touch"
+              size="lg"
               style={[styles.startBtn, starting ? styles.startBtnDisabled : null]}
               onPress={onStart}
               disabled={starting}

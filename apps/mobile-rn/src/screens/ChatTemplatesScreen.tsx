@@ -291,7 +291,7 @@ export default function ChatTemplatesScreen() {
           <View style={styles.previewFooter}>
             <Button
               variant="default"
-              size="touch"
+              size="lg"
               onPress={() => {
                 if (preview) void onCopy(preview.content)
               }}
@@ -300,7 +300,7 @@ export default function ChatTemplatesScreen() {
             </Button>
             <Button
               variant="tertiary"
-              size="touch"
+              size="lg"
               onPress={() => {
                 if (preview) void copyAndChat(preview)
               }}

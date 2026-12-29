@@ -144,7 +144,7 @@ export function HomeScreen({
             <Button
               accessibilityLabel={t('notificationList.title')}
               variant="icon-muted"
-              size="icon-sm"
+              size="icon"
               onPress={onOpenNotifications}
               style={styles.bellBtn}
               hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm}}

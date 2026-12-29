@@ -208,7 +208,7 @@ export default function ConversationsPanel({
               </div>
               <Button
                 aria-label={t('refreshListAria')}
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 onClick={() => void conversationsQuery.refetch()}
                 disabled={conversationsQuery.isFetching}
@@ -352,7 +352,7 @@ export default function ConversationsPanel({
               </div>
               <Button
                 aria-label={t('refreshListAria')}
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 className="shrink-0"
                 onClick={() => void conversationsQuery.refetch()}
@@ -399,7 +399,7 @@ export default function ConversationsPanel({
                   ) : null}
                   <Button
                     aria-label={t('refreshMessagesAria')}
-                    size="icon-sm"
+                    size="icon"
                     variant="ghost"
                     onClick={() => void messagesQuery.refetch()}
                     disabled={messagesQuery.isFetching}

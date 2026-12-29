@@ -137,7 +137,7 @@ export function PdfToolsScreen() {
               <ShareButton
                 label={t('pdfTools.share')}
                 variant="ghost"
-                size="mini"
+                size="xs"
                 onPress={onShare}
               />
             </View>

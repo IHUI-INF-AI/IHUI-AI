@@ -1823,7 +1823,7 @@ export function HomeScreen() {
                     </Text>
                     <Button
                       variant="icon-muted"
-                      size="icon-3xs"
+                      size="icon-xs"
                       onPress={() => handleRemoveMaterialCard(card.uid)}
                       hitSlop={8}
 

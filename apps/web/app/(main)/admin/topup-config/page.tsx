@@ -333,7 +333,7 @@ export default function AdminTopupConfigPage() {
                   <span className="tabular-nums">¥{n}</span>
                   <Button
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
                     onClick={() => removeOption(n)}
                     className="text-muted-foreground hover:text-destructive"
                     aria-label={translate('removeOption', { amount: n })}

@@ -70,7 +70,7 @@ export function ScrollJumpButtons({
     <div data-testid="scroll-jump-buttons" className="pointer-events-none absolute inset-0 z-20">
       <Button
         type="button"
-        size="icon-sm"
+        size="icon"
         variant="outline"
         aria-label={t('jumpToTop')}
         onClick={onJumpTop}
@@ -88,7 +88,7 @@ export function ScrollJumpButtons({
       </Button>
       <Button
         type="button"
-        size="icon-sm"
+        size="icon"
         variant="outline"
         aria-label={t('jumpToLatest')}
         onClick={onJumpLatest}

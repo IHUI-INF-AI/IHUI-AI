@@ -164,7 +164,7 @@ export default function SandboxPage() {
                   />
                   <Button
                     aria-label="移除请求头"
-                    size="icon-sm"
+                    size="icon"
                     variant="ghost"
                     onClick={() => removeHeader(i)}
                     className="text-muted-foreground hover:text-rose-600"

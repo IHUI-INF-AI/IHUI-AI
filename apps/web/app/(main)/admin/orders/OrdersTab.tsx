@@ -332,7 +332,7 @@ export function OrdersTab({
                 <span className="inline-flex">
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     onClick={() => shipMut.mutate(o.id)}
                     disabled={shipMut.isPending}
                   >
@@ -344,7 +344,7 @@ export function OrdersTab({
           )}
           <HasPermi code="ai:order:edit">
             <Tooltip content={t('edit')}>
-              <Button variant="ghost" size="icon-sm" onClick={() => openEdit(o)}>
+              <Button variant="ghost" size="icon" onClick={() => openEdit(o)}>
                 <Edit className="h-4 w-4" />
               </Button>
             </Tooltip>

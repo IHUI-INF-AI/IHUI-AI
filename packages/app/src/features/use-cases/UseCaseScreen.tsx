@@ -210,7 +210,7 @@ function RichCaseDetail({
         </View>
       </View>
 
-      <Button variant="ghost" size="mini" className="self-start" onPress={onPickAll}>
+      <Button variant="ghost" size="xs" className="self-start" onPress={onPickAll}>
         {t('useCase.allUseCases')}
       </Button>
     </>
@@ -274,7 +274,7 @@ function SimpleCaseDetail({
         ))}
       </View>
 
-      <Button variant="ghost" size="mini" className="self-start" onPress={onPickAll}>
+      <Button variant="ghost" size="xs" className="self-start" onPress={onPickAll}>
         {t('useCase.allUseCases')}
       </Button>
     </>
@@ -384,7 +384,7 @@ function ExtendedCaseDetail({
         </View>
       ) : null}
 
-      <Button variant="ghost" size="mini" className="self-start" onPress={onPickAll}>
+      <Button variant="ghost" size="xs" className="self-start" onPress={onPickAll}>
         {t('useCase.allUseCases')}
       </Button>
     </>

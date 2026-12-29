@@ -86,7 +86,7 @@ export function AppPermissionScreen({
         ))}
 
         {onOpenSettings ? (
-          <Button variant="secondary" size="touch" onPress={onOpenSettings} style={styles.openAll}>
+          <Button variant="secondary" size="lg" onPress={onOpenSettings} style={styles.openAll}>
             <Text style={styles.openAllText}>{t('appPermission.openAllSetting')}</Text>
           </Button>
         ) : null}

@@ -243,7 +243,7 @@ export function AddMenuPopover(props: {
       <Tooltip content={t('addMenuLabel')}>
         <Button
           variant="bare"
-          size="icon-sm"
+          size="icon"
           ref={triggerRef}
           type="button"
           aria-label={t('addMenuLabel')}

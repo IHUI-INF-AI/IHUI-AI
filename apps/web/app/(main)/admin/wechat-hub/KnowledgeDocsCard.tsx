@@ -54,7 +54,7 @@ function DocRow({
       </div>
       <RowDeleteButton
         aria-label={t('loading')}
-        size="icon-sm"
+        size="icon"
         tone="default"
         onClick={onDelete}
         disabled={deleting}

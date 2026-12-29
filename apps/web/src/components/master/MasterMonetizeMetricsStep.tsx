@@ -130,7 +130,7 @@ export function MasterMonetizeMetricsStep({
                   </span>
                   <Button
                     variant="ghost"
-                    size="2xs"
+                    size="xs"
                     type="button"
                     onClick={() => void m.deleteMetric(item.name)}
                     aria-label={t('deleteAria', { name: item.name })}
@@ -144,7 +144,7 @@ export function MasterMonetizeMetricsStep({
           ) : null}
           <Button
             variant="ghost"
-            size="2xs"
+            size="xs"
             type="button"
             disabled={m.metricItems.length === 0}
             onClick={() => onAskMaster(buildMetricsPrompt(metrics.data, focusName, rootT))}

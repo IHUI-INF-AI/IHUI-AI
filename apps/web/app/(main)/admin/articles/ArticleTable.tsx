@@ -119,7 +119,7 @@ export function ArticleTable(props: ArticleTableProps) {
       render: (a) => (
         <div className="flex flex-nowrap items-center justify-end gap-1">
           <Tooltip content={t('edit')}>
-            <Button variant="ghost" size="icon-sm" className="shrink-0" onClick={() => onEdit(a)}>
+            <Button variant="ghost" size="icon" className="shrink-0" onClick={() => onEdit(a)}>
               <Edit className="h-4 w-4 shrink-0" />
             </Button>
           </Tooltip>

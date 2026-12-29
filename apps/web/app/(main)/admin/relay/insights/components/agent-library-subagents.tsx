@@ -113,7 +113,7 @@ export function AgentLibrarySubagents({
                   {t('edit')}
                 </Button>
                 <Button
-                  size="icon-sm"
+                  size="icon"
                   variant="ghost"
                   onClick={() => {
                     void confirmDialog({

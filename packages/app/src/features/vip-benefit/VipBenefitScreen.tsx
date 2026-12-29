@@ -220,7 +220,7 @@ export function VipBenefitScreen({
                 </>
               )}
             </ScrollView>
-            <Button variant="vip" size="touch" style={styles.popupAction} onPress={popup.onPrimary}>
+            <Button variant="vip" size="lg" style={styles.popupAction} onPress={popup.onPrimary}>
               <Text style={styles.popupActionText}>{popup.primaryLabel}</Text>
             </Button>
           </View>

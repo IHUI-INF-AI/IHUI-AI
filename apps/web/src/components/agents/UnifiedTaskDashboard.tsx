@@ -520,7 +520,7 @@ export function UnifiedTaskDashboard() {
                   <Button
                     aria-label={tA11y('loading')}
                     variant="outline"
-                    size="icon-2xs"
+                    size="icon-xs"
 
                     disabled={renameTask.isPending || !editDraft.trim()}
                     onClick={() => submitRename(row)}
@@ -535,7 +535,7 @@ export function UnifiedTaskDashboard() {
                   <Button
                     aria-label={tA11y('close')}
                     variant="ghost"
-                    size="icon-2xs"
+                    size="icon-xs"
                     onClick={() => setEditingKey(null)}
                   >
                     <X className="h-3.5 w-3.5" />
@@ -570,7 +570,7 @@ export function UnifiedTaskDashboard() {
                     {row.source === 'kanban' && row.status === 'ready' && (
                       <Button
                         variant="ghost"
-                        size="2xs"
+                        size="xs"
                         className="text-emerald-600 hover:text-emerald-600"
                         disabled={startTask.isPending}
                         onClick={() => startTask.mutate(row.id)}
@@ -584,7 +584,7 @@ export function UnifiedTaskDashboard() {
                     {row.source === 'kanban' && row.status === 'in_progress' && (
                       <Button
                         variant="ghost"
-                        size="2xs"
+                        size="xs"
                         className="text-red-600 hover:text-red-600"
                         disabled={stopKanban.isPending}
                         onClick={() => stopKanban.mutate(row.id)}
@@ -598,7 +598,7 @@ export function UnifiedTaskDashboard() {
                     {row.source === 'background' && row.kind === 'running' && (
                       <Button
                         variant="ghost"
-                        size="2xs"
+                        size="xs"
                         className="text-red-600 hover:text-red-600"
                         onClick={() => cancelDispatch.mutate(row.id)}
                         data-testid="unified-stop-btn"
@@ -611,7 +611,7 @@ export function UnifiedTaskDashboard() {
                     {row.source === 'kanban' && (
                       <Button
                         variant="ghost"
-                        size="2xs"
+                        size="xs"
 
                         onClick={() => {
                           setEditingKey(row.key)
@@ -627,7 +627,7 @@ export function UnifiedTaskDashboard() {
                     {row.source === 'kanban' && (
                       <Button
                         variant="ghost"
-                        size="2xs"
+                        size="xs"
                         className={cn(selected?.key === row.key && 'text-primary')}
                         onClick={() => setSelected((cur) => (cur?.key === row.key ? null : row))}
                         data-testid="unified-messages-btn"
@@ -694,7 +694,7 @@ export function UnifiedTaskDashboard() {
                   @{m.name ?? m.taskId.slice(0, 8)}
                   <Button
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     onClick={() => setMentions((cur) => cur.filter((x) => x.taskId !== m.taskId))}
                     aria-label={tA11y('close')}
@@ -722,7 +722,7 @@ export function UnifiedTaskDashboard() {
             <Tooltip content={t('mention')} side="bottom">
               <Button
                 variant="outline"
-                size="icon-2xs"
+                size="icon-xs"
 
                 onClick={() => setMentionPickerOpen((o) => !o)}
                 data-testid="unified-mention-btn"

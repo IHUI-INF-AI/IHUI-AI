@@ -532,13 +532,13 @@ function EduAttendanceScreen() {
 
   return (
     <View style={action.shell}>
-      <Button variant="default" size="regular" onPress={openBatch} style={action.primaryBtn}>
+      <Button variant="default" size="default" onPress={openBatch} style={action.primaryBtn}>
         <Text style={action.primaryBtnText}>{t('eduAttendance.batchTitle')}</Text>
       </Button>
       {/* 扫码签到「出码」入口:教师选班 → 展示 60s TTL 载荷二维码(屏实现见 EduAttendanceQrScreen) */}
       <Button
         variant="secondary"
-        size="regular"
+        size="default"
         onPress={() => navigation.navigate('EduAttendanceQr')}
         style={action.secondaryBtn}
       >
@@ -548,18 +548,18 @@ function EduAttendanceScreen() {
       {/* 请假审批入口:与 web 考勤页「请假」Tab 同一端点族(列表/通过/驳回/删除) */}
       <Button
         variant="secondary"
-        size="regular"
+        size="default"
         onPress={() => navigation.navigate('EduLeave')}
         style={action.secondaryBtn}
       >
         <Text style={action.secondaryBtnText}>{t('eduAttendance.leaveTitle')}</Text>
       </Button>
       {/* 导出 CSV:web ExportButton 同端点(classId+startDate+endDate+format=csv),落盘后交系统分享 */}
-      <Button variant="secondary" size="regular" onPress={openExport} style={action.secondaryBtn}>
+      <Button variant="secondary" size="default" onPress={openExport} style={action.secondaryBtn}>
         <Text style={action.secondaryBtnText}>{t('eduAttendance.exportCsv')}</Text>
       </Button>
       {/* 考勤规则:web AttendanceRulePanel 的同一条读投影、端内编辑保存与轮换扫码密钥 */}
-      <Button variant="secondary" size="regular" onPress={openRule} style={action.secondaryBtn}>
+      <Button variant="secondary" size="default" onPress={openRule} style={action.secondaryBtn}>
         <Text style={action.secondaryBtnText}>{t('eduAttendance.ruleTitle')}</Text>
       </Button>
       {/* 统计区 + 趋势区:与 web 统计 Tab / 小程序面板同一份数据源、同一档形态。

@@ -181,7 +181,7 @@ export function NewsArticleScreen({
           {onToggleFavorite ? (
             <Button
               variant={favorite ? 'tertiary' : 'secondary'}
-              size="mini"
+              size="xs"
               onPress={onToggleFavorite}
               accessibilityRole="button"
               accessibilityState={{ selected: favorite }}

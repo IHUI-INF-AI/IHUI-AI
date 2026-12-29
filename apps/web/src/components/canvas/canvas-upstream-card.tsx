@@ -70,7 +70,7 @@ export function CanvasUpstreamCard({
                 {onFillText ? (
                   <Button
                     type="button"
-                    size="2xs"
+                    size="xs"
                     variant="outline"
                     data-testid={`canvas-upstream-fill-${node.id}-${port}`}
                     onClick={() => onFillText(canvasUpstreamOutputText(record))}
@@ -106,7 +106,7 @@ export function CanvasUpstreamCard({
         {onFillText ? (
           <Button
             type="button"
-            size="2xs"
+            size="xs"
             variant="outline"
             data-testid={`canvas-upstream-fill-${node.id}`}
             onClick={() => onFillText(canvasUpstreamOutputText(upstream))}

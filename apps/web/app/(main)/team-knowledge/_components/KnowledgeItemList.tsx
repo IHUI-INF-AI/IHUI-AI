@@ -173,7 +173,7 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
                   <span className="text-muted-foreground text-label">r{row.revision}</span>
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     onClick={() => setEditTarget({ item: row })}
                     disabled={!canEdit}
                     aria-label={t('editBtn')}
@@ -183,7 +183,7 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
                   {row.status === 'draft' && (
                     <Button
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon"
                       onClick={() => changeStatus(row, 'published')}
                       disabled={!canEdit}
                       aria-label={t('publishBtn')}
@@ -194,7 +194,7 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
                   {row.status !== 'archived' && (
                     <Button
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon"
                       onClick={() => changeStatus(row, 'archived')}
                       disabled={!canEdit}
                       aria-label={t('archiveBtn')}
@@ -204,7 +204,7 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
                   )}
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     onClick={() => setHistoryItem(row)}
                     aria-label={t('historyBtn')}
                   >

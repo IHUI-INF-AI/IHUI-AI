@@ -165,7 +165,7 @@ export function LiveDetailScreen() {
         <Button
           variant="default"
 
-          size="md"
+          size="default"
 
           style={styles.entryBtnHit}
 
@@ -178,7 +178,7 @@ export function LiveDetailScreen() {
         <Button
           variant="default"
 
-          size="md"
+          size="default"
 
           style={styles.entryBtnHit}
 

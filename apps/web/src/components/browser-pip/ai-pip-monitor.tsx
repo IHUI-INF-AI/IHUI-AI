@@ -805,7 +805,7 @@ export function AiPipMonitor({
           {tauriHost && (
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={onMinimize}
               aria-label={collapsed ? labels.expandWindow : labels.minimize}
@@ -818,7 +818,7 @@ export function AiPipMonitor({
           {tauriHost && !collapsed && (
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={onToggleMaximize}
               disabled={maxBusy}
@@ -832,7 +832,7 @@ export function AiPipMonitor({
           {tauriHost && (
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={() => void togglePin()}
               disabled={pinBusy}
@@ -845,7 +845,7 @@ export function AiPipMonitor({
           )}
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={reconnect}
             aria-label={labels.reconnect}
@@ -859,7 +859,7 @@ export function AiPipMonitor({
           {!embedded && (
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={onClose}
               aria-label={labels.close}
@@ -921,7 +921,7 @@ export function AiPipMonitor({
                 </span>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   type="button"
                   onClick={() => setTaskExpanded(false)}
                   aria-expanded

@@ -198,7 +198,7 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
           {canPreviewEff && <CanvasVersionMenu versions={versions} onRevert={handleRevert} />}
           <Tooltip content={copyLabel}>
             <Button
-              size="icon-3xs"
+              size="icon-xs"
               onClick={handleCopy}
               aria-label={copyLabel}
               variant="icon-muted"
@@ -208,7 +208,7 @@ export function ArtifactCanvas({ artifact, turnMessageId }: ArtifactCanvasProps)
           </Tooltip>
           <Tooltip content={t('canvasFullscreen')}>
             <Button
-              size="icon-3xs"
+              size="icon-xs"
               onClick={openInCanvas}
               aria-label={t('canvasFullscreen')}
               variant="icon-muted"

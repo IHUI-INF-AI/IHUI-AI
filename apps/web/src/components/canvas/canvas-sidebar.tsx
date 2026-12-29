@@ -92,7 +92,7 @@ export function CanvasSidebar({
           <span className="truncate">{t('sidebarTitle')}</span>
         </span>
         <CloseButton
-          size="2xs"
+          size="xs"
           className="shrink-0"
           aria-label={t('collapseSidebar')}
           onClick={onClose}
@@ -185,7 +185,7 @@ export function CanvasSidebar({
                   </TapTarget>
                   <RowDeleteButton
                     type="button"
-                    size="icon-sm"
+                    size="icon"
                     variant="icon-muted"
                     aria-label={t('deleteCanvas', { title: project.title })}
                     onClick={() => onDeleteProject(project.id)}
@@ -212,7 +212,7 @@ export function CanvasSidebar({
                 <Button
                   key={capability.id}
                   type="button"
-                  size="2xs"
+                  size="xs"
                   variant="outline"
                   data-testid={`canvas-add-capability-${capability.id}`}
                   aria-label={`${capability.label}：${capability.description}`}
@@ -271,7 +271,7 @@ export function CanvasSidebar({
                   {group === '对话' && (
                     <Button
                       type="button"
-                      size="2xs"
+                      size="xs"
                       variant="outline"
                       className="shrink-0 bg-card px-2 text-size-badge hover:border-line-container-strong"
                       onClick={onImportAiPanels}

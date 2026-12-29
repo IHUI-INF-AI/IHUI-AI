@@ -88,7 +88,7 @@ export function TokenListField({
               {!disabled && (
                 <Button
                   variant="icon-muted"
-                  size="icon-3xs"
+                  size="icon-xs"
                   type="button"
                   aria-label={t('removeItem', { name })}
                   onClick={() => onChange(value.filter((item) => item !== name))}

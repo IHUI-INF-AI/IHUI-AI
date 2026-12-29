@@ -459,7 +459,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{tStatic('uiText.annotateImage')}</Text>
           <CloseButton
-            size="2xs"
+            size="xs"
             tone="onDark"
             hitSlop={8}
             onPress={onCancel}
@@ -664,7 +664,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
               />
               <Button
                 variant="tertiary"
-                size="regular"
+                size="default"
                 style={styles.textInputBtn}
                 onPress={confirmPendingText}
                 accessibilityRole="button"
@@ -674,7 +674,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
               </Button>
               <Button
                 variant="tertiary"
-                size="regular"
+                size="default"
                 style={styles.textInputBtn}
                 onPress={cancelPendingText}
                 accessibilityRole="button"
@@ -689,7 +689,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
         <View style={styles.footer}>
           <Button
             variant="tertiary"
-            size="touch"
+            size="lg"
             style={styles.footerBtn}
             onPress={onCancel}
             pressedStyle={styles.panelItemPressed}

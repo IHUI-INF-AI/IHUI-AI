@@ -256,7 +256,7 @@ function UserInfoCardNew({
         <View style={newStyles.inviteRow}>
           <Text style={newStyles.inviteLabel}>{tStatic('uiText.inviteCode')}</Text>
           <Text style={newStyles.inviteCode}>{inviteCode}</Text>
-          <Button variant="default" size="mini" onPress={handleCopyInviteCode}>
+          <Button variant="default" size="xs" onPress={handleCopyInviteCode}>
             <Text style={newStyles.copyBtnText}>{tStatic('chat.msg.copy')}</Text>
           </Button>
         </View>
@@ -284,7 +284,7 @@ function UserInfoCardNew({
         {showRechargeBtn ? (
           <Button
             variant="outline"
-            size="mini"
+            size="xs"
             onPress={onRecharge}
             accessibilityLabel={tStatic('wallet.recharge')}
           >
@@ -297,7 +297,7 @@ function UserInfoCardNew({
       {isVip && onUnsubscribe ? (
         <Button
           variant="outline"
-          size="mini"
+          size="xs"
           style={newStyles.unsubscribeBtn}
           onPress={onUnsubscribe}
           accessibilityLabel={tStatic('uiText.unsubscribe')}
@@ -339,7 +339,7 @@ function UserInfoCardNew({
                 {tStatic('uiText.benefitKnowledgeBase')}
               </Text>
             </View>
-            <Button variant="default" size="regular" onPress={() => setLevelModalVisible(false)}>
+            <Button variant="default" size="default" onPress={() => setLevelModalVisible(false)}>
               <Text style={newStyles.modalCloseBtnText}>{tStatic('a11y.close')}</Text>
             </Button>
           </View>

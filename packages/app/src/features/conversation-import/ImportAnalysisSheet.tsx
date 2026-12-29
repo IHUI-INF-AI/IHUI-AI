@@ -158,7 +158,7 @@ export function ImportAnalysisSheet({
       heightRatio={DIALOG_HEIGHT_RATIOS.nearFull}
       scroll={false}
       headerAction={
-        <Button variant="ghost" size="mini" onPress={onClose}>
+        <Button variant="ghost" size="xs" onPress={onClose}>
           <Text style={styles.close}>{t('conversationImport.analysisClose')}</Text>
         </Button>
       }
@@ -203,7 +203,7 @@ export function ImportAnalysisSheet({
 
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             style={styles.browseToggle}
             onPress={() => setBrowseOpen((v) => !v)}
           >

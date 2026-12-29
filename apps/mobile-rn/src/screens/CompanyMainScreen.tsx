@@ -118,7 +118,7 @@ export function CompanyMainScreen(): React.JSX.Element {
 
           <Button
             variant="secondary"
-            size="touch"
+            size="lg"
             style={styles.cta}
             onPress={() => navigation.navigate('CompanyCapabilities')}
             accessibilityLabel="打开全公司能力库：按部门、能力、页面名或路径检索"

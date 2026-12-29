@@ -143,7 +143,7 @@ export function PluginMarketScreen() {
                 </Text>
                 <Button
                   variant={states[p.id] ? 'tertiary' : 'outline'}
-                  size="mini"
+                  size="xs"
                   onPress={() => void toggle(p.id)}
                 >
                   {states[p.id] ? t('pluginMarket.installed') : t('pluginMarket.install')}
@@ -168,7 +168,7 @@ export function PluginMarketScreen() {
               {p.url ? (
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   onPress={() => {
                     const externalUrl = toAbsoluteUrl(p.url, WEB_BASE_URL)
                     if (externalUrl) void openExternal(externalUrl)

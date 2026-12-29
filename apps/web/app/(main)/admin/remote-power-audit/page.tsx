@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -128,12 +129,12 @@ export default function RemotePowerAuditPage() {
     {
       key: 'userId',
       title: tk('colUser'),
-      render: (item) => <span className="font-mono text-xs">{item.userId}</span>,
+      render: (item) => <span className="font-[weight:inherit] font-mono text-label">{item.userId}</span>,
     },
     {
       key: 'deviceId',
       title: tk('colDevice'),
-      render: (item) => <span className="font-mono text-xs">{item.deviceId}</span>,
+      render: (item) => <span className="font-[weight:inherit] font-mono text-label">{item.deviceId}</span>,
     },
     {
       key: 'action',
@@ -163,7 +164,7 @@ export default function RemotePowerAuditPage() {
       title: tk('colRelay'),
       render: (item) =>
         item.relayDeviceId ? (
-          <span className="font-mono text-xs">{item.relayDeviceId}</span>
+          <span className="font-[weight:inherit] font-mono text-label">{item.relayDeviceId}</span>
         ) : (
           <span className="text-muted-foreground">—</span>
         ),
@@ -173,7 +174,7 @@ export default function RemotePowerAuditPage() {
       title: tk('colError'),
       render: (item) =>
         item.errorCode ? (
-          <span className="text-xs text-muted-foreground">{errorLabel(item.errorCode)}</span>
+          <span className="font-[weight:inherit] text-label text-muted-foreground">{errorLabel(item.errorCode)}</span>
         ) : (
           <span className="text-muted-foreground">—</span>
         ),
@@ -217,7 +218,7 @@ export default function RemotePowerAuditPage() {
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
             {tk('refresh')}
           </Button>
-          <span className="text-xs text-muted-foreground">{tk('totalCount', { total })}</span>
+          <span className="font-[weight:inherit] text-label text-muted-foreground">{tk('totalCount', { total })}</span>
         </div>
       }
     >
@@ -246,3 +247,4 @@ export default function RemotePowerAuditPage() {
     </AdminTablePage>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

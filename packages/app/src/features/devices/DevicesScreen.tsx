@@ -445,7 +445,7 @@ export function DevicesScreen({
                   <View style={styles.actions}>
                     <Button
                       variant="ghost"
-                      size="mini"
+                      size="xs"
                       onPress={() => void toggleDelegate(device.id)}
                       disabled={delegating !== null}
                     >
@@ -454,7 +454,7 @@ export function DevicesScreen({
                         <Text style={styles.link}>{t('devices.delegate')}</Text>
                       </View>
                     </Button>
-                    <Button variant="ghost" size="mini" onPress={() => void toggleTasks(device.id)}>
+                    <Button variant="ghost" size="xs" onPress={() => void toggleTasks(device.id)}>
                       <View style={styles.actionRow}>
                         <ClipboardList size={ICON_SIZES.sm} color={tk.text.primary} />
                         <Text style={styles.link}>{t('devices.tasks')}</Text>
@@ -462,7 +462,7 @@ export function DevicesScreen({
                     </Button>
                     <Button
                       variant="ghost"
-                      size="mini"
+                      size="xs"
                       onPress={() => void onRevoke(device)}
                       disabled={revoking === device.id}
                     >
@@ -626,7 +626,7 @@ export function DevicesScreen({
                                           {file.patch ? (
                                             <Button
                                               variant="ghost"
-                                              size="mini"
+                                              size="xs"
                                               onPress={() =>
                                                 setReview((prev) =>
                                                   prev && prev.taskId === task.id
@@ -658,7 +658,7 @@ export function DevicesScreen({
                                     <View style={styles.actions}>
                                       <Button
                                         variant="ghost"
-                                        size="mini"
+                                        size="xs"
                                         onPress={() => {
                                           const paths = review.files
                                             .filter((f) => review.selected[f.path])
@@ -679,7 +679,7 @@ export function DevicesScreen({
                                       </Button>
                                       <Button
                                         variant="ghost"
-                                        size="mini"
+                                        size="xs"
                                         onPress={() => void onApproval(task, 'rejected')}
                                       >
                                         <View style={styles.actionRow}>
@@ -697,7 +697,7 @@ export function DevicesScreen({
                                 ) : (
                                   <Button
                                     variant="ghost"
-                                    size="mini"
+                                    size="xs"
                                     onPress={() => void onApproval(task)}
                                   >
                                     <View style={styles.actionRow}>
@@ -710,7 +710,7 @@ export function DevicesScreen({
                                 <View style={styles.actionRow}>
                                   <Button
                                     variant="ghost"
-                                    size="mini"
+                                    size="xs"
                                     onPress={() => void onApproval(task)}
                                   >
                                     <View style={styles.actionRow}>
@@ -720,7 +720,7 @@ export function DevicesScreen({
                                   </Button>
                                   <Button
                                     variant="ghost"
-                                    size="mini"
+                                    size="xs"
                                     onPress={() => void onApproval(task, 'approved')}
                                   >
                                     <View style={styles.actionRow}>
@@ -732,7 +732,7 @@ export function DevicesScreen({
                                   </Button>
                                   <Button
                                     variant="ghost"
-                                    size="mini"
+                                    size="xs"
                                     onPress={() => void onApproval(task, 'rejected')}
                                   >
                                     <View style={styles.actionRow}>
@@ -747,7 +747,7 @@ export function DevicesScreen({
                               task.status === 'running' ? (
                               <Button
                                 variant="ghost"
-                                size="mini"
+                                size="xs"
                                 onPress={() => void onTaskAction(task.id, 'cancel')}
                               >
                                 <View style={styles.actionRow}>
@@ -758,7 +758,7 @@ export function DevicesScreen({
                             ) : task.status === 'failed' || task.status === 'expired' ? (
                               <Button
                                 variant="ghost"
-                                size="mini"
+                                size="xs"
                                 onPress={() => void onTaskAction(task.id, 'retry')}
                               >
                                 <View style={styles.actionRow}>

@@ -70,7 +70,7 @@ export function MasterMonetizeBoard({
           {guest ? null : (
             <Button
               variant="ghost"
-              size="2xs"
+              size="xs"
               onClick={b.refreshAll}
               aria-label={t('refreshAria')}
               className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
@@ -81,7 +81,7 @@ export function MasterMonetizeBoard({
           )}
           <Button
             variant="bare"
-            size="icon-2xs"
+            size="icon-xs"
             type="button"
             onClick={onClose}
             aria-label={t('closeAria')}

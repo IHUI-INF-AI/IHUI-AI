@@ -90,7 +90,7 @@ function TreeNode({
         {hasChildren ? (
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={(e) => {
               e.stopPropagation()

@@ -36,7 +36,7 @@ export function CompactionBoundaryNote({ boundary }: CompactionBoundaryNoteProps
     <View style={styles.card} testID="compaction-boundary-note">
       <Button
         variant="ghost"
-        size="mini"
+        size="xs"
         accessibilityState={{ expanded }}
         style={styles.header}
         onPress={() => setExpanded((value) => !value)}

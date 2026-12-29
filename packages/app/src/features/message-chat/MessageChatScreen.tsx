@@ -94,7 +94,7 @@ export function MessageChatScreen({
         <ErrorToast message={error} />
         <Button
           variant="default"
-          size="touch"
+          size="lg"
           accessibilityRole="button"
           style={styles.btn}
           onPress={onBack}
@@ -140,7 +140,7 @@ export function MessageChatScreen({
         />
         <Button
           variant="default"
-          size="touch"
+          size="lg"
           style={styles.sendBtn}
           onPress={onSend}
           disabled={!input.trim() || sending}

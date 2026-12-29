@@ -219,7 +219,7 @@ export function WorkbenchShell({ conversationId }: WorkbenchShellProps) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-2xs"
+                  size="icon-xs"
                   onClick={handleSplit}
                   aria-label={t('workbenchSplit')}
                 >

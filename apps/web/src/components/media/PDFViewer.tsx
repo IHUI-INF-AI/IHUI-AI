@@ -351,7 +351,7 @@ export function PDFViewer({
             <span className="inline-flex">
               <Button
                 variant="bare"
-                size="icon-3xs"
+                size="icon-xs"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
                 aria-label={t('previous')}
@@ -368,7 +368,7 @@ export function PDFViewer({
             <span className="inline-flex">
               <Button
                 variant="bare"
-                size="icon-3xs"
+                size="icon-xs"
                 onClick={() => setPage((p) => Math.min(numPages, p + 1))}
                 disabled={page >= numPages}
                 aria-label={t('next')}
@@ -383,7 +383,7 @@ export function PDFViewer({
           <Tooltip content={t('zoomOut')}>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               onClick={() => setScale((s) => Math.max(0.5, s - 0.2))}
               aria-label={t('zoomOut')}
               className="text-muted-foreground transition-colors hover:bg-accent"
@@ -395,7 +395,7 @@ export function PDFViewer({
           <Tooltip content={t('zoomIn')}>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               onClick={() => setScale((s) => Math.min(3, s + 0.2))}
               aria-label={t('zoomIn')}
               className="text-muted-foreground transition-colors hover:bg-accent"
@@ -448,7 +448,7 @@ export function PDFViewer({
           <Tooltip content={textSelectable ? t('textSelectionOff') : t('textSelectionOn')}>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               onClick={() => setTextSelectable((v) => !v)}
               className={cn(
                 'transition-colors hover:bg-accent',

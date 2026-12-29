@@ -361,7 +361,7 @@ export default function SecurityCenterScreen() {
 
               <Button
                 variant="default"
-                size="touch"
+                size="lg"
                 style={styles.button}
                 disabled={recoveryBusy}
                 onPress={onRegenRecoveryCodes}
@@ -381,7 +381,7 @@ export default function SecurityCenterScreen() {
               />
               <Button
                 variant="destructive-outline"
-                size="touch"
+                size="lg"
                 style={styles.button}
                 onPress={onDisable2fa}
                 disabled={busy || password.length === 0}
@@ -415,7 +415,7 @@ export default function SecurityCenterScreen() {
               />
               <Button
                 variant="default"
-                size="touch"
+                size="lg"
                 style={styles.button}
                 onPress={onVerify2fa}
                 disabled={busy}
@@ -428,7 +428,7 @@ export default function SecurityCenterScreen() {
               <Text style={styles.muted}>{t('securityCenter.twoFactor.disabled')}</Text>
               <Button
                 variant="default"
-                size="touch"
+                size="lg"
                 style={styles.button}
                 onPress={onEnable2fa}
                 disabled={busy}
@@ -474,7 +474,7 @@ export default function SecurityCenterScreen() {
                     {t('settings.sessionExpiresAt')} {formatLocalDateTime(s.expiresAt, locale)}
                   </Text>
                 </View>
-                <Button variant="ghost" size="mini" onPress={() => onRevoke(s)}>
+                <Button variant="ghost" size="xs" onPress={() => onRevoke(s)}>
                   <Text style={styles.revoke}>{t('securityCenter.sessions.revoke')}</Text>
                 </Button>
               </View>
@@ -512,7 +512,7 @@ export default function SecurityCenterScreen() {
 
         <Button
           variant="ghost"
-          size="mini"
+          size="xs"
           className="h-auto"
           style={styles.linkRow}
           onPress={() => navigation.navigate('SecuritySettings')}

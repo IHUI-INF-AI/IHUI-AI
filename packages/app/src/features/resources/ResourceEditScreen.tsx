@@ -374,7 +374,7 @@ export function ResourceEditScreen({
                 </Text>
                 <Button
                   variant="tertiary"
-                  size="mini"
+                  size="xs"
                   onPress={() => {
                     setFileUrl('')
                     setFileType('')
@@ -408,7 +408,7 @@ export function ResourceEditScreen({
         <View style={styles.actions}>
           <Button
             variant="default"
-            size="regular"
+            size="default"
             onPress={onSave}
             disabled={saving}
             style={styles.primaryBtn}
@@ -420,7 +420,7 @@ export function ResourceEditScreen({
           </Button>
           <Button
             variant="tertiary"
-            size="regular"
+            size="default"
             onPress={onBack}
             accessibilityLabel={t('resourceEdit.cancel')}
           >

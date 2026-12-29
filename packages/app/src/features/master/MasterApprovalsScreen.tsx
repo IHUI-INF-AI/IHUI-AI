@@ -117,7 +117,7 @@ export function MasterApprovalsScreen({
         {onRefresh ? (
           <Button
             variant="outline"
-            size="mini"
+            size="xs"
             onPress={onRefresh}
             style={styles.headerAction as ViewStyle}
             accessibilityRole="button"

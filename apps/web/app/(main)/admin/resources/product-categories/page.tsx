@@ -56,7 +56,7 @@ function TreeRow({ node, depth }: { node: ProductTreeNode; depth: number }) {
         {hasChildren ? (
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={() => setOpen((v) => !v)}
             className="text-muted-foreground hover:bg-muted"

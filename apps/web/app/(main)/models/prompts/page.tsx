@@ -391,7 +391,7 @@ export default function PromptsPage() {
                               <TooltipTrigger asChild>
                                 <Button
                                   variant="bare"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   type="button"
                                   className="text-muted-foreground transition-colors hover:text-foreground"
                                   onClick={() => openView(p.name)}
@@ -405,7 +405,7 @@ export default function PromptsPage() {
                               <TooltipTrigger asChild>
                                 <Button
                                   variant="bare"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   type="button"
                                   className="text-muted-foreground transition-colors hover:text-foreground"
                                   onClick={() => openEdit(p)}
@@ -419,7 +419,7 @@ export default function PromptsPage() {
                               <TooltipTrigger asChild>
                                 <Button
                                   variant="bare"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   type="button"
                                   className="text-muted-foreground transition-colors hover:text-foreground"
                                   onClick={() => openHistory(p.name)}

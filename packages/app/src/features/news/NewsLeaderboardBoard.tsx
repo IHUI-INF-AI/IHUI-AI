@@ -165,7 +165,7 @@ export function NewsLeaderboardBoard({ t, colorScheme = 'light', header, onOpenL
                   <>
                     <Button
                       variant="ghost"
-                      size="mini"
+                      size="xs"
                       onPress={() => setExpandedId(expanded ? null : entry.id)}
                     >
                       {expanded ? t('aiNews.modelCenter.collapseCapability') : t('aiNews.modelCenter.expandCapability')}

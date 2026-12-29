@@ -128,7 +128,7 @@ export function NewsAlertRuleForm({
         </h3>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={onCancel}
           className="text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"

@@ -258,7 +258,7 @@ export default function ImagePreviewModal({
             <ShareButton
               label={shareLabel ?? t('profile.shareBtn')}
               variant="overlay-soft"
-              size="mini"
+              size="xs"
               iconSize={ICON_SIZES.sm}
               onPress={() => onShare(current)}
               hitSlop={8}

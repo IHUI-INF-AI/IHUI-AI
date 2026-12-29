@@ -93,7 +93,7 @@ export function ReasoningEffortAxis({
         {hasRail ? (
           <Button
             variant="icon-muted"
-            size="icon-2xs"
+            size="icon-xs"
             accessibilityRole="button"
             accessibilityLabel={t('chat.reasoningEffortLabel')}
             accessibilityState={{ expanded, disabled }}
@@ -111,7 +111,7 @@ export function ReasoningEffortAxis({
         {onRefreshModels ? (
           <Button
             variant="icon-muted"
-            size="icon-2xs"
+            size="icon-xs"
             accessibilityRole="button"
             accessibilityLabel={
               refreshingModels ? t('chat.modelRefreshRunning') : t('chat.modelRefresh')

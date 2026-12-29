@@ -141,7 +141,7 @@ export function ListDialog({
               <View style={styles.headerRight}>
                 {headerAction}
                 <CloseButton
-                  size="2xs"
+                  size="xs"
                   hitSlop={8}
                   onPress={onClose}
                   accessibilityLabel={closeLabel}

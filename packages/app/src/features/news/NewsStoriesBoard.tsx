@@ -138,7 +138,7 @@ export function NewsStoriesBoard({ t, colorScheme = 'light', header, onOpenArtic
               />
             ))}
             {hasActiveFilter ? (
-              <Button variant="tertiary" size="mini" onPress={resetFilters}>
+              <Button variant="tertiary" size="xs" onPress={resetFilters}>
                 <Text style={styles.actionText}>{t('aiNews.newsStories.clearFilters')}</Text>
               </Button>
             ) : null}
@@ -322,7 +322,7 @@ function StoryCard({
         ) : null}
       </View>
       <View style={styles.actionRow}>
-        <Button variant="secondary" size="mini" onPress={onOpen}>
+        <Button variant="secondary" size="xs" onPress={onOpen}>
           <Text style={styles.secondaryActionText}>{t('newsFeedUi.storyViewChronicle')}</Text>
         </Button>
       </View>

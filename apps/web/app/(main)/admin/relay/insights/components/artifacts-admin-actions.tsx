@@ -94,7 +94,7 @@ function DialogHeader({
         <h4 className="text-body font-medium">{title}</h4>
         {hint && <p className="text-label text-muted-foreground">{hint}</p>}
       </div>
-      <Button size="icon-3xs" variant="ghost" onClick={onClose} aria-label={closeLabel}>
+      <Button size="icon-xs" variant="ghost" onClick={onClose} aria-label={closeLabel}>
         <X className="h-3.5 w-3.5" aria-hidden />
       </Button>
     </div>

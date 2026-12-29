@@ -101,7 +101,7 @@ export function EditIntentBar({
         </TapTarget>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           aria-label={t('cancel')}
           onClick={onDismiss}

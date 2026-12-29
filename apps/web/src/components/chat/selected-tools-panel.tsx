@@ -89,7 +89,7 @@ function ToolChip({ tool, onRemove }: { tool: SelectedToolItem; onRemove?: (id: 
         {onRemove && (
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={() => onRemove(tool.id)}
             aria-label={t('removeTool', { name: tool.name })}

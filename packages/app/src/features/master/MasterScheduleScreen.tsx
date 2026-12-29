@@ -449,7 +449,7 @@ export function MasterScheduleScreen({
       <View style={styles.formActions}>
         <Button
           variant="secondary"
-          size="mini"
+          size="xs"
           style={styles.secondaryButton}
           onPress={closeForm}
           disabled={busy === 'form'}
@@ -459,7 +459,7 @@ export function MasterScheduleScreen({
         </Button>
         <Button
           variant="default"
-          size="mini"
+          size="xs"
           style={styles.primaryButton}
           onPress={() => void submitForm()}
           disabled={busy === 'form'}
@@ -533,7 +533,7 @@ export function MasterScheduleScreen({
             {onCreate ? (
               <Button
                 variant="default"
-                size="mini"
+                size="xs"
                 style={styles.emptyButton}
                 onPress={openCreate}
                 accessibilityLabel={t('master.schedule.newTask')}
@@ -568,7 +568,7 @@ export function MasterScheduleScreen({
                   {onCreate ? (
                     <Button
                       variant="default"
-                      size="mini"
+                      size="xs"
                       style={styles.primaryButton}
                       onPress={openCreate}
                       accessibilityLabel={t('master.schedule.newTask')}
@@ -642,7 +642,7 @@ export function MasterScheduleScreen({
                         {item.lastResult || item.lastError ? (
                           <Button
                             variant="ghost"
-                            size="mini"
+                            size="xs"
                             style={{ alignSelf: 'flex-start' }}
                             onPress={() => setExpandedId(expanded ? '' : item.taskId)}
                             accessibilityLabel={
@@ -669,7 +669,7 @@ export function MasterScheduleScreen({
                           {onToggle ? (
                             <Button
                               variant="secondary"
-                              size="mini"
+                              size="xs"
                               style={styles.secondaryButton}
                               onPress={() => void togglePause(item)}
                               disabled={busyAny}
@@ -695,7 +695,7 @@ export function MasterScheduleScreen({
                           {onRun ? (
                             <Button
                               variant="secondary"
-                              size="mini"
+                              size="xs"
                               style={styles.secondaryButton}
                               onPress={() => void runNow(item)}
                               disabled={busyAny}
@@ -713,7 +713,7 @@ export function MasterScheduleScreen({
                           {onUpdate ? (
                             <Button
                               variant="secondary"
-                              size="mini"
+                              size="xs"
                               style={styles.secondaryButton}
                               onPress={() => openEdit(item)}
                               disabled={busyAny}
@@ -729,7 +729,7 @@ export function MasterScheduleScreen({
                           {onDelete ? (
                             <Button
                               variant={confirming ? 'destructive-soft' : 'secondary'}
-                              size="mini"
+                              size="xs"
                               style={styles.secondaryButton}
                               onPress={() => requestDelete(item)}
                               disabled={busyAny}

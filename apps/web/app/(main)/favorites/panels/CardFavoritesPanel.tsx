@@ -145,7 +145,7 @@ export function CardFavoritesPanel() {
                               aria-label="查看"
                               className={iconButtonClasses('compact')}
                             >
-                              <ShareGlyph className={ICON_BUTTON_SIZES['3xs'].icon} />
+                              <ShareGlyph className={ICON_BUTTON_SIZES.xs.icon} />
                             </Link>
                           </Tooltip>
                           <Tooltip content="取消收藏">

@@ -411,7 +411,7 @@ export function QueueInteractionBar({
                         <span className="inline-flex">
                           <Button
                             variant="bare"
-                            size="icon-3xs"
+                            size="icon-xs"
                             type="button"
                             className={cn(
                               'shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -433,7 +433,7 @@ export function QueueInteractionBar({
                       <span className="inline-flex">
                         <Button
                           variant="bare"
-                          size="icon-3xs"
+                          size="icon-xs"
                           type="button"
                           className={cn(
                             'shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -454,7 +454,7 @@ export function QueueInteractionBar({
                       <span className="inline-flex">
                         <Button
                           variant="bare"
-                          size="icon-3xs"
+                          size="icon-xs"
                           type="button"
                           className={cn(
                             'shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground',

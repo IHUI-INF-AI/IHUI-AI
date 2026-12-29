@@ -110,7 +110,7 @@ function OrgRow({ item, ctx }: { item: UnifiedAgentItem; ctx: CreatedAgentsCtx }
       <Button
         type="button"
         variant="ghost"
-        size="icon-3xs"
+        size="icon-xs"
         aria-label={t('rowAria', { name: label.title })}
         onClick={() => setBriefOpen(true)}
         className="ml-auto shrink-0 [&_svg]:size-3.5"

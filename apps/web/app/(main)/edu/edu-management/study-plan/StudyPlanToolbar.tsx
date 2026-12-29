@@ -74,7 +74,7 @@ export function StudyPlanToolbar({
           <Button
             aria-label={t('newTermTitle')}
             variant="outline"
-            size="icon-sm"
+            size="icon"
             onClick={onOpenTermDialog}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -112,7 +112,7 @@ export function StudyPlanToolbar({
           <Button
             aria-label={t('newClassTitle')}
             variant="outline"
-            size="icon-sm"
+            size="icon"
             onClick={onOpenClassDialog}
             disabled={!selectedTermId}
           >

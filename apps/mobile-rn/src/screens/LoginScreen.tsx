@@ -1278,7 +1278,7 @@ export function LoginScreen() {
           <View style={styles.tokenLoginWrap}>
             <Button
               variant="ghost"
-              size="regular"
+              size="default"
               style={styles.tokenLoginToggle}
               onPress={() => {
                 setTokenPanelOpen((v) => !v)
@@ -1314,7 +1314,7 @@ export function LoginScreen() {
                 <ErrorToast message={tokenToast} />
                 <Button
                   variant="default"
-                  size="md"
+                  size="default"
                   onPress={() => void handleTokenLogin()}
                   disabled={tokenLoading}
                   accessibilityRole="button"
@@ -1393,7 +1393,7 @@ export function LoginScreen() {
             <View style={styles.agreementModalFooter}>
               <Button
                 variant="secondary"
-                size="touch"
+                size="lg"
                 style={styles.agreementModalCancelBtn}
                 onPress={closeAgreementModal}
                 accessibilityRole="button"
@@ -1403,7 +1403,7 @@ export function LoginScreen() {
               </Button>
               <Button
                 variant="default"
-                size="touch"
+                size="lg"
                 style={styles.agreementModalConfirmBtn}
                 onPress={confirmAgreement}
                 accessibilityRole="button"
@@ -1454,7 +1454,7 @@ export function LoginScreen() {
             <View style={styles.agreementModalFooter}>
               <Button
                 variant="secondary"
-                size="touch"
+                size="lg"
                 style={styles.agreementModalCancelBtn}
                 onPress={cancel2fa}
                 accessibilityRole="button"

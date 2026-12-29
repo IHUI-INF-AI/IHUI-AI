@@ -146,7 +146,7 @@ export default function AdminDistributionRulesPage() {
           <Button
             aria-label={t('editAria')}
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             onClick={() => openEdit(it)}
           >
             <Pencil className="h-3.5 w-3.5" />

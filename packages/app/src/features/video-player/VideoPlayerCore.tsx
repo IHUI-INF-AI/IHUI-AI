@@ -305,7 +305,7 @@ export function VideoPlayerCore({
         </Text>
         <Button
           variant="overlay-soft"
-          size="mini"
+          size="xs"
           onPress={toggleFullscreen}
           accessibilityLabel={labels.fullscreen}
           hitSlop={VP_CONTROL_BUTTON_HIT_SLOP_PX}
@@ -324,7 +324,7 @@ export function VideoPlayerCore({
         <View className="flex-row items-center" style={{ gap: VP_CONTROL_GAP_PX }}>
           <Button
             variant="overlay-soft"
-            size="mini"
+            size="xs"
             onPress={togglePlay}
             accessibilityLabel={paused ? labels.play : labels.pause}
             hitSlop={VP_CONTROL_BUTTON_HIT_SLOP_PX}
@@ -337,7 +337,7 @@ export function VideoPlayerCore({
           </Button>
           <Button
             variant="overlay-soft"
-            size="mini"
+            size="xs"
             onPress={cycleRate}
             accessibilityLabel={labels.rate}
             hitSlop={VP_CONTROL_BUTTON_HIT_SLOP_PX}

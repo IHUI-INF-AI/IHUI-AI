@@ -46,7 +46,7 @@ export function NewsStoryDetailModal({
         <View style={styles.sheet}>
           <View style={styles.actionRow}>
             <Text style={styles.sectionTitle}>{t('aiNews.newsStories.detailTitle')}</Text>
-            <Button variant="tertiary" size="mini" onPress={onClose}>
+            <Button variant="tertiary" size="xs" onPress={onClose}>
               <Text style={styles.actionText}>{t('common.close')}</Text>
             </Button>
           </View>
@@ -198,7 +198,7 @@ function StoryDetailBody({
               <View style={styles.actionRow}>
                 <Button
                   variant="tertiary"
-                  size="mini"
+                  size="xs"
                   onPress={() => {
                     onClose()
                     onOpenArticle(item.articleId as string)

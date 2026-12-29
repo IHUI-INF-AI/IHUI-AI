@@ -149,7 +149,7 @@ export function MasterMessageRow({
             {onCopy ? (
               <Button
                 variant="icon-muted"
-                size="icon-sm"
+                size="icon"
                 onPress={copyReply}
                 accessibilityLabel={
                   copied ? t('master.messageRow.copied') : t('master.messageRow.copyReply')
@@ -165,7 +165,7 @@ export function MasterMessageRow({
             {!item.error && onSpeak ? (
               <Button
                 variant="icon-muted"
-                size="icon-sm"
+                size="icon"
                 onPress={() => {
                   if (speaking) {
                     onStopSpeak?.()
@@ -233,7 +233,7 @@ export function MasterSessionRow({
       {onDelete ? (
         <Button
           variant="icon-muted"
-          size="icon-3xs"
+          size="icon-xs"
 
           onPress={() => onDelete?.(item.sessionId)}
 
@@ -346,7 +346,7 @@ export function MasterAgentRow({
             {canChat ? (
               <Button
                 variant="secondary"
-                size="mini"
+                size="xs"
                 style={styles.agentActionButton}
                 onPress={() => onOpenAgentChat?.(definitionId ?? '', item.name)}
                 accessibilityLabel={t('master.items.chatA11y', { name: item.name })}
@@ -358,7 +358,7 @@ export function MasterAgentRow({
             {canOpen ? (
               <Button
                 variant="secondary"
-                size="mini"
+                size="xs"
                 style={styles.agentActionButton}
                 onPress={() => onOpenAgent?.(item.id)}
                 accessibilityLabel={t('master.items.detailA11y', { name: item.name })}
@@ -369,7 +369,7 @@ export function MasterAgentRow({
             {canEdit ? (
               <Button
                 variant="secondary"
-                size="mini"
+                size="xs"
                 style={styles.agentActionButton}
                 onPress={() => onEditDefinition(definitionId ?? '')}
                 accessibilityLabel={t('master.items.editPromptA11y', { name: item.name })}
@@ -384,7 +384,7 @@ export function MasterAgentRow({
       {!selectionMode && canDelete ? (
         <Button
           variant="icon-muted"
-          size="icon-2xs"
+          size="icon-xs"
           onPress={() => {
             if (canDeleteWorkspace) onConfirmWorkspace(item.id)
             else onConfirmDefinition(item.id)

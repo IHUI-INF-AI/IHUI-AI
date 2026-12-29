@@ -218,7 +218,7 @@ export function CourseHomeworkScreen({
                     <View style={styles.answerActions}>
                       <Button
                         variant="ghost"
-                        size="regular"
+                        size="default"
                         style={styles.cancelBtn}
                         onPress={() => onSelect(item.id)}
                       >

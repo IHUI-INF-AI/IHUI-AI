@@ -48,7 +48,7 @@ export function AgentLibraryMcpRow({
           aria-label={t('enableAria', { name: s.name })}
         />
         <Button
-          size="icon-sm"
+          size="icon"
           variant="ghost"
           onClick={() => onEdit(s)}
           aria-label={t('editAria', { name: s.name })}
@@ -56,7 +56,7 @@ export function AgentLibraryMcpRow({
           <Pencil className="h-4 w-4" aria-hidden />
         </Button>
         <Button
-          size="icon-sm"
+          size="icon"
           variant="ghost"
           onClick={() => onRemove(s.name)}
           aria-label={t('deleteAria', { name: s.name })}

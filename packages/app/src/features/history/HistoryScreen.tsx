@@ -150,7 +150,7 @@ export function HistoryScreen({
                 {onDeleteItem ? (
                   <Button
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
 
                     accessibilityLabel={t('history.delete')}
                     accessibilityState={{ disabled: deletingId === item.id }}

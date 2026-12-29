@@ -34,7 +34,7 @@ export function BreakpointSection() {
         >
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             onClick={() => toggleBreakpoint(b.id)}
             className="text-muted-foreground"
             aria-label={t('debug.toggle')}

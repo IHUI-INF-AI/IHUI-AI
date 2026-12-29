@@ -130,7 +130,7 @@ function RawTextBlock({ title, readout }: { title: string; readout: RawTextReado
         {readout.text !== null && (
           <Tooltip content={copied ? t('copied') : t('copyBody')}>
             <span className="inline-flex">
-              <Button size="icon-2xs" variant="ghost" onClick={() => void copy(readout.text ?? '')}>
+              <Button size="icon-xs" variant="ghost" onClick={() => void copy(readout.text ?? '')}>
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 <span className="sr-only">{t('copyTitle', { title })}</span>
               </Button>

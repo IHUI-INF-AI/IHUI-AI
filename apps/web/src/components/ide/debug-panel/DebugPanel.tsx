@@ -268,7 +268,7 @@ export function DebugPanel() {
       <div className="flex items-center gap-1 px-2 py-1.5">
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           onClick={onPlay}
           disabled={loading}
           className={cn(
@@ -281,7 +281,7 @@ export function DebugPanel() {
         </Button>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           disabled={loading}
           className={cn(ctrlBtn, 'text-amber-600')}
           aria-label={t('debug.pause')}
@@ -290,7 +290,7 @@ export function DebugPanel() {
         </Button>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           onClick={onStop}
           disabled={loading}
           className={cn(ctrlBtn, 'text-red-600')}
@@ -300,7 +300,7 @@ export function DebugPanel() {
         </Button>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           onClick={() => onStep('next')}
           disabled={loading || !sessionId}
           className={cn(ctrlBtn, 'text-muted-foreground')}
@@ -310,7 +310,7 @@ export function DebugPanel() {
         </Button>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           onClick={() => onStep('stepIn')}
           disabled={loading || !sessionId}
           className={cn(ctrlBtn, 'text-muted-foreground')}
@@ -320,7 +320,7 @@ export function DebugPanel() {
         </Button>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           onClick={() => onStep('stepOut')}
           disabled={loading || !sessionId}
           className={cn(ctrlBtn, 'text-muted-foreground')}
@@ -330,7 +330,7 @@ export function DebugPanel() {
         </Button>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           onClick={onPlay}
           disabled={loading || !sessionId}
           className={cn(ctrlBtn, 'text-muted-foreground')}

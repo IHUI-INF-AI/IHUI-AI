@@ -278,7 +278,7 @@ export function LivePlayer({
           <div className="flex items-center gap-2 text-white">
             <Button
               variant="bare"
-              size="icon-2xs"
+              size="icon-xs"
               onClick={togglePlay}
               aria-label={playing ? t('pause') : t('play')}
               className="hover:bg-white/20"
@@ -287,7 +287,7 @@ export function LivePlayer({
             </Button>
             <Button
               variant="bare"
-              size="icon-2xs"
+              size="icon-xs"
               onClick={toggleMute}
               aria-label={mutedState ? t('unmute') : t('mute')}
               className="hover:bg-white/20"
@@ -299,7 +299,7 @@ export function LivePlayer({
             </span>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               onClick={fullscreen}
               aria-label={t('fullscreen')}
               className="ml-auto hover:bg-white/20"

@@ -86,7 +86,7 @@ export function UnitWorkbench() {
           />
           <Button
             aria-label={t('refreshOverview')}
-            size="icon-sm"
+            size="icon"
             variant="ghost"
             onClick={() => void loadOverview()}
             disabled={loading}
@@ -341,7 +341,7 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
         </NativeSelect>
         <Button
           aria-label={t('refreshEmployees')}
-          size="icon-sm"
+          size="icon"
           variant="ghost"
           onClick={() => void load()}
           disabled={loading}

@@ -74,30 +74,18 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
     },
     size: {
       ...SHARED_BUTTON_SIZE_CLASSES,
-      // lg 已收进基座(h-10 px-8,取 web 定稿),RN 原 h-12 px-6 随本票统一 —— 现读 RN 侧 size="lg"
-      // 显式传参 0 处,所以这次收敛不冲击既有布局。
-      // **md 是 RN 独占档**(h-10=40),不在"同档名必须同值"的射程内,但它使 RN 的默认按钮
-      // (defaultVariants size='md')仍比 web 的 default(h-9=36) 高 4px。动它等于全站 RN 按钮变矮,
-      // 而 40px 是移动端触摸目标的余量 —— 属另一格决定,已登记台账,不在本票顺手改。
-      // mini/regular/touch 与 rnControlHeight 24/36/44 一一对齐,sm/md 对应 compact/medium。
-      // 2026-12-30 高度整合:全端按钮统一四档 28/32/36/40(旧档名保留作同高兼容别名)。
-      mini: 'h-7 px-2',
-      regular: 'h-9 px-4',
+      // 2026-12-30 全端统一四档高度:28(xs) / 32(sm) / 36(default) / 40(lg),
+      // 图标按钮同源四档:28(icon-xs) / 32(icon) / 36(icon-lg) / 40(icon-xl)。
+      xs: 'h-7 px-2',
+      default: 'h-9 px-4',
       lg: SHARED_BUTTON_SIZE_CLASSES.lg,
-      md: 'h-9 px-4',
-      touch: 'h-10 px-4',
-      // 图标按钮尺寸档(与 Web icon-* 同源,全部引用 design-tokens icon-button.ts 五档表):
-      // 以前 RN 侧图标按钮只能 `<Tappable style={styles.iconBtn}>` 自绘,导致关闭/工具钮尺寸散落。
-      'icon-3xs': ICON_BUTTON_SIZES['3xs'].box,
-      'icon-2xs': ICON_BUTTON_SIZES['2xs'].box,
-      'icon-xs': ICON_BUTTON_SIZES.sm.box,
-      'icon-sm': ICON_BUTTON_SIZES.sm.box,
+      'icon-xs': ICON_BUTTON_SIZES.xs.box,
       icon: ICON_BUTTON_SIZES.sm.box,
       'icon-lg': ICON_BUTTON_SIZES.lg.box,
       'icon-xl': ICON_BUTTON_SIZES.xl.box,
     },
   },
-  defaultVariants: { variant: 'default', size: 'md' },
+  defaultVariants: { variant: 'default', size: 'default' },
 })
 
 export interface ButtonProps
@@ -355,22 +343,18 @@ export function buttonLabelColor(tk: RnThemeTokens, variant?: string): string {
 export const BUTTON_DISABLED_OPACITY = 0.5
 
 const BUTTON_PADDING_X: Record<string, number> = {
-  mini: rnSpacing.sm,
+  xs: rnSpacing.sm,
   sm: rnSpacing.md,
-  regular: rnSpacing.lg,
+  default: rnSpacing.lg,
   lg: rnSpacing['3xl'],
-  md: rnSpacing.lg,
-  touch: rnSpacing.lg,
 }
 
 /** 尺寸档到控件高度真相源 rnControlHeight 的映射；minHeight 兜底 h-auto/自定义高度覆盖时仍守住统一档位。 */
 const BUTTON_MIN_HEIGHT: Record<string, number> = {
-  mini: BUTTON_HEIGHT.xs,
+  xs: BUTTON_HEIGHT.xs,
   sm: BUTTON_HEIGHT.sm,
+  default: BUTTON_HEIGHT.default,
   lg: BUTTON_HEIGHT.lg,
-  md: BUTTON_HEIGHT.default,
-  regular: BUTTON_HEIGHT.default,
-  touch: BUTTON_HEIGHT.lg,
 }
 
 /**
@@ -497,8 +481,8 @@ export function Button({
   const isBare = variantKey === 'bare'
   const flatStyle = flattenButtonStyle(style)
   const ownHeight = 'height' in flatStyle || 'minHeight' in flatStyle
-  const minHeight = isBare ? undefined : BUTTON_MIN_HEIGHT[size ?? 'md']
-  const paddingHorizontal = isBare ? undefined : BUTTON_PADDING_X[size ?? 'md']
+  const minHeight = isBare ? undefined : BUTTON_MIN_HEIGHT[size ?? 'default']
+  const paddingHorizontal = isBare ? undefined : BUTTON_PADDING_X[size ?? 'default']
   // 图标档的高度由 h-*/w-* 尺寸类直接给,不落 minHeight(免与固定方形盒互相撑高)。
   // bare 档不注入任何基座样式,否则会盖掉调用方 className/style 的 flex 方向与盒模型。
   const baseStyle: ViewStyle = isBare

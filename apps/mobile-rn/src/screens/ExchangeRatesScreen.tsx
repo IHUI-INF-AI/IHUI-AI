@@ -130,7 +130,7 @@ export function ExchangeRatesScreen() {
         />
         <Button
           variant="default"
-          size="regular"
+          size="default"
           loading={busy}
           disabled={busy}
           onPress={() => void convert()}

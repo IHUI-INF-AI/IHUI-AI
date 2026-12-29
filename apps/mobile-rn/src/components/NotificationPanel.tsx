@@ -193,7 +193,7 @@ export function PushBanner({
                   ) : null}
                 </View>
                 <CloseButton
-                  size="3xs"
+                  size="xs"
                   onPress={(e) => {
                     e.stopPropagation()
                     onClose?.()

@@ -54,7 +54,7 @@ export function PlusButton({ active = false, onPress, disabled = false, label }:
   return (
     <Button
       variant={active ? 'default' : 'icon-muted'}
-      size="icon-sm"
+      size="icon"
       onPress={onPress}
       disabled={disabled}
       hitSlop={4}

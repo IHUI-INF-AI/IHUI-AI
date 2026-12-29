@@ -267,7 +267,7 @@ export function PublishScreen({
                       // 面档整档下移到内层 ⇒ 钮尺寸、间距与淡出范围不变;busy 判定留在原条件里未改。
                       <Button
                         variant="outline"
-                        size="mini"
+                        size="xs"
                         onPress={() => onCancelTask(item)}
                         disabled={busy}
                         accessibilityLabel={t('publish.cancelTask')}

@@ -300,7 +300,7 @@ export default function EduCourseLearnPage() {
                 />
                 <Button
                   aria-label="发送提问"
-                  size="icon-sm"
+                  size="icon"
                   variant="outline"
                   disabled={!qaText.trim() || qaMut.isPending}
                   onClick={() => qaMut.mutate()}

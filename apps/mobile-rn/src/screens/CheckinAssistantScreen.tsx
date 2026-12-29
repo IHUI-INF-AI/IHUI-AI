@@ -223,7 +223,7 @@ export default function CheckinAssistantScreen() {
               <View style={styles.actions}>
                 <Button
                   variant="tertiary"
-                  size="md"
+                  size="default"
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void checkin(acc)}
@@ -233,7 +233,7 @@ export default function CheckinAssistantScreen() {
                 </Button>
                 <Button
                   variant="tertiary"
-                  size="md"
+                  size="default"
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void toggle(acc)}
@@ -249,7 +249,7 @@ export default function CheckinAssistantScreen() {
                 </Button>
                 <Button
                   variant="tertiary"
-                  size="md"
+                  size="default"
                   style={styles.action}
                   onPress={() => remove(acc)}
                   accessibilityLabel={t('checkinAssistant.delete')}
@@ -303,7 +303,7 @@ export default function CheckinAssistantScreen() {
           />
           <Button
             variant="default"
-            size="md"
+            size="default"
             disabled={!name.trim() || !jwt.trim() || adding}
             onPress={() => void submit()}
           >

@@ -156,7 +156,7 @@ export function TerminalTabBar({
           <span className="inline-flex">
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             className={cn(
               'flex items-center justify-center rounded-md transition-colors',

@@ -205,7 +205,7 @@ function LabelButton({ action }: BottomActionBarItemProps) {
     return (
       <Button
         variant="secondary"
-        size="touch"
+        size="lg"
         onPress={handlePress}
         disabled={isDisabled || isLoading}
         accessibilityLabel={action.label}
@@ -219,7 +219,7 @@ function LabelButton({ action }: BottomActionBarItemProps) {
   return (
     <Button
       variant="default"
-      size="touch"
+      size="lg"
       onPress={handlePress}
       disabled={isDisabled || isLoading}
       accessibilityLabel={action.label}
@@ -245,7 +245,7 @@ function IconButton({ action }: BottomActionBarItemProps) {
   return (
     <Button
       variant="secondary"
-      size="md"
+      size="default"
       onPress={handlePress}
       disabled={isDisabled || isLoading}
       accessibilityLabel={action.label}

@@ -83,7 +83,7 @@ export function TerminalHistorySearch({
         <Tooltip content={t('terminalPanel.closeSearchTitle')}>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             className="flex shrink-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={onClose}

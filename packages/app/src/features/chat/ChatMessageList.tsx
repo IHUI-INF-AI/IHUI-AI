@@ -188,7 +188,7 @@ export function ChatMessageBubble({
         {reasoning ? (
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             onPress={() => setReasoningOpen((v) => !v)}
             style={styles.reasoningToggle}
           >
@@ -209,13 +209,13 @@ export function ChatMessageBubble({
                 <View style={styles.codeHead}>
                   <Text style={styles.codeLang}>{seg.lang || 'code'}</Text>
                   {onCopyText ? (
-                    <Button variant="ghost" size="mini" onPress={() => onCopyText(seg.value)}>
+                    <Button variant="ghost" size="xs" onPress={() => onCopyText(seg.value)}>
                       <Text style={styles.codeAction}>{t('ai.chatMessageItem.copy')}</Text>
                     </Button>
                   ) : null}
                   <Button
                     variant="ghost"
-                    size="mini"
+                    size="xs"
                     onPress={() => setOpenCode((prev) => ({ ...prev, [i]: !expanded }))}
                   >
                     <Text style={styles.codeAction}>

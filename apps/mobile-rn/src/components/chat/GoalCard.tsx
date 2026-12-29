@@ -288,7 +288,7 @@ export function GoalCard(props: GoalCardProps) {
                 <>
                   <Button
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
                     hitSlop={6}
                     onPress={saveEditing}
                     accessibilityLabel={t('goalCard.editSave')}
@@ -297,7 +297,7 @@ export function GoalCard(props: GoalCardProps) {
                   </Button>
                   <Button
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
                     hitSlop={6}
                     onPress={() => setEditing(false)}
                     accessibilityLabel={t('goalCard.editCancel')}
@@ -309,7 +309,7 @@ export function GoalCard(props: GoalCardProps) {
                 <>
                   <Button
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
                     hitSlop={6}
                     onPress={startEditing}
                     accessibilityLabel={t('goalCard.editAriaLabel')}
@@ -318,7 +318,7 @@ export function GoalCard(props: GoalCardProps) {
                   </Button>
                   <Button
                     variant="icon-muted"
-                    size="icon-3xs"
+                    size="icon-xs"
                     hitSlop={6}
                     onPress={() => setExpanded((v) => !v)}
                     accessibilityLabel={expanded ? t('goalCard.collapse') : t('goalCard.expand')}
@@ -353,15 +353,15 @@ export function GoalCard(props: GoalCardProps) {
                   </View>
                   <ProgressBar value={goal.progress} height={rpx(6)} radius={rnRadiusFor.chip} />
                   <View style={s.pillRow}>
-                    <Button variant="secondary" size="mini" onPress={() => props.onAdvance(-10)}>
+                    <Button variant="secondary" size="xs" onPress={() => props.onAdvance(-10)}>
                       -10
                     </Button>
-                    <Button variant="secondary" size="mini" onPress={() => props.onAdvance(10)}>
+                    <Button variant="secondary" size="xs" onPress={() => props.onAdvance(10)}>
                       +10
                     </Button>
                     <Button
                       variant="secondary"
-                      size="mini"
+                      size="xs"
                       onPress={() => props.onSetProgress(goal.progress >= 100 ? 0 : 100)}
                     >
                       {goal.progress >= 100
@@ -383,7 +383,7 @@ export function GoalCard(props: GoalCardProps) {
                       <Text style={s.blockerText}>{blocker}</Text>
                       <Button
                         variant="icon-muted"
-                        size="icon-3xs"
+                        size="icon-xs"
                         hitSlop={6}
                         onPress={() => props.onRemoveBlocker(index)}
                         accessibilityLabel={t('goalCard.blockerRemove')}
@@ -402,7 +402,7 @@ export function GoalCard(props: GoalCardProps) {
                     />
                     <Button
                       variant="secondary"
-                      size="mini"
+                      size="xs"
                       style={s.pillBtn}
                       disabled={!blockerDraft.trim()}
                       onPress={() => {
@@ -426,7 +426,7 @@ export function GoalCard(props: GoalCardProps) {
                   {goal.status === 'paused' ? (
                     <Button
                       variant="secondary"
-                      size="mini"
+                      size="xs"
                       style={s.action}
                       disabled={busy !== null}
                       onPress={() => void handleResume()}
@@ -437,7 +437,7 @@ export function GoalCard(props: GoalCardProps) {
                   ) : (
                     <Button
                       variant="secondary"
-                      size="mini"
+                      size="xs"
                       style={s.action}
                       disabled={busy !== null}
                       onPress={() => void handlePause()}
@@ -448,7 +448,7 @@ export function GoalCard(props: GoalCardProps) {
                   )}
                   <Button
                     variant="secondary"
-                    size="mini"
+                    size="xs"
                     style={s.action}
                     onPress={() => props.onSetStatus('done')}
                   >
@@ -457,7 +457,7 @@ export function GoalCard(props: GoalCardProps) {
                   </Button>
                   <Button
                     variant="destructive"
-                    size="mini"
+                    size="xs"
                     style={[s.action, s.clearAction]}
                     onPress={props.onClear}
                   >

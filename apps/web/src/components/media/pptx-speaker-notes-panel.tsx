@@ -122,7 +122,7 @@ export function PptxSpeakerNotesPanel({
         </div>
         <Button
           variant="ghost"
-          size="icon-2xs"
+          size="icon-xs"
           onClick={onClose}
           aria-label={t('aiSpeakerClose')}
           data-testid="pptx-speaker-close"

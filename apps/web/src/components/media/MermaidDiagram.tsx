@@ -305,7 +305,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
       >
         <Button
           variant="icon-muted"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={handleZoomOut}
           data-testid="mermaid-zoom-out"
@@ -323,7 +323,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
         </span>
         <Button
           variant="icon-muted"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={handleZoomIn}
           data-testid="mermaid-zoom-in"
@@ -334,7 +334,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
         </Button>
         <Button
           variant="icon-muted"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={handleZoomToFit}
           data-testid="mermaid-zoom-fit"
@@ -345,7 +345,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
         </Button>
         <Button
           variant="icon-muted"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={handleZoomReset}
           data-testid="mermaid-zoom-reset"
@@ -356,7 +356,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
         </Button>
         <Button
           variant="icon-muted"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={handleCopyImage}
           data-testid="mermaid-copy-image"
@@ -372,7 +372,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
         {/* G-854:展开为独立预览 Modal(焦点陷阱 + Esc 关闭由承载层给) */}
         <Button
           variant="icon-muted"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={() => setPreviewOpen(true)}
           data-testid="mermaid-expand-preview"

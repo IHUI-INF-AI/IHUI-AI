@@ -782,7 +782,7 @@ export function ChatFlowCanvas({
             <div className="flex justify-center" data-flow-no-pan>
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="outline"
                 disabled={Boolean(loadingMoreHistory)}
                 onClick={() => {
@@ -799,7 +799,7 @@ export function ChatFlowCanvas({
             <div className="flex justify-center" data-flow-no-pan>
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="outline"
                 onClick={() => setVisibleFloor((prev) => Math.max(0, prev - FLOW_VISIBLE_STEP))}
               >
@@ -891,7 +891,7 @@ export function ChatFlowCanvas({
           )}
           <Button
             type="button"
-            size="2xs"
+            size="xs"
             variant={outlineOpen ? 'default' : 'ghost'}
             aria-label={t('flow.outlineAria')}
             aria-expanded={outlineOpen}
@@ -909,7 +909,7 @@ export function ChatFlowCanvas({
         >
           <Button
             type="button"
-            size="2xs"
+            size="xs"
             variant="ghost"
             onClick={() => zoomBy(1 / 1.2)}
             aria-label={t('flow.zoomOutAria')}
@@ -918,7 +918,7 @@ export function ChatFlowCanvas({
           </Button>
           <Button
             type="button"
-            size="2xs"
+            size="xs"
             variant="ghost"
             className="min-w-10 tabular-nums"
             onClick={resetZoom}
@@ -928,14 +928,14 @@ export function ChatFlowCanvas({
           </Button>
           <Button
             type="button"
-            size="2xs"
+            size="xs"
             variant="ghost"
             onClick={() => zoomBy(1.2)}
             aria-label={t('flow.zoomInAria')}
           >
             {t('flow.zoomIn')}
           </Button>
-          <Button type="button" size="2xs" variant="outline" onClick={fitView}>
+          <Button type="button" size="xs" variant="outline" onClick={fitView}>
             {t('flow.fit')}
           </Button>
         </div>
@@ -955,7 +955,7 @@ export function ChatFlowCanvas({
             <div className="flex shrink-0 items-center gap-1">
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="ghost"
                 data-testid="flow-directory-order"
                 onClick={() => setOutlineOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
@@ -965,7 +965,7 @@ export function ChatFlowCanvas({
               {copyAllText && (
                 <Button
                   type="button"
-                  size="2xs"
+                  size="xs"
                   variant="ghost"
                   aria-label={copiedAll ? t('flow.copyAllDone') : t('flow.copyAll')}
                   onClick={handleCopyAll}
@@ -1019,7 +1019,7 @@ export function ChatFlowCanvas({
                 <Button
                   key={kind}
                   type="button"
-                  size="2xs"
+                  size="xs"
                   variant={active ? 'default' : 'ghost'}
                   aria-pressed={active}
                   onClick={() => setOutlineKind(kind)}
@@ -1036,7 +1036,7 @@ export function ChatFlowCanvas({
                 {outlineFiltered && (
                   <Button
                     type="button"
-                    size="2xs"
+                    size="xs"
                     variant="outline"
                     className="mt-2"
                     data-testid="flow-directory-empty-reset"
@@ -1072,7 +1072,7 @@ export function ChatFlowCanvas({
                   <div key={node.id} className="flex min-w-0 items-center">
                     <Button
                       type="button"
-                      size="2xs"
+                      size="xs"
                       variant="ghost"
                       className="min-w-0 flex-1 justify-start overflow-hidden text-left"
                       aria-label={t('flow.jumpToAria', {
@@ -1113,7 +1113,7 @@ export function ChatFlowCanvas({
                     {canQuote && (
                       <Button
                         type="button"
-                        size="2xs"
+                        size="xs"
                         variant="ghost"
                         aria-label={t('flow.quoteAria')}
                         data-testid={`flow-directory-quote-${node.id}`}
@@ -1125,7 +1125,7 @@ export function ChatFlowCanvas({
                     {node.text.trim() && (
                       <Button
                         type="button"
-                        size="2xs"
+                        size="xs"
                         variant="ghost"
                         aria-label={copied ? t('flow.copied') : t('flow.copy')}
                         data-testid={`flow-directory-copy-${node.id}`}
@@ -1166,7 +1166,7 @@ export function ChatFlowCanvas({
             </Button>
             <Button
               type="button"
-              size="2xs"
+              size="xs"
               variant="ghost"
               data-testid="flow-search-results"
               onClick={reopenSearchResults}
@@ -1175,7 +1175,7 @@ export function ChatFlowCanvas({
             </Button>
             <Button
               type="button"
-              size="2xs"
+              size="xs"
               variant="ghost"
               data-testid="flow-search-prev"
               onClick={() => stepSearchNav(-1)}
@@ -1184,7 +1184,7 @@ export function ChatFlowCanvas({
             </Button>
             <Button
               type="button"
-              size="2xs"
+              size="xs"
               variant="ghost"
               data-testid="flow-search-next"
               onClick={() => stepSearchNav(1)}
@@ -1193,7 +1193,7 @@ export function ChatFlowCanvas({
             </Button>
             <Button
               type="button"
-              size="2xs"
+              size="xs"
               variant="ghost"
               aria-label={tCommon('close')}
               data-testid="flow-search-close"
@@ -1212,7 +1212,7 @@ export function ChatFlowCanvas({
         >
           <Button
             type="button"
-            size="2xs"
+            size="xs"
             variant="default"
             className="pointer-events-auto rounded-md shadow-elevation-md"
             onClick={resumeFollow}

@@ -77,12 +77,12 @@ export function AutoInstallConsentModal({
             </View>
           ) : null}
           <View style={styles.modalActions}>
-            <Button variant="ghost" size="regular" onPress={onCancel} accessibilityLabel="暂不开启">
+            <Button variant="ghost" size="default" onPress={onCancel} accessibilityLabel="暂不开启">
               暂不开启
             </Button>
             <Button
               variant="default"
-              size="regular"
+              size="default"
               onPress={onAgree}
               style={styles.actionBtn}
               accessibilityLabel="同意并去开启"

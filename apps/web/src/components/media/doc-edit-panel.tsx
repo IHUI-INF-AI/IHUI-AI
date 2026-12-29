@@ -659,11 +659,15 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
   const [loadError, setLoadError] = React.useState('')
   const [saving, setSaving] = React.useState(false)
   const [findOpen, setFindOpen] = React.useState(false)
+  const findInputRef = React.useRef<HTMLInputElement>(null)
   const [reviewOpen, setReviewOpen] = React.useState(false)
   const [trackChanges, setTrackChanges] = React.useState(false)
   const [findText, setFindText] = React.useState('')
   const [replaceText, setReplaceText] = React.useState('')
   const [matchCase, setMatchCase] = React.useState(false)
+  React.useEffect(() => {
+    if (findOpen) findInputRef.current?.focus()
+  }, [findOpen])
   const nextImageKey = React.useRef(0)
   const imageInputRef = React.useRef<HTMLInputElement>(null)
   const imageInputTarget = React.useRef<string | null>(null)
@@ -4588,9 +4592,16 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 data-testid="doc-edit-find-panel"
               >
                 <Input
+                  ref={findInputRef}
                   type="text"
                   value={findText}
                   onChange={(event) => setFindText(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                      event.preventDefault()
+                      setFindOpen(false)
+                    }
+                  }}
                   placeholder={t('findPlaceholder')}
                   aria-label={t('findPlaceholder')}
                   data-testid="doc-edit-find-input"
@@ -4600,6 +4611,12 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   type="text"
                   value={replaceText}
                   onChange={(event) => setReplaceText(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                      event.preventDefault()
+                      setFindOpen(false)
+                    }
+                  }}
                   placeholder={t('replacePlaceholder')}
                   aria-label={t('replacePlaceholder')}
                   data-testid="doc-edit-replace-input"

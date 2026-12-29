@@ -60,7 +60,7 @@ export function AgentChatDrawerHeader({
       </MasterButton>
       <Button
         variant="bare"
-        size="icon-sm"
+        size="icon"
         type="button"
         onClick={onToggleHistory}
         aria-label={t('historyTitle')}
@@ -76,7 +76,7 @@ export function AgentChatDrawerHeader({
       </Button>
       <Button
         variant="bare"
-        size="icon-sm"
+        size="icon"
         type="button"
         onClick={onNewSession}
         aria-label={t('newChat')}
@@ -86,7 +86,7 @@ export function AgentChatDrawerHeader({
       </Button>
       <Button
         variant="bare"
-        size="icon-sm"
+        size="icon"
         type="button"
         onClick={onClose}
         aria-label={t('close')}

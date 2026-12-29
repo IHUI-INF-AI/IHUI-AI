@@ -109,7 +109,7 @@ export function ComposerSendStopActions({
         <Tooltip content={stopLabel}>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={onStop}
             className="relative bg-cta text-cta-foreground hover:bg-cta/90"
@@ -126,7 +126,7 @@ export function ComposerSendStopActions({
           <span className="inline-flex">
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={onSend}
               disabled={!canSend}

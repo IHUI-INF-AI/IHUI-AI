@@ -310,7 +310,7 @@ export function RepoWikiScreen({
                       </Button>
                       <Button
                         variant="outline"
-                        size="regular"
+                        size="default"
                         style={styles.iconSquare}
                         disabled={busyId === doc.id}
                         onPress={() => {

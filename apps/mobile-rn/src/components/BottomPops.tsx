@@ -219,7 +219,7 @@ export function AppConfirmHost() {
               key={i}
               style={{ flex: 1 }}
               variant={isDanger ? 'destructive' : isCancel ? 'tertiary' : 'default'}
-              size="touch"
+              size="lg"
               onPress={() => handlePress(btn)}
               accessibilityLabel={btn.text}
             >

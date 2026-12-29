@@ -119,7 +119,7 @@ export function TurnTraceSheet({
             {onOpenStreamInspector ? (
               <Button
                 variant="tertiary"
-                size="mini"
+                size="xs"
                 style={styles.inspectorBtn}
                 onPress={onOpenStreamInspector}
                 accessibilityRole="button"

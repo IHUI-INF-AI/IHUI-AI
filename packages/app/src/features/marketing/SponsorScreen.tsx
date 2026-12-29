@@ -52,7 +52,7 @@ export function SponsorScreen({ t, colorScheme, onBack, onOpenUrl }: SponsorScre
       <ScrollView contentContainerStyle={styles.scroll}>
         <Button
           variant="default"
-          size="md"
+          size="default"
           accessibilityRole="button"
           style={styles.cta}
           onPress={() => onOpenUrl(MARKETING_KOFI_URL)}
@@ -99,7 +99,7 @@ export function SponsorScreen({ t, colorScheme, onBack, onOpenUrl }: SponsorScre
                 ))}
                 <Button
                   variant="secondary"
-                  size="md"
+                  size="default"
                   accessibilityRole="button"
                   style={styles.ctaGhost}
                   onPress={() => onOpenUrl(MARKETING_KOFI_URL)}
@@ -122,7 +122,7 @@ export function SponsorScreen({ t, colorScheme, onBack, onOpenUrl }: SponsorScre
           <Text style={styles.cardDesc}>{t('sponsor.onlineDesc')}</Text>
           <Button
             variant="default"
-            size="md"
+            size="default"
             accessibilityRole="button"
             style={styles.cta}
             onPress={() => onOpenUrl(MARKETING_KOFI_URL)}
@@ -131,7 +131,7 @@ export function SponsorScreen({ t, colorScheme, onBack, onOpenUrl }: SponsorScre
           </Button>
           <Button
             variant="secondary"
-            size="md"
+            size="default"
             accessibilityRole="button"
             style={styles.ctaGhost}
             onPress={() => onOpenUrl(MARKETING_PAYPAL_URL)}

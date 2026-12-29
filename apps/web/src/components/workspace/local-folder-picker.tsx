@@ -528,7 +528,7 @@ export function LocalFolderPicker({
                       <Button
                         type="button"
                         variant="outline"
-                        size="icon-sm"
+                        size="icon"
                         onClick={goParent}
                         disabled={!canGoParent || openMutation.isPending}
                         aria-label={t('parent')}
@@ -555,7 +555,7 @@ export function LocalFolderPicker({
                         <Button
                           type="button"
                           variant="outline"
-                          size="icon-sm"
+                          size="icon"
                           onClick={() => void handleNativePick()}
                           disabled={openMutation.isPending}
                           aria-label={t('nativePick')}
@@ -671,7 +671,7 @@ export function LocalFolderPicker({
                 <span className="flex-1 min-w-0">{nativeHint}</span>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   type="button"
                   onClick={() => setNativeHint(null)}
                   className="shrink-0 text-amber-700/70 transition-colors hover:bg-amber-500/15 hover:text-amber-700 dark:text-amber-400"

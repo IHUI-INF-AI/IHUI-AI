@@ -55,7 +55,7 @@ function TreeNode({ node, depth }: { node: AgentSession; depth: number }) {
         {hasChildren ? (
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={() => setExpanded((v) => !v)}
             className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"

@@ -357,7 +357,7 @@ export function AiModelsTable({
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 onClick={() => onInspect(item.id)}
                 aria-label={t('table.telemetry')}
               >
@@ -369,7 +369,7 @@ export function AiModelsTable({
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 onClick={() => onTest(item.id)}
                 disabled={testPending}
               >
@@ -378,7 +378,7 @@ export function AiModelsTable({
             </span>
           </Tooltip>
           <Tooltip content={t('table.edit')}>
-            <Button variant="ghost" size="icon-sm" onClick={() => onEdit(item)}>
+            <Button variant="ghost" size="icon" onClick={() => onEdit(item)}>
               <Pencil className="h-3.5 w-3.5" />
             </Button>
           </Tooltip>

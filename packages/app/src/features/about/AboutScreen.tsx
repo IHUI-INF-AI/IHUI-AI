@@ -193,7 +193,7 @@ export function AboutScreen({
             {onRegister ? (
               <Button
                 variant="default"
-                size="md"
+                size="default"
                 style={styles.ctaStretch}
                 accessibilityLabel={t('about.ctaPrimary')}
                 onPress={onRegister}
@@ -204,7 +204,7 @@ export function AboutScreen({
             {onOpenPortal ? (
               <Button
                 variant="outline"
-                size="md"
+                size="default"
                 style={styles.ctaStretch}
                 accessibilityLabel={t('about.ctaSecondary')}
                 onPress={onOpenPortal}

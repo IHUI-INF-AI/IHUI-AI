@@ -351,7 +351,7 @@ export function ElectricSliderRail<T extends string | number>({
             <Button
               key={String(tier)}
               variant="ghost"
-              size="mini"
+              size="xs"
               accessibilityRole="radio"
               accessibilityLabel={labelOf(tier)}
               accessibilityState={{ checked: active, disabled }}

@@ -118,7 +118,7 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
           原静态图 zhankaiH.png 无法换向,弃用。 */}
       <Button
         variant="icon-muted"
-        size="icon-sm"
+        size="icon"
         style={styles.arrow}
         onPress={toggleBox}
         hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, right: rnSpacing.sm}}

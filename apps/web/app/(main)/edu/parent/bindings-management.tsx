@@ -212,7 +212,7 @@ export function BindingsManagement() {
                           <span className="inline-flex">
                             <Button
                               variant="bare"
-                              size="icon-sm"
+                              size="icon"
                               type="button"
                               aria-label={t('actionConfirm')}
                               disabled={actionPending}
@@ -227,7 +227,7 @@ export function BindingsManagement() {
                           <span className="inline-flex">
                             <Button
                               variant="bare"
-                              size="icon-sm"
+                              size="icon"
                               type="button"
                               aria-label={t('actionReject')}
                               disabled={actionPending}

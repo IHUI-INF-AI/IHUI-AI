@@ -106,13 +106,13 @@ export default function AdminLotteryPage() {
       title: translate('colActions'),
       render: (l) => (
         <div className="flex items-center gap-1">
-          <Button aria-label={translate('edit')} variant="ghost" size="icon-sm" onClick={() => crud.openEdit(l)}>
+          <Button aria-label={translate('edit')} variant="ghost" size="icon" onClick={() => crud.openEdit(l)}>
             <Pencil className="h-4 w-4" />
           </Button>
           <RowDeleteButton
             aria-label={translate('delete')}
             variant="ghost"
-            size="icon-sm"
+            size="icon"
             onClick={() => void crud.remove(l.id)}
             tone="default"
             iconClassName="h-4 w-4 text-rose-500"

@@ -410,7 +410,7 @@ function SwipeableConversationItem({
         >
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             style={[styles.swipeBtn, styles.swipeBtnLayout]}
             onPress={() => onToggleFavorite(item.id, !item.favorited)}
             accessibilityLabel={`${item.favorited ? t('drawer.collected') : t('drawer.collect')} ${item.title}`}
@@ -434,7 +434,7 @@ function SwipeableConversationItem({
         >
           <Button
             variant="ghost"
-            size="mini"
+            size="xs"
             style={[styles.swipeBtn, styles.swipeBtnLayout]}
             onPress={() => onDelete(item.id)}
             accessibilityLabel={`${t(drawerActionKey('delete'))} ${item.title}`}
@@ -504,7 +504,7 @@ function SwipeableConversationItem({
 // ── 批量动作按钮(抽屉批量条与 web ConversationBatchBar 同语义) ──
 function BatchAction({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Button variant="secondary" size="mini" accessibilityLabel={label} onPress={onPress}>
+    <Button variant="secondary" size="xs" accessibilityLabel={label} onPress={onPress}>
       {label}
     </Button>
   )
@@ -1431,7 +1431,7 @@ export function Drawer(props: DrawerProps) {
                           ) : null}
                           <Button
                             variant="icon-muted"
-                            size="icon-3xs"
+                            size="icon-xs"
                             onPress={() => {
                               setHistorySearchOpen((v) => !v)
                               if (historySearchOpen) setHistoryQuery('')
@@ -1448,7 +1448,7 @@ export function Drawer(props: DrawerProps) {
                           </Button>
                           <Button
                             variant="icon-muted"
-                            size="icon-3xs"
+                            size="icon-xs"
                             onPress={() => {
                               setBatchMode((v) => !v)
                               setSelectedIds([])
@@ -1464,7 +1464,7 @@ export function Drawer(props: DrawerProps) {
                           </Button>
                           <Button
                             variant="icon-muted"
-                            size="icon-3xs"
+                            size="icon-xs"
                             onPress={() => setHistoryNewestFirst((v) => !v)}
                             accessibilityLabel={
                               historyNewestFirst
@@ -1625,7 +1625,7 @@ export function Drawer(props: DrawerProps) {
                     {isLoggedIn && visibleConversations.length > 0 ? (
                       <Button
                         variant="ghost"
-                        size="mini"
+                        size="xs"
                         onPress={() => {
                           onClose()
                           navigation.navigate('ConversationHistory')
@@ -1730,7 +1730,7 @@ export function Drawer(props: DrawerProps) {
                       >
                         <Button
                           variant="ghost"
-                          size="mini"
+                          size="xs"
                           onPress={() => setCustomOpen((v) => !v)}
                           accessibilityState={{ expanded: customOpen }}
                           accessibilityLabel={t('drawer.customGroup')}
@@ -1758,7 +1758,7 @@ export function Drawer(props: DrawerProps) {
                         </Button>
                         <Button
                           variant="icon-muted"
-                          size="icon-3xs"
+                          size="icon-xs"
                           onPress={openAllFunctions}
 
                           accessibilityLabel={t('drawer.customEmptyHint')}
@@ -1770,7 +1770,7 @@ export function Drawer(props: DrawerProps) {
                       {customOpen ? (
                         <Button
                           variant="ghost"
-                          size="mini"
+                          size="xs"
                           onPress={openAllFunctions}
                           accessibilityLabel={t('drawer.customEmptyHint')}
                           style={{

@@ -141,7 +141,7 @@ export function AgentLibraryInstructions({
                   className="w-44"
                 />
                 <Button
-                  size="icon-sm"
+                  size="icon"
                   variant="ghost"
                   type="button"
                   onClick={() => setSets((prev) => prev.filter((_, i) => i !== idx))}

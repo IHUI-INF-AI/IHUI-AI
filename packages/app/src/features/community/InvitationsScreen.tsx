@@ -111,7 +111,7 @@ export function InvitationsScreen({
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <Button
             variant="default"
-            size="regular"
+            size="default"
             style={styles.generateBtn}
             onPress={onGenerate}
             disabled={generating}

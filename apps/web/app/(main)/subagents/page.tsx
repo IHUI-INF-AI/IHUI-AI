@@ -163,7 +163,7 @@ export default function SubagentsListPage() {
                     <Button
                       aria-label={t('viewDispatchDetail')}
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon"
                       className="shrink-0"
                       onClick={() => router.push(`/subagents/detail?id=${d.id}`)}
                     >

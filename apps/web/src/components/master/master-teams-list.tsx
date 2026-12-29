@@ -32,7 +32,7 @@ export function MasterTeamsList({
         <Button
           type="button"
           variant="icon-muted"
-          size="icon-2xs"
+          size="icon-xs"
           onClick={() => void load()}
           aria-label={t('teamsRefreshAria')}
           className="text-master-ink-muted hover:bg-master-soft-4 hover:text-master-ink [&_svg]:size-3.5"

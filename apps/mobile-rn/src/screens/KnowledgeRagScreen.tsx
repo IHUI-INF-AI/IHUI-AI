@@ -211,7 +211,7 @@ export function KnowledgeRagScreen() {
   const renderError = (msg: string, onRetry: () => void) => (
     <View className="flex-1 items-center justify-center">
       <Text className="mb-3 text-center text-sm text-muted-foreground">{msg}</Text>
-      <Button variant="tertiary" size="regular" onPress={onRetry}>
+      <Button variant="tertiary" size="default" onPress={onRetry}>
         <Text className="text-sm">{t('knowledgeBase.retry')}</Text>
       </Button>
     </View>
@@ -350,7 +350,7 @@ export function KnowledgeRagScreen() {
                   </Tappable>
                   <Button
                     variant="ghost"
-                    size="mini"
+                    size="xs"
                     onPress={() => onDelete(item)}
                     disabled={deleting}
                     className="mt-2 self-start"

@@ -119,7 +119,7 @@ export function MasterAgentEditor({
           </div>
           <Button
             variant="bare"
-            size="icon-2xs"
+            size="icon-xs"
             type="button"
             onClick={onClose}
             disabled={saving}

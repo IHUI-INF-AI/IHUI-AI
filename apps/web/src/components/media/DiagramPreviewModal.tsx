@@ -473,7 +473,7 @@ export function DiagramPreviewModal({
         >
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="ghost"
             onClick={() => runAction('out')}
             data-testid="diagram-preview-zoom-out"
@@ -491,7 +491,7 @@ export function DiagramPreviewModal({
           </span>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="ghost"
             onClick={() => runAction('in')}
             data-testid="diagram-preview-zoom-in"
@@ -502,7 +502,7 @@ export function DiagramPreviewModal({
           </Button>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="ghost"
             onClick={() => runAction('fit')}
             data-testid="diagram-preview-zoom-fit"
@@ -513,7 +513,7 @@ export function DiagramPreviewModal({
           </Button>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="ghost"
             onClick={() => runAction('reset')}
             data-testid="diagram-preview-zoom-reset"

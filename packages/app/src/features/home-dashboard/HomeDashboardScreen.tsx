@@ -169,7 +169,7 @@ export function HomeDashboardScreen({
             {announcement.text}
           </Text>
           <CloseButton
-            size="2xs"
+            size="xs"
             onPress={announcement.onClose}
             accessibilityLabel={t('home.announcement.close')}
           />
@@ -197,7 +197,7 @@ export function HomeDashboardScreen({
           ) : progress.items.length === 0 ? (
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               onPress={progress.onPressMore}
               accessibilityLabel={progress.emptyText}
               style={styles.placeholder}

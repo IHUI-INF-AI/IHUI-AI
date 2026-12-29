@@ -99,7 +99,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
             {selected && (
               <Button
                 variant="bare"
-                size="icon-sm"
+                size="icon"
                 type="button"
                 onClick={() => setSelected(null)}
                 aria-label={t('backToListAria')}

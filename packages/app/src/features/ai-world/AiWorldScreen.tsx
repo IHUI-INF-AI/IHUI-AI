@@ -257,7 +257,7 @@ export function AiWorldScreen({
               {filterActive || filterLoading ? (
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   className="shrink-0"
                   onPress={onClearFilter}
                   accessibilityLabel={t('common.cancel')}

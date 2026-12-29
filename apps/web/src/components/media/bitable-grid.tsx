@@ -1594,7 +1594,7 @@ export function BitableGrid({
                     <Button
                       key={icon}
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon"
                       aria-label={`${t('bitableChangeIcon')} ${icon}`}
                       onClick={() => {
                         patch((current) => setBitableTableIcon(current, table.id, icon))
@@ -1635,7 +1635,7 @@ export function BitableGrid({
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   disabled={doc.tables.length <= 1}
                   aria-label={t('bitableDeleteTable')}
                   onClick={() => patch((current) => removeBitableTable(current, table.id))}
@@ -1685,7 +1685,7 @@ export function BitableGrid({
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   data-testid="bitable-duplicate-view"
                   aria-label={t('bitableDuplicateView')}
                   onClick={() => {
@@ -1706,7 +1706,7 @@ export function BitableGrid({
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   data-testid="bitable-move-view-up"
                   aria-label={t('bitableMoveViewUp')}
                   disabled={activeViewIndex <= 0}
@@ -1722,7 +1722,7 @@ export function BitableGrid({
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   data-testid="bitable-move-view-down"
                   aria-label={t('bitableMoveViewDown')}
                   disabled={activeViewIndex < 0 || activeViewIndex >= views.length - 1}
@@ -1914,7 +1914,7 @@ export function BitableGrid({
               <span className="inline-flex">
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   data-testid="bitable-delete-view"
                   disabled={views.length <= 1}
                   aria-label={t('bitableDeleteView')}
@@ -1969,7 +1969,7 @@ export function BitableGrid({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 data-testid="bitable-page-prev"
                 aria-label={t('bitablePagePrev')}
                 disabled={gridPage <= 1}
@@ -1986,7 +1986,7 @@ export function BitableGrid({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 data-testid="bitable-page-next"
                 aria-label={t('bitablePageNext')}
                 disabled={gridPage >= gridPageCount}
@@ -2125,7 +2125,7 @@ export function BitableGrid({
                     <span className="inline-flex">
                       <Button
                         variant="ghost"
-                        size="icon-sm"
+                        size="icon"
                         data-testid={removeTestId}
                         aria-label={t('bitableFilterRemove')}
                         onClick={() => removeFilterRow(index)}
@@ -2207,7 +2207,7 @@ export function BitableGrid({
                       <span className="inline-flex">
                         <Button
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon"
                           data-testid={removeTestId}
                           aria-label={t('bitableSortRemove')}
                           onClick={() =>
@@ -2359,7 +2359,7 @@ export function BitableGrid({
                       <span className="inline-flex">
                         <Button
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon"
                           data-testid={`bitable-conditional-format-remove-${index}`}
                           aria-label={t('bitableConditionalFormatRemove')}
                           onClick={() => removeConditionalFormat(index)}
@@ -3159,7 +3159,7 @@ export function BitableGrid({
                         <span className="ml-auto inline-flex">
                           <Button
                             variant="ghost"
-                            size="icon-sm"
+                            size="icon"
                             aria-label={`${t('bitableAutomationDelete')} ${index + 1}`}
                             data-testid={`bitable-automation-delete-${index}`}
                             onClick={() => removeRule(rule.id)}
@@ -3288,7 +3288,7 @@ export function BitableGrid({
                                   <Tooltip content={t('bitableAutomationRemoveCondition')}>
                                     <Button
                                       variant="ghost"
-                                      size="icon-sm"
+                                      size="icon"
                                       aria-label={`${t('bitableAutomationRemoveCondition')} ${conditionIndex + 1}`}
                                       data-testid={`bitable-automation-remove-condition-${index}-${conditionIndex}`}
                                       onClick={() => removeCondition(conditionIndex)}
@@ -3348,7 +3348,7 @@ export function BitableGrid({
                                     <Tooltip content={t('bitableAutomationRemoveAction')}>
                                       <Button
                                         variant="ghost"
-                                        size="icon-sm"
+                                        size="icon"
                                         aria-label={`${t('bitableAutomationRemoveAction')} ${actionIndex + 1}`}
                                         data-testid={`bitable-automation-remove-action-${index}-${actionIndex}`}
                                         onClick={() => removeAction(actionIndex)}
@@ -3408,7 +3408,7 @@ export function BitableGrid({
                                   <Tooltip content={t('bitableAutomationRemoveAction')}>
                                     <Button
                                       variant="ghost"
-                                      size="icon-sm"
+                                      size="icon"
                                       aria-label={`${t('bitableAutomationRemoveAction')} ${actionIndex + 1}`}
                                       data-testid={`bitable-automation-remove-action-${index}-${actionIndex}`}
                                       onClick={() => removeAction(actionIndex)}
@@ -3895,7 +3895,7 @@ export function BitableGrid({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-3xs"
+                  size="icon-xs"
                   data-testid={`bitable-field-move-up-${field.id}`}
                   aria-label={`${t('bitableMoveFieldUp')} ${field.name}`}
                   disabled={index <= 0}
@@ -3906,7 +3906,7 @@ export function BitableGrid({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-3xs"
+                  size="icon-xs"
                   data-testid={`bitable-field-move-down-${field.id}`}
                   aria-label={`${t('bitableMoveFieldDown')} ${field.name}`}
                   disabled={index >= orderedFields.length - 1}
@@ -4461,7 +4461,7 @@ export function BitableGrid({
                       {editable ? (
                         <Button
                           variant="ghost"
-                          size="icon-3xs"
+                          size="icon-xs"
                           data-testid="bitable-dashboard-remove"
                           aria-label={`${t('bitableDashboardDelete')} ${dashboardWidgetTitle(widget)}`}
                           onClick={() => removeDashboardWidget(widget.id)}
@@ -4701,7 +4701,7 @@ export function BitableGrid({
                               <span className="inline-flex">
                                 <Button
                                   variant="ghost"
-                                  size="icon-3xs"
+                                  size="icon-xs"
                                   aria-label={`${t('bitableDeleteRecord')} ${title || record.id}`}
                                   disabled={isBitableRecordLocked(doc, record.id)}
                                   onClick={() => {
@@ -4800,7 +4800,7 @@ export function BitableGrid({
                             <span className="inline-flex shrink-0">
                               <Button
                                 variant="ghost"
-                                size="icon-2xs"
+                                size="icon-xs"
                                 aria-label={`${t('bitableDuplicateField')} ${field.name}`}
                                 data-testid={`bitable-duplicate-field-${field.id}`}
                                 onClick={() =>
@@ -4818,7 +4818,7 @@ export function BitableGrid({
                             <span className="inline-flex shrink-0">
                               <Button
                                 variant="ghost"
-                                size="icon-2xs"
+                                size="icon-xs"
                                 disabled={table.fields.length <= 1}
                                 aria-label={`${t('bitableDeleteField')} ${field.name}`}
                                 onClick={() =>
@@ -5035,7 +5035,7 @@ export function BitableGrid({
                             <span className="inline-flex">
                               <Button
                                 variant="ghost"
-                                size="icon-2xs"
+                                size="icon-xs"
                                 data-testid={`bitable-share-record-${globalIndex + 1}`}
                                 aria-label={`${t('bitableCopyRecordText')} ${globalIndex + 1}`}
                                 disabled={isBitableRecordCopyBlocked(doc)}
@@ -5050,7 +5050,7 @@ export function BitableGrid({
                               <span className="inline-flex">
                                 <Button
                                   variant="ghost"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   data-testid={`bitable-record-link-${globalIndex + 1}`}
                                   aria-label={`${t('bitableCopyRecordLink')} ${globalIndex + 1}`}
                                   disabled={isBitableShareBlocked(doc)}
@@ -5065,7 +5065,7 @@ export function BitableGrid({
                             <span className="inline-flex">
                               <Button
                                 variant="ghost"
-                                size="icon-2xs"
+                                size="icon-xs"
                                 data-testid={`bitable-duplicate-record-${globalIndex + 1}`}
                                 aria-label={`${t('bitableDuplicateRecord')} ${globalIndex + 1}`}
                                 disabled={isBitableRecordCopyBlocked(doc)}
@@ -5084,7 +5084,7 @@ export function BitableGrid({
                             <span className="inline-flex">
                               <Button
                                 variant="ghost"
-                                size="icon-2xs"
+                                size="icon-xs"
                                 data-testid={`bitable-delete-record-${globalIndex + 1}`}
                                 aria-label={`${t('bitableDeleteRecord')} ${globalIndex + 1}`}
                                 disabled={

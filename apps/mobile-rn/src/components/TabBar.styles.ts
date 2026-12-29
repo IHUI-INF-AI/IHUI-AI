@@ -20,7 +20,7 @@ import type { ViewStyle, TextStyle } from 'react-native';
 
 import { currentRnTheme, tokens as tk } from '../theme/active-tokens';
 
-import { FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens';
+import { FONT_WEIGHTS, rnSpacing, rnRadiusFor, rnCssLight } from '@ihui/design-tokens';
 
 import { floatingBarFace, floatingBarOutline, floatingBarShell, floatingBarThicknessBase } from '@ihui/ui-native';
 
@@ -161,7 +161,7 @@ const TAB_BACKDROP_INSET_SHADOW: NonNullable<ViewStyle['boxShadow']> =
           offsetY: 0,
           blurRadius: 5,
           spreadDistance: 0,
-          color: 'rgba(0,0,0,0.45)',
+          color: rnCssLight.black45,
           inset: true,
         },
         {
@@ -177,7 +177,7 @@ const TAB_BACKDROP_INSET_SHADOW: NonNullable<ViewStyle['boxShadow']> =
           offsetY: 0,
           blurRadius: 0,
           spreadDistance: 1,
-          color: 'rgba(255,255,255,0.12)',
+          color: rnCssLight.white12,
           inset: true,
         },
       ]
@@ -211,7 +211,7 @@ const TAB_BACKDROP_INSET_SHADOW: NonNullable<ViewStyle['boxShadow']> =
           offsetY: -2,
           blurRadius: 3,
           spreadDistance: 0,
-          color: 'rgba(255,255,255,0.95)',
+          color: rnCssLight.white95,
           inset: true,
         },
         {

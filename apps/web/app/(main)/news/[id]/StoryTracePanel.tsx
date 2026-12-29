@@ -77,7 +77,7 @@ export function StoryTracePanel({ story }: { story: NewsStoryContext }) {
                 <Button
                   asChild
                   variant="icon-muted"
-                  size="icon-3xs"
+                  size="icon-xs"
                   aria-label="查看原文"
                   className="mt-0.5 hover:text-primary"
                 >

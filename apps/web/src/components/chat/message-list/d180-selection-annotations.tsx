@@ -73,7 +73,7 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
           <CountBadge toneClassName="bg-primary/15 text-primary" count={annotations.length} />
         </Button>
         <Button
-          size="icon-3xs"
+          size="icon-xs"
           onClick={() => removeAllAnnotations(conversationId, messageId)}
           aria-label={t('selectionAnnotations.removeAll')}
           data-testid={`selection-annotation-remove-all-${messageId}`}
@@ -145,7 +145,7 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
                       {t('selectionAnnotations.addComment')}
                     </Button>
                     <Button
-                      size="icon-3xs"
+                      size="icon-xs"
                       variant="bare"
                       type="button"
                       onClick={() => removeAnnotation(conversationId, messageId, a.id)}

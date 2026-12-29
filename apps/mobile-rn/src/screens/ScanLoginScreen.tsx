@@ -122,7 +122,7 @@ export function ScanLoginScreen() {
         <Button style={{ marginTop: rnSpacing.sm }} onPress={() => navigation.navigate('Login')}>
           {t('common.login')}
         </Button>
-        <Button variant="ghost" size="regular" onPress={() => navigation.goBack()}>
+        <Button variant="ghost" size="default" onPress={() => navigation.goBack()}>
           {t('common.cancel')}
         </Button>
       </SafeAreaView>
@@ -141,7 +141,7 @@ export function ScanLoginScreen() {
         {denied ? (
           <Button
             variant="default"
-            size="regular"
+            size="default"
             style={styles.ctaButton}
             onPress={openSettings}
             accessibilityRole="button"
@@ -151,7 +151,7 @@ export function ScanLoginScreen() {
         ) : (
           <Button
             variant="default"
-            size="regular"
+            size="default"
             style={styles.ctaButton}
             onPress={() => void requestPermission()}
             accessibilityRole="button"
@@ -159,7 +159,7 @@ export function ScanLoginScreen() {
             <Text style={styles.ctaButtonText}>{t('scanLogin.grant')}</Text>
           </Button>
         )}
-        <Button variant="ghost" size="regular" onPress={() => navigation.goBack()}>
+        <Button variant="ghost" size="default" onPress={() => navigation.goBack()}>
           {t('common.cancel')}
         </Button>
       </SafeAreaView>
@@ -196,7 +196,7 @@ export function ScanLoginScreen() {
           </Text>
           <Button
             variant="overlay"
-            size="regular"
+            size="default"
             style={styles.cancelButton}
             onPress={() => navigation.goBack()}
           >

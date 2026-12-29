@@ -336,7 +336,7 @@ export function DistributionScreen({
             </View>
             <Button
               variant="default"
-              size="touch"
+              size="lg"
               style={styles.withdrawBtn}
               onPress={onWithdraw}
               disabled={!canWithdrawNow}
@@ -407,7 +407,7 @@ export function DistributionScreen({
       {serviceFloat ? (
         <Button
           variant="default"
-          size="regular"
+          size="default"
           style={styles.serviceFloat}
           onPress={serviceFloat.onPress}
           accessibilityLabel={serviceFloat.label}
@@ -461,7 +461,7 @@ export function DistributionScreen({
             {qrSheet.linkText && qrSheet.onCopy ? (
               <Button
                 variant="tertiary"
-                size="regular"
+                size="default"
                 style={styles.qrLinkBtn}
                 onPress={qrSheet.onCopy}
                 accessibilityLabel={qrSheet.linkText}
@@ -489,7 +489,7 @@ export function DistributionScreen({
                     label={qrSheet.shareLabel}
                     hideIcon
                     variant="default"
-                    size="touch"
+                    size="lg"
                     style={styles.qrActionBtn}
                     textStyle={styles.qrActionText}
                     onPress={qrSheet.onShare}
@@ -499,7 +499,7 @@ export function DistributionScreen({
               {qrSheet.copyLabel && qrSheet.onCopy ? (
                 <Button
                   variant="secondary"
-                  size="touch"
+                  size="lg"
                   style={styles.qrActionBtn}
                   onPress={qrSheet.onCopy}
                   accessibilityLabel={qrSheet.copyLabel}
@@ -509,7 +509,7 @@ export function DistributionScreen({
               ) : null}
               <Button
                 variant="default"
-                size="touch"
+                size="lg"
                 style={[styles.qrActionBtn, qrSheet.saving ? styles.qrActionDisabled : null]}
                 onPress={qrSheet.onSave}
                 disabled={qrSheet.saving}

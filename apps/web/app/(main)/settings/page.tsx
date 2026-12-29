@@ -113,26 +113,22 @@ export default function SettingsPage() {
             </Link>
 
             {/* 2026-12-29:外观页改为主次分栏——左侧先放网络加速与常用偏好,右侧放客户端设置。
-                原两列等宽栅格会把小程序码卡拉到和超长客户端卡同高,产生整屏空白,并把网络加速压到页底。
-                2026-12-30:按内容区自身宽度(@container)分栏,不再按浏览器视口宽度;桌面侧栏/工作区展开后
-                内容区可能只有 480px,按视口断成两列会把小程序码卡挤到只剩一条竖排文字。 */}
-            <div className="@container">
-              <div className="grid grid-cols-1 items-start gap-3 @[1200px]:grid-cols-12">
-                <div className="min-w-0 space-y-3 @container @[1200px]:col-span-7">
-                  {/* 2026-12-26「网络加速 · 8K」：桌面端独占（浏览器里卡片自己不渲染） */}
-                  <NetAccelCard />
-                  <div className="grid grid-cols-1 items-start gap-3 @[680px]:grid-cols-2">
-                    <LanguageCard t={t} locale={preference} onSelect={switchLocale} />
-                    <SidebarCard t={t} collapsed={collapsed} onToggle={setCollapsed} />
-                  </div>
-                  <div className="grid grid-cols-1 items-start gap-3 @[680px]:grid-cols-2">
-                    <MiniappQrCard t={t} />
-                    <ThemeBackupSync />
-                  </div>
+                原两列等宽栅格会把小程序码卡拉到和超长客户端卡同高,产生整屏空白,并把网络加速压到页底。 */}
+            <div className="grid grid-cols-1 items-start gap-3 min-[1600px]:grid-cols-12">
+              <div className="min-w-0 space-y-3 min-[1600px]:col-span-7">
+                {/* 2026-12-26「网络加速 · 8K」：桌面端独占（浏览器里卡片自己不渲染） */}
+                <NetAccelCard />
+                <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+                  <LanguageCard t={t} locale={preference} onSelect={switchLocale} />
+                  <SidebarCard t={t} collapsed={collapsed} onToggle={setCollapsed} />
                 </div>
-                <div className="min-w-0 @[1200px]:col-span-5">
-                  <DesktopSettingsCard />
+                <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+                  <MiniappQrCard t={t} />
+                  <ThemeBackupSync />
                 </div>
+              </div>
+              <div className="min-w-0 min-[1600px]:col-span-5">
+                <DesktopSettingsCard />
               </div>
             </div>
 

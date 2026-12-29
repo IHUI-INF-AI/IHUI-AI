@@ -139,7 +139,7 @@ export function CanvasWorkNodeBody({
         {canInvokeSiteCapability ? (
           <Button
             type="button"
-            size="2xs"
+            size="xs"
             variant="outline"
             data-testid={runTestId}
             data-run-status={runStatus || 'idle'}

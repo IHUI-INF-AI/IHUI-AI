@@ -74,7 +74,7 @@ function TreeRow({
         {hasChildren ? (
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             onClick={() => setExpanded(!expanded)}
             className="shrink-0 text-muted-foreground hover:text-foreground"
             aria-label={expanded ? t('collapse') : t('expand')}

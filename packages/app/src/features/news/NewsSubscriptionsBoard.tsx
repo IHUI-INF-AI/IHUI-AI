@@ -126,21 +126,21 @@ export function NewsSubscriptionsBoard({
               </Text>
             </View>
             <View style={styles.actionRow}>
-              <Button variant="secondary" size="mini" onPress={() => handleCopy(opmlUrl, 'opml')}>
+              <Button variant="secondary" size="xs" onPress={() => handleCopy(opmlUrl, 'opml')}>
                 <Text style={styles.secondaryActionText}>
                   {copiedKey === 'opml'
                     ? t('aiNews.subscriptionDesk.copiedOpml')
                     : t('aiNews.subscriptionDesk.copyOpml')}
                 </Text>
               </Button>
-              <Button variant="tertiary" size="mini" onPress={() => handleCopy(allLinks, 'all')}>
+              <Button variant="tertiary" size="xs" onPress={() => handleCopy(allLinks, 'all')}>
                 <Text style={styles.actionText}>
                   {copiedKey === 'all'
                     ? t('aiNews.subscriptionDesk.copiedAll')
                     : t('aiNews.subscriptionDesk.copyAll')}
                 </Text>
               </Button>
-              <Button variant="tertiary" size="mini" onPress={() => openUrl(opmlUrl)}>
+              <Button variant="tertiary" size="xs" onPress={() => openUrl(opmlUrl)}>
                 <Text style={styles.actionText}>{t('aiNews.subscriptionDesk.openOpml')}</Text>
               </Button>
             </View>
@@ -173,14 +173,14 @@ export function NewsSubscriptionsBoard({
                 </View>
                 <Text style={styles.caption}>{stream.description}</Text>
                 <View style={styles.actionRow}>
-                  <Button variant="secondary" size="mini" onPress={() => handleCopy(url, key)}>
+                  <Button variant="secondary" size="xs" onPress={() => handleCopy(url, key)}>
                     <Text style={styles.secondaryActionText}>
                       {copiedKey === key
                         ? t('aiNews.subscriptionDesk.copiedShort')
                         : t('aiNews.subscriptionDesk.copyFormat', { format: formatLabel })}
                     </Text>
                   </Button>
-                  <Button variant="tertiary" size="mini" onPress={() => openUrl(url)}>
+                  <Button variant="tertiary" size="xs" onPress={() => openUrl(url)}>
                     <Text style={styles.actionText}>{t('aiNews.subscriptionDesk.preview')}</Text>
                   </Button>
                 </View>
@@ -217,21 +217,21 @@ export function NewsSubscriptionsBoard({
                     </View>
                     <Text style={styles.caption}>{channel.caption}</Text>
                     <View style={styles.actionRow}>
-                      <Button variant="secondary" size="mini" onPress={() => handleCopy(url, key)}>
+                      <Button variant="secondary" size="xs" onPress={() => handleCopy(url, key)}>
                         <Text style={styles.secondaryActionText}>
                           {copiedKey === key
                         ? t('aiNews.subscriptionDesk.copiedShort')
                         : t('aiNews.subscriptionDesk.copyFormat', { format: formatLabel })}
                         </Text>
                       </Button>
-                      <Button variant="tertiary" size="mini" onPress={() => handleCopy(fullUrl, fullKey)}>
+                      <Button variant="tertiary" size="xs" onPress={() => handleCopy(fullUrl, fullKey)}>
                         <Text style={styles.actionText}>
                           {copiedKey === fullKey
                             ? t('aiNews.subscriptionDesk.copiedFull')
                             : t('aiNews.subscriptionDesk.copyFull')}
                         </Text>
                       </Button>
-                      <Button variant="tertiary" size="mini" onPress={() => openUrl(fullUrl)}>
+                      <Button variant="tertiary" size="xs" onPress={() => openUrl(fullUrl)}>
                         <Text style={styles.actionText}>{t('aiNews.subscriptionDesk.fullPreview')}</Text>
                       </Button>
                     </View>

@@ -45,7 +45,7 @@ export function TerminalPaneToolbar({
           >
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               data-testid="terminal-toggle-theme"
               className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -63,7 +63,7 @@ export function TerminalPaneToolbar({
           <Tooltip content={t('terminalPanel.aiSuggestTitle')}>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               className={cn(
                 'flex transition-colors',
@@ -81,7 +81,7 @@ export function TerminalPaneToolbar({
         <Tooltip content={t('terminalPanel.splitVerticalTitle')}>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={() => onSplitRequest('vertical')}
@@ -93,7 +93,7 @@ export function TerminalPaneToolbar({
         <Tooltip content={t('terminalPanel.splitHorizontalTitle')}>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             className="flex text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={() => onSplitRequest('horizontal')}
@@ -106,7 +106,7 @@ export function TerminalPaneToolbar({
           <Tooltip content={t('terminalPanel.closePane')}>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               className="flex text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-destructive"
               onClick={onClosePane}

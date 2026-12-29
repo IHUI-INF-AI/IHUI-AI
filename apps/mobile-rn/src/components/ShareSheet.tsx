@@ -134,7 +134,7 @@ export function ShareSheet({
       {/* 取消:走共享 Button 唯一档 */}
       <Button
         variant="tertiary"
-        size="touch"
+        size="lg"
         onPress={onClose}
         accessibilityLabel={t('share.cancelA11y')}
       >

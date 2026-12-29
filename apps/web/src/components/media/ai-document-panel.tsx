@@ -368,7 +368,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
         {onClose ? (
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label={t('aiClose')}
@@ -483,7 +483,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             maxLength={800}
           />
           <Button
-            size="icon-3xs"
+            size="icon-xs"
             type="submit"
             disabled={!question.trim() || loading}
             data-send-ready={question.trim() && !loading ? 'true' : 'false'}

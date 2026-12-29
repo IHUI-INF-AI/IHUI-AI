@@ -334,7 +334,7 @@ function RingtoneRow({
       <Text style={[styles.label, styles.ringtoneName]}>{name}</Text>
       <Button
         variant="icon-muted"
-        size="icon-sm"
+        size="icon"
         onPress={onPreview}
 
         accessibilityLabel={previewLabel}

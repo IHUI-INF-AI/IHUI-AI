@@ -288,7 +288,7 @@ export function McpManager() {
                     </Button>
                     <RowDeleteButton
                       aria-label={t('delete')}
-                      size="icon-sm"
+                      size="icon"
                       disabled={deleteMutation.isPending}
                       onClick={() => handleDelete(server)}
                       iconClassName="h-3.5 w-3.5"

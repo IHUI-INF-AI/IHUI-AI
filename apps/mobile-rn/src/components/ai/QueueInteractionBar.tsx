@@ -183,7 +183,7 @@ export function QueueInteractionBar({
                   <>
                     <Button
                       variant="icon-muted"
-                      size="icon-3xs"
+                      size="icon-xs"
                       accessibilityLabel={t(qk('reorderAria'))}
                       accessibilityState={{ disabled: !reorderVerdict.allowed || index === 0 }}
                       testID={`queue-op-reorder-up-${index}`}
@@ -204,7 +204,7 @@ export function QueueInteractionBar({
                     </Button>
                     <Button
                       variant="icon-muted"
-                      size="icon-3xs"
+                      size="icon-xs"
                       accessibilityLabel={t(qk('reorderAria'))}
                       accessibilityState={{
                         disabled: !reorderVerdict.allowed || index === items.length - 1,
@@ -243,7 +243,7 @@ export function QueueInteractionBar({
                     />
                     <Button
                       variant="tertiary"
-                      size="mini"
+                      size="xs"
                       testID={`queue-op-edit-confirm-${item.id}`}
                       accessibilityLabel={t(qk('editConfirm'))}
                       onPress={confirmEdit}
@@ -252,7 +252,7 @@ export function QueueInteractionBar({
                     </Button>
                     <Button
                       variant="ghost"
-                      size="mini"
+                      size="xs"
                       testID={`queue-op-edit-cancel-${item.id}`}
                       accessibilityLabel={t(qk('editCancel'))}
                       onPress={cancelEdit}
@@ -267,7 +267,7 @@ export function QueueInteractionBar({
                     </Text>
                     <Button
                       variant="tertiary"
-                      size="mini"
+                      size="xs"
                       style={styles.guideBtn}
                       accessibilityLabel={t(qk('guideAria'))}
                       testID={`queue-op-guide-${item.id}`}
@@ -277,7 +277,7 @@ export function QueueInteractionBar({
                     </Button>
                     <Button
                       variant="icon-muted"
-                      size="icon-3xs"
+                      size="icon-xs"
                       accessibilityLabel={t(qk('undo'))}
                       accessibilityState={{ disabled: !undoVerdict.allowed }}
                       testID={`queue-op-undo-${item.id}`}
@@ -291,7 +291,7 @@ export function QueueInteractionBar({
                     </Button>
                     <Button
                       variant="icon-muted"
-                      size="icon-3xs"
+                      size="icon-xs"
                       accessibilityLabel={t(qk('edit'))}
                       testID={`queue-op-edit-${item.id}`}
                       onPress={() => startEdit(item.id, item.text)}

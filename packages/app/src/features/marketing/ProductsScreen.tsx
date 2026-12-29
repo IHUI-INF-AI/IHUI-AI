@@ -73,7 +73,7 @@ export function ProductsScreen({ t, colorScheme, onBack, onOpenUrl }: ProductsSc
 
               <Button
                 variant="default"
-                size="md"
+                size="default"
                 accessibilityRole="button"
                 style={styles.cta}
                 onPress={() => onOpenUrl(marketingMailto(`${t('products.buySubject')} ${title}`))}
@@ -94,7 +94,7 @@ export function ProductsScreen({ t, colorScheme, onBack, onOpenUrl }: ProductsSc
           <Text style={styles.cardDesc}>{t('products.ctaDesc')}</Text>
           <Button
             variant="secondary"
-            size="md"
+            size="default"
             accessibilityRole="button"
             style={styles.ctaGhost}
             onPress={() => onOpenUrl(marketingMailto(t('products.ctaButton')))}

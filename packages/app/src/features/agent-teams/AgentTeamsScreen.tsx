@@ -274,7 +274,7 @@ export function AgentTeamsScreen({
               {member.isOwner ? null : (
                 <Button
                   variant="icon-muted"
-                  size="icon-3xs"
+                  size="icon-xs"
 
                   accessibilityLabel={`${member.label} ${t('common.remove')}`}
                   onPress={() => onRemoveMember(member)}

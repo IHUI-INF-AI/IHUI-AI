@@ -67,7 +67,7 @@ export function ProfileAvatar({ avatar, nickname, uploading, fileInputRef, onCro
         <Tooltip content={t('avatar')}>
           <span className="absolute -bottom-0.5 -right-0.5 inline-flex">
             <Button
-              size="icon-3xs"
+              size="icon-xs"
               disabled={uploading}
               onClick={() => fileInputRef.current?.click()}
               className="border border-line-container bg-background shadow-elevation-sm hover:bg-accent"

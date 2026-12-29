@@ -142,7 +142,7 @@ export function ConsoleTableScreen({
               </Tappable>
             ))}
             {hasMore && onLoadMore ? (
-              <Button variant="tertiary" size="regular" onPress={onLoadMore}>
+              <Button variant="tertiary" size="default" onPress={onLoadMore}>
                 <Text style={styles.moreBtnText}>{t('common.loadMore')}</Text>
               </Button>
             ) : null}

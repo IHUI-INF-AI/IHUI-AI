@@ -386,7 +386,7 @@ export function EmptyState({
       {askSlot ? (
         <Button
           variant="ghost"
-          size="touch"
+          size="lg"
           style={[styles.stateAskBtn, askTone]}
           accessibilityLabel={askSlot.label}
           onPress={askSlot.handler}
@@ -477,7 +477,7 @@ export function ErrorState({
       {askSlot ? (
         <Button
           variant="ghost"
-          size="touch"
+          size="lg"
           style={[styles.stateAskBtn, askTone]}
           accessibilityLabel={askSlot.label}
           onPress={askSlot.handler}

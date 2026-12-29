@@ -52,7 +52,7 @@ export function PptxBeautifyPanel({
         </div>
         <Button
           variant="ghost"
-          size="icon-2xs"
+          size="icon-xs"
           onClick={onClose}
           aria-label={t('beautifyClose')}
           data-testid="pptx-beautify-close"

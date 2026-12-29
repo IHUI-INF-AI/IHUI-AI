@@ -191,7 +191,7 @@ export default function AdminRelayDiscoveryPage() {
           <Tooltip content={t('approveTooltip')}>
             <span className="inline-flex">
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 disabled={
                   approveMutation.isPending || d.status === 'approved' || d.status === 'rejected'
@@ -205,7 +205,7 @@ export default function AdminRelayDiscoveryPage() {
           <Tooltip content={t('rejectTooltip')}>
             <span className="inline-flex">
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 disabled={
                   rejectMutation.isPending || d.status === 'approved' || d.status === 'rejected'

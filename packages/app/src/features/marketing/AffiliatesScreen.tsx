@@ -59,7 +59,7 @@ export function AffiliatesScreen({ t, colorScheme, onBack, onOpenUrl }: Affiliat
               >{`${t('affiliates.reasonLabel')}:${t(`affiliates.cards.${id}.reason`)}`}</Text>
               <Button
                 variant="secondary"
-                size="md"
+                size="default"
                 accessibilityRole="button"
                 style={styles.ctaGhost}
                 onPress={() => onOpenUrl(url)}

@@ -475,7 +475,7 @@ export function AiRevisionPanel({
         {onClose ? (
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label={t('reviseClose')}
@@ -615,7 +615,7 @@ export function AiRevisionPanel({
               <span className="ml-auto flex items-center gap-0.5 text-muted-foreground">
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   type="button"
                   aria-label={t('revisePrevHunk')}
                   disabled={activeHunkIndex <= 0}
@@ -632,7 +632,7 @@ export function AiRevisionPanel({
                 </span>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   type="button"
                   aria-label={t('reviseNextHunk')}
                   disabled={activeHunkIndex >= totalHunks - 1}

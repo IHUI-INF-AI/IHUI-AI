@@ -51,7 +51,7 @@ export function Tag({
       {closable && (
         <Button
           variant="icon-muted"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={onClose}
           aria-label={t('closeTag')}

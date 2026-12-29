@@ -787,7 +787,7 @@ export function DockContainersMenu({
         </div>
         <Button
           type="button"
-          size="icon-2xs"
+          size="icon-xs"
           variant="icon-muted"
           aria-label={t('close')}
           onClick={onClose}
@@ -833,7 +833,7 @@ export function DockContainersMenu({
                     />
                     <Button
                       type="button"
-                      size="icon-2xs"
+                      size="icon-xs"
                       variant="icon-muted"
                       disabled={busy || !editName.trim()}
                       aria-label={t('dockContainerRenameConfirm')}
@@ -882,7 +882,7 @@ export function DockContainersMenu({
                     </Button>
                     <Button
                       type="button"
-                      size="icon-2xs"
+                      size="icon-xs"
                       variant="icon-muted"
                       disabled={busy}
                       aria-label={`${t('dockContainerOpenTab')}: ${c.name}`}
@@ -896,7 +896,7 @@ export function DockContainersMenu({
                     </Button>
                     <Button
                       type="button"
-                      size="icon-2xs"
+                      size="icon-xs"
                       variant="icon-muted"
                       disabled={busy}
                       aria-label={`${t('dockContainerRename')}: ${c.name}`}
@@ -907,7 +907,7 @@ export function DockContainersMenu({
                     </Button>
                     <Button
                       type="button"
-                      size="icon-2xs"
+                      size="icon-xs"
                       variant="icon-muted"
                       disabled={busy}
                       aria-label={`${t('dockContainerEnv')}: ${c.name}`}
@@ -1761,7 +1761,7 @@ export function DockContainersMenu({
                       <div className="flex items-center gap-1">
                         <Button
                           type="button"
-                          size="2xs"
+                          size="xs"
                           variant="ghost"
                           disabled={busy || proxyCheckBusy || !proxyHost.trim()}
                           onClick={() => void checkProxy(c)}
@@ -1776,7 +1776,7 @@ export function DockContainersMenu({
                         {c.proxy ? (
                           <Button
                             type="button"
-                            size="2xs"
+                            size="xs"
                             variant="ghost"
                             disabled={busy || proxyCheckBusy}
                             onClick={() => void clearProxy(c)}
@@ -1874,7 +1874,7 @@ export function DockContainersMenu({
                   <div className="flex items-center justify-between gap-1.5">
                     <Button
                       type="button"
-                      size="2xs"
+                      size="xs"
                       variant="ghost"
                       disabled={busy}
                       onClick={() => void submitEnv(c, true)}
@@ -1884,7 +1884,7 @@ export function DockContainersMenu({
                     <div className="flex items-center gap-1">
                       <Button
                         type="button"
-                        size="2xs"
+                        size="xs"
                         variant="tertiary"
                         disabled={busy}
                         onClick={() => setEnvId(null)}
@@ -1893,7 +1893,7 @@ export function DockContainersMenu({
                       </Button>
                       <Button
                         type="button"
-                        size="2xs"
+                        size="xs"
                         disabled={busy}
                         onClick={() => void submitEnv(c)}
                       >
@@ -1926,7 +1926,7 @@ export function DockContainersMenu({
           />
           <Button
             type="button"
-            size="2xs"
+            size="xs"
             variant="tertiary"
             disabled={busy || !newName.trim()}
             onClick={() => void handleCreate()}
@@ -2002,7 +2002,7 @@ export function DockTabSearchMenu({
         </div>
         <Button
           type="button"
-          size="2xs"
+          size="xs"
           variant="tertiary"
           className="gap-1"
           onClick={() => {
@@ -2066,7 +2066,7 @@ export function DockTabSearchMenu({
                 </Button>
                 <Button
                   type="button"
-                  size="icon-2xs"
+                  size="icon-xs"
                   variant="icon-muted"
                   aria-label={`${t('dockDuplicateTab')}: ${tab.title || tab.url}`}
                   data-tooltip={t('dockDuplicateTab')}

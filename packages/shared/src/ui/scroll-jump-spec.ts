@@ -6,7 +6,7 @@
  * 滚动方向浮动按钮族(「返回顶部 / 跳到最新」那枚悬浮箭头)的单一源。
  *
  * 基准 = web 端活体实现 `apps/web/src/components/chat/message-list/scroll-jump-buttons.tsx`:
- * `<Button size="icon-sm" variant="outline">` + lucide `ChevronUp` / `ChevronDown`,
+ * `<Button size="icon" variant="outline">` + lucide `ChevronUp` / `ChevronDown`,
  * 折成数值就是 32×32 / 圆角 sm(4px) / 1px 中性描边 / 页面底 / 前景墨字 / 16px 图标。
  *
  * 立因(2026-10-20 用户指令「这种上滑下滑的箭头应该跟 web 端同样的样式,不可以有单独的设定,

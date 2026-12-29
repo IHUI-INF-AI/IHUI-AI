@@ -3904,7 +3904,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             >
               <Redo2 className="h-3.5 w-3.5" />
             </ToolButton>
-            <span className="mx-0.5 h-5" />
+            <span className="mx-0.5 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
             <ToolButton
               title={`${t('findTitle')} · Ctrl+F`}
               aria-label={t('find')}
@@ -3948,7 +3948,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             >
               {t('sortDesc')}
             </ToolButton>
-            <span className="mx-0.5 h-5" />
+            <span className="mx-0.5 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
             <ToolButton
               title={t('bold')}
               aria-label={t('bold')}
@@ -4242,7 +4242,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             >
               {t('fillRight')}
             </ToolButton>
-            <span className="mx-0.5 h-5" />
+            <span className="mx-0.5 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
             <ToolButton
               title={t('mergeTitle')}
               onClick={mergeSelection}
@@ -4260,7 +4260,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             >
               {t('unmerge')}
             </ToolButton>
-            <span className="mx-0.5 h-5" />
+            <span className="mx-0.5 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
             <ToolButton title={t('addRowTitle')} onClick={addRow} disabled={!activeSheet}>
               <Plus className="h-3.5 w-3.5" />
               {t('addRow')}
@@ -4384,7 +4384,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               <Sparkles className="h-3.5 w-3.5" />
               {t('aiInsights')}
             </Button>
-            <span className="mx-0.5 h-5 shrink-0" />
+            <span className="mx-0.5 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
             <label
               className={cn(
                 'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground',
@@ -4517,7 +4517,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 })}
               </span>
             ) : null}
-            <span className="mx-0.5 h-5" />
+            <span className="mx-0.5 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
             <ToolButton
               title={activeRowHidden ? t('unhideRowTitle') : t('hideRowTitle')}
               onClick={() => toggleHiddenSelection('row')}
@@ -5288,12 +5288,16 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           {findOpen ? (
             <div className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label">
               <SearchInput
+                focusOnMount
                 value={findText}
                 onChange={(event) => setFindText(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') {
                     event.preventDefault()
                     findNext()
+                  } else if (event.key === 'Escape') {
+                    event.preventDefault()
+                    setFindOpen(false)
                   }
                 }}
                 placeholder={t('findPlaceholder')}
@@ -5303,6 +5307,12 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               <Input
                 value={replaceText}
                 onChange={(event) => setReplaceText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    event.preventDefault()
+                    setFindOpen(false)
+                  }
+                }}
                 placeholder={t('replacePlaceholder')}
                 className="h-7 w-40 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected"
               />

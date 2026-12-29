@@ -94,7 +94,7 @@ export function FreeAiScreen({
 
               <Button
                 variant="ghost"
-                size="mini"
+                size="xs"
                 style={styles.linkRow}
                 onPress={() => onOpenUrl(path.linkUrl)}
                 accessibilityLabel={t(`freeAi.${path.linkLabelKey}`)}
@@ -108,7 +108,7 @@ export function FreeAiScreen({
                 <Text style={styles.afterText}>{t(`freeAi.${path.afterKey}`)}</Text>
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   onPress={onOpenSettings}
                   style={styles.inlineLink}
                 >
@@ -126,7 +126,7 @@ export function FreeAiScreen({
 
         <Button
           variant="default"
-          size="touch"
+          size="lg"
           accessibilityRole="button"
           style={styles.cta}
           onPress={onStartChat}
@@ -137,7 +137,7 @@ export function FreeAiScreen({
 
         <Button
           variant="ghost"
-          size="mini"
+          size="xs"
           style={styles.radarLink}
           onPress={onOpenSettings}
           accessibilityLabel={t('freeAi.radarTitle')}

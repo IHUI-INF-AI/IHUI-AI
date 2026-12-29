@@ -586,7 +586,7 @@ export default function DocumentsPage() {
                 {tocItems.length > 0 && (
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     onClick={() => setShowTocDrawer(true)}
                     className="min-[768px]:hidden"
                     aria-label="打开目录"

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]: news-topics-rn-styles-20261221
 
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType, rnCssLight } from '@ihui/design-tokens'
 import { buttonForeground, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -135,7 +135,7 @@ export function createNewsTopicsStyles(tk: AppThemeTokens) {
     },
     overlay: {
       flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.45)',
+      backgroundColor: rnCssLight.black45,
       justifyContent: 'flex-end',
     },
     sheet: {

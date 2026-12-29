@@ -34,7 +34,7 @@ export function DiffCommentsBar() {
         </span>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={clearDiffComments}
           aria-label={t('diffComment.remove')}

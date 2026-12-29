@@ -32,7 +32,7 @@ export interface CloseButtonProps extends Omit<
   ButtonProps,
   'children' | 'size' | 'variant' | 'accessibilityLabel'
 > {
-  /** 容器档位(与图标按钮五档同源),默认 sm=32×32 */
+  /** 容器档位(与图标按钮四档同源 28/32/36/40),默认 sm=32×32 */
   size?: CloseButtonSize
   /** 前景色调,默认 muted */
   tone?: CloseButtonTone
@@ -41,9 +41,8 @@ export interface CloseButtonProps extends Omit<
 }
 
 const CLOSE_BUTTON_SIZE_CLASS: Record<CloseButtonSize, NonNullable<ButtonProps['size']>> = {
-  '3xs': 'icon-3xs',
-  '2xs': 'icon-2xs',
-  sm: 'icon-sm',
+  xs: 'icon-xs',
+  sm: 'icon',
   lg: 'icon-lg',
   xl: 'icon-xl',
 }

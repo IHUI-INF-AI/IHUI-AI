@@ -95,7 +95,7 @@ export function ChangePhoneScreen({
               ) : (
                 <Button
                   variant="ghost"
-                  size="mini"
+                  size="xs"
                   style={styles.sendBtn}
                   onPress={onSendOldCode}
                   // 发送中置灰:用户看到按钮变淡,知道请求已发出、不必再点
@@ -173,7 +173,7 @@ export function ChangePhoneScreen({
           {sendCodeShow ? (
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               style={styles.sendBtn}
               onPress={onSendCode}
               // 发送中置灰(两处「发送新验证码」入口同一口径):点一次后不会连发两条短信
@@ -189,7 +189,7 @@ export function ChangePhoneScreen({
           ) : (
             <Button
               variant="ghost"
-              size="mini"
+              size="xs"
               style={styles.sendBtn}
               onPress={onSendCode}
               // 发送中置灰(两处「发送新验证码」入口同一口径):点一次后不会连发两条短信

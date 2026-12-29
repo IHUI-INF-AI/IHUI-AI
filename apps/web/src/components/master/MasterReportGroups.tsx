@@ -44,7 +44,7 @@ export function MasterReportGroups({
           <Button
             variant="bare"
             type="button"
-            size="2xs"
+            size="xs"
             onClick={() => {
               v.setSearch('')
               v.setExpandedKey(null)
@@ -57,7 +57,7 @@ export function MasterReportGroups({
           <Button
             variant="bare"
             type="button"
-            size="2xs"
+            size="xs"
             onClick={() => {
               v.setFilter('all')
               v.setExpandedKey(null)
@@ -150,7 +150,7 @@ export function MasterReportGroups({
                 <Button
                   variant="bare"
                   type="button"
-                  size="2xs"
+                  size="xs"
                   onClick={() =>
                     v.setExpandedLimit(nextReportGroupLimit(v.expandedLimit, group.items.length))
                   }

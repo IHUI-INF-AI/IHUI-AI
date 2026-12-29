@@ -605,7 +605,7 @@ export default function AdminRelayChannelsPage() {
                             aria-label={t('selectGroup', { name: g.name })}
                           />
                           <Button
-                            size="icon-3xs"
+                            size="icon-xs"
 
                             onClick={() => setExpanded(isOpen ? null : g.id)}
                             aria-label={isOpen ? t('collapse') : t('expand')}
@@ -645,7 +645,7 @@ export default function AdminRelayChannelsPage() {
                           aria-label={t('toggleEnabled')}
                         />
                         <RowDeleteButton
-                          size="icon-sm"
+                          size="icon"
                           onClick={() => {
                             void confirmDialog({
                               title: t('confirmDeleteGroup', { name: g.name }),

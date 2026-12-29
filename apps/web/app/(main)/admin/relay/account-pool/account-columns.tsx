@@ -229,7 +229,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             </Tooltip>
             <Tooltip content={tf('copyUid')}>
               <span className="inline-flex">
-                <Button size="icon-3xs" onClick={() => copyUid(k.uid!)} variant="icon-muted">
+                <Button size="icon-xs" onClick={() => copyUid(k.uid!)} variant="icon-muted">
                   <Copy />
                 </Button>
               </span>
@@ -542,7 +542,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             <Tooltip content={tf('healthCheck')}>
               <span className="inline-flex">
                 <Button
-                  size="icon-sm"
+                  size="icon"
                   variant="ghost"
                   disabled={healthMut.isPending}
                   onClick={() => healthMut.mutate(k.id)}
@@ -558,7 +558,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             <Tooltip content={tf('resyncCheckin')}>
               <span className="inline-flex">
                 <Button
-                  size="icon-sm"
+                  size="icon"
                   variant="ghost"
                   aria-label={tf('resyncCheckin')}
                   disabled={resyncMut.isPending}
@@ -575,7 +575,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             <Tooltip content={tf('checkinNow')}>
               <span className="inline-flex">
                 <Button
-                  size="icon-sm"
+                  size="icon"
                   variant="ghost"
                   aria-label={tf('checkinNow')}
                   disabled={checkinRunMut.isPending}
@@ -610,7 +610,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
                 >
                   <span className="inline-flex">
                     <Button
-                      size="icon-sm"
+                      size="icon"
                       variant="ghost"
                       aria-label={tf('loginLocalAria')}
                       disabled={loginLocalMut.isPending || Boolean(unsupported)}
@@ -647,7 +647,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             >
               <span className="inline-flex">
                 <Button
-                  size="icon-sm"
+                  size="icon"
                   variant="ghost"
                   aria-label={tf('reloginAria')}
                   disabled={relogin !== null || !desktop}
@@ -664,7 +664,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             <Tooltip content={tf('queryQuota')}>
               <span className="inline-flex">
                 <Button
-                  size="icon-sm"
+                  size="icon"
                   variant="ghost"
                   disabled={quotaMut.isPending}
                   onClick={() => quotaMut.mutate(k.id)}
@@ -680,7 +680,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             <Tooltip content={tf('availableModels')}>
               <span className="inline-flex">
                 <Button
-                  size="icon-sm"
+                  size="icon"
                   variant="ghost"
                   disabled={modelsMut.isPending}
                   onClick={() => modelsMut.mutate(k.id)}
@@ -695,7 +695,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             </Tooltip>
             <Tooltip content={tf('callLogs')}>
               <span className="inline-flex">
-                <Button size="icon-sm" variant="ghost" onClick={() => setUsageAccountId(k.id)}>
+                <Button size="icon" variant="ghost" onClick={() => setUsageAccountId(k.id)}>
                   <FileText className="h-4 w-4" />
                 </Button>
               </span>
@@ -703,7 +703,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             <Tooltip content={tf('toggleEnabled')}>
               <span className="inline-flex">
                 <Button
-                  size="icon-sm"
+                  size="icon"
                   variant="ghost"
                   disabled={toggleMut.isPending}
                   onClick={() => toggleMut.mutate(k.id)}
@@ -722,7 +722,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             </Button>
             <Tooltip content={tf('editAction')}>
               <span className="inline-flex">
-                <Button size="icon-sm" variant="ghost" onClick={() => openEdit(k)}>
+                <Button size="icon" variant="ghost" onClick={() => openEdit(k)}>
                   <Pencil className="h-4 w-4" />
                 </Button>
               </span>

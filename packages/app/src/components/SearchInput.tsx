@@ -418,7 +418,7 @@ export function SearchInput({
         {onSearchIconPress ? (
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             style={styles.iconButton}
             onPress={onSearchIconPress}
             hitSlop={SEARCH_ICON_HIT_SLOP}
@@ -459,7 +459,7 @@ export function SearchInput({
         {showClear ? (
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             style={styles.iconButton}
             testID={clearTestID}
             onPress={handleClear}
@@ -498,7 +498,7 @@ export function SearchInput({
           {onSearchIconPress ? (
             <Button
               variant="icon-muted"
-              size="icon-3xs"
+              size="icon-xs"
               style={styles.iconButton}
               onPress={onSearchIconPress}
               hitSlop={SEARCH_ICON_HIT_SLOP}
@@ -532,7 +532,7 @@ export function SearchInput({
           {showClear ? (
             <Button
               variant="icon-muted"
-              size="icon-3xs"
+              size="icon-xs"
               style={styles.iconButton}
               testID={clearTestID}
               onPress={handleClear}
@@ -546,7 +546,7 @@ export function SearchInput({
           {voiceEnabled ? (
             <Button
               variant="icon-muted"
-              size="icon-sm"
+              size="icon"
               style={[
                 styles.voiceToggleButton,
                 Platform.OS === 'web' ? WEB_VOICE_BUTTON_GEOMETRY : null,
@@ -677,7 +677,7 @@ export function SearchInput({
               {showClear ? (
                 <Button
                   variant="icon-muted"
-                  size="icon-sm"
+                  size="icon"
                   style={styles.iconButton}
                   testID={clearTestID}
                   onPress={handleClear}
@@ -691,7 +691,7 @@ export function SearchInput({
               {voiceEnabled ? (
                 <Button
                   variant="icon-muted"
-                  size="icon-sm"
+                  size="icon"
                   style={[
                     styles.voiceToggleButton,
                     Platform.OS === 'web' ? WEB_VOICE_BUTTON_GEOMETRY : null,

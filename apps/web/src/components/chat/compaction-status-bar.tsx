@@ -283,7 +283,7 @@ function ArchiveViewerDialog({
         <div className="space-y-2">
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={() => {
               setSelectedId(null)

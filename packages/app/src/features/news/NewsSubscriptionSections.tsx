@@ -76,10 +76,10 @@ export function NewsSubscriptionTopicGroups({
                   <Text style={styles.topicLabel}>{topic.label}</Text>
                   <Text style={styles.topicMeta}>{topic.slug}</Text>
                 </View>
-                <Button variant="tertiary" size="mini" onPress={() => onOpen(url)}>
+                <Button variant="tertiary" size="xs" onPress={() => onOpen(url)}>
                   <Text style={styles.actionText}>{t('aiNews.subscriptionTopics.open')}</Text>
                 </Button>
-                <Button variant="tertiary" size="mini" onPress={() => onCopy(url, key)}>
+                <Button variant="tertiary" size="xs" onPress={() => onCopy(url, key)}>
                   <Text style={styles.actionText}>
                     {copiedKey === key
                       ? t('aiNews.subscriptionDesk.copiedShort')
@@ -134,7 +134,7 @@ export function NewsSubscriptionDiscoverCard({
           <Button
             key={item.label}
             variant="tertiary"
-            size="mini"
+            size="xs"
             onPress={() => onOpen(item.url)}
           >
             <Text style={styles.actionText}>{item.label}</Text>

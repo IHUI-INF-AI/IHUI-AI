@@ -785,7 +785,7 @@ export function ProfileScreen() {
                       {user.isVip === 1 ? (
                         <Button
                           variant="outline"
-                          size="touch"
+                          size="lg"
                           style={styles.accountAction}
                           onPress={() => setUnsubscribeVisible(true)}
                           accessibilityLabel={t('uiText.unsubscribe')}
@@ -838,7 +838,7 @@ export function ProfileScreen() {
                     </Tappable>
                     <Button
                       variant="ghost"
-                      size="mini"
+                      size="xs"
                       className="h-auto"
                       style={styles.levelIntroLink}
                       onPress={() => setLevelIntroVisible(true)}
@@ -871,7 +871,7 @@ export function ProfileScreen() {
                         </View>
                         <Button
                           variant="ghost"
-                          size="mini"
+                          size="xs"
                           className="h-auto"
                           style={styles.membershipUpgradeLink}
                           onPress={() => rootNav?.navigate('Vip')}
@@ -1158,7 +1158,7 @@ function EditProfileModal({
         <View style={styles.editProfileBtnRow}>
           <Button
             variant="tertiary"
-            size="touch"
+            size="lg"
             style={styles.editProfileActionBtn}
             onPress={onClose}
             disabled={saving}
@@ -1167,7 +1167,7 @@ function EditProfileModal({
           </Button>
           <Button
             variant="default"
-            size="touch"
+            size="lg"
             style={styles.editProfileActionBtn}
             onPress={handleSave}
             disabled={saving}
@@ -1337,7 +1337,7 @@ function LevelIntroModal({ visible, onClose }: LevelIntroModalProps): React.JSX.
       title={t('profile.levelIntro')}
       heightRatio={DIALOG_HEIGHT_RATIOS.tall}
       footer={
-        <Button variant="default" size="touch" style={styles.levelIntroCloseBtn} onPress={onClose}>
+        <Button variant="default" size="lg" style={styles.levelIntroCloseBtn} onPress={onClose}>
           <Text style={styles.levelIntroCloseBtnText}>{t('home.closeBtn')}</Text>
         </Button>
       }
@@ -1395,7 +1395,7 @@ function UnsubscribeModal({
         <View style={styles.unsubscribeBtnRow}>
           <Button
             variant="tertiary"
-            size="touch"
+            size="lg"
             style={styles.unsubscribeCancelBtn}
             onPress={onClose}
           >
@@ -1403,7 +1403,7 @@ function UnsubscribeModal({
           </Button>
           <Button
             variant="destructive"
-            size="touch"
+            size="lg"
             style={styles.unsubscribeConfirmBtn}
             onPress={onConfirm}
           >
@@ -1961,7 +1961,7 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
           <View style={styles.audioPlayer}>
             <Button
               variant="default"
-              size="regular"
+              size="default"
               onPress={togglePlay}
               style={styles.audioPlayBtn}
               accessibilityLabel={status.playing ? t('player.pause') : t('player.play')}
@@ -2159,7 +2159,7 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
           <View style={styles.sharePopupBtnRow}>
             <Button
               variant="outline"
-              size="touch"
+              size="lg"
               style={styles.sharePopupSaveBtn}
               onPress={onSaveToAlbum}
               disabled={saving}
@@ -2171,7 +2171,7 @@ function ImageSharePopup({ visible, imageUrl, onClose }: ImageSharePopupProps): 
             </Button>
             <Button
               variant="default"
-              size="touch"
+              size="lg"
               style={styles.sharePopupShareBtn}
               onPress={onShare}
               accessibilityLabel={t('profile.shareBtn')}
@@ -2242,7 +2242,7 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
           </View>
           <Button
             variant="overlay-soft"
-            size="md"
+            size="default"
             onPress={onClose}
             style={styles.videoModalClose}
             accessibilityLabel={t('common.close')}

@@ -321,7 +321,7 @@ export function ArtifactTurnNav({ count, activeIndex, onChangeIndex }: ArtifactT
     >
       <Button
         variant="bare"
-        size="icon-3xs"
+        size="icon-xs"
         type="button"
         data-testid="artifact-step-back"
         aria-label={t('stepBack')}
@@ -339,7 +339,7 @@ export function ArtifactTurnNav({ count, activeIndex, onChangeIndex }: ArtifactT
       </span>
       <Button
         variant="bare"
-        size="icon-3xs"
+        size="icon-xs"
         type="button"
         data-testid="artifact-step-forward"
         aria-label={t('stepForward')}

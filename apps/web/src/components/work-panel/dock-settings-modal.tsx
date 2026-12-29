@@ -158,7 +158,7 @@ export function DockSettingsModal({
           </div>
           <Button
             type="button"
-            size="icon-2xs"
+            size="icon-xs"
             variant="icon-muted"
             aria-label={t('browserSettingsClose')}
             onClick={onClose}
@@ -337,7 +337,7 @@ export function DockSettingsModal({
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="tertiary"
                 onClick={onRepair}
                 className="gap-1"
@@ -347,7 +347,7 @@ export function DockSettingsModal({
               </Button>
               <RowDeleteButton
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="tertiary"
                 tone="default"
                 iconClassName="h-3.5 w-3.5"
@@ -357,15 +357,15 @@ export function DockSettingsModal({
               >
                 {t('settingsClearSiteData')}
               </RowDeleteButton>
-              <Button type="button" size="2xs" variant="tertiary" onClick={onClearHistory}>
+              <Button type="button" size="xs" variant="tertiary" onClick={onClearHistory}>
                 {t('clearHistory')}
               </Button>
-              <Button type="button" size="2xs" variant="tertiary" onClick={onClearSitePermissions}>
+              <Button type="button" size="xs" variant="tertiary" onClick={onClearSitePermissions}>
                 {t('settingsClearPermissions')}
               </Button>
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="tertiary"
                 onClick={() => {
                   void (async () => {
@@ -383,7 +383,7 @@ export function DockSettingsModal({
               </Button>
               <Button
                 type="button"
-                size="2xs"
+                size="xs"
                 variant="tertiary"
                 onClick={() => setSavedDataOpen((open) => !open)}
                 className="gap-1"

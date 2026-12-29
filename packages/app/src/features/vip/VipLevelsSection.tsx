@@ -99,7 +99,7 @@ export function VipLevelsSection({
                 {canPurchase ? (
                   <Button
                     variant="vip"
-                    size="md"
+                    size="default"
                     accessibilityRole="button"
                     style={styles.purchaseBtn}
                     onPress={() => onPurchase?.(level)}
@@ -111,7 +111,7 @@ export function VipLevelsSection({
                 {canBalancePurchase ? (
                   <Button
                     variant="vip-outline"
-                    size="md"
+                    size="default"
                     accessibilityRole="button"
                     style={styles.balanceBtn}
                     onPress={() => onBalancePurchase?.(level)}

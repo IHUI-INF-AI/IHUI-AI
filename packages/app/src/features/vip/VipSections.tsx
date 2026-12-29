@@ -149,7 +149,7 @@ export function VipPlansSection({ plans, colorScheme = 'light' }: VipPlansSectio
       {plans.manageLabel && plans.onManage ? (
         <Button
           variant="ghost"
-          size="mini"
+          size="xs"
           style={{ marginTop: rnSpacing.sm, alignSelf: 'flex-start' }}
           onPress={plans.onManage}
         >

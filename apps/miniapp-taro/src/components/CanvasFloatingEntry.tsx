@@ -14,7 +14,7 @@ export default function CanvasFloatingEntry() {
   return (
     <Button
       variant="default"
-      size="touch"
+      size="lg"
       ariaLabel="无限画布"
       className="fixed right-xl bottom-[372rpx] z-50 shadow-elevation-md"
       onClick={() => void Taro.navigateTo({ url: '/pkg-mirror3/agent-canvas/index' })}

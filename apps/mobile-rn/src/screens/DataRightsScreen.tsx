@@ -287,7 +287,7 @@ export default function DataRightsScreen() {
                   <View style={styles.buttonRow}>
                     <Button
                       variant="outline"
-                      size="touch"
+                      size="lg"
                       style={styles.flex1}
                       onPress={() => onDownloadPackage(pkg.url!)}
                     >
@@ -406,7 +406,7 @@ export default function DataRightsScreen() {
               {!eraseOpen ? (
                 <Button
                   variant="destructive-outline"
-                  size="touch"
+                  size="lg"
                   style={styles.dangerOutline}
                   onPress={() => {
                     setEraseError(null)
@@ -436,7 +436,7 @@ export default function DataRightsScreen() {
                   <View style={styles.buttonRow}>
                     <Button
                       variant="tertiary"
-                      size="touch"
+                      size="lg"
                       style={styles.flex1}
                       onPress={() => {
                         setEraseOpen(false)
@@ -449,7 +449,7 @@ export default function DataRightsScreen() {
                     </Button>
                     <Button
                       variant="destructive"
-                      size="touch"
+                      size="lg"
                       style={styles.flex1}
                       onPress={() => void onErase()}
                       disabled={!canErase}

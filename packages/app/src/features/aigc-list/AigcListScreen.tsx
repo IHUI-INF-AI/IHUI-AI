@@ -280,7 +280,7 @@ export function AigcListScreen({
         renderItem={renderItem}
       />
 
-      <Button variant="default" size="touch" style={styles.fab} onPress={onPublish}>
+      <Button variant="default" size="lg" style={styles.fab} onPress={onPublish}>
         <Text style={styles.fabText}>{t('aigcList.publish')}</Text>
       </Button>
     </PageShell>

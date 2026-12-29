@@ -157,7 +157,7 @@ export function VideoTasksScreen() {
                   {dateText(item.createdAt)}
                 </Text>
                 {videoUrl ? (
-                  <Button variant="ghost" size="mini" onPress={() => void openExternal(videoUrl)}>
+                  <Button variant="ghost" size="xs" onPress={() => void openExternal(videoUrl)}>
                     查看视频
                   </Button>
                 ) : item.status === 'success' ? (

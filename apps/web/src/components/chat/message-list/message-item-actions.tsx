@@ -98,7 +98,7 @@ export function MessageActionsBar({
         <Tooltip content={contentVisible ? t('message.hideContent') : t('message.showContent')}>
           <Button
             variant="bare"
-            size="icon-2xs"
+            size="icon-xs"
             type="button"
             onClick={onToggleVisibility}
             data-testid={`message-visibility-${messageId}`}
@@ -117,7 +117,7 @@ export function MessageActionsBar({
       <Tooltip content={copyLabel} side="top">
         <Button
           variant="bare"
-          size="icon-2xs"
+          size="icon-xs"
           type="button"
           onClick={onCopy}
           data-testid={`message-copy-${messageId}`}
@@ -143,7 +143,7 @@ export function MessageActionsBar({
           <span className="inline-flex">
             <Button
               variant="bare"
-              size="icon-2xs"
+              size="icon-xs"
               type="button"
               onClick={onRegenerate}
               disabled={streamingThis}
@@ -162,7 +162,7 @@ export function MessageActionsBar({
           <span className="inline-flex">
             <Button
               variant="bare"
-              size="icon-2xs"
+              size="icon-xs"
               type="button"
               onClick={onEdit}
               disabled={isStreaming}

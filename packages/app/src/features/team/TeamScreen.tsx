@@ -423,7 +423,7 @@ export function TeamScreen({
                       </Text>
                       <Button
                         variant="default"
-                        size="mini"
+                        size="xs"
                         onPress={() => onPressMember?.(item.id)}
                         style={styles.viewSubordinatesBtn}
                       >
@@ -589,7 +589,7 @@ function TreeNodeRow({
         {canExpand ? (
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             onPress={() => onToggle(node.id)}
             hitSlop={8}
             accessibilityLabel={expanded ? t('learnMap.collapse') : t('learnMap.expand')}

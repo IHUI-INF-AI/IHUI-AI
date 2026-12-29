@@ -101,7 +101,7 @@ export function PostTable({
           <HasPermi code="system:post:edit">
             <Button
               aria-label={t('editPost')}
-              size="icon-sm"
+              size="icon"
               variant="ghost"
               onClick={() => onEdit(p)}
             >

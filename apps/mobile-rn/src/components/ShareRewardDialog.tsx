@@ -160,7 +160,7 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
 
           {/* 关闭 */}
           <CloseButton
-            size="2xs"
+            size="xs"
             hitSlop={10}
             onPress={onClose}
             accessibilityLabel={t('common.close')}
@@ -258,7 +258,7 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
            *  按压态走「外框拿盒,面层拿 pressed」形态,守门 131) */}
           <Button
             variant="default"
-            size="md"
+            size="default"
             style={styles.primaryButton}
             onPress={onClaim}
             accessibilityLabel={t('sr.claimBtn', { n: reward })}
@@ -275,7 +275,7 @@ export function ShareRewardDialog(props: ShareRewardDialogProps): React.JSX.Elem
           {secondaryLabel ? (
             <Button
               variant="ghost"
-              size="touch"
+              size="lg"
               style={styles.secondaryButton}
               onPress={handleSecondary}
               accessibilityLabel={secondaryLabel}

@@ -870,7 +870,7 @@ export function VipScreen() {
         {/* 二维码弹层关闭按钮(守门 131 改型:槽位在外,可视盒 + pressed 淡出在内层) */}
         <Button
           variant="default"
-          size="md"
+          size="default"
           style={styles.qrCloseButtonSlot}
           onPress={() => setServicePopupVisible(false)}
           accessibilityLabel={t('vipScreen.qr.close')}

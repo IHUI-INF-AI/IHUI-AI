@@ -42,7 +42,7 @@ export function VipCompareScreen({
         <ErrorState message={error} colorScheme={colorScheme} />
         <Button
           variant="icon-muted"
-          size="icon-sm"
+          size="icon"
 
           style={styles.backBtn}
           onPress={onBack}
@@ -59,7 +59,7 @@ export function VipCompareScreen({
         <EmptyState dense title={t('common.empty')} colorScheme={colorScheme} />
         <Button
           variant="icon-muted"
-          size="icon-sm"
+          size="icon"
 
           style={styles.backBtn}
           onPress={onBack}

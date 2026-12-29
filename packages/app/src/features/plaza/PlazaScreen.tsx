@@ -223,7 +223,7 @@ export function PlazaScreen({
               // (row + alignItems center)里 hug 内容 ⇒ 按钮尺寸、位置与淡出范围均不变。
               <Button
                 variant="default"
-                size="mini"
+                size="xs"
                 style={styles.chatBtn}
                 onPress={() => {
                   if (onChatPress) {

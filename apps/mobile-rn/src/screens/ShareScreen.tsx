@@ -219,7 +219,7 @@ export function ShareScreen() {
                       底色圆角等可视档进满尺寸内层 face,pressed 淡出仍覆盖整颗圆钮。 */}
                   <Button
                     variant="overlay"
-                    size="icon-3xs"
+                    size="icon-xs"
                     hitSlop={6}
                     style={styles.clearBtn}
                     onPress={() => setImageUri('')}
@@ -253,7 +253,7 @@ export function ShareScreen() {
             <ShareButton
               label={t('share.submit')}
               variant="default"
-              size="touch"
+              size="lg"
               style={styles.shareBtn}
               loading={sharing}
               onPress={handleShare}

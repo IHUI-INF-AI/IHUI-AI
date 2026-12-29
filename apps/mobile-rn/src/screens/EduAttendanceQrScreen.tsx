@@ -243,7 +243,7 @@ export function EduAttendanceQrScreen() {
             <Text style={styles.hint}>{t('eduAttendanceQr.qrTip')}</Text>
             <Button
               variant="default"
-              size="regular"
+              size="default"
               onPress={() => classId && void fetchQr(classId)}
               style={styles.refreshBtn}
             >
@@ -398,7 +398,7 @@ export function EduAttendanceScanScreen() {
         </Text>
         <Button
           variant="overlay"
-          size="regular"
+          size="default"
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
           style={styles.camCancel}

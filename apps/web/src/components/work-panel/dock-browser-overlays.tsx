@@ -56,7 +56,7 @@ export function DockPermissionPrompt({
         <div className="mt-2.5 flex flex-wrap items-center justify-end gap-1.5">
           <Button
             type="button"
-            size="2xs"
+            size="xs"
             variant="tertiary"
             disabled={busy}
             onClick={() => onDecide('deny')}
@@ -65,14 +65,14 @@ export function DockPermissionPrompt({
           </Button>
           <Button
             type="button"
-            size="2xs"
+            size="xs"
             variant="secondary"
             disabled={busy}
             onClick={() => onDecide('allow-once')}
           >
             {t('permissionAllowOnce')}
           </Button>
-          <Button type="button" size="2xs" disabled={busy} onClick={() => onDecide('always')}>
+          <Button type="button" size="xs" disabled={busy} onClick={() => onDecide('always')}>
             {t('permissionAllowAlways')}
           </Button>
         </div>
@@ -129,7 +129,7 @@ export function DockSourceModal({ source, url, t, onCopy, onClose }: DockSourceM
           <div className="flex shrink-0 items-center gap-1">
             <Button
               type="button"
-              size="2xs"
+              size="xs"
               variant="tertiary"
               onClick={() => void handleCopy()}
               className="gap-1"
@@ -146,7 +146,7 @@ export function DockSourceModal({ source, url, t, onCopy, onClose }: DockSourceM
             </span>
             <Button
               type="button"
-              size="icon-2xs"
+              size="icon-xs"
               variant="icon-muted"
               aria-label={t('pageSourceClose')}
               onClick={onClose}

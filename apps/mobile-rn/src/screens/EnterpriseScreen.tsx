@@ -102,7 +102,7 @@ export function EnterpriseScreen() {
 
         <Button
           variant="default"
-          size="md"
+          size="default"
           onPress={() => navigation.navigate('CustomerService')}
           accessibilityLabel="咨询企业服务"
         >

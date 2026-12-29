@@ -230,7 +230,7 @@ export default function AdminRelayModelsPage() {
             <span className="truncate text-label text-muted-foreground">{m.modelId}</span>
             <Tooltip content={t('copyModelName')}>
               <span className="inline-flex">
-                <Button size="icon-2xs" variant="ghost" onClick={() => void copyModelId(m.modelId)}>
+                <Button size="icon-xs" variant="ghost" onClick={() => void copyModelId(m.modelId)}>
                   <Copy className="h-4 w-4" />
                   <span className="sr-only">{t('copyModelName')}</span>
                 </Button>
@@ -458,19 +458,19 @@ export default function AdminRelayModelsPage() {
       render: (m) => (
         <div className="flex items-center justify-end gap-1">
           <Tooltip content={t('editCostTooltip')}>
-            <Button size="icon-sm" variant="ghost" onClick={() => openCost(m)}>
+            <Button size="icon" variant="ghost" onClick={() => openCost(m)}>
               <Coins className="h-4 w-4" />
             </Button>
           </Tooltip>
           <Tooltip content={t('editTooltip')}>
-            <Button size="icon-sm" variant="ghost" onClick={() => openEdit(m)}>
+            <Button size="icon" variant="ghost" onClick={() => openEdit(m)}>
               <Pencil className="h-4 w-4" />
             </Button>
           </Tooltip>
           <Tooltip content={m.isRelayPublic ? t('unpublish') : t('publish')}>
             <span className="inline-flex">
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 disabled={toggleMutation.isPending}
                 onClick={() => toggleMutation.mutate(m.id)}

@@ -174,7 +174,7 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
         </span>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={onClose}
           data-testid="code-run-close"
@@ -383,7 +383,7 @@ const CodeBlockImpl = function CodeBlock({
           <span className="inline-flex h-full items-center">
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={handleRun}
               disabled={isRunning}
@@ -406,7 +406,7 @@ const CodeBlockImpl = function CodeBlock({
           <span className="inline-flex h-full items-center">
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               onClick={handleApplyToFile}
               disabled={applyState === 'applying'}
@@ -430,7 +430,7 @@ const CodeBlockImpl = function CodeBlock({
         <Tooltip content={t('codeBlock.insertAtCursor')}>
           <Button
             variant="bare"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             onClick={handleInsertAtCursor}
             data-testid="insert-at-cursor-button"
@@ -445,7 +445,7 @@ const CodeBlockImpl = function CodeBlock({
       <Tooltip content={wrap ? t('codeBlock.wrapOff') : t('codeBlock.wrapOn')}>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={toggleWrap}
           data-testid="wrap-toggle-button"
@@ -460,7 +460,7 @@ const CodeBlockImpl = function CodeBlock({
       <Tooltip content={t('codeBlock.copyImage')}>
         <Button
           variant="bare"
-          size="icon-3xs"
+          size="icon-xs"
           type="button"
           onClick={handleCopyImage}
           data-testid="copy-image-button"
@@ -476,7 +476,7 @@ const CodeBlockImpl = function CodeBlock({
       </Tooltip>
       <Button
         variant="bare"
-        size="icon-3xs"
+        size="icon-xs"
         type="button"
         onClick={() => copy(code)}
         data-testid="copy-button"

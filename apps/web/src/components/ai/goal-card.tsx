@@ -271,7 +271,7 @@ export function GoalCard() {
           <>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               data-testid="goal-edit"
               aria-label={t('editAriaLabel')}
@@ -282,7 +282,7 @@ export function GoalCard() {
             </Button>
             <Button
               variant="bare"
-              size="icon-3xs"
+              size="icon-xs"
               type="button"
               data-testid="goal-collapse-toggle"
               aria-label={expanded ? t('collapse') : t('expand')}
@@ -377,7 +377,7 @@ export function GoalCard() {
                 <span className="min-w-0 flex-1 break-words text-destructive">{b}</span>
                 <Button
                   variant="bare"
-                  size="icon-3xs"
+                  size="icon-xs"
                   type="button"
                   data-testid={`goal-blocker-remove-${i}`}
                   aria-label={t('blockerRemove')}

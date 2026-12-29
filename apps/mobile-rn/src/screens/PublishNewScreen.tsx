@@ -300,7 +300,7 @@ export default function PublishNewScreen() {
                 <View style={styles.fileBox}>
                   <Button
                     variant="outline"
-                    size="md"
+                    size="default"
                     style={uploading && styles.disabled}
                     onPress={() => void pickFile()}
                     disabled={uploading}
@@ -316,7 +316,7 @@ export default function PublishNewScreen() {
                       <Text style={styles.fileName} numberOfLines={1}>
                         {file.filename}
                       </Text>
-                      <Button variant="ghost" size="mini" onPress={() => setFile(null)}>
+                      <Button variant="ghost" size="xs" onPress={() => setFile(null)}>
                         <Text style={styles.removeFile}>{t('publishNew.removeFile')}</Text>
                       </Button>
                     </View>
@@ -371,10 +371,10 @@ export default function PublishNewScreen() {
               {scheduleAt ? (
                 <View style={styles.quickRow}>
                   <Text style={styles.scheduleValue}>{fmtDateTime(scheduleAt, locale)}</Text>
-                  <Button variant="ghost" size="mini" onPress={() => quickSchedule(24)}>
+                  <Button variant="ghost" size="xs" onPress={() => quickSchedule(24)}>
                     <Text style={styles.quickText}>{t('publishNew.quickTomorrow')}</Text>
                   </Button>
-                  <Button variant="ghost" size="mini" onPress={() => quickSchedule(168)}>
+                  <Button variant="ghost" size="xs" onPress={() => quickSchedule(168)}>
                     <Text style={styles.quickText}>{t('publishNew.quickNextWeek')}</Text>
                   </Button>
                 </View>

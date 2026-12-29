@@ -269,7 +269,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
         <InputShellProvider>
           <div className="flex h-7 w-full items-center gap-1.5 rounded-md bg-background px-2.5 transition-colors focus-within:ring-1 focus-within:ring-line-focus">
             <Button
-              size="icon-3xs"
+              size="icon-xs"
               variant="bare"
               type="button"
               data-dock-site-info-trigger=""
@@ -349,7 +349,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
           {onOpenSitePermissions ? (
             <Button
               type="button"
-              size="2xs"
+              size="xs"
               variant="tertiary"
               className="mt-2.5"
               onClick={() => {
@@ -442,7 +442,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
                     aria-label={tw('switchSearchEngineAria')}
                     tabIndex={-1}
                     data-dock-address-option=""
-                    size="2xs"
+                    size="xs"
                     variant="tertiary"
                     onMouseDown={(e) => e.preventDefault()}
                     onMouseEnter={() => setActiveIndex(suggestItems.length + 1)}

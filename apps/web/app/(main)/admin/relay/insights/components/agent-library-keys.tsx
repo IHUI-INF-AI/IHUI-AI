@@ -215,7 +215,7 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
                   </span>
                 </div>
                 <Button
-                  size="icon-sm"
+                  size="icon"
                   variant="ghost"
                   onClick={() => {
                     void confirmDialog({

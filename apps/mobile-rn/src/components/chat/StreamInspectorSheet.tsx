@@ -118,7 +118,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
               <View style={styles.actionRow}>
                 <Button
                   variant={on ? 'destructive-soft' : 'tertiary'}
-                  size="mini"
+                  size="xs"
                   style={styles.action}
                   onPress={toggle}
                   accessibilityRole="button"
@@ -134,7 +134,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
                 </Button>
                 <Button
                   variant="tertiary"
-                  size="mini"
+                  size="xs"
                   style={styles.action}
                   onPress={handleExport}
                   accessibilityRole="button"
@@ -144,7 +144,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
                 </Button>
                 <Button
                   variant="tertiary"
-                  size="mini"
+                  size="xs"
                   style={styles.action}
                   onPress={handleClear}
                   accessibilityRole="button"
@@ -241,7 +241,7 @@ function FrameRow({
         </Text>
         <Button
           variant="icon-muted"
-          size="icon-3xs"
+          size="icon-xs"
           hitSlop={6}
           onPress={(e) => {
             e.stopPropagation()

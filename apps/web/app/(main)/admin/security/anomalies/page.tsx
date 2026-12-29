@@ -110,7 +110,7 @@ export default function AnomaliesPage() {
         return (
           <Button
             variant="icon-muted"
-            size="icon-3xs"
+            size="icon-xs"
             type="button"
             className="text-muted-foreground hover:text-foreground"
             onClick={() => setExpanded((prev) => toggleSetValue(prev, key))}
