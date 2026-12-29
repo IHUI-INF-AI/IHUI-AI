@@ -249,7 +249,11 @@ def main():
             slot = {}
             systems[code] = slot
         slot["cookieDomain"] = payload["cookieDomain"]
-        slot["cookies"] = payload["cookies"]
+        fresh_names = {c.get("name") for c in payload["cookies"]}
+        old_cookies = slot.get("cookies") if isinstance(slot.get("cookies"), list) else []
+        # 浏览器内存态 Cookie 可能尚未落盘；采集到的是子集时保留旧库里同名缺失项，避免把仍有效的登录 Cookie 覆盖丢。
+        kept = [c for c in old_cookies if isinstance(c, dict) and c.get("name") not in fresh_names]
+        slot["cookies"] = payload["cookies"] + kept
         slot["savedAt"] = payload["savedAt"]
 
     was_readonly = out_path.exists() and not (out_path.stat().st_mode & stat.S_IWRITE)
