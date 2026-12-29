@@ -29,6 +29,7 @@ import {
   type WikiTreeNode,
   type WikiTrashItem,
 } from '@ihui/api-client/endpoints/wiki'
+import { rnType } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -340,7 +341,7 @@ export function WikiScreen() {
             {page ? (
               <View className="gap-2 rounded-md border border-border p-3">
                 <TextField
-                  style={{ fontSize: 16, fontWeight: '600' }}
+                  style={{ fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: '600' }}
                   value={title}
                   onChangeText={setTitle}
                   placeholder="页面标题"
