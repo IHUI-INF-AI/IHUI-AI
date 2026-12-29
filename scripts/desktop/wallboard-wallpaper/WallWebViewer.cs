@@ -48,6 +48,7 @@ namespace IHUIWallpaper
         internal static string MutexName = @"Local\IHUI.Wallboard.WebView2.Host";
         internal static string ToggleEventName = @"Local\IHUI.Wallboard.WebView2.Toggle";
         internal static string StopEventName = @"Local\IHUI.Wallboard.WebView2.Stop";
+        internal static string SwitchEventName = @"Local\IHUI.Wallboard.WebView2.Switch";
         internal static string AutostartLnkName = "IHUI 数据大屏壁纸.lnk";
         internal static bool InjectToken = true;
 
@@ -61,6 +62,7 @@ namespace IHUIWallpaper
             MutexName = @"Local\IHUI.Wallboard.WebView2.Host.User";
             ToggleEventName = @"Local\IHUI.Wallboard.WebView2.Toggle.User";
             StopEventName = @"Local\IHUI.Wallboard.WebView2.Stop.User";
+            SwitchEventName = @"Local\IHUI.Wallboard.WebView2.Switch.User";
             AutostartLnkName = "IHUI 桌面首页壁纸.lnk";
             InjectToken = false;
         }
@@ -119,6 +121,7 @@ namespace IHUIWallpaper
             if (removeAutostart) { Autostart.Remove(); return; }
 
             if (cmd == "--toggle") { SetEventIfExists(Cfg.ToggleEventName); return; }
+            if (cmd == "--switch-view") { SetEventIfExists(Cfg.SwitchEventName); return; }
             if (cmd == "--stop")
             {
                 // 停止两种模式的宿主（谁在跑就停谁），并清掉运行标记
@@ -158,11 +161,12 @@ namespace IHUIWallpaper
             Log("=== host start (mode=" + Cfg.ModeName + ", url=" + Cfg.Url + ") ===");
             Directory.CreateDirectory(DataDir);
 
-            EventWaitHandle toggleEvent, stopEvent;
+            EventWaitHandle toggleEvent, stopEvent, switchEvent;
             try
             {
                 toggleEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Cfg.ToggleEventName);
                 stopEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Cfg.StopEventName);
+                switchEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Cfg.SwitchEventName);
             }
             catch (Exception ex) { Log("event init failed: " + ex.Message); return; }
 
@@ -177,12 +181,17 @@ namespace IHUIWallpaper
                 {
                     while (true)
                     {
-                        int idx = WaitHandle.WaitAny(new WaitHandle[] { toggleEvent, stopEvent });
+                        int idx = WaitHandle.WaitAny(new WaitHandle[] { toggleEvent, stopEvent, switchEvent });
                         if (idx == 1)
                         {
                             Log("stop requested -> restore desktop");
                             try { form.BeginInvoke(new MethodInvoker(form.StopHost)); } catch (Exception) { }
                             return;
+                        }
+                        if (idx == 2)
+                        {
+                            try { form.BeginInvoke(new MethodInvoker(form.SwitchView)); } catch (Exception) { }
+                            continue;
                         }
                         try { form.BeginInvoke(new MethodInvoker(form.Toggle)); } catch (Exception) { }
                     }
@@ -200,12 +209,25 @@ namespace IHUIWallpaper
                 {
                     bool ok = Native.RegisterHotKey(IntPtr.Zero, 1, Native.MOD_CONTROL | Native.MOD_ALT, vk);
                     Log("hotkey registered: " + ok);
+                    if (Cfg.InjectToken)
+                    {
+                        // Ctrl+Alt+V：在生产监控大屏与模型成本利润大屏之间切换
+                        bool ok2 = Native.RegisterHotKey(IntPtr.Zero, 2, Native.MOD_CONTROL | Native.MOD_ALT, 0x56);
+                        Log("hotkey switch registered: " + ok2);
+                    }
                     Native.MSG msg;
                     while (Native.GetMessage(out msg, IntPtr.Zero, 0, 0) > 0)
                     {
                         if (msg.message == Native.WM_HOTKEY)
                         {
-                            try { form.BeginInvoke(new MethodInvoker(form.Toggle)); } catch (Exception) { }
+                            if (msg.wParam.ToInt64() == 2)
+                            {
+                                try { form.BeginInvoke(new MethodInvoker(form.SwitchView)); } catch (Exception) { }
+                            }
+                            else
+                            {
+                                try { form.BeginInvoke(new MethodInvoker(form.Toggle)); } catch (Exception) { }
+                            }
                         }
                     }
                 }
@@ -700,6 +722,26 @@ namespace IHUIWallpaper
             _interactive = !_interactive;
             if (_interactive) Unmount(); else Mount();
             Program.Log("toggle interactive=" + _interactive);
+        }
+
+        // Ctrl+Alt+V / --switch-view：在两个大屏视图间切换（直接驱动页面自带 TabsTrigger，需完整指针事件序列）
+        internal void SwitchView()
+        {
+            if (!Cfg.InjectToken) return;
+            try
+            {
+                var core = _webView.CoreWebView2;
+                if (core == null) return;
+                core.ExecuteScriptAsync(
+                    "(function(){try{var m=location.search.match(/[?&]view=([a-z0-9_-]+)/i);var cur=m?m[1]:'';" +
+                    "var want=cur==='pnl'?'数据大屏':'成本利润';" +
+                    "var b=[].slice.call(document.querySelectorAll('[role=tablist] button')).filter(function(x){return (x.innerText||'').trim()===want})[0];" +
+                    "if(!b)return 'no-tab';" +
+                    "['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(t){b.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true,view:window}));});" +
+                    "return 'ok-'+want;}catch(e){return 'err';}})()");
+                Program.Log("switch view requested");
+            }
+            catch (Exception ex) { Program.Log("switch view error: " + ex.Message); }
         }
 
         internal void StopHost()

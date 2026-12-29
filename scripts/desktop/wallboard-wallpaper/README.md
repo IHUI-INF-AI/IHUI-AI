@@ -13,7 +13,7 @@
 
 | 模式                 | 页面                       | 谁能用                      | 令牌                     | 热键         | CDP  |
 | -------------------- | -------------------------- | --------------------------- | ------------------------ | ------------ | ---- |
-| admin 大屏（默认）   | `/admin/monitor/panels?view=wallboard` | 仅 admin（令牌 `roleId=1`） | 本机注入长期令牌         | `Ctrl+Alt+B` | 9224 |
+| admin 大屏（默认）   | `/admin/monitor/panels?view=wallboard` | 仅 admin（令牌 `roleId=1`） | 本机注入长期令牌         | `Ctrl+Alt+B`（交互窗口）/ `Ctrl+Alt+V`（切换大屏） | 9224 |
 | 首页常驻（`--user`） | 站点首页                   | 任意已登录用户              | 不注入令牌，用户自行登录 | `Ctrl+Alt+H` | 9225 |
 
 两种模式互斥：同一时刻只挂一种。互斥锁分别为 `Local\IHUI.Wallboard.WebView2.Host` 与 `...Host.User`，进程不会互相踢掉。
@@ -47,8 +47,9 @@ WallWebViewer.exe --install-autostart
 WallWebViewer.exe --user --install-autostart
 WallWebViewer.exe --user
 
-# 切换 / 停止（--stop 同时停两种模式并还原桌面与任务栏）
+# 切换 / 切换大屏 / 停止（--stop 同时停两种模式并还原桌面与任务栏）
 WallWebViewer.exe --toggle
+WallWebViewer.exe --switch-view
 WallWebViewer.exe --stop
 
 # 移除自启
