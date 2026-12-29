@@ -145,6 +145,33 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertIn('os.environ.get("IHUI_AVCC_MAX_BITRATE_MBPS", "8")', source)
 
 
+class FastLaneFailoverTests(unittest.TestCase):
+    def test_normal_uses_lane0_even_when_backups_empty(self) -> None:
+        self.assertEqual(host.choose_fast_frame_lane([0, 0, 0], [0.0, 0.0, 0.0], 100.0, 0.45), 0)
+
+    def test_stalled_lane0_switches_to_idle_backup(self) -> None:
+        # lane 0 阻塞 0.5s，lane 1 空闲、lane 2 正在忙 -> 选 lane 1
+        self.assertEqual(
+            host.choose_fast_frame_lane([8, 0, 1], [99.5, 0.0, 99.9], 100.0, 0.45), 1
+        )
+
+    def test_brief_write_slowness_below_threshold_keeps_lane0(self) -> None:
+        # 0.2s 写耗时可能只是关键帧突发，不切换，避免多路乱序
+        self.assertEqual(
+            host.choose_fast_frame_lane([8, 0, 0], [99.8, 0.0, 0.0], 100.0, 0.45), 0
+        )
+
+    def test_all_backups_stalled_falls_back_to_lane0(self) -> None:
+        self.assertEqual(
+            host.choose_fast_frame_lane([8, 8, 8], [99.0, 99.0, 99.0], 100.0, 0.45), 0
+        )
+
+    def test_payload_send_no_longer_has_fatal_8s_timeout(self) -> None:
+        source = inspect.getsource(host.run)
+        self.assertNotIn('wait_for(ws.send(payload), timeout=8.0)', source)
+        self.assertIn("choose_fast_frame_lane(", source)
+
+
 class FirstFrameStallGraceTests(unittest.TestCase):
     def test_cold_start_gets_35s_first_frame_grace_not_8s_watchdog(self) -> None:
         source = inspect.getsource(host.run)

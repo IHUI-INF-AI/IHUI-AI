@@ -258,6 +258,54 @@ describe('远程控制转发 /ws/remote', () => {
     host1.close()
   })
 
+  it('被控端重连后自动向新主机补发控制端 start；控制端 stop 后不再补发', async () => {
+    const host1 = await open(`${base}?role=host&token=u-17&deviceId=d17`)
+    const host1Inbox = collect(host1)
+    await host1Inbox.next() // host_ready
+
+    const viewer = await open(`${base}?role=viewer&token=u-17&deviceId=d17`)
+    const viewerInbox = collect(viewer)
+    await viewerInbox.next() // paired
+    await host1Inbox.next() // viewer_joined
+
+    viewer.send(
+      JSON.stringify({ type: 'start', fps: 60, bitrateMbps: 8, transport: 'avcc', clientCursor: true }),
+    )
+    const start1 = JSON.parse(String(await host1Inbox.next()))
+    expect(start1.type).toBe('start')
+
+    // 新主机接管：原控制端不会自己重发 start，服务端必须原样补发，否则双方互等冻结画面
+    const host2 = await open(`${base}?role=host&token=u-17&deviceId=d17`)
+    const host2Inbox = collect(host2)
+    expect(JSON.parse(String(await host2Inbox.next())).type).toBe('host_ready')
+    await viewerInbox.next() // host_online
+    expect(JSON.parse(String(await host2Inbox.next())).type).toBe('viewer_joined')
+    const replayed = JSON.parse(String(await host2Inbox.next()))
+    expect(replayed.type).toBe('start')
+    expect(replayed.fps).toBe(60)
+    expect(replayed.bitrateMbps).toBe(8)
+    expect(replayed.clientCursor).toBe(true)
+
+    viewer.send(JSON.stringify({ type: 'stop' }))
+    expect(JSON.parse(String(await host2Inbox.next())).type).toBe('stop')
+
+    const host3 = await open(`${base}?role=host&token=u-17&deviceId=d17`)
+    const host3Inbox = collect(host3)
+    expect(JSON.parse(String(await host3Inbox.next())).type).toBe('host_ready')
+    await viewerInbox.next() // host_online
+    expect(JSON.parse(String(await host3Inbox.next())).type).toBe('viewer_joined')
+    const raced = await Promise.race([
+      host3Inbox.next().then(() => 'got'),
+      new Promise((resolve) => setTimeout(() => resolve('timeout'), 200)),
+    ])
+    expect(raced).toBe('timeout')
+
+    host3.close()
+    host2.close()
+    host1.close()
+    viewer.close()
+  })
+
   function laneFrame(frameId: number, payload: number): Buffer {
     const head = Buffer.alloc(13)
     head[0] = 0x81 // 关键帧标记 + 多 lane 分片标记

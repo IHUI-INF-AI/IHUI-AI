@@ -2798,6 +2798,33 @@ def pick_avcc_lane(pending: list[int], cursor: int = 0) -> int:
     return best
 
 
+def choose_fast_frame_lane(
+    send_pending: list[int], lane_busy_since: list[float], now: float, stall_sec: float
+) -> int:
+    """fast 直连正常单 lane 保序；仅当 lane 0 写阻塞超阈值才切到最空闲且未卡死的备用 lane。"""
+    count = len(send_pending)
+    if count <= 0:
+        return 0
+
+    def stalled(index: int) -> bool:
+        since = lane_busy_since[index] if index < len(lane_busy_since) else 0.0
+        return since > 0.0 and (now - since) >= stall_sec
+
+    if not stalled(0):
+        return 0
+    backup: int | None = None
+    best_key: tuple[int, int, int] | None = None
+    for idx in range(1, count):
+        if stalled(idx):
+            continue
+        busy = 1 if idx < len(lane_busy_since) and lane_busy_since[idx] > 0.0 else 0
+        key = (busy, send_pending[idx], idx)
+        if best_key is None or key < best_key:
+            best_key = key
+            backup = idx
+    return 0 if backup is None else backup
+
+
 def put_latest_frame(q: queue.Queue, item: bytes) -> bool:
     """队列满时丢最旧帧、保留最新帧，避免背压后继续补发过期画面拖高延迟。"""
     try:
@@ -3368,6 +3395,10 @@ async def run(
     fast_single_lane = bool(conn_urls) and "fast.aizhs.top" in str(conn_urls[0])
     if fast_single_lane and len(conn_urls) > 1:
         print("[host] fast 直连入口启用单通道严格保序发送（消除多路乱序等待）", flush=True)
+    # 正常只走 lane 0 保序；若 lane 0 写阻塞超过该阈值，临时切到空闲备用 lane 继续出画面。
+    # 服务端按 frameId 最多等 160ms 就会跳过阻塞的旧帧继续下发，不会像等待发送超时那样
+    # 把三条 lane 全部拆掉重连（实测一次发送阻塞 8 秒会拖出 10 秒级画面冻结）。
+    FAST_LANE_STALL_SEC = 0.45
     # 每条 lane 的发送串行锁：视频帧、控制消息、音频可能并发写同一条 ws，
     # 串行后帧序稳定，也避免控制消息被某次大帧写入打断。
     send_locks = [asyncio.Lock() for _ in conns]
@@ -3456,6 +3487,20 @@ async def run(
     # 只看 qsize 会在三路都空闲时永远选中 lane 0）。轮转游标负责平局时均匀分配。
     send_pending = [0] * len(conns)
     sent_by_lane = [0] * len(conns)
+    # 每条 lane 当前正在 await 发送的起始时间（0 表示空闲）；用于识别单条连接卡死并热切备用 lane。
+    lane_busy_since = [0.0] * len(conns)
+
+    def drop_lane_queue(index: int) -> None:
+        """通道卡住时清掉其排队旧帧，释放队列并避免恢复后补发过期画面。"""
+        q = send_queues[index]
+        while not q.empty():
+            try:
+                q.get_nowait()
+                q.task_done()
+            except Exception:  # noqa: BLE001
+                break
+            send_pending[index] = max(0, send_pending[index] - 1)
+
     lane_cursor = 0
     frame_id = 0
     sent = {"frames": 0, "bytes": 0}
@@ -3535,10 +3580,21 @@ async def run(
                 except asyncio.TimeoutError:
                     if index > 0:
                         async with lock:
-                            await asyncio.wait_for(ws.send('{"type":"lane_keepalive"}'), timeout=5.0)
+                            lane_busy_since[index] = time.monotonic()
+                            try:
+                                await asyncio.wait_for(ws.send('{"type":"lane_keepalive"}'), timeout=5.0)
+                            finally:
+                                lane_busy_since[index] = 0.0
                     continue
+                # 正常视频帧不做 8 秒强制超时：发送阻塞超过 8 秒就取消写入并拆掉全部 lane，
+                # 会把服务端短暂卡顿/公网拥塞放大成 10 秒以上重连冻结。实时帧由热备切道 +
+                # 发送看门狗兜底；真断链由读循环/ping 超时抛错触发整体重连。
                 async with lock:
-                    await asyncio.wait_for(ws.send(payload), timeout=8.0)
+                    lane_busy_since[index] = time.monotonic()
+                    try:
+                        await ws.send(payload)
+                    finally:
+                        lane_busy_since[index] = 0.0
                 sent["frames"] += 1
                 sent["bytes"] += len(payload)
                 sent_by_lane[index] += 1
@@ -3585,6 +3641,7 @@ async def run(
         send_queues.append(asyncio.Queue(maxsize=8))
         send_pending.append(0)
         sent_by_lane.append(0)
+        lane_busy_since.append(0.0)
         writers.append(asyncio.create_task(lane_writer(new_index)))
         lane_readers.append(
             asyncio.create_task(
@@ -3877,7 +3934,11 @@ async def run(
                         + bytes(item[9:])
                     )
                     if fast_single_lane:
-                        lane = 0
+                        lane = choose_fast_frame_lane(
+                            send_pending, lane_busy_since, time.monotonic(), FAST_LANE_STALL_SEC
+                        )
+                        if lane != 0:
+                            drop_lane_queue(0)
                     else:
                         lane = pick_avcc_lane(send_pending, lane_cursor)
                     lane_cursor = (lane + 1) % len(send_queues)
