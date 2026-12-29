@@ -102,6 +102,19 @@
 - **30 帧残留根因（当日 15:xx 追加根治）**：生产上线后排查发现 `apps/web/app/(main)/remote/page.tsx` 里 `qualityRef` 的初始值仍是 `{ fps: 30, bitrateMbps: 1.2, width: 960 }`；用户未手动切换画质或首次连接时，`sendStart` 读取该初始值仍会向被控端请求 30 帧。修复：`qualityRef` 直接读取 `QUALITY_PRESETS.smooth`（60 帧）为单一来源；被控端新增 `requested_fps()` 对所有 `start`/重建请求强制下限 60 帧，旧缓存控制端误传 30 也会被拉回 60。单测新增最低 60 帧断言（`test_remote_input.py` 6/6 通过），前端接线锁新增「页面不得再出现 `fps: 30`」断言（4/4 通过），提交 `a9d840cec6` 已同步双远端。
 - **生产复验（15:29）**：生产部署完成并记绿色态 `a3d9719066`（包含 `a9d840cec6` 与 `9dabca675b`），Web 活跃 green `:8852`、API 活跃 green `:8843`；绿色实例 `/remote` 的 HTML 已引用新分片 `/_next/static/chunks/3cdqsa91umdr1.js`，公网返回 200、129590 字节，实测 `fps:30` 0 处、`fps:60` 4 处、`clientCursor=true`、`rebuild=true`。部署途中主线其他会话提交的重复 JSX 属性与多处 `Button` 错误导入阻塞了类型检查/推送门，已一并修正同步双远端。
 
+## 原画档 60 帧 + 低延迟彻底收敛（2026-12-29 17:17 生产上线）
+
+- **口径更新**：前文“P2P 默认开启”已被后续并发提交覆盖，当前仓库与被控端口径为 **P2P 默认关闭，仅在显式设置 `IHUI_REMOTE_P2P=1` 时开启**（避免 aiortc 拖慢事件循环）；本机运行中的被控端未设置该变量。
+- **原画 30 帧根因**：`Fmp4Pipeline` 与 `CapturePipeline`（AVCC）原先都是单线程抓屏、缩放、转色、编码串行；3440×1440 原画 fMP4 走旧 PyAV RGB24 路径仅约 33–35fps，AVCC 原画约 28–30fps；缩放档使用 `cv2.INTER_AREA`，3440→1920 预处理过慢，1080p 档仅 36–45fps。
+- **延迟高根因**：API 中继 `broadcastFrame` 对每个 viewer 无背压检查，手机链路稍慢时 Node 发送缓冲持续堆积，曾测得 `transport_ms p50=3245ms / p95=5498ms` 而服务端仍继续灌新帧；同时 Web MSE 队列上限 120 片（约 2 秒）、追帧阈值 0.4 秒，额外增加显示延迟。
+- **被控端修复（`apps/desktop/remote-host/host.py`）**：fMP4 管线新增 `_run_cv2_loop` 抓屏/缩放/cv2 RGB→I420 生产者与 `av.VideoFrame` + NVENC 消费者双线程，队列 `maxsize=3` 满则丢旧；AVCC 管线改 cv2 预处理线程 + `avcc_worker` 编码线程，`enc_q maxsize=3` 满则丢旧；全部缩放改用 `INTER_LINEAR`；`Fmp4Pipeline.frames` 队列 240→8；保留无 cv2 回退。实测日志：原画 fMP4 3440×1440@30Mbps 首轮 57.0fps 后连续 60.2/60.1/60.0/60.0/59.8/59.7fps；AVCC 原画连续 60.4/60.3/60.0/60.1/59.8/60.0/59.9fps；1080p 档双线性后连续 60fps。
+- **API 背压修复（`apps/api/src/plugins/ws-remote.ts`）**：新增 `VIEWER_SEND_BUFFER_LIMIT = 512 * 1024`；`broadcastFrame` 中 `viewer.bufferedAmount` 超过 512KB 时直接丢弃当前视频帧，避免旧帧越积越多。
+- **Web MSE 延迟收敛**：`use-remote-video-receiver.ts` 的 `mseQueueRef` 上限 120→24 片（约 0.4 秒），超限丢最旧；`use-remote-mse-decoder.ts` 追帧阈值 0.4→0.25 秒，追到 `end-0.15`。
+- **提交与双远端**：`d309290cdc`（原画双线程编码+背压+MSE 收敛，同时把 `test_remote_input.py` 的 P2P 默认关闭断言同步）；`dea6b9060f`（补齐 `finAccounting` 18 条五语词条，解除生产 Web i18n 预检阻塞）；`3ff4b2b63d`（修复生产构建 5 处并发类型错误）。均已进入生产 HEAD `3d9239e19087b5ffef492138d98811d55e658ded`，`origin/main == gitee/main` 当前已推进到并发后续提交，但 `3d9239e190` 已部署。
+- **测试**：Python `test_remote_input.py` 6/6；API `ws-remote.test.ts` 7/7；Web `remote-60fps-cursor-wiring` / `remote-quality-wiring` / `remote-connection-wiring` 11/11；`remote-shared.test.ts` 中 11 项 `friendlyError` 失败为并发既有问题，未计入本轮通过数。
+- **生产部署结果（17:17:13）**：`deploy-loop.log` 记录 `=== 部署完成,HEAD=3d9239e190 活跃组=win(8801/8802/8803) ===`；Web 活跃 green（8852），API 活跃 blue（8842），生产 `apps/web/.next-green/IHUI_BUILD_SHA` 现读 `3d9239e19087b5ffef492138d98811d55e658ded`，生产 API 源码 `apps/api/src/plugins/ws-remote.ts` 含 `VIEWER_SEND_BUFFER_LIMIT` 与 `viewer.bufferedAmount` 检查；`www.aizhs.top/remote` 返回 200 且外壳带 `data-remote-build="uu-5"`。部署状态文件 `.ihui-agent/state/last-green.json` 仍显示旧 `5ddd848ed5`，与部署日志/活动槽位不一致，已记录待后续复核，不把它当部署成功凭据。
+- **本机被控端**：PID 22844（`pythonw`，16:12 启动）加载本轮最新 `host.py`，日志 `host-live3.log` 连续 60fps 实测后进入空闲保活（0fps，3 lanes）。新协助码已于 17:19 现读为 `JCYL7ZFY` 并生成 `pair-qr-JCYL7ZFY.png`（2320×2320，已解码校验一致）；待李总个人安卓手机重新扫码实测原画档帧率/延迟/单光标。
+
 ## 未完成的外部依赖项（未伪造通过）
 
 1. **O51 国内安卓厂商推送凭据与真机到达**：本机、生产环境与 APK 内均没有华为/个推等服务端凭据（仅有 FCM 配置），无法完成真实厂商通道到达验收；需补充服务端凭据或确认只需 FCM。
