@@ -25,6 +25,7 @@ import {
   NativeSelect,
   Button,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import {
   type NewsPipelineConfig,
   type NewsPipelineStep,
@@ -296,18 +297,16 @@ export function NewsEnginePipelineDialog({
                 </div>
                 <div className="flex items-center gap-3 text-caption">
                   <label className="inline-flex items-center gap-1.5">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={config.enabled}
-                      onChange={(e) => patchConfig({ enabled: e.target.checked })}
+                      onChange={(checked) => patchConfig({ enabled: checked })}
                     />
                     {t('enablePipeline')}
                   </label>
                   <label className="inline-flex items-center gap-1.5">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={config.useModel}
-                      onChange={(e) => patchConfig({ useModel: e.target.checked })}
+                      onChange={(checked) => patchConfig({ useModel: checked })}
                     />
                     {t('enableModel')}
                   </label>

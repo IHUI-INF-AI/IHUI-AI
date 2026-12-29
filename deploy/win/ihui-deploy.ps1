@@ -4772,10 +4772,39 @@ function Invoke-PreMigrationSnapshot {
     catch { return @{ Ok = $false; Path = ''; Detail = "快照目录创建失败:$outDir($_)" } }
     # 路径与命名同时带「库名 + 时间 + 本轮 sha」 ⇒ 事后可按快照反查它是哪一版代码前置的现场。
     $dumpPath = Join-Path $outDir ("{0}_{1}_{2}.dump" -f $safeDb, (Get-Date -Format 'yyyyMMdd_HHmmss'), $sha10)
-    $budgetSec = 600
+    # 2026-12-30 根治(生产 18:11–23:57 连续 HARD-FAIL db-snapshot 600s):旧默认 600s 对 10.6GB 库
+    # (audit_logs_chain 5.4GB)正常 dump 就要 4–9 分钟,IO 一波动即撞线并留下半截 dump。改为按库大小
+    # 自适应(env 显式覆盖仍优先),并把等待拆成 30s 心跳 + 失败清理残留,不再让部署卡死在快照口。
+    $budgetSec = 0
     if ($env:IHUI_DEPLOY_SNAPSHOT_TIMEOUT_SEC -match '^\d+$' -and [int]$env:IHUI_DEPLOY_SNAPSHOT_TIMEOUT_SEC -gt 0) {
         $budgetSec = [int]$env:IHUI_DEPLOY_SNAPSHOT_TIMEOUT_SEC
     }
+    $dbSizeGb = 0.0
+    try {
+        $psqlSnap = Get-PsqlExe
+        if ($psqlSnap) {
+            $szRaw = ((& $psqlSnap $env:DATABASE_URL -At -c "select pg_database_size(current_database());" 2>$null) | Out-String).Trim()
+            if ($szRaw -match '^\d+$') { $dbSizeGb = [math]::Round([double]$szRaw / 1GB, 2) }
+        }
+    } catch {}
+    if ($budgetSec -le 0) {
+        # 实测吞吐约 1–2GB/分钟(含并发 IO 波动)⇒ 按 150s/GB + 300s 基线;下限 600s、上限 3600s
+        if ($dbSizeGb -gt 0) {
+            $budgetSec = [int][math]::Min(3600, [math]::Max(600, [math]::Ceiling($dbSizeGb * 150 + 300)))
+        } else {
+            $budgetSec = 1800
+        }
+    }
+    Log "MIG   快照预算=${budgetSec}s(库大小=$(if ($dbSizeGb -gt 0) { "$dbSizeGb GB" } else { '未知(psql取不到)' });env IHUI_DEPLOY_SNAPSHOT_TIMEOUT_SEC 可覆写;生效值以此行为准)"
+    $cleanupPartial = {
+        try { if (Test-Path -LiteralPath $dumpPath) { Remove-Item -LiteralPath $dumpPath -Force -ErrorAction SilentlyContinue } } catch {}
+        try { if (Test-Path -LiteralPath "$dumpPath.sha256") { Remove-Item -LiteralPath "$dumpPath.sha256" -Force -ErrorAction SilentlyContinue } } catch {}
+    }
+    # 顺手清掉历史失败残留:无 .sha256 旁证且超过 1 天的半截 dump(校验通过的快照必写 sidecar)
+    try {
+        $cutoff = (Get-Date).AddDays(-1)
+        Get-ChildItem -LiteralPath $outDir -Filter '*.dump' -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt $cutoff -and -not (Test-Path -LiteralPath ("$($_.FullName).sha256")) } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+    } catch {}
     $so = Join-Path $env:TEMP "ihui-snapshot-$PID-out.log"
     $se = Join-Path $env:TEMP "ihui-snapshot-$PID-err.log"
     $timedOut = $false
@@ -4786,11 +4815,25 @@ function Invoke-PreMigrationSnapshot {
             $sp = Start-Process -FilePath $pgDump `
                 -ArgumentList @('--format=custom', '--no-owner', '--no-privileges', '--dbname', "`"$env:DATABASE_URL`"", '--file', "`"$dumpPath`"") `
                 -NoNewWindow -PassThru -RedirectStandardOutput $so -RedirectStandardError $se
-            if (-not $sp.WaitForExit($budgetSec * 1000)) {
-                & taskkill /PID $sp.Id /T /F 2>&1 | Out-Null
-                $timedOut = $true
-            } else {
-                $sp.WaitForExit()
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            $nextBeat = 30
+            while (-not $sp.WaitForExit(5000)) {
+                $el = [int]$sw.Elapsed.TotalSeconds
+                if ($el -ge $nextBeat) {
+                    $curMb = 0.0
+                    try { if (Test-Path -LiteralPath $dumpPath) { $curMb = [math]::Round((Get-Item -LiteralPath $dumpPath).Length / 1MB, 1) } } catch {}
+                    Log "MIG   快照进行中:${el}s/${budgetSec}s 已写 ${curMb}MB"
+                    $nextBeat += 30
+                }
+                if ($sw.Elapsed.TotalSeconds -ge $budgetSec) {
+                    & taskkill /PID $sp.Id /T /F 2>&1 | Out-Null
+                    try { $sp.WaitForExit(5000) | Out-Null } catch {}
+                    $timedOut = $true
+                    break
+                }
+            }
+            if (-not $timedOut) {
+                try { $sp.WaitForExit() } catch {}
                 $code = $sp.ExitCode
             }
         } catch {
@@ -4800,15 +4843,19 @@ function Invoke-PreMigrationSnapshot {
         try { $errText = ((Get-Content -LiteralPath $se -Raw -ErrorAction SilentlyContinue) | Out-String).Trim() } catch {}
         try { Remove-Item -LiteralPath $so, $se -Force -ErrorAction SilentlyContinue } catch {}
     }
-    if ($timedOut) { return @{ Ok = $false; Path = $dumpPath; Detail = "pg_dump 超 ${budgetSec}s 被整树终止:快照不可信" } }
+    if ($timedOut) {
+        & $cleanupPartial
+        return @{ Ok = $false; Path = $dumpPath; Detail = "pg_dump 超 ${budgetSec}s 被整树终止:快照不可信(已清理半截 dump)" }
+    }
     if ($code -ne 0) {
         $why = ($errText -replace "`r?`n", ' | ').Trim()
         if ($why.Length -gt 400) { $why = $why.Substring(0, 400) + ' …' }
-        return @{ Ok = $false; Path = $dumpPath; Detail = "pg_dump exit=${code}:$why" }
+        & $cleanupPartial
+        return @{ Ok = $false; Path = $dumpPath; Detail = "pg_dump exit=${code}:$why(已清理半截 dump)" }
     }
     if (-not (Test-Path -LiteralPath $dumpPath)) { return @{ Ok = $false; Path = $dumpPath; Detail = 'pg_dump 返回 0 但没有产物文件' } }
     $len = (Get-Item -LiteralPath $dumpPath).Length
-    if ($len -lt 1) { return @{ Ok = $false; Path = $dumpPath; Detail = '快照文件 0 字节' } }
+    if ($len -lt 1) { & $cleanupPartial; return @{ Ok = $false; Path = $dumpPath; Detail = '快照文件 0 字节(已清理)' } }
     # 校验 1:自定义格式魔数必须是 PGDMP(空文件/半截文件/纯文本错误页都会在这里被拦下)
     $magic = ''
     try {
@@ -4819,13 +4866,14 @@ function Invoke-PreMigrationSnapshot {
             $magic = [System.Text.Encoding]::ASCII.GetString($buf)
         } finally { $fs.Dispose() }
     } catch {}
-    if ($magic -ne 'PGDMP') { return @{ Ok = $false; Path = $dumpPath; Detail = "快照魔数校验失败(实得:'$magic')" } }
+    if ($magic -ne 'PGDMP') { & $cleanupPartial; return @{ Ok = $false; Path = $dumpPath; Detail = "快照魔数校验失败(实得:'$magic',已清理)" } }
     # 校验 2:sha256 sidecar 与重算哈希一致(线下可用 Get-FileHash 独立复核)
     $hash = (Get-FileHash -LiteralPath $dumpPath -Algorithm SHA256).Hash.ToLowerInvariant()
     $shaFile = "$dumpPath.sha256"
     [System.IO.File]::WriteAllText($shaFile, "$hash  $([System.IO.Path]::GetFileName($dumpPath))`r`n", [System.Text.UTF8Encoding]::new($false))
     if ((Get-FileHash -LiteralPath $dumpPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $hash) {
-        return @{ Ok = $false; Path = $dumpPath; Detail = '快照写出后重算 sha256 不一致' }
+        & $cleanupPartial
+        return @{ Ok = $false; Path = $dumpPath; Detail = '快照写出后重算 sha256 不一致(已清理)' }
     }
     # 校验 3:pg_restore --list 能读出 TOC(有工具才做;没有则保留魔数+哈希两级,并在摘要里标明强度)
     $strength = 'magic+sha256'
@@ -4833,10 +4881,11 @@ function Invoke-PreMigrationSnapshot {
     if ($pgRestore) {
         $toc = (& $pgRestore --list $dumpPath 2>&1 | Out-String)
         if ($LASTEXITCODE -ne 0) {
-            return @{ Ok = $false; Path = $dumpPath; Detail = "pg_restore --list 校验失败 rc=${LASTEXITCODE}:$(($toc -replace "`r?`n", ' | ').Trim())" }
+            & $cleanupPartial
+            return @{ Ok = $false; Path = $dumpPath; Detail = "pg_restore --list 校验失败 rc=${LASTEXITCODE}:$(($toc -replace "`r?`n", ' | ').Trim())(已清理)" }
         }
         $tocLines = @($toc -split "`r?`n" | Where-Object { $_.Trim() })
-        if ($tocLines.Count -lt 2) { return @{ Ok = $false; Path = $dumpPath; Detail = 'pg_restore --list 读不出 TOC 条目(快照疑为空壳)' } }
+        if ($tocLines.Count -lt 2) { & $cleanupPartial; return @{ Ok = $false; Path = $dumpPath; Detail = 'pg_restore --list 读不出 TOC 条目(快照疑为空壳,已清理)' } }
         $strength = 'magic+sha256+toc'
     }
     return @{ Ok = $true; Path = $dumpPath; Detail = "size=$len sha256=$hash strength=$strength shaFile=$shaFile" }

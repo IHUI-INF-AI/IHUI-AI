@@ -246,7 +246,7 @@
       case 'error':
         return { label: '语音出了点问题', sub: '检查一下麦克风或网络' };
       default:
-        return { label: '待命', sub: '点「唤醒」直接说话，或点键盘打字' };
+        return { label: '待命', sub: '点麦克风说话，或点键盘打字' };
     }
   }
 
@@ -322,11 +322,8 @@
     btnResume.hidden = !paused;
     btnStop.hidden = paused || pageIdle(phase, snap);
     var voiceIdle = (snap.voiceState || 'idle') === 'idle';
-    var wakeShortcut = typeof snap.hudShortcut === 'string' && snap.hudShortcut
-      ? snap.hudShortcut
-      : 'Ctrl+Alt+H';
     btnWake.hidden = !(voiceIdle && !typingMode && !paused);
-    btnWake.title = '唤醒语音助手（' + wakeShortcut + '）';
+    btnWake.title = '对 Skydive 说话，共享屏幕';
     btnWake.setAttribute('aria-label', btnWake.title);
   }
 

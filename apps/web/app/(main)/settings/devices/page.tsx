@@ -39,6 +39,7 @@ import {
   NativeSelect,
   Input,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import {
   cancelDeviceTask,
   decideDeviceTaskApproval,
@@ -688,13 +689,12 @@ export default function DevicesPage() {
             aria-label={t('devices.reviewDiffToggle')}
             className="flex items-start gap-2 text-label"
           >
-            <input
+            <Checkbox
               id="delegate-review-diff"
               data-testid="delegate-review-diff"
-              type="checkbox"
               className="mt-0.5"
               checked={reviewDiff}
-              onChange={(e) => setReviewDiff(e.target.checked)}
+              onChange={setReviewDiff}
             />
             <span>
               <span className="block text-foreground">{t('devices.reviewDiffToggle')}</span>
@@ -875,17 +875,16 @@ export default function DevicesPage() {
                           data-testid={`diff-file-${f.path}`}
                         >
                           <div className="flex items-start gap-2">
-                            <input
-                              type="checkbox"
+                            <Checkbox
                               data-testid={`diff-keep-${f.path}`}
                               className="mt-0.5"
                               checked={approvalPanel.selected[f.path] ?? true}
-                              onChange={(e) =>
+                              onChange={(checked) =>
                                 setApprovalPanel((p) =>
                                   p
                                     ? {
                                         ...p,
-                                        selected: { ...p.selected, [f.path]: e.target.checked },
+                                        selected: { ...p.selected, [f.path]: checked },
                                       }
                                     : p,
                                 )

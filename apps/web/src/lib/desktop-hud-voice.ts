@@ -146,7 +146,7 @@ export async function getDesktopSkydiveSettings(): Promise<DesktopSkydiveSetting
 
 /**
  * 主窗向桌面壳发协作条动作(侧栏菜单/设置页共用同一个 `desktop_hud_action` 入口):
- * show/hide/wake/stop/resume/settings/timeline/stats/speed:.../pointer:.../shortcut:... 等。
+ * show/toggle/hide/launcher-status/wake/stop/resume/settings/timeline/stats/speed:.../pointer:.../shortcut:... 等。
  * 非桌面环境或旧壳失败返回 false,调用方按需提示,不抛异常。
  */
 export async function runDesktopHudAction(action: string): Promise<boolean> {
@@ -160,11 +160,76 @@ export async function runDesktopHudAction(action: string): Promise<boolean> {
   }
 }
 
-/** 主窗口内唤醒实时语音胶囊的自定义事件(侧栏按钮与桌面 HUD 唤醒共用同一落点)。 */
+/** 侧栏 Skydive 启动钮状态(对齐官方 Codex 底部启动器:打开/隐藏/停止三态)。 */
+export interface DesktopSkydiveLauncherState {
+  visible: boolean
+  working: boolean
+  shortcut: string
+}
+
+function parseLauncherState(raw: unknown): DesktopSkydiveLauncherState | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const record = raw as Record<string, unknown>
+  if (typeof record.visible !== 'boolean' && typeof record.working !== 'boolean') return null
+  const settings =
+    record.settings && typeof record.settings === 'object' && !Array.isArray(record.settings)
+      ? (record.settings as Record<string, unknown>)
+      : null
+  const shortcutValue =
+    typeof record.hudShortcut === 'string' && record.hudShortcut.trim()
+      ? record.hudShortcut.trim()
+      : typeof settings?.hudShortcut === 'string' && settings.hudShortcut.trim()
+        ? settings.hudShortcut.trim()
+        : 'Ctrl+Alt+H'
+  return {
+    visible: record.visible === true,
+    working: record.working === true,
+    shortcut: shortcutValue,
+  }
+}
+
+async function invokeHudActionJson(action: string): Promise<unknown | null> {
+  const invoke = await loadInvoke()
+  if (!invoke) return null
+  try {
+    return await invoke<unknown>(DESKTOP_COMMANDS.desktopHudAction, { action })
+  } catch {
+    return null
+  }
+}
+
+/** 读取 Skydive 启动钮当前状态(仅桌面壳;失败静默返回 null,不弹错)。 */
+export async function getDesktopSkydiveLauncherState(): Promise<DesktopSkydiveLauncherState | null> {
+  return parseLauncherState(await invokeHudActionJson('launcher-status'))
+}
+
+/**
+ * 点击侧栏 Skydive 启动钮:隐藏时打开协作条输入器(不自动开麦),可见时收起。
+ * 真正开始语音仍由 HUD 内的麦克风按钮触发,避免一打开就抢麦克风。
+ */
+export async function toggleDesktopSkydiveLauncher(): Promise<DesktopSkydiveLauncherState | null> {
+  return parseLauncherState(await invokeHudActionJson('toggle'))
+}
+
+/**
+ * @deprecated 第一百二十三批起侧栏启动钮与快捷键只开关协作条,不再用本地事件直接开麦;
+ * 保留兼容导出避免破坏外部引用,新代码请用 `toggleDesktopSkydiveLauncher`。
+ */
 export const DESKTOP_VOICE_WAKE_EVENT = 'ihui:desktop-voice-wake'
 
 /**
- * 订阅 HUD/全局快捷键发来的唤醒事件(仅桌面壳有事件;普通浏览器静默返回空清理函数)。
+ * @deprecated 保留旧调用兼容:广播本地事件并让 HUD 执行 wake。
+ * 官方模型下入口只开关协作条,真正开麦由 HUD 里的麦克风按钮触发。
+ */
+export async function wakeDesktopVoice(): Promise<boolean> {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(DESKTOP_VOICE_WAKE_EVENT))
+  }
+  return runDesktopHudAction('wake')
+}
+
+/**
+ * 订阅 HUD 麦克风按钮发来的语音唤醒事件(仅桌面壳有事件;普通浏览器静默返回空清理函数)。
  * 主窗口收到后打开既有实时语音胶囊并自动开始,不重复实现语音协议。
  */
 export async function onDesktopHudVoiceWake(handler: () => void): Promise<() => void> {
@@ -175,18 +240,6 @@ export async function onDesktopHudVoiceWake(handler: () => void): Promise<() => 
   } catch {
     return () => undefined
   }
-}
-
-/**
- * 一键唤醒桌面语音:先在主窗口广播唤醒事件(打开并自动开始实时语音胶囊),
- * 再经既有 `desktop_hud_action` 窄桥显示/唤醒桌面协作条。
- * 即使旧桌面壳不支持 `wake`,本地事件仍能让语音胶囊直接打开。
- */
-export async function wakeDesktopVoice(): Promise<boolean> {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(DESKTOP_VOICE_WAKE_EVENT))
-  }
-  return runDesktopHudAction('wake')
 }
 
 /** 连续看屏单帧直读结果(只含变化帧,画面未变不传大图)。 */

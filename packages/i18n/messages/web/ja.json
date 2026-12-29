@@ -182,7 +182,7 @@
       "ctrl5": "質問モードへ切替",
       "ctrlAltV": "音声:録音開始/停止",
       "ctrlAltB": "音声:自動再生オン/オフ",
-      "ctrlAltH": "音声：デスクトップ音声アシスタントの起動／収納"
+      "ctrlAltH": "Skydive：デスクトップ操作の表示／収納"
     }
   },
   "teamMemory": {
@@ -30953,7 +30953,9 @@
     "inviteFriends": "友達を招待",
     "moreAppearanceSettings": "外観設定をもっと見る",
     "desktopSkydiveShow": "協作バーを表示",
-    "desktopSkydiveWake": "音声を起動",
+    "desktopSkydiveOpen": "Skydive を開く",
+    "desktopSkydiveHide": "Skydive を隠す",
+    "desktopSkydiveLauncherStop": "Skydive を停止",
     "desktopSkydiveSettings": "デスクトップ操作設定",
     "desktopSkydiveStop": "デスクトップ操作を停止",
     "desktopSkydiveResume": "デスクトップ操作を再開",

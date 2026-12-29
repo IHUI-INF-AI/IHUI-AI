@@ -20,6 +20,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { CheckCircle2, ClipboardCopy, Database, ChevronLeft, Rocket, Sparkles, Square } from 'lucide-react'
 import { Loading, Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -770,10 +771,9 @@ export default function GenUiAiPage() {
               ))}
             </ul>
             <label className="font-[weight:inherit] flex items-center gap-2 text-label">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={confirmOverwrite}
-                onChange={(event) => setConfirmOverwrite(event.target.checked)}
+                onChange={setConfirmOverwrite}
               />
               我已核对差异，确认覆盖生产版本
             </label>
@@ -866,11 +866,10 @@ export default function GenUiAiPage() {
                 )}
                 {drift.report.overridable && (
                   <label className="mt-2 flex items-start gap-2 text-size-caption text-amber-800">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       className="mt-0.5"
                       checked={driftOverride}
-                      onChange={(event) => setDriftOverride(event.target.checked)}
+                      onChange={setDriftOverride}
                     />
                     <span>
                       结构检查本身不可用（不是列/主键冲突）。我已人工确认来源表结构，仍允许这一次发布。

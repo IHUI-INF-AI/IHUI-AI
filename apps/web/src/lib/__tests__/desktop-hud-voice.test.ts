@@ -16,7 +16,7 @@ vi.mock('@/lib/api-base-url', () => ({ isTauriRuntime: isTauriMock }))
 
 import {
   captureDesktopWatchFrame,
-  DESKTOP_VOICE_WAKE_EVENT,
+  getDesktopSkydiveLauncherState,
   nextDesktopWatchDisplayIndex,
   onDesktopHudVoiceQuickMatch,
   onDesktopHudVoiceText,
@@ -25,8 +25,8 @@ import {
   stopDesktopBackgroundWatch,
   syncDesktopHudVoice,
   takeDesktopBackgroundWatchFrame,
+  toggleDesktopSkydiveLauncher,
   touchDesktopBackgroundWatch,
-  wakeDesktopVoice,
 } from '@/lib/desktop-hud-voice'
 
 describe('HUD 本地口令命中事件桥', () => {
@@ -101,16 +101,42 @@ describe('HUD 本地口令命中事件桥', () => {
     expect(unlisten).toHaveBeenCalledTimes(1)
   })
 
-  it('wakeDesktopVoice 同时广播本地唤醒事件并调用桌面 wake 动作', async () => {
-    const onWake = vi.fn()
-    window.addEventListener(DESKTOP_VOICE_WAKE_EVENT, onWake)
-    try {
-      await expect(wakeDesktopVoice()).resolves.toBe(true)
-      expect(onWake).toHaveBeenCalledTimes(1)
-      expect(invokeMock).toHaveBeenCalledWith('desktop_hud_action', { action: 'wake' })
-    } finally {
-      window.removeEventListener(DESKTOP_VOICE_WAKE_EVENT, onWake)
-    }
+  it('启动钮状态读取 launcher-status 并解析可见/工作/快捷键', async () => {
+    invokeMock.mockResolvedValueOnce({
+      ok: true,
+      visible: true,
+      working: false,
+      settings: { hudShortcut: 'Ctrl+Shift+Space' },
+    })
+    await expect(getDesktopSkydiveLauncherState()).resolves.toEqual({
+      visible: true,
+      working: false,
+      shortcut: 'Ctrl+Shift+Space',
+    })
+    expect(invokeMock).toHaveBeenCalledWith('desktop_hud_action', { action: 'launcher-status' })
+  })
+
+  it('启动钮切换调用 toggle,不直接发 wake 自动开麦', async () => {
+    invokeMock.mockResolvedValueOnce({
+      ok: true,
+      visible: true,
+      working: false,
+      hudShortcut: 'Ctrl+Alt+Space',
+    })
+    await expect(toggleDesktopSkydiveLauncher()).resolves.toEqual({
+      visible: true,
+      working: false,
+      shortcut: 'Ctrl+Alt+Space',
+    })
+    expect(invokeMock).toHaveBeenCalledWith('desktop_hud_action', { action: 'toggle' })
+    expect(invokeMock).not.toHaveBeenCalledWith('desktop_hud_action', { action: 'wake' })
+  })
+
+  it('旧桌面壳或异常响应时启动钮状态静默返回 null', async () => {
+    invokeMock.mockResolvedValueOnce({ ok: true })
+    await expect(getDesktopSkydiveLauncherState()).resolves.toBeNull()
+    invokeMock.mockRejectedValueOnce(new Error('unsupported action'))
+    await expect(toggleDesktopSkydiveLauncher()).resolves.toBeNull()
   })
 
   it('syncDesktopHudVoice 把持续看屏状态与当前前台窗口一并传给桌面壳', async () => {

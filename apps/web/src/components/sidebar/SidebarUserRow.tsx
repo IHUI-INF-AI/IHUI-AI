@@ -87,6 +87,7 @@ import { TapTarget, UnreadCountBadge } from '@ihui/ui-react'
 // 不另写一份下载/重启逻辑。
 import { isTauri, updateV2Check, updateV2Ready } from '@/lib/tauri-bridge'
 import { createDesktopSkydiveMenuItems } from './sidebar-desktop-skydive'
+import { SidebarSkydiveLauncher } from './SidebarSkydiveLauncher'
 
 /**
  * 2026-11-27:深链 id 判据已收口到 @ihui/shared/notifications(readNoticeSessionId),
@@ -510,8 +511,7 @@ export function SidebarUserRow({
     key: 'messages',
     label: t('messages'),
     icon: Bell,
-    trailing:
-      unreadCount > 0 ? <UnreadCountBadge count={unreadCount} /> : null,
+    trailing: unreadCount > 0 ? <UnreadCountBadge count={unreadCount} /> : null,
     contentClassName: 'w-80 p-2',
     // 空态也要保留「查看全部通知」入口 —— 绝不能因为没拉到条目就把整条消息入口做成死路。
     children: [
@@ -1015,6 +1015,11 @@ export function SidebarUserRow({
           <UpdateReadyMini collapsed />
         </div>
       )}
+      {collapsed && mounted && isTauri() && (
+        <div className="mb-1 flex justify-center">
+          <SidebarSkydiveLauncher collapsed />
+        </div>
+      )}
       {/*
         group/row:头像+昵称作为整体悬停单元
         - 2026-07-20 v3 改(根除"文字贴上按钮右侧"问题):
@@ -1074,6 +1079,7 @@ export function SidebarUserRow({
             <UpdateReadyMini />
           </span>
         )}
+        {!collapsed && mounted && isTauri() && <SidebarSkydiveLauncher />}
       </div>
       {/* 站内消息弹窗(承继原 SidebarActions MessageCenter 的 PortalPanel):
           NotificationCenter 为"裸内容"组件,自带"通知中心"头部 + 全部已读 + max-h-60vh 滚动,

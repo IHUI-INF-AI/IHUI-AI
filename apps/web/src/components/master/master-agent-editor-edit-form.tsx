@@ -10,6 +10,7 @@
 
 import { AGENT_ROLE_VALUES } from '@ihui/shared'
 import { Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { useTranslations } from 'next-intl'
 
 import { masterRoleLabelKey } from './master-role-label-keys'
@@ -178,21 +179,19 @@ export function AgentEditorEditForm({
       </Field>
 
       <label className="flex items-start gap-2 text-size-label leading-5 text-master-ink-muted">
-        <input
-          type="checkbox"
+        <Checkbox
           className="mt-0.5 shrink-0"
           checked={memoryEnabled}
-          onChange={(event) => setMemoryEnabled(event.target.checked)}
+          onChange={setMemoryEnabled}
         />
         <span className="min-w-0">{t('memoryLoop')}</span>
       </label>
 
       <label className="flex items-start gap-2 text-size-label leading-5 text-master-ink-muted">
-        <input
-          type="checkbox"
+        <Checkbox
           className="mt-0.5 shrink-0"
           checked={isDispatchable}
-          onChange={(event) => setIsDispatchable(event.target.checked)}
+          onChange={setIsDispatchable}
         />
         <span className="min-w-0">{t('allowDispatch')}</span>
       </label>

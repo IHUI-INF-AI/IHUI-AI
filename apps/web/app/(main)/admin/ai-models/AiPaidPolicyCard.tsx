@@ -13,6 +13,7 @@ import { ShieldCheck, ShieldAlert } from 'lucide-react'
 import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import { toast } from '@/components/common/Toaster'
 import { Card, CardContent, CardHeader, CardTitle, Button, StatusPill } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { api } from './helpers'
@@ -199,12 +200,11 @@ export function AiPaidPolicyCard() {
             ) : (
               <>
                 <div className="flex items-start gap-2 rounded-md bg-background p-2.5 text-label">
-                  <input
+                  <Checkbox
                     id="paid-policy-allow"
-                    type="checkbox"
                     className="mt-0.5 h-4 w-4"
                     checked={draftAllow}
-                    onChange={(e) => setDraftAllow(e.target.checked)}
+                    onChange={setDraftAllow}
                   />
                   <label htmlFor="paid-policy-allow" className="cursor-pointer">
                     <span className="font-medium text-foreground">{t('allowLabel')}</span>
@@ -250,8 +250,7 @@ export function AiPaidPolicyCard() {
                                 className="flex cursor-pointer items-center gap-1.5 text-label text-foreground"
                                 data-tooltip={ch.name}
                               >
-                                <input
-                                  type="checkbox"
+                                <Checkbox
                                   className="h-3.5 w-3.5"
                                   checked={draftSelected.has(key)}
                                   onChange={() => toggleModel(ch.providerCode, m.modelId)}

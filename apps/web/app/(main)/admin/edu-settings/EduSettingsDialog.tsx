@@ -21,6 +21,7 @@ import {
   SelectValue,
   Textarea,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { selectClass, textareaClass, TYPES } from './helpers'
 import type { EduSetting, EduSettingForm, CfgType } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
@@ -139,20 +140,18 @@ export function EduSettingsDialog({
           </div>
           <div className="flex gap-6">
             <label className="flex cursor-pointer items-center gap-2 text-body">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={form.isPublic}
-                onChange={(e) => setForm({ ...form, isPublic: e.target.checked })}
-                className="h-4 w-4 accent-primary"
+                onChange={(checked) => setForm({ ...form, isPublic: checked })}
+                className="h-4 w-4"
               />
               {t('fieldPublic')}
             </label>
             <label className="flex cursor-pointer items-center gap-2 text-body">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={form.status === 1}
-                onChange={(e) => setForm({ ...form, status: e.target.checked ? 1 : 0 })}
-                className="h-4 w-4 accent-primary"
+                onChange={(checked) => setForm({ ...form, status: checked ? 1 : 0 })}
+                className="h-4 w-4"
               />
               {t('fieldEnabled')}
             </label>

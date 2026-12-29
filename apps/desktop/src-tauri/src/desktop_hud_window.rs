@@ -378,6 +378,20 @@ fn current_snapshot() -> Value {
     })
 }
 
+fn skydive_working() -> bool {
+    let status = crate::desktop_computer::status_json();
+    status.get("inFlight").and_then(Value::as_bool).unwrap_or(false)
+        || status.get("awaiting").and_then(Value::as_bool).unwrap_or(false)
+}
+
+/// 侧栏 Skydive 启动钮状态快照(对齐官方 Codex:visible/working 决定提示与动作)。
+fn launcher_snapshot(app: &AppHandle) -> Value {
+    let mut snapshot = current_snapshot();
+    snapshot["visible"] = json!(hud_window_visible(app));
+    snapshot["working"] = json!(skydive_working());
+    snapshot
+}
+
 fn computer_busy_or_paused() -> bool {
     let status = crate::desktop_computer::status_json();
     status.get("active").and_then(Value::as_bool).unwrap_or(false)
@@ -1013,15 +1027,27 @@ pub fn toggle_hud_input_mode_from_shortcut(app: &AppHandle) {
     set_hud_typing_mode(app, next);
 }
 
-/// 弹出协作条并通知主窗口唤醒实时语音(不抢焦点)。
-/// HUD 是独立窗口,不直接连语音服务;主窗口收到 `desktop-hud-voice-wake` 后打开
-/// 既有实时语音胶囊并自动开始,语音协议与状态机仍只有主窗口那一份。
-fn show_hud_and_wake_voice(app: &AppHandle) -> Result<(), String> {
+fn hud_window_visible(app: &AppHandle) -> bool {
+    app.get_webview_window(HUD_WINDOW_LABEL)
+        .and_then(|win| win.is_visible().ok())
+        .unwrap_or(false)
+}
+
+/// 只弹出/唤起协作条输入器,不自动开麦。侧栏启动钮与全局快捷键都走这里,
+/// 真正开始语音由协作条里的麦克风按钮触发 `show_hud_and_wake_voice`。
+fn show_hud_composer(app: &AppHandle) {
     if let Ok(mut st) = HUD_STATE.lock() {
         st.dismissed = false;
         st.auto_hide_when_idle = false;
     }
     ensure_hud_window(app);
+}
+
+/// 弹出协作条并通知主窗口唤醒实时语音(不抢焦点)。
+/// HUD 是独立窗口,不直接连语音服务;主窗口收到 `desktop-hud-voice-wake` 后打开
+/// 既有实时语音胶囊并自动开始,语音协议与状态机仍只有主窗口那一份。
+fn show_hud_and_wake_voice(app: &AppHandle) -> Result<(), String> {
+    show_hud_composer(app);
     let Some(main) = app.get_webview_window("main") else {
         return Err("主窗口不可用".to_string());
     };
@@ -1029,20 +1055,16 @@ fn show_hud_and_wake_voice(app: &AppHandle) -> Result<(), String> {
         .map_err(|err| format!("没送到主窗口: {err}"))
 }
 
-/// 全局快捷键切换协作条:可见就收起,不可见就弹出并唤醒语音(不抢焦点)。
+/// 全局快捷键切换协作条:可见就收起,不可见就只打开协作条输入器。
 /// 收起走 dismissed 语义,避免后台巡检在语音仍活跃时把窗口立刻弹回来。
 pub fn toggle_hud_from_shortcut(app: &AppHandle) {
-    if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
-        if win.is_visible().unwrap_or(false) {
-            exit_hud_typing_mode_if_active(app);
-            mark_dismissed();
-            hide_hud_window(app);
-            return;
-        }
+    if hud_window_visible(app) {
+        exit_hud_typing_mode_if_active(app);
+        mark_dismissed();
+        hide_hud_window(app);
+        return;
     }
-    if let Err(error) = show_hud_and_wake_voice(app) {
-        log::warn!("[desktop-hud] wake voice from shortcut failed: {error}");
-    }
+    show_hud_composer(app);
 }
 
 fn ensure_not_reserved_mode_shortcut(normalized: &str) -> Result<(), String> {
@@ -1468,17 +1490,30 @@ pub async fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value,
                 hide_hud_window(&app);
             }
         }
+        "launcher-status" => {
+            return Ok(launcher_snapshot(&app));
+        }
+        "toggle" => {
+            if hud_window_visible(&app) {
+                exit_hud_typing_mode_if_active(&app);
+                mark_dismissed();
+                hide_hud_window(&app);
+                let mut snapshot = launcher_snapshot(&app);
+                snapshot["visible"] = json!(false);
+                return Ok(snapshot);
+            }
+            show_hud_composer(&app);
+            let mut snapshot = launcher_snapshot(&app);
+            snapshot["visible"] = json!(true);
+            return Ok(snapshot);
+        }
         "hide" => {
             exit_hud_typing_mode_if_active(&app);
             mark_dismissed();
             hide_hud_window(&app);
         }
         "show" => {
-            if let Ok(mut st) = HUD_STATE.lock() {
-                st.dismissed = false;
-                st.auto_hide_when_idle = false;
-            }
-            ensure_hud_window(&app);
+            show_hud_composer(&app);
         }
         "wake" => {
             show_hud_and_wake_voice(&app)?;

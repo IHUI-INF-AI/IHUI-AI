@@ -7,14 +7,14 @@
 /**
  * 桌面语音唤醒宿主(平台独占:Windows 桌面端)。
  *
- * 侧栏「唤醒语音」按钮 / 桌面协作条「唤醒」按钮 / Ctrl+Alt+H 全局快捷键，
- * 都只发同一个唤醒信号到这里：打开既有 RealtimeVoiceDialog 并自动开始收音。
- * 根布局常驻挂载，因此不在聊天页时也能被 HUD 或快捷键叫醒。
+ * 只在桌面协作条里点麦克风(「对 Skydive 说话」)后,由原生侧发 `desktop-hud-voice-wake`,
+ * 这里打开既有 RealtimeVoiceDialog 并自动开始收音。
+ * 侧栏启动钮/全局快捷键只打开协作条,不走这里;根布局常驻挂载,不在聊天页也能被叫醒。
  */
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 
-import { DESKTOP_VOICE_WAKE_EVENT, onDesktopHudVoiceWake } from '@/lib/desktop-hud-voice'
+import { onDesktopHudVoiceWake } from '@/lib/desktop-hud-voice'
 
 // 与聊天输入区一致：点开才加载实时语音整套代码，不把语音栈塞进首屏。
 const RealtimeVoiceDialog = dynamic(
@@ -31,14 +31,12 @@ export function DesktopVoiceWakeHost() {
     const wake = () => {
       if (!disposed) setOpen(true)
     }
-    window.addEventListener(DESKTOP_VOICE_WAKE_EVENT, wake)
     void onDesktopHudVoiceWake(wake).then((off) => {
       if (disposed) off()
       else unlisten = off
     })
     return () => {
       disposed = true
-      window.removeEventListener(DESKTOP_VOICE_WAKE_EVENT, wake)
       unlisten?.()
     }
   }, [])

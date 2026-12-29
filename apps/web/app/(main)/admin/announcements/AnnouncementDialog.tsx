@@ -21,6 +21,7 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { selectClass } from './helpers'
 import type { Announcement, AnnouncementForm, AnnType } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
@@ -101,20 +102,18 @@ export function AnnouncementDialog({
             </div>
             <div className="flex items-end gap-4 pb-1">
               <label className="flex cursor-pointer items-center gap-2 text-body">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={form.isPinned}
-                  onChange={(e) => setForm({ ...form, isPinned: e.target.checked })}
-                  className="h-4 w-4 accent-primary"
+                  onChange={(checked) => setForm({ ...form, isPinned: checked })}
+                  className="h-4 w-4"
                 />
                 {t('fieldPinned')}
               </label>
               <label className="flex cursor-pointer items-center gap-2 text-body">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={form.isPublished}
-                  onChange={(e) => setForm({ ...form, isPublished: e.target.checked })}
-                  className="h-4 w-4 accent-primary"
+                  onChange={(checked) => setForm({ ...form, isPublished: checked })}
+                  className="h-4 w-4"
                 />
                 {t('fieldPublished')}
               </label>
