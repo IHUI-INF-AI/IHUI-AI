@@ -6,9 +6,10 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { and, eq, sql } from 'drizzle-orm'
 import { db } from '../src/db/index.js'
-import { orders, pointTransactions, userPoints, userVips, users, vipLevels } from '@ihui/database'
+import { orders, zhihuiValueTransactions as pointTransactions, zhihuiValueAccounts as userPoints, userVips, users, vipLevels } from '@ihui/database'
 import { activateOrderSubscription } from '../src/services/order-service.js'
 import { revokeOrderEntitlements } from '../src/services/order-entitlement-revoke.js'
+import { revokeVipIncludedPoints } from '../src/services/vip-points-service.js'
 import { spendPoints } from '../src/services/points-service.js'
 
 const createdUserIds: string[] = []
@@ -95,7 +96,7 @@ describe('activateOrderSubscription — VIP 发卡 + 发点', () => {
         ),
       )
     expect(grants).toHaveLength(1)
-    expect(grants[0]?.amount).toBe(3000)
+    expect(grants[0]?.amountCents).toBe(3000)
 
     // 支付回调重放：同一订单再次激活，不得再发一张卡或再发一次点。
     await activateOrderSubscription(order)
@@ -127,7 +128,7 @@ describe('activateOrderSubscription — VIP 发卡 + 发点', () => {
     })
     const [beforeRefund] = await db
       .select({
-        available: sql<number>`${userPoints.points} + ${userPoints.dailyPoints} - ${userPoints.reservedPoints}`,
+        available: sql<number>`${userPoints.balanceCents} + ${userPoints.dailyCents} - ${userPoints.reservedCents}`,
       })
       .from(userPoints)
       .where(eq(userPoints.userId, user.id))
@@ -136,8 +137,14 @@ describe('activateOrderSubscription — VIP 发卡 + 发点', () => {
     expect(expectedRevoked).toBeGreaterThan(0)
     expect(expectedRevoked).toBeLessThan(3000)
 
-    const first = await db.transaction(async (tx) => revokeOrderEntitlements(order, tx))
-    expect(first.vipPointsRevoked).toBe(expectedRevoked)
+    const first = await db.transaction(async (tx) => {
+      await revokeOrderEntitlements(order, tx)
+      return revokeVipIncludedPoints(
+        { userId: user.id, orderId: order.id, orderNo: order.orderNo },
+        tx,
+      )
+    })
+    expect(first.revoked).toBe(expectedRevoked)
 
     const revokeRows = await db
       .select()
@@ -150,18 +157,24 @@ describe('activateOrderSubscription — VIP 发卡 + 发点', () => {
         ),
       )
     expect(revokeRows).toHaveLength(1)
-    expect(revokeRows[0]?.amount).toBe(-expectedRevoked)
+    expect(revokeRows[0]?.amountCents).toBe(-expectedRevoked)
 
     const [balance] = await db
-      .select({ points: userPoints.points, daily: userPoints.dailyPoints })
+      .select({ points: userPoints.balanceCents, daily: userPoints.dailyCents })
       .from(userPoints)
       .where(eq(userPoints.userId, user.id))
       .limit(1)
     expect(Number(balance?.points) + Number(balance?.daily)).toBe(0)
 
     // 重复退款：同一订单的扣点流水已存在，不得再扣。
-    const second = await db.transaction(async (tx) => revokeOrderEntitlements(order, tx))
-    expect(second.vipPointsRevoked).toBe(0)
+    const second = await db.transaction(async (tx) => {
+      await revokeOrderEntitlements(order, tx)
+      return revokeVipIncludedPoints(
+        { userId: user.id, orderId: order.id, orderNo: order.orderNo },
+        tx,
+      )
+    })
+    expect(second.revoked).toBe(0)
     const revokeRowsAfter = await db
       .select()
       .from(pointTransactions)

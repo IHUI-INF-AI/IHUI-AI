@@ -6,7 +6,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { and, eq } from 'drizzle-orm'
 import { db } from '../src/db/index.js'
-import { pointTransactions, users, vipLevels } from '@ihui/database'
+import { zhihuiValueTransactions as pointTransactions, users, vipLevels } from '@ihui/database'
 import {
   grantVipIncludedPoints,
   revokeVipIncludedPoints,
@@ -81,7 +81,7 @@ describe('vip-points-service — 会员赠点', () => {
         ),
       )
     expect(rows).toHaveLength(1)
-    expect(rows[0]?.amount).toBe(5000)
+    expect(rows[0]?.amountCents).toBe(5000)
   })
 
   it('并发回调只发一次（advisory lock 串行化）', async () => {
@@ -155,7 +155,7 @@ describe('vip-points-service — 会员赠点', () => {
         ),
       )
     expect(rows).toHaveLength(1)
-    expect(rows[0]?.amount).toBe(-2000)
+    expect(rows[0]?.amountCents).toBe(-2000)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
