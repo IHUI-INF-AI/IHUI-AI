@@ -3119,6 +3119,47 @@ async def run_host_lane_reader(index: int, ws, send_lock, on_failed) -> None:
     on_failed()
 
 
+async def connect_missing_host_lanes(
+    missing: list[tuple[int, str]],
+    connect,
+    on_connected,
+    *,
+    initial_delay: float = 2.0,
+    retry_delay: float = 3.0,
+    timeout: float = 4.5,
+) -> None:
+    """后台补连启动时握手失败的分流 lane，不改动已经在线的主连接。
+
+    2026-12-29 实测：生产边缘滚动重启时主连接先连上，但分流 lane 1/2 握手超时；
+    旧逻辑只打一行「其余分流稍后整体重连再补」就长期停在 1/3 路，只有等到某条
+    在线 lane 自己断开才会触发整链重建。这里按退避持续重试缺失 lane，连上后由
+    ``on_connected`` 动态接入发送轮转，全程不打断正在推流的主连接。
+    """
+    first = True
+    while missing:
+        await asyncio.sleep(max(0.0, initial_delay if first else retry_delay))
+        first = False
+        index, url = missing[0]
+        try:
+            ws = await connect(url, timeout=timeout)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 边缘滚动重启/瞬断期间持续重试
+            print(
+                f"[host] lane {index} 后台补连失败（{type(exc).__name__}），"
+                f"{retry_delay:.1f} 秒后重试",
+                flush=True,
+            )
+            continue
+        try:
+            on_connected(index, ws)
+        except Exception as exc:  # noqa: BLE001 - 接入失败不破坏现有连接
+            print(f"[host] lane {index} 后台补连接入失败：{exc}", flush=True)
+            _hard_abort_ws(ws)
+            continue
+        missing.pop(0)
+
+
 async def serve_forever(
     build_urls,
     tokens: TokenSource,
@@ -3189,6 +3230,7 @@ async def serve_forever(
                 )
             index = next_index
         api_base, ws_base = endpoints[index % len(endpoints)]
+        print(f"[host] 连接入口 {ws_base or api_base}", flush=True)
         started = time.monotonic()
         try:
             ticket = await asyncio.to_thread(tokens.ticket, api_base)
@@ -3213,6 +3255,10 @@ async def serve_forever(
                 attempt = 0
                 short_failures.pop(index, None)
                 skip_until.pop(index, None)
+                # 稳定连接断开后优先回到第一入口（直连 fast）：Cloudflare 备用入口
+                # 约 5 分钟会被回收且单流吞吐受限，不能因为一次 fallback 就永久留在备用上。
+                if index != 0 and len(endpoints) > 1:
+                    index = 0
             elif len(endpoints) > 1:
                 short_failures[index] = short_failures.get(index, 0) + 1
                 if short_failures[index] >= 8:
@@ -3258,6 +3304,7 @@ async def run(
     # 2026-12-29 加固：主连接先拿到 host_ready 建房；分流 lane 尽力而为，单条分流
     # 握手失败绝不再拆掉已经可用的主连接（否则设备在线上会反复掉线、控制端连不上）。
     conns: list = []
+    missing_lanes: list[tuple[int, str]] = []
     try:
         main_ws = await _connect_host_lane(conn_urls[0])
         conns.append(main_ws)
@@ -3281,11 +3328,16 @@ async def run(
             )
             for index, ws in sorted(extra_results, key=lambda item: item[0]):
                 if ws is None:
+                    missing_lanes.append((index, conn_urls[index]))
                     continue
                 conns.append(ws)
                 print(f"[host] lane {index}/{len(conn_urls) - 1} 已连上", flush=True)
         if len(conns) < lanes:
-            print(f"[host] 当前以 {len(conns)}/{lanes} 路在线（其余分流稍后整体重连再补）", flush=True)
+            print(
+                f"[host] 当前以 {len(conns)}/{lanes} 路在线"
+                f"（缺失 {len(missing_lanes)} 路分流将在后台自动补连）",
+                flush=True,
+            )
     except Exception:  # noqa: BLE001 - 主连接建不起来才整轮重试
         for ws in conns:
             _hard_abort_ws(ws)
@@ -3501,12 +3553,39 @@ async def run(
         for i in range(1, len(conns))
     ]
 
+    def adopt_reconnected_lane(index: int, ws) -> None:
+        """把后台补连成功的分流 lane 动态接入发送队列、writer 与读循环。"""
+        new_index = len(conns)
+        conns.append(ws)
+        send_locks.append(asyncio.Lock())
+        send_queues.append(asyncio.Queue(maxsize=8))
+        send_pending.append(0)
+        sent_by_lane.append(0)
+        writers.append(asyncio.create_task(lane_writer(new_index)))
+        lane_readers.append(
+            asyncio.create_task(
+                run_host_lane_reader(new_index, ws, send_locks[new_index], lane_failed.set)
+            )
+        )
+        print(
+            f"[host] lane {index}/{len(conn_urls) - 1} 后台补连成功（当前 {len(conns)}/{lanes} 路在线）",
+            flush=True,
+        )
+
+    lane_heal_task: asyncio.Task | None = None
+    if missing_lanes:
+        lane_heal_task = asyncio.create_task(
+            connect_missing_host_lanes(missing_lanes, _connect_host_lane, adopt_reconnected_lane)
+        )
+
     async def stats_loop() -> None:
         last_frames = 0
         last_bytes = 0
         last_by_lane = [0] * len(conns)
         while True:
             await asyncio.sleep(10)
+            if len(last_by_lane) < len(conns):
+                last_by_lane.extend([0] * (len(conns) - len(last_by_lane)))
             df = sent["frames"] - last_frames
             db = sent["bytes"] - last_bytes
             last_frames, last_bytes = sent["frames"], sent["bytes"]
@@ -4609,6 +4688,8 @@ async def run(
         await p2p.close()
         power_layer.close()
         apply_anti_sleep(False)
+        if lane_heal_task is not None:
+            lane_heal_task.cancel()
         for w in writers:
             w.cancel()
         for reader in lane_readers:
