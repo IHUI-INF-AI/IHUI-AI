@@ -66,9 +66,11 @@ vi.mock('@/i18n', () => ({
   useI18n: () => ({
     t: (key: string, fallback?: string) => fallback ?? key,
     locale: 'zh-CN',
+    localePreference: 'zh-CN',
     setLocale: h.setLocale,
   }),
   useTt: () => (key: string, fallback?: string) => fallback ?? key,
+  getCurrentLocale: () => 'zh-CN',
 }))
 
 vi.mock('@/rn-compat/theme', () => ({
@@ -162,6 +164,7 @@ function assertSharedScreenProps(props: Record<string, unknown>): void {
   expect(props.user).toBeNull()
   expect(props.locale).toBe('zh-CN')
   expect((props.localeOptions as Array<{ value: string }>).map((x) => x.value)).toEqual([
+    'system',
     'zh-CN',
     'zh-TW',
     'en',

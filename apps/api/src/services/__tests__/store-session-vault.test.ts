@@ -2,7 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+const { stealthFetchMock } = vi.hoisted(() => ({ stealthFetchMock: vi.fn() }))
+vi.mock('../store-session-stealth-probe.js', () => ({
+  fetchWithChromeFingerprint: stealthFetchMock,
+}))
 
 import { STORE_PLATFORMS, storePlatformOf } from '@ihui/shared/constants/store-platforms'
 import {
@@ -319,6 +324,32 @@ describe('APKPure 人机墙后就地取到的业务响应判定', () => {
 
   it('未登录 401/403 且不是挑战页时判 expired', () => {
     expect(classifyApkpureProbeBody(401, '{"error":"unauthorized"}')).toBe('expired')
+  })
+
+  it('指纹探活把响应 Set-Cookie 里 _usi 的滑动续期并回快照', async () => {
+    const apkpure = storePlatformOf('apkpure')!
+    stealthFetchMock.mockResolvedValueOnce({
+      status: 200,
+      body: JSON.stringify({
+        commands: { statusCode: 'SUCCESS' },
+        payload: { userInfoResponse: { is_user_login: true, is_developer: true } },
+      }),
+      headers: {},
+      setCookies: [
+        '_usi=abc123; Domain=apkpure.com; Path=/; Expires=Wed, 06 Jan 2027 00:00:00 GMT; HttpOnly',
+      ],
+    })
+    const snapshot: StoreSessionSnapshot = {
+      cookies: [
+        { name: '_usi', value: 'abc123', domain: '.apkpure.com', path: '/', expires: 1_799_000_000 },
+        { name: '_apk_sid', value: 'sid', domain: '.apkpure.com', path: '/', expires: 1_829_655_261 },
+      ],
+    }
+    const result = await probeStoreSnapshot(apkpure, snapshot, { nowSec: 1_799_150_000 })
+    expect(result.state).toBe('alive')
+    expect(result.cookiesChanged).toBe(true)
+    expect(result.cookies.find((c) => c.name === '_usi')?.expires).toBe(1_799_193_600)
+    expect(result.cookies.find((c) => c.name === '_apk_sid')?.value).toBe('sid')
   })
 })
 

@@ -3,8 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 对齐目标(RN 共享屏): packages/app/src/features/settings/SettingsScreen.tsx
-import { useI18n, type TtFn, type Locale } from '@/i18n'
-import { LOCALE_ENGLISH_NAMES, LOCALE_NATIVE_NAMES } from '@ihui/types'
+import { getCurrentLocale, useI18n, type TtFn, type Locale } from '@/i18n'
+import { LOCALE_ENGLISH_NAMES, LOCALE_NATIVE_NAMES, type LocalePreference } from '@ihui/types'
 import { SETTINGS_LOCALE_ORDER } from '@/lib/settings-options'
 import { logger } from '@/utils/logger'
 import { useDidShow } from '@tarojs/taro'
@@ -57,7 +57,7 @@ const LANG_KEY: Record<string, string> = {
 }
 
 export default function LanguagePage() {
-  const { t, locale, setLocale } = useI18n()
+  const { t, locale, localePreference, setLocale } = useI18n()
   const { resolved } = useAppTheme()
   const tt = useCallback(
     (k: string, fb: string) => {
@@ -66,14 +66,14 @@ export default function LanguagePage() {
     },
     [t],
   )
-  const [current, setCurrent] = useState<Locale>(locale)
+  const [current, setCurrent] = useState<LocalePreference>(localePreference)
   // AI 回答语言:undefined 视同 'auto'(未预热/从未设过都按自动显示)
   const [aiLang, setAiLang] = useState<string>('auto')
 
   useEffect(() => {}, [t])
 
   useDidShow(() => {
-    setCurrent(locale)
+    setCurrent(localePreference)
     setAiLang(getCachedAiLanguage() ?? 'auto')
   })
 
@@ -97,10 +97,11 @@ export default function LanguagePage() {
   const onSelect = useCallback(
     async (v: string) => {
       if (v === current) return
-      setCurrent(v as Locale)
-      setLocale(v as Locale)
+      setCurrent(v as LocalePreference)
+      setLocale(v as LocalePreference)
       try {
-        await setLanguage(v)
+        // 跟随系统时上报实际生效语言,避免后端收到非法的 'system'
+        await setLanguage(v === 'system' ? getCurrentLocale() : v)
         onToast(tt('setting.setSuccess', '设置成功'), { kind: 'success' })
       } catch (e) {
         logger.error('setting/language', 'set language', e)
@@ -111,11 +112,18 @@ export default function LanguagePage() {
   )
 
   // 行文案/副行英文名全由本页注入:共享分段只负责 section 形态(标题 + 卡片 + 行 + ✓)
-  const items = LANGS(tt).map((l) => ({
-    value: l.value,
-    label: tt(LANG_KEY[l.key] ?? 'legal.supportedRegions.languageZhCN', l.native),
-    description: l.english,
-  }))
+  const items = [
+    {
+      value: 'system',
+      label: tt('settings.themeSystem', '跟随系统'),
+      description: LOCALE_NATIVE_NAMES[locale],
+    },
+    ...LANGS(tt).map((l) => ({
+      value: l.value,
+      label: tt(LANG_KEY[l.key] ?? 'legal.supportedRegions.languageZhCN', l.native),
+      description: l.english,
+    })),
+  ]
 
   return (
     <ThemeRoot>
@@ -134,7 +142,7 @@ export default function LanguagePage() {
             title: tt('setting.aiAnswerLanguage', 'AI 回答语言'),
             items: [
               { value: 'auto', label: tt('setting.aiAnswerLanguageAuto', '自动（跟随界面语言）') },
-              ...items,
+              ...items.filter((item) => item.value !== 'system'),
             ],
             selected: aiLang,
             onSelect: onSelectAi,
@@ -142,10 +150,7 @@ export default function LanguagePage() {
         ]}
         footerLines={[
           tt('setting.language.tip', '切换语言后将自动保存并生效'),
-          tt(
-            'setting.language.note',
-            '部分内容可能仍以原文显示,我们正在持续完善多语言支持。',
-          ),
+          tt('setting.language.note', '部分内容可能仍以原文显示,我们正在持续完善多语言支持。'),
         ]}
       />
     </ThemeRoot>

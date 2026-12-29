@@ -33,6 +33,8 @@ export interface ChromeFingerprintFetchResult {
   status: number
   body: string
   headers: Record<string, string>
+  /** 响应里原始的 Set-Cookie 行（HTTP/2 是多值数组，不能用逗号拼——Expires 里自带逗号） */
+  setCookies: string[]
 }
 
 function decodeBody(raw: Buffer, encoding: string | undefined): Buffer {
@@ -115,12 +117,18 @@ export function fetchWithChromeFingerprint(
 
     let status = 0
     let responseHeaders: Record<string, string> = {}
+    let setCookies: string[] = []
     const chunks: Buffer[] = []
     stream.on('response', (h) => {
       status = Number(h[':status'] ?? 0)
       responseHeaders = {}
+      setCookies = []
       for (const [key, value] of Object.entries(h)) {
         if (key.startsWith(':')) continue
+        if (key.toLowerCase() === 'set-cookie') {
+          setCookies = Array.isArray(value) ? value.map(String) : [String(value ?? '')]
+          continue
+        }
         responseHeaders[key] = Array.isArray(value) ? value.join(', ') : String(value ?? '')
       }
     })
@@ -130,7 +138,7 @@ export function fetchWithChromeFingerprint(
         const body = decodeBody(Buffer.concat(chunks), responseHeaders['content-encoding']).toString(
           'utf8',
         )
-        finish(() => resolve({ status, body, headers: responseHeaders }))
+        finish(() => resolve({ status, body, headers: responseHeaders, setCookies }))
       } catch (err) {
         finish(() => reject(err))
       }

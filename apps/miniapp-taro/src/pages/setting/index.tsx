@@ -9,8 +9,9 @@
 // 删除 ./parts(RowsSection/NotificationSection/PasswordModal):三段均为共享屏同段,页面不再自绘。
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useCallback, useMemo, useState } from 'react'
-import { useI18n, type Locale } from '@/i18n'
+import { getCurrentLocale, useI18n } from '@/i18n'
 import { useTt } from '@/i18n'
+import type { LocalePreference } from '@ihui/types'
 import {
   changePassword,
   getNotificationSettings,
@@ -48,7 +49,7 @@ const MENU_ROUTES: Readonly<Record<string, string>> = {
 }
 
 export default function SettingIndexPage() {
-  const { t, locale, setLocale } = useI18n()
+  const { t, localePreference, setLocale } = useI18n()
   const tt = useTt()
   const gate = useAuthReadyGate()
   const { themeMode, resolvedTheme, setThemeMode } = useTheme()
@@ -109,14 +110,15 @@ export default function SettingIndexPage() {
 
   const onSelectLocale = useCallback(
     (value: string) => {
-      if (value === locale) return
-      setLocale(value as Locale)
-      setLanguage(value).catch((e) => {
+      if (value === localePreference) return
+      setLocale(value as LocalePreference)
+      // 跟随系统时上报实际生效语言,避免后端收到非法的 'system'
+      setLanguage(value === 'system' ? getCurrentLocale() : value).catch((e) => {
         logger.error('setting/index', '设置语言', e)
         onToast(tt('setting.operationFailed', '操作失败'), { kind: 'error' })
       })
     },
-    [locale, setLocale, tt],
+    [localePreference, setLocale, tt],
   )
 
   const onSelectTheme = useCallback(
@@ -208,7 +210,7 @@ export default function SettingIndexPage() {
               }
             : null
         }
-        locale={locale}
+        locale={localePreference}
         localeOptions={localeOptions}
         onSelectLocale={onSelectLocale}
         theme={themeMode}

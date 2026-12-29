@@ -12,7 +12,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { I18nManager } from 'react-native'
+import { AppState, I18nManager } from 'react-native'
 import { MasterTProvider } from '@ihui/rn-app/features/master/master-i18n'
 import { LOCALE_STORAGE_KEY } from '@ihui/shared/constants'
 import {
@@ -22,6 +22,7 @@ import {
   createMissingKeyReporter,
 } from '@ihui/i18n/loader'
 import { DEFAULT_LOCALE, type Locale, type Messages } from '@ihui/i18n/types'
+import { resolveLocaleTag, type LocalePreference } from '@ihui/types'
 import { updatePreferences } from '@ihui/api-client'
 import { createAsyncStorageTransport } from '../stores/storage-adapter'
 import { tokenStore } from '../lib/token'
@@ -37,6 +38,9 @@ import ja from '@ihui/i18n/messages/mobile-rn/ja.json'
 import ko from '@ihui/i18n/messages/mobile-rn/ko.json'
 import zhTW from '@ihui/i18n/messages/mobile-rn/zh-TW.json'
 export type { Locale }
+
+// 语言标签解析口径统一收敛在 @ihui/types(2026-12-30:Web/RN 共用一份,避免两套映射漂移)
+export { resolveLocaleTag }
 
 const STORAGE_KEY_LEGACY = 'ihui_locale'
 
@@ -57,30 +61,6 @@ export { messages, getValueByPath }
 const reportMissingKey = createMissingKeyReporter('mobile-rn')
 
 /**
- * 设备/App 语言标签 → 本端支持的 Locale。
- *
- * 2026-12-13 立:此前 Provider 只读 AsyncStorage,没存过语言偏好就一律中文 ——
- * 国外设备首次安装、或用户把系统/单应用语言切成英文,登录页仍是中文。
- * 这里只做纯字符串映射,真实取值在 detectDeviceLocale(),测试可直接钉映射表。
- */
-export function resolveLocaleTag(raw: unknown): Locale {
-  const tag = typeof raw === 'string' ? raw.replace(/_/g, '-').toLowerCase() : ''
-  if (tag.startsWith('zh')) {
-    // 繁体三地 + Hant 脚本都归 zh-TW;其余中文(含 zh、zh-CN、zh-Hans)归简体
-    const traditional =
-      /(?:^|-)tw(?:-|$)/.test(tag) ||
-      /(?:^|-)hk(?:-|$)/.test(tag) ||
-      /(?:^|-)mo(?:-|$)/.test(tag) ||
-      tag.includes('hant')
-    return traditional ? 'zh-TW' : 'zh-CN'
-  }
-  if (tag.startsWith('ja')) return 'ja'
-  if (tag.startsWith('ko')) return 'ko'
-  if (tag.startsWith('en')) return 'en'
-  return DEFAULT_LOCALE
-}
-
-/**
  * 取当前生效的 App 语言(Android 13+ 单应用语言 / iOS 系统语言都会经
  * I18nManager.localeIdentifier 反映出来)。取不到时回落默认中文。
  */
@@ -94,8 +74,11 @@ export function detectDeviceLocale(): Locale {
 }
 
 interface I18nContextValue {
+  /** 当前生效语言(跟随系统时为解析后的实际语言) */
   locale: Locale
-  setLocale: (locale: Locale) => Promise<void>
+  /** 用户偏好:具体语言或 'system'(跟随系统) */
+  localePreference: LocalePreference
+  setLocale: (locale: LocalePreference) => Promise<void>
   t: (key: string, params?: Record<string, string | number>) => string
 }
 
@@ -160,6 +143,7 @@ export function I18nProvider({
   initialLocale?: Locale
 }) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale)
+  const [localePreference, setLocalePreferenceState] = useState<LocalePreference>('system')
 
   useEffect(() => {
     void (async () => {
@@ -173,25 +157,44 @@ export function I18nProvider({
         await transport.removeItem(STORAGE_KEY_LEGACY)
       }
       const stored = await transport.getItem(LOCALE_STORAGE_KEY)
-      if (stored && stored in messages) {
+      if (stored === 'system') {
+        setLocalePreferenceState('system')
+        setLocaleState(detectDeviceLocale())
+      } else if (stored && stored in messages) {
+        setLocalePreferenceState(stored as Locale)
         setLocaleState(stored as Locale)
+      } else {
+        setLocalePreferenceState('system')
       }
     })()
   }, [])
 
-  const setLocale = async (next: Locale) => {
+  // 「跟随系统」偏好下回到前台时重算设备语言(系统/单应用语言变化后自动生效)
+  useEffect(() => {
+    if (localePreference !== 'system') return
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return
+      const next = detectDeviceLocale()
+      setLocaleState((prev) => (prev === next ? prev : next))
+    })
+    return () => subscription.remove()
+  }, [localePreference])
+
+  const setLocale = useCallback(async (next: LocalePreference) => {
+    const effective = next === 'system' ? detectDeviceLocale() : next
     await transport.setItem(LOCALE_STORAGE_KEY, next)
-    setLocaleState(next)
+    setLocalePreferenceState(next)
+    setLocaleState(effective)
     // 账号级语言偏好上推(2026-12-05):服务端出站文案与通知按
     // user_preferences(group='preferences', key='language') 渲染(apps/api/src/services/i18n-outbound.ts),
     // 而 RN 此前只写 AsyncStorage ⇒ 服务端永远读到空、一律回落 zh-CN:
     // 界面切成英文后收到的邮件仍是中文。只推不拉 —— 语言允许每台设备用另一种,拉取会覆盖本机选择。
     if (tokenStore.getToken()) {
-      void updatePreferences({ language: next }).catch(() => {})
+      void updatePreferences({ language: effective }).catch(() => {})
     }
-  }
+  }, [])
 
-  // setLocale 每次渲染都是新函数,用 ref 兜住最新实现,注册出去的代理保持稳定(只注册一次)
+  // 组件树外的 setter 代理保持稳定(只注册一次)
   const setLocaleRef = useRef(setLocale)
   setLocaleRef.current = setLocale
   useEffect(() => {
@@ -218,14 +221,9 @@ export function I18nProvider({
     [locale],
   )
 
-  const setLocaleStable = useCallback(async (next: Locale) => {
-    await transport.setItem(LOCALE_STORAGE_KEY, next)
-    setLocaleState(next)
-  }, [])
-
   const value = useMemo<I18nContextValue>(
-    () => ({ locale, setLocale: setLocaleStable, t }),
-    [locale, setLocaleStable, t],
+    () => ({ locale, localePreference, setLocale, t }),
+    [locale, localePreference, setLocale, t],
   )
 
   // 渲染期同步模块级镜像(幂等):locale state 变化必然触发重渲染,镜像随之刷新

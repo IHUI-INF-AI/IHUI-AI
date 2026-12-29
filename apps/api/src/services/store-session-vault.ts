@@ -447,6 +447,15 @@ async function probeStoreViaChromeFingerprint(
   try {
     const fetched = await fetchWithChromeFingerprint({ url: APKPURE_PROBE_API_URL, cookieHeader })
     const state = classifyApkpureProbeBody(fetched.status, fetched.body)
+    // APKPure 每次业务响应都会带 Set-Cookie 把 _usi 的 Expires 往后滑（实测同一值、到期时间顺延），
+    // 指纹探针这条路径以前把 Set-Cookie 丢了 = 白探活、票不会续期；这里按与纯 HTTP 探针相同规则合并回写。
+    const merged = mergeStoreCookies(
+      cookies,
+      fetched.setCookies ?? [],
+      target.hostname,
+      target.pathname,
+      nowSec,
+    )
     const message =
       state === 'alive'
         ? `HTTP ${fetched.status}`
@@ -459,8 +468,8 @@ async function probeStoreViaChromeFingerprint(
       url: APKPURE_PROBE_API_URL,
       host: 'developer.apkpure.com',
       message,
-      cookiesChanged: false,
-      cookies,
+      cookiesChanged: merged.changed,
+      cookies: merged.cookies,
     }
   } catch {
     return null

@@ -15,8 +15,9 @@ import Taro from '@tarojs/taro'
 import { MasterTProvider } from '@ihui/rn-app/features/master/master-i18n'
 import { translate, resolveList, getValueByPath, createMissingKeyReporter } from '@ihui/i18n/loader'
 import type { Locale, Messages } from '@ihui/i18n/types'
-import { SUPPORTED_LOCALES } from '@ihui/types'
+import { resolveLocaleTag, SUPPORTED_LOCALES, type LocalePreference } from '@ihui/types'
 import { LOCALE_KEY, I18N_PACK_KEY_PREFIX } from '@/constants/storage'
+import { getSystemInfoCompat } from '@/utils/system-info'
 import { aizhsUrl } from '@/constants/icon-urls'
 // 2026-07-25 i18n 单一来源:翻译文件迁移到 @ihui/i18n/messages/{shared,miniapp-taro}/
 // 2026-07-26 loader.getValueByPath 扩展为返回 unknown,resolveList 支持 fallback,
@@ -254,13 +255,16 @@ export function ensureRemotePack(locale: Locale): Promise<void> {
 
 interface I18nContextValue {
   locale: Locale
+  /** 用户偏好:具体语言或 'system'(跟随系统) */
+  localePreference: LocalePreference
   t: (key: string, params?: Record<string, string | number>) => string
   tList: (key: string) => string[]
-  setLocale: (locale: Locale) => void
+  setLocale: (locale: LocalePreference) => void
 }
 
 const I18nContext = createContext<I18nContextValue>({
   locale: 'zh-CN',
+  localePreference: 'system',
   t: (key) => key,
   tList: () => [],
   setLocale: () => {},
@@ -413,10 +417,31 @@ const TAB_BAR_ITEMS: ReadonlyArray<{ index: number; key: string; fb: string }> =
   { index: 4, key: 'tabBar.me', fb: '我的' },
 ]
 
+/** 取小程序宿主语言(微信/系统语言);取不到回落默认中文 */
+export function detectSystemLocale(): Locale {
+  try {
+    return resolveLocaleTag(getSystemInfoCompat().language)
+  } catch {
+    return 'zh-CN'
+  }
+}
+
 export function I18nProvider({ children }: { children: ReactNode }) {
+  const [localePreference, setLocalePreferenceState] = useState<LocalePreference>(() => {
+    const stored = Taro.getStorageSync(LOCALE_KEY)
+    if (stored === 'system') return 'system'
+    return LOCALES.includes(stored) ? (stored as Locale) : 'system'
+  })
   const [locale, setLocaleState] = useState<Locale>(() => {
     const stored = Taro.getStorageSync(LOCALE_KEY)
-    currentLocale = LOCALES.includes(stored) ? (stored as Locale) : 'zh-CN'
+    if (stored === 'system') {
+      currentLocale = detectSystemLocale()
+    } else if (LOCALES.includes(stored)) {
+      currentLocale = stored as Locale
+    } else {
+      // 首次无本地偏好:默认跟随系统语言
+      currentLocale = detectSystemLocale()
+    }
     return currentLocale
   })
   // 按需包就绪的**渲染令牌**:包在后台下载完成时 bump 一次,整树重渲染把 zh-CN 换成所选语言。
@@ -426,10 +451,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   // 渲染路径就只会停在"上次取到的 zh-CN 回落值"上,用户语言永远不生效。
   const [, setPackEpoch] = useState(0)
 
-  const setLocale = useCallback((l: Locale) => {
-    currentLocale = l
-    setLocaleState(l)
-    Taro.setStorageSync(LOCALE_KEY, l)
+  const setLocale = useCallback((next: LocalePreference) => {
+    const effective = next === 'system' ? detectSystemLocale() : next
+    currentLocale = effective
+    setLocalePreferenceState(next)
+    setLocaleState(effective)
+    Taro.setStorageSync(LOCALE_KEY, next)
   }, [])
 
   // 把真正会重渲染的 setter 暴露给组件树外(AI 操控桥);卸载时摘掉,避免调用到已销毁的 Provider
@@ -487,8 +514,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   // 依赖数组只放会改变行为的量:locale 决定词典,t/tList 由 [messages] 派生,setLocale 恒定。
   // 回归锁 tests/i18n-provider-value-identity.test.tsx(改前后红绿成对钉死)。
   const contextValue = useMemo<I18nContextValue>(
-    () => ({ locale, t, tList, setLocale }),
-    [locale, t, tList, setLocale],
+    () => ({ locale, localePreference, t, tList, setLocale }),
+    [locale, localePreference, t, tList, setLocale],
   )
 
   return (
