@@ -1353,3 +1353,38 @@ egister_all() 前过 should_register_system_links() 闸门。
 - **真实窗口证据**:`docs/benchmark-evidence/2026-12/desktop-external-url-rearm-fastprobe24-prod-2026-12-29.png`(正式版 1.43.4 PrintWindow 抓拍:顶栏「首页/浏览器」、停靠标签 `cb-probe` 多标签、当前地址 `http://127.0.0.1:18767/probe?tag=p24pr-5`、页面绿色 `HIT tag: p24pr-5`,停靠位置正常无漂移)。
 
 **结论与边界**:本轮把“带外链启动后永远不建预暖位”“关闭预暖后永久冷建”“健康单例白做全量进程采样”“预暖建立中死等 1.8s”四处结构性慢点消除;正式入口后续热链墙钟 **37.9~64.8ms**(小 Launcher 退出 17~30ms,应用内收到回调到探针命中 21~38ms)。首次冷启动首条外链仍为 **974.7ms** 量级(全新 WebView2 profile/首条控制器创建无法靠补位预暖缩短),不宣称首条毫秒级;首次启动 trace 中主页恢复旧标签时也会新生标签并触发补位(补位调度有 900ms 去抖合并,最终仅保留一个预暖位),属于预期行为。
+
+## 外链唤起二十五/二十六压(预暖建标签下放后台线程 + 建标签闸门内重判接管 + 失败预暖自愈 + 60ms 快速补位)(2026-12-29)
+
+**问题(正式版 1.43.7 与 dev26 诊断复现)**:二十五压上线后正式版出现热链第 4 条起退回冷建(110~175ms)。给正式同源代码加逐分支诊断日志后定位到主线程阻塞链:
+- 预暖创建 `schedule_idle_external_prewarm` 经 `run_on_main_thread` 闭包在**主线程**里同步跑 `create_tab`;WebView2 控制器创建回调要靠主线程消息泵派发,在主线程里同步等待 `add_child` 会卡死消息泵,dev26 实测 `add_child id=8` 从 `07:48:06` 拖到 `07:48:09` 整 3 秒。
+- 这段预暖建控制器期间,外链 `open_link` 进入时 `PREWARM_STATE=CREATING`、`prewarm_id=None`(要等 `create_tab` 返回才记账),`try_adopt` 判失败后走冷建,又被全局 `DOCK_CREATION_GATE` 挡在慢预暖后面,等 2.7 秒后重复建了第二个 WebView2(dev26 hot7 命中 2734.5ms)。
+- `try_adopt_prewarmed_tab` 判定失效(标签属性不符或 WebView 缺失)时只清 `prewarm_id`/状态,不清理残留的 `background=true, about:blank` 标签;随后 `should_create` 看到残留空白后台标签永远跳过补位,预暖永久失效。
+- 预暖补位延迟 900ms 且在接管后起算,连续快速点击(间隔 <1s)落在补位空窗里,只能冷建(正式 1.43.7 热链 110~175ms)。
+
+**结构性改动**:
+- `apps/desktop/src-tauri/src/embedded_browser_dock.rs`:
+  - **预暖建标签彻底移出主线程**:`schedule_idle_external_prewarm` 删掉 `run_on_main_thread` 包裹,直接在 `tauri::async_runtime::spawn` 工作线程里执行(与 `open_link` 冷建路径同一方式),主线程消息泵全程可响应;预暖建控制器耗时由偶发 3 秒回到百毫秒级。
+  - **建标签闸门内重判接管,杜绝重复冷建**:拆出 `create_tab_locked`(要求已持 `lock_dock_creation`)与 `create_tab` 包装;`new_tab_with_id_container` 在同一个 `lock_dock_creation` 临界区里先 `try_adopt_prewarmed_tab` 再决定是否冷建。预暖正在建时冷路径会等预暖落定,落定后直接接管该预暖位,不再像旧逻辑那样先判失败再排队重复建第二个 WebView2。
+  - **删掉 300ms 空等**:`open_link` 不再调用 `wait_for_idle_external_prewarm`(函数一并删除);预暖 `CREATING` 时仍先亮主窗保证点击立即有反馈,随后经闸门自然等待/接管。
+  - **预暖失效自愈**:`try_adopt_prewarmed_tab` 判失效/WebView 缺失时先清 `prewarm_id` 与状态并 `close_tab` 清掉残留标签/宿位;新增 `cleanup_stale_prewarm_tabs` 在每次预暖调度前清理不属于 `prewarm_id` 的残留空白后台标签,状态机不再被旧残壳卡死。
+  - **60ms 快速补位**:接管成功、冷路径、关闭预暖三处补位延迟由 900ms/300ms 统一收到 60ms;预暖在后台线程建,页面首帧还在加载时下一个预暖位已就绪,350ms 间隔连点也直接接管。
+  - 临时 `[prewarm-dbg]` 诊断日志已全部移除。
+- `apps/desktop/launcher/src/platform.rs`、`Cargo.toml`(二十五压保留):单次 `EnumWindows` 回调无分配类名/标题过滤 + `opt-level="z"`/LTO/`strip` 精简 Launcher(368,640 字节)。
+
+**dev26 独立标识隔离实测(`com.ihui.desktop.dev26`,复制生产已登录 EBWebView 配置,探针 127.0.0.1:18767)**:
+- 修复前:20+条热链中 hot7 命中 **2734.5ms**(预暖 `add_child` 卡主线程 3 秒),其余 44~302ms 不等。
+- 修复后(60ms 补位):冷启动首条 **483.7ms**;连续 12 条热链 **21.8~43.5ms**(仅 hot7 单次抖动 93.8ms);350ms 间隔快速连点 10 条 **27.6~75.8ms**(多数 27~45ms);小 Launcher 进程在命中后 0~1ms 即退出,不再被主线程拖住。
+- 日志确认 12/12 热链全部 `接管外链预暖控制器导航`,无 `webview missing`/重复冷建/状态机卡死。
+
+**正式版 1.43.9 构建与部署**:
+- 正式标识 `com.ihui.desktop`、版本 **`1.43.9`**(沿并发会话已部署的 1.43.8 末位递增);构建产物 `ihui-desktop.exe` 29,160,960 字节,FileVersion/ProductVersion 均 `1.43.9`,SHA256 `32EE0C67E5015CFAF4256C3DF1D8083603E635F895620F0F8CF39FD4A69C8F6C`;部署到 `D:\software\智汇AI\versions\1.43.9\ihui-app.exe`;生产 `state.json` 备份为 `state.json.bak-20261229-before-1439`,更新为 `current=1.43.9 / previous=1.43.8 / pending=null / fail_count=0`。
+- 正式入口实测(干净 localStorage 后 `D:\software\智汇AI\智汇AI.exe --ihui-url` 探针,前缀 `p25prod-66730`,冷启动 1 条 + 12 条热链):
+  - 冷启动首条 **661.0ms**(新版本首次启动含主 WebView2/登录态恢复)。
+  - 热链命中:**30.1 / 116.6 / 29.9 / 33.8 / 32.2 / 36.6 / 41.4 / 37.9 / 33.6 / 42.9 / 39.6 / 108.0ms**——10/12 条落在 **30~43ms**,2 条系统抖动到 108~116ms;全部 12 条日志均为 `secondary: fast-handoff via WM_COPYDATA` + `标签 N 接管外链预暖控制器导航`,12/12 接管成功,无现场冷建、无重复建控制器;Launcher 退出耗时与命中相差 0~1.3ms。
+- **真实窗口截图**:`docs/benchmark-evidence/2026-12/desktop-external-url-background-prewarm26-prod-2026-12-29.png`(正式版 1.43.9 PrintWindow 实拍:停靠区多标签、地址 `http://127.0.0.1:18767/probe?tag=p25prod-66730-hot12`、页面绿色 `HIT tag: p25prod-66730-hot12`,停靠位置正常无漂移)。
+- 收尾:测试用探针标签已用 `clean.js` 从生产主 WebView2 localStorage 清除,随后以干净配置重新启动正式版 1.43.9(启动预暖位 `id=1` 已就绪)。
+
+**边界与未宣称项**:
+- 冷启动首条外链仍在 470~660ms 量级(新建 WebView2 控制器 + 首次渲染/已有登录态恢复),不宣称首条毫秒级;热链常态 **30~43ms**(含 Launcher 进程启动、WM_COPYDATA 交接、主线程导航派发与本地 HTTP 命中),偶发 108~116ms 为系统调度/WebView2 抖动,不宣称所有负载下恒定个位数毫秒。
+- 预暖 `add_child` 极端慢时,外链会等建标签闸门落定后直接接管该预暖位(不重复冷建),不会走 3 秒主线程卡死路径;后台线程建预暖与 launcher 日志/杀毒扫描的偶发抖动不做绝对保证。
