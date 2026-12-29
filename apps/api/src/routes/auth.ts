@@ -35,6 +35,8 @@ import { issueTokenPair } from '../services/token-service.js';
 
 import { assessRefreshReplay } from '../services/refresh-replay-policy.js';
 
+import { pickRefreshTokenSource } from '../utils/refresh-token-pick.js';
+
 import { findUserByPhone, findUserByAccount, findUserByEmail, findUserById, createUser, updateUser, cancelUserAccount, findRefreshToken, revokeRefreshToken, revokeRefreshTokenFamily, revokeAllUserRefreshTokens, isSystemAdminUser } from '../db/queries.js';
 
 import { recordSecurityEvent } from '../db/security-logs-queries.js';
@@ -1679,19 +1681,21 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
     },
     async (request, reply) => {
-      // P2-18:refresh token 来源兼容 —— body.refreshToken 优先(旧前端/API 客户端),
-      // 无则从 httpOnly refresh_token cookie 读(新前端 JS 读不到 cookie,靠自动附带)。
+      // P2-18:refresh token 来源兼容 —— body.refreshToken(旧前端/API 客户端)
+      // 或 httpOnly refresh_token cookie(新前端 JS 读不到 cookie,靠自动附带)。
+      // 2026-12-29 根治「更新/旧窗口把登录顶掉」:同源桌面窗口下 Cookie 才是每次轮转
+      // Set-Cookie 写入的最新凭据,body 可能是旧前端/旧 vault 残留的上一代副本 ——
+      // 两者同时在时以 Cookie 为准(裁决单源 utils/refresh-token-pick.ts),避免陈旧 body
+      // 被判重放并吊销整条 family(全端掉登录);Cookie 缺省时仍回退 body。
       const parsedBody = refreshSchema.safeParse(request.body)
       const bodyToken = parsedBody.success ? parsedBody.data.refreshToken : undefined
       const cookieToken = (request as unknown as { cookies?: Record<string, string> }).cookies
         ?.refresh_token
-      const token = bodyToken || cookieToken
-      // 2026-12-29:凭据是否来自 httpOnly Cookie。来自 Cookie 的旧令牌被否时要把 Cookie
-      // 一并摘掉 —— 否则浏览器库里那枚陈旧 refresh_token 会一直被带着重放(线上实测同一枚
+      const { token, fromCookie: tokenFromCookie } = pickRefreshTokenSource(cookieToken, bodyToken)
+      // 2026-12-29:凭据来自 httpOnly Cookie 且被否时把 Cookie 一并摘掉 ——
+      // 否则浏览器库里那枚陈旧 refresh_token 会一直被带着重放(线上实测同一枚
       // 旧令牌一天重放 44 次/11 次),每次都可能触发整族吊销并持续刷安全告警。
-      // body 令牌被否时绝不能摘 Cookie:桌面旧 vault 副本先发 body 时,Cookie 里可能正是
-      // 刚轮转出来的新令牌,摘了等于把好会话也踢掉。
-      const tokenFromCookie = !bodyToken && Boolean(cookieToken)
+      // body 令牌被否时绝不能摘 Cookie(老 vault 副本被否时 Cookie 里可能就是最新令牌)。
       if (!token) {
         return reply.status(400).send(error(400, 'refreshToken 必填(header/cookie 均缺失)'))
       }
