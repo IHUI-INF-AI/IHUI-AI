@@ -383,7 +383,7 @@ export default function WikiPage() {
     if (!activeSpaceId) return
     const ok = await confirmDialog({
       title: '确认清空回收站？',
-      description: '清空后回收站中的页面及历史版本将被永久删除，无法恢复。',
+      content: '清空后回收站中的页面及历史版本将被永久删除，无法恢复。',
       variant: 'danger',
     })
     if (!ok) return
