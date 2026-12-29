@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​‌​​​​‌‍‍‌‌​‌‌​‌‍‍​‌​​​​​‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌‌​‌‌​​​‌​‌‌‌​‌‍‍‌​‌​‌​​‌‍‍​‌​‌​‌‌​​‍‍​‌​‌‌​​‌‍‍‌​‌‌‌​‌‌‌‍‌‌‌​‌‌​‌‌‍‌​‌‌​‌‌‌‍‍​‌​‌‌​​‌‌‍‍​‌​‌‌​‌​​‍‍​‌‌‌​‌‌​‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​‌​‌‌​‍‍​‌‌​​​‌‌‍‍​‌​‌‌​‌‌​‍‍​‌‌​​‌‌​​‍‍​‌‌​​​​‌‍‍​‌‌​‌‌‌​‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​‌​‌‌​‍‍​‌‌​​​‌‌‍‍​‌​‌‌​‌‌​‍‍​‌‌​​‌‌​​‍‍​‌‌​​​​‌‍‍​‌‌​‌‌‌​‍‍‌​‌‌​‌‌‌‍⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 应用上架平台（店铺）会话云端托管与 HTTP 保活（2026-12-26 立）。
@@ -147,6 +147,8 @@ export function buildStoreCookieHeader(
   const matched = (cookies ?? [])
     .filter((c) => {
       if (!c || !c.name || typeof c.value !== 'string') return false
+      // fetch 的 Header 只接受 Latin-1；浏览器 Cookie 库里可能混入解密残留/损坏字节，跳过坏项而不是让整次探活抛错
+      if (!/^[\x20-\x7e]+$/.test(c.name) || !/^[\x20-\x7e]*$/.test(c.value)) return false
       if (typeof c.expires === 'number' && c.expires > 0 && c.expires <= nowSec) return false
       const d = normalizeDomain(c.domain)
       if (!d) return false
@@ -213,6 +215,26 @@ export interface StoreKeepaliveTarget {
   headers: Record<string, string>
 }
 
+function headerValueOf(headers: Record<string, string>, lowerName: string): string {
+  const key = Object.keys(headers).find((k) => k.toLowerCase() === lowerName)
+  return key ? headers[key] : ''
+}
+
+/** 华为 AGC 网页的写请求校验头：csrf 来自登录 Cookie，团队 ID 来自会话上下文。 */
+function deriveHuaweiCsrf(cookies: StoreCookie[]): string {
+  const direct = (cookies ?? []).find((c) => c.name === 'csrfToken' && c.value)?.value
+  if (direct && /^[\x21-\x7e]+$/.test(direct)) return direct
+  const raw = (cookies ?? []).find((c) => c.name === 'developer_userdata' && c.value)?.value
+  if (!raw) return ''
+  try {
+    const parsed = JSON.parse(decodeURIComponent(raw)) as { csrftoken?: unknown }
+    const token = typeof parsed?.csrftoken === 'string' ? parsed.csrftoken : ''
+    return /^[\x21-\x7e]+$/.test(token) ? token : ''
+  } catch {
+    return ''
+  }
+}
+
 /** 解析本轮云端保活请求：优先用桌面端实测记录的 GET 心跳，否则回落到平台登记入口。 */
 export function resolveStoreKeepaliveTarget(
   platform: StorePlatform,
@@ -257,6 +279,17 @@ export function resolveStoreKeepaliveTarget(
       const existing = Object.keys(headers).find((k) => k.toLowerCase() === name.toLowerCase())
       if (existing) delete headers[existing]
       headers[name] = value
+    }
+  }
+  if (platform.providerCode === 'huawei-agc') {
+    if (!headerValueOf(headers, 'x-hd-csrf')) {
+      const csrf = deriveHuaweiCsrf(snapshot.cookies ?? [])
+      if (csrf) headers['x-hd-csrf'] = csrf
+    }
+    if (!headerValueOf(headers, 'agcteamid')) {
+      const teamId =
+        snapshot.sessionStorage?.['x-teamID-AGC'] ?? snapshot.sessionStorage?.['x-uid'] ?? ''
+      if (teamId) headers.agcTeamId = teamId
     }
   }
   return {
@@ -885,3 +918,4 @@ export async function probeStoreSessionNow(
     summary: summarizeRow(nextRow, platform, updatedSnapshot),
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
