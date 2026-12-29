@@ -271,17 +271,18 @@ export function CommandPalette({
         key: `feature:${feature.item.href}`,
         feature,
       })),
+      // 2026-12-30:会话标题命中放在问总管/命令之前，输入会话名直接回车即可打开该会话。
+      ...matchedConversations.map((conversation) => ({
+        kind: 'conversation' as const,
+        key: `conversation:${conversation.id}`,
+        conversation,
+      })),
       // 2026-12-19 问总管直达：搜不到现成命令时也不用退出去找入口，
       // 这一行把当前输入原样放进总管发送队列并打开总管对话面板。
       ...(trimmedQuery ? [{ kind: 'ask' as const, key: 'ask:master' }] : []),
       ...sections.flatMap((s) =>
         s.items.map((cmd) => ({ kind: 'cmd' as const, key: `cmd:${cmd.id}`, cmd })),
       ),
-      ...matchedConversations.map((conversation) => ({
-        kind: 'conversation' as const,
-        key: `conversation:${conversation.id}`,
-        conversation,
-      })),
       // 2026-12-18 两套搜索打通:面板里输入任意关键词,行尾都挂一条「去搜索页搜」,
       // 落 /search?q=<词>(与顶栏搜索同一个落地页),不用再区分「这里搜」还是「那里搜」。
       ...(trimmedQuery ? [{ kind: 'search' as const, key: 'search:all' }] : []),
@@ -388,14 +389,11 @@ export function CommandPalette({
     activeEl?.scrollIntoView({ block: 'nearest' })
   }, [activeIndex])
 
-  // 末尾「去搜索页搜」行在 flatRows 里的下标(前面是智能体直达 + 功能直达 + 问总管行 + 全部命令行 + 会话历史行)。
-  const askRowIdx = matchedAgents.length + matchedFeatures.length
-  const convStartIdx =
-    matchedAgents.length +
-    matchedFeatures.length +
-    (trimmedQuery ? 1 : 0) +
-    sections.reduce((acc, s) => acc + s.items.length, 0)
-  const searchRowIdx = convStartIdx + matchedConversations.length
+  // 末尾「去搜索页搜」行在 flatRows 里的下标(前面是智能体直达 + 功能直达 + 会话历史行 + 问总管行 + 全部命令行)。
+  const convStartIdx = matchedAgents.length + matchedFeatures.length
+  const askRowIdx = convStartIdx + matchedConversations.length
+  const commandStartIdx = askRowIdx + (trimmedQuery ? 1 : 0)
+  const searchRowIdx = commandStartIdx + sections.reduce((acc, s) => acc + s.items.length, 0)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -484,6 +482,37 @@ export function CommandPalette({
                   })}
                 </div>
               )}
+              {matchedConversations.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-1.5 px-3 pt-2 pb-1 text-size-caption font-medium uppercase tracking-wide text-muted-foreground/70">
+                    <MessageSquare className="h-3 w-3" />
+                    {tChat('title')}
+                  </div>
+                  {matchedConversations.map((conversation, idx) => {
+                    const flatIdx = convStartIdx + idx
+                    return (
+                      <TapTarget
+                        key={conversation.id}
+                        type="button"
+                        data-idx={flatIdx}
+                        className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
+                          flatIdx === activeIndex ? 'bg-accent' : 'hover:bg-accent/50'
+                        }`}
+                        onMouseEnter={() => setActiveIndex(flatIdx)}
+                        onClick={() => executeConversation(conversation)}
+                      >
+                        <MessageSquare className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-body font-medium">{conversation.title}</div>
+                        </div>
+                        <span className="shrink-0 rounded-md border border-line-container bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                          {t('agentsActionHint')}
+                        </span>
+                      </TapTarget>
+                    )
+                  })}
+                </div>
+              )}
               {trimmedQuery && (
                 <TapTarget
                   type="button"
@@ -506,11 +535,9 @@ export function CommandPalette({
                 </TapTarget>
               )}
               {sections.map((section, sIdx) => {
-                // 计算该 section 在 flatRows 中的起始偏移（前面是智能体直达 + 功能直达 + 问总管行）
+                // 计算该 section 在 flatRows 中的起始偏移（前面是智能体直达 + 功能直达 + 会话历史 + 问总管行）
                 const offset =
-                  matchedAgents.length +
-                  matchedFeatures.length +
-                  (trimmedQuery ? 1 : 0) +
+                  commandStartIdx +
                   sections.slice(0, sIdx).reduce((acc, s) => acc + s.items.length, 0)
                 return (
                   <div key={section.group ?? 'recent'}>
@@ -562,37 +589,6 @@ export function CommandPalette({
                   </div>
                 )
               })}
-              {matchedConversations.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-1.5 px-3 pt-2 pb-1 text-size-caption font-medium uppercase tracking-wide text-muted-foreground/70">
-                    <MessageSquare className="h-3 w-3" />
-                    {tChat('title')}
-                  </div>
-                  {matchedConversations.map((conversation, idx) => {
-                    const flatIdx = convStartIdx + idx
-                    return (
-                      <TapTarget
-                        key={conversation.id}
-                        type="button"
-                        data-idx={flatIdx}
-                        className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
-                          flatIdx === activeIndex ? 'bg-accent' : 'hover:bg-accent/50'
-                        }`}
-                        onMouseEnter={() => setActiveIndex(flatIdx)}
-                        onClick={() => executeConversation(conversation)}
-                      >
-                        <MessageSquare className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-body font-medium">{conversation.title}</div>
-                        </div>
-                        <span className="shrink-0 rounded-md border border-line-container bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
-                          {t('agentsActionHint')}
-                        </span>
-                      </TapTarget>
-                    )
-                  })}
-                </div>
-              )}
               {trimmedQuery && (
                 <TapTarget
                   type="button"

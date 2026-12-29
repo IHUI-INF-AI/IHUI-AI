@@ -209,7 +209,8 @@ describe('CommandPalette 全站功能直达', () => {
             String(url).includes('/api/chat/conversations') && String(url).includes('search='),
         ),
     ).toBe(true)
-    fireEvent.click(getByText('Q3 销售复盘'))
+    fireEvent.mouseEnter(getByText('Q3 销售复盘').closest('button') as HTMLElement)
+    fireEvent.keyDown(input, { key: 'Enter' })
     expect(mocks.navigate).toHaveBeenCalledWith('/chat?conversationId=conv-old-1')
     expect(mocks.onOpenChange).toHaveBeenCalledWith(false)
   })
