@@ -469,12 +469,18 @@ const AI_SERVICE_DOMAINS = [
 // 分流规则集清单（rule00..rule26）：只读本地文件，不依赖 GitHub 在线拉取（离线/被墙也能起）。
 const RULESET_IDS = Array.from({ length: 27 }, (_, i) => `rule${String(i).padStart(2, '0')}`)
 
-// TUN 模式下 DNS 用 fake-ip；这套国内/豆包域名走真实解析（直连规则才不会被假 IP 干扰）。
+// 自有服务域名（官网、API、快入口、远程控制、静态资源）必须永远直连：
+// 一旦被 TUN 假 IP 接管走代理出口，WebSocket 会被代理缓冲/掐断，表现为页面白屏、
+// 远程控制连不上或周期性成批卡顿。必须进入 fake-ip-filter + 首条 DIRECT 规则。
+const DIRECT_SELF_DOMAINS = ['aizhs.top']
+
+// TUN 模式下 DNS 用 fake-ip；这套国内/豆包/自有域名走真实解析（直连规则才不会被假 IP 干扰）。
 const DNS_FAKE_IP_FILTER = [
   '+.lan',
   '+.local',
   '*.msftconnecttest.com',
   '*.msftncsi.com',
+  ...DIRECT_SELF_DOMAINS.map((d) => `+.${d}`),
   ...DIRECT_CN_DOMAINS.map((d) => `+.${d}`),
 ]
 
@@ -546,6 +552,7 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
   // 谷歌FCM/微软/苹果/电报 → AI 规则集 → 油管(googlevideo 走本地 8K 加速) → 奈飞/国外媒体 → 节点选择 →
   // 国内域名/IP 直连 → 未命中走「漏网之鱼」（代理出口，和旧配置一致）。
   const rules = [
+    ...DIRECT_SELF_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},DIRECT`),
     ...DIRECT_CN_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},DIRECT`),
     'DOMAIN-SUFFIX,challenges.cloudflare.com,DIRECT',
     'AND,((NETWORK,UDP),(DST-PORT,443),(DOMAIN-SUFFIX,enzonic.com)),REJECT',
