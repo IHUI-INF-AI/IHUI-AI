@@ -27,6 +27,7 @@ const issue: NewsEngineIssue = {
     {
       key: 'headlines',
       title: '今日要闻',
+      intro: '',
       items: [
         {
           id: 'a1',

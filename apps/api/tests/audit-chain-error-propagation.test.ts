@@ -128,7 +128,7 @@ function mockRowsAndCount(rows: Record<string, unknown>[]): void {
 
 function expectAuditChainUnavailable(res: { statusCode: number; body: string }): void {
   expect(res.statusCode).toBe(503)
-  const body = res.json() as {
+  const body = JSON.parse(res.body) as {
     code?: unknown
     message?: unknown
     errorCode?: unknown
@@ -199,7 +199,7 @@ describe('F-246 审计链查询失败 ⇒ 5xx(不得吞成空结果)', () => {
     })
 
     expect(res.statusCode).toBe(200)
-    const body = res.json() as {
+    const body = JSON.parse(res.body) as {
       code: number
       data: { list: Array<{ id: string; action: string }>; total: number; page: number }
     }

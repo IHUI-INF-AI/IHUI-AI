@@ -179,7 +179,7 @@ async function setup() {
     pushNotification: vi.fn(),
     log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
   }
-  await workspaceAiRoutes(server as never)
+  await workspaceAiRoutes(server as never, {})
   return handlers
 }
 

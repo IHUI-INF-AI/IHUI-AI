@@ -435,7 +435,7 @@ describe('批量缴款选单与确认', () => {
     await expect(
       runFilingPaymentBatch({ confirm: false, expectedTotalTaxAmount: '15000.00' }),
     ).rejects.toMatchObject({ errorCode: 'FILING_PAYMENT_BATCH_CONFIRM_REQUIRED' })
-    await expect(runFilingPaymentBatch({ confirm: true })).rejects.toMatchObject({
+    await expect(runFilingPaymentBatch({ confirm: true, expectedTotalTaxAmount: null })).rejects.toMatchObject({
       errorCode: 'FILING_PAYMENT_BATCH_AMOUNT_REQUIRED',
     })
     await expect(

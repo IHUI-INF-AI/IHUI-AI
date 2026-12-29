@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   reservePointsUsage: vi.fn(),
   releasePointsHold: vi.fn(async () => 0),
   markPointHoldPendingSettlement: vi.fn(async () => true),
-  getPointsHoldPricingSnapshot: vi.fn(async () => null),
+  getPointsHoldPricingSnapshot: vi.fn(async (..._args: any[]): Promise<any> => null),
   getActivePointsHoldAmount: vi.fn(async () => null),
   findActivePricingForMode: vi.fn(),
   getSpendableBalance: vi.fn(),

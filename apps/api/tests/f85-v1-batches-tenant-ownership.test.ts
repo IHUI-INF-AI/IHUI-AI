@@ -49,6 +49,7 @@ function fakeKeyOf(keyId: string): AuthenticatedApiKey | undefined {
     allowedModels: null,
     maxTokensPerReq: null,
     blockedIps: null,
+    egressRegion: null,
     rateLimit5h: null,
     rateLimit1d: null,
     rateLimit7d: null,

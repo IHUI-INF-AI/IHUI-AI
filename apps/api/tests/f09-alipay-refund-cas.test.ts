@@ -191,7 +191,7 @@ let app: FastifyInstance
 beforeAll(async () => {
   app = Fastify({ logger: false })
   app.decorate('riskEngine', {
-    evaluateRisk: () => ({ action: 'ALLOW', hits: [], totalScore: 0, undetermined: false, undeterminedCount: 0 }),
+    evaluateRisk: () => ({ action: 'ALLOW', hits: [], totalScore: 0, undetermined: [], undeterminedCount: 0 }),
   })
   app.setErrorHandler((err, _req, reply) => {
     const e = err as { statusCode?: number }

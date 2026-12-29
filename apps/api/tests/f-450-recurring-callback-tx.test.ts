@@ -264,7 +264,7 @@ type RealOrderService = {
   completeOrder: (orderNo: string, tradeNo?: string, tx?: unknown) => Promise<{ success: boolean }>
 }
 
-const h = (await import('../src/db/index.js')).__f450 as unknown as Handles
+const h = ((await import('../src/db/index.js')) as unknown as { __f450: unknown }).__f450 as Handles
 const dbModule = (await import('../src/db/index.js')) as unknown as {
   db: { transaction: (cb: (tx: unknown) => Promise<unknown>) => Promise<unknown> }
 }

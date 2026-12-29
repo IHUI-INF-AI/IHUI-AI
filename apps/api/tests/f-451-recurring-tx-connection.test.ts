@@ -259,7 +259,7 @@ type Handles = {
   notifications: () => Record<string, unknown>[]
 }
 
-const h = (await import('../src/db/index.js')).__f451 as unknown as Handles
+const h = ((await import('../src/db/index.js')) as unknown as { __f451: unknown }).__f451 as Handles
 const { paymentRecurringRoutes } = await import('../src/routes/payment-recurring.js')
 
 let app: FastifyInstance
