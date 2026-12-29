@@ -375,31 +375,39 @@ export function DocsTab({
       render: (r) => (
         <div className="flex flex-wrap items-center gap-2">
           {r.status === 'unchecked' && (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="text-size-caption underline"
               onClick={() => setInvoiceStatus.mutate({ id: r.id, status: 'checked' })}
             >
               {t('invCheck')}
-            </button>
+            </Button>
           )}
           {r.status === 'checked' && r.direction === 'input' && (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="text-size-caption underline"
               onClick={() => setInvoiceStatus.mutate({ id: r.id, status: 'certified' })}
             >
               {t('invCertify')}
-            </button>
+            </Button>
           )}
           {r.status !== 'voided' && (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="text-size-caption text-destructive underline"
               onClick={() => setInvoiceStatus.mutate({ id: r.id, status: 'voided' })}
             >
               {t('invVoid')}
-            </button>
+            </Button>
           )}
           {r.status !== 'voided' && (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="inline-flex items-center gap-0.5 text-size-caption underline"
               onClick={() => {
                 setLinkTarget({ kind: 'invoice', id: r.id })
@@ -408,7 +416,7 @@ export function DocsTab({
             >
               <Link2 className="h-3 w-3" />
               {t('linkVoucher')}
-            </button>
+            </Button>
           )}
           <IconDeleteButton
             className="inline-flex items-center gap-0.5 text-size-caption text-destructive underline"
@@ -465,15 +473,19 @@ export function DocsTab({
       title: t('actions'),
       render: (s) =>
         s.matchStatus === 'matched' ? (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             className="text-size-caption underline"
             onClick={() => unmatchStatementMut.mutate(s.id)}
           >
             {t('unmatch')}
-          </button>
+          </Button>
         ) : s.matchStatus === 'ignored' ? null : (
           <div className="flex items-center gap-2 whitespace-nowrap">
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="inline-flex items-center gap-0.5 text-size-caption underline"
               onClick={() => {
                 setLinkTarget({ kind: 'statement', id: s.id })
@@ -482,13 +494,15 @@ export function DocsTab({
             >
               <Link2 className="h-3 w-3" />
               {t('match')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
               className="text-size-caption underline"
               onClick={() => ignoreStatementMut.mutate(s.id)}
             >
               {t('ignore')}
-            </button>
+            </Button>
           </div>
         ),
     },

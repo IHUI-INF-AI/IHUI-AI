@@ -10,16 +10,31 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { extractUrlsFromResult as extractUrls } from '@ihui/shared/utils/extract-urls'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronRight, Clapperboard, Clock, FileText, Film, Images, RefreshCw, Subtitles } from 'lucide-react'
+import {
+  ChevronRight,
+  Clapperboard,
+  Clock,
+  FileText,
+  Film,
+  Images,
+  RefreshCw,
+  Subtitles,
+} from 'lucide-react'
 
 import { apiOrThrow, type ApiFailure } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
+import { openPaidConsentFromError, takePaidConsentToken } from '@/stores/ai-paid-consent-dialog'
 import {
-  openPaidConsentFromError,
-  takePaidConsentToken,
-} from '@/stores/ai-paid-consent-dialog'
-import { Loading, Button, Card, CardContent, Input, Label, TapTarget, Textarea } from '@ihui/ui-react'
+  Loading,
+  Button,
+  Card,
+  CardContent,
+  Input,
+  Label,
+  TapTarget,
+  Textarea,
+} from '@ihui/ui-react'
 
 import { Empty, PageShell } from '@/components/common'
 import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
@@ -86,7 +101,9 @@ const STEP_ICON: Record<ComposeStepName, React.ComponentType<{ className?: strin
 }
 
 /** 一键视频编排会顺序调用通义脚本、素材与合成模型，授权弹窗需一次性勾选本次会用到全部模型。 */
-function composeRequiredPaidModels(taskModel: string): Array<{ providerCode: string; modelId: string }> {
+function composeRequiredPaidModels(
+  taskModel: string,
+): Array<{ providerCode: string; modelId: string }> {
   const models = ['qwen-plus', 'wanx-v1', taskModel || 'wan2.5-t2v-plus']
   return [...new Set(models)].map((modelId) => ({ providerCode: 'dashscope', modelId }))
 }
@@ -95,7 +112,6 @@ function paidConsentHeaders(): Record<string, string> {
   const token = takePaidConsentToken('qwen-plus')
   return token ? { 'x-ihui-paid-consent': token } : {}
 }
-
 
 /** 从步骤 result 提取文本内容(脚本/字幕的 chat 补全结果) */
 function extractText(result: unknown): string | null {
@@ -111,7 +127,6 @@ function extractText(result: unknown): string | null {
   }
   return null
 }
-
 
 /** 步骤耗时(秒);startedAt/finishedAt 齐全时才返回 */
 function stepElapsedSeconds(step: ComposeStep): number | null {
@@ -437,7 +452,9 @@ export default function EduAiVideoComposePage() {
                       </div>
 
                       {step.status === 'succeeded' && (
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           type="button"
                           onClick={() => toggleExpand(viewTask.id, stepKey)}
                           className="mt-1 flex items-center gap-0.5 text-label text-primary hover:underline"
@@ -448,7 +465,7 @@ export default function EduAiVideoComposePage() {
                             <ChevronRight className="h-3.5 w-3.5" />
                           )}
                           {t('detail')}
-                        </button>
+                        </Button>
                       )}
 
                       {step.status === 'failed' && step.error && (

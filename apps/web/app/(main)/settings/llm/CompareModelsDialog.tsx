@@ -182,13 +182,15 @@ export function CompareModelsDialog({ open, providers, initialSelectedIds, onClo
                         <p className="truncate text-size-badge font-normal text-muted-foreground">
                           {provider.name}
                         </p>
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           type="button"
                           onClick={() => toggle(model.id)}
                           className="text-size-badge text-muted-foreground hover:text-destructive"
                         >
                           <X className="inline h-2.5 w-2.5" /> {t('remove')}
-                        </button>
+                        </Button>
                       </div>
                     </th>
                   ))}

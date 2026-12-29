@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -115,14 +116,16 @@ export function CompanyPageCatalog({ deptId, query }: CompanyPageCatalogProps) {
             </div>
 
             {rest > 0 ? (
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => setExpanded((current) => ({ ...current, [group.dept.id]: true }))}
                 className="inline-flex items-center gap-1 text-label text-muted-foreground transition-colors hover:text-foreground"
               >
                 <span>{t('expandRest', { count: rest })}</span>
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden />
-              </button>
+              </Button>
             ) : null}
           </section>
         )

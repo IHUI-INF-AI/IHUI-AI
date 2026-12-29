@@ -476,14 +476,16 @@ export default function WorkflowDetailPage() {
       </Dialog>
 
       {/* 返回按钮 */}
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         onClick={() => router.push('/workflows')}
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
-      </button>
+      </Button>
 
       {/* 头部信息 */}
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border bg-card p-3">

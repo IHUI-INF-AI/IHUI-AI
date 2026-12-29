@@ -163,36 +163,44 @@ export function VoucherOpsTab({
       render: (v) => (
         <div className="flex items-center gap-2 whitespace-nowrap">
           {acting?.kind === 'reverse' && acting.id === v.id ? (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="text-size-caption text-destructive underline"
               onClick={() => reverseMut.mutate(v.id)}
             >
               {t('confirmReverse')}
-            </button>
+            </Button>
           ) : acting?.kind === 'delete' && acting.id === v.id ? (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="text-size-caption text-destructive underline"
               onClick={() => deleteMut.mutate(v.id)}
             >
               {t('confirmDelete')}
-            </button>
+            </Button>
           ) : (
             <>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 className="text-size-caption underline"
                 onClick={() =>
                   setEditing({ id: v.id, summary: v.summary ?? '', date: v.voucherDate })
                 }
               >
                 {t('edit')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
                 className="inline-flex items-center gap-0.5 text-size-caption underline"
                 onClick={() => setActing({ kind: 'reverse', id: v.id })}
               >
                 <RotateCcw className="h-3 w-3" />
                 {t('reverse')}
-              </button>
+              </Button>
               <IconDeleteButton
                 className="inline-flex items-center gap-0.5 text-size-caption underline"
                 onClick={() => setActing({ kind: 'delete', id: v.id })}

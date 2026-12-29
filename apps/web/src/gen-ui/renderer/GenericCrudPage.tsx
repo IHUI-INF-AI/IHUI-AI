@@ -18,36 +18,64 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import * as React from 'react';
+import * as React from 'react'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl'
 
-import { Pencil, Plus } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react'
 
-import { Loading, Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TapTarget } from '@ihui/ui-react';
+import {
+  Loading,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TapTarget,
+} from '@ihui/ui-react'
 
-import { SearchInput } from '@ihui/ui-react/search-input';
+import { SearchInput } from '@ihui/ui-react/search-input'
 
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/utils'
 
-import { apiOrThrow } from '@/lib/api';
+import { apiOrThrow } from '@/lib/api'
 
-import { formatDateTimeFields } from '@/lib/format';
+import { formatDateTimeFields } from '@/lib/format'
 
-import { buildInitialValues, compileSpec, formValuesToPayload, pickItems, rowToFormValues, type CompiledColumn, type FormValue, type Translate } from '../spec/compile';
+import {
+  buildInitialValues,
+  compileSpec,
+  formValuesToPayload,
+  pickItems,
+  rowToFormValues,
+  type CompiledColumn,
+  type FormValue,
+  type Translate,
+} from '../spec/compile'
 
-import { resolveCapabilityRequest } from '../spec/capabilities';
+import { resolveCapabilityRequest } from '../spec/capabilities'
 
-import { validateSpec, type ValidateResult } from '../spec/validate';
+import { validateSpec, type ValidateResult } from '../spec/validate'
 
-import { FieldRow } from './fields';
+import { FieldRow } from './fields'
 
-import { Tooltip } from '@/components/feedback';
+import { Tooltip } from '@/components/feedback'
 
-import { RowDeleteButton } from '@/components/common/row-delete-button';
-
+import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 /** 选项值兜底显示:导出包只带值时不至于渲染空标签。 */
 function localizeOptionLabel(value: string, fallback: string): string {
@@ -515,7 +543,9 @@ export function GenericCrudPage({
                   )}
                 >
                   {column.sortable ? (
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       type="button"
                       onClick={() => toggleSort(column.key)}
                       className="inline-flex items-center gap-1 uppercase hover:text-foreground"
@@ -524,7 +554,7 @@ export function GenericCrudPage({
                       <span className="text-size-badge">
                         {sort?.key === column.key ? (sort.dir === 'asc' ? '↑' : '↓') : '↕'}
                       </span>
-                    </button>
+                    </Button>
                   ) : (
                     column.header
                   )}

@@ -131,14 +131,16 @@ export function AppDataManager({
       <div className="font-[weight:inherit] p-8 text-body text-slate-500">
         数据集合不存在。
         {/* back-label-exempt: 已配 ChevronLeft 矢量箭头,「返回」是按钮标签不是箭头替代 */}
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={onBack}
           className="ml-2 text-[var(--gen-primary,#0f766e)] underline"
         >
           <ChevronLeft aria-hidden="true" className="inline size-4 align-[-3px]" />
           <span>返回</span>
-        </button>
+        </Button>
       </div>
     )
   }
@@ -208,14 +210,16 @@ export function AppDataManager({
       <PromptDialogRenderer />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={onBack}
             className="inline-flex items-center gap-1 text-label font-medium text-slate-500 hover:text-slate-900"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             返回应用
-          </button>
+          </Button>
           <div className="mt-2 flex items-center gap-2 text-label font-medium text-[var(--gen-primary,#0f766e)]">
             <Database className="h-4 w-4" />
             数据管理

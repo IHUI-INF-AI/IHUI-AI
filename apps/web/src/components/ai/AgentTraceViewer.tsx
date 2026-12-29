@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { AlertCircle, ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -178,13 +179,15 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                         <p className="whitespace-pre-wrap break-words">{it.reasoning}</p>
                       </div>
                       {it.reasoning.length > 300 && (
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           type="button"
                           onClick={() => setShowAllReasoning(!showAllReasoning)}
                           className="mt-1 text-label text-primary hover:underline"
                         >
                           {showAllReasoning ? t('traceCollapse') : t('traceExpandAll')}
-                        </button>
+                        </Button>
                       )}
                     </div>
                   )}

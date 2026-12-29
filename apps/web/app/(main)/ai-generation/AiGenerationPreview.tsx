@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { ImageViewer, VideoPlayer } from '@/components/media'
 
 interface Props {
@@ -25,13 +25,15 @@ export function AiGenerationPreview({ lastImage, lastVideo, onClear }: Props) {
       <CardContent className="space-y-4 pt-4">
         <div className="flex items-center justify-between">
           <p className="section-title-sm">{t('preview')}</p>
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={onClear}
             className="text-label text-muted-foreground transition-colors hover:text-foreground"
           >
             {t('clear')}
-          </button>
+          </Button>
         </div>
         {lastImage && <ImageViewer src={lastImage} alt="generated" className="max-h-[480px]" />}
         {lastVideo && <VideoPlayer src={lastVideo} className="aspect-video" />}

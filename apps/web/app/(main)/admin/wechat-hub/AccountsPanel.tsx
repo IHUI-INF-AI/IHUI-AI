@@ -132,7 +132,9 @@ export default function AccountsPanel({
                     selected ? 'bg-muted/60' : 'hover:bg-muted/40',
                   )}
                 >
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onSelect(account.id)}
@@ -192,7 +194,7 @@ export default function AccountsPanel({
                         </span>
                       ) : null}
                     </span>
-                  </button>
+                  </Button>
 
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                     {account.status === 'online' ? (

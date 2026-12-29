@@ -19,7 +19,21 @@
 import { ChevronDown, ExternalLink } from '@/components/icons/lucide-safe'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { BadgeCheck, Bot, CalendarClock, Download, Gauge, Gift, LogIn, RefreshCw, RotateCcw, Send, ShieldAlert, Sparkles, Undo2 } from 'lucide-react'
+import {
+  BadgeCheck,
+  Bot,
+  CalendarClock,
+  Download,
+  Gauge,
+  Gift,
+  LogIn,
+  RefreshCw,
+  RotateCcw,
+  Send,
+  ShieldAlert,
+  Sparkles,
+  Undo2,
+} from 'lucide-react'
 
 import {
   claimFreeTokenOffer,
@@ -309,7 +323,10 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
   )
 
   return (
-    <section className={cn('rounded-xl bg-card p-4', !embedded && 'mb-8')} data-testid="free-token-radar">
+    <section
+      className={cn('rounded-xl bg-card p-4', !embedded && 'mb-8')}
+      data-testid="free-token-radar"
+    >
       <header className="flex flex-wrap items-center justify-between gap-3">
         {!embedded && (
           <div>
@@ -610,7 +627,9 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
 
                 {offer.quote && (
                   <div className="mt-2">
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       type="button"
                       onClick={() => setExpanded(expanded === offer.id ? null : offer.id)}
                       className="inline-flex items-center gap-1 text-size-badge text-muted-foreground hover:text-foreground"
@@ -622,7 +641,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                         )}
                       />
                       {t('radarQuote')}
-                    </button>
+                    </Button>
                     {expanded === offer.id && (
                       <blockquote className="mt-1 border-l-2 pl-2 text-size-badge leading-relaxed text-muted-foreground">
                         {offer.quote}
@@ -634,14 +653,16 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                 <footer className="mt-2.5 flex items-start justify-between gap-2 pt-2">
                   <div className="flex min-w-0 flex-col gap-1">
                     {offer.deepLink ? (
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         onClick={() => tryDeepLink(offer)}
                         className="inline-flex items-center gap-1 text-size-badge font-medium text-primary hover:underline"
                       >
                         {t('radarOpenClient')}
                         <ExternalLink className="h-2.5 w-2.5" />
-                      </button>
+                      </Button>
                     ) : offer.claimUrl ? (
                       <a
                         href={offer.claimUrl}

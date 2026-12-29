@@ -461,7 +461,9 @@ export function PaidConsentDialog() {
                         ? t('showAllChannels', { count: data.channels.length })
                         : t('onlyRequested', { count: requiredEntries.length })}
                   </span>
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     onClick={() => {
                       if (keyword || showAllChannels) {
@@ -474,7 +476,7 @@ export function PaidConsentDialog() {
                     className="text-foreground underline underline-offset-2 hover:no-underline"
                   >
                     {keyword || showAllChannels ? t('onlyRequestedAction') : t('viewAllChannels')}
-                  </button>
+                  </Button>
                 </div>
               )}
 

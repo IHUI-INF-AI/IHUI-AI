@@ -18,6 +18,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { Activity, Network } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -111,13 +112,15 @@ export function SharedMasterTasksView({
           <div className="mr-auto inline-flex items-center gap-2 rounded-md bg-master-soft px-2.5 py-1 text-size-caption text-master-ink-muted">
             <span>{t('filterOnly', { label: t(STATUS_GROUP_KEYS[statusGroup]) })}</span>
             {onClearStatusGroup ? (
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={onClearStatusGroup}
                 className="underline underline-offset-2 transition hover:text-master-ink"
               >
                 {t('viewAll')}
-              </button>
+              </Button>
             ) : null}
           </div>
         ) : null}

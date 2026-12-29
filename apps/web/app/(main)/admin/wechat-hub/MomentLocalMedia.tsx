@@ -134,9 +134,7 @@ export default function MomentLocalMedia({
         <div className="mt-2 space-y-2 p-2">
           {error ? <p className="font-[weight:inherit] text-label text-danger">{error}</p> : null}
           {!loading && files?.length === 0 ? (
-            <p className="font-[weight:inherit] text-label text-muted-foreground">
-              {t('empty')}
-            </p>
+            <p className="font-[weight:inherit] text-label text-muted-foreground">{t('empty')}</p>
           ) : null}
           {files && files.length > 0 ? (
             <div className="grid grid-cols-3 gap-2">
@@ -189,7 +187,9 @@ export default function MomentLocalMedia({
                         : t('unknownSize')}
                     </span>
                     {isVideo ? (
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         className="mt-1 inline-flex items-center gap-1 self-start text-primary hover:underline disabled:opacity-50"
                         onClick={() => void loadFile(file)}
@@ -201,7 +201,7 @@ export default function MomentLocalMedia({
                           <Play className="h-3 w-3" />
                         )}
                         <span>{loadingName === file.name ? t('loading') : t('loadVideo')}</span>
-                      </button>
+                      </Button>
                     ) : null}
                   </div>
                 )

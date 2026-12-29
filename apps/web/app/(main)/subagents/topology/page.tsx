@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Network } from 'lucide-react'
-import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchTopology } from '@/lib/subagents-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -61,14 +61,16 @@ export default function SubagentTopologyPage() {
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         onClick={() => router.push('/subagents')}
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('pageBack')}
-      </button>
+      </Button>
 
       <div className="flex items-start justify-between">
         <div>
@@ -76,9 +78,7 @@ export default function SubagentTopologyPage() {
             <Network className="h-6 w-6 text-primary" />
             {t('pageTitle')}
           </h1>
-          <p className="page-subtitle">
-            {t('pageSubtitle')}
-          </p>
+          <p className="page-subtitle">{t('pageSubtitle')}</p>
         </div>
       </div>
 
@@ -101,7 +101,10 @@ export default function SubagentTopologyPage() {
       <Card>
         <CardHeader className="p-3">
           <CardTitle className="text-body">
-            {t('pageCount', { nodes: topology?.nodes.length ?? 0, edges: topology?.edges.length ?? 0 })}
+            {t('pageCount', {
+              nodes: topology?.nodes.length ?? 0,
+              edges: topology?.edges.length ?? 0,
+            })}
           </CardTitle>
         </CardHeader>
         <CardContent className="min-[640px]:p-3 p-3 pt-0">

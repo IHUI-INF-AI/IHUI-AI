@@ -10,7 +10,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, RefreshCw, Shield } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 
 import type { GenAppBlock } from '@ihui/shared/gen-app'
 import { escapeHtml } from '@ihui/shared/artifact/render'
@@ -290,7 +290,9 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
           <Shield className="h-3.5 w-3.5" />
           {t('header')}
         </span>
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           className="inline-flex items-center gap-1 hover:text-slate-800"
           onClick={() => {
@@ -300,7 +302,7 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
         >
           <RefreshCw className={cn('h-3.5 w-3.5', !ready && 'animate-spin')} />
           {t('reload')}
-        </button>
+        </Button>
       </div>
       {error && (
         <div className="font-[weight:inherit] flex items-center gap-2 bg-rose-50 px-4 py-2 text-label text-rose-700">

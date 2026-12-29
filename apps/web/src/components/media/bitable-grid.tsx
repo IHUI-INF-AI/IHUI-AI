@@ -157,7 +157,8 @@ function defaultBatchEditValue(field: BitableField): string {
   if (field.type === 'checkbox') return '是'
   if (field.type === 'number') return '0'
   if (field.type === 'date') return new Date().toISOString().slice(0, 10)
-  if (field.type === 'single_select' || field.type === 'multi_select') return field.options?.[0] ?? ''
+  if (field.type === 'single_select' || field.type === 'multi_select')
+    return field.options?.[0] ?? ''
   return ''
 }
 
@@ -219,7 +220,13 @@ const CONDITIONAL_STYLE_CLASSES: Record<BitableConditionalStyle, string> = {
  * 多维表格网格（预览与编辑共用同一渲染）。
  * 预览态只读展示；编辑态提供数据表/字段/记录增删改，保存由外层编辑面板负责。
  */
-export function BitableGrid({ doc, editable = false, onChange, className, fileId }: BitableGridProps) {
+export function BitableGrid({
+  doc,
+  editable = false,
+  onChange,
+  className,
+  fileId,
+}: BitableGridProps) {
   const t = useTranslations('docs.projectFiles')
   const [activeTableId, setActiveTableId] = React.useState(doc.tables[0]?.id ?? '')
   const [activeViewId, setActiveViewId] = React.useState('')
@@ -350,7 +357,9 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
   const gridPageRecords = activeView.type === 'grid' ? pageResult.items : visibleRecords
   const hiddenFieldSet = new Set<string>(
     activeView.type === 'grid'
-      ? (activeView.hiddenFieldIds ?? []).filter((id) => table.fields.some((field) => field.id === id))
+      ? (activeView.hiddenFieldIds ?? []).filter((id) =>
+          table.fields.some((field) => field.id === id),
+        )
       : [],
   )
   const orderedFields =
@@ -358,8 +367,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
       ? orderedBitableFields(table.fields, activeView.fieldOrder)
       : table.fields
   const visibleFieldList = orderedFields.filter((field) => !hiddenFieldSet.has(field.id))
-  const displayFields =
-    visibleFieldList.length > 0 ? visibleFieldList : orderedFields.slice(0, 1)
+  const displayFields = visibleFieldList.length > 0 ? visibleFieldList : orderedFields.slice(0, 1)
   const gridRowHeight: BitableRowHeight =
     activeView.type === 'grid' &&
     (activeView.rowHeight === 'compact' || activeView.rowHeight === 'tall')
@@ -405,7 +413,11 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
           })),
         ]
       })
-    : gridPageRecords.map((record, recordIndex) => ({ kind: 'record' as const, record, recordIndex }))
+    : gridPageRecords.map((record, recordIndex) => ({
+        kind: 'record' as const,
+        record,
+        recordIndex,
+      }))
   const summary = summarizeBitableRecords(table, visibleRecords, doc)
   const singleSelectFields = table.fields.filter((field) => field.type === 'single_select')
   const hasCheckbox = table.fields.some((field) => field.type === 'checkbox')
@@ -419,9 +431,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
     (field) => field.type === 'number' || field.type === 'rollup',
   )
   const ganttData =
-    activeView.type === 'gantt'
-      ? buildBitableGantt(table, visibleRecords, activeView, doc)
-      : null
+    activeView.type === 'gantt' ? buildBitableGantt(table, visibleRecords, activeView, doc) : null
   const calendarData =
     activeView.type === 'calendar'
       ? buildBitableCalendar(table, visibleRecords, activeView, doc)
@@ -451,11 +461,11 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
   }
   const rawCalendarWeekdays = t('bitableCalendarWeekdays').split(/\s+/).filter(Boolean)
   const calendarWeekdays =
-    rawCalendarWeekdays.length === 7 ? rawCalendarWeekdays : ['日', '一', '二', '三', '四', '五', '六']
+    rawCalendarWeekdays.length === 7
+      ? rawCalendarWeekdays
+      : ['日', '一', '二', '三', '四', '五', '六']
   const pivotData =
-    activeView.type === 'pivot'
-      ? buildBitablePivot(table, visibleRecords, activeView, doc)
-      : null
+    activeView.type === 'pivot' ? buildBitablePivot(table, visibleRecords, activeView, doc) : null
   const dashboardData =
     activeView.type === 'dashboard'
       ? buildBitableDashboard(table, visibleRecords, activeView, doc)
@@ -467,7 +477,9 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
   const canGroupDashboard = groupableFields.length > 0
   const eligibleFormFields = table.fields.filter((field) => !isBitableComputedField(field))
   const formConfig =
-    activeView.type === 'form' ? sanitizeBitableFormConfig(activeView.formConfig, table.fields) : null
+    activeView.type === 'form'
+      ? sanitizeBitableFormConfig(activeView.formConfig, table.fields)
+      : null
   const formFieldIds = formConfig?.fieldIds ?? []
   const formFieldIdSet = new Set(formFieldIds)
   const formFields = formFieldIds
@@ -564,13 +576,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
     if (!batchField || visibleSelectedIds.length === 0) return
     const editableIds = visibleSelectedIds.filter((id) => !isBitableRecordLocked(doc, id))
     if (editableIds.length === 0) return
-    const next = updateBitableRecordsCell(
-      doc,
-      table.id,
-      editableIds,
-      batchField.id,
-      batchValue,
-    )
+    const next = updateBitableRecordsCell(doc, table.id, editableIds, batchField.id, batchValue)
     if (next !== doc) patch(() => next)
     setBatchStatus(t('bitableBatchApplied', { count: visibleSelectedIds.length }))
   }
@@ -680,12 +686,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
   const moveGridField = (fieldId: string, direction: 'up' | 'down'): void => {
     if (activeView.type !== 'grid') return
     const currentOrder = orderedFields.map((field) => field.id)
-    const nextOrder = moveBitableFieldOrder(
-      table.fields,
-      activeView.fieldOrder,
-      fieldId,
-      direction,
-    )
+    const nextOrder = moveBitableFieldOrder(table.fields, activeView.fieldOrder, fieldId, direction)
     if (nextOrder.every((id, index) => id === currentOrder[index])) return
     patch((current) =>
       updateBitableView(current, table.id, activeView.id, { fieldOrder: nextOrder }),
@@ -1059,9 +1060,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
           ? {
               lookupLinkFieldId: lookupLinkField?.id ?? '',
               lookupTargetFieldId: lookupTargetFieldId,
-              ...(newFieldType === 'rollup'
-                ? { rollupFunction: newFieldRollupFunction }
-                : {}),
+              ...(newFieldType === 'rollup' ? { rollupFunction: newFieldRollupFunction } : {}),
             }
           : {},
         newFieldType === 'link'
@@ -1093,12 +1092,12 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
 
   const automationRules = table.automations ?? []
   const automationLogs = table.automationLogs ?? []
-  const automationWritableFields = table.fields.filter(
-    (field) => !isBitableComputedField(field),
-  )
+  const automationWritableFields = table.fields.filter((field) => !isBitableComputedField(field))
   const linkFieldTables = doc.tables.filter((item) => item.id !== table.id)
   const linkFieldTargetId = newFieldLinkTableId || linkFieldTables[0]?.id || ''
-  const lookupLinkFields = table.fields.filter((field) => field.type === 'link' && field.linkTableId)
+  const lookupLinkFields = table.fields.filter(
+    (field) => field.type === 'link' && field.linkTableId,
+  )
   const lookupLinkField =
     lookupLinkFields.find((field) => field.id === newFieldLookupLinkId) ?? lookupLinkFields[0]
   const lookupTargetTable = doc.tables.find((item) => item.id === lookupLinkField?.linkTableId)
@@ -1345,7 +1344,9 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                   aria-pressed={active}
                   data-testid="bitable-multi-option"
                   onClick={() =>
-                    setValue(active ? selected.filter((item) => item !== option) : [...selected, option])
+                    setValue(
+                      active ? selected.filter((item) => item !== option) : [...selected, option],
+                    )
                   }
                   className={cn(
                     'h-auto rounded-md border px-2 py-0.5 text-label transition-colors',
@@ -1454,7 +1455,9 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                         : 'border-line-container bg-background text-muted-foreground hover:bg-muted',
                     )}
                   >
-                    {target ? bitableRecordTitle(target, item) || t('bitableUntitledRecord') : item.id}
+                    {target
+                      ? bitableRecordTitle(target, item) || t('bitableUntitledRecord')
+                      : item.id}
                   </Button>
                 )
               })}
@@ -1950,9 +1953,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
           value={viewQuery}
           onChange={(event) => setViewQuery(event.target.value)}
           placeholder={t('bitableSearchPlaceholder')}
-          wrapperClassName={
-            activeView.type === 'form' ? 'hidden' : 'min-w-[10rem] flex-1'
-          }
+          wrapperClassName={activeView.type === 'form' ? 'hidden' : 'min-w-[10rem] flex-1'}
         />
         <div
           className={cn(
@@ -2324,7 +2325,9 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
               data-testid="bitable-group-by"
               value={activeView.groupBy ?? ''}
               disabled={
-                activeView.type === 'grid' ? table.fields.length === 0 : singleSelectFields.length === 0
+                activeView.type === 'grid'
+                  ? table.fields.length === 0
+                  : singleSelectFields.length === 0
               }
               onChange={(event) =>
                 patch((current) =>
@@ -2997,7 +3000,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                             }
                             if (
                               triggerEvent === 'field_changed' &&
-                              !(rule.triggerChangedFieldIds?.length)
+                              !rule.triggerChangedFieldIds?.length
                             ) {
                               const firstFieldId = conditions[0]?.fieldId
                               if (firstFieldId) nextPatch.triggerChangedFieldIds = [firstFieldId]
@@ -3075,7 +3078,9 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                               <option value="hourly">{t('bitableAutomationScheduleHourly')}</option>
                               <option value="daily">{t('bitableAutomationScheduleDaily')}</option>
                               <option value="weekly">{t('bitableAutomationScheduleWeekly')}</option>
-                              <option value="monthly">{t('bitableAutomationScheduleMonthly')}</option>
+                              <option value="monthly">
+                                {t('bitableAutomationScheduleMonthly')}
+                              </option>
                             </NativeSelect>
                           </label>
                           <Button
@@ -3409,9 +3414,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
             data-testid="bitable-automation-logs"
           >
             <div className="flex items-center gap-2 text-label">
-              <span className="font-medium text-foreground">
-                {t('bitableAutomationLogs')}
-              </span>
+              <span className="font-medium text-foreground">{t('bitableAutomationLogs')}</span>
               {automationLogs.length > 0 ? (
                 <span className="text-muted-foreground">
                   {automationLogs.length}/{BITABLE_AUTOMATION_MAX_LOGS}
@@ -3443,8 +3446,11 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                     ? (entry.error ?? t('bitableAutomationLogFailed'))
                     : entry.changes
                         .map((change) => {
-                          const changeField = table.fields.find((field) => field.id === change.fieldId)
-                          const fieldName = changeField?.name ?? t('bitableAutomationLogDeletedField')
+                          const changeField = table.fields.find(
+                            (field) => field.id === change.fieldId,
+                          )
+                          const fieldName =
+                            changeField?.name ?? t('bitableAutomationLogDeletedField')
                           const value =
                             changeField?.type === 'link'
                               ? bitableLinkLabel(doc, changeField, change.value) ||
@@ -3790,13 +3796,15 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                 <span data-testid="bitable-subscription-notices">
                   最近提醒 {doc.subscriptionNotices?.length ?? 0} 条
                 </span>
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   className="underline underline-offset-2"
                   onClick={() => patch((current) => clearBitableSubscriptionNotices(current))}
                 >
                   清空提醒
-                </button>
+                </Button>
               </>
             ) : null}
           </div>
@@ -3958,9 +3966,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
               data-testid="bitable-form-config"
               className="flex w-full flex-col gap-2 rounded-md border border-line-container bg-background/60 p-2"
             >
-              <div className="text-label font-medium text-foreground">
-                {t('bitableFormDesign')}
-              </div>
+              <div className="text-label font-medium text-foreground">{t('bitableFormDesign')}</div>
               <div className="grid gap-2 sm:grid-cols-2">
                 <label className="grid gap-0.5 text-label text-muted-foreground">
                   {t('bitableFormTitleLabel')}
@@ -4004,9 +4010,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                 </label>
               </div>
               <div className="grid gap-1.5">
-                <span className="text-label text-muted-foreground">
-                  {t('bitableFormFields')}
-                </span>
+                <span className="text-label text-muted-foreground">{t('bitableFormFields')}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {eligibleFormFields.map((field) => {
                     const included = formFieldIdSet.has(field.id)
@@ -4036,7 +4040,9 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                               type="checkbox"
                               checked={required}
                               data-testid={`bitable-form-config-required-${field.id}`}
-                              onChange={(event) => toggleFormRequired(field.id, event.target.checked)}
+                              onChange={(event) =>
+                                toggleFormRequired(field.id, event.target.checked)
+                              }
                             />
                             <span>{t('bitableFormRequired')}</span>
                           </label>
@@ -4098,7 +4104,10 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                     {formatCalendarMonthLabel(calendarMonthKey)}
                   </span>
                 </div>
-                <span className="text-label text-muted-foreground" data-testid="bitable-calendar-count">
+                <span
+                  className="text-label text-muted-foreground"
+                  data-testid="bitable-calendar-count"
+                >
                   {t('bitableCalendarEventCount', { count: calendarData.items.length })}
                 </span>
               </div>
@@ -4860,7 +4869,9 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                         return (
                           <td
                             key={field.id}
-                            data-frozen-column={field.id === freezeFirstFieldId ? 'true' : undefined}
+                            data-frozen-column={
+                              field.id === freezeFirstFieldId ? 'true' : undefined
+                            }
                             data-conditional-format={cellStyle ?? undefined}
                             style={columnCellStyle(field.id)}
                             className={cn(
@@ -4883,32 +4894,32 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                           )}
                         >
                           <Tooltip content={t('bitableCopyRecordText')}>
+                            <Button
+                              variant="ghost"
+                              size="icon-2xs"
+                              data-testid={`bitable-share-record-${globalIndex + 1}`}
+                              aria-label={`${t('bitableCopyRecordText')} ${globalIndex + 1}`}
+                              disabled={isBitableRecordCopyBlocked(doc)}
+                              onClick={() => copyRecordText(record)}
+                            >
+                              <Share2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </Tooltip>
+                          {fileId ? (
+                            <Tooltip content={t('bitableCopyRecordLink')}>
                               <Button
                                 variant="ghost"
                                 size="icon-2xs"
-                                data-testid={`bitable-share-record-${globalIndex + 1}`}
-                                aria-label={`${t('bitableCopyRecordText')} ${globalIndex + 1}`}
-                                disabled={isBitableRecordCopyBlocked(doc)}
-                                onClick={() => copyRecordText(record)}
+                                data-testid={`bitable-record-link-${globalIndex + 1}`}
+                                aria-label={`${t('bitableCopyRecordLink')} ${globalIndex + 1}`}
+                                disabled={isBitableShareBlocked(doc)}
+                                onClick={() => void copyRecordLink(record)}
                               >
-                                <Share2 className="h-3.5 w-3.5" />
+                                <Link2 className="h-3.5 w-3.5" />
                               </Button>
                             </Tooltip>
-                            {fileId ? (
-                              <Tooltip content={t('bitableCopyRecordLink')}>
-                                <Button
-                                  variant="ghost"
-                                  size="icon-2xs"
-                                  data-testid={`bitable-record-link-${globalIndex + 1}`}
-                                  aria-label={`${t('bitableCopyRecordLink')} ${globalIndex + 1}`}
-                                  disabled={isBitableShareBlocked(doc)}
-                                  onClick={() => void copyRecordLink(record)}
-                                >
-                                  <Link2 className="h-3.5 w-3.5" />
-                                </Button>
-                              </Tooltip>
-                            ) : null}
-                            <Tooltip content={t('bitableDuplicateRecord')}>
+                          ) : null}
+                          <Tooltip content={t('bitableDuplicateRecord')}>
                             <Button
                               variant="ghost"
                               size="icon-2xs"
@@ -5081,7 +5092,10 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
             className="inline-flex flex-wrap items-center gap-1 text-label text-destructive"
           >
             {csvIssues.issues.slice(0, 2).map((issue, index) => (
-              <span key={`${issue.row}-${issue.column}-${index}`} data-testid={`bitable-csv-issue-${index}`}>
+              <span
+                key={`${issue.row}-${issue.column}-${index}`}
+                data-testid={`bitable-csv-issue-${index}`}
+              >
                 {t('bitableCsvImportIssueLine', {
                   row: issue.row,
                   column: issue.column,

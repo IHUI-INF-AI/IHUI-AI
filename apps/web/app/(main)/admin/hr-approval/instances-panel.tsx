@@ -22,7 +22,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 
-
 import { apiOrThrow as api } from '@/lib/api'
 import { ApproverSingle, appField } from './approvers'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -137,14 +136,18 @@ export function InstancesPanel() {
               onChange={(e) => setRemark(e.target.value)}
               placeholder={t('decideRemark')}
             />
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="text-primary hover:underline"
               disabled={decideMut.isPending}
               onClick={() => decideMut.mutate({ id: r.id, action: 'approved' })}
             >
               {t('approved')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
               className="text-destructive hover:underline"
               disabled={decideMut.isPending}
               onClick={() => {
@@ -156,8 +159,10 @@ export function InstancesPanel() {
               }}
             >
               {t('rejected')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
               className="text-muted-foreground hover:underline"
               onClick={() => {
                 setDecidingId(null)
@@ -165,10 +170,12 @@ export function InstancesPanel() {
               }}
             >
               {t('cancel')}
-            </button>
+            </Button>
           </span>
         ) : (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             className="text-primary hover:underline"
             onClick={() => {
               setDecidingId(r.id)
@@ -176,7 +183,7 @@ export function InstancesPanel() {
             }}
           >
             {t('decide')}
-          </button>
+          </Button>
         ),
     },
   ]

@@ -152,13 +152,15 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
           <MasterInlineNotice
             tone="error"
             action={
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => void load()}
                 className="shrink-0 underline underline-offset-2"
               >
                 {t('reload')}
-              </button>
+              </Button>
             }
           >
             {error}
@@ -181,13 +183,15 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
           <MasterInlineNotice
             tone="error"
             action={
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => void load()}
                 className="shrink-0 underline underline-offset-2"
               >
                 {t('reload')}
-              </button>
+              </Button>
             }
           >
             {quotaError}
@@ -267,13 +271,15 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
           <MasterInlineNotice
             tone="error"
             action={
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => void retryMessages()}
                 className="shrink-0 underline underline-offset-2"
               >
                 {t('reload')}
-              </button>
+              </Button>
             }
           >
             {msgsError}

@@ -6,6 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { NEWS_TOPIC_GROUPS, type NewsFeedFormat, type NewsFeedTopicGroup } from '@ihui/shared/news'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { NewsFeedTopicCard } from './NewsSubscriptionStreamCards'
@@ -105,7 +106,9 @@ export function NewsSubscriptionTopics({
           <p className="text-body-sm text-muted-foreground">
             {t('subscriptionTopics.empty', { query: query.trim() })}
           </p>
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={() => {
               onQueryChange('')
@@ -114,7 +117,7 @@ export function NewsSubscriptionTopics({
             className="text-caption font-medium text-primary hover:underline"
           >
             {t('subscriptionTopics.clearSearch')}
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="space-y-4">

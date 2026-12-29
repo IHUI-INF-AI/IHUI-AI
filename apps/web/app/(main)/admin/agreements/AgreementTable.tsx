@@ -5,6 +5,7 @@
 'use client'
 import { useTranslations } from 'next-intl'
 import { FileText } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import type { Agreement } from './types'
 
@@ -41,16 +42,23 @@ export function AgreementTable({ list, isLoading, deletePending, onEdit, onDelet
       title: t('colActions'),
       render: (item) => (
         <div className="flex items-center gap-3">
-          <button className="text-primary hover:underline" onClick={() => onEdit(item)}>
+          <Button
+            variant="bare"
+            size="auto"
+            className="text-primary hover:underline"
+            onClick={() => onEdit(item)}
+          >
             {t('edit')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
+            size="auto"
             className="text-destructive hover:underline"
             onClick={() => onDelete(item)}
             disabled={deletePending}
           >
             {tc('delete')}
-          </button>
+          </Button>
         </div>
       ),
     },

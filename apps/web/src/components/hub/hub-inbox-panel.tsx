@@ -238,7 +238,9 @@ export function HubInboxPanel(): React.ReactElement {
                         </span>
                       </span>
                       {item.unread ? (
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           type="button"
                           className="ml-auto shrink-0 text-caption underline underline-offset-2 disabled:opacity-50"
                           onClick={() => markRead.mutate(item.id)}
@@ -246,7 +248,7 @@ export function HubInboxPanel(): React.ReactElement {
                           data-testid="hub-mark-read"
                         >
                           {t('markRead')}
-                        </button>
+                        </Button>
                       ) : null}
                     </li>
                   ))}

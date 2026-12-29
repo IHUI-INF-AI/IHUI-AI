@@ -69,9 +69,14 @@ export default function PrivateLettersPage() {
       key: 'actions',
       title: t('colActions'),
       render: (item) => (
-        <button className="text-primary hover:underline" onClick={() => setDetail(item)}>
+        <Button
+          variant="bare"
+          size="auto"
+          className="text-primary hover:underline"
+          onClick={() => setDetail(item)}
+        >
           {t('view')}
-        </button>
+        </Button>
       ),
     },
   ]

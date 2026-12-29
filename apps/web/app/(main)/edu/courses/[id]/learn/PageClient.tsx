@@ -140,14 +140,16 @@ export default function EduCourseLearnPage() {
   if (error || !data) {
     return (
       <div className="space-y-4">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => router.push(`/learn/${id}`)}
           className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToDetail')}
-        </button>
+        </Button>
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.[id].learn.error' }}
           variant="danger"

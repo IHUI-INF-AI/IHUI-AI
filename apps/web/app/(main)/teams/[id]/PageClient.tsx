@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { ArrowLeft } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 
 import { TeamInfoCard } from './TeamInfoCard'
@@ -180,14 +180,16 @@ export default function TeamDetailPage() {
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         onClick={() => router.push('/teams')}
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
-      </button>
+      </Button>
 
       <TeamInfoCard team={team} />
 

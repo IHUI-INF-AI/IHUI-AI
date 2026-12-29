@@ -7,6 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common/Toaster'
 
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -53,18 +54,22 @@ export function LeaveTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       render: (l) => (
         <HasPermi code={PERM + ':manage'}>
           <div className="flex items-center gap-3">
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="text-primary hover:underline"
               onClick={() => decide.mutate({ id: l.id, decision: 'approved' })}
             >
               {t('approve')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
               className="text-destructive hover:underline"
               onClick={() => decide.mutate({ id: l.id, decision: 'rejected' })}
             >
               {t('reject')}
-            </button>
+            </Button>
           </div>
         </HasPermi>
       ),

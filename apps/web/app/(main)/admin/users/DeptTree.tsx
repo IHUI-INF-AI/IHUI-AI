@@ -108,14 +108,16 @@ function TreeNode({
         ) : (
           <span className="w-5 shrink-0" />
         )}
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => onSelect(idStr)}
           className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
         >
           <Building2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate">{node.deptName}</span>
-        </button>
+        </Button>
       </div>
       {hasChildren && isOpen && (
         <div>

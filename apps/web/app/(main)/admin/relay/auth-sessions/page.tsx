@@ -164,9 +164,7 @@ export default function RelayAuthSessionsPage() {
               {t('title')}
             </>
           }
-          subtitle={
-            t('subtitle')
-          }
+          subtitle={t('subtitle')}
           subtitleClassName="text-body text-muted-foreground"
           titleClassName="flex items-center gap-2"
         />
@@ -201,9 +199,7 @@ export default function RelayAuthSessionsPage() {
               {c.providerCode} · {c.kind}
             </Badge>
           ))}
-          <p className="w-full text-label text-muted-foreground">
-            {t('capabilityHint')}
-          </p>
+          <p className="w-full text-label text-muted-foreground">{t('capabilityHint')}</p>
         </div>
       </section>
 
@@ -231,9 +227,7 @@ export default function RelayAuthSessionsPage() {
                   <p className="text-title font-semibold tabular-nums tracking-widest">
                     {s.userCode}
                   </p>
-                  <p className="text-label text-muted-foreground">
-                    {t('qrHint')}
-                  </p>
+                  <p className="text-label text-muted-foreground">{t('qrHint')}</p>
                   {s.verificationUri && (
                     <Button size="sm" variant="outline" onClick={() => copy(s.qrPayload ?? '')}>
                       {t('copyFullLink')}
@@ -247,7 +241,9 @@ export default function RelayAuthSessionsPage() {
 
       <section className="space-y-2">
         <h2 className="text-subtitle font-semibold">{t('sessionList')}</h2>
-        {sessions.length === 0 && <p className="text-body text-muted-foreground">{t('noSessions')}</p>}
+        {sessions.length === 0 && (
+          <p className="text-body text-muted-foreground">{t('noSessions')}</p>
+        )}
         <ul className="space-y-2">
           {sessions.map((s) => (
             <li key={s.id} className="rounded-lg border border-line-container p-3">
@@ -258,19 +254,26 @@ export default function RelayAuthSessionsPage() {
                 </span>
                 {s.userCode && <span className="text-label tabular-nums">{s.userCode}</span>}
                 <span className="text-label text-muted-foreground">
-                  {t('pollCount', { count: s.pollAttempts, time: new Date(s.expiresAt).toLocaleString() })}
+                  {t('pollCount', {
+                    count: s.pollAttempts,
+                    time: new Date(s.expiresAt).toLocaleString(),
+                  })}
                 </span>
                 {s.credFingerprint && (
-                  <span className="text-label text-muted-foreground">{t('fingerprint', { fp: s.credFingerprint })}</span>
+                  <span className="text-label text-muted-foreground">
+                    {t('fingerprint', { fp: s.credFingerprint })}
+                  </span>
                 )}
                 {s.accountId && (
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     className="text-label underline"
                     onClick={() => copy(s.accountId ?? '')}
                   >
                     {t('poolRowId')}
-                  </button>
+                  </Button>
                 )}
                 <div className="ms-auto flex gap-2">
                   {s.qrPayload && s.status === 'pending' && (

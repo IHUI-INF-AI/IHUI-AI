@@ -16,6 +16,7 @@ import {
   formatUpdateSpeed,
   formatUpdateTransfer,
 } from '@ihui/design-tokens'
+import { Button } from '@ihui/ui-react'
 import { useUpdateReady } from '@/hooks/use-update-ready'
 import { openExternalUrl } from '@/lib/tauri-bridge'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
@@ -334,7 +335,9 @@ export function UpdatePrompt() {
         ) : null}
         <div className="flex items-center justify-end gap-2">
           {status.mandatory ? null : (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={handleLater}
               aria-label={t('later')}
@@ -342,7 +345,7 @@ export function UpdatePrompt() {
               style={laterStyle}
             >
               {t('later')}
-            </button>
+            </Button>
           )}
           <button
             type="button"

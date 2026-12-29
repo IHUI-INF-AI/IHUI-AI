@@ -276,7 +276,9 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
                       ))}
                     </NativeSelect>
                     {c.status !== 'revoked' && (
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         aria-label={t('revoke')}
                         data-testid="collab-revoke-button"
@@ -291,7 +293,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
                         }}
                       >
                         {t('revoke')}
-                      </button>
+                      </Button>
                     )}
                   </span>
                 </li>

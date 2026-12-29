@@ -13,7 +13,21 @@ import { cn } from '@/lib/utils'
 import { fileExtOf } from '@ihui/shared/utils'
 import { TapTarget, Button, Input } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { Search, CaseSensitive, Regex, WholeWord, Replace, ReplaceAll, ChevronRight, FileCode, FileJson, Hash, FileText, History, X } from 'lucide-react'
+import {
+  Search,
+  CaseSensitive,
+  Regex,
+  WholeWord,
+  Replace,
+  ReplaceAll,
+  ChevronRight,
+  FileCode,
+  FileJson,
+  Hash,
+  FileText,
+  History,
+  X,
+} from 'lucide-react'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 interface SearchResult {
@@ -348,9 +362,14 @@ export function SearchPanel() {
                 className="group flex items-center gap-1 rounded px-1.5 py-1 text-label hover:bg-muted/30"
               >
                 <Search className="h-3 w-3 text-muted-foreground" />
-                <button onClick={() => setQuery(h)} className="flex-1 truncate text-left">
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onClick={() => setQuery(h)}
+                  className="flex-1 truncate text-left"
+                >
                   {h}
-                </button>
+                </Button>
                 <Button
                   variant="icon-muted"
                   size="icon-3xs"

@@ -20,7 +20,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { PackageOpen, RefreshCw } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { formatDateTimeFields } from '@/lib/format'
@@ -96,10 +96,12 @@ export function MasterConversationArtifactsPanel({
             data-testid="master-artifact-count"
             className="rounded-md bg-master-soft-3 px-2 py-1"
           >
-            {t('countLabel')} <strong className="font-medium text-master-ink-muted">{items.length}</strong>
+            {t('countLabel')}{' '}
+            <strong className="font-medium text-master-ink-muted">{items.length}</strong>
           </span>
           <span className="rounded-md bg-master-soft-3 px-2 py-1">
-            {t('runsLabel')} <strong className="font-medium text-master-ink-muted">{runCount}</strong>
+            {t('runsLabel')}{' '}
+            <strong className="font-medium text-master-ink-muted">{runCount}</strong>
           </span>
           {masterSessionId ? (
             <TooltipProvider>
@@ -121,13 +123,15 @@ export function MasterConversationArtifactsPanel({
             tone="error"
             action={
               error ? (
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => void load(false)}
                   className="shrink-0 underline underline-offset-2"
                 >
                   {t('retry')}
-                </button>
+                </Button>
               ) : undefined
             }
           >

@@ -130,12 +130,14 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="section-title-sm">{t('expNew')}</h2>
         {vouchers.length > 0 ? (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             className="font-[weight:inherit] text-label text-muted-foreground"
             onClick={() => setVouchers([])}
           >
             {t('expClearVouchers')}
-          </button>
+          </Button>
         ) : null}
       </div>
 

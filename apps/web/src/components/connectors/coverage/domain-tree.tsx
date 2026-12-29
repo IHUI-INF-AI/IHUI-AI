@@ -43,7 +43,9 @@ export function CoverageDomainTree({
   return (
     <section className="rounded-lg bg-card">
       <div className="flex flex-wrap items-center gap-2.5 px-3 py-2.5">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           aria-label={`${open ? t('collapse') : t('expand')} ${domain.label}`}
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -51,7 +53,7 @@ export function CoverageDomainTree({
           className="shrink-0 text-muted-foreground hover:text-foreground"
         >
           {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-        </button>
+        </Button>
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -62,7 +64,9 @@ export function CoverageDomainTree({
           </div>
           <div className="mt-0.5 flex flex-wrap gap-1.5">
             <Badge variant="success">{t('availableCount', { count: domain.available })}</Badge>
-            <Badge variant="danger">{t('permissionCount', { count: domain.permission_denied })}</Badge>
+            <Badge variant="danger">
+              {t('permissionCount', { count: domain.permission_denied })}
+            </Badge>
             <Badge variant="default">{t('unprobedCount', { count: domain.unprobed })}</Badge>
           </div>
         </div>

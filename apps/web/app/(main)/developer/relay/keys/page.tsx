@@ -947,13 +947,15 @@ export default function RelayKeysPage() {
               <div className="text-body text-muted-foreground">
                 {t('walletBalance')}:
                 {walletBalanceError ? (
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     className="ml-1 font-medium text-rose-600 underline underline-offset-2 dark:text-rose-400"
                     onClick={() => setWalletReloadKey((k) => k + 1)}
                   >
                     {t('balanceReadFailed')}
-                  </button>
+                  </Button>
                 ) : (
                   <span className="ml-1 font-medium text-foreground">
                     {walletBalance === null ? '...' : money.format(walletBalance / 100)}

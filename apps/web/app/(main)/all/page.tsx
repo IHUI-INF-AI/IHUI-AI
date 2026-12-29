@@ -9,6 +9,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { Button } from '@ihui/ui-react'
 import { PageIndexSwitcher } from '@/components/common/page-index-switcher'
 import { matchesKeywordQuery } from '@/lib/company-search'
 import { scoreFunctionMatch } from '@/lib/search-functions'
@@ -213,13 +214,15 @@ export default function AllFeaturesPage() {
             <h2 className="text-muted-foreground text-label font-medium tracking-wide uppercase">
               最近使用
             </h2>
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={clearRecent}
               className="text-muted-foreground hover:text-foreground text-label underline underline-offset-2"
             >
               清除记录
-            </button>
+            </Button>
           </div>
           <div className="flex flex-wrap gap-2">
             {recentItems.map((item) => {

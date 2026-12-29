@@ -175,12 +175,14 @@ export default function AgentPlanProgressPage() {
   if (detail) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-4">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           onClick={backToList}
           className="mb-4 inline-flex items-center gap-1.5 text-body text-muted-foreground transition hover:text-foreground"
         >
           <ChevronLeft className="h-4 w-4" /> 返回列表
-        </button>
+        </Button>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <FileText className="h-5 w-5 text-primary" />
@@ -419,7 +421,11 @@ export default function AgentPlanProgressPage() {
           disabled={loading || !planId.trim()}
           className="inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
         >
-          {loading ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+          {loading ? (
+            <Loading iconOnly size="md" className="h-4 w-4" />
+          ) : (
+            <Search className="h-4 w-4" />
+          )}
           打开
         </Button>
       </div>
@@ -437,7 +443,8 @@ export default function AgentPlanProgressPage() {
         {recent.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
             <p className="flex items-center gap-2 text-body text-muted-foreground">
-              <FileText className="h-5 w-5" /> 尚无最近记录：先在计划工作台生成并批准一份计划，会自动出现在这里
+              <FileText className="h-5 w-5" />{' '}
+              尚无最近记录：先在计划工作台生成并批准一份计划，会自动出现在这里
             </p>
             <Link
               href="/agent-plan"

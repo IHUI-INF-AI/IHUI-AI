@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { ChevronUp, ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { ChevronsUpDown } from 'lucide-react'
@@ -223,7 +224,9 @@ function DataTableImpl<T>({
                   )}
                 >
                   {col.sortable ? (
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       onClick={() => handleSort(col.key)}
                       className="inline-flex flex-nowrap items-center gap-1 hover:text-foreground"
                     >
@@ -237,7 +240,7 @@ function DataTableImpl<T>({
                       ) : (
                         <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-40" />
                       )}
-                    </button>
+                    </Button>
                   ) : (
                     col.title
                   )}

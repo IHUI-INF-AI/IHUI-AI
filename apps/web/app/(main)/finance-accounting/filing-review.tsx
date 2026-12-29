@@ -172,13 +172,15 @@ export function FilingReturnReview({
       render: (r) => (
         <span className="flex items-center gap-2 whitespace-nowrap">
           {(r.status === 'draft' || r.status === 'rejected') && (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="text-primary hover:underline"
               disabled={submitMut.isPending}
               onClick={() => submitMut.mutate(r.id)}
             >
               {t('filingSubmitReview')}
-            </button>
+            </Button>
           )}
           {r.status === 'submitted' &&
             (rejecting === r.id ? (
@@ -189,7 +191,9 @@ export function FilingReturnReview({
                   onChange={(e) => setRemark(e.target.value)}
                   placeholder={t('filingRejectReason')}
                 />
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   className="text-destructive hover:underline"
                   disabled={reviewMut.isPending}
                   onClick={() => {
@@ -201,8 +205,10 @@ export function FilingReturnReview({
                   }}
                 >
                   {t('filingConfirmReject')}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="bare"
+                  size="auto"
                   className="text-muted-foreground hover:underline"
                   onClick={() => {
                     setRejecting(null)
@@ -210,18 +216,22 @@ export function FilingReturnReview({
                   }}
                 >
                   {t('cancel')}
-                </button>
+                </Button>
               </>
             ) : (
               <>
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   className="text-primary hover:underline"
                   disabled={reviewMut.isPending}
                   onClick={() => reviewMut.mutate({ id: r.id, approve: true })}
                 >
                   {t('filingApprove')}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="bare"
+                  size="auto"
                   className="text-destructive hover:underline"
                   disabled={reviewMut.isPending}
                   onClick={() => {
@@ -230,7 +240,7 @@ export function FilingReturnReview({
                   }}
                 >
                   {t('filingReject')}
-                </button>
+                </Button>
               </>
             ))}
         </span>

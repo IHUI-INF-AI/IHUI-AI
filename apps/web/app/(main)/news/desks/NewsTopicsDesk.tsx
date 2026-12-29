@@ -256,13 +256,15 @@ export function NewsTopicsDesk() {
             <p className="text-body-sm text-muted-foreground">
               {t('newsTopics.empty', { query: query.trim() })}
             </p>
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={() => setQuery('')}
               className="text-caption font-medium text-primary hover:underline"
             >
               {t('newsTopics.clearSearch')}
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="space-y-5">

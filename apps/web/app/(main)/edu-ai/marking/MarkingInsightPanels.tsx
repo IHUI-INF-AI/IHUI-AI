@@ -216,7 +216,9 @@ export function MarkingHistoryPanel() {
           <Card key={rec.id}>
             <CardContent className="min-[640px]:p-3 space-y-3 p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => void toggleDetail(rec.id)}
                   className="flex min-w-0 flex-1 items-center gap-2 text-left"
@@ -235,7 +237,7 @@ export function MarkingHistoryPanel() {
                       {formatDateTime(rec.createdAt)}
                     </span>
                   </span>
-                </button>
+                </Button>
                 <span className="text-right">
                   <span className="block text-lg font-bold tabular-nums">
                     {rec.score}

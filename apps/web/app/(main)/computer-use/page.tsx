@@ -13,7 +13,17 @@ import { ExternalLink } from '@/components/icons/lucide-safe'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loading, Button, Textarea, Input } from '@ihui/ui-react'
-import { Camera, Check, CircleX, FileText, Globe, Keyboard, MousePointerClick, ScanSearch, XCircle } from 'lucide-react'
+import {
+  Camera,
+  Check,
+  CircleX,
+  FileText,
+  Globe,
+  Keyboard,
+  MousePointerClick,
+  ScanSearch,
+  XCircle,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
@@ -357,7 +367,9 @@ export default function ComputerUsePage() {
                     : 'hover:bg-accent/60'
                 }`}
               >
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => selectRef(el.ref)}
                   onKeyDown={(e) => {
@@ -393,7 +405,7 @@ export default function ComputerUsePage() {
                       {t('disabled')}
                     </span>
                   )}
-                </button>
+                </Button>
                 <Button
                   variant="bare"
                   onClick={(e) => {

@@ -72,17 +72,24 @@ export function VipTable({
       render: (item) => (
         <div className="flex items-center gap-3">
           <HasPermi code={perm + ':edit'}>
-            <button className="text-primary hover:underline" onClick={() => onEdit(item)}>
+            <Button
+              variant="bare"
+              size="auto"
+              className="text-primary hover:underline"
+              onClick={() => onEdit(item)}
+            >
               {t('edit')}
-            </button>
+            </Button>
           </HasPermi>
           <HasPermi code={perm + ':remove'}>
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="text-destructive hover:underline"
               onClick={() => onDelete(String(item.id))}
             >
               {t('delete')}
-            </button>
+            </Button>
           </HasPermi>
         </div>
       ),

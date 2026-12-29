@@ -11,18 +11,11 @@ import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  ArrowLeft,
-  Layers,
-  BookOpen,
-  Users,
-  PlayCircle,
-  Sparkles,
-  Info,
-} from 'lucide-react'
+import { ArrowLeft, Layers, BookOpen, Users, PlayCircle, Sparkles, Info } from 'lucide-react'
 import Image from 'next/image'
 
 import {
+  Button,
   Loading,
   Card,
   CardContent,
@@ -75,14 +68,16 @@ export default function LearnTopicDetailPage() {
   if (error || !data)
     return (
       <div className="mx-auto w-full max-w-4xl space-y-4">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => router.push('/learn/topic')}
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
-        </button>
+        </Button>
         <ErrorState
           message={error ? tc('loadFailed') : t('notExists')}
           hint={toFriendlyOr(error, undefined)}

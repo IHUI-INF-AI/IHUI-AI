@@ -12,7 +12,18 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 import { NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
-import { Check, Compass, Hand, Info, Pin, ShieldAlert, ShieldCheck, ShieldX, TriangleAlert, LucideIcon } from 'lucide-react'
+import {
+  Check,
+  Compass,
+  Hand,
+  Info,
+  Pin,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldX,
+  TriangleAlert,
+  LucideIcon,
+} from 'lucide-react'
 import {
   setWorkspacePermission,
   type WorkspacePermissionMode,
@@ -533,7 +544,9 @@ export function PermissionModePopover({
                   </Button>
                 </Tooltip>
               )}
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => {
                   if (typeof window !== 'undefined') {
@@ -544,7 +557,7 @@ export function PermissionModePopover({
               >
                 <span className="underline-offset-2 hover:underline">{t('learnMore')}</span>
                 <ExternalLink className="h-3 w-3" />
-              </button>
+              </Button>
             </div>
           </div>
 

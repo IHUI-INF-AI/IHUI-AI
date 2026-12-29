@@ -1123,13 +1123,15 @@ export function AiWorkflowTab({
                   <span className="font-medium">
                     AI 申报表生成结果（最近截止 {returnResult.dueDate ?? '待确认'}）
                   </span>
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     className="text-muted-foreground underline-offset-2 hover:underline"
                     onClick={() => setReturnResult(null)}
                   >
                     关闭
-                  </button>
+                  </Button>
                 </div>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   扫描 {returnResult.scanned} 项本期待办：新生成 {returnResult.generated.length}{' '}
@@ -1186,7 +1188,9 @@ export function AiWorkflowTab({
                   <span className="font-medium">
                     AI 申报表复核结果（最近截止 {returnReviewResult.dueDate ?? '待确认'}）
                   </span>
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     className="text-muted-foreground underline-offset-2 hover:underline"
                     onClick={() => {
@@ -1195,7 +1199,7 @@ export function AiWorkflowTab({
                     }}
                   >
                     关闭
-                  </button>
+                  </Button>
                 </div>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   复核 {returnReviewResult.scanned} 张草稿：通过 {returnReviewResult.passed} 张
@@ -1257,13 +1261,15 @@ export function AiWorkflowTab({
                   <span className="font-medium">
                     AI 提交复核结果（最近截止 {returnSubmitResult.dueDate ?? '待确认'}）
                   </span>
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     className="text-muted-foreground underline-offset-2 hover:underline"
                     onClick={() => setReturnSubmitResult(null)}
                   >
                     关闭
-                  </button>
+                  </Button>
                 </div>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   扫描 {returnSubmitResult.scanned} 张草稿：已提交复核{' '}
@@ -1307,13 +1313,15 @@ export function AiWorkflowTab({
               <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-size-caption">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">AI 复核审批结果</span>
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     className="text-muted-foreground underline-offset-2 hover:underline"
                     onClick={() => setReturnApproveResult(null)}
                   >
                     关闭
-                  </button>
+                  </Button>
                 </div>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   扫描 {returnApproveResult.scanned} 张待复核申报表：复核通过{' '}
@@ -1359,13 +1367,15 @@ export function AiWorkflowTab({
                   <span className="font-medium">
                     AI 自动记账结果（期间 {bankVoucherResult.period}）
                   </span>
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     className="text-muted-foreground underline-offset-2 hover:underline"
                     onClick={() => setBankVoucherResult(null)}
                   >
                     关闭
-                  </button>
+                  </Button>
                 </div>
                 <p className="mt-1 leading-relaxed text-muted-foreground">
                   扫描 {bankVoucherResult.scanned} 笔未匹配流水：新生成{' '}

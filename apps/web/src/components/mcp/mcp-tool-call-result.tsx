@@ -9,7 +9,7 @@ import * as React from 'react'
 import { CheckCircle2, ChevronRight, Clock, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 import { McpResultPreview } from './mcp-result-preview'
@@ -72,7 +72,9 @@ export function McpToolCallResult({
           </pre>
         ) : (
           <div>
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={() => setExpanded((p) => !p)}
               className="mb-2 flex items-center gap-1 text-label text-muted-foreground hover:text-foreground"
@@ -83,7 +85,7 @@ export function McpToolCallResult({
                 <ChevronRight className="h-3.5 w-3.5" />
               )}
               {t('result')}
-            </button>
+            </Button>
             {expanded && <McpResultPreview result={result} />}
           </div>
         )}

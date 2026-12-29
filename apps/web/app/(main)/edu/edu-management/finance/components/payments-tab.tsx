@@ -122,7 +122,9 @@ export function PaymentsTab({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-body font-medium text-muted-foreground">{t('totalIncome')}</CardTitle>
+            <CardTitle className="text-body font-medium text-muted-foreground">
+              {t('totalIncome')}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-display font-bold text-green-600">
@@ -132,7 +134,9 @@ export function PaymentsTab({
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-body font-medium text-muted-foreground">{t('paidStudents')}</CardTitle>
+            <CardTitle className="text-body font-medium text-muted-foreground">
+              {t('paidStudents')}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-display font-bold">{summary?.paidStudentCount ?? '-'}</p>
@@ -140,17 +144,19 @@ export function PaymentsTab({
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-body font-medium text-muted-foreground">{t('arrearsStudents')}</CardTitle>
+            <CardTitle className="text-body font-medium text-muted-foreground">
+              {t('arrearsStudents')}
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-display font-bold text-orange-500">
-              {summary?.arrearsCount ?? '-'}
-            </p>
+            <p className="text-display font-bold text-orange-500">{summary?.arrearsCount ?? '-'}</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-body font-medium text-muted-foreground">{t('arrearsTotal')}</CardTitle>
+            <CardTitle className="text-body font-medium text-muted-foreground">
+              {t('arrearsTotal')}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-display font-bold text-red-500">
@@ -162,7 +168,10 @@ export function PaymentsTab({
 
       <Card>
         <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-3 p-3">
-          <Select value={classFilter} onValueChange={(v) => onClassFilterChange(v === 'all' ? '' : v)}>
+          <Select
+            value={classFilter}
+            onValueChange={(v) => onClassFilterChange(v === 'all' ? '' : v)}
+          >
             <SelectTrigger className="w-36">
               <SelectValue placeholder={t('allClasses')} />
             </SelectTrigger>
@@ -238,21 +247,33 @@ export function PaymentsTab({
               <table className="w-full text-body">
                 <thead>
                   <tr className="bg-muted/40">
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('student')}</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('classLabel')}</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">
+                      {t('student')}
+                    </th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">
+                      {t('classLabel')}
+                    </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
                       {t('colFeeName')}
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('amount')}</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">
+                      {t('amount')}
+                    </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
                       {t('colPaymentDate')}
                     </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
                       {t('colPaymentMethod')}
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('status')}</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('colReceiptNo')}</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('colActions')}</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">
+                      {t('status')}
+                    </th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">
+                      {t('colReceiptNo')}
+                    </th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">
+                      {t('colActions')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -261,7 +282,9 @@ export function PaymentsTab({
                       <td className="px-4 py-3 text-label font-medium">{p.studentName}</td>
                       <td className="px-4 py-3 text-label">{p.className}</td>
                       <td className="px-4 py-3 text-label">{p.feeName}</td>
-                      <td className="px-4 py-3 text-label font-medium">{p.amount.toLocaleString(locale)}</td>
+                      <td className="px-4 py-3 text-label font-medium">
+                        {p.amount.toLocaleString(locale)}
+                      </td>
                       <td className="px-4 py-3 text-label">{p.paymentDate}</td>
                       <td className="px-4 py-3 text-label text-muted-foreground">
                         {paymentMethodLabelKey(p.paymentMethod)
@@ -276,21 +299,25 @@ export function PaymentsTab({
                             PAYMENT_STATUS_COLOR_MAP.get(p.status) ?? 'bg-gray-500',
                           )}
                         >
-                          {PAYMENT_STATUS_KEYS.get(p.status) ? t(PAYMENT_STATUS_KEYS.get(p.status)!) : p.status}
+                          {PAYMENT_STATUS_KEYS.get(p.status)
+                            ? t(PAYMENT_STATUS_KEYS.get(p.status)!)
+                            : p.status}
                         </Badge>
                       </td>
                       <td className="px-4 py-3 text-label text-muted-foreground">
                         {p.receiptNo || '-'}
                       </td>
                       <td className="px-4 py-3">
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           type="button"
                           className="text-label text-red-600 hover:underline disabled:opacity-50 disabled:hover:no-underline"
                           disabled={voidPending}
                           onClick={() => onVoid(p)}
                         >
                           {t('void')}
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                   ))}
@@ -312,19 +339,27 @@ export function PaymentsTab({
               <table className="w-full text-body">
                 <thead>
                   <tr className="bg-muted/40">
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('legacyColSource')}</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">
+                      {t('legacyColSource')}
+                    </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
                       {t('legacyColUser')}
                     </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
                       {t('legacyColCourseId')}
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('legacyColOrderNo')}</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('amount')}</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">
+                      {t('legacyColOrderNo')}
+                    </th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">
+                      {t('amount')}
+                    </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
                       {t('legacyColPayTime')}
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">{t('status')}</th>
+                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">
+                      {t('status')}
+                    </th>
                     <th className="px-4 py-3 text-left font-medium text-muted-foreground">
                       {t('legacyColLogs')}
                     </th>
@@ -334,7 +369,10 @@ export function PaymentsTab({
                   {legacyPayments.map((p) => (
                     <tr key={p.payId} className="hover:bg-muted/30">
                       <td className="px-4 py-3">
-                        <Badge variant="secondary" className="text-size-badge bg-gray-500 text-white">
+                        <Badge
+                          variant="secondary"
+                          className="text-size-badge bg-gray-500 text-white"
+                        >
                           {t('legacyBadge')}
                         </Badge>
                       </td>

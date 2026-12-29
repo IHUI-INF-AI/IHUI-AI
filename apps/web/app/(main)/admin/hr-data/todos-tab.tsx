@@ -247,16 +247,20 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                   {todo.status === 'open' && (
                     <>
                       <HasPermi code={IMPORT_PERM}>
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           className="text-label text-muted-foreground underline"
                           onClick={() => claimMut.mutate({ id: todo.id, assign: true })}
                         >
                           <Hand className="mr-0.5 inline h-3 w-3" />
                           {t('todoClaim')}
-                        </button>
+                        </Button>
                       </HasPermi>
                       <HasPermi code={IMPORT_PERM}>
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           className="text-label text-success underline"
                           onClick={() => {
                             setResolving(todo)
@@ -266,7 +270,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                         >
                           <Check className="mr-0.5 inline h-3 w-3" />
                           {t('todoResolve')}
-                        </button>
+                        </Button>
                       </HasPermi>
                     </>
                   )}
@@ -311,7 +315,9 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                     >
                       {t('todoSubmitResolve')}
                     </Button>
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       className="text-label text-muted-foreground underline"
                       onClick={() => {
                         setResolving(null)
@@ -319,7 +325,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                       }}
                     >
                       {t('close')}
-                    </button>
+                    </Button>
                     {!note.trim() && (
                       <span className="text-label text-warning">{t('todoNoteRequired')}</span>
                     )}

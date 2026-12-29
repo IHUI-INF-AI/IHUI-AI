@@ -13,7 +13,27 @@ import { ChevronDown, ExternalLink } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Check, CheckCircle2, Clock, FileText, Folder, Info, ListChecks, MessageSquare, PencilLine, Plus, RefreshCw, Search, Send, ShieldCheck, Sparkles, Square, Terminal, Wrench, XCircle } from 'lucide-react'
+import {
+  Check,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Folder,
+  Info,
+  ListChecks,
+  MessageSquare,
+  PencilLine,
+  Plus,
+  RefreshCw,
+  Search,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Square,
+  Terminal,
+  Wrench,
+  XCircle,
+} from 'lucide-react'
 
 import { Loading, Badge, Button, TapTarget, Input } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -257,14 +277,16 @@ export function WorkspaceCard({ compact = false }: { compact?: boolean }) {
             </>
           )}
         </div>
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => setPickerOpen(true)}
           className="inline-flex shrink-0 items-center gap-0.5 text-caption font-medium text-primary hover:underline"
         >
           {workspace?.path ? t('changeWorkspace') : t('bindWorkspace')}
           <ExternalLink className="h-3 w-3" />
-        </button>
+        </Button>
       </div>
       <LocalFolderPicker
         open={pickerOpen}
@@ -480,7 +502,11 @@ export function TaskDetail({
               <p className="font-medium">{t('approvalBannerTitle')}</p>
               <p className="mt-0.5">{t('approvalBannerDesc')}</p>
             </div>
-            <Link href="/" onClick={() => useAiPanelStore.getState().openPanel()} className="shrink-0 text-caption font-semibold underline">
+            <Link
+              href="/"
+              onClick={() => useAiPanelStore.getState().openPanel()}
+              className="shrink-0 text-caption font-semibold underline"
+            >
               {t('goConfirm')}
             </Link>
           </div>

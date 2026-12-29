@@ -13,7 +13,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, Hash, FileText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Card, CardContent } from '@ihui/ui-react'
+import { Button, Loading, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -158,7 +158,9 @@ export default function KnowledgeRagChunksPage() {
                     {display}
                   </pre>
                   {tooLong && (
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       type="button"
                       onClick={() => toggle(c.id)}
                       className="mt-2 inline-flex items-center gap-1 text-label text-primary transition-colors hover:underline"
@@ -174,7 +176,7 @@ export default function KnowledgeRagChunksPage() {
                           {t('showMore')}
                         </>
                       )}
-                    </button>
+                    </Button>
                   )}
                 </CardContent>
               </Card>

@@ -156,13 +156,15 @@ export function AiModelsTable({
       render: (item) => (
         <>
           <Tooltip content={t('table.openTelemetryTip')}>
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               className="text-left font-medium text-foreground underline-offset-2 hover:underline"
               onClick={() => onInspect(item.id)}
             >
               {item.name}
-            </button>
+            </Button>
           </Tooltip>
           {(nameCounts.get(item.name) ?? 0) > 1 && (
             <div className="mt-0.5 font-mono text-size-caption text-muted-foreground">

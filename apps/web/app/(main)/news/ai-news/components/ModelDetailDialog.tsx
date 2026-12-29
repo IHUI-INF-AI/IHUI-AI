@@ -295,24 +295,28 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
                   {platform.defaultBaseUrl ? (
                     <>
                       <Tooltip content={platform.defaultBaseUrl}>
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           type="button"
                           onClick={handleCopyBaseUrl}
                           className="inline-flex items-center gap-1 font-medium text-muted-foreground transition-colors hover:text-foreground"
                         >
                           <span>{t('copyBaseUrl')}</span>
                           <Copy className="h-3 w-3" />
-                        </button>
+                        </Button>
                       </Tooltip>
                       <Tooltip content={platform.defaultBaseUrl}>
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           type="button"
                           onClick={handleCopyAndImport}
                           className="inline-flex items-center gap-1 font-medium text-primary transition-colors hover:text-primary/80"
                         >
                           <span>{t('copyAndImport')}</span>
                           <ExternalLink className="h-3 w-3" />
-                        </button>
+                        </Button>
                       </Tooltip>
                     </>
                   ) : null}

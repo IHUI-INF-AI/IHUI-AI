@@ -1444,14 +1444,16 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
               ) : queryError && hasNextPage ? (
                 // D190:翻页失败重试入口(react-query v5:fetchNextPage 失败置 error 且保留 data)
                 <div className="flex justify-center py-1.5">
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     onClick={() => fetchNextPage()}
                     data-testid="conversation-load-more-retry"
                     className="text-size-caption text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
                   >
                     {t('retryLoadMore')}
-                  </button>
+                  </Button>
                 </div>
               ) : null}
             </div>

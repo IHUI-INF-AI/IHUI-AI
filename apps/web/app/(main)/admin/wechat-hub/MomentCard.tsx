@@ -107,12 +107,15 @@ export default function MomentCard({
   })
 
   const fetchStatus = fetchResult
-    ? describeMomentFetchStatus({
-        stopReason: fetchResult.stopReason,
-        limitReached: fetchResult.limitReached,
-        occludedBy: fetchResult.occludedBy,
-        fetched: fetchResult.fetched,
-      }, tf)
+    ? describeMomentFetchStatus(
+        {
+          stopReason: fetchResult.stopReason,
+          limitReached: fetchResult.limitReached,
+          occludedBy: fetchResult.occludedBy,
+          fetched: fetchResult.fetched,
+        },
+        tf,
+      )
     : null
   const mediaStats = fetchResult ? formatMomentMediaStats(fetchResult, tf) : null
 
@@ -120,11 +123,7 @@ export default function MomentCard({
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-body">{t('title')}</CardTitle>
-        <CardDescription>
-          {readOnly
-            ? t('descReadOnly')
-            : t('descBridge')}
-        </CardDescription>
+        <CardDescription>{readOnly ? t('descReadOnly') : t('descBridge')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {readOnly ? null : (
@@ -188,7 +187,9 @@ export default function MomentCard({
               }}
               disabled={fetchMutation.isPending}
             >
-              {fetchMutation.isPending ? <Loading iconOnly size="md" className="mr-2 h-4 w-4" /> : null}
+              {fetchMutation.isPending ? (
+                <Loading iconOnly size="md" className="mr-2 h-4 w-4" />
+              ) : null}
               <span>{t('fetchBtn')}</span>
             </Button>
           </div>
@@ -207,7 +208,9 @@ export default function MomentCard({
               description={
                 <>
                   {fetchStatus.description}
-                  {fetchResult.archive ? t('archiveCount', { count: fetchResult.archive.total }) : ''}
+                  {fetchResult.archive
+                    ? t('archiveCount', { count: fetchResult.archive.total })
+                    : ''}
                 </>
               }
             />
@@ -241,13 +244,15 @@ export default function MomentCard({
                     </div>
                     <p className="mt-1 whitespace-pre-wrap break-words">{bodyText}</p>
                     {body.collapsed ? (
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         onClick={() => toggleMomentBody(moment.id)}
                         className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground underline-offset-2 hover:underline"
                       >
                         {expanded ? t('collapse') : t('expand')}
-                      </button>
+                      </Button>
                     ) : null}
                     {moment.mediaUrls.length > 0 ? (
                       <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
@@ -272,7 +277,9 @@ export default function MomentCard({
                     {moment.likeUsers && moment.likeUsers.length > 0 ? (
                       <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                         {t('likes', { names: moment.likeUsers.slice(0, 6).join('、') })}
-                        {moment.likeUsers.length > 6 ? t('likesMore', { count: moment.likeUsers.length }) : ''}
+                        {moment.likeUsers.length > 6
+                          ? t('likesMore', { count: moment.likeUsers.length })
+                          : ''}
                       </p>
                     ) : null}
                     {commentView.total > 0 ? (
@@ -284,7 +291,9 @@ export default function MomentCard({
                           </p>
                         ))}
                         {commentView.total > commentView.lines.length ? (
-                          <p className="whitespace-pre-wrap">{t('commentsMore', { count: commentView.total })}</p>
+                          <p className="whitespace-pre-wrap">
+                            {t('commentsMore', { count: commentView.total })}
+                          </p>
                         ) : null}
                       </div>
                     ) : null}

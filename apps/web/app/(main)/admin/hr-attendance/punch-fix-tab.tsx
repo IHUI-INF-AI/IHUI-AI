@@ -178,7 +178,9 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                 onChange={(e) => setRejectRemark(e.target.value)}
                 placeholder={t('punchRejectReason')}
               />
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 className="text-destructive hover:underline"
                 disabled={decide.isPending}
                 onClick={() => {
@@ -198,8 +200,10 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                 }}
               >
                 {t('punchRejectConfirm')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
                 className="text-muted-foreground hover:underline"
                 onClick={() => {
                   setRejecting(null)
@@ -207,20 +211,24 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
                 }}
               >
                 {t('cancel')}
-              </button>
+              </Button>
             </span>
           )
         }
         return (
           <span className="space-x-2">
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="text-primary hover:underline"
               disabled={decide.isPending}
               onClick={() => decide.mutate({ id: r.id, approve: true })}
             >
               {t('approve')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
               className="text-destructive hover:underline"
               disabled={decide.isPending}
               onClick={() => {
@@ -229,7 +237,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
               }}
             >
               {t('reject')}
-            </button>
+            </Button>
           </span>
         )
       },

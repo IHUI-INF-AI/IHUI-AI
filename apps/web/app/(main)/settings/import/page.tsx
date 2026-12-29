@@ -10,14 +10,7 @@ import dynamic from 'next/dynamic'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
-import {
-  CheckCircle2,
-  FileUp,
-  History,
-  PackagePlus,
-  Upload,
-  AlertTriangle,
-} from 'lucide-react'
+import { CheckCircle2, FileUp, History, PackagePlus, Upload, AlertTriangle } from 'lucide-react'
 
 import {
   Loading,
@@ -279,13 +272,15 @@ function CliImportSection() {
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <div className="flex items-center justify-between">
               <p className="text-body font-medium">{t('previewTitle')}</p>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={toggleAll}
                 className="text-label text-primary hover:underline"
               >
                 {selected.size === preview.providers.length ? t('deselectAll') : t('selectAll')}
-              </button>
+              </Button>
             </div>
             <p className="text-label text-muted-foreground">
               {t('selected', { count: selected.size, total: preview.providers.length })}

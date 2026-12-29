@@ -189,7 +189,10 @@ interface BindingState {
 const BINDING_CACHE_TTL = 30_000
 const bindingCache = new Map<string, { at: number; value: unknown }>()
 
-async function fetchBinding(source: { path: string; pick?: string }, t: (key: string) => string): Promise<unknown> {
+async function fetchBinding(
+  source: { path: string; pick?: string },
+  t: (key: string) => string,
+): Promise<unknown> {
   if (!source.path.startsWith('/api/') || source.path.includes('..')) {
     throw Object.assign(new Error(t('pathNotAllowed')), { bindingKind: 'rejected' as const })
   }
@@ -645,7 +648,12 @@ function PieChart({ items }: { items: Array<{ label: string; value: number }> })
   const radius = 32
   const circumference = 2 * Math.PI * radius
   return (
-    <svg viewBox="0 0 80 80" className="h-24 w-24 shrink-0" role="img" aria-label={t('pieChartAria')}>
+    <svg
+      viewBox="0 0 80 80"
+      className="h-24 w-24 shrink-0"
+      role="img"
+      aria-label={t('pieChartAria')}
+    >
       {items.map((item, index) => {
         const ratio = Math.max(0, item.value) / total
         const dash = ratio * circumference
@@ -943,9 +951,15 @@ export function CapabilityAppRenderer({ app, className }: CapabilityAppRendererP
               </li>
             ))}
           </ul>
-          <button type="button" onClick={reload} className="mt-1 underline">
+          <Button
+            variant="bare"
+            size="auto"
+            type="button"
+            onClick={reload}
+            className="mt-1 underline"
+          >
             {t('retry')}
-          </button>
+          </Button>
         </div>
       ) : null}
       <div className="space-y-3">

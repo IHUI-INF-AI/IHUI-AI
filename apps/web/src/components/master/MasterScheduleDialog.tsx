@@ -140,14 +140,16 @@ function MasterScheduleDialogBody({
               <ShieldCheck className="h-3 w-3" aria-hidden />
               {t('pendingConfirm', { count: pendingCount })}
             </span>
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={onOpenApprovals}
               className="inline-flex items-center gap-0.5 text-size-badge text-master-ink-muted transition hover:text-master-ink"
             >
               {t('goHandle')}
               <ChevronRight className="h-3 w-3" aria-hidden />
-            </button>
+            </Button>
           </div>
         ) : null}
 

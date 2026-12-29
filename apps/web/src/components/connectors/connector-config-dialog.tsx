@@ -586,13 +586,15 @@ export function ConnectorConfigDialog({
                         key={op.id}
                         className="flex items-center justify-between gap-2 rounded-md bg-muted/30 px-2 py-1"
                       >
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           type="button"
                           className="min-w-0 flex-1 truncate text-left text-label hover:text-primary"
                           onClick={() => openEditOperation(op)}
                         >
                           {op.name || op.id}
-                        </button>
+                        </Button>
                         <span className="shrink-0 text-size-badge text-muted-foreground">
                           {op.method} {op.path}
                         </span>

@@ -901,7 +901,9 @@ export default function DevicesPage() {
                               </div>
                             </div>
                             {f.patch ? (
-                              <button
+                              <Button
+                                variant="bare"
+                                size="auto"
                                 type="button"
                                 className="shrink-0 text-label text-primary"
                                 onClick={() =>
@@ -911,7 +913,7 @@ export default function DevicesPage() {
                                 {approvalExpanded === f.path
                                   ? t('devices.diffHidePatch')
                                   : t('devices.diffShowPatch')}
-                              </button>
+                              </Button>
                             ) : null}
                           </div>
                           {approvalExpanded === f.path && f.patch ? (

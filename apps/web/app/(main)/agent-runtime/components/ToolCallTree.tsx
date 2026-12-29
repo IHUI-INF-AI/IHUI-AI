@@ -90,12 +90,14 @@ function TreeRow({
           <span className="text-muted-foreground">{node.duration}ms</span>
         )}
         {node.params && Object.keys(node.params).length > 0 && (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             onClick={() => setParamsOpen(!paramsOpen)}
             className="text-muted-foreground underline-offset-2 hover:underline"
           >
             {paramsOpen ? t('hideParams') : t('params')}
-          </button>
+          </Button>
         )}
       </div>
       {paramsOpen && node.params && (

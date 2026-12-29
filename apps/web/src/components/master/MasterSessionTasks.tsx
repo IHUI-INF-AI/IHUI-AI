@@ -22,6 +22,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Activity } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { toast } from '@/components/common/Toaster'
@@ -80,7 +81,9 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
   return (
     <div className={cn('px-4 pb-1.5', className)}>
       <div className="flex items-center justify-between gap-2 rounded-lg bg-master-canvas px-2.5 py-1.5">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
@@ -95,7 +98,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
             className={cn('h-3 w-3 shrink-0 transition-transform', expanded && 'rotate-180')}
             aria-hidden
           />
-        </button>
+        </Button>
         <span className="shrink-0 text-size-badge leading-none text-master-ink-faint">
           {notice || (latest ? statusT(masterStatusLabelKey(latest.status)) : '')}
         </span>

@@ -194,7 +194,11 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
         <Empty text={t('pickLedger')} />
       ) : (
         <>
-          <Card title={view === 'detail' ? t('detail') : view === 'general' ? t('general') : t('journal')}>
+          <Card
+            title={
+              view === 'detail' ? t('detail') : view === 'general' ? t('general') : t('journal')
+            }
+          >
             <SimpleTable
               rows={rows}
               emptyText={t('noData')}
@@ -328,13 +332,15 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
                     <span>{String(task.taxType)}</span>
                     <span className="text-muted-foreground">{String(task.period)}</span>
                     <b>{num(task.taxAmount)}</b>
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       className="text-size-caption underline disabled:opacity-50"
                       disabled={deriveMut.isPending}
                       onClick={() => deriveMut.mutate(String(task.id))}
                     >
                       {t('derive')}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>

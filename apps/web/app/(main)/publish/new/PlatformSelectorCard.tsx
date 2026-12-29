@@ -13,7 +13,7 @@
  */
 
 import { useTranslations } from 'next-intl'
-import { Card, CardContent, Label, Checkbox } from '@ihui/ui-react'
+import { Button, Card, CardContent, Label, Checkbox } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { PLATFORM_KEY } from '../helpers'
 
@@ -40,16 +40,24 @@ export function PlatformSelectorCard({
         <div className="flex items-center justify-between">
           <Label>{t('new.selectPlatforms')}</Label>
           <div className="flex gap-2 text-label">
-            <button type="button" onClick={onSelectAll} className="text-primary hover:underline">
+            <Button
+              variant="bare"
+              size="auto"
+              type="button"
+              onClick={onSelectAll}
+              className="text-primary hover:underline"
+            >
               {t('new.selectAll')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={onClearAll}
               className="text-muted-foreground hover:underline"
             >
               {t('new.clearAll')}
-            </button>
+            </Button>
           </div>
         </div>
         {platformMap.size === 0 ? (

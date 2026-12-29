@@ -254,13 +254,15 @@ export default function ConversationsPage() {
                           </div>
                         ) : (
                           <div className="flex items-center gap-2">
-                            <button
+                            <Button
+                              variant="bare"
+                              size="auto"
                               type="button"
                               className="cursor-pointer truncate text-left text-body font-medium hover:text-primary"
                               onClick={() => toggleExpand(c.conversationId)}
                             >
                               {c.title ?? t('unnamed')}
-                            </button>
+                            </Button>
                             <Button
                               variant="icon-muted"
                               size="icon-3xs"

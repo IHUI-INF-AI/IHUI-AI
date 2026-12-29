@@ -2290,9 +2290,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                           <thead className="sticky top-0 z-10 bg-muted text-size-badge text-muted-foreground">
                             <tr>
                               <th className="px-2 py-1.5 font-normal">{t('colSource')}</th>
-                              <th className="px-2 py-1.5 font-normal">
-                                {t('colCostSource')}
-                              </th>
+                              <th className="px-2 py-1.5 font-normal">{t('colCostSource')}</th>
                               <th className="px-2 py-1.5 font-normal">{t('colModel')}</th>
                               <th className="px-2 py-1.5 text-right font-normal">
                                 {t('colCalls')}
@@ -2350,7 +2348,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                   </td>
                                   <td className="max-w-[150px] px-2 py-1.5 align-top">
                                     {isGateway ? (
-                                      <span className="text-size-badge text-muted-foreground">—</span>
+                                      <span className="text-size-badge text-muted-foreground">
+                                        —
+                                      </span>
                                     ) : (
                                       <span
                                         className={cn(
@@ -2393,7 +2393,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                           className={cn('h-3 w-3', isPinned && 'fill-current')}
                                         />
                                       </Button>
-                                      <button
+                                      <Button
+                                        variant="bare"
+                                        size="auto"
                                         type="button"
                                         onClick={() =>
                                           setSelectedModel({ model: r.model, source: r.source })
@@ -2402,7 +2404,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                         data-tooltip={t('modelTitle', { model: r.model })}
                                       >
                                         {r.model}
-                                      </button>
+                                      </Button>
                                     </div>
                                   </td>
                                   <td className="px-2 py-1.5 text-right tabular-nums">{r.calls}</td>
@@ -2437,7 +2439,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                       isLoss && 'text-danger-text',
                                       isGateway && 'font-normal text-muted-foreground',
                                       costUnknown && 'font-normal text-warning-text',
-                                      isReference && !costUnknown && 'font-normal text-muted-foreground',
+                                      isReference &&
+                                        !costUnknown &&
+                                        'font-normal text-muted-foreground',
                                     )}
                                   >
                                     {isGateway

@@ -137,9 +137,14 @@ export function FlowsPanel() {
       key: 'actions',
       title: t('colActions'),
       render: (f) => (
-        <button className="text-primary hover:underline" onClick={() => edit(f)}>
+        <Button
+          variant="bare"
+          size="auto"
+          className="text-primary hover:underline"
+          onClick={() => edit(f)}
+        >
           {t('edit')}
-        </button>
+        </Button>
       ),
     },
   ]

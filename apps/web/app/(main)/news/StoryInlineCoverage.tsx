@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { useNewsStoryDetail } from '@ihui/shared/hooks/use-news-story-detail'
 import { ChevronRight, Sparkles } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 import { formatNewsClock, formatNewsCompactDateTime } from './helpers'
 
 interface Props {
@@ -44,13 +44,15 @@ export function StoryInlineCoverage({ storyId, excludeArticleId }: Props) {
     return (
       <div className="mx-4 mb-4 flex items-center justify-between gap-3 rounded-xl bg-muted/50 px-3 py-2.5 text-caption text-muted-foreground lg:mx-5">
         <span>{error || common('loadFailed')}</span>
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           className="shrink-0 font-medium text-primary hover:underline"
           onClick={() => refresh()}
         >
           {common('retry')}
-        </button>
+        </Button>
       </div>
     )
   }

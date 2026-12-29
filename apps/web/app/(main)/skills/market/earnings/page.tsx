@@ -315,13 +315,15 @@ export default function SkillEarningsPage() {
                   {availableQuery.isLoading ? (
                     <Loading iconOnly size="md" className="h-4 w-4" />
                   ) : availableQuery.error ? (
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       type="button"
                       onClick={() => void availableQuery.refetch()}
                       className="text-label text-destructive underline-offset-2 hover:underline"
                     >
                       重试
-                    </button>
+                    </Button>
                   ) : (
                     <MoneyNumberText
                       value={availableCents}

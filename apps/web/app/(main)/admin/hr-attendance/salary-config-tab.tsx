@@ -565,9 +565,14 @@ function InsRateList({
           key: 'actions',
           title: t('colActions'),
           render: (r) => (
-            <button className="text-primary hover:underline" onClick={() => onEdit(r)}>
+            <Button
+              variant="bare"
+              size="auto"
+              className="text-primary hover:underline"
+              onClick={() => onEdit(r)}
+            >
               {t('edit')}
-            </button>
+            </Button>
           ),
         },
       ]}

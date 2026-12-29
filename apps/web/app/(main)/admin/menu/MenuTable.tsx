@@ -88,7 +88,12 @@ export function MenuTable({
       key: 'visible',
       title: t('colVisible'),
       render: (m) => (
-        <button onClick={() => onToggleVisible(m)} className="inline-flex items-center gap-1">
+        <Button
+          variant="bare"
+          size="auto"
+          onClick={() => onToggleVisible(m)}
+          className="inline-flex items-center gap-1"
+        >
           {m.visible ? (
             <Eye className="h-4 w-4 text-emerald-500" />
           ) : (
@@ -99,7 +104,7 @@ export function MenuTable({
           >
             {m.visible ? t('visible') : t('hidden')}
           </span>
-        </button>
+        </Button>
       ),
     },
     {

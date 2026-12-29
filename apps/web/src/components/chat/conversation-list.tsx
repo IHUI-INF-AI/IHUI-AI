@@ -429,7 +429,9 @@ export function ConversationList({
                 data-testid={`conversation-checkbox-${item.id}`}
               />
               <MessageSquare className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => {
                   // AI 对话是全局 docked 面板,与 Sidebar 同性质:点击历史项只触发
@@ -462,7 +464,7 @@ export function ConversationList({
                   </span>
                   <ConversationAttentionBadges state={attentionState} unreadCount={unread} />
                 </p>
-              </button>
+              </Button>
               <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                 <Tooltip content={item.favorite ? t('unfavorite') : t('favorite')}>
                   <span className="inline-flex">

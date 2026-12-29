@@ -213,13 +213,15 @@ function TemplateRow({ tpl, labelKey, label, onApply, onRemove, t }: TemplateRow
   return (
     <div className="group flex items-center gap-2 rounded-md border border-transparent bg-muted/20 px-2 py-1.5 transition-colors hover:border-line-container hover:bg-accent/40">
       <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         className="font-[weight:inherit] min-w-0 flex-1 truncate text-left text-label hover:text-primary"
         onClick={onApply}
       >
         {labelKey ? t(labelKey as never) : (label ?? tpl.title)}
-      </button>
+      </Button>
       <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
         <Button
           aria-label={t('templates.addAria')}

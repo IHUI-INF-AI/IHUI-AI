@@ -170,7 +170,9 @@ export default function SuperAgentPanelPage() {
           <div className="space-y-2 rounded-lg px-4 py-8 text-center" data-testid="panel-auth">
             <p className="text-body font-medium">{t('authTitle')}</p>
             <p className="text-caption text-muted-foreground">{t('authHint')}</p>
-            <p className="text-caption text-muted-foreground">{toUserFriendlyMessage(panel.failure)}</p>
+            <p className="text-caption text-muted-foreground">
+              {toUserFriendlyMessage(panel.failure)}
+            </p>
           </div>
         ) : (
           <div
@@ -179,7 +181,9 @@ export default function SuperAgentPanelPage() {
           >
             <p className="text-body font-medium text-red-700">{t('errorTitle')}</p>
             <p className="text-caption text-muted-foreground">{t('errorHint')}</p>
-            <p className="text-caption text-muted-foreground">{toUserFriendlyMessage(panel.failure)}</p>
+            <p className="text-caption text-muted-foreground">
+              {toUserFriendlyMessage(panel.failure)}
+            </p>
             <Button variant="outline" onClick={() => void panel.refetch()}>
               {t('retry')}
             </Button>
@@ -220,7 +224,9 @@ export default function SuperAgentPanelPage() {
                         data-stage={ticket.stage.stage}
                       >
                         <td className="max-w-[280px] px-3 py-2 align-top">
-                          <button
+                          <Button
+                            variant="bare"
+                            size="auto"
                             type="button"
                             className="block text-left font-mono text-caption underline-offset-2 hover:underline"
                             data-testid="open-ticket"
@@ -228,7 +234,7 @@ export default function SuperAgentPanelPage() {
                             aria-pressed={selectedId === ticket.ticketId}
                           >
                             {ticket.ticketId}
-                          </button>
+                          </Button>
                           <span className="mt-1 block line-clamp-2 text-caption text-muted-foreground">
                             {ticket.scope}
                           </span>
@@ -260,13 +266,15 @@ export default function SuperAgentPanelPage() {
                     <h2 className="break-all font-mono text-caption font-semibold">
                       {t('detailTitle')} · {selected.ticketId}
                     </h2>
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       type="button"
                       className="text-caption text-muted-foreground hover:underline"
                       onClick={() => setSelectedId(null)}
                     >
                       {t('closeDetail')}
-                    </button>
+                    </Button>
                   </div>
 
                   <p className="mt-2 whitespace-pre-wrap text-body">{selected.scope}</p>

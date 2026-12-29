@@ -8,7 +8,14 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Megaphone } from 'lucide-react'
-import { CloseButton, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import {
+  Button,
+  CloseButton,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@ihui/ui-react'
 import { useEducationAnnouncements } from '@/hooks/use-education-announcements'
 import {
   educationAnnouncementSignature,
@@ -128,14 +135,16 @@ export function AnnouncementBar() {
             </span>
           )}
           {noticeItem ? (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               data-tooltip={noticeItem.text}
               onClick={() => setOpenNotice(noticeItem)}
               className="min-w-0 flex-1 truncate text-left text-body-sm text-foreground/80 transition-colors hover:text-primary"
             >
               {noticeItem.text}
-            </button>
+            </Button>
           ) : current.href ? (
             <Link
               href={current.href}

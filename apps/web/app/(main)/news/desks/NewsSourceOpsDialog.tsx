@@ -464,13 +464,15 @@ export function NewsSourceOpsDialog({
             <section className="space-y-2 rounded-2xl bg-sky-500/8 p-4">
               <div className="flex items-center justify-between text-caption font-medium">
                 <span>{t('probeTitle', { name: probe.sourceName, count: probe.fetched })}</span>
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => setProbe(null)}
                   className="text-muted-foreground hover:text-foreground"
                 >
                   {t('closePreview')}
-                </button>
+                </Button>
               </div>
               <ol className="space-y-1 text-caption">
                 {probe.items.slice(0, 5).map((item) => (

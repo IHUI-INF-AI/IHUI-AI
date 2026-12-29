@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import type { LucideIcon } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -56,17 +57,24 @@ export function PermissionItemTable<T extends PermissionItem>({
       render: (item) => (
         <div className={actionClassName}>
           <HasPermi code={perm + ':edit'}>
-            <button className="text-primary hover:underline" onClick={() => onEdit(item)}>
+            <Button
+              variant="bare"
+              size="auto"
+              className="text-primary hover:underline"
+              onClick={() => onEdit(item)}
+            >
               {t('edit')}
-            </button>
+            </Button>
           </HasPermi>
           <HasPermi code={perm + ':remove'}>
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="text-destructive hover:underline"
               onClick={() => onDelete(String(item.id))}
             >
               {t('delete')}
-            </button>
+            </Button>
           </HasPermi>
         </div>
       ),

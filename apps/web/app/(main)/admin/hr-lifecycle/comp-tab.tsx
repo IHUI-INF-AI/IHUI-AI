@@ -263,12 +263,14 @@ export function CompTab() {
                 <span>{String(c.changeType)}</span>
                 <span className="text-muted-foreground">{String(c.effectiveMonth)}</span>
                 <Badge status={String(c.status)} />
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   className="text-size-caption underline"
                   onClick={() => setRefRow(String(c.id))}
                 >
                   {t('selectForBackfill')}
-                </button>
+                </Button>
               </div>
             ))}
             {refRow && (
@@ -310,7 +312,8 @@ export function CompTab() {
         </div>
         {lastBonus && (
           <p className="font-[weight:inherit] mt-2 text-label">
-            {t('bonusTaxLabel')} <Money v={lastBonus.taxAmount} /> / {t('bonusNetLabel')} <Money v={lastBonus.netAmount} />
+            {t('bonusTaxLabel')} <Money v={lastBonus.taxAmount} /> / {t('bonusNetLabel')}{' '}
+            <Money v={lastBonus.netAmount} />
             {t('bonusRate', { rate: String((lastBonus.calcDetail as Row)?.rate ?? '-') })}
           </p>
         )}
@@ -359,9 +362,10 @@ export function CompTab() {
         </div>
         {lastSeverance && (
           <p className="font-[weight:inherit] text-label">
-            {t('severanceCompLabel')} <Money v={lastSeverance.compensationAmount} /> / {t('severanceExemptLabel')}{' '}
-            <Money v={lastSeverance.exemptAmount} /> / {t('severanceTaxLabel')} <Money v={lastSeverance.taxAmount} /> /
-            {t('severanceNetLabel')} <Money v={lastSeverance.netAmount} />
+            {t('severanceCompLabel')} <Money v={lastSeverance.compensationAmount} /> /{' '}
+            {t('severanceExemptLabel')} <Money v={lastSeverance.exemptAmount} /> /{' '}
+            {t('severanceTaxLabel')} <Money v={lastSeverance.taxAmount} /> /{t('severanceNetLabel')}{' '}
+            <Money v={lastSeverance.netAmount} />
           </p>
         )}
       </Card>
@@ -386,13 +390,17 @@ export function CompTab() {
                 <Badge status={String(p.status)} />
                 {String(p.status) === 'calculated' && (
                   <>
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       className="text-size-caption underline"
                       onClick={() => submitMut.mutate(String(p.periodMonth))}
                     >
                       {t('submitReview')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="bare"
+                      size="auto"
                       className="text-size-caption text-success underline"
                       onClick={() =>
                         reviewMut.mutate({
@@ -402,15 +410,17 @@ export function CompTab() {
                       }
                     >
                       {t('approve')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="bare"
+                      size="auto"
                       className="text-size-caption text-destructive underline"
                       onClick={() =>
                         reviewMut.mutate({ periodMonth: String(p.periodMonth), decision: 'reject' })
                       }
                     >
                       {t('reject')}
-                    </button>
+                    </Button>
                   </>
                 )}
               </li>

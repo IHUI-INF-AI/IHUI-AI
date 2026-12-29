@@ -10,7 +10,7 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { History, Clock, Search } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -148,7 +148,9 @@ export default function HistoryPage() {
               className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/30"
             >
               <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 onClick={() => router.push(`/search?q=${encodeURIComponent(item.query)}`)}
                 className="min-w-0 flex-1 text-left"
               >
@@ -157,7 +159,7 @@ export default function HistoryPage() {
                   {formatWithDateFormatterOrRaw(item.createdAt, dateFmt)} ·{' '}
                   {t('resultCount', { count: item.resultsCount })}
                 </p>
-              </button>
+              </Button>
               <Tooltip content={t('delete')}>
                 <span className="inline-flex">
                   <RowDeleteButton

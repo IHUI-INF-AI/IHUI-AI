@@ -844,7 +844,9 @@ export function DockContainersMenu({
                   </>
                 ) : (
                   <>
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       type="button"
                       className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
                       disabled={busy}
@@ -877,7 +879,7 @@ export function DockContainersMenu({
                           {t('dockContainerDefault')}
                         </span>
                       ) : null}
-                    </button>
+                    </Button>
                     <Button
                       type="button"
                       size="icon-2xs"
@@ -2045,7 +2047,9 @@ export function DockTabSearchMenu({
                     : 'flex items-center gap-1 rounded-md px-2 py-1.5 hover:bg-muted/50'
                 }
               >
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   className="min-w-0 flex-1 text-left"
                   onClick={() => {
@@ -2059,7 +2063,7 @@ export function DockTabSearchMenu({
                   <div className="truncate text-size-badge text-muted-foreground">
                     {cname} · {tab.url}
                   </div>
-                </button>
+                </Button>
                 <Button
                   type="button"
                   size="icon-2xs"

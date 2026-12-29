@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 
@@ -170,7 +171,9 @@ export function DelimitedFilePreview({
         <span className="flex shrink-0 items-center gap-2">
           <PreviewViewSwitch mode={mode} onModeChange={setMode} source={sourceAvailability} />
           {bodyView.truncated ? (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={() => setExpanded((p) => !p)}
               className="inline-flex shrink-0 items-center gap-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
@@ -178,7 +181,7 @@ export function DelimitedFilePreview({
             >
               {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
               <span>{expanded ? t('csvCollapse') : t('csvExpand')}</span>
-            </button>
+            </Button>
           ) : null}
         </span>
       </div>

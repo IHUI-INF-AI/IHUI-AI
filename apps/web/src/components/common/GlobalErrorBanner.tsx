@@ -68,13 +68,15 @@ export function GlobalErrorBanner() {
         </div>
       ) : null}
       {errors.length > 1 ? (
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={clearAll}
           className="self-end text-label text-muted-foreground transition-colors hover:text-foreground"
         >
           {t('clearAll')}
-        </button>
+        </Button>
       ) : null}
     </div>
   )

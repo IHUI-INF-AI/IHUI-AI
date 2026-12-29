@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { Download, FileText, ImageOff, Play } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { useWorkPanelStore } from '@/stores/work-panel'
@@ -189,7 +189,9 @@ export function MarkdownLink({
   if (fileTarget) {
     return (
       <Tooltip content={fileTarget.path}>
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           data-testid="markdown-workspace-file-link"
           className="mx-0.5 inline-flex items-baseline gap-0.5 text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
@@ -200,7 +202,7 @@ export function MarkdownLink({
           }}
         >
           {children}
-        </button>
+        </Button>
       </Tooltip>
     )
   }

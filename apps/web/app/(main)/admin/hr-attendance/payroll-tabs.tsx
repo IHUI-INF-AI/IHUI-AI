@@ -552,12 +552,14 @@ export function PayrollTab({ t }: { t: TFunc }) {
             render: (r, i) => {
               const key = `${r.employeeNo ?? r.employeeName ?? i}`
               return (
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   className="text-primary hover:underline"
                   onClick={() => setExpandedId(expandedId === key ? null : key)}
                 >
                   {expandedId === key ? t('hideDetail') : t('showDetail')}
-                </button>
+                </Button>
               )
             },
           },

@@ -14,7 +14,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { FileText, Copy, BookMarked } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
@@ -119,7 +119,9 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
             </span>
           </div>
           <div className="flex items-center gap-3 pt-1">
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               className="inline-flex items-center gap-1 text-label text-primary hover:underline"
               onClick={() => onLoadTranscript(video.itemId)}
@@ -127,7 +129,7 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
             >
               <FileText className="h-3.5 w-3.5" />
               {t('transcriptTitle')}
-            </button>
+            </Button>
             {video.shareUrl && (
               <a
                 href={video.shareUrl}
@@ -157,15 +159,19 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-label font-medium">{t('transcriptTitle')}</span>
                 <div className="flex items-center gap-3">
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     className="inline-flex items-center gap-1 text-label text-primary hover:underline"
                     onClick={() => void copy()}
                   >
                     <Copy className="h-3.5 w-3.5" />
                     {t('copy')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     className="inline-flex items-center gap-1 text-label text-primary hover:underline disabled:opacity-50"
                     onClick={() => void saveToKnowledge()}
@@ -177,7 +183,7 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
                       <BookMarked className="h-3.5 w-3.5" />
                     )}
                     {saved ? t('savedToKnowledge') : t('saveToKnowledge')}
-                  </button>
+                  </Button>
                   {draftHref && (
                     <Link
                       href={draftHref}

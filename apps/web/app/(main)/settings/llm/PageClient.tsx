@@ -553,13 +553,15 @@ export default function UserLlmConfigsPage() {
                 {freeChannelsError && (
                   <p className="text-size-caption text-muted-foreground">
                     {tV2('byok.freeProvidersError')}{' '}
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       type="button"
                       onClick={() => void refetchFreeChannels()}
                       className="font-medium text-foreground underline underline-offset-2"
                     >
                       {tc('retry')}
-                    </button>
+                    </Button>
                   </p>
                 )}
               </section>
@@ -647,7 +649,9 @@ export default function UserLlmConfigsPage() {
               </div>
             </div>
             {platform.items.length > 6 && (
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => setShowAllPlatform((v) => !v)}
                 className="inline-flex items-center gap-1 text-label font-medium text-primary hover:underline"
@@ -660,7 +664,7 @@ export default function UserLlmConfigsPage() {
                     'h-3.5 w-3.5 transition-transform' + (showAllPlatform ? ' rotate-180' : '')
                   }
                 />
-              </button>
+              </Button>
             )}
           </CardContent>
         </Card>
@@ -751,7 +755,9 @@ export default function UserLlmConfigsPage() {
                           ))}
                       </div>
                       {quickChannels.length > 8 && (
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
                           type="button"
                           onClick={() => setShowAllQuick((v) => !v)}
                           className="mt-2 inline-flex items-center gap-1 text-label font-medium text-primary hover:underline"
@@ -765,7 +771,7 @@ export default function UserLlmConfigsPage() {
                               (showAllQuick ? ' rotate-180' : '')
                             }
                           />
-                        </button>
+                        </Button>
                       )}
                     </div>
                   )}

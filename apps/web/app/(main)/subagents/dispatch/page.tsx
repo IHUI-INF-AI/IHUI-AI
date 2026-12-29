@@ -9,7 +9,7 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { DispatchForm } from '@/components/subagents/DispatchForm'
 import { createDispatch } from '@/lib/subagents-api'
 import type { SubagentDispatchInput } from '@ihui/shared/subagents/index'
@@ -38,20 +38,20 @@ export default function SubagentDispatchPage() {
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-4xl space-y-4">
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         onClick={() => router.push('/subagents')}
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         返回列表
-      </button>
+      </Button>
 
       <div>
         <h1 className="page-title">新建子代理派单</h1>
-        <p className="page-subtitle">
-          按需配置 Agent 角色 / 编排模式 / 优先级 / DAG / 资源配额
-        </p>
+        <p className="page-subtitle">按需配置 Agent 角色 / 编排模式 / 优先级 / DAG / 资源配额</p>
       </div>
 
       <Card>

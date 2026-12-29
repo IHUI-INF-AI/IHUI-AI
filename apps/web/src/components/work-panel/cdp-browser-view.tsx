@@ -834,14 +834,16 @@ export function CdpBrowserView({
           <span className="flex-1 text-size-badge leading-relaxed text-muted-foreground">
             {t('interactionHint')}
           </span>
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={() => setHintDismissed(true)}
             className="shrink-0 text-size-badge text-muted-foreground hover:text-foreground"
             aria-label={ta('closeAlert')}
           >
             {t('gotIt')}
-          </button>
+          </Button>
         </div>
       )}
       {/* 开发者工具(F12):浮动按钮 + 控制台日志 + JS 执行(2026-08-17) */}
@@ -901,13 +903,15 @@ export function CdpBrowserView({
         <div className="absolute inset-x-2 bottom-2 top-10 z-20 flex flex-col overflow-hidden rounded-md border border-line-container bg-background shadow-elevation-lg">
           <div className="flex items-center justify-between px-2 py-1">
             <span className="text-size-badge font-semibold">{t('devTools')}</span>
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={() => setDevToolsOpen(false)}
               className="text-size-badge text-muted-foreground hover:text-foreground"
             >
               {ta('close')}
-            </button>
+            </Button>
           </div>
           <div className="flex-1 overflow-auto p-1.5">
             <div className="mb-1.5 text-size-badge font-medium text-muted-foreground">

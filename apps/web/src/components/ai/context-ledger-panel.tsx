@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { formatContextWindow, formatTokenCount } from '@/lib/model-context-capacity'
 import { CONTEXT_LEDGER_CATEGORIES, type ContextLedgerCategory } from '@ihui/shared'
 import { useContextLedger, type ContextLedgerRecord } from '@/hooks/use-chat/context-ledger'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 /** 七类的展示名与颜色（按 CONTEXT_LEDGER_CATEGORIES 固定顺序取用，不另行排序）。 */
 const CATEGORY_META: Record<
@@ -51,7 +51,9 @@ export function ContextLedgerBreakdown({ ledger }: { ledger: ContextLedgerRecord
         <span className="font-medium text-foreground" data-testid="context-ledger-round">
           {t('turn', { n: ledger.turnIndex })}
         </span>
-        <span className="min-w-0 truncate text-muted-foreground">{ledger.model ?? t('modelUnknown')}</span>
+        <span className="min-w-0 truncate text-muted-foreground">
+          {ledger.model ?? t('modelUnknown')}
+        </span>
         <span
           className="rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground"
           data-testid="context-ledger-tokenizer"
@@ -201,13 +203,15 @@ export function ContextLedgerPanel({
       >
         {t('unavailable')}
         {error ? t('errorSilent') : ''}
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={refresh}
           className="ml-1 underline decoration-dotted underline-offset-2"
         >
           {t('retry')}
-        </button>
+        </Button>
       </p>
     )
   }
@@ -217,14 +221,16 @@ export function ContextLedgerPanel({
       {selected ? (
         <div className="mt-2 flex items-center justify-between text-size-badge text-muted-foreground">
           <span>{t('reviewing', { n: selected.turnIndex })}</span>
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={() => select(null)}
             className="underline decoration-dotted underline-offset-2"
             data-testid="context-ledger-back-to-latest"
           >
             {t('backLatest')}
-          </button>
+          </Button>
         </div>
       ) : null}
 

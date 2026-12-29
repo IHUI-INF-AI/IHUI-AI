@@ -105,28 +105,32 @@ function BuyConfirmContent() {
   if (!courseId)
     return (
       <div className="mx-auto w-full max-w-3xl space-y-4">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {tc('back')}
-        </button>
+        </Button>
         <ErrorState message={t('missingCourseParam')} />
       </div>
     )
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-5">
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {tc('back')}
-      </button>
+      </Button>
       <h1 className="flex items-center gap-2 page-title">
         <ShoppingCart className="h-6 w-6 text-primary" />
         {t('title')}
@@ -240,7 +244,10 @@ function BuyConfirmContent() {
               {createMut.isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
               {t('confirmPurchase')}
             </Button>
-            <Button variant="tertiary" onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}>
+            <Button
+              variant="tertiary"
+              onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}
+            >
               {tc('cancel')}
             </Button>
           </div>

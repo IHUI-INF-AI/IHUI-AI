@@ -308,14 +308,16 @@ export function AccountTable({
                     />
                   ) : (
                     <Tooltip content={t('rename')}>
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         aria-label={t('rename')}
                         onClick={() => onStartRename(account)}
                         className="block max-w-full cursor-text text-left"
                       >
                         <TruncatedText value={account.name} className="max-w-[420px] font-medium" />
-                      </button>
+                      </Button>
                     </Tooltip>
                   )}
                   <div className="mt-1 flex flex-wrap items-center gap-1">

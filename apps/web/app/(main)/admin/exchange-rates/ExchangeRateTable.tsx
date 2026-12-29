@@ -6,6 +6,7 @@
 
 import { ArrowLeftRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import type { ExchangeRate } from './types'
 
@@ -52,16 +53,23 @@ export function ExchangeRateTable({ list, isLoading, onEdit, onDelete, deletePen
       title: tc('edit'),
       render: (item) => (
         <div className="space-x-2">
-          <button className="text-primary hover:underline" onClick={() => onEdit(item)}>
+          <Button
+            variant="bare"
+            size="auto"
+            className="text-primary hover:underline"
+            onClick={() => onEdit(item)}
+          >
             {tc('edit')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
+            size="auto"
             className="text-destructive hover:underline"
             onClick={() => onDelete(item)}
             disabled={deletePending}
           >
             {tc('delete')}
-          </button>
+          </Button>
         </div>
       ),
     },

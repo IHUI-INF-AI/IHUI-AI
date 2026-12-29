@@ -17,7 +17,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { RefreshCw } from 'lucide-react'
 
-import { Loading, Card, CardContent } from '@ihui/ui-react'
+import { Button, Loading, Card, CardContent } from '@ihui/ui-react'
 
 interface DouyinSnapshot {
   snapshotDate: string
@@ -44,7 +44,9 @@ interface Props {
 
 function formatCount(value: number, locale: string): string {
   if (value < 10000) return String(value)
-  return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(value)
+  return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(
+    value,
+  )
 }
 
 export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Props) {
@@ -117,7 +119,9 @@ export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Pro
           </div>
           <div className="flex items-center gap-3">
             {onRefresh && (
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 className="inline-flex items-center gap-1 text-label text-muted-foreground hover:text-foreground disabled:opacity-50"
                 onClick={onRefresh}
@@ -125,7 +129,7 @@ export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Pro
               >
                 <RefreshCw className={refreshing ? 'h-3.5 w-3.5 animate-spin' : 'h-3.5 w-3.5'} />
                 {t('refresh')}
-              </button>
+              </Button>
             )}
             <Link
               href="/publish/workspace"

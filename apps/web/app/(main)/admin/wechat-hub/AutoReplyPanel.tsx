@@ -71,7 +71,9 @@ export default function AutoReplyPanel({ accountId }: { accountId: string }) {
               {t('loading')}
             </div>
           ) : rules.length === 0 ? (
-            <p className="font-[weight:inherit] py-4 text-body text-muted-foreground">{t('empty')}</p>
+            <p className="font-[weight:inherit] py-4 text-body text-muted-foreground">
+              {t('empty')}
+            </p>
           ) : (
             <div className="max-h-[520px] space-y-1 overflow-y-auto pr-1">
               {rules.map((rule) => (
@@ -82,7 +84,9 @@ export default function AutoReplyPanel({ accountId }: { accountId: string }) {
                     selectedId === rule.id ? 'bg-muted text-foreground' : 'hover:bg-muted/60',
                   )}
                 >
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     onClick={() => {
                       setSelectedId(rule.id)
@@ -96,7 +100,7 @@ export default function AutoReplyPanel({ accountId }: { accountId: string }) {
                       {rule.keywords.join(' / ') ||
                         (rule.matchType === 'agent' ? t('allMessages') : t('noKeywords'))}
                     </span>
-                  </button>
+                  </Button>
                   <Switch
                     checked={rule.enabled}
                     size="sm"

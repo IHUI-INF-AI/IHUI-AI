@@ -7,6 +7,7 @@
 import { Crown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { DataTable, type Column } from '@/components/data'
 import { PERM } from './helpers'
@@ -67,14 +68,24 @@ export function AuthUserVipTable({
       render: (item) => (
         <div className="space-x-2">
           <HasPermi code={`${PERM}:edit`}>
-            <button className="text-primary hover:underline" onClick={() => onEdit(item)}>
+            <Button
+              variant="bare"
+              size="auto"
+              className="text-primary hover:underline"
+              onClick={() => onEdit(item)}
+            >
               {t('edit')}
-            </button>
+            </Button>
           </HasPermi>
           <HasPermi code={`${PERM}:remove`}>
-            <button className="text-destructive hover:underline" onClick={() => onDelete(item.id)}>
+            <Button
+              variant="bare"
+              size="auto"
+              className="text-destructive hover:underline"
+              onClick={() => onDelete(item.id)}
+            >
               {t('delete')}
-            </button>
+            </Button>
           </HasPermi>
         </div>
       ),

@@ -10,7 +10,35 @@ import { type Editor } from '@tiptap/react'
 import { useTranslations } from 'next-intl'
 import { chunkUpload } from '@/lib/file-utils'
 import { usePrompt } from '@/hooks/use-confirm'
-import { Bold, Italic, Underline as UnderlineIcon, Strikethrough, Superscript, Subscript, Heading1, Heading2, Heading3, List, ListOrdered, Quote, Code, Image as ImageIcon, AlignLeft, AlignCenter, AlignRight, AlignJustify, Undo, Redo, Table as TableIcon, Minus, Trash2, Rows3, Columns3, Code2, Eraser } from 'lucide-react'
+import {
+  Bold,
+  Italic,
+  Underline as UnderlineIcon,
+  Strikethrough,
+  Superscript,
+  Subscript,
+  Heading1,
+  Heading2,
+  Heading3,
+  List,
+  ListOrdered,
+  Quote,
+  Code,
+  Image as ImageIcon,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
+  Undo,
+  Redo,
+  Table as TableIcon,
+  Minus,
+  Trash2,
+  Rows3,
+  Columns3,
+  Code2,
+  Eraser,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button, NativeSelect } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -344,14 +372,16 @@ export function TiptapToolbar({
                 className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
               />
               {textStyleAttrs.color ? (
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => applyTextStyle({ color: null })}
                   aria-label={`${t('textColor')} ${t('optionDefault')}`}
                   className="text-xs text-muted-foreground hover:text-foreground"
                 >
                   {t('optionDefault')}
-                </button>
+                </Button>
               ) : null}
             </label>
             <label className="inline-flex h-8 items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-xs text-foreground">
@@ -370,14 +400,16 @@ export function TiptapToolbar({
                 className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
               />
               {textStyleAttrs.highlight ? (
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => applyTextStyle({ highlight: null })}
                   aria-label={`${t('highlightColor')} ${t('optionDefault')}`}
                   className="text-xs text-muted-foreground hover:text-foreground"
                 >
                   {t('optionDefault')}
-                </button>
+                </Button>
               ) : null}
             </label>
             <Sep />

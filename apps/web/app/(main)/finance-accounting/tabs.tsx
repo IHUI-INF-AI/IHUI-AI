@@ -110,13 +110,15 @@ export function ClientsTab() {
       key: 'actions',
       title: t('actions'),
       render: (c) => (
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           className="text-size-caption text-brand-accent-deep underline disabled:opacity-50"
           disabled={createLedgerMut.isPending}
           onClick={() => createLedgerMut.mutate(c.id)}
         >
           {t('createLedger')}
-        </button>
+        </Button>
       ),
     },
   ]
@@ -265,18 +267,22 @@ export function VouchersTab({
         <div className="flex items-center gap-2">
           {v.status === 'draft' && (
             <>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 className="text-size-caption underline"
                 onClick={() => act.mutate({ id: v.id, kind: 'submit' })}
               >
                 {t('submitReview')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
                 className="text-size-caption underline"
                 onClick={() => act.mutate({ id: v.id, kind: 'post' })}
               >
                 {t('post')}
-              </button>
+              </Button>
             </>
           )}
           {v.status === 'posted' && (
@@ -335,18 +341,22 @@ export function VouchersTab({
                     <span className="text-muted-foreground">
                       {t('debit')} {v.totalDebit} / {t('credit')} {v.totalCredit}
                     </span>
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       className="text-size-caption text-success underline"
                       onClick={() => act.mutate({ id: v.id, kind: 'approve' })}
                     >
                       {t('approve')}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="bare"
+                      size="auto"
                       className="text-size-caption text-destructive underline"
                       onClick={() => act.mutate({ id: v.id, kind: 'reject' })}
                     >
                       {t('reject')}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -694,12 +704,14 @@ export function TaxTab({
       title: t('actions'),
       render: (task) =>
         nextStatus[task.status] ? (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             className="text-size-caption underline"
             onClick={() => advanceMut.mutate({ id: task.id, status: nextStatus[task.status]! })}
           >
             → {nextStatus[task.status]}
-          </button>
+          </Button>
         ) : null,
     },
   ]

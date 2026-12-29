@@ -128,14 +128,16 @@ export default function SubagentDetailClient() {
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         onClick={() => router.push('/subagents')}
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backList')}
-      </button>
+      </Button>
 
       <Card>
         <CardHeader className="p-3">

@@ -243,7 +243,9 @@ export function TaxProfileTab({
       render: (p) =>
         p.status === 'active' ? (
           <div className="flex items-center gap-2 whitespace-nowrap">
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className="text-size-caption underline"
               onClick={() =>
                 setEditing({
@@ -257,13 +259,15 @@ export function TaxProfileTab({
               }
             >
               {t('edit')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
               className="text-size-caption text-destructive underline"
               onClick={() => deactivate.mutate(p.id)}
             >
               {t('deactivate')}
-            </button>
+            </Button>
           </div>
         ) : null,
     },

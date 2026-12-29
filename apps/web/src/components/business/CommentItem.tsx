@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { ThumbsUp, MessageCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data'
 
@@ -82,10 +83,15 @@ function CommentItemImpl({
             <ThumbsUp className={cn('h-3.5 w-3.5', isLiked && 'fill-current')} />
             {likeCount > 0 && likeCount}
           </button>
-          <button onClick={onReply} className="flex items-center gap-1 hover:text-foreground">
+          <Button
+            variant="bare"
+            size="auto"
+            onClick={onReply}
+            className="flex items-center gap-1 hover:text-foreground"
+          >
             <MessageCircle className="h-3.5 w-3.5" />
             {t('reply')}
-          </button>
+          </Button>
         </div>
         {replies && replies.length > 0 && (
           <div className="mt-3 space-y-3 border-l-2 pl-3">

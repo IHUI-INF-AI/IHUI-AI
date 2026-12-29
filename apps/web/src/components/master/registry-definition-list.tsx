@@ -96,7 +96,9 @@ export function RegistryDefinitionList({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-[calc(var(--spacing-2xl)_+_var(--spacing-xs))] pb-6">
         {ctx.loading ? (
-          <p className="py-[calc(var(--spacing-4xl)_+_var(--spacing-lg))] text-center text-size-label text-master-ink-faint">{t('loading')}</p>
+          <p className="py-[calc(var(--spacing-4xl)_+_var(--spacing-lg))] text-center text-size-label text-master-ink-faint">
+            {t('loading')}
+          </p>
         ) : ctx.visibleItems.length === 0 ? (
           <div className="rounded-lg border border-line-divider bg-master-canvas py-[calc(var(--spacing-4xl)_+_var(--spacing-lg))] text-center">
             <p className="text-size-label text-master-ink-faint">
@@ -162,30 +164,36 @@ export function RegistryDefinitionList({
                           : item.status}
                   </span>
                   <div className="flex items-center gap-2.5 text-size-label">
-                    <button
+                    <Button
+                      variant="bare"
+                      size="auto"
                       type="button"
                       className="text-master-ink-muted transition hover:text-master-ink"
                       onClick={() => void ctx.inspect(item)}
                     >
                       {t('details')}
-                    </button>
+                    </Button>
                     {item.status !== 'deleted' && (
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         className="text-master-ink-muted transition hover:text-master-ink"
                         onClick={() => void ctx.toggle(item)}
                       >
                         {item.status === 'active' ? t('disable') : t('enable')}
-                      </button>
+                      </Button>
                     )}
                     {item.status !== 'deleted' && !item.isBuiltin && (
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         className="text-master-red transition hover:text-master-red"
                         onClick={() => void ctx.startDelete(item)}
                       >
                         {t('delete')}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>

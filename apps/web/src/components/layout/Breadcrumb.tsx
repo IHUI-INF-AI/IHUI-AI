@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronRight } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 export interface BreadcrumbItem {
@@ -39,12 +40,14 @@ export function Breadcrumb({ items, separator, className }: BreadcrumbProps) {
                   {item.label}
                 </a>
               ) : item.onClick && !isLast ? (
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   onClick={item.onClick}
                   className="whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {item.label}
-                </button>
+                </Button>
               ) : (
                 <span
                   className={cn(

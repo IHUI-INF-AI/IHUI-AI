@@ -220,7 +220,9 @@ export function MasterOrgChart({
                       ))}
                     </ul>
                     {!queryActive && list.length > ORG_PAGE_SIZE && (
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         onClick={() => toggleRole(key)}
                         className="mt-1 text-size-badge text-master-ink-subtle underline underline-offset-2 transition hover:text-master-ink"
@@ -232,7 +234,7 @@ export function MasterOrgChart({
                               shown: ORG_PAGE_SIZE,
                               total: list.length,
                             })}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )

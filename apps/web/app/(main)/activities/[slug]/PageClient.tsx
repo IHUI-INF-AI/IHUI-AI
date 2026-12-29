@@ -99,14 +99,16 @@ export default function ActivityDetailPage() {
   if (error || !data)
     return (
       <div className="mx-auto w-full max-w-4xl space-y-4 px-4">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => router.push('/activities')}
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
-        </button>
+        </Button>
         <ErrorState
           message={error ? tc('loadFailed') : t('notFound')}
           hint={toFriendlyOr(error, '')}
@@ -123,14 +125,16 @@ export default function ActivityDetailPage() {
 
   return (
     <div className="py-4 mx-auto w-full max-w-4xl space-y-4 px-4">
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         onClick={() => router.push('/activities')}
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}
-      </button>
+      </Button>
 
       <div className="overflow-hidden rounded-lg bg-card">
         {a.banner ? (

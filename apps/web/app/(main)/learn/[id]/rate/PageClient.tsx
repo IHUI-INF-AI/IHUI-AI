@@ -111,14 +111,16 @@ export default function CourseRatePage() {
   if (error)
     return (
       <div className="mx-auto w-full max-w-4xl space-y-4">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => router.push(`/learn/${id}`)}
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToCourse')}
-        </button>
+        </Button>
         <ErrorState
           message={t('loadFailed')}
           hint={toFriendlyOr(error, undefined)}

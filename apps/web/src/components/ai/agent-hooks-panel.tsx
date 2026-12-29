@@ -181,14 +181,16 @@ export function AgentHooksPanel() {
         <div className="flex items-center justify-between">
           <p className="text-label font-medium">{t('eventLog')}</p>
           {events.length > 0 && (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               data-testid="agent-hooks-clear-events"
               onClick={clearEvents}
               className="text-label text-muted-foreground transition-colors hover:text-foreground"
             >
               {t('clearLog')}
-            </button>
+            </Button>
           )}
         </div>
         {droppedEvents > 0 ? (

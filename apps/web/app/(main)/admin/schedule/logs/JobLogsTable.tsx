@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { FileClock } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { normalizeStatus } from './helpers'
 import type { JobLog } from './types'
@@ -91,12 +92,22 @@ export function JobLogsTable({ list, isLoading, onDetail, onDelete }: Props) {
       title: t('colActions'),
       render: (item) => (
         <div className="space-x-2">
-          <button className="text-primary hover:underline" onClick={() => onDetail(item)}>
+          <Button
+            variant="bare"
+            size="auto"
+            className="text-primary hover:underline"
+            onClick={() => onDetail(item)}
+          >
             {t('detail')}
-          </button>
-          <button className="text-destructive hover:underline" onClick={() => onDelete(item)}>
+          </Button>
+          <Button
+            variant="bare"
+            size="auto"
+            className="text-destructive hover:underline"
+            onClick={() => onDelete(item)}
+          >
             {t('delete')}
-          </button>
+          </Button>
         </div>
       ),
     },

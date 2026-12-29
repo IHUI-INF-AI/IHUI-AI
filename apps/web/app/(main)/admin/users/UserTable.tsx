@@ -118,10 +118,15 @@ function SortableUserRow({
         </Button>
       </td>
       <td className="px-4 py-2.5">
-        <button className="flex items-center gap-2" onClick={() => onQuickView(user)}>
+        <Button
+          variant="bare"
+          size="auto"
+          className="flex items-center gap-2"
+          onClick={() => onQuickView(user)}
+        >
           <Avatar src={user.avatar ?? undefined} name={name} size="sm" />
           <span className="font-medium hover:text-primary">{name}</span>
-        </button>
+        </Button>
       </td>
       <td className="px-4 py-2.5 text-muted-foreground">
         <div className="text-label">{user.phone || '-'}</div>

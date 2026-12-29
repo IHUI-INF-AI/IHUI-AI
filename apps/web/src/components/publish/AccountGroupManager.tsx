@@ -269,7 +269,9 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
             <Card key={g.group_id} className="overflow-hidden">
               <CardContent className="min-[640px]:p-3 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     className="flex flex-1 items-center gap-2 text-left"
                     onClick={() => toggleExpand(g.group_id)}
@@ -291,7 +293,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                     <span className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-label font-medium text-primary">
                       {g.memberCount}
                     </span>
-                  </button>
+                  </Button>
                   <div className="flex gap-1">
                     <Button
                       size="xs"

@@ -15,7 +15,7 @@ import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Eye } from '@/components/icons/lucide-safe'
 
 import { getHelpArticle, listHelpArticles } from '@ihui/api-client'
-import { Loading, Card, CardContent } from '@ihui/ui-react'
+import { Button, Loading, Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { cn } from '@/lib/utils'
 import { extractToc } from '@/lib/content'
@@ -100,14 +100,16 @@ export default function HelpArticlePage() {
   if (articleQ.error || !article) {
     return (
       <PageShell back={false} className="mx-auto w-full max-w-4xl">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => router.push('/help')}
           className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ChevronLeft className="h-4 w-4" />
           {t('backToList')}
-        </button>
+        </Button>
         <div className="rounded-lg bg-destructive/10 p-3 text-body text-destructive">
           {toFriendlyOr(articleQ.error, t('notFound'))}
         </div>
@@ -126,9 +128,7 @@ export default function HelpArticlePage() {
       </Link>
 
       <header className="space-y-2">
-        <h1 className="page-heading">
-          {article.title}
-        </h1>
+        <h1 className="page-heading">{article.title}</h1>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <BookOpen className="h-4 w-4" />

@@ -98,14 +98,18 @@ export default function AdminSearchHotWordsPage() {
       title: t('colActions'),
       render: (item) => (
         <div className="space-x-2">
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             className="text-primary hover:underline"
             onClick={() => toggleMut.mutate(item)}
             disabled={toggleMut.isPending}
           >
             {item.status === 1 ? t('disable') : t('enable')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
+            size="auto"
             className="text-destructive hover:underline"
             onClick={() => {
               void confirmDialog({
@@ -120,7 +124,7 @@ export default function AdminSearchHotWordsPage() {
             disabled={deleteMut.isPending}
           >
             {t('delete')}
-          </button>
+          </Button>
         </div>
       ),
     },

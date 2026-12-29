@@ -150,13 +150,15 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
             <MasterInlineNotice
               tone="error"
               action={
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => void loadList(false)}
                   className="underline underline-offset-2"
                 >
                   {t('retry')}
-                </button>
+                </Button>
               }
             >
               {listError}

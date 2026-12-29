@@ -137,13 +137,15 @@ export function AccountStatusCard({
             {loginPhase === 'expired' ? t('loginExpired') : t('loginWaiting')}
           </span>
           {loginPhase === 'expired' && (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               className="text-label text-primary hover:underline"
               onClick={onLogin}
             >
               {t('retryQr')}
-            </button>
+            </Button>
           )}
         </div>
       )}

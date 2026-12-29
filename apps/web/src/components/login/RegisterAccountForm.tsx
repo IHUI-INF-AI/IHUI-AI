@@ -233,7 +233,9 @@ export function RegisterAccountForm({
           {...register('account')}
         />
         {errors.account && (
-          <p className="text-label text-destructive">{resolveError(toUserFriendlyMessage(errors.account)!)}</p>
+          <p className="text-label text-destructive">
+            {resolveError(toUserFriendlyMessage(errors.account)!)}
+          </p>
         )}
       </div>
 
@@ -260,7 +262,9 @@ export function RegisterAccountForm({
           </Button>
         </div>
         {errors.code && (
-          <p className="text-label text-destructive">{resolveError(toUserFriendlyMessage(errors.code)!)}</p>
+          <p className="text-label text-destructive">
+            {resolveError(toUserFriendlyMessage(errors.code)!)}
+          </p>
         )}
       </div>
 
@@ -275,7 +279,9 @@ export function RegisterAccountForm({
         />
         <PasswordStrengthIndicator password={password} />
         {errors.password && (
-          <p className="text-label text-destructive">{resolveError(toUserFriendlyMessage(errors.password)!)}</p>
+          <p className="text-label text-destructive">
+            {resolveError(toUserFriendlyMessage(errors.password)!)}
+          </p>
         )}
       </div>
 
@@ -313,13 +319,15 @@ export function RegisterAccountForm({
 
       <p className="text-center text-body text-muted-foreground">
         {t('hasAccount')}{' '}
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => setMode('login')}
           className="font-medium text-primary hover:underline"
         >
           {t('toLogin')}
-        </button>
+        </Button>
       </p>
     </form>
   )

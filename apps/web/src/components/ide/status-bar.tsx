@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
+import { Button } from '@ihui/ui-react'
 import { AlertCircle, ChevronUp } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -44,34 +45,36 @@ export function StatusBar() {
 
   return (
     <div className="flex h-6 shrink-0 items-center gap-3 bg-foreground px-3 text-label text-background">
-      <button className="flex items-center gap-1 hover:opacity-80">
+      <Button variant="bare" size="auto" className="flex items-center gap-1 hover:opacity-80">
         <GitBranch className="h-3 w-3" />
         <span>{gitCurrentBranch}</span>
         <Tooltip content={syncTip}>
           <span className={cn('h-2 w-2 rounded', syncMeta.dot)} aria-label={syncTip} />
         </Tooltip>
-      </button>
+      </Button>
       {/* 2026-09-23 a11y 审计:原为无 onClick 的假按钮。接到 ide-workspace store 既有动作
           fetchDiffFiles(重跑 git diff 刷新变更列表)。可见文案随之从"同步"(git pull/push,
           本表面无实现)改为"刷新",与实际动作一致;文案复用既有键 ide.sourceControl.refresh。
           同批的分支钮/错误/警告/通知/Check 仍是假按钮,见 tests/ide-no-fake-affordance.test.tsx 基线。 */}
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         onClick={() => void fetchDiffFiles()}
         className="flex items-center gap-1 hover:opacity-80"
       >
         <RefreshCw className="h-3 w-3" />
         <span>{t('sourceControl.refresh')}</span>
-      </button>
+      </Button>
       <div className="flex items-center gap-2">
-        <button className="flex items-center gap-0.5 hover:opacity-80">
+        <Button variant="bare" size="auto" className="flex items-center gap-0.5 hover:opacity-80">
           <AlertCircle className="h-3 w-3" />
           <span>{errors}</span>
-        </button>
-        <button className="flex items-center gap-0.5 hover:opacity-80">
+        </Button>
+        <Button variant="bare" size="auto" className="flex items-center gap-0.5 hover:opacity-80">
           <AlertTriangle className="h-3 w-3" />
           <span>{warnings}</span>
-        </button>
+        </Button>
       </div>
 
       <div
@@ -91,18 +94,29 @@ export function StatusBar() {
         <span>UTF-8</span>
         <span>LF</span>
         <span>TypeScript</span>
-        <button aria-label={t('statusCheckPassed')} className="flex items-center gap-0.5 hover:opacity-80">
+        <Button
+          variant="bare"
+          size="auto"
+          aria-label={t('statusCheckPassed')}
+          className="flex items-center gap-0.5 hover:opacity-80"
+        >
           <Check className="h-3 w-3" />
-        </button>
-        <button className="relative flex items-center gap-0.5 hover:opacity-80">
+        </Button>
+        <Button
+          variant="bare"
+          size="auto"
+          className="relative flex items-center gap-0.5 hover:opacity-80"
+        >
           <Bell className="h-3 w-3" />
           {notifications > 0 && (
             <span className="ml-0.5 rounded-md bg-background px-1 text-size-badge leading-tight text-foreground">
               {notifications}
             </span>
           )}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="auto"
           onClick={switchTheme}
           className="flex items-center gap-0.5 hover:opacity-80"
           aria-label={t('statusBar.toggleTheme')}
@@ -110,7 +124,7 @@ export function StatusBar() {
           <span className={cn('transition-transform duration-300', themeAnim && 'rotate-180')}>
             {resolvedTheme === 'dark' ? <Sun className="h-3 w-3" /> : <Moon className="h-3 w-3" />}
           </span>
-        </button>
+        </Button>
       </div>
     </div>
   )

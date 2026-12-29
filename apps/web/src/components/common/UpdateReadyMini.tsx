@@ -9,6 +9,7 @@ import { RotateCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { UPDATE_PROMPT } from '@ihui/design-tokens'
 import { useUpdateMini } from '@ihui/shared/stores/update-mini-store'
+import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 /**
@@ -51,7 +52,9 @@ export function UpdateReadyMini({ collapsed = false }: { collapsed?: boolean }) 
 
   return (
     <Tooltip content={t('readyRestart')}>
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         data-testid="update-ready-mini"
         data-collapsed={collapsed ? 'true' : undefined}
@@ -71,7 +74,7 @@ export function UpdateReadyMini({ collapsed = false }: { collapsed?: boolean }) 
           />
           {!iconOnly && <span>{t('readyRestart')}</span>}
         </span>
-      </button>
+      </Button>
     </Tooltip>
   )
 }

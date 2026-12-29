@@ -11,7 +11,7 @@ import Link from 'next/link'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
@@ -256,13 +256,15 @@ export default function ResourceEditPage() {
           className="flex items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive"
         >
           <span>{tc('loadFailed')}（分类）</span>
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={() => void refetchCategories()}
             className="shrink-0 underline underline-offset-2 hover:text-foreground"
           >
             {tc('retry')}
-          </button>
+          </Button>
         </div>
       )}
 

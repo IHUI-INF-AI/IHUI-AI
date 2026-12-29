@@ -15,7 +15,15 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, Clock, Users, PlayCircle, Play, Check } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
+import {
+  Loading,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  TapTarget,
+} from '@ihui/ui-react'
 import { ProgressBar } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
@@ -96,14 +104,16 @@ export default function CourseDetailPage() {
     return (
       <div className="mx-auto w-full max-w-4xl space-y-4">
         {/* back-label-exempt: 返回箭头已由同一按钮内的 <ArrowLeft /> 矢量图标承担,此处「返回」只是紧随其后的文案标签,不存在"箭头位放文字"的图标 affordance */}
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => router.push('/learn')}
           className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>{t('detail.back')}</span>
-        </button>
+        </Button>
         <ErrorState
           message={error ? tc('loadFailed') : t('notFound')}
           hint={toFriendlyOr(error, undefined)}
