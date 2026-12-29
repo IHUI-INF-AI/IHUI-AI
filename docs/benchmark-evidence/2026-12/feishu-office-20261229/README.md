@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 19 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 20 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -30,6 +30,7 @@
 | 17 | 记录级公开链接 UI 入口（网格行内「复制记录链接」） | 见下方第十七轮 |
 | 18 | 高级权限第六刀：禁止分享链接 | 见下方第十八轮 |
 | 19 | 知识库 Wiki 第一刀（数据表 + `/api/wiki` 空间与树形页面 CRUD） | 见下方第十九轮 |
+| 20 | Wiki 第二刀：空间更新 + 页面移动排序 + 回收站恢复 | 见下方第二十轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -80,7 +81,7 @@
 | 3 | 电子表格「迷你图 Sparkline」 | `LarkCCM_Sheets_Sparkline_*`（6 键；Insert > Sparkline） | **第二轮已补**（折线/柱形/盈亏三型 + 写回 x14 扩展） | 已做 |
 | 4 | 多维表格「高级权限」 | `Bitable_AdvancedPermission`（13 键） | **第八轮第一刀**：`BitableDoc.permissions`（启用开关 + `readOnlyFieldIds`）→ 启用后只读字段：界面只读 + 批量编辑过滤 + 模型层 `updateBitableCell` 拒绝写入；**第九轮第二刀**：`blockExport` 禁止导出 CSV（导出按钮禁用 + `exportCsv` 兜底）；**第十轮第三刀**：`blockRecordCopy` 禁止复制记录（单条/批量复制入口禁用 + 处理器兜底）；**第十一轮第四刀**：`blockRecordDelete` 禁止删除记录（单条/批量删除入口禁用 + 处理器兜底）；**第十二轮第五刀**：`blockAddRecord` 禁止新增记录（新增记录按钮 / 导入 CSV 入口禁用 + 处理器兜底）；角色/行级/分享范围等未做 | 部分已做 |
 | 5 | 文档/记录「分享」体系（对外分享、自定义密码） | `LarkCCM_CM_CustomPassword`（18）、`ExSharing`（11）、`SharePanel`、`ShareSingleRecord` | **第四轮已补第一刀**：文件查看器「分享」按钮 → 复用 `/api/files/:id/share` 生成只读链接 + 新增 `/api/files/shared/:token/download` 公开下载；**第五轮已补分享管理**：`GET /api/files/:id/shares` + 文件查看器右上「分享」打开管理面板（列表 / 新建 / 复制 / 撤销）；**第六轮已补分享设置**：新建时可选「仅查看 / 可编辑」与有效期（永久 / 1 天 / 7 天 / 30 天，沿用 `expiresAt`），列表显示有效期；**第十三轮已补自定义密码**：`file_shares.password_hash` 迁移 + 创建分享可设访问密码（4~64 位，随机盐 sha256）+ 公开下载端点校验（`?pwd=` 或 `x-share-password` 头，失败 401），分享面板可填密码、列表显示「需密码」；**第十四轮已补对外分享落地页**：`GET /api/files/shared/:token/page` 服务端直出 HTML（文件名/大小/有效期 + 下载按钮，设密分享先出密码表单，错误提示重试），分享面板复制的链接改为落地页；**第十五轮已补单记录分享第一刀**：记录行内「复制记录内容」按钮（按字段名: 值复制到剪贴板，受「禁止复制记录」权限约束）；**第十六轮已补记录级公开链接（API 侧）**：落地页 `?record=<id>` 对 `.ibase` 文件展示该记录字段行；**第十七轮已补 UI 入口**：`.ibase` 编辑网格行内新增「复制记录链接」按钮（复用文件分享 token 拼 `?record=`）；**第十八轮第六刀**：`blockShare` 禁止分享记录链接（按钮禁用 + 处理器兜底） | 已做（记录级+6 项权限） |
-| 6 | 知识库 Wiki（权限/存储/移动/回收站/主页模板） | `LarkCCM_Wiki_*`（116 键） | **第十九轮第一刀**：`wiki_spaces` / `wiki_pages` 两表 + 迁移 + `/api/wiki` 8 条路由（空间列表/新建/软删、页面列表+树、新建/详情/更新/级联软删），按 owner + public/private 鉴权；Web/RN 页面、移动/回收站/主页模板未做 | 部分已做（后端） |
+| 6 | 知识库 Wiki（权限/存储/移动/回收站/主页模板） | `LarkCCM_Wiki_*`（116 键） | **第十九轮第一刀**：`wiki_spaces` / `wiki_pages` 两表 + 迁移 + `/api/wiki` 8 条路由（空间列表/新建/软删、页面列表+树、新建/详情/更新/级联软删），按 owner + public/private 鉴权；**第二十轮第二刀**：`PATCH /spaces/:id` 更新空间、`POST /pages/:id/move` 移动+同级重排（防挂到子孙下）、`GET /spaces/:id/trash` 回收站、`POST /pages/:id/restore` 恢复（父缺失挂根）；Web/RN 页面未做 | 部分已做（后端） |
 | 7 | 多维表格「订阅记录」 | `Bitable_SubscribeRecords`（3 键） | 无 | P2 |
 | 8 | 多维表格「机器人 / 插件」 | `Bitable_ChatBot`（4 键）、`MiniAppsInBase`（2 键） | 无 | P2 |
 | 9 | 思维笔记 / 画板 | `common.unnamed_mindnote`、`LarkCCM_Docx_Board`（画板） | 无 | P2 |
@@ -241,6 +242,18 @@
 - 测试：`apps/api/src/services/__tests__/wiki-service.test.ts` 2 例（组树含孤儿与成环、后代收集）通过
 - 检查：eslint 0 error；API tsc 无 wiki 相关错误
 - 未做（下一步）：Web/RN 知识库页面（受「Web 页面 = RN 原生屏」红线需同批）、页面移动/排序 UI、回收站恢复、主页模板
+
+### 第二十轮落地（2026-12-29 续）：知识库 Wiki 第二刀（空间更新 + 移动排序 + 回收站）
+
+- `apps/api/src/services/wiki-service.ts`：新增 `isWikiDescendant(pages, ancestorId, nodeId)`（带成环保护）
+- `apps/api/src/routes/wiki.ts` 新增 4 条路由：
+  - `PATCH /spaces/:spaceId`：改名称/描述/可见性（仅创建者）
+  - `POST /pages/:pageId/move`：`{ parentId?, sortOrder? }` 移动页面并把目标同级按顺序重排，拒绝挂到自己/自己的子孙下面
+  - `GET /spaces/:spaceId/trash`：回收站（软删页面列表）
+  - `POST /pages/:pageId/restore`：恢复页面（父页面不在时挂回根）
+- 测试：`wiki-service.test.ts` 新增第 3 例（isWikiDescendant 子树与防环），3/3 通过
+- 检查：eslint 0 error
+- 未做：Web/RN 页面、主页模板
 
 ## 七、复现方式
 

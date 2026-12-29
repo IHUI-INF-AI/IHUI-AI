@@ -81,3 +81,23 @@ export function collectWikiDescendantIds(
   }
   return result
 }
+
+/** 判断 nodeId 是否位于 ancestorId 的子树下（含祖先自身为 true？不，不含自身）。 */
+export function isWikiDescendant(
+  pages: ReadonlyArray<{ id: string; parentId: string | null }>,
+  ancestorId: string,
+  nodeId: string,
+): boolean {
+  if (ancestorId === nodeId) return false
+  const parentOf = new Map<string, string | null>()
+  for (const page of pages) parentOf.set(page.id, page.parentId ?? null)
+  let cursor = parentOf.get(nodeId) ?? null
+  const seen = new Set<string>()
+  while (cursor) {
+    if (cursor === ancestorId) return true
+    if (seen.has(cursor)) return false
+    seen.add(cursor)
+    cursor = parentOf.get(cursor) ?? null
+  }
+  return false
+}

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
-import { buildWikiTree, collectWikiDescendantIds } from '../wiki-service'
+import { buildWikiTree, collectWikiDescendantIds, isWikiDescendant } from '../wiki-service'
 
 describe('知识库 Wiki 页面树', () => {
   it('按 parentId 组树，同级按 sortOrder 排，父缺失/成环降级为根', () => {
@@ -44,5 +44,21 @@ describe('知识库 Wiki 页面树', () => {
       'root',
     )
     expect(new Set(ids)).toEqual(new Set(['c1', 'c2', 'c1a']))
+  })
+
+  it('isWikiDescendant 识别子树关系并防环', () => {
+    const pages = [
+      { id: 'root', parentId: null },
+      { id: 'a', parentId: 'root' },
+      { id: 'a1', parentId: 'a' },
+      { id: 'x', parentId: 'y' },
+      { id: 'y', parentId: 'x' },
+    ]
+    expect(isWikiDescendant(pages, 'root', 'a1')).toBe(true)
+    expect(isWikiDescendant(pages, 'a', 'a1')).toBe(true)
+    expect(isWikiDescendant(pages, 'a1', 'a')).toBe(false)
+    expect(isWikiDescendant(pages, 'a', 'a')).toBe(false)
+    expect(isWikiDescendant(pages, 'root', 'x')).toBe(false)
+    expect(isWikiDescendant(pages, 'x', 'y')).toBe(true)
   })
 })

@@ -19,13 +19,13 @@
  */
 
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
-import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../db/index.js'
 import { WIKI_VISIBILITIES, wikiPages, wikiSpaces } from '@ihui/database'
 import { authenticate } from '../plugins/auth.js'
 import { parseOrThrow, success, error } from '../utils/response.js'
-import { buildWikiTree, collectWikiDescendantIds } from '../services/wiki-service.js'
+import { buildWikiTree, collectWikiDescendantIds, isWikiDescendant } from '../services/wiki-service.js'
 
 /** 登录校验(authenticate 失败 → 401;成功后 request.userId 可用) */
 async function requireLogin(request: FastifyRequest, reply: FastifyReply): Promise<void> {
@@ -56,6 +56,17 @@ const updatePageSchema = z.object({
   title: z.string().trim().min(1, '页面标题不能为空').max(255).optional(),
   content: z.string().max(200_000).optional(),
   parentId: z.uuid({ error: '无效的父页面 ID' }).nullish(),
+})
+
+const updateSpaceSchema = z.object({
+  name: z.string().trim().min(1, '知识库名称不能为空').max(128).optional(),
+  description: z.string().trim().max(500).nullish(),
+  visibility: z.enum(WIKI_VISIBILITIES).optional(),
+})
+
+const movePageSchema = z.object({
+  parentId: z.uuid({ error: '无效的父页面 ID' }).nullish(),
+  sortOrder: z.number().int().min(0).max(10_000).optional(),
 })
 
 async function findVisibleSpace(spaceId: string, userId: string) {
@@ -307,5 +318,144 @@ export const wikiRoutes: FastifyPluginAsync = async (app) => {
       .set({ deletedAt: now, updatedAt: now })
       .where(inArray(wikiPages.id, ids))
     return reply.send(success({ deleted: ids.length }))
+  })
+
+  // PATCH /spaces/:spaceId — 更新知识库名称/描述/可见性（仅创建者）
+  app.patch('/spaces/:spaceId', { preHandler: requireLogin }, async (request, reply) => {
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '请先登录'))
+    const { spaceId } = parseOrThrow(spaceIdParamSchema, request.params)
+    const space = await findVisibleSpace(spaceId, userId)
+    if (!space) return reply.status(404).send(error(404, '知识库不存在'))
+    if (space.ownerId !== userId) {
+      return reply.status(403).send(error(403, '只有创建者可以修改知识库'))
+    }
+    const body = parseOrThrow(updateSpaceSchema, request.body)
+    const patch: Record<string, unknown> = { updatedAt: new Date() }
+    if (body.name !== undefined) patch.name = body.name
+    if (body.description !== undefined) patch.description = body.description ?? null
+    if (body.visibility !== undefined) patch.visibility = body.visibility
+    const updated = await db
+      .update(wikiSpaces)
+      .set(patch)
+      .where(eq(wikiSpaces.id, spaceId))
+      .returning()
+    return reply.send(success({ space: updated[0] }))
+  })
+
+  // POST /pages/:pageId/move — 移动页面到指定父页面并调整同级顺序（仅创建者）
+  app.post('/pages/:pageId/move', { preHandler: requireLogin }, async (request, reply) => {
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '请先登录'))
+    const { pageId } = parseOrThrow(pageIdParamSchema, request.params)
+    const page = await findActivePage(pageId)
+    if (!page) return reply.status(404).send(error(404, '页面不存在'))
+    const spaceRows = await db
+      .select()
+      .from(wikiSpaces)
+      .where(and(eq(wikiSpaces.id, page.spaceId), isNull(wikiSpaces.deletedAt)))
+      .limit(1)
+    const space = spaceRows[0]
+    if (!space || space.ownerId !== userId) {
+      return reply.status(403).send(error(403, '只有创建者可以移动页面'))
+    }
+    const body = parseOrThrow(movePageSchema, request.body)
+    const nextParentId = body.parentId ?? null
+    if (nextParentId === pageId) {
+      return reply.status(400).send(error(400, '不能把页面挂到自己下面'))
+    }
+    const allPages = await db
+      .select({ id: wikiPages.id, parentId: wikiPages.parentId })
+      .from(wikiPages)
+      .where(and(eq(wikiPages.spaceId, page.spaceId), isNull(wikiPages.deletedAt)))
+    if (nextParentId) {
+      if (!allPages.some((item) => item.id === nextParentId)) {
+        return reply.status(400).send(error(400, '父页面不存在'))
+      }
+      if (isWikiDescendant(allPages, pageId, nextParentId)) {
+        return reply.status(400).send(error(400, '不能移动到自己的子页面下'))
+      }
+    }
+    const siblings = allPages
+      .filter((item) => item.id !== pageId && (item.parentId ?? null) === nextParentId)
+    const orderedIds = siblings.map((item) => item.id)
+    const insertAt =
+      typeof body.sortOrder === 'number'
+        ? Math.max(0, Math.min(orderedIds.length, Math.floor(body.sortOrder)))
+        : orderedIds.length
+    orderedIds.splice(insertAt, 0, pageId)
+    const now = new Date()
+    for (let index = 0; index < orderedIds.length; index += 1) {
+      const id = orderedIds[index] as string
+      if (id === pageId) {
+        await db
+          .update(wikiPages)
+          .set({ parentId: nextParentId, sortOrder: index, updatedBy: userId, updatedAt: now })
+          .where(eq(wikiPages.id, pageId))
+      } else {
+        await db.update(wikiPages).set({ sortOrder: index }).where(eq(wikiPages.id, id))
+      }
+    }
+    return reply.send(success({ moved: true, parentId: nextParentId, sortOrder: insertAt }))
+  })
+
+  // GET /spaces/:spaceId/trash — 回收站（已软删页面）
+  app.get('/spaces/:spaceId/trash', { preHandler: requireLogin }, async (request, reply) => {
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '请先登录'))
+    const { spaceId } = parseOrThrow(spaceIdParamSchema, request.params)
+    const space = await findVisibleSpace(spaceId, userId)
+    if (!space) return reply.status(404).send(error(404, '知识库不存在'))
+    const rows = await db
+      .select({
+        id: wikiPages.id,
+        parentId: wikiPages.parentId,
+        title: wikiPages.title,
+        deletedAt: wikiPages.deletedAt,
+      })
+      .from(wikiPages)
+      .where(and(eq(wikiPages.spaceId, spaceId), isNotNull(wikiPages.deletedAt)))
+      .orderBy(desc(wikiPages.deletedAt))
+    return reply.send(success({ pages: rows }))
+  })
+
+  // POST /pages/:pageId/restore — 从回收站恢复页面（父页面不存在时挂回根）
+  app.post('/pages/:pageId/restore', { preHandler: requireLogin }, async (request, reply) => {
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '请先登录'))
+    const { pageId } = parseOrThrow(pageIdParamSchema, request.params)
+    const rows = await db.select().from(wikiPages).where(eq(wikiPages.id, pageId)).limit(1)
+    const page = rows[0]
+    if (!page || !page.deletedAt) return reply.status(404).send(error(404, '页面不存在或不在回收站'))
+    const spaceRows = await db
+      .select()
+      .from(wikiSpaces)
+      .where(and(eq(wikiSpaces.id, page.spaceId), isNull(wikiSpaces.deletedAt)))
+      .limit(1)
+    const space = spaceRows[0]
+    if (!space || space.ownerId !== userId) {
+      return reply.status(403).send(error(403, '只有创建者可以恢复页面'))
+    }
+    let nextParentId = page.parentId ?? null
+    if (nextParentId) {
+      const parentRows = await db
+        .select({ id: wikiPages.id })
+        .from(wikiPages)
+        .where(
+          and(
+            eq(wikiPages.id, nextParentId),
+            eq(wikiPages.spaceId, page.spaceId),
+            isNull(wikiPages.deletedAt),
+          ),
+        )
+        .limit(1)
+      if (!parentRows[0]) nextParentId = null
+    }
+    const restored = await db
+      .update(wikiPages)
+      .set({ deletedAt: null, parentId: nextParentId, updatedBy: userId, updatedAt: new Date() })
+      .where(eq(wikiPages.id, pageId))
+      .returning()
+    return reply.send(success({ page: restored[0] }))
   })
 }
