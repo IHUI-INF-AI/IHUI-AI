@@ -69,7 +69,7 @@ describe('对话输入框底栏按钮跨端一致性锁(Web 基准)', () => {
     expect(rn).not.toContain('voiceNoteNode')
     expect(rn).not.toContain('icon-lg')
     // 回退语音钮未传 micLabel 也必须是 32×32 的 AudioLines(不再画 Mic 轮廓)
-    expect(rn).toMatch(/variant=\{micActive \? 'tertiary' : 'icon-muted'\}[\s\S]{0,120}size="icon-sm"/)
+    expect(rn).toMatch(/variant=\{micActive \? 'tertiary' : 'icon-muted'\}[\s\S]{0,120}size="icon"/)
     // 模型名上限与 Web max-w-40 同值（允许同文件具名常量,禁止改档）
     const chipMax =
       rn.includes('maxWidth: 160') ||
@@ -139,7 +139,9 @@ describe('对话输入框底栏按钮跨端一致性锁(Web 基准)', () => {
     expect(rnInput).not.toContain('onInterruptAndSend')
     expect(rnInput).toContain('testID="send-button"')
     expect(rnInput).toContain('testID="stop-button"')
-    expect(rnInput).toContain('const sendInShellNode = streamingControllable ? stopButtonNode : sendButtonNode')
+    expect(rnInput).toContain(
+      'const sendInShellNode = streamingControllable ? stopButtonNode : sendButtonNode',
+    )
     expect(rnInput).not.toContain('styles.sendCluster')
     expect(rnInput).not.toContain('hasDraft ? sendButtonNode')
     expect(rnInput).toContain("returnKeyType={streamingControllable ? 'send' : 'default'}")

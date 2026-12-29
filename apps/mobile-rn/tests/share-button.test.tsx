@@ -67,14 +67,14 @@ afterEach(() => {
 })
 
 describe('ShareButton:RN 唯一分享按钮', () => {
-  it('无文案:纯图标按钮,缺省 icon-muted / icon-sm,图标取主题次级色', () => {
+  it('无文案:纯图标按钮,缺省 icon-muted / icon,图标取主题次级色', () => {
     const onPress = vi.fn()
     const { container, queryByText } = render(
       <ShareButton accessibilityLabel="分享" onPress={onPress} />,
     )
     const btn = container.querySelector('button')!
     expect(btn.getAttribute('data-variant')).toBe('icon-muted')
-    expect(btn.getAttribute('data-size')).toBe('icon-sm')
+    expect(btn.getAttribute('data-size')).toBe('icon')
     expect(btn.getAttribute('aria-label')).toBe('分享')
     expect(queryByText('分享')).toBeNull()
     expect(mocks.share2Props.length).toBeGreaterThan(0)
