@@ -226,7 +226,9 @@ describe('IP 白名单闸门 —— 新登录腿', () => {
     expect(res.statusCode).toBe(200)
     expect(signedIn()).toBe(true)
     expect(m.saveRefreshToken).toHaveBeenCalledTimes(1)
-    expect(m.insertRow).not.toHaveBeenCalled()
+    // 2026-12 登录成功后统一写安全审计 login_success（与密码/扫码/通行密钥同口径）
+    expect(m.insertRow).toHaveBeenCalledTimes(1)
+    expect((m.insertRow.mock.calls[0]![0].row as Record<string, unknown>).action).toBe('login_success')
   })
 
   it('来源 IP 命中白名单 ⇒ 放行', async () => {
