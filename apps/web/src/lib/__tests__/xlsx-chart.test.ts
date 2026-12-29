@@ -79,6 +79,7 @@ describe('xlsx-chart', () => {
       ],
     })
     expect(xlsxChartPreviewData(rows, 'A1:C3', 'pie')?.series).toHaveLength(1)
+    expect(xlsxChartPreviewData(rows, 'A1:C3', 'doughnut')?.series).toHaveLength(1)
   })
 
   it('为工作表生成图表、绘图、关系与内容类型并支持同一工作表添加多个图表', async () => {
@@ -218,6 +219,31 @@ describe('xlsx-chart', () => {
     const types = await zip.file('[Content_Types].xml')!.async('string')
     expect(types).not.toContain('/xl/charts/chart1.xml')
     expect(await readXlsxCharts(removed.bytes!)).toEqual([])
+  })
+
+  it('环形图生成 doughnutChart 且仅取单系列，读取回类型并支持改回柱状图', async () => {
+    const original = await makeWorkbook()
+    const added = await patchXlsxCharts(original, [
+      { ...barChart, type: 'doughnut', title: '销量占比' },
+    ])
+    expect(added.reason).toBeUndefined()
+    const zip = await JSZip.loadAsync(added.bytes!)
+    const chartXml = await zip.file('xl/charts/chart1.xml')!.async('string')
+    expect(chartXml).toContain('<c:doughnutChart>')
+    expect(chartXml).toContain('<c:holeSize val="50"/>')
+    expect(chartXml).not.toContain('<c:catAx>')
+    expect(chartXml.match(/<c:ser\b/g)).toHaveLength(1)
+    const drafts = await readXlsxCharts(added.bytes!)
+    expect(drafts[0]).toMatchObject({ type: 'doughnut', title: '销量占比' })
+
+    const updated = await patchXlsxCharts(added.bytes!, [
+      { ...drafts[0]!, type: 'bar', title: '销量占比' },
+    ])
+    expect(updated.reason).toBeUndefined()
+    const zip2 = await JSZip.loadAsync(updated.bytes!)
+    const chartXml2 = await zip2.file('xl/charts/chart1.xml')!.async('string')
+    expect(chartXml2).toContain('<c:barChart>')
+    expect(chartXml2).not.toContain('<c:doughnutChart>')
   })
 
   it('拒绝非法数据区域且不破坏工作簿', async () => {

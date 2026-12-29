@@ -9,7 +9,7 @@ import { rnRadius } from '@ihui/design-tokens'
 
 const COLORS = ['#2563EB', '#DC2626', '#16A34A', '#D97706', '#7C3AED', '#0891B2']
 
-/** 表格图表实时预览：按区域数据绘制柱状/折线/面积/饼图。 */
+/** 表格图表实时预览：按区域数据绘制柱状/折线/面积/饼图/环形图。 */
 export function XlsxChartPreview({
   type,
   title,
@@ -35,7 +35,8 @@ export function XlsxChartPreview({
   const plotW = plotRight - plotLeft
   const plotH = plotBottom - plotTop
   const groupW = plotW / categories.length
-  const isPie = type === 'pie'
+  const isDoughnut = type === 'doughnut'
+  const isPie = type === 'pie' || isDoughnut
   const isLine = type === 'line' || type === 'area'
   const pieTotal = Math.max(
     1,
@@ -80,6 +81,20 @@ export function XlsxChartPreview({
             const x2 = cx + r * Math.cos(end)
             const y2 = cy + r * Math.sin(end)
             const large = end - start > Math.PI ? 1 : 0
+            if (isDoughnut) {
+              const inner = r * 0.58
+              const ix1 = cx + inner * Math.cos(end)
+              const iy1 = cy + inner * Math.sin(end)
+              const ix2 = cx + inner * Math.cos(start)
+              const iy2 = cy + inner * Math.sin(start)
+              return (
+                <path
+                  key={index}
+                  d={`M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} L ${ix1} ${iy1} A ${inner} ${inner} 0 ${large} 0 ${ix2} ${iy2} Z`}
+                  fill={COLORS[index % COLORS.length]}
+                />
+              )
+            }
             return (
               <path
                 key={index}

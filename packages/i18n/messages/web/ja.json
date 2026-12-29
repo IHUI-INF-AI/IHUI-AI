@@ -50384,6 +50384,7 @@
     "chartTypeLine": "折れ線グラフ",
     "chartTypePie": "円グラフ",
     "chartTypeArea": "面グラフ",
+    "chartTypeDoughnut": "ドーナツグラフ",
     "chartTitleLabel": "グラフのタイトル",
     "chartTitlePlaceholder": "グラフのタイトルを入力",
     "chartRangeLabel": "データ範囲",

@@ -5,7 +5,7 @@
 import type JSZip from 'jszip'
 import type { XlsxPatchResult } from './xlsx-revision'
 
-export type XlsxChartType = 'bar' | 'line' | 'pie' | 'area'
+export type XlsxChartType = 'bar' | 'line' | 'pie' | 'area' | 'doughnut'
 
 export interface XlsxChartAnchor {
   /** 图表左上角所在列（0 基）。 */
@@ -145,7 +145,7 @@ export function xlsxChartPreviewData(
       name: cell(rect.r1, col).trim() || `系列 ${col - rect.c1}`,
       values,
     })
-    if (type === 'pie') break
+    if (type === 'pie' || type === 'doughnut') break
   }
   return { categories, series }
 }
@@ -157,7 +157,7 @@ function quotedSheet(sheetName: string): string {
 function buildChartXml(chart: XlsxChartDraft, rect: RangeRect): string {
   const sheet = quotedSheet(chart.sheetName)
   const seriesXml: string[] = []
-  const lastCol = chart.type === 'pie' ? rect.c1 + 1 : rect.c2
+  const lastCol = chart.type === 'pie' || chart.type === 'doughnut' ? rect.c1 + 1 : rect.c2
   for (let col = rect.c1 + 1; col <= lastCol; col += 1) {
     const index = col - rect.c1 - 1
     const colName = colLetters(col)
@@ -176,11 +176,13 @@ function buildChartXml(chart: XlsxChartDraft, rect: RangeRect): string {
       ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:lineChart>`
       : chart.type === 'pie'
         ? `<c:pieChart><c:varyColors val="1"/>${seriesXml.join('')}</c:pieChart>`
-        : chart.type === 'area'
-          ? `<c:areaChart><c:grouping val="standard"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:areaChart>`
-          : `<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:barChart>`
+        : chart.type === 'doughnut'
+          ? `<c:doughnutChart><c:varyColors val="1"/>${seriesXml.join('')}<c:holeSize val="50"/></c:doughnutChart>`
+          : chart.type === 'area'
+            ? `<c:areaChart><c:grouping val="standard"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:areaChart>`
+            : `<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:varyColors val="0"/>${seriesXml.join('')}<c:axId val="1001"/><c:axId val="1002"/></c:barChart>`
   const axesXml =
-    chart.type === 'pie'
+    chart.type === 'pie' || chart.type === 'doughnut'
       ? ''
       : `<c:catAx><c:axId val="1001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="1002"/></c:catAx><c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="1001"/></c:valAx>`
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:lang val="zh-CN"/><c:roundedCorners val="0"/><c:chart>${titleXml}<c:plotArea><c:layout/>${chartTypeXml}${axesXml}</c:plotArea><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart></c:chartSpace>`
@@ -310,6 +312,7 @@ function escapeRegExp(value: string): string {
 
 function chartTypeOfXml(xml: string): XlsxChartType | null {
   const has = (tag: string) => new RegExp(`<(?:[A-Za-z0-9_]+:)?${tag}\\b`).test(xml)
+  if (has('doughnutChart')) return 'doughnut'
   if (has('pieChart')) return 'pie'
   if (has('lineChart')) return 'line'
   if (has('areaChart')) return 'area'

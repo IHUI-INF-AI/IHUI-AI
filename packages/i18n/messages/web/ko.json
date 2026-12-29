@@ -50384,6 +50384,7 @@
     "chartTypeLine": "꺾은선형 차트",
     "chartTypePie": "원형 차트",
     "chartTypeArea": "영역형 차트",
+    "chartTypeDoughnut": "도넛형 차트",
     "chartTitleLabel": "차트 제목",
     "chartTitlePlaceholder": "차트 제목 입력",
     "chartRangeLabel": "데이터 범위",
