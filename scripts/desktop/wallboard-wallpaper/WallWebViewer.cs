@@ -413,16 +413,17 @@ namespace IHUIWallpaper
         private const string WallpaperLayoutScript =
             "try{localStorage.setItem('sidebar-collapsed','true');}catch(e){}";
 
-        // 壁纸沉浸样式（仅 admin 大屏）：只在监控大屏实际渲染时隐藏页面外壳（工作区标签条、
-        // 监控版块导航、大屏页头里的「监控面板/数据大屏/成本利润」切换器），让大屏从屏幕顶端铺满；
-        // 用 :has(.wb-root) 限定，切到其它页面时外壳照常可见。
+        // 壁纸沉浸样式（仅 admin 大屏，覆盖「生产监控大屏 .wb-root」与「模型成本利润大屏 .quant-live-header-aura」两个视图）：
+        // 只在两种大屏实际渲染时隐藏页面外壳（工作区标签条、监控版块导航、外层滚动条），让大屏从屏幕顶端铺满；
+        // 同时把页面自带的视图切换器保留在页头并隐藏非大屏的「监控面板」选项，只留「数据大屏」「成本利润」两个切换按钮。
         private const string WallpaperCss =
-            "html:has(.wb-root) [data-global-topbar]{display:none!important}" +
-            "html:has(.wb-root) nav.admin-workspace-nav{display:none!important}" +
-            "html:has(.wb-root) .wb-header [role=tablist]{display:none!important}" +
-            "html:has(.wb-root) .wb-scroll-host{scrollbar-width:none}" +
-            "html:has(.wb-root) .wb-scroll-host::-webkit-scrollbar{display:none!important}" +
-            "html.ihui-wallpaper-boot:has(.wb-root) [data-testid=ai-panel-root]{display:none!important}";
+            "html:has(.wb-root,.quant-live-header-aura) [data-global-topbar]{display:none!important}" +
+            "html:has(.wb-root,.quant-live-header-aura) nav.admin-workspace-nav{display:none!important}" +
+            "html:has(.wb-root,.quant-live-header-aura) .wb-scroll-host{scrollbar-width:none}" +
+            "html:has(.wb-root,.quant-live-header-aura) .wb-scroll-host::-webkit-scrollbar{display:none!important}" +
+            "html:has(.wb-root) .wb-header [role=tablist]>button:first-child{display:none!important}" +
+            "html:has(.quant-live-header-aura) [role=tablist]>button:first-child{display:none!important}" +
+            "html.ihui-wallpaper-boot:has(.wb-root,.quant-live-header-aura) [data-testid=ai-panel-root]{display:none!important}";
 
         private const string WallpaperCssScript =
             "(function(){var css='" + WallpaperCss + "';function add(){if(!document.documentElement)return false;" +

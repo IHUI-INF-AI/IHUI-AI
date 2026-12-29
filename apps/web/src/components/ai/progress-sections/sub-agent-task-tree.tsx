@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Button, AlertCircle } from '@/components/icons/lucide-safe'
+import { AlertCircle } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import {
   Bot,
@@ -34,7 +34,7 @@ import { formatDuration } from './foldable-section'
 import { useKeyedCopyFeedback } from '@/hooks/use-copy-feedback'
 import { formatTokenCount } from '@ihui/shared/utils'
 import { useLiveElapsed } from '@/components/chat/stream/stream-ui'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 // 通用状态语义(running/done/failed)从真相源取,与全端一致;
 // spawned/dead 是子代理域专属态(真相源无 1:1 key),保留原字形。

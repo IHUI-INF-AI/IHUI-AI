@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Button, ChevronDown } from '@/components/icons/lucide-safe'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -23,7 +23,7 @@ import {
   XCircle,
 } from 'lucide-react'
 
-import { Loading, Card, CardContent, Label, NativeSelect, Input } from '@ihui/ui-react'
+import { Button, Loading, Card, CardContent, Label, NativeSelect, Input } from '@ihui/ui-react'
 import { uploadFileMultipart, resolveFileUrl } from '@ihui/api-client'
 
 import { AiAlert } from '@/components/ai/ai-assist'

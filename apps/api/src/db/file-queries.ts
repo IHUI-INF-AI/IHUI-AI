@@ -35,7 +35,14 @@ export async function canAccessFile(userId: string, file: File): Promise<boolean
     .from(projectMembers)
     .where(and(eq(projectMembers.projectId, file.projectId), eq(projectMembers.userId, userId)))
     .limit(1)
-  return member.length > 0
+  if (member.length > 0) return true
+  // 2026-12-29 协作成员角色：被文件所有者加入为成员的登录用户可访问该文件
+  const sharedMember = await db
+    .select({ id: fileShares.id })
+    .from(fileShares)
+    .where(and(eq(fileShares.fileId, file.id), eq(fileShares.sharedWith, userId)))
+    .limit(1)
+  return sharedMember.length > 0
 }
 
 // =============================================================================
