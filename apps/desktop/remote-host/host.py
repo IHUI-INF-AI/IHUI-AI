@@ -93,7 +93,7 @@ def load_media_modules() -> bool:
 
             # 2026-12-29 生产根因：dxcam 的顶层 import 会同步枚举 DXGI 输出并可能卡死在
             # COM 调用里，进而长期占住媒体加载锁，导致进程在线却永远 0 帧。这里不再预加载
-            # dxcam，只在真正选择 DXGI 抓屏时由 _get_dxcam_camera 按需导入；GDI 兜底路径
+            # dxcam，只在真正选择 DXGI 抓屏时由 _get_dxcam_camera 按需导入；已彻底删除 GDI/mss 30 帧兜底路径
             # 完全不碰 dxcam。
             _dxcam = None
 
@@ -1407,71 +1407,6 @@ def requested_fps(value, fallback: int = 60) -> int:
 
 _CAPTURE_CAM_LOCK = threading.Lock()
 _CAPTURE_CAMS: dict[int, object] = {}
-_GDI_FALLBACK_MARKER = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host-prefer-gdi")
-_CAPTURE_STALL_FALLBACK = {"prefer_gdi": False, "at": 0.0}
-_GDI_FALLBACK_TTL_SEC = 10.0
-
-
-def _boot_epoch_seconds() -> int:
-    try:
-        if sys.platform == "win32":
-            kernel32 = ctypes.windll.kernel32
-            kernel32.GetTickCount64.restype = ctypes.c_ulonglong
-            ticks_ms = int(kernel32.GetTickCount64())
-            return int(time.time() - ticks_ms / 1000.0)
-    except Exception:  # noqa: BLE001
-        pass
-    return 0
-
-
-def _mark_gdi_fallback(reason: str) -> None:
-    """记录 DXGI 本次卡顿：短暂走 GDI 保连接，超时后自动重试 DXGI 60 帧。"""
-    _CAPTURE_STALL_FALLBACK["prefer_gdi"] = True
-    _CAPTURE_STALL_FALLBACK["at"] = time.monotonic()
-    try:
-        os.makedirs(os.path.dirname(_GDI_FALLBACK_MARKER), exist_ok=True)
-        with open(_GDI_FALLBACK_MARKER, "w", encoding="utf-8") as fh:
-            fh.write(str(_boot_epoch_seconds()))
-        print(
-            f"[host] 已记录 GDI 兜底抓屏（{reason}），"
-            f"{int(_GDI_FALLBACK_TTL_SEC)} 秒后自动重试 DXGI 60 帧",
-            flush=True,
-        )
-    except Exception as exc:  # noqa: BLE001
-        print(f"[host] 记录 GDI 兜底标记失败：{exc}", flush=True)
-
-
-def _prefer_gdi_capture() -> bool:
-    if _CAPTURE_STALL_FALLBACK["prefer_gdi"]:
-        age = time.monotonic() - float(_CAPTURE_STALL_FALLBACK.get("at") or 0.0)
-        if age < _GDI_FALLBACK_TTL_SEC:
-            return True
-        _CAPTURE_STALL_FALLBACK["prefer_gdi"] = False
-        _CAPTURE_STALL_FALLBACK["at"] = 0.0
-    try:
-        with open(_GDI_FALLBACK_MARKER, "r", encoding="utf-8") as fh:
-            saved = int((fh.read() or "0").strip())
-        current = _boot_epoch_seconds()
-        try:
-            age = max(0.0, time.time() - os.path.getmtime(_GDI_FALLBACK_MARKER))
-        except OSError:
-            age = _GDI_FALLBACK_TTL_SEC + 1.0
-        if (
-            saved > 0
-            and current > 0
-            and abs(current - saved) <= 300
-            and age <= _GDI_FALLBACK_TTL_SEC
-        ):
-            _CAPTURE_STALL_FALLBACK["prefer_gdi"] = True
-            _CAPTURE_STALL_FALLBACK["at"] = time.monotonic() - age
-            return True
-        try:
-            os.remove(_GDI_FALLBACK_MARKER)
-        except OSError:
-            pass
-    except Exception:  # noqa: BLE001
-        pass
-    return False
 
 
 def _get_dxcam_camera(monitor: int):
@@ -1501,148 +1436,8 @@ def _get_dxcam_camera(monitor: int):
         return cam
 
 
-class _BITMAPINFOHEADER(ctypes.Structure):
-    _fields_ = [
-        ("biSize", wintypes.DWORD),
-        ("biWidth", wintypes.LONG),
-        ("biHeight", wintypes.LONG),
-        ("biPlanes", wintypes.WORD),
-        ("biBitCount", wintypes.WORD),
-        ("biCompression", wintypes.DWORD),
-        ("biSizeImage", wintypes.DWORD),
-        ("biXPelsPerMeter", wintypes.LONG),
-        ("biYPelsPerMeter", wintypes.LONG),
-        ("biClrUsed", wintypes.DWORD),
-        ("biClrImportant", wintypes.DWORD),
-    ]
-
-
-class _BITMAPINFO(ctypes.Structure):
-    _fields_ = [("bmiHeader", _BITMAPINFOHEADER), ("bmiColors", wintypes.DWORD * 3)]
-
-
-class GdiCapturer:
-    """纯 Win32 GDI BitBlt 抓屏兜底：不依赖 DXGI 复制会话与第三方库，必能拿到画面。"""
-
-    def __init__(self, monitor: int = 0):
-        self._user32 = ctypes.windll.user32
-        self._gdi32 = ctypes.windll.gdi32
-        mons = list_monitors()
-        if mons:
-            chosen = mons[monitor] if monitor < len(mons) else mons[0]
-            self.left = int(chosen.get("left") or 0)
-            self.top = int(chosen.get("top") or 0)
-            self.width = int(chosen.get("width") or 0)
-            self.height = int(chosen.get("height") or 0)
-        else:
-            self.left = 0
-            self.top = 0
-            self.width = int(self._user32.GetSystemMetrics(0))
-            self.height = int(self._user32.GetSystemMetrics(1))
-        if self.width <= 0 or self.height <= 0:
-            raise RuntimeError("GDI 抓屏尺寸无效")
-        self._user32.GetDC.restype = wintypes.HDC
-        self._user32.GetDC.argtypes = [wintypes.HWND]
-        self._user32.ReleaseDC.restype = ctypes.c_int
-        self._user32.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
-        self._gdi32.CreateCompatibleDC.restype = wintypes.HDC
-        self._gdi32.CreateCompatibleDC.argtypes = [wintypes.HDC]
-        self._gdi32.CreateDIBSection.restype = wintypes.HANDLE
-        self._gdi32.CreateDIBSection.argtypes = [
-            wintypes.HDC,
-            ctypes.c_void_p,
-            wintypes.UINT,
-            ctypes.POINTER(ctypes.c_void_p),
-            wintypes.HANDLE,
-            wintypes.DWORD,
-        ]
-        self._gdi32.SelectObject.restype = wintypes.HGDIOBJ
-        self._gdi32.SelectObject.argtypes = [wintypes.HDC, wintypes.HGDIOBJ]
-        self._gdi32.BitBlt.restype = wintypes.BOOL
-        self._gdi32.BitBlt.argtypes = [
-            wintypes.HDC,
-            ctypes.c_int,
-            ctypes.c_int,
-            ctypes.c_int,
-            ctypes.c_int,
-            wintypes.HDC,
-            ctypes.c_int,
-            ctypes.c_int,
-            wintypes.DWORD,
-        ]
-        self._gdi32.DeleteObject.argtypes = [wintypes.HGDIOBJ]
-        self._gdi32.DeleteDC.argtypes = [wintypes.HDC]
-        self._screen_dc = self._user32.GetDC(None)
-        self._mem_dc = self._gdi32.CreateCompatibleDC(self._screen_dc)
-        self._bmi = _BITMAPINFO()
-        self._bmi.bmiHeader.biSize = ctypes.sizeof(_BITMAPINFOHEADER)
-        self._bmi.bmiHeader.biWidth = self.width
-        self._bmi.bmiHeader.biHeight = -self.height
-        self._bmi.bmiHeader.biPlanes = 1
-        self._bmi.bmiHeader.biBitCount = 32
-        self._bmi.bmiHeader.biCompression = 0
-        bits = ctypes.c_void_p()
-        self._bitmap = self._gdi32.CreateDIBSection(
-            self._screen_dc, ctypes.byref(self._bmi), 0, ctypes.byref(bits), None, 0
-        )
-        if not self._screen_dc or not self._mem_dc or not self._bitmap or not bits.value:
-            self.close()
-            raise RuntimeError("GDI 抓屏资源初始化失败")
-        self._bits = int(bits.value)
-        self._old = self._gdi32.SelectObject(self._mem_dc, self._bitmap)
-
-    def grab(self):
-        if not self.running_ok():
-            return None
-        if not self._gdi32.BitBlt(
-            self._mem_dc,
-            0,
-            0,
-            self.width,
-            self.height,
-            self._screen_dc,
-            self.left,
-            self.top,
-            0x00CC0020,
-        ):
-            return None
-        arr = np.ctypeslib.as_array(
-            (ctypes.c_ubyte * (self.width * self.height * 4)).from_address(self._bits)
-        ).reshape((self.height, self.width, 4))
-        return arr[:, :, 2::-1].copy()
-
-    def running_ok(self) -> bool:
-        return bool(self._mem_dc and self._screen_dc and self._bits)
-
-    def close(self) -> None:
-        try:
-            if getattr(self, "_mem_dc", None) and getattr(self, "_old", None):
-                self._gdi32.SelectObject(self._mem_dc, self._old)
-        except Exception:  # noqa: BLE001
-            pass
-        try:
-            if getattr(self, "_bitmap", None):
-                self._gdi32.DeleteObject(self._bitmap)
-        except Exception:  # noqa: BLE001
-            pass
-        try:
-            if getattr(self, "_mem_dc", None):
-                self._gdi32.DeleteDC(self._mem_dc)
-        except Exception:  # noqa: BLE001
-            pass
-        try:
-            if getattr(self, "_screen_dc", None):
-                self._user32.ReleaseDC(None, self._screen_dc)
-        except Exception:  # noqa: BLE001
-            pass
-        self._mem_dc = None
-        self._screen_dc = None
-        self._bitmap = None
-        self._bits = 0
-
-
 class CapturePipeline:
-    """采集线程：DXGI 抓屏（失败自动切 GDI）→ 编码 → 帧进队列，由 asyncio 主循环发出。"""
+    """采集线程：只走 DXGI 60 帧抓屏 → 编码 → 帧进队列，严禁 GDI/mss 30 帧兜底。"""
 
     def __init__(
         self,
@@ -1733,8 +1528,8 @@ class CapturePipeline:
         self.running = False
         thread = self.thread
         if thread is not None:
-            # 满负载下 GDI 抓帧/单次 libx264 编码都可能尖峰超过数秒，默认给足 12 秒；
-            # DXGI 卡死时调用方会传更短时间并分离旧线程直接切 GDI，不再重启进程。
+            # 满负载下单次编码可能尖峰超过数秒，默认给足 12 秒；
+            # DXGI 卡死时不再切 GDI，而是由主循环重启被控端进程重建 DXGI 60 帧。
             thread.join(timeout=max(0.1, float(timeout)))
             if thread.is_alive():
                 return False
@@ -1763,86 +1558,38 @@ class CapturePipeline:
             return
         self.phase = "capture"
         cam = None
-        gdi = None
         grab = None
-        using = "gdi"
+        using = "dxgi"
         first = None
-        # 2026-12-29 延迟根治：CapturePipeline 恢复 DXGI(dxcam) 主抓屏、GDI 兜底。
-        # 实测本机 3440x1440 GDI BitBlt 单次 60–120ms（发送只剩 3–10fps，手机手感
-        # 几百毫秒不可控）；dxcam 单次仅 2–5ms，配合 cv2 缩放 + NVENC 整帧约 10ms，
-        # 30fps 有充足余量。相机走进程内单例缓存（_get_dxcam_camera），不再每次
-        # start/切换重建 DuplicateOutput；初始化失败或抓屏异常/连续空帧时只切 GDI，
-        # 不会把主事件循环或采集线程拖死。IHUI_CAPTURE=gdi 可人工强制回退 GDI。
-        force_gdi = os.environ.get("IHUI_CAPTURE", "").strip().lower() in ("gdi", "mss")
-        if not force_gdi and _prefer_gdi_capture():
-            force_gdi = True
-            print("[host] 本机 DXGI 曾卡顿，本次直接使用 GDI 抓屏", flush=True)
-        if not force_gdi:
-            try:
-                cam = _get_dxcam_camera(self.monitor)
-                if cam is not None:
-                    grab = lambda: cam.grab(new_frame_only=False)
-            except Exception as exc:  # noqa: BLE001
-                print(f"[host] DXGI 初始化失败，改用 GDI：{type(exc).__name__}: {exc}", flush=True)
-                grab = None
-            if grab is not None:
-                deadline = time.monotonic() + 2.0
-                while first is None and time.monotonic() < deadline:
-                    try:
-                        first = grab()
-                    except Exception as exc:  # noqa: BLE001
-                        print(f"[host] DXGI 抓屏异常，改用 GDI：{type(exc).__name__}: {exc}", flush=True)
-                        break
-                    if first is None:
-                        time.sleep(0.05)
-                if first is not None:
-                    using = "dxgi"
-                    self.backend = using
-                    print(f"[host] DXGI 第一帧已拿到 {first.shape[1]}x{first.shape[0]}", flush=True)
-                else:
-                    print("[host] DXGI 两秒内没有拿到画面，改用 GDI", flush=True)
-                    grab = None
-        if first is None:
-            try:
-                print("[host] GDI 抓屏初始化中", flush=True)
-                gdi = GdiCapturer(self.monitor)
-                grab = gdi.grab
-                using = "gdi"
-                self.backend = using
-                print(f"[host] GDI 抓屏已初始化 {gdi.width}x{gdi.height}，抓取第一帧", flush=True)
-                deadline = time.monotonic() + 2.0
-                while first is None and time.monotonic() < deadline:
+        # 李总定规：远控任何时刻都必须 60 帧起步；GDI/mss 在 1920x1080 下物理上限只有约
+        # 30 帧，因此彻底删除自动兜底与人工覆盖。DXGI 拿不到画面就停掉本管线，由主循环
+        # 重启被控端进程重建 DXGI 60 帧，绝不输出任何 30 帧画面。
+        try:
+            cam = _get_dxcam_camera(self.monitor)
+            if cam is not None:
+                grab = lambda: cam.grab(new_frame_only=False)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[host] DXGI 初始化失败（无 GDI 回退）：{type(exc).__name__}: {exc}", flush=True)
+            grab = None
+        if grab is not None:
+            deadline = time.monotonic() + 2.0
+            while first is None and time.monotonic() < deadline:
+                try:
                     first = grab()
-                    if first is None:
-                        time.sleep(0.05)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[host] DXGI 抓屏异常（无 GDI 回退）：{type(exc).__name__}: {exc}", flush=True)
+                    break
                 if first is None:
-                    print("[host] GDI 两秒内没有拿到画面", flush=True)
-                else:
-                    print(f"[host] GDI 第一帧已拿到 {first.shape[1]}x{first.shape[0]}", flush=True)
-            except Exception as exc:  # noqa: BLE001
-                print(f"[host] GDI 抓屏初始化失败：{type(exc).__name__}: {exc}", flush=True)
-                first = None
+                    time.sleep(0.05)
+            if first is not None:
+                self.backend = using
+                print(f"[host] DXGI 第一帧已拿到 {first.shape[1]}x{first.shape[0]}", flush=True)
+            else:
+                print("[host] DXGI 两秒内没有拿到画面（无 GDI 回退）", flush=True)
         if first is None:
-            print("[host] DXGI 与 GDI 都无法拿到画面，等待下次连接重建", flush=True)
-            if gdi is not None:
-                gdi.close()
+            print("[host] DXGI 未就绪，本管线退出等待重建 60 帧画面（绝不切 GDI/mss）", flush=True)
             self.running = False
             return
-
-        def switch_to_gdi(reason: str) -> bool:
-            nonlocal gdi, grab, using
-            if using == "gdi":
-                return False
-            print(f"[host] {reason}，切换 Win32 GDI 抓屏（不再重建 DXGI 相机）", flush=True)
-            try:
-                gdi = GdiCapturer(self.monitor)
-                grab = gdi.grab
-                using = "gdi"
-                self.backend = using
-                return True
-            except Exception as exc:  # noqa: BLE001
-                print(f"[host] GDI 抓屏初始化失败：{type(exc).__name__}: {exc}", flush=True)
-                return False
 
         h, w = first.shape[:2]
         self.width, self.height = w, h
@@ -1853,7 +1600,7 @@ class CapturePipeline:
         need_scale = (out_w, out_h) != (w, h)
         if need_scale:
             print(f"[host] 编码缩放 {w}x{h} → {out_w}x{out_h}", flush=True)
-        print(f"[host] 抓屏后端：{'DXGI' if using == 'dxgi' else 'GDI'} {w}x{h}", flush=True)
+        print(f"[host] 抓屏后端：DXGI {w}x{h}", flush=True)
         ctx, _name = make_encoder(out_w, out_h, self.fps, self.bitrate_mbps)
         interval = 1.0 / self.fps
         pts = 0
@@ -2015,14 +1762,24 @@ class CapturePipeline:
                 try:
                     frame = grab()
                 except Exception as exc:  # noqa: BLE001 - 锁屏/切桌面会触发 DXGI access loss
-                    if not switch_to_gdi(f"抓屏异常（{type(exc).__name__}: {exc}）"):
-                        time.sleep(0.2)
-                    continue
+                    # 绝不切 GDI/mss（只有约 30 帧）；停掉管线由主循环重启进程重建 DXGI 60 帧。
+                    print(
+                        f"[host] DXGI 抓屏异常（{type(exc).__name__}: {exc}），"
+                        "停止本管线等待 DXGI 60 帧重建（绝不切 GDI/mss）",
+                        flush=True,
+                    )
+                    self.running = False
+                    break
                 if frame is None:
                     empty_grabs += 1
-                    if using == "dxgi" and empty_grabs >= max(30, self.fps * 2):
-                        empty_grabs = 0
-                        switch_to_gdi("DXGI 连续 2 秒没有新画面")
+                    if empty_grabs >= max(30, self.fps * 2):
+                        print(
+                            "[host] DXGI 连续 2 秒没有新画面，停止本管线等待 DXGI 60 帧重建"
+                            "（绝不切 GDI/mss）",
+                            flush=True,
+                        )
+                        self.running = False
+                        break
                 else:
                     empty_grabs = 0
                     last_frame = frame
@@ -2051,101 +1808,6 @@ class CapturePipeline:
                 except Exception:  # noqa: BLE001
                     pass
                 worker_thread.join(timeout=1.5)
-            try:
-                ctx.close()
-            except Exception:  # noqa: BLE001
-                pass
-            if gdi is not None:
-                gdi.close()
-
-    def _run_fallback(self) -> None:
-        try:
-            import mss
-        except Exception as exc:  # noqa: BLE001 - 缺回退库也要把原因打出来并交回主循环重建
-            print(f"[host] 回退抓屏不可用：{type(exc).__name__}: {exc}", flush=True)
-            self.running = False
-            return
-
-        with mss.mss() as sct:
-            idx = self.monitor + 1
-            mon = sct.monitors[idx] if idx < len(sct.monitors) else sct.monitors[0]
-            w, h = mon["width"], mon["height"]
-            self.width, self.height = w, h
-            out_w, out_h = w, h
-            if self.encode_width and w > self.encode_width:
-                out_w = self.encode_width
-                out_h = max(2, int(round(h * (out_w / w))) & ~1)
-            need_scale = (out_w, out_h) != (w, h)
-            ctx, _name = make_encoder(out_w, out_h, self.fps, self.bitrate_mbps)
-            interval = 1.0 / self.fps
-            scale = out_w / w if w else 1.0
-            try:
-                import cv2  # noqa: F401
-                _has_cv2 = True
-            except Exception:  # noqa: BLE001
-                _has_cv2 = False
-            pts = 0
-            next_tick = time.perf_counter()
-            while self.running:
-                raw = sct.grab(mon)
-                arr = np.frombuffer(raw.rgb, dtype=np.uint8).reshape((h, w, 3))
-                if _has_cv2:
-                    small = (
-                        cv2.resize(arr, (out_w, out_h), interpolation=cv2.INTER_LINEAR)
-                        if need_scale
-                        else np.array(arr, copy=True)
-                    )
-                    if not self.client_cursor:
-                        small = draw_cursor(small, scale=scale, inplace=True, monitor=self.monitor)
-                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
-                    vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
-                else:
-                    if not self.client_cursor:
-                        arr = draw_cursor(arr, monitor=self.monitor)
-                    vf = av.VideoFrame.from_ndarray(arr, format="rgb24")
-                    if need_scale:
-                        vf = vf.reformat(width=out_w, height=out_h, format="yuv420p")
-                vf.pts = pts
-                pts += 1
-                try:
-                    for packet in ctx.encode(vf):
-                        nalus = split_annexb(bytes(packet))
-                        if not self.sent_ready:
-                            sps = next((x for x in nalus if x and (x[0] & 0x1F) == 7), None)
-                            pps = next((x for x in nalus if x and (x[0] & 0x1F) == 8), None)
-                            if sps and pps:
-                                avcc = base64.b64encode(build_avcc(sps, pps)).decode()
-                                self.ready_info.put(
-                                    {
-                                        "type": "ready",
-                                        "codec": f"avc1.{sps[1]:02X}{sps[2]:02X}{sps[3]:02X}",
-                                        "description": avcc,
-                                        "width": out_w,
-                                        "height": out_h,
-                                    }
-                                )
-                                self.sent_ready = True
-                        if not self.sent_ready:
-                            continue
-                        payload = to_avcc([x for x in nalus if x and (x[0] & 0x1F) not in (7, 8, 9)])
-                        if not payload:
-                            continue
-                        key = bool(packet.is_keyframe)
-                        header = bytes([1 if key else 0]) + int(time.time() * 1000).to_bytes(8, "little")
-                        try:
-                            self.frames.put_nowait(header + payload)
-                            self._notify_frame()
-                        except queue.Full:
-                            pass
-                except Exception as exc:  # noqa: BLE001
-                    print(f"[host] 编码异常：{exc}", flush=True)
-                next_tick += interval
-                now = time.perf_counter()
-                rest = next_tick - now
-                if rest > 0:
-                    time.sleep(rest)
-                elif now - next_tick > interval * 2:
-                    next_tick = now
             try:
                 ctx.close()
             except Exception:  # noqa: BLE001
@@ -2381,10 +2043,7 @@ class Fmp4Pipeline:
         # 2026-12-05 二轮实测：dxcam 0.3.0 的 grab(new_frame_only=False) 在静态
         # 桌面下会复用上一帧，2560x1440 只要 3.0ms；mss 的 BitBlt 要 35-50ms。
         # 之前「DXGI 只有 2.7fps」是 new_frame_only=True 造成的：静态时它永远
-        # 返回 None，主循环空转。IHUI_CAPTURE=mss 可强制回退老路径。
-        if os.environ.get("IHUI_CAPTURE") == "mss":
-            self._run_mss()
-            return
+        # 返回 None，主循环空转。严禁 mss/GDI 30 帧兜底，只保留 DXGI 60 帧。
         self._run_dxgi()
 
     def _publish_ready_and_chunks(self, stream, sink: Fmp4Sink) -> None:
@@ -2519,12 +2178,12 @@ class Fmp4Pipeline:
         return True
 
     def _run_dxgi(self) -> None:
-        """DXGI 采集主路径：new_frame_only=False 静态复用缓存帧，3ms/帧。"""
+        """DXGI 采集主路径：new_frame_only=False 静态复用缓存帧，3ms/帧；严禁 GDI/mss 兜底。"""
         cam = None
         try:
             cam = _get_dxcam_camera(self.monitor)
         except Exception as exc:  # noqa: BLE001
-            print(f"[host] fMP4 DXGI 初始化失败：{exc}，改用 GDI", flush=True)
+            print(f"[host] fMP4 DXGI 初始化失败（无 GDI 回退）：{exc}", flush=True)
         first = None
         if cam is not None:
             deadline = time.monotonic() + 2
@@ -2534,11 +2193,11 @@ class Fmp4Pipeline:
                     time.sleep(0.05)
                     first = cam.grab(new_frame_only=False)
             except Exception as exc:  # noqa: BLE001
-                print(f"[host] fMP4 DXGI 抓屏异常：{exc}，改用 GDI", flush=True)
+                print(f"[host] fMP4 DXGI 抓屏异常（无 GDI 回退）：{exc}", flush=True)
                 first = None
         if first is None:
-            print("[host] fMP4：DXGI 没拿到画面，改用 GDI 抓屏", flush=True)
-            self._run_mss()
+            print("[host] fMP4：DXGI 没拿到画面，本管线退出等待重建 60 帧（绝不切 GDI/mss）", flush=True)
+            self.running = False
             return
         h, w = first.shape[:2]
         if self._run_cv2_loop(lambda: cam.grab(new_frame_only=False), w, h):
@@ -2584,54 +2243,6 @@ class Fmp4Pipeline:
                 cam.release()
             except Exception:  # noqa: BLE001
                 pass
-
-    def _run_mss(self) -> None:
-        import mss
-
-        with mss.mss() as sct:
-            idx = self.monitor + 1
-            mon = sct.monitors[idx] if idx < len(sct.monitors) else sct.monitors[0]
-            w, h = mon["width"], mon["height"]
-
-            def _grab_mss():
-                raw = sct.grab(mon)
-                return np.frombuffer(raw.rgb, dtype=np.uint8).reshape((h, w, 3))
-
-            if self._run_cv2_loop(_grab_mss, w, h):
-                return
-            try:
-                sink, container, stream = self._make_writer(w, h)
-            except Exception as exc:  # noqa: BLE001
-                print(f"[host] fMP4 编码器初始化失败：{exc}", flush=True)
-                return
-            self.width, self.height = w, h
-            # mss 给的是 RGB，和 DXGI 的 BGRA 不同，这里必须改回来
-            self.src_format = "rgb24"
-            interval = 1.0 / self.fps
-            pts = 0
-            self._fps_tick = 0
-            self._fps_since = time.time()
-            next_tick = time.perf_counter()
-            try:
-                while self.running:
-                    raw = sct.grab(mon)
-                    arr = np.frombuffer(raw.rgb, dtype=np.uint8).reshape((h, w, 3))
-                    pts = self._encode_one(stream, container, sink, arr, pts)
-                    self._fps_tick += 1
-                    if self._fps_tick % 60 == 0:
-                        now = time.time()
-                        span = now - self._fps_since
-                        if span > 0:
-                            print(f"[host] 实测编码 {60 / span:.1f} fps（{span:.2f}s / 60 帧）", flush=True)
-                        self._fps_since = now
-                    next_tick += interval
-                    rest = next_tick - time.perf_counter()
-                    if rest > 0:
-                        time.sleep(rest)
-                    elif time.perf_counter() - next_tick > interval * 2:
-                        next_tick = time.perf_counter()
-            finally:
-                self._close(container, stream)
 
     def _encode_one(self, stream, container, sink: Fmp4Sink, frame, pts: int) -> int:
         t0 = time.perf_counter()
@@ -3534,15 +3145,14 @@ async def run(
         print("[host] 控制端断开，暂停推流", flush=True)
 
     async def restart_stalled_pipeline(
-        old: CapturePipeline | Fmp4Pipeline | None, reason: str = "推流管线超过 12 秒没有产出新帧"
+        old: CapturePipeline | Fmp4Pipeline | None, reason: str = "推流管线超过 8 秒没有产出新帧"
     ) -> None:
-        """采集/编码线程卡死、静默退出或管线缺失时自动重建，避免「在线但画面冻结」。
+        """采集/编码线程静默退出或管线缺失时重建；严禁任何 GDI/mss 30 帧兜底。
 
-        2026-12-29 二轮实修：生产 DXGI 间歇性卡在原生抓屏调用，旧实现等 12 秒后直接
-        os._exit(75) 重启整个进程，控制端被迫断线重连且反复丢画面。现在：
-        - DXGI 管线无新帧即切 GDI 并写入本开机周期标记，后续启动/重建不再走 DXGI；
-        - 旧采集线程即使没退出也只分离，不再退出进程，控制端连接与协助码保持不断；
-        - 连续重建不再强杀进程，由 GDI 持续兜底重建。
+        李总定规：远控任何时刻都必须 60 帧起步。GDI/mss 在 1920x1080 下物理上限只有
+        约 30 帧，因此彻底删除自动兜底：DXGI 卡死/异常时不再切 GDI 保连接，而是直接
+        退出被控端进程（exit 75），由守护进程 3 秒内拉起全新的 DXGI 60 帧进程。
+        连续多次重建仍无画面同样退出进程，避免同进程里反复复用坏掉的 DXGI 相机。
         """
         nonlocal pipeline, last_ready_payload
         async with pipeline_lock:
@@ -3556,27 +3166,21 @@ async def run(
             if not isinstance(spec, dict):
                 return
             restart_state["count"] = int(restart_state.get("count", 0)) + 1
-            print(f"[host] {reason}，自动重建采集管线", flush=True)
+            if restart_state["count"] >= 3:
+                print(
+                    f"[host] 连续 {restart_state['count']} 次重建仍没有 DXGI 60 帧画面，"
+                    "退出进程等待守护重启（绝不切 GDI/mss 30 帧）",
+                    flush=True,
+                )
+                try:
+                    flush_async_stdio(0.3)
+                except Exception:  # noqa: BLE001
+                    pass
+                os._exit(75)
+            print(f"[host] {reason}，自动重建采集管线（仅 DXGI 60 帧）", flush=True)
             cur = pipeline
-            cur_backend = (
-                (getattr(cur, "backend", "") or "")
-                if isinstance(cur, CapturePipeline)
-                else ""
-            )
             cur_phase = getattr(cur, "phase", "") if cur is not None else ""
             cur_thread = getattr(cur, "thread", None) if cur is not None else None
-            importing_old = (
-                cur_phase == "import" and cur_thread is not None and cur_thread.is_alive()
-            )
-            # 冷启动时 DXGI 可能卡在第一帧之前（backend 仍为空）：同样视为 DXGI 卡顿，
-            # 立即写 GDI 兜底标记，避免重启后每次冷启动都反复卡在 DXGI 初始化。
-            switching_to_gdi = (
-                isinstance(cur, CapturePipeline)
-                and not importing_old
-                and cur_backend != "gdi"
-            )
-            if switching_to_gdi:
-                _mark_gdi_fallback("DXGI 推流无新帧或冷启动无首帧")
             if cur is not None:
                 cur.running = False
                 phase = cur_phase
@@ -3589,11 +3193,7 @@ async def run(
                 else:
                     exited = False
                     try:
-                        # DXGI 卡在原生抓屏调用时 1 秒内不会返回；不等 12 秒，直接分离旧
-                        # 线程并用 GDI 建新管线（GDI 不碰 DXGI 复制会话，不会并发冲突）。
-                        exited = await asyncio.to_thread(
-                            cur.stop, 1.0 if switching_to_gdi else 12.0
-                        )
+                        exited = await asyncio.to_thread(cur.stop, 2.0)
                     except TypeError:
                         try:
                             exited = await asyncio.to_thread(cur.stop)
@@ -3603,9 +3203,15 @@ async def run(
                         print(f"[host] 停止旧管线失败：{exc}", flush=True)
                     if not exited:
                         print(
-                            "[host] 旧采集线程未能在等待时间内退出，已分离该线程并重建（不重启进程）",
+                            "[host] 旧采集线程未能退出（疑似 DXGI 卡死），"
+                            "退出进程等待守护重启重建 DXGI 60 帧（绝不切 GDI/mss）",
                             flush=True,
                         )
+                        try:
+                            flush_async_stdio(0.3)
+                        except Exception:  # noqa: BLE001
+                            pass
+                        os._exit(75)
                     if pipeline is not cur:
                         # 停旧管线期间 start 事件已建好新管线，不能把新管线覆盖掉
                         return
@@ -3638,7 +3244,7 @@ async def run(
                 )
                 pipeline = newp
                 await asyncio.to_thread(newp.start, asyncio.get_running_loop(), asyncio.Event())
-                print("[host] 推流管线已重建", flush=True)
+                print("[host] 推流管线已重建（DXGI 60 帧）", flush=True)
             except Exception as exc:  # noqa: BLE001
                 pipeline = None
                 print(f"[host] 重建采集管线失败：{exc}", flush=True)
@@ -3757,42 +3363,19 @@ async def run(
                             )
                             backend = getattr(cur, "backend", "") or ""
                             cur_phase = getattr(cur, "phase", "") or ""
-                            # GDI BitBlt 1920×1080 单帧约 31ms，物理上限只有 30 帧；它只能
-                            # 作为 DXGI 短暂卡顿时的保连接缓冲，绝不能一直停留在 GDI。
-                            # 兜底到期后即使当前仍有 29.5 帧，也主动重建管线切回 DXGI 60 帧。
-                            if (
-                                backend == "gdi"
-                                and _CAPTURE_STALL_FALLBACK.get("prefer_gdi")
-                                and now_mono - float(_CAPTURE_STALL_FALLBACK.get("at") or 0.0)
-                                >= _GDI_FALLBACK_TTL_SEC
-                                and now_mono - restart_state["last"] > 4.0
-                            ):
-                                if not _prefer_gdi_capture():
-                                    restart_state["last"] = now_mono
-                                    print(
-                                        f"[host] GDI 兜底已满 {int(_GDI_FALLBACK_TTL_SEC)} 秒，"
-                                        "自动切回 DXGI 60 帧",
-                                        flush=True,
-                                    )
-                                    asyncio.create_task(
-                                        restart_stalled_pipeline(
-                                            cur, "GDI 兜底到期，自动切回 DXGI 60 帧"
-                                        )
-                                    )
-                            # DXGI 在虚拟显示器/远程虚拟屏上会间歇性卡住原生抓屏调用；
-                            # 推流中 8 秒无新帧才判定卡死，给构建/负载突发留恢复余量（4 秒
-                            # 阈值曾在生产构建时把正常 DXGI 管线误切到 GDI 30 帧）；冷启动首帧
-                            # 8 秒拿不到也切 GDI，避免控制端对着冻屏等 35 秒。GDI 保留 12 秒，防止整机高负载误判。
+                            # 严禁 GDI/mss 30 帧兜底（李总定规：任何时刻都 60 帧起步）。
+                            # DXGI 推流中 8 秒无新帧才判定卡死，给构建/负载突发留恢复余量；
+                            # 超过阈值不再切 GDI，直接退出进程由守护重启全新 DXGI 60 帧。
                             if cold and cur_phase == "capture":
                                 stall_limit = 8.0
                             elif cold and cur_phase == "import":
                                 stall_limit = _MEDIA_IMPORT_TIMEOUT_SEC
                             elif cold:
                                 stall_limit = 35.0
-                            elif backend == "dxgi":
+                            elif backend == "dxgi" or isinstance(cur, Fmp4Pipeline):
                                 stall_limit = 8.0
                             else:
-                                stall_limit = 12.0
+                                stall_limit = 8.0
                             if (
                                 cur_phase == "import"
                                 and thread is not None
@@ -3814,12 +3397,16 @@ async def run(
                                 and time.time() - cur.last_frame_at > stall_limit
                                 and now_mono - restart_state["last"] > 4.0
                             ):
-                                restart_state["last"] = now_mono
-                                asyncio.create_task(
-                                    restart_stalled_pipeline(
-                                        cur, f"推流管线超过 {int(stall_limit)} 秒没有产出新帧"
-                                    )
+                                print(
+                                    f"[host] 推流管线超过 {int(stall_limit)} 秒没有产出新帧，"
+                                    "退出进程等待守护重启重建 DXGI 60 帧（绝不切 GDI/mss 30 帧）",
+                                    flush=True,
                                 )
+                                try:
+                                    flush_async_stdio(0.3)
+                                except Exception:  # noqa: BLE001
+                                    pass
+                                os._exit(75)
                         elif last_start_spec is not None:
                             # 有控制端观看但管线是 None / 已停：同样要自愈（原逻辑只查 running=True，
                             # 抓屏初始化失败或竞态停掉后会永远停在“在线 0 帧”）。
@@ -4658,10 +4245,10 @@ def main() -> int:
         help="WS 地址；可用逗号分隔多个入口，与 --api 一一对应",
     )
     parser.add_argument("--fps", type=int, default=60)
-    # 默认档位（2026-12-06 实测后下调）：原默认 60fps/20Mbps 是局域网理想值。
-    # 线上单条 WS 经 Cloudflare 实测吞吐约 600kbps，60fps/20Mbps 只会让编码器和
-    # 发送队列空转、每帧更大反而更慢；30fps/8Mbps 在本地直连能吃满（实测 23fps），
-    # 在线上不浪费。要更高可用 --fps/--bitrate 显式覆盖。
+    # 2026-12-29 李总定规：远控任何时刻都 60 帧起步，--fps 低于 60 会被 requested_fps
+    # 强制拉回 60，且代码中已彻底删除 GDI/mss 30 帧兜底。默认码率 8Mbps：线上单条 WS
+    # 经 Cloudflare 实测吞吐约 600kbps，60fps/20Mbps 只会让编码器与发送队列空转；
+    # 60fps/8Mbps 在本地直连稳定吃满，要更高画质可用 --bitrate 显式覆盖。
     parser.add_argument("--bitrate", type=float, default=8)
     parser.add_argument(
         "--lanes",
