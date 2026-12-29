@@ -377,6 +377,21 @@ namespace IHUIWallpaper
         private const string LocalStorageScript =
             "try{localStorage.setItem('ihui-auth',JSON.stringify({\"state\":{\"isAuthenticated\":true,\"user\":{\"id\":\"30763d9f-a4c4-4f0c-84c3-16d6b8a67c35\",\"username\":\"admin\",\"nickname\":\"系统管理员\",\"phone\":\"18643389808\",\"avatar\":\"https://www.aizhs.top/uploads/e27376d8-33eb-4f9c-8a45-7c2059d4f88f.jpeg\",\"roleId\":1,\"status\":1}},\"version\":0}));}catch(e){}";
 
+        // 壁纸模式布局（仅 admin 大屏）：新文档创建即把左侧导航设为折叠态，键名/取值与页面
+        // sidebar-preference 的单一存储键一致(localStorage + 同名 cookie,由页面自身持久化)。
+        private const string WallpaperLayoutScript =
+            "try{localStorage.setItem('sidebar-collapsed','true');}catch(e){}";
+
+        // 导航完成后：轮询等页面水合后强制「侧边栏折叠 + AI 面板最小化」——
+        // 每拍补写折叠偏好并广播页面自有的收回信号（Sidebar 监听），一旦 AI 面板关闭键
+        // 出现就点一次并停止（只点一次；用户按 Ctrl+Alt+B 切交互模式后手动重开不会被反复收起）。
+        private const string WallpaperCollapseScript =
+            "(function(){var n=0;function tick(){" +
+            "try{localStorage.setItem('sidebar-collapsed','true');}catch(e){}" +
+            "try{window.dispatchEvent(new CustomEvent('ihui:sidebar-collapse-request',{detail:true}));}catch(e){}" +
+            "var b=document.querySelector('[data-testid=\"ai-panel-close-button\"]');" +
+            "if(b){try{b.click();}catch(e){}return;}if(++n>80)return;setTimeout(tick,250);}tick();})();";
+
         public HostForm()
         {
             FormBorderStyle = FormBorderStyle.None;
@@ -430,10 +445,24 @@ namespace IHUIWallpaper
                         c.Expires = DateTime.Now.AddYears(10);
                         cm.AddOrUpdateCookie(c);
                         Program.Log("cookie injected len=" + token.Length);
+
+                        // 壁纸显示监控大屏：首屏即折叠左侧导航（与页面 sidebar-preference 同键同名 cookie）
+                        try
+                        {
+                            var sc = cm.CreateCookie("sidebar-collapsed", "true", ".aizhs.top", "/");
+                            sc.IsHttpOnly = false;
+                            sc.IsSecure = true;
+                            sc.SameSite = CoreWebView2CookieSameSiteKind.Lax;
+                            sc.Expires = DateTime.Now.AddYears(1);
+                            cm.AddOrUpdateCookie(sc);
+                        }
+                        catch (Exception ex) { Program.Log("sidebar cookie error: " + ex.Message); }
                     }
 
                     // 2) 登录快照（每次文档创建时写入 localStorage）
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(LocalStorageScript);
+                    // 3) 壁纸布局：侧边栏默认折叠（每次文档创建时先于页面脚本写入）
+                    await core.AddScriptToExecuteOnDocumentCreatedAsync(WallpaperLayoutScript);
                 }
                 else
                 {
@@ -443,6 +472,11 @@ namespace IHUIWallpaper
                 core.NavigationCompleted += delegate(object s2, CoreWebView2NavigationCompletedEventArgs e2)
                 {
                     Program.Log("nav done ok=" + e2.IsSuccess + " err=" + e2.WebErrorStatus);
+                    if (Cfg.InjectToken && e2.IsSuccess)
+                    {
+                        try { core.ExecuteScriptAsync(WallpaperCollapseScript); }
+                        catch (Exception ex) { Program.Log("layout script error: " + ex.Message); }
+                    }
                 };
                 core.Navigate(Cfg.Url);
                 _inited = true;
