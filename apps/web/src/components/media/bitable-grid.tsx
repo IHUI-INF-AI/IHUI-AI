@@ -59,6 +59,7 @@ import {
   buildBitableDashboard,
   buildBitableGantt,
   buildBitablePivot,
+  clearBitableSubscriptionNotices,
   clampBitableColumnWidth,
   createBitableDashboardWidget,
   createBitableConditionalFormat,
@@ -75,6 +76,7 @@ import {
   isBitableRecordCopyBlocked,
   isBitableRecordDeleteBlocked,
   isBitableRecordLocked,
+  isBitableRecordSubscribed,
   isBitableShareBlocked,
   isSafeAttachmentUrl,
   moveBitableFieldOrder,
@@ -103,8 +105,10 @@ import {
   setBitableFieldReadOnly,
   setBitableRecordLocked,
   setBitableTableIcon,
+  subscribeBitableRecord,
   submitBitableForm,
   summarizeBitableRecords,
+  unsubscribeBitableRecord,
   updateBitableAutomation,
   updateBitableCell,
   updateBitableRecordsCell,
@@ -3683,6 +3687,50 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                 </label>
               )
             })}
+          </div>
+          <div
+            className="flex flex-wrap items-center gap-2"
+            data-testid="bitable-permission-subscriptions"
+          >
+            <span className="text-muted-foreground">订阅记录（变更时提醒）</span>
+            {table.records.slice(0, 50).map((record, idx) => {
+              const primary = table.fields[0]
+              const rawVal = primary ? record.cells[primary.id] : ''
+              const label =
+                typeof rawVal === 'string' && rawVal.trim() ? rawVal.trim() : `记录 ${idx + 1}`
+              const subscribed = isBitableRecordSubscribed(doc, table.id, record.id)
+              return (
+                <label key={record.id} className="flex items-center gap-1">
+                  <input
+                    type="checkbox"
+                    data-testid={`bitable-permission-subscribe-${record.id}`}
+                    checked={subscribed}
+                    onChange={(event) =>
+                      patch((current) =>
+                        event.target.checked
+                          ? subscribeBitableRecord(current, table.id, record.id)
+                          : unsubscribeBitableRecord(current, table.id, record.id),
+                      )
+                    }
+                  />
+                  <span>{label}</span>
+                </label>
+              )
+            })}
+            {(doc.subscriptionNotices?.length ?? 0) > 0 ? (
+              <>
+                <span data-testid="bitable-subscription-notices">
+                  最近提醒 {doc.subscriptionNotices?.length ?? 0} 条
+                </span>
+                <button
+                  type="button"
+                  className="underline underline-offset-2"
+                  onClick={() => patch((current) => clearBitableSubscriptionNotices(current))}
+                >
+                  清空提醒
+                </button>
+              </>
+            ) : null}
           </div>
         </div>
       ) : null}
