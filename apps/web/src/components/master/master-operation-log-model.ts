@@ -13,6 +13,7 @@ export {
   MASTER_AUDIT_FILTERS,
   auditActionLabel,
   auditActionTone,
+  auditFilterLabel,
   formatMasterAuditTime,
   summarizeMasterAudit,
 } from '@ihui/shared/master'

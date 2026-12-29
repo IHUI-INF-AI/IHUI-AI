@@ -6,7 +6,11 @@
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { MASTER_FOCUS_RING } from './master-form-fields'
-import { MASTER_AUDIT_FILTERS, type MasterAuditFilterKey } from './master-operation-log-model'
+import {
+  MASTER_AUDIT_FILTERS,
+  auditFilterLabel,
+  type MasterAuditFilterKey,
+} from './master-operation-log-model'
 import { Button } from '@ihui/ui-react'
 
 /** 操作记录弹层的类别筛选条：六个固定类别，单选用 aria-pressed 表达。 */
@@ -18,6 +22,7 @@ export function MasterOperationLogFilters({
   onChange: (next: MasterAuditFilterKey) => void
 }) {
   const t = useTranslations('masterCockpit')
+  const rootT = useTranslations()
   return (
     <div
       className="mb-2 flex flex-wrap gap-1 px-0.5"
@@ -41,7 +46,7 @@ export function MasterOperationLogFilters({
               MASTER_FOCUS_RING,
             )}
           >
-            {item.label}
+            {auditFilterLabel(item.key, rootT)}
           </Button>
         )
       })}
