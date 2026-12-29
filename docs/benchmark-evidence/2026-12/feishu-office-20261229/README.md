@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 58 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 59 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -548,6 +548,11 @@
 - `packages/app/src/features/ai-workspace/AiWorkspaceProjectScreen.tsx`：上传键下方渲染「＋ 思维笔记」「＋ 画板」「＋ 多维表格」三个按钮（宿主接线才显示）
 - `apps/mobile-rn/src/screens/AiWorkspaceProjectScreen.tsx`：新建回调复用 `createMindNoteDoc/createBoardDoc/createBitableDoc` 写临时模板 → 复用 `uploadAsset` 走既有项目文件上传链路并刷新列表；文件名 `未命名思维笔记/画板/多维表格 N`
 - 检查：两文件 ESLint 0 error
+
+### 第五十九轮落地（2026-12-29 续）：新建后直达编辑
+
+- `apps/mobile-rn/src/screens/AiWorkspaceProjectScreen.tsx`：`onCreateOfficeFile` 拿到 `uploadAsset` 返回的 `fileId` 后调用 `navigate("OfficeFilePreview", { fileId, name })`，新建即进入对应格式的编辑屏；依赖数组补 `navigation`
+- 检查：RN ESLint 0 error
 
 ## 七、复现方式
 

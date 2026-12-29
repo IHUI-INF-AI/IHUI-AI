@@ -389,7 +389,18 @@ export function AiWorkspaceProjectScreen() {
           await FileSystem.writeAsStringAsync(uri, serialized, {
             encoding: FileSystem.EncodingType.UTF8,
           })
-          await uploadAsset({ uri, name: `${title}.${ext}`, mimeType: 'application/json' })
+          const result = await uploadAsset({
+            uri,
+            name: `${title}.${ext}`,
+            mimeType: 'application/json',
+          })
+          if (result.ok && result.fileId) {
+            ;(
+              navigation as unknown as {
+                navigate: (name: string, params: Record<string, unknown>) => void
+              }
+            ).navigate('OfficeFilePreview', { fileId: result.fileId, name: `${title}.${ext}` })
+          }
         } catch {
           setUploadError(t('aiWorkspace.uploadFailed'))
         } finally {
@@ -401,7 +412,7 @@ export function AiWorkspaceProjectScreen() {
         }
       })()
     },
-    [files.length, t, uploadAsset, uploading],
+    [files.length, navigation, t, uploadAsset, uploading],
   )
 
   /** 选文件 → multipart POST 直接落到本项目（不经通用 /files/upload/form） */
