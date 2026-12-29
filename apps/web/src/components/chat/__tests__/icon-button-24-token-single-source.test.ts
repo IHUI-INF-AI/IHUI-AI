@@ -524,8 +524,7 @@ describe('图标按钮尺寸令牌单一来源', () => {
 
   it('共享尺寸令牌表高度收编为 28/32/36/40 四档(旧名已收编删除),CloseButton 复用同表', () => {
     expect(ICON_BUTTON_SIZES).toEqual({
-      '3xs': { box: 'h-7 w-7', icon: 'h-4 w-4', svg: '' },
-      '2xs': { box: 'h-7 w-7', icon: 'h-4 w-4', svg: '' },
+      xs: { box: 'h-7 w-7', icon: 'h-4 w-4', svg: '' },
       sm: { box: 'h-8 w-8', icon: 'h-4 w-4', svg: '' },
       lg: { box: 'h-9 w-9', icon: 'h-4 w-4', svg: '' },
       xl: { box: 'h-10 w-10', icon: 'h-5 w-5', svg: '[&_svg]:size-5' },
