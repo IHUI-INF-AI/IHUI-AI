@@ -411,6 +411,7 @@ namespace IHUIWallpaper
         private bool _contentCheckInFlight;
         private bool _recoveryAttempted;
         private DateTime _recoveryAt = DateTime.MinValue;
+        private DateTime _lastGuardReload = DateTime.MinValue;
 
         // admin 模式注入登录态与侧边栏折叠 cookie（初始化与「落到统一登录页」自愈共用这一处）
         private void InjectAuthState(CoreWebView2 core)
@@ -809,10 +810,10 @@ namespace IHUIWallpaper
                 if (!Native.IsWindow(_iconList)) _iconList = Native.IconList(_defView);
                 if (Native.IsWindow(_iconList) && Native.IsWindowVisible(_iconList))
                     Native.ShowWindow(_iconList, (int)0);
-                // 内容看门狗：每 60 秒确认页面确实渲染出了大屏正文（两个大屏的标题锚点任一在场）；
-                // 连续 3 次都没有（卡在管理员权限校验、白屏等）就自动整页重载/导航回大屏恢复；
+                // 内容看门狗：每 30 秒确认页面确实渲染出了大屏正文（两个大屏的标题锚点任一在场），
+                // 页面还在加载(readyState!=complete)不计 miss；连续 3 次都没有（卡管理员权限校验、白屏等）就自动整页重载/导航回大屏恢复；
                 // 恢复后 45 秒仍无内容（WebView2 实例失效）则重启宿主进程接替，避免黑屏壁纸一直挂着。
-                if (Cfg.InjectToken && !_contentCheckInFlight && (DateTime.Now - _lastContentCheck).TotalSeconds >= 60)
+                if (Cfg.InjectToken && !_contentCheckInFlight && (DateTime.Now - _lastContentCheck).TotalSeconds >= 30)
                 {
                     _lastContentCheck = DateTime.Now;
                     var core2 = _webView.CoreWebView2;
@@ -821,7 +822,7 @@ namespace IHUIWallpaper
                         _contentCheckInFlight = true;
                         try
                         {
-                            core2.ExecuteScriptAsync("(function(){var t=document.body?document.body.innerText:'';return (t.indexOf('生产在线监控大屏')>=0||t.indexOf('模型成本利润实时监控')>=0)?'ok':'miss';})()")
+                            core2.ExecuteScriptAsync("(function(){var t=document.body?document.body.innerText:'';if(t.indexOf('生产在线监控大屏')>=0||t.indexOf('模型成本利润实时监控')>=0)return 'ok';if(document.readyState!=='complete')return 'loading';if(t.indexOf('正在校验管理员权限')>=0)return 'guard';return 'miss';})()")
                                 .ContinueWith(delegate(Task<string> t)
                                 {
                                     _contentCheckInFlight = false;
@@ -832,6 +833,35 @@ namespace IHUIWallpaper
                                         {
                                             _contentMisses = 0;
                                             _recoveryAttempted = false;
+                                            return;
+                                        }
+                                        if (res.IndexOf("\"loading\"", StringComparison.Ordinal) >= 0)
+                                        {
+                                            // 页面还在加载中（网络慢等）：本轮不计 miss，避免误判卡死
+                                            return;
+                                        }
+                                        if (res.IndexOf("\"guard\"", StringComparison.Ordinal) >= 0
+                                            && !_recoveryAttempted
+                                            && (DateTime.Now - _lastGuardReload).TotalSeconds >= 300)
+                                        {
+                                            // 卡在「正在校验管理员权限…」加载态页面（前端 auth 引导偶发卡死，手动刷新即恢复）：
+                                            // 第一次发现不等 3 次 miss，直接刷新一次（5 分钟最多一次），避免开机后长时间停在加载态
+                                            _lastGuardReload = DateTime.Now;
+                                            _contentMisses = 0;
+                                            _recoveryAttempted = true;
+                                            _recoveryAt = DateTime.Now;
+                                            try
+                                            {
+                                                if (!IsDisposed && IsHandleCreated)
+                                                {
+                                                    BeginInvoke(new MethodInvoker(delegate()
+                                                    {
+                                                        try { Program.Log("stuck on admin verify -> reload"); core2.Reload(); }
+                                                        catch (Exception ex4) { Program.Log("guard reload error: " + ex4.Message); }
+                                                    }));
+                                                }
+                                            }
+                                            catch (Exception ex4) { Program.Log("guard reload invoke error: " + ex4.Message); }
                                             return;
                                         }
                                         _contentMisses++;

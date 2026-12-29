@@ -28,6 +28,7 @@ function BLog([string]$m) {
 # 宿主退出后子进程可能还要几秒到几十秒才彻底退出，不等就拉起新宿主会 0x800700AA「请求的资源在使用中」反复重试。
 function Clear-StaleWebView2([int]$WaitSeconds = 12) {
     $maxCount = 0
+    $attempt = 0
     $deadline = (Get-Date).AddSeconds($WaitSeconds)
     while ($true) {
         try {
@@ -36,9 +37,13 @@ function Clear-StaleWebView2([int]$WaitSeconds = 12) {
                 Where-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue })
             if ($stale.Count -eq 0) { break }
             if ($stale.Count -gt $maxCount) { $maxCount = $stale.Count }
-            foreach ($sp in $stale) { try { Stop-Process -Id $sp.ProcessId -Force -ErrorAction SilentlyContinue } catch { } }
+            $attempt++
+            foreach ($sp in $stale) {
+                try { Stop-Process -Id $sp.ProcessId -Force -ErrorAction Stop }
+                catch { BLog ('stale webview2 kill failed pid=' + $sp.ProcessId + ': ' + $_.Exception.Message) }
+            }
         } catch { break }
-        if ((Get-Date) -ge $deadline) { break }
+        if ((Get-Date) -ge $deadline) { BLog ('stale webview2 still alive after wait: count=' + $stale.Count + ' attempts=' + $attempt); break }
         Start-Sleep -Milliseconds 500
     }
     return $maxCount
@@ -173,12 +178,13 @@ try {
         if (Test-Path -LiteralPath $hostLog) { try { $logMark = (Get-Item -LiteralPath $hostLog).Length } catch { } }
         Start-Process -FilePath $Exe -WorkingDirectory $Dir | Out-Null
         BLog 'wallpaper started'
-        # 健康检查：最多等 45 秒，每秒检查本次启动后追加的 host.log——见到 cookie injected / nav done
-        # 立即算健康并结束。计划任务(提权上下文)里 WebView2 冷启动实测要 13~17 秒，旧版固定 10 秒会把
-        # 还在初始化的宿主误杀并多跑一轮重试；到点仍未见才杀掉重试一次。
+        # 健康检查：最多等 60 秒，每秒检查本次启动后追加的 host.log——见到 cookie injected / nav done
+        # 立即算健康并结束。计划任务(提权上下文)里 WebView2 冷启动实测要 13~17 秒；若旧 WebView2 进程
+        # 释放数据目录锁慢，宿主会每 5 秒自重试 init（实测累计可达 45 秒+），等足 60 秒避免把马上要成功的
+        # 宿主误杀重来。到点仍未见才杀掉重试一次。
         # 只认本次启动之后新追加的日志：旧实现 Tail 8 会把上一次会话的 cookie injected/nav done 误判成本次健康。
         $healthy = $false
-        for ($sec = 0; $sec -lt 45; $sec++) {
+        for ($sec = 0; $sec -lt 60; $sec++) {
             Start-Sleep -Seconds 1
             if (-not (Test-Path -LiteralPath $hostLog)) { continue }
             try {
