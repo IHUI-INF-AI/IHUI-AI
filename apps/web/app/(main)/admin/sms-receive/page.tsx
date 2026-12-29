@@ -854,8 +854,10 @@ export default function SmsReceivePage() {
         {/* 弱化工具区:发送短信 + 平台历史(低频辅助功能,默认收起) */}
         <Card className="lg:col-span-2">
           <CardHeader>
-            <button
+            <Button
               type="button"
+              variant="bare"
+              size="auto"
               onClick={() => setToolsOpen((o) => !o)}
               aria-expanded={toolsOpen}
               className="flex w-full items-center justify-between gap-2 text-left"
@@ -872,7 +874,7 @@ export default function SmsReceivePage() {
               ) : (
                 <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
               )}
-            </button>
+            </Button>
           </CardHeader>
           {toolsOpen && (
             <CardContent className="grid gap-4 md:grid-cols-2">

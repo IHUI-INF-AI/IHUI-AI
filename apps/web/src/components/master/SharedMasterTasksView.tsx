@@ -15,6 +15,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef } from 'react'
+import { Button } from '@ihui/ui-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { Activity, Network } from 'lucide-react'
@@ -112,13 +113,15 @@ export function SharedMasterTasksView({
           <div className="mr-auto inline-flex items-center gap-2 rounded-md bg-master-soft px-2.5 py-1 text-size-caption text-master-ink-muted">
             <span>{t('filterOnly', { label: t(STATUS_GROUP_KEYS[statusGroup]) })}</span>
             {onClearStatusGroup ? (
-              <button
+              <Button
                 type="button"
+                variant="bare"
+                size="auto"
                 onClick={onClearStatusGroup}
                 className="underline underline-offset-2 transition hover:text-master-ink"
               >
                 {t('viewAll')}
-              </button>
+              </Button>
             ) : null}
           </div>
         ) : null}
