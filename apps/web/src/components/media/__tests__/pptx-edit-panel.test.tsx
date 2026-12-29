@@ -304,6 +304,7 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
 
   it('支持撤销与重做幻灯片结构及文本修改，并支持快捷键', async () => {
     const bytes = await makePptx()
+    const saved: { blob: Blob; name: string }[] = []
     render(
       <PptxEditPanel
         file={
@@ -313,7 +314,7 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
         }
         name="撤销重做验证.pptx"
         onClose={() => {}}
-        onSaved={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
       />,
     )
 
@@ -382,6 +383,8 @@ describe('PptxEditPanel 幻灯片结构编辑', () => {
         '改后的标题',
       ),
     )
+    fireEvent.keyDown(panel, { key: 's', ctrlKey: true })
+    await waitFor(() => expect(saved).toHaveLength(1))
   })
 
   it('AI 生成大纲插入为可编辑幻灯片并可写回演示文稿', async () => {

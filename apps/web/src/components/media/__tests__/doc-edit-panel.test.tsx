@@ -206,12 +206,13 @@ describe('DocEditPanel 文档图片编辑', () => {
 
   it('支持撤销与重做正文和页面设置修改，并支持快捷键', async () => {
     const bytes = await makeImageDocx({ paragraphs: ['第一段', '第二段'] })
+    const saved: { blob: Blob; name: string }[] = []
     render(
       <DocEditPanel
         file={docxBlob(bytes)}
         name="撤销重做验证.docx"
         onClose={() => {}}
-        onSaved={() => {}}
+        onSaved={(blob, name) => saved.push({ blob, name })}
       />,
     )
 
@@ -255,6 +256,8 @@ describe('DocEditPanel 文档图片编辑', () => {
     fireEvent.keyDown(editor, { key: 'y', ctrlKey: true })
     await waitFor(() => expect(orientation().value).toBe('landscape'))
     expect(htmlValue()).toBe('<p>改后的正文</p>')
+    fireEvent.keyDown(editor, { key: 's', ctrlKey: true })
+    await waitFor(() => expect(saved).toHaveLength(1))
   })
 
   it('删除原有图片后保存，图片从文档中移除', async () => {

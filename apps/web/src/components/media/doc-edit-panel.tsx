@@ -2298,11 +2298,21 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
     [collab.peers],
   )
 
+  const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault()
+      event.stopPropagation()
+      void save()
+    }
+  }
+
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 根容器监听编辑器级快捷键(Ctrl+Z/Y/S 等)，具体交互由内部控件处理，容器本身无需交互 role。
     <div
       data-testid="doc-edit-panel"
       className="flex min-h-0 flex-1 flex-col bg-shell-panel"
       onKeyDownCapture={handleRootKeyDown}
+      onKeyDown={handleSaveShortcut}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
@@ -2314,7 +2324,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <Tooltip content={t('undoAction')}>
+          <Tooltip content={`${t('undoAction')} · Ctrl+Z`}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
@@ -2328,7 +2338,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               </Button>
             </span>
           </Tooltip>
-          <Tooltip content={t('redoAction')}>
+          <Tooltip content={`${t('redoAction')} · Ctrl+Y`}>
             <span className="inline-flex">
               <Button
                 variant="ghost"

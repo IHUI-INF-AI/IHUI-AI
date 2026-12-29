@@ -3613,8 +3613,17 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
     setChartTitle('')
   }
 
+  const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault()
+      event.stopPropagation()
+      void save()
+    }
+  }
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-shell-panel">
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 根容器监听编辑器级快捷键(Ctrl+S 保存)，具体交互由内部控件处理，容器本身无需交互 role。
+    <div className="flex min-h-0 flex-1 flex-col bg-shell-panel" onKeyDown={handleSaveShortcut}>
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">{t('titleEdit')}</span>
@@ -3624,7 +3633,10 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           sizeChangeCount > 0 ||
           featureChangeCount > 0 ||
           chartChangeCount > 0 ? (
-            <span className="ml-2 text-foreground" data-testid="xlsx-edit-changed">
+            <span
+              className="ml-2 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
+              data-testid="xlsx-edit-changed"
+            >
               {[
                 modifiedCount > 0 ? t('modifiedCells', { count: modifiedCount }) : '',
                 sizeChangeCount > 0 ? t('sizeChanges', { count: sizeChangeCount }) : '',
@@ -3875,7 +3887,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
           <div className="flex flex-wrap items-center gap-1 bg-background px-3 py-1.5">
             <ToolButton
-              title={t('undoTitle')}
+              title={`${t('undoTitle')} · Ctrl+Z`}
               aria-label={t('undo')}
               onClick={undo}
               disabled={history.past.length === 0}
@@ -3884,7 +3896,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               <Undo2 className="h-3.5 w-3.5" />
             </ToolButton>
             <ToolButton
-              title={t('redoTitle')}
+              title={`${t('redoTitle')} · Ctrl+Y`}
               aria-label={t('redo')}
               onClick={redo}
               disabled={history.future.length === 0}
@@ -3894,7 +3906,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             </ToolButton>
             <span className="mx-0.5 h-5" />
             <ToolButton
-              title={t('findTitle')}
+              title={`${t('findTitle')} · Ctrl+F`}
               aria-label={t('find')}
               onClick={() => setFindOpen((prev) => !prev)}
               active={findOpen}

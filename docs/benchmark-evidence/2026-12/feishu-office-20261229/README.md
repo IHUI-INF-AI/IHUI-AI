@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 98 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-30 共 99 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -132,6 +132,7 @@
 | 22 | 多维表格「字段说明」 | 飞书多维表格字段可配置说明文字，表单中作为字段帮助文案展示 | **第九十六轮已补**：`BitableField.description`（可选，trim 后最多 200 字，`BITABLE_FIELD_DESCRIPTION_MAX`），`parseField` 反序列化保留、`updateBitableField` 支持设置/清空；网格表头编辑态新增「字段说明」输入（`bitable-field-description-{fieldId}`），只读表头 hover 提示；表单视图字段标签下展示说明（`bitable-form-field-description-{fieldId}`）；五语 2 键 | 已做 |
 | 23 | 知识库「清空回收站」 | 飞书知识库回收站支持清空（永久删除已删除页面） | **第九十七轮已补**：API `DELETE /api/wiki/spaces/:spaceId/trash`（仅创建者，硬删已软删页面并连带清理其历史版本，返回删除数量）；api-client `emptyWikiTrash`；Web 知识库回收站面板新增「回收站共 N 篇 + 清空回收站」按钮（`wiki-empty-trash`，危险确认框）；RN 知识库屏同批新增清空回收站入口（确认后调用）；Web+RN 同批 | 已做 |
 | 24 | 多维表格「复制字段」 | 飞书多维表格支持复制字段（字段副本含类型配置与同列数据） | **第九十八轮已补**：共享模型 `duplicateBitableField`——副本紧随原字段插入，名称自动去重（`X 副本` / `X 副本 2`），选项数组独立拷贝，逐条复制对应单元格值（数组值独立拷贝），同步维护视图 `fieldOrder`，剥离反向关联映射；网格可编辑表头新增复制字段按钮（`bitable-duplicate-field-{fieldId}`）；五语 1 键 | 已做 |
+| 25 | 编辑器交互：保存快捷键与操作可发现性 | 飞书文档/表格/演示编辑器支持快捷键保存，并在工具提示与效率指南（`guide.shortcuts`）展示撤销/重做/查找等快捷键 | **第九十九轮已补**：文档/表格/幻灯片三编辑器统一新增 Ctrl/Cmd+S 保存快捷键（阻止浏览器默认保存行为）；撤销/重做（表格含查找）按钮提示追加对应快捷键（Ctrl+Z / Ctrl+Y / Ctrl+F）；表格未保存变更计数改为与幻灯片一致的圆角浅底徽标（`bg-primary/10` + 徽标字号）；三端面板测试补齐保存快捷键断言 | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -805,6 +806,15 @@
 - `apps/web/src/components/media/bitable-grid.tsx`：网格可编辑表头字段操作区新增「复制字段」图标按钮（`data-testid=bitable-duplicate-field-{fieldId}`，aria-label 含字段名，复用已有 `Copy` 图标）
 - 五语 `packages/i18n/messages/web/*.json` 的 `docs.projectFiles` 新增 1 键：`bitableDuplicateField`
 - 测试：`bitable-model.test.ts` 新增 1 例（38/38）；`bitable-edit-panel.test.tsx` 新增 1 例（点击复制字段→保存→解析校验副本字段名，该文件 16 例通过）；ESLint 无新增错误、Prettier 新增行合规
+
+### 第九十九轮落地（2026-12-30 追加）：编辑器交互——保存快捷键与操作可发现性
+
+- craft-anything 对飞书桌面客户端的净室对标（`space.asar` 文本检索）确认飞书编辑器提供快捷键体系：存在「效率指南：快捷键」（`guide.shortcuts`）入口，撤销按钮为「撤销」（`toolbar.undo`），工具条带悬停提示；本轮只复现「快捷键可发现 + 保存快捷键」这一交互范式，不复制其样式变量与配色
+- `apps/web/src/components/media/doc-edit-panel.tsx`：根容器新增 `onKeyDown` 处理 Ctrl/Cmd+S 触发保存（`preventDefault` + `stopPropagation` 阻止浏览器另存网页）；撤销/重做 Tooltip 追加 `Ctrl+Z` / `Ctrl+Y` 快捷键提示；根容器补无障碍注释
+- `apps/web/src/components/media/pptx-edit-panel.tsx`：根容器快捷键处理包一层 `handleRootKeyDownWithSave`，Ctrl/Cmd+S 触发保存、其余按键仍走原撤销/重做逻辑；撤销/重做 Tooltip 追加 `Ctrl+Z` / `Ctrl+Y`
+- `apps/web/src/components/media/xlsx-edit-panel.tsx`：根容器新增 `onKeyDown` 处理 Ctrl/Cmd+S 调用保存（网格内快捷键仍由原处理函数负责）；撤销/重做/查找按钮提示追加 `Ctrl+Z` / `Ctrl+Y` / `Ctrl+F`；未保存变更计数（`xlsx-edit-changed`）改为与幻灯片一致的圆角浅底徽标样式（`ml-2 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground`）
+- 测试：`doc-edit-panel.test.tsx`「支持撤销与重做正文和页面设置修改，并支持快捷键」与 `pptx-edit-panel.test.tsx`「支持撤销与重做幻灯片结构及文本修改，并支持快捷键」末尾追加 Ctrl+S 断言（onSaved 收到 1 次保存回调）；`xlsx-edit-panel.test.tsx` 新增「Ctrl+S 快捷键触发保存编辑稿」用例（插入透视表后对表格按 Ctrl+S 触发下载，文件 5/5 通过）
+- 检查：三编辑器与三测试文件 Prettier 通过；三编辑器 ESLint 0 error（仅保留存量 `react-hooks/exhaustive-deps` warning）
 
 ## 七、复现方式
 

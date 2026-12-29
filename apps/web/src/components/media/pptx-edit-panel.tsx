@@ -3787,12 +3787,22 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     onRemoteFields: applyRemoteFields,
   })
 
+  const handleRootKeyDownWithSave = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault()
+      event.stopPropagation()
+      void save()
+      return
+    }
+    handleRootKeyDown(event)
+  }
+
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 根容器只监听编辑器级快捷键(Ctrl+Z/Y 等)，具体交互由内部控件处理，容器本身不需要交互 role。
     <div
       data-testid="pptx-edit-panel"
       className="flex min-h-0 flex-1 flex-col bg-shell-panel"
-      onKeyDown={handleRootKeyDown}
+      onKeyDown={handleRootKeyDownWithSave}
     >
       <Input
         ref={imageInputRef}
@@ -3814,7 +3824,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <Tooltip content={t('undoAction')}>
+          <Tooltip content={`${t('undoAction')} · Ctrl+Z`}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
@@ -3828,7 +3838,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
               </Button>
             </span>
           </Tooltip>
-          <Tooltip content={t('redoAction')}>
+          <Tooltip content={`${t('redoAction')} · Ctrl+Y`}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
