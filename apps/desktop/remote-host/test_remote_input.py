@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import inspect
 import os
 import sys
 import unittest
@@ -59,6 +60,19 @@ class P2PDefaultTests(unittest.TestCase):
             os.environ.pop("IHUI_REMOTE_P2P", None)
             if old is not None:
                 os.environ["IHUI_REMOTE_P2P"] = old
+
+
+class ClientCursorSkipTests(unittest.TestCase):
+    def test_all_capture_paths_skip_system_cursor_for_touch_clients(self) -> None:
+        methods = [
+            host.CapturePipeline._run_inner,
+            host.CapturePipeline._run_fallback,
+            host.Fmp4Pipeline._encode_one,
+        ]
+        for method in methods:
+            source = inspect.getsource(method)
+            self.assertIn("if not self.client_cursor:", source, method.__qualname__)
+            self.assertNotIn("\n                    arr = draw_cursor(arr)\n", source, method.__qualname__)
 
 
 if __name__ == "__main__":
