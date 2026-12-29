@@ -20,6 +20,9 @@ test('视觉规范文档已写入画布预览 token 红线与守门入口', () =
   assert.match(doc, /## 14\.1 无限画布 \/ AI 面板总览预览视觉语言/)
   assert.match(doc, /check-canvas-visual-language\.mjs/)
   assert.match(doc, /foreground.*primary.*只允许用于正文、主图标、主按钮、选中\/聚焦态/)
+  const agents = read('AGENTS.md')
+  assert.match(agents, /6\.9 \*\*无限画布预览视觉语言红线/)
+  assert.match(agents, /check-canvas-visual-language\.mjs/)
 })
 
 test('画布预览占位不再使用纯黑前景色填充或全浓度 muted-foreground', () => {
