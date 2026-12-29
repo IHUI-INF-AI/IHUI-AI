@@ -361,7 +361,10 @@ export function OfficeFilePreviewScreen() {
         <NavBar title={name} />
       </NavChrome>
 
-      <View className="flex-row justify-end gap-4 px-2 pt-2">
+      <View
+        className="flex-row justify-end gap-4 px-2"
+        style={{ paddingTop: rnSpacingFor.pagePadTop }}
+      >
         <Button variant="bare" size="auto" onPress={() => setShowVersions((v) => !v)}>
           <Text className="text-xs text-primary">{showVersions ? '收起版本历史' : '版本历史'}</Text>
         </Button>
