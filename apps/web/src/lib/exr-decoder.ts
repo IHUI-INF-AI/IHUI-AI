@@ -1523,9 +1523,124 @@ function decodeZstdChunk(stored: Uint8Array, header: ExrHeader, rows: number): U
   return out
 }
 
+interface Lj2kNltTransform {
+  readonly points: readonly number[]
+  readonly dMin: number
+  readonly dMax: number
+}
+
+function readU16be(bytes: Uint8Array, offset: number): number {
+  return ((bytes[offset] ?? 0) << 8) | (bytes[offset + 1] ?? 0)
+}
+
+function readU32be(bytes: Uint8Array, offset: number): number {
+  return (
+    (((bytes[offset] ?? 0) << 24) |
+      ((bytes[offset + 1] ?? 0) << 16) |
+      ((bytes[offset + 2] ?? 0) << 8) |
+      (bytes[offset + 3] ?? 0)) >>>
+    0
+  )
+}
+
 /**
- * 解码单个 EXR HTJ2K/HTJ2K32 扫描线块（OpenEXR 3.4+ compression 10/11）。
- * 块格式：MAGIC('HT', 2 字节大端) + PLEN(4 字节大端) + 通道映射(NCH + CS_TO_F[]) + J2K 码流。
+ * OpenEXR 3.5+ LJ2K 的 NLT type 4（LUT + 二进制补码转符号幅值）是 OpenJPH 实验特性，
+ * 浏览器里冻结版 OpenJPH 会直接拒绝 type 4；这里把 type 4 标记摘出，保留 type 3
+ * （冻结版原生支持），等解码后再按 OpenEXR/OpenJPH 的同一逆变换还原为半精度/浮点位模式。
+ */
+function prepareLj2kCodestream(
+  codestream: Uint8Array,
+  bitDepth: number,
+): { codestream: Uint8Array; transforms: Map<number, Lj2kNltTransform> } {
+  const transforms = new Map<number, Lj2kNltTransform>()
+  const kept: Uint8Array[] = []
+  let last = 0
+  let pos = 0
+  let stripped = false
+  while (pos + 1 < codestream.length) {
+    if (codestream[pos] !== 0xff) break
+    const marker = readU16be(codestream, pos)
+    if (marker === 0xff4f || marker === 0xffd9 || (marker >= 0xffd0 && marker <= 0xffd7)) {
+      pos += 2
+      continue
+    }
+    if (marker === 0xff93) break
+    if (pos + 4 > codestream.length) break
+    const length = readU16be(codestream, pos + 2)
+    const end = pos + 2 + length
+    if (length < 2 || end > codestream.length) break
+    if (marker === 0xff76 && pos + 19 <= end && codestream[pos + 7] === 4) {
+      const component = readU16be(codestream, pos + 4)
+      const pointCount = readU16be(codestream, pos + 8) + 1
+      const dMin = readU32be(codestream, pos + 10) / 4294967295
+      const dMax = readU32be(codestream, pos + 14) / 4294967295
+      const precision = codestream[pos + 18] ?? 0
+      const bytesPerPoint = precision <= 8 ? 1 : precision <= 16 ? 2 : 4
+      const pointsStart = pos + 19
+      if (
+        pointCount >= 2 &&
+        dMax > dMin &&
+        pointsStart + bytesPerPoint * pointCount <= end
+      ) {
+        const points: number[] = []
+        for (let i = 0; i < pointCount; i++) {
+          const p = pointsStart + i * bytesPerPoint
+          points.push(
+            bytesPerPoint === 1
+              ? (codestream[p] ?? 0)
+              : bytesPerPoint === 2
+                ? readU16be(codestream, p)
+                : readU32be(codestream, p),
+          )
+        }
+        transforms.set(component, { points, dMin, dMax })
+        kept.push(codestream.subarray(last, pos))
+        last = end
+        stripped = true
+      }
+    }
+    pos = end
+  }
+  if (!stripped || transforms.size === 0) return { codestream, transforms }
+  kept.push(codestream.subarray(last))
+  const total = kept.reduce((sum, part) => sum + part.length, 0)
+  const merged = new Uint8Array(total)
+  let offset = 0
+  for (const part of kept) {
+    merged.set(part, offset)
+    offset += part.length
+  }
+  // bitDepth 仅用于调用方表达语义；NLT 点表归一化在逆变换阶段按实际位深处理。
+  void bitDepth
+  return { codestream: merged, transforms }
+}
+
+function inverseLj2kSample(transform: Lj2kNltTransform, raw: number, bitDepth: number): number {
+  const scale = bitDepth === 32 ? 4294967296 : 65536
+  const half = scale / 2
+  const last = transform.points.length - 1
+  const fdMin = transform.dMin
+  const fdMax = transform.dMax
+  const delta = (fdMax - fdMin) / last
+  const invDelta = 1 / delta
+  let t = raw / scale + 0.5
+  if (t < fdMin) t = fdMin
+  else if (t > fdMax) t = fdMax
+  let k = Math.floor((t - fdMin) * invDelta)
+  if (k < 0) k = 0
+  else if (k > last - 1) k = last - 1
+  const dK = fdMin + k * delta
+  const tk = (transform.points[k] ?? 0) / scale
+  const tk1 = (transform.points[k + 1] ?? 0) / scale
+  const z = tk + (t - dK) * invDelta * (tk1 - tk)
+  let value = Math.round(z * scale - half)
+  if (value < 0) value = -value - (half + 1)
+  return value
+}
+
+/**
+ * 解码单个 EXR HTJ2K/HTJ2K32/LJ2K 扫描线块（compression 10/11/12）。
+ * 块格式：MAGIC('HT' 或 LJ2K 的 'HL', 2 字节大端) + PLEN(4 字节大端) + 通道映射(NCH + CS_TO_F[]) + J2K 码流。
  * OpenJPH 输出按像素交错的解压样本，本函数按 CS_TO_F 重排回 EXR 逐扫描线逐通道布局。
  */
 async function decodeHtj2kChunk(
@@ -1533,7 +1648,11 @@ async function decodeHtj2kChunk(
   header: ExrHeader,
   rows: number,
 ): Promise<Uint8Array> {
-  if (stored.length < 6 || stored[0] !== 0x48 || stored[1] !== 0x54) {
+  if (
+    stored.length < 6 ||
+    stored[0] !== 0x48 ||
+    (stored[1] !== 0x54 && stored[1] !== 0x4c)
+  ) {
     throw new Error('EXR HTJ2K 块缺少 HT 头')
   }
   const payloadLength =
@@ -1554,15 +1673,25 @@ async function decodeHtj2kChunk(
     csToFile.push(fileIndex)
   }
   const pixelType = header.channels[0]!.pixelType
-  if (pixelType !== 1 && pixelType !== 2) {
-    throw new Error('EXR HTJ2K 仅支持 HALF / FLOAT 通道')
+  if (pixelType !== 1) {
+    // 现有 OpenJPH WASM 包装层按 16 位写出样本，FLOAT 通道会把高 16 位丢掉并显示成色块；
+    // 宁可明确报不支持返回元数据，也不输出错误像素。
+    throw new Error('EXR HTJ2K/LJ2K 暂不支持 FLOAT 32 位像素')
   }
   if (header.channels.some((channel) => channel.pixelType !== pixelType)) {
     throw new Error('EXR HTJ2K 暂不支持混合位深通道')
   }
   const sampleSize = pixelType === 1 ? 2 : 4
-  const codestream = stored.subarray(6 + payloadLength)
-  if (codestream.length < 2) throw new Error('EXR HTJ2K 码流为空')
+  const sourceCodestream = stored.subarray(6 + payloadLength)
+  if (sourceCodestream.length < 2) throw new Error('EXR HTJ2K 码流为空')
+  if (header.compression === 12 && stored[1] !== 0x4c) {
+    throw new Error('旧版 LJ2K（v3.5.0/v3.5.1）暂不支持像素解码')
+  }
+  const prepared =
+    stored[1] === 0x4c
+      ? prepareLj2kCodestream(sourceCodestream, sampleSize * 8)
+      : { codestream: sourceCodestream, transforms: new Map<number, Lj2kNltTransform>() }
+  const codestream = prepared.codestream
   if (!canUseOpenJphCodec()) throw new Error('当前环境无法加载 OpenJPH 解码器')
   const codec = await loadOpenJphCodec()
   const decoder = new codec.HTJ2KDecoder!()
@@ -1591,6 +1720,12 @@ async function decodeHtj2kChunk(
       cursor += header.width * sampleSize
     }
     const raw = new Uint8Array(rows * rowBytes)
+    const decodedView =
+      prepared.transforms.size > 0
+        ? new DataView(decoded.buffer, decoded.byteOffset, decoded.byteLength)
+        : null
+    const outputView = prepared.transforms.size > 0 ? new DataView(raw.buffer) : null
+    const bitDepth = sampleSize * 8
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < header.width; x++) {
         const pixelBase = (y * frame.width + x) * channelCount
@@ -1598,6 +1733,15 @@ async function decodeHtj2kChunk(
           const src = (pixelBase + cs) * sampleSize
           const fileIndex = csToFile[cs]!
           const dst = y * rowBytes + channelOffsets[fileIndex]! + x * sampleSize
+          const transform = prepared.transforms.get(cs)
+          if (transform && decodedView && outputView) {
+            const rawValue =
+              sampleSize === 2 ? decodedView.getInt16(src, true) : decodedView.getInt32(src, true)
+            const bits = inverseLj2kSample(transform, rawValue, bitDepth)
+            if (sampleSize === 2) outputView.setUint16(dst, bits & 0xffff, true)
+            else outputView.setUint32(dst, bits >>> 0, true)
+            continue
+          }
           for (let b = 0; b < sampleSize; b++) raw[dst + b] = decoded[src + b]!
         }
       }
@@ -1612,14 +1756,13 @@ async function decodeHtj2kChunk(
 }
 
 /**
- * 解码 OpenEXR 扫描线像素（支持 NO_COMPRESSION / RLE / ZIPS / ZIP / PIZ / PXR24 / B44 / B44A / DWAA / DWAB / HTJ2K / HTJ2K32 / ZSTD）。
- * HTJ2K、LJ2K 等压缩方式返回 null，由上层保留元数据预览。
+ * 解码 OpenEXR 扫描线像素（支持 NO_COMPRESSION / RLE / ZIPS / ZIP / PIZ / PXR24 / B44 / B44A / DWAA / DWAB / HTJ2K / HTJ2K32 / LJ2K / ZSTD）。
  */
 export async function decodeExrRgba(
   bytes: Uint8Array,
   header: ExrHeader,
 ): Promise<ExrDecodedImage | null> {
-  if (header.compression < 0 || header.compression > 13 || header.compression === 12) {
+  if (header.compression < 0 || header.compression > 13) {
     return null
   }
   if (header.width * header.height > MAX_PIXELS) {
@@ -1629,7 +1772,7 @@ export async function decodeExrRgba(
     return null
   }
   const linesPerChunk =
-    header.compression === 9 || header.compression === 10
+    header.compression === 9 || header.compression === 10 || header.compression === 12
       ? 256
       : header.compression === 4 ||
           header.compression === 6 ||
@@ -1681,8 +1824,16 @@ export async function decodeExrRgba(
     if (header.compression === 0) {
       if (dataSize < expectedSize) continue
       raw = stored.subarray(0, expectedSize)
-    } else if (header.compression === 10 || header.compression === 11) {
-      if (stored.length >= 2 && stored[0] === 0x48 && stored[1] === 0x54) {
+    } else if (
+      header.compression === 10 ||
+      header.compression === 11 ||
+      header.compression === 12
+    ) {
+      if (
+        stored.length >= 2 &&
+        stored[0] === 0x48 &&
+        (stored[1] === 0x54 || stored[1] === 0x4c)
+      ) {
         try {
           raw = await decodeHtj2kChunk(stored, header, rows)
         } catch {

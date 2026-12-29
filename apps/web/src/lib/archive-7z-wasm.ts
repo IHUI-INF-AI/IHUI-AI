@@ -367,7 +367,9 @@ export function parseSevenZipSltOutput(
     const rawPath = block.get('Path') ?? ''
     const path = normalizeArchivePath(rawPath)
     if (!path || seen.has(path)) continue
-    if (block.has('Alternate Stream')) continue
+    // 7-Zip 的 `-slt` 会为所有 HFS/APFS 条目输出 `Alternate Stream = -`；
+    // 只有真正的 NTFS 附加流条目才是 `+`，按值判断，不能按键存在过滤。
+    if (block.get('Alternate Stream') === '+') continue
     const dir = block.get('Folder') === '+' || /^D/.test(block.get('Attributes') ?? '')
     const size = dir ? 0 : Math.max(0, Number.parseInt(block.get('Size') ?? '0', 10) || 0)
     const encrypted = block.get('Encrypted') === '+'
@@ -376,11 +378,12 @@ export function parseSevenZipSltOutput(
     entries.push({ path, size, dir, ...(encrypted ? { encrypted: true } : {}) })
   }
   const type = header.get('Type') || (/\.rar$/i.test(sourceName) ? 'Rar' : '7z')
+  const isDmg = type.toLowerCase() === 'dmg' || /\.dmg$/i.test(sourceName)
   return {
     entries,
     totalBytes: entries.reduce((sum, entry) => sum + (entry.dir ? 0 : entry.size), 0),
     hasEncryptedEntries: encryptedCount > 0,
-    note: `${type} 压缩包 · 已通过内置解压引擎解析目录${
+    note: `${isDmg ? 'DMG 磁盘映像' : `${type} 压缩包`} · 已通过内置解压引擎解析目录${
       encryptedCount > 0 ? ` · 含 ${encryptedCount} 个加密条目` : ''
     }`,
   }

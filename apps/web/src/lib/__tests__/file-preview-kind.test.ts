@@ -138,7 +138,7 @@ describe('file-preview-kind', () => {
     expect(previewKindOf('vssm')).toBe('archive')
     expect(previewKindOf('vstm')).toBe('archive')
     expect(previewKindOf('7z')).toBe('archive')
-    for (const ext of ['xz', 'bz2', 'zst', 'txz', 'tbz', 'tbz2', 'tzst', 'rpm']) {
+    for (const ext of ['xz', 'bz2', 'zst', 'txz', 'tbz', 'tbz2', 'tzst', 'rpm', 'dmg']) {
       expect(previewKindOf(ext)).toBe('archive')
     }
     for (const ext of ['ttc', 'otc', 'eot']) expect(previewKindOf(ext)).toBe('font')
@@ -166,7 +166,6 @@ describe('file-preview-kind', () => {
       'midi',
       'rmi',
       'kar',
-      'dmg',
     ]) {
       expect(previewKindOf(ext)).toBe('inspect')
     }

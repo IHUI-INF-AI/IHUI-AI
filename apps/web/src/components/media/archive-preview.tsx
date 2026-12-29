@@ -80,7 +80,7 @@ function archiveKindOf(ext: string): ArchiveKind {
   if (ext === 'tar' || ext === 'tgz' || ext === 'gz' || ext === 'rar' || ext === 'cbr') {
     return ext === 'cbr' ? 'rar' : ext
   }
-  if (ext === 'iso' || ext === 'cab' || ext === 'cpio') return ext
+  if (ext === 'iso' || ext === 'cab' || ext === 'cpio' || ext === 'dmg') return ext
   if (ext === 'ar' || ext === 'deb') return 'ar'
   if (ext === '7z' || ext === 'rpm') return ext
   if (ext === 'xz' || ext === 'txz') return 'xz'
