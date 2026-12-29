@@ -18306,3 +18306,5 @@
 {"path":"apps/web/src/components/download/InstallCommandBlock.tsx","reason":"2026-12-29 撤下终端命令安装卡片，安装引导恢复双击 DMG 图文，旧命令复制组件物理删除不再恢复"}
 {"path":"apps/web/src/tests/download-macos-install.test.ts","reason":"2026-12-29 终端一键安装方案已撤回，对应脚本回归测试物理删除，恢复双击 DMG 引导测试" }
 {"path":"apps/api/src/services/store-session-chrome-probe.ts","reason":"已被 Chrome 指纹 HTTP/2 纯 Node 探测实现 store-session-stealth-probe.ts 取代，不再被任何模块引用"}
+{"path":"apps/web/src/components/sidebar/SidebarSkydiveLauncher.tsx","reason":"Skydive 启动器迁到顶部标签栏 layout/SkydiveLauncher.tsx，侧栏旧入口与旧测试随迁移删除"}
+{"path":"apps/web/src/components/sidebar/__tests__/SidebarSkydiveLauncher.test.tsx","reason":"Skydive 启动器迁到顶部标签栏 layout/SkydiveLauncher.tsx，侧栏旧入口与旧测试随迁移删除"}

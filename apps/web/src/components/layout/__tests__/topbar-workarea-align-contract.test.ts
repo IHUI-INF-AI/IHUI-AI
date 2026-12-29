@@ -13,7 +13,8 @@
  * 于是同一处对齐问题反复复发。
  *
  * 收敛为单一口径(本锁逐条钉死):
- *  ① 顶栏唯一首控件 = 搜索按钮(TagsView)带 data-topbar-lead；收回/打开按钮已归位侧栏头部,
+ *  ① 顶栏首个可见首控件带 data-topbar-lead：桌面端为 Skydive 启动钮(搜索按钮前面第一个),
+ *     浏览器端为搜索按钮(TagsView)；收回/打开按钮已归位侧栏头部,
  *     GlobalShell 不再往顶栏注入汉堡(GlobalTopBar 无 mobileMenu prop);
  *  ② GlobalTopBar.measure 取 [data-topbar-lead] 首个可见项实测 left 写 --topbar-content-left,
  *     不再按视口宽度分支、不再写死搜索按钮单项;
@@ -32,11 +33,21 @@ const MAIN_SHELL = read('MainShell.tsx')
 const GLOBAL_TOPBAR = read('GlobalTopBar.tsx')
 const GLOBAL_SHELL = read('GlobalShell.tsx')
 const TAGS_VIEW = read('TagsView.tsx')
+const SKYDIVE_LAUNCHER = read('SkydiveLauncher.tsx')
 
 describe('顶栏首按钮 ↔ 工作区卡片 左对齐(单一口径契约锁)', () => {
-  it('① 顶栏搜索按钮(TagsView)是全断点唯一 data-topbar-lead，顶栏不再注入汉堡', () => {
+  it('① 顶栏首控件契约：桌面端 Skydive 启动钮在搜索前且带 lead，浏览器端搜索按钮兜底 lead', () => {
     expect(TAGS_VIEW).toContain('data-topbar-search-btn')
     expect(TAGS_VIEW).toMatch(/data-topbar-search-btn\s+data-topbar-lead/)
+    expect(SKYDIVE_LAUNCHER).toContain('data-topbar-lead=""')
+    const topbarRow = GLOBAL_TOPBAR.slice(
+      GLOBAL_TOPBAR.indexOf('{...WORKSPACE_TAG_BAR_MARKER}'),
+    )
+    const skydiveAt = topbarRow.indexOf('<SkydiveLauncher')
+    const searchAt = topbarRow.indexOf('<TagsViewSearchButton')
+    expect(skydiveAt).toBeGreaterThan(-1)
+    expect(searchAt).toBeGreaterThan(skydiveAt)
+    expect(GLOBAL_TOPBAR).toMatch(/isDesktop\s*&&\s*<SkydiveLauncher\s*\/>/)
     expect(GLOBAL_SHELL).not.toContain('data-topbar-lead')
     expect(GLOBAL_SHELL).not.toContain('mobileMenuNode')
     expect(GLOBAL_TOPBAR).not.toContain('mobileMenu')

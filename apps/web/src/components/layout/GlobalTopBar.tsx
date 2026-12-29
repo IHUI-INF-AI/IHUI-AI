@@ -50,6 +50,7 @@ import { makeWindowDragHandler } from '@/lib/window-drag'
 import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
 import { PAGE_TAB_STRIP_SELECTOR, WORKSPACE_TAG_BAR_MARKER } from '@/lib/workspace-tag-bar'
 import { TagsView, TagsViewSearchButton, TagsViewChevronButton } from './TagsView'
+import { SkydiveLauncher } from './SkydiveLauncher'
 import { TopBarPinButton } from './topbar-pin-button'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import { Button, TapTarget } from '@ihui/ui-react'
@@ -144,6 +145,7 @@ const PLUS_MENU_GROUPS: Array<{
  * 布局:
  *   <div pb-1/pr-2/min-[1024px]:pb-1.5… shrink-0 select-none cursor-default>   ← 外层透明容器:仅管理自身底部间距 + 右侧缓冲(顶部间距归 #work-area-portal-root)
  *     <div flex h-9 items-center gap-1 data-workspace-tag-bar="true">         ← 工作区标签栏整行(李总 2026-12-27 红框确认口径)
+ *       <SkydiveLauncher 36x36 />                                            ← 桌面端 Skydive 启动钮(搜索前面第一个)
  *       <TagsViewSearchButton 36x36 />                                       ← 搜索
  *       <Plus 36x36 />                                                       ← 添加视图(8 项菜单)
  *       <TagsViewChevronButton 36x36 />                                      ← 关闭其他/全部(tags 为空不渲染)
@@ -166,7 +168,8 @@ const PLUS_MENU_GROUPS: Array<{
 /**
  * GlobalTopBar — 顶栏 flex 顺序契约(2026-09-08 第十四轮;2026-12-27 收回/打开按钮移回侧栏头部后,
  * 顶栏不再有汉堡首格,搜索按钮即全断点首个可见首控件):
- *   1. TagsViewSearchButton    ← 搜索按钮(36x36,首控件;data-topbar-lead)
+ *   0. SkydiveLauncher         ← 桌面端:Skydive 启动钮(36x36,搜索按钮前面第一个;data-topbar-lead)
+ *   1. TagsViewSearchButton    ← 搜索按钮(36x36,浏览器端首控件;data-topbar-lead)
  *   1.5 TopBarBackButton       ← 统一返回键 36x36(2026-09-08 立,搜索右侧/加号左侧,
  *                                  由 topbar-back store 驱动显隐,无返回需求时动画收起不占位)
  *   2. <Plus>                  ← 添加视图 36x36(从原第 3 位上移)
@@ -719,6 +722,7 @@ export function GlobalTopBar() {
         onMouseDown={handleDragRegionMouseDown}
       >
         {/* 工作区标签栏整行（李总 2026-12-27 红框确认的唯一边界，标记见 @/lib/workspace-tag-bar）：
+            0. SkydiveLauncher         ← 桌面端 Skydive 启动钮 36x36(搜索按钮前面第一个)
             1. TagsViewSearchButton    ← 搜索按钮(36x36)
             2. <Plus>                  ← 添加视图 36x36(从原第 3 位上移)
             3. TagsViewChevronButton   ← 关闭其他/全部 36x36(tags.length===0 不渲染,从原第 2 位下移)
@@ -730,7 +734,12 @@ export function GlobalTopBar() {
           data-tauri-drag-region
           className="flex h-9 items-center gap-1"
         >
-          {/* 1. 搜索按钮(从 TagsView 抽出;全断点首个可见首控件)
+          {/* 0. Skydive 启动钮(桌面端独占):放在标签栏最左侧、搜索按钮前面第一个,
+              点击只开关协作条、不自动开麦;浏览器端不渲染,搜索按钮仍是首个可见首控件。
+              带 data-topbar-lead,桌面端 --topbar-content-left 以它为对齐基准。 */}
+          {isDesktop && <SkydiveLauncher />}
+
+          {/* 1. 搜索按钮(从 TagsView 抽出;浏览器端首个可见首控件)
               - 2026-12-27 起移动端汉堡已移回左侧侧边栏头部,顶栏首格就是搜索按钮(全断点可见)
               - 带 data-topbar-lead,TagsViewSearchButton 内参与 --topbar-content-left 测量 */}
           <React.Suspense fallback={null}>

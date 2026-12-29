@@ -889,6 +889,15 @@
 - **验证**：web 五文件定向单测 **32 passed**（`desktop-hud-voice.test.ts` 13、`realtime-voice-portal.test.tsx` 10、`SidebarSkydiveLauncher.test.tsx` 2、`sidebar-desktop-skydive.test.ts` 2、`sidebar-quick-action-color-single-source.test.ts` 5）；Rust `desktop_hud_window::tests` **20 passed**；五语言 JSON 解析、水印校验与 `node --check desktop-hud.js` 通过。
 - **诚实边界**：本批为 Windows 桌面端平台独占入口与快捷键语义调整；未在真实桌面端隔离实例做“点击侧栏启动钮只打开协作条、再点 HUD 麦克风才收音”的整链路截图 E2E（需要隔离调试实例与真实麦克风授权），当前以组件单测、Rust 测试与静态检查钉住行为。
 
+### 第一百二十四批：Skydive 启动器移到顶部标签栏搜索按钮前第一位（2026-12-30）
+
+- **起因**：李总要求把侧栏底部头像行的 Skydive 启动按钮放到顶部标签栏，放在搜索按钮前面，成为第一个按钮。
+- **实现**：
+  - 新建 `apps/web/src/components/layout/SkydiveLauncher.tsx`（由 `SidebarSkydiveLauncher.tsx` 迁入并改为顶栏形态）：无 `collapsed` 参数、tooltip 改为 `side="bottom"`、样式复用 `TOPBAR_BTN_BASE`，保留三态图标/点击只开关 HUD/停止逻辑；按钮带 `data-testid="topbar-skydive-launcher"` 与 `data-topbar-lead=""`。
+  - `GlobalTopBar.tsx` 在 `WORKSPACE_TAG_BAR_MARKER` 内层容器中、`<TagsViewSearchButton />` 之前渲染 `{isDesktop && <SkydiveLauncher />}`，桌面端成为顶栏首个可见 lead 控件；浏览器端 `isDesktop=false` 不渲染，搜索按钮仍保留 `data-topbar-lead` 兜底。
+  - `SidebarUserRow.tsx` 移除旧 import 与折叠/展开两处 Skydive 渲染；删除旧组件与旧测试；新增 `layout/__tests__/SkydiveLauncher.test.tsx`，并扩展 `topbar-workarea-align-contract.test.ts` 断言桌面端启动器在搜索按钮之前。
+- **验证**：合并最新远端 main 后定向单测 3 文件 **11 passed**（`SkydiveLauncher.test.tsx` 2、`topbar-workarea-align-contract.test.ts` 5、`workspace-tag-bar-contract.test.ts` 4）；开发端隔离实例（`C:\IHUI-Build\target\debug\ihui-desktop.exe`，主窗 CDP 9223）实测：启动器位于搜索按钮前（CSS 坐标 x=566 对 x=606，间距 4px，同为 36×36），是唯一首个 `data-topbar-lead` 控件，旧侧栏启动器已不存在；悬停显示“打开 Skydive · Ctrl+Alt+F12”；点击后状态 `closed → visible`、标签变为“隐藏 Skydive · Ctrl+Alt+F12”且 HUD 调试口 9224 就绪，再点回到 `closed`。生产客户端正式版未触碰。
+
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像官方一样顺手"的影响排序:
@@ -900,7 +909,7 @@
 ### 3.1 剩余项收尾清单(第一百二十一批现读,不把未做写成已完成)
 
 已收尾、不再是待办:
-- 桌面 Skydive 启动器与语音入口: 第一百二十三批按官方 Codex 纠正为头像旁三态图标启动器（打开/隐藏/停止 Skydive + 快捷键提示）只开关协作条，HUD 里圆形麦克风按钮才启动语音；web 五文件定向单测 32 passed、Rust `desktop_hud_window::tests` 20 passed；边界是未做真实桌面端点击整链路截图 E2E。第一百二十二批的顶部「唤醒语音」大按钮方案已被本批撤下。
+- 桌面 Skydive 启动器与语音入口: 第一百二十三批按官方 Codex 纠正为三态图标启动器（打开/隐藏/停止 Skydive + 快捷键提示）只开关协作条，HUD 里圆形麦克风按钮才启动语音；第一百二十四批按李总要求迁到顶部标签栏搜索按钮前第一位（`layout/SkydiveLauncher.tsx`），侧栏头像行旧入口已移除；第一百二十四批定向单测 3 文件 11 passed、Rust `desktop_hud_window::tests` 20 passed（第一百二十三批记录）；开发端隔离实例真实截图与点击开关 HUD 已验证（启动器 x=566 在搜索 x=606 之前）。第一百二十二批的顶部「唤醒语音」大按钮方案已被本批撤下。
 - 模型速度设置页文案与第 9 行收口: 第一百二十一批把设置页“只作用于实时语音、不改网页文字对话”旧说明更新为覆盖实时语音、总管文字对话与总管 Agent 单聊（定义固定模型/显式选择仍优先、不改写作助手等独立工具、不提供付费档），web `desktop-custom-instructions.test.ts` 12 passed；对照表第 9 行据此标为“已对齐”。
 - 总管 Agent 单聊模型速度最快档: 第一百二十批在 `agent-chat-model.ts` 最快档时条件写 `model_speed`，`agent_chat.py` 新增 `_resolve_agent_model`（定义模型 > 显式 model > 复用 `_master_model_for(... "fastest")` 免费快档 > 部署默认）；ai-service 11 passed、web 11 passed；边界是定义固定模型时仍按定义执行、独立写作助手等其它入口尚未逐一接入。
 - 总管文字对话模型速度最快档: 第一百一十九批让 `buildMasterChatPayload` 仅在桌面设置为 `fastest` 时写 `model_speed`，`use-master-chat-send.ts` 复用 `loadDesktopModelSpeed` 读取，`master_chat.py` 在未显式指定模型时经 `resolve_master_model("fast", tier_models=...)` 走既有免费快档；shared 17 passed、web 10 passed、ai-service 3 passed；边界是总管 Agent 单聊与其它文字入口尚未逐一接入。

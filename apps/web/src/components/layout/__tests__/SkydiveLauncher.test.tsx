@@ -28,17 +28,17 @@ vi.mock('@/lib/desktop-hud-voice', () => ({
   runDesktopHudAction: h.action,
 }))
 
-import { SidebarSkydiveLauncher } from '../SidebarSkydiveLauncher'
+import { SkydiveLauncher } from '../SkydiveLauncher'
 
-function renderLauncher(collapsed = false) {
+function renderLauncher() {
   return render(
     <TooltipProvider>
-      <SidebarSkydiveLauncher collapsed={collapsed} />
+      <SkydiveLauncher />
     </TooltipProvider>,
   )
 }
 
-describe('侧栏 Skydive 启动钮(对齐官方 Codex 底部启动器)', () => {
+describe('顶栏 Skydive 启动钮(桌面端搜索按钮前面第一个)', () => {
   beforeEach(() => {
     h.state.mockReset()
     h.toggle.mockReset()
@@ -52,7 +52,8 @@ describe('侧栏 Skydive 启动钮(对齐官方 Codex 底部启动器)', () => {
     h.state.mockResolvedValue({ visible: false, working: false, shortcut: 'Ctrl+Alt+Space' })
     h.toggle.mockResolvedValue({ visible: true, working: false, shortcut: 'Ctrl+Alt+Space' })
     renderLauncher()
-    const button = await screen.findByTestId('sidebar-skydive-launcher')
+    const button = await screen.findByTestId('topbar-skydive-launcher')
+    expect(button.getAttribute('data-topbar-lead')).toBe('')
     await waitFor(() =>
       expect(button.getAttribute('aria-label')).toBe('打开 Skydive · Ctrl+Alt+Space'),
     )
@@ -69,7 +70,8 @@ describe('侧栏 Skydive 启动钮(对齐官方 Codex 底部启动器)', () => {
   it('工作中显示停止文案,点击调用 stop 而不是 toggle', async () => {
     h.state.mockResolvedValue({ visible: true, working: true, shortcut: 'Ctrl+Alt+H' })
     renderLauncher()
-    const button = await screen.findByTestId('sidebar-skydive-launcher')
+    const button = await screen.findByTestId('topbar-skydive-launcher')
+    expect(button.getAttribute('data-topbar-lead')).toBe('')
     await waitFor(() => expect(button.getAttribute('data-state')).toBe('working'))
     expect(button.getAttribute('aria-label')).toBe('停止 Skydive · Ctrl+Alt+H')
     expect(button.getAttribute('aria-expanded')).toBeNull()
