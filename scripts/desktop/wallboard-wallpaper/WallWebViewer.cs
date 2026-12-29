@@ -522,8 +522,16 @@ namespace IHUIWallpaper
             Load += OnFormLoad;
             FormClosing += delegate(object s, FormClosingEventArgs e)
             {
-                // 壁纸模式下（已挂进桌面层）拒绝被关闭（例如误按 Alt+F4），保持桌面大屏常驻；
+                // 系统关机/注销、任务管理器结束任务必须放行，绝不能拦关机；
+                // 壁纸模式下（已挂进桌面层）只拒绝普通关闭（例如误按 Alt+F4），保持桌面大屏常驻；
                 // 交互窗口模式（未挂载）正常关闭时清掉运行标记。
+                if (e.CloseReason == CloseReason.WindowsShutDown
+                    || e.CloseReason == CloseReason.ApplicationExitCall
+                    || e.CloseReason == CloseReason.TaskManagerClosing)
+                {
+                    Program.ClearModeMark();
+                    return;
+                }
                 if (_mounted) { e.Cancel = true; Program.Log("close ignored (wallpaper mounted)"); return; }
                 Program.ClearModeMark();
             };
