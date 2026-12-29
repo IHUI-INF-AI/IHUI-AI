@@ -11,6 +11,7 @@ Chromium（带账号指纹上下文），让 24 小时账号保活/体检不再�
 """
 from __future__ import annotations
 
+import asyncio
 import os
 from pathlib import Path
 from typing import Any
@@ -128,16 +129,21 @@ async def create_stealth_browser_context(
 
 
 async def close_stealth_context(browser: Any, context: Any) -> None:
-    """关闭反风控 context；无头兜底模式下把本次启动的 Chromium 一并关闭。"""
+    """关闭反风控 context；无头兜底模式下把本次启动的 Chromium 一并关闭。
+
+    2026-12-29:关闭加硬超时 —— Playwright 在探针被 wait_for 取消/浏览器无响应时
+    close() 可能永久挂起，导致 180s 体检超时后协程仍退不出去(实测手工探针挂 40 分钟
+    不返回、占住 worker)。超时即放弃等待，交给进程回收兜底。
+    """
     try:
-        await context.close()
+        await asyncio.wait_for(context.close(), timeout=8)
     except Exception as e:
-        logger.warning("[browser_factory] context.close 异常: %s", e)
+        logger.warning("[browser_factory] context.close 异常/超时: %s", e)
     if browser is not None:
         try:
-            await browser.close()
+            await asyncio.wait_for(browser.close(), timeout=8)
         except Exception as e:
-            logger.warning("[browser_factory] browser.close 异常: %s", e)
+            logger.warning("[browser_factory] browser.close 异常/超时: %s", e)
 
 
 __all__ = ["create_stealth_browser_context", "close_stealth_context"]

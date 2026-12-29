@@ -523,7 +523,17 @@ async def _restore_credentials_from_cloud(conn: Any, row: Any) -> dict[str, Any]
         return None
 
 
+_PROBE_LOCKS: dict[int, asyncio.Lock] = {}
+
+
 async def probe_account(account_id: int, *, force: bool = False) -> ProbeResult:
+    """单账号体检入口:同账号进程内串行，防后台巡检与手工/接口 force 并发开双浏览器互相拖死。"""
+    lock = _PROBE_LOCKS.setdefault(int(account_id), asyncio.Lock())
+    async with lock:
+        return await _probe_account_impl(account_id, force=force)
+
+
+async def _probe_account_impl(account_id: int, *, force: bool = False) -> ProbeResult:
     """单个账号体检。所有异常都收敛成状态,不向上抛 —— 守护进程不能因一个号崩。
 
     `force=False` 时若 `next_probe_at` 未到会跳过(返回 kind=skipped)。
