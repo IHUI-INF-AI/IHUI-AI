@@ -373,7 +373,7 @@ describe('导出硬校验:复现不了的行必须拒出(绝不静默产出导�
   })
 
   it('name 为空(重导将落 #序号)的行 → 拒出并点名统一名判据', () => {
-    const row = poolRow('trae', { uid: 't-1', name: null, creds: { token: 'tk' } })
+    const row = poolRow('trae', { uid: 't-1', name: null as never, creds: { token: 'tk' } })
     const built = buildExportPayload(row, decryptAccountCredentials(row))
     const issue = validateExportRoundTrip(row, built as Record<string, unknown>)
     expect(issue).toMatch(/统一名不可复现/)

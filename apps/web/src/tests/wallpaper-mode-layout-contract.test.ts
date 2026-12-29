@@ -39,6 +39,13 @@ describe('桌面壁纸模式壳层布局契约', () => {
     )
   })
 
+  it('壁纸大屏隐藏更新/安装等全局提示浮层（按容器锚点整体隐藏）', () => {
+    expect(readWeb('src/components/layout/GlobalShell.tsx')).toContain('data-global-overlay="update-banners"')
+    expect(readWeb('src/components/layout/GlobalShell.tsx')).toContain('data-global-overlay="pwa-install"')
+    expect(css).toContain("[data-global-overlay='update-banners']")
+    expect(css).toContain("[data-global-overlay='pwa-install']")
+  })
+
   it('视图切换器隐藏「监控面板」走显式语义标记，不依赖按钮顺序', () => {
     expect(css).toContain("[role='tablist']")
     expect(css).toContain("button[data-monitor-tab='panels']")

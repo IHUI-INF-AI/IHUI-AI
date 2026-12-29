@@ -539,7 +539,7 @@ describe('官方缴费查询真实表格结构(人社与医保校准)', () => {
         status: 'paid',
         insurance: 'medical',
         snippet: '医疗保险 合计345.65元',
-      },
+      } as never,
       { pensionAmount: '861.42', medicalAmount: '0.00' },
     )
     expect(medicalTotalOnly).toEqual({
@@ -553,7 +553,7 @@ describe('官方缴费查询真实表格结构(人社与医保校准)', () => {
         status: 'paid',
         insurance: 'pension',
         snippet: '养老保险 合计861.42元',
-      },
+      } as never,
       { pensionAmount: '0.00', medicalAmount: '345.65' },
     )
     expect(pensionTotalOnly).toEqual({

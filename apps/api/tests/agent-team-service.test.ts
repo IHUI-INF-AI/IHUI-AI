@@ -87,6 +87,27 @@ class MemoryAgentTeamRepository implements AgentTeamRepository {
     return { team: this.teams.get(member.teamId)!, member }
   }
 
+  async listTeamsByMember(
+    ref: { memberKind: AgentTeamMember['memberKind']; memberId: string },
+    options?: { includeDissolved?: boolean; limit?: number },
+  ): Promise<AgentTeam[]> {
+    const ids = new Set(
+      this.members
+        .filter(
+          (m) =>
+            m.memberKind === ref.memberKind &&
+            m.memberId === ref.memberId &&
+            m.leftAt === null &&
+            (options?.includeDissolved || this.teams.get(m.teamId)?.status === 'active'),
+        )
+        .map((m) => m.teamId),
+    )
+    return [...ids]
+      .map((id) => this.teams.get(id))
+      .filter((t): t is AgentTeam => Boolean(t))
+      .slice(0, options?.limit)
+  }
+
   async findMember(
     teamId: string,
     ref: { memberKind: AgentTeamMember['memberKind']; memberId: string },
