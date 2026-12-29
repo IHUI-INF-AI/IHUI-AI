@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 89 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 90 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -123,6 +123,7 @@
 | 13 | 多维表格仪表盘「文本块」 | `Bitable_Dashboard_AddTextBlock`（2 键） | **第八十七轮已补**：`BitableDashboardChart` 新增 `text`，`BitableDashboardWidget.text`（最多 2000 字）；`createBitableDashboardWidget(fields, 'text')` 不再因缺分组字段降级；`buildBitableDashboard` 原样返回文本块；仪表盘工具栏可选「文本块」新增，卡片内展示文本、可编辑文本内容 | 已做 |
 | 14 | 多维表格表单「封面」 | `Bitable_Form_Cover`（2 键） | **第八十八轮已补**：`BitableFormConfig.cover`（仅接受 http(s) 或站内相对路径，最多 500 字），表单视图顶部显示封面图（`bitable-form-cover`），表单设计区新增封面地址输入（`bitable-form-cover-input`） | 已做 |
 | 15 | 多维表格「视图分享」 | `Bitable_view_share`（3 键）、`Bitable_Share_ShareView`（2 键） | **第八十九轮已补**：`buildShareViewTable` 按视图筛选/排序取最多 200 条记录（隐藏字段不展示），分享落地页 `?view=<viewId>` 直出视图记录表（`main.wide` + `table.vt`）；网格工具栏新增「复制视图链接」按钮（`bitable-copy-view-link`，受禁止分享权限约束） | 已做 |
+| 16 | 多维表格「仪表盘分享」 | `Bitable_dashboard_share`（3 键） | **第九十轮已补**：`buildShareDashboard` 复用 `buildBitableDashboard` 输出指标卡/条形/饼图/文本块摘要；分享落地页 `?view=<仪表盘视图 ID>` 渲染仪表盘卡片（`.dash`/`.dash-card`，含分组切片与文本块）；「复制视图链接」按钮在仪表盘视图同样可用 | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -727,6 +728,15 @@
 - 五语 i18n `docs.projectFiles` 新增 2 键：`bitableCopyViewLink`、`bitableViewLinkCopied`
 - 测试：新增 `apps/api/src/utils/__tests__/share-view-table.test.ts`（按筛选只留 1 条 + 跳过隐藏字段 + 缺视图返回 undefined），`share-page.test.ts` 新增视图表格渲染转义用例，6/6 通过
 - 检查：API 改动文件 ESLint 0 error；Web 仅存量 `!=` 错误与 `<img>` warning；改动文件 Prettier 通过
+
+### 第九十轮落地（2026-12-29 追加）：多维表格「仪表盘分享」
+
+- `apps/api/src/lib/share-view-table.ts`：新增 `buildShareDashboard(doc, viewId)`——仅匹配 `type === 'dashboard'` 的视图，复用共享模型 `buildBitableDashboard` 统计：指标卡（数值）、条形/饼图（分组切片，勾选字段显示已勾选/未勾选）、文本块（文本），标题缺省按组件类型回落；`buildShareViewTable` 对仪表盘视图返回 undefined（互不抢渲染）
+- `apps/api/src/lib/share-page.ts`：`ShareLandingInput.dashboard`，落地页渲染标题 + `.dash` 卡片网格（`.dash-card` / `.dash-value` / `.dash-slices` / `.dash-text`，全部 HTML 转义，加宽布局）
+- `apps/api/src/routes/files.ts`：`GET /files/shared/:token/page?view=<id>` 先判仪表盘、否则按普通视图渲染记录表
+- 复用既有「复制视图链接」入口（`bitable-copy-view-link`，第九轮已上）——仪表盘视图复制出的链接直接展示仪表盘摘要，无需新增前端按钮
+- 测试：`share-view-table.test.ts` 新增仪表盘摘要用例（指标卡 2 条、按状态切片、文本块、非仪表盘视图不误判），`share-page.test.ts` 新增仪表盘渲染与转义用例，合计 8/8 通过
+- 检查：API 改动文件 ESLint 0 error、Prettier 通过
 
 ## 七、复现方式
 

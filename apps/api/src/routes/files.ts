@@ -6,7 +6,7 @@ import { requireRouteAuth as requireAuth } from '../plugins/require-route-auth.j
 import { hashSharePassword, verifySharePassword } from '../lib/share-password.js'
 import { renderShareLandingPage } from '../lib/share-page.js'
 import { parseBitable } from '@ihui/shared/utils/bitable-model'
-import { buildShareViewTable } from '../lib/share-view-table.js'
+import { buildShareDashboard, buildShareViewTable } from '../lib/share-view-table.js'
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
@@ -518,12 +518,14 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
 
       const viewId = typeof rawQuery.view === 'string' ? rawQuery.view : ''
       let viewTable: { name: string; columns: string[]; rows: string[][] } | undefined
+      let dashboardShare: ReturnType<typeof buildShareDashboard>
       if (viewId && file.name.toLowerCase().endsWith('.ibase')) {
         try {
           const diskPath = resolveDiskPath(file.path)
           if (existsSync(diskPath)) {
             const doc = parseBitable(readFileSync(diskPath, 'utf-8'))
-            viewTable = buildShareViewTable(doc, viewId)
+            dashboardShare = buildShareDashboard(doc, viewId)
+            if (!dashboardShare) viewTable = buildShareViewTable(doc, viewId)
           }
         } catch {
           viewTable = undefined
@@ -541,6 +543,7 @@ export const fileRoutes: FastifyPluginAsync = async (server) => {
           pwd: pwd || undefined,
           recordLines,
           viewTable,
+          dashboard: dashboardShare,
         }),
       )
     },
