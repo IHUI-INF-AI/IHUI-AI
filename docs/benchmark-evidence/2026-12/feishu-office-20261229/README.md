@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-30 共 104 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-30 共 105 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -138,6 +138,7 @@
 | 28 | 办公编辑器保存快捷键统一（多维表格/画板/思维笔记） | 飞书各类编辑器均支持 Ctrl/Cmd+S 保存 | **第 102 轮已补**：多维表格、画板、思维笔记编辑面板统一新增 Ctrl/Cmd+S 保存（仅在存在未保存变更时触发保存，并阻止浏览器默认另存网页）；多维表格撤销/重做提示补 `Ctrl+Z` / `Ctrl+Y`，三面板保存提示补 `· Ctrl+S`；三面板根容器补 `aria-busy`，加载态/错误态补 `role=status`/`role=alert` | 已做 |
 | 29 | 思维笔记键盘大纲编辑交互 | 飞书大纲/思维笔记支持 Enter 新增子项、Tab/Shift+Tab 调整层级 | **第一百零三轮已补**：节点输入框 Enter 新增子节点并自动聚焦全选新文案，Tab 缩进到前一兄弟下、Shift+Tab 反缩进；折叠/展开、添加子项、删除节点与画板删除连线图标按钮接入 `Tooltip`；新增 `mindnote-edit-panel.test.tsx` 键盘交互用例 | 已做 |
 | 30 | Ctrl/Cmd+F 查找聚焦统一与画板/思维笔记状态页视觉 | 飞书编辑器 Ctrl+F 直接定位查找框；加载失败/加载中视觉统一 | **第 104 轮已补**：文档编辑器 Ctrl/Cmd+F 打开查找面板并聚焦输入框（Esc 关闭已有）；幻灯片编辑器 Ctrl/Cmd+F 聚焦查找输入框，查找/替换输入框按 Esc 退出输入；画板与思维笔记的加载态改为加载指示+居中提示、错误态统一为浅红描边卡片，与文档/表格/幻灯片一致 | 已做 |
+| 31 | 表格 Ctrl+F 全局聚焦与未保存徽标统一 | 飞书编辑器 Ctrl+F 始终聚焦查找框；未保存状态使用主色浅底徽标 | **第 105 轮已补**：表格编辑器 Ctrl/Cmd+F 改由根容器统一处理（网格内、查找框内均可触发），查找面板已打开时再次按快捷键会重新聚焦查找框；多维表格/画板/思维笔记「未保存」徽标由灰底改为与文档/表格/幻灯片一致的主色浅底（`bg-primary/10 text-foreground`） | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -859,6 +860,13 @@
 - `apps/web/src/components/media/board-edit-panel.tsx`：加载态改为统一 `empty-state-center` + `Loading` 指示器；错误态改为浅红描边卡片（`border-destructive/20 bg-destructive/5 text-destructive`），与文档/表格/幻灯片一致
 - `apps/web/src/components/media/mindnote-edit-panel.tsx`：同上统一加载态与错误态视觉
 - 测试：文档查找替换用例补 Ctrl+F 打开并聚焦断言；幻灯片测试新增「Ctrl+F 聚焦查找框、Esc 退出查找输入」（文件 32 例通过）；画板/思维笔记测试 3/3 通过
+- 检查：改动文件 Prettier 通过、ESLint 0 error（仅存量 warning）
+
+### 第一百零五轮落地（2026-12-30 追加）：表格 Ctrl+F 全局聚焦与未保存徽标统一
+
+- `apps/web/src/components/media/xlsx-edit-panel.tsx`：查找 `SearchInput` 挂 `findInputRef`；根容器快捷键处理扩展为 Ctrl/Cmd+S 与 Ctrl/Cmd+F（阻止浏览器默认查找），移除网格内旧 Ctrl+F 分支避免重复入口；查找面板已打开时再次按 Ctrl/Cmd+F 可重新聚焦查找框
+- `apps/web/src/components/media/bitable-edit-panel.tsx`、`board-edit-panel.tsx`、`mindnote-edit-panel.tsx`：「未保存」状态徽标由 `bg-secondary text-muted-foreground` 统一为主色浅底 `bg-primary/10 text-foreground`，与文档/表格/幻灯片未保存变更徽标一致
+- 测试：`xlsx-edit-panel.test.tsx` 查找面板用例如追加 Ctrl+F 打开并聚焦、失焦后再次 Ctrl+F 重新聚焦断言（文件 6/6 通过）
 - 检查：改动文件 Prettier 通过、ESLint 0 error（仅存量 warning）
 
 ## 七、复现方式

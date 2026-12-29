@@ -169,9 +169,7 @@ export function BitableEditPanel({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{doc?.name || name}</span>
         {dirty ? (
-          <StatusPill className="bg-secondary text-muted-foreground">
-            {t('bitableUnsaved')}
-          </StatusPill>
+          <StatusPill className="bg-primary/10 text-foreground">{t('bitableUnsaved')}</StatusPill>
         ) : null}
         <div className="ml-auto flex items-center gap-2">
           <OfficeCollabPresence

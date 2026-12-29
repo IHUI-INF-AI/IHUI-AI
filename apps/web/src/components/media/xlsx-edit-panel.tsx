@@ -1020,6 +1020,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
   const renameInputRef = React.useRef<HTMLInputElement | null>(null)
   const cellInputRef = React.useRef<HTMLInputElement | null>(null)
   const [findOpen, setFindOpen] = React.useState(false)
+  const findInputRef = React.useRef<HTMLInputElement>(null)
   const [findText, setFindText] = React.useState('')
   const [replaceText, setReplaceText] = React.useState('')
   const [linkOpen, setLinkOpen] = React.useState(false)
@@ -2725,11 +2726,6 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
       const typing =
         target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT'
       if (typing) return
-      if (mod && key === 'f') {
-        event.preventDefault()
-        setFindOpen(true)
-        return
-      }
       if (!selectionRef.current) return
       if (event.key === 'ArrowDown') {
         event.preventDefault()
@@ -3615,10 +3611,19 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
   }
 
   const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+    const mod = event.metaKey || event.ctrlKey
+    const key = event.key.toLowerCase()
+    if (mod && key === 's') {
       event.preventDefault()
       event.stopPropagation()
       void save()
+      return
+    }
+    if (mod && key === 'f') {
+      event.preventDefault()
+      event.stopPropagation()
+      setFindOpen(true)
+      findInputRef.current?.focus()
     }
   }
 
@@ -5300,6 +5305,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
           {findOpen ? (
             <div className="flex flex-wrap items-center gap-1.5 bg-muted/20 px-3 py-1.5 text-label">
               <SearchInput
+                ref={findInputRef}
                 focusOnMount
                 value={findText}
                 onChange={(event) => setFindText(event.target.value)}

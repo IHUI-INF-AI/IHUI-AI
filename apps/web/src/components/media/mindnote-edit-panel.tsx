@@ -159,9 +159,7 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{doc.title || name}</span>
-        {dirty ? (
-          <StatusPill className="bg-secondary text-muted-foreground">未保存</StatusPill>
-        ) : null}
+        {dirty ? <StatusPill className="bg-primary/10 text-foreground">未保存</StatusPill> : null}
         <div className="ml-auto flex items-center gap-2">
           <Button
             variant="outline"
