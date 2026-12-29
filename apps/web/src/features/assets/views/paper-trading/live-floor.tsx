@@ -662,9 +662,13 @@ export function LiveTradingFloor({
                 <div className="text-heading font-semibold tracking-wide text-slate-50">
                   {overdue ? '正在研判行情' : autoOn ? '持续值守中' : '托管已停止'}
                 </div>
-                <div className="mt-1 rounded-md bg-black/35 px-2 py-0.5 text-label tabular-nums text-cyan-200">
+                <StatusPill
+                  tone="muted"
+                  toneClassName="bg-black/35 text-cyan-200"
+                  className="mt-1 font-normal tabular-nums"
+                >
                   {autoOn ? `下一轮自动研判 ${countdownText}` : '等待重新开启'}
-                </div>
+                </StatusPill>
                 <div className="mt-1 text-label text-slate-400">
                   已连续值守 {account.runCount} 轮 · 模拟 USDT 计价
                 </div>

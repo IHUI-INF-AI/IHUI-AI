@@ -34,7 +34,7 @@ import {
   toggleAiPipMaximized,
 } from '@/lib/tauri-bridge'
 import { useAuthStore } from '@/stores/auth'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Button, StatusPill, TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 const KIND_COLOR: Record<BrowserPipStatusKind, string> = {
@@ -765,9 +765,13 @@ export function AiPipMonitor({
       )}
 
       {tooSmall && (
-        <div className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 rounded-md bg-amber-950 px-2 py-0.5 text-size-badge text-amber-200">
+        <StatusPill
+          tone="warning"
+          toneClassName="bg-amber-950 text-amber-200"
+          className="pointer-events-none absolute left-1/2 top-11 z-30 -translate-x-1/2 text-size-badge"
+        >
           {labels.tooSmall}
-        </div>
+        </StatusPill>
       )}
 
       <header

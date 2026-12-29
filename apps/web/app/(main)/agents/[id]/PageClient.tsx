@@ -381,20 +381,13 @@ export default function AgentDetailPage() {
                       {t('permissionLoading')}
                     </div>
                   ) : permInfo ? (
-                    <div
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-label font-medium',
-                        permInfo.hasPermission
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
-                          : 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
-                      )}
-                    >
+                    <StatusPill tone={permInfo.hasPermission ? 'success' : 'warning'}>
                       {permInfo.hasPermission ? t('permissionAllowed') : t('permissionDenied')}
                       {(() => {
                         const reasonKey = permInfo.type && PERMISSION_REASON_KEY[permInfo.type]
                         return reasonKey ? ` · ${t(reasonKey)}` : ''
                       })()}
-                    </div>
+                    </StatusPill>
                   ) : null}
                 </div>
               </div>

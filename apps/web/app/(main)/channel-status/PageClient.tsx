@@ -15,11 +15,10 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Activity, RefreshCw } from 'lucide-react'
 
-import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill, type StatusPillTone } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 import { formatRelativeElapsed } from '@ihui/shared/utils/date-utils'
-import { cn } from '@/lib/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 
@@ -37,11 +36,11 @@ interface MonitorStatus {
   generatedAt: string
 }
 
-const STATUS_STYLE: Record<MonitorChannel['status'], string> = {
-  operational: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  degraded: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  down: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  maintenance: 'bg-muted text-muted-foreground',
+const STATUS_TONE: Record<MonitorChannel['status'], StatusPillTone> = {
+  operational: 'success',
+  degraded: 'warning',
+  down: 'danger',
+  maintenance: 'muted',
 }
 
 /** 相对时间(n 分钟前);竞品 relativeMinutesAgo 同款。 */
@@ -94,9 +93,9 @@ export default function ChannelStatusClient() {
             {(['operational', 'degraded', 'down', 'maintenance'] as const).map((s) => (
               <div key={s} className="rounded-lg bg-card p-3 text-center">
                 <p className="text-display font-medium tabular-nums">{count(s)}</p>
-                <p className={cn('mt-1 rounded-md px-2 py-0.5 text-label', STATUS_STYLE[s])}>
+                <StatusPill tone={STATUS_TONE[s]} className="mt-1">
                   {t(s)}
-                </p>
+                </StatusPill>
               </div>
             ))}
           </div>
@@ -107,12 +106,7 @@ export default function ChannelStatusClient() {
                 <CardContent className="min-[640px]:p-3 space-y-2 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-body font-medium">{c.displayName}</p>
-                    <StatusPill
-                      className={cn(
-                        '',
-                        cn('', STATUS_STYLE[c.status]),
-                      )}
-                    >
+                    <StatusPill tone={STATUS_TONE[c.status]}>
                       {t(c.status)}
                     </StatusPill>
                   </div>
