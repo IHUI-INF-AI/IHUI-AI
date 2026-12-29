@@ -226,3 +226,37 @@ export function buildWikiCopyTree(
   }
   return build(root, true)
 }
+
+export interface WikiSpaceOverview {
+  pageCount: number
+  rootCount: number
+  maxDepth: number
+  totalChars: number
+}
+
+/** 知识库数据概览：页面总数、根页面数、最大层级（父子链，带成环保护）与正文总字数。 */
+export function summarizeWikiSpace(
+  pages: ReadonlyArray<{ id: string; parentId: string | null; content?: string | null }>,
+): WikiSpaceOverview {
+  const parentOf = new Map<string, string | null>()
+  for (const page of pages) parentOf.set(page.id, page.parentId ?? null)
+  const ids = new Set(parentOf.keys())
+  let rootCount = 0
+  let maxDepth = 0
+  let totalChars = 0
+  for (const page of pages) {
+    totalChars += (page.content ?? '').length
+    const parentId = page.parentId ?? null
+    if (!parentId || !ids.has(parentId)) rootCount += 1
+    let depth = 1
+    let cursor = parentId
+    const seen = new Set<string>([page.id])
+    while (cursor && ids.has(cursor) && !seen.has(cursor)) {
+      seen.add(cursor)
+      depth += 1
+      cursor = parentOf.get(cursor) ?? null
+    }
+    if (depth > maxDepth) maxDepth = depth
+  }
+  return { pageCount: pages.length, rootCount, maxDepth, totalChars }
+}

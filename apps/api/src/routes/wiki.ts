@@ -31,6 +31,7 @@ import {
   collectWikiDescendantIds,
   isWikiDescendant,
   canReadWikiPage,
+  summarizeWikiSpace,
   WIKI_HOME_TEMPLATE_KEYS,
   WIKI_HOME_TEMPLATES,
   WIKI_PAGE_VISIBILITIES,
@@ -467,6 +468,21 @@ export const wikiRoutes: FastifyPluginAsync = async (app) => {
       }
     }
     return reply.send(success({ moved: true, parentId: nextParentId, sortOrder: insertAt }))
+  })
+
+  // GET /spaces/:spaceId/overview — 知识库数据概览（页面数/根页面/最大层级/正文总字数）
+  app.get('/spaces/:spaceId/overview', { preHandler: requireLogin }, async (request, reply) => {
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '请先登录'))
+    const { spaceId } = parseOrThrow(spaceIdParamSchema, request.params)
+    const space = await findVisibleSpace(spaceId, userId)
+    if (!space) return reply.status(404).send(error(404, '知识库不存在'))
+    const rows = await db
+      .select({ id: wikiPages.id, parentId: wikiPages.parentId, content: wikiPages.content })
+      .from(wikiPages)
+      .where(and(eq(wikiPages.spaceId, spaceId), isNull(wikiPages.deletedAt)))
+    const overview = summarizeWikiSpace(rows)
+    return reply.send(success({ overview }))
   })
 
   // POST /pages/:pageId/copy — 复制页面（含子页面，副本追加到目标同级末尾；仅创建者）

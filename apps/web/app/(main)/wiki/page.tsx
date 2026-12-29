@@ -27,6 +27,7 @@ import {
   deleteWikiSpace,
   getWikiPage,
   getWikiPageVersion,
+  getWikiSpaceOverview,
   listWikiPages,
   listWikiSpaces,
   listWikiPageVersions,
@@ -40,6 +41,7 @@ import {
   type WikiPageVersionSummaryDTO,
   type WikiPageSummaryDTO,
   type WikiSpaceDTO,
+  type WikiSpaceOverviewDTO,
   type WikiTreeNode,
   type WikiTrashItem,
 } from '@ihui/api-client'
@@ -95,6 +97,7 @@ export default function WikiPage() {
   )
   const [newPageTitle, setNewPageTitle] = React.useState('')
   const [trash, setTrash] = React.useState<WikiTrashItem[] | null>(null)
+  const [overview, setOverview] = React.useState<WikiSpaceOverviewDTO | null>(null)
   const [versions, setVersions] = React.useState<WikiPageVersionSummaryDTO[] | null>(null)
   const [versionPreview, setVersionPreview] = React.useState<WikiPageVersionDTO | null>(null)
   const [loading, setLoading] = React.useState(false)
@@ -148,6 +151,7 @@ export default function WikiPage() {
     setActivePage(null)
     setTree([])
     setTrash(null)
+    setOverview(null)
     void loadTree(activeSpaceId)
   }, [activeSpaceId, loadTree])
 
@@ -350,6 +354,19 @@ export default function WikiPage() {
     }
   }
 
+  const handleToggleOverview = async () => {
+    if (!activeSpaceId) return
+    if (overview !== null) {
+      setOverview(null)
+      return
+    }
+    try {
+      setOverview(await getWikiSpaceOverview(activeSpaceId))
+    } catch (e) {
+      setError(toUserFriendlyMessage(e))
+    }
+  }
+
   const handleRestore = async (pageId: string) => {
     if (!activeSpaceId) return
     try {
@@ -467,14 +484,39 @@ export default function WikiPage() {
                 )}
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
-                <Button variant="ghost" size="sm" onClick={() => void handleToggleTrash()}>
-                  <Trash2 className="mr-1 h-4 w-4" />
-                  {trash !== null ? '收起回收站' : '回收站'}
-                </Button>
+                <span className="flex items-center gap-1">
+                  <Button variant="ghost" size="sm" onClick={() => void handleToggleTrash()}>
+                    <Trash2 className="mr-1 h-4 w-4" />
+                    {trash !== null ? '收起回收站' : '回收站'}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void handleToggleOverview()}
+                    data-testid="wiki-toggle-overview"
+                  >
+                    {overview !== null ? '收起数据概览' : '数据概览'}
+                  </Button>
+                </span>
                 <Button variant="ghost" size="sm" onClick={() => void handleDeleteSpace()}>
                   删除知识库
                 </Button>
               </div>
+              {overview !== null && (
+                <dl
+                  className="font-[weight:inherit] grid grid-cols-2 gap-1 rounded-md border border-border bg-muted/30 p-2 text-body"
+                  data-testid="wiki-overview"
+                >
+                  <dt className="text-muted-foreground">页面总数</dt>
+                  <dd>{overview.pageCount} 篇</dd>
+                  <dt className="text-muted-foreground">根页面</dt>
+                  <dd>{overview.rootCount} 个</dd>
+                  <dt className="text-muted-foreground">最大层级</dt>
+                  <dd>{overview.maxDepth} 层</dd>
+                  <dt className="text-muted-foreground">正文总字数</dt>
+                  <dd>{overview.totalChars} 字</dd>
+                </dl>
+              )}
               {trash !== null && (
                 <ul className="font-[weight:inherit] flex flex-col gap-1 text-body">
                   {trash.length === 0 && <li className="text-muted-foreground">回收站是空的</li>}
