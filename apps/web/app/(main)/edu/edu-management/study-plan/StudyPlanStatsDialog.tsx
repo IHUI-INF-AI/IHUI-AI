@@ -13,6 +13,7 @@ import {
   Card,
   CardContent,
   Badge,
+  StatusPill,
   Dialog,
   DialogContent,
   DialogHeader,
@@ -100,9 +101,9 @@ export function StudyPlanStatsDialog({
                                 ? t('planTypeMonthly')
                                 : t('planTypeWeekly')}
                             </Badge>
-                            <Badge variant="outline" className="text-size-badge">
+                            <StatusPill className="text-size-badge">
                               {statusLabel(plan.status)}
-                            </Badge>
+                            </StatusPill>
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-3">

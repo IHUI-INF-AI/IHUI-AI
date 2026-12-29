@@ -43,6 +43,7 @@ import { Eye } from '@/components/icons/lucide-safe'
 import {
   Loading,
   Badge,
+  StatusPill,
   Button,
   Card,
   CardContent,
@@ -733,14 +734,14 @@ export default function ArtifactsPage() {
                             )}
                             <div className="mt-0.5 flex flex-wrap items-center gap-1">
                               {item.pinned && (
-                                <Badge variant="secondary" className="text-caption">
+                                <StatusPill tone="info" className="text-caption">
                                   {copy('statusPinned')}
-                                </Badge>
+                                </StatusPill>
                               )}
                               {item.archived && (
-                                <Badge variant="secondary" className="text-caption">
+                                <StatusPill className="text-caption">
                                   {copy('statusArchived')}
-                                </Badge>
+                                </StatusPill>
                               )}
                               {item.folder && (
                                 <span className="text-caption text-muted-foreground">
