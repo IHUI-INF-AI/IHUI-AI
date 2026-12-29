@@ -105,6 +105,22 @@ function isScopedFile(file) {
 }
 
 /**
+ * 画布生产组件禁止自造彩色色值;中性灰 rgba(如遮罩)允许保留。
+ * @param {string} line
+ */
+export function hasDisallowedRawColor(line) {
+  if (/#[0-9a-fA-F]{3,8}\b/.test(line)) return true
+  if (/\b(?:hsla?|oklch|oklab|hwb|lab|lch)\s*\(/i.test(line)) return true
+  const rgbRe = /\brgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/gi
+  let match = rgbRe.exec(line)
+  while (match) {
+    if (!(match[1] === match[2] && match[2] === match[3])) return true
+    match = rgbRe.exec(line)
+  }
+  return false
+}
+
+/**
  * 纯函数: 判断单行是否违反无限画布视觉语言。
  * @param {string} line
  * @param {string} file 仓库相对路径
@@ -141,12 +157,21 @@ export function findViolationsInLine(line, file = '') {
         label: '预览占位禁止硬编码 #hex / rgb() / hsl() 颜色,请改用语义令牌',
       })
     }
-  } else if (isWebCanvasUiFile(file) && CHROMATIC_CLASS_RE.test(line)) {
-    violations.push({
-      id: 'canvas-chromatic-palette',
-      label:
-        '画布组件禁止使用 Tailwind 彩色名调色板,请改用全局语义令牌(如 text-warning-text / bg-info)或全局 CSS 变量',
-    })
+  } else if (isWebCanvasUiFile(file)) {
+    if (CHROMATIC_CLASS_RE.test(line)) {
+      violations.push({
+        id: 'canvas-chromatic-palette',
+        label:
+          '画布组件禁止使用 Tailwind 彩色名调色板,请改用全局语义令牌(如 text-warning-text / bg-info)或全局 CSS 变量',
+      })
+    }
+    if (hasDisallowedRawColor(line)) {
+      violations.push({
+        id: 'canvas-raw-color',
+        label:
+          '画布组件禁止硬编码彩色 #hex / rgb() / hsl(),请改用全局语义令牌或全局 CSS 变量(中性灰 rgba 遮罩除外)',
+      })
+    }
   }
 
   if (file === RN_CARD && RN_PRIMARY_TONE_RE.test(line)) {
@@ -217,6 +242,17 @@ function runSelfTest() {
     [nodeCard, '<span className="bg-sky-500" />', ['canvas-chromatic-palette']],
     [toolbar, "tone: 'text-amber-600 dark:text-amber-400'", ['canvas-chromatic-palette']],
     [nodeCard, '<span className="bg-info text-warning-text" />', []],
+    [nodeCard, '<div style={{ color: "#7c3aed" }} />', ['canvas-raw-color']],
+    [
+      `${WEB_CANVAS_DIR}/infinite-canvas-workbench.tsx`,
+      '<ReactFlow maskColor="rgba(127,127,127,0.14)" />',
+      [],
+    ],
+    [
+      `${WEB_CANVAS_DIR}/infinite-canvas-workbench.tsx`,
+      '<div style={{ background: "rgba(124,58,237,0.2)" }} />',
+      ['canvas-raw-color'],
+    ],
     [WEB_CURSOR, '<stop stopColor="#38bdf8" />', []],
     [`${WEB_CANVAS_DIR}/__tests__/canvas-node-card.test.tsx`, '<div className="bg-sky-500" />', []],
   ]

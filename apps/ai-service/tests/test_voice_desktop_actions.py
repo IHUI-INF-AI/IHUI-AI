@@ -38,7 +38,7 @@ def test_takeover_drain_timeout_env_is_bounded(monkeypatch) -> None:
     monkeypatch.setenv(env, "0.1")
     assert voice_desktop_actions._takeover_drain_timeout_s() == 1.0
     monkeypatch.setenv(env, "999")
-    assert voice_desktop_actions._takeover_drain_timeout_s() == 60.0
+    assert voice_desktop_actions._takeover_drain_timeout_s() == 300.0
     for bad in ("", "abc", "nan", "inf"):
         monkeypatch.setenv(env, bad)
         assert voice_desktop_actions._takeover_drain_timeout_s() == 7.5, bad

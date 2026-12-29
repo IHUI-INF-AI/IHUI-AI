@@ -9,6 +9,8 @@ import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
 import { Button, Input, Loading } from '@ihui/ui-native'
 import { useShare } from '../share/share-service'
+import { SearchInput } from '@ihui/rn-app'
+import { useTheme } from '../context/ThemeContext'
 import {
   addMindNoteChild,
   flattenMindNoteOutline,
@@ -94,6 +96,7 @@ export function OfficeFilePreviewScreen() {
   const route = useRoute<RouteProp<OfficeFilePreviewParams, 'OfficeFilePreview'>>()
   const { fileId, name } = route.params
   const share = useShare()
+  const { resolvedTheme } = useTheme()
   const [status, setStatus] = useState<'loading' | 'error' | 'done'>('loading')
   const [error, setError] = useState('')
   const [showMembers, setShowMembers] = useState(false)
@@ -956,12 +959,15 @@ export function OfficeFilePreviewScreen() {
             </View>
           ) : null}
           {activeTable ? (
-            <TextInput
-              className="mb-2 rounded border border-border px-2 py-1 text-xs text-foreground"
-              value={bitableQuery}
-              placeholder="搜索记录"
-              onChangeText={setBitableQuery}
-            />
+            <View className="mb-2">
+              <SearchInput
+                colorScheme={resolvedTheme}
+                value={bitableQuery}
+                onChangeText={setBitableQuery}
+                placeholder="搜索记录"
+                accessibilityLabel="搜索记录"
+              />
+            </View>
           ) : null}
           <ScrollView horizontal>
             <View>

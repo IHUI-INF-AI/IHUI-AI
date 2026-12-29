@@ -26,6 +26,7 @@ import {
 import { masterStageText } from '@ihui/shared'
 
 import type { ChatMessage } from '@/stores/chat'
+import { loadDesktopCustomInstructionsDirective } from '@/lib/desktop-custom-instructions'
 import { describeMasterError } from './master-error-text'
 import {
   MAX_ATTACHMENTS_PER_TURN,
@@ -164,6 +165,13 @@ export function useMasterChatSend({
           }
         }
 
+        let customInstructions = ''
+        try {
+          customInstructions = await loadDesktopCustomInstructionsDirective()
+        } catch {
+          customInstructions = ''
+        }
+
         const requestBody = buildMasterChatBody({
           message,
           sessionId,
@@ -171,6 +179,7 @@ export function useMasterChatSend({
           attachmentContext,
           pageContext,
           model,
+          customInstructions,
         })
 
         try {

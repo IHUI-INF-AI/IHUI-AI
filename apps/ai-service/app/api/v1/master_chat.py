@@ -61,6 +61,7 @@ from ...services.master_notify import DEFAULT_NOTIFY_SESSION, notify_master
 from ...services.master_persona_prefs import clear_persona_cache, get_master_persona
 from ...services.master_tools.registry import AgentRegistryTool
 from ...services.memory import memory_store
+from ...services.prompt_supplement import append_system_prompt
 from ...services.tool_display_names import TOOL_CODE_LABELS
 
 router = APIRouter()
@@ -361,12 +362,16 @@ async def _master_reports_section(user_id: str | None) -> str:
 
 
 async def _master_system_prompt(
-    display_name: str, user_id: str | None, memory_query: str = ""
+    display_name: str,
+    user_id: str | None,
+    memory_query: str = "",
+    custom_instructions: object = "",
 ) -> str:
     """总管人格 + 当前时间 + 沟通偏好 + 智能体目录 + 值班汇报 + 往期档案 + agent 长期记忆；没设过的段一个都不多。
 
     memory_query 是用户本轮的话 + 当前页面坐标，用于长期记忆相关召回（2026-12-16）；
     同一段话也用于往期档案匹配（2026-12-22 起手资料）。
+    custom_instructions 是桌面端按设置上传的自定义长期指令补充段，走与语音/网页对话同一份边界包装。
     """
     persona = await get_master_persona(user_id)
     base = build_master_system_prompt(display_name, persona)
@@ -375,7 +380,8 @@ async def _master_system_prompt(
     archive = await _archive_starter_section(user_id, memory_query)
     memory = await _agent_memory_section(user_id, memory_query)
     extra = "\n\n".join(part for part in (_now_section(), catalog, reports, archive, memory) if part)
-    return f"{base}\n\n{extra}" if extra else base
+    prompt = f"{base}\n\n{extra}" if extra else base
+    return append_system_prompt(prompt, custom_instructions)
 
 
 _AUTO_FOLLOWUP_TASKS: set[asyncio.Task[Any]] = set()
@@ -1582,6 +1588,14 @@ class MasterChatRequest(BaseModel):
             "服务端只拼在最前面，不解析、不改写。上限 1200 是前端三段截断上限之和再留余量。"
         ),
     )
+    custom_instructions: str | None = Field(
+        None,
+        max_length=4000,
+        description=(
+            "桌面端自定义长期指令补充段（已由前端按同一 helper 包好边界）；"
+            "服务端拼到总管 system prompt 末尾，不得覆盖安全/工具/权限规则，当轮要求优先。"
+        ),
+    )
 
 
 def _compose_user_input(req: MasterChatRequest) -> str:
@@ -1989,7 +2003,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
                 user_id, req.model
             )
             master_prompt = await _master_system_prompt(
-                display_name, user_id, memory_query
+                display_name, user_id, memory_query, req.custom_instructions
             )
             master_user_role = resolve_request_role_id(request)
             # 外层硬超时(2026-12-21 立):总管完整提示词+工具面在免费池偶发单次上百秒,
@@ -2091,7 +2105,7 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                         user_id, req.model
                     )
                     stream_system_prompt = await _master_system_prompt(
-                        display_name, user_id, stream_memory_query
+                        display_name, user_id, stream_memory_query, req.custom_instructions
                     )
                     stream_user_role = resolve_request_role_id(request)
                     result = await conversation_service.chat(
