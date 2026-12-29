@@ -158,7 +158,7 @@ export function SecurityScore() {
                 <div key={item.id} className="space-y-1">
                   <div className="font-[weight:inherit] flex items-center justify-between text-label">
                     <span className="text-muted-foreground">
-                      {ITEM_LABEL_KEYS[item.id] ? t(ITEM_LABEL_KEYS[item.id]) : item.name}
+                      {ITEM_LABEL_KEYS[item.id] ? t(ITEM_LABEL_KEYS[item.id]!) : item.name}
                     </span>
                     <span className="font-mono">
                       {item.score}/{item.maxScore}

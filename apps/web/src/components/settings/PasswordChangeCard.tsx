@@ -49,7 +49,7 @@ export function PasswordChangeCard() {
         setNewPassword('')
         setConfirmPassword('')
       } else {
-        toast.error(res.message || t('pwdChangeFailed'))
+        toast.error(res.error || t('pwdChangeFailed'))
       }
     } catch (err) {
       toast.error(err instanceof Error && err.message ? err.message : t('pwdChangeFailed'))
