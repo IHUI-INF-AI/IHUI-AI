@@ -659,6 +659,26 @@ if (!process.env.HUSKY_SKIP_DESKTOP_SHELL_CONTROLS) {
   }
 }
 
+  // 0e4a2. 小程序端表单控件单源(2026-12-30 立,李总定案「彻底根治」)──────────────────────
+  // 小程序输入只能走 components/FocusField(FocusInput/FocusTextarea → @ihui/ui-native Input),
+  // 选择器只能走 components/FormPicker;禁止直接 import @tarojs/components 的 Input/Textarea/Picker,
+  // 也禁止绕开适配器直接引共享 Input。零基线全 0,推送接收端与 guardian 同判据硬拦。
+  if (!process.env.HUSKY_SKIP_MINIAPP_FORM_CONTROLS) {
+    try {
+      execSync('node scripts/check-miniapp-form-controls-single-source.mjs --staged', {
+        stdio: 'inherit',
+        cwd: process.cwd(),
+        windowsHide: true,
+      })
+    } catch {
+      console.error(
+        '❌ Pre-commit 小程序表单控件单源守门失败:输入控件必须走 FocusField(FocusInput/FocusTextarea → 共享 Input),选择器必须走 FormPicker。' +
+          '禁止直接 import @tarojs/components 的 Input/Textarea/Picker,也禁止绕开 FocusField 直接引 @ihui/ui-native Input;推送接收端会再次硬拦。',
+      )
+      process.exit(1)
+    }
+  }
+
 // 0e4b. 全项目搜索框单源(2026-12-18 立,李总定案「整个项目只允许有一个搜索框组件及样式」)
 // 立因:两套搜索框实现样式各异,另有页面手写 <input type="search">。收口后按端原生分工:
 // Web/扩展唯一实现 = packages/ui-react/src/components/search-input.tsx(纯 DOM),
