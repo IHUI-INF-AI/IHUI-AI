@@ -362,6 +362,35 @@ export async function pushPoolSync(
         return `${label}(${f.id.slice(0, 8)}): ${f.reason}`
       })
       .join('; ')
+    // WorkBuddy 新凭据同步成功后,当天因 401/403 失败的签到自动补签一次。
+    // 只在凭证版本真正前进后的首次同步触发:补签会写入晚于 pool_synced_at 的新记录,
+    // 后续重推不会再次命中,避免反复打平台。失败只记日志,不影响同步结果。
+    if (platform === 'workbuddy' && pushed > 0) {
+      const syncedIds = new Set(
+        results
+          .filter((r) => r?.status === 'synced' && typeof r.poolAccountId === 'string')
+          .map((r) => r.poolAccountId as string),
+      )
+      for (const account of accounts) {
+        if (!syncedIds.has(account.poolAccountId)) continue
+        try {
+          const recheck = await tryAutoRecheckWorkbuddyAfterSync(platform, account, fetchImpl)
+          if (recheck.triggered) {
+            logger.info('[checkin-sync] WorkBuddy 新凭据同步后自动补签', {
+              poolAccountId: account.poolAccountId,
+              credVersion: account.credVersion,
+              ok: recheck.ok,
+              error: recheck.error,
+            })
+          }
+        } catch (e) {
+          logger.warn('[checkin-sync] WorkBuddy 自动补签异常(不阻塞同步)', {
+            poolAccountId: account.poolAccountId,
+            error: e instanceof Error ? e.message.slice(0, 200) : '未知错误',
+          })
+        }
+      }
+    }
     return {
       ok: failed === 0,
       pushed,
@@ -856,7 +885,7 @@ export async function retryPendingCheckinSyncs(
 // =============================================================================
 
 /** 单账号签到状态点查结果(ai-service pool-status 透传) */
-interface PoolStatusView {
+export interface PoolStatusView {
   ok: boolean
   found: boolean
   accountId: number | null
@@ -1032,6 +1061,65 @@ export async function postPoolRun(
     const msg = e instanceof Error ? e.message.slice(0, 200) : '未知错误'
     return { ok: false, httpStatus: 502, record: null, error: `pool-run 网络错误: ${msg}` }
   }
+}
+
+/**
+ * 是否在 WorkBuddy 新凭据同步后自动补签一次。
+ *
+ * 只看「新凭据同步之前留下的当天鉴权失败记录」:401/403(或 SessionDead)说明旧票据
+ * 导致签到没签上;新凭据落库并同步后应立刻重试一次。补签会产生晚于 pool_synced_at
+ * 的新记录,因此同一版本反复重推不会重复触发。业务失败(如已签到/风控/限流)不重试。
+ */
+export function shouldAutoRecheckWorkbuddyAuthFailure(
+  status: PoolStatusView,
+  incomingCredVersion: number,
+): { retry: boolean; reason: string } {
+  if (!status.ok || !status.found) return { retry: false, reason: 'account_missing' }
+  if (status.enabled !== true) return { retry: false, reason: 'disabled' }
+  if (status.pendingCred) return { retry: false, reason: 'pending_cred' }
+  if (status.poolCredVersion === null || status.poolCredVersion < incomingCredVersion) {
+    return { retry: false, reason: 'cred_version_behind' }
+  }
+  const last = status.lastRecord
+  if (!last) return { retry: false, reason: 'no_record' }
+  if (last.ok !== false) return { retry: false, reason: 'not_failed' }
+  const authFailed =
+    last.httpStatus === 401 ||
+    last.httpStatus === 403 ||
+    last.classifiedErrorType === 'SessionDead'
+  if (!authFailed) return { retry: false, reason: 'not_auth_failure' }
+  const failedAt = Date.parse(last.createdAt ?? '')
+  const syncedAt = Date.parse(status.poolSyncedAt ?? '')
+  if (!Number.isFinite(failedAt) || !Number.isFinite(syncedAt) || failedAt >= syncedAt) {
+    return { retry: false, reason: 'failure_not_before_sync' }
+  }
+  return { retry: true, reason: 'auth_failed_before_new_credentials' }
+}
+
+export interface WorkbuddyAutoRecheckResult {
+  triggered: boolean
+  ok: boolean
+  error: string | null
+}
+
+/** 新凭据同步后点查签到侧状态,满足条件时自动补签一次(不抛异常) */
+export async function tryAutoRecheckWorkbuddyAfterSync(
+  platform: CheckinPlatform,
+  account: PoolSyncAccount,
+  fetchImpl: typeof fetch = fetch,
+): Promise<WorkbuddyAutoRecheckResult> {
+  if (platform !== 'workbuddy') return { triggered: false, ok: false, error: null }
+  const target: PoolAccountRef = {
+    poolAccountId: account.poolAccountId,
+    ownerUserId: account.ownerUserId,
+    uid: account.uid,
+  }
+  const status = await fetchPoolStatus('workbuddy', target, fetchImpl)
+  if (!status.ok) return { triggered: false, ok: false, error: status.error }
+  const decision = shouldAutoRecheckWorkbuddyAuthFailure(status, account.credVersion)
+  if (!decision.retry) return { triggered: false, ok: false, error: null }
+  const run = await postPoolRun('workbuddy', target, fetchImpl)
+  return { triggered: true, ok: run.ok, error: run.error }
 }
 
 // =============================================================================
