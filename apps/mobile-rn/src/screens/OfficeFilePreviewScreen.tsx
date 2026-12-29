@@ -2,13 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-<<<<<<< ad47b4b7be71a3aa4b999cd99ddf5323066daf43
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ScrollView, Text, TextInput, View } from 'react-native'
-=======
-import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
->>>>>>> b1fc1da9b4d552ca9ee654221385d50d930a6489
 import * as FileSystem from 'expo-file-system/legacy'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
@@ -109,12 +104,9 @@ export function OfficeFilePreviewScreen() {
   const route = useRoute<RouteProp<OfficeFilePreviewParams, 'OfficeFilePreview'>>()
   const { fileId, name } = route.params
   const share = useShare()
-<<<<<<< ad47b4b7be71a3aa4b999cd99ddf5323066daf43
   const dragStartRef = useRef<{ id: string; x: number; y: number } | null>(null)
   const pinchRef = useRef<number | null>(null)
-=======
   const { resolvedTheme } = useTheme()
->>>>>>> b1fc1da9b4d552ca9ee654221385d50d930a6489
   const [status, setStatus] = useState<'loading' | 'error' | 'done'>('loading')
   const [error, setError] = useState('')
   const [boardScale, setBoardScale] = useState(1)
@@ -263,7 +255,12 @@ export function OfficeFilePreviewScreen() {
   const bitableViewType = activeView?.type ?? 'grid'
   const kanbanGroups =
     activeTable && bitableViewType === 'kanban'
-      ? groupBitableRecords(activeTable, visibleBitableRecords, activeView?.groupBy, bitable ?? undefined)
+      ? groupBitableRecords(
+          activeTable,
+          visibleBitableRecords,
+          activeView?.groupBy,
+          bitable ?? undefined,
+        )
       : []
   const calendarResult =
     activeTable && bitableViewType === 'calendar'
@@ -1182,7 +1179,11 @@ export function OfficeFilePreviewScreen() {
                     {(group.key || '未分组') + '（' + group.records.length + '）'}
                   </Text>
                   {group.records.slice(0, 10).map((record) => (
-                    <Text key={record.id} className="mb-1 text-xs text-muted-foreground" numberOfLines={2}>
+                    <Text
+                      key={record.id}
+                      className="mb-1 text-xs text-muted-foreground"
+                      numberOfLines={2}
+                    >
                       {formatBitableCell(record.cells[activeTable?.fields[0]?.id ?? ''])}
                     </Text>
                   ))}
@@ -1223,9 +1224,13 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-xs font-semibold text-foreground">仪表盘视图</Text>
               {dashboardWidgets.map((item) => (
                 <Text key={item.widget.id} className="text-xs text-muted-foreground">
-                  {(item.widget.title || item.widget.chart) + '：' + item.value +
+                  {(item.widget.title || item.widget.chart) +
+                    '：' +
+                    item.value +
                     (item.slices.length > 0
-                      ? '（' + item.slices.map((slice) => slice.key + ' ' + slice.value).join('，') + '）'
+                      ? '（' +
+                        item.slices.map((slice) => slice.key + ' ' + slice.value).join('，') +
+                        '）'
                       : '')}
                 </Text>
               ))}
