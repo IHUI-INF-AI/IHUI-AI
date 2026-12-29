@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, ScrollView, Share, Text, TextInput, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
@@ -42,6 +42,7 @@ import {
   addBitableRecord,
   addBitableTable,
   addBitableView,
+  bitableTableToCsv,
   duplicateBitableRecords,
   isBitableComputedField,
   isBitableSystemField,
@@ -223,6 +224,16 @@ export function OfficeFilePreviewScreen() {
     multiPickerField && multiPickerRecord && Array.isArray(multiPickerRecord.cells[multiPickerField.id])
       ? (multiPickerRecord.cells[multiPickerField.id] as string[])
       : []
+
+  const exportBitableCsv = async (): Promise<void> => {
+    if (!activeTable) return
+    try {
+      const csv = bitableTableToCsv(activeTable, visibleBitableRecords, bitable ?? undefined)
+      await Share.share({ title: `${activeTable.name}.csv`, message: csv })
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : '导出失败')
+    }
+  }
 
   return (
     <View className="flex-1 bg-background">
@@ -748,14 +759,19 @@ export function OfficeFilePreviewScreen() {
             <Text className="flex-1 text-xs text-muted-foreground">
               {saveError || saveHint || (dirty ? '有未保存修改' : '多维表格')}
             </Text>
-            <Text
-              className={dirty && !saving ? 'text-sm font-medium text-primary' : 'text-sm text-muted-foreground'}
-              onPress={() => {
-                if (dirty && !saving) saveBitable()
-              }}
-            >
-              {saving ? '保存中…' : '保存'}
-            </Text>
+            <View className="flex-row items-center gap-3">
+              <Text className="text-sm text-primary" onPress={() => void exportBitableCsv()}>
+                导出 CSV
+              </Text>
+              <Text
+                className={dirty && !saving ? 'text-sm font-medium text-primary' : 'text-sm text-muted-foreground'}
+                onPress={() => {
+                  if (dirty && !saving) saveBitable()
+                }}
+              >
+                {saving ? '保存中…' : '保存'}
+              </Text>
+            </View>
           </View>
           <View className="mb-2 flex-row flex-wrap items-center gap-2">
             {bitable.tables.length > 1
