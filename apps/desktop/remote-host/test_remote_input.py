@@ -128,6 +128,23 @@ class AvccLaneDispatchTests(unittest.TestCase):
         self.assertEqual(q.get_nowait(), b"new3")
 
 
+class CaptureZeroCopyTests(unittest.TestCase):
+    def test_avcc_capture_grab_reuses_dxcam_cached_view_without_copy(self) -> None:
+        source = inspect.getsource(host.CapturePipeline._run_inner)
+        self.assertIn("cam.grab(new_frame_only=False, copy=False)", source)
+        self.assertNotIn("cam.grab(new_frame_only=False)\n", source)
+
+    def test_static_frame_reuses_converted_i420_for_touch_client(self) -> None:
+        source = inspect.getsource(host.CapturePipeline._run_inner)
+        self.assertIn('frame is avcc_yuv_cache["frame"]', source)
+        self.assertIn('avcc_yuv_cache["yuv"] = yuv', source)
+
+    def test_avcc_defaults_cap_width_to_1080p_client_and_bitrate_to_8mbps(self) -> None:
+        source = inspect.getsource(host.CapturePipeline._run_inner)
+        self.assertIn('os.environ.get("IHUI_AVCC_MAX_WIDTH", "1920")', source)
+        self.assertIn('os.environ.get("IHUI_AVCC_MAX_BITRATE_MBPS", "8")', source)
+
+
 class FirstFrameStallGraceTests(unittest.TestCase):
     def test_cold_start_gets_35s_first_frame_grace_not_8s_watchdog(self) -> None:
         source = inspect.getsource(host.run)
