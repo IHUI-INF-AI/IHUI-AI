@@ -649,9 +649,11 @@ export async function saveStoreSessionSnapshot(
     .update(aiRelayAccountPool)
     .set({
       cookiesEnc: encryptField(JSON.stringify(nextSnapshot)),
-      healthStatus: 'healthy',
-      healthCheckedAt: now,
-      lastRefreshAt: now,
+      // 写入新快照只代表凭据已更新，不代表已通过平台真实业务接口验证；
+      // 必须留给后台保活巡检立即探活，避免“写入即 healthy”阻断巡检。
+      healthStatus: 'unknown',
+      healthCheckedAt: null,
+      lastRefreshAt: null,
       lastErrorMessage: null,
       updatedAt: now,
     })
@@ -661,9 +663,9 @@ export async function saveStoreSessionSnapshot(
     summary: summarizeRow(
       {
         ...row,
-        healthStatus: 'healthy',
-        healthCheckedAt: now,
-        lastRefreshAt: now,
+        healthStatus: 'unknown',
+        healthCheckedAt: null,
+        lastRefreshAt: null,
         lastErrorMessage: null,
       },
       platform,
