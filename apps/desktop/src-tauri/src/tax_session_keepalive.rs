@@ -91,6 +91,9 @@ static KEEPER_ATTEMPT: Mutex<Option<Instant>> = Mutex::new(None);
 /// 同一份快照只尝试一次（有效票一次就进门户；失效票不会形成 reload 死循环），
 /// 新快照（新登录）savedAt 变大后再试一次。
 static KEEPER_TRIED_SAVED_AT: Mutex<i64> = Mutex::new(0);
+/// 可见税局标签正停在统一认证/扫码登录页：期间必须暂停保活后台标签（不新建、不重建、
+/// 不导航），避免隐藏保活页同时加载登录入口、抢 WebView2 创建锁或干扰扫码回调。
+static LOGIN_PAGE_ACTIVE: AtomicBool = AtomicBool::new(false);
 
 fn local_snapshot_saved_at(app: &AppHandle) -> i64 {
     let Ok(base) = app.path().app_local_data_dir() else {
@@ -292,6 +295,9 @@ fn ensure_keeper(app: &AppHandle) {
     if !KEEPER_ENABLED.load(Ordering::SeqCst) {
         return;
     }
+    if LOGIN_PAGE_ACTIVE.load(Ordering::SeqCst) {
+        return;
+    }
     if PROFILE_WRITE_PAUSED.load(Ordering::SeqCst) {
         return;
     }
@@ -384,28 +390,89 @@ pub(crate) async fn handle_tax_page_loaded(app: &AppHandle, wv: &Webview, url: &
     if !url.contains(TAX_DOMAIN) {
         return;
     }
-    if is_keeper_label(wv.label()) && !KEEPER_LOADED.swap(true, Ordering::SeqCst) {
+    let wv_is_keeper = is_keeper_label(wv.label());
+    if wv_is_keeper && !KEEPER_LOADED.swap(true, Ordering::SeqCst) {
         log::info!("[tax-session] 税局保活后台标签已加载页面（关掉浏览器标签也继续保活）");
     }
     if crate::embedded_browser_dock::is_sso_callback_url(url) {
         log::info!("[tax-session] SSO 回调页跳过补种/刷新，等待跳转门户");
         return;
     }
+    // 税局后端桥接地址（如身份切换入口 /mhzx/api/mh/tpass/changeIdentity）不是门户页面：
+    // 在跳转途中补种/续期/回写/启动保活会把统一认证页顶成空白或抢建新标签。
+    if url.contains("/mhzx/api/") {
+        log::info!("[tax-session] 税局后端桥接地址跳过补种/回写/保活: {}", url);
+        return;
+    }
+    let on_etax = is_etax_url(url);
+    if !on_etax {
+        // 统一认证等非 etax 页面只让用户完成登录：不补种旧票、不刷新、
+        // 不保留/新建后台保活标签，避免后台保活页抢 WebView2 或干扰扫码回调。
+        if !wv_is_keeper {
+            LOGIN_PAGE_ACTIVE.store(true, Ordering::SeqCst);
+            if keeper_tab_id().is_some() || keeper_webview(app).is_some() {
+                log::info!("[tax-session] 可见标签进入统一认证页，暂停并关闭后台保活标签");
+                close_keeper(app);
+            }
+        }
+        log::info!("[tax-session] 税局统一认证登录页跳过探测/补种/回写/保活建窗，保持扫码稳定");
+        return;
+    }
+    if url.contains("loginb") || url.contains("/login") {
+        // 扫码后电子税务局是 SPA：登录成功仍停在 /loginb/ 地址但正文已是办税门户。
+        // 不能只看 URL 就永远跳过；先只读检查页面是否已进入门户，是则照常保存快照并启动保活，
+        // 不是（真正登录入口页）才跳过，避免旧票补种/刷新干扰扫码。
+        let portal_js = r#"JSON.stringify((function(){var t=(document.body&&document.body.innerText)||'';return {portal:/我要办税|我的待办|统一社会信用代码/.test(t)&&!/打开电子税务局APP扫一扫/.test(t)};})())"#;
+        let is_portal = crate::embedded_browser_agent::eval_json_on(wv, portal_js, Duration::from_secs(2))
+            .await
+            .ok()
+            .and_then(|v| v.get("portal").and_then(|x| x.as_bool()))
+            .unwrap_or(false);
+        if !is_portal {
+            if !wv_is_keeper {
+                LOGIN_PAGE_ACTIVE.store(true, Ordering::SeqCst);
+                if keeper_tab_id().is_some() || keeper_webview(app).is_some() {
+                    log::info!("[tax-session] 可见标签停在登录入口页，暂停并关闭后台保活标签");
+                    close_keeper(app);
+                }
+            }
+            log::info!("[tax-session] 税局登录入口页跳过探测/补种/回写/保活建窗，保持扫码登录稳定");
+            return;
+        }
+        if !wv_is_keeper {
+            LOGIN_PAGE_ACTIVE.store(false, Ordering::SeqCst);
+        }
+        log::info!("[tax-session] 登录入口地址内已是已登录门户（SPA 未切地址）⇒ 只读保存快照");
+        let handle_label = wv.label().to_string();
+        if !enter_handle(&handle_label) {
+            return;
+        }
+        let _busy_guard = HandleBusyGuard(handle_label);
+        let renewed = crate::store_browser::renew_tax_cookies(wv);
+        if renewed > 0 {
+            log::info!("[tax-session] 税局会话 Cookie 续期为 30 天持久 {renewed} 枚");
+        }
+        let _ = wv.eval(TAX_KEEPALIVE_SCRIPT);
+        let _ = save_snapshot_webview(app, wv).await;
+        ensure_started(app);
+        return;
+    }
+    // 刚从登录页扫码/认证成功跳回 etax 时，当前浏览器里的 Cookie 是用户刚拿到的真票，
+    // 即使企业门户探针暂未识别（例如自然人业务登录），也绝不能用号池旧快照覆盖掉。
+    let came_from_login = if wv_is_keeper {
+        false
+    } else {
+        LOGIN_PAGE_ACTIVE.swap(false, Ordering::SeqCst)
+    };
     let handle_label = wv.label().to_string();
     if !enter_handle(&handle_label) {
         return;
     }
     let _busy_guard = HandleBusyGuard(handle_label);
     let _ = pull_from_vault(app).await;
-    let on_etax = is_etax_url(url);
-    if !on_etax {
-        // tpass/znhd 等其它税局源：只覆盖种 Cookie（种完会记账，同一快照不重复）；
-        // 绝不在这里跳回 etax，否则会话失效时 etax→tpass→etax 会形成重定向死循环。
-        let _ = crate::embedded_browser_dock::seed_tax_session(app, wv, url).await;
-        ensure_started(app);
-        return;
-    }
-    if crate::embedded_browser_dock::seed_tax_session(app, wv, url).await {
+    if came_from_login {
+        log::info!("[tax-session] 检测到刚从登录页返回门户，保留现场新会话，跳过旧快照补种");
+    } else if crate::embedded_browser_dock::seed_tax_session(app, wv, url).await {
         let _ = wv.eval("setTimeout(function(){try{location.reload()}catch(e){}},500)");
         ensure_started(app);
         return;
@@ -420,12 +487,19 @@ pub(crate) async fn handle_tax_page_loaded(app: &AppHandle, wv: &Webview, url: &
     let _ = wv.eval(
         "window.__ihuiTaxKeepalive && window.__ihuiTaxKeepalive.beat && window.__ihuiTaxKeepalive.beat();",
     );
-    let _ = save_snapshot_webview(app, wv).await;
-    ensure_started(app);
+    let saved = save_snapshot_webview(app, wv).await;
+    if saved {
+        ensure_started(app);
+    } else {
+        log::info!("[tax-session] 当前非企业门户有效会话，保留登录现场且不启动后台保活");
+    }
 }
 
 /// 登录成功/号池更新后把隐藏保活窗拉回 etax 源（它若停在 tpass 登录页，先补种新票再回门户）。
 async fn kick_keeper(app: &AppHandle) {
+    if LOGIN_PAGE_ACTIVE.load(Ordering::SeqCst) || PROFILE_WRITE_PAUSED.load(Ordering::SeqCst) {
+        return;
+    }
     ensure_keeper(app);
     let Some(wv) = keeper_webview(app) else {
         return;
@@ -511,6 +585,10 @@ pub(crate) fn ensure_started(app: &AppHandle) {
 }
 
 fn tick(app: &AppHandle) {
+    if LOGIN_PAGE_ACTIVE.load(Ordering::SeqCst) {
+        log::info!("[tax-session] 登录页进行中，本轮税局保活跳过");
+        return;
+    }
     if crate::store_browser::store_background_busy() {
         log::info!("[tax-session] 发布平台后台标签正在批量创建/补种，本轮税局保活延后");
         return;
