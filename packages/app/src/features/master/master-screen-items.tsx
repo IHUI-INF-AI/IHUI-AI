@@ -20,7 +20,7 @@ import {
 } from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { agentAvatarStatus, masterToolDisplayName } from '@ihui/shared'
+import { agentAvatarStatus, getMasterToolDisplayName } from '@ihui/shared'
 import { extractMasterAgentLinks } from '@ihui/shared/master/attachments'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { MasterAgentAvatar } from './master-agent-avatar'
@@ -79,7 +79,7 @@ export function MasterMessageRow({
 
   const toolCalls = item.toolCalls ?? []
   const toolNames = Array.from(
-    new Set(toolCalls.map((call) => masterToolDisplayName(call.toolName))),
+    new Set(toolCalls.map((call) => getMasterToolDisplayName(call.toolName, t))),
   )
   const agentLinks = extractMasterAgentLinks(toolCalls)
 

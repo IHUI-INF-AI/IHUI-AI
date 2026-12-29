@@ -8213,7 +8213,13 @@
       "stageToolPack": "正在調工具做這件事",
       "stageCalling": "正在呼叫 {name}",
       "stageSlow": "，可能要幾分鐘",
-      "stageJoin": "，"
+      "stageJoin": "，",
+      "toolAgentOps": "派活給子智能體",
+      "toolAgentRegistry": "查智能體註冊表",
+      "toolMasterMemory": "翻記憶",
+      "toolCreateArtifact": "生成檔案",
+      "toolToolPack": "調工具",
+      "toolCallFallback": "調用工具"
     },
     "approvals": {
       "expired": "已到期",

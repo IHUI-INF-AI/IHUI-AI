@@ -8214,7 +8214,13 @@
       "stageToolPack": "正在调工具做这件事",
       "stageCalling": "正在调用 {name}",
       "stageSlow": "，可能要几分钟",
-      "stageJoin": "，"
+      "stageJoin": "，",
+      "toolAgentOps": "派活给子智能体",
+      "toolAgentRegistry": "查智能体注册表",
+      "toolMasterMemory": "翻记忆",
+      "toolCreateArtifact": "生成文件",
+      "toolToolPack": "调工具",
+      "toolCallFallback": "调用工具"
     },
     "approvals": {
       "expired": "已到期",

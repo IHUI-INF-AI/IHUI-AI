@@ -8213,7 +8213,13 @@
       "stageToolPack": "Running tools for this task",
       "stageCalling": "Calling {name}",
       "stageSlow": ", may take a few minutes",
-      "stageJoin": ", "
+      "stageJoin": ", ",
+      "toolAgentOps": "Assign to sub-agent",
+      "toolAgentRegistry": "Check agent registry",
+      "toolMasterMemory": "Search memory",
+      "toolCreateArtifact": "Create file",
+      "toolToolPack": "Use tools",
+      "toolCallFallback": "Call tool"
     },
     "approvals": {
       "expired": "Expired",
