@@ -122,7 +122,10 @@ export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
   )
 
   return (
-    <View className="mx-4 mb-2 gap-2 rounded border border-border p-2" testID="office-members-panel">
+    <View
+      className="mx-4 mb-2 gap-2 rounded-xl border border-border p-2"
+      testID="office-members-panel"
+    >
       {error ? <Text className="text-xs text-red-500">{error}</Text> : null}
       {members === null ? (
         <Text className="text-xs text-muted-foreground">加载协作成员…</Text>
@@ -159,31 +162,35 @@ export function OfficeFileMembersPanel({ fileId }: { fileId: string }) {
       <View className="mt-2 flex-row flex-wrap items-center gap-2">
         <Input
           plain
-          className="min-w-32 flex-1 rounded border border-border px-2 py-1 text-xs text-foreground"
+          className="min-w-32 flex-1 rounded-md border border-border px-2 py-1 text-xs text-foreground"
           value={username}
           placeholder="输入用户名添加成员"
           onChangeText={setUsername}
         />
         {ROLE_ORDER.map((item) => (
-          <Button
-            key={item}
-            variant="bare"
-            size="auto"
-            onPress={() => setRole(item)}
-          >
+          <Button key={item} variant="bare" size="auto" onPress={() => setRole(item)}>
             <Text
               className={
                 item === role
-                  ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
-                  : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
+                  ? 'rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground'
+                  : 'rounded-md border border-border px-2 py-1 text-xs text-muted-foreground'
               }
             >
               {ROLE_LABELS[item]}
             </Text>
           </Button>
         ))}
-        <Button variant="bare" size="auto" disabled={!username.trim() || busy} onPress={() => void addMember()}>
-          <Text className={username.trim() && !busy ? 'text-xs text-primary' : 'text-xs text-muted-foreground'}>
+        <Button
+          variant="bare"
+          size="auto"
+          disabled={!username.trim() || busy}
+          onPress={() => void addMember()}
+        >
+          <Text
+            className={
+              username.trim() && !busy ? 'text-xs text-primary' : 'text-xs text-muted-foreground'
+            }
+          >
             {busy ? '处理中…' : '添加'}
           </Text>
         </Button>

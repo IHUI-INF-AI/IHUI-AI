@@ -18,6 +18,7 @@ from starlette.requests import Request
 from app.api.v1 import agent_chat as agent_chat_module
 from app.api.v1.agent_chat import (
     AGENT_SESSION_PREFIX,
+    AgentChatRequest,
     _build_agent_system_prompt,
     _finalize_agent_data,
     agent_session_id,
@@ -48,6 +49,33 @@ def test_system_prompt_falls_back_to_description_without_inventing() -> None:
     assert "专门整理会议记录。" in prompt
     # 定义没写提示词时不许凭空补专长
     assert "你是「小助手」。" in prompt
+
+
+def test_agent_chat_request_accepts_optional_custom_instructions() -> None:
+    plain = AgentChatRequest(message="你好")
+    assert plain.custom_instructions is None
+    with_instructions = AgentChatRequest(
+        message="你好", custom_instructions="<<<CUSTOM_INSTRUCTIONS\n先给结论\nCUSTOM_INSTRUCTIONS>>>"
+    )
+    assert with_instructions.custom_instructions.startswith("<<<CUSTOM_INSTRUCTIONS")
+
+
+def test_agent_system_prompt_appends_custom_instructions() -> None:
+    definition = {
+        "id": "d1",
+        "name": "reviewer",
+        "displayName": "代码审查",
+        "systemPrompt": "你只做审查。",
+    }
+    without = _build_agent_system_prompt(definition)
+    directive = (
+        "【用户自定义长期指令（桌面端偏好补充）】\n"
+        "<<<CUSTOM_INSTRUCTIONS\n先给结论\nCUSTOM_INSTRUCTIONS>>>"
+    )
+    with_instructions = _build_agent_system_prompt(definition, directive)
+    assert with_instructions.endswith(directive)
+    assert with_instructions.startswith(without)
+    assert _build_agent_system_prompt(definition, "   ") == without
 
 
 def test_session_prefix_separates_agent_conversations() -> None:

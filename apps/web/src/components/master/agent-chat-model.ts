@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@ihui/api-client'
+import { loadDesktopCustomInstructionsDirective } from '@/lib/desktop-custom-instructions'
 import type { ChatMessage } from '@/stores/chat'
 import { toast } from '@/components/common/Toaster'
 import { describeMasterError } from './master-error-text'
@@ -323,9 +324,20 @@ export function useAgentChat({
 
       void (async () => {
         try {
+          let customInstructions = ''
+          try {
+            customInstructions = await loadDesktopCustomInstructionsDirective()
+          } catch {
+            customInstructions = ''
+          }
+          const requestBody = {
+            message,
+            session_id: sessionIdRef.current,
+            ...(customInstructions ? { custom_instructions: customInstructions } : {}),
+          }
           await runMasterChatStream({
             path: `${basePath}/stream`,
-            body: JSON.stringify({ message, session_id: sessionIdRef.current }),
+            body: JSON.stringify(requestBody),
             signal: controller.signal,
             handlers: {
               onToken: (text) => {

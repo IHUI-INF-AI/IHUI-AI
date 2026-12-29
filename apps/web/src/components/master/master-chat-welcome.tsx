@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useTranslations } from 'next-intl'
-import { ONBOARDING_DEMO_PROMPT, ONBOARDING_DEMO_TITLE } from '@ihui/shared/master'
+import { buildOnboardingDemoPrompt, buildOnboardingDemoTitle } from '@ihui/shared/master'
 import { QuickActionButton } from '@ihui/ui-react'
 
 /**
@@ -19,7 +19,7 @@ import { QuickActionButton } from '@ihui/ui-react'
  * 按钮只写短标签（一行两三个，两行放下五句），点下去仍把完整那句话填进输入框。
  */
 const PROMPTS = [
-  { label: ONBOARDING_DEMO_TITLE, prompt: ONBOARDING_DEMO_PROMPT },
+  { onboarding: true },
   { labelKey: 'welcomeTryLabel', promptKey: 'welcomeTryPrompt' },
   { labelKey: 'welcomeAgentsLabel', promptKey: 'welcomeAgentsPrompt' },
   { labelKey: 'welcomeWriterLabel', promptKey: 'welcomeWriterPrompt' },
@@ -39,6 +39,9 @@ interface MasterChatWelcomeProps {
 
 export function MasterChatWelcome({ masterName, onPrompt }: MasterChatWelcomeProps) {
   const t = useTranslations('masterChat')
+  const rootT = useTranslations()
+  const onboardingTitle = buildOnboardingDemoTitle(rootT)
+  const onboardingPrompt = buildOnboardingDemoPrompt(rootT)
   return (
     <div className="rounded-xl bg-master-surface px-4 py-3 text-left text-body leading-6 text-master-ink-muted">
       <p>{t('welcomeLead')}</p>
@@ -47,8 +50,8 @@ export function MasterChatWelcome({ masterName, onPrompt }: MasterChatWelcomePro
         <p className="text-size-label font-medium text-master-ink">{t('welcomeTry')}</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {PROMPTS.map((item) => {
-            const label = 'label' in item ? item.label : t(item.labelKey)
-            const prompt = 'prompt' in item ? item.prompt : t(item.promptKey)
+            const label = 'onboarding' in item ? onboardingTitle : t(item.labelKey)
+            const prompt = 'onboarding' in item ? onboardingPrompt : t(item.promptKey)
             return (
               <QuickActionButton key={prompt} onClick={() => onPrompt(prompt)}>
                 {label}

@@ -37,16 +37,18 @@ function msys(p) { return posix(p).replace(/^([A-Za-z]):\//, (_, d) => `/${d.toL
 
 function remoteTargets() {
   const out = [];
-  for (const name of ['origin', 'github']) {
+  // 实际远端名可能是 origin/gitee/github,地址也可能是 ssh:// 或 git@host:repo 形态;
+  // 早先只认 origin/github + https,导致当前 origin(ssh GitHub) 与 gitee 都没被接入中继。
+  for (const name of ['origin', 'gitee', 'github']) {
     const url = git(['remote', 'get-url', name], { allowFail: true }).out;
-    if (!url || !/^https?:\/\//i.test(url)) continue;
-    out.push({ name, url });
+    if (!url || !/^(?:https?:\/\/|ssh:\/\/|git@[^:]+:)/i.test(url)) continue;
+    if (!out.some((t) => t.url === url)) out.push({ name, url });
   }
   return out;
 }
 
 function gateDirOf(remoteName) {
-  return path.join(GATE_ROOT, remoteName === 'origin' ? 'gitee.git' : `${remoteName}.git`);
+  return path.join(GATE_ROOT, `${remoteName}.git`);
 }
 
 function hookBody(url, peerUrl) {

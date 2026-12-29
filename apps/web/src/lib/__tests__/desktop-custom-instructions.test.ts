@@ -121,5 +121,22 @@ describe('desktop custom instructions directive', () => {
     expect(masterChat).toContain('return append_system_prompt(prompt, custom_instructions)')
     expect(masterChat).toContain('req.custom_instructions')
   })
+
+  it('总管单聊也携带桌面自定义指令，服务端拼进单聊系统提示词末尾', () => {
+    const agentModel = readFileSync(
+      resolve(process.cwd(), 'src/components/master/agent-chat-model.ts'),
+      'utf8',
+    )
+    expect(agentModel).toContain('loadDesktopCustomInstructionsDirective')
+    expect(agentModel).toContain('custom_instructions: customInstructions')
+
+    const agentChat = readFileSync(
+      resolve(process.cwd(), '../../apps/ai-service/app/api/v1/agent_chat.py'),
+      'utf8',
+    )
+    expect(agentChat).toContain('custom_instructions: str | None = Field')
+    expect(agentChat).toContain('return append_system_prompt(base, custom_instructions)')
+    expect(agentChat).toContain('_build_agent_system_prompt(definition, req.custom_instructions)')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

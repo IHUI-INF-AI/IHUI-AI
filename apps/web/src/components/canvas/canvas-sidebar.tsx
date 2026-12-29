@@ -90,7 +90,12 @@ export function CanvasSidebar({
           </span>
           <span className="truncate">{t('sidebarTitle')}</span>
         </span>
-        <CloseButton size="2xs" className="shrink-0" aria-label={t('collapseSidebar')} onClick={onClose} />
+        <CloseButton
+          size="2xs"
+          className="shrink-0"
+          aria-label={t('collapseSidebar')}
+          onClick={onClose}
+        />
       </div>
 
       <div className="shrink-0 space-y-2 border-b border-line-divider px-3 py-2.5">
@@ -214,7 +219,7 @@ export function CanvasSidebar({
                   className="group/cap h-auto w-full flex-col items-start gap-0.5 overflow-hidden rounded-md border-transparent bg-transparent px-2 py-1.5 text-left font-normal hover:border-line-container hover:bg-muted-soft"
                 >
                   <span className="flex w-full items-center gap-1.5">
-                    <span className="shrink-0 rounded-xs bg-muted-soft px-1 py-0.5 text-size-badge text-muted-foreground">
+                    <span className="shrink-0 rounded-md bg-muted-soft px-1 py-0.5 text-size-badge text-muted-foreground">
                       {CANVAS_CAPABILITY_KIND_LABELS[capability.kind]}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-size-caption font-medium text-foreground">

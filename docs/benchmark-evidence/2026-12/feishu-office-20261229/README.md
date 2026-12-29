@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 84 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 83 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -674,11 +674,6 @@
 ### 第八十三轮落地（2026-12-29 追加）：非网格视图专属渲染 + 画板手势
 
 - `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：`.ibase` 按视图类型渲染专属摘要——看板（`groupBitableRecords` 分组列）、日历（`buildBitableCalendar`）、甘特（`buildBitableGantt`）、仪表盘（`buildBitableDashboard`）；`.iboard` 画布接入 `PanResponder` 支持单指拖拽元素移动、双指捏合缩放（0.5–2x），拖拽经 shared `updateBoardElement` 写回
-- 检查：RN ESLint 0 error
-
-### 第八十四轮落地（2026-12-29 追加）：CSV 文件附件导出
-
-- `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：`.ibase` 导出 CSV 先把 CSV 写入缓存文件，再经统一分享服务 `share({ title, text, fileUri })` 的 `fileUri` 作为系统附件分享（iOS 走附件 URL，Android 仍由统一服务降级为文本）
 - 检查：RN ESLint 0 error
 
 ## 七、复现方式

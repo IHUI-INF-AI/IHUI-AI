@@ -198,11 +198,14 @@ export function MasterExpandScreen({
 
   const startAlwaysOn = async () => {
     if (!onStartAlwaysOn || !lastBatch || alwaysOnBusy) return
-    const payload = buildAlwaysOnSchedule({
-      teamName: lastBatch.teamName,
-      goal: lastBatch.goal,
-      members: lastBatch.members,
-    })
+    const payload = buildAlwaysOnSchedule(
+      {
+        teamName: lastBatch.teamName,
+        goal: lastBatch.goal,
+        members: lastBatch.members,
+      },
+      t,
+    )
     if (!payload) {
       setAlwaysOnMsg({ tone: 'error', text: t('master.expand.noAlwaysOn') })
       return

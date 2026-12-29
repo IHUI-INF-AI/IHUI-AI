@@ -75,7 +75,10 @@ export function OfficeFileVersionsPanel({
   )
 
   return (
-    <View className="mx-4 mb-2 gap-2 rounded border border-border p-2" testID="office-versions-panel">
+    <View
+      className="mx-4 mb-2 gap-2 rounded-xl border border-border p-2"
+      testID="office-versions-panel"
+    >
       {error ? <Text className="text-xs text-red-500">{error}</Text> : null}
       {hint ? <Text className="text-xs text-primary">{hint}</Text> : null}
       {versions === null ? (
