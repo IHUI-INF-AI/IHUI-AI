@@ -2170,6 +2170,7 @@ class Fmp4Pipeline:
             self.running = False
 
     def _run_inner(self) -> None:
+        _raise_current_thread_priority()
         self.phase = "import"
         load_media_modules()
         self.phase = "capture"
@@ -2222,8 +2223,12 @@ class Fmp4Pipeline:
         self.src_format = "yuv420p"
         enc_q: queue.Queue = queue.Queue(maxsize=3)
         enc_state = {"tick": 0, "since": time.time(), "dropped": 0}
+        # 与 AVCC 管线同规：触屏端不画系统光标时，桌面未变化可复用上一份 I420，
+        # 省掉每帧缩放+转色（约 3ms），把高负载下的 60 帧余量留给编码线程。
+        yuv_cache: dict = {"frame": None, "yuv": None}
 
         def encode_worker() -> None:
+            _raise_current_thread_priority()
             try:
                 while True:
                     item = enc_q.get()
@@ -2263,19 +2268,29 @@ class Fmp4Pipeline:
                 frame = get_frame()
                 if frame is not None:
                     try:
-                        if self._need_scale:
-                            small = cv2.resize(frame, (self._out_w, self._out_h), interpolation=cv2.INTER_LINEAR)
-                            scale = self._out_w / max(1, w)
-                            inplace = True
+                        if (
+                            self.client_cursor
+                            and frame is yuv_cache["frame"]
+                            and yuv_cache["yuv"] is not None
+                        ):
+                            yuv = yuv_cache["yuv"]
                         else:
-                            small = frame
-                            scale = 1.0
-                            inplace = False
-                        if not self.client_cursor:
-                            if not inplace:
-                                small = np.array(frame, copy=True)
-                            small = draw_cursor(small, scale, True, monitor=self.monitor)
-                        yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                            if self._need_scale:
+                                small = cv2.resize(frame, (self._out_w, self._out_h), interpolation=cv2.INTER_LINEAR)
+                                scale = self._out_w / max(1, w)
+                                inplace = True
+                            else:
+                                small = frame
+                                scale = 1.0
+                                inplace = False
+                            if not self.client_cursor:
+                                if not inplace:
+                                    small = np.array(frame, copy=True)
+                                small = draw_cursor(small, scale, True, monitor=self.monitor)
+                            yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                            if self.client_cursor:
+                                yuv_cache["frame"] = frame
+                                yuv_cache["yuv"] = yuv
                         item = (pts, yuv)
                         pts += 1
                         if enc_q.full():
@@ -2322,10 +2337,10 @@ class Fmp4Pipeline:
         if cam is not None:
             deadline = time.monotonic() + 2
             try:
-                first = cam.grab(new_frame_only=False)
+                first = cam.grab(new_frame_only=False, copy=False)
                 while first is None and time.monotonic() < deadline and self.running:
                     time.sleep(0.05)
-                    first = cam.grab(new_frame_only=False)
+                    first = cam.grab(new_frame_only=False, copy=False)
             except Exception as exc:  # noqa: BLE001
                 print(f"[host] fMP4 DXGI 抓屏异常（无 GDI 回退）：{exc}", flush=True)
                 first = None
@@ -2334,7 +2349,7 @@ class Fmp4Pipeline:
             self.running = False
             return
         h, w = first.shape[:2]
-        if self._run_cv2_loop(lambda: cam.grab(new_frame_only=False), w, h):
+        if self._run_cv2_loop(lambda: cam.grab(new_frame_only=False, copy=False), w, h):
             try:
                 cam.release()
             except Exception:  # noqa: BLE001
@@ -2355,7 +2370,7 @@ class Fmp4Pipeline:
         try:
             while self.running:
                 tick = time.perf_counter()
-                frame = cam.grab(new_frame_only=False)
+                frame = cam.grab(new_frame_only=False, copy=False)
                 if frame is not None:
                     pts = self._encode_one(stream, container, sink, frame, pts)
                     self._fps_tick += 1
@@ -2648,7 +2663,7 @@ def load_aiortc():
     return _AIORTC or None
 
 # 单段负载 32KB：SCTP 单条消息上限 64KB 量级，留足余量；大帧切成多段并发发。
-P2P_SEG = 32 * 1024
+P2P_SEG = 64 * 1024 - 16
 
 
 class P2PSession:
@@ -2691,8 +2706,12 @@ class P2PSession:
                 pass
         if pc is not None:
             try:
-                await pc.close()
-            except Exception:  # noqa: BLE001
+                # aiortc 的 pc.close() 在底层 DTLS/SCTP 已半死时可能永不返回；不设上限会卡住
+                # 整个 run() 清理路径，表现为画面停住后再也不重连、编码线程空转 60fps。
+                await asyncio.wait_for(pc.close(), timeout=2.0)
+            except asyncio.TimeoutError:
+                print("[host] P2P 关闭超时（2s），放弃旧连接继续重建", flush=True)
+            except Exception as exc:  # noqa: BLE001
                 pass
 
     def _bind(self, ch) -> None:
@@ -3230,6 +3249,17 @@ async def wait_host_ready(ws, timeout: float = 6.0) -> None:
                 return
 
 
+def preserve_p2p_on_lane_failure(index: int, fast_single_lane: bool, p2p_connected: bool) -> bool:
+    """生产 fast 直连只走 lane 0；备用 lane 断开时绝不能拆掉当前画面或房间。
+
+    服务端边缘滚动重启/空闲回收/双实例接管会先掐掉 lane 1/2：旧逻辑任一分流 lane 失效就
+    abort 全部连接并退出 run()，即使 P2P 直连在线也会被连带关闭，手机端直接冻屏等重连；
+    空闲待命时还会陷入「主连接重连→服务端 terminate 旧房间→新分流又掉」的重连风暴。
+    fast 直连模式下备用 lane 断开只需后台补连；只有主 lane 0 失效或非直连兜底态才整链重建。
+    """
+    return index > 0 and bool(fast_single_lane)
+
+
 async def run_host_lane_reader(index: int, ws, send_lock, on_failed) -> None:
     """持续消费分流 lane 的入站消息，避免 websockets 读队列被保活消息塞满。
 
@@ -3265,7 +3295,7 @@ async def run_host_lane_reader(index: int, ws, send_lock, on_failed) -> None:
         print(f"[host] lane {index} 接收中断，触发整体重连：{type(exc).__name__}: {exc}", flush=True)
     else:
         print(f"[host] lane {index} 已被服务端关闭，触发整体重连", flush=True)
-    on_failed()
+    on_failed(index)
 
 
 async def connect_missing_host_lanes(
@@ -3665,10 +3695,19 @@ async def run(
     # 若只在事件循环收到 host_ready 时才上报能力，生产设备会永远停在 powerMode=off（UI 显示未开启远程电源）。
     send_initial_caps()
 
-    # 任一分流 lane 写失败：不能只让该协程静默退出（其余 lane 照常计数，看门狗
-    # 永远看不到单 lane 死亡，AVCC 会把帧继续派给死 lane 造成帧号永久空洞）。
-    # 置位后立即 abort 主连接，让外层连接环把 3 条 lane 一起重建。
-    lane_failed = asyncio.Event()
+    # 主/分流 lane 失效分开处理：生产 fast 直连只走 lane 0，备用 lane 1/2 断开时
+    # 保持 P2P 会话与推流管线不动并后台补连；只有主 lane 失效或兜底中继态才整链重建。
+    failed_lane_queue: asyncio.Queue[int] = asyncio.Queue()
+    failed_lanes_reported: set[int] = set()
+
+    def report_lane_failure(index: int) -> None:
+        if index in failed_lanes_reported:
+            return
+        failed_lanes_reported.add(index)
+        try:
+            failed_lane_queue.put_nowait(index)
+        except Exception:  # noqa: BLE001
+            pass
 
     async def lane_writer(index: int) -> None:
         """每条 lane 一个独立发送协程：慢连接只积压自己的队列。"""
@@ -3713,28 +3752,59 @@ async def run(
                         send_pending[index] = max(0, send_pending[index] - 1)
                     except Exception:  # noqa: BLE001
                         break
-                lane_failed.set()
+                # 死 lane 的 pending 抬高，fast 直连热备选道不会再把帧派给已退出的 writer。
+                send_pending[index] = 10**6
+                report_lane_failure(index)
                 return
             finally:
                 if payload is not None:
                     q.task_done()
                     send_pending[index] = max(0, send_pending[index] - 1)
 
+    spare_lane_tasks: list[asyncio.Task] = []
+
     async def lane_failure_watch() -> None:
-        await lane_failed.wait()
-        print("[host] 检测到 lane 失效，主动断开全部连接以重建", flush=True)
-        for ws in conns:
+        while True:
+            index = await failed_lane_queue.get()
+            if not preserve_p2p_on_lane_failure(index, fast_single_lane, p2p.connected):
+                print(f"[host] lane {index} 失效（主通道或兜底态），主动断开全部连接以重建", flush=True)
+                for ws in conns:
+                    try:
+                        ws.transport.abort()
+                    except Exception:  # noqa: BLE001
+                        pass
+                return
+            print(
+                f"[host] 备用 lane {index} 断开，主通道仍在线，当前房间/画面不断流，后台补连",
+                flush=True,
+            )
+            spare_lane_tasks.append(asyncio.create_task(reconnect_spare_lane(index)))
+
+    async def reconnect_spare_lane(original_index: int) -> None:
+        url = conn_urls[original_index] if original_index < len(conn_urls) else conn_urls[0]
+        delay = 1.0
+        while True:
+            await asyncio.sleep(delay)
+            delay = min(5.0, delay + 1.0)
             try:
-                ws.transport.abort()
-            except Exception:  # noqa: BLE001
-                pass
+                ws = await _connect_host_lane(url, timeout=4.5)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                print(
+                    f"[host] 备用 lane {original_index} 后台补连失败（{type(exc).__name__}），继续重试",
+                    flush=True,
+                )
+                continue
+            adopt_reconnected_lane(original_index, ws)
+            return
 
     lane_watch_task = asyncio.create_task(lane_failure_watch())
     writers = [asyncio.create_task(lane_writer(i)) for i in range(len(conns))]
     # 分流 lane 必须有独立读循环：只发不收会把 websockets 入站队列塞满，~315 秒后
     # 协议 ping 超时断链（见 run_host_lane_reader 注释）。
     lane_readers = [
-        asyncio.create_task(run_host_lane_reader(i, conns[i], send_locks[i], lane_failed.set))
+        asyncio.create_task(run_host_lane_reader(i, conns[i], send_locks[i], report_lane_failure))
         for i in range(1, len(conns))
     ]
 
@@ -3750,7 +3820,7 @@ async def run(
         writers.append(asyncio.create_task(lane_writer(new_index)))
         lane_readers.append(
             asyncio.create_task(
-                run_host_lane_reader(new_index, ws, send_locks[new_index], lane_failed.set)
+                run_host_lane_reader(new_index, ws, send_locks[new_index], report_lane_failure)
             )
         )
         print(
@@ -4918,6 +4988,15 @@ async def run(
         apply_anti_sleep(False)
         if lane_heal_task is not None:
             lane_heal_task.cancel()
+        try:
+            lane_watch_task.cancel()
+        except Exception:  # noqa: BLE001
+            pass
+        for task in spare_lane_tasks:
+            try:
+                task.cancel()
+            except Exception:  # noqa: BLE001
+                pass
         for w in writers:
             w.cancel()
         for reader in lane_readers:
@@ -4993,12 +5072,25 @@ def raise_process_priority() -> None:
         print(f"[host] 提升进程优先级异常：{exc}", flush=True)
 
 
+def enable_high_resolution_timer() -> None:
+    """Windows 默认 15.6ms 定时器粒度会把 asyncio.sleep(2ms) 放大成 15ms，导致 P2P
+    分片成串发送、关键帧到达出现几十毫秒抖动；进程启动时申请 1ms 精度，退出由系统回收。"""
+    if os.name != "nt":
+        return
+    try:
+        ctypes.windll.winmm.timeBeginPeriod(1)
+        print("[host] 定时器精度已提升为 1ms", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[host] 提升定时器精度失败：{exc}", flush=True)
+
+
 def main() -> int:
     # 2026-12-29 生产实修：先把 stdout/stderr 换成有界异步队列，任何线程的
     # print 都不再同步写磁盘。部署构建把磁盘打满时，旧同步写日志会把主事件
     # 循环卡在文件写入里几十秒甚至数分钟，心跳/WS 全停，看门狗退出也卡住。
     install_nonblocking_stdio()
     raise_process_priority()
+    enable_high_resolution_timer()
     # 启动即更新共享内存心跳，便于守护区分“启动很慢但还活着”和“从未启动”；
     # 真正的事件循环心跳由 serve_forever 的常驻协程按 0.5 秒续写。
     touch_loop_heartbeat()

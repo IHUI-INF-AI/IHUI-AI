@@ -8,9 +8,11 @@
 """
 from __future__ import annotations
 
+import asyncio
 import inspect
 import os
 import sys
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -246,6 +248,24 @@ class P2POutboxTests(unittest.TestCase):
         self.assertIn("512 * 1024", source)
         self.assertIn("await asyncio.sleep(0.002)", source)
         self.assertNotIn("await asyncio.sleep(0)\n", source)
+
+    def test_close_times_out_when_transport_close_hangs(self) -> None:
+        class _HangingPC:
+            async def close(self) -> None:
+                await asyncio.sleep(30)
+
+        session = host.P2PSession(lambda _event: None)
+        session.pc = _HangingPC()
+        started = time.monotonic()
+        asyncio.run(asyncio.wait_for(session.close(), timeout=5.0))
+        self.assertLess(time.monotonic() - started, 4.0)
+        self.assertIsNone(session.pc)
+
+    def test_spare_lane_failure_keeps_main_fast_direct(self) -> None:
+        self.assertTrue(host.preserve_p2p_on_lane_failure(1, True, True))
+        self.assertTrue(host.preserve_p2p_on_lane_failure(2, True, False))
+        self.assertFalse(host.preserve_p2p_on_lane_failure(0, True, True))
+        self.assertFalse(host.preserve_p2p_on_lane_failure(1, False, True))
 
 
 if __name__ == "__main__":
