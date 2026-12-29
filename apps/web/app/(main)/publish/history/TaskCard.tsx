@@ -16,7 +16,7 @@ import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 
-import { Badge, Card, CardContent } from '@ihui/ui-react'
+import { Button, Badge, Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatScheduledDistance } from './schedule-helpers'
 import { createDateFormatter } from '@/lib/date-format'
@@ -43,7 +43,9 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
   return (
     <Card>
       <CardContent className="min-[640px]:p-3 p-3">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => onToggle(task.id)}
           className="flex w-full items-center gap-3 text-left"
@@ -88,7 +90,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
           ) : (
             <ChevronDown className="h-4 w-4 shrink-0" />
           )}
-        </button>
+        </Button>
         {expanded && <TaskCardDetails task={task} onChanged={onChanged} />}
       </CardContent>
     </Card>

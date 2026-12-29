@@ -89,7 +89,9 @@ export function HistorySection({
     ) : null
   const clearButton =
     onClear !== undefined ? (
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         onClick={onClear}
         // 「清空」是不可撤销的破坏动作:热区放大到 24 高(p-1 配 -m-1 不挪位置),
@@ -97,7 +99,7 @@ export function HistorySection({
         className="-m-1 rounded-md p-1 text-size-caption text-muted-foreground transition-colors hover:text-destructive"
       >
         {t('clear')}
-      </button>
+      </Button>
     ) : null
   const action =
     more || clearButton ? (

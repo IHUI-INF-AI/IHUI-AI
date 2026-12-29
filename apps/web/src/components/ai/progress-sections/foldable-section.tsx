@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import { ChevronRight } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { getRelativeTimeParts } from '@/lib/format'
 
@@ -143,7 +144,9 @@ export function FoldableSection({
 
   return (
     <div className="mt-1.5 rounded-md transition-colors" data-testid={testId}>
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         onClick={toggle}
         aria-expanded={open}
@@ -192,7 +195,7 @@ export function FoldableSection({
             {headerExtra}
           </span>
         )}
-      </button>
+      </Button>
       {/* v15: 完成度小条(若有 doneCount)— 全完成时 emerald,部分 primary,无 muted
           精美化(2026-07-31):圆角 + 渐变色 + 更明显的高度 */}
       {hasProgress && (

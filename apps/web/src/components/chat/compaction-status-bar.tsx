@@ -179,13 +179,15 @@ export function CompactionStatusBar() {
         {/* 归档查看入口(2026-09-01 立,"归档记忆"):压缩原文已落库归档,点击回看被压掉的原始消息 */}
         {!isCompacting && conversationId && omittedCount > 0 && (
           <Tooltip content={t('compaction.archiveTitle')} side="top">
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={() => setArchiveOpen(true)}
               className="shrink-0 rounded-md font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
             >
               {t('compaction.viewArchived', { count: omittedCount })}
-            </button>
+            </Button>
           </Tooltip>
         )}
 

@@ -277,14 +277,16 @@ export function UpdatePrompt() {
                 {t('rollbackNoticeBody', { from: rollbackNotice.from, to: rollbackNotice.to })}
               </p>
             </div>
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={dismissRollbackNotice}
               className="flex shrink-0 items-center justify-center border border-line-container text-foreground transition-colors hover:bg-muted"
               style={actionStyle}
             >
               {t('rollbackNoticeDismiss')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

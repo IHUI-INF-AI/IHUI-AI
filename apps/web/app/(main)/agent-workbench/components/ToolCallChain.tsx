@@ -8,7 +8,7 @@ import * as React from 'react'
 import { Wrench, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { cn } from '@ihui/ui-react'
+import { Button, cn } from '@ihui/ui-react'
 import type { ToolCallEvent } from '@/hooks/use-agent-runtime'
 
 interface Props {
@@ -67,7 +67,9 @@ function ToolCallItem({ call, isLast }: { call: ToolCallEvent; isLast: boolean }
         )}
       />
       <div className="rounded-md bg-background p-2">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => setExpanded((v) => !v)}
           className="flex w-full items-center gap-2 text-left"
@@ -109,7 +111,7 @@ function ToolCallItem({ call, isLast }: { call: ToolCallEvent; isLast: boolean }
               expanded && 'rotate-90',
             )}
           />
-        </button>
+        </Button>
         <div className="mt-1 truncate font-mono text-size-caption text-muted-foreground">
           {truncate(argsStr)}
         </div>

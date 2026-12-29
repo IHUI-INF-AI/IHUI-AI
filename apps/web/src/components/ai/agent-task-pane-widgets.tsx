@@ -190,7 +190,9 @@ export function ReviewStatsBar({ steps }: { steps: readonly AgentPlanStepEvent[]
       className="rounded-md bg-muted/30 px-2 py-1 text-size-caption"
       data-testid="review-stats-bar"
     >
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
@@ -227,7 +229,7 @@ export function ReviewStatsBar({ steps }: { steps: readonly AgentPlanStepEvent[]
             <ChevronRight className="h-3 w-3" aria-hidden />
           )}
         </span>
-      </button>
+      </Button>
       {expanded && (
         <div
           id="review-stats-history"

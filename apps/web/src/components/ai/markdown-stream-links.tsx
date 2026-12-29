@@ -60,7 +60,9 @@ export function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
   }
 
   return (
-    <button
+    <Button
+      variant="bare"
+      size="auto"
       type="button"
       onClick={handleOpen}
       className="my-0 block max-w-full overflow-hidden rounded-md bg-streamed-container-bg transition-colors hover:bg-streamed-container-bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
@@ -106,7 +108,7 @@ export function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
           />
         </>
       )}
-    </button>
+    </Button>
   )
 }
 

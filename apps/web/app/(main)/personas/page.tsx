@@ -266,7 +266,9 @@ function PersonasContent() {
                     : 'cursor-pointer hover:border-line-container-strong hover:bg-accent/40',
                 )}
               >
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => handleToggle(p.name)}
                   aria-expanded={isSelected}
@@ -289,7 +291,7 @@ function PersonasContent() {
                       {p.description || '—'}
                     </p>
                   </CardContent>
-                </button>
+                </Button>
               </Card>
             )
           })}

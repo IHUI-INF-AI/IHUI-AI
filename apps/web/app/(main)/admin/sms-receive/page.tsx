@@ -18,7 +18,17 @@ import { formatDate } from '@/lib/date-utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { toast } from '@/components/common/Toaster'
-import { MessageSquareMore, RefreshCw, Smartphone, Copy, Ban, Send, History, ScrollText, Search } from 'lucide-react'
+import {
+  MessageSquareMore,
+  RefreshCw,
+  Smartphone,
+  Copy,
+  Ban,
+  Send,
+  History,
+  ScrollText,
+  Search,
+} from 'lucide-react'
 import { Loading, Button } from '@ihui/ui-react'
 import { Input } from '@ihui/ui-react'
 import { Label } from '@ihui/ui-react'
@@ -231,9 +241,7 @@ export default function SmsReceivePage() {
         try {
           await blockPhone(p)
           setAutoBlocked((n) => n + 1)
-          toast.info(
-            t('autoHotBlocked', { phone: p, count: totalUsed, min: HOT_MIN_RECORDS }),
-          )
+          toast.info(t('autoHotBlocked', { phone: p, count: totalUsed, min: HOT_MIN_RECORDS }))
         } catch {
           // 拉黑失败也不阻断换号
         }
@@ -241,9 +249,7 @@ export default function SmsReceivePage() {
       autoRoundRef.current += 1
       setAutoRound(autoRoundRef.current)
       if (autoRoundRef.current >= MAX_AUTO_ROUNDS) {
-        throw new Error(
-          t('autoFilterExhausted', { max: MAX_AUTO_ROUNDS }),
-        )
+        throw new Error(t('autoFilterExhausted', { max: MAX_AUTO_ROUNDS }))
       }
     }
   }, [])
@@ -541,9 +547,7 @@ export default function SmsReceivePage() {
               <Smartphone className="h-4 w-4" />
               {t('getPhoneTitle')}
             </CardTitle>
-            <CardDescription>
-              {t('getPhoneDesc')}
-            </CardDescription>
+            <CardDescription>{t('getPhoneDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <form onSubmit={handleGetPhone} className="space-y-3">
@@ -571,7 +575,11 @@ export default function SmsReceivePage() {
                     <SelectContent>
                       {CARD_TYPES.map((v) => (
                         <SelectItem key={v} value={v}>
-                          {v === '全部' ? t('cardAll') : v === '实卡' ? t('cardReal') : t('cardVirtual')}
+                          {v === '全部'
+                            ? t('cardAll')
+                            : v === '实卡'
+                              ? t('cardReal')
+                              : t('cardVirtual')}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -657,7 +665,12 @@ export default function SmsReceivePage() {
                     </div>
                     {autoRound > 0 && (
                       <div className="rounded-md bg-sky-500/10 p-2 text-body text-sky-600">
-                        {t('autoRoundStatus', { round: autoRound, blocked: autoBlocked, phone, keyword: keyWord })}
+                        {t('autoRoundStatus', {
+                          round: autoRound,
+                          blocked: autoBlocked,
+                          phone,
+                          keyword: keyWord,
+                        })}
                       </div>
                     )}
                   </div>
@@ -686,16 +699,16 @@ export default function SmsReceivePage() {
                 )}
                 {phase === 'timeout' && (
                   <div className="text-body text-destructive">
-                    {autoRound > 0
-                      ? t('autoTimeout', { round: autoRound })
-                      : t('timeoutMsg')}
+                    {autoRound > 0 ? t('autoTimeout', { round: autoRound }) : t('timeoutMsg')}
                   </div>
                 )}
                 {phase === 'received' && sms?.status === 'received' && (
                   <div className="space-y-2">
                     {sms.usageKind === 'login' && (
                       <div className="rounded-md bg-amber-500/15 p-2 text-body text-amber-600">
-                        {t('loginNotice', { platform: sms.platform ? `【${sms.platform}】` : t('thisPlatform') })}
+                        {t('loginNotice', {
+                          platform: sms.platform ? `【${sms.platform}】` : t('thisPlatform'),
+                        })}
                       </div>
                     )}
                     {sms.usageKind === 'register' && (
@@ -735,9 +748,7 @@ export default function SmsReceivePage() {
               <ScrollText className="h-4 w-4" />
               {t('ledgerTitle')}
             </CardTitle>
-            <CardDescription>
-              {t('ledgerDesc')}
-            </CardDescription>
+            <CardDescription>{t('ledgerDesc')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {phone && relatedStats && (
@@ -788,8 +799,8 @@ export default function SmsReceivePage() {
                         className={`rounded-md px-2 py-1.5 text-body ${allZero ? 'bg-muted/60 text-muted-foreground' : 'bg-primary/10'}`}
                       >
                         <span className="font-semibold">【{row.platform}】</span>
-                        {t('login')} <span className="font-mono font-bold">{row.login}</span> · {t('register')}{' '}
-                        <span className="font-mono font-bold">{row.register}</span>
+                        {t('login')} <span className="font-mono font-bold">{row.login}</span> ·{' '}
+                        {t('register')} <span className="font-mono font-bold">{row.register}</span>
                         {row.other > 0 && (
                           <>
                             {' '}
@@ -806,9 +817,7 @@ export default function SmsReceivePage() {
               <p className="text-body text-muted-foreground">{t('pickPhoneHint')}</p>
             ) : phoneHistory.length === 0 ? (
               <p className="text-body text-muted-foreground">
-                {historyLoading
-                  ? t('querying')
-                  : t('noLocalRecords')}
+                {historyLoading ? t('querying') : t('noLocalRecords')}
               </p>
             ) : (
               <div className="max-h-64 space-y-2 overflow-auto">
@@ -826,7 +835,9 @@ export default function SmsReceivePage() {
                         <span className="font-mono font-bold text-primary">{h.smsCode}</span>
                       )}
                       {h.keyword && (
-                        <span className="text-label text-muted-foreground">{t('keywordLabel', { keyword: h.keyword })}</span>
+                        <span className="text-label text-muted-foreground">
+                          {t('keywordLabel', { keyword: h.keyword })}
+                        </span>
                       )}
                     </div>
                     <Tooltip content={h.smsRaw}>
@@ -842,7 +853,9 @@ export default function SmsReceivePage() {
         {/* 弱化工具区:发送短信 + 平台历史(低频辅助功能,默认收起) */}
         <Card className="lg:col-span-2">
           <CardHeader>
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={() => setToolsOpen((o) => !o)}
               aria-expanded={toolsOpen}
@@ -860,7 +873,7 @@ export default function SmsReceivePage() {
               ) : (
                 <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
               )}
-            </button>
+            </Button>
           </CardHeader>
           {toolsOpen && (
             <CardContent className="grid gap-4 md:grid-cols-2">
@@ -869,9 +882,7 @@ export default function SmsReceivePage() {
                   <Send className="h-4 w-4" />
                   {t('sendSms')}
                 </h3>
-                <p className="text-label text-muted-foreground">
-                  {t('sendDesc')}
-                </p>
+                <p className="text-label text-muted-foreground">{t('sendDesc')}</p>
                 <form onSubmit={handleSend} className="space-y-3">
                   <div className="space-y-1">
                     <Label htmlFor="toPhone">{t('toPhoneLabel')}</Label>
@@ -932,7 +943,9 @@ export default function SmsReceivePage() {
                         <div key={`${u.phone}-${i}`} className="rounded-md bg-muted p-2 text-label">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono font-semibold">{u.phone}</span>
-                            <span className="text-muted-foreground">{t('fee', { fee: u.fee })}</span>
+                            <span className="text-muted-foreground">
+                              {t('fee', { fee: u.fee })}
+                            </span>
                             {u.platform && <span className="font-semibold">【{u.platform}】</span>}
                             <UsageTag kind={u.usageKind} />
                           </div>
@@ -946,7 +959,10 @@ export default function SmsReceivePage() {
                   {usedUnion && usedUnion.items.length > 0 && (
                     <div className="space-y-1">
                       <p className="text-label text-muted-foreground">
-                        {t('accumListDesc', { items: usedUnion.items.length, total: usedUnion.total })}
+                        {t('accumListDesc', {
+                          items: usedUnion.items.length,
+                          total: usedUnion.total,
+                        })}
                       </p>
                       <div className="max-h-48 space-y-1 overflow-auto">
                         {usedUnion.items.map((u) => (
@@ -956,7 +972,9 @@ export default function SmsReceivePage() {
                           >
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-mono font-semibold">{u.phone}</span>
-                              <span className="text-muted-foreground">{t('fee', { fee: u.fee })}</span>
+                              <span className="text-muted-foreground">
+                                {t('fee', { fee: u.fee })}
+                              </span>
                               {u.platform && (
                                 <span className="font-semibold">【{u.platform}】</span>
                               )}
@@ -980,9 +998,7 @@ export default function SmsReceivePage() {
         </Card>
       </div>
 
-      <p className="text-label text-muted-foreground">
-        {t('footer')}
-      </p>
+      <p className="text-label text-muted-foreground">{t('footer')}</p>
 
       <ConfirmDialogRenderer />
     </AdminPageContainer>

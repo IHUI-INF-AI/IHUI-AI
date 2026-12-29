@@ -495,14 +495,16 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
         thirdPartyColumns={4}
       />
       {!showMore && (
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           data-testid="login-more-methods"
           onClick={() => setShowMore(true)}
           className="mt-2 w-full text-center text-label text-muted-foreground transition-colors hover:text-foreground"
         >
           {t('auth.moreLoginMethods')}
-        </button>
+        </Button>
       )}
       {pending2fa && (
         // 2FA 验证面板覆盖层:登录响应 twoFactorRequired 时弹出

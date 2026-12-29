@@ -11,7 +11,15 @@ import { Camera } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Avatar } from '@/components/data/Avatar'
 import { Modal, Drawer, ConfirmDialog } from '@/components/feedback'
-import { Loading, Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
+import {
+  Button,
+  Loading,
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from '@ihui/ui-react'
 import { api } from './helpers'
 import type { AdminUser, DeptItem } from './types'
 
@@ -118,7 +126,9 @@ export function UserDialog({
                   name={detailUser.nickname || 'U'}
                   size="lg"
                 />
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => fileRef.current?.click()}
                   disabled={uploading}
@@ -130,7 +140,7 @@ export function UserDialog({
                   ) : (
                     <Camera className="h-4 w-4" />
                   )}
-                </button>
+                </Button>
                 <input
                   ref={fileRef}
                   type="file"

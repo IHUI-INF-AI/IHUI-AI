@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { ActivityVirtualList } from './activity-virtual-list'
 
@@ -78,25 +79,29 @@ export function ShowMoreList<T>({
       )}
 
       {hiddenCount > 0 && (
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => setExpanded(true)}
           data-testid={`${base}-more`}
           className="inline-flex items-center gap-1 rounded-md px-1 text-size-caption text-muted-foreground/60 transition-colors hover:text-foreground/90 focus-visible:outline-none"
         >
           {moreLabel} ({hiddenCount})
-        </button>
+        </Button>
       )}
 
       {expanded && items.length > initialCount && (
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => setExpanded(false)}
           data-testid={`${base}-less`}
           className="inline-flex items-center gap-1 rounded-md px-1 text-size-caption text-muted-foreground/60 transition-colors hover:text-foreground/90 focus-visible:outline-none"
         >
           {lessLabel}
-        </button>
+        </Button>
       )}
     </div>
   )

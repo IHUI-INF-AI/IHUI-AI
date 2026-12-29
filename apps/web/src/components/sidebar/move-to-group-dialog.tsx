@@ -104,7 +104,9 @@ export function MoveToGroupDialog({
                     : 'hover:bg-muted',
                 )}
               >
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={() => setSelected(folder)}
                   data-testid={`move-target-${folder}`}
@@ -114,7 +116,7 @@ export function MoveToGroupDialog({
                     <Pin className="h-3 w-3 shrink-0 fill-current text-primary" aria-hidden />
                   )}
                   <span className="min-w-0 truncate">{folder}</span>
-                </button>
+                </Button>
                 <Button
                   variant="bare"
                   size="icon-3xs"

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { CircleDashed } from 'lucide-react'
@@ -228,7 +229,9 @@ export function TaskStatusBar() {
           view.active ? 'border-line-selected' : 'border-line-divider',
         )}
       >
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => setUserOpen(!open)}
           aria-expanded={open}
@@ -260,7 +263,7 @@ export function TaskStatusBar() {
           ) : (
             <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
           )}
-        </button>
+        </Button>
 
         {open && view.stepTotal > 0 ? (
           <ul

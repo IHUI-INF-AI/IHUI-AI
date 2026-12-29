@@ -26,7 +26,6 @@
 import { Eye, EyeOff } from '@/components/icons/lucide-safe'
 import { useMemo, useState } from 'react'
 
-
 import { MarkdownStream } from '@/components/ai/markdown-stream'
 import { splitUserMessageParts } from '@ihui/shared/chat'
 import { maskSecretsForDisplay } from '@ihui/shared/utils/redact'
@@ -35,7 +34,7 @@ import { maskSecretsForDisplay } from '@ihui/shared/utils/redact'
 import { openImageSource } from '@/lib/open-image-source'
 // 外部 http(s) 图片经同源代理走 /api/media/image,满足收窄后的 CSP img-src
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 
 interface UserMessageBodyProps {
   content: string
@@ -122,7 +121,9 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
       {parts.images.map((im, i) => (
         // 可点开:行为走唯一出口 `openImageSource`(与助手侧同一份判断),来源档位自带 'user-attachment-image'。
         // 无障碍名交给内层 <img alt>(不新增文案,也不在端内硬编码中文)。
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           key={`${im.url}-${i}`}
           type="button"
           data-testid="user-message-image-button"
@@ -136,7 +137,7 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
             alt={im.alt}
             className="max-h-64 w-full bg-muted object-contain"
           />
-        </button>
+        </Button>
       ))}
 
       {parts.videos.map((url, i) => (

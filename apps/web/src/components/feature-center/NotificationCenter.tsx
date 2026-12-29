@@ -223,7 +223,9 @@ export function NotificationCenter({
                       </p>
                     )}
                     {item.rawType === 'automation' && item.sessionId && (
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         data-testid="notice-session-link"
                         data-session-id={item.sessionId}
@@ -236,7 +238,7 @@ export function NotificationCenter({
                       >
                         {tm('viewSession')}
                         <ArrowUpRight className="h-3 w-3" />
-                      </button>
+                      </Button>
                     )}
                   </div>
                   {!item.read && (

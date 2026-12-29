@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import dynamic from 'next/dynamic'
 import * as React from 'react'
@@ -50,7 +51,9 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
 
   return (
     <section className="rounded-xl bg-card">
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
         onClick={() => setOpen((v) => !v)}
@@ -61,7 +64,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
           {t('taskPanelTitle')}
         </span>
         <ChevronDown className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
+      </Button>
 
       {open && <WorkbuddyTaskExpanded wbAccounts={wbAccounts} />}
     </section>

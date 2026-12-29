@@ -432,7 +432,9 @@ export function ProviderFormDialog({
           </div>
 
           <div className="rounded-md bg-muted/20">
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={() => setAdvancedOpen((v) => !v)}
               className="flex w-full items-center justify-between px-3 py-2 text-left text-label font-medium text-foreground"
@@ -442,7 +444,7 @@ export function ProviderFormDialog({
               <ChevronDown
                 className={`h-4 w-4 shrink-0 transition-transform ${advancedOpen ? 'rotate-180' : ''}`}
               />
-            </button>
+            </Button>
             {advancedOpen ? (
               <div className="space-y-3 p-3">
                 <div className="space-y-1.5">

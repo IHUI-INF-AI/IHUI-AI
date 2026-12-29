@@ -859,7 +859,9 @@ export const ToolCallCard = React.memo(function ToolCallCard({
                     {/* g12(2026-11-15):read_image 缩略图(仅成功且有预览),置于结果 JSON 上方。
                         Chrome 禁止顶层导航到 data: URL,点击时先转 blob URL 再开新窗(用完释放)。 */}
                     {status === 'success' && imagePreview && (
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         aria-label={rowTitle}
                         data-testid="tool-call-image-preview"
@@ -884,7 +886,7 @@ export const ToolCallCard = React.memo(function ToolCallCard({
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element -- 工具结果缩略图来源不定,保留原图比例 */}
                         <img src={imagePreview} alt="" className="max-h-40 max-w-full" />
-                      </button>
+                      </Button>
                     )}
                     {result !== undefined && (
                       <div>

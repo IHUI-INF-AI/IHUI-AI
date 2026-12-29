@@ -8,6 +8,7 @@ import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 import { FoldableSection } from '@/components/ai/progress-sections/foldable-section'
 import { fetchPersonaCatalog } from '@/lib/personas-api'
 import { isAdmin } from '@/lib/auth-utils'
@@ -72,14 +73,16 @@ export function AgentNoticeBar() {
         )}
         {/* 复位入口放在展开体而非 headerExtra:FoldableSection 的头部本身是 <button>,
             内嵌按钮会构成嵌套交互控件(React 会告警、a11y 也不合法)。 */}
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => setSelectedAgentId(null)}
           data-testid="agent-notice-bar-reset"
           className="w-fit rounded-md text-size-caption font-normal text-primary/80 underline-offset-2 transition-colors hover:text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         >
           {t('agentNoticeBar.reset')}
-        </button>
+        </Button>
       </div>
     </FoldableSection>
   )

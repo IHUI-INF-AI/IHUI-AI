@@ -518,7 +518,9 @@ const CodeBlockImpl = function CodeBlock({
   const codeHeader = (
     <div data-testid="code-block-header" data-stream-row="true" className={STREAM_HEADER_ROW_CLASS}>
       {canCollapse ? (
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => {
             userToggledCollapseRef.current = true
@@ -532,7 +534,7 @@ const CodeBlockImpl = function CodeBlock({
         >
           <CodeBlockIcon className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />
           <span className="min-w-0 truncate font-mono">{resolveCodeFileName(language)}</span>
-        </button>
+        </Button>
       ) : (
         <div className="flex h-full min-w-0 flex-1 items-center gap-1.5">
           <CodeBlockIcon className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />

@@ -424,7 +424,9 @@ export function DockLibraryModal({
                       ) : (
                         <>
                           <Tooltip content={b.title || b.url}>
-                            <button
+                            <Button
+                              variant="bare"
+                              size="auto"
                               type="button"
                               onClick={() => {
                                 onOpen(b.url)
@@ -433,7 +435,7 @@ export function DockLibraryModal({
                               className="block w-full truncate text-left text-xs text-foreground hover:underline"
                             >
                               {b.title || b.url}
-                            </button>
+                            </Button>
                           </Tooltip>
                           <div className="truncate text-size-badge text-muted-foreground">
                             {b.url}

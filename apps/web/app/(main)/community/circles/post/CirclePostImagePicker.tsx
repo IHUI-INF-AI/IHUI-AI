@@ -62,7 +62,9 @@ export function CirclePostImagePicker({
           </div>
         ))}
         {images.length < 9 ? (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={onPickImage}
             disabled={uploading}
@@ -74,7 +76,7 @@ export function CirclePostImagePicker({
               <ImagePlus className="h-5 w-5" aria-hidden="true" />
             )}
             <span>{images.length}/9</span>
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>

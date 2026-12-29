@@ -83,14 +83,16 @@ export function ErrorState({
         {onRetry || actions ? (
           <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
             {onRetry ? (
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={onRetry}
                 className="flex items-center gap-1 rounded-md text-body font-medium text-primary transition-colors hover:text-primary/80"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 {retryLabel}
-              </button>
+              </Button>
             ) : null}
             {actions}
           </div>

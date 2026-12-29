@@ -122,7 +122,9 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
 
           return (
             <div key={idx} className={cn('rounded-lg bg-card', hasErrorInIter && '')}>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => toggleIteration(idx)}
                 className="flex w-full items-center justify-between px-4 py-3 text-left"
@@ -158,7 +160,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                     )}
                   />
                 </div>
-              </button>
+              </Button>
 
               {isOpen && (
                 <div className="space-y-3 px-4 py-3">

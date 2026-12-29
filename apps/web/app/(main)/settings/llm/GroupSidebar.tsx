@@ -149,7 +149,11 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
               className="h-6 flex-1 text-label"
               disabled={!newGroupName.trim() || createGroupMut.isPending}
             >
-              {createGroupMut.isPending ? <Loading iconOnly size="md" className="h-3 w-3" /> : t('add')}
+              {createGroupMut.isPending ? (
+                <Loading iconOnly size="md" className="h-3 w-3" />
+              ) : (
+                t('add')
+              )}
             </Button>
             <Button
               type="button"
@@ -224,7 +228,9 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
                   : 'text-foreground hover:bg-muted'
               }`}
             >
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => onChange(g.group)}
                 className="flex flex-1 items-center justify-between gap-2 px-2 py-1.5 text-left"
@@ -236,7 +242,7 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
                 <span className="shrink-0 whitespace-nowrap text-label text-muted-foreground">
                   {s?.enabled ?? 0}/{s?.total ?? 0}
                 </span>
-              </button>
+              </Button>
               <Tooltip content={t('deleteGroup')}>
                 <RowDeleteButton
                   type="button"

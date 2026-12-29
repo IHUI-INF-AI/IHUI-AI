@@ -202,7 +202,9 @@ export default function H5SharePage(): React.JSX.Element {
                 <CardContent className="space-y-4 p-4">
                   {answer.thinking ? (
                     <div className="rounded-xl bg-muted/50 p-3">
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         className="flex w-full items-center justify-between text-label text-muted-foreground"
                         onClick={() => setThinkingOpen((open) => !open)}
@@ -214,7 +216,7 @@ export default function H5SharePage(): React.JSX.Element {
                         ) : (
                           <ChevronRight className="h-4 w-4" aria-hidden="true" />
                         )}
-                      </button>
+                      </Button>
                       {thinkingOpen ? (
                         <p className="mt-2 whitespace-pre-wrap text-label leading-relaxed text-muted-foreground">
                           {answer.thinking}

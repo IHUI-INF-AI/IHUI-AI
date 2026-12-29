@@ -10,7 +10,18 @@ import dynamic from 'next/dynamic'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Plus, Pencil, CheckCircle2, QrCode, Upload, ShieldCheck, Wrench, FolderKanban, KeyRound, CloudUpload } from 'lucide-react'
+import {
+  Plus,
+  Pencil,
+  CheckCircle2,
+  QrCode,
+  Upload,
+  ShieldCheck,
+  Wrench,
+  FolderKanban,
+  KeyRound,
+  CloudUpload,
+} from 'lucide-react'
 import {
   Loading,
   Button,
@@ -383,13 +394,15 @@ export default function AccountsPage() {
                 暂不支持扫码发布
               </span>
               <span className="min-w-0 flex-1">{SCAN_LOGIN_BLOCKED_HINT}</span>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => setScanBlockedPlatform(null)}
                 className="shrink-0 rounded-md px-1 font-medium hover:underline"
               >
                 知道了
-              </button>
+              </Button>
             </div>
           )}
         </div>

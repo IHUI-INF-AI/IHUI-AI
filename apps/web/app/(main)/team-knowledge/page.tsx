@@ -118,7 +118,11 @@ export default function TeamKnowledgePage() {
           aria-label={t('teamLabel')}
         />
         <Button variant="outline" onClick={() => load(teamId)} disabled={!teamId.trim() || loading}>
-          {loading ? <Loading iconOnly size="md" className="size-4" /> : <BookOpen className="size-4" />}
+          {loading ? (
+            <Loading iconOnly size="md" className="size-4" />
+          ) : (
+            <BookOpen className="size-4" />
+          )}
           <span>{t('searchBtn')}</span>
         </Button>
         <Button className="ml-auto" onClick={() => setCreateOpen(true)} disabled={!teamId.trim()}>
@@ -154,7 +158,9 @@ export default function TeamKnowledgePage() {
                 key={space.id}
                 className={space.id === selectedId ? 'border-line-selected' : undefined}
               >
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   className="w-full text-left"
                   onClick={() => setSelectedId(space.id)}
@@ -179,7 +185,7 @@ export default function TeamKnowledgePage() {
                       </span>
                     </div>
                   </CardContent>
-                </button>
+                </Button>
               </Card>
             ))}
           </div>
