@@ -27,6 +27,7 @@ import {
   sliceBlocksForWindow,
 } from '@/lib/markdown-block-window'
 import { Button } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { Tooltip } from '@/components/feedback'
 import { STREAM_REMARK_PLUGINS } from './markdown-stream-primitives'
 import { ThemedCodeBlock } from './markdown-stream-code-block'
@@ -432,13 +433,11 @@ function MarkdownStreamImpl({
           return <input {...props} />
         }
         return (
-          <input
-            type="checkbox"
-            checked={checked}
+          <Checkbox
+            checked={Boolean(checked)}
             disabled
-            className="mr-1.5 h-3.5 w-3.5 rounded-md align-middle accent-primary"
+            className="mr-1.5 h-3.5 w-3.5 rounded-md align-middle"
             aria-label={checked ? tA11y('taskCompleted') : tA11y('taskIncomplete')}
-            readOnly
           />
         )
       },
@@ -448,7 +447,8 @@ function MarkdownStreamImpl({
         const firstChild = Array.isArray(children) ? children[0] : children
         const isTaskItem =
           React.isValidElement(firstChild) &&
-          (firstChild as React.ReactElement<{ type?: string }>).props?.type === 'checkbox'
+          ((firstChild as React.ReactElement<{ type?: string }>).props?.type === 'checkbox' ||
+            (firstChild.type as unknown) === Checkbox)
         return (
           <li
             className={cn('my-0', isTaskItem && 'list-none')}
