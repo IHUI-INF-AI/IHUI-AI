@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, TextInput, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import { useRoute, type RouteProp } from '@react-navigation/native'
@@ -46,8 +46,12 @@ import {
   addBitableTable,
   addBitableView,
   bitableTableToCsv,
+  buildBitableCalendar,
+  buildBitableDashboard,
+  buildBitableGantt,
   duplicateBitableRecords,
   duplicateBitableView,
+  groupBitableRecords,
   isBitableComputedField,
   isBitableSystemField,
   parseBitable,
@@ -95,8 +99,11 @@ export function OfficeFilePreviewScreen() {
   const route = useRoute<RouteProp<OfficeFilePreviewParams, 'OfficeFilePreview'>>()
   const { fileId, name } = route.params
   const share = useShare()
+  const dragStartRef = useRef<{ id: string; x: number; y: number } | null>(null)
+  const pinchRef = useRef<number | null>(null)
   const [status, setStatus] = useState<'loading' | 'error' | 'done'>('loading')
   const [error, setError] = useState('')
+  const [boardScale, setBoardScale] = useState(1)
   const [showMembers, setShowMembers] = useState(false)
   const [showVersions, setShowVersions] = useState(false)
   const [mindnote, setMindnote] = useState<MindNoteDoc | null>(null)
@@ -232,6 +239,82 @@ export function OfficeFilePreviewScreen() {
     multiPickerField && multiPickerRecord && Array.isArray(multiPickerRecord.cells[multiPickerField.id])
       ? (multiPickerRecord.cells[multiPickerField.id] as string[])
       : []
+
+  const bitableViewType = activeView?.type ?? 'grid'
+  const kanbanGroups =
+    activeTable && bitableViewType === 'kanban'
+      ? groupBitableRecords(activeTable, visibleBitableRecords, activeView?.groupBy, bitable ?? undefined)
+      : []
+  const calendarResult =
+    activeTable && bitableViewType === 'calendar'
+      ? buildBitableCalendar(activeTable, visibleBitableRecords, activeView, bitable ?? undefined)
+      : null
+  const ganttResult =
+    activeTable && bitableViewType === 'gantt'
+      ? buildBitableGantt(activeTable, visibleBitableRecords, activeView, bitable ?? undefined)
+      : null
+  const dashboardWidgets =
+    activeTable && bitableViewType === 'dashboard'
+      ? buildBitableDashboard(activeTable, visibleBitableRecords, activeView, bitable ?? undefined)
+      : []
+
+  const boardPanResponder = PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onPanResponderGrant: (evt) => {
+      const touches = evt.nativeEvent.touches
+      if (touches.length === 2) {
+        const first = touches[0]
+        const second = touches[1]
+        if (first && second) {
+          pinchRef.current = Math.hypot(first.pageX - second.pageX, first.pageY - second.pageY)
+        }
+        dragStartRef.current = null
+        return
+      }
+      const lx = evt.nativeEvent.locationX
+      const ly = evt.nativeEvent.locationY
+      const hit = [...(board?.elements ?? [])]
+        .reverse()
+        .find((el) => lx >= el.x && lx <= el.x + el.w && ly >= el.y && ly <= el.y + el.h)
+      dragStartRef.current = hit ? { id: hit.id, x: hit.x, y: hit.y } : null
+    },
+    onPanResponderMove: (evt, gesture) => {
+      const touches = evt.nativeEvent.touches
+      if (touches.length === 2) {
+        const first = touches[0]
+        const second = touches[1]
+        if (!first || !second) return
+        const distance = Math.hypot(first.pageX - second.pageX, first.pageY - second.pageY)
+        const previous = pinchRef.current
+        if (previous && previous > 0) {
+          setBoardScale((prev) => Math.min(2, Math.max(0.5, prev * (distance / previous))))
+        }
+        pinchRef.current = distance
+        return
+      }
+      const start = dragStartRef.current
+      if (!start) return
+      setDirty(true)
+      setSaveHint('')
+      setSaveError('')
+      setBoard((current) =>
+        current
+          ? updateBoardElement(current, start.id, {
+              x: start.x + Math.round(gesture.dx),
+              y: start.y + Math.round(gesture.dy),
+            })
+          : current,
+      )
+    },
+    onPanResponderRelease: () => {
+      dragStartRef.current = null
+      pinchRef.current = null
+    },
+    onPanResponderTerminate: () => {
+      dragStartRef.current = null
+      pinchRef.current = null
+    },
+  })
 
   const exportBitableCsv = async (): Promise<void> => {
     if (!activeTable) return
@@ -418,9 +501,11 @@ export function OfficeFilePreviewScreen() {
           />
           <ScrollView horizontal>
             <View
+              {...boardPanResponder.panHandlers}
               style={{
                 width: Math.max(960, ...board.elements.map((el) => el.x + el.w + 40), 0),
                 height: Math.max(600, ...board.elements.map((el) => el.y + el.h + 40), 0),
+                transform: [{ scale: boardScale }],
               }}
             >
               {(board.connectors ?? []).map((connector) => {
@@ -980,6 +1065,63 @@ export function OfficeFilePreviewScreen() {
               placeholder="搜索记录"
               onChangeText={setBitableQuery}
             />
+          ) : null}
+          {bitableViewType === 'kanban' ? (
+            <ScrollView horizontal className="mb-3">
+              {kanbanGroups.map((group) => (
+                <View key={group.key} className="mr-2 w-36 rounded border border-border p-2">
+                  <Text className="mb-1 text-xs font-semibold text-foreground">
+                    {(group.key || '未分组') + '（' + group.records.length + '）'}
+                  </Text>
+                  {group.records.slice(0, 10).map((record) => (
+                    <Text key={record.id} className="mb-1 text-xs text-muted-foreground" numberOfLines={2}>
+                      {formatBitableCell(record.cells[activeTable?.fields[0]?.id ?? ''])}
+                    </Text>
+                  ))}
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
+          {bitableViewType === 'calendar' && calendarResult ? (
+            <View className="mb-3 gap-1 rounded border border-border p-2">
+              <Text className="text-xs font-semibold text-foreground">日历视图</Text>
+              {calendarResult.items.length === 0 ? (
+                <Text className="text-xs text-muted-foreground">暂无带日期的记录</Text>
+              ) : (
+                calendarResult.items.slice(0, 30).map((item) => (
+                  <Text key={item.recordId + item.date} className="text-xs text-muted-foreground">
+                    {item.date + ' · ' + item.title}
+                  </Text>
+                ))
+              )}
+            </View>
+          ) : null}
+          {bitableViewType === 'gantt' && ganttResult ? (
+            <View className="mb-3 gap-1 rounded border border-border p-2">
+              <Text className="text-xs font-semibold text-foreground">甘特视图</Text>
+              {ganttResult.items.length === 0 ? (
+                <Text className="text-xs text-muted-foreground">暂无带开始/结束日期的记录</Text>
+              ) : (
+                ganttResult.items.slice(0, 30).map((item) => (
+                  <Text key={item.recordId} className="text-xs text-muted-foreground">
+                    {item.title + '：' + item.start + ' → ' + item.end}
+                  </Text>
+                ))
+              )}
+            </View>
+          ) : null}
+          {bitableViewType === 'dashboard' && dashboardWidgets.length > 0 ? (
+            <View className="mb-3 gap-1 rounded border border-border p-2">
+              <Text className="text-xs font-semibold text-foreground">仪表盘视图</Text>
+              {dashboardWidgets.map((item) => (
+                <Text key={item.widget.id} className="text-xs text-muted-foreground">
+                  {(item.widget.title || item.widget.chart) + '：' + item.value +
+                    (item.slices.length > 0
+                      ? '（' + item.slices.map((slice) => slice.key + ' ' + slice.value).join('，') + '）'
+                      : '')}
+                </Text>
+              ))}
+            </View>
           ) : null}
           <ScrollView horizontal>
             <View>
