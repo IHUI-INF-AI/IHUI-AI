@@ -94,6 +94,7 @@ export function RealtimeVoiceDialog({
   paneId,
 }: RealtimeVoiceDialogProps) {
   const t = useTranslations('chat')
+  const ta = useTranslations('a11y')
   const voice = useRealtimeVoice()
   const fileRef = React.useRef<HTMLInputElement | null>(null)
   const textInputRef = React.useRef<HTMLInputElement | null>(null)
@@ -251,7 +252,10 @@ export function RealtimeVoiceDialog({
                 {secondary}
               </span>
             </div>
-            <div className="mt-1 flex h-4 items-center gap-[calc(var(--spacing-2xs)_+_1px)]" aria-hidden>
+            <div
+              className="mt-1 flex h-4 items-center gap-[calc(var(--spacing-2xs)_+_1px)]"
+              aria-hidden
+            >
               {WAVE_WEIGHTS.map((weight, index) => (
                 <span
                   key={index}
@@ -310,7 +314,7 @@ export function RealtimeVoiceDialog({
               size="icon-sm"
               variant="icon-muted"
               type="button"
-              aria-label={voice.muted ? '取消静音' : '静音麦克风'}
+              aria-label={voice.muted ? ta('unmute') : ta('muteMic')}
               aria-pressed={voice.muted}
               className={cn(
                 'shrink-0 hover:bg-background/10 hover:text-background',
@@ -407,28 +411,28 @@ export function RealtimeVoiceDialog({
           <Tooltip content={t('realtimeVoiceBackgroundWatchHint')}>
             <Button
               size="xs"
-            variant="bare"
-            aria-pressed={voice.backgroundWatchEnabled === true}
-            data-testid="realtime-voice-background-watch"
-            className={cn(
-              'gap-1.5 px-1.5 text-size-caption transition-colors hover:bg-background/10',
-              voice.backgroundWatchEnabled ? 'text-emerald-400' : 'text-background/65',
-            )}
-            onClick={() => voice.toggleBackgroundWatch?.()}
-          >
-            {voice.backgroundWatchEnabled ? (
-              <Eye className="h-3.5 w-3.5" aria-hidden />
-            ) : (
-              <EyeOff className="h-3.5 w-3.5" aria-hidden />
-            )}
-            <span>
-              {voice.backgroundWatchEnabled
-                ? voice.backgroundWatchWatching
-                  ? t('realtimeVoiceBackgroundWatchOn')
-                  : t('realtimeVoiceBackgroundWatchConnecting')
-                : t('realtimeVoiceBackgroundWatchOff')}
-            </span>
-          </Button>
+              variant="bare"
+              aria-pressed={voice.backgroundWatchEnabled === true}
+              data-testid="realtime-voice-background-watch"
+              className={cn(
+                'gap-1.5 px-1.5 text-size-caption transition-colors hover:bg-background/10',
+                voice.backgroundWatchEnabled ? 'text-emerald-400' : 'text-background/65',
+              )}
+              onClick={() => voice.toggleBackgroundWatch?.()}
+            >
+              {voice.backgroundWatchEnabled ? (
+                <Eye className="h-3.5 w-3.5" aria-hidden />
+              ) : (
+                <EyeOff className="h-3.5 w-3.5" aria-hidden />
+              )}
+              <span>
+                {voice.backgroundWatchEnabled
+                  ? voice.backgroundWatchWatching
+                    ? t('realtimeVoiceBackgroundWatchOn')
+                    : t('realtimeVoiceBackgroundWatchConnecting')
+                  : t('realtimeVoiceBackgroundWatchOff')}
+              </span>
+            </Button>
           </Tooltip>
         </div>
 
@@ -444,20 +448,20 @@ export function RealtimeVoiceDialog({
                     size="xs"
                     variant="bare"
                     type="button"
-                aria-pressed={voice.backgroundActionEnabled === true}
-                data-testid="realtime-voice-background-action-toggle"
-                disabled={!voice.backgroundActionGoal?.trim()}
-                className={cn(
-                  'shrink-0 gap-1 px-1 text-size-caption transition-colors hover:bg-background/10 disabled:opacity-40',
-                  voice.backgroundActionEnabled ? 'text-amber-300' : 'text-background/65',
-                )}
-                onClick={() => voice.toggleBackgroundAction?.()}
-              >
-                <span>
-                  {voice.backgroundActionEnabled
-                    ? t('realtimeVoiceBackgroundActionOn')
-                    : t('realtimeVoiceBackgroundActionOff')}
-                </span>
+                    aria-pressed={voice.backgroundActionEnabled === true}
+                    data-testid="realtime-voice-background-action-toggle"
+                    disabled={!voice.backgroundActionGoal?.trim()}
+                    className={cn(
+                      'shrink-0 gap-1 px-1 text-size-caption transition-colors hover:bg-background/10 disabled:opacity-40',
+                      voice.backgroundActionEnabled ? 'text-amber-300' : 'text-background/65',
+                    )}
+                    onClick={() => voice.toggleBackgroundAction?.()}
+                  >
+                    <span>
+                      {voice.backgroundActionEnabled
+                        ? t('realtimeVoiceBackgroundActionOn')
+                        : t('realtimeVoiceBackgroundActionOff')}
+                    </span>
                   </Button>
                 </span>
               </Tooltip>

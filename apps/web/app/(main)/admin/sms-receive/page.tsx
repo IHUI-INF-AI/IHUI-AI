@@ -42,7 +42,10 @@ import {
   POLL_TIMEOUT_MS,
   USED_COOLDOWN_SECONDS,
   CARD_TYPES,
+  CARD_TYPE_LABEL_KEYS,
   EMPTY_GET_PHONE_FORM,
+  SMS_PLATFORM_ORDER,
+  SMS_PLATFORM_OTHER,
   HOT_MIN_RECORDS,
   fetchBalance,
   fetchPhone,
@@ -160,7 +163,8 @@ export default function SmsReceivePage() {
         totalUnion: d.totalUnion ?? null,
       })
     } catch {
-      setRelatedStats(null) // 查询失败不显示热度(fail-open)
+      // 查询失败不显示热度(fail-open)
+      setRelatedStats(null)
     }
   }, [])
 
@@ -168,7 +172,7 @@ export default function SmsReceivePage() {
   const platformBreakdown = React.useMemo(() => {
     const acc = new Map<string, { login: number; register: number; other: number }>()
     for (const s of platformStats) {
-      const key = s.platform?.trim() || '其他'
+      const key = s.platform?.trim() || SMS_PLATFORM_OTHER
       const e = acc.get(key) ?? { login: 0, register: 0, other: 0 }
       if (s.usageKind === 'login') e.login += s.count
       else if (s.usageKind === 'register') e.register += s.count
@@ -176,12 +180,12 @@ export default function SmsReceivePage() {
       acc.set(key, e)
     }
     const rows: Array<{ platform: string; login: number; register: number; other: number }> = []
-    for (const p of ['trae', '腾讯科技']) {
+    for (const p of SMS_PLATFORM_ORDER) {
       const v = acc.get(p) ?? { login: 0, register: 0, other: 0 }
       rows.push({ platform: p, ...v })
     }
     for (const [k, v] of acc) {
-      if (k !== 'trae' && k !== '腾讯科技') rows.push({ platform: k, ...v })
+      if (!(SMS_PLATFORM_ORDER as readonly string[]).includes(k)) rows.push({ platform: k, ...v })
     }
     return rows
   }, [platformStats])
@@ -430,7 +434,8 @@ export default function SmsReceivePage() {
       if (d.status === 'received') {
         setPhase('received')
       } else {
-        setPhase('waiting') // 尚未收到,可再点
+        // 尚未收到,可再点
+        setPhase('waiting')
       }
     } catch (e) {
       toast.error(toUserFriendlyMessage(e))
@@ -575,11 +580,7 @@ export default function SmsReceivePage() {
                     <SelectContent>
                       {CARD_TYPES.map((v) => (
                         <SelectItem key={v} value={v}>
-                          {v === '全部'
-                            ? t('cardAll')
-                            : v === '实卡'
-                              ? t('cardReal')
-                              : t('cardVirtual')}
+                          {t(CARD_TYPE_LABEL_KEYS[v])}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -853,9 +854,7 @@ export default function SmsReceivePage() {
         {/* 弱化工具区:发送短信 + 平台历史(低频辅助功能,默认收起) */}
         <Card className="lg:col-span-2">
           <CardHeader>
-            <Button
-              variant="bare"
-              size="auto"
+            <button
               type="button"
               onClick={() => setToolsOpen((o) => !o)}
               aria-expanded={toolsOpen}
@@ -873,7 +872,7 @@ export default function SmsReceivePage() {
               ) : (
                 <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
               )}
-            </Button>
+            </button>
           </CardHeader>
           {toolsOpen && (
             <CardContent className="grid gap-4 md:grid-cols-2">

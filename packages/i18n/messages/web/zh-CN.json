@@ -1116,6 +1116,7 @@
     "toggleDockPageFailed": "切换停靠页显示状态失败"
   },
   "a11y": {
+    "muteMic": "静音麦克风",
     "previewLoadFailed": "预览加载失败。",
     "previewRetryAction": "重试",
     "previewExpired": "预览已过期，内容可能已失效。",
@@ -46466,6 +46467,7 @@
     "noPlatforms": "暂无平台"
   },
   "subagentsPage": {
+    "viewDispatchDetail": "查看派单详情",
     "pending": "等待",
     "running": "运行中",
     "completed": "已完成",
@@ -48542,6 +48544,7 @@
     "aiHandedOff": "已转交 AI 排查"
   },
   "documentViewer": {
+    "chartLabel": "图表",
     "aiReviewPage": "AI 预审",
     "aiReviewPageTooltip": "AI 预审本页",
     "aiReviewSlideAria": "AI 预审第 {n} 张",

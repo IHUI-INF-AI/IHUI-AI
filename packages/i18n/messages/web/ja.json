@@ -1116,6 +1116,7 @@
     "toggleDockPageFailed": "ドッキングページの表示切り替えに失敗しました"
   },
   "a11y": {
+    "muteMic": "マイクをミュート",
     "previewLoadFailed": "プレビューを読み込めませんでした",
     "previewRetryAction": "再試行",
     "previewExpired": "プレビューの有効期限切れ、内容が無効の可能性があります",
@@ -46456,6 +46457,7 @@
     "noPlatforms": "まだプラットフォームがありません"
   },
   "subagentsPage": {
+    "viewDispatchDetail": "ディスパッチの詳細を表示",
     "pending": "待って",
     "running": "ランニング",
     "completed": "完了",
@@ -48532,6 +48534,7 @@
     "aiHandedOff": "AI に引き継ぎ済み"
   },
   "documentViewer": {
+    "chartLabel": "グラフ",
     "aiReviewPage": "AI レビュー",
     "aiReviewPageTooltip": "このページを AI レビュー",
     "aiReviewSlideAria": "{n} 枚目を AI レビュー",

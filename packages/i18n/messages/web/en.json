@@ -1116,6 +1116,7 @@
     "toggleDockPageFailed": "Failed to change the docked page visibility"
   },
   "a11y": {
+    "muteMic": "Mute microphone",
     "previewLoadFailed": "Preview failed to load.",
     "previewRetryAction": "Retry",
     "previewExpired": "This preview has expired and may be stale.",
@@ -46451,6 +46452,7 @@
     "noPlatforms": "No platform yet"
   },
   "subagentsPage": {
+    "viewDispatchDetail": "View dispatch details",
     "pending": "wait",
     "running": "Running",
     "completed": "Completed",
@@ -48527,6 +48529,7 @@
     "aiHandedOff": "Handed off to AI"
   },
   "documentViewer": {
+    "chartLabel": "Chart",
     "aiReviewPage": "AI review",
     "aiReviewPageTooltip": "Run AI review on this page",
     "aiReviewSlideAria": "Run AI review on slide {n}",

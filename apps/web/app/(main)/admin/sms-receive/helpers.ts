@@ -34,6 +34,19 @@ export const HOT_MIN_RECORDS = 3
 
 export const CARD_TYPES: CardType[] = ['全部', '实卡', '虚卡']
 
+/** 卡片类型 → 界面词库键（值本身是接口请求参数，不能翻译） */
+export const CARD_TYPE_LABEL_KEYS: Record<CardType, string> = {
+  全部: 'cardAll',
+  实卡: 'cardReal',
+  虚卡: 'cardVirtual',
+}
+
+/** 平台用途分布里恒定显示在前面的平台原始名（台账 platform 字段的数据值） */
+export const SMS_PLATFORM_ORDER = ['trae', '腾讯科技'] as const
+
+/** 平台字段为空时的兜底分组名（数据键，不是界面文案） */
+export const SMS_PLATFORM_OTHER = '其他'
+
 export const EMPTY_GET_PHONE_FORM: GetPhoneForm = {
   keyWord: '',
   phone: '',
@@ -147,12 +160,8 @@ export async function fetchRelatedMsgs(phone: string): Promise<RelatedMsgItem[]>
  * items=平台单次窗口(≤12条,预筛判据口径);totalUnion=跨快照并集总数
  * (可>12,展示口径;快照写库失败=null 降级旧口径,fail-open)。
  */
-export async function fetchRelatedMsgsWithUnion(
-  phone: string,
-): Promise<RelatedMsgsData> {
-  return adminApi<RelatedMsgsData>(
-    `${API_BASE}/related-msgs?phone=${encodeURIComponent(phone)}`,
-  )
+export async function fetchRelatedMsgsWithUnion(phone: string): Promise<RelatedMsgsData> {
+  return adminApi<RelatedMsgsData>(`${API_BASE}/related-msgs?phone=${encodeURIComponent(phone)}`)
 }
 
 /**

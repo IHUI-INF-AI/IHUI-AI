@@ -34,7 +34,7 @@ import { formatDuration } from './foldable-section'
 import { useKeyedCopyFeedback } from '@/hooks/use-copy-feedback'
 import { formatTokenCount } from '@ihui/shared/utils'
 import { useLiveElapsed } from '@/components/chat/stream/stream-ui'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { TapTarget } from '@ihui/ui-react'
 
 // 通用状态语义(running/done/failed)从真相源取,与全端一致;
 // spawned/dead 是子代理域专属态(真相源无 1:1 key),保留原字形。
@@ -164,7 +164,8 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
     if (total === 0) return null
     const success = tools.filter((t) => t.status === 'success').length
     const error = tools.filter((t) => t.status === 'error').length
-    const finished = success + error // 有终态的才进分母
+    // 有终态的才进分母
+    const finished = success + error
     if (finished === 0) return { total, success, error, rate: null }
     return { total, success, error, rate: Math.round((success / finished) * 100) }
   }, [subagent.tools])
@@ -489,9 +490,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
           )}
           style={{ left: menuPos.x, top: menuPos.y }}
         >
-          <Button
-            variant="bare"
-            size="auto"
+          <button
             type="button"
             role="menuitem"
             onClick={() => void onMenuClick('threadId')}
@@ -503,10 +502,8 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             {copied === 'threadId' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
-          </Button>
-          <Button
-            variant="bare"
-            size="auto"
+          </button>
+          <button
             type="button"
             role="menuitem"
             onClick={() => void onMenuClick('handle')}
@@ -518,10 +515,8 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             {copied === 'handle' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
-          </Button>
-          <Button
-            variant="bare"
-            size="auto"
+          </button>
+          <button
             type="button"
             role="menuitem"
             onClick={() => void onMenuClick('nickname')}
@@ -533,10 +528,8 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             {copied === 'nickname' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
-          </Button>
-          <Button
-            variant="bare"
-            size="auto"
+          </button>
+          <button
             type="button"
             role="menuitem"
             onClick={() => void onMenuClick('details')}
@@ -548,7 +541,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             {copied === 'details' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
-          </Button>
+          </button>
         </div>
       )}
     </div>

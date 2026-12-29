@@ -17,6 +17,11 @@ import {
   WorkspacePopperBoundaryScope,
 } from '@ihui/ui-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
+import {
+  BACKEND_UNSUPPORTED_FRAGMENT,
+  DIRECT_IFRAME_SANDBOX_REASON,
+  PROXY_IFRAME_SANDBOX_REASON,
+} from './web-work-panel-texts'
 import type { WorkPanelLabels, WorkPanelTabItem } from '@ihui/ui-react'
 import { useLocale, useTranslations } from 'next-intl'
 import {
@@ -2156,7 +2161,11 @@ export function WebWorkPanel() {
     try {
       const res = await setDockedBrowserSiteMode(!siteModeMobile)
       if (res.error) {
-        toast.error(res.error.includes('不支持') ? twRef.current('siteModeUnavailable') : res.error)
+        toast.error(
+          res.error.includes(BACKEND_UNSUPPORTED_FRAGMENT)
+            ? twRef.current('siteModeUnavailable')
+            : res.error,
+        )
         return
       }
       setSiteModeMobile(res.mobile)
@@ -3363,7 +3372,8 @@ export function WebWorkPanel() {
     let unlisten: (() => void) | undefined
     void onEmbeddedBrowserElementPicked((payload) => {
       try {
-        setPicking(false) // 点完即退出点选态(原生脚本已自停并移除高亮框)
+        // 点完即退出点选态(原生脚本已自停并移除高亮框)
+        setPicking(false)
         const info = JSON.parse(payload) as {
           selector?: string
           tag?: string
@@ -4717,11 +4727,7 @@ export function WebWorkPanel() {
                裸串不生效 ⇒ 必须显式声明,否则内嵌浏览器会退回"脚本全禁"而整页不渲染。 */
               sandbox={{
                 tokens: ['allow-scripts', 'allow-forms', 'allow-popups'],
-                reason:
-                  '代理模式 iframe 加载的是任意第三方站点(后端同源代理 + 剥 XFO/CSP),' +
-                  '不给 allow-scripts 站点脚本不执行、整页空白,该功能即失效;' +
-                  'allow-forms 供登录/搜索表单,allow-popups 供站点开窗下载。' +
-                  '刻意不含 allow-same-origin ⇒ 帧内是 opaque origin,读不到本站 Cookie/存储。',
+                reason: PROXY_IFRAME_SANDBOX_REASON,
               }}
               onLoad={onLoaded}
               onError={onFailed}
@@ -4813,10 +4819,7 @@ export function WebWorkPanel() {
                这属用户可感知变化,已登记在交付报告。 */
               sandbox={{
                 tokens: ['allow-scripts', 'allow-forms', 'allow-popups'],
-                reason:
-                  '直接 iframe 嵌入模式加载用户指定的任意第三方 URL,不给 allow-scripts 则站点脚本不执行、' +
-                  '整页不可交互,内嵌浏览器功能即失效;allow-forms/allow-popups 为浏览必需(表单提交、站点开窗)。' +
-                  '刻意不含 allow-same-origin ⇒ 帧内为 opaque origin,与本站 DOM/存储隔离。',
+                reason: DIRECT_IFRAME_SANDBOX_REASON,
               }}
               onLoad={onLoaded}
               onError={onFailed}

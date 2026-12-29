@@ -1116,6 +1116,7 @@
     "toggleDockPageFailed": "도킹 페이지 표시 상태 전환 실패"
   },
   "a11y": {
+    "muteMic": "마이크 음소거",
     "previewLoadFailed": "표시 실패",
     "previewRetryAction": "다시 시도",
     "previewExpired": "만료됨. 일부 항목은 무효화됨",
@@ -46456,6 +46457,7 @@
     "noPlatforms": "아직 플랫폼이 없습니다"
   },
   "subagentsPage": {
+    "viewDispatchDetail": "디스패치 상세 보기",
     "pending": "기다리다",
     "running": "달리기",
     "completed": "완전한",
@@ -48532,6 +48534,7 @@
     "aiHandedOff": "AI에 전달됨"
   },
   "documentViewer": {
+    "chartLabel": "차트",
     "aiReviewPage": "AI 검토",
     "aiReviewPageTooltip": "이 페이지 AI 검토",
     "aiReviewSlideAria": "{n}번 슬라이드 AI 검토",

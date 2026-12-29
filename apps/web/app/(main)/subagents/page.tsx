@@ -161,7 +161,7 @@ export default function SubagentsListPage() {
                       {dateFmt.format(new Date(d.createdAt))}
                     </span>
                     <Button
-                      aria-label="查看派单详情"
+                      aria-label={t('viewDispatchDetail')}
                       variant="ghost"
                       size="icon-sm"
                       className="shrink-0"
