@@ -6,12 +6,13 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { History, Bot, Search, Sparkles, LayoutGrid } from 'lucide-react'
+import { History, Bot, Search, Sparkles, LayoutGrid, MessageSquare } from 'lucide-react'
 import { Dialog, DialogContent, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@ihui/api-client'
 import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
 import { collectSearchableNavItems, matchFunctionEntries } from '@/lib/search-functions'
+import { buildConversationsListUrl } from '@/components/sidebar-chat-history-model'
 import type { NavItem } from '@/components/sidebar/types'
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
@@ -39,6 +40,17 @@ import {
   sortByMru,
   type CommandDef,
 } from '@/lib/command-registry'
+
+/** 命令面板里可直接打开的一条会话历史（2026-12-30）。 */
+interface PaletteConversation {
+  id: string
+  title: string
+}
+
+/** 复用侧栏同一条服务端搜索接口的返回形状（仅取渲染所需两列）。 */
+interface ConversationSearchPayload {
+  conversations?: Array<{ id?: unknown; title?: unknown }>
+}
 
 /** 命令面板里可直达单聊的一只智能体（2026-12-17）。 */
 interface PaletteAgent {
@@ -81,6 +93,7 @@ export function CommandPalette({
   const setActiveTopTab = useIDEWorkspace((s) => s.setActiveTopTab)
   const toggleWorkPanel = useWorkPanelStore((s) => s.toggle)
   const t = useTranslations('commandPalette')
+  const tChat = useTranslations('chatHistory')
   const tNav = useTranslations('nav')
   const statusT = useTranslations('agentStatus')
   const filterNav = useNavVisibilityFilter()
@@ -139,6 +152,43 @@ export function CommandPalette({
     if (!q) return []
     return agents.filter((a) => a.haystack.includes(q)).slice(0, 6)
   }, [agents, query])
+
+  // 会话历史直达（2026-12-30）：复用侧栏同一条服务端搜索（按标题+备注跨全量历史），
+  // 250ms 防抖 + 过期响应丢弃；与侧栏搜索同一口径，不在已加载的最近会话里本地猜。
+  const [matchedConversations, setMatchedConversations] = React.useState<PaletteConversation[]>([])
+  React.useEffect(() => {
+    if (!open || !trimmedQuery) {
+      setMatchedConversations([])
+      return
+    }
+    let cancelled = false
+    setMatchedConversations([])
+    const timer = setTimeout(() => {
+      void fetchApi<ConversationSearchPayload>(buildConversationsListUrl(1, trimmedQuery), {
+        credentials: 'include',
+      })
+        .then((body) => {
+          if (cancelled) return
+          if (!body?.success || !body.data?.conversations) return
+          const next: PaletteConversation[] = []
+          for (const item of body.data.conversations) {
+            if (typeof item?.id !== 'string' || !item.id) continue
+            const title =
+              typeof item.title === 'string' && item.title.trim() ? item.title.trim() : trimmedQuery
+            next.push({ id: item.id, title })
+            if (next.length >= 6) break
+          }
+          setMatchedConversations(next)
+        })
+        .catch(() => {
+          // 会话搜索失败不影响命令面板其它直达能力。
+        })
+    }, 250)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [open, trimmedQuery])
 
   const text = React.useMemo(
     () => ({
@@ -207,6 +257,7 @@ export function CommandPalette({
     | { kind: 'feature'; key: string; feature: { item: NavItem; label: string } }
     | { kind: 'ask'; key: string }
     | { kind: 'cmd'; key: string; cmd: CommandDef }
+    | { kind: 'conversation'; key: string; conversation: PaletteConversation }
     | { kind: 'search'; key: string }
   const flatRows = React.useMemo<PaletteRow[]>(
     () => [
@@ -226,11 +277,16 @@ export function CommandPalette({
       ...sections.flatMap((s) =>
         s.items.map((cmd) => ({ kind: 'cmd' as const, key: `cmd:${cmd.id}`, cmd })),
       ),
+      ...matchedConversations.map((conversation) => ({
+        kind: 'conversation' as const,
+        key: `conversation:${conversation.id}`,
+        conversation,
+      })),
       // 2026-12-18 两套搜索打通:面板里输入任意关键词,行尾都挂一条「去搜索页搜」,
       // 落 /search?q=<词>(与顶栏搜索同一个落地页),不用再区分「这里搜」还是「那里搜」。
       ...(trimmedQuery ? [{ kind: 'search' as const, key: 'search:all' }] : []),
     ],
-    [matchedAgents, matchedFeatures, sections, trimmedQuery],
+    [matchedAgents, matchedFeatures, matchedConversations, sections, trimmedQuery],
   )
 
   React.useEffect(() => {
@@ -281,6 +337,15 @@ export function CommandPalette({
     [navigate, onOpenChange],
   )
 
+  /** 会话历史直达：落 /chat?conversationId=<id>，ChatConversationSync 会自动打开 AI 面板并载入该会话。 */
+  const executeConversation = React.useCallback(
+    (conversation: PaletteConversation) => {
+      onOpenChange(false)
+      navigate(`/chat?conversationId=${encodeURIComponent(conversation.id)}`)
+    },
+    [navigate, onOpenChange],
+  )
+
   /** 问总管直达：当前输入直接发给总管（打开总管对话面板，带上当前页上下文）。 */
   const executeAskMaster = React.useCallback(() => {
     const q = query.trim()
@@ -311,6 +376,7 @@ export function CommandPalette({
       if (row.kind === 'agent') executeAgent(row.agent)
       else if (row.kind === 'feature') executeFeature(row.feature.item.href)
       else if (row.kind === 'ask') executeAskMaster()
+      else if (row.kind === 'conversation') executeConversation(row.conversation)
       else if (row.kind === 'search') executeSearch()
       else execute(row.cmd)
     }
@@ -322,13 +388,14 @@ export function CommandPalette({
     activeEl?.scrollIntoView({ block: 'nearest' })
   }, [activeIndex])
 
-  // 末尾「去搜索页搜」行在 flatRows 里的下标(前面是智能体直达 + 功能直达 + 问总管行 + 全部命令行)。
+  // 末尾「去搜索页搜」行在 flatRows 里的下标(前面是智能体直达 + 功能直达 + 问总管行 + 全部命令行 + 会话历史行)。
   const askRowIdx = matchedAgents.length + matchedFeatures.length
-  const searchRowIdx =
+  const convStartIdx =
     matchedAgents.length +
     matchedFeatures.length +
     (trimmedQuery ? 1 : 0) +
     sections.reduce((acc, s) => acc + s.items.length, 0)
+  const searchRowIdx = convStartIdx + matchedConversations.length
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -495,6 +562,37 @@ export function CommandPalette({
                   </div>
                 )
               })}
+              {matchedConversations.length > 0 && (
+                <div>
+                  <div className="flex items-center gap-1.5 px-3 pt-2 pb-1 text-size-caption font-medium uppercase tracking-wide text-muted-foreground/70">
+                    <MessageSquare className="h-3 w-3" />
+                    {tChat('title')}
+                  </div>
+                  {matchedConversations.map((conversation, idx) => {
+                    const flatIdx = convStartIdx + idx
+                    return (
+                      <TapTarget
+                        key={conversation.id}
+                        type="button"
+                        data-idx={flatIdx}
+                        className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors ${
+                          flatIdx === activeIndex ? 'bg-accent' : 'hover:bg-accent/50'
+                        }`}
+                        onMouseEnter={() => setActiveIndex(flatIdx)}
+                        onClick={() => executeConversation(conversation)}
+                      >
+                        <MessageSquare className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-body font-medium">{conversation.title}</div>
+                        </div>
+                        <span className="shrink-0 rounded-md border border-line-container bg-muted px-1.5 py-0.5 text-size-badge text-muted-foreground">
+                          {t('agentsActionHint')}
+                        </span>
+                      </TapTarget>
+                    )
+                  })}
+                </div>
+              )}
               {trimmedQuery && (
                 <TapTarget
                   type="button"

@@ -373,17 +373,35 @@ export function SidebarUserRow({
    * 服务端仍是未读,重新挂载时 unread-count / 列表快照把红点原样拉回。
    * 这里改为双写:先乐观更新本地(即时反馈),再落服务端(刷新后不回潮)。
    */
-  const handleMarkAllRead = () => {
+  const handleMarkAllRead = async () => {
+    const snapshot = useNotificationStore.getState().notifications
+    const snapshotUnread = useNotificationStore.getState().unreadCount
     markAllAsRead()
-    void markAllNotificationsRead().catch(() => {
-      // 落库失败只影响下次刷新的一致性,不打断当前交互
-    })
+    try {
+      const res = await markAllNotificationsRead()
+      if (!res.success) throw new Error(res.error || 'mark all read failed')
+    } catch {
+      // 2026-12-30 修复:服务端落库失败时回滚本地列表与角标,并给出可见提示,
+      // 避免「点完红点当场消失、下次拉取又全部回来」的假成功。
+      hydrateNotifications(snapshot)
+      setUnreadCounts({ notifications: snapshotUnread, messages: unreadMessageCount })
+      toast.error(ts('operationFailedRetry'))
+    }
   }
 
-  /** 单条已读同样双写,否则刷新后该条红点复活 */
-  const handleNoticeRead = (id: string) => {
+  /** 单条已读同样双写,否则刷新后该条红点复活;失败回滚列表与角标并给出可见提示 */
+  const handleNoticeRead = async (id: string) => {
+    const snapshot = useNotificationStore.getState().notifications
+    const snapshotUnread = useNotificationStore.getState().unreadCount
     markAsRead(id)
-    void markNotificationRead(id).catch(() => {})
+    try {
+      const res = await markNotificationRead(id)
+      if (!res.success) throw new Error(res.error || 'mark notification read failed')
+    } catch {
+      hydrateNotifications(snapshot)
+      setUnreadCounts({ notifications: snapshotUnread, messages: unreadMessageCount })
+      toast.error(ts('operationFailedRetry'))
+    }
   }
 
   /**

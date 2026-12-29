@@ -108,8 +108,7 @@ vi.mock('@/stores/chat', () => {
 })
 
 vi.mock('@/stores/ai-panel', () => ({
-  useAiPanelStore: (sel: (s: { openPanel: () => void }) => unknown) =>
-    sel({ openPanel: vi.fn() }),
+  useAiPanelStore: (sel: (s: { openPanel: () => void }) => unknown) => sel({ openPanel: vi.fn() }),
 }))
 
 vi.mock('@/components/chat/conversation-list', () => ({ ConversationAttentionBadges: () => null }))
@@ -183,6 +182,32 @@ describe('D165:移动到分组(单选)', () => {
     expect(h.successSpy.mock.calls[0]?.[0]).toBe(
       msg('chatHistory.moveSuccess', { count: 1, folder: FOLDER }),
     )
+  })
+
+  it('2026-12-30:拖拽会话 A 到会话 B 的文件夹徽章上 → 直接归入该分组', async () => {
+    renderSidebar()
+    await screen.findByText(TITLE_A)
+    const rowA = screen.getByText(TITLE_A).closest('button') as HTMLElement
+    const badgeB = screen.getByTestId(`conversation-folder-badge-${ID_B}`)
+    const dragPayload: Record<string, string> = {}
+    const dataTransfer = {
+      types: [] as string[],
+      effectAllowed: 'all',
+      dropEffect: 'none',
+      setData: (type: string, value: string) => {
+        dragPayload[type] = value
+        if (!dataTransfer.types.includes(type)) dataTransfer.types.push(type)
+      },
+      getData: (type: string) => dragPayload[type] ?? '',
+    }
+    fireEvent.dragStart(rowA, { dataTransfer })
+    fireEvent.dragOver(badgeB, { dataTransfer })
+    fireEvent.drop(badgeB, { dataTransfer })
+
+    await waitFor(() =>
+      expect(useConversationOrgStore.getState().byUser.u1?.[ID_A]?.folder).toBe(FOLDER),
+    )
+    expect(h.successSpy).toHaveBeenCalledWith(msg('aiChat.toast.orgSaved'))
   })
 
   it('移动到「未分组」= setFolder(null),store 即时清空文件夹', async () => {
@@ -261,12 +286,10 @@ describe('D165:分组置顶(pin/unpin,含持久化)', () => {
 
     fireEvent.click(screen.getByTestId(`conversation-group-pin-toggle-${FOLDER}`))
 
-    await waitFor(() =>
-      expect(useConversationGroupPinStore.getState().byUser.u1).toContain(FOLDER),
-    )
-    const parsed = JSON.parse(
-      localStorage.getItem('ihui-conversation-group-pin') as string,
-    ) as { state: { byUser: Record<string, string[]> } }
+    await waitFor(() => expect(useConversationGroupPinStore.getState().byUser.u1).toContain(FOLDER))
+    const parsed = JSON.parse(localStorage.getItem('ihui-conversation-group-pin') as string) as {
+      state: { byUser: Record<string, string[]> }
+    }
     expect(parsed.state.byUser.u1).toContain(FOLDER)
 
     // 取消置顶:store 与持久化同步回收
@@ -287,16 +310,36 @@ describe('D165:分组置顶(pin/unpin,含持久化)', () => {
 describe('D165:resolveMoveToGroup 纯函数四态', () => {
   it('unauthorized / folderMissing / conflict / ok', () => {
     expect(
-      resolveMoveToGroup({ authorized: false, target: FOLDER, knownFolders: [FOLDER], currentFolderByConv: { [ID_A]: null } }).status,
+      resolveMoveToGroup({
+        authorized: false,
+        target: FOLDER,
+        knownFolders: [FOLDER],
+        currentFolderByConv: { [ID_A]: null },
+      }).status,
     ).toBe('unauthorized')
     expect(
-      resolveMoveToGroup({ authorized: true, target: FOLDER, knownFolders: [], currentFolderByConv: { [ID_A]: null } }),
+      resolveMoveToGroup({
+        authorized: true,
+        target: FOLDER,
+        knownFolders: [],
+        currentFolderByConv: { [ID_A]: null },
+      }),
     ).toEqual({ status: 'folderMissing', folder: FOLDER })
     expect(
-      resolveMoveToGroup({ authorized: true, target: FOLDER, knownFolders: [FOLDER], currentFolderByConv: { [ID_A]: FOLDER } }).status,
+      resolveMoveToGroup({
+        authorized: true,
+        target: FOLDER,
+        knownFolders: [FOLDER],
+        currentFolderByConv: { [ID_A]: FOLDER },
+      }).status,
     ).toBe('conflict')
     expect(
-      resolveMoveToGroup({ authorized: true, target: FOLDER, knownFolders: [FOLDER], currentFolderByConv: { [ID_A]: null, [ID_B]: FOLDER } }),
+      resolveMoveToGroup({
+        authorized: true,
+        target: FOLDER,
+        knownFolders: [FOLDER],
+        currentFolderByConv: { [ID_A]: null, [ID_B]: FOLDER },
+      }),
     ).toEqual({ status: 'ok', moved: 1, folder: FOLDER })
   })
 })

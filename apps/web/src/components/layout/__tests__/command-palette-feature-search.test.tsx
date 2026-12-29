@@ -1,10 +1,15 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // 统一命令面板功能直达回归锁（2026-12-25 页面体检 9.74）
 // ① 输入「全部功能」里的页面名称，面板直接给出功能直达行，回车跳转并关闭面板；
 // ② 没有命中功能页时不渲染空白分组，仍保留「去搜索页搜」出口。
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, fireEvent, cleanup } from '@testing-library/react'
+import { render, fireEvent, cleanup, waitFor } from '@testing-library/react'
+import { fetchApi } from '@ihui/api-client'
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -22,9 +27,16 @@ vi.mock('next-intl', () => ({
       agentsGroup: '智能体',
       searchAll: '去搜索页搜「{query}」',
       askMaster: '问总管「{query}」',
+      agentsActionHint: '打开对话',
     }
+    const chatMap: Record<string, string> = { title: '任务列表' }
     const translate = ((key: string, values?: Record<string, unknown>) => {
-      let text = ns === 'commandPalette' ? (map[key] ?? key) : key
+      let text =
+        ns === 'commandPalette'
+          ? (map[key] ?? key)
+          : ns === 'chatHistory'
+            ? (chatMap[key] ?? key)
+            : key
       if (values) {
         for (const [name, value] of Object.entries(values)) {
           text = text.replaceAll(`{${name}}`, String(value))
@@ -116,6 +128,8 @@ describe('CommandPalette 全站功能直达', () => {
     mocks.navigate.mockReset()
     mocks.onOpenChange.mockReset()
     mocks.askMaster.mockReset()
+    vi.mocked(fetchApi).mockReset()
+    vi.mocked(fetchApi).mockResolvedValue({ success: false } as never)
   })
 
   it('输入「我的论文」直接显示功能直达行，回车跳转并关闭面板', () => {
@@ -161,6 +175,45 @@ describe('CommandPalette 全站功能直达', () => {
     expect(getByText('/learn/me/certificates')).toBeTruthy()
   })
 
+  it('2026-12-30:输入关键词经防抖后搜会话历史,点击结果落 /chat?conversationId 并关闭面板', async () => {
+    vi.mocked(fetchApi).mockImplementation(async (url: string) => {
+      if (String(url).includes('/api/chat/conversations')) {
+        return {
+          success: true,
+          data: {
+            conversations: [
+              { id: 'conv-old-1', title: 'Q3 销售复盘' },
+              { id: 'conv-old-2', title: '销售复盘模板' },
+            ],
+            total: 2,
+            page: 1,
+            pageSize: 20,
+          },
+        } as never
+      }
+      return { success: false } as never
+    })
+    const { getByPlaceholderText, getByText } = render(
+      <CommandPalette open onOpenChange={mocks.onOpenChange} />,
+    )
+    const input = getByPlaceholderText('搜索功能或命令')
+    fireEvent.change(input, { target: { value: '销售复盘' } })
+
+    await waitFor(() => expect(getByText('Q3 销售复盘')).toBeTruthy())
+    expect(getByText('任务列表')).toBeTruthy()
+    expect(
+      vi
+        .mocked(fetchApi)
+        .mock.calls.some(
+          ([url]) =>
+            String(url).includes('/api/chat/conversations') && String(url).includes('search='),
+        ),
+    ).toBe(true)
+    fireEvent.click(getByText('Q3 销售复盘'))
+    expect(mocks.navigate).toHaveBeenCalledWith('/chat?conversationId=conv-old-1')
+    expect(mocks.onOpenChange).toHaveBeenCalledWith(false)
+  })
+
   it('没有命中功能页时不渲染功能直达分组，仍保留去搜索页搜', () => {
     const { getByPlaceholderText, getByText, queryByText } = render(
       <CommandPalette open onOpenChange={mocks.onOpenChange} />,
@@ -172,3 +225,4 @@ describe('CommandPalette 全站功能直达', () => {
     expect(getByText('去搜索页搜「zzzz-不存在-zzzz」')).toBeTruthy()
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

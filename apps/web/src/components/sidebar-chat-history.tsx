@@ -304,6 +304,8 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
   const [folderFilter, setFolderFilter] = React.useState<string | null | undefined>(undefined)
   // 2026-12-30:仅看收藏(与服务端列表 favorite 字段同源;空态走 favoritesEmpty 专用文案)
   const [favoriteOnly, setFavoriteOnly] = React.useState(false)
+  // 2026-12-30:拖拽会话到另一个会话的文件夹徽章上直接归类(归入后自动沿用该徽章所属分组)
+  const [folderDropTargetId, setFolderDropTargetId] = React.useState<string | null>(null)
   // D189:排序方式(pinnedFirst=置顶优先=既有默认行为;byTime=后端返回序=按时间)
   const [sortMode, setSortMode] = React.useState<'pinnedFirst' | 'byTime'>('pinnedFirst')
   const [pendingOrgItem, setPendingOrgItem] = React.useState<ConversationItem | null>(null)
@@ -706,6 +708,33 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
     success(tc('toast.orgSaved'))
   }
 
+  // 2026-12-30:拖拽会话 A 放到会话 B 的文件夹徽章上 → 直接把 A 归入 B 所在分组
+  const handleFolderBadgeDrop = (
+    e: React.DragEvent<HTMLSpanElement>,
+    targetItem: ConversationItem,
+    folderName: string,
+  ) => {
+    const types = Array.from(e.dataTransfer?.types ?? [])
+    if (!types.includes('application/x-ihui-conversation')) return
+    e.preventDefault()
+    e.stopPropagation()
+    setFolderDropTargetId(null)
+    if (!userId) return
+    const raw = e.dataTransfer.getData('application/x-ihui-conversation')
+    if (!raw) return
+    try {
+      const parsed = JSON.parse(raw) as { id?: unknown }
+      const draggedId = typeof parsed?.id === 'string' ? parsed.id : ''
+      if (!draggedId || draggedId === targetItem.id) return
+      const currentFolder = getOrgMeta(orgMap, draggedId).folder ?? null
+      if (currentFolder === folderName) return
+      setOrgFolder(userId, draggedId, folderName)
+      success(tc('toast.orgSaved'))
+    } catch {
+      // 非本应用拖拽载荷：忽略
+    }
+  }
+
   // D165:打开移动对话框(单选与批量共用)。进入多选态不清选中集 ——
   // 「打开对话框」不是「改主意」,用户可能想移完继续挑下一批。
   const openMoveToGroup = (ids: string[]) => {
@@ -952,7 +981,29 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
             {/* D179:已绑定 Issue 的行内徽章(竞品 highlights.linkedIssue;跳转挂载在监控区条与对话框) */}
             {issueBinding && <LinkedIssueBadge binding={issueBinding} />}
             {orgMeta.folder && (
-              <span className="inline-flex min-w-0 max-w-[72px] shrink-0 items-center gap-0.5 rounded-md bg-muted px-1 text-size-badge leading-4 text-muted-foreground">
+              <span
+                data-testid={`conversation-folder-badge-${item.id}`}
+                onDragOver={(e) => {
+                  if (selection.selectionMode || !orgMeta.folder) return
+                  const types = Array.from(e.dataTransfer?.types ?? [])
+                  if (!types.includes('application/x-ihui-conversation')) return
+                  e.preventDefault()
+                  if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
+                  if (folderDropTargetId !== item.id) setFolderDropTargetId(item.id)
+                }}
+                onDragLeave={(e) => {
+                  if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+                  if (folderDropTargetId === item.id) setFolderDropTargetId(null)
+                }}
+                onDrop={(e) => {
+                  if (!orgMeta.folder) return
+                  handleFolderBadgeDrop(e, item, orgMeta.folder)
+                }}
+                className={cn(
+                  'inline-flex min-w-0 max-w-[72px] shrink-0 items-center gap-0.5 rounded-md bg-muted px-1 text-size-badge leading-4 text-muted-foreground',
+                  folderDropTargetId === item.id && 'bg-primary/10 ring-2 ring-primary',
+                )}
+              >
                 <FolderOpen className="h-2.5 w-2.5 shrink-0" />
                 <span className="min-w-0 truncate">{orgMeta.folder}</span>
               </span>
