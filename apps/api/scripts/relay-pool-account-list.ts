@@ -34,7 +34,6 @@ import type { AiRelayAccountPool } from '@ihui/database'
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const API_DIR = resolvePath(SCRIPT_DIR, '..')
-const ROOT = resolvePath(API_DIR, '..', '..')
 
 /**
  * 安全投影列名(纯数据,顶层可 import)。字段集与 relay-trae-client-switch.ts 的

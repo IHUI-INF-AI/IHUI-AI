@@ -2267,7 +2267,7 @@ async function attemptWithAccount(
     const bodyText = await safeText(resp)
     const kind = resp.ok ? 'server' : classifyFailure(adapter, resp.status, bodyText)
     // 模型级 401/403 ≠ 整张凭据失效:先只读判活一次;凭据仍好就不换票、不罚号,让上层换号。
-    if (kind === 'auth' && adapter.refreshToken && adapter.checkHealth) {
+    if (kind === 'auth' && adapter.refreshToken) {
       if (await credentialStillAliveByHealth(row, adapter)) {
         logger.warn('[relay-account-forwarder] 单请求鉴权拒绝但凭据判活仍有效,按模型级失败处理不换票', {
           accountId: row.id,
