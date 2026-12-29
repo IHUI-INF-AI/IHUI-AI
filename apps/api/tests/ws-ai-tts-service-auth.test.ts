@@ -45,10 +45,21 @@ vi.mock('../src/plugins/ws-helpers.js', () => ({
   WsRateLimiter: vi.fn().mockImplementation(function () {
     return { allow: vi.fn(() => true), reset: vi.fn() }
   }),
+  isSocketClosedOrClosing: (socket: { readyState?: number }) =>
+    typeof socket.readyState === 'number' && socket.readyState >= 2,
+  sendWsJson: (socket: { send: (s: string) => void }, payload: unknown): boolean => {
+    socket.send(JSON.stringify(payload))
+    return true
+  },
+  touchActivity: (): void => {},
 }))
 
 const JWT_SECRET = 'test-jwt-secret-for-vitest-at-least-32-chars'
 
+vi.mock('../src/services/ai-paid-channel-policy.js', () => ({
+  assertPaidChannelRequestAllowed: vi.fn(async () => undefined),
+  PaidChannelNotAuthorizedError: class extends Error {},
+}))
 vi.mock('../src/config/index.js', () => ({
   // aiServiceFetch 在 WS 场景(无 Authorization 头、query.token 存在)会调用
   // getSystemAccessToken(),用 config.JWT_SECRET 现签系统服务凭证。
@@ -106,7 +117,11 @@ describe('ws-ai TTS — 服务间凭证与显式降级', () => {
 
   afterAll(async () => {
     vi.unstubAllGlobals()
-    await server.close()
+    await Promise.race([
+      server.close(),
+      new Promise((resolve) => setTimeout(resolve, 1000)),
+    ])
+    server.server.closeAllConnections?.()
   })
 
   beforeEach(() => {
@@ -127,32 +142,39 @@ describe('ws-ai TTS — 服务间凭证与显式降级', () => {
     text = '你好',
   ): Promise<void> {
     const ws = new WsWebSocket(`${url}${withToken ? '?token=ok' : ''}`)
-    ws.onmessage = (ev) => events.push(JSON.parse(ev.data as string) as never)
-    await new Promise<void>((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error('ws open timeout')), 3000)
-      ws.onopen = () => {
-        clearTimeout(t)
-        resolve()
-      }
-      ws.onerror = (e) => {
-        clearTimeout(t)
-        reject(e as never)
-      }
-    })
-    await new Promise((r) => setTimeout(r, 30))
-    ws.send(JSON.stringify({ action: 'synthesize', text, voice: 'longxiaochun' }))
-    await new Promise<void>((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error('等待终态事件超时')), 3000)
-      const interval = setInterval(() => {
-        if (events.some((e) => e.event === 'audio.done' || e.event === 'task.error')) {
-          clearInterval(interval)
+    try {
+      ws.onmessage = (ev) => events.push(JSON.parse(ev.data as string) as never)
+      await new Promise<void>((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error('ws open timeout')), 3000)
+        ws.onopen = () => {
           clearTimeout(t)
           resolve()
         }
-      }, 20)
-    })
-    ws.close()
-    await new Promise((r) => setTimeout(r, 20))
+        ws.onerror = (e) => {
+          clearTimeout(t)
+          reject(e as never)
+        }
+      })
+      await new Promise((r) => setTimeout(r, 30))
+      ws.send(JSON.stringify({ action: 'synthesize', text, voice: 'longxiaochun' }))
+      await new Promise<void>((resolve, reject) => {
+        let interval: ReturnType<typeof setInterval> | undefined
+        const t = setTimeout(() => {
+          if (interval) clearInterval(interval)
+          reject(new Error('等待终态事件超时'))
+        }, 3000)
+        interval = setInterval(() => {
+          if (events.some((e) => e.event === 'audio.done' || e.event === 'task.error')) {
+            clearInterval(interval)
+            clearTimeout(t)
+            resolve()
+          }
+        }, 20)
+      })
+    } finally {
+      ws.close()
+      await new Promise((r) => setTimeout(r, 20))
+    }
   }
 
   it('带凭证 → ai-service 鉴权通过,audio.done 且请求确实打到 /api/voice/tts', async () => {
