@@ -8492,7 +8492,9 @@
         "l54a223bc52d7665a": "消息 QPS 趨勢",
         "l5869c74267b61e62": "消息延遲 (ms)",
         "l90165d1db03e9a8b": "房間數(按實例)"
-      }
+      },
+      "viewDesktop": "桌面",
+      "returnWallboard": "返回監控大屏"
     },
     "biDashboard": {
       "headingTitle": "BI 儀表板",
@@ -25184,7 +25186,43 @@
       "bitableCsvImportMoreIssues": "另有 {count} 項問題",
       "filterEmpty": "沒有符合篩選條件的檔案",
       "bitableCsvImportPartial": "已匯入 {records} 筆記錄，略過 {skipped} 列",
-      "bitableCsvImportAllSkipped": "沒有可匯入的記錄，略過 {skipped} 列"
+      "bitableCsvImportAllSkipped": "沒有可匯入的記錄，略過 {skipped} 列",
+      "bitableRecordCopied": "已複製記錄",
+      "bitableRecordLinkCopied": "已複製記錄連結",
+      "bitableViewLinkCopied": "已複製檢視連結",
+      "bitableDashboardTextBlock": "文字區塊",
+      "bitableChangeIcon": "變更圖示",
+      "bitableClearIcon": "清除圖示",
+      "bitableAdvancedPermission": "進階權限",
+      "bitableEditHistory": "編輯歷史",
+      "bitableCopyViewLink": "複製檢視連結",
+      "bitableDashboardChartText": "文字",
+      "bitableAdvancedPermissionEnable": "啟用進階權限",
+      "bitableAdvancedPermissionHint": "開啟後可限制匯出、複製/刪除/新增記錄、分享及設定欄位唯讀",
+      "bitablePermissionBlockExport": "禁止匯出",
+      "bitablePermissionBlockRecordCopy": "禁止複製記錄",
+      "bitablePermissionBlockRecordDelete": "禁止刪除記錄",
+      "bitablePermissionBlockAddRecord": "禁止新增記錄",
+      "bitablePermissionBlockShare": "禁止分享",
+      "bitableFieldReadOnly": "欄位唯讀",
+      "bitableEditHistoryHint": "記錄每次修改前後的內容",
+      "bitableEditHistoryClear": "清除歷史",
+      "bitableEditHistoryEmpty": "暫無編輯歷史",
+      "bitableEditHistoryEmptyValue": "（空）",
+      "bitableFormCoverLabel": "表單封面",
+      "bitableFormCoverPlaceholder": "封面圖片 URL",
+      "bitableDashboardTextEmpty": "暫無文字內容",
+      "bitableDashboardTextContent": "文字內容",
+      "bitableDashboardTextPlaceholder": "輸入文字內容",
+      "bitableDuplicateField": "複製欄位",
+      "bitableFieldDescription": "欄位說明",
+      "bitableFieldDescriptionPlaceholder": "輸入欄位說明（選填）",
+      "bitableCopyRecordText": "複製記錄文字",
+      "bitableCopyRecordLink": "複製記錄連結",
+      "sharePasswordLabel": "存取密碼",
+      "sharePasswordPlaceholder": "設定存取密碼（選填）",
+      "shareHasPassword": "已設密碼",
+      "shareFile": "分享"
     },
     "navAgent": "Agent 開發",
     "navApi": "API 參考",
@@ -49193,7 +49231,10 @@
     "adapterCreateFailed": "建立畫布失敗",
     "adapterOpenFailed": "開啟畫布失敗",
     "adapterSaveFailed": "儲存畫布失敗",
-    "adapterDeleteFailed": "刪除畫布失敗"
+    "adapterDeleteFailed": "刪除畫布失敗",
+    "expandMinimap": "展開小地圖",
+    "minimap": "小地圖",
+    "minimizeMinimap": "收合小地圖"
   },
   "coveragePanel": {
     "platformFeishu": "飛書",
@@ -50194,7 +50235,11 @@
     "templatePoints": "要點頁",
     "templateCompare": "對比頁",
     "templateClosing": "結束頁",
-    "templateInserted": "已插入「{name}」，可繼續編輯內容"
+    "templateInserted": "已插入「{name}」，可繼續編輯內容",
+    "duplicateBlock": "複製副本",
+    "duplicateBlockTitle": "建立此元素的副本",
+    "duplicateBlockName": "{name} 副本",
+    "duplicateBlockNameOrdinal": "{name} 副本 {index}"
   },
   "xlsxEdit": {
     "sparkline": "迷你圖",
@@ -50557,7 +50602,8 @@
     "aiInsightsResultTitle": "分析結果",
     "aiInsightsFindings": "關鍵發現",
     "aiInsightsSuggestions": "可執行建議",
-    "aiInsightsDisclaimer": "分析由 AI 根據表格樣本產生，請結合實際資料核對後使用。"
+    "aiInsightsDisclaimer": "分析由 AI 根據表格樣本產生，請結合實際資料核對後使用。",
+    "chartTypeDoughnut": "環圈圖"
   },
   "socialInsuranceAssist": {
     "registerRef": "登記受理號",

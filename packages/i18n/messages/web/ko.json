@@ -8492,7 +8492,9 @@
         "l54a223bc52d7665a": "메시지 QPS 추이",
         "l5869c74267b61e62": "메시지 지연(ms)",
         "l90165d1db03e9a8b": "채팅방 수(인스턴스별)"
-      }
+      },
+      "viewDesktop": "데스크톱",
+      "returnWallboard": "모니터링 대시보드로 돌아가기"
     },
     "biDashboard": {
       "headingTitle": "BI 대시보드",
@@ -25174,7 +25176,43 @@
       "bitableCsvImportMoreIssues": "추가 문제 {count}개",
       "filterEmpty": "조건에 맞는 파일이 없습니다",
       "bitableCsvImportPartial": "레코드 {records}개를 가져오고 {skipped}행을 건너뛰었습니다",
-      "bitableCsvImportAllSkipped": "가져올 레코드가 없어 {skipped}행을 건너뛰었습니다"
+      "bitableCsvImportAllSkipped": "가져올 레코드가 없어 {skipped}행을 건너뛰었습니다",
+      "bitableRecordCopied": "레코드가 복사되었습니다",
+      "bitableRecordLinkCopied": "레코드 링크가 복사되었습니다",
+      "bitableViewLinkCopied": "뷰 링크가 복사되었습니다",
+      "bitableDashboardTextBlock": "텍스트 블록",
+      "bitableChangeIcon": "아이콘 변경",
+      "bitableClearIcon": "아이콘 지우기",
+      "bitableAdvancedPermission": "고급 권한",
+      "bitableEditHistory": "편집 기록",
+      "bitableCopyViewLink": "뷰 링크 복사",
+      "bitableDashboardChartText": "텍스트",
+      "bitableAdvancedPermissionEnable": "고급 권한 사용",
+      "bitableAdvancedPermissionHint": "사용 설정 시 내보내기, 레코드 복사·삭제·추가, 공유를 제한하고 필드를 읽기 전용으로 설정할 수 있습니다",
+      "bitablePermissionBlockExport": "내보내기 차단",
+      "bitablePermissionBlockRecordCopy": "레코드 복사 차단",
+      "bitablePermissionBlockRecordDelete": "레코드 삭제 차단",
+      "bitablePermissionBlockAddRecord": "레코드 추가 차단",
+      "bitablePermissionBlockShare": "공유 차단",
+      "bitableFieldReadOnly": "필드 읽기 전용",
+      "bitableEditHistoryHint": "변경 전후 내용을 기록합니다",
+      "bitableEditHistoryClear": "기록 지우기",
+      "bitableEditHistoryEmpty": "편집 기록이 없습니다",
+      "bitableEditHistoryEmptyValue": "(비어 있음)",
+      "bitableFormCoverLabel": "양식 커버",
+      "bitableFormCoverPlaceholder": "커버 이미지 URL",
+      "bitableDashboardTextEmpty": "텍스트 내용이 없습니다",
+      "bitableDashboardTextContent": "텍스트 내용",
+      "bitableDashboardTextPlaceholder": "텍스트 내용 입력",
+      "bitableDuplicateField": "필드 복제",
+      "bitableFieldDescription": "필드 설명",
+      "bitableFieldDescriptionPlaceholder": "필드 설명 입력(선택)",
+      "bitableCopyRecordText": "레코드 텍스트 복사",
+      "bitableCopyRecordLink": "레코드 링크 복사",
+      "sharePasswordLabel": "접근 비밀번호",
+      "sharePasswordPlaceholder": "접근 비밀번호 설정(선택)",
+      "shareHasPassword": "비밀번호 설정됨",
+      "shareFile": "공유"
     },
     "navAgent": "Agent 개발",
     "navApi": "API 레퍼런스",
@@ -49183,7 +49221,10 @@
     "adapterCreateFailed": "캔버스 생성에 실패했습니다",
     "adapterOpenFailed": "캔버스 열기에 실패했습니다",
     "adapterSaveFailed": "캔버스 저장에 실패했습니다",
-    "adapterDeleteFailed": "캔버스 삭제에 실패했습니다"
+    "adapterDeleteFailed": "캔버스 삭제에 실패했습니다",
+    "expandMinimap": "미니맵 펼치기",
+    "minimap": "미니맵",
+    "minimizeMinimap": "미니맵 접기"
   },
   "coveragePanel": {
     "platformFeishu": "Feishu",
@@ -50184,7 +50225,11 @@
     "templatePoints": "핵심 요점",
     "templateCompare": "비교",
     "templateClosing": "마무리",
-    "templateInserted": "'{name}' 슬라이드를 삽입했습니다. 계속 내용을 편집할 수 있습니다"
+    "templateInserted": "'{name}' 슬라이드를 삽입했습니다. 계속 내용을 편집할 수 있습니다",
+    "duplicateBlock": "복제",
+    "duplicateBlockTitle": "이 요소의 사본 만들기",
+    "duplicateBlockName": "{name} 사본",
+    "duplicateBlockNameOrdinal": "{name} 사본 {index}"
   },
   "xlsxEdit": {
     "sparkline": "스파크라인",
@@ -50547,7 +50592,8 @@
     "aiInsightsResultTitle": "분석 결과",
     "aiInsightsFindings": "주요 발견",
     "aiInsightsSuggestions": "실행 가능한 제안",
-    "aiInsightsDisclaimer": "AI 분석은 시트 샘플을 바탕으로 생성됩니다. 실제 데이터와 확인한 후 사용하세요."
+    "aiInsightsDisclaimer": "AI 분석은 시트 샘플을 바탕으로 생성됩니다. 실제 데이터와 확인한 후 사용하세요.",
+    "chartTypeDoughnut": "도넛형 차트"
   },
   "socialInsuranceAssist": {
     "registerRef": "접수번호 등록",

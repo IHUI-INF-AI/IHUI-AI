@@ -8492,7 +8492,9 @@
         "l54a223bc52d7665a": "消息 QPS 趋势",
         "l5869c74267b61e62": "消息延迟 (ms)",
         "l90165d1db03e9a8b": "房间数(按实例)"
-      }
+      },
+      "viewDesktop": "桌面",
+      "returnWallboard": "返回监控大屏"
     },
     "biDashboard": {
       "headingTitle": "BI 仪表板",
@@ -25184,7 +25186,43 @@
       "bitableCsvImportMoreIssues": "另有 {count} 条问题",
       "filterEmpty": "没有符合筛选条件的文件",
       "bitableCsvImportPartial": "已导入 {records} 条记录，跳过 {skipped} 行",
-      "bitableCsvImportAllSkipped": "没有可导入的记录，跳过 {skipped} 行"
+      "bitableCsvImportAllSkipped": "没有可导入的记录，跳过 {skipped} 行",
+      "bitableRecordCopied": "已复制记录",
+      "bitableRecordLinkCopied": "已复制记录链接",
+      "bitableViewLinkCopied": "已复制视图链接",
+      "bitableDashboardTextBlock": "文本块",
+      "bitableChangeIcon": "更改图标",
+      "bitableClearIcon": "清除图标",
+      "bitableAdvancedPermission": "高级权限",
+      "bitableEditHistory": "编辑历史",
+      "bitableCopyViewLink": "复制视图链接",
+      "bitableDashboardChartText": "文本",
+      "bitableAdvancedPermissionEnable": "启用高级权限",
+      "bitableAdvancedPermissionHint": "开启后可限制导出、复制/删除/新增记录、分享及设置字段只读",
+      "bitablePermissionBlockExport": "禁止导出",
+      "bitablePermissionBlockRecordCopy": "禁止复制记录",
+      "bitablePermissionBlockRecordDelete": "禁止删除记录",
+      "bitablePermissionBlockAddRecord": "禁止新增记录",
+      "bitablePermissionBlockShare": "禁止分享",
+      "bitableFieldReadOnly": "字段只读",
+      "bitableEditHistoryHint": "记录每次修改前后的内容",
+      "bitableEditHistoryClear": "清空历史",
+      "bitableEditHistoryEmpty": "暂无编辑历史",
+      "bitableEditHistoryEmptyValue": "（空）",
+      "bitableFormCoverLabel": "表单封面",
+      "bitableFormCoverPlaceholder": "封面图片 URL",
+      "bitableDashboardTextEmpty": "暂无文本内容",
+      "bitableDashboardTextContent": "文本内容",
+      "bitableDashboardTextPlaceholder": "输入文本内容",
+      "bitableDuplicateField": "复制字段",
+      "bitableFieldDescription": "字段说明",
+      "bitableFieldDescriptionPlaceholder": "输入字段说明（可选）",
+      "bitableCopyRecordText": "复制记录文本",
+      "bitableCopyRecordLink": "复制记录链接",
+      "sharePasswordLabel": "访问密码",
+      "sharePasswordPlaceholder": "设置访问密码（可选）",
+      "shareHasPassword": "已设密码",
+      "shareFile": "分享"
     },
     "navAgent": "Agent 开发",
     "navApi": "API 参考",
@@ -49193,7 +49231,10 @@
     "adapterCreateFailed": "创建画布失败",
     "adapterOpenFailed": "打开画布失败",
     "adapterSaveFailed": "保存画布失败",
-    "adapterDeleteFailed": "删除画布失败"
+    "adapterDeleteFailed": "删除画布失败",
+    "expandMinimap": "展开小地图",
+    "minimap": "小地图",
+    "minimizeMinimap": "收起小地图"
   },
   "coveragePanel": {
     "platformFeishu": "飞书",
@@ -50194,7 +50235,11 @@
     "templatePoints": "要点页",
     "templateCompare": "对比页",
     "templateClosing": "结束页",
-    "templateInserted": "已插入「{name}」，可继续编辑内容"
+    "templateInserted": "已插入「{name}」，可继续编辑内容",
+    "duplicateBlock": "复制副本",
+    "duplicateBlockTitle": "创建该元素的副本",
+    "duplicateBlockName": "{name} 副本",
+    "duplicateBlockNameOrdinal": "{name} 副本 {index}"
   },
   "xlsxEdit": {
     "sparkline": "迷你图",
@@ -50557,7 +50602,8 @@
     "aiInsightsResultTitle": "分析结果",
     "aiInsightsFindings": "关键发现",
     "aiInsightsSuggestions": "可执行建议",
-    "aiInsightsDisclaimer": "分析由 AI 根据表格样本生成，请结合实际数据核对后使用。"
+    "aiInsightsDisclaimer": "分析由 AI 根据表格样本生成，请结合实际数据核对后使用。",
+    "chartTypeDoughnut": "圆环图"
   },
   "socialInsuranceAssist": {
     "registerRef": "登记受理号",

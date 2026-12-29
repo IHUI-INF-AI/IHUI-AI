@@ -8492,7 +8492,9 @@
         "l54a223bc52d7665a": "メッセージQPSトレンド",
         "l5869c74267b61e62": "メッセージ遅延（ms）",
         "l90165d1db03e9a8b": "ルーム数（インスタンス別）"
-      }
+      },
+      "viewDesktop": "デスクトップ",
+      "returnWallboard": "ウォールボードに戻る"
     },
     "biDashboard": {
       "headingTitle": "BI ダッシュボード",
@@ -25174,7 +25176,43 @@
       "bitableCsvImportMoreIssues": "他に {count} 件の問題",
       "filterEmpty": "条件に一致するファイルはありません",
       "bitableCsvImportPartial": "{records} 件をインポートし、{skipped} 行をスキップしました",
-      "bitableCsvImportAllSkipped": "インポートできるレコードがなく、{skipped} 行をスキップしました"
+      "bitableCsvImportAllSkipped": "インポートできるレコードがなく、{skipped} 行をスキップしました",
+      "bitableRecordCopied": "レコードをコピーしました",
+      "bitableRecordLinkCopied": "レコードのリンクをコピーしました",
+      "bitableViewLinkCopied": "ビューのリンクをコピーしました",
+      "bitableDashboardTextBlock": "テキストブロック",
+      "bitableChangeIcon": "アイコンを変更",
+      "bitableClearIcon": "アイコンをクリア",
+      "bitableAdvancedPermission": "高度な権限",
+      "bitableEditHistory": "編集履歴",
+      "bitableCopyViewLink": "ビューのリンクをコピー",
+      "bitableDashboardChartText": "テキスト",
+      "bitableAdvancedPermissionEnable": "高度な権限を有効にする",
+      "bitableAdvancedPermissionHint": "有効にすると、エクスポート、レコードのコピー・削除・追加、共有を制限し、フィールドを読み取り専用にできます",
+      "bitablePermissionBlockExport": "エクスポートを禁止",
+      "bitablePermissionBlockRecordCopy": "レコードのコピーを禁止",
+      "bitablePermissionBlockRecordDelete": "レコードの削除を禁止",
+      "bitablePermissionBlockAddRecord": "レコードの追加を禁止",
+      "bitablePermissionBlockShare": "共有を禁止",
+      "bitableFieldReadOnly": "フィールドを読み取り専用",
+      "bitableEditHistoryHint": "変更前後の内容を記録します",
+      "bitableEditHistoryClear": "履歴をクリア",
+      "bitableEditHistoryEmpty": "編集履歴はまだありません",
+      "bitableEditHistoryEmptyValue": "（空）",
+      "bitableFormCoverLabel": "フォームのカバー",
+      "bitableFormCoverPlaceholder": "カバー画像の URL",
+      "bitableDashboardTextEmpty": "テキストはまだありません",
+      "bitableDashboardTextContent": "テキスト内容",
+      "bitableDashboardTextPlaceholder": "テキストを入力",
+      "bitableDuplicateField": "フィールドを複製",
+      "bitableFieldDescription": "フィールドの説明",
+      "bitableFieldDescriptionPlaceholder": "フィールドの説明を入力（任意）",
+      "bitableCopyRecordText": "レコードのテキストをコピー",
+      "bitableCopyRecordLink": "レコードのリンクをコピー",
+      "sharePasswordLabel": "アクセスパスワード",
+      "sharePasswordPlaceholder": "アクセスパスワードを設定（任意）",
+      "shareHasPassword": "パスワード設定済み",
+      "shareFile": "共有"
     },
     "navAgent": "Agent開発",
     "navApi": "API リファレンス",
@@ -49183,7 +49221,10 @@
     "adapterCreateFailed": "キャンバスの作成に失敗しました",
     "adapterOpenFailed": "キャンバスを開くのに失敗しました",
     "adapterSaveFailed": "キャンバスの保存に失敗しました",
-    "adapterDeleteFailed": "キャンバスの削除に失敗しました"
+    "adapterDeleteFailed": "キャンバスの削除に失敗しました",
+    "expandMinimap": "ミニマップを展開",
+    "minimap": "ミニマップ",
+    "minimizeMinimap": "ミニマップを折りたたむ"
   },
   "coveragePanel": {
     "platformFeishu": "Feishu",
@@ -50184,7 +50225,11 @@
     "templatePoints": "要点",
     "templateCompare": "比較",
     "templateClosing": "終了",
-    "templateInserted": "「{name}」を挿入しました。引き続き内容を編集できます"
+    "templateInserted": "「{name}」を挿入しました。引き続き内容を編集できます",
+    "duplicateBlock": "複製",
+    "duplicateBlockTitle": "この要素のコピーを作成",
+    "duplicateBlockName": "{name} のコピー",
+    "duplicateBlockNameOrdinal": "{name} のコピー {index}"
   },
   "xlsxEdit": {
     "sparkline": "スパークライン",
@@ -50547,7 +50592,8 @@
     "aiInsightsResultTitle": "分析結果",
     "aiInsightsFindings": "主な発見",
     "aiInsightsSuggestions": "実行できる提案",
-    "aiInsightsDisclaimer": "分析はシートのサンプルに基づく AI の結果です。実際のデータで確認してからご利用ください。"
+    "aiInsightsDisclaimer": "分析はシートのサンプルに基づく AI の結果です。実際のデータで確認してからご利用ください。",
+    "chartTypeDoughnut": "ドーナツグラフ"
   },
   "socialInsuranceAssist": {
     "registerRef": "受理番号を登録",

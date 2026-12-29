@@ -8492,7 +8492,9 @@
         "l54a223bc52d7665a": "Message QPS Trend",
         "l5869c74267b61e62": "Message Delay (ms)",
         "l90165d1db03e9a8b": "Number of Rooms (by Instance)"
-      }
+      },
+      "viewDesktop": "Desktop",
+      "returnWallboard": "Back to wallboard"
     },
     "biDashboard": {
       "headingTitle": "BI dashboard",
@@ -25169,7 +25171,43 @@
       "bitableCsvImportMoreIssues": "{count} more issues",
       "filterEmpty": "No files match these filters",
       "bitableCsvImportPartial": "Imported {records} records, skipped {skipped} rows",
-      "bitableCsvImportAllSkipped": "No records imported, skipped {skipped} rows"
+      "bitableCsvImportAllSkipped": "No records imported, skipped {skipped} rows",
+      "bitableRecordCopied": "Record copied",
+      "bitableRecordLinkCopied": "Record link copied",
+      "bitableViewLinkCopied": "View link copied",
+      "bitableDashboardTextBlock": "Text block",
+      "bitableChangeIcon": "Change icon",
+      "bitableClearIcon": "Clear icon",
+      "bitableAdvancedPermission": "Advanced permissions",
+      "bitableEditHistory": "Edit history",
+      "bitableCopyViewLink": "Copy view link",
+      "bitableDashboardChartText": "Text",
+      "bitableAdvancedPermissionEnable": "Enable advanced permissions",
+      "bitableAdvancedPermissionHint": "Restrict export, record copy/delete/add, sharing, and fields when enabled",
+      "bitablePermissionBlockExport": "Block export",
+      "bitablePermissionBlockRecordCopy": "Block copying records",
+      "bitablePermissionBlockRecordDelete": "Block deleting records",
+      "bitablePermissionBlockAddRecord": "Block adding records",
+      "bitablePermissionBlockShare": "Block sharing",
+      "bitableFieldReadOnly": "Read-only fields",
+      "bitableEditHistoryHint": "Records before and after values for each edit",
+      "bitableEditHistoryClear": "Clear history",
+      "bitableEditHistoryEmpty": "No edit history yet",
+      "bitableEditHistoryEmptyValue": "(empty)",
+      "bitableFormCoverLabel": "Form cover",
+      "bitableFormCoverPlaceholder": "Cover image URL",
+      "bitableDashboardTextEmpty": "No text content yet",
+      "bitableDashboardTextContent": "Text content",
+      "bitableDashboardTextPlaceholder": "Enter text content",
+      "bitableDuplicateField": "Duplicate field",
+      "bitableFieldDescription": "Field description",
+      "bitableFieldDescriptionPlaceholder": "Enter a field description (optional)",
+      "bitableCopyRecordText": "Copy record text",
+      "bitableCopyRecordLink": "Copy record link",
+      "sharePasswordLabel": "Access password",
+      "sharePasswordPlaceholder": "Set an access password (optional)",
+      "shareHasPassword": "Password protected",
+      "shareFile": "Share"
     },
     "navAgent": "Agent Development",
     "navApi": "API Reference",
@@ -49178,7 +49216,10 @@
     "adapterCreateFailed": "Failed to create canvas",
     "adapterOpenFailed": "Failed to open canvas",
     "adapterSaveFailed": "Failed to save canvas",
-    "adapterDeleteFailed": "Failed to delete canvas"
+    "adapterDeleteFailed": "Failed to delete canvas",
+    "expandMinimap": "Expand minimap",
+    "minimap": "Minimap",
+    "minimizeMinimap": "Minimize minimap"
   },
   "coveragePanel": {
     "platformFeishu": "Feishu",
@@ -50179,7 +50220,11 @@
     "templatePoints": "Key points",
     "templateCompare": "Comparison",
     "templateClosing": "Closing",
-    "templateInserted": "Inserted “{name}”. You can keep editing it."
+    "templateInserted": "Inserted “{name}”. You can keep editing it.",
+    "duplicateBlock": "Duplicate",
+    "duplicateBlockTitle": "Create a copy of this element",
+    "duplicateBlockName": "{name} copy",
+    "duplicateBlockNameOrdinal": "{name} copy {index}"
   },
   "xlsxEdit": {
     "sparkline": "Sparkline",
@@ -50542,7 +50587,8 @@
     "aiInsightsResultTitle": "Analysis Result",
     "aiInsightsFindings": "Key Findings",
     "aiInsightsSuggestions": "Suggested Actions",
-    "aiInsightsDisclaimer": "AI analysis is based on a sample of the sheet. Verify it against the actual data before use."
+    "aiInsightsDisclaimer": "AI analysis is based on a sample of the sheet. Verify it against the actual data before use.",
+    "chartTypeDoughnut": "Doughnut chart"
   },
   "socialInsuranceAssist": {
     "registerRef": "Register receipt no.",
