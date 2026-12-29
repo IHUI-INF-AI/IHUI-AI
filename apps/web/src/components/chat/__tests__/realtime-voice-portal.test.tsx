@@ -122,6 +122,18 @@ describe('实时语音胶囊 / Portal 宿主', () => {
     expect(document.querySelector('[data-testid="realtime-voice-root"]')).toBeNull()
   })
 
+  it('autoStart 打开时自动开始收音,普通打开不自动开始', () => {
+    const host = makeContainerHost()
+    render(<RealtimeVoiceDialog open autoStart onClose={vi.fn()} />, { container: host })
+    expect(voiceMock.start).toHaveBeenCalledTimes(1)
+  })
+
+  it('autoStart=false 时仍由用户点麦克风开始', () => {
+    const host = makeContainerHost()
+    render(<RealtimeVoiceDialog open onClose={vi.fn()} />, { container: host })
+    expect(voiceMock.start).not.toHaveBeenCalled()
+  })
+
   it('有语音转写时可一键变成对话框草稿,并结束本轮语音', () => {
     voiceMock.state = 'thinking'
     voiceMock.transcript = '把会议纪要整理成三条要点'

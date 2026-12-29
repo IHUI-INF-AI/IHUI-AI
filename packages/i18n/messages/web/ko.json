@@ -182,7 +182,7 @@
       "ctrl5": "질문 모드로 전환",
       "ctrlAltV": "음성: 녹음 시작/ 중지",
       "ctrlAltB": "음성: 자동 재생 토글",
-      "ctrlAltH": "음성: 연속 대화 켜기/끄기"
+      "ctrlAltH": "음성: 데스크톱 음성 도우미 깨우기/숨기기"
     }
   },
   "teamMemory": {
@@ -30953,6 +30953,7 @@
     "inviteFriends": "친구 초대",
     "moreAppearanceSettings": "모양 설정 더 보기",
     "desktopSkydiveShow": "협업 바 열기",
+    "desktopSkydiveWake": "음성 깨우기",
     "desktopSkydiveSettings": "데스크톱 조작 설정",
     "desktopSkydiveStop": "데스크톱 조작 중지",
     "desktopSkydiveResume": "데스크톱 조작 재개",

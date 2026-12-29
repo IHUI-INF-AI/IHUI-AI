@@ -182,7 +182,7 @@
       "ctrl5": "Switch to ask mode",
       "ctrlAltV": "Voice: start/stop recording",
       "ctrlAltB": "Voice: auto-playback toggle",
-      "ctrlAltH": "Voice: hands-free chat toggle"
+      "ctrlAltH": "Voice: wake / hide desktop voice assistant"
     }
   },
   "teamMemory": {
@@ -30948,6 +30948,7 @@
     "inviteFriends": "Invite friends",
     "moreAppearanceSettings": "More appearance settings",
     "desktopSkydiveShow": "Open desktop HUD",
+    "desktopSkydiveWake": "Wake voice",
     "desktopSkydiveSettings": "Desktop control settings",
     "desktopSkydiveStop": "Stop desktop control",
     "desktopSkydiveResume": "Resume desktop control",

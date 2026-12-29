@@ -182,7 +182,7 @@
       "ctrl5": "切換到問答模式",
       "ctrlAltV": "語音:開始/停止錄音",
       "ctrlAltB": "語音:自動朗讀開關",
-      "ctrlAltH": "語音:連續對話開關"
+      "ctrlAltH": "語音：喚醒 / 收起桌面語音助手"
     }
   },
   "teamMemory": {
@@ -30963,6 +30963,7 @@
     "inviteFriends": "邀請好友",
     "moreAppearanceSettings": "更多外觀設定",
     "desktopSkydiveShow": "打開協作條",
+    "desktopSkydiveWake": "喚醒語音",
     "desktopSkydiveSettings": "桌面操控設定",
     "desktopSkydiveStop": "停止桌面操控",
     "desktopSkydiveResume": "恢復桌面操控",
