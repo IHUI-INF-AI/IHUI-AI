@@ -9,7 +9,7 @@
       "id": "guardian-runner",
       "path": "scripts/guardian-runner.mjs",
       "mode": "file",
-      "sha256": "675793d5992abc6e1de7f18515156d1e09cc91dec713778e4a1eeffed96f9c16"
+      "sha256": "5a5c505006790b2d3e60e5676617a90859f52fe04e8cfa807fbd9ee3d1b0de11"
     },
     {
       "id": "judgement-libs",

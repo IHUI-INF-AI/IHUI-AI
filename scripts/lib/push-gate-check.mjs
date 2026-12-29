@@ -1011,7 +1011,7 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     for (const { status, file } of changed) {
       if (status === 'D' && file === SHELL_CSS_FILE) {
         errors.push(
-          `桌面静态壳表单控件单源红线 ${file}:shell-controls.css 是静态壳 button/input/textarea/select 唯一基座,禁止删除`,
+          `桌面静态壳控件单源红线 ${file}:shell-controls.css 是静态壳 button/input/textarea/select 唯一基座,禁止删除`,
         )
       } else if (status !== 'D' && (isShellHtmlFile(file) || file === SHELL_CSS_FILE)) {
         const shellText = await snap.readNew(file)
@@ -1022,7 +1022,7 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
           for (const issue of shellIssues) {
             const rule = DESKTOP_SHELL_RULES.find((r) => r.id === issue.id)
             errors.push(
-              `桌面静态壳表单控件单源红线 ${file} [${issue.id}] ${rule?.label || '违规'}:${rule?.fix || '改走 shell-controls.css 共享基座'}`,
+              `桌面静态壳控件单源红线 ${file} [${issue.id}] ${rule?.label || '违规'}:${rule?.fix || '改走 shell-controls.css 共享基座'}`,
             )
           }
         }

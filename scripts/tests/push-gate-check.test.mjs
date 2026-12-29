@@ -565,14 +565,15 @@ test('Web 端新增裸 input/textarea/select → 推送接收端拦截；共享 
   }
 })
 
-test('桌面静态壳表单控件未继承 shell-controls.css 基座 → 推送接收端拦截', async () => {
+test('桌面静态壳控件未继承 shell-controls.css 基座 → 推送接收端拦截', async () => {
   const repo = makeRepo()
+  const validShellCss =
+    'button { appearance: none; font: inherit; cursor: pointer; -webkit-app-region: no-drag; }\nbutton:disabled { opacity: 0.55; cursor: not-allowed; }\nbutton:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\ninput, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\n'
   try {
     const base = commitFiles(
       repo,
       {
-        'apps/desktop/src-tauri/shell/shell-controls.css':
-          'input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\ninput:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\n',
+        'apps/desktop/src-tauri/shell/shell-controls.css': validShellCss,
       },
       'base shell css',
     )
@@ -591,7 +592,7 @@ test('桌面静态壳表单控件未继承 shell-controls.css 基座 → 推送�
       ref: 'refs/heads/main',
     })
     assert.equal(r1.ok, false)
-    assert.match(r1.errors.join('\n'), /桌面静态壳表单控件单源红线/)
+    assert.match(r1.errors.join('\n'), /桌面静态壳控件单源红线/)
     assert.match(r1.errors.join('\n'), /\[D1\]/)
 
     const badCss = commitFiles(
@@ -614,10 +615,9 @@ test('桌面静态壳表单控件未继承 shell-controls.css 基座 → 推送�
     const clean = commitFiles(
       repo,
       {
-        'apps/desktop/src-tauri/shell/shell-controls.css':
-          'input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\ninput:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\n',
+        'apps/desktop/src-tauri/shell/shell-controls.css': validShellCss,
         'apps/desktop/src-tauri/shell/desktop-hud.html':
-          '<html><head><link rel="stylesheet" href="shell-controls.css" /><style>.command-input{}</style></head><body><input class="command-input" /></body></html>\n',
+          '<html><head><link rel="stylesheet" href="shell-controls.css" /><style>.command-input{}</style></head><body><input class="command-input" /><button type="button">ok</button></body></html>\n',
       },
       'clean shell controls',
     )
@@ -628,6 +628,41 @@ test('桌面静态壳表单控件未继承 shell-controls.css 基座 → 推送�
       ref: 'refs/heads/main',
     })
     assert.equal(r3.ok, true, r3.errors.join('\n'))
+
+    const badButtonHtml = commitFiles(
+      repo,
+      {
+        'apps/desktop/src-tauri/shell/desktop-hud.html':
+          '<html><head><style>.x{}</style></head><body><button type="button">ok</button></body></html>\n',
+      },
+      'shell html with button but no shared css',
+    )
+    const r4 = await checkPush({
+      cwd: repo.dir,
+      oldrev: clean,
+      newrev: badButtonHtml,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r4.ok, false)
+    assert.match(r4.errors.join('\n'), /\[D1\]/)
+
+    const badButtonCss = commitFiles(
+      repo,
+      {
+        'apps/desktop/src-tauri/shell/shell-controls.css':
+          'input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\ninput:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\n',
+      },
+      'shell css missing button base and focus',
+    )
+    const r5 = await checkPush({
+      cwd: repo.dir,
+      oldrev: badButtonHtml,
+      newrev: badButtonCss,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r5.ok, false)
+    assert.match(r5.errors.join('\n'), /\[D3\]/)
+    assert.match(r5.errors.join('\n'), /\[D4\]/)
   } finally {
     await cleanup(repo.dir)
   }

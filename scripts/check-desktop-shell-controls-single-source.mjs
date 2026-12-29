@@ -7,15 +7,16 @@
  *
  * 立因:
  *   apps/desktop/src-tauri/shell/ 下是 Tauri 本地静态壳,无法使用 Web/RN 的 React 组件;
- *   原生 input / textarea / select 必须统一继承 shell-controls.css 的唯一基座(外观重置、
- *   字体继承、可拖拽区关闭、键盘焦点环),页面只允许保留自身尺寸/配色/圆角等视觉样式。
- *   否则 HUD 口令框与设置页长期指令框会各自手写一套重置,聚焦环、字体与可拖拽区再次漂移。
+ *   原生 button / input / textarea / select 必须统一继承 shell-controls.css 的唯一基座
+ *   (按钮外观重置、指针/禁用态、字体继承、可拖拽区关闭、键盘焦点环),页面只允许保留
+ *   自身尺寸/配色/圆角等视觉样式。否则 HUD 口令框、按钮与设置页长期指令框会各自手写
+ *   一套重置,聚焦环、字体与可拖拽区再次漂移。
  *
  * 判据(零基线,全部必须为 0):
- *   D1 静态壳 HTML 含原生 input/textarea/select,却未加载 shell-controls.css
+ *   D1 静态壳 HTML 含原生 button/input/textarea/select,却未加载 shell-controls.css
  *   D2 shell-controls.css 未在页面内联 <style> 之前加载(会被页面样式反向覆盖)
- *   D3 shell-controls.css 缺少 input/textarea/select 共用基座规则
- *   D4 shell-controls.css 缺少 input/textarea/select 的 focus-visible 聚焦环规则
+ *   D3 shell-controls.css 缺少 button 或 input/textarea/select 共用基座规则
+ *   D4 shell-controls.css 缺少 button 或 input/textarea/select 的 focus-visible 聚焦环规则
  *
  * 三通道:pre-commit、guardian 全量档、推送中继接收端复用本脚本导出的判据。
  *
@@ -39,8 +40,8 @@ export const SHELL_CSS_FILE = `${SHELL_DIR}/shell-controls.css`
 export const RULES = [
   {
     id: 'D1',
-    label: '静态壳表单控件未加载共享基座',
-    fix: '在所有含 input/textarea/select 的壳页面 head 中加载 <link rel="stylesheet" href="shell-controls.css" />',
+    label: '静态壳控件未加载共享基座',
+    fix: '在所有含 button/input/textarea/select 的壳页面 head 中加载 <link rel="stylesheet" href="shell-controls.css" />',
   },
   {
     id: 'D2',
@@ -49,18 +50,18 @@ export const RULES = [
   },
   {
     id: 'D3',
-    label: 'shell-controls.css 缺少表单控件共用基座',
-    fix: '在 shell-controls.css 保留 input, textarea, select 共用基座(appearance/font/-webkit-app-region)',
+    label: 'shell-controls.css 缺少控件共用基座',
+    fix: '在 shell-controls.css 保留 button 基座(appearance/font/cursor/-webkit-app-region)、button:disabled 禁用态与 input/textarea/select 共用基座',
   },
   {
     id: 'D4',
-    label: 'shell-controls.css 缺少表单控件聚焦环',
-    fix: '在 shell-controls.css 为 input/textarea/select 的 :focus-visible 统一提供 outline 聚焦环',
+    label: 'shell-controls.css 缺少控件聚焦环',
+    fix: '在 shell-controls.css 为 button/input/textarea/select 的 :focus-visible 统一提供 outline 聚焦环',
   },
 ]
 
 const HTML_FILE_RE = /^apps\/desktop\/src-tauri\/shell\/[^/]+\.html$/
-const FORM_TAG_RE = /<(input|textarea|select)\b/i
+const FORM_TAG_RE = /<(?:button|input|textarea|select)\b/i
 
 export function isShellHtmlFile(file) {
   return HTML_FILE_RE.test(String(file).replace(/\\/g, '/'))
@@ -100,9 +101,9 @@ export function validateShellHtml(text) {
 export function validateShellCss(text) {
   const rules = parseCssRules(text)
   const issues = []
-  const baseSelectors = ['input', 'textarea', 'select']
-  const hasBase = rules.some((r) => {
-    const all = baseSelectors.every((s) => r.selectors.includes(s))
+  const formSelectors = ['input', 'textarea', 'select']
+  const hasFormBase = rules.some((r) => {
+    const all = formSelectors.every((s) => r.selectors.includes(s))
     return (
       all &&
       /(?:^|[;\s])appearance\s*:\s*none\b/i.test(r.decl) &&
@@ -110,8 +111,22 @@ export function validateShellCss(text) {
       /-webkit-app-region\s*:\s*no-drag\b/i.test(r.decl)
     )
   })
-  if (!hasBase) issues.push({ id: 'D3' })
-  const focusSelectors = baseSelectors.map((s) => `${s}:focus-visible`)
+  const hasButtonBase = rules.some(
+    (r) =>
+      r.selectors.includes('button') &&
+      /(?:^|[;\s])appearance\s*:\s*none\b/i.test(r.decl) &&
+      /(?:^|[;\s])font\s*:\s*inherit\b/i.test(r.decl) &&
+      /(?:^|[;\s])cursor\s*:\s*pointer\b/i.test(r.decl) &&
+      /-webkit-app-region\s*:\s*no-drag\b/i.test(r.decl),
+  )
+  const hasButtonDisabled = rules.some(
+    (r) =>
+      r.selectors.includes('button:disabled') &&
+      /(?:^|[;\s])cursor\s*:\s*not-allowed\b/i.test(r.decl) &&
+      /(?:^|[;\s])opacity\s*:/i.test(r.decl),
+  )
+  if (!hasFormBase || !hasButtonBase || !hasButtonDisabled) issues.push({ id: 'D3' })
+  const focusSelectors = ['button', ...formSelectors].map((s) => `${s}:focus-visible`)
   const hasFocus = focusSelectors.every((sel) =>
     rules.some((r) => r.selectors.includes(sel) && /(?:^|[;\s])outline\s*:/i.test(r.decl)),
   )
@@ -189,32 +204,58 @@ function selfTest() {
     },
     {
       name: '页面无表单控件 → 不要求 link',
-      got: validateShellHtml('<style>.x{}</style><button>ok</button>').length,
+      got: validateShellHtml('<style>.x{}</style><div>ok</div>').length,
       want: 0,
     },
     {
-      name: '注释里的 input 不算',
-      got: validateShellHtml('<!-- <input /> --><button>ok</button>').length,
+      name: '含 button 但没加载共享基座 → D1',
+      got: validateShellHtml('<style>.x{}</style><button>ok</button>')[0]?.id,
+      want: 'D1',
+    },
+    {
+      name: '注释里的 input/button 不算',
+      got: validateShellHtml('<!-- <input /><button>ok</button> --><div>ok</div>').length,
       want: 0,
     },
     {
       name: 'CSS 有共用基座与聚焦环 → 通过',
       got: validateShellCss(
-        'input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; } input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--x); }',
+        'button { appearance: none; font: inherit; cursor: pointer; -webkit-app-region: no-drag; } button:disabled { opacity: 0.55; cursor: not-allowed; } button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--x); } input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }',
       ).length,
       want: 0,
     },
     {
       name: 'CSS 缺共用基座 → D3',
       got: validateShellCss(
-        'input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--x); }',
+        'button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--x); }',
+      )[0]?.id,
+      want: 'D3',
+    },
+    {
+      name: 'CSS 缺 button 共用基座 → D3',
+      got: validateShellCss(
+        'input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; } button:disabled { opacity: 0.55; cursor: not-allowed; } button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--x); }',
+      )[0]?.id,
+      want: 'D3',
+    },
+    {
+      name: 'CSS 缺 button 禁用态 → D3',
+      got: validateShellCss(
+        'button { appearance: none; font: inherit; cursor: pointer; -webkit-app-region: no-drag; } button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--x); } input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }',
       )[0]?.id,
       want: 'D3',
     },
     {
       name: 'CSS 缺聚焦环 → D4',
       got: validateShellCss(
-        'input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }',
+        'button { appearance: none; font: inherit; cursor: pointer; -webkit-app-region: no-drag; } button:disabled { opacity: 0.55; cursor: not-allowed; } input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }',
+      )[0]?.id,
+      want: 'D4',
+    },
+    {
+      name: 'CSS 缺 button 聚焦环 → D4',
+      got: validateShellCss(
+        'button { appearance: none; font: inherit; cursor: pointer; -webkit-app-region: no-drag; } button:disabled { opacity: 0.55; cursor: not-allowed; } input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--x); } input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }',
       )[0]?.id,
       want: 'D4',
     },
@@ -253,7 +294,7 @@ function main() {
   if (argv.includes('--report')) process.exit(0)
   const dirty = RULES.filter((r) => current.totals[r.id] > 0)
   if (dirty.length === 0) {
-    console.log('✅ 桌面静态壳表单控件单源通过(基座唯一、零例外)')
+    console.log('✅ 桌面静态壳控件单源通过(基座唯一、零例外)')
     process.exit(0)
   }
   for (const r of dirty) {

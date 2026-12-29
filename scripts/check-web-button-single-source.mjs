@@ -51,7 +51,7 @@ import { localDayKey } from './lib/today.mjs'
 import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
-const TARGETS = ['apps/web/app', 'apps/web/src', 'packages/ui-react/src']
+const TARGETS = ['apps/web/app', 'apps/web/src', 'apps/extension', 'packages/ui-react/src']
 /**
  * 形状维度扩到基座包(2026-12-13)。
  *

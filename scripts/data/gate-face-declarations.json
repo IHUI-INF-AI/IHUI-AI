@@ -1483,7 +1483,7 @@
     },
     "scripts/check-desktop-shell-controls-single-source.mjs": {
       "face": "auto",
-      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;--worktree 仅人工;零基线硬锁,所有静态壳 input/textarea/select 必须加载并继承 shell-controls.css 唯一基座;pre-commit/guardian/推送接收端三通道执行;2026-12-30 建门"
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;--worktree 仅人工;零基线硬锁,所有静态壳 button/input/textarea/select 必须加载并继承 shell-controls.css 唯一基座(含 button 基座/focus-visible 与 disabled 态);pre-commit/guardian/推送接收端三通道执行;2026-12-30 建门并补齐 button 基座"
     },
     "scripts/check-miniapp-form-controls-single-source.mjs": {
       "face": "auto",

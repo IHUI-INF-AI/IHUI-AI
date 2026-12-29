@@ -641,8 +641,8 @@ if (!process.env.HUSKY_SKIP_WEB_FORM_CONTROLS) {
   }
 }
 
-// 0e4a. 桌面静态壳表单控件单源(2026-12-30 立,李总定案「彻底根治」)────────────────────────
-// apps/desktop/src-tauri/shell/ 无法用 React 组件;所有原生 input/textarea/select 必须加载并继承
+// 0e4a. 桌面静态壳控件单源(2026-12-30 立,李总定案「彻底根治」)────────────────────────
+// apps/desktop/src-tauri/shell/ 无法用 React 组件;所有原生 button/input/textarea/select 必须加载并继承
 // shell-controls.css 唯一基座,页面只保留自身视觉样式;零例外,推送接收端与 guardian 同判据硬拦。
 if (!process.env.HUSKY_SKIP_DESKTOP_SHELL_CONTROLS) {
   try {
@@ -653,8 +653,8 @@ if (!process.env.HUSKY_SKIP_DESKTOP_SHELL_CONTROLS) {
     })
   } catch {
     console.error(
-      '❌ Pre-commit 桌面静态壳表单控件单源守门失败:壳页面里的 input/textarea/select 没有走 shell-controls.css 唯一基座。' +
-        '确保页面 head 在第一个 <style> 之前加载 shell-controls.css;基座规则(外观重置/字体继承/可拖拽区关闭/聚焦环)只保留在 shell-controls.css,页面只写自身视觉样式;推送接收端会再次硬拦。',
+      '❌ Pre-commit 桌面静态壳控件单源守门失败:壳页面里的 button/input/textarea/select 没有走 shell-controls.css 唯一基座。' +
+        '确保页面 head 在第一个 <style> 之前加载 shell-controls.css;基座规则(外观重置/字体继承/指针与禁用态/可拖拽区关闭/聚焦环)只保留在 shell-controls.css,页面只写自身视觉样式;推送接收端会再次硬拦。',
     )
     process.exit(1)
   }
