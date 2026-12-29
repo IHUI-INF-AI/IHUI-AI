@@ -7,7 +7,7 @@
 import { useState } from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { Archive, ArchiveRestore, FolderInput } from 'lucide-react'
+import { Archive, ArchiveRestore, FolderInput, Star } from 'lucide-react'
 import type { BatchConversationAction } from '@ihui/api-client'
 import { Button, Checkbox } from '@ihui/ui-react'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
@@ -19,8 +19,8 @@ import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
  * 经 props 传入。这样"已选 N 项"与行内复选框不可能分叉。
  * 唯一的本地状态是"批量删除二次确认"这个瞬时 UI 态(不是选中集,不构成第二真相)。
  *
- * 动作面只放侧栏已有的行内语义(归档 / 取消归档 / 删除):侧栏行菜单里从来没有
- * "收藏",所以这里不凭空补一个批量收藏(/chat/history 整页列表有,是它自己的面)。
+ * 动作面与侧栏行菜单、/chat/history 整页列表同口径:收藏 / 取消收藏 / 归档 / 取消归档 / 删除;
+ * 2026-12-30 补齐收藏两枚(行菜单已新增收藏,批量动作不再缺位)。
  */
 interface ConversationBatchBarProps {
   /** 当前可见且被选中的数量 */
@@ -107,6 +107,25 @@ export function ConversationBatchBar({
         >
           <FolderInput className="mr-1 h-3.5 w-3.5" />
           <span>{t('moveSelectedToGroup')}</span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="xs"
+          onClick={() => onBatch('favorite')}
+          disabled={disabled}
+          data-testid="batch-favorite"
+        >
+          <Star className="mr-1 h-3.5 w-3.5" />
+          <span>{t('batchFavorite')}</span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="xs"
+          onClick={() => onBatch('unfavorite')}
+          disabled={disabled}
+          data-testid="batch-unfavorite"
+        >
+          <span>{t('batchUnfavorite')}</span>
         </Button>
         <Button
           variant="ghost"

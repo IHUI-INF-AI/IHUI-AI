@@ -50,27 +50,29 @@ export function useConversationRowActions() {
     },
   })
 
-  // P1 乐观更新(2026-07-23):收藏/归档即时反馈,不等 API 返回
+  // P1 乐观更新(2026-07-23):收藏/取消收藏即时反馈,不等 API 返回
+  // 2026-12-30 修复:此前无论当前是否已收藏都只 POST(收藏),已收藏的会话点星标
+  // 会被服务端重新置为已收藏 —— 取消收藏实际无效;现按目标态分派 POST/DELETE。
   const favMutation = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, favorite }: { id: string; favorite: boolean }) => {
       const res = await fetchApi(`/api/chat/conversations/${encodeURIComponent(id)}/favorite`, {
-        method: 'POST',
+        method: favorite ? 'POST' : 'DELETE',
       })
       if (!res.success) throw new Error(res.error)
       return res
     },
-    onMutate: async (id) => {
+    onMutate: async ({ id, favorite }) => {
       await queryClient.cancelQueries({ queryKey: ['chat', 'conversations'] })
       await queryClient.cancelQueries({ queryKey: ['chat', 'favorites'] })
       const prevConv = queryClient.getQueryData<Conversation[]>(['chat', 'conversations'])
       const prevFav = queryClient.getQueryData<Conversation[]>(['chat', 'favorites'])
-      const toggle = (list: Conversation[] | undefined) =>
-        list?.map((c) => (c.id === id ? { ...c, favorite: !c.favorite } : c))
-      queryClient.setQueryData(['chat', 'conversations'], toggle)
-      queryClient.setQueryData(['chat', 'favorites'], toggle)
+      const apply = (list: Conversation[] | undefined) =>
+        list?.map((c) => (c.id === id ? { ...c, favorite } : c))
+      queryClient.setQueryData(['chat', 'conversations'], apply)
+      queryClient.setQueryData(['chat', 'favorites'], apply)
       return { prevConv, prevFav }
     },
-    onError: (_e, _id, ctx) => {
+    onError: (_e, _vars, ctx) => {
       if (ctx?.prevConv) queryClient.setQueryData(['chat', 'conversations'], ctx.prevConv)
       if (ctx?.prevFav) queryClient.setQueryData(['chat', 'favorites'], ctx.prevFav)
     },

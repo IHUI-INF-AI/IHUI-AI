@@ -73,6 +73,8 @@ const CONV_A = {
   model: 'gpt-4o',
   lastMessageAt: '',
   messageCount: 2,
+  // 2026-12-30:已收藏夹具（行菜单显示「取消收藏」/ 点击走 DELETE）
+  favorite: true,
 }
 const CONV_B = {
   id: '22222222-2222-4222-8222-222222222222',
@@ -315,6 +317,22 @@ describe('判据 1:侧栏搜索栏出现在界面上且可用', () => {
     fireEvent.click(toggle)
     typeSearch(screen.getByRole('searchbox', { name: SEARCH_NAME }), 'plan')
     expect(screen.queryByText(TITLE_A)).toBeNull()
+
+    fireEvent.click(toggle)
+    for (const title of TITLES) expect(screen.getByText(title as string)).toBeTruthy()
+  })
+
+  it('2026-12-30:仅看收藏开关只保留已收藏会话,再点一次恢复完整列表', async () => {
+    renderSidebar()
+    await screen.findByText(TITLE_A)
+    const toggle = screen.getByTestId('conversation-favorites-filter')
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+
+    fireEvent.click(toggle)
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText(TITLE_A)).toBeTruthy()
+    expect(screen.queryByText(TITLE_B)).toBeNull()
+    expect(screen.queryByText(TITLE_C)).toBeNull()
 
     fireEvent.click(toggle)
     for (const title of TITLES) expect(screen.getByText(title as string)).toBeTruthy()
@@ -598,6 +616,46 @@ describe('D187/D188/D189/D190:侧栏补格四票(挂载级,语言包真值)', ()
       </QueryClientProvider>,
     )
     expect(screen.queryByTestId('attention-badge-running')).toBeNull()
+  })
+
+  it('2026-12-30:收藏/取消收藏按当前状态分派 POST/DELETE（不再只 POST）', async () => {
+    const fetchApiMock = fetchApi as unknown as Mock
+    renderSidebar()
+    await screen.findByText(TITLE_A)
+
+    // A 已收藏 → 菜单项为「取消收藏」，点击走 DELETE
+    openDropdown(screen.getAllByTestId('conversation-more-menu')[0] as HTMLElement)
+    const favA = await screen.findByTestId('conversation-favorite-action')
+    expect(favA.textContent).toContain(msg('chatHistory.unfavorite'))
+    fireEvent.click(favA)
+    await waitFor(() => {
+      const call = fetchApiMock.mock.calls.find(([url]) =>
+        String(url).endsWith(`/${ID_A}/favorite`),
+      )
+      expect(call).toBeTruthy()
+      expect((call as unknown[])[1]).toEqual({ method: 'DELETE' })
+    })
+
+    // B 未收藏 → 菜单项为「收藏」，点击走 POST
+    fetchApiMock.mockClear()
+    openDropdown(screen.getAllByTestId('conversation-more-menu')[1] as HTMLElement)
+    const favB = await screen.findByTestId('conversation-favorite-action')
+    expect(favB.textContent).toContain(msg('chatHistory.favorite'))
+    fireEvent.click(favB)
+    await waitFor(() => {
+      const call = fetchApiMock.mock.calls.find(([url]) =>
+        String(url).endsWith(`/${ID_B}/favorite`),
+      )
+      expect(call).toBeTruthy()
+      expect((call as unknown[])[1]).toEqual({ method: 'POST' })
+    })
+  })
+
+  it('2026-12-30:行右键直接打开同一份「⋯」菜单', async () => {
+    renderSidebar()
+    await screen.findByText(TITLE_A)
+    fireEvent.contextMenu(screen.getByText(TITLE_A))
+    expect((await screen.findByTestId('conversation-favorite-action')).textContent).toBeTruthy()
   })
 
   it('D189:排序切换器 — 默认置顶优先把 pinned 行提顶;选「按时间」恢复后端返回序', async () => {

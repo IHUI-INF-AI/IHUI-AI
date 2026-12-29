@@ -36,6 +36,7 @@ import {
   Tags,
   Pin,
   PinOff,
+  Star,
   // D187:侧栏「标记为未读」菜单图标(信封=未读语义)
   Mail,
   // V3 #62:侧栏会话搜索开关图标(放大镜=收起态,X=激活态,点击收起并清空)
@@ -117,6 +118,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { useToast } from '@/hooks/use-toast'
 import { useConversationListActions } from '@/hooks/use-conversation-list-actions'
+import { useConversationRowActions } from '@/hooks/use-conversation-row-actions'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 // D187:标记未读圆点悬停提示(§4 禁原生提示窗,与 conversation-list 未读徽章同款)
 import { Tooltip } from '@/components/feedback'
@@ -169,6 +171,8 @@ export interface ConversationItem {
   archivedAt?: string | null
   /** 2026-08-30 立:会话置顶标记(后端已排序置顶优先;侧栏展示 + 菜单切换) */
   pinned?: boolean
+  /** 2026-12-30 立:会话收藏标记(后端列表已回传;侧栏星标 + 菜单/批量切换) */
+  favorite?: boolean
   /** D53 会话注意力态(G-64):该行未读更新数(>0 显示未读徽章);后端暂无字段时由 attentionById 覆盖 */
   unreadCount?: number
   /** D53:该行显式等待态(备用通道,主链路走 attentionById + pendingQuestion 联动) */
@@ -255,6 +259,10 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
 
   const [pendingDeleteId, setPendingDeleteId] = React.useState<string | null>(null)
   const [busyId, setBusyId] = React.useState<string | null>(null)
+  // 行「⋯」菜单受控开合:三点按钮与行右键共用同一开关态(与工作台会话栏同构)
+  const [menuOpenId, setMenuOpenId] = React.useState<string | null>(null)
+  // 收藏动作复用共享行级动作出口(单一实现,与 /chat/history、工作台会话栏同源)
+  const { favMutation } = useConversationRowActions()
   const {
     pendingRenameId,
     setPendingRenameId,
@@ -294,6 +302,8 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
   const clearUnreadMark = useConversationUnreadMarkStore((s) => s.clearMark)
   /** 文件夹筛选:undefined=全部,null=未分组,字符串=指定文件夹 */
   const [folderFilter, setFolderFilter] = React.useState<string | null | undefined>(undefined)
+  // 2026-12-30:仅看收藏(与服务端列表 favorite 字段同源;空态走 favoritesEmpty 专用文案)
+  const [favoriteOnly, setFavoriteOnly] = React.useState(false)
   // D189:排序方式(pinnedFirst=置顶优先=既有默认行为;byTime=后端返回序=按时间)
   const [sortMode, setSortMode] = React.useState<'pinnedFirst' | 'byTime'>('pinnedFirst')
   const [pendingOrgItem, setPendingOrgItem] = React.useState<ConversationItem | null>(null)
@@ -464,7 +474,8 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
       // 防抖窗口内先展示本地即时结果,不阻塞输入
       source = localSearchItems
     }
-    const filtered = filterByFolder(source, orgMap, folderFilter)
+    const scoped = favoriteOnly ? source.filter((item) => item.favorite) : source
+    const filtered = filterByFolder(scoped, orgMap, folderFilter)
     return sortMode === 'pinnedFirst' ? sortPinnedFirst(filtered) : filtered
   }, [
     searching,
@@ -472,9 +483,9 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
     serverSearchItems,
     localSearchItems,
     baseItems,
-    orgMap,
     folderFilter,
     sortMode,
+    favoriteOnly,
   ])
   /** 当前**可见**会话 id:全选/反选的取值面(不得拿未筛的全量列表,否则会勾上用户看不见的项) */
   const visibleIds = React.useMemo(() => items.map((item) => item.id), [items])
@@ -667,6 +678,15 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
         onSettled: () => setBusyId(null),
         onSuccess: () => success(item.pinned ? tc('toast.unpinned') : tc('toast.pinned')),
       },
+    )
+  }
+
+  // 2026-12-30:收藏/取消收藏(共享 favMutation 已改为按目标态 POST/DELETE,失败自动回滚)
+  const handleFavoriteToggle = (item: ConversationItem) => {
+    setBusyId(item.id)
+    favMutation.mutate(
+      { id: item.id, favorite: !item.favorite },
+      { onSettled: () => setBusyId(null) },
     )
   }
 
@@ -866,6 +886,12 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
           onClick={() =>
             selection.selectionMode ? selection.toggleSelected(item.id) : handleSelect(item)
           }
+          // 2026-12-30:行右键直接打开同一份「⋯」菜单(与工作台会话栏同一交互口径)
+          onContextMenu={(e) => {
+            if (selection.selectionMode) return
+            e.preventDefault()
+            setMenuOpenId(item.id)
+          }}
           aria-current={active ? 'true' : undefined}
           // D22 会话拖入输入框引用(2026-09-19 立,遵循统一工程规范):会话行可拖拽,
           // dataTransfer 携带会话 JSON,输入框 handleDropWithConversation 消费
@@ -918,6 +944,10 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
             </Tooltip>
             {item.pinned && (
               <Pin className="h-3 w-3 shrink-0 fill-current text-primary" aria-hidden />
+            )}
+            {item.favorite && (
+              // 2026-12-30:收藏行内星标(与 /chat/history 收藏页星标同色;无文字不占宽)
+              <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" aria-hidden />
             )}
             {/* D179:已绑定 Issue 的行内徽章(竞品 highlights.linkedIssue;跳转挂载在监控区条与对话框) */}
             {issueBinding && <LinkedIssueBadge binding={issueBinding} />}
@@ -997,7 +1027,10 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
             <ConversationAttentionBadges state={attentionState} unreadCount={unread} />
           </span>
         </TapTarget>
-        <DropdownMenu>
+        <DropdownMenu
+          open={menuOpenId === item.id}
+          onOpenChange={(open) => setMenuOpenId(open ? item.id : null)}
+        >
           <DropdownMenuTrigger asChild>
             <Button
               variant="bare"
@@ -1053,6 +1086,20 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
                   <span>{tc('actions.pin')}</span>
                 </>
               )}
+            </DropdownMenuItem>
+            {/* 2026-12-30:收藏/取消收藏(共享行级动作出口 favMutation;行内星标同步展示) */}
+            <DropdownMenuItem
+              onClick={(e) => {
+                e.stopPropagation()
+                handleFavoriteToggle(item)
+              }}
+              disabled={busyId === item.id}
+              data-testid="conversation-favorite-action"
+            >
+              <Star
+                className={cn('h-3.5 w-3.5', item.favorite && 'fill-amber-400 text-amber-400')}
+              />
+              <span>{item.favorite ? t('unfavorite') : t('favorite')}</span>
             </DropdownMenuItem>
             {/* D187:标记为未读(客户端标记,打开该会话即清除) */}
             <DropdownMenuItem
@@ -1308,6 +1355,22 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
             >
               {searchOpen ? <X className="h-3 w-3" /> : <Search className="h-3 w-3" />}
             </Button>
+            {/* 2026-12-30:仅看收藏开关(与搜索/多选开关同档 20×20) */}
+            <Button
+              variant="bare"
+              size="icon-xs"
+              type="button"
+              aria-label={t('viewFavorites')}
+              aria-pressed={favoriteOnly}
+              data-testid="conversation-favorites-filter"
+              onClick={() => setFavoriteOnly((v) => !v)}
+              className={cn(
+                'flex transition-colors hover:bg-accent',
+                favoriteOnly && 'bg-muted text-primary',
+              )}
+            >
+              <Star className={cn('h-3 w-3', favoriteOnly && 'fill-current')} />
+            </Button>
             {/* V3 #62:多选态开关(与搜索开关同档 20x20)。aria-pressed 而非 aria-expanded ——
                 它开的是一条动作条而不是输入框,且再点一次是"退出并清空选中"。 */}
             <Button
@@ -1472,6 +1535,15 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
           // 翻页失败时 data 仍在(react-query v5 置 error 但保留 data),列表保持 + 底部重试入口
           <div className="font-[weight:inherit] px-2 py-3 text-label text-muted-foreground">
             {tCommon('loadFailed')}
+          </div>
+        ) : favoriteOnly &&
+          !searching &&
+          folderFilter === undefined &&
+          items.length === 0 &&
+          baseItems.length > 0 ? (
+          // 2026-12-30:仅看收藏筛选后没有结果 → 用收藏空态词(不冒充「未找到匹配/没有会话」)
+          <div className="font-[weight:inherit] px-2 py-4 text-center text-label text-muted-foreground">
+            {t('favoritesEmpty')}
           </div>
         ) : filteredOut ? (
           // D20(G-11)+V3 #62:有会话、但被文件夹筛选或关键词筛到空 —— 必须走"未找到匹配"

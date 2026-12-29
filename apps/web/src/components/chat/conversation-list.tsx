@@ -471,10 +471,10 @@ export function ConversationList({
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => favMutation.mutate(item.id)}
+                      onClick={() => favMutation.mutate({ id: item.id, favorite: !item.favorite })}
                       // 2026-08-02 修复: Bug 12 — 仅禁用当前正在 mutate 的 item,避免重复点击导致乐观更新叠加;
                       // 其他 item 不受影响(原 disabled={favMutation.isPending} 会一刀切禁用全部 item)。
-                      disabled={favMutation.isPending && favMutation.variables === item.id}
+                      disabled={favMutation.isPending && favMutation.variables?.id === item.id}
                       aria-label={item.favorite ? t('unfavorite') : t('favorite')}
                     >
                       <Star

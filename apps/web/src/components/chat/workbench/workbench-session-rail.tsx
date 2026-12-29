@@ -187,7 +187,9 @@ export function WorkbenchSessionRail({ items, selectedId, onSelect }: WorkbenchS
                             setRenameValue(item.title)
                           }}
                           onDelete={() => setDeleting(item)}
-                          onToggleFavorite={() => favMutation.mutate(item.id)}
+                          onToggleFavorite={() =>
+                            favMutation.mutate({ id: item.id, favorite: !item.favorite })
+                          }
                           onTogglePin={() =>
                             pinMutation.mutate({ id: item.id, pinned: !item.pinned })
                           }
