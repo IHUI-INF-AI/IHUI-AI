@@ -1006,13 +1006,26 @@ async def ensure_doubao_verified(
         bool(trigger_message),
     )
     cookie_trace: dict[str, Any] = {}
-    out = await _run_verify_via_browser_hub(
-        cookie_header,
-        verify_data=vd,
-        trigger_message=trigger_message,
-        timeout=timeout,
-        cookie_trace=cookie_trace,
-    )
+    # 总时限含自有浏览器专用线程排队:接口/API 派发等待有上限,不能无限挂住。
+    # 未开始执行的任务被取消后会直接从队列移除;已开始的由函数内部 deadline 自然收尾。
+    try:
+        out = await asyncio.wait_for(
+            _run_verify_via_browser_hub(
+                cookie_header,
+                verify_data=vd,
+                trigger_message=trigger_message,
+                timeout=timeout,
+                cookie_trace=cookie_trace,
+            ),
+            timeout=min(95.0, max(15.0, float(timeout)) + 5.0),
+        )
+    except asyncio.TimeoutError:
+        out = {
+            "ok": False,
+            "status": "timeout",
+            "detail": "浏览器验证等待超时(验证专用线程排队或页面操作超过时限),可稍后重试",
+            "attempts": 0,
+        }
     if isinstance(cookies_obj, list):
         merged, changed, added = _merge_doubao_cookie_jar(
             cookies_obj,

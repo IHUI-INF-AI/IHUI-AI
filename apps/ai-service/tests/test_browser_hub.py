@@ -20,6 +20,7 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import json
+import threading
 import time
 from types import SimpleNamespace
 
@@ -1632,4 +1633,54 @@ async def test_checkpoint_validation_errors():
     with pytest.raises(auq_task.TaskValidationError) as exc3:
         await session.resume_checkpoint()
     assert exc3.value.code == "checkpoint_not_active"
+
+
+async def test_run_owned_browser_uses_dedicated_lane_and_reuses_connection(monkeypatch):
+    """豆包验证/网页签到走独立常驻线程,不排通用 browser_hub 的长任务队,且连接只建一次。"""
+    from app.services import own_browser as ob
+
+    h = bh.BrowserHub()
+
+    class _ExplodingExecutor:
+        def submit(self, *args, **kwargs):
+            raise AssertionError("run_owned_browser 不应占用通用 browser_hub 线程池")
+
+    h._executor = _ExplodingExecutor()
+    starts: list[str] = []
+    created: list[tuple[object, str]] = []
+    stopped: list[bool] = []
+
+    class _FakePW:
+        def stop(self) -> None:
+            stopped.append(True)
+
+    class _FakeOwnedBrowser:
+        def __init__(self, playwright: object) -> None:
+            created.append((playwright, threading.current_thread().name))
+            self.closed = False
+
+        def close(self) -> None:
+            self.closed = True
+
+    fake_pw = _FakePW()
+    monkeypatch.setattr(
+        bh,
+        "sync_playwright",
+        lambda: SimpleNamespace(
+            start=lambda: starts.append(threading.current_thread().name) or fake_pw
+        ),
+    )
+    monkeypatch.setattr(ob, "OwnBrowserSyncBrowser", _FakeOwnedBrowser)
+
+    first = await asyncio.wait_for(h.run_owned_browser(lambda b: id(b)), timeout=2.0)
+    second = await asyncio.wait_for(h.run_owned_browser(lambda b: id(b)), timeout=2.0)
+    assert first == second
+    assert len(created) == 1
+    assert starts and starts[0].startswith("owned-browser")
+    assert created[0][1].startswith("owned-browser")
+    assert h._started is False  # 未依赖通用 hub 启动
+
+    await h.stop()
+    assert stopped == [True]
+    assert h._owned_browser is None and h._owned_playwright is None
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
