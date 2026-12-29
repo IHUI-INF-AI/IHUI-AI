@@ -214,7 +214,12 @@ export function ConversationList({
   const batchMutation = useMutation({
     mutationFn: ({ action, ids }: { action: BatchConversationAction; ids: string[] }) =>
       batchOperateConversations(action, ids),
-    onSuccess: (_data, { action }) => {
+    onSuccess: (_data, { action, ids }) => {
+      // 2026-12-30 修复:批量删除包含当前打开会话 → 清空当前会话，避免停在已删会话上。
+      const currentId = useChatStore.getState().conversationId
+      if (action === 'delete' && currentId && ids.includes(currentId)) {
+        useChatStore.getState().setConversationId(null)
+      }
       invalidateAll()
       const msgMap: Record<BatchConversationAction, string> = {
         delete: t('batchDeleteSuccess'),

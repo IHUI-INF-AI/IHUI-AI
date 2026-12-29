@@ -419,9 +419,10 @@ describe('判据 2:侧栏批量选择(进入 / 勾选 / 动作出口 / 退出 / 
     expect([...call[1]].sort()).toEqual(CONVERSATIONS.map((c) => c.id).sort())
   })
 
-  it('批量删除要二次确认;确认后才发请求,成功即清空选中', async () => {
+  it('批量删除要二次确认;确认后才发请求,成功即清空选中并清空被删的当前会话', async () => {
     renderSidebar()
     await screen.findByText(TITLE_A)
+    h.chatState!.conversationId = ID_A
     enterSelectionMode()
     fireEvent.click(checkbox(ID_A))
 
@@ -436,6 +437,7 @@ describe('判据 2:侧栏批量选择(进入 / 勾选 / 动作出口 / 退出 / 
     fireEvent.click(screen.getByTestId('confirm-button'))
     await waitFor(() => expect(h.batchSpy).toHaveBeenCalledWith('delete', [ID_A]))
     await waitFor(() => expect(groupLabel()).toBe(countLabel(0)))
+    await waitFor(() => expect(h.setConversationIdSpy).toHaveBeenCalledWith(null))
   })
 
   it('未勾选任何项时批量动作不可用;取消选择始终可用(否则进了多选态出不来)', async () => {
@@ -597,7 +599,7 @@ describe('D187/D188/D189/D190:侧栏补格四票(挂载级,语言包真值)', ()
 
   it('D188:当前会话流式运行中 → 行内「执行中」徽标(shared 既有词汇);未运行不渲染', async () => {
     if (h.chatState) {
-      h.chatState.conversationId = ID_A
+      h.chatState!.conversationId = ID_A
       h.chatState.isStreaming = true
     }
     const { view } = renderSidebar()
@@ -649,6 +651,24 @@ describe('D187/D188/D189/D190:侧栏补格四票(挂载级,语言包真值)', ()
       expect(call).toBeTruthy()
       expect((call as unknown[])[1]).toEqual({ method: 'POST' })
     })
+  })
+
+  it('2026-12-30:删除的正是当前打开会话 → 成功后清空当前会话;删除其它会话不动当前态', async () => {
+    renderSidebar()
+    await screen.findByText(TITLE_A)
+    h.chatState!.conversationId = ID_A
+    openDropdown(screen.getAllByTestId('conversation-more-menu')[0] as HTMLElement)
+    fireEvent.click(await screen.findByTestId('conversation-delete-action'))
+    fireEvent.click(await screen.findByTestId('confirm-button'))
+    await waitFor(() => expect(h.setConversationIdSpy).toHaveBeenCalledWith(null))
+
+    h.setConversationIdSpy.mockClear()
+    h.chatState!.conversationId = ID_A
+    openDropdown(screen.getAllByTestId('conversation-more-menu')[1] as HTMLElement)
+    fireEvent.click(await screen.findByTestId('conversation-delete-action'))
+    fireEvent.click(await screen.findByTestId('confirm-button'))
+    await waitFor(() => expect(h.successSpy).toHaveBeenCalled())
+    expect(h.setConversationIdSpy).not.toHaveBeenCalled()
   })
 
   it('2026-12-30:行右键直接打开同一份「⋯」菜单', async () => {

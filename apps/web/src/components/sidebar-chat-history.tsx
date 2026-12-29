@@ -403,7 +403,11 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
       if (!res.success) throw new Error(res.error)
       return res
     },
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
+      // 2026-12-30 修复:删掉的正是当前打开会话 → 清空当前会话，避免 AI 面板继续停在已删除会话上。
+      if (useChatStore.getState().conversationId === id) {
+        useChatStore.getState().setConversationId(null)
+      }
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
       success(tc('deleteSuccess'))
       setPendingDeleteId(null)
@@ -513,7 +517,12 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
       const res = await batchOperateConversations(action, ids)
       return unwrapApiResult(res)
     },
-    onSuccess: (_data, { action }) => {
+    onSuccess: (_data, { action, ids }) => {
+      // 2026-12-30 修复:批量删除里包含当前打开的会话 → 清空当前会话，避免停在已删会话上。
+      const currentId = useChatStore.getState().conversationId
+      if (action === 'delete' && currentId && ids.includes(currentId)) {
+        useChatStore.getState().setConversationId(null)
+      }
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
       const msgMap: Record<BatchConversationAction, string> = {
         delete: t('batchDeleteSuccess'),

@@ -24,6 +24,7 @@ import { useTranslations } from 'next-intl'
 import { archiveConversation, setConversationPinned, unarchiveConversation } from '@ihui/api-client'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
+import { useChatStore } from '@/stores/chat'
 import type { Conversation } from '@/components/chat/conversation-list'
 
 /**
@@ -80,7 +81,13 @@ export function useConversationRowActions() {
       if (!res.success) throw new Error(res.error)
       return res
     },
-    onSuccess: () => invalidateAll(),
+    onSuccess: (_data, id) => {
+      // 2026-12-30 修复:删掉的正是当前打开会话 → 清空当前会话，避免 AI 面板继续停在已删除会话上。
+      if (useChatStore.getState().conversationId === id) {
+        useChatStore.getState().setConversationId(null)
+      }
+      return invalidateAll()
+    },
     onError: (err: Error) => {
       error(err.message || tc('deleteFailed'))
     },
