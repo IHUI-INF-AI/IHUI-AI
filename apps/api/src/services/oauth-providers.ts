@@ -297,6 +297,31 @@ export async function getAccessToken(): Promise<string> {
 
 /** 生成小程序无限码 */
 
+/**
+ * 生成一条可直接点击打开小程序首页的 URL Link。
+ *
+ * 微信限制：每条 URL Link 首次被访问后只对该用户生效，其他用户不能复用同一条链接，
+ * 因此这里**故意不缓存链接**，每次点击由服务端现生成一条；只有 access_token 走缓存。
+ * path 留空表示打开已发布小程序首页（实测带 pages/index/index 会报 40165）。
+ */
+export async function createWechatMiniUrlLink(): Promise<string> {
+  if (!isWechatMiniConfigured()) {
+    throw new Error('微信小程序未配置（缺少 WX_MINI_APPID / WX_MINI_SECRET）')
+  }
+  const accessToken = await getAccessToken()
+  const resp = await oauthFetch(
+    `https://api.weixin.qq.com/wxa/generate_urllink?access_token=${encodeURIComponent(accessToken)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expire_type: 1, expire_interval: 30 }),
+    },
+  )
+  if (!resp.ok) throw new Error(`Wechat generate_urllink failed: ${resp.status}`)
+  const data = (await resp.json()) as Record<string, unknown>
+  return requireWechatField('generate_urllink', data, 'url_link')
+}
+
 // ============================================================================
 // 企业微信（WeCom）
 // ----------------------------------------------------------------------------
@@ -755,7 +780,9 @@ export async function getFeishuAccessToken(
     expires_in?: number
   }
   if (body.code !== 0 || !body.access_token) {
-    throw new Error(`Feishu OAuth error: ${body.error_description ?? body.msg ?? body.code ?? 'no access_token'}`)
+    throw new Error(
+      `Feishu OAuth error: ${body.error_description ?? body.msg ?? body.code ?? 'no access_token'}`,
+    )
   }
   return {
     accessToken: body.access_token,

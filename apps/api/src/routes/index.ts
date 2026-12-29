@@ -424,6 +424,7 @@ import storeSessionRoutes from './store-session.js'
 // 前端用户端缺失路由补建（54 个路由：空数据桩）
 import { missingUserRoutes } from './missing-user-routes.js'
 import { miniappPublicFallbackRoutes } from './miniapp-public-fallback-routes.js'
+import { miniappOpenRoutes } from './miniapp-open.js'
 import { miniappCompatRoutes } from './miniapp-compat-routes.js'
 // 小程序支付链后端契约（2026-10-30 立）：可用券列表 / 订单选券改价 / 余额支付
 import { miniappPayRoutes } from './miniapp-pay-routes.js'
@@ -1464,6 +1465,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(openclawRoutes, { prefix: '/api' })
   // 小程序端首页公开 fallback(未登录可访问,返回空数据,2026-07-22 立)
   server.register(miniappPublicFallbackRoutes, { prefix: '/api' })
+  server.register(miniappOpenRoutes, { prefix: '/api/public/miniapp' })
 
   // 小程序兼容路由(49 个空桩端点,补建小程序调用但后端缺失的路径,避免 404,2026-07-24 立)
   server.register(miniappCompatRoutes, { prefix: '/api' })
