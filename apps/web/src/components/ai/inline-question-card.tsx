@@ -11,6 +11,7 @@ import { toggleOptionSelection } from '@ihui/shared/chat/question-response'
 import { Loading, Button, Input, StatusPill } from '@ihui/ui-react'
 import { Lightbulb } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { Checkbox, Radio } from '@/components/form'
 import type { PendingQuestion, PendingSubQuestion } from '@/stores/chat'
 import type {
   QuestionAnswerPayload,
@@ -243,6 +244,40 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
     selectOption(sub, optionId)
   }
 
+  const optionCardClass = (checked: boolean): string =>
+    cn(
+      'flex cursor-pointer items-start gap-2 rounded-lg border border-line-container px-2.5 py-2 transition-colors',
+      checked
+        ? 'border-line-selected bg-primary/5'
+        : 'border-line-divider hover:border-line-container-strong hover:bg-accent/40',
+      disabled && 'cursor-default opacity-80',
+      'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-0 has-[:focus-visible]:outline-line-focus',
+    )
+
+  const renderOptionContent = (
+    option: PendingSubQuestion['options'][number],
+    isRecommended: boolean,
+  ) => (
+    <>
+      <span className="flex flex-wrap items-center gap-1.5">
+        <span className="break-words">{option.label}</span>
+        {isRecommended && (
+          <span
+            data-testid="question-recommended-badge"
+            className="inline-flex h-5 shrink-0 items-center rounded-md bg-cta px-1.5 pt-[calc(var(--spacing-2xs)_-_1px)] text-size-caption font-medium leading-none text-cta-foreground"
+          >
+            {t('recommended')}
+          </span>
+        )}
+      </span>
+      {option.description && (
+        <span className="mt-0.5 block break-words text-size-label text-muted-foreground">
+          {option.description}
+        </span>
+      )}
+    </>
+  )
+
   const respond = async (action: QuestionResponseAction): Promise<void> => {
     if (submitLockRef.current || phase !== 'idle') return
     if (action === 'answer' && !canAnswer) return
@@ -441,65 +476,50 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
                 </div>
               )}
 
-              {sub.options.length > 0 && (
-                <div
-                  role={sub.allowMultiple ? 'group' : 'radiogroup'}
-                  aria-labelledby={promptId(sub.id)}
-                  className="mt-1.5 space-y-1.5"
-                >
-                  {sub.options.map((option) => {
-                    const checked = answer.selectedIds.includes(option.id)
-                    const isRecommended = recommendedOptionId === option.id
-                    return (
-                      <label
-                        key={option.id}
-                        className={cn(
-                          'flex cursor-pointer items-start gap-2 rounded-lg border border-line-container px-2.5 py-2 transition-colors',
-                          checked
-                            ? 'border-line-selected bg-primary/5'
-                            : 'border-line-divider hover:border-line-container-strong hover:bg-accent/40',
-                          disabled && 'cursor-default opacity-80',
-                          'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-0 has-[:focus-visible]:outline-line-focus',
-                        )}
-                      >
-                        <input
-                          type={sub.allowMultiple ? 'checkbox' : 'radio'}
-                          name={`inline-question-${question.questionId}-${sub.id}`}
+              {sub.options.length > 0 &&
+                (sub.allowMultiple ? (
+                  <div
+                    role="group"
+                    aria-labelledby={promptId(sub.id)}
+                    className="mt-1.5 space-y-1.5"
+                  >
+                    {sub.options.map((option) => {
+                      const checked = answer.selectedIds.includes(option.id)
+                      const isRecommended = recommendedOptionId === option.id
+                      return (
+                        <Checkbox
+                          key={option.id}
                           value={option.id}
                           checked={checked}
                           disabled={disabled}
                           onChange={() => selectOption(sub, option.id)}
-                          onClick={() => {
-                            // 原生 radio 点已选中项不会触发 change;这里补一次取消,让「再点一次清空」成立。
-                            if (!sub.allowMultiple && checked) selectOption(sub, option.id)
-                          }}
                           onKeyDown={(event) => handleOptionKeyDown(event, sub, option.id)}
-                          className="mt-0.5 size-3.5 shrink-0 accent-primary"
+                          className={optionCardClass(checked)}
+                          labelClassName="min-w-0 flex-1 text-body"
+                          label={renderOptionContent(option, isRecommended)}
                         />
-                        <span className="min-w-0">
-                          <span className="flex flex-wrap items-center gap-1.5">
-                            {/* 选中态由原生 radio/checkbox 的实心点/勾表达,不再叠第二个 Check 图标 */}
-                            <span className="break-words">{option.label}</span>
-                            {isRecommended && (
-                              <span
-                                data-testid="question-recommended-badge"
-                                className="inline-flex h-5 shrink-0 items-center rounded-md bg-cta px-1.5 pt-[calc(var(--spacing-2xs)_-_1px)] text-size-caption font-medium leading-none text-cta-foreground"
-                              >
-                                {t('recommended')}
-                              </span>
-                            )}
-                          </span>
-                          {option.description && (
-                            <span className="mt-0.5 block break-words text-size-label text-muted-foreground">
-                              {option.description}
-                            </span>
-                          )}
-                        </span>
-                      </label>
-                    )
-                  })}
-                </div>
-              )}
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <Radio
+                    ariaLabelledby={promptId(sub.id)}
+                    className="mt-1.5 gap-1.5"
+                    options={sub.options.map((option) => {
+                      const checked = answer.selectedIds.includes(option.id)
+                      const isRecommended = recommendedOptionId === option.id
+                      return {
+                        value: option.id,
+                        disabled,
+                        className: optionCardClass(checked),
+                        labelClassName: 'min-w-0 flex-1 text-body',
+                        label: renderOptionContent(option, isRecommended),
+                      }
+                    })}
+                    value={answer.selectedIds[0]}
+                    onChange={(v) => selectOption(sub, String(v))}
+                  />
+                ))}
 
               {sub.allowMultiple && (
                 <p className="mt-1 text-size-caption text-muted-foreground">

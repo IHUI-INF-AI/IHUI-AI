@@ -19,7 +19,11 @@ interface CheckboxProps {
   'data-testid'?: string
   id?: string
   onClick?: React.MouseEventHandler<HTMLButtonElement>
+  onKeyDown?: React.KeyboardEventHandler<HTMLButtonElement>
+  value?: string | number
   className?: string
+  /** 有 label 时文字容器类名；默认 text-body */
+  labelClassName?: string
 }
 
 /**
@@ -38,6 +42,9 @@ export const Checkbox = React.forwardRef<React.ElementRef<typeof UiCheckbox>, Ch
       className,
       id,
       onClick,
+      onKeyDown,
+      value,
+      labelClassName,
       'aria-label': ariaLabel,
       'data-testid': dataTestId,
     },
@@ -53,6 +60,8 @@ export const Checkbox = React.forwardRef<React.ElementRef<typeof UiCheckbox>, Ch
         aria-label={ariaLabel}
         data-testid={dataTestId}
         onClick={onClick}
+        onKeyDown={onKeyDown}
+        value={value}
         className={cn(!label && className)}
       />
     )
@@ -64,9 +73,16 @@ export const Checkbox = React.forwardRef<React.ElementRef<typeof UiCheckbox>, Ch
           disabled && 'cursor-not-allowed opacity-50',
           className,
         )}
+        onClick={(e) => {
+          if (disabled) return
+          const target = e.target as HTMLElement
+          // 按钮/链接等交互元素自己处理点击，避免同一次点击触发两次切换
+          if (target.closest('button, a, [role="checkbox"]')) return
+          onChange?.(!checked)
+        }}
       >
         {control}
-        <span className="text-body">{label}</span>
+        <span className={labelClassName ?? 'text-body'}>{label}</span>
       </label>
     )
   },
