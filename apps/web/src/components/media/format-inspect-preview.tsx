@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { FileSearch } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Loading, Button, Input } from '@ihui/ui-react'
 import { rnRadius } from '@ihui/design-tokens'
 import {
   inspectAdvancedFormat,
@@ -214,6 +214,13 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
   const [bytes, setBytes] = React.useState<Uint8Array | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(true)
+  const [password, setPassword] = React.useState('')
+  const [passwordInput, setPasswordInput] = React.useState('')
+
+  React.useEffect(() => {
+    setPassword('')
+    setPasswordInput('')
+  }, [src, ext])
 
   React.useEffect(() => {
     const controller = new AbortController()
@@ -225,7 +232,7 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
     void (async () => {
       try {
         const loaded = await fetchPreviewBytes(src, controller.signal)
-        const parsed = await inspectAdvancedFormat(ext, loaded)
+        const parsed = await inspectAdvancedFormat(ext, loaded, password || undefined)
         if (disposed || controller.signal.aborted) return
         setBytes(loaded)
         setResult(parsed)
@@ -240,7 +247,7 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
       disposed = true
       controller.abort()
     }
-  }, [src, ext])
+  }, [src, ext, password])
 
   if (loading) {
     return (
@@ -295,6 +302,29 @@ export function FormatInspectPreview({ src, name, ext, className }: FormatInspec
         <p className="text-heading font-medium text-foreground">{result.title}</p>
         <p className="text-label text-muted-foreground">{result.subtitle}</p>
       </div>
+      {result.needsPassword ? (
+        <form
+          className="flex flex-wrap items-center gap-2 rounded-md border border-line-container bg-background p-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const candidate = passwordInput.trim()
+            if (candidate) setPassword(candidate)
+          }}
+        >
+          <Input
+            type="password"
+            value={passwordInput}
+            onChange={(event) => setPasswordInput(event.target.value)}
+            placeholder={result.wrongPassword ? '密码不正确，请重新输入' : '请输入文档密码'}
+            aria-label="WordPerfect 文档密码"
+            className="max-w-xs"
+            autoComplete="off"
+          />
+          <Button type="submit" size="sm" disabled={!passwordInput.trim()}>
+            解锁正文
+          </Button>
+        </form>
+      ) : null}
       {isDecodeAudioExt(ext) && bytes ? (
         <div className="rounded-md border border-line-container bg-background p-3">
           <DecodedAudioPlayer src={src} name={name} ext={ext} bytes={bytes} showName={false} />

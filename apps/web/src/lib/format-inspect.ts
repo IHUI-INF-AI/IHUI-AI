@@ -9,6 +9,7 @@
  * 只做结构解析与信息展示,不执行解码器代码、不写盘。
  */
 
+import JSZip from 'jszip'
 import { decodeDjvuPreview } from './djvu-preview'
 import { decodeExrRgba, parseExrHeader } from './exr-decoder'
 import { decompressDeflateBytes } from './stream-decompress'
@@ -65,6 +66,9 @@ export interface InspectResult {
   readonly image?: InspectImage
   readonly document?: InspectDocumentContent
   readonly nativeAudioExt?: string
+  /** WPD 等加密文档：前端展示密码输入并重新调用解析器。 */
+  readonly needsPassword?: boolean
+  readonly wrongPassword?: boolean
 }
 
 const utf8 = new TextDecoder('utf-8')
@@ -743,7 +747,24 @@ function collectWpdDocument(value: unknown): InspectDocumentContent {
   return { paragraphs, tables }
 }
 
-async function parseWpd(bytes: Uint8Array): Promise<InspectResult> {
+function decodeZipXmlText(xml: string): string {
+  return xml
+    .replace(/<\?[\s\S]*?\?>/g, ' ')
+    .replace(/<(w:p|p|paragraph|br|line)[^>]*>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/[ \t]+/g, ' ')
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join('\n')
+}
+
+async function parseWpd(bytes: Uint8Array, password?: string): Promise<InspectResult> {
   const fields: InspectField[] = [{ label: '文件大小', value: fmtBytes(bytes.length) }]
   const isZip = hasBytes(bytes, 0, [0x50, 0x4b, 0x03, 0x04])
   if (hasBytes(bytes, 0, [0xff, 0x57, 0x50, 0x43])) {
@@ -756,17 +777,76 @@ async function parseWpd(bytes: Uint8Array): Promise<InspectResult> {
     throw new Error('不是有效的 WordPerfect 文档(缺少 ÿWPC 头或 ZIP 容器)')
   }
   if (isZip) {
-    return {
-      kind: 'wpd',
-      title: 'WordPerfect 文档',
-      subtitle: '已识别 ZIP 复合容器结构；新版封装正文需 WordPerfect 本体解析',
-      fields,
-      sections: [],
+    try {
+      const zip = await JSZip.loadAsync(bytes)
+      const names = Object.keys(zip.files).filter((name) => !zip.files[name]?.dir)
+      let bestText = ''
+      let bestName = ''
+      for (const name of names) {
+        if (names.length > 0 && !/\.(xml|html?|txt|rtf|xhtml)$/i.test(name)) continue
+        const raw = await zip.files[name]?.async('uint8array')
+        if (!raw || raw.length === 0 || raw.length > 8 * 1024 * 1024) continue
+        const decoded = /\.xml$|\.html?$/i.test(name)
+          ? decodeZipXmlText(utf8.decode(raw))
+          : utf8.decode(raw).trim()
+        if (decoded.length > bestText.length) {
+          bestText = decoded
+          bestName = name
+        }
+      }
+      fields.push({ label: '容器条目', value: `${names.length} 个` })
+      fields.push({
+        label: '条目清单',
+        value: names.slice(0, 20).join('、') + (names.length > 20 ? ` 等 ${names.length} 个` : ''),
+      })
+      if (bestText) {
+        const paragraphs = bestText
+          .split(/\n+/)
+          .map((line) => line.trim())
+          .filter(Boolean)
+        fields.push({ label: '正文来源', value: bestName })
+        fields.push({ label: '正文段落', value: `${paragraphs.length} 段` })
+        return {
+          kind: 'wpd',
+          title: 'WordPerfect 文档',
+          subtitle: `已从 ZIP 复合容器解析正文（${paragraphs.length} 段）`,
+          fields,
+          sections: [],
+          document: { paragraphs, tables: [] },
+        }
+      }
+      return {
+        kind: 'wpd',
+        title: 'WordPerfect 文档',
+        subtitle: `已读取 ZIP 复合容器目录（${names.length} 个条目），未发现可直接显示的文本正文`,
+        fields,
+        sections: [
+          {
+            title: 'ZIP 容器条目',
+            columns: ['路径', '大小'],
+            rows: names.slice(0, 400).map((name) => {
+              const entry = zip.files[name]
+              const size = Number((entry as { _data?: { uncompressedSize?: number } } | undefined)?._data?.uncompressedSize ?? 0)
+              return [name, fmtBytes(size)]
+            }),
+          },
+        ],
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      fields.push({ label: 'ZIP 解析', value: `容器读取失败：${message}` })
+      return {
+        kind: 'wpd',
+        title: 'WordPerfect 文档',
+        subtitle: '已识别 ZIP 复合容器结构，但无法读取条目或正文',
+        fields,
+        sections: [],
+      }
     }
   }
   try {
     const mod = await import('wpd-codec')
-    const doc = mod.readWpdContent(bytes) as unknown as WpdDocumentLike
+    const doc = mod.readWpdContent(bytes, { password }) as unknown as WpdDocumentLike
     const content = collectWpdDocument(doc)
     if (content.paragraphs.length > 0 || content.tables.length > 0) {
       fields.push({ label: '正文段落', value: `${content.paragraphs.length} 段` })
@@ -790,22 +870,31 @@ async function parseWpd(bytes: Uint8Array): Promise<InspectResult> {
   } catch (error) {
     const name = error instanceof Error ? error.name : ''
     const message = error instanceof Error ? error.message : String(error)
+    const wrongPassword = name.includes('WrongPassword')
     const encrypted =
+      wrongPassword ||
       name.includes('Encrypted') ||
-      name.includes('WrongPassword') ||
       /encrypted|password/i.test(message)
     fields.push({
       label: '正文解析',
-      value: encrypted ? '文档已加密，需要密码才能读取正文' : `正文解码失败：${message}`,
+      value: wrongPassword
+        ? '密码不正确，或该文件使用增强加密模式（当前暂不支持）'
+        : encrypted
+          ? '文档已加密，需要密码才能读取正文'
+          : `正文解码失败：${message}`,
     })
     return {
       kind: 'wpd',
       title: 'WordPerfect 文档',
       subtitle: encrypted
-        ? '已识别 WordPerfect 文件结构；文档已加密，当前仅展示结构与元数据'
+        ? wrongPassword
+          ? 'WPD 文档密码不匹配，或使用了当前暂不支持的增强加密模式'
+          : 'WPD 文档已加密，请输入密码解锁正文'
         : '已识别 WordPerfect 文件结构；当前仅展示结构与元数据',
       fields,
       sections: [],
+      needsPassword: encrypted,
+      wrongPassword,
     }
   }
 }
@@ -1587,6 +1676,7 @@ async function parseTorrent(bytes: Uint8Array): Promise<InspectResult> {
 export async function inspectAdvancedFormat(
   ext: string,
   bytes: Uint8Array,
+  password?: string,
 ): Promise<InspectResult> {
   switch (ext) {
     case 'exr':
@@ -1605,7 +1695,7 @@ export async function inspectAdvancedFormat(
     case 'djv':
       return parseDjvu(bytes)
     case 'wpd':
-      return parseWpd(bytes)
+      return parseWpd(bytes, password)
     case 'hwp':
     case 'hwt':
       return parseHwp(bytes)

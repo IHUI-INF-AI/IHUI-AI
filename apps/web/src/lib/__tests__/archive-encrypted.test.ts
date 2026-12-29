@@ -68,6 +68,30 @@ Encrypted = -
     expect(parsed.note).toContain('含 1 个加密条目')
   })
 
+  it('HFS/APFS 文件带 Alternate Stream = - 时不过滤，仅跳过真正的附加流 +', () => {
+    const output = `7-Zip (z) 24.09 (LE)
+--
+Path = /in/test.dmg
+Type = Dmg
+
+----------
+Path = Stats/Stats.app/Contents/Info.plist
+Size = 1024
+Folder = -
+Alternate Stream = -
+
+Path = Stats/Stats.app/Contents/Info.plist:com.apple.provenance
+Size = 11
+Folder = -
+Alternate Stream = +
+`
+    const parsed = parseSevenZipSltOutput(output, 'Stats.dmg')
+    expect(parsed.entries).toEqual([
+      { path: 'Stats/Stats.app/Contents/Info.plist', size: 1024, dir: false },
+    ])
+    expect(parsed.note).toContain('DMG 磁盘映像')
+  })
+
   it('识别加密目录头(0x17 + 7zAES)，未加密压缩头不误报', () => {
     const encrypted = base64Bytes(ENCRYPTED_HEADER_7Z)
     const normal = base64Bytes(NORMAL_7Z)

@@ -307,6 +307,7 @@ const ARCHIVE_EXTS: ReadonlySet<string> = new Set([
   'tbz2',
   'tzst',
   'rpm',
+  'dmg',
 ])
 /** 数据库档:纯前端解析 SQLite 3 表结构与前 200 行(SqlitePreview)。 */
 const DATABASE_EXTS: ReadonlySet<string> = new Set(['sqlite', 'sqlite3', 'db'])
@@ -327,7 +328,6 @@ const INSPECT_EXTS: ReadonlySet<string> = new Set([
   'wpd',
   'hwp',
   'hwt',
-  'dmg',
   'wma',
   'ape',
   'amr',
@@ -953,6 +953,9 @@ export function containerDocumentKindOf(ext: string): 'xps' | 'iwork' | null {
 /** 判型(封闭集;未知档一律落 download,由渲染器给"不支持预览 + 下载"出口)。 */
 export function previewKindOf(ext: string): PreviewKind {
   const normalized = ext.replace(/^\./, '').toLowerCase()
+  // EXR/JP2/JXL 等上传 MIME 档也在共享图片映射里，但浏览器不能原生显示；
+  // 它们必须先落 inspect 走专用解码/信息卡，不能被 image 分支截走。
+  if (INSPECT_EXTS.has(normalized)) return 'inspect'
   if (IMAGE_EXTS.has(normalized)) return 'image'
   if (VIDEO_EXTS.has(normalized)) return 'video'
   if (AUDIO_EXTS.has(normalized)) return 'audio'
@@ -964,7 +967,6 @@ export function previewKindOf(ext: string): PreviewKind {
   if (FONT_EXTS.has(normalized)) return 'font'
   if (DATABASE_EXTS.has(normalized)) return 'database'
   if (DATASET_EXTS.has(normalized)) return 'dataset'
-  if (INSPECT_EXTS.has(normalized)) return 'inspect'
   if (ARCHIVE_EXTS.has(normalized)) return 'archive'
   if (EPUB_EXTS.has(normalized)) return 'epub'
   if (EMAIL_EXTS.has(normalized)) return 'email'

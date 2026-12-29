@@ -38,6 +38,7 @@ export type ArchiveKind =
   | 'bz2'
   | 'zst'
   | 'rpm'
+  | 'dmg'
 
 export interface ArchiveEntry {
   /** 归档内路径(展示与选择用,已去掉开头的 ./ 与 /) */
@@ -1064,6 +1065,14 @@ export async function openArchive(
     }
   }
   if (kind === 'iso') return buildIsoListing(bytes)
+  if (kind === 'dmg') {
+    if (!canUseWasmArchiveEngine()) {
+      throw new Error('当前环境不支持加载 DMG 解包引擎（需要浏览器/桌面端环境）')
+    }
+    const source = sourceName && /\.[a-z0-9]+$/i.test(sourceName) ? sourceName : `${sourceName || 'disk'}.dmg`
+    const data = await listArchiveWithWasm(bytes, source)
+    return listingFromWasm(data, bytes, source)
+  }
   if (kind === 'cab') return buildCabListing(bytes)
   if (kind === 'cpio') return buildCpioListing(bytes)
   if (kind === 'ar') return buildArListing(bytes)
