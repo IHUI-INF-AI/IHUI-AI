@@ -20,7 +20,6 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
 import { stylesheetLinks } from './lib/edge-bundle-shared.mjs'
-import { isRemoteSessionActive } from './lib/remote-session-guard.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = join(HERE, '..', '..')
@@ -497,12 +496,6 @@ async function syncEdgeScriptVersion() {
     }
     if (!(await waitDeployIdle(300000))) {
       log(`deploy in progress -> defer edge code restart ${target.service} until deploy finishes`)
-      continue
-    }
-    // 2026-12-29：边缘进程承载 /ws/remote 代理，重启必断正在使用的远控会话；有 viewer 在场先让路，
-    // 下一分钟再试（不阻塞本守护，也不写 hash 基线，保证会话结束后仍会滚动重启收敛）。
-    if (isRemoteSessionActive()) {
-      log(`REMOTE-GUARD remote control session active -> defer edge code restart ${target.service} until idle`)
       continue
     }
     const hashBeforeRestart = edgeScriptHash()

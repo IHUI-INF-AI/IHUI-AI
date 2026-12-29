@@ -70,7 +70,6 @@ import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { waitForRemoteSessionsIdle } from './lib/remote-session-guard.mjs'
 
 // 路径唯一真相源：scripts/lib/nssm-path.mjs（支持 IHUI_NSSM / IHUI_NSSM_PATH 覆盖，测试注入假 nssm 仍生效）
 const NSSM = NSSM_EXE
@@ -812,16 +811,6 @@ async function main() {
   }
 
   // ── 4. 原子切流 ────────────────────────────────────────────────────────────
-  // 2026-12-29 远控会话避让：/ws/remote 的房间/协助码都活在本 API 进程内存里，切色必让
-  // 被控端 3 条 lane 与控制端 WS 全断并重新配对（实测每次卡 5~8 秒）。API 形态在真正写
-  // 状态文件前等所有远程控制 viewer 会话结束（连续 3 秒空闲才切），期间旧色继续全量服务、
-  // 新色已在另一端口健康待命；只延后切流，不中断正在使用的远控。web 形态不影响远控不等待。
-  if (target !== oldColor && !isWebForm) {
-    await waitForRemoteSessionsIdle({
-      quietMs: 3000,
-      log: (m) => log('INFO', `[REMOTE-GUARD] ${m}`),
-    })
-  }
   if (target !== oldColor) {
     writeStateAtomic(target, ports)
     log('INFO', `状态已切换 active=${target}(router 1s 内生效)`)

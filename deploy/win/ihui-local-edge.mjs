@@ -24,10 +24,6 @@ import { existsSync, readFileSync, statSync, writeFileSync, openSync, fstatSync,
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  clearRemoteSessionPresence,
-  writeRemoteSessionPresence,
-} from './lib/remote-session-guard.mjs'
-import {
   createApkBufferCache,
   isDirectDownloadPath,
   MAX_CACHED_APK_BYTES,
@@ -3110,23 +3106,6 @@ let lastUserRequestAt = 0
 // 远程控制 WS（/ws/remote）活跃连接数：视频/输入对尾延迟极敏感，活跃期间让后台预热
 // 全部让路（原先只认 HTTP 冷页面回源，远控页面加载 800ms 后预热又全速开跑，压垮事件循环）。
 let activeRemoteWsSockets = 0
-// 2026-12-29：把本边缘实例的活跃 viewer 数写进 deploy/run/remote-sessions/<key>.json，
-// 供部署切流/边缘重启前守卫让路（远程控制房间在 API 进程内存里，切 API 必断流）。
-const remoteSessionPresenceKey = isMainThread ? `edge-${process.pid}-${process.env.IHUI_EDGE_ROLE || 'local'}` : ''
-function syncRemoteSessionPresence() {
-  if (!remoteSessionPresenceKey) return
-  writeRemoteSessionPresence(remoteSessionPresenceKey, activeRemoteWsSockets)
-}
-let remoteSessionPresenceTimer = null
-if (remoteSessionPresenceKey) {
-  syncRemoteSessionPresence()
-  remoteSessionPresenceTimer = setInterval(syncRemoteSessionPresence, 1000)
-  remoteSessionPresenceTimer.unref?.()
-  process.once('exit', () => {
-    try { clearInterval(remoteSessionPresenceTimer) } catch { /* 已清理 */ }
-    clearRemoteSessionPresence(remoteSessionPresenceKey)
-  })
-}
 // 快照恢复后的首访静默窗：先让真实首访以毫秒级命中，再启动后台补热缺失桶，避免刚恢复就被预热任务抢占。
 let prewarmQuietUntil = 0
 // 公开页与匿名应用壳的后台预热共享同一张上游并发闸（默认 2 路）：
@@ -10492,12 +10471,8 @@ function attachUpgradeHandler(server) {
       if (!remoteCounted) return
       remoteCounted = false
       activeRemoteWsSockets = Math.max(0, activeRemoteWsSockets - 1)
-      syncRemoteSessionPresence()
     }
-    if (isRemoteWs) {
-      activeRemoteWsSockets += 1
-      syncRemoteSessionPresence()
-    }
+    if (isRemoteWs) activeRemoteWsSockets += 1
     socket.once('close', releaseRemoteWs)
     socket.once('error', releaseRemoteWs)
     const upstream = http.request({
@@ -10581,13 +10556,9 @@ function pruneEdgeCachesForHeap(forceHard = false) {
     trimMapOldest(flightLiveCache, ratio, 300) +
     trimMapOldest(flightI18nAssetCache, ratio, 500) +
     trimMapOldest(i18nCache, ratio, 60)
-  const remoteBusy = activeRemoteWsSockets > 0
-  // 强制 GC 是整段事件循环停顿（大堆时数秒），远控会话期间跳过：宁可不回收，也不让视频/心跳卡住。
-  if (!remoteBusy) {
-    try { edgeForceGc?.() } catch { /* 忽略回收异常 */ }
-  }
+  try { edgeForceGc?.() } catch { /* 忽略回收异常 */ }
   const after = process.memoryUsage()
-  console.warn(`[edge] mem heap=${Math.round(after.heapUsed / 1048576)}MB ext=${Math.round((after.external + after.arrayBuffers) / 1048576)}MB rss=${Math.round(after.rss / 1048576)}MB 超软限 ${EDGE_HEAP_SOFT_LIMIT_MB}MB，LRU 腾出 ${removed} 条缓存${remoteBusy ? '（远控会话中跳过强制 GC）' : ''}`)
+  console.warn(`[edge] mem heap=${Math.round(after.heapUsed / 1048576)}MB ext=${Math.round((after.external + after.arrayBuffers) / 1048576)}MB rss=${Math.round(after.rss / 1048576)}MB 超软限 ${EDGE_HEAP_SOFT_LIMIT_MB}MB，LRU 腾出 ${removed} 条缓存`)
 }
 const edgeHeapPruneTimer = setInterval(() => pruneEdgeCachesForHeap(false), 5000)
 edgeHeapPruneTimer.unref?.()

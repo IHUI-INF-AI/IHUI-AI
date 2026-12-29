@@ -103,6 +103,7 @@ export function OfficeFilePreviewScreen() {
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
   const [selectedRecordIds, setSelectedRecordIds] = useState<string[]>([])
+  const [bitableQuery, setBitableQuery] = useState('')
   const [multiPicker, setMultiPicker] = useState<{ recordId: string; fieldId: string } | null>(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -119,6 +120,7 @@ export function OfficeFilePreviewScreen() {
     setLinkFromId(null)
     setViewIndex(0)
     setSelectedRecordIds([])
+    setBitableQuery('')
     setMultiPicker(null)
     setDirty(false)
     setSaveHint('')
@@ -215,7 +217,7 @@ export function OfficeFilePreviewScreen() {
   const activeTable = bitable ? (bitable.tables[tableIndex] ?? bitable.tables[0]) : undefined
   const activeView = activeTable ? (activeTable.views[viewIndex] ?? activeTable.views[0] ?? null) : null
   const visibleBitableRecords = activeTable
-    ? queryBitableRecords(activeTable, activeView, '', bitable ?? undefined).slice(0, 100)
+    ? queryBitableRecords(activeTable, activeView, bitableQuery, bitable ?? undefined).slice(0, 100)
     : []
   const multiPickerField = activeTable && multiPicker
     ? (activeTable.fields.find((field) => field.id === multiPicker.fieldId) ?? null)
@@ -949,6 +951,14 @@ export function OfficeFilePreviewScreen() {
                 </Text>
               ) : null}
             </View>
+          ) : null}
+          {activeTable ? (
+            <TextInput
+              className="mb-2 rounded border border-border px-2 py-1 text-xs text-foreground"
+              value={bitableQuery}
+              placeholder="搜索记录"
+              onChangeText={setBitableQuery}
+            />
           ) : null}
           <ScrollView horizontal>
             <View>
