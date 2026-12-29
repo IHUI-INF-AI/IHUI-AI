@@ -37,7 +37,7 @@ import {
   type WikiTreeNode,
   type WikiTrashItem,
 } from '@ihui/api-client/endpoints/wiki'
-import { ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, TextField } from '@ihui/rn-app'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -474,7 +474,7 @@ export function WikiScreen() {
                   style={{
                     fontSize: rnType.title.size,
                     lineHeight: rnType.title.lineHeight,
-                    fontWeight: '600',
+                    fontWeight: FONT_WEIGHTS.semibold,
                   }}
                   value={title}
                   onChangeText={setTitle}

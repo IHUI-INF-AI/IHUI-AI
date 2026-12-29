@@ -101,8 +101,8 @@ export const VP_TRACK_HEIGHT_PX = 4
 /** 进度条命中行的可见高度(RN 原 `h-1.5` = 6)。只作为命中补差的被减数,小程序无自绘进度条。 */
 export const VP_PROGRESS_ROW_HEIGHT_PX = 6
 
-/** 错误文案字号(逻辑 px,原端内 Tailwind `text-sm` = 14);共享播放器核与 RN/小程序同吃一档。 */
-export const VP_ERROR_FONT_PX = 14
+/** 错误文案字号(逻辑 px,取正文档 body=14,原 Tailwind `text-sm`);共享播放器核与 RN/小程序同吃一档。 */
+export const VP_ERROR_FONT_PX = rnType.body.size
 
 /** 错误文案横向留白(逻辑 px,原端内 Tailwind `px-4` = 16);共享播放器核唯一取数点。 */
 export const VP_ERROR_TEXT_PADDING_PX = rnSpacing.lg
