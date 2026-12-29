@@ -60,5 +60,56 @@ class HostLaneReaderTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(failed, [])
 
 
+class HostLaneHealTest(unittest.IsolatedAsyncioTestCase):
+    async def test_retries_missing_lanes_until_all_connected(self):
+        missing = [(1, "ws://lane1"), (2, "ws://lane2")]
+        attempts = []
+        adopted = []
+
+        async def connect(url, timeout=4.5):
+            attempts.append((url, timeout))
+            if len(attempts) == 1:
+                raise asyncio.TimeoutError("edge restarting")
+            return f"ws-{url}"
+
+        def on_connected(index, ws):
+            adopted.append((index, ws))
+
+        await asyncio.wait_for(
+            host.connect_missing_host_lanes(
+                missing,
+                connect,
+                on_connected,
+                initial_delay=0,
+                retry_delay=0,
+            ),
+            timeout=2.0,
+        )
+        self.assertEqual(missing, [])
+        self.assertEqual(attempts, [("ws://lane1", 4.5), ("ws://lane1", 4.5), ("ws://lane2", 4.5)])
+        self.assertEqual(adopted, [(1, "ws-ws://lane1"), (2, "ws-ws://lane2")])
+
+    async def test_cancel_during_retry_does_not_leak_or_hang(self):
+        missing = [(1, "ws://lane1")]
+
+        async def connect(url, timeout=4.5):
+            await asyncio.Event().wait()
+
+        task = asyncio.create_task(
+            host.connect_missing_host_lanes(
+                missing,
+                connect,
+                lambda *_: None,
+                initial_delay=0,
+                retry_delay=0,
+            )
+        )
+        await asyncio.sleep(0)
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        self.assertEqual(missing, [(1, "ws://lane1")])
+
+
 if __name__ == "__main__":
     unittest.main()
