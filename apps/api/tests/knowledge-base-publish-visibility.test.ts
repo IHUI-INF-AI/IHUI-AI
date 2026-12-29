@@ -60,7 +60,7 @@ vi.mock('drizzle-orm', () => ({
   and: (...args: Cond[]) => ({ op: 'and', args }),
   asc: (col: unknown) => ({ op: 'asc', col }),
   desc: (col: unknown) => ({ op: 'desc', col }),
-  sql: (strs: TemplateStringsArray, ...vals: unknown[]) => ({ op: 'sql', vals }),
+  sql: (_strs: TemplateStringsArray, ...vals: unknown[]) => ({ op: 'sql', vals }),
 }))
 
 vi.mock('@ihui/database', () => ({

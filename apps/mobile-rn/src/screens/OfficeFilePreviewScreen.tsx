@@ -33,9 +33,12 @@ import {
 
 const BOARD_COLORS = ['#fde68a', '#bfdbfe', '#bbf7d0', '#fecaca', '#ddd6fe']
 import {
+  addBitableField,
+  addBitableRecord,
   isBitableComputedField,
   isBitableSystemField,
   parseBitable,
+  removeBitableRecord,
   serializeBitable,
   updateBitableCell,
   type BitableDoc,
@@ -575,6 +578,21 @@ export function OfficeFilePreviewScreen() {
                           />
                         )
                       })}
+                      <Text
+                        className="w-10 text-xs text-red-500"
+                        onPress={() => {
+                          setDirty(true)
+                          setSaveHint('')
+                          setSaveError('')
+                          setBitable((current) =>
+                            current
+                              ? removeBitableRecord(current, activeTable.id, record.id)
+                              : current,
+                          )
+                        }}
+                      >
+                        删
+                      </Text>
                     </View>
                   ))}
                 </>
@@ -583,6 +601,43 @@ export function OfficeFilePreviewScreen() {
               )}
             </View>
           </ScrollView>
+          {activeTable ? (
+            <View className="mt-3 flex-row gap-4">
+              <Text
+                className="text-sm text-primary"
+                onPress={() => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  setBitable((current) =>
+                    current ? addBitableRecord(current, activeTable.id) : current,
+                  )
+                }}
+              >
+                ＋ 添加记录
+              </Text>
+              <Text
+                className="text-sm text-primary"
+                onPress={() => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  setBitable((current) =>
+                    current
+                      ? addBitableField(
+                          current,
+                          activeTable.id,
+                          `字段${activeTable.fields.length + 1}`,
+                          'text',
+                        )
+                      : current,
+                  )
+                }}
+              >
+                ＋ 添加字段
+              </Text>
+            </View>
+          ) : null}
         </ScrollView>
       ) : (
         <View className="flex-1 items-center justify-center p-6">

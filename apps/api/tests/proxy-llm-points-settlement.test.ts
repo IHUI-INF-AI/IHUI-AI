@@ -12,17 +12,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  recordAiCost: vi.fn(async () => ({ cost: 1, currency: 'CNY' })),
-  settleLlmPointsUsage: vi.fn(async () => ({
+  recordAiCost: vi.fn(async (..._args: any[]) => ({ cost: 1, currency: 'CNY' })),
+  settleLlmPointsUsage: vi.fn(async (..._args: any[]) => ({
     deducted: 3,
     remaining: 100,
     shortfall: 0,
     alreadySettled: false,
     quote: { points: 3, multiplier: 1 },
   })),
-  ensureLlmPointsBalance: vi.fn(async () => true),
-  readMaxCompletionTokens: vi.fn(() => 4096),
-  releasePointsHold: vi.fn(async () => 0),
+  ensureLlmPointsBalance: vi.fn(async (..._args: any[]): Promise<boolean> => true),
+  readMaxCompletionTokens: vi.fn((..._args: any[]) => 4096),
+  releasePointsHold: vi.fn(async (..._args: any[]) => 0),
 }))
 
 vi.mock('../src/plugins/ai-cost.js', () => ({

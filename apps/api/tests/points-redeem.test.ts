@@ -57,7 +57,6 @@ import { otherRoutes as frontendStubOtherRoutes } from '../src/routes/other/inde
 const USER_ID = '00000000-0000-4000-8000-000000000001'
 const PREFIX = '/api'
 // 每日赠送按中国时区切日;夹具给出“今天已发放 0 赠送”的行,避免再走 update/回读分支。
-const TODAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai' }).format(new Date())
 
 function mockAuthed(userId: string = USER_ID) {
   mockAuthenticate.mockImplementation(
@@ -72,10 +71,6 @@ function mockUnauthed() {
   const err = new Error('Authentication required')
   ;(err as Error & { statusCode: number }).statusCode = 401
   mockAuthenticate.mockRejectedValue(err)
-}
-
-function enqueue(...results: unknown[][]) {
-  dbQueue.items.push(...results)
 }
 
 describe('points-redeem route — /api/points/redeem', () => {

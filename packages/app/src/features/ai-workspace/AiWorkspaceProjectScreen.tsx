@@ -80,6 +80,7 @@ export function AiWorkspaceProjectScreen({
   onRemove,
   onConvert,
   onPreviewOfficeFile,
+  onCreateOfficeFile,
   onCloseConvertResult,
   colorScheme = 'light',
 }: AiWorkspaceProjectScreenProps) {
@@ -259,6 +260,29 @@ export function AiWorkspaceProjectScreen({
                 {uploading ? t('aiWorkspace.uploading') : t('aiWorkspace.upload')}
               </Text>
             </Button>
+          ) : null}
+
+          {onCreateOfficeFile ? (
+            <View style={styles.fileActions}>
+              {(
+                [
+                  { kind: 'mindnote', label: '思维笔记' },
+                  { kind: 'board', label: '画板' },
+                  { kind: 'ibase', label: '多维表格' },
+                ] as const
+              ).map((item) => (
+                <Button
+                  key={item.kind}
+                  variant="outline"
+                  size="sm"
+                  style={styles.actionBtn}
+                  onPress={() => onCreateOfficeFile(item.kind)}
+                  disabled={uploading}
+                >
+                  <Text style={styles.actionBtnText}>{'＋ ' + item.label}</Text>
+                </Button>
+              ))}
+            </View>
           ) : null}
 
           <ErrorToast message={uploadError} />

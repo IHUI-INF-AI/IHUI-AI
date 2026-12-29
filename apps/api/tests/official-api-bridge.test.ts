@@ -5,10 +5,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
-  findOfficialTarget: vi.fn(async () => null),
+  findOfficialTarget: vi.fn(async (..._args: any[]): Promise<any> => null),
   evaluate: vi.fn(),
   close: vi.fn(),
-  invokeMedicalServerApi: vi.fn(async () => null),
+  invokeMedicalServerApi: vi.fn(async (..._args: any[]): Promise<any> => null),
   hasMedicalServerSession: vi.fn(async () => false),
 }))
 

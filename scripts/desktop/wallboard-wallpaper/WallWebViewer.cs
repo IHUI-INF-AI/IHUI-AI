@@ -480,6 +480,8 @@ namespace IHUIWallpaper
         private const string WallpaperCss =
             "html:has(.wb-root,.quant-live-header-aura) [data-global-topbar]{display:none!important}" +
             "html:has(.wb-root,.quant-live-header-aura) nav.admin-workspace-nav{display:none!important}" +
+            // 隐藏顶栏后补回与正常工作区一致的上方小间距（0.5rem，与右/下 8px 缓冲一致），工作区卡片顶部不再贴屏幕边
+            "html:has(.wb-root,.quant-live-header-aura) div:has(> [data-workspace-card]){padding-top:.5rem!important}" +
             "html:has(.wb-root,.quant-live-header-aura) .wb-scroll-host{scrollbar-width:none}" +
             "html:has(.wb-root,.quant-live-header-aura) .wb-scroll-host::-webkit-scrollbar{display:none!important}" +
             "html:has(.wb-root) .wb-header [role=tablist]>button:first-child{display:none!important}" +

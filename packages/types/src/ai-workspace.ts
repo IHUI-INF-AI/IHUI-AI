@@ -80,6 +80,8 @@ export interface AiWorkspaceConvertResult {
  * AiWorkspaceProjectScreen 受控 props 契约。
  * 取数、登录态、上传/删除/转换的副作用全在宿主 wrapper；共享屏只渲染 + 回调。
  */
+export type OfficeCreateKind = 'mindnote' | 'board' | 'ibase'
+
 export interface AiWorkspaceProjectScreenProps {
   t: TFunction
   /** 项目详情；`null` + 非 loading 且无 error ⇒ 渲染「项目不存在」 */
@@ -128,6 +130,8 @@ export interface AiWorkspaceProjectScreenProps {
   onConvert?: (file: AiWorkspaceFile) => void
   /** 预览办公文件（.imind / .iboard / .ibase；未接线则不渲染该键） */
   onPreviewOfficeFile?: (file: AiWorkspaceFile) => void
+  /** 新建自有办公文件（思维笔记 / 画板 / 多维表格；未接线则不渲染新建键） */
+  onCreateOfficeFile?: (kind: OfficeCreateKind) => void
   /** 关闭转换结果卡（未接线则不渲染关闭键） */
   onCloseConvertResult?: () => void
   colorScheme?: 'light' | 'dark'

@@ -181,7 +181,7 @@ vi.mock('../src/utils/logger.js', () => ({
 }))
 
 // 站内信 mock(不连库;校验"下一级审批人被通知")
-const createNotification = vi.fn(async () => ({ id: 'notif-1' }))
+const createNotification = vi.fn(async (..._args: any[]) => ({ id: 'notif-1' }))
 vi.mock('../src/db/notification-queries.js', () => ({
   createNotification: (...args: unknown[]) => createNotification(...(args as [])),
 }))
