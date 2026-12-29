@@ -1566,6 +1566,7 @@ export function BitableGrid({
                       key={icon}
                       variant="ghost"
                       size="icon-sm"
+                      aria-label={`${t('bitableChangeIcon')} ${icon}`}
                       onClick={() => {
                         patch((current) => setBitableTableIcon(current, table.id, icon))
                         setIconPickerOpen(false)

@@ -89,7 +89,9 @@ export default function WikiPage() {
   const [content, setContent] = React.useState('')
   const [visibility, setVisibility] = React.useState<'inherit' | 'private' | 'public'>('inherit')
   const [newSpaceName, setNewSpaceName] = React.useState('')
-  const [newSpaceTemplate, setNewSpaceTemplate] = React.useState<'blank' | 'team' | 'project'>('blank')
+  const [newSpaceTemplate, setNewSpaceTemplate] = React.useState<'blank' | 'team' | 'project'>(
+    'blank',
+  )
   const [newPageTitle, setNewPageTitle] = React.useState('')
   const [trash, setTrash] = React.useState<WikiTrashItem[] | null>(null)
   const [versions, setVersions] = React.useState<WikiPageVersionSummaryDTO[] | null>(null)
@@ -370,7 +372,12 @@ export default function WikiPage() {
               onChange={(e) => setNewSpaceName(e.target.value)}
               placeholder="新建知识库名称"
             />
-            <Button size="sm" onClick={() => void handleCreateSpace()} disabled={saving}>
+            <Button
+              size="sm"
+              aria-label="新建知识库"
+              onClick={() => void handleCreateSpace()}
+              disabled={saving}
+            >
               <Plus className="h-4 w-4" />
             </Button>
           </div>
@@ -378,9 +385,7 @@ export default function WikiPage() {
             aria-label="知识库模板"
             className="h-8 rounded-md border border-border bg-background px-2 text-sm"
             value={newSpaceTemplate}
-            onChange={(e) =>
-              setNewSpaceTemplate(e.target.value as 'blank' | 'team' | 'project')
-            }
+            onChange={(e) => setNewSpaceTemplate(e.target.value as 'blank' | 'team' | 'project')}
           >
             <option value="blank">空白知识库</option>
             <option value="team">团队协作模板</option>
@@ -405,7 +410,9 @@ export default function WikiPage() {
                 </li>
               ))}
               {spaces.length === 0 && (
-                <li className="font-[weight:inherit] text-body text-muted-foreground">还没有知识库，先新建一个吧</li>
+                <li className="font-[weight:inherit] text-body text-muted-foreground">
+                  还没有知识库，先新建一个吧
+                </li>
               )}
             </ul>
           )}
@@ -433,7 +440,9 @@ export default function WikiPage() {
                   />
                 ))}
                 {tree.length === 0 && (
-                  <p className="font-[weight:inherit] text-body text-muted-foreground">这个知识库还没有页面</p>
+                  <p className="font-[weight:inherit] text-body text-muted-foreground">
+                    这个知识库还没有页面
+                  </p>
                 )}
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
@@ -500,9 +509,7 @@ export default function WikiPage() {
                 aria-label="页面权限"
                 className="h-8 rounded-md border border-border bg-background px-2 text-sm"
                 value={visibility}
-                onChange={(e) =>
-                  setVisibility(e.target.value as 'inherit' | 'private' | 'public')
-                }
+                onChange={(e) => setVisibility(e.target.value as 'inherit' | 'private' | 'public')}
               >
                 <option value="inherit">权限随知识库</option>
                 <option value="private">仅创建者可见</option>

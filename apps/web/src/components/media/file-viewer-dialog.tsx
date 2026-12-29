@@ -7,19 +7,18 @@
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
-import {
-  Download,
-  FileText,
-  History,
-  MessageSquare,
-  Pencil,
-  Printer,
-  Share2,
-  Sparkles,
-} from 'lucide-react'
+import { Download, FileText, History, MessageSquare, Pencil, Printer, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
-import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import {
+  Loading,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  ShareGlyph,
+} from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import {
@@ -571,7 +570,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         data-testid="file-viewer-share"
                         className="gap-1.5"
                       >
-                        <Share2 className="h-4 w-4" />
+                        <ShareGlyph className="h-4 w-4" aria-hidden />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
                           {t('shareFile')}
                         </span>
