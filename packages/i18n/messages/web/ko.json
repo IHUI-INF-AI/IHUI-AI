@@ -25168,6 +25168,8 @@
       "bitableCsvImportAllSkipped": "가져올 레코드가 없어 {skipped}행을 건너뛰었습니다",
       "bitableRecordCopied": "레코드 내용을 복사했습니다",
       "bitableRecordLinkCopied": "레코드 링크를 복사했습니다",
+      "bitableCopyViewLink": "뷰 링크 복사",
+      "bitableViewLinkCopied": "뷰 링크를 복사했습니다",
       "bitableChangeIcon": "아이콘 변경",
       "bitableClearIcon": "아이콘 지우기",
       "bitableAdvancedPermission": "고급 권한",

@@ -21,6 +21,12 @@ export interface ShareLandingInput {
   error?: ShareLandingError
   /** 单记录分享：落地页展示的记录字段行 */
   recordLines?: Array<{ name: string; value: string }>
+  /** 视图分享：落地页展示该视图筛选/排序后的记录表 */
+  viewTable?: {
+    name: string
+    columns: string[]
+    rows: string[][]
+  }
 }
 
 function escapeHtml(raw: string): string {
@@ -77,8 +83,18 @@ export function renderShareLandingPage(input: ShareLandingInput): string {
           .map((line) => `<dt>${escapeHtml(line.name)}</dt><dd>${escapeHtml(line.value)}</dd>`)
           .join('')}</dl>`
       : ''
+    const viewBlock = input.viewTable
+      ? `<h2 class="view-title">${escapeHtml(input.viewTable.name)}</h2>` +
+        `<div class="vt-wrap"><table class="vt"><thead><tr>${input.viewTable.columns
+          .map((column) => `<th>${escapeHtml(column)}</th>`)
+          .join('')}</tr></thead><tbody>${input.viewTable.rows
+          .map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`)
+          .join('')}</tbody></table></div>` +
+        (input.viewTable.rows.length === 0 ? `<p class="muted">该视图暂无记录</p>` : '')
+      : ''
     body =
       `<h1>${title}</h1>` +
+      viewBlock +
       recordBlock +
       `<p class="muted">大小：${escapeHtml(formatSize(input.size))}</p>` +
       `<p class="muted">有效期：${escapeHtml(formatTime(input.expiresAt))}</p>` +
@@ -95,7 +111,9 @@ export function renderShareLandingPage(input: ShareLandingInput): string {
   :root{--radius-lg:8px;--radius-xl:12px}
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f7f9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#1f2329}
   main{width:min(92vw,420px);background:#fff;border:1px solid #e5e6eb;border-radius:var(--radius-xl);padding:28px 24px;box-sizing:border-box}
+  main.wide{width:min(96vw,960px)}
   h1{font-size:18px;margin:0 0 12px;word-break:break-all}
+  .view-title{font-size:15px;margin:4px 0 8px}
   .muted{color:#646a73;font-size:13px;margin:6px 0}
   .err{color:#d83931}
   .btn{display:inline-block;margin-top:14px;background:#1f2329;color:#fff;text-decoration:none;border-radius:var(--radius-lg);padding:9px 18px;font-size:14px}
@@ -105,9 +123,14 @@ export function renderShareLandingPage(input: ShareLandingInput): string {
   .rec{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:10px 0;max-height:50vh;overflow:auto}
   .rec dt{color:#646a73}
   .rec dd{margin:0;word-break:break-all}
+  .vt-wrap{overflow:auto;max-height:60vh;margin:10px 0;border:1px solid #e5e6eb;border-radius:var(--radius-lg)}
+  table.vt{border-collapse:collapse;width:100%;font-size:13px}
+  .vt th,.vt td{border-bottom:1px solid #e5e6eb;border-right:1px solid #e5e6eb;padding:6px 8px;text-align:left;vertical-align:top;white-space:pre-wrap;word-break:break-all}
+  .vt th{background:#f6f7f9;position:sticky;top:0}
+  .vt th:last-child,.vt td:last-child{border-right:0}
 </style>
 </head>
-<body><main>${body}</main></body>
+<body><main${input.viewTable ? ' class="wide"' : ''}>${body}</main></body>
 </html>`
 }
 

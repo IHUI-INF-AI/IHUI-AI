@@ -4120,6 +4120,13 @@
       "when": 1798524000000,
       "tag": "20261229140000_wiki_page_visibility",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 591,
+      "when": 1798560000000,
+      "tag": "20261229160000_restore_missing_legacy_tables",
+      "breakpoints": true
     }
   ]
 }

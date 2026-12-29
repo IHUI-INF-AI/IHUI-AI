@@ -96,7 +96,7 @@ function assertTable(table: string): void {
 const ALLOWED_ORDERS: Record<string, string> = {
   id_desc: '"id" DESC',
   id_asc: '"id" ASC',
-  priority_desc_id_desc: '"priority" DESC, "id" DESC',
+  priority_desc_id_desc: '"created_at" DESC, "id" DESC',
   created_desc: '"created_at" DESC',
   created_asc: '"created_at" ASC',
   updated_desc: '"updated_at" DESC',
@@ -111,55 +111,42 @@ const ALLOWED_ORDERS: Record<string, string> = {
  * `zhs_agent_use_detail` 在仓内无 DDL/写入契约，这里只列筛选与排序真正用到的列。
  */
 const READ_COLUMNS: Record<string, readonly string[]> = {
+  // 2026-12-29 按生产库真实列校正（原列清单是旧库假设，缺列致 foreach select 500）
   zhs_agent_need_task: [
     'id',
     'user_id',
-    'user_name',
     'agent_id',
-    'agent_name',
-    'title',
-    'description',
-    'type',
-    'priority',
-    'budget',
-    'deadline',
+    'task_name',
+    'task_desc',
+    'reward_tokens',
     'status',
-    'developer_id',
-    'developer_name',
-    'accept_time',
-    'complete_time',
-    'deliverable',
-    'remark',
+    'accept_user_id',
+    'deadline',
     'created_at',
     'updated_at',
   ],
   agent_upload: [
     'id',
-    'user_id',
-    'user_name',
     'agent_id',
-    'agent_name',
+    'user_id',
     'file_name',
-    'file_url',
-    'file_type',
+    'file_path',
     'file_size',
+    'file_type',
     'mime_type',
-    'ext',
-    'biz_type',
     'status',
+    'metadata',
     'created_at',
     'updated_at',
   ],
   zhs_agent_use_detail: ['id', 'user_id', 'agent_id', 'biz_type'],
   agent_rule_param: [
     'id',
-    'agent_rule_id',
+    'rule_id',
     'param_name',
-    'param_code',
     'param_type',
     'param_value',
-    'description',
-    'status',
+    'sort',
     'created_at',
     'updated_at',
   ],
@@ -179,16 +166,20 @@ const READ_COLUMNS: Record<string, readonly string[]> = {
   zhs_developer_link: [
     'id',
     'user_id',
-    'user_name',
-    'creator_id',
-    'creator_name',
-    'type',
-    'count',
-    'order_no',
-    'expires_at',
+    'coze_account_id',
+    'coze_account_name',
     'status',
     'created_at',
     'updated_at',
+    'expires_at',
+    'field1',
+    'field2',
+    'assigner',
+    'allocate_time',
+    'is_del',
+    'type',
+    'agent_account_id',
+    'agent_account_name',
   ],
 }
 
@@ -437,22 +428,13 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
   // -------------------------------------------------------------------------
   const needTaskCols = [
     'user_id',
-    'user_name',
     'agent_id',
-    'agent_name',
-    'title',
-    'description',
-    'type',
-    'priority',
-    'budget',
-    'deadline',
+    'task_name',
+    'task_desc',
+    'reward_tokens',
     'status',
-    'developer_id',
-    'developer_name',
-    'accept_time',
-    'complete_time',
-    'deliverable',
-    'remark',
+    'accept_user_id',
+    'deadline',
   ]
   const needTaskCreateSchema = buildInsertSchema(needTaskCols)
   server.get('/need-task/list', async (req, reply) => {
@@ -468,16 +450,14 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
     const { page, pageSize } = parsePaging(q)
     const conds: SQL[] = []
     if (q.status !== undefined) conds.push(sql`"status" = ${Number(q.status)}`)
-    if (q.type) conds.push(sql`"type" = ${q.type}`)
     if (q.user_id) conds.push(sql`"user_id" = ${q.user_id}`)
-    if (q.developer_id) conds.push(sql`"developer_id" = ${q.developer_id}`)
-    if (q.keyword) conds.push(sql`"title" ILIKE ${`%${q.keyword}%`}`)
+    if (q.keyword) conds.push(sql`"task_name" ILIKE ${`%${q.keyword}%`}`)
     try {
       const result = await rawList('zhs_agent_need_task', {
         page,
         pageSize,
         conds,
-        orderBy: 'priority_desc_id_desc',
+        orderBy: 'created_desc',
       })
       return reply.send(success(result))
     } catch (e) {
@@ -571,17 +551,14 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
   // -------------------------------------------------------------------------
   const uploadCols = [
     'user_id',
-    'user_name',
     'agent_id',
-    'agent_name',
     'file_name',
-    'file_url',
-    'file_type',
+    'file_path',
     'file_size',
+    'file_type',
     'mime_type',
-    'ext',
-    'biz_type',
     'status',
+    'metadata',
   ]
   const uploadCreateSchema = buildInsertSchema(uploadCols)
   server.get('/upload/list', async (req, reply) => {
@@ -596,7 +573,6 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
     const { page, pageSize } = parsePaging(q)
     const conds: SQL[] = [sql`"status" = '1'`]
     if (q.agent_id) conds.push(sql`"agent_id" = ${q.agent_id}`)
-    if (q.biz_type) conds.push(sql`"biz_type" = ${q.biz_type}`)
     if (q.file_type) conds.push(sql`"file_type" = ${q.file_type}`)
     // 2026-10-31 安全强化第 14 批:与 /usedetail/list 的 Bug 7 同型 —— 此前 user_id 直接
     // 进条件,任何登录用户传别人的 user_id 就能列出他人上传记录(file_url/文件名/归属)。
@@ -1462,13 +1438,11 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
   // Agent 规则参数 CRUD (raw SQL, legacy 表 agent_rule_param)
   // -------------------------------------------------------------------------
   const ruleParamCols = [
-    'agent_rule_id',
+    'rule_id',
     'param_name',
-    'param_code',
     'param_type',
     'param_value',
-    'description',
-    'status',
+    'sort',
   ]
   const ruleParamCreateSchema = buildInsertSchema(ruleParamCols)
   server.get('/rule-params/list', async (req, reply) => {
@@ -1480,8 +1454,7 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
     }
     const { page, pageSize } = parsePaging(q)
     const conds: SQL[] = []
-    if (q.agent_rule_id) conds.push(sql`"agent_rule_id" = ${q.agent_rule_id}`)
-    if (q.status !== undefined) conds.push(sql`"status" = ${Number(q.status)}`)
+    if (q.agent_rule_id) conds.push(sql`"rule_id" = ${q.agent_rule_id}`)
     try {
       const result = await rawList('agent_rule_param', { page, pageSize, conds })
       return reply.send(success(result))
@@ -1654,16 +1627,21 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
   // -------------------------------------------------------------------------
   const developerLinkCols = [
     'user_id',
-    'user_name',
-    'creator_id',
-    'creator_name',
-    'type',
-    'count',
-    'order_no',
-    'expires_at',
+    'coze_account_id',
+    'coze_account_name',
     'status',
+    'expires_at',
+    'field1',
+    'field2',
+    'assigner',
+    'allocate_time',
+    'is_del',
+    'type',
+    'agent_account_id',
+    'agent_account_name',
   ]
-  const developerLinkCreateSchema = buildInsertSchema(developerLinkCols)
+  // count 不是库列（仅用于按周期算 expires_at 的输入），纳入 schema 接收但 rawInsert 不写它
+  const developerLinkCreateSchema = buildInsertSchema([...developerLinkCols, 'count'])
   server.get('/developer/list', async (req, reply) => {
     const q = req.query as {
       page?: string
@@ -1739,7 +1717,7 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
     const { orderNo } = req.params as { orderNo: string }
     try {
       const rows = await db.execute(
-        sql`SELECT ${sql.raw(readProjection('zhs_developer_link'))} FROM ${sql.raw('"zhs_developer_link"')} WHERE "order_no" = ${orderNo} AND ${
+        sql`SELECT ${sql.raw(readProjection('zhs_developer_link'))} FROM ${sql.raw('"zhs_developer_link"')} WHERE ("coze_account_id" = ${orderNo} OR "id"::text = ${orderNo}) AND ${
           developerOwnerScope(req) ?? sql`true`
         } LIMIT 1`,
       )
@@ -1775,11 +1753,6 @@ const plugin: FastifyPluginAsync = async (server: FastifyInstance) => {
         count,
       )
       if (body.status === undefined) body.status = 1
-      if (!body.order_no) {
-        // 2026-07-21 安全审计加固:用 CSPRNG 替换 Math.random 生成开发者链接 order_no
-        // 原实现 6 位数字熵 10^6 = 20 位,攻击者枚举其他开发者链接 → 订单查询/支付绕过
-        body.order_no = generateOrderNumber('DEV')
-      }
       const row = await rawInsert('zhs_developer_link', developerLinkCols, body, reply)
       if (!row) return
       return reply.status(201).send(success(row))

@@ -25178,6 +25178,8 @@
       "bitableCsvImportAllSkipped": "沒有可匯入的記錄，略過 {skipped} 列",
       "bitableRecordCopied": "已複製記錄內容",
       "bitableRecordLinkCopied": "已複製記錄連結",
+      "bitableCopyViewLink": "複製檢視連結",
+      "bitableViewLinkCopied": "已複製檢視連結",
       "bitableChangeIcon": "變更圖示",
       "bitableClearIcon": "清除圖示",
       "bitableAdvancedPermission": "高級權限",

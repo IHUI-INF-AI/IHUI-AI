@@ -25178,6 +25178,8 @@
       "bitableCsvImportAllSkipped": "没有可导入的记录，跳过 {skipped} 行",
       "bitableRecordCopied": "已复制记录内容",
       "bitableRecordLinkCopied": "已复制记录链接",
+      "bitableCopyViewLink": "复制视图链接",
+      "bitableViewLinkCopied": "已复制视图链接",
       "bitableChangeIcon": "更改图标",
       "bitableClearIcon": "清除图标",
       "bitableAdvancedPermission": "高级权限",

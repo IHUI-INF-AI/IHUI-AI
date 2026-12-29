@@ -25163,6 +25163,8 @@
       "bitableCsvImportAllSkipped": "No records imported, skipped {skipped} rows",
       "bitableRecordCopied": "Record copied",
       "bitableRecordLinkCopied": "Record link copied",
+      "bitableCopyViewLink": "Copy view link",
+      "bitableViewLinkCopied": "View link copied",
       "bitableChangeIcon": "Change icon",
       "bitableClearIcon": "Clear icon",
       "bitableAdvancedPermission": "Advanced permissions",
