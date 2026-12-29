@@ -7,6 +7,7 @@
 import { X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Loading, Card, CardContent, Button, Input, Label } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 
 import type { AddressInput } from './types'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -74,15 +75,11 @@ export function AddressForm({
             onChange={(e) => onChange('detail', e.target.value)}
             required
           />
-          <label className="flex items-center gap-2 text-body">
-            <input
-              type="checkbox"
-              checked={!!editing.isDefault}
-              onChange={(e) => onChange('isDefault', e.target.checked)}
-              className="h-4 w-4 rounded-md"
-            />
-            {t('setDefault')}
-          </label>
+          <Checkbox
+            checked={!!editing.isDefault}
+            onChange={(checked) => onChange('isDefault', checked)}
+            label={t('setDefault')}
+          />
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={isPending}>
               {isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}

@@ -19,6 +19,7 @@ import {
   DialogFooter,
   Textarea,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { AttachmentsUpload } from '@/components/form/AttachmentsUpload'
 import type { Note, NoteForm } from './types'
 
@@ -77,15 +78,11 @@ export function NoteDialog({
               className="flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-body shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
             />
           </div>
-          <label className="flex cursor-pointer items-center gap-2 text-body">
-            <input
-              type="checkbox"
-              checked={form.isPublic}
-              onChange={(e) => setForm({ ...form, isPublic: e.target.checked })}
-              className="h-4 w-4 accent-primary"
-            />
-            {t('isPublic')}
-          </label>
+          <Checkbox
+            checked={form.isPublic}
+            onChange={(checked) => setForm({ ...form, isPublic: checked })}
+            label={t('isPublic')}
+          />
           <div className="space-y-2">
             <Label>{t('attachmentsField')}</Label>
             <AttachmentsUpload

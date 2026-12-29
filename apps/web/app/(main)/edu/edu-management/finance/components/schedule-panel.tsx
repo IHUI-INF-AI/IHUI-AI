@@ -28,6 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 
 /** 账期面板只依赖报名的展示字段，避免把整页的 RosterItem 类型拖进来。 */
 interface SchedulePanelRoster {
@@ -229,14 +230,11 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
                 />
               </div>
             ) : null}
-            <label className="flex items-center gap-2 text-label text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={replace}
-                onChange={(e) => setReplace(e.target.checked)}
-              />
-              {t('replaceSchedule')}
-            </label>
+            <Checkbox
+              checked={replace}
+              onChange={setReplace}
+              label={t('replaceSchedule')}
+            />
           </div>
         ) : null}
 

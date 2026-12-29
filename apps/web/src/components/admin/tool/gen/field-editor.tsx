@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { Plus } from 'lucide-react'
 import type { GenField, GenType, GenTypeMeta } from '@ihui/api-client'
 import { createClientId } from '@/lib/client-id'
@@ -126,15 +127,12 @@ export function FieldEditor({ fields, onChange, fieldTypes, disabled }: FieldEdi
                   </Select>
                 </div>
                 <div className="flex items-center gap-2 pb-2">
-                  <label className="flex items-center gap-1 text-label">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(f.required)}
-                      onChange={(e) => update(i, { required: e.target.checked })}
-                      disabled={disabled}
-                    />
-                    {t('fieldRequired')}
-                  </label>
+                  <Checkbox
+                    checked={Boolean(f.required)}
+                    onChange={(checked) => update(i, { required: checked })}
+                    disabled={disabled}
+                    label={t('fieldRequired')}
+                  />
                 </div>
                 <RowDeleteButton
                   type="button"

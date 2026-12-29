@@ -14,6 +14,7 @@ import * as React from 'react'
 import { Play, ShieldCheck, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Loading, Button, Badge, Input, Label } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { fetchApi } from '@/lib/api'
 import { formatDateTimeWithSeconds } from '@/lib/format'
 import { useToast } from '@/hooks/use-toast'
@@ -249,16 +250,11 @@ export function AtomicRollbackPanel() {
           )}
 
           <div className="flex items-center gap-2 pt-1">
-            <input
-              id="atomic-confirm"
-              type="checkbox"
+            <Checkbox
               checked={confirmed}
-              onChange={(e) => setConfirmed(e.target.checked)}
-              className="h-3.5 w-3.5"
+              onChange={setConfirmed}
+              label={t('confirmLabel')}
             />
-            <label htmlFor="atomic-confirm" className="text-label text-muted-foreground">
-              {t('confirmLabel')}
-            </label>
             <Button
               size="xs"
               className="ml-auto"

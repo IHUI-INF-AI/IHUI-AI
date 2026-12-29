@@ -29,6 +29,7 @@ import {
 } from 'lucide-react'
 import { ArrowUpDown } from '@/components/icons/lucide-safe'
 import { Button, SelectableChip, TapTarget } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import type { LeaderboardEntry, LeaderboardCategory } from '@/lib/ai-news-api'
 import { ModelDetailDialog } from './ModelDetailDialog'
@@ -791,11 +792,10 @@ export function Leaderboard({ entries }: Props) {
                   >
                     {/* 对比勾选 */}
                     <td className="px-2 py-2.5 text-center" onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        className="h-3.5 w-3.5"
                         checked={compareList.some((c) => c.id === entry.id)}
                         onChange={() => toggleCompare(entry)}
-                        className="h-3.5 w-3.5 cursor-pointer accent-primary"
                         aria-label={t('compare.label')}
                       />
                     </td>

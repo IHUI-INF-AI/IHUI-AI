@@ -24,6 +24,7 @@ import {
   DialogFooter,
   Label,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 
 export interface EduClass {
   id: string
@@ -485,15 +486,11 @@ export function TeacherScheduleDialog({
               />
             </div>
           </div>
-          <label className="flex items-center gap-2 text-body">
-            <input
-              type="checkbox"
-              className="h-4 w-4 rounded-md border-line-container-strong focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-              checked={form.isAvailable}
-              onChange={(e) => update('isAvailable', e.target.checked)}
-            />
-            <span>{t('timeEntryDialog.available')}</span>
-          </label>
+          <Checkbox
+            checked={form.isAvailable}
+            onChange={(checked) => update('isAvailable', checked)}
+            label={t('timeEntryDialog.available')}
+          />
         </div>
         <DialogFooter>
           {initial && onDelete && (

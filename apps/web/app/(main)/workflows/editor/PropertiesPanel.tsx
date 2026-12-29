@@ -8,7 +8,6 @@ import { useTranslations } from 'next-intl'
 import {
   CloseButton,
   Input,
-  Label,
   Select,
   SelectTrigger,
   SelectContent,
@@ -16,6 +15,7 @@ import {
   SelectValue,
   Textarea,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import type { Node } from '@xyflow/react'
 import type { StepNodeData, WorkflowStep } from './types'
 
@@ -191,16 +191,11 @@ export function PropertiesPanel({ node, onUpdate, onClose }: Props) {
         {/* 继续失败配置 */}
         {!isTrigger && (
           <div className="flex items-center gap-2">
-            <input
-              id="prop-continue"
-              type="checkbox"
+            <Checkbox
               checked={step.continueOnFail ?? false}
-              onChange={(e) => update({ continueOnFail: e.target.checked })}
-              className="h-3.5 w-3.5 rounded-md border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+              onChange={(checked) => update({ continueOnFail: checked })}
+              label={t('editor.continueOnFail')}
             />
-            <Label htmlFor="prop-continue" className="text-label">
-              {t('editor.continueOnFail')}
-            </Label>
           </div>
         )}
       </div>

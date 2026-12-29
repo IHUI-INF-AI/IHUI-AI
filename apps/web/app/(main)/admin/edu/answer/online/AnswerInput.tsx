@@ -6,6 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Input, Textarea } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import type { Question } from './types'
 
 interface Props {
@@ -48,18 +49,17 @@ export function AnswerInput({ question, value, onChange }: Props) {
     return (
       <div className="space-y-1">
         {opts.map((o) => (
-          <label key={o.key} className="flex cursor-pointer items-center gap-2 text-body">
-            <input
-              type="checkbox"
-              checked={cur.includes(o.key)}
-              onChange={() => toggle(o.key)}
-              className="h-4 w-4"
-            />
-            <span>
-              <b className="mr-1">{o.key}.</b>
-              {o.text}
-            </span>
-          </label>
+          <Checkbox
+            key={o.key}
+            checked={cur.includes(o.key)}
+            onChange={() => toggle(o.key)}
+            label={
+              <span>
+                <b className="mr-1">{o.key}.</b>
+                {o.text}
+              </span>
+            }
+          />
         ))}
       </div>
     )

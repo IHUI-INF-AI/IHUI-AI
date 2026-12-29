@@ -18,6 +18,7 @@ import {
   type NewsAlertRuleInput,
 } from '@ihui/shared/news'
 import { Button, NativeSelect } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { cn } from '@/lib/utils'
 import { alertKeywordsToText, parseAlertKeywordsText } from './NewsAlertCenterModel'
 
@@ -197,15 +198,11 @@ export function NewsAlertRuleForm({
       </div>
 
       <div className="flex flex-wrap items-center gap-4">
-        <label className="flex items-center gap-2 text-body-sm text-foreground">
-          <input
-            type="checkbox"
-            checked={onlySelected}
-            onChange={(event) => setOnlySelected(event.target.checked)}
-            className="h-4 w-4 accent-foreground"
-          />
-          {t('onlySelectedLabel')}
-        </label>
+        <Checkbox
+          checked={onlySelected}
+          onChange={setOnlySelected}
+          label={t('onlySelectedLabel')}
+        />
         <label className="flex items-center gap-2 text-body-sm text-foreground">
           {t('scoreLabel')}
           <NativeSelect

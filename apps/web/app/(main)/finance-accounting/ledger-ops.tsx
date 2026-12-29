@@ -16,6 +16,7 @@ import { toast } from '@/components/common/Toaster'
 import { Save } from 'lucide-react'
 
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { rowsOf } from '@/lib/api-rows'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
@@ -172,14 +173,11 @@ export function LedgerOpsCard({
                 </option>
               ))}
             </NativeSelect>
-            <label className="font-[weight:inherit] flex items-center gap-1 text-label">
-              <input
-                type="checkbox"
-                checked={reviewRequired}
-                onChange={(e) => setReviewRequired(e.target.checked)}
-              />
-              {t('reviewRequired')}
-            </label>
+            <Checkbox
+              checked={reviewRequired}
+              onChange={setReviewRequired}
+              label={t('reviewRequired')}
+            />
             <Button
               size="sm"
               disabled={!name.trim() || saveLedger.isPending}

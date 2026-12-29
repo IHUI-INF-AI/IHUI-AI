@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Clock } from 'lucide-react'
 
 import { Loading, Button, Card, CardContent, CardHeader, CardTitle, Textarea } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { cn } from '@/lib/utils'
 
 import { mmss } from './helpers'
@@ -69,20 +70,17 @@ export function ExamAnswering({
           <CardContent className="min-[640px]:p-3 space-y-2 p-3 pt-0 text-body">
             {q.type === 'multiple' ? (
               (q.options ?? []).map((o) => (
-                <label
+                <Checkbox
                   key={o.key}
-                  className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-accent"
-                >
-                  <input
-                    type="checkbox"
-                    checked={((answers[q.id] as string[]) ?? []).includes(o.key)}
-                    onChange={() => onToggleMulti(q.id, o.key)}
-                    className="h-4 w-4"
-                  />
-                  <span>
-                    {o.key}. {o.text}
-                  </span>
-                </label>
+                  className="rounded-md px-2 py-1.5 transition-colors hover:bg-accent"
+                  checked={((answers[q.id] as string[]) ?? []).includes(o.key)}
+                  onChange={() => onToggleMulti(q.id, o.key)}
+                  label={
+                    <span>
+                      {o.key}. {o.text}
+                    </span>
+                  }
+                />
               ))
             ) : q.type === 'subjective' || q.type === 'fill' ? (
               <Textarea

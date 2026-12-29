@@ -24,6 +24,7 @@ import {
   NativeSelect,
   Button,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { newsIssueToMarkdown, type NewsEngineIssue, type NewsIssueKind } from '@ihui/shared/news'
 import { fetchApi } from '@/lib/api'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
@@ -222,14 +223,12 @@ export function NewsEngineIssueDialog({
               className="h-8 w-36 rounded-md bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
             />
           </label>
-          <label className="inline-flex h-8 items-center gap-1.5 text-caption">
-            <input
-              type="checkbox"
-              checked={useModel}
-              onChange={(e) => setUseModel(e.target.checked)}
-            />
-            {t('useModel')}
-          </label>
+          <Checkbox
+            className="h-8"
+            checked={useModel}
+            onChange={setUseModel}
+            label={t('useModel')}
+          />
           <label className="space-y-1 text-caption">
             <span className="text-muted-foreground">{t('modelLabel')}</span>
             <input

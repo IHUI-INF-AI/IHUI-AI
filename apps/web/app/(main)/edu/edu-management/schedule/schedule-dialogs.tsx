@@ -21,6 +21,7 @@ import {
   Label,
   StatusPill,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { Tooltip } from '@/components/feedback'
 
 import { applyTermToForm } from '../term-form'
@@ -378,15 +379,11 @@ export function TermDialog({
               <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </div>
           </div>
-          <label className="flex items-center gap-2 text-body">
-            <input
-              type="checkbox"
-              className="h-4 w-4 rounded-md border-line-container-strong focus-visible:border-line-focus"
-              checked={isCurrent}
-              onChange={(e) => setIsCurrent(e.target.checked)}
-            />
-            {t('setAsCurrentTerm')}
-          </label>
+          <Checkbox
+            checked={isCurrent}
+            onChange={setIsCurrent}
+            label={t('setAsCurrentTerm')}
+          />
         </div>
 
         <DialogFooter>

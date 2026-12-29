@@ -12,6 +12,7 @@ import { toast } from '@/components/common/Toaster'
 import { Plus, RefreshCw, Save } from 'lucide-react'
 
 import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { FIN_ACCOUNT_CATEGORIES, type FinAccountCategory } from '@ihui/types'
 import { api, rowsOf, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
@@ -497,14 +498,12 @@ export function LedgerTab({
               </div>
             </div>
             <div className="mt-2 flex items-center gap-2">
-              <label className="flex items-center gap-1 text-size-caption text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={postNow}
-                  onChange={(e) => setPostNow(e.target.checked)}
-                />
-                {t('postNow')}
-              </label>
+              <Checkbox
+                className="text-size-caption text-muted-foreground"
+                checked={postNow}
+                onChange={setPostNow}
+                label={t('postNow')}
+              />
               <Button
                 size="sm"
                 disabled={!canPost || createVoucher.isPending}

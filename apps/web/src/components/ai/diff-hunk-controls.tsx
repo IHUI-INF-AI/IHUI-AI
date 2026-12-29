@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import type { DiffHunk } from '@/lib/hunk-diff'
 import { computeHunkDiff } from '@/lib/hunk-diff'
 import { Loading, TapTarget, Button } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 
 /**
  * Hunk 级 diff 控制条(2026-09-18 立,W5:hunk 级接受/拒绝/部分应用)。
@@ -59,14 +60,13 @@ export function HunkHeader({
       )}
       data-testid={`diff-hunk-header-${hunk.id}`}
     >
-      <input
-        type="checkbox"
+      <Checkbox
         checked={accepted}
         disabled={locked}
-        onChange={onToggle}
+        onChange={() => onToggle()}
         aria-label={accepted ? t('diffHunk.rejectBlock') : t('diffHunk.acceptBlock')}
         className={cn(
-          'h-3 w-3 shrink-0 accent-green-600 disabled:cursor-not-allowed',
+          'h-3 w-3 shrink-0 disabled:cursor-not-allowed',
           staged && 'opacity-40 grayscale',
         )}
         data-testid={`diff-hunk-toggle-${hunk.id}`}
