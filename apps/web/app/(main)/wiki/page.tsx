@@ -541,7 +541,7 @@ export default function WikiPage() {
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="在这里写正文…"
                 rows={16}
-                className="font-[weight:inherit] w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-body"
+                className="font-[weight:inherit] w-full resize-y text-body"
               />
               <div className="flex items-center gap-2">
                 <Button onClick={() => void handleSavePage()} disabled={saving || !title.trim()}>
