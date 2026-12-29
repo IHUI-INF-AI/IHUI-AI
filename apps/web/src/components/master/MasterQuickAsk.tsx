@@ -22,7 +22,7 @@ import { useMasterFollowupStore } from '@/stores/master-followup'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { cn } from '@/lib/utils'
 import { ComposerSendStopActions, ComposerShell } from '@/components/chat/composer-frame'
-import { Button } from '@ihui/ui-react'
+import { Input, Button } from '@ihui/ui-react'
 
 /** 未发送的草稿按浏览器记住：切去别的页面再回来，写了一半的问题还在。 */
 export const MASTER_QUICK_ASK_DRAFT_KEY = 'ihui.master.quickAsk.draft'
@@ -110,7 +110,7 @@ export function MasterQuickAsk({
         className="flex-row items-center gap-2 px-2.5 py-2"
       >
         <Sparkles className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-        <input
+        <Input
           type="text"
           value={value}
           onChange={(event) => setValue(event.target.value)}
@@ -126,7 +126,7 @@ export function MasterQuickAsk({
             composingRef.current = false
           }}
           onKeyDown={onKeyDown}
-          className="min-w-0 flex-1 border-0 bg-transparent py-1 text-body leading-snug text-foreground outline-none placeholder:text-muted-foreground/70"
+          className="h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-1 text-body leading-snug text-foreground shadow-none outline-none placeholder:text-muted-foreground/70"
         />
         {value ? (
           <Button

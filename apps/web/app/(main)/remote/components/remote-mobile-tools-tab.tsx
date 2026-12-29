@@ -21,7 +21,7 @@ import {
 
 import type { MobileTabProps } from './remote-mobile-types'
 import { RowTile, SectionTitle, StackTile } from './remote-mobile-ui'
-import { Button } from '@ihui/ui-react'
+import { Input, Button } from '@ihui/ui-react'
 
 /** 工具页：键盘、剪贴板、声音、小窗、手柄、终端、音量与文件传输。 */
 export function ToolsTab({
@@ -163,7 +163,7 @@ export function ToolsTab({
             onClick={onDownloadFile}
           />
         </div>
-        <input
+        <Input
           value={downloadPath}
           onChange={(e) => onDownloadPathChange(e.target.value)}
           onKeyDown={(e) => {
@@ -171,7 +171,7 @@ export function ToolsTab({
           }}
           placeholder={t('pcPathPlaceholder')}
           aria-label={t('retrieveFromPc')}
-          className="mt-1.5 h-10 w-full rounded-md bg-white/[0.06] px-3 text-xs text-white outline-none ring-1 ring-transparent transition-colors placeholder:text-white/30 focus:bg-white/[0.09] focus:ring-line-inverse dark:focus:ring-line-container-strong"
+          className="mt-1.5 h-10 w-full rounded-md border-0 bg-white/[0.06] px-3 text-xs text-white shadow-none outline-none ring-1 ring-transparent transition-colors placeholder:text-white/30 focus:bg-white/[0.09] focus:ring-line-inverse dark:focus:ring-line-container-strong"
         />
         {transfer && (
           <div className="mt-1.5 rounded-xl bg-white/[0.06] px-3 py-2">

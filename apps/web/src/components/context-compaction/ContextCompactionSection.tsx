@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Input, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 
 import ContextCompactionPanel from './ContextCompactionPanel'
 
@@ -29,13 +29,13 @@ export function ContextCompactionSection() {
         <p className="text-label text-muted-foreground">{t('desc')}</p>
       </CardHeader>
       <CardContent className="space-y-3 pt-0">
-        <input
+        <Input
           type="text"
           value={sessionId}
           onChange={(e) => setSessionId(e.target.value.trim())}
           placeholder={t('noSession')}
           aria-label={t('title')}
-          className="w-full rounded-md border bg-background px-3 py-1.5 text-body outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
+          className="h-auto w-full rounded-md border bg-background px-3 py-1.5 text-body shadow-none outline-none focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus"
         />
         {sessionId ? (
           <ContextCompactionPanel sessionId={sessionId} />

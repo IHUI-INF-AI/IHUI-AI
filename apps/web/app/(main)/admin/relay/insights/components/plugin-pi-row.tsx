@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Input, Button, NativeSelect } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 export interface PiModelView {
@@ -53,7 +53,7 @@ interface PluginPiRowProps {
 }
 
 const FIELD_CLASS =
-  'rounded-md border border-line-container bg-surface-inputBg px-2 py-1 text-label text-foreground outline-none focus:outline-none focus:ring-2 focus:ring-line-focus'
+  'rounded-md border border-line-container bg-surface-inputBg px-2 py-1 text-label text-foreground shadow-none outline-none focus:outline-none focus:ring-2 focus:ring-line-focus'
 
 export function PluginPiRow({
   provider: p,
@@ -176,7 +176,7 @@ export function PluginPiRow({
                   ))}
                 </NativeSelect>
               ) : (
-                <input
+                <Input
                   type={login.prompt.type === 'password' ? 'password' : 'text'}
                   autoComplete="off"
                   placeholder={login.prompt.placeholder ?? ''}

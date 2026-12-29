@@ -5,19 +5,10 @@
 'use client'
 
 import * as React from 'react'
-import {
-  Check,
-  Copy,
-  Download,
-  FileText,
-  ListTodo,
-  RefreshCw,
-  Sparkles,
-  X,
-} from 'lucide-react'
+import { Check, Copy, Download, FileText, ListTodo, RefreshCw, Sparkles, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { voiceSttFromBlob } from '@ihui/api-client'
-import { Loading, Button } from '@ihui/ui-react'
+import { Input, Loading, Button } from '@ihui/ui-react'
 import { isSttFailureText } from '@/components/chat/stt-failure'
 import { toast } from '@/components/common'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
@@ -129,9 +120,7 @@ function minutesToMarkdown(
   if (minutes.topics.length > 0) {
     const topicBlocks = minutes.topics
       .map((topic) => {
-        const title = topic.timeRange
-          ? `[${topic.timeRange}] ${topic.heading}`
-          : topic.heading
+        const title = topic.timeRange ? `[${topic.timeRange}] ${topic.heading}` : topic.heading
         const summary = topic.summary ? `${topic.summary}\n` : ''
         const points = topic.points.map((point) => `- ${point}`).join('\n')
         return [title, summary, points].filter(Boolean).join('\n')
@@ -445,13 +434,13 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
             <p className="font-[weight:inherit] text-label leading-relaxed text-muted-foreground">
               {t('minutesHint')}
             </p>
-            <input
+            <Input
               data-testid="meeting-minutes-title"
               value={topic}
               onChange={(event) => setTopic(event.target.value)}
               maxLength={120}
               placeholder={t('minutesTopicPlaceholder')}
-              className="font-[weight:inherit] w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-label outline-none placeholder:text-muted-foreground focus:border-violet-500"
+              className="font-[weight:inherit] h-auto w-full rounded-md border border-line-container bg-background px-2.5 py-1.5 text-label shadow-none outline-none placeholder:text-muted-foreground focus:border-violet-500"
             />
             <Button
               data-testid="meeting-minutes-start"

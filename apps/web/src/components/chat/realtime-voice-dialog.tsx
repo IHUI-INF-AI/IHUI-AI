@@ -23,7 +23,7 @@
  * 会成为 position:fixed 的包含块;挂 body 后用锚点坐标贴到入口上方,不遮别的面板。
  */
 import * as React from 'react'
-import { Button } from '@ihui/ui-react'
+import { Input, Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
@@ -481,7 +481,7 @@ export function RealtimeVoiceDialog({
                   </Button>
                 </span>
               </Tooltip>
-              <input
+              <Input
                 type="text"
                 value={voice.backgroundActionGoal ?? ''}
                 maxLength={200}
@@ -489,7 +489,7 @@ export function RealtimeVoiceDialog({
                 placeholder={t('realtimeVoiceBackgroundActionPlaceholder')}
                 aria-label={t('realtimeVoiceBackgroundActionPlaceholder')}
                 data-testid="realtime-voice-background-action-goal"
-                className="h-7 min-w-0 flex-1 bg-transparent px-1 text-size-caption text-background outline-none placeholder:text-background/45"
+                className="h-7 min-w-0 flex-1 border-0 bg-transparent px-1 text-size-caption text-background shadow-none outline-none placeholder:text-background/45"
               />
             </div>
             {voice.backgroundActionNotice ? (
@@ -519,7 +519,7 @@ export function RealtimeVoiceDialog({
             >
               <ClipboardPaste className="h-4 w-4" aria-hidden />
             </Button>
-            <input
+            <Input
               ref={textInputRef}
               type="text"
               value={typedText}
@@ -536,7 +536,7 @@ export function RealtimeVoiceDialog({
               placeholder={draftNotice || t('realtimeVoiceTypePlaceholder')}
               aria-label={t('realtimeVoiceTypePlaceholder')}
               data-testid="realtime-voice-text-input"
-              className="h-8 min-w-0 flex-1 bg-transparent px-1 text-size-label text-background outline-none placeholder:text-background/45"
+              className="h-8 min-w-0 flex-1 border-0 bg-transparent px-1 text-size-label text-background shadow-none outline-none placeholder:text-background/45"
             />
             <Button
               size="icon-sm"

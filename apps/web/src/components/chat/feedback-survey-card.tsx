@@ -33,7 +33,7 @@ import {
   type FeedbackSurveyPayload,
   type SurveyAnswer,
 } from '@ihui/shared/chat/element-pack'
-import { TapTarget } from '@ihui/ui-react'
+import { Input, TapTarget } from '@ihui/ui-react'
 
 interface FeedbackSurveyCardProps {
   /** 被评价的那条回复的 id(空/空白 ⇒ 判定层拒建载荷,本卡不渲染) */
@@ -123,13 +123,13 @@ export function FeedbackSurveyCard({
         ))}
       </div>
 
-      <input
+      <Input
         type="text"
         value={comment}
         onChange={(e) => setComment(e.target.value)}
         placeholder={t(FEEDBACK_SURVEY_STATE.commentKey)}
         aria-label={t(FEEDBACK_SURVEY_STATE.commentKey)}
-        className="h-7 rounded-md bg-background px-1.5 text-size-caption outline-none placeholder:text-muted-foreground/60"
+        className="h-7 rounded-md border-0 bg-background px-1.5 text-size-caption shadow-none outline-none placeholder:text-muted-foreground/60"
         data-feedback-comment="true"
       />
 

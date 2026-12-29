@@ -7,7 +7,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Star, Store } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Input, Button, Card, CardContent } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
@@ -40,7 +40,7 @@ interface MarketSearchData {
 
 const BASE = '/api/admin/relay/plugin-market'
 const FIELD_CLASS =
-  'rounded-md border border-line-container bg-surface-inputBg px-2 py-1 text-label text-foreground outline-none focus:outline-none focus:ring-2 focus:ring-line-focus'
+  'rounded-md border border-line-container bg-surface-inputBg px-2 py-1 text-label text-foreground shadow-none outline-none focus:outline-none focus:ring-2 focus:ring-line-focus'
 
 export function PluginMarketPanel() {
   const t = useTranslations('admin.relayPluginMarket')
@@ -223,7 +223,7 @@ export function PluginMarketPanel() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <input
+          <Input
             type="text"
             placeholder={t('specPlaceholder')}
             value={spec}
@@ -279,9 +279,7 @@ export function PluginMarketPanel() {
                         onClick={() => void install(item.installSpec)}
                         disabled={busy.startsWith('install:')}
                       >
-                        {busy === `install:${item.installSpec}`
-                          ? t('installing')
-                          : t('install')}
+                        {busy === `install:${item.installSpec}` ? t('installing') : t('install')}
                       </Button>
                     </div>
                   </div>
