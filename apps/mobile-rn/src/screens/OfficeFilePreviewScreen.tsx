@@ -16,6 +16,18 @@ import {
   parseBoard,
   type BoardDoc,
 } from '@ihui/shared/utils/board-model'
+import { parseBitable, type BitableDoc } from '@ihui/shared/utils/bitable-model'
+
+function formatBitableCell(value: unknown): string {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return String(value)
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => formatBitableCell(item)).filter(Boolean).join('、')
+  }
+  return ''
+}
 import NavBar from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 
@@ -36,12 +48,14 @@ export function OfficeFilePreviewScreen() {
   const [error, setError] = useState('')
   const [mindnote, setMindnote] = useState<MindNoteDoc | null>(null)
   const [board, setBoard] = useState<BoardDoc | null>(null)
+  const [bitable, setBitable] = useState<BitableDoc | null>(null)
 
   const load = useCallback(async () => {
     setStatus('loading')
     setError('')
     setMindnote(null)
     setBoard(null)
+    setBitable(null)
     try {
       const token = getToken()
       const response = await fetch(
@@ -58,6 +72,8 @@ export function OfficeFilePreviewScreen() {
         setMindnote(parseMindNote(text))
       } else if (lower.endsWith('.iboard')) {
         setBoard(parseBoard(text))
+      } else if (lower.endsWith('.ibase')) {
+        setBitable(parseBitable(text))
       } else {
         throw new Error('暂不支持预览该文件类型')
       }
@@ -155,6 +171,48 @@ export function OfficeFilePreviewScreen() {
               ))}
             </View>
           </ScrollView>
+        </ScrollView>
+      ) : bitable ? (
+        <ScrollView className="flex-1" contentContainerStyle={{ padding: 12 }}>
+          <ScrollView horizontal>
+            <View>
+              {bitable.tables[0] ? (
+                <>
+                  <View className="flex-row border-b border-border pb-1">
+                    {bitable.tables[0].fields.map((field) => (
+                      <Text
+                        key={field.id}
+                        className="w-28 text-xs font-semibold text-foreground"
+                        numberOfLines={1}
+                      >
+                        {field.name}
+                      </Text>
+                    ))}
+                  </View>
+                  {bitable.tables[0].records.slice(0, 100).map((record) => (
+                    <View key={record.id} className="flex-row border-b border-border py-1">
+                      {bitable.tables[0]!.fields.map((field) => (
+                        <Text
+                          key={field.id}
+                          className="w-28 text-xs text-foreground"
+                          numberOfLines={1}
+                        >
+                          {formatBitableCell(record.cells[field.id])}
+                        </Text>
+                      ))}
+                    </View>
+                  ))}
+                </>
+              ) : (
+                <Text className="text-sm text-muted-foreground">空表格</Text>
+              )}
+            </View>
+          </ScrollView>
+          {bitable.tables.length > 1 ? (
+            <Text className="mt-2 text-xs text-muted-foreground">
+              仅预览第一张表（共 {bitable.tables.length} 张表）
+            </Text>
+          ) : null}
         </ScrollView>
       ) : (
         <View className="flex-1 items-center justify-center p-6">
