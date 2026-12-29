@@ -2543,11 +2543,10 @@ _AIORTC = None
 
 
 def remote_p2p_enabled() -> bool:
-    """P2P 默认开启：同网段/可打洞时视频与输入走 UDP 直连，显式设
-    IHUI_REMOTE_P2P=0 可关闭。2026-12-29 现场 60fps 连续 25 秒复测：
-    直连 59.9 单元/秒、RTT 2.2ms、帧延迟均值 2.2ms，没有掉到 0fps 或重建管线；
-    早前中继/旧 30fps 管线与日志阻塞问题已分别修复，不再用环境变量把直连关掉。"""
-    return os.environ.get("IHUI_REMOTE_P2P", "1").strip() != "0"
+    """P2P 默认关闭：2026-12-29 生产实测开启后 aiortc 协商会拖垮主事件循环，
+    表现为画面 2–3 秒后掉到 0 fps、每 12 秒重建采集管线、控制端反复重连，
+    中继通道（WS）稳定可用。需要直连调试时显式设 IHUI_REMOTE_P2P=1 再验证。"""
+    return os.environ.get("IHUI_REMOTE_P2P", "0").strip() != "0"
 
 
 def load_aiortc():
@@ -3002,17 +3001,17 @@ async def run(
                 pair_state["last_viewer_at"] == 0 and now - pair_state["last_rotate"] < idle_grace
             )
             if viewer_watching or recent or boot_grace:
-                # 服务端协助码 TTL 只有 5 分钟，且兑换后会被删除；同一枚码必须每 15 秒
-                # 续登记。发送失败不能 return（2026-12-29 生产实修：API 切流瞬间一次
-                # send 失败曾让本任务永久退出，此后所有新控制端都报“连接码无效或已过期”）。
-                if not await send_pair_code(False):
-                    await asyncio.sleep(2.0)
+                # 续期由 pump 每 15 秒经 control_queue 发送真实协助码（与保活码同一
+                # 控制通道）；这里不再抢 send_locks[0]，避免推流时被视频帧锁饿死。
                 continue
-            if await send_pair_code(True):
-                pair_state["started_with_saved"] = False
-            else:
-                # 轮换发送失败：归零 last_rotate，下一轮 15 秒后立即重试，不白等宽限期。
-                pair_state["last_rotate"] = 0.0
+            new_code = _new_pair_code()
+            pair_code_holder["code"] = new_code
+            pair_state["last_rotate"] = now
+            pair_state["last_viewer_at"] = 0.0
+            pair_state["started_with_saved"] = False
+            _record_pair_code(new_code)
+            queue_control(json.dumps({"type": "pair_code", "code": new_code}))
+            print(f"[host] 协助连接码已刷新：{new_code}", flush=True)
 
     await announce_pair_code()
     pair_task = asyncio.create_task(pair_code_loop())
@@ -3376,6 +3375,9 @@ async def run(
                     # （纯协议 pong / 4 位 PING 探测可能被服务端直接忽略不回执）。每 15 秒
                     # 重报一次当前真实协助码，服务端必回 pair_code_ack 且顺手续期 5 分钟，
                     # 两个方向都有真实文本帧，空闲待命时也不会被中间层掐线。
+                    # 2026-12-29 生产实修：真实协助码也走 control_queue 每 15 秒续登记；
+                    # 只靠单次重报/独立锁任务时，推流高负载下会被视频帧锁饿死，5 分钟后过期成 4003。
+                    queue_control(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
                     queue_control(json.dumps({"type": "pair_code", "code": keepalive_pair_code}))
                     last_idle_ping = time.monotonic()
                 now_mono = time.monotonic()
