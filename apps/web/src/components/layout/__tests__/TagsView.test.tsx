@@ -376,9 +376,9 @@ describe('TagsView 视觉守门', () => {
     // lucide-react SVG 在 jsdom 下 className 属性可能为空,用 getAttribute('class') 兜底
     const iconClass =
       icon!.className.baseVal || icon!.getAttribute('class') || icon!.className || ''
-    // 2026-12-27 更新:24×24 按钮统一走 icon-3xs 令牌,图标 14px(h-3.5 w-3.5)
-    expect(iconClass, 'X 图标应为 h-3.5(检查 class 属性)').toContain('h-3.5')
-    expect(iconClass, 'X 图标应为 w-3.5(检查 class 属性)').toContain('w-3.5')
+    // 2026-12-30 高度整合:24px 档并入 28px,图标统一 16px(h-4 w-4)
+    expect(iconClass, 'X 图标应为 h-4(检查 class 属性)').toContain('h-4')
+    expect(iconClass, 'X 图标应为 w-4(检查 class 属性)').toContain('w-4')
   })
 
   it('容器 className 包含 h-full(高度跟随父级,2026-08-05 更新)', () => {

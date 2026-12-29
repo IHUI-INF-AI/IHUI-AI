@@ -5,7 +5,7 @@
 // 2026-12-27 事故:收编批次在 className 里加了 h-auto/px-0/justify-start 去抵消 Button 默认档,
 // tailwind-merge 让 h-auto 吃掉了图标常量的 h-8、justify-start 盖掉 justify-center,
 // 发送按钮塌成 32×16 黑色扁条、箭头左偏。本测试用真实的 buttonVariants + cn 合并结果钉死几何。
-// 同日按用户「按钮太大」反馈对标主流 IDE:发送/停止主操作收为 icon-3xs(24×24 + 14px 图标),
+// 同日按用户「按钮太大」反馈对标主流 IDE:发送/停止主操作收为 icon-3xs(28×28 + 16px 图标),
 // 引用当前页面等普通工具仍走 icon-sm(32×32)。
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -23,7 +23,7 @@ const SOURCE = [
 const GLOBALS_CSS = fs.readFileSync(path.resolve(HERE, '../../../../app/globals.css'), 'utf8')
 const WEB_ROOT = path.resolve(HERE, '../../../..')
 
-/** 桌面 Web 其余 AI 对话发送按钮:同一 24×24 档位,禁止退回手写尺寸或 32/40 大按钮 */
+/** 桌面 Web 其余 AI 对话发送按钮:同一 28×28 档位,禁止退回手写尺寸或 32/40 大按钮 */
 const AI_SEND_SOURCES = [
   'src/components/media/ai-document-panel.tsx',
   'app/(main)/admin/agents/examine/ExamineChatDialog.tsx',
@@ -88,10 +88,10 @@ const ACTION_TIERS = [
 ] as const
 
 describe('AI 对话框主操作按钮几何回归锁', () => {
-  it('主操作 size="icon-3xs" 档位合并后是 24×24 方形 + 图标居中,不含任何抵消类', () => {
+  it('主操作 size="icon-3xs" 档位合并后是 28×28 方形 + 图标居中,不含任何抵消类', () => {
     const tokens = merged('bg-cta text-cta-foreground hover:bg-cta/90')
-    expect(tokens).toContain('h-6')
-    expect(tokens).toContain('w-6')
+    expect(tokens).toContain('h-7')
+    expect(tokens).toContain('w-7')
     expect(tokens).toContain('justify-center')
     expect(tokens).not.toContain('h-8')
     expect(tokens).not.toContain('w-8')
@@ -101,17 +101,17 @@ describe('AI 对话框主操作按钮几何回归锁', () => {
     expect(tokens).not.toContain('py-2')
   })
 
-  it('禁用态配色仍保住 24×24 方形与居中', () => {
+  it('禁用态配色仍保住 28×28 方形与居中', () => {
     const tokens = merged(ICON_BUTTON_ACTION_DISABLED_CLASS)
-    expect(tokens).toContain('h-6')
-    expect(tokens).toContain('w-6')
+    expect(tokens).toContain('h-7')
+    expect(tokens).toContain('w-7')
     expect(tokens).toContain('justify-center')
     expect(tokens).toContain('bg-muted')
   })
 
   it('反例钉死:className 再混入 h-auto 就会把 h-6 吃掉(所以守门必须拦)', () => {
     const broken = merged('h-auto px-0 py-0 gap-0 justify-start bg-cta')
-    expect(broken).not.toContain('h-6')
+    expect(broken).not.toContain('h-7')
     expect(broken).not.toContain('justify-center')
     expect(broken).toContain('h-auto')
   })
@@ -127,9 +127,9 @@ describe('AI 对话框主操作按钮几何回归锁', () => {
     if (icon) {
       expect(tag).toContain(icon)
     } else {
-      // icon-3xs 档位自带 [&_svg]:size-3.5,图标不再手写尺寸,避免与 token 漂移
+      // icon-3xs 档位自带 [&_svg]:size-4,图标不再手写尺寸,避免与 token 漂移
       expect(tag).not.toContain('h-3.5 w-3.5')
-      expect(merged('bg-cta text-cta-foreground')).toContain('[&_svg]:size-3.5')
+      expect(merged('bg-cta text-cta-foreground')).toContain('[&_svg]:size-4')
     }
     expect(tag).not.toContain('ICON_BUTTON_ACTION_BASE_CLASS')
     expect(tag).not.toContain('h-auto')
@@ -159,7 +159,7 @@ describe('AI 对话框主操作按钮几何回归锁', () => {
     expect(master).not.toContain('data-testid="master-composer-stop"')
   })
 
-  it('底栏 40px 最小点击区只作用于触屏设备,桌面窄面板发送/停止保持 24×24', () => {
+  it('底栏 40px 最小点击区只作用于触屏设备,桌面窄面板发送/停止保持 28×28', () => {
     expect(GLOBALS_CSS).toMatch(
       /@media \(max-width: 639px\) and \(pointer: coarse\) \{[\s\S]*?\.ai-input-toolbar-send > button[\s\S]*?min-width: 40px;[\s\S]*?min-height: 40px;/,
     )

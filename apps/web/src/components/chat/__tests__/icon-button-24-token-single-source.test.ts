@@ -522,19 +522,19 @@ describe('图标按钮尺寸令牌单一来源', () => {
     expect(violations).toEqual([])
   })
 
-  it('共享尺寸令牌表锁定 24/28/32/36/40 五档,CloseButton 复用同表', () => {
+  it('共享尺寸令牌表高度收编为 28/32/36/40 四档(旧名保留同高),CloseButton 复用同表', () => {
     expect(ICON_BUTTON_SIZES).toEqual({
-      '3xs': { box: 'h-6 w-6', icon: 'h-3.5 w-3.5', svg: '[&_svg]:size-3.5' },
+      '3xs': { box: 'h-7 w-7', icon: 'h-4 w-4', svg: '' },
       '2xs': { box: 'h-7 w-7', icon: 'h-4 w-4', svg: '' },
       sm: { box: 'h-8 w-8', icon: 'h-4 w-4', svg: '' },
       lg: { box: 'h-9 w-9', icon: 'h-4 w-4', svg: '' },
       xl: { box: 'h-10 w-10', icon: 'h-5 w-5', svg: '[&_svg]:size-5' },
     })
-    expect(closeButtonBaseClass('3xs')).toMatch(/(?<![\w-])h-6(?![\w-])/)
-    expect(closeButtonBaseClass('3xs')).toMatch(/(?<![\w-])w-6(?![\w-])/)
-    expect(closeButtonIconClass('3xs')).toBe('h-3.5 w-3.5')
-    expect(iconButtonClasses('compact')).toMatch(/(?<![\w-])h-6(?![\w-])/)
-    expect(iconButtonClasses('compact')).toMatch(/(?<![\w-])w-6(?![\w-])/)
+    expect(closeButtonBaseClass('3xs')).toMatch(/(?<![\w-])h-7(?![\w-])/)
+    expect(closeButtonBaseClass('3xs')).toMatch(/(?<![\w-])w-7(?![\w-])/)
+    expect(closeButtonIconClass('3xs')).toBe('h-4 w-4')
+    expect(iconButtonClasses('compact')).toMatch(/(?<![\w-])h-7(?![\w-])/)
+    expect(iconButtonClasses('compact')).toMatch(/(?<![\w-])w-7(?![\w-])/)
     expect(closeButtonBaseClass()).toContain('h-8 w-8')
     expect(closeButtonIconClass()).toBe('h-4 w-4')
   })

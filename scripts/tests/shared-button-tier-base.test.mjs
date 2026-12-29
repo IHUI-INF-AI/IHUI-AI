@@ -388,36 +388,33 @@ function openDivergences(native, react) {
   return open
 }
 
-test('T11 未统一的余格仍在(已收编圆角/字号两格;某格被统一了就要红一次:同步台账 G-1115908 与活文档清单)', () => {
+test('T11 三格账已全部收编(2026-12-30:圆角/字号/默认档高度均已统一)', () => {
   const open = openDivergences(
     readHead('packages/ui-native/src/button.tsx'),
     readHead('packages/ui-react/src/components/button.tsx'),
   )
   assert.equal(
     open.length,
-    1,
-    `三格账数变了 ⇒ 有人已统一/新增了它(是进展,但账必须同步)。现仍开放:${open.join('; ') || '(无)'}。` +
-      ' 2026-12-17 收编:圆角(web lg rounded-sm 已对齐 RN rounded-md)与字号(web sm 不再单加 text-xs),仅余默认档高度。' +
-      ' 收敛剩余格的正当动作:①结清 PROJECT_PLAN 的 G-1115908 对应条;②改 AGENTS/README 那句「仍未统一」;' +
-      '③把本断言的期望值改成剩余格数并在旁边写明是哪格已收 —— 不得为了让本条绿去删开放项。',
+    0,
+    `2026-12-30 已统一三格账(圆角 6px、字号同源、RN 默认档 h-9=36 与 Web default 对齐),又出现了分叉:${open.join('; ')}。`,
   )
 })
 
-test('T12 三格账的牙:构造面把 RN 默认档改成 h-9 必须只剩零格,且缺的正是默认档那一格', () => {
+test('T12 三格账的牙:构造面把 RN 默认档改回 h-10 必须报出默认档高度这一格', () => {
   const native = readHead('packages/ui-native/src/button.tsx')
   const react = readHead('packages/ui-react/src/components/button.tsx')
-  assert.equal(openDivergences(native, react).length, 1, '控制测量必须先读到 1 格')
-  const mutated = native.replace("md: 'h-10 px-4'", "md: 'h-9 px-4'")
+  assert.equal(openDivergences(native, react).length, 0, '2026-12-30 起三格已统一,控制测量应读到 0 格')
+  const mutated = native.replace("md: 'h-9 px-4'", "md: 'h-10 px-4'")
   assert.notEqual(mutated, native, '夹具未命中 ⇒ 对照无效(测的是"没跑到"而不是"已统一")')
   const after = openDivergences(mutated, react)
-  assert.equal(after.length, 0, `统一默认档后应只剩零格,实得 ${after.join('; ')}`)
+  assert.equal(after.length, 1, `默认档回退后应报出 1 格,实得 ${after.join('; ')}`)
   assert.ok(
-    !after.some((s) => s.startsWith('默认档高度')),
-    '该被摘掉的"默认档高度"仍计为开放 ⇒ 检测式无牙',
+    after.some((s) => s.startsWith('默认档高度')),
+    '默认档高度回退未被检测式点名 ⇒ 检测式无牙',
   )
-  // 反向:动一处与三格无关的字串,不得少格(防检测式靠"文本变短/变样"误报)
+  // 反向:动一处与三格无关的字串,不得多出格(防检测式靠"文本变短/变样"误报)
   const noise = native.replace('flex-row', 'flex-rows')
   assert.notEqual(noise, native, '噪声夹具未命中 ⇒ 这一臂没测到东西')
-  assert.equal(openDivergences(noise, react).length, 1, '无关改写把账改动了 ⇒ 检测式在测文本而不是测尺寸')
+  assert.equal(openDivergences(noise, react).length, 0, '无关改写把账改动了 ⇒ 检测式在测文本而不是测尺寸')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

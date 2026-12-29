@@ -240,6 +240,8 @@ export {
 // 小程序取 taroControlHeight(已折 rpx)。立因与取值写在 control-height.ts 头注。
 export {
   CONTROL_HEIGHT,
+  BUTTON_HEIGHT,
+  type ButtonHeightStep,
   rnControlHeight,
   taroControlHeight,
   type ControlHeightStep,

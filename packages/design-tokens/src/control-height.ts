@@ -30,6 +30,16 @@ export const CONTROL_HEIGHT = {
 
 export type ControlHeightStep = keyof typeof CONTROL_HEIGHT
 
+/**
+ * 按钮高度四档唯一真相源(2026-12-30 全项目按钮高度整合):
+ * xs 28 / sm 32 / default 36 / lg 40。全端 Button/IconButton 的物理高度只允许这四档,
+ * 旧档名(mini/2xs/regular/md/touch/xl/2xl/3xl 等)仅作为映射到同高四档的兼容别名。
+ * 与 CONTROL_HEIGHT(输入框/chip 控件)分开,不动输入框与 44px 触控令牌。
+ */
+export const BUTTON_HEIGHT = { xs: 28, sm: 32, default: 36, lg: 40 } as const
+
+export type ButtonHeightStep = keyof typeof BUTTON_HEIGHT
+
 /** RN / 共享包侧消费入口:StyleSheet 里写 `height: rnControlHeight.touch` */
 export const rnControlHeight = CONTROL_HEIGHT
 

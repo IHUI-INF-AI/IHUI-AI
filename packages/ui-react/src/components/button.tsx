@@ -108,9 +108,10 @@ const buttonVariants = cva(
         lg: `${SHARED_BUTTON_SIZE_CLASSES.lg} rounded-md`,
         // 2026-12-27 立档:44 / 48 / 56px 大触控档(移动端远程控制等「可点区域至少 44px」场景)。
         // 这三档只给高度与圆角,不加水平内边距 —— 消费方多是整宽/宫格控件,内边距由 className 决定。
-        xl: 'h-11 rounded-md',
-        '2xl': 'h-12 rounded-md',
-        '3xl': 'h-14 rounded-md',
+        // 2026-12-30 高度整合:44/48/56 全部并入 40px 大档(统一四档 28/32/36/40)。
+        xl: 'h-10 rounded-md',
+        '2xl': 'h-10 rounded-md',
+        '3xl': 'h-10 rounded-md',
         // web 独占档位
         // 2026-12-13 立档:24px 紧凑档。全项目 68 处"小标签按钮"此前只能写
         // `h-6 px-2 text-label` 这类 className 拼装(门 361 靠 h-5/h-6 豁免口径放行),
@@ -118,7 +119,8 @@ const buttonVariants = cva(
         // font-normal 必写:基座带 font-medium(500),而 text-label 令牌是 400 ——
         // 补上才与"小标签"语义一致,否则谁用这档都会比原先粗一号(视觉保真要求)。
         // 高度由 h-6 定,故不写 py(与 xs 档形态对齐,避免同族两套写法)。
-        '2xs': 'h-6 rounded-md px-2 text-xs font-normal',
+        // 2026-12-30 高度整合:原 24px 并入 28px 小档(保留旧名作同高兼容别名)。
+        '2xs': 'h-7 rounded-md px-2 text-xs font-normal',
         xs: 'h-7 rounded-md px-3 text-xs',
         default: 'h-9 px-4 py-2',
         // 2026-09-21 立档:28px 紧凑图标档(表格行内操作钮 / 密集工具条)。

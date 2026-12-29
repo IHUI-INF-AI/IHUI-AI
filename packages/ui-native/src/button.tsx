@@ -13,6 +13,7 @@ import {
   ICON_BUTTON_SIZES,
   ICON_SIZES,
   cn,
+  BUTTON_HEIGHT,
   rnControlHeight,
   rnCssLight,
   rnDarkTokens,
@@ -80,11 +81,12 @@ export const buttonVariants = cva(`flex flex-row ${SHARED_BUTTON_BASE_CLASS} rou
       // (defaultVariants size='md')仍比 web 的 default(h-9=36) 高 4px。动它等于全站 RN 按钮变矮,
       // 而 40px 是移动端触摸目标的余量 —— 属另一格决定,已登记台账,不在本票顺手改。
       // mini/regular/touch 与 rnControlHeight 24/36/44 一一对齐,sm/md 对应 compact/medium。
-      mini: 'h-6 px-2',
+      // 2026-12-30 高度整合:全端按钮统一四档 28/32/36/40(旧档名保留作同高兼容别名)。
+      mini: 'h-7 px-2',
       regular: 'h-9 px-4',
       lg: SHARED_BUTTON_SIZE_CLASSES.lg,
-      md: 'h-10 px-4',
-      touch: 'h-11 px-4',
+      md: 'h-9 px-4',
+      touch: 'h-10 px-4',
       // 图标按钮尺寸档(与 Web icon-* 同源,全部引用 design-tokens icon-button.ts 五档表):
       // 以前 RN 侧图标按钮只能 `<Tappable style={styles.iconBtn}>` 自绘,导致关闭/工具钮尺寸散落。
       'icon-3xs': ICON_BUTTON_SIZES['3xs'].box,
@@ -364,12 +366,12 @@ const BUTTON_PADDING_X: Record<string, number> = {
 
 /** 尺寸档到控件高度真相源 rnControlHeight 的映射；minHeight 兜底 h-auto/自定义高度覆盖时仍守住统一档位。 */
 const BUTTON_MIN_HEIGHT: Record<string, number> = {
-  mini: rnControlHeight.mini,
-  sm: rnControlHeight.compact,
-  lg: rnControlHeight.medium,
-  md: rnControlHeight.medium,
-  regular: rnControlHeight.regular,
-  touch: rnControlHeight.touch,
+  mini: BUTTON_HEIGHT.xs,
+  sm: BUTTON_HEIGHT.sm,
+  lg: BUTTON_HEIGHT.lg,
+  md: BUTTON_HEIGHT.default,
+  regular: BUTTON_HEIGHT.default,
+  touch: BUTTON_HEIGHT.lg,
 }
 
 /**
