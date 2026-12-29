@@ -559,8 +559,10 @@ export function GenericCrudPage({
                   )}
                 >
                   {column.sortable ? (
-                    <button
+                    <Button
                       type="button"
+                      variant="bare"
+                      size="auto"
                       onClick={() => toggleSort(column.key)}
                       className="inline-flex items-center gap-1 uppercase hover:text-foreground"
                     >
@@ -568,7 +570,7 @@ export function GenericCrudPage({
                       <span className="text-size-badge">
                         {sort?.key === column.key ? (sort.dir === 'asc' ? '↑' : '↓') : '↕'}
                       </span>
-                    </button>
+                    </Button>
                   ) : (
                     column.header
                   )}

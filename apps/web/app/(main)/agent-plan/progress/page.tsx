@@ -188,12 +188,15 @@ export default function AgentPlanProgressPage() {
   if (detail) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-4">
-        <button
+        <Button
+          type="button"
+          variant="bare"
+          size="auto"
           onClick={backToList}
           className="mb-4 inline-flex items-center gap-1.5 text-body text-muted-foreground transition hover:text-foreground"
         >
           <ChevronLeft className="h-4 w-4" /> {t('backToList')}
-        </button>
+        </Button>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <FileText className="h-5 w-5 text-primary" />

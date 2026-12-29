@@ -20,6 +20,7 @@
  */
 
 import Link from 'next/link'
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Activity } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
@@ -85,11 +86,13 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
   return (
     <div className={cn('px-4 pb-1.5', className)}>
       <div className="flex items-center justify-between gap-2 rounded-lg bg-master-canvas px-2.5 py-1.5">
-        <button
+        <Button
           type="button"
+          variant="bare"
+          size="auto"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
-          className="inline-flex min-w-0 items-center gap-1.5 text-size-caption leading-none text-master-ink-muted transition-colors hover:text-master-ink"
+          className="inline-flex min-w-0 items-center gap-1.5 text-size-caption leading-none text-master-ink-muted transition-colors hover:text-master-ink [&_svg]:size-3"
         >
           <Activity className="h-3 w-3 shrink-0 text-master-gold" aria-hidden />
           <span className="truncate">{t('taskCount', { count: runs.length })}</span>
@@ -100,7 +103,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
             className={cn('h-3 w-3 shrink-0 transition-transform', expanded && 'rotate-180')}
             aria-hidden
           />
-        </button>
+        </Button>
         <span className="shrink-0 text-size-badge leading-none text-master-ink-faint">
           {notice || (latest ? statusT(masterStatusLabelKey(latest.status)) : '')}
         </span>
