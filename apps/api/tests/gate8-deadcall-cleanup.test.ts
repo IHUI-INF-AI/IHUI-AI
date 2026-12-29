@@ -101,7 +101,8 @@ describe('公告/会员分组管理页 → /api/admin/*(G-962 台账 7 条的防
     expect(announcementsPage).not.toContain("'/api/announcements'")
   })
   it('会员分组 列表/增/改/删 全在 /api/admin/members/groups(member.ts adminMemberRoutes)', () => {
-    expect(groupsHelpers).toContain('/api/admin/members/groups?pageSize=200')
+    expect(groupsHelpers).toContain('/api/admin/members/groups?page=')
+    expect(groupsHelpers).toContain('pageSize=100')
     expect(groupsPage).toContain('/api/admin/members/groups/${editing.id}')
     expect(groupsPage).toContain("'/api/admin/members/groups'")
     expect(groupsPage).toContain('/api/admin/members/groups/${id}')
@@ -142,26 +143,26 @@ describe('community 问答改稿 → PATCH(旧 PUT 在 /api/asks 两面都未注
   })
 })
 
-describe('ai-modules 改删面清零(后端只有 GET,PUT/DELETE 与社区详情从未注册且零消费方)', () => {
+describe('ai-modules 改删与列表面清零(后端只留真路由,死导出不回潮)', () => {
   const code = stripComments(ai)
-  it('改删导出已摘,列表 GET 保留', () => {
+  it('零消费方列表导出与改删导出均已摘除，旧路径不回潮', () => {
     expect(code).not.toContain('updateAiChatType')
     expect(code).not.toContain('deleteAiChatType')
     expect(code).not.toContain('updateAiTeam')
     expect(code).not.toContain('deleteAiTeam')
     expect(code).not.toContain('getAiCommunityDetail')
-    expect(code).toContain('/api/ai/chat-types')
-    expect(code).toContain('/api/ai/team')
-    expect(code).toContain('/api/ai/community')
+    expect(code).not.toContain('/api/ai/chat-types')
+    expect(code).not.toContain('/api/ai/team')
+    expect(code).not.toContain('/api/ai/community')
   })
 })
 
-describe('ai-audio 族 → /api/ai/audio/*(旧 /api/ai-audio/* 从未注册;textToSpeech 删除)', () => {
+describe('ai-audio 旧死导出已清，仅保留真实语音合成与媒体下载通道', () => {
   const code = stripComments(aiMedia)
-  it('三枚接真路由(chat/recognize/models),旧 ai-audio 面不回潮', () => {
-    expect(code).toContain("'/api/ai/audio/chat'")
-    expect(code).toContain("'/api/ai/audio/recognize'")
-    expect(code).toContain("'/api/ai/audio/models'")
+  it('旧 chat/recognize/models 死导出不回潮，旧 ai-audio 面不回潮', () => {
+    expect(code).not.toContain("'/api/ai/audio/chat'")
+    expect(code).not.toContain("'/api/ai/audio/recognize'")
+    expect(code).not.toContain("'/api/ai/audio/models'")
     expect(code).not.toContain('/api/ai-audio/')
   })
   it('textToSpeech 与 TtsResult 已摘(真 TTS 音频通道 = fetchTextToSpeechAudio 走 /api/ai/audio/speech)', () => {
@@ -172,16 +173,14 @@ describe('ai-audio 族 → /api/ai/audio/*(旧 /api/ai-audio/* 从未注册;text
 })
 describe('G-962 裁决批次(2026-10-22):真值面对齐后的防回潮源锁', () => {
   it('admin configs 保存统一 PATCH(旧 PUT 后端无此方法)', () => {
-    const homeSchema = stripComments(
+    expect(() =>
       read('../../../apps/web/app/(main)/admin/home-schema/page.tsx'),
-    )
+    ).toThrow()
     const configsPage = stripComments(read('../../../apps/web/app/(main)/admin/configs/page.tsx'))
     const systemSrc = stripComments(read('../../../apps/api/src/routes/system.ts'))
     expect(systemSrc).toContain("server.patch('/configs/:id'")
     expect(configsPage).toContain("method: 'PATCH'")
-    expect(homeSchema).toContain('/api/admin/configs/${draftConfigId}')
-    expect(homeSchema).toContain('/api/admin/configs/${prodConfigId}')
-    expect(homeSchema).not.toContain("method: 'PUT'")
+    expect(configsPage).not.toContain("method: 'PUT'")
   })
 
   it('developer 控制台族 → /api/developer/*(batch 4a 后端在册)', () => {
@@ -255,9 +254,9 @@ describe('G-962 裁决批次(2026-10-22):真值面对齐后的防回潮源锁', 
     expect(
       stripComments(read('../../../apps/web/app/(main)/following/PageClient.tsx')),
     ).toContain('/api/follows')
-    expect(
-      stripComments(read('../../../apps/web/app/(main)/student/my-resources/page.tsx')),
-    ).toContain('/api/resources/')
+    expect(() =>
+      read('../../../apps/web/app/(main)/student/my-resources/page.tsx'),
+    ).toThrow()
     expect(
       stripComments(read('../../../apps/web/app/(main)/admin/orders/OrdersTab.tsx')),
     ).toContain('/api/admin/orders')
@@ -286,7 +285,7 @@ describe('G-962 裁决批次(2026-10-22):真值面对齐后的防回潮源锁', 
     expect(userSrc).toContain("server.get('/user/third-party-accounts'")
     const dbg = stripComments(read('../../../apps/web/src/lib/api/debug.ts'))
     expect(dbg).toContain("postJson<LaunchResult>('/api/debug/launch'")
-    expect(dbg).toContain("postJson<AttachResult>('/api/debug/attach'")
+    expect(dbg).not.toContain("'/api/debug/attach'")
     const bridge = stripComments(read('../../../apps/mobile-rn/src/hooks/use-ui-control-bridge.ts'))
     // 2026-11-05:批2(bf33a58cea)把桥的直拼 postQuiet 收口到共享端点
     // packages/api-client/src/endpoints/agent-control.ts(门 300 A 类清零),
@@ -300,11 +299,9 @@ describe('G-962 裁决批次(2026-10-22):真值面对齐后的防回潮源锁', 
     expect(agentControl).toContain('/api/agent-control/result')
   })
 
-  it('小程序错题删除/分享取文 方法与后端一致', () => {
+  it('小程序错题删除已摘除，分享取文路径保持', () => {
     const src = stripComments(read('../../../apps/miniapp-taro/src/api/index.ts'))
-    expect(src).toContain(
-      'del<{ deleted: boolean }>(`/api/legacy/exam/wrong-questions/${encodeURIComponent(id)}`)',
-    )
+    expect(src).not.toContain('/api/legacy/exam/wrong-questions/')
     expect(src).toContain('get(`/api/share/content/${encodeURIComponent(code)}`)')
   })
 
@@ -324,14 +321,14 @@ describe('G-962 裁决批次(2026-10-22):真值面对齐后的防回潮源锁', 
       read('../../../packages/api-client/src/endpoints/admin-system.ts'),
     )
     expect(adminSystem).not.toContain('getUserProfile')
-    expect(adminSystem).toContain("'/api/auth/profile'")
+    expect(adminSystem).not.toContain("'/api/auth/profile'")
     const business = stripComments(read('../../../packages/api-client/src/endpoints/business.ts'))
     expect(business).not.toContain('getStockQuote')
     expect(business).not.toContain('/quote')
     expect(business).toContain('/api/plaza/${id}')
-    expect(business).toContain('/api/trader/${id}/follow')
-    expect(business).toContain('/api/miniprogram/${id}')
-    expect(business).toContain('/api/product-identity/verify')
+    expect(business).not.toContain('/api/trader/')
+    expect(business).not.toContain('/api/miniprogram/')
+    expect(business).not.toContain('/api/product-identity/verify')
     expect(() => read('../../../packages/api-client/src/endpoints/misc.ts')).toThrow()
     const routeIndex = stripComments(read('../../../apps/api/src/routes/index.ts'))
     expect(routeIndex).toContain("prefix: '/api/tbox'")
@@ -394,12 +391,12 @@ describe('G-962 批6 台账 AJ3 十条了结 + 客户端真路径不回潮', () 
     const liveRoutes = stripComments(read('../../../apps/api/src/routes/live.ts'))
     expect(liveRoutes).toContain("'/live/statistics'")
     expect(liveRoutes).not.toContain("'/api/admin/live/statistics'")
-    expect(adminSystem).toContain('/api/users/${userId}/avatar')
+    expect(adminSystem).not.toContain('/api/users/${userId}/avatar')
     expect(adminSystem).not.toContain('/api/users/avatar')
     expect(business).toContain('/api/groups/${id}/members')
     expect(business).not.toContain('/join')
     expect(business).not.toContain('/leave')
-    expect(business).toContain("status: 'disabled'")
+    expect(business).not.toContain("status: 'disabled'")
     const updateTool = business.slice(business.indexOf('export async function updateTool'))
     expect(updateTool.slice(0, updateTool.indexOf('\n}'))).toContain("method: 'PATCH'")
     const deleteSdk = developer.slice(developer.indexOf('export async function deleteSdk'))
@@ -410,7 +407,7 @@ describe('G-962 批6 台账 AJ3 十条了结 + 客户端真路径不回潮', () 
     const deletePackageBody = deletePackage.slice(0, deletePackage.indexOf('\n}'))
     expect(deletePackageBody).toContain('isActive: false')
     expect(deletePackageBody).not.toContain("'DELETE'")
-    expect(system).toContain("'/api/admin/monitor/services'")
+    expect(system).not.toContain("'/api/admin/monitor/services'")
     expect(system).not.toContain("'/api/monitor/services'")
   })
 })
