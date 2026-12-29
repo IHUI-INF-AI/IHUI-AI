@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 36 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 37 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -46,6 +46,7 @@
 | 34 | 思维笔记第三刀：大纲编辑器面板（改文案/加子项/缩进反缩进/折叠/删除/保存新版本） | 见下方第三十四轮 |
 | 35 | 高级权限成员角色第一刀：文件协作成员（按用户名加成员 + viewer/editor 角色 + 移除，API） | 见下方第三十五轮 |
 | 36 | 成员角色第二刀：分享面板协作成员区 + 成员访问放行 | 见下方第三十六轮 |
+| 37 | 成员角色第三刀：可编辑角色放行保存链路（只读成员写操作 403） | 见下方第三十七轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -388,6 +389,13 @@
 - `apps/api/src/db/file-queries.ts`：`canAccessFile` 增加协作成员放行——`file_shares.shared_with = userId` 的成员可访问该文件
 - `apps/web/src/components/media/file-share-panel.tsx`：分享管理面板底部新增「协作成员」区（用户名输入 + 只读/可编辑角色选择 + 添加成员 + 成员列表 + 移除），调用 `/api/files/:id/members`
 - 检查：两文件 ESLint 0 error
+
+### 第三十七轮落地（2026-12-29 续）：成员角色第三刀（可编辑角色写权限校验）
+
+- `apps/api/src/db/file-queries.ts`：新增 `canEditFile(userId, file)`——上传者/项目所有者/项目成员，或协作成员中 `permissions="edit"`；只读成员（view）不放行
+- `apps/api/src/routes/workspace.ts`：`POST /files/:id/versions` 改用 `canEditFile`（403「无权编辑该文件」）
+- `apps/api/src/routes/file-version.ts`：新增 `checkFileEditAccess`，`/file-versions/create`、回滚、删除版本三处写操作改用编辑权限校验，读端点保持只读成员可访问
+- 检查：三文件 ESLint 0 error
 
 ## 七、复现方式
 

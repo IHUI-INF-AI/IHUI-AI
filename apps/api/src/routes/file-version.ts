@@ -25,7 +25,7 @@ import { checkAuth } from '../plugins/auth.js'
 import { db } from '../db/index.js'
 import { fileVersions, files, type FileVersion } from '@ihui/database'
 import { findFileById } from '../db/workspace-queries.js'
-import { canAccessFile } from '../db/file-queries.js'
+import { canAccessFile, canEditFile } from '../db/file-queries.js'
 import { compareFiles } from '../services/diff-service.js'
 import { success, error } from '../utils/response.js'
 import { privateUploadsDir } from '../utils/upload-paths.js'
@@ -91,6 +91,15 @@ async function checkFileAccess(userId: string, fileId: string): Promise<FileAcce
   return { ok: true, file }
 }
 
+/** 写操作（上传版本/回滚/删除版本）专用：只读成员（viewer）403，可编辑成员放行。 */
+async function checkFileEditAccess(userId: string, fileId: string): Promise<FileAccess> {
+  const file = await findFileById(fileId)
+  if (!file) return { ok: false, status: 404, message: '文件不存在' }
+  if (!(await canEditFile(userId, file)))
+    return { ok: false, status: 403, message: '无权编辑该文件' }
+  return { ok: true, file }
+}
+
 /** 版本行只存 fileId,按 versionId 入口的端点须先取行再反查 files 判属主。 */
 async function findVersionById(versionId: string): Promise<FileVersion | undefined> {
   const rows = await db.select().from(fileVersions).where(eq(fileVersions.id, versionId)).limit(1)
@@ -126,7 +135,7 @@ export const fileVersionRoutes: FastifyPluginAsync = async (server) => {
     // O21b(2026-09-23):此处原本只判"文件存在",任意登录用户都能向**他人 fileId**
     // 写版本行并落盘(本文件其余 6 个端点已在 O21 ② 补过谓词,create 被漏在外面)。
     // 闸门必须排在读 multipart buffer 与任何写盘之前,否则越方已付磁盘代价。
-    const access = await checkFileAccess(request.userId!, fileId)
+    const access = await checkFileEditAccess(request.userId!, fileId)
     if (!access.ok) {
       return reply.status(access.status).send(error(access.status, access.message))
     }
@@ -287,7 +296,7 @@ export const fileVersionRoutes: FastifyPluginAsync = async (server) => {
     const target = list[0]!
     // O21 ②:回滚会 `update files set path` 改写**文件指向**并落盘新文件,是这一面最重的写副作用,
     // 必须先由 target.fileId 反查 files 判属主,否则任意登录用户可把他人文件的当前内容换掉。
-    const access = await checkFileAccess(request.userId!, target.fileId)
+    const access = await checkFileEditAccess(request.userId!, target.fileId)
     if (!access.ok) {
       return reply.status(access.status).send(error(access.status, access.message))
     }
@@ -338,7 +347,7 @@ export const fileVersionRoutes: FastifyPluginAsync = async (server) => {
     const target = list[0]!
 
     // O21 ②:删除会 unlink 磁盘文件,跨属主不得执行(先反查 files 判属主)
-    const access = await checkFileAccess(request.userId!, target.fileId)
+    const access = await checkFileEditAccess(request.userId!, target.fileId)
     if (!access.ok) {
       return reply.status(access.status).send(error(access.status, access.message))
     }

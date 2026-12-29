@@ -63,7 +63,7 @@ import {
 import { success, error } from '../utils/response.js'
 // 批量写的 affected 一律由库确认集合经唯一出口推出,不得由请求侧自算(2026-09-26 静默失真修复)
 import { batchWriteOutcome } from '../utils/batch-outcome.js'
-import { canAccessFile } from '../db/file-queries.js'
+import { canAccessFile, canEditFile } from '../db/file-queries.js'
 import type { FileVersion } from '@ihui/database'
 import { getBulkhead } from '../plugins/resilience-extended.js'
 // Workspace wire 类型(adjacent tagging,与 ACP 协议对齐)
@@ -737,8 +737,8 @@ export const workspaceRoutes: FastifyPluginAsync = async (server) => {
     const { id } = idParam.parse(request.params)
     const file = await findFileById(id)
     if (!file) return reply.status(404).send(error(404, '文件不存在'))
-    if (!(await canAccessFile(userId, file))) {
-      return reply.status(403).send(error(403, '无权访问该文件'))
+    if (!(await canEditFile(userId, file))) {
+      return reply.status(403).send(error(403, '无权编辑该文件'))
     }
 
     try {

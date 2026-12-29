@@ -45,6 +45,35 @@ export async function canAccessFile(userId: string, file: File): Promise<boolean
   return sharedMember.length > 0
 }
 
+/**
+ * 判断用户是否有权修改文件内容（上传者 / 项目所有者 / 项目成员，或协作成员中角色为可编辑）。
+ * 协作成员 viewer 只读，不可写版本/回滚/删除。
+ */
+export async function canEditFile(userId: string, file: File): Promise<boolean> {
+  if (file.uploadedBy === userId) return true
+  const project = await findProjectById(file.projectId)
+  if (!project) return false
+  if (project.userId === userId) return true
+  const member = await db
+    .select({ id: projectMembers.id })
+    .from(projectMembers)
+    .where(and(eq(projectMembers.projectId, file.projectId), eq(projectMembers.userId, userId)))
+    .limit(1)
+  if (member.length > 0) return true
+  const editor = await db
+    .select({ id: fileShares.id })
+    .from(fileShares)
+    .where(
+      and(
+        eq(fileShares.fileId, file.id),
+        eq(fileShares.sharedWith, userId),
+        eq(fileShares.permissions, 'edit'),
+      ),
+    )
+    .limit(1)
+  return editor.length > 0
+}
+
 // =============================================================================
 // 搜索
 // =============================================================================
