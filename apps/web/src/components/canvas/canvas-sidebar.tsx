@@ -145,7 +145,7 @@ export function CanvasSidebar({
             <span className="text-size-caption font-medium text-muted-foreground">
               {t('myCanvases')}
             </span>
-            <span className="rounded-sm bg-muted-soft px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground">
+            <span className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground">
               {projects.length}
             </span>
           </div>
@@ -292,7 +292,7 @@ export function CanvasSidebar({
                         onClick={() => onAddNode(spec.type)}
                         className="group/tile w-full justify-start gap-2 overflow-hidden rounded-md border-transparent bg-transparent px-2 text-left text-size-caption font-normal hover:border-line-container hover:bg-muted-soft"
                       >
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-muted-soft text-muted-foreground">
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted-soft text-muted-foreground">
                           <CanvasNodeTypeIcon type={spec.type} className="h-3 w-3" />
                         </span>
                         <span className="min-w-0 flex-1 truncate">{spec.label}</span>

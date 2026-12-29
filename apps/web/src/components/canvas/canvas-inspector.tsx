@@ -96,7 +96,7 @@ export function CanvasInspector({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <span className="min-w-0 flex-1 truncate text-label font-semibold">{node.title}</span>
-              <span className="shrink-0 rounded-sm bg-muted-soft px-1.5 py-0.5 text-size-badge text-muted-foreground">
+              <span className="shrink-0 rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge text-muted-foreground">
                 {spec.group}
               </span>
             </div>
