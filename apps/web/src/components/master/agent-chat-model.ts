@@ -21,7 +21,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@ihui/api-client'
-import { loadDesktopCustomInstructionsDirective } from '@/lib/desktop-custom-instructions'
+import {
+  loadDesktopCustomInstructionsDirective,
+  loadDesktopModelSpeed,
+} from '@/lib/desktop-custom-instructions'
 import type { ChatMessage } from '@/stores/chat'
 import { toast } from '@/components/common/Toaster'
 import { describeMasterError } from './master-error-text'
@@ -330,10 +333,12 @@ export function useAgentChat({
           } catch {
             customInstructions = ''
           }
+          const modelSpeed = await loadDesktopModelSpeed()
           const requestBody = {
             message,
             session_id: sessionIdRef.current,
             ...(customInstructions ? { custom_instructions: customInstructions } : {}),
+            ...(modelSpeed === 'fastest' ? { model_speed: 'fastest' } : {}),
           }
           await runMasterChatStream({
             path: `${basePath}/stream`,
