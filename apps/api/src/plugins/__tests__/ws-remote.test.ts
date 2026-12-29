@@ -39,7 +39,7 @@ vi.mock('../ws-helpers.js', () => ({
   },
 }))
 
-import { wsRemote } from '../ws-remote.js'
+import { decideViewerFrameForward, wsRemote } from '../ws-remote.js'
 
 /**
  * 收件箱必须在**构造 WebSocket 后立刻**挂上(2026-12-08):服务端握手首帧(host_ready/
@@ -354,6 +354,41 @@ describe('远程控制转发 /ws/remote', () => {
     ])
     expect(type).toBe('viewer_left')
     host.close()
+  })
+})
+
+describe('AVCC 背压按整段 GOP 跳帧（不破坏 H.264 参考链）', () => {
+  it('正常与未超限时照常发送', () => {
+    expect(
+      decideViewerFrameForward({ transport: 'avcc', keyframe: false, overLimit: false, congested: false }),
+    ).toEqual({ send: true, congested: false })
+    expect(
+      decideViewerFrameForward({ transport: 'avcc', keyframe: true, overLimit: false, congested: false }),
+    ).toEqual({ send: true, congested: false })
+  })
+
+  it('超限后只跳过到下一个关键帧，缓冲未回落时关键帧也继续跳过', () => {
+    expect(
+      decideViewerFrameForward({ transport: 'avcc', keyframe: false, overLimit: true, congested: false }),
+    ).toEqual({ send: false, congested: true })
+    expect(
+      decideViewerFrameForward({ transport: 'avcc', keyframe: true, overLimit: true, congested: true }),
+    ).toEqual({ send: false, congested: true })
+    expect(
+      decideViewerFrameForward({ transport: 'avcc', keyframe: false, overLimit: false, congested: true }),
+    ).toEqual({ send: false, congested: true })
+    expect(
+      decideViewerFrameForward({ transport: 'avcc', keyframe: true, overLimit: false, congested: true }),
+    ).toEqual({ send: true, congested: false })
+  })
+
+  it('fMP4 控制端保持原有逐片行为，不被 AVCC 的关键帧状态机影响', () => {
+    expect(
+      decideViewerFrameForward({ transport: 'fmp4', keyframe: false, overLimit: true, congested: false }),
+    ).toEqual({ send: false, congested: false })
+    expect(
+      decideViewerFrameForward({ transport: 'fmp4', keyframe: false, overLimit: false, congested: false }),
+    ).toEqual({ send: true, congested: false })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

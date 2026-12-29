@@ -22,9 +22,11 @@ describe('Web 远程自适应画质接线锁', () => {
     expect(src).not.toContain('bitrateMbps: 3,')
   })
 
-  it('60 帧基线：解码队列不再用 8 帧误杀突发帧，优先硬解并降低画布合成延迟', () => {
+  it('60 帧基线：解码队列容忍公网突发，优先硬解并降低画布合成延迟', () => {
     const receiver = read('use-remote-video-receiver.ts')
-    expect(receiver).toContain('DECODE_QUEUE_MAX = 30')
+    expect(receiver).toContain('DECODE_QUEUE_MAX = 240')
+    expect(receiver).toContain('DECODE_QUEUE_RESUME = 60')
+    expect(receiver).not.toContain('DECODE_QUEUE_MAX = 30')
     expect(receiver).not.toContain('decoder.decodeQueueSize > 8')
     expect(read('use-remote-control-handler.ts')).toContain("hardwareAcceleration: 'prefer-hardware'")
     expect(read('use-remote-mse-decoder.ts')).toContain('desynchronized: true')
