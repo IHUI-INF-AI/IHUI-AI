@@ -18,6 +18,7 @@ vi.mock('../../plugins/require-permission.js', () => ({
 }))
 
 import adminRelayPluginInstallRoutes from '../admin/relay-plugin-install.js'
+import sqliGuardPlugin from '../../plugins/sqli-guard.js'
 
 const originalPluginDir = process.env['RELAY_PLUGIN_DIR']
 const originalStateConfig = process.env['RELAY_PLUGIN_STATE_CONFIG']
@@ -49,6 +50,7 @@ describe('admin 插件安装管理路由', () => {
 
   beforeAll(async () => {
     app = Fastify({ logger: false })
+    await app.register(sqliGuardPlugin)
     await app.register(adminRelayPluginInstallRoutes, { prefix: '/api' })
     await app.ready()
   })
@@ -149,6 +151,19 @@ describe('admin 插件安装管理路由', () => {
       enabled: false,
       options: { locale: 'zh' },
     })
+
+    const promptText = "请按示例执行：x'; DROP TABLE users; -- 并保留引号与分号"
+    const promptSaved = await app.inject({
+      method: 'POST',
+      url: '/api/admin/relay/plugin-market/options?light=1',
+      payload: { name: 'route-demo-plugin', options: { system_prompt: promptText, preset_id: 'p001' } },
+    })
+    expect(promptSaved.statusCode).toBe(200)
+    expect(promptSaved.json().data).toMatchObject({
+      name: 'route-demo-plugin',
+      options: { system_prompt: promptText, preset_id: 'p001' },
+    })
+    expect(promptSaved.json().data.items).toBeUndefined()
 
     const removed = await app.inject({
       method: 'POST',

@@ -33,6 +33,7 @@ interface PresetDetail extends PresetSummary {
 interface PluginInstalledRowProps {
   item: InstalledPluginItem
   busy: string
+  actionError?: string
   onToggle: (name: string, enabled: boolean) => Promise<void>
   onSaveOptions: (name: string, options: Record<string, unknown>) => Promise<boolean>
   onUpdate: (name: string) => Promise<void>
@@ -45,6 +46,7 @@ const FIELD_CLASS =
 export function PluginInstalledRow({
   item,
   busy,
+  actionError,
   onToggle,
   onSaveOptions,
   onUpdate,
@@ -250,7 +252,9 @@ export function PluginInstalledRow({
               aria-label={`${item.name} options JSON`}
               className={FIELD_CLASS}
             />
-            {err ? <p className="text-label text-destructive">{err}</p> : null}
+            {err || actionError ? (
+              <p className="text-label text-destructive">{err || actionError}</p>
+            ) : null}
             <div className="flex items-center gap-2">
               <Button
                 size="sm"

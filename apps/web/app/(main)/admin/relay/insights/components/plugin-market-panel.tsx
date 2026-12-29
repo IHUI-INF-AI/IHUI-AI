@@ -5,7 +5,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Star, Store } from 'lucide-react'
 import { Input, Button, Card, CardContent } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
@@ -44,6 +44,7 @@ const FIELD_CLASS =
 
 export function PluginMarketPanel() {
   const t = useTranslations('admin.relayPluginMarket')
+  const queryClient = useQueryClient()
   const [query, setQuery] = React.useState('')
   const [submitted, setSubmitted] = React.useState('')
   const [spec, setSpec] = React.useState('')
@@ -117,10 +118,14 @@ export function PluginMarketPanel() {
   }
 
   const saveOptions = async (name: string, options: Record<string, unknown>): Promise<boolean> => {
-    const ok = await post(`options:${name}`, 'options', { name, options })
+    const ok = await post(`options:${name}`, 'options?light=1', { name, options })
     if (!ok) return false
+    queryClient.setQueryData<InstalledPluginItem[]>(
+      ['admin', 'relay', 'plugin-market-installed'],
+      (prev) => prev?.map((it) => (it.name === name ? { ...it, options } : it)),
+    )
     setNotice(t('optionsSaved', { name }))
-    await installed.refetch()
+    void installed.refetch()
     return true
   }
 
@@ -191,6 +196,7 @@ export function PluginMarketPanel() {
               key={item.path}
               item={item}
               busy={busy}
+              actionError={err}
               onToggle={toggle}
               onSaveOptions={saveOptions}
               onUpdate={async (name) => {
