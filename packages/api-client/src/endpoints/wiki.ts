@@ -232,6 +232,15 @@ export async function listWikiTrash(spaceId: string): Promise<WikiTrashItem[]> {
   return res.data?.pages ?? []
 }
 
+export async function emptyWikiTrash(spaceId: string): Promise<number> {
+  const res = await fetchApi<{ deleted: number }>(
+    `/api/wiki/spaces/${encodeURIComponent(spaceId)}/trash`,
+    { method: 'DELETE' },
+  )
+  if (!res.success) throw new Error(res.error || '清空回收站失败')
+  return res.data?.deleted ?? 0
+}
+
 export async function restoreWikiPage(pageId: string): Promise<WikiPageDTO> {
   const res = await fetchApi<{ page: WikiPageDTO }>(
     `/api/wiki/pages/${encodeURIComponent(pageId)}/restore`,

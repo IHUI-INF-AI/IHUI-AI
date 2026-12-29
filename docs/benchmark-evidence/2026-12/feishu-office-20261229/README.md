@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 96 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 97 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -130,6 +130,7 @@
 | 20 | 画板「导出 SVG」 | 飞书画板支持导出图片（白板/画板导出 PNG/SVG），IHUI 画板此前无导出能力 | **第九十四轮已补**：共享模型新增 `boardToSvg(doc)` 纯函数（便签/文本/矩形 + 连线带箭头与标签，画布按内容自适应留 24px 边距，XML 转义，空画板 320×160）；Web 编辑面板头部「导出 SVG」按钮（`board-export-svg`）下载 `<画板名>.svg`；RN 画板头部「导出 SVG」经统一分享导出 SVG 文本；测试 board-model 4/4、board-edit-panel 1/1 | 已做 |
 | 21 | 演示文稿「复制文本框」 | 飞书幻灯片支持复制选中对象（形状/文本框） | **第九十五轮已补**：文本块工具栏新增「复制文本框」按钮（`pptx-edit-duplicate-block-{页}-{序号}`），副本保留当前文案/样式/超链接并按 3% 偏移（超出边界夹紧），名称自动去重（`{name} 副本` / `副本 2`），以 `added` 文本框写回（只需新增文本框，不依赖 XML 侧复制源）；五语 4 键文案；面板测试 31/31 | 已做 |
 | 22 | 多维表格「字段说明」 | 飞书多维表格字段可配置说明文字，表单中作为字段帮助文案展示 | **第九十六轮已补**：`BitableField.description`（可选，trim 后最多 200 字，`BITABLE_FIELD_DESCRIPTION_MAX`），`parseField` 反序列化保留、`updateBitableField` 支持设置/清空；网格表头编辑态新增「字段说明」输入（`bitable-field-description-{fieldId}`），只读表头 hover 提示；表单视图字段标签下展示说明（`bitable-form-field-description-{fieldId}`）；五语 2 键 | 已做 |
+| 23 | 知识库「清空回收站」 | 飞书知识库回收站支持清空（永久删除已删除页面） | **第九十七轮已补**：API `DELETE /api/wiki/spaces/:spaceId/trash`（仅创建者，硬删已软删页面并连带清理其历史版本，返回删除数量）；api-client `emptyWikiTrash`；Web 知识库回收站面板新增「回收站共 N 篇 + 清空回收站」按钮（`wiki-empty-trash`，危险确认框）；RN 知识库屏同批新增清空回收站入口（确认后调用）；Web+RN 同批 | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -788,6 +789,14 @@
 - `apps/web/src/components/media/bitable-grid.tsx`：网格可编辑表头在字段类型行下新增「字段说明」输入（`aria-label=字段说明`、`data-testid=bitable-field-description-{fieldId}`）；只读表头字段名 hover 显示说明；表单视图字段标签下新增说明文案（`data-testid=bitable-form-field-description-{fieldId}`）
 - 五语 `packages/i18n/messages/web/*.json` 的 `docs.projectFiles` 新增 2 键：`bitableFieldDescription`、`bitableFieldDescriptionPlaceholder`
 - 测试：`bitable-model.test.ts` 新增 1 例（37/37）；`bitable-edit-panel.test.tsx` 新增 1 例（输入保存写回，15 例全通过）；`bitable-form-view.test.tsx` 断言表单展示说明并随保存保留（1/1）；ESLint 无新增错误（bitable-grid 存量 eqeqeq）、Prettier 通过
+
+### 第九十七轮落地（2026-12-29 追加）：知识库「清空回收站」
+
+- `apps/api/src/routes/wiki.ts`：新增 `DELETE /spaces/:spaceId/trash`——校验知识库存在且操作者为创建者（403「只有创建者可以清空回收站」），查询该空间全部软删页面 id，先按 id 清理 `wikiPageVersions` 历史版本再硬删页面，返回 `{ deleted }` 数量（空回收站直接返回 0）
+- `packages/api-client/src/endpoints/wiki.ts`：新增 `emptyWikiTrash(spaceId): Promise<number>`，DELETE 请求并返回删除数量
+- Web `apps/web/app/(main)/wiki/page.tsx`：回收站展开且非空时展示「回收站共 N 篇」与「清空回收站」按钮（`data-testid="wiki-empty-trash"`），点击弹危险确认框（`confirmDialog`）确认后调用 `emptyWikiTrash` 并刷新回收站列表
+- RN `apps/mobile-rn/src/screens/WikiScreen.tsx`：回收站非空时展示「回收站共 N 篇」+「清空回收站」入口，原生 `confirm` 确认后调用 `emptyWikiTrash` 并刷新列表
+- 检查：四文件 Prettier 通过、ESLint 0 error（RN 仅存量 `confirm` 依赖 warning）
 
 ## 七、复现方式
 

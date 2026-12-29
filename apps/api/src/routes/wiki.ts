@@ -9,6 +9,7 @@
  * - GET    /spaces                     我可见的知识库（我创建的 + public）
  * - POST   /spaces                     新建知识库
  * - DELETE /spaces/:spaceId            软删知识库（仅创建者）
+ * - DELETE /spaces/:spaceId/trash      清空回收站（硬删已软删页面及历史版本，仅创建者）
  * - GET    /spaces/:spaceId/pages      页面平铺列表 + 树
  * - POST   /spaces/:spaceId/pages      新建页面（可带 parentId）
  * - GET    /pages/:pageId              页面详情
@@ -576,6 +577,34 @@ export const wikiRoutes: FastifyPluginAsync = async (app) => {
       .where(and(eq(wikiPages.spaceId, spaceId), isNotNull(wikiPages.deletedAt)))
       .orderBy(desc(wikiPages.deletedAt))
     return reply.send(success({ pages: rows }))
+  })
+
+  // DELETE /spaces/:spaceId/trash — 清空回收站（硬删已软删页面及其历史版本，仅创建者）
+  app.delete('/spaces/:spaceId/trash', { preHandler: requireLogin }, async (request, reply) => {
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '请先登录'))
+    const { spaceId } = parseOrThrow(spaceIdParamSchema, request.params)
+    const spaceRows = await db
+      .select()
+      .from(wikiSpaces)
+      .where(and(eq(wikiSpaces.id, spaceId), isNull(wikiSpaces.deletedAt)))
+      .limit(1)
+    const space = spaceRows[0]
+    if (!space) return reply.status(404).send(error(404, '知识库不存在'))
+    if (space.ownerId !== userId) {
+      return reply.status(403).send(error(403, '只有创建者可以清空回收站'))
+    }
+    const trashedRows = await db
+      .select({ id: wikiPages.id })
+      .from(wikiPages)
+      .where(and(eq(wikiPages.spaceId, spaceId), isNotNull(wikiPages.deletedAt)))
+    const trashedIds = trashedRows.map((row) => row.id)
+    if (trashedIds.length === 0) return reply.send(success({ deleted: 0 }))
+    await db.delete(wikiPageVersions).where(inArray(wikiPageVersions.pageId, trashedIds))
+    await db
+      .delete(wikiPages)
+      .where(and(eq(wikiPages.spaceId, spaceId), isNotNull(wikiPages.deletedAt)))
+    return reply.send(success({ deleted: trashedIds.length }))
   })
 
   // POST /pages/:pageId/restore — 从回收站恢复页面（父页面不存在时挂回根）

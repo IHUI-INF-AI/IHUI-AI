@@ -24,6 +24,7 @@ import {
   listWikiPageVersions,
   listWikiSpaces,
   moveWikiPage,
+  emptyWikiTrash,
   listWikiTrash,
   restoreWikiPage,
   restoreWikiPageVersion,
@@ -337,6 +338,17 @@ export function WikiScreen() {
     [spaceId, loadTree],
   )
 
+  const handleEmptyTrash = useCallback(async () => {
+    if (!spaceId) return
+    if (!(await confirm('确认清空回收站？清空后不可恢复。'))) return
+    try {
+      await emptyWikiTrash(spaceId)
+      setTrash(await listWikiTrash(spaceId))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
+  }, [spaceId])
+
   const handleDeleteSpace = useCallback(async () => {
     if (!spaceId) return
     if (!(await confirm('确认删除这个知识库？'))) return
@@ -639,19 +651,29 @@ export function WikiScreen() {
               trash.length === 0 ? (
                 <Text className="text-sm text-muted-foreground">回收站是空的</Text>
               ) : (
-                trash.map((item) => (
-                  <View
-                    key={item.id}
-                    className="flex-row items-center justify-between rounded-md bg-muted/30 px-3 py-2"
-                  >
-                    <Text className="flex-1 text-sm text-foreground" numberOfLines={1}>
-                      {item.title}
+                <View className="gap-2">
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-sm text-muted-foreground">
+                      回收站共 {trash.length} 篇
                     </Text>
-                    <Tappable onPress={() => void handleRestore(item.id)}>
-                      <Text className="text-sm text-primary">恢复</Text>
+                    <Tappable onPress={() => void handleEmptyTrash()}>
+                      <Text className="text-sm text-destructive">清空回收站</Text>
                     </Tappable>
                   </View>
-                ))
+                  {trash.map((item) => (
+                    <View
+                      key={item.id}
+                      className="flex-row items-center justify-between rounded-md bg-muted/30 px-3 py-2"
+                    >
+                      <Text className="flex-1 text-sm text-foreground" numberOfLines={1}>
+                        {item.title}
+                      </Text>
+                      <Tappable onPress={() => void handleRestore(item.id)}>
+                        <Text className="text-sm text-primary">恢复</Text>
+                      </Tappable>
+                    </View>
+                  ))}
+                </View>
               )
             ) : null}
           </>

@@ -27,6 +27,7 @@ import {
   deleteWikiSpace,
   getWikiPage,
   getWikiPageVersion,
+  emptyWikiTrash,
   getWikiSpaceOverview,
   listWikiPages,
   listWikiSpaces,
@@ -378,6 +379,22 @@ export default function WikiPage() {
     }
   }
 
+  const handleEmptyTrash = async () => {
+    if (!activeSpaceId) return
+    const ok = await confirmDialog({
+      title: '确认清空回收站？',
+      description: '清空后回收站中的页面及历史版本将被永久删除，无法恢复。',
+      variant: 'danger',
+    })
+    if (!ok) return
+    try {
+      await emptyWikiTrash(activeSpaceId)
+      setTrash(await listWikiTrash(activeSpaceId))
+    } catch (e) {
+      setError(toUserFriendlyMessage(e))
+    }
+  }
+
   return (
     <PageShell className="mx-auto flex w-full max-w-6xl flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -518,21 +535,37 @@ export default function WikiPage() {
                 </dl>
               )}
               {trash !== null && (
-                <ul className="font-[weight:inherit] flex flex-col gap-1 text-body">
-                  {trash.length === 0 && <li className="text-muted-foreground">回收站是空的</li>}
-                  {trash.map((item) => (
-                    <li key={item.id} className="flex items-center justify-between gap-2">
-                      <span className="truncate">{item.title}</span>
+                <>
+                  {trash.length > 0 && (
+                    <div className="font-[weight:inherit] flex items-center justify-between text-label text-muted-foreground">
+                      <span>回收站共 {trash.length} 篇</span>
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
-                        onClick={() => void handleRestore(item.id)}
+                        className="text-destructive"
+                        data-testid="wiki-empty-trash"
+                        onClick={() => void handleEmptyTrash()}
                       >
-                        恢复
+                        清空回收站
                       </Button>
-                    </li>
-                  ))}
-                </ul>
+                    </div>
+                  )}
+                  <ul className="font-[weight:inherit] flex flex-col gap-1 text-body">
+                    {trash.length === 0 && <li className="text-muted-foreground">回收站是空的</li>}
+                    {trash.map((item) => (
+                      <li key={item.id} className="flex items-center justify-between gap-2">
+                        <span className="truncate">{item.title}</span>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void handleRestore(item.id)}
+                        >
+                          恢复
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </>
           )}
