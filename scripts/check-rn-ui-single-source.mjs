@@ -86,7 +86,7 @@ import { lineOf } from './lib/scan-utils.mjs'
 import { join, posix } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
-import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { repoRoot } from './lib/repo-root.mjs'
 
 const BASELINE_PATH = 'scripts/data/rn-ui-single-source-baseline.json'
@@ -4183,6 +4183,55 @@ function buildBaselineFromHead(root) {
 
 /** 判定:返回新增清单(空数组 = 通过) */
 const judge = judgeForRules(RULES)
+
+/**
+ * 推送中继接收端专用:按指定修订读取整棵 RN 扫描树并对比该修订内已提交基线。
+ * 与主门共用同一套 RULES/tally/judge,不复制判据;推送端只需要 newrev,无需读旧树。
+ */
+export function checkRnRange({ root, newrev }) {
+  if (!root || !newrev) throw new Undetermined('checkRnRange 缺少 root/newrev')
+  const raw = String(
+    gitRaw(['ls-tree', '-r', '--name-only', '-z', newrev, '--', ...SCAN_ROOTS], root, {
+      timeout: 120000,
+    }),
+  )
+  const rels = raw
+    .split('\0')
+    .filter(Boolean)
+    .filter((p) => CODE_RE.test(p))
+    .filter((p) => SCAN_ROOTS.some((r) => p.startsWith(r + '/')))
+    .filter((p) => !p.includes('/__tests__/') && !p.includes('/tests/'))
+    .filter((p) => !p.includes('/node_modules/'))
+  if (rels.length === 0) {
+    throw new Undetermined(`修订 ${newrev} 在 RN 扫描根下枚举到 0 个源文件`)
+  }
+  const specs = rels.map((rel) => `${newrev}:${rel}`)
+  const got = catBatch(root, specs)
+  const texts = {}
+  let missing = 0
+  rels.forEach((rel, i) => {
+    const v = got.get(specs[i])
+    if (typeof v === 'string') texts[rel] = v
+    else missing += 1
+  })
+  if (missing > 0) throw new Undetermined(`修订 ${newrev} 有 ${missing} 个 RN 源文件取不到正文`)
+  const current = tally(texts)
+  const baselines = catBatch(root, [`${newrev}:${BASELINE_PATH}`])
+  const baselineRaw = baselines.get(`${newrev}:${BASELINE_PATH}`)
+  if (typeof baselineRaw !== 'string') {
+    throw new Undetermined(`修订 ${newrev} 缺少基线 ${BASELINE_PATH}`)
+  }
+  let baseline
+  try {
+    baseline = JSON.parse(baselineRaw)
+  } catch (e) {
+    throw new Undetermined(`修订 ${newrev} 基线 ${BASELINE_PATH} 不是合法 JSON:${e.message}`)
+  }
+  if (!baseline || typeof baseline !== 'object' || !baseline.files || !baseline.totals) {
+    throw new Undetermined(`修订 ${newrev} 基线 ${BASELINE_PATH} 形状缺失 files/totals`)
+  }
+  return { added: judge(current, baseline), totals: current.totals, fileCount: rels.length }
+}
 
 function selfTest() {
   const cases = [

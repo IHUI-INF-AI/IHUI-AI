@@ -595,3 +595,58 @@ test('桌面静态壳表单控件未继承 shell-controls.css 基座 → 推送�
     await cleanup(repo.dir)
   }
 })
+
+test('RN 端新增手写纯图标按钮 → 推送接收端按 RN 单源门拦截；共享 Button 放行', async () => {
+  const repo = makeRepo()
+  try {
+    const base = commitFiles(
+      repo,
+      {
+        'scripts/data/rn-ui-single-source-baseline.json': JSON.stringify({
+          schema: 1,
+          fileCount: 1,
+          totals: {},
+          files: {},
+        }),
+        'apps/mobile-rn/src/components/ok.tsx':
+          "export const Ok = () => <Button variant=\"icon-muted\" size=\"icon\" />;\n",
+      },
+      'base rn clean',
+    )
+    const bad = commitFiles(
+      repo,
+      {
+        'apps/mobile-rn/src/components/bad.tsx':
+          "export const Bad = () => <Tappable onPress={go}><RefreshCw size={20} /></Tappable>;\n",
+      },
+      'add hand rolled icon button',
+    )
+    const r1 = await checkPush({
+      cwd: repo.dir,
+      oldrev: base,
+      newrev: bad,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r1.ok, false)
+    assert.match(r1.errors.join('\n'), /RN 端 UI 单源红线/)
+    assert.match(r1.errors.join('\n'), /\[R44\]/)
+
+    const clean = commitFiles(
+      repo,
+      {
+        'apps/mobile-rn/src/components/bad.tsx':
+          "export const Ok = () => <Button variant=\"icon-muted\" size=\"icon\" />;\n",
+      },
+      'use shared button',
+    )
+    const r2 = await checkPush({
+      cwd: repo.dir,
+      oldrev: bad,
+      newrev: clean,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r2.ok, true, r2.errors.join('\n'))
+  } finally {
+    await cleanup(repo.dir)
+  }
+})

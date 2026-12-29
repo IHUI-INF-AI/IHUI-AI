@@ -35,6 +35,16 @@ const REQUIRE = createRequire(import.meta.url)
 const TS = REQUIRE('typescript')
 
 const CODE_EXT = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'])
+const RN_UI_SCAN_PREFIXES = ['apps/mobile-rn/src/', 'packages/app/src/', 'packages/ui-native/src/']
+const isRnUiRangeCandidate = (file) => {
+  const f = String(file).replace(/\\/g, '/')
+  return (
+    /\.(ts|tsx)$/.test(f) &&
+    RN_UI_SCAN_PREFIXES.some((p) => f.startsWith(p)) &&
+    !f.includes('/__tests__/') &&
+    !f.includes('/tests/')
+  )
+}
 const RESOLVE_EXT = ['.ts', '.tsx', '.mts', '.cts', '.d.ts', '.js', '.jsx', '.mjs', '.cjs', '.json']
 const SKIP_DIRS = ['apps', 'packages']
 
@@ -980,6 +990,7 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
   // 缺少登记(删除未记账)同样拒 —— 失效方向是多要一次定向说明,不是放回潮。
   checkDeletionResurrection({ changed, diffBase, newrev, cwd, env, errors, stats })
   const snap = new Snapshot({ cwd, env, newrev, oldrev: diffBase || null })
+  let rnRangeChanged = false
   const removedEntries = []
   try {
     if (
@@ -1022,6 +1033,7 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
           }
         }
       }
+      if (status !== 'D' && isRnUiRangeCandidate(file)) rnRangeChanged = true
       const newParsed =
         newContent == null
           ? { sf: null, syntax: [], content: newContent }
@@ -1041,6 +1053,17 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
       for (const name of removed) removedEntries.push({ name, file })
     }
     await checkRemovedExportImporters(snap, newrev, removedEntries, errors)
+    if (rnRangeChanged) {
+      try {
+        const { checkRnRange } = await import('../check-rn-ui-single-source.mjs')
+        const rnRange = checkRnRange({ root: cwd, newrev })
+        for (const a of rnRange.added) {
+          errors.push(`RN 端 UI 单源红线 ${a.file} [${a.rule.id}] ${a.rule.label}:${a.rule.fix}`)
+        }
+      } catch (e) {
+        errors.push(`RN 端 UI 单源门未判定:${e?.message || e}`)
+      }
+    }
   } finally {
     await snap.close()
   }
