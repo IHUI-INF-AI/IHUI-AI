@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { UploadCloud, X, FileIcon, ImageIcon } from 'lucide-react'
 import { Loading } from './loading'
+import { Button } from './button'
 import { cn } from '../lib/utils'
 import { TapTarget } from './tap-target'
 
@@ -541,13 +542,14 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
           ))}
           {hasUploading && (
             <li>
-              <button
-                type="button"
+              <Button
+                variant="bare"
+                size="auto"
                 onClick={handleCancelAll}
                 className="text-xs text-muted-foreground transition-colors hover:text-destructive"
               >
                 {labels.cancelUpload}
-              </button>
+              </Button>
             </li>
           )}
         </ul>

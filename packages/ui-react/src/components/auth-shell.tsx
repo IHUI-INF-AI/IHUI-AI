@@ -29,9 +29,8 @@
  *   - className:外部传 max-w-[420px] 等
  */
 import * as React from 'react'
-import { X } from 'lucide-react'
-import { CLOSE_BUTTON_BASE, CLOSE_BUTTON_ICON, CLOSE_BUTTON_POSITION } from '@ihui/design-tokens'
 import { cn } from '../lib/utils'
+import { CloseButton } from './close-button'
 
 export interface AuthShellProps {
   /** 标题(sr-only,视觉由 logo+welcome 表达) */
@@ -91,14 +90,12 @@ export function AuthShell({
         // 2026-09-16:样式 token 化,单一来源 @ihui/design-tokens close-button.ts
         // 2026-09-19:加 auth-shell-close 标记类——M-70 把 .login-scope 内 --color-accent
         // 提为纯白后,本按钮 hover:bg-accent 在白色卡片上白上白不可见(auth-shell.css §5 修复)
-        <button
-          type="button"
+        <CloseButton
           onClick={onClose}
           aria-label={closeAriaLabel}
-          className={cn('auth-shell-close', CLOSE_BUTTON_BASE, CLOSE_BUTTON_POSITION)}
-        >
-          <X className={cn(CLOSE_BUTTON_ICON)} />
-        </button>
+          floating
+          className="auth-shell-close"
+        />
       )}
 
       <div className="flex flex-col items-center text-center">

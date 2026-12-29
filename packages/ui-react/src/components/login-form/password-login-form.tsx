@@ -361,13 +361,14 @@ export function PasswordLoginForm({
         <div className="flex items-center justify-between">
           <Label htmlFor="login-form-password">{t('auth.password')}</Label>
           {showForgotPassword && (onForgotPassword || forgotPasswordHref) && (
-            <button
-              type="button"
+            <Button
+              variant="bare"
+              size="auto"
               onClick={handleForgotPassword}
               className="text-xs text-muted-foreground hover:text-primary"
             >
               {t('auth.forgotPassword')}
-            </button>
+            </Button>
           )}
         </div>
         <PasswordInput
@@ -543,8 +544,9 @@ export function PasswordLoginForm({
               </span>
             </label>
             {savePassword && (
-              <button
-                type="button"
+              <Button
+                variant="bare"
+                size="auto"
                 className="shrink-0 text-xs text-muted-foreground underline-offset-2 hover:text-primary hover:underline"
                 onClick={async () => {
                   await purgeRememberedPasswordVault()
@@ -554,7 +556,7 @@ export function PasswordLoginForm({
                 }}
               >
                 {t('auth.clearSavedPassword')}
-              </button>
+              </Button>
             )}
           </div>
           <p className="text-size-caption leading-4 text-muted-foreground/80">

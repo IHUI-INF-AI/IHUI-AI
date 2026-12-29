@@ -8,6 +8,7 @@ import * as React from 'react'
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../tabs'
 import { cn } from '../../lib/utils'
+import { Button } from '../button'
 import { AgreementCheckbox } from './agreement-checkbox'
 import { AgreementNoticeDialog } from './agreement-notice-dialog'
 import { EmailCodeLoginForm } from './email-code-login-form'
@@ -334,13 +335,14 @@ export function LoginForm(props: LoginFormProps) {
         // 2026-09-19 紧凑化:mt-3→mt-2(整体高度让位于"视口内完整显示"硬需求)
         <p className="mt-1 text-center text-sm text-muted-foreground">
           {t('auth.noAccount')}{' '}
-          <button
-            type="button"
+          <Button
+            variant="link"
+            size="auto"
             onClick={handleRegister}
             className="font-medium text-primary hover:underline"
           >
             {t('auth.registerNow')}
-          </button>
+          </Button>
         </p>
       )}
 

@@ -6,7 +6,24 @@
 
 import { ChevronDown } from './icons/lucide-safe'
 import * as React from 'react'
-import { ArrowLeft, ArrowRight, RotateCw, X, Plus, Lock, Star, Trash2, Clock, Wrench, Globe, Home, Search, MousePointer2, Code2, Settings2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  RotateCw,
+  X,
+  Plus,
+  Lock,
+  Star,
+  Trash2,
+  Clock,
+  Wrench,
+  Globe,
+  Home,
+  Search,
+  MousePointer2,
+  Code2,
+  Settings2,
+} from 'lucide-react'
 import { Loading } from './loading'
 import { cn } from '../lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '../lib/overlay-stack'
@@ -478,7 +495,11 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                       className="h-5 min-w-0 flex-1 px-0 text-label"
                     />
                     {isLoading && (
-                      <Loading iconOnly size="md" className="h-3 w-3 shrink-0 text-muted-foreground" />
+                      <Loading
+                        iconOnly
+                        size="md"
+                        className="h-3 w-3 shrink-0 text-muted-foreground"
+                      />
                     )}
                   </div>
                 </InputShellProvider>
@@ -650,8 +671,9 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                   >
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <button
-                          type="button"
+                        <Button
+                          variant="bare"
+                          size="auto"
                           onClick={() => {
                             onSelectFromList?.(item.url)
                             setDropdownOpen(false)
@@ -659,7 +681,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                           className="flex-1 truncate text-left text-xs text-foreground"
                         >
                           {item.title || item.url}
-                        </button>
+                        </Button>
                       </TooltipTrigger>
                       <TooltipContent>{item.url}</TooltipContent>
                     </Tooltip>
@@ -829,13 +851,14 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                     >
                       {/* 激活钮:承载改造前外层 button 的 onClick + 标题,类名为原 pill 的内联布局子集,
                           pill 的背景/圆角/padding/hover/scale 仍留在外层容器上 → 视觉零变化 */}
-                      <button
-                        type="button"
+                      <Button
+                        variant="bare"
+                        size="auto"
                         onClick={() => onTabChange(tab.id)}
                         className="inline-flex items-center"
                       >
                         <span className="max-w-[120px] truncate">{tab.title}</span>
-                      </button>
+                      </Button>
                       {onTabClose && (
                         <TapTarget
                           data-testid="work-panel-tab-close"
