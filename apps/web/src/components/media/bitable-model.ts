@@ -442,6 +442,8 @@ export interface BitablePermissions {
   blockAddRecord?: boolean
   /** 禁止分享记录链接 */
   blockShare?: boolean
+  /** 行级保护：锁定的记录禁止编辑与删除 */
+  lockedRecordIds?: string[]
 }
 
 export interface BitableDoc {
@@ -994,6 +996,15 @@ function sanitizeBitablePermissions(raw: unknown): BitablePermissions | undefine
   const blockRecordDelete = source.blockRecordDelete === true
   const blockAddRecord = source.blockAddRecord === true
   const blockShare = source.blockShare === true
+  const rawLocked = Array.isArray(source.lockedRecordIds) ? source.lockedRecordIds : []
+  const lockedIds: string[] = []
+  const lockedSeen = new Set<string>()
+  for (const item of rawLocked) {
+    if (typeof item !== 'string' || !item || lockedSeen.has(item)) continue
+    lockedSeen.add(item)
+    lockedIds.push(item)
+    if (lockedIds.length >= MAX_RECORDS * MAX_TABLES) break
+  }
   if (
     !enabled &&
     ids.length === 0 &&
@@ -1001,7 +1012,8 @@ function sanitizeBitablePermissions(raw: unknown): BitablePermissions | undefine
     !blockRecordCopy &&
     !blockRecordDelete &&
     !blockAddRecord &&
-    !blockShare
+    !blockShare &&
+    lockedIds.length === 0
   ) {
     return undefined
   }
@@ -1013,6 +1025,7 @@ function sanitizeBitablePermissions(raw: unknown): BitablePermissions | undefine
     ...(blockRecordDelete ? { blockRecordDelete: true } : {}),
     ...(blockAddRecord ? { blockAddRecord: true } : {}),
     ...(blockShare ? { blockShare: true } : {}),
+    ...(lockedIds.length > 0 ? { lockedRecordIds: lockedIds } : {}),
   }
 }
 
@@ -2353,6 +2366,37 @@ export function isBitableShareBlocked(doc: BitableDoc): boolean {
   return doc.permissions?.enabled === true && doc.permissions.blockShare === true
 }
 
+/** 设置「高级权限」下行级保护：锁定/解锁某条记录。 */
+export function setBitableRecordLocked(
+  doc: BitableDoc,
+  recordId: string,
+  locked: boolean,
+): BitableDoc {
+  const current = sanitizeBitablePermissions(doc.permissions) ?? {
+    enabled: false,
+    readOnlyFieldIds: [],
+  }
+  const currentIds = current.lockedRecordIds ?? []
+  const has = currentIds.includes(recordId)
+  const nextIds = locked
+    ? has
+      ? currentIds
+      : [...currentIds, recordId]
+    : currentIds.filter((id) => id !== recordId)
+  const nextPermissions: BitablePermissions = { ...current }
+  if (nextIds.length > 0) nextPermissions.lockedRecordIds = nextIds
+  else delete nextPermissions.lockedRecordIds
+  return { ...doc, permissions: nextPermissions }
+}
+
+/** 记录是否被行级保护锁定（未启用总开关时恒为 false）。 */
+export function isBitableRecordLocked(doc: BitableDoc, recordId: string): boolean {
+  return (
+    doc.permissions?.enabled === true &&
+    (doc.permissions.lockedRecordIds?.includes(recordId) ?? false)
+  )
+}
+
 export function removeBitableTable(doc: BitableDoc, tableId: string): BitableDoc {
   if (doc.tables.length <= 1) return doc
   const tables = doc.tables
@@ -2850,6 +2894,7 @@ export function updateBitableCell(
   const recordBefore = sourceTableBefore?.records.find((record) => record.id === recordId)
   if (fieldBefore && isBitableSystemField(fieldBefore)) return doc
   if (fieldBefore && isBitableFieldReadOnly(doc, fieldId)) return doc
+  if (recordBefore && isBitableRecordLocked(doc, recordId)) return doc
   const updated = mapTable(doc, tableId, (table, currentDoc) => {
     const targetField = table.fields.find((field) => field.id === fieldId)
     const normalized = targetField ? normalizeCellForField(targetField, value) : value
@@ -2989,6 +3034,7 @@ export function removeBitableRecord(
   tableId: string,
   recordId: string,
 ): BitableDoc {
+  if (isBitableRecordLocked(doc, recordId)) return doc
   const next = mapTable(doc, tableId, (table) => ({
     ...table,
     records: table.records.filter((record) => record.id !== recordId),
@@ -3002,7 +3048,7 @@ export function removeBitableRecords(
   tableId: string,
   recordIds: readonly string[],
 ): BitableDoc {
-  const targets = new Set(recordIds)
+  const targets = new Set(recordIds.filter((id) => !isBitableRecordLocked(doc, id)))
   if (targets.size === 0) return doc
   const next = mapTable(doc, tableId, (table) => {
     const records = table.records.filter((record) => !targets.has(record.id))

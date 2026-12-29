@@ -11,8 +11,11 @@ import {
   isBitableFieldReadOnly,
   isBitableRecordCopyBlocked,
   isBitableRecordDeleteBlocked,
+  isBitableRecordLocked,
   isBitableShareBlocked,
   parseBitable,
+  removeBitableRecord,
+  removeBitableRecords,
   serializeBitable,
   setBitableAdvancedPermissionEnabled,
   setBitableBlockAddRecord,
@@ -21,6 +24,7 @@ import {
   setBitableBlockRecordDelete,
   setBitableBlockShare,
   setBitableFieldReadOnly,
+  setBitableRecordLocked,
   updateBitableCell,
 } from '../bitable-model'
 
@@ -131,5 +135,39 @@ describe('多维表格高级权限（字段只读）', () => {
     const cleared = setBitableBlockShare(roundTrip, false)
     expect(cleared.permissions?.blockShare).toBeUndefined()
     expect(isBitableShareBlocked(cleared)).toBe(false)
+  })
+
+  it('行级保护：锁定记录不可编辑/删除，序列化往返保留', () => {
+    let doc = createBitableDoc('行级权限测试')
+    const table = doc.tables[0]!
+    const fieldId = table.fields[0]!.id
+    doc = addBitableRecord(doc, table.id)
+    doc = addBitableRecord(doc, table.id)
+    const firstId = doc.tables[0]!.records[0]!.id
+    const secondId = doc.tables[0]!.records[1]!.id
+
+    doc = setBitableRecordLocked(doc, firstId, true)
+    expect(isBitableRecordLocked(doc, firstId)).toBe(false)
+    doc = setBitableAdvancedPermissionEnabled(doc, true)
+    expect(isBitableRecordLocked(doc, firstId)).toBe(true)
+    expect(isBitableRecordLocked(doc, secondId)).toBe(false)
+
+    const blocked = updateBitableCell(doc, table.id, firstId, fieldId, '尝试写入')
+    expect(blocked.tables[0]!.records[0]!.cells[fieldId]).toBe(
+      doc.tables[0]!.records[0]!.cells[fieldId],
+    )
+    const allowed = updateBitableCell(doc, table.id, secondId, fieldId, '允许写入')
+    expect(allowed.tables[0]!.records[1]!.cells[fieldId]).toBe('允许写入')
+
+    const afterDelete = removeBitableRecord(doc, table.id, firstId)
+    expect(afterDelete.tables[0]!.records.some((r) => r.id === firstId)).toBe(true)
+    const afterBatchDelete = removeBitableRecords(doc, table.id, [firstId])
+    expect(afterBatchDelete.tables[0]!.records.some((r) => r.id === firstId)).toBe(true)
+
+    const roundTrip = parseBitable(serializeBitable(doc))
+    expect(roundTrip.permissions?.lockedRecordIds).toContain(firstId)
+
+    const unlocked = setBitableRecordLocked(roundTrip, firstId, false)
+    expect(isBitableRecordLocked(unlocked, firstId)).toBe(false)
   })
 })

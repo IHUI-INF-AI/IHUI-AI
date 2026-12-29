@@ -74,6 +74,7 @@ import {
   isBitableFieldReadOnly,
   isBitableRecordCopyBlocked,
   isBitableRecordDeleteBlocked,
+  isBitableRecordLocked,
   isBitableShareBlocked,
   isSafeAttachmentUrl,
   moveBitableFieldOrder,
@@ -100,6 +101,7 @@ import {
   setBitableBlockRecordDelete,
   setBitableBlockShare,
   setBitableFieldReadOnly,
+  setBitableRecordLocked,
   setBitableTableIcon,
   submitBitableForm,
   summarizeBitableRecords,
@@ -548,16 +550,20 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
   const deleteSelectedRecords = (): void => {
     if (visibleSelectedIds.length === 0) return
     if (isBitableRecordDeleteBlocked(doc)) return
-    patch((current) => removeBitableRecords(current, table.id, visibleSelectedIds))
+    const deletableIds = visibleSelectedIds.filter((id) => !isBitableRecordLocked(doc, id))
+    if (deletableIds.length === 0) return
+    patch((current) => removeBitableRecords(current, table.id, deletableIds))
     setSelectedRecordIds([])
   }
 
   const applyBatchEdit = (): void => {
     if (!batchField || visibleSelectedIds.length === 0) return
+    const editableIds = visibleSelectedIds.filter((id) => !isBitableRecordLocked(doc, id))
+    if (editableIds.length === 0) return
     const next = updateBitableRecordsCell(
       doc,
       table.id,
-      visibleSelectedIds,
+      editableIds,
       batchField.id,
       batchValue,
     )
@@ -1237,11 +1243,14 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
     },
   ): React.ReactNode => {
     const raw = record.cells[field.id]
+    const recordLocked = isBitableRecordLocked(doc, record.id)
     const isEditable =
-      (editable && !isBitableFieldReadOnly(doc, field.id)) || options?.forceEditable === true
+      ((editable && !isBitableFieldReadOnly(doc, field.id)) || options?.forceEditable === true) &&
+      !recordLocked
     const label = options?.label ?? `${field.name} · ${table.records.indexOf(record) + 1}`
     const inForm = options?.label !== undefined
     const setValue = (value: BitableCellValue): void => {
+      if (isBitableRecordLocked(doc, record.id)) return
       if (options?.onValueChange) {
         options.onValueChange(value)
         return
@@ -3647,6 +3656,34 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
               </label>
             ))}
           </div>
+          <div
+            className="flex flex-wrap items-center gap-2"
+            data-testid="bitable-permission-records"
+          >
+            <span className="text-muted-foreground">锁定记录（不可编辑/删除）</span>
+            {table.records.slice(0, 50).map((record, idx) => {
+              const primary = table.fields[0]
+              const rawVal = primary ? record.cells[primary.id] : ''
+              const label =
+                typeof rawVal === 'string' && rawVal.trim() ? rawVal.trim() : `记录 ${idx + 1}`
+              return (
+                <label key={record.id} className="flex items-center gap-1">
+                  <input
+                    type="checkbox"
+                    data-testid={`bitable-permission-locked-${record.id}`}
+                    checked={doc.permissions?.lockedRecordIds?.includes(record.id) === true}
+                    disabled={doc.permissions?.enabled !== true}
+                    onChange={(event) =>
+                      patch((current) =>
+                        setBitableRecordLocked(current, record.id, event.target.checked),
+                      )
+                    }
+                  />
+                  <span>{label}</span>
+                </label>
+              )
+            })}
+          </div>
         </div>
       ) : null}
 
@@ -4435,11 +4472,13 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                                   variant="ghost"
                                   size="icon-3xs"
                                   aria-label={`${t('bitableDeleteRecord')} ${title || record.id}`}
-                                  onClick={() =>
+                                  disabled={isBitableRecordLocked(doc, record.id)}
+                                  onClick={() => {
+                                    if (isBitableRecordLocked(doc, record.id)) return
                                     patch((current) =>
                                       removeBitableRecord(current, table.id, record.id),
                                     )
-                                  }
+                                  }}
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </Button>
@@ -4776,9 +4815,13 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                               size="icon-2xs"
                               data-testid={`bitable-delete-record-${globalIndex + 1}`}
                               aria-label={`${t('bitableDeleteRecord')} ${globalIndex + 1}`}
-                              disabled={isBitableRecordDeleteBlocked(doc)}
+                              disabled={
+                                isBitableRecordDeleteBlocked(doc) ||
+                                isBitableRecordLocked(doc, record.id)
+                              }
                               onClick={() => {
                                 if (isBitableRecordDeleteBlocked(doc)) return
+                                if (isBitableRecordLocked(doc, record.id)) return
                                 patch((current) =>
                                   removeBitableRecord(current, table.id, record.id),
                                 )
