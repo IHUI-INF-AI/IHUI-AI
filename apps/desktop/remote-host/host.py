@@ -4538,6 +4538,11 @@ async def run(
                         flush=True,
                     )
             elif kind == "stop":
+                # 控制端主动 stop 即视为本轮观看结束：必须清掉观看态，否则 viewer_left
+                # 晚到/丢失时看门狗会误判「有人观看但管线缺失」，4 秒后把刚停掉的
+                # 采集管线重新拉起来，控制端刷新/重连就多等一个冷启动周期。
+                viewer_watching = False
+                apply_anti_sleep(False)
                 async with pipeline_lock:
                     if pipeline is not None:
                         pipeline.running = False

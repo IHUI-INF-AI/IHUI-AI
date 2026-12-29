@@ -299,19 +299,39 @@ function forgetDevice(userId: string, room: DeviceRoom): void {
 }
 
 /**
- * 控制端发送背压上限（64KB：1.2Mbps 流畅档约 0.43 秒，8Mbps 超清档约 0.064 秒）。
- * ws 的 send 只是写进 Node 进程内发送缓冲；链路抖动或解码变慢时不设上限，旧帧
- * 会越积越多，表现为码率看着正常、画面却延迟数秒。
- *
- * 旧实现超限时直接丢弃当前单帧，注释误以为每个视频帧都是独立消息：H.264/AVC 的
- * P 帧依赖前一帧，丢掉中间任意一帧会让后续整段 GOP 参考链断裂，控制端要么花屏
- * 要么等下一个关键帧才恢复，实测页面帧率会从 60 掉到 17~50。现在按控制端传输
- * 类型区分：AVCC 超限后只丢弃整段直到下一个关键帧，并在缓冲回落后连关键帧一起
- * 恢复；fMP4 分片仍保留原逐片保护，避免改变移动端 MSE 行为。
+ * 控制端发送背压预算：AVCC 按当前码率 0.5 秒的字节数动态计算（下限 64KB、上限 512KB）。
+ * 旧值固定 64KB 在 8Mbps 超清档只够 64ms，公网一次百毫秒级抖动就会误判拥塞，
+ * 随后按整段 GOP 跳到下一个关键帧（最多 1 秒），控制端看起来就是偶发掉到 40~50 帧。
+ * 0.5 秒预算能覆盖瞬断/突发；真正持续拥塞时仍最多缓冲 0.5 秒后丢弃整段等关键帧恢复。
+ * 进入拥塞用 enter 阈值，恢复用 resume 半水位回差，避免刚恢复又被同一批缓冲顶回拥塞。
  */
-const VIEWER_SEND_BUFFER_LIMIT = 64 * 1024
+const VIEWER_SEND_BUFFER_MIN = 64 * 1024
+const VIEWER_SEND_BUFFER_MAX = 512 * 1024
+const VIEWER_SEND_BUFFER_SECONDS = 0.5
+const VIEWER_SEND_BUFFER_DEFAULT_BITRATE_MBPS = 8
+/** fMP4 分片保持原逐片 64KB 背压约定，避免改变移动端 MSE 行为。 */
+const VIEWER_FMP4_SEND_BUFFER_LIMIT = 64 * 1024
+
+export function viewerSendBufferLimits(
+  transport: 'avcc' | 'fmp4',
+  bitrateMbps?: number,
+): { enter: number; resume: number } {
+  if (transport === 'fmp4') {
+    return { enter: VIEWER_FMP4_SEND_BUFFER_LIMIT, resume: VIEWER_FMP4_SEND_BUFFER_LIMIT }
+  }
+  const mbps =
+    typeof bitrateMbps === 'number' && Number.isFinite(bitrateMbps) && bitrateMbps > 0
+      ? bitrateMbps
+      : VIEWER_SEND_BUFFER_DEFAULT_BITRATE_MBPS
+  const budget = Math.round(((mbps * 1_000_000) / 8) * VIEWER_SEND_BUFFER_SECONDS)
+  const enter = Math.max(VIEWER_SEND_BUFFER_MIN, Math.min(VIEWER_SEND_BUFFER_MAX, budget))
+  return { enter, resume: Math.round(enter / 2) }
+}
+
 /** 控制端 start 消息声明的传输类型；默认按 AVCC 处理，收到 fmp4 后切换。 */
 const viewerTransports = new WeakMap<WebSocket, 'avcc' | 'fmp4'>()
+/** 控制端 start 消息声明的码率（Mbps），用于按码率计算发送缓冲预算。 */
+const viewerBitrates = new WeakMap<WebSocket, number>()
 /** AVCC 因发送缓冲超限进入「等下一个关键帧」状态的控制端。 */
 const viewerCongestedUntilKey = new WeakSet<WebSocket>()
 
@@ -349,11 +369,15 @@ function broadcastFrame(room: DeviceRoom, frame: Buffer): void {
   const keyframe = frame.length >= 9 && (frame[0]! & 1) === 1
   for (const viewer of room.viewers) {
     if (viewer.readyState !== 1) continue
+    const transport = viewerTransports.get(viewer) ?? 'avcc'
+    const congested = viewerCongestedUntilKey.has(viewer)
+    const limits = viewerSendBufferLimits(transport, viewerBitrates.get(viewer))
     const decision = decideViewerFrameForward({
-      transport: viewerTransports.get(viewer) ?? 'avcc',
+      transport,
       keyframe,
-      overLimit: viewer.bufferedAmount > VIEWER_SEND_BUFFER_LIMIT,
-      congested: viewerCongestedUntilKey.has(viewer),
+      // 拥塞态用半水位恢复阈值，避免同一批积压缓冲刚放行一个关键帧又被顶回拥塞。
+      overLimit: viewer.bufferedAmount > (congested ? limits.resume : limits.enter),
+      congested,
     })
     if (decision.congested) viewerCongestedUntilKey.add(viewer)
     else viewerCongestedUntilKey.delete(viewer)
@@ -719,9 +743,17 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
               type?: string
               t?: number
               transport?: string
+              bitrateMbps?: number
             }
             if (msg.type === 'start') {
               viewerTransports.set(socket, msg.transport === 'fmp4' ? 'fmp4' : 'avcc')
+              if (
+                typeof msg.bitrateMbps === 'number' &&
+                Number.isFinite(msg.bitrateMbps) &&
+                msg.bitrateMbps > 0
+              ) {
+                viewerBitrates.set(socket, msg.bitrateMbps)
+              }
             }
             if (msg.type === 'viewer_keepalive') {
               sendJson(socket, { type: 'viewer_keepalive_ack', t: msg.t ?? Date.now() })

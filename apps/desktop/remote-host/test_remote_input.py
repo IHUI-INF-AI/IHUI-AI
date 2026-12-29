@@ -153,6 +153,18 @@ class FirstFrameStallGraceTests(unittest.TestCase):
         self.assertIn("stall_limit = _MEDIA_IMPORT_TIMEOUT_SEC", source)
 
 
+class StopClearsWatchingTests(unittest.TestCase):
+    def test_viewer_stop_clears_watching_before_watchdog_can_restart_pipeline(self) -> None:
+        source = inspect.getsource(host.run)
+        marker = 'elif kind == "stop":'
+        start = source.index(marker)
+        block = source[start : start + 700]
+        self.assertIn("viewer_watching = False", block)
+        self.assertIn("apply_anti_sleep(False)", block)
+        # 观看态必须在进入 pipeline_lock 停管线之前清掉，避免看门狗在停流过程中抢重建
+        self.assertLess(block.index("viewer_watching = False"), block.index("async with pipeline_lock:"))
+
+
 if __name__ == "__main__":
     unittest.main()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -39,7 +39,7 @@ vi.mock('../ws-helpers.js', () => ({
   },
 }))
 
-import { decideViewerFrameForward, wsRemote } from '../ws-remote.js'
+import { decideViewerFrameForward, viewerSendBufferLimits, wsRemote } from '../ws-remote.js'
 
 /**
  * 收件箱必须在**构造 WebSocket 后立刻**挂上(2026-12-08):服务端握手首帧(host_ready/
@@ -389,6 +389,24 @@ describe('AVCC 背压按整段 GOP 跳帧（不破坏 H.264 参考链）', () =>
     expect(
       decideViewerFrameForward({ transport: 'fmp4', keyframe: false, overLimit: false, congested: false }),
     ).toEqual({ send: true, congested: false })
+  })
+})
+
+describe('控制端发送缓冲预算按码率自适应（避免一次小抖动误触整秒跳帧）', () => {
+  it('AVCC 8Mbps 给 0.5 秒预算（500KB），恢复阈值取半水位', () => {
+    expect(viewerSendBufferLimits('avcc', 8)).toEqual({ enter: 500_000, resume: 250_000 })
+  })
+
+  it('低码率抬高到 64KB 下限，高码率封顶 512KB', () => {
+    expect(viewerSendBufferLimits('avcc', 1.2)).toEqual({ enter: 75_000, resume: 37_500 })
+    expect(viewerSendBufferLimits('avcc', 0.6)).toEqual({ enter: 64 * 1024, resume: 32 * 1024 })
+    expect(viewerSendBufferLimits('avcc', 30)).toEqual({ enter: 512 * 1024, resume: 256 * 1024 })
+  })
+
+  it('缺省或非法码率按 8Mbps 处理，fMP4 保持固定 64KB 不变', () => {
+    expect(viewerSendBufferLimits('avcc')).toEqual(viewerSendBufferLimits('avcc', 8))
+    expect(viewerSendBufferLimits('avcc', Number.NaN)).toEqual(viewerSendBufferLimits('avcc', 8))
+    expect(viewerSendBufferLimits('fmp4', 8)).toEqual({ enter: 64 * 1024, resume: 64 * 1024 })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
