@@ -594,13 +594,16 @@ export function LocalFolderPicker({
                       <Folder className="h-8 w-8 opacity-30" />
                       <span>{filter ? t('noMatch') : t('noDirectories')}</span>
                       {filter && (
-                        <button
+                        <Button
+                          variant="bare"
+                          size="auto"
+                          type="button"
                           type="button"
                           onClick={() => setFilter('')}
                           className="font-[weight:inherit] text-label text-amber-700 transition-colors hover:underline dark:text-amber-400"
                         >
                           {t('clearFilter')}
-                        </button>
+                        </Button>
                       )}
                       {/* 桌面端未授权:列表本来就无处可列 ⇒ 给一个明确的主入口 */}
                       {isTauri() && !localRoot && !filter && (

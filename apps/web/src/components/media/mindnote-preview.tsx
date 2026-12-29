@@ -6,11 +6,8 @@
 
 import * as React from 'react'
 import { Loading } from '@ihui/ui-react'
-import {
-  flattenMindNoteOutline,
-  parseMindNote,
-  type MindNoteDoc,
-} from './mindnote-model'
+import { ChevronDown } from '@/components/icons/lucide-safe'
+import { flattenMindNoteOutline, parseMindNote, type MindNoteDoc } from './mindnote-model'
 
 interface MindNotePreviewProps {
   readonly src: string
@@ -77,7 +74,18 @@ export function MindNotePreview({ src, className }: MindNotePreviewProps) {
           className="flex items-center gap-1 text-body text-foreground"
           style={{ paddingLeft: 4 + depth * 18 }}
         >
-          <span className="text-muted-foreground">{depth === 0 ? '◆' : hasChildren ? '▾' : '•'}</span>
+          <span className="flex w-4 shrink-0 items-center justify-center text-muted-foreground">
+            {depth === 0 ? (
+              <span
+                aria-hidden="true"
+                className="inline-block h-2 w-2 rotate-45 bg-muted-foreground"
+              />
+            ) : hasChildren ? (
+              <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+            ) : (
+              <span aria-hidden="true" className="inline-block h-1.5 w-1.5 bg-muted-foreground" />
+            )}
+          </span>
           <span>{node.text || '（空）'}</span>
         </div>
       ))}
