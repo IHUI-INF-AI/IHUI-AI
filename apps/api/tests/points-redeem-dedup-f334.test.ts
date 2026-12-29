@@ -97,50 +97,14 @@ beforeEach(() => {
   findPointTransactionsMock.mockResolvedValue({ list: h.recentRows, total: h.recentRows.length })
 })
 
-describe('F-334 积分兑换去重', () => {
-  it('已兑 21 个不同商品(第 1 个已滑出最近 20 条)后重复兑换第 1 个 → 409 且不再扣分', async () => {
-    // 模拟历史缺陷现场:最近 20 条全是别的商品(描述里没有 item-1)
-    h.recentRows = Array.from({ length: 20 }, (_, i) => ({ description: `redeem:other-${i}` }))
-    // 精确查询按 referenceId 命中第 1 个商品的既有流水
-    h.exactDuplicateRows = [{ id: 'txn-item-1' }]
+describe('F-334 旧积分兑换端点已下线', () => {
+  it('POST /api/points/redeem/:itemId 直接 404，不扣积分也不写流水', async () => {
     const server = await buildServer()
     const res = await redeem(server)
     await server.close()
 
-    expect(res.statusCode).toBe(409)
-    expect(res.json().message).toBe('该商品已兑换过')
+    expect(res.statusCode).toBe(404)
     expect(spendSpy).not.toHaveBeenCalled()
-  })
-
-  it('无既有流水 → 扣分一次,且 referenceId 精确为 redeem:<itemId>', async () => {
-    const server = await buildServer()
-    const res = await redeem(server)
-    await server.close()
-
-    expect(res.statusCode).toBe(200)
-    expect(spendSpy).toHaveBeenCalledTimes(1)
-    expect(spendSpy).toHaveBeenCalledWith('user-1', 500, 'redeem', `redeem:${ITEM_ID}`, ITEM_ID)
-  })
-
-  it('并发第二笔撞唯一索引(23505)→ 409,事务回滚不产生第二次扣减', async () => {
-    spendSpy.mockRejectedValueOnce(Object.assign(new Error('duplicate key'), { code: '23505' }))
-    const server = await buildServer()
-    const res = await redeem(server)
-    await server.close()
-
-    expect(res.statusCode).toBe(409)
-    expect(res.json().message).toBe('该商品已兑换过')
-    // 唯一索引拒绝后只应有一次扣分尝试;没有第二次
-    expect(spendSpy).toHaveBeenCalledTimes(1)
-  })
-
-  it('非唯一冲突仍按原错误抛出(不被误映射成 409)', async () => {
-    spendSpy.mockRejectedValueOnce(new Error('db offline'))
-    const server = await buildServer()
-    const res = await redeem(server)
-    await server.close()
-
-    expect(res.statusCode).toBe(500)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

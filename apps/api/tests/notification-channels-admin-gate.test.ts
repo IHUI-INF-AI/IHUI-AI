@@ -33,9 +33,13 @@ function src(): string {
 
 /** 从路由注册标记处截到**下一条** server.xxx( 之前,得到该路由的完整块 */
 function routeBlock(text: string, marker: string): string | null {
-  const start = text.indexOf(marker)
+  const normalized = text.replace(
+    /server\.(get|post|put|delete|patch)\(\s*\n\s*/g,
+    'server.$1(',
+  )
+  const start = normalized.indexOf(marker)
   if (start < 0) return null
-  const rest = text.slice(start + marker.length)
+  const rest = normalized.slice(start + marker.length)
   const next = rest.search(/\n\s*server\.(get|post|put|delete|patch)\(/)
   return next < 0 ? rest : rest.slice(0, next)
 }
@@ -107,16 +111,16 @@ describe('通知渠道管理面:管理员闸、去裸鉴权、config 脱敏', ()
 
     // 变异 1:摘掉 GET 上的闸
     const stripped = s.replace(
-      "server.get('/notifications/channels', { preHandler: requireAdminRouteGuard },",
-      "server.get('/notifications/channels',",
+      /(server\.get\(\s*'\/notifications\/channels',)\s*\{\s*preHandler:\s*requireAdminRouteGuard\s*\},/,
+      '$1',
     )
     expect(stripped, '摘样本没摘到东西 ⇒ 这一格不成对照').not.toBe(s)
     expect(channelRoutesGuarded(stripped)).toBe(false)
 
     // 变异 2:把裸 authenticate 塞回 DELETE
     const bare = s.replace(
-      "server.delete('/notifications/channels/:id', { preHandler: requireAdminRouteGuard }, async (request, reply) => {\n    const parsed",
-      "server.delete('/notifications/channels/:id', { preHandler: requireAdminRouteGuard }, async (request, reply) => {\n    await authenticate(request)\n    const parsed",
+      /(server\.delete\(\s*'\/notifications\/channels\/:id',[\s\S]*?async \(request, reply\) => \{)/,
+      '$1\n    await authenticate(request)',
     )
     expect(bare, '塞裸鉴权没塞进去 ⇒ 这一格不成对照').not.toBe(s)
     expect(channelRoutesGuarded(bare)).toBe(false)

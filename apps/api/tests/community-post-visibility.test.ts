@@ -32,6 +32,7 @@ const h = vi.hoisted(() => {
     roleId: 0,
     unauth: false,
     lastWhere: null as unknown,
+    wheres: [] as unknown[],
   }
 
   function makeChain(): Record<string, unknown> {
@@ -55,6 +56,7 @@ const h = vi.hoisted(() => {
     }
     chain.where = (cond: unknown) => {
       state.lastWhere = cond
+      state.wheres.push(cond)
       return chain
     }
     return chain
@@ -194,6 +196,7 @@ describe('F-335 社区帖子 visibility:落库 + 全局列表过滤', () => {
     h.state.roleId = 0
     h.state.unauth = false
     h.state.lastWhere = null
+    h.state.wheres.length = 0
     sanitizeMock.mockClear()
   })
 
@@ -290,7 +293,11 @@ describe('F-335 社区帖子 visibility:落库 + 全局列表过滤', () => {
     })
     expect(own.statusCode).toBe(200)
     expect(own.json().data.post.id).toBe(PRIVATE_ID)
-    expect(columnNames(h.state.lastWhere)).toEqual(
+    const detailWhere = h.state.wheres.find((w) => {
+      const names = columnNames(w)
+      return names.includes('id') && names.includes('visibility')
+    })
+    expect(columnNames(detailWhere)).toEqual(
       expect.arrayContaining(['id', 'visibility', 'user_id']),
     )
 

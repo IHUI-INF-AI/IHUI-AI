@@ -43,6 +43,8 @@ const { state, db } = vi.hoisted(() => {
     commissionRows: [] as Row[],
     marginRows: [] as Row[],
     tokenFlowRows: [] as Row[],
+    fiatAccounts: [] as Row[],
+    fiatTransactions: [] as Row[],
     /** db.transaction 被调用的次数 */
     txCalls: 0,
     /** 是否处于某个事务回调内 */
@@ -91,6 +93,10 @@ const { state, db } = vi.hoisted(() => {
     if ('parentId' in t) return state.users
     if ('orderNo' in t) return state.orders
     if ('beneficiaryId' in t) return state.commissionRows
+    if ('giftDeltaCents' in t) return state.fiatTransactions
+    if ('giftCents' in t) return state.fiatAccounts
+    if ('amountCents' in t) return state.tokenFlowRows
+    if ('balanceCents' in t) return state.marginRows
     if ('tokenQuantity' in t) return state.marginRows
     if ('opType' in t) return state.tokenFlowRows
     return []
@@ -106,8 +112,12 @@ const { state, db } = vi.hoisted(() => {
     if ('orderNo' in t) return rows.filter((r) => params.includes(r.id))
     if ('beneficiaryId' in t)
       return rows.filter((r) => params.includes(r.orderId) && params.includes(r.beneficiaryId))
-    if ('tokenQuantity' in t) return rows.filter((r) => params.includes(r.userId))
-    if ('opType' in t)
+    if ('giftCents' in t) return rows.filter((r) => params.includes(r.userId))
+    if ('giftDeltaCents' in t)
+      return rows.filter((r) => params.includes(r.referenceId) || params.includes(r.userId))
+    if ('balanceCents' in t || 'tokenQuantity' in t)
+      return rows.filter((r) => params.includes(r.userId))
+    if ('opType' in t || 'amountCents' in t)
       return rows.filter((r) => params.includes(r.relatedOrderNo) || params.includes(r.userId))
     return rows
   }
@@ -116,9 +126,19 @@ const { state, db } = vi.hoisted(() => {
     const row: Row = { ...values }
     if (!('id' in row)) row.id = `row-${++state.seq}`
     const t = table as Row
-    if ('opType' in t) state.tokenFlowRows.push(row)
+    if ('giftDeltaCents' in t) state.fiatTransactions.push(row)
+    else if ('giftCents' in t)
+      state.fiatAccounts.push({
+        availableCents: 0,
+        frozenCents: 0,
+        principalCents: 0,
+        profitCents: 0,
+        giftCents: 0,
+        ...row,
+      })
+    else if ('opType' in t || 'amountCents' in t) state.tokenFlowRows.push(row)
     else if ('beneficiaryId' in t) state.commissionRows.push(row)
-    else if ('tokenQuantity' in t) state.marginRows.push(row)
+    else if ('balanceCents' in t || 'tokenQuantity' in t) state.marginRows.push(row)
     return row
   }
 
@@ -133,7 +153,20 @@ const { state, db } = vi.hoisted(() => {
       else if (isParam(chunk)) operand = (chunk as Row).value
       else if (typeof chunk === 'number') operand = chunk
     }
-    const field = columnName === 'token_quantity' ? 'tokenQuantity' : (columnName ?? '')
+    const FIELD_OF: Record<string, string> = {
+      token_quantity: 'balanceCents',
+      balance_cents: 'balanceCents',
+      frozen_cents: 'frozenCents',
+      total_earned_cents: 'totalEarnedCents',
+      amount_cents: 'amountCents',
+      balance_after_cents: 'balanceAfterCents',
+      gift_delta_cents: 'giftDeltaCents',
+      available_cents: 'availableCents',
+      profit_cents: 'profitCents',
+      gift_cents: 'giftCents',
+      principal_cents: 'principalCents',
+    }
+    const field = FIELD_OF[columnName ?? ''] ?? columnName ?? ''
     const current = Number(row[field] ?? 0)
     const val = Number(operand ?? 0)
     row[field] = /\+/.test(text) ? current + val : /-/.test(text) ? current - val : val
@@ -141,7 +174,11 @@ const { state, db } = vi.hoisted(() => {
 
   const upsertMargin = (values: Row, set: Row): Row => {
     const existing = state.marginRows.find((r) => r.userId === values.userId)
-    if (!existing) return doInsert({ tokenQuantity: 'tokenQuantity' }, values)
+    if (!existing)
+      return doInsert(
+        { balanceCents: 'balanceCents', frozenCents: 'frozenCents', totalEarnedCents: 'totalEarnedCents' },
+        { balanceCents: 0, frozenCents: 0, totalEarnedCents: 0, ...values },
+      )
     for (const [k, v] of Object.entries(set)) {
       if (isSql(v)) applySetSql(v as Row, existing)
       else existing[k] = v
@@ -161,6 +198,7 @@ const { state, db } = vi.hoisted(() => {
 
     const selectChain = (table: unknown) => {
       let cond: unknown
+      let lim: number | undefined
       const chain: Row = {
         from: (t: unknown) => {
           table = t
@@ -175,23 +213,58 @@ const { state, db } = vi.hoisted(() => {
         offset: () => chain,
         limit: (n: number) => {
           record('select')
-          return Promise.resolve(filterRows(table, cond).slice(0, n))
+          lim = n
+          return chain
         },
       }
       chain.then = (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) => {
         record('select')
-        return Promise.resolve(filterRows(table, cond)).then(resolve, reject)
+        const rows = filterRows(table, cond)
+        return Promise.resolve(lim === undefined ? rows : rows.slice(0, lim)).then(resolve, reject)
       }
       return chain
     }
 
     client.select = () => selectChain(undefined)
+    client.update = (table: unknown) => ({
+      set: (values: Row) => ({
+        where: (cond: unknown) => {
+          record('update')
+          const rows = filterRows(table, cond)
+          for (const row of rows) {
+            for (const [k, v] of Object.entries(values)) {
+              if (isSql(v)) applySetSql(v as Row, row)
+              else row[k] = v
+            }
+          }
+          const chained: Row = {
+            returning: () => Promise.resolve(rows.map((r) => ({ ...r }))),
+          }
+          chained.then = (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
+            Promise.resolve(rows).then(resolve, reject)
+          return chained
+        },
+      }),
+    })
     client.insert = (table: unknown) => ({
       values: (values: Row) => {
         const result: Row = {
           returning: () => {
             record('insert')
             return Promise.resolve([{ ...doInsert(table, values) }])
+          },
+          onConflictDoNothing: ({ target }: { target?: unknown } = {}) => {
+            record('insert')
+            const targetName = (target as Row)?.name ?? 'user_id'
+            const key = targetName === 'user_id' ? 'userId' : targetName
+            const existing = rowsOf(table).find((r) => r[key] === values[key])
+            const row = existing ?? doInsert(table, values)
+            const chained: Row = {
+              returning: () => Promise.resolve([{ ...row }]),
+            }
+            chained.then = (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
+              Promise.resolve(row).then(resolve, reject)
+            return chained
           },
           onConflictDoUpdate: (opts: { set: Row; target?: unknown }) => {
             record('insert')
@@ -247,6 +320,8 @@ beforeEach(() => {
   state.commissionRows.length = 0
   state.marginRows.length = 0
   state.tokenFlowRows.length = 0
+  state.fiatAccounts.length = 0
+  state.fiatTransactions.length = 0
   state.txCalls = 0
   state.inTx = false
   state.inTxOps.length = 0
@@ -286,7 +361,7 @@ describe('F-436:事务内不得再开第二层 db.transaction', () => {
   })
 
   it('内层函数显式接收外层 tx:不再触达 db.transaction,入账与流水照旧', async () => {
-    state.marginRows.push({ userId: 'u-parent', tokenQuantity: 100, frozenQuantity: 0 })
+    state.marginRows.push({ userId: 'u-parent', balanceCents: 100, frozenCents: 0, totalEarnedCents: 100 })
 
     const flow = await db.transaction(async (tx: unknown) =>
       createCommissionFlow(
@@ -308,12 +383,12 @@ describe('F-436:事务内不得再开第二层 db.transaction', () => {
     expect(state.txCalls).toBe(1)
     expect(state.dbOpsDuringTx).toEqual([])
     expect(new Set(state.inTxOps.map((o) => o.client)).size).toBe(1)
-    expect(state.marginRows[0]!.tokenQuantity).toBe(130)
+    expect(state.marginRows[0]!.balanceCents).toBe(130)
     expect(state.tokenFlowRows).toHaveLength(1)
   })
 
   it('无外层事务时自己开且只开 1 次事务,行为不变', async () => {
-    state.marginRows.push({ userId: 'u-parent', tokenQuantity: 100, frozenQuantity: 0 })
+    state.marginRows.push({ userId: 'u-parent', balanceCents: 100, frozenCents: 0, totalEarnedCents: 100 })
 
     const flow = await createCommissionFlow(
       {
@@ -331,9 +406,9 @@ describe('F-436:事务内不得再开第二层 db.transaction', () => {
     expect(flow.token).toBe(30)
     expect(state.txCalls).toBe(1)
     expect(state.commissionRows).toHaveLength(1)
-    expect(state.marginRows[0]!.tokenQuantity).toBe(130)
+    expect(state.marginRows[0]!.balanceCents).toBe(130)
     expect(state.tokenFlowRows).toHaveLength(1)
-    expect(state.tokenFlowRows[0]!.balanceAfter).toBe(130)
-    expect(state.tokenFlowRows[0]!.opType).toBe(4)
+    expect(state.tokenFlowRows[0]!.balanceAfterCents).toBe(130)
+    expect(state.tokenFlowRows[0]!.source).toBe('commission')
   })
 })
