@@ -76,6 +76,23 @@ fn run() -> i32 {
         return EXIT_MISSING;
     }
 
+    // 2026-12-29(外链秒开二十七压): 带 URL 的唤起在碰互斥锁/调试参数扫描之前，
+    // 直接把参数投给已在运行的壳并退出。热链实测省掉 CreateMutexW 等内核对象与若干次
+    // 参数遍历；壳没在运行时这次失败会立即落回既有启动/重试流程，行为不变。
+    let external_url_arg = raw.iter().any(|arg| {
+        arg == "--ihui-url"
+            || arg.starts_with("http://")
+            || arg.starts_with("https://")
+            || arg.starts_with("ihui://")
+    });
+    if external_url_arg {
+        platform::allow_foreground_handoff();
+        if platform::fast_handoff_running(&root) {
+            log::line(&root, "external-url: fast-handoff via WM_COPYDATA");
+            return 0;
+        }
+    }
+
     if raw.iter().any(|arg| arg == "--print-state") {
         return match State::load(&root) {
             Ok(state) => {

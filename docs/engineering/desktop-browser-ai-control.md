@@ -1388,3 +1388,29 @@ egister_all() 前过 should_register_system_links() 闸门。
 **边界与未宣称项**:
 - 冷启动首条外链仍在 470~660ms 量级(新建 WebView2 控制器 + 首次渲染/已有登录态恢复),不宣称首条毫秒级;热链常态 **30~43ms**(含 Launcher 进程启动、WM_COPYDATA 交接、主线程导航派发与本地 HTTP 命中),偶发 108~116ms 为系统调度/WebView2 抖动,不宣称所有负载下恒定个位数毫秒。
 - 预暖 `add_child` 极端慢时,外链会等建标签闸门落定后直接接管该预暖位(不重复冷建),不会走 3 秒主线程卡死路径;后台线程建预暖与 launcher 日志/杀毒扫描的偶发抖动不做绝对保证。
+
+## 外链唤起二十七压(导航去二次投递 + 宿主摆位快缓存 + 导航后立即排亮窗 + Launcher 提前直投)(2026-12-29)
+
+**问题(正式版 1.44.1 分段 `IHUI_STARTUP_TRACE=1` 实测)**:
+- 预暖接管路径仍把 `wv.navigate()` 包在 `app.run_on_main_thread(...)` 闭包里;而 Tauri 2 的 `Webview::navigate` 内部本身就会把 `WebviewMessage::Navigate` 投进主线程事件队列,等于多绕一层闭包队列。1.44.1 trace 单条热链:`single-instance-callback → dock-prewarm-nav-submitted` 约 8ms,其中主线程二次派发占 2~3ms。
+- 每次接管外链都重跑 `place_host` 全套 Win32 摆位:两遍带 `SWP_FRAMECHANGED` 的 `SetWindowPos`(子窗改样式 + 子类化)和一遍 `CreateRoundRectRgn`/`SetWindowRgn` 圆角区域重建,即便预暖宿主创建时几何、圆角、HTML 遮挡区完全没变;trace 中 `newtab-before-show-only → newtab-host-placed` 占 4ms。
+- 亮窗闭包只在 `new_tab_with_id` 全返回后才入队,而 `new_tab` 在导航投递完之后还要做 `emit_tabs`/`emit_open_request`/`state_json` 等收尾,共 4~6ms;用户可感知的亮窗因此被收尾动作往后推。
+- Launcher 带 URL 唤起仍先做 `CreateMutexW` 与多轮调试参数扫描,才走 `fast_handoff_running`。
+
+**结构性改动**:
+- `apps/desktop/src-tauri/src/embedded_browser_dock.rs`:
+  - **导航直投去掉二次队列**:预暖接管分支改成直接在工作线程取 `app.get_webview(&tab_label(id))` 后调用 `wv.navigate(parsed_nav)`。核对 Tauri/Wry 源码: `wv.navigate` 经 `send_user_message` → `EventLoopProxy::send_event(Message::Webview(Navigate))`;`app.run_on_main_thread` 同样走 `send_user_message` → `EventLoopProxy::send_event(Message::Task)`。同一发送线程按 FIFO 入队,导航仍先于随后排入的亮窗任务执行,不再多绕一层闭包。
+  - **宿主摆位快缓存**:新增 `HostFastPlacement` / `host_fast_placement_cache()`(按 tab id 存 hwnd/主窗 hwnd/最终 x,y,w,h/圆角像素/遮挡区快照)。首次完整摆位后写入缓存;后续若父窗关系、最终矩形、圆角、遮挡区全部一致,只做一次 `SetWindowPos(HWND_TOP, SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_SHOWWINDOW/HIDEWINDOW)` 改显隐/置顶,跳过重复 FRAMECHANGED、子类化和 GDI 区域重建;`close_host` 同步清理该 tab 缓存。任何几何/圆角/遮挡区变化自动落回完整路径。
+  - **导航一投递就排亮窗**:拆出 `new_tab_with_id_container_after_nav(..., on_nav_queued)`(原 `new_tab_with_id_container` 仍以 `None` 委托,其余调用点零改动);预暖接管且 `wv.navigate` 投递完成后立即执行回调。`open_link` 通过该回调调用 `schedule_external_reveal` 把亮窗任务排进主线程队列(仍晚于导航消息),并用 `Arc<AtomicBool>` 防止未接管冷路径或失败路径漏亮窗/重复亮窗。`emit_tabs`、`state_json`、`desktop-external-url-opened` 等收尾不再挡在亮窗前面。
+- `apps/desktop/launcher/src/main.rs`:带 `--ihui-url` / `http(s)://` / `ihui://` 参数时,在 `primary_guard` 互斥锁与调试参数扫描之前先调用 `allow_foreground_handoff + fast_handoff_running`;成功即记录 `external-url: fast-handoff via WM_COPYDATA` 并返回 0,失败原样落回既有 primary/secondary 启动或重试流程。
+
+**构建与部署**:
+- 正式标识 `com.ihui.desktop`、版本 **`1.44.2`**(沿并发会话已部署的 1.44.0 末位递增):`versions\1.44.2\ihui-app.exe` 29,257,216 字节,FileVersion/ProductVersion 均 `1.44.2`,SHA256 `738841D837AFC7068B49B629130E7890B1A15D2DD7CAC212556692B10BE237C3`;Launcher `D:\software\智汇AI\智汇AI.exe` 368,640 字节,Version 1.44.2,SHA256 `9750BC879C8F2D3915A614EF3865269DB4F1E0591036BCD4A86F86E9A45DF441`。
+- `state.json` 备份 `state.json.bak-20261229-before-1442` 后更新为 `current=1.44.2 / previous=1.44.1 / pending=null / fail_count=0`(此前 1.44.1 为二十七压中间构建,已由 1.44.2 覆盖为当前版本)。
+
+**正式版 1.44.2 实测**:
+- 分段 trace(`single-instance-callback → dock-prewarm-nav-submitted → open-link-reveal-scheduled`):回调收到 → 导航投递 **7ms** → 亮窗执行 **14ms**(二十五/二十六压同口径为导航 16ms 左右、亮窗 18ms);`newtab-before-show-only → newtab-host-placed` 从 4ms 降到 **2~3ms**。
+- 正式入口无 trace 测速(冷启动 1 条 + 12 条热链,测时 CPU 负载 34%→27%,干净 localStorage 后 `D:\software\智汇AI\智汇AI.exe --ihui-url` 探针 127.0.0.1:18767):冷启动首条 **485.6ms**;12 条热链命中 **29.0 / 31.9 / 29.2 / 38.8 / 95.2 / 53.4 / 34.4 / 39.4 / 40.6 / 42.1 / 45.3 / 38.6ms**——10/12 条 **≤45.3ms**,中位数 **39.1ms**,单条系统抖动 95.2ms;日志 12/12 为 `external-url: fast-handoff via WM_COPYDATA` + `标签 N 接管外链预暖控制器导航`,无现场冷建。
+- 物理下限对照:同机同 Python `Popen` 口径测 `智汇AI.exe --print-state`(只读状态即退)中位 **18.9ms**、`cmd.exe /c exit` 中位 **21.8ms**;热链 29~43ms 中约 18~22ms 是 Windows 创建进程本身,剩余约 10~20ms 为 WM_COPYDATA、导航派发与 WebView2 本地首包。测速期间并发会话把 CPU 压到 65~85% 时,基准 `--print-state` 自身出现 100ms~4s 偶发卡顿、热链也同步抖动到 100ms~2.3s,说明该量级抖动来自机器调度而非外链路径;不宣称所有负载下恒定个位数毫秒。
+- **真实窗口截图**:`docs/benchmark-evidence/2026-12/desktop-external-url-round27-prod-1442-2026-12-29.png`(正式版 1.44.2 PrintWindow 实拍:停靠区多标签、地址 `http://127.0.0.1:18767/probe?tag=p25prod-95213-hot12`、绿色 `HIT tag: p25prod-95213-hot12`,位置正常无漂移)。
+- 收尾:探针标签已用 `clean.js` 清除并以干净配置重启正式版 1.44.2。
