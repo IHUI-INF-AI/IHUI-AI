@@ -48,6 +48,12 @@
 4. **P2 思维笔记 / 画板**：需新文件类型与编辑器。
 5. **高级权限 成员角色 / 行级**：需多用户角色模型（现有 .ibase 本地存储无法承载）。
 
+> 第二十九轮梳理（2026-12-29）：Wiki 八刀、多维表格高级权限七刀、订阅记录第一刀已全部落地；下列 3 项均为新模块级工程，需单独立项，已给出下一步方案：
+>
+> - **机器人 / 插件**：在自动化模型上增加「机器人通知」动作（新增 action.kind='bot'），复用既有 automationLogs 作为投递记录；需同时改 bitable-model 的 sanitize/执行器与自动化面板 UI。
+> - **思维笔记 / 画板**：需在文件类型注册表新增 mindnote / board 两类（create-office-file-dialog、file-preview-kind、api 上传白名单），并新建对应 Web/RN 编辑器；RN 须同批原生屏。
+> - **高级权限成员角色**：现有 .ibase 为单人本地文件模型，成员角色需先有协作成员身份源（与 /api/files/:id/shares 打通），建议与服务端分享体系一起立项。
+
 ## 一、取证对象与工具
 
 - 对标程序：飞书 Windows 客户端 `C:\Users\admin\AppData\Local\Feishu`（`app/webcontent` 下 29 个 `.asar` + docs/bitable/calendar 等 larklet 目录）
