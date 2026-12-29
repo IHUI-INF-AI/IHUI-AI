@@ -10,6 +10,7 @@ import {
   classifyStoreProbeResponse,
   normalizeStoreSnapshot,
   probeStoreSnapshot,
+  renewStoreSnapshotTokens,
   resolveStoreKeepaliveTarget,
   type StoreSessionSnapshot,
 } from '../store-session-vault.js'
@@ -250,3 +251,45 @@ describe('store-session-vault 纯逻辑', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('华为令牌服务端刷新', () => {
+  const snap: StoreSessionSnapshot = {
+    cookies: [
+      { name: 'csrfToken', value: 'csrf-abc', domain: '.developer.huawei.com' },
+      { name: 'authInfo', value: 'old-token', domain: '.developer.huawei.com' },
+    ],
+  }
+
+  it('刷新成功时收下新 Cookie 并标记变化', async () => {
+    let called = ''
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+      called = String(url)
+      expect((init?.headers as Record<string, string>)['x-hd-csrf']).toBe('csrf-abc')
+      expect(String((init?.headers as Record<string, string>)['x-hd-date'])).toMatch(/^\d{8}T\d{6}Z$/)
+      return new Response(
+        JSON.stringify({ returnCode: '0', expireTime: '20261229T093200Z', cookieExpireTime: '20270128T071747Z' }),
+        {
+          status: 200,
+          headers: { 'content-type': 'application/json', 'set-cookie': 'authInfo=new-token; Domain=.developer.huawei.com; Path=/; Secure' },
+        },
+      )
+    }) as typeof fetch
+    const r = await renewStoreSnapshotTokens(huawei, snap, { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 })
+    expect(called).toContain('refreshAccessToken')
+    expect(r.ok).toBe(true)
+    expect(r.changed).toBe(true)
+    expect(r.cookies.find((c) => c.name === 'authInfo')?.value).toBe('new-token')
+  })
+
+  it('没有 csrf 时不发请求，直接报缺令牌', async () => {
+    const r = await renewStoreSnapshotTokens(huawei, { cookies: [] }, { nowSec: 1_000 })
+    expect(r.ok).toBe(false)
+    expect(r.detail).toContain('csrf')
+  })
+
+  it('非华为平台不额外刷新', async () => {
+    const r = await renewStoreSnapshotTokens(yyb, { cookies: [{ name: 'a', value: '1' }] }, { nowSec: 1_000 })
+    expect(r).toMatchObject({ ok: true, changed: false })
+  })
+})
+
