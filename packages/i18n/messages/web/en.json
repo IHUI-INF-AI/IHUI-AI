@@ -8493,8 +8493,7 @@
         "l54a223bc52d7665a": "Message QPS Trend",
         "l5869c74267b61e62": "Message Delay (ms)",
         "l90165d1db03e9a8b": "Number of Rooms (by Instance)"
-      }
-,
+      },
       "returnWallboard": "Back to Monitor Wallboard"
     },
     "biDashboard": {
@@ -45161,7 +45160,9 @@
     "ledgerAria": "Operations ledger: output and cost",
     "ledger": "Ledger",
     "expandAria": "Expand: fill missing team roles in one click",
+    "expand": "Expand",
     "monetizeAria": "Monetization path: review output and draft a plan",
+    "monetize": "Monetize",
     "active": "Running",
     "pending": "To confirm",
     "failed": "Failed",

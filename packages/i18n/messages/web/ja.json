@@ -8493,8 +8493,7 @@
         "l54a223bc52d7665a": "メッセージQPSトレンド",
         "l5869c74267b61e62": "メッセージ遅延（ms）",
         "l90165d1db03e9a8b": "ルーム数（インスタンス別）"
-      }
-,
+      },
       "returnWallboard": "モニターボードに戻る"
     },
     "biDashboard": {
@@ -45166,7 +45165,9 @@
     "ledgerAria": "経営帳簿：成果とコスト",
     "ledger": "帳簿",
     "expandAria": "拡張：不足している職種をワンクリックで補充",
+    "expand": "拡張",
     "monetizeAria": "収益化の道筋：成果を棚卸しして案を出す",
+    "monetize": "収益化",
     "active": "実行中",
     "pending": "確認待ち",
     "failed": "失敗",

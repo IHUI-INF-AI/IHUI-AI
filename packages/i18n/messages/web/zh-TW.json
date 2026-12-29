@@ -8493,8 +8493,7 @@
         "l54a223bc52d7665a": "消息 QPS 趨勢",
         "l5869c74267b61e62": "消息延遲 (ms)",
         "l90165d1db03e9a8b": "房間數(按實例)"
-      }
-,
+      },
       "returnWallboard": "返回監控大屏"
     },
     "biDashboard": {
@@ -45176,7 +45175,9 @@
     "ledgerAria": "經營帳本：產出與成本",
     "ledger": "帳本",
     "expandAria": "擴編：一鍵補齊班組缺的崗位",
+    "expand": "擴編",
     "monetizeAria": "變現路徑：盤點產出與出方案",
+    "monetize": "變現",
     "active": "在跑",
     "pending": "待確認",
     "failed": "失敗",
