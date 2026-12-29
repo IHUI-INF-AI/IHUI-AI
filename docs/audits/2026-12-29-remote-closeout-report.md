@@ -97,7 +97,8 @@
   - 带 DPI 感知的输入探针：P2P 发 `mouse_move x=0.25,y=0.5`，1.2 秒后物理光标实测 `[860,720]` 与预期完全一致。
   - 生产部署：2026-12-29 14:31:34 完成，`HEAD=58dbfa0ed3`，Web 活跃 green `:8852`、API 活跃 green `:8843`；新分片 `/next/static/chunks/00e53d0z6huv9.js` 含 `clientCursor=1`、`rebuild=1`、`fps:60`，公网 `https://fast.aizhs.top:8443` 返回 200。
   - 回退抓屏守卫补丁与单测已提交并同步双远端：本地 `origin/main == gitee/main == a2aa0c3ccee8d4c58d5c175f068df17c8ff0f55f`。
-  - 本机被控端进程 PID 38740 已加载本轮 60fps/`clientCursor`/显示器坐标版本；个人安卓手机需退出并重新进入远控页（必要时杀掉 App 重开）加载新 Web 分片后由李总肉眼验收单光标与 60 帧。
+  - 本机被控端进程已于 15:38:44 重启为 PID 20820，加载最新 `requested_fps` 最低 60 帧强制与 `mss` 回退守卫；沿用已保存的协助码 `MRR94FSN`，个人安卓手机退出并重新进入远控页加载新 Web 分片后即可同时吃到前端 60 与后端最低 60 双重保障，由李总肉眼验收单光标与 60 帧。
+- **最低 60 帧端到端实测（当日 15:39）**：用探针故意向生产被控端发送 `start fps=30`，实际 P2P 视频输出 `units/s=60.0`、RTT `1.13ms`、帧延迟均值 `1.4ms`（样本 18），证明旧缓存页面即使误传 30 帧也会被新被控端拉回 60 帧。
 - **30 帧残留根因（当日 15:xx 追加根治）**：生产上线后排查发现 `apps/web/app/(main)/remote/page.tsx` 里 `qualityRef` 的初始值仍是 `{ fps: 30, bitrateMbps: 1.2, width: 960 }`；用户未手动切换画质或首次连接时，`sendStart` 读取该初始值仍会向被控端请求 30 帧。修复：`qualityRef` 直接读取 `QUALITY_PRESETS.smooth`（60 帧）为单一来源；被控端新增 `requested_fps()` 对所有 `start`/重建请求强制下限 60 帧，旧缓存控制端误传 30 也会被拉回 60。单测新增最低 60 帧断言（`test_remote_input.py` 6/6 通过），前端接线锁新增「页面不得再出现 `fps: 30`」断言（4/4 通过），提交 `a9d840cec6` 已同步双远端。
 - **生产复验（15:29）**：生产部署完成并记绿色态 `a3d9719066`（包含 `a9d840cec6` 与 `9dabca675b`），Web 活跃 green `:8852`、API 活跃 green `:8843`；绿色实例 `/remote` 的 HTML 已引用新分片 `/_next/static/chunks/3cdqsa91umdr1.js`，公网返回 200、129590 字节，实测 `fps:30` 0 处、`fps:60` 4 处、`clientCursor=true`、`rebuild=true`。部署途中主线其他会话提交的重复 JSX 属性与多处 `Button` 错误导入阻塞了类型检查/推送门，已一并修正同步双远端。
 
