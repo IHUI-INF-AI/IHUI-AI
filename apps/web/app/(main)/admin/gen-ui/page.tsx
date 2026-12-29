@@ -21,6 +21,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, CheckCircle2, RefreshCw, Table2, Upload } from 'lucide-react'
 import { Loading, Button, TapTarget, Textarea, StatusPill } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { useConfirm } from '@/hooks/use-confirm'
@@ -693,17 +694,12 @@ export default function GenUiConsolePage() {
                     </ul>
                   )}
                   {drift.report.overridable && (
-                    <label className="mt-2 flex items-start gap-2 text-size-caption text-amber-800">
-                      <input
-                        type="checkbox"
-                        className="mt-0.5"
-                        checked={driftOverride}
-                        onChange={(event) => setDriftOverride(event.target.checked)}
-                      />
-                      <span>
-                        结构检查本身不可用（不是列/主键冲突）。我已人工确认来源表结构，仍允许这一次发布。
-                      </span>
-                    </label>
+                    <Checkbox
+                      className="mt-2 text-size-caption text-amber-800"
+                      checked={driftOverride}
+                      onChange={setDriftOverride}
+                      label="结构检查本身不可用（不是列/主键冲突）。我已人工确认来源表结构，仍允许这一次发布。"
+                    />
                   )}
                 </div>
               ) : null}

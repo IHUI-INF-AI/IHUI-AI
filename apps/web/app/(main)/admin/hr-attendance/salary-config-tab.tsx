@@ -15,6 +15,7 @@ import { Settings } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Tabs, TabsList, TabsTrigger, NativeSelect, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { apiOrThrow as api } from '@/lib/api'
 import { RESOURCE as ATT_RESOURCE } from './helpers'
 import { DataTable } from '@/components/data/DataTable'
@@ -444,14 +445,11 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
                 onChange={(e) => setTaxForm({ ...taxForm, infantCount: e.target.value })}
               />
             </label>
-            <label className="flex items-center gap-1 text-body">
-              <input
-                type="checkbox"
-                checked={taxForm.isOnlyChild}
-                onChange={(e) => setTaxForm({ ...taxForm, isOnlyChild: e.target.checked })}
-              />
-              {t('colIsOnlyChild')}
-            </label>
+            <Checkbox
+              checked={taxForm.isOnlyChild}
+              onChange={(checked) => setTaxForm({ ...taxForm, isOnlyChild: checked })}
+              label={t('colIsOnlyChild')}
+            />
             <label className="font-[weight:inherit] text-body">
               {t('colHousingType')}
               <NativeSelect

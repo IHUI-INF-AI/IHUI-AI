@@ -12,6 +12,7 @@ import { toast } from '@/components/common/Toaster'
 import { Plus, RefreshCw, Star } from 'lucide-react'
 
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { rowsOf } from '@/lib/api-rows'
 import { api, HR_RESOURCE, DEPT_RESOURCE, type HrCandidate, type HrProbationDue } from './types'
 import { Card, Empty, Badge, field, btnGhost } from './ui'
@@ -251,14 +252,12 @@ export function InterviewTab() {
         title={t('interviewsTitle')}
         actions={
           <div className="flex items-center gap-2">
-            <label className="flex items-center gap-1 text-size-caption text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={pendingOnly}
-                onChange={(e) => setPendingOnly(e.target.checked)}
-              />
-              {t('pendingOnly')}
-            </label>
+            <Checkbox
+              className="text-size-caption text-muted-foreground"
+              checked={pendingOnly}
+              onChange={setPendingOnly}
+              label={t('pendingOnly')}
+            />
             <Button size="sm" variant="outline" onClick={() => interviewsQ.refetch()}>
               <RefreshCw className="h-3.5 w-3.5" />
               {t('refresh')}

@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Input, Label, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { Select } from '@/components/form'
 import type { MenuItem, MenuForm } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
@@ -96,15 +97,11 @@ export function MenuDialog({
               onChange={(v) => setForm({ ...form, parentId: (v as string) || null })}
             />
           </div>
-          <label className="flex cursor-pointer items-center gap-2 text-body">
-            <input
-              type="checkbox"
-              checked={form.visible}
-              onChange={(e) => setForm({ ...form, visible: e.target.checked })}
-              className="h-4 w-4 accent-primary"
-            />
-            {t('labelVisible')}
-          </label>
+          <Checkbox
+            checked={form.visible}
+            onChange={(checked) => setForm({ ...form, visible: checked })}
+            label={t('labelVisible')}
+          />
           <FormDialogFooter
             pending={savePending}
             onCancel={onClose}

@@ -20,6 +20,7 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 
 import type { TitleForm } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
@@ -116,15 +117,11 @@ export function TitleDialog(props: TitleDialogProps) {
               />
             </div>
           </div>
-          <label className="flex items-center gap-2 text-body">
-            <input
-              type="checkbox"
-              checked={form.isDefault}
-              onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
-              className="h-4 w-4 rounded-md border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-            />
-            {t('setDefault')}
-          </label>
+          <Checkbox
+            checked={form.isDefault}
+            onChange={(checked) => setForm({ ...form, isDefault: checked })}
+            label={t('setDefault')}
+          />
           <FormDialogFooter
             pending={saving}
             onCancel={onClose}

@@ -10,6 +10,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Loading, Button, Input, Label, NativeSelect, Textarea } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import {
   LIBRARY_QUERY_KEY,
   libraryRequest,
@@ -178,15 +179,12 @@ export function AgentLibrarySubagentForm({
         <Label>{t('agentsLabel')}</Label>
         <div className="flex flex-wrap gap-3">
           {status.targets.map((target) => (
-            <label key={target.id} className="inline-flex items-center gap-1.5 text-label">
-              <input
-                type="checkbox"
-                checked={form.agents.includes(target.id)}
-                onChange={() => toggleAgent(target.id)}
-                className="h-3.5 w-3.5"
-              />
-              {target.label}
-            </label>
+            <Checkbox
+              key={target.id}
+              checked={form.agents.includes(target.id)}
+              onChange={() => toggleAgent(target.id)}
+              label={target.label}
+            />
           ))}
         </div>
       </div>

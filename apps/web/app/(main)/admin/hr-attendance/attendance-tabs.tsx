@@ -12,6 +12,7 @@ import { toast } from '@/components/common/Toaster'
 
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 
 import { DepartmentSelect } from './department-select'
 import { api, PERM, RESOURCE } from './helpers'
@@ -121,14 +122,11 @@ export function RuleTab({
               onChange={(e) => setForm({ ...form, workdays: e.target.value })}
             />
           </label>
-          <label className="font-[weight:inherit] text-body flex items-center gap-1">
-            <input
-              type="checkbox"
-              checked={form.enabled}
-              onChange={(e) => setForm({ ...form, enabled: e.target.checked })}
-            />
-            {t('ruleEnabled')}
-          </label>
+          <Checkbox
+            checked={form.enabled}
+            onChange={(checked) => setForm({ ...form, enabled: checked })}
+            label={t('ruleEnabled')}
+          />
           <HasPermi code={`${PERM}:manage`}>
             <Button size="sm" disabled={upsertMut.isPending} onClick={() => upsertMut.mutate()}>
               {t('save')}

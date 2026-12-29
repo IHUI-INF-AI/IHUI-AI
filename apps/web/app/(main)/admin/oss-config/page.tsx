@@ -13,6 +13,7 @@ import { Cloud, Plus, Edit, Check, X } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { fetchApi } from '@/lib/api'
 import { Button, Input, Card, CardContent, NativeSelect } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import type { OssConfig, OssConfigForm, OssConfigListData, OssConfigStatus } from './types'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
@@ -327,14 +328,12 @@ export default function AdminOssConfigPage() {
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
                 />
               </div>
-              <label className="col-span-2 flex items-center gap-2 text-body">
-                <input
-                  type="checkbox"
-                  checked={form.isDefault}
-                  onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
-                />
-                {t('defaultCheckbox')}
-              </label>
+              <Checkbox
+                className="col-span-2"
+                checked={form.isDefault}
+                onChange={(checked) => setForm({ ...form, isDefault: checked })}
+                label={t('defaultCheckbox')}
+              />
             </div>
             <div className="flex justify-end gap-2">
               <Button
