@@ -78,7 +78,25 @@ try {
 
     # ---------- 2) 登录令牌 ----------
     $tokenPath = Join-Path $Dir '.admin-token'
+    $needToken = $false
     if (-not (Test-Path -LiteralPath $tokenPath)) {
+        $needToken = $true
+    } else {
+        # 令牌续期兜底：.admin-token 里的 JWT 已过期、格式损坏或剩余不足 30 天 → 用内嵌 10 年令牌覆盖
+        try {
+            $curTok = (Get-Content -LiteralPath $tokenPath -Raw).Trim()
+            $parts = $curTok.Split('.')
+            if ($parts.Length -ne 3) { $needToken = $true }
+            else {
+                $pl = $parts[1].Replace('-', '+').Replace('_', '/')
+                switch ($pl.Length % 4) { 2 { $pl += '==' } 3 { $pl += '=' } }
+                $payload = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($pl)) | ConvertFrom-Json
+                $threshold = ([DateTimeOffset]::UtcNow.AddDays(30)).ToUnixTimeSeconds()
+                if (-not $payload.exp -or [int64]$payload.exp -lt $threshold) { $needToken = $true }
+            }
+        } catch { $needToken = $true }
+    }
+    if ($needToken) {
         [IO.File]::WriteAllText($tokenPath, $DefaultToken, (New-Object System.Text.UTF8Encoding($false)))
         BLog 'admin token written'
     }
@@ -141,6 +159,7 @@ try {
             try {
                 $fs = [IO.File]::Open($hostLog, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
                 try {
+                    if ($fs.Length -lt $logMark) { $logMark = 0 }  # 日志刚被轮转清空 → 从头读
                     if ($fs.Length -gt $logMark) {
                         $fs.Seek($logMark, [IO.SeekOrigin]::Begin) | Out-Null
                         $sr = New-Object IO.StreamReader($fs)

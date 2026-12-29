@@ -11,6 +11,7 @@ import {
   bringBoardElementToFront,
   createBoardDoc,
   createBoardElement,
+  duplicateBoardElement,
   findBoardElement,
   parseBoard,
   removeBoardConnector,
@@ -79,5 +80,13 @@ describe('画板模型', () => {
 
     const back = sendBoardElementToBack(doc, b.id)
     expect(back.elements[0]!.id).toBe(b.id)
+
+    const copied = duplicateBoardElement(back, a.id)
+    expect(copied.elements.length).toBe(back.elements.length + 1)
+    const copy = copied.elements[copied.elements.length - 1]!
+    expect(copy.id).not.toBe(a.id)
+    expect(copy.x).toBe(a.x + 20)
+    expect(copy.text).toBe(a.text)
+    expect(duplicateBoardElement(copied, 'missing')).toBe(copied)
   })
 })
