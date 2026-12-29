@@ -360,6 +360,9 @@ export default function MasterPage() {
         memoryNotice={chat.memoryNotice}
         onDismissMemoryNotice={chat.dismissMemoryNotice}
         onUndoMemoryNotice={chat.undoMemoryNotice}
+        undoChanges={chat.undoChanges}
+        undoing={chat.undoing}
+        onUndoLatest={chat.undoLatest}
         onCopyMessage={copyText}
         sessions={chat.sessions}
         sessionsLoading={chat.sessionsLoading}

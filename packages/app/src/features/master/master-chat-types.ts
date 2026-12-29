@@ -13,9 +13,16 @@ import type {
   MasterPageContext,
   MasterReply,
   MasterToolCallView,
+  MasterUndoChange,
 } from '@ihui/shared/master/chat'
 
-export type { MasterHistoryRow, MasterMemoryDistilled, MasterPageContext, MasterToolCallView }
+export type {
+  MasterHistoryRow,
+  MasterMemoryDistilled,
+  MasterPageContext,
+  MasterToolCallView,
+  MasterUndoChange,
+}
 
 /**
  * 会话列表里的一条沿用屏体的同名类型(定义在 MasterScreen.tsx)。
@@ -132,4 +139,9 @@ export interface UseMasterChatResult {
   dismissMemoryNotice: () => void
   /** 按 added_ids 逐条撤销刚新增的记忆；返回成功条数供宿主提示 */
   undoMemoryNotice: () => Promise<{ ok: boolean; undone: number; error?: string }>
+  /** 本会话可撤回改动（与 Web 同一份 /chat/undo 台账，2026-12-30 撤回条） */
+  undoChanges: MasterUndoChange[]
+  undoing: boolean
+  /** 点「撤回」：撤最近一条（或指定 changeId），返回结果供宿主提示 */
+  undoLatest: (changeId?: string) => Promise<{ ok: boolean; message: string }>
 }

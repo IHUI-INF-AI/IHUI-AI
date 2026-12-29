@@ -27,6 +27,8 @@ import type { ChatMessage } from '@/stores/chat'
 import { MasterNudge } from './MasterNudge'
 import { MasterMorningBrief } from './MasterMorningBrief'
 import { MasterMemoryNotice } from './MasterMemoryNotice'
+import { MasterAcceptanceCard } from './master-acceptance-card'
+import { MasterUndoBar } from './master-undo-bar'
 import { MasterTodayBoard } from './MasterTodayBoard'
 import { MasterContextCapsule } from './master-context-capsule'
 import { useMasterFollowupStore } from '@/stores/master-followup'
@@ -88,11 +90,22 @@ export function MasterChatPanel({
     switchToSession,
     startNewSession,
     handleCurrentDeleted,
+    acceptance,
+    undoChanges,
+    undoing,
+    refreshUndo,
+    undoLatest,
   } = useMasterChatSession({ initialSessionId, onSessionIdChange })
 
   useEffect(() => {
     return () => abortRef.current?.abort()
   }, [])
+
+  // 一轮收尾（或切会话）后刷新可撤回改动：总管改完配置/建完定时任务，撤回条立即可见。
+  useEffect(() => {
+    if (sending || !sessionId) return
+    void refreshUndo(sessionId)
+  }, [sending, sessionId, refreshUndo])
 
   const nextMessageId = useCallback((role: ChatMessage['role']) => {
     idRef.current += 1
@@ -203,6 +216,10 @@ export function MasterChatPanel({
               onDismiss={() => setMemoryNotice(null)}
               onUndone={() => setMemoryNotice(null)}
             />
+            {/* 最近一次异步派发的结构化对账（2026-12-30）：达成/部分达成/未达成/无法验证。 */}
+            <MasterAcceptanceCard acceptance={acceptance} />
+            {/* 本会话还能撤回的改动（2026-12-30）：一条人话 + 一键撤回，失败如实提示。 */}
+            <MasterUndoBar changes={undoChanges} undoing={undoing} onUndo={undoLatest} />
             <MasterSessionTasks sessionId={sessionId} />
           </>
         }

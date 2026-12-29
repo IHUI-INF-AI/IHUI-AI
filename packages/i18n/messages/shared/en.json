@@ -1838,7 +1838,7 @@
     "eventIpBlocked": "Login blocked by IP allowlist",
     "netAccel": {
       "title": "Network Boost · 8K",
-      "hint": "Flip the switch once and this PC prepares its own local certificate and free WARP identity, then starts the built-in acceleration core: YouTube and other overseas traffic automatically picks the fastest free node, and turning it off restores your system proxy. No extra software needed.",
+      "hint": "Flip the switch once and this PC prepares its own local certificate and free WARP identity, then starts the built-in acceleration core with full-device traffic splitting: Doubao, ByteDance apps and domestic services always go direct, while overseas AI services and streaming go through the fastest free node and YouTube 8K is accelerated automatically. Turning it off restores everything; no extra software needed.",
       "enable": "Turn on",
       "disable": "Turn off",
       "enabling": "Starting…",
@@ -6290,7 +6290,24 @@
     "justNow": "just now",
     "minutesAgo": "{count}m ago",
     "hoursAgo": "{count}h ago",
-    "daysAgo": "{count}d ago"
+    "daysAgo": "{count}d ago",
+    "statusQueued": "Queued",
+    "statusRunning": "Running",
+    "statusPaused": "Paused",
+    "statusBlocked": "Awaiting confirmation",
+    "statusSucceeded": "Succeeded",
+    "statusFailed": "Failed",
+    "statusCanceled": "Canceled",
+    "statusTimeout": "Timed out",
+    "statusUnknown": "Unknown status",
+    "lastSucceeded": "Last run succeeded",
+    "lastFailed": "Last run failed",
+    "lastCanceled": "Last run canceled",
+    "lastTimeout": "Last run timed out",
+    "lastRunning": "Running now",
+    "lastQueued": "Queued",
+    "lastPaused": "Paused",
+    "lastBlocked": "Awaiting confirmation"
   },
   "masterAgents": {
     "create": "New"
@@ -7694,10 +7711,10 @@
     },
     "starters": {
       "watchCompetitor": "Create an agent that watches competitor updates every day",
-      "failureTriage": "Have the code assistant group this week's failed tasks and tell me the common blockers",
-      "weeklyReview": "Every Monday morning, give me a review of last week's runs",
       "watchCompetitorLabel": "Watch",
+      "failureTriage": "Have the code assistant group this week's failed tasks and tell me the common blockers",
       "failureTriageLabel": "Triage",
+      "weeklyReview": "Every Monday morning, give me a review of last week's runs",
       "weeklyReviewLabel": "Review"
     },
     "followup": {
@@ -8324,6 +8341,29 @@
         "queued": "Queued",
         "paused": "Paused",
         "blocked": "Blocked"
+      },
+      "role": {
+        "researcher": "Researcher",
+        "coder": "Coding",
+        "reviewer": "Review",
+        "architect": "Architecture",
+        "debugger": "Debugging",
+        "frontend-dev": "Frontend",
+        "backend-dev": "Backend",
+        "devops": "DevOps",
+        "security-auditor": "Security audit",
+        "test-engineer": "Testing",
+        "custom": "Custom"
+      },
+      "lastRun": {
+        "succeeded": "Last run succeeded",
+        "failed": "Last run failed",
+        "canceled": "Last run canceled",
+        "timeout": "Last run timed out",
+        "running": "Running now",
+        "queued": "Queued",
+        "paused": "Paused",
+        "blocked": "Awaiting confirmation"
       }
     },
     "body": {
@@ -8723,6 +8763,24 @@
       "findChat": "Chat with {name}",
       "copied": "Copied",
       "copyReply": "Copy reply"
+    },
+    "acceptance": {
+      "title": "Delivery check",
+      "verdictMet": "Met",
+      "verdictPartial": "Partially met",
+      "verdictUnmet": "Not met",
+      "verdictUnverified": "Unverified",
+      "next": "Next: "
+    },
+    "undo": {
+      "aria": "Undoable change",
+      "latest": "Undoable: {summary}",
+      "more": "{count} more",
+      "action": "Undo",
+      "undoing": "Undoing…",
+      "done": "Undone",
+      "failed": "Undo failed",
+      "fallbackSummary": "Last change"
     }
   },
   "aiCareerQuestions": {

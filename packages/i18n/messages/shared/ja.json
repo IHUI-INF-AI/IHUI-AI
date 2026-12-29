@@ -1724,7 +1724,7 @@
     "eventIpBlocked": "IP 許可リストによりログインがブロックされました",
     "netAccel": {
       "title": "ネットワーク加速 · 8K",
-      "hint": "スイッチを一度押すだけで、この PC 用の証明書と無料 WARP の ID を自動で準備し、内蔵の加速コアを起動します。YouTube などの海外通信は最速・最安定の無料ノードへ自動で切り替わり、オフにするとシステムプロキシが元に戻ります。別途ソフトのインストールは不要です。",
+      "hint": "スイッチを一度押すだけで、この PC 用の証明書と無料 WARP の ID を自動で準備し、内蔵の加速コアで端末全体の通信を振り分けます。豆包（Doubao）・字節（ByteDance）系や国内サービスは常に直接接続、海外の AI サービスや動画配信は最速の無料ノードを経由し、YouTube 8K も自動で加速します。オフにすると元に戻り、別途ソフトのインストールは不要です。",
       "enable": "ワンクリックで開始",
       "disable": "停止",
       "enabling": "開始中…",
@@ -6290,7 +6290,24 @@
     "justNow": "たった今",
     "minutesAgo": "{count} 分前",
     "hoursAgo": "{count} 時間前",
-    "daysAgo": "{count} 日前"
+    "daysAgo": "{count} 日前",
+    "statusQueued": "待機中",
+    "statusRunning": "実行中",
+    "statusPaused": "一時停止",
+    "statusBlocked": "確認待ち",
+    "statusSucceeded": "成功",
+    "statusFailed": "失敗",
+    "statusCanceled": "キャンセル済み",
+    "statusTimeout": "タイムアウト",
+    "statusUnknown": "状態不明",
+    "lastSucceeded": "前回成功",
+    "lastFailed": "前回失敗",
+    "lastCanceled": "前回キャンセル",
+    "lastTimeout": "前回タイムアウト",
+    "lastRunning": "実行中",
+    "lastQueued": "待機中",
+    "lastPaused": "一時停止",
+    "lastBlocked": "確認待ち"
   },
   "masterAgents": {
     "create": "新規"
@@ -7694,10 +7711,10 @@
     },
     "starters": {
       "watchCompetitor": "競合の更新を毎日チェックするエージェントを作ってください",
-      "failureTriage": "コードアシスタントに今週失敗したタスクを分類させ、共通のボトルネックを教えてください",
-      "weeklyReview": "毎週月曜の朝に先週の実行の振り返りを作ってください",
       "watchCompetitorLabel": "競合",
+      "failureTriage": "コードアシスタントに今週失敗したタスクを分類させ、共通のボトルネックを教えてください",
       "failureTriageLabel": "原因",
+      "weeklyReview": "毎週月曜の朝に先週の実行の振り返りを作ってください",
       "weeklyReviewLabel": "週報"
     },
     "followup": {
@@ -8324,6 +8341,29 @@
         "queued": "待機中",
         "paused": "一時停止",
         "blocked": "ブロック"
+      },
+      "role": {
+        "researcher": "リサーチ",
+        "coder": "コーディング",
+        "reviewer": "レビュー",
+        "architect": "アーキテクチャ",
+        "debugger": "デバッグ",
+        "frontend-dev": "フロントエンド",
+        "backend-dev": "バックエンド",
+        "devops": "運用",
+        "security-auditor": "セキュリティ監査",
+        "test-engineer": "テスト",
+        "custom": "カスタム"
+      },
+      "lastRun": {
+        "succeeded": "前回成功",
+        "failed": "前回失敗",
+        "canceled": "前回キャンセル",
+        "timeout": "前回タイムアウト",
+        "running": "実行中",
+        "queued": "待機中",
+        "paused": "一時停止",
+        "blocked": "確認待ち"
       }
     },
     "body": {
@@ -8723,6 +8763,24 @@
       "findChat": "{name} に話しかける",
       "copied": "コピーしました",
       "copyReply": "返信をコピー"
+    },
+    "acceptance": {
+      "title": "納品チェック",
+      "verdictMet": "達成",
+      "verdictPartial": "一部達成",
+      "verdictUnmet": "未達成",
+      "verdictUnverified": "検証不可",
+      "next": "次に："
+    },
+    "undo": {
+      "aria": "元に戻せる変更",
+      "latest": "元に戻せます：{summary}",
+      "more": "他 {count} 件",
+      "action": "元に戻す",
+      "undoing": "元に戻しています…",
+      "done": "元に戻しました",
+      "failed": "元に戻せませんでした",
+      "fallbackSummary": "直前の変更"
     }
   },
   "aiCareerQuestions": {

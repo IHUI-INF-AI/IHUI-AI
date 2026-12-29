@@ -1724,7 +1724,7 @@
     "eventIpBlocked": "IP 허용 목록으로 로그인이 차단되었습니다",
     "netAccel": {
       "title": "네트워크 가속 · 8K",
-      "hint": "스위치를 한 번 누르면 이 PC용 인증서와 무료 WARP 신원을 자동으로 준비하고 내장 가속 코어를 실행합니다. YouTube 등 해외 트래픽은 가장 빠르고 안정적인 무료 노드로 자동 전환되며, 끄면 시스템 프록시가 원래대로 복원됩니다. 별도 소프트웨어 설치가 필요 없습니다.",
+      "hint": "스위치를 한 번 누르면 이 PC용 인증서와 무료 WARP 신원을 자동으로 준비하고 내장 가속 코어로 기기 전체 트래픽을 분류합니다. 더우바오(Doubao)·바이트댄스 계열과 국내 서비스는 항상 직접 연결, 해외 AI 서비스와 동영상 스트리밍은 가장 빠른 무료 노드를 거치며 YouTube 8K도 자동 가속됩니다. 끄면 원래대로 복원되고 별도 소프트웨어 설치는 필요 없습니다.",
       "enable": "한 번에 켜기",
       "disable": "끄기",
       "enabling": "켜는 중…",
@@ -6290,7 +6290,24 @@
     "justNow": "방금 전",
     "minutesAgo": "{count}분 전",
     "hoursAgo": "{count}시간 전",
-    "daysAgo": "{count}일 전"
+    "daysAgo": "{count}일 전",
+    "statusQueued": "대기 중",
+    "statusRunning": "실행 중",
+    "statusPaused": "일시 중지",
+    "statusBlocked": "확인 대기",
+    "statusSucceeded": "성공",
+    "statusFailed": "실패",
+    "statusCanceled": "취소됨",
+    "statusTimeout": "시간 초과",
+    "statusUnknown": "상태 미상",
+    "lastSucceeded": "지난번 성공",
+    "lastFailed": "지난번 실패",
+    "lastCanceled": "지난번 취소",
+    "lastTimeout": "지난번 시간 초과",
+    "lastRunning": "지금 실행 중",
+    "lastQueued": "대기 중",
+    "lastPaused": "일시 중지",
+    "lastBlocked": "확인 대기"
   },
   "masterAgents": {
     "create": "새로 만들기"
@@ -7694,10 +7711,10 @@
     },
     "starters": {
       "watchCompetitor": "매일 경쟁사 업데이트를 확인하는 에이전트를 만들어 주세요",
-      "failureTriage": "코드 어시스턴트에게 이번 주 실패한 작업을 분류하고 공통된 병목을 알려 주세요",
-      "weeklyReview": "매주 월요일 아침에 지난주 실행 리뷰를 만들어 주세요",
       "watchCompetitorLabel": "경쟁사",
+      "failureTriage": "코드 어시스턴트에게 이번 주 실패한 작업을 분류하고 공통된 병목을 알려 주세요",
       "failureTriageLabel": "원인",
+      "weeklyReview": "매주 월요일 아침에 지난주 실행 리뷰를 만들어 주세요",
       "weeklyReviewLabel": "주간"
     },
     "followup": {
@@ -8324,6 +8341,29 @@
         "queued": "대기 중",
         "paused": "일시 중지",
         "blocked": "차단됨"
+      },
+      "role": {
+        "researcher": "리서치",
+        "coder": "코딩",
+        "reviewer": "리뷰",
+        "architect": "아키텍처",
+        "debugger": "디버깅",
+        "frontend-dev": "프런트엔드",
+        "backend-dev": "백엔드",
+        "devops": "운영",
+        "security-auditor": "보안 감사",
+        "test-engineer": "테스트",
+        "custom": "사용자 정의"
+      },
+      "lastRun": {
+        "succeeded": "지난번 성공",
+        "failed": "지난번 실패",
+        "canceled": "지난번 취소",
+        "timeout": "지난번 시간 초과",
+        "running": "지금 실행 중",
+        "queued": "대기 중",
+        "paused": "일시 중지",
+        "blocked": "확인 대기"
       }
     },
     "body": {
@@ -8723,6 +8763,24 @@
       "findChat": "{name}에게 말 걸기",
       "copied": "복사됨",
       "copyReply": "답장 복사"
+    },
+    "acceptance": {
+      "title": "납품 대조",
+      "verdictMet": "달성",
+      "verdictPartial": "부분 달성",
+      "verdictUnmet": "미달성",
+      "verdictUnverified": "확인 불가",
+      "next": "다음: "
+    },
+    "undo": {
+      "aria": "되돌릴 수 있는 변경",
+      "latest": "되돌릴 수 있음: {summary}",
+      "more": "외 {count}건",
+      "action": "되돌리기",
+      "undoing": "되돌리는 중…",
+      "done": "되돌렸습니다",
+      "failed": "되돌리기 실패",
+      "fallbackSummary": "직전 변경"
     }
   },
   "aiCareerQuestions": {

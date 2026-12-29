@@ -11,6 +11,7 @@
 import {
   projectMasterHistory,
   toMasterToolCalls,
+  type MasterAcceptance,
   type MasterHistoryRow,
 } from '@ihui/shared/master/chat'
 import { resolveMasterT } from './master-i18n'
@@ -37,6 +38,7 @@ export function projectHistory(rows: HistoryPayload['messages']): MasterChatMess
         ? { createdAt: turn.createdAt }
         : {}),
       ...(turn.toolCalls && turn.toolCalls.length > 0 ? { toolCalls: turn.toolCalls } : {}),
+      ...(turn.acceptance ? { acceptance: turn.acceptance } : {}),
     })
   }
   return out

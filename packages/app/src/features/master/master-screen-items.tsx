@@ -36,6 +36,7 @@ import { useMasterT } from './master-i18n'
 import { Button, FadeSlideIn, OptionChip, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { MasterRichContent } from './master-message-content'
+import { MasterAcceptanceCard } from './master-acceptance-card'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
 export function MasterMessageRow({
@@ -123,6 +124,11 @@ export function MasterMessageRow({
             resolveImageUrl={resolveImageUrl}
           />
         </View>
+        {!isUser && item.acceptance ? (
+          <View style={msgStyles.acceptanceRow}>
+            <MasterAcceptanceCard acceptance={item.acceptance} tk={tk} />
+          </View>
+        ) : null}
         {!isUser && agentLinks.length > 0 && onOpenAgentChat ? (
           <View style={msgStyles.linkRow}>
             {agentLinks.map((link) => (
@@ -473,5 +479,8 @@ const msgStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
+  },
+  acceptanceRow: {
+    maxWidth: '100%',
   },
 })

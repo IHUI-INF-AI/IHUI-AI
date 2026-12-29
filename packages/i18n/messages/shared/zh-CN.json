@@ -1838,7 +1838,7 @@
     "eventIpBlocked": "登录被 IP 白名单拦截",
     "netAccel": {
       "title": "网络加速 · 8K",
-      "hint": "点一下开关，这台电脑就会自动准备好本机证书和免费 WARP 身份并启动内置加速内核：YouTube 等境外流量自动挑最快最稳的免费节点，关闭即还原系统代理，不用另装任何软件。",
+      "hint": "点一下开关，这台电脑会自动准备好本机证书和免费 WARP 身份并启动内置加速内核，全机流量自动分流：豆包、字节系和国内服务一律直连不走代理，国外 AI 服务、流媒体等走最快的免费节点，YouTube 8K 自动加速；关闭即恢复原样，不用另装任何软件。",
       "enable": "一键开启",
       "disable": "关闭",
       "enabling": "正在开启…",
@@ -6290,7 +6290,24 @@
     "justNow": "刚刚",
     "minutesAgo": "{count} 分钟前",
     "hoursAgo": "{count} 小时前",
-    "daysAgo": "{count} 天前"
+    "daysAgo": "{count} 天前",
+    "statusQueued": "排队中",
+    "statusRunning": "进行中",
+    "statusPaused": "已暂停",
+    "statusBlocked": "等确认",
+    "statusSucceeded": "已成功",
+    "statusFailed": "没跑成",
+    "statusCanceled": "已取消",
+    "statusTimeout": "超时",
+    "statusUnknown": "状态未知",
+    "lastSucceeded": "上次成功",
+    "lastFailed": "上次没跑成",
+    "lastCanceled": "上次已取消",
+    "lastTimeout": "上次超时",
+    "lastRunning": "正在跑",
+    "lastQueued": "排队中",
+    "lastPaused": "已暂停",
+    "lastBlocked": "等确认"
   },
   "masterAgents": {
     "create": "新建"
@@ -7694,10 +7711,10 @@
     },
     "starters": {
       "watchCompetitor": "帮我建一个每天盯竞品更新的智能体",
-      "failureTriage": "让代码助手把这周失败的任务归一下类，说说共同的卡点",
-      "weeklyReview": "每周一早上帮我出一份上周的运行复盘",
       "watchCompetitorLabel": "盯竞品",
+      "failureTriage": "让代码助手把这周失败的任务归一下类，说说共同的卡点",
       "failureTriageLabel": "查卡点",
+      "weeklyReview": "每周一早上帮我出一份上周的运行复盘",
       "weeklyReviewLabel": "周复盘"
     },
     "followup": {
@@ -8324,6 +8341,29 @@
         "queued": "排队",
         "paused": "暂停",
         "blocked": "受阻"
+      },
+      "role": {
+        "researcher": "研究",
+        "coder": "编码",
+        "reviewer": "审查",
+        "architect": "架构",
+        "debugger": "调试",
+        "frontend-dev": "前端",
+        "backend-dev": "后端",
+        "devops": "运维",
+        "security-auditor": "安全审计",
+        "test-engineer": "测试",
+        "custom": "自定义"
+      },
+      "lastRun": {
+        "succeeded": "上次成功",
+        "failed": "上次没跑成",
+        "canceled": "上次已取消",
+        "timeout": "上次超时",
+        "running": "正在跑",
+        "queued": "排队中",
+        "paused": "已暂停",
+        "blocked": "等确认"
       }
     },
     "body": {
@@ -8723,6 +8763,24 @@
       "findChat": "找 {name} 聊聊",
       "copied": "已复制",
       "copyReply": "复制回复"
+    },
+    "acceptance": {
+      "title": "交付对账",
+      "verdictMet": "达成",
+      "verdictPartial": "部分达成",
+      "verdictUnmet": "未达成",
+      "verdictUnverified": "无法验证",
+      "next": "下一步："
+    },
+    "undo": {
+      "aria": "可撤回的改动",
+      "latest": "可撤回：{summary}",
+      "more": "另有 {count} 条",
+      "action": "撤回",
+      "undoing": "撤回中…",
+      "done": "已撤回",
+      "failed": "撤回没成功",
+      "fallbackSummary": "上一步改动"
     }
   },
   "aiCareerQuestions": {

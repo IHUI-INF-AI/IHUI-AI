@@ -10,11 +10,19 @@ import re
 from typing import Any
 
 import pytest
+from fastapi import HTTPException
 from starlette.requests import Request
 
 from app.agents.master_profile import MASTER_SYSTEM_PROMPT, MASTER_TOOL_NAMES
 from app.api.v1 import master_chat as module
-from app.api.v1.master_chat import MasterChatRequest, master_chat, master_chat_history
+from app.api.v1.master_chat import (
+    MasterChatRequest,
+    MasterUndoRequest,
+    master_chat,
+    master_chat_history,
+    master_chat_undo_apply,
+    master_chat_undo_list,
+)
 from app.services.master_model_tier import current_tier
 
 
@@ -374,6 +382,87 @@ async def test_master_history_returns_text_and_tool_calls(monkeypatch: pytest.Mo
     assert messages[1]["created_at"] == "2026-11-30T00:48:57.381Z"
     assert messages[1]["tool_calls"][0]["tool"] == "agent_ops"
     assert messages[1]["tool_calls"][0]["duration_ms"] == 16.0
+
+
+@pytest.mark.asyncio
+async def test_master_history_carries_acceptance_card(monkeypatch: pytest.MonkeyPatch) -> None:
+    """2026-12-30 对账卡：写回消息 metadata.acceptance 原样随历史下发；旧消息不带字段。"""
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_get(
+        session_id: str, *, limit: int, user_id: str | None
+    ) -> list[dict[str, Any]]:
+        return [
+            {
+                "role": "assistant",
+                "content": "派给数据助手的事有结果了",
+                "timestamp": "2026-12-30T00:00:00Z",
+                "metadata": {
+                    "acceptance": {
+                        "verdict": "partial",
+                        "verdictLabel": "部分达成",
+                        "checklist": [{"item": "交付周报", "status": "met", "note": ""}],
+                        "summary": "周报给了，缺同比",
+                        "next": "补同比",
+                    }
+                },
+            },
+            {"role": "assistant", "content": "旧消息没有对账", "timestamp": "2026-12-30T00:01:00Z"},
+        ]
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+
+    request = Request({"type": "http", "method": "GET", "path": "/api/v1/ai/master/chat/history"})
+    body = await master_chat_history(request=request, session_id="conv-acc-1", limit=60)
+
+    messages = body["data"]["messages"]
+    assert messages[0]["acceptance"]["verdict"] == "partial"
+    assert messages[0]["acceptance"]["checklist"][0]["item"] == "交付周报"
+    assert "acceptance" not in messages[1]
+
+
+@pytest.mark.asyncio
+async def test_master_undo_endpoints_delegate_and_guard_session_owner(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """2026-12-30 撤回条：GET 读台账、POST 走 apply_undo；别人的会话号 403。"""
+    from app.services import master_undo
+
+    calls: dict[str, Any] = {}
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_list(user_id: str, session_id: str) -> list[dict[str, Any]]:
+        calls["list"] = (user_id, session_id)
+        return [{"changeId": "undo_abc", "summary": "把「小助手」改成了第 3 版"}]
+
+    async def fake_apply(user_id: str, session_id: str, change_id: str | None) -> dict[str, Any]:
+        calls["apply"] = (user_id, session_id, change_id)
+        return {"ok": True, "message": "已撤回：把「小助手」改成了第 3 版", "change": None, "result": None}
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(master_undo, "list_changes", fake_list)
+    monkeypatch.setattr(master_undo, "apply_undo", fake_apply)
+
+    request = Request({"type": "http", "method": "GET", "path": "/api/v1/ai/master/chat/undo"})
+    listed = await master_chat_undo_list(request=request, session_id="user-1:conv-1")
+    assert listed["data"]["changes"][0]["changeId"] == "undo_abc"
+    assert calls["list"] == ("user-1", "user-1:conv-1")
+
+    post_request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat/undo"})
+    applied = await master_chat_undo_apply(
+        MasterUndoRequest(session_id="user-1:conv-1", changeId="undo_abc"), post_request
+    )
+    assert applied["data"]["ok"] is True
+    assert calls["apply"] == ("user-1", "user-1:conv-1", "undo_abc")
+
+    with pytest.raises(HTTPException) as exc_info:
+        await master_chat_undo_list(request=request, session_id="user-2:conv-1")
+    assert exc_info.value.status_code == 403
 
 
 # 2026-12-03 打磨:工具全失败时的提示必须按真实错误码分派。

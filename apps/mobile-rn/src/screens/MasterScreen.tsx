@@ -419,6 +419,9 @@ export function MasterScreen() {
       memoryNotice={chat.memoryNotice}
       onDismissMemoryNotice={chat.dismissMemoryNotice}
       onUndoMemoryNotice={chat.undoMemoryNotice}
+      undoChanges={chat.undoChanges}
+      undoing={chat.undoing}
+      onUndoLatest={chat.undoLatest}
       onBack={() => navigation.goBack()}
       originPageName={origin?.pageName ?? null}
       originEntityId={origin?.entityId ?? null}

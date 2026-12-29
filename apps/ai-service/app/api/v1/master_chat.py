@@ -3302,23 +3302,79 @@ async def master_chat_history(
         metadata = row.get("metadata")
         raw_calls = metadata.get("tool_calls") if isinstance(metadata, dict) else None
         tool_calls = raw_calls if isinstance(raw_calls, list) else []
-        messages.append(
-            {
-                "role": role,
-                "content": (
-                    _sanitize_master_reply(str(row.get("content") or ""))
-                    if role == "assistant"
-                    else str(row.get("content") or "")
-                ),
-                "created_at": _history_timestamp(row.get("timestamp")),
-                "tool_calls": tool_calls,
-            }
-        )
+        # 2026-12-30 对账卡：异步派发写回时落在 metadata.acceptance 的结构化对账
+        # （verdict/checklist/summary/next）。旧消息没有这个字段就不下发，前端按无卡渲染。
+        acceptance = metadata.get("acceptance") if isinstance(metadata, dict) else None
+        message: dict[str, Any] = {
+            "role": role,
+            "content": (
+                _sanitize_master_reply(str(row.get("content") or ""))
+                if role == "assistant"
+                else str(row.get("content") or "")
+            ),
+            "created_at": _history_timestamp(row.get("timestamp")),
+            "tool_calls": tool_calls,
+        }
+        if isinstance(acceptance, dict) and acceptance:
+            message["acceptance"] = acceptance
+        messages.append(message)
     return {
         "code": 0,
         "message": "ok",
         "data": {"session_id": session_id, "messages": messages},
     }
+
+
+class MasterUndoRequest(BaseModel):
+    session_id: str = Field(..., min_length=1, max_length=200)
+    changeId: str | None = Field(None, max_length=64)
+
+
+def _verify_master_chat_session_owner(session_id: str, user_id: str | None) -> None:
+    """与 /chat/history 同一把隔离尺子：`{user_id}:{会话}` 形态的会话号不许跨用户读改。"""
+    if user_id and ":" in session_id:
+        head = session_id.split(":", 1)[0].strip()
+        if head and head != user_id:
+            raise HTTPException(status_code=403, detail="session_id 不属于当前用户")
+
+
+@router.get("/chat/undo")
+async def master_chat_undo_list(
+    request: Request,
+    session_id: str = Query(..., min_length=1, max_length=200),
+) -> dict[str, Any]:
+    """当前会话最近的可撤回改动（2026-12-30，给对话页「撤回条」用）。
+
+    与总管工具 `master_undo` 读同一份台账（`master_undo.list_changes`），
+    文案/结构同源；旧会话没有台账时返回空列表，不报错。
+    """
+    from ...services.master_undo import list_changes
+
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    _verify_master_chat_session_owner(session_id, user_id)
+    changes = await list_changes(user_id or "", session_id)
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {"session_id": session_id, "changes": changes},
+    }
+
+
+@router.post("/chat/undo")
+async def master_chat_undo_apply(req: MasterUndoRequest, request: Request) -> dict[str, Any]:
+    """点「撤回」：撤最近一条（或指定 changeId）改动，逆操作复用 `master_undo.apply_undo`。
+
+    这是登录用户在界面上主动点的确定性操作（与对话里说「撤回刚才那步」同一语义），
+    不走模型侧跨回合确认硬门；失败原因（版本已变/已撤过/没有可撤的）原样回给界面。
+    """
+    from ...services.master_undo import apply_undo
+
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    _verify_master_chat_session_owner(req.session_id, user_id)
+    result = await apply_undo(user_id or "", req.session_id, req.changeId)
+    return {"code": 0, "message": "ok", "data": result}
 
 
 @router.get("/persona")

@@ -173,6 +173,26 @@ describe('工具卡与历史回放同源', () => {
       },
     ])
   })
+
+  it('对账卡：带 acceptance 的历史消息原样透传，旧消息不带该字段', () => {
+    const acceptance = {
+      verdict: 'met',
+      checklist: [{ item: '交付周报', status: 'met' }],
+      summary: '都齐了',
+    }
+    const turns = projectMasterHistory([
+      {
+        role: 'assistant',
+        content: '有结果了',
+        created_at: '2026-12-30T00:00:00.000Z',
+        acceptance,
+      },
+      { role: 'assistant', content: '旧消息', created_at: '2026-12-29T00:00:00.000Z' },
+    ])
+    expect(turns[0].acceptance).toEqual(acceptance)
+    expect(turns[1].acceptance).toBeUndefined()
+    expect('acceptance' in turns[1]).toBe(false)
+  })
 })
 
 describe('总管 SSE 帧切分与事件解码同源', () => {

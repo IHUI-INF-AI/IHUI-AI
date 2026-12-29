@@ -20,6 +20,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { buildMasterChatBody } from '@ihui/shared/master/chat'
+import type { MasterUndoChange } from '@ihui/shared/master/chat'
 import type { MasterChatMessage, MasterSessionSummary } from './MasterScreen'
 import {
   type MasterSendOptions,
@@ -66,6 +67,9 @@ export function useMasterChat({
   const [sessions, setSessions] = useState<MasterSessionSummary[]>([])
   const [sessionsLoading, setSessionsLoading] = useState(false)
   const [memoryNotice, setMemoryNotice] = useState<UseMasterChatResult['memoryNotice']>(null)
+  // 本会话还能撤回的改动（2026-12-30 撤回条，与 Web 同一份 /chat/undo 台账）。
+  const [undoChanges, setUndoChanges] = useState<MasterUndoChange[]>([])
+  const [undoing, setUndoing] = useState(false)
 
   const sessionRef = useRef<string | null>(null)
   sessionRef.current = sessionId
@@ -81,6 +85,57 @@ export function useMasterChat({
 
   const persist = useMemo(() => createSessionPersist(storage, storageKey), [storage, storageKey])
 
+  /** 拉当前会话的可撤回改动（2026-12-30 撤回条）；取不到就不显示，不打断对话。 */
+  const refreshUndo = useCallback(
+    async (sid: string | null) => {
+      if (!sid) {
+        setUndoChanges([])
+        return
+      }
+      try {
+        const res = await request<{ changes?: MasterUndoChange[] }>(
+          `${historyBase ?? apiBase}/chat/undo`,
+          { params: { session_id: sid } },
+        )
+        if (!aliveRef.current) return
+        if (res.success && res.data) {
+          setUndoChanges(Array.isArray(res.data.changes) ? res.data.changes : [])
+        }
+      } catch {
+        // 撤回条是副功能：读不到不打断主对话。
+      }
+    },
+    [apiBase, historyBase, request],
+  )
+
+  /** 点「撤回」：撤最近一条（或指定 changeId）改动，失败原因原样交给宿主提示。 */
+  const undoLatest = useCallback(
+    async (changeId?: string): Promise<{ ok: boolean; message: string }> => {
+      const sid = sessionRef.current
+      if (!sid || undoing) return { ok: false, message: '' }
+      setUndoing(true)
+      try {
+        const res = await request<{ ok?: boolean; message?: string }>(
+          `${historyBase ?? apiBase}/chat/undo`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: sid, ...(changeId ? { changeId } : {}) }),
+          },
+        )
+        const ok = Boolean(res.success && res.data?.ok)
+        const message = res.success ? (res.data?.message ?? '') : (res.message ?? '')
+        if (ok) await refreshUndo(sid)
+        return { ok, message }
+      } catch {
+        return { ok: false, message: '' }
+      } finally {
+        if (aliveRef.current) setUndoing(false)
+      }
+    },
+    [apiBase, historyBase, refreshUndo, request, undoing],
+  )
+
   const loadHistory = useCallback(
     async (sid: string, keepOnFail: boolean) => {
       setRestoring(true)
@@ -94,10 +149,11 @@ export function useMasterChat({
       } else {
         setMessages(outcome.value)
         setSessionId(sid)
+        void refreshUndo(sid)
       }
       setRestoring(false)
     },
-    [apiBase, historyBase, request],
+    [apiBase, historyBase, refreshUndo, request],
   )
 
   // 挂载:取回上次会话。取不到就安静地停在空态 —— 打开就报错是最差的首屏。
@@ -117,6 +173,8 @@ export function useMasterChat({
         sendingRef.current = false
         abortRef.current = null
         if (aliveRef.current) setSending(false)
+        // 总管这一轮可能刚改了配置/建了定时任务：收尾后刷新撤回条（2026-12-30）。
+        void refreshUndo(sessionRef.current)
       }
       sendingRef.current = true
       setSending(true)
@@ -252,7 +310,7 @@ export function useMasterChat({
       ])
       finish()
     },
-    [apiBase, masterName, model, pageContext, persist, request, stream, t],
+    [apiBase, masterName, model, pageContext, persist, refreshUndo, request, stream, t],
   )
 
   /** 停止当前回复：立即释放发送锁并中止流，已收到的部分文本保留，可立刻再发下一句。 */
@@ -273,6 +331,7 @@ export function useMasterChat({
     setMessages([])
     setErrorText('')
     setMemoryNotice(null)
+    setUndoChanges([])
     void persist(null)
   }, [persist])
 
@@ -338,6 +397,7 @@ export function useMasterChat({
         setSessionId(null)
         setMessages([])
         setMemoryNotice(null)
+        setUndoChanges([])
         void persist(null)
       }
     },
@@ -361,6 +421,9 @@ export function useMasterChat({
     memoryNotice,
     dismissMemoryNotice,
     undoMemoryNotice,
+    undoChanges,
+    undoing,
+    undoLatest,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -24,6 +24,8 @@ import type {
   MasterReportSuggesting,
 } from '@ihui/shared/master'
 import type { MasterMemoryDistilled, MasterRequest, MasterToolCallView } from './master-chat-types'
+import type { MasterAcceptance } from '@ihui/shared/master/chat'
+import type { MasterUndoChange } from '@ihui/shared/master/chat'
 import type { MasterPulseMeta } from './use-master-pulse'
 
 /** 总管三态 + 本轮状态元信息（加载/刷新/部分失败），由宿主 useMasterPulse 提供 */
@@ -49,6 +51,8 @@ export interface MasterChatMessage {
   error?: boolean
   /** 助手气泡的工具回执（与 Web ChatMessage['toolCalls'] 同形） */
   toolCalls?: MasterToolCallView[]
+  /** 这条助手消息带结构化对账（异步派发写回才有，2026-12-30：对账卡）。 */
+  acceptance?: MasterAcceptance
   /** 毫秒时间戳；历史消息来自 created_at */
   createdAt?: number
 }
@@ -394,6 +398,10 @@ export interface SharedMasterScreenProps {
   memoryNotice?: MasterMemoryDistilled | null
   onDismissMemoryNotice?: () => void
   onUndoMemoryNotice?: () => Promise<{ ok: boolean; undone: number; error?: string }>
+  // ── 撤回条（2026-12-30）：本会话可撤回的改动，与 Web /chat/undo 同一份台账 ──
+  undoChanges?: MasterUndoChange[]
+  undoing?: boolean
+  onUndoLatest?: (changeId?: string) => Promise<{ ok: boolean; message: string }>
   onOpenArtifacts?: () => void
   /**
    * 语音输入（2026-12-09）：点一下开始、再点一下结束并转写，转写结果由宿主决定

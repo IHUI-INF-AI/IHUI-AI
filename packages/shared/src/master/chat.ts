@@ -132,11 +132,46 @@ export interface MasterReply {
   memory_distilled?: MasterMemoryDistilled | null
 }
 
+export interface MasterAcceptanceChecklistItem {
+  item?: string
+  status?: string
+  note?: string
+}
+
+/**
+ * 异步派发写回时落在消息 metadata 里的结构化对账（2026-12-27 服务端落数据；
+ * 2026-12-30 提到对话页「对账卡」，Web 与 RN 共用这一份字段名，不改名不另立）。
+ */
+export interface MasterAcceptance {
+  verdict?: string
+  verdictLabel?: string
+  goal?: string
+  checklist?: MasterAcceptanceChecklistItem[]
+  summary?: string
+  next?: string
+  judgedAt?: string
+  source?: string
+}
+
+/** 对话框「撤回条」的一条：与 `master_undo.list_changes` 的 slim 形状逐一对应。 */
+export interface MasterUndoChange {
+  changeId?: string | null
+  summary?: string | null
+  tool?: string | null
+  action?: string | null
+  targetName?: string | null
+  targetId?: string | null
+  ts?: string | null
+  undoable?: boolean
+  undone?: boolean
+}
+
 export interface MasterHistoryRow {
   role?: string
   content?: string
   created_at?: string | null
   tool_calls?: MasterToolCallRecord[]
+  acceptance?: MasterAcceptance | null
 }
 
 /** 消息气泡里的工具卡数据（与 Web ChatMessage['toolCalls'] 逐字段同形）。 */
@@ -175,6 +210,8 @@ export interface MasterHistoryTurn {
   /** 已解析的毫秒时间戳；缺时间或格式不合法时为 null，由端内决定兜底显示。 */
   createdAt: number | null
   toolCalls: MasterToolCallView[]
+  /** 这条消息带结构化对账（异步派发写回才有）；旧消息没有这个字段。 */
+  acceptance?: MasterAcceptance
 }
 
 /** 后端历史 → 共用消息形状；只认 user / assistant 两种角色。 */
@@ -185,11 +222,14 @@ export function projectMasterHistory(rows: MasterHistoryRow[] | undefined): Mast
     const role = row?.role === 'user' ? 'user' : row?.role === 'assistant' ? 'assistant' : null
     if (!role) continue
     const createdAt = row.created_at ? Date.parse(row.created_at) : Number.NaN
+    const acceptance =
+      row.acceptance && typeof row.acceptance === 'object' ? row.acceptance : undefined
     out.push({
       role,
       content: row.content ?? '',
       createdAt: Number.isFinite(createdAt) ? createdAt : null,
       toolCalls: toMasterToolCalls(Array.isArray(row.tool_calls) ? row.tool_calls : undefined),
+      ...(acceptance ? { acceptance } : {}),
     })
   }
   return out

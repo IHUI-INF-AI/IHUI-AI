@@ -68,6 +68,9 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     memoryNotice = null,
     onDismissMemoryNotice,
     onUndoMemoryNotice,
+    undoChanges,
+    undoing = false,
+    onUndoLatest,
     onVoiceToggle,
     voiceBusy = false,
     voiceRecording = false,
@@ -205,6 +208,9 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           memoryNotice={memoryNotice}
           onDismissMemoryNotice={onDismissMemoryNotice}
           onUndoMemoryNotice={onUndoMemoryNotice}
+          undoChanges={undoChanges}
+          undoing={undoing}
+          onUndoLatest={onUndoLatest}
           voiceErrorText={voiceErrorText}
           voiceStatusText={voiceRecording || voiceBusy ? '' : voiceStatusText}
           morningBrief={morningBrief}
