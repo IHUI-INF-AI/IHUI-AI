@@ -62,6 +62,8 @@ const REEXTRACT_TIME = { hour: 9, minute: 10 }
 const SESSION_TIMEOUT_MS = 15 * 60 * 1000
 const POOL_SYNC_TIMEOUT_MS = 180 * 1000
 const STORE_SYNC_TIMEOUT_MS = 90 * 1000
+// 掉线告警腿：签令牌+读云端状态+发一条飞书，正常 5 秒内，留 60 秒余量。
+const STORE_ALERT_TIMEOUT_MS = 60 * 1000
 const REEXTRACT_TIMEOUT_MS = 9 * 60 * 1000
 const TICK_MS = 2000
 
@@ -590,6 +592,16 @@ async function runLeg(leg, state) {
     state.lastStoreSyncAt = now.toISOString()
     state.lastStoreSyncAtMs = now.getTime()
     entry = persistLegResult(leg, result)
+    // 云端巡检每秒在跑，但结果只有进后台才看得到；这里把掉线直接推到飞书私聊（同家 6 小时内只提醒一次）。
+    try {
+      const alert = await runScript('store-session/store-session-alert.mjs', ['--json'], STORE_ALERT_TIMEOUT_MS)
+      const summary = alert.summary ?? {}
+      appendLog(
+        `leg=${leg}-alert alerts=${(summary.alerts ?? []).join(',') || '-'} recovered=${(summary.recovered ?? []).join(',') || '-'} skipped=${(summary.skipped ?? []).length}`,
+      )
+    } catch (e) {
+      appendLog(`leg=${leg}-alert error=${String(e).slice(0, 160)}`)
+    }
   } else if (leg === TASK_REEXTRACT) {
     const result = await runScript(
       'relay-account-local-reextract.mjs',
