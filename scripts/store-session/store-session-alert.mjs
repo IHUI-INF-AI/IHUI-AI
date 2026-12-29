@@ -7,7 +7,9 @@
  * 云端巡检每秒都在跑，但结果只有打开后台才看得到；这里把「掉线」直接推到飞书私聊，
  * 让李总第一时间知道哪一家掉了，而不是等下次要发版才发现。
  *
- * 同一家 6 小时内只提醒一次，恢复时补一条“已恢复”，避免刷屏。
+ * 两件事：① 掉线即时提醒（同家 6 小时一次，恢复补一条）；② 会话票到期前预警——
+ * OPPO/微信这类没有服务端续期接口的平台，命门就是那几张持久 Cookie 的到期时间，
+ * 提前 5 天告诉你，就不会再出现"突然掉、临时找人扫"的场面。
  */
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -18,7 +20,11 @@ const SELF_OPEN_ID = process.env.IHUI_ALERT_OPEN_ID || 'ou_42fefeeb753bd2c39e1c8
 const STATE_FILE =
   process.env.IHUI_STORE_ALERT_STATE ||
   path.join(process.cwd(), '.ihui-agent', 'state', 'store-session-alert.json')
+// 本机种子（Cookie 源），只读其中的过期时间，不输出任何 Cookie 值。
+const SEED_FILE = process.env.IHUI_STORE_SEED || 'D:\\BaiduSyncdisk\\密钥\\store-sessions.json'
 const RENOTIFY_MS = 6 * 60 * 60 * 1000
+const EXPIRY_WARN_MS = 5 * 24 * 60 * 60 * 1000
+const EXPIRY_RENOTIFY_MS = 3 * 24 * 60 * 60 * 1000
 // 只盯真正在用的这几家；apkpure/ali/samsung 等长期未接的平台不在这里刷屏。
 const WATCH = ['huawei-agc', 'oppo-store', 'honor-store', 'yyb-store', 'wechat-mp']
 
@@ -79,12 +85,44 @@ function sendLark(text) {
   if (!ok) throw new Error(`飞书发送失败：${(r.stderr || out).slice(0, 200)}`)
 }
 
+/**
+ * 读本机种子，算出每个平台「最晚一张持久 Cookie 的到期时刻」——就是这套会话的寿命上限。
+ * 只读 expires，不碰 Cookie 值；文件读不到（只读、被锁、不存在）就当作没有信息。
+ */
+function loadSessionDeadlines() {
+  const deadlines = new Map()
+  const seed = readJson(SEED_FILE)
+  const systems = seed?.systems
+  if (!systems || typeof systems !== 'object') return deadlines
+  for (const [code, entry] of Object.entries(systems)) {
+    const cookies = Array.isArray(entry?.cookies) ? entry.cookies : []
+    let latest = 0
+    for (const c of cookies) {
+      const raw = c?.expires
+      let ms = 0
+      if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) ms = raw > 1e12 ? raw : raw * 1000
+      else if (typeof raw === 'string' && raw) {
+        const t = Date.parse(raw)
+        if (Number.isFinite(t)) ms = t
+      }
+      if (ms > latest) latest = ms
+    }
+    if (latest > 0) deadlines.set(code, latest)
+  }
+  return deadlines
+}
+
+function dayText(ms) {
+  const d = new Date(ms + 8 * 3600 * 1000)
+  return `${d.getUTCMonth() + 1}月${d.getUTCDate()}日`
+}
+
 async function main() {
   const asJson = process.argv.includes('--json')
   const state = readJson(STATE_FILE) || { version: 1, providers: {} }
   if (!state.providers || typeof state.providers !== 'object') state.providers = {}
   const now = Date.now()
-  const out = { ok: true, alerts: [], recovered: [], skipped: [] }
+  const out = { ok: true, alerts: [], recovered: [], expiring: [], skipped: [] }
 
   const token = mintToken()
   const rows = await fetchRows(token)
@@ -105,7 +143,7 @@ async function main() {
       const err = row.lastErrorMessage ? `：${row.lastErrorMessage}` : ''
       try {
         sendLark(`⚠️ 商店会话掉线\n${label} 已失效${err}\n云端会自动重试，但需要重新登录才能恢复。`)
-        state.providers[code] = { alertedAtMs: now, down: true }
+        state.providers[code] = { ...prev, alertedAtMs: now, down: true }
         out.alerts.push(code)
       } catch (e) {
         out.ok = false
@@ -114,7 +152,7 @@ async function main() {
     } else if (prev.down) {
       try {
         sendLark(`✅ 商店会话已恢复\n${label} 已重新在线，云端继续自动续期。`)
-        state.providers[code] = { down: false, recoveredAtMs: now }
+        state.providers[code] = { ...prev, down: false, recoveredAtMs: now }
         out.recovered.push(code)
       } catch (e) {
         out.ok = false
@@ -123,9 +161,39 @@ async function main() {
     }
   }
 
+  // 到期预警：只管还在线的平台。已经掉线的走掉线提醒，不重复啰嗦。
+  const deadlines = loadSessionDeadlines()
+  for (const code of WATCH) {
+    const deadline = deadlines.get(code)
+    if (!deadline) continue
+    const row = byCode.get(code)
+    if (row?.healthStatus === 'down') continue
+    if (deadline - now > EXPIRY_WARN_MS) continue
+    const prev = state.providers[code] || {}
+    if (prev.expiryWarnedAtMs && now - prev.expiryWarnedAtMs < EXPIRY_RENOTIFY_MS) {
+      out.skipped.push(`${code}(到期预警已发)`)
+      continue
+    }
+    const label = row?.label || code
+    const left = Math.max(0, Math.round((deadline - now) / 86_400_000))
+    try {
+      sendLark(
+        `⏳ 商店会话快到期\n${label} 这套登录最多到 ${dayText(deadline)}（约 ${left} 天）。\n提前挑一个方便的时候登一次，就不用等它掉线。`,
+      )
+      state.providers[code] = { ...prev, expiryWarnedAtMs: now }
+      out.expiring.push(code)
+    } catch (e) {
+      out.ok = false
+      out.skipped.push(`${code}(到期预警发送失败:${String(e).slice(0, 80)})`)
+    }
+  }
+
   writeJson(STATE_FILE, state)
   if (asJson) process.stdout.write(JSON.stringify(out) + '\n')
-  else process.stdout.write(`告警 ${out.alerts.length}｜恢复 ${out.recovered.length}｜跳过 ${out.skipped.length}\n`)
+  else
+    process.stdout.write(
+      `告警 ${out.alerts.length}｜恢复 ${out.recovered.length}｜到期预警 ${out.expiring.length}｜跳过 ${out.skipped.length}\n`,
+    )
 }
 
 main().catch((e) => {
