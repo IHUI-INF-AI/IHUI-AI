@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 应用商店后台「续期」统一入口(2026-12-29 立)。
@@ -221,6 +222,11 @@ const HANDLERS = {
   'yyb-store': renewYyb,
 }
 
+// 续期归属云端（服务端 store-session-vault.ts 全权负责、并会把新 Cookie 落库）：
+// 本机再刷一次就等于抢同一张一次性令牌，必须闭嘴。与 store-session-cloud-sync.mjs 的
+// CLOUD_AUTHORITATIVE 同一口径，改一处必须两处同步。
+const CLOUD_OWNED = new Set(['huawei-agc', 'oppo-store', 'honor-store', 'yyb-store'])
+
 function writeSeed(seedPath, rootObj) {
   const stat = fs.statSync(seedPath)
   const wasReadonly = (stat.mode & 0o200) === 0
@@ -298,10 +304,20 @@ async function main() {
   }
 
   const systems = rootObj?.systems && typeof rootObj.systems === 'object' ? rootObj.systems : {}
+  const forceRenew = argv.includes('--force-renew')
   const targets = (only ? [only] : Object.keys(HANDLERS)).filter((code) => HANDLERS[code])
   for (const code of targets) {
     const slot = systems[code]
     const entry = { provider: code, ok: false }
+    // 2026-12-29 李总定案的核心口径：这四家的续期权归云端，本机不许再动。
+    // 以前本机和云端各刷一条链，谁拿旧值回推谁就把对方顶死——这才是"总掉线"的真凶。
+    // 本机只负责从浏览器采集种子；救援时才用 --provider <code> --force-renew 显式出手。
+    if (CLOUD_OWNED.has(code) && !forceRenew && !only) {
+      entry.skipped = '云端自持'
+      entry.detail = '续期由云端唯一负责，本机跳过（救援请用 --provider 指定 + --force-renew）'
+      out.providers.push(entry)
+      continue
+    }
     if (!slot || !Array.isArray(slot.cookies) || !slot.cookies.length) {
       entry.detail = '种子内无该平台 Cookie'
       out.providers.push(entry)
@@ -348,7 +364,10 @@ async function main() {
     }
     out.providers.push(entry)
   }
-  out.ok = out.providers.some((p) => p.ok)
+  // 全员跳过（都归云端续期）是正常态，不能判失败，否则守护会天天报红。
+  out.ok =
+    out.providers.some((p) => p.ok) ||
+    (out.providers.length > 0 && out.providers.every((p) => p.ok || p.skipped))
   if (!out.ok && out.providers.length) out.error = '所有平台续期均失败'
   emit(out, asJson)
 }
@@ -359,7 +378,10 @@ function emit(out, asJson) {
   } else {
     if (out.collect) process.stdout.write(`collect\t${out.collect.ok ? 'ok' : 'fail'}\texit=${out.collect.exit}\n`)
     for (const p of out.providers) {
-      process.stdout.write(`${p.provider}\t${p.ok ? 'ok' : 'fail'}\t${p.detail ?? ''}${p.seedWritten ? '\t(已回写种子)' : ''}\n`)
+      const state = p.ok ? 'ok' : p.skipped ? 'skip' : 'fail'
+      process.stdout.write(
+        `${p.provider}\t${state}\t${p.detail ?? ''}${p.seedWritten ? '\t(已回写种子)' : ''}\n`,
+      )
     }
     if (out.error) process.stdout.write(`error\t${out.error}\n`)
   }
@@ -368,3 +390,4 @@ function emit(out, asJson) {
 
 main()
 
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
