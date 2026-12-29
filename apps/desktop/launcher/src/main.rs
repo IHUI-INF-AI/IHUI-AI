@@ -61,8 +61,11 @@ fn main() {
 }
 
 fn run() -> i32 {
-    let raw: Vec<String> = env::args().skip(1).collect();
-    let root = match parse_root(&raw) {
+    // 一次收集完整 argv（含 argv0）：外链快速交接载荷与参数解析共用，避免热路径重复
+    // 调 env::args() 再建一遍字符串表。
+    let all_args: Vec<String> = env::args().collect();
+    let raw: &[String] = if all_args.len() > 1 { &all_args[1..] } else { &[] };
+    let root = match parse_root(raw) {
         Some(path) => path,
         None => match env::current_exe()
             .ok()
@@ -87,8 +90,8 @@ fn run() -> i32 {
     });
     if external_url_arg {
         platform::allow_foreground_handoff();
-        if platform::fast_handoff_running(&root) {
-            log::line(&root, "external-url: fast-handoff via WM_COPYDATA");
+        if platform::fast_handoff_running(&root, &all_args) {
+            log::trace_line(&root, "external-url: fast-handoff via WM_COPYDATA");
             return 0;
         }
     }
@@ -109,7 +112,7 @@ fn run() -> i32 {
         };
     }
 
-    if let Some(value) = flag_value(&raw, "--set-pending") {
+    if let Some(value) = flag_value(raw, "--set-pending") {
         let mut state = match State::load(&root) {
             Ok(state) => state,
             Err(err) => {
@@ -176,7 +179,7 @@ fn run() -> i32 {
         return 0;
     }
 
-    let passthrough = passthrough_args(&raw);
+    let passthrough = passthrough_args(raw);
     let guard = platform::primary_guard(&root);
 
     if !guard.is_primary() {
@@ -190,8 +193,8 @@ fn run() -> i32 {
         // 这里在短窗口内重试，等隐藏消息窗就绪后立刻投递并退出。
         let handoff_started = Instant::now();
         loop {
-            if platform::fast_handoff_running(&root) {
-                log::line(&root, "secondary: fast-handoff via WM_COPYDATA");
+            if platform::fast_handoff_running(&root, &all_args) {
+                log::trace_line(&root, "secondary: fast-handoff via WM_COPYDATA");
                 return 0;
             }
             if handoff_started.elapsed() >= Duration::from_millis(1800) {
@@ -239,8 +242,8 @@ fn run() -> i32 {
     // Launcher 上次退出），只要当前安装目录的壳还在运行，也先走 WM_COPYDATA 快投，
     // 不再为了转发一个 URL 重新拉起 43MB 壳等它初始化单实例插件（真机实测 2.3s）。
     platform::allow_foreground_handoff();
-    if platform::fast_handoff_running(&root) {
-        log::line(&root, "primary: existing shell fast-handoff via WM_COPYDATA");
+    if platform::fast_handoff_running(&root, &all_args) {
+        log::trace_line(&root, "primary: existing shell fast-handoff via WM_COPYDATA");
         return 0;
     }
 

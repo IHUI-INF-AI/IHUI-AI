@@ -23084,7 +23084,12 @@ fn can_adopt_prewarm(app: &AppHandle, target: &str, container: &str) -> bool {
 
 /// 把后台预暖的空白标签提升为普通新标签；返回 None 时调用方走原有 create_tab 完整流程
 /// （定制容器、站点移动版等）。
-fn try_adopt_prewarmed_tab(app: &AppHandle, target: &str, container: &str) -> Option<u64> {
+fn try_adopt_prewarmed_tab(
+    app: &AppHandle,
+    target: &str,
+    container: &str,
+    allow_cleanup: bool,
+) -> Option<u64> {
     if !can_adopt_prewarm(app, target, container) {
         return None;
     }
@@ -23102,8 +23107,11 @@ fn try_adopt_prewarmed_tab(app: &AppHandle, target: &str, container: &str) -> Op
             drop(s);
             PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
             // 失效预暖位必须连同残留标签/宿位一起清掉，否则它会作为“残留空白后台标签”
-            // 永远挡住后续补位。
-            let _ = close_tab(app, id);
+            // 永远挡住后续补位。主线程同步快路径(fast_only)不做可能阻塞的清理，留给
+            // 随后异步兜底路径善后，避免把主线程卡住。
+            if allow_cleanup {
+                let _ = close_tab(app, id);
+            }
             return None;
         }
         drop(s);
@@ -23113,7 +23121,9 @@ fn try_adopt_prewarmed_tab(app: &AppHandle, target: &str, container: &str) -> Op
             s.prewarm_id = None;
             drop(s);
             PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
-            let _ = close_tab(app, id);
+            if allow_cleanup {
+                let _ = close_tab(app, id);
+            }
             return None;
         }
         s.prewarm_id = None;
@@ -23143,7 +23153,18 @@ fn try_adopt_prewarmed_tab(app: &AppHandle, target: &str, container: &str) -> Op
 }
 
 /// 把“亮主窗”动作排到主线程队列（始终放在导航投递之后，保证先提交导航再 ShowWindow）。
-fn schedule_external_reveal(app: &AppHandle) {
+/// `already_on_main_thread=true` 用于单实例回调里的同步快路径：此时就在主线程上，
+/// 直接把亮窗工作线程拉起来，省掉再绕一圈事件循环队列的等待。
+fn schedule_external_reveal(app: &AppHandle, already_on_main_thread: bool) {
+    if already_on_main_thread {
+        crate::reveal_main_window(
+            app,
+            "default_browser_open_link",
+            "默认浏览器/外部程序打开链接",
+        );
+        crate::startup_trace("open-link-reveal-scheduled");
+        return;
+    }
     let reveal_app = app.clone();
     let reveal_fallback = app.clone();
     if app
@@ -23170,6 +23191,32 @@ fn schedule_external_reveal(app: &AppHandle) {
 /// 与 [`open_default`]（AI navigate，复用/导航当前标签）不同：外链不覆盖用户
 /// 正在看的页面；也绝不创建独立浏览器窗口（独立窗只能由用户显式「弹出」）。
 pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
+    open_link_core(&app, url, false)
+}
+
+/// 主线程同步快路径入口（仅由单实例回调在主线程调用）：
+/// 预暖位就绪 + 停靠几何已由前端量过才走：在主线程直接完成“接管预暖、摆位、
+/// 导航入队、拉起亮窗”，再把 emit/状态序列化等收尾丢回异步线程，避免收尾阻塞
+/// 主线程消息泵、拖慢 WebView2 处理导航。任一前提不满足返回 None，交回既有异步路径。
+pub(crate) fn try_open_link_inline_fast(
+    app: &AppHandle,
+    url: String,
+) -> Option<Result<Value, String>> {
+    if PREWARM_STATE.load(Ordering::SeqCst) != PREWARM_READY
+        || !DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst)
+        || DOCK_HIDDEN.load(Ordering::SeqCst)
+        || DOCK_PAGE_HIDDEN.load(Ordering::SeqCst)
+    {
+        return None;
+    }
+    Some(open_link_core(app, url, true))
+}
+
+fn open_link_core(
+    app: &AppHandle,
+    url: String,
+    inline_on_main: bool,
+) -> Result<Value, String> {
     crate::startup_trace("open-link-enter");
     if !crate::embedded_browser::is_browsable_url(&url) {
         return Err("内置浏览器只支持 http/https 地址".to_string());
@@ -23190,7 +23237,7 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
     let mut revealed = false;
     if !prewarm_ready_at_entry {
         crate::reveal_main_window(
-            &app,
+            app,
             "default_browser_open_link",
             "默认浏览器/外部程序打开链接(预暖建立中提前亮窗)",
         );
@@ -23200,10 +23247,10 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
     // 2026-12-29(结构性修复):不再在这里空等预暖 CREATING。建标签路径会先拿全局
     // 建标签闸门，预暖创建占着闸门时自然等它落定，随后在闸门内重新判定接管——
     // 预暖刚建好就直接接管，既不浪费预暖位也不现场重复建第二个 WebView2。
-    let defer_reveal = can_adopt_prewarm(&app, &target_text, &active_container_id(&app));
+    let defer_reveal = can_adopt_prewarm(app, &target_text, &active_container_id(app));
     if !defer_reveal && !revealed {
         crate::reveal_main_window(
-            &app,
+            app,
             "default_browser_open_link",
             "默认浏览器/外部程序打开链接",
         );
@@ -23222,33 +23269,54 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
     let early_reveal_app = app.clone();
     let after_nav: Option<Box<dyn FnOnce()>> = if defer_reveal && !revealed {
         Some(Box::new(move || {
-            schedule_external_reveal(&early_reveal_app);
+            schedule_external_reveal(&early_reveal_app, inline_on_main);
             early_reveal_scheduled.store(true, Ordering::SeqCst);
         }))
     } else {
         None
     };
-    let new_tab_result = new_tab_with_id_container_after_nav(
-        &app,
+    let activation = activate_new_tab_with_id_container_after_nav(
+        app,
         Some(target_text.clone()),
         None,
         after_nav,
-    );
+        inline_on_main,
+    )?;
     if defer_reveal && !revealed && !reveal_scheduled.load(Ordering::SeqCst) {
         // 预暖接管路径已先排入导航、再亮窗：导航闭包先投进主线程队列，这里再把亮窗动作
         // 也排到主线程队列（FIFO 保证导航先提交），避免 ShowWindow 立刻占住主线程消息泵
         // 反把导航派发挤后几十毫秒（23压实测首窗+52ms）。导航已发起的页面加载与亮窗重叠。
-        schedule_external_reveal(&app);
+        schedule_external_reveal(app, inline_on_main);
     }
-    let (state_value, id) = new_tab_result?;
     crate::startup_trace("open-link-tab-created");
+    if inline_on_main {
+        // 同步快路径：关键动作已做完（导航已入队、亮窗线程已拉起、亮窗结果已落定），
+        // 余下 emit_tabs/state_json/外部事件/防抢活兜底放到异步线程，立刻把主线程还给事件循环。
+        let app_bg = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let _ = finish_external_open_tail(&app_bg, activation);
+        });
+        Ok(Value::Null)
+    } else {
+        Ok(finish_external_open_tail(app, activation)?)
+    }
+}
+
+/// 外链打开后的收尾（通知前端标签列表、收起本地文档视图、短窗防抢活动标签）。
+/// 返回最终 state_json；同步快路径把它放到后台线程跑，不挡主线程处理导航消息。
+fn finish_external_open_tail(
+    app: &AppHandle,
+    activation: ActivatedTab,
+) -> Result<Value, String> {
+    let state_value = complete_new_tab_activation(app, &activation);
+    let id = activation.id;
     // 外链是用户当下要看的页面：通知前端收起本地文档工作区视图，避免挡住刚打开的授权/登录页。
     let _ = app.emit_to(
         "main",
         "desktop-external-url-opened",
-        json!({ "url": target_text, "tabId": id }),
+        json!({ "url": activation.target, "tabId": id }),
     );
-    reveal_browser_tag(&app);
+    reveal_browser_tag(app);
     // 启动恢复/后台任务可能在同一时刻把其他标签(如税局会话)设为活动页;
     // 在短窗口内把本次外链标签重新置前,确保用户第一眼看到的就是跳转目标。
     let keep_app = app.clone();
@@ -23312,12 +23380,34 @@ fn new_tab_with_id_container(
     new_tab_with_id_container_after_nav(app, url, container, None)
 }
 
+/// 新标签关键动作已完成（已接管/创建、摆位、导航入队、亮窗已安排）的现场，
+/// 供收尾逻辑统一发标签列表、开面板请求与状态序列化。
+struct ActivatedTab {
+    id: u64,
+    adopted: bool,
+    was_open: bool,
+    target: String,
+}
+
 fn new_tab_with_id_container_after_nav(
     app: &AppHandle,
     url: Option<String>,
     container: Option<String>,
-    mut on_nav_queued: Option<Box<dyn FnOnce()>>,
+    on_nav_queued: Option<Box<dyn FnOnce()>>,
 ) -> Result<(Value, u64), String> {
+    let activation =
+        activate_new_tab_with_id_container_after_nav(app, url, container, on_nav_queued, false)?;
+    let state_value = complete_new_tab_activation(app, &activation);
+    Ok((state_value, activation.id))
+}
+
+fn activate_new_tab_with_id_container_after_nav(
+    app: &AppHandle,
+    url: Option<String>,
+    container: Option<String>,
+    mut on_nav_queued: Option<Box<dyn FnOnce()>>,
+    fast_only: bool,
+) -> Result<ActivatedTab, String> {
     let container = container
         .filter(|c| !c.trim().is_empty())
         .unwrap_or_else(|| active_container_id(app));
@@ -23374,8 +23464,11 @@ fn new_tab_with_id_container_after_nav(
     // 这里会等它落定后直接接管，不会像旧逻辑那样先判失败再排着队重复建第二个。
     let (id, adopted) = {
         let _creation_guard = lock_dock_creation();
-        match try_adopt_prewarmed_tab(app, &target, &container) {
+        match try_adopt_prewarmed_tab(app, &target, &container, !fast_only) {
             Some(id) => (id, true),
+            // 同步快路径只允许白捡已就绪的预暖位；预暖已失效时返回错误让单实例回调
+            // 落回既有异步路径(它会做残留清理/现场冷建)，绝不在主线程上冷建 WebView2。
+            None if fast_only => return Err("外链预暖位已失效".to_string()),
             None => (
                 create_tab_locked(app, parsed, rect, &container, false, false)?,
                 false,
@@ -23455,7 +23548,11 @@ fn new_tab_with_id_container_after_nav(
         // 旧写法多绕一层闭包队列(分段追踪实测多花约 3~8ms)。这里直接投递，顺序仍早于
         // open_link 随后排入的亮窗闭包。
         if let Some(wv) = app.get_webview(&tab_label(id)) {
-            log::info!("[embedded-browser-dock] 标签 {id} 接管外链预暖控制器导航 url={target}");
+            if crate::startup_trace_enabled() {
+                log::info!(
+                    "[embedded-browser-dock] 标签 {id} 接管外链预暖控制器导航 url={target}"
+                );
+            }
             match wv.navigate(parsed_nav) {
                 Ok(()) => crate::startup_trace("dock-prewarm-nav-submitted"),
                 Err(e) => log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管导航失败: {e}"),
@@ -23468,11 +23565,28 @@ fn new_tab_with_id_container_after_nav(
             on_nav_queued();
         }
     }
-    if adopted {
+    Ok(ActivatedTab {
+        id,
+        adopted,
+        was_open,
+        target,
+    })
+}
+
+/// 新标签收尾（唯一实现）：补位预暖、广播标签列表、必要时发打开面板请求、取 state_json。
+/// 关键路径（导航/亮窗）已完成后再调用；同步快路径把它放到后台线程，避免占住主线程。
+fn complete_new_tab_activation(app: &AppHandle, activation: &ActivatedTab) -> Value {
+    let ActivatedTab {
+        id: _,
+        adopted,
+        was_open,
+        target,
+    } = activation;
+    if *adopted {
         // 2026-12-29(外链秒开二十五压):预暖建标签已改到后台工作线程（不卡主线程），
         // 补位窗口收到 60ms，页面还在首帧加载时下一个预暖位就已建好，连续点击也直接接管。
         schedule_idle_external_prewarm_later(app.clone(), 60);
-    } else if target != "about:blank" {
+    } else if target.as_str() != "about:blank" {
         // 2026-12-29(二十四压·冷路径自愈补位):预暖位缺席也会发生——带外链/深链参数
         // 启动时启动期跳过预暖、自定义容器/移动站点不可接管、或预暖位被关闭/失效。
         // 旧逻辑只在"已接管"时补位，首次冷建后永远不再建预暖位，后续每次外链都现场
@@ -23484,13 +23598,13 @@ fn new_tab_with_id_container_after_nav(
     crate::startup_trace("newtab-after-show-only");
     emit_tabs(app);
     crate::startup_trace("newtab-after-emit-tabs");
-    if !was_open {
-        emit_open_request(app, &target);
+    if !*was_open {
+        emit_open_request(app, target);
     }
     crate::startup_trace("newtab-after-open-request");
     let st = state_json(app);
     crate::startup_trace("newtab-state-json-done");
-    Ok((st, id))
+    st
 }
 
 /// 把休眠标签按原 URL 重新物化：新建一个 webview 后沿用旧标签的 id 位置与元数据，

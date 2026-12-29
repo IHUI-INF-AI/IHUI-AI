@@ -109,7 +109,7 @@ pub fn allow_foreground_handoff() {
 /// 承担 URL 开标签 / ihui:// 深链 / 文件打开 / 唤起主窗。投递成功返回 true,
 /// 调用方立即退出;找不到窗口或投递失败返回 false,调用方回退原「起壳」路径。
 #[cfg(windows)]
-pub fn fast_handoff_running(root: &Path) -> bool {
+pub fn fast_handoff_running(root: &Path, args: &[String]) -> bool {
     use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
     use windows_sys::Win32::Foundation::{CloseHandle, BOOL, HWND, LPARAM, TRUE};
@@ -221,8 +221,7 @@ pub fn fast_handoff_running(root: &Path) -> bool {
 
     let cwd = std::env::current_dir().unwrap_or_default();
     let cwd = cwd.to_str().unwrap_or_default();
-    let args = std::env::args().collect::<Vec<String>>().join("|");
-    let data = format!("{cwd}|{args}\0");
+    let data = format!("{cwd}|{args}\0", args = args.join("|"));
     let mut ctx = HandoffCtx {
         versions_prefix: &versions_prefix,
         payload: data.as_bytes(),
@@ -235,7 +234,7 @@ pub fn fast_handoff_running(root: &Path) -> bool {
 }
 
 #[cfg(not(windows))]
-pub fn fast_handoff_running(_root: &Path) -> bool {
+pub fn fast_handoff_running(_root: &Path, _args: &[String]) -> bool {
     false
 }
 

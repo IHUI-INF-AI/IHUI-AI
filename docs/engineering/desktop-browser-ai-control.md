@@ -1414,3 +1414,43 @@ egister_all() 前过 should_register_system_links() 闸门。
 - 物理下限对照:同机同 Python `Popen` 口径测 `智汇AI.exe --print-state`(只读状态即退)中位 **18.9ms**、`cmd.exe /c exit` 中位 **21.8ms**;热链 29~43ms 中约 18~22ms 是 Windows 创建进程本身,剩余约 10~20ms 为 WM_COPYDATA、导航派发与 WebView2 本地首包。测速期间并发会话把 CPU 压到 65~85% 时,基准 `--print-state` 自身出现 100ms~4s 偶发卡顿、热链也同步抖动到 100ms~2.3s,说明该量级抖动来自机器调度而非外链路径;不宣称所有负载下恒定个位数毫秒。
 - **真实窗口截图**:`docs/benchmark-evidence/2026-12/desktop-external-url-round27-prod-1442-2026-12-29.png`(正式版 1.44.2 PrintWindow 实拍:停靠区多标签、地址 `http://127.0.0.1:18767/probe?tag=p25prod-95213-hot12`、绿色 `HIT tag: p25prod-95213-hot12`,位置正常无漂移)。
 - 收尾:探针标签已用 `clean.js` 清除并以干净配置重启正式版 1.44.2。
+
+## 外链唤起二十八压(Launcher 热路径零同步写盘 + 壳层主线程同步快路径 + 亮窗置前顺序优化)(2026-12-29)
+
+**问题(二十七压后残余耗时,逐段复核)**:
+- Launcher 热路径三条 fast-handoff 诊断日志仍走默认 `log::line`,每次点击同步做 `metadata/open/write/close` 多次文件系统操作;`fast_handoff_running` 内部还再次调用 `std::env::args()` 重建一遍参数表与字符串分配。
+- 单实例回调在主线程收到 URL 后只做 `spawn(async)` 把整条外链打开丢给异步线程;`open_link` 链路的 `wv.navigate` 本身并不需要 `.await`,却多付一次“建异步任务→跨线程唤醒→主线程事件队列再排队”的调度。壳层 `file_open_arg` 对纯 URL 回调无条件调 `std::env::current_exe()`;`startup_trace` 关闭时仍每次 `std::env::var_os("IHUI_STARTUP_TRACE")` 扫环境块;热路径 `log::info!` 同步写日志。
+- 亮窗工作线程 `force_windows_foreground` 原先先 `BringWindowToTop` 再尝试拿前台,旧日志中 bring 段常占 12~14ms 且随后仍要 `AttachThreadInput` 3~10ms。
+
+**结构性改动**:
+- `apps/desktop/launcher/src/log.rs` 新增 `trace_line(root,message)`:默认不写盘,仅 `IHUI_LAUNCHER_TRACE` 存在时落 `launcher.log`;三条 fast-handoff 日志改走它。
+- `apps/desktop/launcher/src/main.rs` 启动时一次 `env::args().collect()` 得 `all_args`,解析与 `fast_handoff_running` 直接复用该 slice;`platform.rs` 的 `fast_handoff_running(root, args: &[String])` 直接 `join("|")` 组装载荷,去掉内部二次参数扫描与分配(非 Windows stub 同步改签名)。
+- `apps/desktop/src-tauri/src/lib.rs`:
+  - 新增 `startup_trace_enabled()`(`OnceLock<bool>` 缓存环境开关);亮窗日志、分段日志与预暖接管诊断统一由它门控,默认不写日志。
+  - `force_windows_foreground` 置前顺序改为:先直接 `SetForegroundWindow(hwnd)`;未拿到前台才 `AttachThreadInput(fg_tid)` 后再 `SetForegroundWindow`;仍失败才 `BringWindowToTop + SetForegroundWindow` 兜底。全部状态/分段计时日志保留(仅追踪模式输出)。
+  - `file_open_arg` 改为只有候选路径 `p.is_file()` 通过后才惰性调用 `std::env::current_exe()`,纯 URL 回调不再白付系统调用。
+  - 单实例回调 URL 分支:`EXTERNAL_URL_READY` 且非冷启动外链时先调 `embedded_browser_dock::try_open_link_inline_fast(app, url.clone())`;命中 `Some(Ok(_))` 直接返回;`Some(Err(e))` 打 warn 并落回 `open_external_url_when_ready(app,url)` 既有异步路径;`None` 也原样落回。
+- `apps/desktop/src-tauri/src/embedded_browser_dock.rs`:
+  - 新增 `try_open_link_inline_fast`:仅当 `PREWARM_STATE==PREWARM_READY && DOCK_GEOMETRY_TRUSTED && !DOCK_HIDDEN && !DOCK_PAGE_HIDDEN`(热态:预暖就绪、停靠几何已量过且面板展开)时走 `open_link_core(app,url,true)`。
+  - `open_link_core(..., inline_on_main)` 新增后段收尾拆分:`inline_on_main=true` 时,主线程直接完成“接管预暖→宿主摆位→`wv.navigate` 入队→直接把亮窗工作线程拉起来→记录 `open-link-reveal-scheduled`”,随后用 `tauri::async_runtime::spawn` 调 `finish_external_open_tail` 后台完成 `emit_tabs`/状态序列化并立即返回 `Ok(Value::Null)`,把主线程马上还给事件循环处理 Navigate;非 inline 调用保持原同步走完并返回 state_json。
+  - 新增 `schedule_external_reveal(app, already_on_main_thread)`:true 时直接调用 `reveal_main_window` 并打点(省掉再次绕主线程队列);false 保持原 `run_on_main_thread` 排队。
+  - 拆分 `activate_new_tab_with_id_container_after_nav(..., fast_only)` 与 `complete_new_tab_activation`(原 wrapper 串行组合,既有调用方行为不变);新增 `ActivatedTab { id, adopted, was_open, target }`;`try_adopt_prewarmed_tab(..., allow_cleanup)` 在 `allow_cleanup=false`(主线程快路径)时若预暖位失效只清标志返回 None,不调用可能阻塞主线程的 `close_tab`;`fast_only=true` 且接管失败返回 `Err("外链预暖位已失效")`,绝不在主线程冷建 WebView2(交由异步回退路径处理)。
+
+**边界**:
+- 主线程快路径只覆盖停靠面板已展开、预暖就绪且几何可信的热态;清空配置/首次外链、停靠面板处于折叠隐藏态时门控不满足,自动落回既有异步路径,不冒险在主线程冷建或阻塞导航(本轮 trace:首次外链 111.2ms/68.0ms,第二次起热态 46.3ms/41.4ms,带追踪开销)。
+- `try_adopt_prewarmed_tab` 在主线程失败时只清状态不清理预暖位,旧预暖宿主窗可能留到下一次清理周期;异步回退路径仍按原逻辑清理。
+- `force_windows_foreground` 在测试终端非前台场景下仍走了 `AttachThreadInput`(实测 total 21ms,`foreground=true`);正式从浏览器点击外链时若 `AllowSetForegroundWindow` 授权生效可直接命中首步 `SetForegroundWindow` 零挂接。
+
+**构建与部署**:
+- 版本 **`1.44.3`**(`apps/desktop/src-tauri/tauri.conf.json`、`app-version.json` 同步更新)。
+- `D:\DevCaches\cargo-target\release\ihui-desktop.exe` 29,265,408 字节,FileVersion `1.44.3`,SHA256 `9A59D23B61E1A60D1A788C9825720765B49386DF8A0BB5801B4514C1BAF2F08C`;已部署为 `D:\software\智汇AI\versions\1.44.3\ihui-app.exe`。
+- `D:\DevCaches\cargo-target\release\ihui-launcher.exe` 368,640 字节,FileVersion `1.44.3`,SHA256 `2421F06E2B11BDFCC241EBB7675185BD87DBACA13C4BB464195531A9C55DA64F`;已覆盖 `D:\software\智汇AI\智汇AI.exe`(旧文件备份 `智汇AI.exe.bak-20261229-before-round28`)。
+- `state.json` 备份 `state.json.bak-20261229-before-1443` 后更新为 `current=1.44.3 / previous=1.44.2 / pending=null / fail_count=0 / bad=null`。
+
+**正式版 1.44.3 实测**:
+- 分段 trace(`IHUI_STARTUP_TRACE=1`,日志 `.ihui-agent\tmp\p28trace2\startup-timing.log`):第二次热链完整命中主线程同步快路径,`single-instance-callback 1798538374208 → open-link-enter → open-link-geometry-ready → dock-prewarm-adopted → newtab-before-show-only → newtab-host-placed → dock-prewarm-nav-submitted → newtab-nav-queued → open-link-reveal-scheduled 1798538374228 → open-link-tab-created`(回调→亮窗调度 20ms 含多次 trace 同步写盘);`newtab-after-show-only/emit-tabs/open-request/state-json-done` 移到后台 tail 线程完成(4230~4234),不再挡在主线程导航前。首次外链(停靠折叠态)仍走异步路径,顺序为 `open-link-tab-created` 早于 `open-link-reveal-scheduled` 且 state-json 同步收尾。
+- 同机同负载 A/B(交替跑 1.44.2 与 1.44.3,各两轮、每轮 8 条热链,Python `Popen 智汇AI.exe --ihui-url` 探针 18767):1.44.2 两轮中位 **73.7 / 79.1ms**(16 条合并中位 **73.4ms**);1.44.3 两轮中位 **46.3 / 98.7ms**(16 条合并中位 **47.1ms**,其中一轮受并发构建负载尖峰拖出 145/128/102ms 离群值),1.44.3 多数点落在 38.6~49.0ms。测时整机 CPU 负载约 **85%**(多个并发 node 进程各占满核),该噪声下绝对毫秒不可直接与二十七压低负载 39.1ms 中位对比。
+- 无 trace 正式入口跑 cold1+hot12(同机高负载下):冷启动首条 611.0ms;12 条热链 46.4 / 40.4 / 85.4 / 86.4 / 41.7 / 92.3 / 161.8 / 58.4 / 55.1 / 70.6 / 62.7 / 73.2ms;系统负载 85% 下 40~162ms 区间抖动明显,Launcher 退出时间几乎紧跟命中(exit-hit 约 0.2~1.1ms),说明 Launcher 同步写盘已基本归零。
+- 亮窗置前日志(`ihui-desktop.log`):`foreground=true` 100% 命中;测试终端非前台场景走 `AttachThreadInput` 兜底分段 `bring=0 setfg=0 attach=21 total=21ms`(旧顺序为 bring 12~14ms 再 attach 3~10ms)。
+- **真实窗口截图**:`docs/benchmark-evidence/2026-12/desktop-external-url-round28-prod-1443-2026-12-29.png`(正式版 1.44.3 PrintWindow 实拍:右侧停靠浏览器多标签 `cb-probe`、地址 `http://127.0.0.1:18767/probe?tag=p28v2-fore`、绿色 `HIT tag: p28v2-fore`)。
+- 收尾:探针标签已用 `clean.js` 清除,以无 `IHUI_STARTUP_TRACE` 的干净配置重启正式版 1.44.3(`D:\software\智汇AI\versions\1.44.3\ihui-app.exe`)并确认运行中。

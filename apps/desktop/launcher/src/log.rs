@@ -8,9 +8,20 @@
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::Path;
+use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const MAX_BYTES: u64 = 1_000_000;
+
+/// 外链热路径诊断日志：默认不写盘（每次点击同步 open+write+close 会拖慢响应，
+/// 也会让 launcher.log 被逐次点击刷满）；仅显式设置 IHUI_LAUNCHER_TRACE 时落一行。
+pub fn trace_line(root: &Path, message: &str) {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    if !*ENABLED.get_or_init(|| std::env::var_os("IHUI_LAUNCHER_TRACE").is_some()) {
+        return;
+    }
+    line(root, message);
+}
 
 pub fn line(root: &Path, message: &str) {
     let path = root.join("launcher.log");

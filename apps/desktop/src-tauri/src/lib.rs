@@ -3413,10 +3413,12 @@ pub(crate) fn reveal_main_window(app: &tauri::AppHandle, site: &str, trigger: &s
 }
 
 pub(crate) fn reveal_window_to_front(window: &tauri::WebviewWindow, site: &str, trigger: &str) {
-    log::info!(
-        "[window-show] site={site} trigger={trigger} label={}",
-        window.label()
-    );
+    if crate::startup_trace_enabled() {
+        log::info!(
+            "[window-show] site={site} trigger={trigger} label={}",
+            window.label()
+        );
+    }
     #[cfg(target_os = "windows")]
     {
         // 2026-12-28(外链秒开对标 Chrome·去主线程阻塞):
@@ -3435,9 +3437,11 @@ pub(crate) fn reveal_window_to_front(window: &tauri::WebviewWindow, site: &str, 
             None
         };
         if let Some(hwnd) = cached {
-            log::info!(
-                "[window-show] site={site} trigger={trigger} native_fg=async_worker"
-            );
+            if crate::startup_trace_enabled() {
+                log::info!(
+                    "[window-show] site={site} trigger={trigger} native_fg=async_worker"
+                );
+            }
             spawn_reveal_window_worker(hwnd.0 as isize, site_owned);
         } else {
             // 极罕见(缓存尚未写入):回主线程只做一次轻量 HWND 取值,原生前景仍在后台线程。
@@ -3539,21 +3543,20 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
         let mut t_setfg = 0u128;
         let mut t_attach = 0u128;
         let mut t_fallback = 0u128;
-        if !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
+        let iconic = IsIconic(hwnd).as_bool();
+        if !IsWindowVisible(hwnd).as_bool() || iconic {
             let t = std::time::Instant::now();
-            if IsIconic(hwnd).as_bool() {
+            if iconic {
                 let _ = ShowWindow(hwnd, SW_RESTORE);
             } else {
                 let _ = ShowWindow(hwnd, SW_SHOW);
             }
             t_show = t.elapsed().as_millis();
         }
-        // 先走无侵入直路：外部唤起方通常已 AllowSetForegroundWindow(ASFW_ANY)，直路
-        // 成功就不挂接前台线程输入队列。现在整段在主线程执行,不再跨线程阻塞。
+        // 先走直接置前：外部唤起方已 AllowSetForegroundWindow(ASFW_ANY)，SetForegroundWindow
+        // 本身就会把窗口提到前台。实测旧的 BringWindowToTop 先手要阻塞 12~14ms 且仍未真正
+        // 拿到前台，接着才挂接输入队列；改为直接 SetForegroundWindow，成功就零挂接。
         if GetForegroundWindow() != hwnd {
-            let t = std::time::Instant::now();
-            let _ = BringWindowToTop(hwnd);
-            t_bring = t.elapsed().as_millis();
             let t = std::time::Instant::now();
             let _ = SetForegroundWindow(hwnd);
             t_setfg = t.elapsed().as_millis();
@@ -3570,8 +3573,11 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
             let attached =
                 fg_tid != 0 && fg_tid != cur_tid && AttachThreadInput(cur_tid, fg_tid, true).as_bool();
             if attached {
-                let _ = BringWindowToTop(hwnd);
                 let _ = SetForegroundWindow(hwnd);
+                if GetForegroundWindow() != hwnd {
+                    let _ = BringWindowToTop(hwnd);
+                    let _ = SetForegroundWindow(hwnd);
+                }
                 let _ = AttachThreadInput(cur_tid, fg_tid, false);
             }
             t_attach = t.elapsed().as_millis();
@@ -3579,19 +3585,22 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
         if GetForegroundWindow() != hwnd {
             // 2026-12-28 实测:曾用「短暂 TOPMOST 再恢复」兜底，主线程里两次 SetWindowPos
             // 合计 531ms 且最终仍未抢到前台(foreground=false)，把后面的建宿位/建标签
-            // 全排在主线程消息队列后。改为只补一次轻量 SetForegroundWindow，不再阻塞。
+            // 全排在主线程消息队列后。这里只在直路/挂接都失败后补一次 BringWindowToTop。
             let t = std::time::Instant::now();
+            let _ = BringWindowToTop(hwnd);
             let _ = SetForegroundWindow(hwnd);
             t_fallback = t.elapsed().as_millis();
         }
-        log::info!(
-            "[window-show] site={site} 原生前景结果 foreground={}",
-            GetForegroundWindow() == hwnd
-        );
-        log::info!(
-            "[window-show] site={site} 原生前景分段(ms): show={t_show} bring={t_bring} setfg={t_setfg} attach={t_attach} fallback={t_fallback} total={}",
-            t_native.elapsed().as_millis()
-        );
+        if crate::startup_trace_enabled() {
+            log::info!(
+                "[window-show] site={site} 原生前景结果 foreground={}",
+                GetForegroundWindow() == hwnd
+            );
+            log::info!(
+                "[window-show] site={site} 原生前景分段(ms): show={t_show} bring={t_bring} setfg={t_setfg} attach={t_attach} fallback={t_fallback} total={}",
+                t_native.elapsed().as_millis()
+            );
+        }
     }
 }
 
@@ -7079,7 +7088,9 @@ fn deep_link_gate() -> std::sync::MutexGuard<'static, DeepLinkGateState> {
 pub(crate) fn file_open_arg(args: &[String]) -> Option<String> {
     // argv[0] 是程序自身路径(冷启动 std::env::args() 与 single-instance 透传都带),
     // 它 is_file() 同样为真 —— 不排除就会把 exe 自己当文件去"预览"(实测踩过)。
-    let self_exe = std::env::current_exe().ok();
+    // 2026-12-29(外链秒开二十八压):current_exe() 是系统调用，旧实现每次回调一开始就调，
+    // 纯网址唤起也白付一次；改成只有真遇到磁盘上存在的候选文件时才懒查。
+    let mut self_exe: Option<std::path::PathBuf> = None;
     args.iter().find_map(|raw| {
         let t = raw.trim();
         if t.is_empty()
@@ -7091,20 +7102,18 @@ pub(crate) fn file_open_arg(args: &[String]) -> Option<String> {
             return None;
         }
         let p = std::path::Path::new(t);
-        if let Some(exe) = &self_exe {
-            if p == exe.as_path() {
-                return None;
-            }
+        if !p.is_file() {
+            return None;
+        }
+        let exe = self_exe.get_or_insert_with(|| std::env::current_exe().unwrap_or_default());
+        if p == exe.as_path() {
+            return None;
         }
         // 文件关联只送内容文件;可执行体不接,免得被当成"打开方式"的跳板。
         if t.to_ascii_lowercase().ends_with(".exe") {
             return None;
         }
-        if p.is_file() {
-            Some(t.to_string())
-        } else {
-            None
-        }
+        Some(t.to_string())
     })
 }
 
@@ -8558,9 +8567,22 @@ const CALM_MARKETING_CSS_JS: &str = r#"
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 /// 冷启动分阶段微秒级打点（仅 `IHUI_STARTUP_TRACE=1` 时落盘，默认零开销）；
 /// 用于定位「点击外链到窗口响应」链路中 preflight / 插件 / WebView2 / 首窗展示各段耗时。
+/// 分段追踪总开关：一旦读定就缓存，热路径上十几次 startup_trace 调用不再反复
+/// 扫描环境块/分配 OsString（即使未开启追踪也省掉这份固定开销）。
+#[cfg(target_os = "windows")]
+pub(crate) fn startup_trace_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("IHUI_STARTUP_TRACE").is_some())
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn startup_trace_enabled() -> bool {
+    false
+}
+
 #[cfg(target_os = "windows")]
 pub(crate) fn startup_trace(stage: &str) {
-    if std::env::var_os("IHUI_STARTUP_TRACE").is_none() {
+    if !startup_trace_enabled() {
         return;
     }
     use std::io::Write;
@@ -9009,6 +9031,27 @@ pub fn run() {
                 return;
             }
             if let Some(url) = crate::default_browser::url_from_args(&argv) {
+                // 2026-12-29(外链秒开二十八压·主线程同步快路径):单实例回调本身就在
+                // 主线程(WndProc 内同步执行)。热态(预暖就绪+几何已量过)时直接在这里
+                // 完成接管/摆位/导航入队/亮窗线程拉起，再把收尾丢回异步线程，省掉
+                // “spawn 异步任务 → 跨线程唤醒 → wv.navigate 再排队”的层层调度；
+                // 任一前提不满足或快路径失败都原样落回既有异步路径，行为不变。
+                if EXTERNAL_URL_READY.load(std::sync::atomic::Ordering::SeqCst)
+                    && !cold_external_boot_active()
+                {
+                    if let Some(result) =
+                        crate::embedded_browser_dock::try_open_link_inline_fast(app, url.clone())
+                    {
+                        match result {
+                            Ok(_) => return,
+                            Err(e) => {
+                                log::warn!(
+                                    "[default-browser] 主线程快路径打开链接失败，落回异步路径: {e}"
+                                );
+                            }
+                        }
+                    }
+                }
                 // 2026-12-28: 唤起主窗统一交给 open_link 开头做一次即可，单实例回调里
                 // 不再重复 reveal（真机实测重复 show/focus 各阻塞一段，合计约 1s）。
                 // 启动未完成时先入队，setup 收尾后再建标签，避免和主窗初始化抢主线程。
