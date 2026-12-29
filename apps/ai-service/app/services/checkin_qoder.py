@@ -702,7 +702,11 @@ async def qoder_query_credits(
     timeout: float = DEFAULT_TIMEOUT,
     client: httpx.AsyncClient | None = None,
 ) -> dict[str, Any]:
-    """查询账号 Add-on Credits 余额(GET /api/v2/quota/usage → addOnQuota.remaining)。
+    """查询账号 Credits 余额(GET /api/v2/quota/usage)。
+
+    2026-12-29 上游结构变更实证:旧响应读 addOnQuota.remaining;新响应
+    personal_standard 只有 userQuota.{total,used,remaining} 且无 addOnQuota。
+    两者都兼容,优先 addOnQuota(加购包余额),缺失时回落 userQuota(套餐余额)。
 
     响应结构存在未知细节,防御性解析(与 checkin_credits.query_remaining_credits
     同一契约):任何失败返回 {"remaining": None, "packs": [], "error": "..."},
@@ -748,6 +752,14 @@ async def qoder_query_credits(
         addon = addon_alt if isinstance(addon_alt, dict) else {}
     remaining = addon.get("remaining")
     if isinstance(remaining, bool) or not isinstance(remaining, (int, float)):
-        return {"remaining": None, "packs": [], "error": "addOnQuota.remaining 解析结果异常"}
+        # 2026-12-29 新响应:无 addOnQuota,余额在 userQuota.remaining(如 0.0)
+        quota_raw = inner.get("userQuota")
+        quota = quota_raw if isinstance(quota_raw, dict) else {}
+        if not quota:
+            quota_alt = inner.get("user_quota")
+            quota = quota_alt if isinstance(quota_alt, dict) else {}
+        remaining = quota.get("remaining")
+    if isinstance(remaining, bool) or not isinstance(remaining, (int, float)):
+        return {"remaining": None, "packs": [], "error": "addOnQuota/userQuota.remaining 解析结果异常"}
     return {"remaining": int(remaining), "packs": [], "error": None}
 # ⁠[IHUI-AI-PROVENANCE-TAIL]

@@ -1,0 +1,115 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import base64
+import json
+import random
+
+import cv2
+import numpy as np
+from PIL import Image
+
+from app.services.doubao_captcha import (
+    build_drag_points,
+    coerce_verify_data,
+    compute_drag_distance,
+    locate_slider_target,
+)
+
+
+def _star_mask(size: int, points: int = 6, rotate: float = 0.0) -> np.ndarray:
+    mask = np.zeros((size, size), dtype=np.uint8)
+    cx = cy = size // 2
+    outer = size * 0.42
+    inner = size * 0.2
+    pts = []
+    for i in range(points * 2):
+        ang = rotate + i * np.pi / points
+        r = outer if i % 2 == 0 else inner
+        pts.append([int(cx + r * np.cos(ang)), int(cy + r * np.sin(ang))])
+    cv2.fillPoly(mask, [np.array(pts, dtype=np.int32)], 255)
+    return mask
+
+
+def _png_bytes(arr: np.ndarray) -> bytes:
+    from io import BytesIO
+
+    buf = BytesIO()
+    Image.fromarray(arr).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _make_case():
+    rng = np.random.default_rng(7)
+    w, h = 680, 424
+    # 明亮渐变背景 + 纹理,模拟真实风景
+    yy, xx = np.mgrid[0:h, 0:w]
+    bg = np.stack(
+        [
+            (120 + 80 * xx / w + rng.normal(0, 5, (h, w))).clip(0, 255),
+            (150 + 60 * yy / h + rng.normal(0, 5, (h, w))).clip(0, 255),
+            (190 - 40 * xx / w + rng.normal(0, 5, (h, w))).clip(0, 255),
+        ],
+        axis=-1,
+    ).astype(np.uint8)
+    mask = _star_mask(120, points=6)
+    # 干扰缺口:同样形状但缩小并旋转
+    decoy = cv2.resize(_star_mask(120, points=6, rotate=0.35), (88, 88))
+    dx, dy = 170, 150
+    roi = bg[dy : dy + 88, dx : dx + 88].astype(np.float32)
+    a = (decoy.astype(np.float32) / 255.0 * 0.55)[..., None]
+    bg[dy : dy + 88, dx : dx + 88] = (roi * (1 - a)).astype(np.uint8)
+    # 目标缺口:半透明黑影
+    tx, ty = 396, 138
+    roi = bg[ty : ty + 120, tx : tx + 120].astype(np.float32)
+    a2 = (mask.astype(np.float32) / 255.0 * 0.6)[..., None]
+    bg[ty : ty + 120, tx : tx + 120] = (roi * (1 - a2)).astype(np.uint8)
+    # 滑块 PNG:带纹理的滑块主体 + 透明底
+    yy2, xx2 = np.mgrid[0:120, 0:120]
+    tex = np.stack(
+        [
+            (100 + xx2).astype(np.uint8),
+            (120 + yy2).astype(np.uint8),
+            np.full((120, 120), 170, dtype=np.uint8),
+        ],
+        axis=-1,
+    )
+    piece = np.zeros((120, 120, 4), dtype=np.uint8)
+    piece[..., :3] = tex
+    piece[..., 3] = mask
+    return _png_bytes(bg), _png_bytes(piece), tx, ty
+
+
+def test_locate_slider_target_finds_target_over_decoy():
+    bg, piece, tx, ty = _make_case()
+    out = locate_slider_target(bg, piece, piece_size=(120, 120), top_hint=ty)
+    assert abs(out["x"] - tx) <= 3, out
+    assert abs(out["y"] - ty) <= 3, out
+    assert out["score"] > 0.16
+
+
+def test_compute_drag_distance_scales_to_css():
+    # 背景自然 680px,渲染 340px;缺口在 396px → CSS 198;滑块当前 left 0 → 198
+    assert compute_drag_distance(
+        match_x=396, bg_natural_width=680, bg_css_width=340, piece_css_left_rel_bg=0
+    ) == 198.0
+    assert compute_drag_distance(
+        match_x=396, bg_natural_width=680, bg_css_width=340, piece_css_left_rel_bg=20
+    ) == 178.0
+
+
+def test_drag_points_end_near_distance():
+    pts = build_drag_points(100.0, 50.0, 180.0, rng=random.Random(1))
+    assert len(pts) >= 16
+    assert pts[-1][0] == 100.0 + 180.0 * (1.0 - 0.004 * 0) or abs(pts[-1][0] - 280.0) < 2.0
+    xs = [p[0] for p in pts]
+    assert max(xs) >= 275.0
+
+
+def test_coerce_verify_data_base64_json():
+    raw = base64.b64encode(json.dumps({"code": 10000, "fp": "x"}).encode()).decode()
+    out = coerce_verify_data(raw)
+    assert json.loads(out)["code"] == 10000
+    assert coerce_verify_data("") is None
+    assert coerce_verify_data(None) is None

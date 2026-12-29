@@ -76,6 +76,11 @@ import { assertRelayEgressSafe, directEgressDispatcher } from '../utils/relay-eg
 import { isLoopbackSelfService } from '../utils/loopback-self-service-allowlist.js'
 import { decryptAccountCredentials, markPoolSyncDirty } from './relay-account-pool-service.js'
 import {
+  extractDoubaoVerifyData,
+  maybeScheduleVerifyFromDoubaoError,
+  scheduleDoubaoVerify,
+} from './doubao-captcha-dispatch.js'
+import {
   ACCOUNT_REFRESH_LOCK_TTL_MS,
   accountPoolRefreshEnabled,
   accountRefreshLockName,
@@ -2274,16 +2279,20 @@ async function attemptWithAccount(
 
   if (!resp.ok || !resp.body) {
     const bodyText = await safeText(resp)
+    noteDoubaoVerifySignal(row, resp.headers, bodyText, 'relay-http-error')
     const kind = resp.ok ? 'server' : classifyFailure(adapter, resp.status, bodyText)
     // 模型级 401/403 ≠ 整张凭据失效:先只读判活一次;凭据仍好就不换票、不罚号,让上层换号。
     if (kind === 'auth' && adapter.refreshToken) {
       if (await credentialStillAliveByHealth(row, adapter)) {
-        logger.warn('[relay-account-forwarder] 单请求鉴权拒绝但凭据判活仍有效,按模型级失败处理不换票', {
-          accountId: row.id,
-          providerCode: row.providerCode,
-          model: rawModel,
-          upstreamStatus: resp.status,
-        })
+        logger.warn(
+          '[relay-account-forwarder] 单请求鉴权拒绝但凭据判活仍有效,按模型级失败处理不换票',
+          {
+            accountId: row.id,
+            providerCode: row.providerCode,
+            model: rawModel,
+            upstreamStatus: resp.status,
+          },
+        )
         return fail(
           'request',
           `上游 ${resp.status} 拒绝当前模型请求(凭据经模型目录判活仍有效,不换票): ${bodyText.slice(0, 180) || '(空响应体)'}`,
@@ -2326,6 +2335,7 @@ async function attemptWithAccount(
             )
           }
           const retryText = await safeText(retryResp)
+          noteDoubaoVerifySignal(refreshed, retryResp.headers, retryText, 'relay-retry-http-error')
           const retryFailKind = classifyFailure(adapter, retryResp.status, retryText)
           const retryBackoff = rateBackoffFor(retryFailKind, retryResp.headers)
           return fail(
@@ -2454,6 +2464,22 @@ async function preflightDoubaoStream(
   }
 }
 
+/** 豆包风控验证信号统一分派(响应头参数优先,无头则用 710022004 文本兜底)。 */
+function noteDoubaoVerifySignal(
+  row: Pick<AiRelayAccountPool, 'id' | 'providerCode'>,
+  headers: Headers | null | undefined,
+  text: string | undefined,
+  source: string,
+): void {
+  if (row.providerCode !== 'doubao') return
+  const verifyData = extractDoubaoVerifyData(headers)
+  if (verifyData) {
+    scheduleDoubaoVerify(row, source, { verifyData, triggerMessage: false })
+    return
+  }
+  if (text) maybeScheduleVerifyFromDoubaoError(row, text, source)
+}
+
 /** 2xx 响应消费:流式逐帧翻译 / 非流式 JSON 或强制流式聚合 */
 async function consumeUpstreamResponse(
   resp: Response,
@@ -2472,6 +2498,7 @@ async function consumeUpstreamResponse(
   const body = resp.body
   // 2xx 但不可消费/不可解析 = 上游服务异常,必须罚号(否则坏上游永远健康)
   if (!body) return fail('server', '上游响应无 body', resp.status)
+  noteDoubaoVerifySignal(ctx.row, resp.headers, undefined, 'relay-2xx-header')
   const ct = resp.headers.get('content-type') ?? ''
   if (req.stream) {
     if (!ct.includes('text/event-stream')) {
@@ -2494,6 +2521,7 @@ async function consumeUpstreamResponse(
       } catch (err) {
         const kind = classifyThrownError(adapter, err)
         const msg = err instanceof Error ? err.message : String(err)
+        noteDoubaoVerifySignal(ctx.row, resp.headers, msg, 'relay-json-error')
         return fail(
           kind,
           `上游以 JSON 拒绝流式请求: ${msg}`,
@@ -2509,6 +2537,7 @@ async function consumeUpstreamResponse(
       if (!pre.ok) {
         const kind = classifyThrownError(adapter, pre.error)
         const msg = pre.error instanceof Error ? pre.error.message : String(pre.error)
+        noteDoubaoVerifySignal(ctx.row, resp.headers, msg, 'relay-doubao-preflight')
         return fail(
           kind,
           `豆包流前置校验失败: ${msg}`,
@@ -2541,12 +2570,9 @@ async function consumeUpstreamResponse(
         return fail('network', err.message, resp.status)
       }
       const kind = classifyThrownError(adapter, err)
-      return fail(
-        kind,
-        `上游流聚合失败: ${err instanceof Error ? err.message : String(err)}`,
-        resp.status,
-        rateBackoffFor(kind, resp.headers),
-      )
+      const msg = err instanceof Error ? err.message : String(err)
+      noteDoubaoVerifySignal(ctx.row, resp.headers, msg, 'relay-aggregate-error')
+      return fail(kind, `上游流聚合失败: ${msg}`, resp.status, rateBackoffFor(kind, resp.headers))
     }
   }
   let json: unknown
@@ -2565,9 +2591,11 @@ async function consumeUpstreamResponse(
     return finish(Response.json(completion))
   } catch (err) {
     const kind = classifyThrownError(adapter, err)
+    const msg = err instanceof Error ? err.message : String(err)
+    noteDoubaoVerifySignal(ctx.row, resp.headers, msg, 'relay-json-translate-error')
     return fail(
       kind,
-      `响应翻译失败: ${err instanceof Error ? err.message : String(err)}`,
+      `响应翻译失败: ${msg}`,
       resp.status === 200 ? undefined : resp.status,
       rateBackoffFor(kind, resp.headers),
     )

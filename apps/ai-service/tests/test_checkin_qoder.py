@@ -711,6 +711,31 @@ class TestRefreshAndQuota:
         assert "异常" in out["error"]
 
     @pytest.mark.asyncio
+    async def test_quota_user_quota_top_level(self, jwt):
+        """2026-12-29 上游新结构:无 addOnQuota,余额在 userQuota.remaining。"""
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(
+                200,
+                json={
+                    "userId": "u-1",
+                    "userType": "personal_standard",
+                    "isQuotaExceeded": True,
+                    "userQuota": {"total": 0.0, "used": 0.0, "remaining": 0.0, "unit": "credits"},
+                },
+            )
+
+        out = await qoder_query_credits(jwt, {}, client=make_client(handler))
+        assert out == {"remaining": 0, "packs": [], "error": None}
+
+    @pytest.mark.asyncio
+    async def test_quota_user_quota_nested_data(self, jwt):
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, json={"data": {"userQuota": {"remaining": 12.0}}})
+
+        out = await qoder_query_credits(jwt, {}, client=make_client(handler))
+        assert out == {"remaining": 12, "packs": [], "error": None}
+
+    @pytest.mark.asyncio
     async def test_quota_http_error(self, jwt):
         def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(500, json={"detail": "x"})

@@ -386,3 +386,52 @@ async def pool_run(body: PoolRunIn, request: Request) -> dict[str, Any]:
     ) as e:
         raise HTTPException(status_code=429, detail=str(e)) from e
     return record
+
+
+# ---------------------------------------------------------------------------
+# 豆包风控滑块自动验证(2026-12-29 立)
+# api 侧收到豆包响应头 bdturing-verify / x-vc-bdturing-parameters 或
+# 710022004 错误帧时调这里,用项目自有浏览器自动完成滑块验证。
+# ---------------------------------------------------------------------------
+
+_DOUBAO_VERIFY_INFLIGHT: dict[str, Any] = {}
+
+
+class DoubaoVerifyIn(BaseModel):
+    poolAccountId: str = Field(min_length=1, max_length=64)
+    verifyData: str | None = Field(default=None, max_length=16384)
+    triggerMessage: bool = True
+    timeoutSec: float = Field(default=90.0, ge=15.0, le=180.0)
+
+
+@router.post("/doubao-verify")
+async def doubao_verify(body: DoubaoVerifyIn, request: Request) -> dict[str, Any]:
+    """自动完成豆包账号的滑块/图片验证(单账号并发合并)。"""
+    await _require_internal(request)
+    import asyncio
+
+    key = body.poolAccountId
+    existing = _DOUBAO_VERIFY_INFLIGHT.get(key)
+    if existing is not None and not existing.done():
+        return {"ok": True, "status": "running", "detail": "该账号已有验证正在进行", "deduped": True}
+    from app.services.doubao_captcha import ensure_doubao_verified
+
+    task = asyncio.create_task(
+        ensure_doubao_verified(
+            key,
+            verify_data=body.verifyData,
+            trigger_message=body.triggerMessage,
+            timeout=body.timeoutSec,
+        )
+    )
+    _DOUBAO_VERIFY_INFLIGHT[key] = task
+
+    def _cleanup(_t: Any) -> None:
+        if _DOUBAO_VERIFY_INFLIGHT.get(key) is task:
+            _DOUBAO_VERIFY_INFLIGHT.pop(key, None)
+
+    task.add_done_callback(_cleanup)
+    try:
+        return await task
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "status": "error", "detail": f"{type(e).__name__}: {e}"[:240]}

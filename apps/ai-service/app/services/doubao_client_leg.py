@@ -222,6 +222,17 @@ def _do_checkin(cookie_header: str, scene: str, proxy: str, timeout: float) -> d
             )
             remain_ms = int((deadline - time.monotonic()) * 1000)
             page.wait_for_timeout(max(1000, min(6000, remain_ms // 4)))
+            # 2026-12-29 豆包风控自动处理:打开网页就被弹滑块/图片验证时自动完成,
+            # 避免签到请求在风控页上反复失败并继续累积风控。
+            from app.services.doubao_captcha import (
+                find_captcha_frame as _find_captcha_frame,
+                solve_slider_captcha as _solve_slider_captcha,
+            )
+            if _find_captcha_frame(page, 1.2) is not None:
+                cap = _solve_slider_captcha(
+                    page, timeout_s=min(25.0, max(5.0, deadline - time.monotonic()))
+                )
+                logger.info("[doubao-web-leg] 页面滑块自动验证结果: %s", cap)
             state = page.evaluate(_CALL_JS, {"scene": scene, "query": _WEB_QUERY})
             # 懒加载 chunk 可能晚于首屏就绪:模块暂缺时短暂重试扫描,而不是一次判死。
             ready_deadline = min(deadline, time.monotonic() + 25.0)
@@ -249,6 +260,30 @@ def _do_checkin(cookie_header: str, scene: str, proxy: str, timeout: float) -> d
                     "status": "fail",
                     "action": "checkin",
                 }
+            # 请求返回风控人机验证码时:等验证码弹窗出现→自动完成→重放一次签到调用。
+            verifier_code = str(state.get("code") or "")
+            verifier_msg = str(state.get("message") or "")
+            if (
+                (verifier_code == "710022004" or "验证" in verifier_msg)
+                and state.get("code") != 0
+                and time.monotonic() + 8.0 < deadline
+            ):
+                if _find_captcha_frame(page, 2.5) is not None:
+                    cap = _solve_slider_captcha(
+                        page, timeout_s=min(30.0, max(5.0, deadline - time.monotonic()))
+                    )
+                    logger.info("[doubao-web-leg] 风控后滑块自动验证结果: %s", cap)
+                    if cap.get("ok"):
+                        page.wait_for_timeout(1200)
+                        state = page.evaluate(_CALL_JS, {"scene": scene, "query": _WEB_QUERY})
+                        retry_until = min(deadline, time.monotonic() + 20.0)
+                        while (
+                            isinstance(state, dict)
+                            and state.get("phase") != "done"
+                            and time.monotonic() < retry_until
+                        ):
+                            page.wait_for_timeout(400)
+                            state = page.evaluate("() => window.__doubaoLegState || null")
             return state
         finally:
             ctx.close()
