@@ -96,7 +96,7 @@ export function CategoryTable({
       render: (r) => (
         <StatusPill
           className={cn(
-            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+            '',
             r.isInvalid === 1
               ? 'bg-muted text-muted-foreground'
               : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',

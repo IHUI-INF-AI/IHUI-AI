@@ -83,9 +83,9 @@ export function CertificateList({
               </div>
               <StatusPill
                 className={cn(
-                  'h-auto border-transparent hover:bg-transparent',
+                  '',
                   cn(
-                    'inline-flex shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
+                    'shrink-0',
                     STATUS_STYLE[cert.status] ?? STATUS_STYLE[1],
                   ),
                 )}

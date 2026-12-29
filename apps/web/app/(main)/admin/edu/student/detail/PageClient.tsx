@@ -232,7 +232,7 @@ export default function EduStudentDetailPage() {
               {data.phone ?? t('noPhone')} · {data.email ?? t('noEmail')} ·{' '}
               <StatusPill
                 className={cn(
-                  'rounded-md px-2 py-0.5 text-label',
+                  '',
                   data.status === 1
                     ? 'bg-emerald-500/10 text-emerald-600'
                     : 'bg-muted text-muted-foreground',

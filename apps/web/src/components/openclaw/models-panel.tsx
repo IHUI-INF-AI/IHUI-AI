@@ -54,7 +54,7 @@ export function ModelsPanel() {
                     )}
                   </div>
                   {m.context_length !== undefined && (
-                    <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
+                    <StatusPill className="bg-primary/10 text-primary">
                       {m.context_length}
                     </StatusPill>
                   )}

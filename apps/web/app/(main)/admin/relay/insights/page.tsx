@@ -157,9 +157,9 @@ export default function InsightsPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusPill
                     className={cn(
-                      'h-auto border-transparent hover:bg-transparent',
+                      '',
                       cn(
-                        'rounded-md px-2 py-0.5 text-label font-medium',
+                        '',
                         SEV_STYLE[i.severity].badge,
                       ),
                     )}

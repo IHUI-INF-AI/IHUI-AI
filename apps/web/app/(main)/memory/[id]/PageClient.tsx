@@ -151,13 +151,13 @@ export default function MemoryDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill
               className={cn(
-                'rounded-md px-2 py-0.5 text-size-caption font-medium',
+                'text-size-caption',
                 typeOpt?.color ?? 'bg-muted text-muted-foreground',
               )}
             >
               {typeOpt?.label ?? entry.type}
             </StatusPill>
-            <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-size-caption text-muted-foreground">
+            <StatusPill className="bg-muted text-size-caption text-muted-foreground">
               {scopeOpt?.label ?? entry.scope}
             </StatusPill>
             <span className="text-size-caption text-muted-foreground/70">来源:{entry.source}</span>

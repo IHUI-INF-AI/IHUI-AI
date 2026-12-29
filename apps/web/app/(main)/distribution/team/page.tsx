@@ -226,9 +226,9 @@ export default function DistributionTeamPage() {
                         <TableCell className="px-4 py-2.5">
                           <StatusPill
                             className={cn(
-                              'h-auto border-transparent hover:bg-transparent',
+                              '',
                               cn(
-                                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                                '',
                                 it.isVip >= 1
                                   ? 'bg-amber-500/10 text-amber-600 dark:text-amber-500'
                                   : 'bg-muted text-muted-foreground',

@@ -99,7 +99,7 @@ function specialtyChips(specialties: string[] | undefined, className?: string) {
       {items.map((s, i) => (
         <StatusPill
           key={`${i}-${s}`}
-          className={cn('rounded-md px-2 py-0.5 text-label', CHIP_COLORS[i % CHIP_COLORS.length])}
+          className={cn('', CHIP_COLORS[i % CHIP_COLORS.length])}
         >
           {s}
         </StatusPill>
@@ -309,7 +309,7 @@ export default function TradersPage() {
               >
                 <CardContent className="min-[640px]:p-3 flex min-w-0 flex-1 flex-col gap-2 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <StatusPill className="flex shrink-0 items-center gap-1.5 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+                    <StatusPill className="flex shrink-0 gap-1.5 bg-primary/10 text-primary">
                       <Percent className="h-3.5 w-3.5" />
                       {t('commission')}: {trader.commissionRate}%
                     </StatusPill>
@@ -350,7 +350,7 @@ export default function TradersPage() {
             <DialogDescription>
               {detail ? (
                 <span className="flex flex-wrap items-center gap-1.5">
-                  <StatusPill className="flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+                  <StatusPill className="flex shrink-0 bg-primary/10 text-primary">
                     <Percent className="h-3.5 w-3.5" />
                     {t('commission')}: {detail.commissionRate}%
                   </StatusPill>

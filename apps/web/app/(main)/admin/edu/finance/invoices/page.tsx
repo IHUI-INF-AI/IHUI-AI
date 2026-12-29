@@ -120,8 +120,8 @@ export default function EduFinanceInvoicesPage() {
       render: (inv) => (
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
-            'inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400',
+            '',
+            'bg-sky-500/10 text-sky-600 dark:text-sky-400',
           )}
         >
           {t(TYPE_KEY[inv.type] ?? 'type.unknown')}
@@ -139,9 +139,9 @@ export default function EduFinanceInvoicesPage() {
       render: (inv) => (
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
+            '',
             cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              '',
               STATUS_CLS[inv.status] ?? 'bg-muted text-muted-foreground',
             ),
           )}

@@ -67,9 +67,9 @@ export function FeedbackTable({
         return (
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
+              '',
               cn(
-                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                '',
                 TYPE_BADGE[fb.type],
               ),
             )}
@@ -101,9 +101,9 @@ export function FeedbackTable({
       render: (fb) => (
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
+            '',
             cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              '',
               STATUS_BADGE[fb.status],
             ),
           )}
@@ -118,9 +118,9 @@ export function FeedbackTable({
       render: (fb) => (
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
+            '',
             cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              '',
               PRIORITY_BADGE[fb.priority],
             ),
           )}

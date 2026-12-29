@@ -257,7 +257,7 @@ export default function EduAiAigcToolsPage() {
                   </div>
                   <StatusPill
                     className={cn(
-                      'shrink-0 rounded-md px-2 py-0.5 text-label',
+                      'shrink-0',
                       CATEGORY_STYLE[tool.category] ?? 'bg-muted text-muted-foreground',
                     )}
                   >
@@ -282,12 +282,12 @@ export default function EduAiAigcToolsPage() {
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {isFreeTool(tool) && (
-                      <StatusPill className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-500">
+                      <StatusPill className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-500">
                         {t('free')}
                       </StatusPill>
                     )}
                     {tool.apiAvailable && (
-                      <StatusPill className="rounded-md bg-sky-500/10 px-2 py-0.5 text-label text-sky-600">
+                      <StatusPill className="bg-sky-500/10 text-sky-600">
                         {t('api')}
                       </StatusPill>
                     )}
@@ -328,7 +328,7 @@ export default function EduAiAigcToolsPage() {
                 <>
                   <StatusPill
                     className={cn(
-                      'rounded-md px-2 py-0.5 text-label',
+                      '',
                       CATEGORY_STYLE[detail.category] ?? 'bg-muted text-muted-foreground',
                     )}
                   >

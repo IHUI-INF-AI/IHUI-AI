@@ -131,7 +131,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                   <h3 className="text-size-strong font-semibold text-master-ink">
                     {view === 'deleted' ? t('deletedSectionTitle') : t('createdSectionTitle')}
                   </h3>
-                  <StatusPill className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
+                  <StatusPill className="bg-master-soft-3 text-size-caption text-master-ink-subtle">
                     {keywordLc
                       ? allT('hitCount', {
                           shown: shownDefinitions.length,

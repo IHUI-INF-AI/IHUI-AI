@@ -520,7 +520,7 @@ export default function DocumentsPage() {
                       <FileType2 className="h-3 w-3" />
                       {formatLabel}
                     </StatusPill>
-                    <StatusPill className="shrink-0 rounded-md bg-cta/10 px-2 py-0.5 text-label font-medium text-primary">
+                    <StatusPill className="shrink-0 bg-cta/10 text-primary">
                       {categoryLabel}
                     </StatusPill>
                   </div>

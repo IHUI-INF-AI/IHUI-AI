@@ -65,8 +65,8 @@ export function EduClassTable({
       render: (c) => (
         <StatusPill
           className={cn(
-            'h-auto border-transparent bg-sky-500/10 text-sky-600 hover:bg-transparent dark:text-sky-400',
-            'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+            'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+            '',
           )}
         >
           {t(BUSINESS_LINE_KEY[c.businessLine] ?? 'business.other')}

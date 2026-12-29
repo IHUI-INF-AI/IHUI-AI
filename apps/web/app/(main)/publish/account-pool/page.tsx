@@ -337,7 +337,7 @@ export default function AccountPoolPage() {
                           </span>
                           <StatusPill
                             className={cn(
-                              'inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-caption',
+                              'border border-line-container text-size-caption',
                               meta.className,
                             )}
                           >
@@ -403,14 +403,14 @@ export default function AccountPoolPage() {
                                 </span>
                                 <StatusPill
                                   className={cn(
-                                    'rounded-md px-2 py-0.5 text-size-caption',
+                                    'text-size-caption',
                                     s.className,
                                   )}
                                 >
                                   {t(s.labelKey)}
                                 </StatusPill>
                                 {member.accountStatus !== 'active' ? (
-                                  <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-size-caption text-muted-foreground">
+                                  <StatusPill className="bg-muted text-size-caption text-muted-foreground">
                                     {t('accountDisabled')}
                                   </StatusPill>
                                 ) : null}

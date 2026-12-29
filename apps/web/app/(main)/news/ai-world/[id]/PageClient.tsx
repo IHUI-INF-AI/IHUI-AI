@@ -361,7 +361,7 @@ export default function AiWorldDetailPage() {
               {data.topics.slice(0, 8).map((topic) => (
                 <StatusPill
                   key={topic}
-                  className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground"
+                  className="bg-muted text-muted-foreground"
                 >
                   #{topic}
                 </StatusPill>

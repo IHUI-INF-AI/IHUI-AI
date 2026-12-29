@@ -114,7 +114,7 @@ export default function AdminVipEnterpriseLeadsPage() {
               <div key={lead.id} className="space-y-2 rounded-lg p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">{lead.companyName}</span>
-                  <StatusPill className="font-[weight:inherit] rounded-md bg-muted px-2 py-0.5 text-label text-text-secondary">
+                  <StatusPill className="font-[weight:inherit] bg-muted text-text-secondary">
                     {statusLabel(lead.status)}
                   </StatusPill>
                 </div>

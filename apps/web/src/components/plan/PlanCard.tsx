@@ -44,9 +44,9 @@ export function PlanCard({ plan }: PlanCardProps) {
           <CardTitle className="line-clamp-1 text-base">{plan.title}</CardTitle>
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
+              '',
               cn(
-                'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
+                'shrink-0',
                 PLAN_STATUS_COLOR[plan.status],
               ),
             )}

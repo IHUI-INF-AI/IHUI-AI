@@ -158,8 +158,8 @@ export default function AdminInvoiceApplicationsPage() {
         return (
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
-              'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium',
+              '',
+              'bg-muted',
             )}
           >
             {typeLabel}
@@ -185,8 +185,8 @@ export default function AdminInvoiceApplicationsPage() {
         return (
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
-              cn('inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium', sc.cls),
+              '',
+              cn('', sc.cls),
             )}
           >
             {t(sc.labelKey)}

@@ -71,9 +71,9 @@ export function RefundDetailInfo({
           <h2 className="section-title">{t('detailTitle')}</h2>
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
+              '',
               cn(
-                'inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-label font-medium',
+                'px-2.5',
                 REFUND_STATUS_CFG[refund.status].cls,
               ),
             )}
@@ -165,9 +165,9 @@ export function RefundDetailInfo({
               >
                 <StatusPill
                   className={cn(
-                    'h-auto border-transparent hover:bg-transparent',
+                    '',
                     cn(
-                      'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                      'shrink-0',
                       rec.action === 'approve'
                         ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
                         : 'bg-red-500/10 text-red-600 dark:text-red-500',

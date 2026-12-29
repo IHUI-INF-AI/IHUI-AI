@@ -162,7 +162,7 @@ export default function FundDataPage() {
                       <td className="py-2.5 pr-4">{fund.name}</td>
                       <td className="py-2.5 pr-4">
                         {fund.type && (
-                          <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
+                          <StatusPill className="bg-primary/10 text-primary">
                             {fund.type}
                           </StatusPill>
                         )}
@@ -170,9 +170,9 @@ export default function FundDataPage() {
                       <td className="py-2.5 pr-4">
                         <StatusPill
                           className={cn(
-                            'h-auto border-transparent hover:bg-transparent',
+                            '',
                             cn(
-                              'rounded-md px-2 py-0.5 text-label font-medium',
+                              '',
                               fund.status === 1
                                 ? 'bg-emerald-500/10 text-emerald-600'
                                 : 'bg-muted text-muted-foreground',

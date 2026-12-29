@@ -43,7 +43,7 @@ export function ArchitectureSection() {
         <Card>
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <div className="flex items-center gap-2">
-              <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+              <StatusPill className="bg-primary/10 text-primary">
                 LAYER 01
               </StatusPill>
               <h3 className="text-base font-semibold">{t('architecture.physicalTitle')}</h3>
@@ -70,7 +70,7 @@ export function ArchitectureSection() {
         <Card>
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <div className="flex items-center gap-2">
-              <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+              <StatusPill className="bg-primary/10 text-primary">
                 LAYER 02
               </StatusPill>
               <h3 className="text-base font-semibold">{t('architecture.infoTitle')}</h3>
@@ -113,7 +113,7 @@ export function ArchitectureSection() {
         <Card className="border-line-selected">
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <div className="flex items-center gap-2">
-              <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+              <StatusPill className="bg-primary/10 text-primary">
                 LAYER 03
               </StatusPill>
               <h3 className="text-base font-semibold">{t('architecture.effectTitle')}</h3>
@@ -138,7 +138,7 @@ export function ArchitectureSection() {
             </div>
             <div className="flex flex-wrap gap-1.5 pt-1">
               {effectMetrics.map((m) => (
-                <StatusPill key={m} className="rounded-md bg-muted px-2 py-0.5 text-label">
+                <StatusPill key={m} className="bg-muted">
                   {m}
                 </StatusPill>
               ))}

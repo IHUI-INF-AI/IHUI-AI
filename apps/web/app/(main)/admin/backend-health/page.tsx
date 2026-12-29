@@ -95,9 +95,9 @@ export default function BackendHealthPage() {
       render: (e) => (
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
+            '',
             cn(
-              'inline-flex rounded-md px-2 py-0.5 text-label font-medium',
+              '',
               e.level === 'error'
                 ? 'bg-red-500/10 text-red-600'
                 : e.level === 'warning'

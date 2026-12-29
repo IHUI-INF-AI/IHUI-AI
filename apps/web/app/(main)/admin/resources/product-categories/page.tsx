@@ -76,9 +76,9 @@ function TreeRow({ node, depth }: { node: ProductTreeNode; depth: number }) {
         <span className="text-body tabular-nums text-muted-foreground">¥{Number(node.price)}</span>
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
+            '',
             cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              '',
               node.isPublished
                 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
                 : 'bg-muted text-muted-foreground',

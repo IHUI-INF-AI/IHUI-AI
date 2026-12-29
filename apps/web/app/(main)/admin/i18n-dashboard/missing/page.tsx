@@ -161,7 +161,7 @@ export default function I18nMissingPage() {
                         <ChevronRight className="h-4 w-4 text-muted-foreground" />
                       )}
                       <span className="font-mono text-body font-medium">{ns}</span>
-                      <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                      <StatusPill className="bg-muted text-muted-foreground">
                         {keys.length}
                       </StatusPill>
                     </TapTarget>

@@ -163,7 +163,7 @@ export function CompanyOverview() {
                   >
                     <Icon className={ICON_GLYPH} />
                   </span>
-                  <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label font-medium tracking-wide text-muted-foreground">
+                  <StatusPill className="bg-muted tracking-wide text-muted-foreground">
                     {dept.codename}
                   </StatusPill>
                 </div>

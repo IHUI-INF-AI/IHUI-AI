@@ -103,9 +103,9 @@ export default function EduAiPolicyPage() {
               </p>
               <StatusPill
                 className={cn(
-                  'h-auto border-transparent hover:bg-transparent',
+                  '',
                   cn(
-                    'shrink-0 rounded-md px-2 py-0.5 text-label font-medium',
+                    'shrink-0',
                     levelClass(item.policyLevel),
                   ),
                 )}

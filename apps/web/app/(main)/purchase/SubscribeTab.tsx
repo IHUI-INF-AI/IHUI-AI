@@ -243,7 +243,7 @@ export function SubscribeTab() {
               <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <StatusPill className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-label font-medium text-emerald-600">
+                    <StatusPill className="bg-emerald-500/15 text-emerald-600">
                       {t('currentSubscription')}
                     </StatusPill>
                     <span className="text-body font-medium">{subscription.planName}</span>

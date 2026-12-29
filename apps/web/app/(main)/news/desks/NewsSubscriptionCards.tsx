@@ -58,7 +58,7 @@ export function NewsFeedsOpmlHero({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusPill className="inline-flex items-center gap-1 rounded-md bg-sky-500/12 px-2 py-0.5 text-badge font-semibold text-sky-700 dark:text-sky-300">
+            <StatusPill className="bg-sky-500/12 text-badge font-semibold text-sky-700 dark:text-sky-300">
               <Sparkles className="h-3 w-3" aria-hidden />
               {t('opmlHero.badge')}
             </StatusPill>

@@ -403,7 +403,7 @@ function BadgeBlock({ block }: BlockProps) {
   return (
     <StatusPill
       className={cn(
-        'font-[weight:inherit] inline-flex items-center rounded-md border border-line-container px-2 py-0.5 text-label',
+        'font-[weight:inherit] border border-line-container',
         TONE_CLASS[tone],
       )}
     >

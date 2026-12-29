@@ -114,9 +114,9 @@ export default function EduCertificateIssuedPage() {
       render: (c) => (
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
+            '',
             cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              '',
               c.source === 'exam'
                 ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
                 : c.source === 'learn'

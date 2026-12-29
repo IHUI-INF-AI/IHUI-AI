@@ -99,7 +99,7 @@ export default function LiveDetailPage() {
     const endMs = channel.endTime ? new Date(channel.endTime).getTime() : NaN
     if (channel.isLive) {
       return (
-        <StatusPill className="flex items-center gap-1 ui-chip rounded-md bg-red-500 px-2.5 py-0.5 text-label font-medium text-white">
+        <StatusPill className="flex ui-chip bg-red-500 px-2.5 text-white">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
           {t('liveNow')}
         </StatusPill>
@@ -107,14 +107,14 @@ export default function LiveDetailPage() {
     }
     if (!Number.isNaN(endMs) && now > endMs) {
       return (
-        <StatusPill className="ui-chip rounded-md bg-muted px-2.5 py-0.5 text-label font-medium text-muted-foreground">
+        <StatusPill className="ui-chip bg-muted px-2.5 text-muted-foreground">
           {t('ended')}
         </StatusPill>
       )
     }
     if (!Number.isNaN(startMs) && now < startMs) {
       return (
-        <StatusPill className="ui-chip rounded-md bg-primary/10 px-2.5 py-0.5 text-label font-medium text-primary">
+        <StatusPill className="ui-chip bg-primary/10 px-2.5 text-primary">
           {t('upcoming')}
         </StatusPill>
       )

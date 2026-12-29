@@ -259,14 +259,14 @@ export function GithubConfigDialog() {
           <div className="flex min-w-0 items-center gap-2">
             {hasToken ? (
               <StatusPill
-                className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-size-caption font-medium text-emerald-600 dark:text-emerald-400"
+                className="bg-emerald-500/10 text-size-caption text-emerald-600 dark:text-emerald-400"
                 data-testid="github-status-connected"
               >
                 {t('githubConnectedAs')}
               </StatusPill>
             ) : (
               <StatusPill
-                className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-size-caption text-muted-foreground"
+                className="bg-muted text-size-caption text-muted-foreground"
                 data-testid="github-status-not-connected"
               >
                 {t('notConnected')}

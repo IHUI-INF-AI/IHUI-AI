@@ -84,7 +84,7 @@ export function OperationLogsTable({
         return (
           <StatusPill
             className={cn(
-              'inline-flex rounded-md px-2 py-0.5 text-label',
+              '',
               st?.cls ?? 'bg-muted text-muted-foreground',
             )}
           >

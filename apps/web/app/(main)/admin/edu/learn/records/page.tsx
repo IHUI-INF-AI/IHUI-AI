@@ -96,7 +96,7 @@ export default function EduLearnRecordsPage() {
       key: 'type',
       title: t('colType'),
       render: (r) => (
-        <StatusPill className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400">
+        <StatusPill className="bg-sky-500/10 text-sky-600 dark:text-sky-400">
           {TYPES.includes(r.type) ? t(TYPE_KEY[r.type] ?? 'type.unknown') : r.type}
         </StatusPill>
       ),

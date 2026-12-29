@@ -58,7 +58,7 @@ export function EngineHeatBadge({
   return (
     <StatusPill
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-badge font-semibold tabular-nums',
+        'shrink-0 text-badge font-semibold tabular-nums',
         HEAT_STYLE[label],
       )}
     >

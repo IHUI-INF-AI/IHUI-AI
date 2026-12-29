@@ -379,7 +379,7 @@ export default function A2APage() {
                   <CardContent className="space-y-2 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="text-body font-medium">{agent.name}</h3>
-                      <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-label text-primary">
+                      <StatusPill className="bg-primary/10 font-mono text-primary">
                         {agent.agent_id}
                       </StatusPill>
                     </div>
@@ -598,9 +598,9 @@ export default function A2APage() {
                   <span className="text-body font-medium">{currentTask.name ?? '-'}</span>
                   <StatusPill
                     className={cn(
-                      'h-auto border-transparent hover:bg-transparent',
+                      '',
                       cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                        '',
                         STATUS_CLASSES[currentTask.status],
                       ),
                     )}

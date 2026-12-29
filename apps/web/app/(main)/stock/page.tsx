@@ -347,7 +347,7 @@ export default function StockAnalysePage() {
                     onClick={() => openDetail(item)}
                     className="flex w-full items-center gap-3 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-accent"
                   >
-                    <StatusPill className="shrink-0 rounded-md bg-muted px-2 py-0.5 font-mono text-label">
+                    <StatusPill className="shrink-0 bg-muted font-mono">
                       {item.symbol}
                     </StatusPill>
                     <span className="min-w-0 flex-1">

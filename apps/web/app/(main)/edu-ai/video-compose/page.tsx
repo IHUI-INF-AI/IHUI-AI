@@ -390,7 +390,7 @@ export default function EduAiVideoComposePage() {
               <p className="min-w-0 flex-1 truncate text-body font-medium">{viewTask.prompt}</p>
               <StatusPill
                 className={cn(
-                  'inline-flex items-center rounded-md px-2 py-0.5 text-label',
+                  '',
                   STATUS_BADGE[viewTask.status],
                 )}
               >
@@ -438,7 +438,7 @@ export default function EduAiVideoComposePage() {
                         </span>
                         <StatusPill
                           className={cn(
-                            'inline-flex items-center rounded-md px-2 py-0.5 text-label',
+                            '',
                             STATUS_BADGE[step.status],
                           )}
                         >
@@ -572,7 +572,7 @@ export default function EduAiVideoComposePage() {
                       </span>
                       <StatusPill
                         className={cn(
-                          'shrink-0 rounded-md px-2 py-0.5 text-label',
+                          'shrink-0',
                           STATUS_BADGE[task.status],
                         )}
                       >

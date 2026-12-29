@@ -58,8 +58,8 @@ export function GradeBadge({
   return (
     <StatusPill
       className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line-container font-medium tabular-nums',
-        size === 'sm' ? 'px-1.5 py-0.5 text-size-badge leading-4' : 'px-2 py-0.5 text-label',
+        'border border-line-container tabular-nums',
+        size === 'sm' ? 'px-1.5 text-size-badge leading-4' : '',
         TIER_STYLE[grade.tier],
       )}
     >

@@ -136,7 +136,7 @@ export default function AdminMemberBlacklistPage() {
         <>
           <StatusPill
             className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
+              '',
               b.status === 'active'
                 ? 'bg-red-500/10 text-red-600'
                 : 'bg-muted text-muted-foreground',

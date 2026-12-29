@@ -43,7 +43,7 @@ export function AlertRules({ rules }: Props) {
               </div>
               <StatusPill
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
+                  '',
                   r.isActive
                     ? 'bg-success/10 text-success-deep-text'
                     : 'bg-muted text-muted-foreground',

@@ -191,7 +191,7 @@ export default function ReviewPage() {
             <div className="flex items-center justify-between text-label text-muted-foreground">
               <span>{t('questionProgress', { current: index + 1, total: reviews.length })}</span>
               {current.subject && (
-                <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label">
+                <StatusPill className="bg-muted">
                   {current.subject}
                 </StatusPill>
               )}

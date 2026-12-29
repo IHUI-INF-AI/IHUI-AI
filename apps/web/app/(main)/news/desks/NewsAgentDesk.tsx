@@ -80,14 +80,14 @@ export function NewsAgentDesk() {
 
       <header className="rounded-lg bg-card p-5 shadow-elevation-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <StatusPill className="rounded-md bg-foreground px-2 py-0.5 text-badge font-semibold tracking-wider text-background">
+          <StatusPill className="bg-foreground text-badge font-semibold tracking-wider text-background">
             {t('eyebrow')}
           </StatusPill>
-          <StatusPill className="inline-flex items-center gap-1 rounded-md bg-emerald-500/12 px-2 py-0.5 text-badge font-medium text-emerald-700 dark:text-emerald-300">
+          <StatusPill className="bg-emerald-500/12 text-badge text-emerald-700 dark:text-emerald-300">
             <ShieldCheck className="h-3 w-3" aria-hidden />
             {t('badgeReadOnly')}
           </StatusPill>
-          <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-badge text-muted-foreground">
+          <StatusPill className="bg-muted text-badge text-muted-foreground">
             {t('badgeNoKey')}
           </StatusPill>
         </div>

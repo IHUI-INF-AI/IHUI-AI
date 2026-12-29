@@ -371,7 +371,7 @@ export default function VipPage() {
                   : t('title')}
                 <StatusPill
                   className={cn(
-                    'rounded-md px-2 py-0.5 text-label',
+                    '',
                     myVip.status === 1
                       ? 'bg-emerald-100 text-emerald-700'
                       : 'bg-muted text-muted-foreground',

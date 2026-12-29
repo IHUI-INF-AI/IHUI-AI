@@ -120,7 +120,7 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
           <Layers className="h-4 w-4 text-master-gold" aria-hidden />
           {t('planTitle')}
         </span>
-        <StatusPill className="rounded-md bg-master-soft px-2 py-0.5 text-label font-medium text-master-ink-muted">
+        <StatusPill className="bg-master-soft text-master-ink-muted">
           {plan.modeLabel}
         </StatusPill>
         <span className="font-[weight:inherit] ml-auto inline-flex items-center gap-1 text-label text-master-ink-subtle">

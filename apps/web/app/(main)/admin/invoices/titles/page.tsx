@@ -138,9 +138,9 @@ export default function AdminInvoiceTitlesPage() {
       render: (row) => (
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
+            '',
             cn(
-              'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+              '',
               row.titleType === 'company'
                 ? 'bg-primary/10 text-primary'
                 : 'bg-muted text-muted-foreground',
@@ -165,8 +165,8 @@ export default function AdminInvoiceTitlesPage() {
         row.isDefault ? (
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
-              'inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600',
+              '',
+              'bg-emerald-500/10 text-emerald-600',
             )}
           >
             {t('isDefault')}

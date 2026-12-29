@@ -148,7 +148,7 @@ function renderCell(
       const text =
         column.valueLabels?.[String(raw)] ?? localizeOptionLabel(String(raw), String(raw))
       return (
-        <StatusPill className="font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-md border border-line-container bg-muted/40 px-2 py-0.5 text-label text-foreground">
+        <StatusPill className="font-[weight:inherit] border border-line-container bg-muted/40 text-foreground">
           {text}
         </StatusPill>
       )
@@ -162,7 +162,7 @@ function renderCell(
       return (
         <StatusPill
           className={cn(
-            'font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-label',
+            'font-[weight:inherit]',
             truthy ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
           )}
         >

@@ -190,7 +190,7 @@ export default function MyArticlesPage() {
                         <span>{fmtDate(article.publishedAt ?? article.createdAt)}</span>
                         <StatusPill
                           className={cn(
-                            'h-auto border-transparent hover:bg-transparent',
+                            '',
                             `inline-flex rounded-md px-2 py-0.5 text-label font-medium ${
                               STATUS_STYLE[article.status] ?? STATUS_STYLE[0]
                             }`,

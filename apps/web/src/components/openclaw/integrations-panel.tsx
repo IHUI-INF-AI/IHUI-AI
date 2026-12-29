@@ -161,8 +161,8 @@ export function IntegrationsPanel() {
                     <StatusPill
                       className={
                         connected
-                          ? 'rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary'
-                          : 'rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground'
+                          ? 'bg-primary/10 text-primary'
+                          : 'bg-muted text-muted-foreground'
                       }
                     >
                       {connected ? t('connected') : t('disconnected')}

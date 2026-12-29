@@ -139,9 +139,9 @@ export default function MemberExamRecordPage() {
                     <td className="px-3 py-2">
                       <StatusPill
                         className={cn(
-                          'h-auto border-transparent hover:bg-transparent',
+                          '',
                           cn(
-                            'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                            '',
                             passed
                               ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500'
                               : 'bg-red-500/10 text-red-600 dark:text-red-500',
@@ -246,9 +246,9 @@ export default function MemberExamRecordPage() {
                         <td className="px-3 py-2">
                           <StatusPill
                             className={cn(
-                              'h-auto border-transparent hover:bg-transparent',
+                              '',
                               cn(
-                                'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
+                                '',
                                 d.isCorrect
                                   ? 'bg-emerald-500/10 text-emerald-600'
                                   : 'bg-red-500/10 text-red-600',

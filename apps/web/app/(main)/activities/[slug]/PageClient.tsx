@@ -167,7 +167,7 @@ export default function ActivityDetailPage() {
           </div>
           <StatusPill
             className={cn(
-              'shrink-0 rounded-md px-2.5 py-0.5 text-label font-medium',
+              'shrink-0 px-2.5',
               STATUS_STYLE[computedStatus],
             )}
           >

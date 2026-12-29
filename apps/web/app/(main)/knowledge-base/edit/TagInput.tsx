@@ -42,7 +42,7 @@ export function TagInput({ tags, value, onChange, onAdd, onRemove }: Props) {
           {tags.map((tag) => (
             <StatusPill
               key={tag}
-              className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary"
+              className="bg-primary/10 text-primary"
             >
               {tag}
               <Button

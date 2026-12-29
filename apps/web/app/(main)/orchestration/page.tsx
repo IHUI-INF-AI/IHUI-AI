@@ -260,9 +260,9 @@ export default function OrchestrationPage() {
                 <p className="text-label text-muted-foreground">{t('status')}</p>
                 <StatusPill
                   className={cn(
-                    'h-auto border-transparent hover:bg-transparent',
+                    '',
                     cn(
-                      'rounded-md px-2 py-0.5 text-label font-medium',
+                      '',
                       status.running
                         ? 'bg-emerald-500/10 text-emerald-600'
                         : 'bg-muted text-muted-foreground',
@@ -287,9 +287,9 @@ export default function OrchestrationPage() {
                 <p className="text-label text-muted-foreground">{t('module')}</p>
                 <StatusPill
                   className={cn(
-                    'h-auto border-transparent hover:bg-transparent',
+                    '',
                     cn(
-                      'rounded-md px-2 py-0.5 text-label font-medium',
+                      '',
                       status.redis_mode
                         ? 'bg-emerald-500/10 text-emerald-600'
                         : 'bg-amber-500/10 text-amber-600',

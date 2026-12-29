@@ -146,9 +146,9 @@ function SortableUserRow({
       <td className="px-4 py-2.5">
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
+            '',
             cn(
-              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+              '',
               isBanned
                 ? 'bg-rose-500/10 text-rose-600 dark:text-rose-500'
                 : isActive

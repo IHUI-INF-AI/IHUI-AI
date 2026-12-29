@@ -44,7 +44,7 @@ export function DownloadDetailHeader({
               <h1 className="page-title flex-wrap text-cta-foreground">
                 <span>{label}</span>
                 {meta.version && (
-                  <StatusPill className="rounded-md bg-cta-foreground/15 px-2 py-0.5 text-label font-medium text-cta-foreground">
+                  <StatusPill className="bg-cta-foreground/15 text-cta-foreground">
                     v{meta.version}
                   </StatusPill>
                 )}

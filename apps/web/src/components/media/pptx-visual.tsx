@@ -1481,7 +1481,7 @@ export function PptxPreview({
                       </span>
                       <StatusPill
                         data-testid="pptx-presenter-timer"
-                        className="rounded-md bg-white/10 px-2 py-0.5 text-label tabular-nums"
+                        className="bg-white/10 tabular-nums"
                       >
                         {t('pptxPresenterElapsed', {
                           time: formatPresenterElapsed(presenterElapsed),

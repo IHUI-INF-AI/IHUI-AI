@@ -423,7 +423,7 @@ export function ToolApprovalDialog() {
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2 rounded-md bg-amber-50 px-3 py-2 dark:bg-amber-950/30">
             <span className="truncate font-mono text-body font-medium">{current.toolName}</span>
-            <StatusPill className="shrink-0 rounded-md bg-amber-500/15 px-2 py-0.5 text-label font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400">
+            <StatusPill className="shrink-0 bg-amber-500/15 uppercase tracking-wide text-amber-700 dark:text-amber-400">
               {current.dangerLevel}
             </StatusPill>
           </div>

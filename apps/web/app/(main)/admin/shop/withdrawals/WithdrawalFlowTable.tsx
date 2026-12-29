@@ -79,7 +79,7 @@ export function WithdrawalFlowTable(props: Props) {
       render: (w) => (
         <StatusPill
           className={cn(
-            'inline-flex items-center rounded-md px-2 py-0.5 text-label',
+            '',
             FLOW_STATUS_STYLE[w.status] ?? 'bg-muted text-muted-foreground',
           )}
         >

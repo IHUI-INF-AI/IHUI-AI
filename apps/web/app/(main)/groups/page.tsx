@@ -371,7 +371,7 @@ function GroupCard({
           <CardTitle className="line-clamp-1 text-base">{group.name}</CardTitle>
           <StatusPill
             className={cn(
-              'shrink-0 rounded-md px-2 py-0.5 text-label',
+              'shrink-0',
               isCustomType ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary',
             )}
           >

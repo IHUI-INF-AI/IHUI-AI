@@ -126,7 +126,7 @@ export default function PublicUserProfilePage() {
           <div className="flex items-center gap-2">
             <h1 className="break-words page-heading">{user.nickname || 'User'}</h1>
             {isSelf && (
-              <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+              <StatusPill className="bg-muted text-muted-foreground">
                 {t('isYou')}
               </StatusPill>
             )}

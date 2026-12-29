@@ -181,8 +181,8 @@ export function MonitorCard({ item, onChanged }: { item: MonitorItem; onChanged:
           </div>
           <StatusPill
             className={cn(
-              'h-auto border-transparent hover:bg-transparent',
-              cn('shrink-0 rounded-md px-2 py-0.5 text-label font-medium', STATUS_STYLE[statusKey]),
+              '',
+              cn('shrink-0', STATUS_STYLE[statusKey]),
             )}
           >
             {statusLabel[item.status] ?? item.status}

@@ -75,8 +75,8 @@ export default function AppPermissionPageClient() {
                 <StatusPill
                   className={
                     item.required
-                      ? 'rounded-md bg-destructive/10 px-2 py-0.5 text-label text-destructive'
-                      : 'rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground'
+                      ? 'bg-destructive/10 text-destructive'
+                      : 'bg-muted text-muted-foreground'
                   }
                 >
                   {item.required ? '必须' : '可选'}

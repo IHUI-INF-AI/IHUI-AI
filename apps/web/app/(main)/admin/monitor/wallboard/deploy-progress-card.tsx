@@ -89,9 +89,9 @@ export function DeployProgressCard() {
         </h2>
         <StatusPill
           className={cn(
-            'h-auto border-transparent hover:bg-transparent',
+            '',
             cn(
-              'ml-auto rounded-md px-2 py-0.5 text-label font-medium',
+              'ml-auto',
               readFailed
                 ? 'bg-destructive/10 text-destructive'
                 : d?.active

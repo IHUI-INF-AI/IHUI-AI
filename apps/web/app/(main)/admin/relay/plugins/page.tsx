@@ -190,7 +190,7 @@ export default function RelayPluginsPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-body font-medium">{p.name}</p>
                 <ToneBadge status={p.status} tone={BADGE} />
-                <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label">
+                <StatusPill className="bg-muted">
                   {TYPE_LABEL_KEYS[p.pluginType] ? t(TYPE_LABEL_KEYS[p.pluginType]!) : p.pluginType}
                 </StatusPill>
                 <span className="text-label text-muted-foreground">

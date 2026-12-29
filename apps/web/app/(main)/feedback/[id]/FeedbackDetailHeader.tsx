@@ -27,8 +27,8 @@ function FeedbackBadge({ className, children }: { className: string; children: R
   return (
     <StatusPill
       className={cn(
-        'h-auto border-transparent hover:bg-transparent',
-        cn('inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium', className),
+        '',
+        cn('', className),
       )}
     >
       {children}

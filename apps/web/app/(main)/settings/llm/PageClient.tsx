@@ -476,7 +476,7 @@ export default function UserLlmConfigsPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="section-title-sm text-foreground">{tV2('byok.welcomeTitle')}</p>
-                    <StatusPill className="inline-flex shrink-0 items-center rounded-md bg-muted px-2 py-0.5 text-size-caption font-medium text-foreground">
+                    <StatusPill className="shrink-0 bg-muted text-size-caption text-foreground">
                       {tV2('byok.zeroFeeBadge')}
                     </StatusPill>
                   </div>
