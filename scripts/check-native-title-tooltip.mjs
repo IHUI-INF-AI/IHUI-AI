@@ -299,7 +299,11 @@ function scanDynamicDomTitle(src) {
     const decl = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(.+)$/.exec(trimmed)
     if (decl) {
       const [, name, rhs] = decl
+      // iframe.title 是 WCAG 要求的无障碍名称(等价 <iframe title>),不是 hover 原生提示;
+      // 内嵌脚本里 fr = document.createElement('iframe') 的 title 赋值不纳入违规。
+      const createsIframe = /document\s*\.\s*createElement(?:NS)?\s*\(\s*['"`]iframe['"`]/.test(rhs)
       if (
+        !createsIframe &&
         /(?:\bdocument\s*\.\s*(?:createElement|createElementNS)|querySelector(?:All)?\s*\(|\b(?:makeEl|makeElement|createEl|createDomElement)\s*\()/.test(
           rhs,
         )

@@ -457,7 +457,7 @@ test('BUG-0029 红臂:旧写法 7 处逐文件判红(样本即修前形态)', ()
 
 test('回归: .ts 服务端文件里的正则/字符串 title= 不是原生 title,不得误报', () => {
   const dir = createTempScanDir({
-    'apps/api/Misleading.ts': `const title = /title="([^"]*)"/.exec(attrs)?.[1] ?? ''\nfr.title=el.title||"Preview";\n`,
+    'apps/api/Misleading.ts': `const title = /title="([^"]*)"/.exec(attrs)?.[1] ?? ''\nvar fr=document.createElement("iframe");\nfr.title=el.title||"Preview";\n`,
   })
   try {
     const r = runScript(dir)
