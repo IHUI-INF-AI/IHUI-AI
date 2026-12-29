@@ -220,7 +220,8 @@ describe('forwardRetrievalViaGateway', () => {
       body: { model: 'text-embedding-3-small', input: 'x' },
     })
     expect(missing).toMatchObject({ ok: false, notFound: true })
-    expect(missing.notFound && missing.invalid).toBeFalsy()
+    const missingFlags = missing as unknown as { notFound?: boolean; invalid?: boolean }
+    expect(missingFlags.notFound && missingFlags.invalid).toBeFalsy()
 
     mockForwardToChannel.mockResolvedValueOnce({
       ok: false,

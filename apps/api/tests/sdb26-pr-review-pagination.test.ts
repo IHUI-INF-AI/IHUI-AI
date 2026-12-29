@@ -64,7 +64,7 @@ function makeTransport(reply: (path: string) => StubResponse): {
 
 describe('SDB-26 PR 文件翻页', () => {
   it('两页(第一页 100 + Link next,第二页 30 无 next)⇒ 合取 130 个且 truncated=false', async () => {
-    const harness = makeTransport((path) => {
+    const harness = makeTransport((path): StubResponse => {
       const page = pageOf(path)
       if (page === 1) {
         return { status: 200, body: makeFiles(0, 100), headers: { link: nextLink(2) } }
@@ -99,7 +99,7 @@ describe('SDB-26 PR 文件翻页', () => {
   })
 
   it('transport 不提供响应头时,整页必须实际探下一页,空页才确认完整', async () => {
-    const harness = makeTransport((path) => {
+    const harness = makeTransport((path): StubResponse => {
       const page = pageOf(path)
       if (page === 1) return { status: 200, body: makeFiles(0, 100) }
       return { status: 200, body: [], headers: {} }
@@ -113,7 +113,7 @@ describe('SDB-26 PR 文件翻页', () => {
   })
 
   it('每页都有 next 且达到页数上限 ⇒ truncated=true,不静默', async () => {
-    const harness = makeTransport((path) => {
+    const harness = makeTransport((path): StubResponse => {
       const page = pageOf(path)
       return {
         status: 200,
@@ -130,7 +130,7 @@ describe('SDB-26 PR 文件翻页', () => {
   })
 
   it('请求 URL 带 per_page,且 page 参数逐页递增', async () => {
-    const harness = makeTransport((path) => {
+    const harness = makeTransport((path): StubResponse => {
       const page = pageOf(path)
       if (page === 1) {
         return { status: 200, body: makeFiles(0, 100), headers: { link: nextLink(2) } }
