@@ -43600,7 +43600,7 @@
     "noMatch": "No agent matches “{keyword}”. Try another term or clear the search to see all.",
     "autoRefresh": "Auto-refreshes every 5s · last {time}",
     "duplicateTitle": "Found {count} groups of duplicate-name agents",
-    "duplicateHint": "Keep the most active one per group; {count} can be cleaned up",
+    "duplicateHint": "Keep the most active one per group; batch-disable the other {count} (each deletion needs its own confirmation)",
     "duplicateSelect": "Select {count} extras",
     "duplicateSelected": "{count} selected",
     "emptyTitle": "No agents of your own yet. Just say “create me an agent…” to get started.",

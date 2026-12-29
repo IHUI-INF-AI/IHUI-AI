@@ -43605,7 +43605,7 @@
     "noMatch": "「{keyword}」와 일치하는 에이전트가 없습니다. 다른 검색어를 입력하거나 검색을 지워 전체를 보세요.",
     "autoRefresh": "5초마다 자동 새로고침 · 최근 {time}",
     "duplicateTitle": "동명 에이전트 {count}개 그룹 발견",
-    "duplicateHint": "각 그룹에서 가장 활발한 1개만 남기고 나머지 {count}개를 정리할 수 있습니다",
+    "duplicateHint": "각 그룹에서 가장 활발한 1개만 남기고 나머지 {count}개는 일괄 중지할 수 있습니다(삭제는 하나씩 확인)",
     "duplicateSelect": "중복 {count}개 선택",
     "duplicateSelected": "{count}개 선택됨",
     "emptyTitle": "아직 내 에이전트가 없습니다. “에이전트 하나 만들어 줘…”라고 말하면 바로 만들 수 있습니다.",

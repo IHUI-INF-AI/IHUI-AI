@@ -43615,7 +43615,7 @@
     "noMatch": "沒有符合「{keyword}」的智能體。換個詞，或清空搜尋看全部。",
     "autoRefresh": "每 5 秒自動重新整理 · 最近 {time}",
     "duplicateTitle": "發現 {count} 組同名智慧體",
-    "duplicateHint": "每組留最活躍的 1 個，其餘 {count} 個可清理",
+    "duplicateHint": "每組留最活躍的 1 個，其餘 {count} 個可批次停用；刪除需逐個確認",
     "duplicateSelect": "選取多餘的 {count} 個",
     "duplicateSelected": "已選取 {count} 個",
     "emptyTitle": "還沒有你自己的智慧體，說一句「幫我建一個…」就能建",
