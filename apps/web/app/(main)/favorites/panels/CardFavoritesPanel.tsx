@@ -143,7 +143,7 @@ export function CardFavoritesPanel() {
                             <Link
                               href={`/business-card/share/${card.id}`}
                               aria-label="查看"
-                              className={iconButtonClasses('compact')}
+                              className={iconButtonClasses('xs')}
                             >
                               <ShareGlyph className={ICON_BUTTON_SIZES.xs.icon} />
                             </Link>

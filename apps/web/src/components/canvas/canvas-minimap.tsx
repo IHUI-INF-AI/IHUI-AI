@@ -106,19 +106,21 @@ export function CanvasMinimap() {
     [pinned, scheduleClose],
   )
 
-  const togglePinned = React.useCallback(() => {
+  // 展开入口与最小化按钮（2026-12-30 画布视觉红线 canvas-minimap-collapse-control 要求两者都必须保留）：
+  // 收起态点圆点=展开并钉住；展开态点它=最小化收起（同时清掉 hover/focus 态，避免被移出热区又弹开）。
+  const expand = React.useCallback(() => {
     cancelClose()
-    const next = !pinned
-    setPinned(next)
-    if (!next) {
-      setHovered(false)
-      setFocused(false)
-      const active = document.activeElement
-      if (active instanceof HTMLElement && rootRef.current?.contains(active)) active.blur()
-    }
-  }, [cancelClose, pinned])
+    setHovered(true)
+    setPinned(true)
+  }, [cancelClose])
 
-  const triggerLabel = pinned ? t('minimizeMinimap') : t('expandMinimap')
+  const collapse = React.useCallback(() => {
+    setPinned(false)
+    setHovered(false)
+    setFocused(false)
+    const active = document.activeElement
+    if (active instanceof HTMLElement && rootRef.current?.contains(active)) active.blur()
+  }, [])
 
   return (
     <Panel position="bottom-right" className="!m-2.5">
@@ -182,27 +184,45 @@ export function CanvasMinimap() {
           />
         </div>
 
-        <Tooltip content={triggerLabel}>
-          <Button
-            type="button"
-            variant="icon-muted"
-            size="icon-xs"
-            data-testid="canvas-minimap-trigger"
-            aria-label={triggerLabel}
-            aria-expanded={open}
-            aria-pressed={pinned}
-            onClick={togglePinned}
-            className="group relative z-20 rounded-full border-0 bg-transparent text-muted-foreground shadow-none hover:bg-muted-soft/60"
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                'block h-2 w-2 rounded-full transition-colors group-hover:bg-muted-foreground/55',
-                open ? 'bg-muted-foreground/45' : 'bg-muted-foreground/25',
-              )}
-            />
-          </Button>
-        </Tooltip>
+        {open ? (
+          <Tooltip content={t('minimizeMinimap')}>
+            <Button
+              type="button"
+              variant="icon-muted"
+              size="icon-xs"
+              data-testid="canvas-minimap-collapse"
+              aria-label={t('minimizeMinimap')}
+              aria-expanded={true}
+              aria-pressed={pinned}
+              onClick={collapse}
+              className="group relative z-20 rounded-full border-0 bg-transparent text-muted-foreground shadow-none hover:bg-muted-soft/60"
+            >
+              <span
+                aria-hidden="true"
+                className="block h-2 w-2 rounded-full bg-muted-foreground/45 transition-colors group-hover:bg-muted-foreground/55"
+              />
+            </Button>
+          </Tooltip>
+        ) : (
+          <Tooltip content={t('expandMinimap')}>
+            <Button
+              type="button"
+              variant="icon-muted"
+              size="icon-xs"
+              data-testid="canvas-minimap-expand"
+              aria-label={t('expandMinimap')}
+              aria-expanded={false}
+              aria-pressed={false}
+              onClick={expand}
+              className="group relative z-20 rounded-full border-0 bg-transparent text-muted-foreground shadow-none hover:bg-muted-soft/60"
+            >
+              <span
+                aria-hidden="true"
+                className="block h-2 w-2 rounded-full bg-muted-foreground/25 transition-colors group-hover:bg-muted-foreground/55"
+              />
+            </Button>
+          </Tooltip>
+        )}
       </div>
     </Panel>
   )

@@ -71,13 +71,13 @@ export const ICON_BUTTON_ACTION_BASE_CLASS = `inline-flex ${ICON_BUTTON_SIZE} it
 export const ICON_BUTTON_ACTION_DISABLED_CLASS =
   'cursor-not-allowed bg-muted text-muted-foreground/50'
 
-/** 完整容器类名(基础 + 尺寸档,默认 default 32×32) */
-export function iconButtonClasses(size: IconButtonSize = 'default'): string {
-  return `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_SIZES[ICON_BUTTON_SIZE_ALIAS[size]].box}`
+/** 完整容器类名(基础 + 尺寸档,默认 sm 32×32;直接接收四档名 xs/sm/lg/xl) */
+export function iconButtonClasses(size: IconButtonTierName = 'sm'): string {
+  return `${ICON_BUTTON_BASE_CLASS} ${ICON_BUTTON_SIZES[size].box}`
 }
 
-/** 图标类名(随尺寸档,默认 default) */
-export function iconButtonIconClasses(size: IconButtonSize = 'default'): string {
-  return ICON_BUTTON_SIZES[ICON_BUTTON_SIZE_ALIAS[size]].icon
+/** 图标类名(随尺寸档,默认 sm) */
+export function iconButtonIconClasses(size: IconButtonTierName = 'sm'): string {
+  return ICON_BUTTON_SIZES[size].icon
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
