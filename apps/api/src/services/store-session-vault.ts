@@ -432,12 +432,28 @@ export async function renewStoreSnapshotTokens(
     } catch {
       body = { returnCode: '-', description: text.slice(0, 100) }
     }
-    const merged = mergeStoreCookies(snapshot.cookies ?? [], readSetCookieHeaders(res.headers), 'svc-drcn.developer.huawei.com', '/', nowSec)
+    // 刷新响应里的 Set-Cookie 不能按域名合并：它们只标 svc 域，按域并会变成 svc 专属 Cookie，
+    // 探针（agc 域）拿到的还是旧 authInfo 就会 401。按 Cookie 名替换原值、沿用原域与路径。
+    const jar = new Map((snapshot.cookies ?? []).map((c) => [c.name, c]))
+    let changed = false
+    for (const raw of readSetCookieHeaders(res.headers)) {
+      const kv = raw.split(';')[0] ?? ''
+      const eq = kv.indexOf('=')
+      if (eq <= 0) continue
+      const name = kv.slice(0, eq).trim()
+      const value = kv.slice(eq + 1)
+      const existing = jar.get(name)
+      if (!existing) continue
+      if (existing.value !== value) {
+        existing.value = value
+        changed = true
+      }
+    }
     const ok = res.status === 200 && String(body.returnCode ?? '') === '0'
     return {
       ok,
-      changed: merged.changed,
-      cookies: merged.cookies,
+      changed,
+      cookies: snapshot.cookies ?? [],
       detail: ok
         ? `expire=${String(body.expireTime ?? '-')} cookieExpire=${String(body.cookieExpireTime ?? '-')}`
         : `${String(body.returnCode ?? res.status)} ${String(body.description ?? '')}`.trim(),
