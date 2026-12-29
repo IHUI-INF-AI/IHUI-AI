@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { Save, Trash2, X } from 'lucide-react'
 import { Button, Input, NativeSelect, StatusPill } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import { downloadBlob } from '@/lib/download'
 import {
   addBoardConnector,
@@ -150,6 +151,14 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
     onSaved?.(blob, name)
   }
 
+  const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault()
+      event.stopPropagation()
+      if (dirty) save()
+    }
+  }
+
   const exportSvg = (): void => {
     if (!doc) return
     const blob = new Blob([boardToSvg(doc)], { type: 'image/svg+xml;charset=utf-8' })
@@ -158,14 +167,23 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
 
   if (error) {
     return (
-      <div data-testid="board-edit-error" className="p-6 text-body text-muted-foreground">
+      <div
+        role="alert"
+        data-testid="board-edit-error"
+        className="p-6 text-body text-muted-foreground"
+      >
         画板文件格式无效，无法编辑。
       </div>
     )
   }
   if (!doc) {
     return (
-      <div data-testid="board-edit-loading" className="p-6 text-body text-muted-foreground">
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="board-edit-loading"
+        className="p-6 text-body text-muted-foreground"
+      >
         加载中…
       </div>
     )
@@ -176,9 +194,11 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
     : null
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 根容器监听编辑器级保存快捷键(Ctrl+S)，具体交互由内部控件处理，容器本身无需交互 role。
     <div
       className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4"
       data-testid="board-edit-panel"
+      onKeyDown={handleSaveShortcut}
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{doc.name || name}</span>
@@ -193,10 +213,14 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
             <X className="mr-1 h-3.5 w-3.5" />
             取消
           </Button>
-          <Button size="sm" data-testid="board-save" disabled={!dirty} onClick={save}>
-            <Save className="mr-1 h-3.5 w-3.5" />
-            保存
-          </Button>
+          <Tooltip content="保存 · Ctrl+S">
+            <span className="inline-flex">
+              <Button size="sm" data-testid="board-save" disabled={!dirty} onClick={save}>
+                <Save className="mr-1 h-3.5 w-3.5" />
+                保存
+              </Button>
+            </span>
+          </Tooltip>
         </div>
       </div>
 

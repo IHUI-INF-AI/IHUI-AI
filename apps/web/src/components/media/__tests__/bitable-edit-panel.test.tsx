@@ -593,7 +593,7 @@ describe('BitableEditPanel 多维表格编辑面板', () => {
     fireEvent.keyDown(screen.getByTestId('bitable-edit-panel'), { key: 'y', ctrlKey: true })
     expect(cell().value).toBe('第二版')
 
-    fireEvent.click(screen.getByTestId('bitable-save'))
+    fireEvent.keyDown(screen.getByTestId('bitable-edit-panel'), { key: 's', ctrlKey: true })
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
     const [savedBlob] = onSaved.mock.calls[0] as [Blob, string]
     const saved = parseBitable(await savedBlob.text())

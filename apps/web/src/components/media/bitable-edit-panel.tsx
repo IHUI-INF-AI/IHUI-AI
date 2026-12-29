@@ -133,6 +133,13 @@ export function BitableEditPanel({
     setDirty(true)
   }
 
+  const save = (): void => {
+    if (!doc) return
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    setDirty(false)
+    onSaved?.(blob, name)
+  }
+
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     const mod = event.metaKey || event.ctrlKey
     if (!mod) return
@@ -144,20 +151,19 @@ export function BitableEditPanel({
     } else if (key === 'y') {
       event.preventDefault()
       redo()
+    } else if (key === 's') {
+      event.preventDefault()
+      event.stopPropagation()
+      if (doc && dirty) save()
     }
   }
 
-  const save = (): void => {
-    if (!doc) return
-    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
-    setDirty(false)
-    onSaved?.(blob, name)
-  }
-
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 根容器监听编辑器级快捷键(Ctrl+Z/Y/S 等)，具体交互由内部控件处理，容器本身无需交互 role。
     <div
       className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4"
       data-testid="bitable-edit-panel"
+      aria-busy={!doc && !error}
       onKeyDown={handleKeyDown}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -173,7 +179,7 @@ export function BitableEditPanel({
             connected={collab.connected}
             peers={collab.peers}
           />
-          <Tooltip content={t('bitableUndo')}>
+          <Tooltip content={`${t('bitableUndo')} · Ctrl+Z`}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
@@ -187,7 +193,7 @@ export function BitableEditPanel({
               </Button>
             </span>
           </Tooltip>
-          <Tooltip content={t('bitableRedo')}>
+          <Tooltip content={`${t('bitableRedo')} · Ctrl+Y`}>
             <span className="inline-flex">
               <Button
                 variant="ghost"
@@ -205,22 +211,33 @@ export function BitableEditPanel({
             <X className="mr-1 h-3.5 w-3.5" />
             {t('bitableCancel')}
           </Button>
-          <Button size="sm" data-testid="bitable-save" disabled={!doc || !dirty} onClick={save}>
-            <Save className="mr-1 h-3.5 w-3.5" />
-            {t('bitableSave')}
-          </Button>
+          <Tooltip content={`${t('bitableSave')} · Ctrl+S`}>
+            <span className="inline-flex">
+              <Button size="sm" data-testid="bitable-save" disabled={!doc || !dirty} onClick={save}>
+                <Save className="mr-1 h-3.5 w-3.5" />
+                {t('bitableSave')}
+              </Button>
+            </span>
+          </Tooltip>
         </div>
       </div>
 
       {error ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-line-container p-8 text-body text-muted-foreground">
+        <div
+          role="alert"
+          className="flex flex-col items-center justify-center gap-3 rounded-lg border border-line-container p-8 text-body text-muted-foreground"
+        >
           <p>{error === 'invalid' ? t('bitableInvalidFile') : t('bitableLoadFailed')}</p>
           <Button variant="outline" size="sm" onClick={onClose}>
             {t('bitableCancel')}
           </Button>
         </div>
       ) : !doc ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-line-container p-8 text-body text-muted-foreground">
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center justify-center gap-2 rounded-lg border border-line-container p-8 text-body text-muted-foreground"
+        >
           <Loading iconOnly size="md" className="h-4 w-4" />
           {t('loading')}
         </div>

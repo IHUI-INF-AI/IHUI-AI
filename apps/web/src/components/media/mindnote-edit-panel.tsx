@@ -8,6 +8,7 @@ import * as React from 'react'
 import { ChevronRight, Plus, Save, Trash2, X } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { Button, Input, StatusPill } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 import {
   addMindNoteChild,
   flattenMindNoteOutline,
@@ -77,6 +78,14 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
     onSaved?.(blob, name)
   }
 
+  const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault()
+      event.stopPropagation()
+      if (dirty) save()
+    }
+  }
+
   const exportMarkdown = (): void => {
     if (!doc) return
     const markdown = mindNoteToMarkdown(doc)
@@ -91,14 +100,23 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
 
   if (error) {
     return (
-      <div data-testid="mindnote-edit-error" className="p-6 text-body text-muted-foreground">
+      <div
+        role="alert"
+        data-testid="mindnote-edit-error"
+        className="p-6 text-body text-muted-foreground"
+      >
         思维笔记文件格式无效，无法编辑。
       </div>
     )
   }
   if (!doc) {
     return (
-      <div data-testid="mindnote-edit-loading" className="p-6 text-body text-muted-foreground">
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="mindnote-edit-loading"
+        className="p-6 text-body text-muted-foreground"
+      >
         加载中…
       </div>
     )
@@ -106,9 +124,11 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
 
   const items = flattenMindNoteOutline(doc)
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 根容器监听编辑器级保存快捷键(Ctrl+S)，具体交互由内部控件处理，容器本身无需交互 role。
     <div
       className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4"
       data-testid="mindnote-edit-panel"
+      onKeyDown={handleSaveShortcut}
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{doc.title || name}</span>
@@ -128,10 +148,14 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
             <X className="mr-1 h-3.5 w-3.5" />
             取消
           </Button>
-          <Button size="sm" data-testid="mindnote-save" disabled={!dirty} onClick={save}>
-            <Save className="mr-1 h-3.5 w-3.5" />
-            保存
-          </Button>
+          <Tooltip content="保存 · Ctrl+S">
+            <span className="inline-flex">
+              <Button size="sm" data-testid="mindnote-save" disabled={!dirty} onClick={save}>
+                <Save className="mr-1 h-3.5 w-3.5" />
+                保存
+              </Button>
+            </span>
+          </Tooltip>
         </div>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">

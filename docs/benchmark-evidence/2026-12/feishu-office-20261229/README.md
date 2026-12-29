@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-30 共 101 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-30 共 102 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -135,6 +135,7 @@
 | 25 | 编辑器交互：保存快捷键与操作可发现性 | 飞书文档/表格/演示编辑器支持快捷键保存，并在工具提示与效率指南（`guide.shortcuts`）展示撤销/重做/查找等快捷键 | **第九十九轮已补**：文档/表格/幻灯片三编辑器统一新增 Ctrl/Cmd+S 保存快捷键（阻止浏览器默认保存行为）；撤销/重做（表格含查找）按钮提示追加对应快捷键（Ctrl+Z / Ctrl+Y / Ctrl+F）；表格未保存变更计数改为与幻灯片一致的圆角浅底徽标（`bg-primary/10` + 徽标字号）；三端面板测试补齐保存快捷键断言 | 已做 |
 | 26 | 工具条分隔线与查找面板聚焦/Esc 交互 | 飞书编辑器工具条以细分隔线分组按钮，查找面板打开即聚焦输入框、Esc 关闭 | **第一百轮已补**：文档与表格查找/替换输入框支持 Esc 关闭查找面板，文档打开查找自动聚焦查找框、表格查找框挂载即聚焦（`focusOnMount`）；表格 6 处、幻灯片 9 处工具条分隔符由不可见空 span 改为 1px 细分隔线（`w-px shrink-0 bg-line-container` + `aria-hidden`）；测试补齐断言 | 已做 |
 | 27 | 悬停提示与加载/错误态无障碍 | 飞书编辑器工具条按钮悬停有气泡提示（含快捷键）；加载与错误有明确状态语义 | **第 101 轮已补**：表格 52 个工具条按钮通过 `ToolButton` 统一接入项目 `Tooltip`（悬停真正可见气泡，禁用态由 `inline-flex` 包裹仍可悬停），文档/幻灯片/表格保存按钮悬停提示追加 `Ctrl+S` 且文档保存按钮补 `doc-edit-save`；三编辑器根容器补 `aria-busy`，加载态补 `role="status" aria-live="polite"`，错误条补 `role="alert"` 与统一浅红描边卡片 | 已做 |
+| 28 | 办公编辑器保存快捷键统一（多维表格/画板/思维笔记） | 飞书各类编辑器均支持 Ctrl/Cmd+S 保存 | **第 102 轮已补**：多维表格、画板、思维笔记编辑面板统一新增 Ctrl/Cmd+S 保存（仅在存在未保存变更时触发保存，并阻止浏览器默认另存网页）；多维表格撤销/重做提示补 `Ctrl+Z` / `Ctrl+Y`，三面板保存提示补 `· Ctrl+S`；三面板根容器补 `aria-busy`，加载态/错误态补 `role=status`/`role=alert` | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -833,6 +834,14 @@
 - `apps/web/src/components/media/pptx-edit-panel.tsx`：保存按钮包进 `Tooltip`（`保存为 PPT · Ctrl+S`）
 - 三编辑器根容器补 `aria-busy={loading || saving}`；加载态容器补 `role="status" aria-live="polite"`；错误条补 `role="alert"` 并统一为带 `border-destructive/20` 的浅红卡片
 - 验证：表格面板 6/6、文档撤销重做与查找替换 2 例、幻灯片撤销重做 1 例全部通过；三文件 Prettier 通过、ESLint 0 error（仅存量 warning）
+
+### 第一百零二轮落地（2026-12-30 追加）：多维表格/画板/思维笔记统一保存快捷键与状态语义
+
+- `apps/web/src/components/media/bitable-edit-panel.tsx`：快捷键处理补 Ctrl/Cmd+S（有未保存变更时调用保存，`preventDefault` + `stopPropagation`）；撤销/重做提示追加 `Ctrl+Z` / `Ctrl+Y`；保存按钮悬停提示 `保存 · Ctrl+S`；根容器补 `aria-busy={!doc && !error}`，错误块补 `role="alert"`，加载块补 `role="status" aria-live="polite"`
+- `apps/web/src/components/media/board-edit-panel.tsx`：根容器新增 `onKeyDown` 处理 Ctrl/Cmd+S 保存（仅 `dirty` 时触发），保存按钮接入 `Tooltip`（`保存 · Ctrl+S`），加载/错误返回块补 `role="status"` / `role="alert"`
+- `apps/web/src/components/media/mindnote-edit-panel.tsx`：同上，根容器补 Ctrl/Cmd+S 保存、保存按钮悬停提示、加载/错误态无障碍语义
+- 测试：`bitable-edit-panel.test.tsx` 撤销重用例改为 Ctrl+S 保存断言（1/1 通过）；`board-edit-panel.test.tsx` 新增「修改画板后 Ctrl+S 快捷键触发保存」用例（文件 2/2 通过）
+- 检查：三面板与两测试文件 Prettier 通过、ESLint 0 error
 
 ## 七、复现方式
 

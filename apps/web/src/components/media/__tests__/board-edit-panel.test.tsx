@@ -35,4 +35,21 @@ describe('BoardEditPanel 导出 SVG', () => {
     expect(text).toContain('viewBox=')
     expect(text).toContain('<title>路线图</title>')
   })
+
+  it('修改画板后 Ctrl+S 快捷键触发保存', async () => {
+    const doc = createBoardDoc('快捷键画板')
+    const file = new File([serializeBoard(doc)], '快捷键画板.iboard', { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BoardEditPanel
+        file={file}
+        name="快捷键画板.iboard"
+        onClose={() => undefined}
+        onSaved={onSaved}
+      />,
+    )
+    fireEvent.click(await screen.findByTestId('board-add-note'))
+    fireEvent.keyDown(screen.getByTestId('board-edit-panel'), { key: 's', ctrlKey: true })
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+  })
 })
