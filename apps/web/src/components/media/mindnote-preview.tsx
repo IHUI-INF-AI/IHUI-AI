@@ -1,0 +1,86 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import { Loading } from '@ihui/ui-react'
+import {
+  flattenMindNoteOutline,
+  parseMindNote,
+  type MindNoteDoc,
+} from './mindnote-model'
+
+interface MindNotePreviewProps {
+  readonly src: string
+  readonly className?: string
+}
+
+/** .imind 思维笔记只读预览：按大纲层级缩进展示节点文案。 */
+export function MindNotePreview({ src, className }: MindNotePreviewProps) {
+  const [doc, setDoc] = React.useState<MindNoteDoc | null>(null)
+  const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
+
+  React.useEffect(() => {
+    let cancelled = false
+    setDoc(null)
+    setError(null)
+    void (async () => {
+      try {
+        const response = await fetch(src, { credentials: 'include' })
+        if (!response.ok) throw new Error('LOAD_FAILED')
+        const parsed = parseMindNote(await response.text())
+        if (!cancelled) setDoc(parsed)
+      } catch (err) {
+        if (cancelled) return
+        setError(err instanceof Error && err.message.includes('不是有效') ? 'invalid' : 'load')
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [src])
+
+  if (error) {
+    return (
+      <div
+        data-testid="mindnote-preview-error"
+        className="flex flex-col items-center justify-center gap-2 rounded-lg border border-line-container p-8 text-center text-body text-muted-foreground"
+      >
+        <p>{error === 'invalid' ? '思维笔记文件格式无效' : '思维笔记加载失败'}</p>
+      </div>
+    )
+  }
+
+  if (!doc) {
+    return (
+      <div
+        data-testid="mindnote-preview-loading"
+        className="flex items-center justify-center gap-2 rounded-lg border border-line-container p-8 text-body text-muted-foreground"
+      >
+        <Loading iconOnly size="md" className="h-4 w-4" />
+        加载中…
+      </div>
+    )
+  }
+
+  const items = flattenMindNoteOutline(doc)
+  return (
+    <div
+      data-testid="mindnote-preview"
+      className={`flex flex-col gap-1 rounded-lg border border-line-container bg-background p-4 ${className ?? ''}`}
+    >
+      {items.map(({ node, depth, hasChildren }) => (
+        <div
+          key={node.id}
+          className="flex items-center gap-1 text-body text-foreground"
+          style={{ paddingLeft: 4 + depth * 18 }}
+        >
+          <span className="text-muted-foreground">{depth === 0 ? '◆' : hasChildren ? '▾' : '•'}</span>
+          <span>{node.text || '（空）'}</span>
+        </div>
+      ))}
+    </div>
+  )
+}

@@ -388,7 +388,9 @@ namespace IHUIWallpaper
         private const string WallpaperCss =
             "html:has(.wb-root) [data-global-topbar]{display:none!important}" +
             "html:has(.wb-root) nav.admin-workspace-nav{display:none!important}" +
-            "html:has(.wb-root) .wb-header [role=tablist]{display:none!important}";
+            "html:has(.wb-root) .wb-header [role=tablist]{display:none!important}" +
+            "html:has(.wb-root) .wb-scroll-host{scrollbar-width:none}" +
+            "html:has(.wb-root) .wb-scroll-host::-webkit-scrollbar{display:none!important}";
 
         private const string WallpaperCssScript =
             "(function(){var css='" + WallpaperCss + "';function add(){if(!document.documentElement)return false;" +
@@ -446,6 +448,8 @@ namespace IHUIWallpaper
 
                 if (Cfg.InjectToken)
                 {
+                    // 0) 大屏壁纸按 90% 页面缩放显示：1920x1080@150% 下可多露出一截面板，字号仍清晰
+                    _webView.ZoomFactor = 0.9;
                     // 1) 注入长效 cookie（仅 admin 模式）
                     string token = "";
                     try { token = File.ReadAllText(Program.TokenPath).Trim(); }
