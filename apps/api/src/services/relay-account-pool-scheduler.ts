@@ -606,11 +606,9 @@ const SWEEP_LOCK_TTL_MS = 10 * 60 * 1000
 
 /**
  * 号池换票主控开关(2026-12-29 收紧为显式开启,单一真相源)。
- *
- * WorkBuddy 等平台 refreshToken 是一次性轮换票:开发机镜像库、生产蓝绿实例、手工脚本
- * 只要任一非生产进程执行巡检/401 自愈/后台预热,就会与生产主控同时换票,后换的吃 401
- * 并被上游吊销整族。因此任何换票入口必须先过本开关:仅显式 1/on/true/yes/enabled 允许;
- * 未设/0/false/off/no/disabled 一律从机只读(失效方向=少刷,绝不误刷);单测进程放行。
+ * WorkBuddy 等平台 refreshToken 是一次性轮换票:非生产进程与生产主控同时换票,
+ * 后换的吃 401 并被上游吊销整族。仅显式 1/on/true/yes/enabled 允许换票;
+ * 未设/0/false/off/no/disabled 一律从机只读;单测进程放行。
  */
 export function accountPoolRefreshEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const raw = (env.RELAY_ACCOUNT_POOL_SWEEP_ENABLED ?? '').trim().toLowerCase()
