@@ -90,9 +90,10 @@ export function MainShell({ children }: { children: React.ReactNode }) {
     // WorkspacePortalScope(2026-12-28 根治):挂在本作用域下的 Dialog/Sheet/Drawer/SearchInput
     // 默认 portal 进卡片 [data-workspace-card],不再挂 document.body 按整窗定位/盖住 AI 面板与标签栏;
     // 全局弹层(登录/更新/通知)在本组件之外,仍走 document.body。不产生 DOM,不影响布局。
-    // 外层 wrapper:底部 + 右侧各 8px 间距(与 GlobalTopBar 顶部 8px + 左右 8px 互补,
-    // 共同构成 work-area 周围的 8px 视觉缓冲)。
-    // 顶部间距由 GlobalTopBar 内部 pt-2 提供(统一管理,与 8 方向 resize 区域避让对齐)。
+    // 外层 wrapper:底部 + 右侧各 8px 间距(与右侧工作区列容器的顶部 8px/窄屏 4px、
+    // 窗口左右侧避让共同构成 work-area 周围的 8px 视觉缓冲)。
+    // 顶部间距由不会消失的 #work-area-portal-root 统一承担(2026-12-29 根治:此前寄居在
+    // GlobalTopBar 内部 pt-2,隐藏/替换顶栏时顶部窄边会被一起顶没——现与顶栏渲染状态解耦)。
     // 左侧间距由 AISidePanel 容器 mr-1.5 (6px) 提供(打开态=面板右边缘到卡片左边缘 6px;
     // 关闭态=width=0 + mr-1.5 = 6px 占位),此处不再加 pl-2 避免叠加导致 14px 错乱。
     //

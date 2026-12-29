@@ -43,8 +43,8 @@ import './marketing-fonts.css'
  * - wrapper flex-1 min-h-0:在 GlobalShell 内容槽(flex 容器)中正确填充
  * - card flex-1 min-h-0:在 wrapper 中填充(扣除 pb-2 后的剩余高度)
  * - overflow-hidden:裁剪子元素溢出 + 保持圆角不被覆盖
- * - pb-2 pl-2 pr-2:跟 MainShell 完全一致(顶部间距由 GlobalTopBar 的 pt-2+h-9+pb-1.5=50px 提供,
- *   底部 8px + 左侧 8px + 右侧 8px 用 wrapper padding),确保 WebWorkPanel 的 mt-[50px] 在所有路由组都对齐
+ * - pb-2 pl-2 pr-2:跟 MainShell 完全一致(顶部间距由右侧工作区列容器 #work-area-portal-root 的 pt-1/pt-2
+ *   + 顶栏 h-9+pb-1.5 合计 50px 提供,底部 8px + 左侧 8px + 右侧 8px 用 wrapper padding),确保 WebWorkPanel 的 mt-[50px] 在所有路由组都对齐
  *   工作区卡片顶部
  */
 const MARKETING_TITLES: Record<LocaleKey, string> = {
