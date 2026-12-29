@@ -40,7 +40,7 @@ interface MemberRow {
   userId: string | null
   username: string
   nickname: string
-  role: 'viewer' | 'editor'
+  role: 'viewer' | 'editor' | 'manager'
   createdAt: string
 }
 
@@ -48,7 +48,7 @@ interface MemberRow {
 function FileMembersSection({ fileId }: { fileId: string }) {
   const [members, setMembers] = React.useState<MemberRow[] | null>(null)
   const [username, setUsername] = React.useState('')
-  const [role, setRole] = React.useState<'viewer' | 'editor'>('viewer')
+  const [role, setRole] = React.useState<'viewer' | 'editor' | 'manager'>('viewer')
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
@@ -123,10 +123,19 @@ function FileMembersSection({ fileId }: { fileId: string }) {
           data-testid="file-members-role"
           className="w-auto"
           value={role}
-          onChange={(e) => setRole(e.target.value === 'editor' ? 'editor' : 'viewer')}
+          onChange={(e) =>
+            setRole(
+              e.target.value === 'manager'
+                ? 'manager'
+                : e.target.value === 'editor'
+                  ? 'editor'
+                  : 'viewer',
+            )
+          }
         >
           <option value="viewer">只读</option>
           <option value="editor">可编辑</option>
+          <option value="manager">可管理成员</option>
         </NativeSelect>
         <Button size="sm" data-testid="file-members-add" disabled={busy || !username.trim()} onClick={() => void addMember()}>
           添加成员
@@ -149,7 +158,7 @@ function FileMembersSection({ fileId }: { fileId: string }) {
               <span className="truncate text-label text-foreground">
                 {member.nickname || member.username}
                 <span className="ml-2 text-muted-foreground">
-                  {member.role === 'editor' ? '可编辑' : '只读'}
+                  {member.role === 'manager' ? '可管理成员' : member.role === 'editor' ? '可编辑' : '只读'}
                 </span>
               </span>
               <Button
@@ -165,6 +174,7 @@ function FileMembersSection({ fileId }: { fileId: string }) {
           ))}
         </ul>
       )}
+      <FileMembersSection fileId={fileId} />
     </div>
   )
 }
@@ -375,7 +385,6 @@ export function FileSharePanel({ fileId }: { fileId: string }) {
           ))}
         </ul>
       )}
-      <FileMembersSection fileId={fileId} />
     </div>
   )
 }
