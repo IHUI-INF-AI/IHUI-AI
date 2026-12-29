@@ -48,6 +48,20 @@ DAEMON_STARVE_RESET_SEC = 5.0
 CREATE_NO_WINDOW = 0x08000000
 
 
+def raise_daemon_priority() -> None:
+    """计划任务默认以低于正常的优先级启动本守护，进而拖慢被控端编码；守护自身很轻，
+    启动即提升为 High，被控端子进程继承高优先级并会在 host.py 内再次自保。"""
+    try:
+        kernel32 = ctypes.windll.kernel32
+        # 64 位下必须用 HANDLE(c_void_p) 传递伪句柄 -1，否则会被截断成 32 位导致失败。
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel32.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+        kernel32.SetPriorityClass.restype = ctypes.c_int
+        kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), 0x00000080)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def now_text() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -444,6 +458,7 @@ def run_daemon() -> int:
 def main() -> int:
     if sys.platform != "win32":
         return 2
+    raise_daemon_priority()
     kernel32 = ctypes.windll.kernel32
     kernel32.SetLastError(0)
     mutex = kernel32.CreateMutexW(None, False, MUTEX_NAME)

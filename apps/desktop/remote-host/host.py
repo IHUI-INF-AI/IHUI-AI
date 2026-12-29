@@ -1845,19 +1845,35 @@ class CapturePipeline:
         except Exception:  # noqa: BLE001
             _has_cv2 = False
 
+        _stage = {
+            "prep": 0.0, "prep_max": 0.0,
+            "cursor": 0.0, "cursor_max": 0.0,
+            "av": 0.0, "av_max": 0.0,
+            "post": 0.0, "post_max": 0.0,
+        }
+
+        def _timed_draw(img, **kw):
+            _ct0 = time.perf_counter()
+            out = draw_cursor(img, **kw)
+            _cdt = (time.perf_counter() - _ct0) * 1000.0
+            _stage["cursor"] += _cdt
+            _stage["cursor_max"] = max(_stage["cursor_max"], _cdt)
+            return out
+
         def encode(frame):
             nonlocal pts, last_sent
+            _prep0 = time.perf_counter()
             if _has_cv2:
                 if need_scale:
                     small = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_AREA)
                     if not self.client_cursor:
-                        small = draw_cursor(small, scale=scale, inplace=True, monitor=self.monitor)
+                        small = _timed_draw(small, scale=scale, inplace=True, monitor=self.monitor)
                     yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
                     vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
                 else:
                     small = np.array(frame, copy=True)
                     if not self.client_cursor:
-                        small = draw_cursor(small, inplace=True, monitor=self.monitor)
+                        small = _timed_draw(small, inplace=True, monitor=self.monitor)
                     yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
                     vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
             else:
@@ -1870,9 +1886,18 @@ class CapturePipeline:
                 if need_scale:
                     # PyAV 走 sws_scale 直接缩放并转 yuv420p，比 numpy 切片再转更省
                     vf = vf.reformat(width=out_w, height=out_h, format="yuv420p")
+            _prep = (time.perf_counter() - _prep0) * 1000.0
+            _stage["prep"] += _prep
+            _stage["prep_max"] = max(_stage["prep_max"], _prep)
             vf.pts = pts
             pts += 1
-            for packet in ctx.encode(vf):
+            _av0 = time.perf_counter()
+            _packets = list(ctx.encode(vf))
+            _av = (time.perf_counter() - _av0) * 1000.0
+            _stage["av"] += _av
+            _stage["av_max"] = max(_stage["av_max"], _av)
+            _post0 = time.perf_counter()
+            for packet in _packets:
                 data = bytes(packet)
                 nalus = split_annexb(data)
                 if not self.sent_ready:
@@ -1913,6 +1938,9 @@ class CapturePipeline:
                         pass
                 last_sent = time.time()
                 self._notify_frame()
+            _post = (time.perf_counter() - _post0) * 1000.0
+            _stage["post"] += _post
+            _stage["post_max"] = max(_stage["post_max"], _post)
         encode(first)
 
         # 绝对时钟排程：Windows 上 time.sleep 每次会多睡约 0.8ms，
@@ -1920,18 +1948,26 @@ class CapturePipeline:
         # 用固定 deadline 推进可把平均周期拉回 16.67ms 真 60fps。
         next_tick = time.perf_counter()
         empty_grabs = 0
+        _diag_t0 = time.monotonic()
+        _diag = {"n": 0, "grab_ms": 0.0, "grab_max": 0.0, "enc_ms": 0.0, "enc_max": 0.0, "none": 0}
         try:
             while self.running:
                 # DXGI 只在桌面有变化时返回新帧；静屏时必须继续用上一帧按 60fps 节拍补发，
                 # 否则控制端会饿帧，帧率掉到 17–40 且角标来回跳（2026-12-22 真机实测）。
                 frame = None
+                _tg0 = time.perf_counter()
                 try:
                     frame = grab()
                 except Exception as exc:  # noqa: BLE001 - 锁屏/切桌面会触发 DXGI access loss
                     if not switch_to_gdi(f"抓屏异常（{type(exc).__name__}: {exc}）"):
                         time.sleep(0.2)
                     continue
+                _tg = (time.perf_counter() - _tg0) * 1000.0
+                _diag["grab_ms"] += _tg
+                _diag["grab_max"] = max(_diag["grab_max"], _tg)
+                _diag["n"] += 1
                 if frame is None:
+                    _diag["none"] += 1
                     empty_grabs += 1
                     if using == "dxgi" and empty_grabs >= max(30, self.fps * 2):
                         empty_grabs = 0
@@ -1940,10 +1976,14 @@ class CapturePipeline:
                     empty_grabs = 0
                     last_frame = frame
                 if last_frame is not None:
+                    _te0 = time.perf_counter()
                     try:
                         encode(last_frame)
                     except Exception as exc:  # noqa: BLE001 - 单帧失败不该整条流崩掉
                         print(f"[host] 编码异常：{exc}", flush=True)
+                    _te = (time.perf_counter() - _te0) * 1000.0
+                    _diag["enc_ms"] += _te
+                    _diag["enc_max"] = max(_diag["enc_max"], _te)
                 next_tick += interval
                 now = time.perf_counter()
                 rest = next_tick - now
@@ -1952,6 +1992,29 @@ class CapturePipeline:
                 elif now - next_tick > interval * 2:
                     # 严重落后（例如系统卡顿超过两帧）时重新对齐，避免连追造成雪崩
                     next_tick = now
+                _dn = _diag["n"]
+                _dnow = time.monotonic()
+                if _dn and _dnow - _diag_t0 >= 5.0:
+                    _dt = max(0.001, _dnow - _diag_t0)
+                    print(
+                        f"[host] 采集诊断 backend={'gdi' if using == 'gdi' else 'dxgi'} n={_dn} "
+                        f"loop_fps={_dn / _dt:.1f} grab_avg={_diag['grab_ms'] / _dn:.0f}ms "
+                        f"grab_max={_diag['grab_max']:.0f}ms enc_avg={_diag['enc_ms'] / _dn:.0f}ms "
+                        f"enc_max={_diag['enc_max']:.0f}ms none={_diag['none']} "
+                        f"prep_avg={_stage['prep'] / _dn:.0f}ms prep_max={_stage['prep_max']:.0f}ms "
+                        f"cursor_avg={_stage['cursor'] / _dn:.0f}ms cursor_max={_stage['cursor_max']:.0f}ms "
+                        f"av_avg={_stage['av'] / _dn:.0f}ms av_max={_stage['av_max']:.0f}ms "
+                        f"post_avg={_stage['post'] / _dn:.0f}ms post_max={_stage['post_max']:.0f}ms",
+                        flush=True,
+                    )
+                    _diag_t0 = _dnow
+                    _diag = {"n": 0, "grab_ms": 0.0, "grab_max": 0.0, "enc_ms": 0.0, "enc_max": 0.0, "none": 0}
+                    _stage = {
+                        "prep": 0.0, "prep_max": 0.0,
+                        "cursor": 0.0, "cursor_max": 0.0,
+                        "av": 0.0, "av_max": 0.0,
+                        "post": 0.0, "post_max": 0.0,
+                    }
         finally:
             try:
                 ctx.close()
@@ -4360,11 +4423,32 @@ def ensure_p2p_firewall() -> None:
     )
 
 
+def raise_process_priority() -> None:
+    """2026-12-29 生产实修：计划任务默认以低于正常的优先级拉起守护进程，被控端继承
+    BelowNormal 后，整机构建/杀毒等正常优先级负载一突发，采集与 x264 编码线程就会被
+    饿住 1~5 秒，画面掉到 0.5~8fps。被控端自身只占几个百分点 CPU，启动即提升为 High，
+    确保无论由谁拉起、继承了什么优先级，都能及时调度编码线程。"""
+    try:
+        kernel32 = ctypes.windll.kernel32
+        # 必须显式声明 64 位伪句柄类型：不声明时 GetCurrentProcess 的 -1 会被截成
+        # 32 位 0xFFFFFFFF，SetPriorityClass 报参数/句柄无效、优先级提不上去。
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        kernel32.SetPriorityClass.restype = wintypes.BOOL
+        if kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), 0x00000080):
+            print("[host] 进程优先级已提升为 High", flush=True)
+        else:
+            print(f"[host] 提升进程优先级失败 code={ctypes.get_last_error() or kernel32.GetLastError()}", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[host] 提升进程优先级异常：{exc}", flush=True)
+
+
 def main() -> int:
     # 2026-12-29 生产实修：先把 stdout/stderr 换成有界异步队列，任何线程的
     # print 都不再同步写磁盘。部署构建把磁盘打满时，旧同步写日志会把主事件
     # 循环卡在文件写入里几十秒甚至数分钟，心跳/WS 全停，看门狗退出也卡住。
     install_nonblocking_stdio()
+    raise_process_priority()
     # 启动即更新共享内存心跳，便于守护区分“启动很慢但还活着”和“从未启动”；
     # 真正的事件循环心跳由 serve_forever 的常驻协程按 0.5 秒续写。
     touch_loop_heartbeat()
