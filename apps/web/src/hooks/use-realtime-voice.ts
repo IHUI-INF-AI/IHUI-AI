@@ -279,6 +279,31 @@ function clearStoredBackgroundWatchPreference(): void {
   }
 }
 
+/** 实时语音静音偏好本地存储键前缀:按账号记住上次选择,跨语音会话/页面重载恢复 */
+export const REALTIME_VOICE_MUTED_STORAGE_PREFIX = 'ihui-realtime-voice-muted:'
+
+function readStoredVoiceMutedPreference(ownerId: string = currentAuthOwnerId()): boolean {
+  if (typeof window === 'undefined' || !ownerId) return false
+  try {
+    return window.localStorage.getItem(`${REALTIME_VOICE_MUTED_STORAGE_PREFIX}${ownerId}`) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeStoredVoiceMutedPreference(
+  muted: boolean,
+  ownerId: string = currentAuthOwnerId(),
+): void {
+  if (typeof window === 'undefined' || !ownerId) return
+  try {
+    const key = `${REALTIME_VOICE_MUTED_STORAGE_PREFIX}${ownerId}`
+    window.localStorage.setItem(key, muted ? '1' : '0')
+  } catch {
+    /* 存储不可用时只保留当前内存态,不阻断静音切换 */
+  }
+}
+
 function useRealtimeVoiceController(
   options: {
     onTurnEnd?: (metrics: VoiceTurnMetrics) => void
@@ -298,12 +323,12 @@ function useRealtimeVoiceController(
   const [volume, setVolume] = React.useState(0)
   /** 当前正在播的那一句(segment_start 下发),用于"它正在说什么" */
   const [speakingText, setSpeakingText] = React.useState('')
-  const [muted, setMuted] = React.useState(false)
+  const authOwnerId = useAuthStore((s) => (typeof s.user?.id === 'string' ? s.user.id : ''))
+  const [muted, setMuted] = React.useState(() => readStoredVoiceMutedPreference(authOwnerId))
   const [screenWatch, setScreenWatch] = React.useState<DesktopHudScreenWatch>({
     enabled: false,
     focusWindow: '',
   })
-  const authOwnerId = useAuthStore((s) => (typeof s.user?.id === 'string' ? s.user.id : ''))
   // 只恢复当前登录账号显式记住的后台看屏偏好;默认仍关闭,没有存储记录时不会自动开启。
   const [initialBackgroundWatch] = React.useState(() =>
     enabled
@@ -435,15 +460,28 @@ function useRealtimeVoiceController(
   /** 多屏持续看屏轮询:记录活动屏总数与下一拍要取的显式序号(undefined=跟随前台屏)。 */
   const watchDisplayCountRef = React.useRef<number | undefined>(undefined)
   const watchNextDisplayRef = React.useRef<number | undefined>(undefined)
-  const mutedRef = React.useRef(false)
-  const applyMuted = React.useCallback((next: boolean) => {
-    mutedRef.current = next
-    setMuted(next)
-    if (next) {
+  const mutedRef = React.useRef(muted)
+  const applyMuted = React.useCallback(
+    (next: boolean) => {
+      mutedRef.current = next
+      setMuted(next)
+      writeStoredVoiceMutedPreference(next, authOwnerId)
+      if (next) {
+        volumeRef.current = 0
+        loudFramesRef.current = 0
+      }
+    },
+    [authOwnerId],
+  )
+  React.useEffect(() => {
+    const stored = readStoredVoiceMutedPreference(authOwnerId)
+    mutedRef.current = stored
+    setMuted(stored)
+    if (stored) {
       volumeRef.current = 0
       loudFramesRef.current = 0
     }
-  }, [])
+  }, [authOwnerId])
   /** 播放侧电平表:它说话时球要跟着自己的声音起伏,不能读麦克风(那时用户是静默的) */
   const analyserRef = React.useRef<AnalyserNode | null>(null)
 
@@ -560,7 +598,7 @@ function useRealtimeVoiceController(
     voiceMuteUnlistenRef.current = null
     voiceTextUnlistenRef.current?.()
     voiceTextUnlistenRef.current = null
-    applyMuted(false)
+    // 静音偏好跨会话保留,不在结束时强制取消静音;下次开语音仍按上次选择。
     clientRef.current?.close({ keepScreenContinuity })
     clientRef.current = null
     if (!keepCapture) {
@@ -591,7 +629,7 @@ function useRealtimeVoiceController(
       stateRef.current = 'idle'
       setState('idle')
     }
-  }, [applyMuted, clearReconnectTimer, stopAllAudio])
+  }, [clearReconnectTimer, stopAllAudio])
 
   /** 异常断开后的有界自动重连:保留用户开启看屏的意图与当前对话文本,退避耗尽才报错。 */
   const scheduleReconnect = React.useCallback(() => {
@@ -896,7 +934,6 @@ function useRealtimeVoiceController(
           setTranscript('')
           setReply('')
           if (!keepBackgroundWatch) setScreenWatch({ enabled: false, focusWindow: '' })
-          applyMuted(false)
         } else {
           setErrorText('')
         }

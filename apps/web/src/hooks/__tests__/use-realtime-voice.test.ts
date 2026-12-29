@@ -22,6 +22,7 @@ import {
   useRealtimeVoice,
   REALTIME_VOICE_FRAME_BYTES,
   REALTIME_VOICE_BACKGROUND_WATCH_STORAGE_KEY,
+  REALTIME_VOICE_MUTED_STORAGE_PREFIX,
   VOICE_WATCH_ACTIVE_INTERVAL_MS,
   VOICE_WATCH_IDLE_INTERVAL_MS,
   VOICE_WATCH_STREAM_POLL_MS,
@@ -445,6 +446,42 @@ describe('useRealtimeVoice', () => {
     expect(sock.readyState).toBe(1)
     act(() => result.current.toggleMute())
     expect(result.current.muted).toBe(false)
+  })
+
+  it('静音状态跨语音会话与页面重载记忆，按账号隔离', async () => {
+    const first = renderHook(() => useRealtimeVoice())
+    await act(async () => {
+      await first.result.current.start()
+    })
+    act(() => first.result.current.toggleMute())
+    expect(first.result.current.muted).toBe(true)
+    expect(window.localStorage.getItem(`${REALTIME_VOICE_MUTED_STORAGE_PREFIX}u-test`)).toBe('1')
+    act(() => first.result.current.stop())
+    expect(first.result.current.muted).toBe(true)
+    await act(async () => {
+      await first.result.current.start()
+    })
+    expect(first.result.current.muted).toBe(true)
+
+    // 模拟 WebView 重载：重新挂载仍恢复上次静音选择。
+    act(() => first.unmount())
+    const reloaded = renderHook(() => useRealtimeVoice())
+    expect(reloaded.result.current.muted).toBe(true)
+    await act(async () => {
+      await reloaded.result.current.start()
+    })
+    expect(reloaded.result.current.muted).toBe(true)
+    const sock = FakeSocket.instances[FakeSocket.instances.length - 1]!
+    expect(sock.readyState).toBe(1)
+    act(() => reloaded.result.current.stop())
+
+    // 换账号不继承上一位用户的静音选择。
+    act(() => reloaded.unmount())
+    authUserRef.current = { id: 'u-other' }
+    const other = renderHook(() => useRealtimeVoice())
+    expect(other.result.current.muted).toBe(false)
+    act(() => other.unmount())
+    authUserRef.current = { id: 'u-test' }
   })
 
   it('stt / final / turn_end 依次落到状态、正文与指标', async () => {
