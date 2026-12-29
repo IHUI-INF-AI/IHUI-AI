@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 32 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 33 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -42,6 +42,7 @@
 | 30 | 多维表格「机器人 / 插件」第一刀：自动化机器人通知动作（模型层） | 见下方第三十轮 |
 | 31 | 机器人 / 插件第二刀：自动化面板「机器人通知」动作 UI | 见下方第三十一轮 |
 | 32 | 思维笔记第一刀：`.imind` 思维笔记模型（树形大纲 + 单测） | 见下方第三十二轮 |
+| 33 | 思维笔记第二刀：`.imind` 文件类型注册 + 新建入口 + 只读大纲预览 | 见下方第三十三轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -354,6 +355,15 @@
 - 新增 `apps/web/src/components/media/mindnote-model.ts`：`MindNoteDoc` / `MindNoteNode` 树形大纲模型（JSON version=1），上限 2000 节点/深度 32/文案 500 字；`createMindNoteDoc`、`serializeMindNote`、`parseMindNote`、`addMindNoteChild`、`updateMindNoteText`、`removeMindNoteNode`、`toggleMindNoteCollapsed`、`indentMindNoteNode`、`outdentMindNoteNode`、`flattenMindNoteOutline`
 - 测试：新增 `mindnote-model.test.ts`（创建/编辑/缩进反缩进/折叠/删除/序列化往返），1/1 通过；ESLint 0 error
 - 未做：`.imind` 文件类型注册（新建对话框/预览分发/图标）与 Web/RN 大纲编辑器 UI（下一刀）
+
+### 第三十三轮落地（2026-12-29 续）：思维笔记第二刀（`.imind` 类型注册与只读预览）
+
+- `file-preview-kind.ts`：PreviewKind 新增 `mindnote`，新增 `MINDNOTE_EXTS = {imind}`，`previewKindOf` 识别 `.imind`
+- 新增 `mindnote-preview.tsx`：拉取 `.imind` JSON → `parseMindNote` → `flattenMindNoteOutline` 按层级缩进只读渲染（加载/错误态）
+- `universal-file-preview.tsx`：新增 `mindnote` 分支接 `MindNotePreview`
+- `create-office-file-dialog.tsx`：新建类型加「思维笔记」选项（ListTree 图标），创建时用 `createMindNoteDoc` + `serializeMindNote` 生成 `.imind` 字节上传（与 `.ibase` 同路径）
+- 检查：4 个改动文件 ESLint 0 error（对话框内 autoFocus 为存量报错）；对话框 5 例 + 思维笔记模型 1 例共 6/6 通过
+- 未做：大纲编辑器写回 UI、RN 端思维笔记屏
 
 ## 七、复现方式
 
