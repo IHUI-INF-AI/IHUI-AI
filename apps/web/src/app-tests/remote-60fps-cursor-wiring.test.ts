@@ -37,6 +37,6 @@ describe('远程控制 60 帧 + 单光标接线锁（2026-12-29 李总实报）'
     expect(host).toContain('def monitor_bounds(')
     expect(host).toContain('client_cursor')
     expect(host).toContain('if not self.client_cursor:')
-    expect(host).toMatch(/os\.environ\.get\("IHUI_REMOTE_P2P",\s*"1"\)/)
+    expect(host).toMatch(/os\.environ\.get\("IHUI_REMOTE_P2P",\s*"0"\)/)
   })
 })

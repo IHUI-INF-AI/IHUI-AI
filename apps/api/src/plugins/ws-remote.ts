@@ -298,10 +298,19 @@ function forgetDevice(userId: string, room: DeviceRoom): void {
   if (map.size === 0) devicesByUser.delete(userId)
 }
 
+/**
+ * 控制端发送背压上限（约 0.25 秒 @ 8Mbps / 0.07 秒 @ 30Mbps）。
+ * ws 的 send 只是写进 Node 进程内发送缓冲；手机端链路抖动或解码变慢时若不设上限，
+ * 旧帧会越积越多，表现为码率看着正常、画面却延迟数秒且帧率掉到 30 左右。
+ * 超限时直接丢弃当前视频帧（fMP4 分片/整帧都是独立消息），保住低延迟和后续最新画面。
+ */
+const VIEWER_SEND_BUFFER_LIMIT = 512 * 1024
+
 /** 把整帧发给所有控制端（原协议：9 字节头 + 负载），控制端无需感知分片。 */
 function broadcastFrame(room: DeviceRoom, frame: Buffer): void {
   for (const viewer of room.viewers) {
     if (viewer.readyState !== 1) continue
+    if (viewer.bufferedAmount > VIEWER_SEND_BUFFER_LIMIT) continue
     try {
       viewer.send(frame, { binary: true })
     } catch {

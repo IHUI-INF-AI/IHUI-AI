@@ -1301,7 +1301,7 @@ class CursorOverlay:
             h, w = self._rgba.shape[:2]
             nw = max(1, int(round(w * scale)))
             nh = max(1, int(round(h * scale)))
-            self._scaled = cv2.resize(self._rgba, (nw, nh), interpolation=cv2.INTER_AREA)
+            self._scaled = cv2.resize(self._rgba, (nw, nh), interpolation=cv2.INTER_LINEAR)
             self._scaled_hot = (
                 int(round(self._hot[0] * scale)),
                 int(round(self._hot[1] * scale)),
@@ -1840,64 +1840,108 @@ class CapturePipeline:
         # 只能到 47fps；改走 cv2 缩放 + I420 + 光标直接画在小图上（~5.7ms/帧含编码），
         # 预览/远控都能稳定贴住 60fps。cv2 不可用时回落 PyAV reformat。
         try:
-            import cv2  # noqa: F401
+            import cv2
             _has_cv2 = True
         except Exception:  # noqa: BLE001
             _has_cv2 = False
 
-        _stage = {
-            "prep": 0.0, "prep_max": 0.0,
-            "cursor": 0.0, "cursor_max": 0.0,
-            "av": 0.0, "av_max": 0.0,
-            "post": 0.0, "post_max": 0.0,
-        }
+        enc_q: queue.Queue = queue.Queue(maxsize=3)
+        avcc_state = {"tick": 0, "since": time.time(), "dropped": 0}
+        worker_thread: threading.Thread | None = None
 
-        def _timed_draw(img, **kw):
-            _ct0 = time.perf_counter()
-            out = draw_cursor(img, **kw)
-            _cdt = (time.perf_counter() - _ct0) * 1000.0
-            _stage["cursor"] += _cdt
-            _stage["cursor_max"] = max(_stage["cursor_max"], _cdt)
-            return out
+        def avcc_worker() -> None:
+            while True:
+                item = enc_q.get()
+                if item is None:
+                    break
+                frame_pts, yuv = item
+                try:
+                    vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
+                    vf.pts = frame_pts
+                    for packet in ctx.encode(vf):
+                        data = bytes(packet)
+                        nalus = split_annexb(data)
+                        if not self.sent_ready:
+                            sps = next((x for x in nalus if x and (x[0] & 0x1F) == 7), None)
+                            pps = next((x for x in nalus if x and (x[0] & 0x1F) == 8), None)
+                            if sps and pps:
+                                avcc = base64.b64encode(build_avcc(sps, pps)).decode()
+                                profile = f"avc1.{sps[1]:02X}{sps[2]:02X}{sps[3]:02X}"
+                                self.ready_info.put(
+                                    {
+                                        "type": "ready",
+                                        "codec": profile,
+                                        "description": avcc,
+                                        # 手机端原生预览解码器需要编码后的真实宽高来建 MediaCodec
+                                        "width": out_w,
+                                        "height": out_h,
+                                    }
+                                )
+                                self.sent_ready = True
+                        if not self.sent_ready:
+                            continue
+                        payload = to_avcc([x for x in nalus if x and (x[0] & 0x1F) not in (7, 8, 9)])
+                        if not payload:
+                            continue
+                        key = bool(packet.is_keyframe)
+                        header = bytes([1 if key else 0]) + int(time.time() * 1000).to_bytes(8, "little")
+                        try:
+                            self.frames.put_nowait(header + payload)
+                            self._notify_frame()
+                        except queue.Full:
+                            pass
+                    avcc_state["tick"] += 1
+                    if avcc_state["tick"] % 60 == 0:
+                        now = time.time()
+                        span = now - avcc_state["since"]
+                        if span > 0:
+                            extra = f"，排队丢帧 {avcc_state['dropped']}" if avcc_state["dropped"] else ""
+                            print(
+                                f"[host] AVCC 实测编码 {60 / span:.1f} fps（{span:.2f}s / 60 帧{extra}）",
+                                flush=True,
+                            )
+                        avcc_state["since"] = now
+                        avcc_state["dropped"] = 0
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[host] 编码异常：{exc}", flush=True)
 
         def encode(frame):
-            nonlocal pts, last_sent
-            _prep0 = time.perf_counter()
+            nonlocal pts
             if _has_cv2:
                 if need_scale:
-                    small = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_AREA)
+                    small = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_LINEAR)
                     if not self.client_cursor:
-                        small = _timed_draw(small, scale=scale, inplace=True, monitor=self.monitor)
-                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
-                    vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
-                else:
+                        small = draw_cursor(small, scale=scale, inplace=True, monitor=self.monitor)
+                elif not self.client_cursor:
                     small = np.array(frame, copy=True)
-                    if not self.client_cursor:
-                        small = _timed_draw(small, inplace=True, monitor=self.monitor)
-                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
-                    vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
-            else:
-                # dxcam 给的是复用缓存帧，先落一份新数组；光标在这份新数组上原地叠加，
-                # 省掉光标段每帧再整帧拷贝一份（约 11MB）的开销。
-                frame = np.array(frame, copy=True)
-                if not self.client_cursor:
-                    frame = draw_cursor(frame, inplace=True, monitor=self.monitor)
-                vf = av.VideoFrame.from_ndarray(frame, format="rgb24")
-                if need_scale:
-                    # PyAV 走 sws_scale 直接缩放并转 yuv420p，比 numpy 切片再转更省
-                    vf = vf.reformat(width=out_w, height=out_h, format="yuv420p")
-            _prep = (time.perf_counter() - _prep0) * 1000.0
-            _stage["prep"] += _prep
-            _stage["prep_max"] = max(_stage["prep_max"], _prep)
+                    small = draw_cursor(small, inplace=True, monitor=self.monitor)
+                else:
+                    small = frame
+                yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                item = (pts, yuv)
+                pts += 1
+                if enc_q.full():
+                    try:
+                        enc_q.get_nowait()
+                        avcc_state["dropped"] += 1
+                    except queue.Empty:
+                        pass
+                try:
+                    enc_q.put_nowait(item)
+                except queue.Full:
+                    avcc_state["dropped"] += 1
+                return
+            # 无 cv2 时保留同步 PyAV 路径（极少见，缺 opencv 的环境）
+            frame = np.array(frame, copy=True)
+            if not self.client_cursor:
+                frame = draw_cursor(frame, inplace=True, monitor=self.monitor)
+            vf = av.VideoFrame.from_ndarray(frame, format="rgb24")
+            if need_scale:
+                # PyAV 走 sws_scale 直接缩放并转 yuv420p，比 numpy 切片再转更省
+                vf = vf.reformat(width=out_w, height=out_h, format="yuv420p")
             vf.pts = pts
             pts += 1
-            _av0 = time.perf_counter()
-            _packets = list(ctx.encode(vf))
-            _av = (time.perf_counter() - _av0) * 1000.0
-            _stage["av"] += _av
-            _stage["av_max"] = max(_stage["av_max"], _av)
-            _post0 = time.perf_counter()
-            for packet in _packets:
+            for packet in ctx.encode(vf):
                 data = bytes(packet)
                 nalus = split_annexb(data)
                 if not self.sent_ready:
@@ -1911,7 +1955,6 @@ class CapturePipeline:
                                 "type": "ready",
                                 "codec": profile,
                                 "description": avcc,
-                                # 手机端原生预览解码器需要编码后的真实宽高来建 MediaCodec
                                 "width": out_w,
                                 "height": out_h,
                             }
@@ -1924,23 +1967,15 @@ class CapturePipeline:
                     continue
                 key = bool(packet.is_keyframe)
                 header = bytes([1 if key else 0]) + int(time.time() * 1000).to_bytes(8, "little")
-                item = header + payload
                 try:
-                    self.frames.put_nowait(item)
+                    self.frames.put_nowait(header + payload)
+                    self._notify_frame()
                 except queue.Full:
-                    try:
-                        self.frames.get_nowait()
-                    except queue.Empty:
-                        pass
-                    try:
-                        self.frames.put_nowait(item)
-                    except queue.Full:
-                        pass
-                last_sent = time.time()
-                self._notify_frame()
-            _post = (time.perf_counter() - _post0) * 1000.0
-            _stage["post"] += _post
-            _stage["post_max"] = max(_stage["post_max"], _post)
+                    pass
+
+        if _has_cv2:
+            worker_thread = threading.Thread(target=avcc_worker, name="ihui-capture-encode", daemon=True)
+            worker_thread.start()
         encode(first)
 
         # 绝对时钟排程：Windows 上 time.sleep 每次会多睡约 0.8ms，
@@ -1948,26 +1983,18 @@ class CapturePipeline:
         # 用固定 deadline 推进可把平均周期拉回 16.67ms 真 60fps。
         next_tick = time.perf_counter()
         empty_grabs = 0
-        _diag_t0 = time.monotonic()
-        _diag = {"n": 0, "grab_ms": 0.0, "grab_max": 0.0, "enc_ms": 0.0, "enc_max": 0.0, "none": 0}
         try:
             while self.running:
                 # DXGI 只在桌面有变化时返回新帧；静屏时必须继续用上一帧按 60fps 节拍补发，
                 # 否则控制端会饿帧，帧率掉到 17–40 且角标来回跳（2026-12-22 真机实测）。
                 frame = None
-                _tg0 = time.perf_counter()
                 try:
                     frame = grab()
                 except Exception as exc:  # noqa: BLE001 - 锁屏/切桌面会触发 DXGI access loss
                     if not switch_to_gdi(f"抓屏异常（{type(exc).__name__}: {exc}）"):
                         time.sleep(0.2)
                     continue
-                _tg = (time.perf_counter() - _tg0) * 1000.0
-                _diag["grab_ms"] += _tg
-                _diag["grab_max"] = max(_diag["grab_max"], _tg)
-                _diag["n"] += 1
                 if frame is None:
-                    _diag["none"] += 1
                     empty_grabs += 1
                     if using == "dxgi" and empty_grabs >= max(30, self.fps * 2):
                         empty_grabs = 0
@@ -1976,14 +2003,10 @@ class CapturePipeline:
                     empty_grabs = 0
                     last_frame = frame
                 if last_frame is not None:
-                    _te0 = time.perf_counter()
                     try:
                         encode(last_frame)
                     except Exception as exc:  # noqa: BLE001 - 单帧失败不该整条流崩掉
                         print(f"[host] 编码异常：{exc}", flush=True)
-                    _te = (time.perf_counter() - _te0) * 1000.0
-                    _diag["enc_ms"] += _te
-                    _diag["enc_max"] = max(_diag["enc_max"], _te)
                 next_tick += interval
                 now = time.perf_counter()
                 rest = next_tick - now
@@ -1992,30 +2015,18 @@ class CapturePipeline:
                 elif now - next_tick > interval * 2:
                     # 严重落后（例如系统卡顿超过两帧）时重新对齐，避免连追造成雪崩
                     next_tick = now
-                _dn = _diag["n"]
-                _dnow = time.monotonic()
-                if _dn and _dnow - _diag_t0 >= 5.0:
-                    _dt = max(0.001, _dnow - _diag_t0)
-                    print(
-                        f"[host] 采集诊断 backend={'gdi' if using == 'gdi' else 'dxgi'} n={_dn} "
-                        f"loop_fps={_dn / _dt:.1f} grab_avg={_diag['grab_ms'] / _dn:.0f}ms "
-                        f"grab_max={_diag['grab_max']:.0f}ms enc_avg={_diag['enc_ms'] / _dn:.0f}ms "
-                        f"enc_max={_diag['enc_max']:.0f}ms none={_diag['none']} "
-                        f"prep_avg={_stage['prep'] / _dn:.0f}ms prep_max={_stage['prep_max']:.0f}ms "
-                        f"cursor_avg={_stage['cursor'] / _dn:.0f}ms cursor_max={_stage['cursor_max']:.0f}ms "
-                        f"av_avg={_stage['av'] / _dn:.0f}ms av_max={_stage['av_max']:.0f}ms "
-                        f"post_avg={_stage['post'] / _dn:.0f}ms post_max={_stage['post_max']:.0f}ms",
-                        flush=True,
-                    )
-                    _diag_t0 = _dnow
-                    _diag = {"n": 0, "grab_ms": 0.0, "grab_max": 0.0, "enc_ms": 0.0, "enc_max": 0.0, "none": 0}
-                    _stage = {
-                        "prep": 0.0, "prep_max": 0.0,
-                        "cursor": 0.0, "cursor_max": 0.0,
-                        "av": 0.0, "av_max": 0.0,
-                        "post": 0.0, "post_max": 0.0,
-                    }
         finally:
+            if worker_thread is not None:
+                try:
+                    while True:
+                        try:
+                            enc_q.get_nowait()
+                        except queue.Empty:
+                            break
+                    enc_q.put_nowait(None)
+                except Exception:  # noqa: BLE001
+                    pass
+                worker_thread.join(timeout=1.5)
             try:
                 ctx.close()
             except Exception:  # noqa: BLE001
@@ -2056,7 +2067,7 @@ class CapturePipeline:
                 arr = np.frombuffer(raw.rgb, dtype=np.uint8).reshape((h, w, 3))
                 if _has_cv2:
                     small = (
-                        cv2.resize(arr, (out_w, out_h), interpolation=cv2.INTER_AREA)
+                        cv2.resize(arr, (out_w, out_h), interpolation=cv2.INTER_LINEAR)
                         if need_scale
                         else np.array(arr, copy=True)
                     )
@@ -2229,7 +2240,7 @@ class Fmp4Pipeline:
         self.bitrate_mbps = float(bitrate_mbps)
         self.monitor = max(0, int(monitor))
         self.client_cursor = bool(client_cursor)
-        self.frames: queue.Queue = queue.Queue(maxsize=240)
+        self.frames: queue.Queue = queue.Queue(maxsize=8)
         self.ready_info: queue.Queue = queue.Queue(maxsize=1)
         self.splitter = Fmp4Splitter()
         self.dump_n = 0
@@ -2352,6 +2363,137 @@ class Fmp4Pipeline:
             return
         self._run_dxgi()
 
+    def _publish_ready_and_chunks(self, stream, sink: Fmp4Sink) -> None:
+        """把 muxer 吐出的完整分片交给发送队列；首片补发一次解码参数。"""
+        for data in self.splitter.feed(sink.drain()):
+            # ready 只发一次：ready_info 被 pump 取走后队列就空了，如果只看
+            # “队列空不空”来判定，每一帧都会补发一个 ready，控制端会不停重建
+            # MediaSource 把已经排队的初始化段丢掉，画面永远出不来。
+            if not self.ready_sent:
+                extra = bytes(stream.codec_context.extradata or b"")
+                # extradata 有两种形态：Annex-B（00 00 00 01 67 <profile><compat><level>…）
+                # 或 AVCC（01 <profile><compat><level> …）。codec 串必须与真实 SPS 一致，
+                # 否则 MSE 的 isTypeSupported 与 appendBuffer 都会失败。
+                codec = "avc1.42E01E"
+                if extra[:4] == b"\x00\x00\x00\x01" and len(extra) >= 8:
+                    codec = f"avc1.{extra[5]:02X}{extra[6]:02X}{extra[7]:02X}"
+                elif extra[:1] == b"\x01" and len(extra) >= 4:
+                    codec = f"avc1.{extra[1]:02X}{extra[2]:02X}{extra[3]:02X}"
+                print(f"[host] fMP4 codec={codec} extradata[{len(extra)}]={extra[:12].hex()}", flush=True)
+                self.ready_info.put({"type": "ready", "codec": codec, "description": "", "transport": "fmp4"})
+                self.ready_sent = True
+            self._push(data)
+
+    def _run_cv2_loop(self, get_frame, w: int, h: int) -> bool:
+        """抓屏+RGB→I420 与 NVENC 编码分两线程重叠，让原画 3440×1440 也贴住 60fps。
+
+        单线程里 dxcam 抓屏 ~5ms + cv2 转 I420 ~4ms + PyAV/NVENC ~7ms 会超过 16.7ms；
+        把抓屏转码和编码重叠后生产者/消费者各自都在 16.7ms 以内，成本降到近一半。
+        队列只留 3 帧并丢旧帧，避免编码/网络抖动时把延迟越积越大。
+        """
+        try:
+            import cv2
+        except Exception as exc:  # noqa: BLE001
+            print(f"[host] fMP4 cv2 不可用，保留单线程编码：{exc}", flush=True)
+            return False
+        try:
+            sink, container, stream = self._make_writer(w, h)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[host] fMP4 编码器初始化失败：{exc}", flush=True)
+            return True
+        self.width, self.height = w, h
+        self.src_format = "yuv420p"
+        enc_q: queue.Queue = queue.Queue(maxsize=3)
+        enc_state = {"tick": 0, "since": time.time(), "dropped": 0}
+
+        def encode_worker() -> None:
+            try:
+                while True:
+                    item = enc_q.get()
+                    if item is None:
+                        break
+                    pts, yuv = item
+                    try:
+                        vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
+                        vf.pts = pts
+                        for packet in stream.encode(vf):
+                            container.mux(packet)
+                        self._publish_ready_and_chunks(stream, sink)
+                        enc_state["tick"] += 1
+                        if enc_state["tick"] % 60 == 0:
+                            now = time.time()
+                            span = now - enc_state["since"]
+                            if span > 0:
+                                extra = f"，排队丢帧 {enc_state['dropped']}" if enc_state["dropped"] else ""
+                                print(
+                                    f"[host] 实测编码 {60 / span:.1f} fps（{span:.2f}s / 60 帧{extra}）",
+                                    flush=True,
+                                )
+                            enc_state["since"] = now
+                            enc_state["dropped"] = 0
+                    except Exception as exc:  # noqa: BLE001
+                        print(f"[host] fMP4 编码异常：{exc}", flush=True)
+            finally:
+                self._close(container, stream)
+
+        enc_thread = threading.Thread(target=encode_worker, name="ihui-fmp4-encode", daemon=True)
+        enc_thread.start()
+        interval = 1.0 / self.fps
+        pts = 0
+        next_tick = time.perf_counter()
+        try:
+            while self.running:
+                frame = get_frame()
+                if frame is not None:
+                    try:
+                        if self._need_scale:
+                            small = cv2.resize(frame, (self._out_w, self._out_h), interpolation=cv2.INTER_LINEAR)
+                            scale = self._out_w / max(1, w)
+                            inplace = True
+                        else:
+                            small = frame
+                            scale = 1.0
+                            inplace = False
+                        if not self.client_cursor:
+                            if not inplace:
+                                small = np.array(frame, copy=True)
+                            small = draw_cursor(small, scale, True, monitor=self.monitor)
+                        yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                        item = (pts, yuv)
+                        pts += 1
+                        if enc_q.full():
+                            try:
+                                enc_q.get_nowait()
+                                enc_state["dropped"] += 1
+                            except queue.Empty:
+                                pass
+                        try:
+                            enc_q.put_nowait(item)
+                        except queue.Full:
+                            enc_state["dropped"] += 1
+                    except Exception as exc:  # noqa: BLE001
+                        print(f"[host] fMP4 预处理异常：{exc}", flush=True)
+                next_tick += interval
+                rest = next_tick - time.perf_counter()
+                if rest > 0:
+                    time.sleep(rest)
+                elif time.perf_counter() - next_tick > interval * 2:
+                    next_tick = time.perf_counter()
+        finally:
+            self.running = False
+            try:
+                enc_q.put_nowait(None)
+            except queue.Full:
+                try:
+                    enc_q.get_nowait()
+                    enc_q.put_nowait(None)
+                except Exception:  # noqa: BLE001
+                    pass
+            enc_thread.join(timeout=8.0)
+            if enc_thread.is_alive():
+                print("[host] fMP4 编码线程 8 秒未退出，已分离等待收尾", flush=True)
+        return True
+
     def _run_dxgi(self) -> None:
         """DXGI 采集主路径：new_frame_only=False 静态复用缓存帧，3ms/帧。"""
         cam = None
@@ -2375,6 +2517,12 @@ class Fmp4Pipeline:
             self._run_mss()
             return
         h, w = first.shape[:2]
+        if self._run_cv2_loop(lambda: cam.grab(new_frame_only=False), w, h):
+            try:
+                cam.release()
+            except Exception:  # noqa: BLE001
+                pass
+            return
         try:
             sink, container, stream = self._make_writer(w, h)
         except Exception as exc:  # noqa: BLE001
@@ -2420,6 +2568,13 @@ class Fmp4Pipeline:
             idx = self.monitor + 1
             mon = sct.monitors[idx] if idx < len(sct.monitors) else sct.monitors[0]
             w, h = mon["width"], mon["height"]
+
+            def _grab_mss():
+                raw = sct.grab(mon)
+                return np.frombuffer(raw.rgb, dtype=np.uint8).reshape((h, w, 3))
+
+            if self._run_cv2_loop(_grab_mss, w, h):
+                return
             try:
                 sink, container, stream = self._make_writer(w, h)
             except Exception as exc:  # noqa: BLE001
@@ -2461,7 +2616,7 @@ class Fmp4Pipeline:
         if self._need_scale:
             import cv2
 
-            frame = cv2.resize(frame, (self._out_w, self._out_h), interpolation=cv2.INTER_AREA)
+            frame = cv2.resize(frame, (self._out_w, self._out_h), interpolation=cv2.INTER_LINEAR)
             scale = self._out_w / max(1, self.width)
             inplace = True  # resize 出来是新数组，可以直接画
         # 光标是硬件叠加层，采集拿不到，必须画进画面，否则控制端看不见指针（机主实报）。
@@ -2496,24 +2651,7 @@ class Fmp4Pipeline:
                 self._prof_from = 0.0
                 self._prof_enc = 0.0
                 self._prof_mux = 0.0
-        for data in self.splitter.feed(sink.drain()):
-            # ready 只发一次：ready_info 被 pump 取走后队列就空了，如果只看
-            # “队列空不空”来判定，每一帧都会补发一个 ready，控制端会不停重建
-            # MediaSource 把已经排队的初始化段丢掉，画面永远出不来。
-            if not self.ready_sent:
-                extra = bytes(stream.codec_context.extradata or b"")
-                # extradata 有两种形态：Annex-B（00 00 00 01 67 <profile><compat><level>…）
-                # 或 AVCC（01 <profile><compat><level> …）。codec 串必须与真实 SPS 一致，
-                # 否则 MSE 的 isTypeSupported 与 appendBuffer 都会失败。
-                codec = "avc1.42E01E"
-                if extra[:4] == b"\x00\x00\x00\x01" and len(extra) >= 8:
-                    codec = f"avc1.{extra[5]:02X}{extra[6]:02X}{extra[7]:02X}"
-                elif extra[:1] == b"\x01" and len(extra) >= 4:
-                    codec = f"avc1.{extra[1]:02X}{extra[2]:02X}{extra[3]:02X}"
-                print(f"[host] fMP4 codec={codec} extradata[{len(extra)}]={extra[:12].hex()}", flush=True)
-                self.ready_info.put({"type": "ready", "codec": codec, "description": "", "transport": "fmp4"})
-                self.ready_sent = True
-            self._push(data)
+        self._publish_ready_and_chunks(stream, sink)
         return pts
 
     def _push(self, data: bytes) -> None:
@@ -4423,32 +4561,11 @@ def ensure_p2p_firewall() -> None:
     )
 
 
-def raise_process_priority() -> None:
-    """2026-12-29 生产实修：计划任务默认以低于正常的优先级拉起守护进程，被控端继承
-    BelowNormal 后，整机构建/杀毒等正常优先级负载一突发，采集与 x264 编码线程就会被
-    饿住 1~5 秒，画面掉到 0.5~8fps。被控端自身只占几个百分点 CPU，启动即提升为 High，
-    确保无论由谁拉起、继承了什么优先级，都能及时调度编码线程。"""
-    try:
-        kernel32 = ctypes.windll.kernel32
-        # 必须显式声明 64 位伪句柄类型：不声明时 GetCurrentProcess 的 -1 会被截成
-        # 32 位 0xFFFFFFFF，SetPriorityClass 报参数/句柄无效、优先级提不上去。
-        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
-        kernel32.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
-        kernel32.SetPriorityClass.restype = wintypes.BOOL
-        if kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), 0x00000080):
-            print("[host] 进程优先级已提升为 High", flush=True)
-        else:
-            print(f"[host] 提升进程优先级失败 code={ctypes.get_last_error() or kernel32.GetLastError()}", flush=True)
-    except Exception as exc:  # noqa: BLE001
-        print(f"[host] 提升进程优先级异常：{exc}", flush=True)
-
-
 def main() -> int:
     # 2026-12-29 生产实修：先把 stdout/stderr 换成有界异步队列，任何线程的
     # print 都不再同步写磁盘。部署构建把磁盘打满时，旧同步写日志会把主事件
     # 循环卡在文件写入里几十秒甚至数分钟，心跳/WS 全停，看门狗退出也卡住。
     install_nonblocking_stdio()
-    raise_process_priority()
     # 启动即更新共享内存心跳，便于守护区分“启动很慢但还活着”和“从未启动”；
     # 真正的事件循环心跳由 serve_forever 的常驻协程按 0.5 秒续写。
     touch_loop_heartbeat()

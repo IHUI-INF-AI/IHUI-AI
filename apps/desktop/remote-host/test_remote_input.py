@@ -50,12 +50,12 @@ class MonitorPointTests(unittest.TestCase):
 
 
 class P2PDefaultTests(unittest.TestCase):
-    def test_p2p_enabled_by_default_and_can_be_disabled_explicitly(self) -> None:
+    def test_p2p_disabled_by_default_and_can_be_enabled_explicitly(self) -> None:
         old = os.environ.pop("IHUI_REMOTE_P2P", None)
         try:
-            self.assertTrue(host.remote_p2p_enabled())
-            os.environ["IHUI_REMOTE_P2P"] = "0"
             self.assertFalse(host.remote_p2p_enabled())
+            os.environ["IHUI_REMOTE_P2P"] = "1"
+            self.assertTrue(host.remote_p2p_enabled())
         finally:
             os.environ.pop("IHUI_REMOTE_P2P", None)
             if old is not None:
