@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
@@ -251,7 +252,14 @@ def main():
         slot["cookies"] = payload["cookies"]
         slot["savedAt"] = payload["savedAt"]
 
-    out_path.write_text(json.dumps(root_obj, ensure_ascii=False, indent=2), encoding="utf-8")
+    was_readonly = out_path.exists() and not (out_path.stat().st_mode & stat.S_IWRITE)
+    if was_readonly:
+        out_path.chmod(out_path.stat().st_mode | stat.S_IWRITE)
+    try:
+        out_path.write_text(json.dumps(root_obj, ensure_ascii=False, indent=2), encoding="utf-8")
+    finally:
+        if was_readonly:
+            out_path.chmod(out_path.stat().st_mode & ~stat.S_IWRITE)
     summary = ", ".join(f"{k}={len(v['cookies'])}" for k, v in by_platform.items()) or "无匹配"
     print(f"已同步到本机种子：{out_path}（{summary}）")
 

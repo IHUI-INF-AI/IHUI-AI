@@ -11,7 +11,7 @@
  * Windows 计划任务。本进程以登录用户身份运行,自己在进程内维护调度与心跳:
  *   - 每 10 分钟:回灌 8 条客户端会话腿(复用 relay-account-local-session-sync.mjs);
  *   - 每 2 分钟:双向同步本地号池 → 生产(复用 relay-account-pool-sync.mjs);
- *   - 每 5 分钟:把本机应用商店会话种子回写云端托管(复用 store-session/store-session-cloud-sync.mjs);
+ *   - 每 5 分钟:先从豆包内置浏览器采集已登录商店 Cookie 到本机种子，再回写云端托管(复用 store-session/sync-doubao-store-session.py 与 store-session-cloud-sync.mjs);
  *   - 每日 09:10:无刷新协议平台本机重新提取(复用 relay-account-local-reextract.mjs)。
  *
  * 启动方式:登录用户 HKCU\...\Run 下登记 wscript 隐藏启动器(不是 Windows 计划任务)。
@@ -52,6 +52,7 @@ const TASK_REEXTRACT = 'local-reextract'
 const SESSION_INTERVAL_MS = 10 * 60 * 1000
 const POOL_SYNC_INTERVAL_MS = 2 * 60 * 1000
 const STORE_SYNC_INTERVAL_MS = 5 * 60 * 1000
+const STORE_COLLECT_TIMEOUT_MS = 60 * 1000
 const REEXTRACT_TIME = { hour: 9, minute: 10 }
 const SESSION_TIMEOUT_MS = 15 * 60 * 1000
 const POOL_SYNC_TIMEOUT_MS = 180 * 1000
@@ -335,6 +336,55 @@ function runScript(scriptName, args, timeoutMs) {
   })
 }
 
+/**
+ * 运行一个 Python 辅助脚本(隐藏窗口,带硬超时);仅用于从豆包内置浏览器采集已登录商店 Cookie。
+ */
+function runPythonScript(scriptName, args, timeoutMs) {
+  const script = path.join(ROOT, 'scripts', scriptName)
+  const preferred = path.join(ROOT, 'apps', 'ai-service', '.venv', 'Scripts', 'python.exe')
+  const python = process.env.IHUI_STORE_PYTHON || (fs.existsSync(preferred) ? preferred : 'python')
+  const startedAt = Date.now()
+  return new Promise((resolve) => {
+    let settled = false
+    const finish = (value) => {
+      if (settled) return
+      settled = true
+      resolve(value)
+    }
+    if (!fs.existsSync(script)) {
+      finish({ code: 2, exitCode: null, timedOut: false, durationMs: 0, stderr: `脚本不存在: ${scriptName}` })
+      return
+    }
+    const child = spawn(python, [script, ...args], {
+      cwd: ROOT,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    let err = ''
+    let timedOut = false
+    child.stderr.on('data', (d) => (err += d))
+    child.stdout.resume()
+    const timer = setTimeout(() => {
+      timedOut = true
+      child.kill('SIGTERM')
+    }, timeoutMs)
+    child.on('error', (e) => {
+      clearTimeout(timer)
+      finish({ code: 1, exitCode: null, timedOut, durationMs: Date.now() - startedAt, stderr: e.message })
+    })
+    child.on('close', (code, signal) => {
+      clearTimeout(timer)
+      finish({
+        code: timedOut || signal !== null ? 1 : (code ?? 1),
+        exitCode: code ?? null,
+        timedOut,
+        durationMs: Date.now() - startedAt,
+        stderr: String(err || '').trim().slice(0, 400),
+      })
+    })
+  })
+}
+
 /** 计算该跑哪个任务(纯函数,供单测):优先级 重提取 > 会话回灌 > 同步 > 商店会话上云。 */
 export function pickDueTask(params) {
   const {
@@ -484,11 +534,28 @@ async function runLeg(leg, state) {
     state.lastPoolSyncAtMs = now.getTime()
     entry = persistLegResult(leg, result)
   } else if (leg === TASK_STORE) {
+    const collect = await runPythonScript(
+      'store-session/sync-doubao-store-session.py',
+      [],
+      STORE_COLLECT_TIMEOUT_MS,
+    )
+    appendLog(
+      `leg=${leg}-collect status=${collect.code === 0 ? 'ok' : 'fail'} exit=${collect.exitCode ?? '-'}` +
+        ` durationMs=${collect.durationMs}` +
+        (collect.stderr ? ` err=${collect.stderr.replace(/\s+/g, ' ').slice(0, 160)}` : ''),
+    )
     const result = await runScript(
       'store-session/store-session-cloud-sync.mjs',
       ['--json'],
       STORE_SYNC_TIMEOUT_MS,
     )
+    if (collect.code !== 0) {
+      result.code = result.code === 0 ? 1 : result.code
+      result.stderr = [result.stderr, `豆包浏览器 Cookie 采集失败(exit=${collect.exitCode ?? '-'})`]
+        .filter(Boolean)
+        .join('; ')
+        .slice(0, 400)
+    }
     state.lastStoreSyncAt = now.toISOString()
     state.lastStoreSyncAtMs = now.getTime()
     entry = persistLegResult(leg, result)
