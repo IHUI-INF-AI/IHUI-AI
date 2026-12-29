@@ -34,16 +34,34 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use futures_util::stream::{FuturesUnordered, StreamExt};
 use tauri::{AppHandle, Manager};
 
-/// 混合代理端口（系统代理指向它）
+/// 混合代理端口（系统代理指向它）。开发构建(debug_assertions)整体换一套端口 + 独立数据目录,
+/// 与正式版彻底分家——2026-12-30 实测 `tauri dev` 验证时曾与正式版共用同一份 net-accel 状态、
+/// 同一个 mihomo 与同一套系统代理:开发端一退出就把加速停了/把「开启意愿」写成 false,
+/// 正式版的 APKPure 页面随即因 DNS 污染打不开,看上去就是"登录又掉了"。
+#[cfg(not(debug_assertions))]
 pub const MIXED_PORT: u16 = 17890;
+#[cfg(debug_assertions)]
+pub const MIXED_PORT: u16 = 27890;
 /// 非 8K 影院 googlevideo 动画走的内核普通回退端口（不占 8K 干净节点通路）
+#[cfg(not(debug_assertions))]
 pub const FALLBACK_PORT: u16 = 17891;
+#[cfg(debug_assertions)]
+pub const FALLBACK_PORT: u16 = 27891;
 /// mihomo 控制接口端口（只读探活）
+#[cfg(not(debug_assertions))]
 pub const API_PORT: u16 = 19090;
+#[cfg(debug_assertions)]
+pub const API_PORT: u16 = 29090;
 /// 本地 8K 加速器监听端口（mihomo 把 googlevideo 流量送进来）
+#[cfg(not(debug_assertions))]
 pub const ACCEL_PORT: u16 = 18899;
+#[cfg(debug_assertions)]
+pub const ACCEL_PORT: u16 = 28899;
 /// 节点专属端口起点（40 条通道，一节点一端口）
+#[cfg(not(debug_assertions))]
 pub const SLOT_BASE: u16 = 35500;
+#[cfg(debug_assertions)]
+pub const SLOT_BASE: u16 = 45500;
 /// 免费 WARP 身份目标数量
 const WANT_IDS: u32 = 12;
 /// 至少要有这么多身份才允许启用
@@ -225,11 +243,17 @@ fn cancel_watch() {
 // ---------- 路径 ----------
 
 /// 数据目录：`%LOCALAPPDATA%\IHUI\net-accel`（不放仓库、不放安装目录，升级不丢身份/证书）。
+/// 开发构建(debug_assertions)落 `%LOCALAPPDATA%\IHUI-dev\net-accel-dev`,不与正式版共用
+/// 身份/证书/pid/开启状态——开发端退出时只杀自己 pids.json 里的进程、只还原自己写过的代理。
 pub fn data_dir() -> PathBuf {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    base.join("IHUI").join("net-accel")
+    if cfg!(debug_assertions) {
+        base.join("IHUI-dev").join("net-accel-dev")
+    } else {
+        base.join("IHUI").join("net-accel")
+    }
 }
 
 /// 资源目录：安装包 `resource_dir()/net-accel`；开发态回落到源码树 `resources/net-accel`。
@@ -883,12 +907,12 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
     if !wait_port(API_PORT, 25) {
         kill_pid(mihomo_pid);
         let _ = std::fs::remove_file(data.join("pids.json"));
-        return Err("加速内核启动超时（控制端口 19090 没起来）".into());
+        return Err(format!("加速内核启动超时（控制端口 {API_PORT} 没起来）"));
     }
     if !wait_port(MIXED_PORT, 10) {
         kill_pid(mihomo_pid);
         let _ = std::fs::remove_file(data.join("pids.json"));
-        return Err("加速内核启动超时（混合代理端口 17890 没起来）".into());
+        return Err(format!("加速内核启动超时（混合代理端口 {MIXED_PORT} 没起来）"));
     }
 
     // 5) 启动本地 8K 加速器（Node，随包运行时）
@@ -908,7 +932,7 @@ fn do_enable_inner(app: &AppHandle) -> Result<(), String> {
         kill_pid(accel_pid);
         kill_pid(mihomo_pid);
         let _ = std::fs::remove_file(data.join("pids.json"));
-        return Err("本地 8K 加速器启动超时（端口 18899 没起来）".into());
+        return Err(format!("本地 8K 加速器启动超时（端口 {ACCEL_PORT} 没起来）"));
     }
 
     // 6) 切换系统代理（先备份原值）
@@ -985,6 +1009,7 @@ fn ensure_watchdog(app: &AppHandle) {
     std::thread::spawn(move || {
         let mut window_start = Instant::now();
         let mut recoveries = 0u32;
+        let mut give_up_until: Option<Instant> = None;
         loop {
             std::thread::sleep(Duration::from_secs(4));
             let data = data_dir();
@@ -993,6 +1018,14 @@ fn ensure_watchdog(app: &AppHandle) {
                 if ENABLE_IN_FLIGHT.load(Ordering::SeqCst) {
                     // 开启/恢复流程正在执行（prepare/start），由执行线程负责收尾
                     continue;
+                }
+                if let Some(until) = give_up_until {
+                    if Instant::now() < until {
+                        continue;
+                    }
+                    give_up_until = None;
+                    window_start = Instant::now();
+                    recoveries = 0;
                 }
                 if link_healthy() {
                     if !win::system_proxy_is_ours() {
@@ -1008,13 +1041,16 @@ fn ensure_watchdog(app: &AppHandle) {
                 if recoveries > 2 {
                     kill_recorded(&data);
                     win::restore_system_proxy(&data);
-                    write_enabled_marker(false);
-                    write_state(|s| s.enabled = false);
+                    // 2026-12-30:这里原来把 state.json 的 enabled 写成 false——等于把用户
+                    // 「要开加速」的意愿抹掉,一次暂时失败(如开机瞬间网络还没好)之后重启也
+                    // 不再自动恢复,加速永远悄悄关着,APKPure 等外网页面因此打不开被误当成
+                    // 登录掉线。现在只断开系统代理保证能正常上网,开启意愿保留,冷却 5 分钟
+                    // 后自动再试;用户手动点关闭(net_accel_disable)仍会清掉开启意愿。
                     set_phase(
                         "error",
-                        "加速链路反复异常，已自动断开系统代理恢复上网；请稍后重新开启",
+                        "加速链路暂时不可用，已先断开系统代理恢复上网；约 5 分钟后自动重试",
                     );
-                    // 放弃本轮后清空计数：用户下次手动重新开启时重新获得完整的自动恢复机会
+                    give_up_until = Some(Instant::now() + Duration::from_secs(300));
                     window_start = Instant::now();
                     recoveries = 0;
                     continue;

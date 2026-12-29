@@ -3364,6 +3364,129 @@ fn ensure_keepalive(app: &AppHandle) {
     });
 }
 
+/// APKPure 掉线自动重登 · Google 授权页可信点击驱动(2026-12-30)。
+///
+/// APKPure 登录页的「使用 Google 账号登录」按钮由页面脚本合成点击即可弹出 Google 授权页
+/// (豆包内置浏览器实测可弹)。但 Google 账号选择行不认脚本合成事件(实测 mousedown/mouseup/
+/// click、PointerEvent、内层 div[role=link] 派发全都不跳转,页面一直「正在加载」),必须由
+/// 浏览器内核发可信输入——复用已有的 CDP 鼠标点击 `embedded_browser_agent_tools::cdp_mouse_click`
+/// (与 AI 真鼠键操作同一套 `Input.dispatchMouseEvent`)。Google 授权页在桌面端会被 dock 的
+/// window.open 垫片开成一个新标签,不在 STORE_TABS 里,所以这里按 dock 标签 URL 快照找它,
+/// 量出目标元素视口中心坐标后点击。
+static APKPURE_RELOGIN_DRIVER_RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// 在 Google 授权页找「可点目标」并返回视口中心坐标(CSS 像素,与 CDP 输入同一坐标系):
+/// ① 账号选择页里文本含 ok502319984@gmail.com 的可见节点;② 同意/继续按钮。
+const GOOGLE_RELOGIN_HIT_JS: &str = r#"(function(){
+  try {
+    var EMAIL = "ok502319984@gmail.com";
+    function textOf(el){ return String((el && (el.innerText || el.textContent || el.getAttribute("aria-label"))) || ""); }
+    function center(el){
+      var r = el.getBoundingClientRect();
+      if (!r || r.width <= 0 || r.height <= 0) return null;
+      if (r.bottom < 0 || r.right < 0 || r.top > window.innerHeight || r.left > window.innerWidth) return null;
+      var x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (!(x > 0 && y > 0)) return null;
+      return { x: x, y: y };
+    }
+    var nodes = document.querySelectorAll('a, li, div[role="link"], div[role="button"], button, span[role="button"]');
+    for (var i = 0; i < nodes.length; i++) {
+      if (textOf(nodes[i]).indexOf(EMAIL) >= 0 && nodes[i].offsetParent !== null) {
+        var c = center(nodes[i]);
+        if (c) return { kind: "account", x: c.x, y: c.y };
+      }
+    }
+    for (var j = 0; j < nodes.length; j++) {
+      var t = textOf(nodes[j]).trim();
+      if ((t === "继续" || t === "允许" || t === "确认" || t === "Continue" || t === "Allow") && nodes[j].offsetParent !== null) {
+        var c2 = center(nodes[j]);
+        if (c2) return { kind: "consent", x: c2.x, y: c2.y };
+      }
+    }
+    return { kind: "none" };
+  } catch (e) { return { kind: "error" }; }
+})()"#;
+
+/// 起一个最多跑 4 分钟的重登驱动:轮询 dock 标签,对 Google 授权页发 CDP 可信点击。
+fn spawn_apkpure_relogin_driver(app: AppHandle) {
+    if APKPURE_RELOGIN_DRIVER_RUNNING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    tauri::async_runtime::spawn(async move {
+        let start = std::time::Instant::now();
+        let mut last_key = String::new();
+        let mut last_at: Option<std::time::Instant> = None;
+        let mut clicks = 0u32;
+        loop {
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            if start.elapsed() > Duration::from_secs(240) {
+                break;
+            }
+            let google_tab = crate::embedded_browser_dock::tab_urls(&app)
+                .into_iter()
+                .find(|(_, u)| {
+                    let u = u.as_str();
+                    u.contains("accounts.google.com") || u.contains("google.com/o/oauth2")
+                });
+            let Some((tab_id, _)) = google_tab else { continue; };
+            let Some(wv) =
+                app.get_webview(&crate::embedded_browser_dock::webview_label(tab_id))
+            else {
+                continue;
+            };
+            let wv_eval = wv.clone();
+            let hit = tauri::async_runtime::spawn_blocking(move || {
+                native_webview_eval_json_sync(
+                    &wv_eval,
+                    GOOGLE_RELOGIN_HIT_JS,
+                    Duration::from_millis(1500),
+                )
+            })
+            .await
+            .ok()
+            .flatten();
+            let Some(hit) = hit else { continue; };
+            let kind = hit.get("kind").and_then(|v| v.as_str()).unwrap_or("");
+            if kind != "account" && kind != "consent" {
+                continue;
+            }
+            let x = hit.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            let y = hit.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
+            if !(x.is_finite() && y.is_finite()) || x <= 0.0 || y <= 0.0 {
+                continue;
+            }
+            let key = format!("{kind}:{:.0}:{:.0}", x, y);
+            // 同一目标 3 秒内只点一次:页面还没跳转时不连点
+            if last_at.map(|t| t.elapsed() < Duration::from_secs(3)).unwrap_or(false)
+                && key == last_key
+            {
+                continue;
+            }
+            last_key = key;
+            last_at = Some(std::time::Instant::now());
+            clicks += 1;
+            let res = crate::embedded_browser_agent_tools::cdp_mouse_click(
+                &wv,
+                x,
+                y,
+                &serde_json::json!({}),
+            )
+            .await;
+            match res {
+                Ok(()) => log::info!(
+                    "[store-browser] apkpure 重登: Google 授权页 CDP 可信点击 kind={} x={:.0} y={:.0}(第 {} 次)",
+                    kind, x, y, clicks
+                ),
+                Err(e) => log::warn!(
+                    "[store-browser] apkpure 重登: Google 授权页 CDP 点击失败 kind={} x={:.0} y={:.0}: {}",
+                    kind, x, y, e
+                ),
+            }
+        }
+        APKPURE_RELOGIN_DRIVER_RUNNING.store(false, Ordering::SeqCst);
+    });
+}
+
 fn keepalive_worker_loop(app: AppHandle) {
         // 启动/扫码登录后 60 秒先跑首轮(把刚拿到的会话票立刻转持久并回写),
         // 之后每 10 分钟一轮,避免用户刚登录完还没等到首轮就关窗丢票。
@@ -3475,6 +3598,9 @@ fn keepalive_worker_loop(app: AppHandle) {
                         );
                         log::info!("[store-browser] apkpure 已掉线，自动打开登录页尝试重新登录");
                     }
+                    // 同时起 Google 授权页可信点击驱动:dock 把 Google 弹窗开成新标签后,
+                    // 由 CDP 真鼠键点账号行/继续按钮(合成点击在 Google 页无效)。
+                    spawn_apkpure_relogin_driver(app.clone());
                 }
                 let _ = native_webview_eval_bounded(
                     &wv,
@@ -3974,6 +4100,39 @@ pub fn auto_open_store_accounts(app: &AppHandle) -> Result<(), String> {
                 e
             ),
         }
+        return Ok(());
+    }
+    // 排障/验收用点名打开:`IHUI_STORE_OPEN_TABS=apkpure,google-play` 时按「用户手动点开」
+    // 的口径直接为点名平台建内置浏览器标签(跳过启动探活,空/过期种子也能开),用来验证
+    // 掉线检测与自动重登;不点名则完全不影响正常启动路径。
+    let open_only: Vec<String> = std::env::var("IHUI_STORE_OPEN_TABS")
+        .unwrap_or_default()
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    if !open_only.is_empty() && store_tabs_mode() {
+        let app_bg = app.clone();
+        tauri::async_runtime::spawn(async move {
+            for _ in 0..450 {
+                if crate::main_page_ready() {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            }
+            if !crate::main_page_ready() {
+                log::warn!("[store-browser] IHUI_STORE_OPEN_TABS: 主文档 90 秒未就绪，本次跳过点名打开");
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            match open_store_accounts_as_tabs(&app_bg, Some(&open_only), false).await {
+                Ok(n) => log::info!(
+                    "[store-browser] IHUI_STORE_OPEN_TABS 点名打开: {} 个后台已作为内置浏览器标签打开",
+                    n
+                ),
+                Err(e) => log::info!("[store-browser] IHUI_STORE_OPEN_TABS 点名打开跳过: {}", e),
+            }
+        });
         return Ok(());
     }
     // 默认形态：本地后台保活已整体交由云端号池（服务端轻量 HTTP 定时续期）。
