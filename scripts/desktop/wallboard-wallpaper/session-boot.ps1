@@ -115,11 +115,14 @@ try {
         if (Test-Path -LiteralPath $hostLog) { try { $logMark = (Get-Item -LiteralPath $hostLog).Length } catch { } }
         Start-Process -FilePath $Exe -WorkingDirectory $Dir | Out-Null
         BLog 'wallpaper started'
-        # 健康检查：10 秒内 WebView2 未见初始化（受限令牌等环境差异会卡住），杀掉重试一次。
+        # 健康检查：最多等 30 秒，每秒检查本次启动后追加的 host.log——见到 cookie injected / nav done
+        # 立即算健康并结束。计划任务(提权上下文)里 WebView2 冷启动实测要 13 秒上下，旧版固定 10 秒会把
+        # 还在初始化的宿主误杀并多跑一轮重试；到点仍未见才杀掉重试一次。
         # 只认本次启动之后新追加的日志：旧实现 Tail 8 会把上一次会话的 cookie injected/nav done 误判成本次健康。
-        Start-Sleep -Seconds 10
         $healthy = $false
-        if (Test-Path -LiteralPath $hostLog) {
+        for ($sec = 0; $sec -lt 30; $sec++) {
+            Start-Sleep -Seconds 1
+            if (-not (Test-Path -LiteralPath $hostLog)) { continue }
             try {
                 $fs = [IO.File]::Open($hostLog, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
                 try {
@@ -131,6 +134,7 @@ try {
                     }
                 } finally { $fs.Close() }
             } catch { }
+            if ($healthy) { break }
         }
         if (-not $healthy) {
             BLog 'startup unhealthy, retry once'
