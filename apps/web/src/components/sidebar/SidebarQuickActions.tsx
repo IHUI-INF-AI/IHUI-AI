@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Plus, Package, Clock, PackageOpen, Bot } from 'lucide-react'
+import { Package, Clock, PackageOpen, Bot } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
@@ -21,6 +21,33 @@ import { useChatStore } from '@/stores/chat'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { Button, CountBadge } from '@ihui/ui-react'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
+
+/**
+ * 新建任务加号图标。
+ *
+ * Lucide 原生 Plus 的路径只占 24×24 画布的 5–19(14×14),在 20px 盒子里实际只画约 11.7px;
+ * 同列 AI总管 / 插件市场 / 自动化 / 产物 图标实际绘制范围是 16~20px,肉眼看起来加号小一圈。
+ * 这里保持 20px 盒子和 2px 描边不变,只把横竖线扩到 3–21(18×18),与同列图标观感齐平,
+ * 不靠放大盒子改变文字起点(仍为 x=48)。
+ */
+function NewTaskPlusIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M3 12h18" />
+      <path d="M12 3v18" />
+    </svg>
+  )
+}
 
 /**
  * 侧边栏顶部快捷操作区:新建任务 / 插件市场 / 自动化任务 / 产物中心 四个按钮(展开态显示文字,折叠态只显图标)。
@@ -168,7 +195,7 @@ export function SidebarQuickActions({
                   'disabled:cursor-not-allowed disabled:opacity-40',
                 )}
               >
-                <Plus className="h-5 w-5" />
+                <NewTaskPlusIcon className="h-5 w-5" />
               </Button>
             </span>
           </Tooltip>
@@ -186,7 +213,7 @@ export function SidebarQuickActions({
               'disabled:cursor-not-allowed disabled:opacity-40',
             )}
           >
-            <Plus className="h-5 w-5 shrink-0" />
+            <NewTaskPlusIcon className="h-5 w-5 shrink-0" />
             <span className="min-w-0 whitespace-nowrap text-left">{tchat('newConversation')}</span>
           </Button>
         )}

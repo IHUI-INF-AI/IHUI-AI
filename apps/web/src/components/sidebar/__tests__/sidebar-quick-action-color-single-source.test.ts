@@ -113,4 +113,15 @@ describe('侧边栏快捷区:文字色单一真相源', () => {
     const classTokens = tokens(readConstSource('BTN_NEW_CONVERSATION_CLASS'))
     expect(classTokens).toContain('[&_svg]:size-5')
   })
+
+  it('⑧ 新建任务加号实际绘制范围与同列图标一致:不再用原生 14×14 的 Plus(2026-12-30 线上再次反馈)', () => {
+    // 病象:盒子虽已 20×20,但 Lucide Plus 原生路径只占画布 5–19(14×14),实际墨迹约 11.7px,
+    // 同列其他图标实际绘制范围 16~20px,肉眼仍明显小一圈。
+    // 统一改为 3–21 的 18×18 加号,盒子/描边/文字起点不变。
+    expect(QUICK_ACTIONS_SRC).toContain('function NewTaskPlusIcon')
+    expect(QUICK_ACTIONS_SRC).toContain('d="M3 12h18"')
+    expect(QUICK_ACTIONS_SRC).toContain('d="M12 3v18"')
+    expect(QUICK_ACTIONS_SRC).not.toMatch(/import\s*\{[^}]*\bPlus\b[^}]*\}\s*from\s*'lucide-react'/)
+    expect(QUICK_ACTIONS_SRC.match(/<NewTaskPlusIcon\b/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+  })
 })
