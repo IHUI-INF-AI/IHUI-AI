@@ -7394,6 +7394,24 @@
     "failureTriage": "코드 어시스턴트에게 이번 주 실패한 작업을 분류하고 공통된 병목을 알려 주세요",
     "weeklyReview": "매주 월요일 아침에 지난주 실행 리뷰를 만들어 주세요"
     },
+    "followup": {
+      "defaultAgent": "실행 에이전트",
+      "missingGoal": "(원래 목표가 기록되지 않음)",
+      "reasonSuffix": " (실패 사유: {reason})",
+      "retry": "방금 「{name}」이(가) 실패했습니다{reason}. 같은 목표를 그대로 다시 시도해 주세요: {goal}. 재시도 후 새 실행 번호와 결과를 알려 주세요.",
+      "reassign": "「{name}」이(가) 실패했습니다{reason}. 에이전트 목록에서 역량이 더 적합하고 최근 성공률이 높은 에이전트를 골라 같은 목표를 다시 실행해 주세요: {goal}. 먼저 누구로 바꿀지와 이유를 알려 주고, run_retry의 reassignTo로 반영해 주세요. 이번이 다중 참여자 오케스트레이션이면 어느 것을 바꿀지 추측하지 말고 원래 단계대로 다시 배정하며 각 단계를 누가 맡는지 적어 주세요.",
+      "takeover": "「{name}」이(가) 실패했습니다{reason}. 제가 맡겠습니다: 어디까지 진행됐고 무엇이 부족하며 제가 다음에 무엇을 해야 하는지 정리해 주세요. 바로 다시 배정하지 마세요.",
+      "recap": "「{name}」 작업이 끝났습니다(목표: {goal}; 상태: {status}{duration}{artifacts}). 돌아보아 주세요: 최종적으로 무엇을 얻었고 어떤 단계가 좋았는지 세 문장으로 설명하고, 재사용할 수 있는 방법을 하나 뽑고, 이어갈 가치가 있다면 다음 단계 제안을 하나 주세요. 돌아보기만 하고 다시 배정하지 마세요.",
+      "statusSucceeded": "성공",
+      "statusFailed": "실패",
+      "statusCanceled": "취소됨",
+      "statusTimeout": "시간 초과",
+      "statusBlocked": "확인 대기",
+      "statusEnded": "종료",
+      "durationSec": "; 소요 {seconds}초",
+      "durationMinSec": "; 소요 {minutes}분 {seconds}초",
+      "artifacts": "; 산출물 {count}개"
+    },
     "ledger": {
       "title": "경영 장부",
       "refreshA11y": "경영 장부 새로고침",

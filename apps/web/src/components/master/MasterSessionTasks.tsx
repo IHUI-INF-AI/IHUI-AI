@@ -22,7 +22,6 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Activity } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { toast } from '@/components/common/Toaster'
@@ -46,6 +45,7 @@ interface MasterSessionTasksProps {
 export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksProps) {
   const t = useTranslations('masterSessionTasks')
   const statusT = useTranslations('masterRunLabels')
+  const followupTextT = useTranslations()
   const {
     busy,
     control,
@@ -66,12 +66,16 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
 
   /** 失败的活不给用户三个假按钮：把一句人话放进总管队列，由总管按工具链真去办。 */
   const followup = (kind: RunFollowupKind, run: MasterRunView) => {
-    const text = buildRunFollowupText(kind, {
-      runId: run.id,
-      definitionName: run.definitionDisplayName?.trim() || titleOf(run, t),
-      goal: run.goal ?? '',
-      errorMessage: run.errorMessage,
-    })
+    const text = buildRunFollowupText(
+      kind,
+      {
+        runId: run.id,
+        definitionName: run.definitionDisplayName?.trim() || titleOf(run, t),
+        goal: run.goal ?? '',
+        errorMessage: run.errorMessage,
+      },
+      followupTextT,
+    )
     useMasterFollowupStore.getState().enqueue(text)
     toast.success(t('handedTitle'), {
       description: kind === 'takeover' ? t('handedTakeoverDesc') : t('handedFollowupDesc'),
@@ -81,9 +85,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
   return (
     <div className={cn('px-4 pb-1.5', className)}>
       <div className="flex items-center justify-between gap-2 rounded-lg bg-master-canvas px-2.5 py-1.5">
-        <Button
-          variant="bare"
-          size="auto"
+        <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
@@ -98,7 +100,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
             className={cn('h-3 w-3 shrink-0 transition-transform', expanded && 'rotate-180')}
             aria-hidden
           />
-        </Button>
+        </button>
         <span className="shrink-0 text-size-badge leading-none text-master-ink-faint">
           {notice || (latest ? statusT(masterStatusLabelKey(latest.status)) : '')}
         </span>

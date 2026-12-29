@@ -7,12 +7,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
+  const { default: sharedZh } = await import('@ihui/i18n/messages/shared/zh-CN.json')
   const lookup = (ns: string, key: string) => {
-    let node: unknown = zh
-    for (const part of `${ns}.${key}`.split('.')) {
-      node = (node as Record<string, unknown> | undefined)?.[part]
+    for (const dict of [zh, sharedZh]) {
+      let node: unknown = dict
+      for (const part of (ns ? `${ns}.${key}` : key).split('.')) {
+        node = (node as Record<string, unknown> | undefined)?.[part]
+      }
+      if (typeof node === 'string') return node
     }
-    return typeof node === 'string' ? node : key
+    return key
   }
   // 真实的 next-intl 对同一命名空间返回稳定引用的翻译函数；mock 若每次渲染都新建函数，
   // 会把 useSessionTasks 里依赖 [sessionId, load] 的轮询 effect 每渲染重跑一次 → 取数→setState→

@@ -7394,6 +7394,24 @@
     "failureTriage": "讓程式助手把這週失敗的任務歸類一下，說說共同的卡點",
     "weeklyReview": "每週一早上幫我出一份上週的運行復盤"
     },
+    "followup": {
+      "defaultAgent": "執行智慧體",
+      "missingGoal": "（原目標沒記下）",
+      "reasonSuffix": "（失敗原因：{reason}）",
+      "retry": "剛才「{name}」這次失敗了{reason}。請原樣重試同一目標：{goal}。重試完告訴我新的執行編號和結果。",
+      "reassign": "「{name}」這次失敗了{reason}。請從智慧體庫裡挑一個能力更合適、最近成功率更高的重跑同一目標：{goal}。先告訴我換成誰、為什麼換，再用 run_retry 的 reassignTo 落地；如果這次是多參與者編排，別猜換哪一個，按原步驟重新派並寫明每一步由誰做。",
+      "takeover": "「{name}」這次失敗了{reason}。我自己接手：請把它做到哪一步、還差什麼、我下一步做什麼列清楚，不要直接再派單。",
+      "recap": "「{name}」這單任務已經結束（目標：{goal}；狀態：{status}{duration}{artifacts}）。請復盤：用三句話講清最後拿到了什麼、哪一步做得好；提煉一條可重用的做法；值得推進就給一個下一步建議。只做復盤，不重新派單。",
+      "statusSucceeded": "已成功",
+      "statusFailed": "失敗",
+      "statusCanceled": "已取消",
+      "statusTimeout": "逾時",
+      "statusBlocked": "等你確認",
+      "statusEnded": "已結束",
+      "durationSec": "；用時 {seconds} 秒",
+      "durationMinSec": "；用時 {minutes} 分 {seconds} 秒",
+      "artifacts": "；產出 {count} 件"
+    },
     "ledger": {
       "title": "經營帳本",
       "refreshA11y": "重新整理經營帳本",
