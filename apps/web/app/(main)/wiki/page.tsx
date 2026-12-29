@@ -13,7 +13,7 @@
 
 import * as React from 'react'
 import { Plus, RefreshCw, Trash2 } from 'lucide-react'
-import { Button, Loading } from '@ihui/ui-react'
+import { Button, Loading, NativeSelect, Textarea } from '@ihui/ui-react'
 import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -370,7 +370,7 @@ export default function WikiPage() {
               <Plus className="h-4 w-4" />
             </Button>
           </div>
-          <select
+          <NativeSelect
             aria-label="知识库模板"
             className="h-8 rounded-md border border-border bg-background px-2 text-sm"
             value={newSpaceTemplate}
@@ -381,7 +381,7 @@ export default function WikiPage() {
             <option value="blank">空白知识库</option>
             <option value="team">团队协作模板</option>
             <option value="project">项目文档模板</option>
-          </select>
+          </NativeSelect>
 
           {loading && spaces.length === 0 ? (
             <Loading />
@@ -472,7 +472,7 @@ export default function WikiPage() {
                 className="text-base font-semibold"
               />
               <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-body">
-                <select
+                <NativeSelect
                   className="h-8 rounded-md border border-border bg-background px-2"
                   value={activePage.parentId ?? ''}
                   onChange={(e) => void handleMove(e.target.value)}
@@ -484,7 +484,7 @@ export default function WikiPage() {
                       {item.title}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
                 <Button variant="outline" size="sm" onClick={() => void handleReorder(-1)}>
                   上移
                 </Button>
@@ -492,7 +492,7 @@ export default function WikiPage() {
                   下移
                 </Button>
               </div>
-              <textarea
+              <Textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="在这里写正文…"
