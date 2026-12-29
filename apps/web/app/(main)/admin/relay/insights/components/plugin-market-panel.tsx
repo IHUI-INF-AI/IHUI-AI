@@ -12,6 +12,7 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { PluginInstalledRow, type InstalledPluginItem } from './plugin-installed-row'
+import { PluginAvatar, pluginAvatarUrlFromSource } from './plugin-avatar'
 
 interface MarketItem {
   id: string
@@ -22,6 +23,8 @@ interface MarketItem {
   installSpec: string
   stars?: number
   version?: string
+  owner?: string
+  avatarUrl?: string
   keywords: string[]
 }
 
@@ -235,52 +238,72 @@ export function PluginMarketPanel() {
             {busy.startsWith('install:') ? t('installing') : t('installFromUrl')}
           </Button>
         </div>
-        <div className="space-y-2">
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-surface-muted p-2"
-            >
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-2 text-label font-medium">
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline-offset-2 hover:underline"
-                  >
-                    {item.name}
-                  </a>
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-caption text-muted-foreground">
-                    {item.source === 'github' ? 'GitHub' : 'npm'}
-                  </span>
-                  {item.stars !== undefined ? (
-                    <span className="inline-flex items-center gap-0.5 text-muted-foreground">
-                      <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-                      {item.stars}
-                    </span>
-                  ) : null}
-                  {item.version ? (
-                    <span className="text-muted-foreground">v{item.version}</span>
-                  ) : null}
+        <div className="grid gap-2 md:grid-cols-2">
+          {items.map((item) => {
+            const avatarUrl = item.avatarUrl ?? pluginAvatarUrlFromSource(item.installSpec)
+            return (
+              <div
+                key={item.id}
+                className="group flex min-w-0 flex-col gap-2.5 rounded-lg border border-line-container bg-surface-muted p-3 transition-colors hover:bg-accent/30"
+              >
+                <div className="flex items-start gap-2.5">
+                  <PluginAvatar name={item.name} avatarUrl={avatarUrl} size="md" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={item.name}
+                          className="block truncate text-label font-medium underline-offset-2 hover:underline"
+                        >
+                          {item.name}
+                        </a>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-muted-foreground">
+                          <span className="rounded bg-muted px-1.5 py-0.5">
+                            {item.source === 'github' ? 'GitHub' : 'npm'}
+                          </span>
+                          {item.stars !== undefined ? (
+                            <span className="inline-flex items-center gap-0.5">
+                              <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+                              {item.stars}
+                            </span>
+                          ) : null}
+                          {item.version ? <span>v{item.version}</span> : null}
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void install(item.installSpec)}
+                        disabled={busy.startsWith('install:')}
+                      >
+                        {busy === `install:${item.installSpec}`
+                          ? t('installing')
+                          : t('install')}
+                      </Button>
+                    </div>
+                  </div>
                 </div>
                 {item.description ? (
-                  <p className="text-label text-muted-foreground">{item.description}</p>
-                ) : null}
-                <code className="text-caption text-muted-foreground">{item.installSpec}</code>
+                  <p className="line-clamp-2 min-h-9 text-label text-muted-foreground">
+                    {item.description}
+                  </p>
+                ) : (
+                  <div className="min-h-9" />
+                )}
+                <code
+                  title={item.installSpec}
+                  className="block truncate rounded bg-muted/70 px-1.5 py-0.5 text-caption text-muted-foreground"
+                >
+                  {item.installSpec}
+                </code>
               </div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => void install(item.installSpec)}
-                disabled={busy.startsWith('install:')}
-              >
-                {busy === `install:${item.installSpec}` ? t('installing') : t('install')}
-              </Button>
-            </div>
-          ))}
+            )
+          })}
           {!market.isLoading && items.length === 0 ? (
-            <p className="text-label text-muted-foreground">
+            <p className="text-label text-muted-foreground md:col-span-2">
               {submitted ? t('noMatch') : t('noPlugins')}
             </p>
           ) : null}

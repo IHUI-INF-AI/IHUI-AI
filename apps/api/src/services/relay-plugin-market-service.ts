@@ -21,6 +21,8 @@ interface PluginMarketItem {
   installSpec: string
   stars?: number
   version?: string
+  owner?: string
+  avatarUrl?: string
   keywords: string[]
   updatedAt?: string
 }
@@ -69,11 +71,53 @@ function errorText(e: unknown): string {
 
 const stringArray = (v: unknown) => toStringArray(v, { trim: false })
 
+function githubAvatarUrl(owner: string): string {
+  return `https://avatars.githubusercontent.com/${encodeURIComponent(owner)}?size=96`
+}
+
+/** 从 GitHub 仓库/主页地址或 npm scope 提取作者，用于展示该插件归属的真实头像。 */
+function githubOwnerFromText(raw: unknown): string {
+  if (typeof raw !== 'string') return ''
+  const text = raw.trim()
+  if (!text) return ''
+  const match = text.match(/(?:github\.com[/:]|^github:)([A-Za-z0-9_.-]+)(?:[/#?]|$)/i)
+  if (match?.[1] && match[1].toLowerCase() !== 'sponsors') return match[1]
+  return ''
+}
+
+function npmOwnerOf(name: string, links: Record<string, unknown>, raw: unknown): string {
+  const fromRepo = githubOwnerFromText(links['repository'])
+  if (fromRepo) return fromRepo
+  const fromHomepage = githubOwnerFromText(links['homepage'])
+  if (fromHomepage) return fromHomepage
+  if (name.startsWith('@')) {
+    const scope = name.slice(1).split('/')[0]?.trim()
+    if (scope) return scope
+  }
+  if (isRecord(raw)) {
+    const maintainers = Array.isArray(raw['maintainers']) ? raw['maintainers'] : []
+    const first = maintainers[0]
+    if (isRecord(first) && typeof first['username'] === 'string' && first['username'].trim()) {
+      return first['username'].trim()
+    }
+  }
+  return ''
+}
+
 function githubItemOf(raw: unknown): PluginMarketItem | null {
   if (!isRecord(raw)) return null
   const fullName = typeof raw['full_name'] === 'string' ? raw['full_name'].trim() : ''
   const url = typeof raw['html_url'] === 'string' ? raw['html_url'].trim() : ''
   if (!fullName || !url) return null
+  const ownerRaw = raw['owner']
+  const owner =
+    isRecord(ownerRaw) && typeof ownerRaw['login'] === 'string' ? ownerRaw['login'].trim() : ''
+  const avatarUrl =
+    isRecord(ownerRaw) && typeof ownerRaw['avatar_url'] === 'string'
+      ? ownerRaw['avatar_url'].trim()
+      : owner
+        ? githubAvatarUrl(owner)
+        : ''
   return {
     id: `gh:${fullName}`,
     name: fullName,
@@ -84,6 +128,8 @@ function githubItemOf(raw: unknown): PluginMarketItem | null {
     url,
     source: 'github',
     installSpec: `github:${fullName}`,
+    ...(owner ? { owner } : {}),
+    ...(avatarUrl ? { avatarUrl } : {}),
     ...(typeof raw['stargazers_count'] === 'number' ? { stars: raw['stargazers_count'] } : {}),
     keywords: stringArray(raw['topics']),
     ...(typeof raw['updated_at'] === 'string' ? { updatedAt: raw['updated_at'] } : {}),
@@ -101,6 +147,7 @@ function npmItemOf(raw: unknown): PluginMarketItem | null {
     typeof links['npm'] === 'string' && links['npm'].trim()
       ? links['npm'].trim()
       : `https://www.npmjs.com/package/${name}`
+  const owner = npmOwnerOf(name, links, pkg)
   return {
     id: `npm:${name}`,
     name,
@@ -108,6 +155,7 @@ function npmItemOf(raw: unknown): PluginMarketItem | null {
     url: repoUrl || npmUrl,
     source: 'npm',
     installSpec: `npm:${name}`,
+    ...(owner ? { owner, avatarUrl: githubAvatarUrl(owner) } : {}),
     ...(typeof pkg['version'] === 'string' ? { version: pkg['version'] } : {}),
     keywords: stringArray(pkg['keywords']),
     ...(typeof raw['updated_at'] === 'string' ? { updatedAt: raw['updated_at'] } : {}),

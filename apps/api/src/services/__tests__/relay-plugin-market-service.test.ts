@@ -31,6 +31,7 @@ function makeFetch(calls: FetchCall[], fail?: 'github' | 'npm'): typeof fetch {
             stargazers_count: 42,
             topics: ['magpie-plugin', 'search'],
             updated_at: '2026-12-19T00:00:00Z',
+            owner: { login: 'acme', avatar_url: 'https://avatars.githubusercontent.com/u/1?v=4' },
           },
         ],
       })
@@ -81,6 +82,8 @@ describe('插件市场发现服务', () => {
         source: 'github',
         installSpec: 'github:acme/magpie-plugin-demo',
         stars: 42,
+        owner: 'acme',
+        avatarUrl: 'https://avatars.githubusercontent.com/u/1?v=4',
       }),
       expect.objectContaining({
         id: 'npm:magpie-plugin-npm',
@@ -88,6 +91,8 @@ describe('插件市场发现服务', () => {
         installSpec: 'npm:magpie-plugin-npm',
         version: '1.2.3',
         url: 'https://github.com/acme/npm-plugin',
+        owner: 'acme',
+        avatarUrl: 'https://avatars.githubusercontent.com/acme?size=96',
       }),
     ])
 
