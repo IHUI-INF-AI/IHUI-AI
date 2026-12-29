@@ -11,6 +11,7 @@
 
 import { Copy, MessageCircle, PauseCircle, Pencil, PlayCircle, RotateCcw } from 'lucide-react'
 import { Loading, StatusPill } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { useTranslations } from 'next-intl'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
@@ -89,12 +90,11 @@ export function AgentDefinitionCard({
     >
       <div className="flex items-start gap-3">
         {!item.isBuiltin && (
-          <input
-            type="checkbox"
+          <Checkbox
             checked={selected}
-            onChange={onToggleSelect}
+            onChange={() => onToggleSelect()}
             aria-label={t('selectAria', { name })}
-            className="mt-2 h-3.5 w-3.5 shrink-0 accent-master-gold"
+            className="mt-2 h-3.5 w-3.5 shrink-0"
           />
         )}
         <AgentAvatar

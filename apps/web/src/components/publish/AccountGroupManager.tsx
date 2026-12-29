@@ -35,6 +35,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { cn } from '@/lib/utils'
 import { splitDisplayNameParts } from '@/lib/publish/display-name'
 import {
@@ -463,13 +464,12 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                       checked && 'bg-accent',
                     )}
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={checked}
-                      onChange={(e) => {
+                      onChange={(value) => {
                         setSelectedAccountIds((prev) => {
                           const next = new Set(prev)
-                          if (e.target.checked) next.add(a.id)
+                          if (value) next.add(a.id)
                           else next.delete(a.id)
                           return next
                         })

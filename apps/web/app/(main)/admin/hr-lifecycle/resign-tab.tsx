@@ -12,6 +12,7 @@ import { toast } from '@/components/common/Toaster'
 import { Plus, FileDown } from 'lucide-react'
 
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { rowsOf } from '@/lib/api-rows'
 import {
   api,
@@ -250,13 +251,12 @@ export function ResignTab() {
             <div className="flex flex-wrap gap-3">
               {CHECKLIST_KEYS.map((k) => (
                 <label key={k} className="font-[weight:inherit] flex items-center gap-1 text-label">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={Boolean(settleFor.checks[k])}
-                    onChange={(e) =>
+                    onChange={(checked) =>
                       setSettleFor({
                         ...settleFor,
-                        checks: { ...settleFor.checks, [k]: e.target.checked },
+                        checks: { ...settleFor.checks, [k]: checked },
                       })
                     }
                   />

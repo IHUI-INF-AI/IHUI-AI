@@ -6,6 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { btnGhost } from '../../../app/(main)/admin/hr-lifecycle/ui'
 import { describeStep, type useOfficialScript } from './official-script'
 
@@ -85,10 +86,9 @@ export function OfficialScriptSection({
               ) : null}
               <div className="flex flex-wrap items-center gap-2">
                 <label className="flex items-center gap-1.5 text-label">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={confirmed}
-                    onChange={(e) => setConfirmed(e.target.checked)}
+                    onChange={setConfirmed}
                   />
                   {t('manualCheck')}
                 </label>

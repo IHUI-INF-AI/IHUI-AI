@@ -28,6 +28,7 @@ import {
   SelectValue,
   Textarea,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -259,9 +260,8 @@ export function RemindersTab({
                   {arrears.map((r) => (
                     <tr key={r.enrollmentId} className="hover:bg-muted/30">
                       <td className="px-4 py-3">
-                        <input
-                          type="checkbox"
-                          className="h-4 w-4 accent-primary"
+                        <Checkbox
+                          aria-label={r.studentName}
                           checked={selected.has(r.enrollmentId)}
                           onChange={() => onToggleSelect(r.enrollmentId)}
                         />

@@ -39,6 +39,7 @@ import { ExternalLink, Eye, EyeOff } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 import type { OfficeCollabScope } from '@ihui/types'
 import { Loading, Button, NativeSelect, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { TYPE_STEPS } from '@ihui/design-tokens'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toast } from '@/components/common'
@@ -5369,12 +5370,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                                   key={value || '__blank__'}
                                   className="flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 hover:bg-muted"
                                 >
-                                  <input
-                                    type="checkbox"
+                                  <Checkbox
                                     checked={filterDraft.includes(value)}
-                                    onChange={(event) =>
+                                    onChange={(checked) =>
                                       setFilterDraft((previous) =>
-                                        event.target.checked
+                                        checked
                                           ? [...previous, value]
                                           : previous.filter((item) => item !== value),
                                       )

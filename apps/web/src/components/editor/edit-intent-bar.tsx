@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { editIntentLineOf, type EditorEditIntentPrediction } from './use-edit-intent'
 import { Button, TapTarget } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 
 /**
  * 编辑器内的预测式编辑建议条(Trae CUE 对齐,2026-10-31)。
@@ -121,12 +122,11 @@ export function EditIntentBar({
                 onBlur={() => onPreviewIndexChange(null)}
                 className="flex cursor-pointer items-center gap-1.5 rounded-xs px-1 py-0.5 transition-colors hover:bg-accent/60"
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={checked}
                   onChange={() => toggle(index)}
                   aria-label={`${t(KIND_LABEL_KEY[action.kind])} ${t('predictiveEditLine', { line: editIntentLineOf(prediction.document, action.start) })}`}
-                  className="size-3 shrink-0 accent-[var(--color-primary)]"
+                  className="size-3 shrink-0"
                 />
                 <span
                   className={cn(
