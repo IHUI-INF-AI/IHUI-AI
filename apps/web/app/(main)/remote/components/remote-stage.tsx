@@ -9,6 +9,7 @@ import { GAME_KEY_MAP, type Phase, type RemoteStats, type TouchMode } from '../r
 
 interface RemoteStageProps {
   immersive: boolean
+  isPhoneUi: boolean
   pan: { x: number; y: number }
   zoom: number
   transport: 'avcc' | 'fmp4'
@@ -27,6 +28,7 @@ interface RemoteStageProps {
 export function RemoteStage(props: RemoteStageProps) {
   const {
     immersive,
+    isPhoneUi,
     pan,
     zoom,
     transport,
@@ -72,7 +74,8 @@ export function RemoteStage(props: RemoteStageProps) {
               ref={surfaceRef}
               className={
                 immersive
-                  ? 'absolute inset-0 flex items-center justify-center'
+                  ? 'absolute inset-x-0 flex items-center justify-center ' +
+                    (isPhoneUi ? 'inset-y-0' : 'top-[53px] bottom-[57px]')
                   : 'relative origin-center'
               }
               style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
