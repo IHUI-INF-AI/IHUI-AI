@@ -92,15 +92,16 @@ export function renderShareLandingPage(input: ShareLandingInput): string {
 <meta name="robots" content="noindex,nofollow">
 <title>${title}</title>
 <style>
+  :root{--radius-lg:8px;--radius-xl:12px}
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f7f9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#1f2329}
-  main{width:min(92vw,420px);background:#fff;border:1px solid #e5e6eb;border-radius:12px;padding:28px 24px;box-sizing:border-box}
+  main{width:min(92vw,420px);background:#fff;border:1px solid #e5e6eb;border-radius:var(--radius-xl);padding:28px 24px;box-sizing:border-box}
   h1{font-size:18px;margin:0 0 12px;word-break:break-all}
   .muted{color:#646a73;font-size:13px;margin:6px 0}
   .err{color:#d83931}
-  .btn{display:inline-block;margin-top:14px;background:#1f2329;color:#fff;text-decoration:none;border-radius:8px;padding:9px 18px;font-size:14px}
+  .btn{display:inline-block;margin-top:14px;background:#1f2329;color:#fff;text-decoration:none;border-radius:var(--radius-lg);padding:9px 18px;font-size:14px}
   form{margin-top:14px;display:flex;gap:8px}
-  input[type=password]{flex:1;height:34px;border:1px solid #d0d3d9;border-radius:8px;padding:0 10px;font-size:14px}
-  button{height:34px;border:0;border-radius:8px;background:#1f2329;color:#fff;padding:0 16px;font-size:14px;cursor:pointer}
+  input[type=password]{flex:1;height:34px;border:1px solid #d0d3d9;border-radius:var(--radius-lg);padding:0 10px;font-size:14px}
+  button{height:34px;border:0;border-radius:var(--radius-lg);background:#1f2329;color:#fff;padding:0 16px;font-size:14px;cursor:pointer}
   .rec{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:10px 0;max-height:50vh;overflow:auto}
   .rec dt{color:#646a73}
   .rec dd{margin:0;word-break:break-all}
