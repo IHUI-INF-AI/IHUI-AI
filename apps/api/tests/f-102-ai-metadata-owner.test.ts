@@ -53,7 +53,7 @@ import { aiFrontendRoutes } from '../src/routes/ai-frontend-routes.js'
 
 describe('F-102 /ai/llm/chat 不得采信客户端 metadata.userId', () => {
   let app: FastifyInstance
-  const fetchMock = vi.fn(async () => ({ ok: true, json: async () => ({ text: 'ok' }) }))
+  const fetchMock = vi.fn(async (..._args: any[]) => ({ ok: true, json: async () => ({ text: 'ok' }) }))
 
   beforeAll(async () => {
     vi.stubGlobal('fetch', fetchMock)
