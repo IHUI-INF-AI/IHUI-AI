@@ -53,7 +53,7 @@ import {
 import {
   adminImmutabilityMessage,
   causeChainText,
-  invalidUuidParamMessage,
+  invalidInputSyntaxMessage,
 } from './utils/error-cause-chain.js'
 import { llmVerifyKeyRoutes } from './routes/llm-verify-key.js'
 import { downloadsRoutes } from './routes/downloads.js'
@@ -258,11 +258,11 @@ function errorHandler(error: FastifyError, _request: FastifyRequest, reply: Fast
   // 之前它在两处都表现成 500「服务器错误」:安全中心点「启用两步验证」、设置页改昵称。
   // 这里提前改判成 400 + 中文说明,别把「不允许」伪装成「坏了」。
   const adminImmutableMsg = adminImmutabilityMessage(error)
-  // 2026-12-29: 路径参数形状不对(非 UUID 进 uuid 列 → PG 22P02)是请求方问题,应 400 而非 500。
-  const invalidUuidMsg = invalidUuidParamMessage(error)
+  // 2026-12-29: 路径参数形状不对(非 UUID/非数字进强类型列 → PG 22P02)是请求方问题,应 400 而非 500。
+  const invalidInputMsg = invalidInputSyntaxMessage(error)
   const statusCode = adminImmutableMsg
     ? 400
-    : invalidUuidMsg
+    : invalidInputMsg
       ? 400
       : isZodErr
         ? 400
@@ -287,8 +287,8 @@ function errorHandler(error: FastifyError, _request: FastifyRequest, reply: Fast
   const rawErrMsg = error.message
   const message = adminImmutableMsg
     ? adminImmutableMsg
-    : invalidUuidMsg
-      ? invalidUuidMsg
+    : invalidInputMsg
+      ? invalidInputMsg
       : isZodErr
         ? isMostlyEnglish(zodMsg)
           ? '参数错误'
