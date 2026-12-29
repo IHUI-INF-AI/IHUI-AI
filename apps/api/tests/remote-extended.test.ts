@@ -27,7 +27,7 @@ vi.mock('@ihui/auth', () => ({
     userId: '00000000-0000-4000-8000-000000000001',
     phone: '13800000001',
     familyId: '00000000-0000-4000-8000-000000000002',
-    roleId: 0,
+    roleId: 1,
   }),
   verifyRefreshToken: vi.fn().mockResolvedValue({
     userId: '00000000-0000-4000-8000-000000000001',
