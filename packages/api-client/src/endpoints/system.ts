@@ -6,11 +6,11 @@
  * 系统相关 API
  * 合并迁移自旧架构：app-version, behavior, category, monitor, settings, statistics, visit
  */
-import type { ApiResult } from '@ihui/types';
+import type { ApiResult } from '@ihui/types'
 
-import { fetchApi } from '../client.js';
+import { fetchApi } from '../client.js'
 
-import { buildQs, type PageData, type PageQuery } from '../utils.js';
+import { buildQs, type PageData, type PageQuery } from '../utils.js'
 
 // ===================== 类型定义 =====================
 
@@ -337,6 +337,34 @@ export async function updateSidebarNavPreference(
     method: 'PUT',
     body: JSON.stringify({ hrefs }),
   })
+}
+
+/** 侧边栏布局偏好(宽度 + 折叠态),按账号跨设备同步。 */
+export interface SidebarLayoutPreference {
+  width: number
+  collapsed: boolean
+}
+
+/** 读取侧边栏布局偏好;data.layout 为 null 表示从未设置。 */
+export async function getSidebarLayoutPreference(): Promise<
+  ApiResult<{ layout: SidebarLayoutPreference | null; exists: boolean }>
+> {
+  return fetchApi<{ layout: SidebarLayoutPreference | null; exists: boolean }>(
+    '/api/settings/sidebar-layout',
+  )
+}
+
+/** 写入侧边栏布局偏好(整体覆盖)。 */
+export async function updateSidebarLayoutPreference(
+  layout: SidebarLayoutPreference,
+): Promise<ApiResult<{ layout: SidebarLayoutPreference; exists: boolean }>> {
+  return fetchApi<{ layout: SidebarLayoutPreference; exists: boolean }>(
+    '/api/settings/sidebar-layout',
+    {
+      method: 'PUT',
+      body: JSON.stringify(layout),
+    },
+  )
 }
 
 /** 获取登录设备列表 */

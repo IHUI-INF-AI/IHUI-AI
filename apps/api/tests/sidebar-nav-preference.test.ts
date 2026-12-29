@@ -49,6 +49,35 @@ const putHandler = () =>
   region(`server.put('/settings/sidebar-nav'`, `server.get('/settings/devices'`)
 const bodySchema = () => region('const sidebarNavBodySchema', `server.get('/settings/sidebar-nav'`)
 
+describe('侧栏布局偏好(宽度 + 折叠态)跨设备同步路由', () => {
+  const layoutGet = () =>
+    region(`server.get('/settings/sidebar-layout'`, `server.put('/settings/sidebar-layout'`)
+  const layoutPut = () =>
+    region(`server.put('/settings/sidebar-layout'`, `server.get('/settings/devices'`)
+  const layoutSchema = () =>
+    region('const sidebarLayoutSchema', `server.get('/settings/sidebar-nav'`)
+
+  it('GET 读取独立 layout 键并回传 layout/exists(与 customNav 互不覆盖)', () => {
+    expect(layoutGet()).toContain('SIDEBAR_LAYOUT_KEY')
+    expect(layoutGet()).toContain('layout, exists: row !== undefined')
+    expect(layoutGet()).toContain('sidebarLayoutSchema.safeParse')
+  })
+
+  it('PUT 校验后用同一 sidebar 偏好组落库 layout 键,坏参数 400', () => {
+    expect(layoutPut()).toContain('sidebarLayoutSchema.safeParse')
+    expect(layoutPut()).toContain('status(400)')
+    expect(layoutPut()).toContain('SIDEBAR_NAV_GROUP')
+    expect(layoutPut()).toContain('SIDEBAR_LAYOUT_KEY')
+    expect(layoutPut()).toContain('upsertUserPreference')
+  })
+
+  it('schema 只做安全边界校验(width + collapsed),不接受缺字段', () => {
+    expect(layoutSchema()).toContain('SIDEBAR_LAYOUT_WIDTH_MIN')
+    expect(layoutSchema()).toContain('SIDEBAR_LAYOUT_WIDTH_MAX')
+    expect(layoutSchema()).toContain('collapsed: z.boolean()')
+  })
+})
+
 describe('侧边栏自定义栏偏好:上限只收在写入侧,读取侧不得有损截断', () => {
   it('GET 处理段不做 slice(读取截断会被客户端整表覆盖写放大成永久丢数据)', () => {
     expect(getHandler()).not.toContain('.slice(')

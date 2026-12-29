@@ -522,6 +522,16 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
     hrefs: z.array(z.string().min(1).max(200)).max(SIDEBAR_NAV_MAX),
   })
 
+  // 2026-12-30:侧栏宽度/折叠偏好跨设备同步。单独占同一 sidebar 偏好组下的 layout 键，
+  // 与 customNav 互不覆盖；宽高只做安全边界校验（100..400），UI 侧仍按几何档 160..180 夹紧。
+  const SIDEBAR_LAYOUT_KEY = 'layout'
+  const SIDEBAR_LAYOUT_WIDTH_MIN = 100
+  const SIDEBAR_LAYOUT_WIDTH_MAX = 400
+  const sidebarLayoutSchema = z.object({
+    width: z.number().int().min(SIDEBAR_LAYOUT_WIDTH_MIN).max(SIDEBAR_LAYOUT_WIDTH_MAX),
+    collapsed: z.boolean(),
+  })
+
   server.get('/settings/sidebar-nav', async (request, reply) => {
     const { list } = await findUserPreferences(request.userId!, SIDEBAR_NAV_GROUP)
     const row = list.find((r) => r.key === SIDEBAR_NAV_KEY)
@@ -568,6 +578,33 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
     // 回写成功即 exists=true,与 GET 同形 —— 前端两处解析结果用同一套类型,
     // 少一个字段就会让"写完后本地状态推断"分叉成两套判据。
     return reply.send(success({ hrefs, exists: true }))
+  })
+
+  server.get('/settings/sidebar-layout', async (request, reply) => {
+    const { list } = await findUserPreferences(request.userId!, SIDEBAR_NAV_GROUP)
+    const row = list.find((r) => r.key === SIDEBAR_LAYOUT_KEY)
+    let layout: { width: number; collapsed: boolean } | null = null
+    if (row?.value) {
+      try {
+        const parsed = sidebarLayoutSchema.safeParse(JSON.parse(row.value))
+        if (parsed.success) layout = parsed.data
+      } catch {
+        layout = null
+      }
+    }
+    return reply.send(success({ layout, exists: row !== undefined }))
+  })
+
+  server.put('/settings/sidebar-layout', async (request, reply) => {
+    const parsed = sidebarLayoutSchema.safeParse(request.body ?? {})
+    if (!parsed.success) return reply.status(400).send(error(400, '参数错误'))
+    await upsertUserPreference(
+      request.userId!,
+      SIDEBAR_NAV_GROUP,
+      SIDEBAR_LAYOUT_KEY,
+      JSON.stringify(parsed.data),
+    )
+    return reply.send(success({ layout: parsed.data, exists: true }))
   })
 
   server.get('/settings/devices', async (request, reply) => {

@@ -11,6 +11,8 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
 import { cn, prefersReducedMotion } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth'
+import { useSidebarLayoutSync } from './use-sidebar-layout-sync'
 import { useNavigationStore, useOptimisticNavStore } from '@/stores/navigation'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useFocusTrap } from '@/hooks/use-focus-trap'
@@ -467,6 +469,27 @@ const Sidebar = React.memo(function Sidebar({
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
   }, [])
+
+  // 侧栏布局偏好跨设备同步(2026-12-30):宽度 + 折叠态随账号存服务端(/settings/sidebar-layout)。
+  // 具体拉取/覆盖/防抖上传逻辑收在 useSidebarLayoutSync(带单测)；本组件只提供当前值与回写入口。
+  const userId = useAuthStore((s) => s.user?.id ?? null)
+  const applyRemoteSidebarLayout = React.useCallback(
+    (remote: { width: number; collapsed: boolean }) => {
+      setSidebarWidth(remote.width)
+      setCollapsed(remote.collapsed)
+      persistSidebarWidth(remote.width)
+      writeSidebarCollapsed(remote.collapsed)
+    },
+    [],
+  )
+  useSidebarLayoutSync({
+    userId,
+    width: sidebarWidth,
+    collapsed,
+    minWidth: SIDEBAR_MIN_WIDTH,
+    maxWidth: SIDEBAR_MAX_WIDTH,
+    onApplyRemote: applyRemoteSidebarLayout,
+  })
 
   // adminOnly 递归过滤(2026-08-30 修复):原逻辑只过滤分组一级 items,不递归过滤 item.children,
   // adminOnly 子项挂在非 adminOnly 父项下时会对普通用户泄漏(此前仅靠 nav-data 配置约定保障)。
