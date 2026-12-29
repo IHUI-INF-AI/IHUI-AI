@@ -338,7 +338,7 @@ export default function RemotePage() {
   const targetDeviceIdRef = React.useRef('')
   const retryCountRef = React.useRef(0)
   const lastAttemptAtRef = React.useRef(0)
-  const sendStartRef = React.useRef<(force?: boolean) => void>(() => {})
+  const sendStartRef = React.useRef<(force?: boolean, rebuild?: boolean) => void>(() => {})
   const connectRef = React.useRef<(targetDeviceId?: string) => Promise<void>>(async () => {})
 
   // ── P2P 打洞（2026-12-07）──
@@ -747,8 +747,9 @@ export default function RemotePage() {
         persistUiPrefs({ quality: key as RemoteQualityTier })
       }
       setQuality(key)
-      // 档位变了必须重建管线：force=true 跳过 1.5 秒去重
-      sendStart(true)
+      // 档位变了必须重建管线：force=true 跳过 1.5 秒去重，rebuild=true 让被控端
+      // 停掉旧 30fps/旧码率管线并按新档位重建（否则被控端沿用旧管线永远不变）。
+      sendStart(true, true)
     },
     [persistUiPrefs, sendStart],
   )
@@ -781,7 +782,7 @@ export default function RemotePage() {
     (index: number) => {
       monitorRef.current = index
       setMonitor(index)
-      sendStart(true)
+      sendStart(true, true)
     },
     [sendStart],
   )

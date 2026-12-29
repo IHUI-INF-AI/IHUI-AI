@@ -68,7 +68,7 @@ interface RemoteControlHandlerContext {
   transportRef: { current: 'avcc' | 'fmp4' }
   onFrame: (frame: VideoFrame) => void
   playAudioChunk: (b64: string) => void
-  sendStart: (force?: boolean) => void
+  sendStart: (force?: boolean, rebuild?: boolean) => void
   setLinkState: (next: 'relay' | 'trying' | 'p2p') => void
   setupMse: (codec: string) => void
   startP2P: () => void
@@ -177,7 +177,8 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         } else {
           // 被控端可能在我们连上之后才进来，这时必须补发一次 start，
           // 否则最早的 start 会被服务端直接丢掉（被控端还不在房间里）。
-          sendStart(true)
+          // rebuild=true：若被控端还挂着旧参数管线（如 30fps），连接首帧就纠正到 60fps。
+          sendStart(true, true)
           // 被控端本来就在线时不会再有 host_online；这里直接发起直连打洞，
           // 否则稳定在线的主机永远只走中继，浪费低延迟的 P2P 通道。
           startP2P()
@@ -194,7 +195,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         closeP2P()
         setMessage('')
         setPhase('waiting')
-        sendStart(true)
+        sendStart(true, true)
         startP2P()
         return
       }

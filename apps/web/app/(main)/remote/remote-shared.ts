@@ -45,13 +45,13 @@ interface QualityPreset {
 }
 
 export const QUALITY_PRESETS: Record<Exclude<QualityKey, 'custom'>, QualityPreset> = {
-  // 2026-12-13 生产实测：公网经 Cloudflare Tunnel 的 WS 单连接实际吞吐约 0.7~1.2Mbps，
-  // 旧默认「超清 20Mbps / 原画 1440p」实测只有 1fps，用户看到的是冻屏。默认改走
-  // 960x540/1.2Mbps（同一台 2560x1440 被控端实测 25.9fps、1.04Mbps），局域网再手动升档。
+  // 2026-12-29 李总明确要求远程控制必须是 60 帧：所有档位统一 60fps，差异只在
+  // 码率和编码宽度（弱网/手机流量用低码率小画面，局域网/看代码升清晰度）。
+  // 被控端 DXGI 抓屏 + NVENC 实测 960×402 每帧约 9.5ms，60fps 有充足余量。
   smooth: {
     label: '流畅',
     labelKey: 'qualitySmooth',
-    fps: 30,
+    fps: 60,
     bitrateMbps: 1.2,
     width: 960,
     hint: '弱网 / 手机流量',
@@ -60,7 +60,7 @@ export const QUALITY_PRESETS: Record<Exclude<QualityKey, 'custom'>, QualityPrese
   hd: {
     label: '高清',
     labelKey: 'qualityHd',
-    fps: 30,
+    fps: 60,
     bitrateMbps: 3,
     width: 1280,
     hint: '日常办公',
@@ -69,7 +69,7 @@ export const QUALITY_PRESETS: Record<Exclude<QualityKey, 'custom'>, QualityPrese
   uhd: {
     label: '超清',
     labelKey: 'qualityUhd',
-    fps: 30,
+    fps: 60,
     bitrateMbps: 8,
     width: 1920,
     hint: '局域网 / 看代码',

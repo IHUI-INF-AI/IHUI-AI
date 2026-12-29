@@ -104,6 +104,9 @@ describe('画质档位与游戏键位', () => {
     expect(QUALITY_PRESETS.hd.bitrateMbps).toBeLessThan(QUALITY_PRESETS.uhd.bitrateMbps)
     expect(QUALITY_PRESETS.uhd.bitrateMbps).toBeLessThan(QUALITY_PRESETS.origin.bitrateMbps)
     expect(QUALITY_PRESETS.origin.width).toBe(0)
+    for (const preset of Object.values(QUALITY_PRESETS)) {
+      expect(preset.fps).toBe(60)
+    }
   })
 
   it('游戏模式只映射 WASD 四键', () => {

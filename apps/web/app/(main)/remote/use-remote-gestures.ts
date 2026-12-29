@@ -261,7 +261,7 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
       scrollAccum = 0
       // 落指时只记位置、不发移动：否则三指手势的第一指会先把光标拽走
       const p = toNorm(t.clientX, t.clientY)
-      if (touchModeRef.current !== 'vpointer') {
+      if (touchModeRef.current === 'direct') {
         pointer.x = p.x
         pointer.y = p.y
       }
@@ -271,9 +271,9 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
       holdTimer = window.setTimeout(() => {
         if (moved) return
         holding = true
-        if (touchModeRef.current === 'direct' || touchModeRef.current === 'vpointer') {
-          sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
-        }
+        // 所有触控模式都以本地光标位置为唯一坐标系：先把被控端指针绝对移到该点，
+        // 再按下左键，避免「大光标在这里、实际点在那里」。
+        sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
         sendInput({ type: 'mouse_button', button: 'left', down: true })
       }, 480)
     }
@@ -337,25 +337,27 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
           }
         }
       } else if (touchModeRef.current === 'vpointer') {
-        // 虚拟鼠标：手指位移折算成相对移动，光标停在原地不跟手，适合小屏精点。
-        // 1:1 映射（手指滑过画面宽度的一半 = 光标走完屏幕一半）—— 之前乘 1.8 再叠加
-        // Windows 鼠标加速，实测 Y 轴只走应走路程的 1/4，手感完全不对（2026-12-10 李总实报）。
-        const rect = surface.getBoundingClientRect()
-        const rx = dx / Math.max(1, rect.width)
-        const ry = dy / Math.max(1, rect.height)
+        // 虚拟鼠标：手指位移折算成光标位移，指针停在画面上不跟手，适合小屏精点。
+        // 位移按「画面真实绘制矩形」归一化（toNorm 已扣掉黑边/旋转/缩放），
+        // 并直接把本地大光标坐标作为绝对 mouse_move 发给被控端——这样被控端
+        // 光标、本地大光标、点击落点三者是同一坐标系，不再出现两个鼠标/点偏。
+        const pNow = toNorm(t.clientX, t.clientY)
+        const pPrev = toNorm(startX, startY)
         startX = t.clientX
         startY = t.clientY
-        pointer.x = Math.min(1, Math.max(0, pointer.x + rx))
-        pointer.y = Math.min(1, Math.max(0, pointer.y + ry))
+        pointer.x = Math.min(1, Math.max(0, pointer.x + pNow.x - pPrev.x))
+        pointer.y = Math.min(1, Math.max(0, pointer.y + pNow.y - pPrev.y))
         placeCursor(pointer.x, pointer.y)
-        sendInput({ type: 'mouse_rel', dx: rx, dy: ry })
+        sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
       } else {
-        // 触控板：手指走一屏 ≈ 光标走一屏；按画布尺寸归一化，被控端分辨率无关
-        const rect = surface.getBoundingClientRect()
-        pointer.x = Math.min(1, Math.max(0, pointer.x + dx / Math.max(1, rect.width)))
-        pointer.y = Math.min(1, Math.max(0, pointer.y + dy / Math.max(1, rect.height)))
+        // 触控板：手指走一屏 ≈ 光标走一屏；按画面真实绘制矩形归一化，
+        // 跨手势保留光标位置，并用绝对坐标同步给被控端。
+        const pNow = toNorm(t.clientX, t.clientY)
+        const pPrev = toNorm(startX, startY)
         startX = t.clientX
         startY = t.clientY
+        pointer.x = Math.min(1, Math.max(0, pointer.x + pNow.x - pPrev.x))
+        pointer.y = Math.min(1, Math.max(0, pointer.y + pNow.y - pPrev.y))
         placeCursor(pointer.x, pointer.y)
         sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
       }
@@ -381,13 +383,10 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
         sendInput({ type: 'mouse_button', button: 'right', down: true })
         sendInput({ type: 'mouse_button', button: 'right', down: false })
       } else if (!moved && dur < 480) {
-        // 单指轻点 = 左键单击：先把光标挪到落指处，再点，避免点在旧位置
-        if (touchModeRef.current === 'direct') {
-          placeCursor(pointer.x, pointer.y)
-          sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
-        } else {
-          placeCursor(pointer.x, pointer.y)
-        }
+        // 单指轻点 = 左键单击：无论哪种触控模式，都以本地大光标的当前位置为准，
+        // 先绝对定位被控端指针再按下/抬起，保证点击落点与大光标完全一致。
+        placeCursor(pointer.x, pointer.y)
+        sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
         sendInput({ type: 'mouse_button', button: 'left', down: true })
         sendInput({ type: 'mouse_button', button: 'left', down: false })
         // 轻点顺手把地址栏也收掉：浏览器只认用户手势里发起的 requestFullscreen。
