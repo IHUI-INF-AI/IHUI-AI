@@ -421,6 +421,10 @@ describe('会话吊销面 · 四条判据成对行为用例', () => {
 
   // ───────── C. PUT /admin/users/:id 禁用即吊销 ─────────
   describe('C · PUT /admin/users/:id — 改非启用态必须吊销全量 refresh;改回启用不吊销', () => {
+    beforeEach(() => {
+      state.selectRows = [{ phone: null, email: 'user@example.com' }]
+    })
+
     it('C-1 status 改成 0 ⇒ 200 且 revokeAllUserRefreshTokens(id) 恰好一次', async () => {
       state.writeRows = [{ id: USER_ID, status: 0 }]
       const res = await appAdmin.inject({
