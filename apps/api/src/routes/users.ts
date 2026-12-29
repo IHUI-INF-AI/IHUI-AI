@@ -25,6 +25,7 @@ import {
 import { countFollowing, countFollowers, countFavorites } from '../db/social-queries.js'
 import { updateUserPassword } from '../db/usercenter-queries.js'
 import { success, error } from '../utils/response.js'
+import { invalidInputSyntaxMessage } from '../utils/error-cause-chain.js'
 import { verifyCode } from '../utils/code-store.js'
 import { validateUploadFile, sanitizeFilename } from '../utils/file-type-validator.js'
 import { SMALL_IMAGE_UPLOAD_BODY_LIMIT } from '../config/body-limits.js'
@@ -530,6 +531,8 @@ export const usersRoutes: FastifyPluginAsync = async (server) => {
         .limit(50)
       return reply.send(success({ devices: rows }))
     } catch (e) {
+      const badInput = invalidInputSyntaxMessage(e)
+      if (badInput) return reply.status(400).send(error(400, badInput))
       request.log.error(e)
       return reply.status(500).send(error(500, '查询登录设备失败'))
     }

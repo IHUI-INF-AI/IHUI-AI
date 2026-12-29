@@ -71,6 +71,7 @@ import { db, dbRead } from '../../db/index.js'
 import { aiRelayAccountPool, aiRelayCheckinHistory } from '@ihui/database'
 import { PROVIDER_HEALTH_STATUSES } from '@ihui/types'
 import { success, error, emptyToUndefined } from '../../utils/response.js'
+import { invalidInputSyntaxMessage } from '../../utils/error-cause-chain.js'
 import {
   installDesktopShortcut,
   DesktopShortcutError,
@@ -941,6 +942,8 @@ const relayAccountPoolRoutes: FastifyPluginAsync = async (server) => {
       if (!row) return reply.status(404).send(error(404, '账号不存在'))
       return reply.send(success(presentAccountRow(row)))
     } catch (e) {
+      const badInput = invalidInputSyntaxMessage(e)
+      if (badInput) return reply.status(400).send(error(400, badInput))
       request.log.error(e)
       return reply.status(500).send(error(500, '查询账号详情失败'))
     }

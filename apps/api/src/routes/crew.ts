@@ -26,6 +26,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { success, error } from '../utils/response.js'
+import { invalidInputSyntaxMessage } from '../utils/error-cause-chain.js'
 import { crewOrchestrator } from '../services/crew-orchestrator.js'
 import { agentRegistry } from '../services/crew-agent-registry.js'
 import { getModelManager } from '../services/clawdbot/index.js'
@@ -117,6 +118,8 @@ export const crewRoutes: FastifyPluginAsync = async (server) => {
       })
       return reply.send(success({ sessionId }))
     } catch (e) {
+      const badInput = invalidInputSyntaxMessage(e)
+      if (badInput) return reply.status(400).send(error(400, badInput))
       req.log.error(e)
       return reply.status(500).send(error(500, '创建会话失败'))
     }
@@ -135,6 +138,8 @@ export const crewRoutes: FastifyPluginAsync = async (server) => {
       const sessions = await crewOrchestrator.listSessions(userId, limit)
       return reply.send(success(sessions))
     } catch (e) {
+      const badInput = invalidInputSyntaxMessage(e)
+      if (badInput) return reply.status(400).send(error(400, badInput))
       req.log.error(e)
       return reply.status(500).send(error(500, '查询失败'))
     }
@@ -148,6 +153,8 @@ export const crewRoutes: FastifyPluginAsync = async (server) => {
       if (!session) return reply.status(404).send(error(404, '会话不存在'))
       return reply.send(success(session))
     } catch (e) {
+      const badInput = invalidInputSyntaxMessage(e)
+      if (badInput) return reply.status(400).send(error(400, badInput))
       req.log.error(e)
       return reply.status(500).send(error(500, '查询失败'))
     }
@@ -162,6 +169,8 @@ export const crewRoutes: FastifyPluginAsync = async (server) => {
       const tasks = await crewOrchestrator.listTasks(id)
       return reply.send(success(tasks))
     } catch (e) {
+      const badInput = invalidInputSyntaxMessage(e)
+      if (badInput) return reply.status(400).send(error(400, badInput))
       req.log.error(e)
       return reply.status(500).send(error(500, '查询失败'))
     }
@@ -176,6 +185,8 @@ export const crewRoutes: FastifyPluginAsync = async (server) => {
       const messages = await crewOrchestrator.listMessages(id)
       return reply.send(success(messages))
     } catch (e) {
+      const badInput = invalidInputSyntaxMessage(e)
+      if (badInput) return reply.status(400).send(error(400, badInput))
       req.log.error(e)
       return reply.status(500).send(error(500, '查询失败'))
     }
@@ -204,6 +215,8 @@ export const crewRoutes: FastifyPluginAsync = async (server) => {
         }),
       )
     } catch (e) {
+      const badInput = invalidInputSyntaxMessage(e)
+      if (badInput) return reply.status(400).send(error(400, badInput))
       req.log.error(e)
       return reply.status(500).send(error(500, '执行失败'))
     }
@@ -217,6 +230,8 @@ export const crewRoutes: FastifyPluginAsync = async (server) => {
       if (!session) return reply.status(404).send(error(404, '运行不存在'))
       return reply.send(success({ runId: id, status: session.status, session }))
     } catch (e) {
+      const badInput = invalidInputSyntaxMessage(e)
+      if (badInput) return reply.status(400).send(error(400, badInput))
       req.log.error(e)
       return reply.status(500).send(error(500, '查询失败'))
     }
@@ -280,6 +295,8 @@ export const crewRoutes: FastifyPluginAsync = async (server) => {
       const artifacts = await crewOrchestrator.listArtifacts(id)
       return reply.send(success(artifacts))
     } catch (e) {
+      const badInput = invalidInputSyntaxMessage(e)
+      if (badInput) return reply.status(400).send(error(400, badInput))
       req.log.error(e)
       return reply.status(500).send(error(500, '查询失败'))
     }
@@ -299,6 +316,8 @@ export const crewRoutes: FastifyPluginAsync = async (server) => {
       await crewOrchestrator.saveArtifact(id, b.name, b.type, b.content, b.metadata)
       return reply.send(success({ saved: true }))
     } catch (e) {
+      const badInput = invalidInputSyntaxMessage(e)
+      if (badInput) return reply.status(400).send(error(400, badInput))
       req.log.error(e)
       return reply.status(500).send(error(500, '保存失败'))
     }
