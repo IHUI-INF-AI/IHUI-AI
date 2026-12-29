@@ -1854,7 +1854,7 @@ describe('豆包流式前置校验:空回包必须交回换号(2026-12-23)', () 
     providerCode: 'doubao',
     translateStreamChunk: (_ctx: unknown, line: string) => {
       if (line.includes('710022004')) throw new Error('豆包流错误 710022004: rate limited')
-      if (line.includes('"text"')) return { delta: '好' } as TranslatedChunk
+      if (line.includes('"text"')) return { delta: '好' } as unknown as TranslatedChunk
       return null
     },
   } as unknown as RelayUpstreamAdapter
