@@ -118,7 +118,7 @@ export function FilingHistory({
             <option value="">{t('fhAllTaxTypes')}</option>
             {Object.keys(TAX_LABEL_KEYS).map((code) => (
               <option key={code} value={code}>
-                {t(TAX_LABEL_KEYS[code])}
+                {taxLabel(code)}
               </option>
             ))}
           </NativeSelect>

@@ -25,7 +25,6 @@ import {
   Label,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
-import { cn } from '@/lib/utils'
 import { ClassSelect } from './ClassSelect'
 import { ErrorState } from '@/components/common/ErrorState'
 import {
