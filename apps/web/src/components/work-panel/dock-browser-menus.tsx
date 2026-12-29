@@ -917,7 +917,7 @@ export function DockContainersMenu({
                     </Button>
                     <Button
                       type="button"
-                      size={confirmDelete ? '2xs' : 'icon-2xs'}
+                      size={confirmDelete ? 'xs' : 'icon-xs'}
                       variant={confirmDelete ? 'destructive' : 'icon-muted'}
                       disabled={busy || c.default || c.id === 'default'}
                       aria-label={

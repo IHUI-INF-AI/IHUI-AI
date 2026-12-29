@@ -2333,7 +2333,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="icon-2xs"
+                size="icon-xs"
                 onClick={undo}
                 disabled={loading || saving || !!loadError || !historyState.canUndo}
                 aria-label={t('undoAction')}
@@ -2347,7 +2347,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="icon-2xs"
+                size="icon-xs"
                 onClick={redo}
                 disabled={loading || saving || !!loadError || !historyState.canRedo}
                 aria-label={t('redoAction')}
@@ -4338,7 +4338,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                             </Button>
                             <Button
                               variant="ghost"
-                              size="icon-2xs"
+                              size="icon-xs"
                               onClick={() => deleteImage(image)}
                               aria-label={t('deleteImageAria', { name: image.name })}
                               data-testid={`doc-edit-image-delete-${key}`}

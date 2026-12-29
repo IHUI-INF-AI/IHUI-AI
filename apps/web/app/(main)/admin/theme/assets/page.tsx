@@ -178,7 +178,7 @@ export default function AssetsPage() {
                     unoptimized
                   />
                   <RowDeleteButton
-                    size="icon-3xs"
+                    size="icon-xs"
                     aria-label={t('delImage')}
                     onClick={() => remove(a.id)}
                     className="absolute right-1 top-1 bg-background opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"

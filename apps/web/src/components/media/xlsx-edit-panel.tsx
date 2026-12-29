@@ -3766,7 +3766,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 )}
                 {sheetsSupported ? (
                   <Button
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     variant="bare"
                     data-testid="xlsx-edit-sheet-hide"
@@ -3791,7 +3791,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 ) : null}
                 {sheetsSupported ? (
                   <Button
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     variant="bare"
                     data-testid="xlsx-edit-sheet-move-left"
@@ -3808,7 +3808,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 ) : null}
                 {sheetsSupported ? (
                   <Button
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     variant="bare"
                     data-testid="xlsx-edit-sheet-move-right"
@@ -3825,7 +3825,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 ) : null}
                 {sheetsSupported ? (
                   <Button
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     variant="bare"
                     data-testid="xlsx-edit-sheet-duplicate"
@@ -3841,7 +3841,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 ) : null}
                 {sheetsSupported && workbookState.sheets.length > 1 ? (
                   <Button
-                    size="icon-3xs"
+                    size="icon-xs"
                     type="button"
                     variant="bare"
                     aria-label={t('deleteSheetAria', { name: sheet.name })}
@@ -5285,7 +5285,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 <span className="text-size-badge text-destructive">{t('linkInvalid')}</span>
               ) : null}
               <Button
-                size="icon-3xs"
+                size="icon-xs"
                 type="button"
                 variant="bare"
                 aria-label={t('closeFind')}
@@ -5335,7 +5335,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 {t('replaceAll')}
               </ToolButton>
               <Button
-                size="icon-3xs"
+                size="icon-xs"
                 type="button"
                 variant="bare"
                 aria-label={t('closeFind')}
@@ -5373,7 +5373,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                           <span>{xlsxColumnRef((activeSheet?.startCol ?? 0) + col)}</span>
                           {autoFilterActive ? (
                             <Button
-                              size="icon-3xs"
+                              size="icon-xs"
                               type="button"
                               variant="bare"
                               aria-label={t('filterColAria', { index: col + 1 })}

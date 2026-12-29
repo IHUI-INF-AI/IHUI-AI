@@ -37,7 +37,7 @@ export function StackTile({
 }) {
   return (
     <Button
-      size={tall ? '3xl' : '2xl'}
+      size={tall ? 'lg' : 'lg'}
       variant="bare"
       type="button"
       aria-label={ariaLabel ?? label}

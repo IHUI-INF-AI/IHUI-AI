@@ -204,7 +204,7 @@ export function ConversationFolderAdmin() {
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
                   <IconDeleteButton
-                    size="3xs"
+                    size="xs"
                     as="tap"
                     type="button"
                     aria-label={t('deleteAria')}

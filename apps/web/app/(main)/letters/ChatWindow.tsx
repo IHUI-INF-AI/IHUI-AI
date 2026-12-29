@@ -229,7 +229,7 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
                 <Tooltip content={t('delete')}>
                   <span className="inline-flex">
                     <IconDeleteButton
-                      size="2xs"
+                      size="xs"
                       as="tap"
                       type="button"
                       aria-label={t('delete')}

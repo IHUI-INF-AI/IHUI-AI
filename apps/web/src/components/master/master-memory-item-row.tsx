@@ -175,7 +175,7 @@ export function MasterMemoryItemRow({
         </Button>
       ) : null}
       <IconDeleteButton
-        size="3xs"
+        size="xs"
         as="tap"
         type="button"
         className="shrink-0 text-master-ink-subtle opacity-40 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100"

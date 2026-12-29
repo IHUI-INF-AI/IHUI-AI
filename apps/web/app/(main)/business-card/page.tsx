@@ -202,7 +202,7 @@ export default function BusinessCardPage() {
                       <Tooltip content={t('delete')}>
                         <span className="inline-flex">
                           <IconDeleteButton
-                            size="3xs"
+                            size="xs"
                             as="tap"
                             type="button"
                             onClick={() => void handleDelete(card.id)}

@@ -432,7 +432,7 @@ export default function PromptsPage() {
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <IconDeleteButton
-                                  size="2xs"
+                                  size="xs"
                                   type="button"
                                   className="text-muted-foreground transition-colors hover:text-rose-500"
                                   onClick={() => handleDelete(p.name)}

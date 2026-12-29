@@ -339,7 +339,7 @@ export default function ModelRecordPage() {
                             {item.recordNo}
                             <Button
                               variant="bare"
-                              size={copied ? '2xs' : 'icon-3xs'}
+                              size={copied ? 'xs' : 'icon-xs'}
                               type="button"
                               onClick={() => void copyRecordNo(item.recordNo)}
                               aria-label={copied ? t('modelRecordCopied') : t('modelRecordCopy')}

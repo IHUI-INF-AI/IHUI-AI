@@ -3829,7 +3829,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="icon-2xs"
+                size="icon-xs"
                 onClick={undo}
                 disabled={loading || saving || !!loadError || !historyState.canUndo}
                 aria-label={t('undoAction')}
@@ -3843,7 +3843,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
             <span className="inline-flex">
               <Button
                 variant="ghost"
-                size="icon-2xs"
+                size="icon-xs"
                 onClick={redo}
                 disabled={loading || saving || !!loadError || !historyState.canRedo}
                 aria-label={t('redoAction')}
@@ -3910,7 +3910,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                 <Tooltip content={t('addBlankSlide')}>
                   <Button
                     variant="ghost"
-                    size="icon-2xs"
+                    size="icon-xs"
                     onClick={addBlankSlide}
                     aria-label={t('addBlankSlide')}
                     data-testid="pptx-edit-add-slide"
@@ -3922,7 +3922,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   <span className="inline-flex">
                     <Button
                       variant="ghost"
-                      size="icon-2xs"
+                      size="icon-xs"
                       onClick={duplicateSlide}
                       disabled={!active}
                       aria-label={t('duplicateSlide')}
@@ -3936,7 +3936,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   <span className="inline-flex">
                     <Button
                       variant="ghost"
-                      size="icon-2xs"
+                      size="icon-xs"
                       onClick={deleteSlide}
                       disabled={!active || slides.length <= 1}
                       aria-label={t('deleteSlide')}
@@ -3950,7 +3950,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   <span className="inline-flex">
                     <Button
                       variant="ghost"
-                      size="icon-2xs"
+                      size="icon-xs"
                       onClick={() => moveSlide(-1)}
                       disabled={!active || activeNumber <= 1}
                       aria-label={t('moveSlideUp')}
@@ -3964,7 +3964,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   <span className="inline-flex">
                     <Button
                       variant="ghost"
-                      size="icon-2xs"
+                      size="icon-xs"
                       onClick={() => moveSlide(1)}
                       disabled={!active || activeNumber >= slides.length}
                       aria-label={t('moveSlideDown')}
@@ -4752,7 +4752,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                     ) : null}
                                     <Button
                                       variant="ghost"
-                                      size="icon-2xs"
+                                      size="icon-xs"
                                       onClick={() => deleteShape(shape)}
                                       aria-label={t('deleteShapeAria', { name: shape.name })}
                                       data-testid={`pptx-edit-shape-delete-${activeNumber}-${shape.sourceIndex}`}
@@ -5263,7 +5263,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 </Button>
                                 <Button
                                   variant="ghost"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   onClick={() => deleteImage(image)}
                                   aria-label={t('deleteImageAria', { name: image.name })}
                                   data-testid={`pptx-edit-image-delete-${activeNumber}-${image.sourceIndex}`}
@@ -5483,7 +5483,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   <Tooltip content={t('deleteTextBox')}>
                                     <Button
                                       variant="ghost"
-                                      size="icon-2xs"
+                                      size="icon-xs"
                                       onClick={() => deleteBlock(block)}
                                       aria-label={t('deleteBlockAria', { name: block.name })}
                                       data-testid={`pptx-edit-delete-block-${activeNumber}-${block.sourceIndex}`}
@@ -5569,7 +5569,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               />
                               <Button
                                 variant="ghost"
-                                size="icon-2xs"
+                                size="icon-xs"
                                 onClick={() => setBlockStyle(block, { bold: !style.bold })}
                                 aria-label={t('boldAria', { name: block.name })}
                                 aria-pressed={style.bold}
@@ -5581,7 +5581,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               </Button>
                               <Button
                                 variant="ghost"
-                                size="icon-2xs"
+                                size="icon-xs"
                                 onClick={() => setBlockStyle(block, { italic: !style.italic })}
                                 aria-label={t('italicAria', { name: block.name })}
                                 aria-pressed={style.italic}
@@ -5593,7 +5593,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               </Button>
                               <Button
                                 variant="ghost"
-                                size="icon-2xs"
+                                size="icon-xs"
                                 onClick={() =>
                                   setBlockStyle(block, { underline: !style.underline })
                                 }
@@ -5607,7 +5607,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               </Button>
                               <Button
                                 variant="ghost"
-                                size="icon-2xs"
+                                size="icon-xs"
                                 onClick={() => setBlockStyle(block, { strike: !style.strike })}
                                 aria-label={t('strikeAria', { name: block.name })}
                                 aria-pressed={style.strike}
@@ -5624,7 +5624,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 <Button
                                   key={item.value}
                                   variant="ghost"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   onClick={() => setBlockStyle(block, { align: item.value })}
                                   aria-label={`${block.name} ${t(item.labelKey)}`}
                                   aria-pressed={style.align === item.value}
@@ -5678,7 +5678,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                               {style.highlight ? (
                                 <Button
                                   variant="ghost"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   onClick={() => setBlockStyle(block, { highlight: null })}
                                   aria-label={t('clearHighlightAria', { name: block.name })}
                                   data-tooltip={t('clearHighlight')}
@@ -6082,7 +6082,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 </span>
                                 <Button
                                   variant="ghost"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   onClick={() =>
                                     setCellStyle(selectedCell, { bold: !selectedCellStyle.bold })
                                   }
@@ -6096,7 +6096,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 </Button>
                                 <Button
                                   variant="ghost"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   onClick={() =>
                                     setCellStyle(selectedCell, {
                                       italic: !selectedCellStyle.italic,
@@ -6112,7 +6112,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 </Button>
                                 <Button
                                   variant="ghost"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   onClick={() =>
                                     setCellStyle(selectedCell, {
                                       underline: !selectedCellStyle.underline,
@@ -6128,7 +6128,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                 </Button>
                                 <Button
                                   variant="ghost"
-                                  size="icon-2xs"
+                                  size="icon-xs"
                                   onClick={() =>
                                     setCellStyle(selectedCell, {
                                       strike: !(selectedCellStyle.strike ?? false),
@@ -6149,7 +6149,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                   <Button
                                     key={item.value}
                                     variant="ghost"
-                                    size="icon-2xs"
+                                    size="icon-xs"
                                     onClick={() =>
                                       setCellStyle(selectedCell, { align: item.value })
                                     }
