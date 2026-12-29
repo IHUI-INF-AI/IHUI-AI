@@ -73,7 +73,7 @@ describe('F-93 OpenRouter 代理必须过余额闸与结算', () => {
 
   it('余额不足 → 402,且不打上游', async () => {
     vi.mocked(ensurePointsBalance).mockImplementation(async (_req, reply) => {
-      ;(reply as ReturnType<typeof makeReply>).status(402)
+      ;(reply as unknown as ReturnType<typeof makeReply>).status(402)
       return false
     })
     const fetchMock = vi.fn()

@@ -117,7 +117,7 @@ describe('F-67 提现 apply 的锁降级分流', () => {
   beforeAll(async () => {
     app = Fastify({ logger: false })
     app.decorate('distributedLock', new DistributedLock(shared.redis))
-    app.decorate('riskEngine', { evaluateRisk: mocks.evaluateRisk })
+    app.decorate('riskEngine', { evaluateRisk: mocks.evaluateRisk } as never)
     await app.register(financeRoutes, { prefix: '/api' })
     await app.ready()
   })

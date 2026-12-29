@@ -40,6 +40,7 @@ interface FakeKeyRow {
   allowedModels: string[] | null
   maxTokensPerReq: number | null
   blockedIps: string[] | null
+  egressRegion: string | null
   rateLimit5h: number | null
   rateLimit1d: number | null
   rateLimit7d: number | null

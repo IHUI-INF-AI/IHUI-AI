@@ -341,7 +341,7 @@ describe('F-34 路由侧:失败退款等待结果并写 DLQ', () => {
   const server = Fastify({ logger: false })
 
   beforeAll(async () => {
-    server.decorate('refundDlq', dlqMock)
+    server.decorate('refundDlq', dlqMock as never)
     await server.register(v1MultimodalRoutes, { prefix: '/v1' })
     await server.ready()
   })

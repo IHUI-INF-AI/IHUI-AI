@@ -121,6 +121,7 @@ function apiKeyOf(id: string): AuthenticatedApiKey {
     rateLimit5h: null,
     rateLimit1d: null,
     rateLimit7d: null,
+    egressRegion: null,
   }
 }
 

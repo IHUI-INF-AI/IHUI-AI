@@ -758,6 +758,7 @@ describe('O4-7 请求链集成(Fastify)', () => {
       rateLimit5h: null,
       rateLimit1d: null,
       rateLimit7d: null,
+      egressRegion: null,
     }
   }
 

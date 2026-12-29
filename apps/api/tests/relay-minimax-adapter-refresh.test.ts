@@ -48,7 +48,7 @@ beforeEach(() => mockFetch.mockReset())
 
 describe('请求面(端点/头/字段)', () => {
   it('无 refresh token ⇒ 返回 null 且一个请求都不发(不猜、不打上游)', async () => {
-    const r = await minimaxAdapter.refreshToken!(refreshCtx({}, null), {
+    const r = await minimaxAdapter.refreshToken!(refreshCtx({}, null as never), {
       fetchImpl: mockFetch as never,
     })
     expect(r).toBeNull()

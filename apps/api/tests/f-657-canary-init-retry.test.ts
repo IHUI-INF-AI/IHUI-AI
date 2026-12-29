@@ -91,7 +91,7 @@ describe('F-657 canary-service 建表失败后可自愈重试', () => {
     await expect(canary.createCanary('checkout')).rejects.toThrow('DDL timeout')
 
     const created = await canary.createCanary('checkout')
-    expect(created.id).toBe('cfg-1')
+    expect((created as unknown as { id?: string }).id).toBe('cfg-1')
     expect(dbExecute).toHaveBeenCalledTimes(5)
     expect(loggerError).toHaveBeenCalledTimes(1)
   })

@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const { mockJoinedRows, mockCheckQuota, mockRecordCall } = vi.hoisted(() => ({
   mockJoinedRows: vi.fn((): unknown[] => []),
   mockCheckQuota: vi.fn(),
-  mockRecordCall: vi.fn(async () => ({
+  mockRecordCall: vi.fn(async (..._args: any[]) => ({
     logId: 'log-1',
     costCents: 0,
     newTokenBalance: 100,

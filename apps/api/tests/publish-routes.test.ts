@@ -490,7 +490,7 @@ describe('publish-routes — 12 平台发布 adapter 可用性', () => {
       const reply = makeReply()
       const req = makeRequest({ title: '改后的标题' }, {}, { authorization: 'Bearer jwt-xxx' })
       req.params = { taskId: 'task-9' }
-      req.method = 'PATCH'
+      (req as unknown as { method: string }).method = 'PATCH'
 
       await handler!(req, reply)
 
