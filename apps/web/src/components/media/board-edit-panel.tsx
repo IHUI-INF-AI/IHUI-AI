@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { Save, Trash2, X } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, NativeSelect } from '@ihui/ui-react'
 import {
   addBoardConnector,
   addBoardElement,
@@ -374,12 +374,12 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                 </label>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <select
+                <NativeSelect
                   aria-label="连线到"
                   data-testid="board-connect-target"
                   value={connectTarget}
                   onChange={(event) => setConnectTarget(event.target.value)}
-                  className="h-8 rounded-md border border-line-container bg-background px-2 text-body"
+                  className="h-8 w-auto bg-background"
                 >
                   <option value="">连线到…</option>
                   {doc.elements
@@ -389,7 +389,7 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                         {TYPE_LABEL[item.type]} · {item.text || '（空）'}
                       </option>
                     ))}
-                </select>
+                </NativeSelect>
                 <Button
                   variant="outline"
                   size="sm"
