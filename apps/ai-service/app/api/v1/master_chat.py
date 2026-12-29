@@ -22,6 +22,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -3375,6 +3376,96 @@ async def master_chat_undo_apply(req: MasterUndoRequest, request: Request) -> di
     _verify_master_chat_session_owner(req.session_id, user_id)
     result = await apply_undo(user_id or "", req.session_id, req.changeId)
     return {"code": 0, "message": "ok", "data": result}
+
+
+_MASTER_EVAL_REPORTS_DIR = (
+    Path(__file__).resolve().parents[4] / "benchmarks" / "tool-use" / "reports"
+)
+
+
+def _eval_number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _normalize_master_eval_summary(
+    raw: Any, file_name: str, mtime: float
+) -> dict[str, Any] | None:
+    if not isinstance(raw, dict):
+        return None
+    total = _eval_number(raw.get("total"))
+    passed = _eval_number(raw.get("passed"))
+    if total is None or passed is None:
+        return None
+    pass_rate = _eval_number(raw.get("pass_rate"))
+    if pass_rate is None:
+        pass_rate = (passed / total) if total > 0 else None
+    return {
+        "runId": raw.get("run_id") if isinstance(raw.get("run_id"), str) else None,
+        "file": file_name,
+        "endedAt": datetime.fromtimestamp(mtime, UTC).isoformat(),
+        "total": total,
+        "passed": passed,
+        "passRate": pass_rate,
+        "infraErrors": _eval_number(raw.get("infra_errors")),
+        "avgDurationMs": _eval_number(raw.get("avg_duration_ms")),
+        "hallucinatedCompletions": _eval_number(raw.get("hallucinated_completions")),
+        "machineFallbackRuns": _eval_number(raw.get("machine_fallback_runs")),
+        "model": raw.get("model") if isinstance(raw.get("model"), str) else None,
+    }
+
+
+def load_master_eval_summary(
+    limit: int = 10, reports_dir: Path | None = None
+) -> dict[str, Any]:
+    """总管 100 条评测总结的最新一条与历史（2026-12-30，效能面板只读数据口）。
+
+    读 `benchmarks/tool-use/reports/` 下文件名同时含 master 与 summary 的 .json，
+    按修改时间倒序归一化 —— 与 `scripts/master-eval-summary.mjs` 同一口径（那边是脚本侧读法，
+    这里是接口侧读法）。目录不存在或零候选时 `latest` 为 None，不编造数据。
+    """
+    directory = reports_dir or _MASTER_EVAL_REPORTS_DIR
+    items: list[dict[str, Any]] = []
+    try:
+        entries = list(directory.iterdir())
+    except OSError:
+        entries = []
+    for path in entries:
+        name = path.name
+        lower = name.lower()
+        if not lower.endswith(".json") or "summary" not in lower or "master" not in lower:
+            continue
+        try:
+            if not path.is_file():
+                continue
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            mtime = path.stat().st_mtime
+        except (OSError, ValueError):
+            continue
+        item = _normalize_master_eval_summary(raw, name, mtime)
+        if item is not None:
+            item["_mtime"] = mtime
+            items.append(item)
+    items.sort(key=lambda x: float(x.get("_mtime") or 0), reverse=True)
+    history = []
+    for item in items[: max(1, limit)]:
+        clean = {k: v for k, v in item.items() if k != "_mtime"}
+        history.append(clean)
+    return {
+        "sourceDir": str(directory),
+        "candidateCount": len(items),
+        "latest": history[0] if history else None,
+        "history": history,
+    }
+
+
+@router.get("/eval/summary")
+async def master_eval_summary(request: Request, limit: int = Query(10, ge=1, le=50)) -> dict[str, Any]:
+    """总管评测效能汇总：最新一次 100 条评测通过率/耗时等 + 最近若干条历史。"""
+    await require_request_user_id(request)
+    data = load_master_eval_summary(limit=limit)
+    return {"code": 0, "message": "ok", "data": data}
 
 
 @router.get("/persona")

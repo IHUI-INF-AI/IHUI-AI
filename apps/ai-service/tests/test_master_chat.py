@@ -3497,3 +3497,54 @@ async def test_master_system_prompt_includes_archive_section(
     assert "## 往期相关档案" in prompt
     assert "给张总做一版年度方案" in prompt
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+def test_master_eval_summary_reads_latest_master_report(tmp_path) -> None:
+    """效能面板数据口：只认 master 总结、按修改时间取最新、零候选不编造。"""
+    import json as _json
+    import os as _os
+
+    old = {
+        "total": 100,
+        "passed": 100,
+        "pass_rate": 1,
+        "infra_errors": 0,
+        "avg_duration_ms": 41719,
+        "run_id": "old-run",
+        "model": "m-old",
+    }
+    new = {
+        "total": 100,
+        "passed": 98,
+        "infra_errors": 1,
+        "avg_duration_ms": 39000,
+        "machine_fallback_runs": 2,
+        "run_id": "new-run",
+        "model": "m-new",
+    }
+    (tmp_path / "master-full-20261228-final-summary.json").write_text(
+        _json.dumps(old), encoding="utf-8"
+    )
+    (tmp_path / "master-full-20261229-latest-summary.json").write_text(
+        _json.dumps(new), encoding="utf-8"
+    )
+    (tmp_path / "task-suite-20261208-summary.json").write_text(
+        _json.dumps({"total": 5, "passed": 1}), encoding="utf-8"
+    )
+    (tmp_path / "master-broken-summary.json").write_text("{not json", encoding="utf-8")
+    _os.utime(tmp_path / "master-full-20261228-final-summary.json", (1_700_000_000, 1_700_000_000))
+    _os.utime(
+        tmp_path / "master-full-20261229-latest-summary.json", (1_800_000_000, 1_800_000_000)
+    )
+
+    data = module.load_master_eval_summary(limit=5, reports_dir=tmp_path)
+    assert data["candidateCount"] == 2
+    assert data["latest"]["runId"] == "new-run"
+    assert data["latest"]["passRate"] == pytest.approx(0.98)
+    assert data["latest"]["infraErrors"] == 1
+    assert data["latest"]["machineFallbackRuns"] == 2
+    assert data["history"][1]["runId"] == "old-run"
+
+    missing = module.load_master_eval_summary(reports_dir=tmp_path / "no-such-dir")
+    assert missing["latest"] is None
+    assert missing["candidateCount"] == 0
