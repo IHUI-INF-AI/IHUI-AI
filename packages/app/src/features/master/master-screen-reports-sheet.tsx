@@ -171,12 +171,12 @@ export function MasterReportsSheet({
   const [batchReceipt, setBatchReceipt] = useState<BatchReceiptState | null>(null)
   const [followupReceipt, setFollowupReceipt] = useState<BatchReceiptState | null>(null)
   const trimmedSearch = search.trim()
-  const fullDigest = useMemo(() => buildReportDigest(items, new Date()), [items])
+  const fullDigest = useMemo(() => buildReportDigest(items, new Date(), t), [items, t])
   const filteredItems = useMemo(
     () => filterReportItems(items, filter, trimmedSearch),
     [items, filter, trimmedSearch],
   )
-  const digest = useMemo(() => buildReportDigest(filteredItems, new Date()), [filteredItems])
+  const digest = useMemo(() => buildReportDigest(filteredItems, new Date(), t), [filteredItems, t])
   const filterCounts = useMemo(
     () => reportFilterCounts(items, trimmedSearch),
     [items, trimmedSearch],

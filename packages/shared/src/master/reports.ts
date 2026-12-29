@@ -9,7 +9,7 @@
  */
 
 import { padNumber } from '../utils/pad'
-import { resolveMasterText, type MasterTextFn } from './i18n'
+import { masterText, resolveMasterText, type MasterTextFn } from './i18n'
 
 export const REPORT_INBOX_TITLE = '值班汇报'
 /** 值班汇报首屏展示条数与「加载更早」每次追加条数。 */
@@ -146,7 +146,9 @@ function isSameLocalDay(iso: string | null | undefined, now: Date): boolean {
 export function buildReportDigest(
   items: readonly MasterReportItem[],
   now: Date = new Date(),
+  t?: MasterTextFn,
 ): ReportDigest {
+  const untitledTitle = masterText(t, 'master.', 'reports.title', REPORT_INBOX_TITLE)
   const sorted = [...items].sort((a, b) => timeOf(b.created_at) - timeOf(a.created_at))
   const groups = new Map<string, ReportGroup>()
   let todayTotal = 0
@@ -154,7 +156,7 @@ export function buildReportDigest(
   let todayFailed = 0
 
   for (const item of sorted) {
-    const title = item.title.trim() || REPORT_INBOX_TITLE
+    const title = item.title.trim() || untitledTitle
     const kind = item.kind || 'other'
     const key = `${kind}:${title}`
     const today = isSameLocalDay(item.created_at, now)
@@ -221,7 +223,7 @@ export function buildReportBriefing(
   } = {},
 ): string {
   const tr = resolveMasterText(options.t)
-  const digest = buildReportDigest(items, now)
+  const digest = buildReportDigest(items, now, options.t)
   const pending = reportFilterCounts(items).pending
   const requestedTotal =
     typeof options.total === 'number' && Number.isFinite(options.total)
