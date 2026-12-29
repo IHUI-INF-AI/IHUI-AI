@@ -464,16 +464,20 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                           }
                           className="h-7 w-24 bg-background px-2 text-label"
                         />
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label="删除连线"
-                          onClick={() =>
-                            apply((current) => removeBoardConnector(current, connector.id))
-                          }
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+                        <Tooltip content="删除连线">
+                          <span className="inline-flex">
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label="删除连线"
+                              onClick={() =>
+                                apply((current) => removeBoardConnector(current, connector.id))
+                              }
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </span>
+                        </Tooltip>
                       </div>
                     )
                   })}

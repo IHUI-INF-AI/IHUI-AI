@@ -11,6 +11,7 @@ import { Button, Input, StatusPill } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import {
   addMindNoteChild,
+  findMindNoteNode,
   flattenMindNoteOutline,
   indentMindNoteNode,
   mindNoteToMarkdown,
@@ -36,7 +37,9 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
   const [doc, setDoc] = React.useState<MindNoteDoc | null>(null)
   const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
   const [dirty, setDirty] = React.useState(false)
+  const [focusNodeId, setFocusNodeId] = React.useState<string | null>(null)
   const docRef = React.useRef<MindNoteDoc | null>(null)
+  const nodeInputRefs = React.useRef(new Map<string, HTMLInputElement>())
 
   React.useEffect(() => {
     let cancelled = false
@@ -69,6 +72,29 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
     docRef.current = next
     setDoc(next)
     setDirty(true)
+  }
+
+  React.useEffect(() => {
+    if (!focusNodeId) return
+    const input = nodeInputRefs.current.get(focusNodeId)
+    if (input) {
+      input.focus()
+      input.select()
+    }
+    setFocusNodeId(null)
+  }, [focusNodeId, doc])
+
+  const addChildAndFocus = (parentId: string): void => {
+    const current = docRef.current
+    if (!current) return
+    const next = addMindNoteChild(current, parentId, '新节点')
+    if (next === current) return
+    docRef.current = next
+    setDoc(next)
+    setDirty(true)
+    const parent = findMindNoteNode(next.root, parentId)
+    const added = parent?.children[parent.children.length - 1]
+    if (added) setFocusNodeId(added.id)
   }
 
   const save = (): void => {
@@ -166,42 +192,67 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
             style={{ paddingLeft: depth * 18 }}
           >
             {hasChildren ? (
-              <Button
-                variant="bare"
-                size="auto"
-                type="button"
-                className="w-4 text-label text-muted-foreground"
-                aria-label={node.collapsed ? '展开' : '折叠'}
-                onClick={() => apply((current) => toggleMindNoteCollapsed(current, node.id))}
-              >
-                {node.collapsed ? (
-                  <ChevronRight className="h-3.5 w-3.5" />
-                ) : (
-                  <ChevronDown className="h-3.5 w-3.5" />
-                )}
-              </Button>
+              <Tooltip content={node.collapsed ? '展开子项' : '折叠子项'}>
+                <span className="inline-flex">
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    type="button"
+                    className="w-4 text-label text-muted-foreground"
+                    aria-label={node.collapsed ? '展开' : '折叠'}
+                    onClick={() => apply((current) => toggleMindNoteCollapsed(current, node.id))}
+                  >
+                    {node.collapsed ? (
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    )}
+                  </Button>
+                </span>
+              </Tooltip>
             ) : (
               <span className="flex w-4 items-center justify-center text-muted-foreground">
                 <span aria-hidden="true" className="inline-block h-1.5 w-1.5 bg-muted-foreground" />
               </span>
             )}
             <Input
+              ref={(element) => {
+                if (element) nodeInputRefs.current.set(node.id, element)
+                else nodeInputRefs.current.delete(node.id)
+              }}
               type="text"
               aria-label="节点文案"
               value={node.text}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+                  event.preventDefault()
+                  addChildAndFocus(node.id)
+                } else if (event.key === 'Tab') {
+                  event.preventDefault()
+                  apply((current) =>
+                    event.shiftKey
+                      ? outdentMindNoteNode(current, node.id)
+                      : indentMindNoteNode(current, node.id),
+                  )
+                }
+              }}
               onChange={(event) =>
                 apply((current) => updateMindNoteText(current, node.id, event.target.value))
               }
               className="h-8 min-w-0 flex-1 bg-background px-2 text-body"
             />
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="添加子项"
-              onClick={() => apply((current) => addMindNoteChild(current, node.id, '新节点'))}
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </Button>
+            <Tooltip content="添加子项（Enter）">
+              <span className="inline-flex">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="添加子项"
+                  onClick={() => apply((current) => addMindNoteChild(current, node.id, '新节点'))}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </Button>
+              </span>
+            </Tooltip>
             {depth > 0 ? (
               <>
                 <Button
@@ -222,14 +273,18 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
                 >
                   反缩进
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="删除节点"
-                  onClick={() => apply((current) => removeMindNoteNode(current, node.id))}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
+                <Tooltip content="删除节点">
+                  <span className="inline-flex">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="删除节点"
+                      onClick={() => apply((current) => removeMindNoteNode(current, node.id))}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </span>
+                </Tooltip>
               </>
             ) : null}
           </div>

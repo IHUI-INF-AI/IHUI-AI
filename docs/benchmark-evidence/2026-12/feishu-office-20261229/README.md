@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-30 共 102 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-30 共 103 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -136,6 +136,7 @@
 | 26 | 工具条分隔线与查找面板聚焦/Esc 交互 | 飞书编辑器工具条以细分隔线分组按钮，查找面板打开即聚焦输入框、Esc 关闭 | **第一百轮已补**：文档与表格查找/替换输入框支持 Esc 关闭查找面板，文档打开查找自动聚焦查找框、表格查找框挂载即聚焦（`focusOnMount`）；表格 6 处、幻灯片 9 处工具条分隔符由不可见空 span 改为 1px 细分隔线（`w-px shrink-0 bg-line-container` + `aria-hidden`）；测试补齐断言 | 已做 |
 | 27 | 悬停提示与加载/错误态无障碍 | 飞书编辑器工具条按钮悬停有气泡提示（含快捷键）；加载与错误有明确状态语义 | **第 101 轮已补**：表格 52 个工具条按钮通过 `ToolButton` 统一接入项目 `Tooltip`（悬停真正可见气泡，禁用态由 `inline-flex` 包裹仍可悬停），文档/幻灯片/表格保存按钮悬停提示追加 `Ctrl+S` 且文档保存按钮补 `doc-edit-save`；三编辑器根容器补 `aria-busy`，加载态补 `role="status" aria-live="polite"`，错误条补 `role="alert"` 与统一浅红描边卡片 | 已做 |
 | 28 | 办公编辑器保存快捷键统一（多维表格/画板/思维笔记） | 飞书各类编辑器均支持 Ctrl/Cmd+S 保存 | **第 102 轮已补**：多维表格、画板、思维笔记编辑面板统一新增 Ctrl/Cmd+S 保存（仅在存在未保存变更时触发保存，并阻止浏览器默认另存网页）；多维表格撤销/重做提示补 `Ctrl+Z` / `Ctrl+Y`，三面板保存提示补 `· Ctrl+S`；三面板根容器补 `aria-busy`，加载态/错误态补 `role=status`/`role=alert` | 已做 |
+| 29 | 思维笔记键盘大纲编辑交互 | 飞书大纲/思维笔记支持 Enter 新增子项、Tab/Shift+Tab 调整层级 | **第一百零三轮已补**：节点输入框 Enter 新增子节点并自动聚焦全选新文案，Tab 缩进到前一兄弟下、Shift+Tab 反缩进；折叠/展开、添加子项、删除节点与画板删除连线图标按钮接入 `Tooltip`；新增 `mindnote-edit-panel.test.tsx` 键盘交互用例 | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -842,6 +843,13 @@
 - `apps/web/src/components/media/mindnote-edit-panel.tsx`：同上，根容器补 Ctrl/Cmd+S 保存、保存按钮悬停提示、加载/错误态无障碍语义
 - 测试：`bitable-edit-panel.test.tsx` 撤销重用例改为 Ctrl+S 保存断言（1/1 通过）；`board-edit-panel.test.tsx` 新增「修改画板后 Ctrl+S 快捷键触发保存」用例（文件 2/2 通过）
 - 检查：三面板与两测试文件 Prettier 通过、ESLint 0 error
+
+### 第一百零三轮落地（2026-12-30 追加）：思维笔记键盘大纲交互与图标按钮悬停提示
+
+- `apps/web/src/components/media/mindnote-edit-panel.tsx`：节点文案输入框支持键盘大纲操作——Enter 在当前节点下新增子节点并自动聚焦、全选新文案；Tab 缩进到前一个兄弟节点下，Shift+Tab 反缩进；用节点输入框 ref 映射 + `focusNodeId` effect 完成焦点转移；折叠/展开、添加子项、删除节点三个图标按钮接入项目 `Tooltip`（添加子项提示标注 Enter）
+- `apps/web/src/components/media/board-edit-panel.tsx`：连线列表的「删除连线」图标按钮接入 `Tooltip`
+- 测试：新增 `apps/web/src/components/media/__tests__/mindnote-edit-panel.test.tsx`，覆盖 Enter 新增并聚焦、Tab 缩进、Shift+Tab 反缩进与 Ctrl+S 保存校验（1/1 通过）；画板测试 2/2 通过
+- 检查：改动文件 Prettier 通过、ESLint 0 error
 
 ## 七、复现方式
 
