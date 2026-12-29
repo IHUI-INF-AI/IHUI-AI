@@ -191,8 +191,10 @@ describe('DocEditPanel 文档图片编辑', () => {
     await waitFor(() => expect(document.activeElement).toBe(findInput))
     fireEvent.keyDown(findInput, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByTestId('doc-edit-find-panel')).toBeNull())
-    fireEvent.click(screen.getByTestId('doc-edit-find-toggle'))
-    fireEvent.change(screen.getByTestId('doc-edit-find-input'), { target: { value: '段' } })
+    fireEvent.keyDown(screen.getByLabelText('文档正文'), { key: 'f', ctrlKey: true })
+    const reopenedInput = await screen.findByTestId('doc-edit-find-input')
+    await waitFor(() => expect(document.activeElement).toBe(reopenedInput))
+    fireEvent.change(reopenedInput, { target: { value: '段' } })
     fireEvent.change(screen.getByTestId('doc-edit-replace-input'), { target: { value: '节' } })
     fireEvent.click(screen.getByTestId('doc-edit-replace-all'))
     await waitFor(() =>

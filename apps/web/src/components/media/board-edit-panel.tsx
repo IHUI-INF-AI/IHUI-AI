@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { Save, Trash2, X } from 'lucide-react'
-import { Button, Input, NativeSelect, StatusPill } from '@ihui/ui-react'
+import { Button, Input, Loading, NativeSelect, StatusPill } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { downloadBlob } from '@/lib/download'
 import {
@@ -170,7 +170,7 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
       <div
         role="alert"
         data-testid="board-edit-error"
-        className="p-6 text-body text-muted-foreground"
+        className="m-4 rounded-md border border-destructive/20 bg-destructive/5 px-3 py-3 text-body text-destructive"
       >
         画板文件格式无效，无法编辑。
       </div>
@@ -182,8 +182,9 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
         role="status"
         aria-live="polite"
         data-testid="board-edit-loading"
-        className="p-6 text-body text-muted-foreground"
+        className="empty-state-center"
       >
+        <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
         加载中…
       </div>
     )

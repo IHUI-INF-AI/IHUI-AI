@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-30 共 103 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-30 共 104 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -137,6 +137,7 @@
 | 27 | 悬停提示与加载/错误态无障碍 | 飞书编辑器工具条按钮悬停有气泡提示（含快捷键）；加载与错误有明确状态语义 | **第 101 轮已补**：表格 52 个工具条按钮通过 `ToolButton` 统一接入项目 `Tooltip`（悬停真正可见气泡，禁用态由 `inline-flex` 包裹仍可悬停），文档/幻灯片/表格保存按钮悬停提示追加 `Ctrl+S` 且文档保存按钮补 `doc-edit-save`；三编辑器根容器补 `aria-busy`，加载态补 `role="status" aria-live="polite"`，错误条补 `role="alert"` 与统一浅红描边卡片 | 已做 |
 | 28 | 办公编辑器保存快捷键统一（多维表格/画板/思维笔记） | 飞书各类编辑器均支持 Ctrl/Cmd+S 保存 | **第 102 轮已补**：多维表格、画板、思维笔记编辑面板统一新增 Ctrl/Cmd+S 保存（仅在存在未保存变更时触发保存，并阻止浏览器默认另存网页）；多维表格撤销/重做提示补 `Ctrl+Z` / `Ctrl+Y`，三面板保存提示补 `· Ctrl+S`；三面板根容器补 `aria-busy`，加载态/错误态补 `role=status`/`role=alert` | 已做 |
 | 29 | 思维笔记键盘大纲编辑交互 | 飞书大纲/思维笔记支持 Enter 新增子项、Tab/Shift+Tab 调整层级 | **第一百零三轮已补**：节点输入框 Enter 新增子节点并自动聚焦全选新文案，Tab 缩进到前一兄弟下、Shift+Tab 反缩进；折叠/展开、添加子项、删除节点与画板删除连线图标按钮接入 `Tooltip`；新增 `mindnote-edit-panel.test.tsx` 键盘交互用例 | 已做 |
+| 30 | Ctrl/Cmd+F 查找聚焦统一与画板/思维笔记状态页视觉 | 飞书编辑器 Ctrl+F 直接定位查找框；加载失败/加载中视觉统一 | **第 104 轮已补**：文档编辑器 Ctrl/Cmd+F 打开查找面板并聚焦输入框（Esc 关闭已有）；幻灯片编辑器 Ctrl/Cmd+F 聚焦查找输入框，查找/替换输入框按 Esc 退出输入；画板与思维笔记的加载态改为加载指示+居中提示、错误态统一为浅红描边卡片，与文档/表格/幻灯片一致 | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -850,6 +851,15 @@
 - `apps/web/src/components/media/board-edit-panel.tsx`：连线列表的「删除连线」图标按钮接入 `Tooltip`
 - 测试：新增 `apps/web/src/components/media/__tests__/mindnote-edit-panel.test.tsx`，覆盖 Enter 新增并聚焦、Tab 缩进、Shift+Tab 反缩进与 Ctrl+S 保存校验（1/1 通过）；画板测试 2/2 通过
 - 检查：改动文件 Prettier 通过、ESLint 0 error
+
+### 第一百零四轮落地（2026-12-30 追加）：Ctrl/Cmd+F 查找聚焦统一与画板/思维笔记状态页视觉
+
+- `apps/web/src/components/media/doc-edit-panel.tsx`：根容器快捷键捕获新增 Ctrl/Cmd+F——打开查找替换面板并聚焦查找输入框（面板已开时直接聚焦）
+- `apps/web/src/components/media/pptx-edit-panel.tsx`：根容器快捷键新增 Ctrl/Cmd+F 聚焦查找输入框（`findInputRef`）；查找框与替换框按 Esc 退出输入（blur）
+- `apps/web/src/components/media/board-edit-panel.tsx`：加载态改为统一 `empty-state-center` + `Loading` 指示器；错误态改为浅红描边卡片（`border-destructive/20 bg-destructive/5 text-destructive`），与文档/表格/幻灯片一致
+- `apps/web/src/components/media/mindnote-edit-panel.tsx`：同上统一加载态与错误态视觉
+- 测试：文档查找替换用例补 Ctrl+F 打开并聚焦断言；幻灯片测试新增「Ctrl+F 聚焦查找框、Esc 退出查找输入」（文件 32 例通过）；画板/思维笔记测试 3/3 通过
+- 检查：改动文件 Prettier 通过、ESLint 0 error（仅存量 warning）
 
 ## 七、复现方式
 
