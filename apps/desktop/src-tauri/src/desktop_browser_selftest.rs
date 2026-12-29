@@ -933,8 +933,8 @@ async fn api_chain_probe(app: &AppHandle) -> Result<Value, String> {
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     // 登录态来源与产品同源(单一真相源,2026-12-04):cookie 优先,读不到时回落到
-    // desktop_agent_bridge::agent_token() —— 它先认 IHUI_DESKTOP_AGENT_TOKEN
-    // (产品正式支持的本地验证入口),再回落到首次成功缓存。旧实现自建第二套取值序
+    // desktop_agent_bridge::agent_token() —— 它同样先认主窗 Cookie,再认环境变量
+    // IHUI_DESKTOP_AGENT_TOKEN(本地验证入口),最后回落到首次成功缓存。旧实现自建第二套取值序
     // 只认 cookie,产品认两条而自检认一条,必然漂移:装了环境变量令牌的机器上
     // 原生桥能上报、自检却报"没有登录态"。两条路都取不到才明确失败,不静默跳过。
     let mut token_source = "cookie";
