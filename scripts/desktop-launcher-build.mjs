@@ -20,6 +20,11 @@ const outDir = path.join(root, "apps", "desktop", "src-tauri", "binaries");
 const outFile = path.join(outDir, "ihui-launcher.exe");
 const cargo = process.env.CARGO || "cargo";
 const appVersion = JSON.parse(fs.readFileSync(path.join(root, "app-version.json"), "utf8")).version;
+const tauriConfig = JSON.parse(
+  fs.readFileSync(path.join(root, "apps", "desktop", "src-tauri", "tauri.conf.json"), "utf8"),
+);
+const appIdentifier =
+  process.env.IHUI_APP_IDENTIFIER || tauriConfig.identifier || "com.ihui.desktop";
 
 function run(args, cwd) {
   const result = spawnSync(cargo, args, {
@@ -30,7 +35,12 @@ function run(args, cwd) {
     windowsHide: true,
     // 只有本脚本直接构建 Launcher 时才允许把 VERSION 资源嵌进 exe；
     // Tauri 构建把 launcher 当 path 依赖时不会有这个 env，避免 app 链接重复资源。
-    env: { ...process.env, IHUI_LAUNCHER_EMBED_RESOURCE: "1", IHUI_APP_VERSION: appVersion },
+    env: {
+      ...process.env,
+      IHUI_LAUNCHER_EMBED_RESOURCE: "1",
+      IHUI_APP_VERSION: appVersion,
+      IHUI_APP_IDENTIFIER: appIdentifier,
+    },
   });
   if (result.error) throw result.error;
   if (result.status !== 0) {

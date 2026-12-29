@@ -1,0 +1,19 @@
+warmup hit=244.0
+h1 hit=41.7 exit=42.5
+h2 hit=43.3 exit=None
+h3 hit=37.1 exit=37.3
+h4 hit=42.5 exit=42.6
+h5 hit=50.2 exit=51.2
+h6 hit=77.6 exit=78.4
+h7 hit=44.9 exit=45.6
+h8 hit=51.7 exit=52.3
+h9 hit=42.0 exit=42.3
+h10 hit=48.1 exit=48.8
+h11 hit=77.1 exit=77.6
+h12 hit=137.0 exit=137.8
+h13 hit=52.7 exit=53.5
+h14 hit=47.1 exit=47.4
+h15 hit=124.1 exit=124.9
+h16 hit=98.8 exit=99.8
+SUMMARY n=16 median=49.1 min=37.1 p90=98.8 max=137.0 mean=63.5
+EXITS_MEDIAN=51.2

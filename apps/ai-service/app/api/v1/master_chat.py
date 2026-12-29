@@ -1500,14 +1500,25 @@ async def resume_pending_alert_triages() -> int:
     return resumed
 
 
-async def _master_model_for(user_id: str | None, explicit: str | None) -> str:
+async def _master_model_for(
+    user_id: str | None, explicit: str | None, model_speed: str | None = None
+) -> str:
     """本次对话该用哪个模型。
 
     口径单源在 `services.master_model_tier.resolve_master_model`
-    （显式 model > 用户档位 strong/fast > 部署档 MASTER_CHAT_MODEL > auto 链）。
+    （显式 model > 桌面模型速度最快档 > 用户档位 strong/fast > 部署档 MASTER_CHAT_MODEL > auto 链）。
     这里只负责把 persona 的档位捞出来喂进去；persona 有 10 秒缓存，多读一次不贵。
     """
     persona = await get_master_persona(user_id)
+    fastest = str(model_speed or "").strip().lower() == "fastest"
+    if fastest and not (explicit and explicit.strip()):
+        model = resolve_master_model("fast", tier_models=persona.tier_models())
+        logger.info(
+            "master model resolved: %s (tier=%s, speed=fastest)",
+            model,
+            persona.model_tier or "auto",
+        )
+        return model
     model = resolve_master_model(
         persona.model_tier,
         explicit=explicit,
@@ -1520,15 +1531,17 @@ async def _master_model_for(user_id: str | None, explicit: str | None) -> str:
 
 
 async def _master_model_plan_for(
-    user_id: str | None, explicit: str | None
+    user_id: str | None,
+    explicit: str | None,
+    model_speed: str | None = None,
 ) -> tuple[str, list[str]]:
     """本次总管调用实际先试主模型 + 免费模型降级梯度（含短期健康熔断）。
 
     显式点名模型时只认用户选择，不追加降级候选（由对话层沿用原 auto 兜底）。
     """
     if explicit and explicit.strip():
-        return await _master_model_for(user_id, explicit), []
-    resolved = await _master_model_for(user_id, None)
+        return await _master_model_for(user_id, explicit, model_speed), []
+    resolved = await _master_model_for(user_id, None, model_speed)
     return master_model_plan(resolved)
 
 
@@ -1594,6 +1607,14 @@ class MasterChatRequest(BaseModel):
         description=(
             "桌面端自定义长期指令补充段（已由前端按同一 helper 包好边界）；"
             "服务端拼到总管 system prompt 末尾，不得覆盖安全/工具/权限规则，当轮要求优先。"
+        ),
+    )
+    model_speed: str | None = Field(
+        None,
+        max_length=16,
+        description=(
+            "桌面端模型速度档：fastest 时总管文字对话优先走既有免费快档模型；"
+            "显式指定的 model 优先，其它值/空值按默认档。"
         ),
     )
 
@@ -2000,7 +2021,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
         tier_token = await _enter_master_tier_context(user_id)
         try:
             master_model, master_fallbacks = await _master_model_plan_for(
-                user_id, req.model
+                user_id, req.model, req.model_speed
             )
             master_prompt = await _master_system_prompt(
                 display_name, user_id, memory_query, req.custom_instructions
@@ -2102,7 +2123,7 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                 tier_token = await _enter_master_tier_context(user_id)
                 try:
                     stream_master_model, stream_master_fallbacks = await _master_model_plan_for(
-                        user_id, req.model
+                        user_id, req.model, req.model_speed
                     )
                     stream_system_prompt = await _master_system_prompt(
                         display_name, user_id, stream_memory_query, req.custom_instructions

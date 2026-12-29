@@ -13511,11 +13511,48 @@ fn host_fast_placement_cache() -> &'static Mutex<HashMap<u64, HostFastPlacement>
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool, tab_id: Option<u64>) {
+fn place_host(
+    app: &AppHandle,
+    host: &tauri::Window,
+    rect: DockRect,
+    show: bool,
+    tab_id: Option<u64>,
+) {
+    place_host_impl(app, Some(host), rect, show, tab_id);
+}
+
+/// 外链热路径专用：宿主 HWND 已在预暖创建时登记进 `host_hwnd_cache`，直接按标签 id
+/// 复用缓存落位，不再走 `app.get_window(&host_label(id))` 的标签串分配与窗口表查找。
+/// 缓存意外缺失时仍回落完整查找，行为与 `place_host` 完全一致。
+fn place_host_cached(app: &AppHandle, id: u64, rect: DockRect, show: bool) {
+    #[cfg(target_os = "windows")]
+    {
+        let cached = host_hwnd_cache()
+            .lock()
+            .ok()
+            .map(|g| g.contains_key(&id))
+            .unwrap_or(false);
+        if cached {
+            place_host_impl(app, None, rect, show, Some(id));
+            return;
+        }
+    }
+    if let Some(host) = app.get_window(&host_label(id)) {
+        place_host(app, &host, rect, show, Some(id));
+    }
+}
+
+fn place_host_impl(
+    app: &AppHandle,
+    host: Option<&tauri::Window>,
+    rect: DockRect,
+    show: bool,
+    tab_id: Option<u64>,
+) {
     // 2026-12-28:停靠宿主落位依赖 Win32 子窗(HWND/WS_CHILD/SetWindowRgn),macOS 上无对应实现,直接不落位。
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = (app, host, rect, show, tab_id);
+        let _ = (app, &host, rect, show, tab_id);
         return;
     }
     #[cfg(target_os = "windows")]
@@ -13553,6 +13590,9 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool,
         if let Some(raw) = cached {
             windows::Win32::Foundation::HWND(raw as *mut core::ffi::c_void)
         } else {
+            let Some(host) = host else {
+                return;
+            };
             let Ok(hwnd) = host.hwnd() else {
                 return;
             };
@@ -13566,6 +13606,9 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool,
     };
     #[cfg(not(target_os = "windows"))]
     let host_hwnd = {
+        let Some(host) = host else {
+            return;
+        };
         let Ok(hwnd) = host.hwnd() else {
             return;
         };
@@ -23297,18 +23340,104 @@ fn schedule_external_reveal(app: &AppHandle, already_on_main_thread: bool) {
     }
 }
 
+/// 外链打开调用形态：决定“接管预暖后由谁完成落位/导航/收尾”。
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum OpenLinkMode {
+    /// 普通异步路径：直接在当前工作线程完整走完（含冷建/容量回收）。
+    Normal,
+    /// 主线程 WndProc 回调内的兜底快路径：只接管预暖位，重活交给专用线程。
+    InlineMain,
+    /// 常驻外链接收线程（三十二压）：WndProc 只把 URL 入队并立刻返回，状态接管、
+    /// 落位、导航、亮窗、收尾全部由本线程直接完成，不再二次起线程。
+    HotWorker,
+}
+
+impl OpenLinkMode {
+    fn fast_only(self) -> bool {
+        !matches!(self, Self::Normal)
+    }
+    fn inline_on_main(self) -> bool {
+        matches!(self, Self::InlineMain)
+    }
+}
+
+/// 常驻外链接收队列：单实例 WndProc 回调只做一次 channel send 后立即返回，把
+/// “解析→接管预暖→落位→导航→亮窗→收尾”整段移出主线程窗口过程，页面导航入队
+/// 不再排在回调里的状态锁/解析/串行日志后面。
+static EXTERNAL_URL_INTAKE: OnceLock<std::sync::Mutex<Option<std::sync::mpsc::Sender<String>>>> =
+    OnceLock::new();
+
+fn external_url_intake_slot(
+    app: &AppHandle,
+) -> &'static std::sync::Mutex<Option<std::sync::mpsc::Sender<String>>> {
+    EXTERNAL_URL_INTAKE.get_or_init(|| {
+        let (tx, rx) = std::sync::mpsc::channel::<String>();
+        let app_worker = app.clone();
+        match std::thread::Builder::new()
+            .name("ihui-ext-intake".to_string())
+            .spawn(move || {
+                while let Ok(next_url) = rx.recv() {
+                    process_external_url_on_intake(&app_worker, next_url);
+                }
+            }) {
+            Ok(_) => std::sync::Mutex::new(Some(tx)),
+            Err(e) => {
+                log::warn!("[embedded-browser-dock] 外链接收线程启动失败: {e}");
+                std::sync::Mutex::new(None)
+            }
+        }
+    })
+}
+
+/// 启动就绪时提前把常驻接收线程拉起来待命，把线程创建成本移出第一次点击的 WndProc。
+pub(crate) fn warm_external_url_intake(app: &AppHandle) {
+    let _ = external_url_intake_slot(app);
+}
+
+/// 把运行中收到外链交给常驻接收线程；返回 false 表示队列不可用，调用方走旧快路径兜底。
+pub(crate) fn submit_external_url_to_intake(app: &AppHandle, url: String) -> bool {
+    let slot = external_url_intake_slot(app);
+    let guard = match slot.lock() {
+        Ok(g) => g,
+        Err(p) => p.into_inner(),
+    };
+    match guard.as_ref() {
+        Some(tx) => tx.send(url).is_ok(),
+        None => false,
+    }
+}
+
+fn process_external_url_on_intake(app: &AppHandle, url: String) {
+    crate::startup_trace("ext-intake-dequeue");
+    if PREWARM_STATE.load(Ordering::SeqCst) == PREWARM_READY {
+        let fallback_url = url.clone();
+        match open_link_core(app, url, OpenLinkMode::HotWorker) {
+            Ok(_) => return,
+            Err(e) => {
+                log::warn!("[embedded-browser-dock] 外链热路径失败，落回异步路径: {e}");
+                crate::startup_trace("ext-intake-fallback");
+                crate::open_external_url_when_ready(app, fallback_url);
+                return;
+            }
+        }
+    }
+    // 预暖未就绪：交回既有 OS 线程异步路径（可能冷建控制器，不能堵住常驻接收线程）。
+    crate::startup_trace("ext-intake-cold-fallback");
+    crate::open_external_url_when_ready(app, url);
+}
+
 /// 默认浏览器 / 外部链接入口：在右侧工作区浏览器**新标签**打开 URL，并展开工作区。
 /// 与 [`open_default`]（AI navigate，复用/导航当前标签）不同：外链不覆盖用户
 /// 正在看的页面；也绝不创建独立浏览器窗口（独立窗只能由用户显式「弹出」）。
 pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
-    open_link_core(&app, url, false)
+    open_link_core(&app, url, OpenLinkMode::Normal)
 }
 
 /// 外链异步路径的阻塞入口：必须在独立 OS 线程调用，不能在 tokio 工作线程里调用。
 /// open_link_core 可能同步等待建标签闸门/WebView2 建控制器（实测受系统负载影响可达
 /// 数秒），放到 OS 线程后即便排队等待也绝不会占死 tokio 工作线程、反过来拖死预暖补位。
 pub(crate) fn open_link_blocking(app: &AppHandle, url: String) -> Result<Value, String> {
-    open_link_core(app, url, false)
+    open_link_core(app, url, OpenLinkMode::Normal)
 }
 
 /// 主线程同步快路径入口（仅由单实例回调在主线程调用）：
@@ -23325,14 +23454,15 @@ pub(crate) fn try_open_link_inline_fast(
     if PREWARM_STATE.load(Ordering::SeqCst) != PREWARM_READY {
         return None;
     }
-    Some(open_link_core(app, url, true))
+    Some(open_link_core(app, url, OpenLinkMode::InlineMain))
 }
 
 fn open_link_core(
     app: &AppHandle,
     url: String,
-    inline_on_main: bool,
+    mode: OpenLinkMode,
 ) -> Result<Value, String> {
+    let inline_on_main = mode.inline_on_main();
     crate::startup_trace("open-link-enter");
     if !crate::embedded_browser::is_browsable_url(&url) {
         return Err("内置浏览器只支持 http/https 地址".to_string());
@@ -23363,7 +23493,10 @@ fn open_link_core(
     // 2026-12-29(结构性修复):不再在这里空等预暖 CREATING。建标签路径会先拿全局
     // 建标签闸门，预暖创建占着闸门时自然等它落定，随后在闸门内重新判定接管——
     // 预暖刚建好就直接接管，既不浪费预暖位也不现场重复建第二个 WebView2。
-    let defer_reveal = can_adopt_prewarm(app, &target_text, &active_container_id(app));
+    // 2026-12-29(外链秒开三十二压): 热链一次打开只读一次“当前容器”，同一份快照同时
+    // 用于预暖适配判断与后续接管，避免两次 clone/规范化整份容器库。
+    let hot_container = active_container_id(app);
+    let defer_reveal = can_adopt_prewarm(app, &target_text, &hot_container);
     if !defer_reveal && !revealed {
         crate::reveal_main_window(
             app,
@@ -23396,12 +23529,16 @@ fn open_link_core(
     let activation = activate_new_tab_with_id_container_after_nav(
         app,
         Some(target_text.clone()),
-        None,
+        if mode.fast_only() {
+            Some(hot_container)
+        } else {
+            None
+        },
         after_nav,
-        inline_on_main,
+        mode,
     )?;
     if activation.worker_handoff {
-        // 三十压：落位/导航/亮窗/收尾已整体交给专用工作线程，主线程回调立刻归还消息泵。
+        // 三十压：落位/导航/亮窗/收尾已整体交给专用工作线程或常驻接收线程，主线程回调立刻归还消息泵。
         crate::startup_trace("open-link-tab-created");
         return Ok(Value::Null);
     }
@@ -23527,7 +23664,7 @@ fn new_tab_with_id_container_after_nav(
     on_nav_queued: Option<Box<dyn FnOnce() + Send>>,
 ) -> Result<(Value, u64), String> {
     let activation =
-        activate_new_tab_with_id_container_after_nav(app, url, container, on_nav_queued, false)?;
+        activate_new_tab_with_id_container_after_nav(app, url, container, on_nav_queued, OpenLinkMode::Normal)?;
     let state_value = complete_new_tab_activation(app, &activation);
     Ok((state_value, activation.id))
 }
@@ -23537,7 +23674,7 @@ fn activate_new_tab_with_id_container_after_nav(
     url: Option<String>,
     container: Option<String>,
     mut on_nav_queued: Option<Box<dyn FnOnce() + Send>>,
-    fast_only: bool,
+    mode: OpenLinkMode,
 ) -> Result<ActivatedTab, String> {
     let container = container
         .filter(|c| !c.trim().is_empty())
@@ -23562,7 +23699,7 @@ fn activate_new_tab_with_id_container_after_nav(
     // 回收——一是它马上会消耗预暖位、不会新增真实标签数，二是 close_tab 会跨线程关
     // WebView2，绝不能挡在首屏前面。超过上限的旧标签由快速工作线程在“导航已入队、
     // 亮窗已安排、标签列表已发”之后在后台线程回收(见 reclaim_excess_tabs_in_background)。
-    if target != "about:blank" && !fast_only {
+    if target != "about:blank" && !mode.fast_only() {
         let max_tabs = crate::browser_settings::current().max_dock_tabs as usize;
         loop {
             let count = { real_tab_count(&state(app)) };
@@ -23582,7 +23719,7 @@ fn activate_new_tab_with_id_container_after_nav(
     let parsed_nav = parsed.clone();
     // 建标签闸门内先判预暖再决定要不要冷建：若预暖此刻正在建（占着闸门），
     // 这里会等它落定后直接接管，不会像旧逻辑那样先判失败再排着队重复建第二个。
-    let (id, adopted) = if fast_only {
+    let (id, adopted) = if mode.fast_only() {
         // 三十一压：主线程同步快路径只接管预暖池里已就绪的空白位，不创建新 WebView2，
         // 因此完全不需要拿建标签闸门（后台补位线程正拿着闸门建另一个预暖位时也能零等待
         // 接管已就绪的那个，彻底消除主线程被建标签锁阻塞/等待线程的隐患）。
@@ -23650,15 +23787,33 @@ fn activate_new_tab_with_id_container_after_nav(
     let can_show = DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst)
         && !DOCK_HIDDEN.load(Ordering::SeqCst)
         && !DOCK_PAGE_HIDDEN.load(Ordering::SeqCst);
-    if adopted {
-        // 预暖宿位只在几何已由前端真实测量过时才显形；冷启动未测量时保持隐藏，
-        // 避免用预暖的默认矩形盖到首页上，等前端 bounds/open 到达再按真实宿位显示。
-        if let Some(host) = app.get_window(&host_label(id)) {
-            place_host(app, &host, rect, can_show, Some(id));
-        }
-        crate::startup_trace("newtab-host-placed");
+    // 2026-12-29(外链秒开三十二压·去重复落位): 旧代码在 fast_only 分支前先无条件
+    // place_host 一次，随后分支内/下方的 adopted 路径又 place_host 一次；不仅让热链
+    // 在关键路径上多跑一整套 Win32 查询/SetWindowPos，还让主线程重入风险翻倍。
+    // 这里只保留各分支自己唯一的落位调用，热链走 finish_fast_adopted_tab 内的缓存直落。
+    if adopted && mode == OpenLinkMode::HotWorker {
+        // 常驻接收线程入口：当前线程已是专用 OS 线程，直接在当前线程完成
+        // 落位→navigate 入队→亮窗→收尾→后台回收，不再二次起线程浪费调度。
+        let activation = ActivatedTab {
+            id,
+            adopted,
+            was_open,
+            target: target.clone(),
+            prev_active: prev_active.filter(|p| *p != id),
+            worker_handoff: true,
+        };
+        finish_fast_adopted_tab(
+            app,
+            id,
+            rect,
+            can_show,
+            parsed_nav,
+            on_nav_queued.take(),
+            activation.clone(),
+        );
+        return Ok(activation);
     }
-    if adopted && fast_only {
+    if adopted && mode.fast_only() {
         // 2026-12-29(外链秒开三十压·结构性去重入):单实例 WndProc 回调里只做状态接管，
         // 不在窗口过程内调 place_host(SetParent/SetWindowPos/SetWindowRgn)与 WebView2 导航：
         // 这些 Win32 调用会同步派发窗口消息，偶发把主线程自己卡死(实测第 3~9 条外链后
@@ -23754,9 +23909,7 @@ fn finish_fast_adopted_tab(
     on_nav_queued: Option<Box<dyn FnOnce() + Send>>,
     activation: ActivatedTab,
 ) {
-    if let Some(host) = app.get_window(&host_label(id)) {
-        place_host(app, &host, rect, can_show, Some(id));
-    }
+    place_host_cached(app, id, rect, can_show);
     crate::startup_trace("newtab-host-placed");
     // 2026-12-29(外链秒开二十九压): 接管路径不再先跑全量 show_only。
     // 新宿位以 HWND_TOP+SWP_SHOWWINDOW 摆在最上面；旧活动标签的 hide/低内存切换
