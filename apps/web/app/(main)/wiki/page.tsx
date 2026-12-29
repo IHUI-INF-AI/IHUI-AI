@@ -28,9 +28,11 @@ import {
   listWikiPages,
   listWikiSpaces,
   listWikiTrash,
+  moveWikiPage,
   restoreWikiPage,
   updateWikiPage,
   type WikiPageDTO,
+  type WikiPageSummaryDTO,
   type WikiSpaceDTO,
   type WikiTreeNode,
   type WikiTrashItem,
@@ -76,6 +78,7 @@ export default function WikiPage() {
   const [spaces, setSpaces] = React.useState<WikiSpaceDTO[]>([])
   const [activeSpaceId, setActiveSpaceId] = React.useState<string | null>(null)
   const [tree, setTree] = React.useState<WikiTreeNode[]>([])
+  const [pagesFlat, setPagesFlat] = React.useState<WikiPageSummaryDTO[]>([])
   const [activePage, setActivePage] = React.useState<WikiPageDTO | null>(null)
   const [title, setTitle] = React.useState('')
   const [content, setContent] = React.useState('')
@@ -104,6 +107,7 @@ export default function WikiPage() {
     try {
       const data = await listWikiPages(spaceId)
       setTree(data.tree)
+      setPagesFlat(data.pages)
     } catch (e) {
       setError(toUserFriendlyMessage(e))
     }
@@ -206,6 +210,57 @@ export default function WikiPage() {
       setActivePage(null)
       setTitle('')
       setContent('')
+      await loadTree(activeSpaceId)
+    } catch (e) {
+      setError(toUserFriendlyMessage(e))
+    }
+  }
+
+  const moveOptions = React.useMemo(() => {
+    if (!activePage) return []
+    const childrenOf = new Map<string, string[]>()
+    for (const item of pagesFlat) {
+      if (!item.parentId) continue
+      const list = childrenOf.get(item.parentId) ?? []
+      list.push(item.id)
+      childrenOf.set(item.parentId, list)
+    }
+    const blocked = new Set<string>([activePage.id])
+    const stack = [...(childrenOf.get(activePage.id) ?? [])]
+    while (stack.length > 0) {
+      const id = stack.pop() as string
+      if (blocked.has(id)) continue
+      blocked.add(id)
+      for (const child of childrenOf.get(id) ?? []) stack.push(child)
+    }
+    return pagesFlat.filter((item) => !blocked.has(item.id))
+  }, [pagesFlat, activePage])
+
+  const handleMove = async (value: string) => {
+    if (!activePage || !activeSpaceId) return
+    try {
+      await moveWikiPage(activePage.id, { parentId: value || null })
+      await loadTree(activeSpaceId)
+      await loadPage(activePage.id)
+    } catch (e) {
+      setError(toUserFriendlyMessage(e))
+    }
+  }
+
+  const handleReorder = async (delta: number) => {
+    if (!activePage || !activeSpaceId) return
+    const siblings = pagesFlat
+      .filter((item) => (item.parentId ?? null) === (activePage.parentId ?? null))
+      .slice()
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title))
+    const index = siblings.findIndex((item) => item.id === activePage.id)
+    const next = index + delta
+    if (index < 0 || next < 0 || next >= siblings.length) return
+    try {
+      await moveWikiPage(activePage.id, {
+        parentId: activePage.parentId ?? null,
+        sortOrder: next,
+      })
       await loadTree(activeSpaceId)
     } catch (e) {
       setError(toUserFriendlyMessage(e))
@@ -356,6 +411,27 @@ export default function WikiPage() {
                 placeholder="页面标题"
                 className="text-base font-semibold"
               />
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <select
+                  className="h-8 rounded-md border border-border bg-background px-2"
+                  value={activePage.parentId ?? ''}
+                  onChange={(e) => void handleMove(e.target.value)}
+                  aria-label="移动到"
+                >
+                  <option value="">根目录</option>
+                  {moveOptions.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+                <Button variant="outline" size="sm" onClick={() => void handleReorder(-1)}>
+                  上移
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => void handleReorder(1)}>
+                  下移
+                </Button>
+              </div>
               <textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value)}

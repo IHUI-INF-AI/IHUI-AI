@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 21 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 22 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -32,6 +32,7 @@
 | 19 | 知识库 Wiki 第一刀（数据表 + `/api/wiki` 空间与树形页面 CRUD） | 见下方第十九轮 |
 | 20 | Wiki 第二刀：空间更新 + 页面移动排序 + 回收站恢复 | 见下方第二十轮 |
 | 21 | Wiki 第三刀：Web + RN 知识库页面（同批交付 + 路由台账登记） | 见下方第二十一轮 |
+| 22 | Wiki 第四刀：页面移动/同级排序 UI（Web + RN） | 见下方第二十二轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -264,6 +265,13 @@
 - 台账：`scripts/data/web-rn-screen-map.jsonl` 新增 `wiki` → `WikiScreen.tsx` aligned 行
 - 检查：`check-web-rn-sync-contract --worktree` wiki 页无违约（仅存量并发页 admin/remote-power-audit 未登记）；web/mobile-rn eslint 0 error；api-client tsc 无错
 - 未做：页面移动/排序 UI、主页模板、历史版本
+
+### 第二十二轮落地（2026-12-29 续）：知识库 Wiki 第四刀（页面移动/排序 UI）
+
+- Web `apps/web/app/(main)/wiki/page.tsx`：编辑器新增「移动到」父页面下拉（自动排除自身及其子孙，防成环）、「上移 / 下移」同级排序按钮；复用已有 `moveWikiPage` 端点与 `listWikiPages` 扁平列表
+- RN `apps/mobile-rn/src/screens/WikiScreen.tsx`：页头新增「上移 / 下移」与「移到根目录」操作，同样复用 `moveWikiPage`
+- 检查：两端 eslint 0 error
+- 未做：主页模板、历史版本、页面级权限细化
 
 ## 七、复现方式
 

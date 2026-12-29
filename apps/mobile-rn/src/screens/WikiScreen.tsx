@@ -26,10 +26,12 @@ import {
   getWikiPage,
   listWikiPages,
   listWikiSpaces,
+  moveWikiPage,
   listWikiTrash,
   restoreWikiPage,
   updateWikiPage,
   type WikiPageDTO,
+  type WikiPageSummaryDTO,
   type WikiSpaceDTO,
   type WikiTreeNode,
   type WikiTrashItem,
@@ -53,6 +55,7 @@ export function WikiScreen() {
   const [spaces, setSpaces] = useState<WikiSpaceDTO[]>([])
   const [spaceId, setSpaceId] = useState<string | null>(null)
   const [tree, setTree] = useState<WikiTreeNode[]>([])
+  const [pagesFlat, setPagesFlat] = useState<WikiPageSummaryDTO[]>([])
   const [page, setPage] = useState<WikiPageDTO | null>(null)
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
@@ -81,6 +84,7 @@ export function WikiScreen() {
     try {
       const data = await listWikiPages(id)
       setTree(data.tree)
+      setPagesFlat(data.pages)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -158,6 +162,38 @@ export function WikiScreen() {
       setSaving(false)
     }
   }, [page, title, content, spaceId, loadTree])
+
+  const handleReorder = useCallback(
+    async (delta: number) => {
+      if (!page || !spaceId) return
+      const siblings = pagesFlat
+        .filter((item) => (item.parentId ?? null) === (page.parentId ?? null))
+        .slice()
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title))
+      const index = siblings.findIndex((item) => item.id === page.id)
+      const next = index + delta
+      if (index < 0 || next < 0 || next >= siblings.length) return
+      try {
+        await moveWikiPage(page.id, { parentId: page.parentId ?? null, sortOrder: next })
+        await loadTree(spaceId)
+        await loadPage(page.id)
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e))
+      }
+    },
+    [page, spaceId, pagesFlat, loadTree, loadPage],
+  )
+
+  const handleMoveToRoot = useCallback(async () => {
+    if (!page || !spaceId) return
+    try {
+      await moveWikiPage(page.id, { parentId: null })
+      await loadTree(spaceId)
+      await loadPage(page.id)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
+  }, [page, spaceId, loadTree, loadPage])
 
   const confirm = useCallback(
     (message: string) =>
@@ -322,6 +358,22 @@ export function WikiScreen() {
                   multiline
                   textAlignVertical="top"
                 />
+                <View className="flex-row gap-2">
+                  <Pressable className="rounded-md bg-muted px-3 py-2" onPress={() => void handleReorder(-1)}>
+                    <Text className="text-sm text-foreground">上移</Text>
+                  </Pressable>
+                  <Pressable className="rounded-md bg-muted px-3 py-2" onPress={() => void handleReorder(1)}>
+                    <Text className="text-sm text-foreground">下移</Text>
+                  </Pressable>
+                  {page.parentId ? (
+                    <Pressable
+                      className="rounded-md bg-muted px-3 py-2"
+                      onPress={() => void handleMoveToRoot()}
+                    >
+                      <Text className="text-sm text-foreground">移到根目录</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
                 <View className="flex-row gap-2">
                   <Pressable
                     className="rounded-md bg-primary px-3 py-2"
