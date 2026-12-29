@@ -299,12 +299,18 @@ function forgetDevice(userId: string, room: DeviceRoom): void {
 }
 
 /**
- * 控制端发送背压上限（约 0.25 秒 @ 8Mbps / 0.07 秒 @ 30Mbps）。
+ * 控制端发送背压上限（64KB：1.2Mbps 流畅档约 0.43 秒，8Mbps 超清档约 0.064 秒）。
  * ws 的 send 只是写进 Node 进程内发送缓冲；手机端链路抖动或解码变慢时若不设上限，
  * 旧帧会越积越多，表现为码率看着正常、画面却延迟数秒且帧率掉到 30 左右。
+ * 旧值 512KB 在默认 1.2Mbps 流畅档能攒出 3.4 秒延迟，必须压到百毫秒级。
  * 超限时直接丢弃当前视频帧（fMP4 分片/整帧都是独立消息），保住低延迟和后续最新画面。
  */
-const VIEWER_SEND_BUFFER_LIMIT = 512 * 1024
+const VIEWER_SEND_BUFFER_LIMIT = 64 * 1024
+
+/** 多连接乱序重排等待上限：丢帧缺口最多等 160ms 就跳过，绝不再冻屏 0.8~1.8 秒。 */
+const REORDER_TIMEOUT_MS = 160
+/** 重排超时扫描间隔：旧实现 1000ms 扫一次，实际冻屏可达 1.8 秒。 */
+const REORDER_SWEEP_INTERVAL_MS = 50
 
 /** 把整帧发给所有控制端（原协议：9 字节头 + 负载），控制端无需感知分片。 */
 function broadcastFrame(room: DeviceRoom, frame: Buffer): void {
@@ -341,9 +347,9 @@ function sweepReorder(room: DeviceRoom): void {
       minAt = entry.at
     }
   }
-  // 800ms（原 2500ms）：多 lane 经 Cloudflare 偶发乱序时，等太久等于整条流被一帧卡死，
-  // 控制端表现就是「画面突然停住」；超时就跳过丢帧继续放行后面的帧。
-  if (minId <= room.nextFrameId || Date.now() - minAt <= 800) return
+  // 多 lane 偶发乱序/丢帧时，等太久等于整条流被一帧卡死，控制端表现就是
+  // 「画面突然停住」；160ms 还没补到就跳过丢帧继续放行后面的帧。
+  if (minId <= room.nextFrameId || Date.now() - minAt <= REORDER_TIMEOUT_MS) return
   for (const id of [...room.reorder.keys()]) {
     if (id < minId) room.reorder.delete(id)
   }
@@ -364,6 +370,8 @@ function handleHostBinary(room: DeviceRoom, data: Buffer): void {
   if (data.length < 13) return
   const frameId = data.readUInt32LE(9)
   if (frameId === 0) return
+  // 超时跳过后迟到的旧帧直接丢弃，避免留在 reorder 里永远挡住后续清理。
+  if (frameId < room.nextFrameId) return
   const header = Buffer.from(data.subarray(0, 9))
   header[0] = (header[0] ?? 0) & 0x7f
   room.reorder.set(frameId, {
@@ -503,7 +511,7 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           reorderTimer: null,
         }
         if (lanesCount > 1) {
-          const timer = setInterval(() => sweepReorder(room), 1000)
+          const timer = setInterval(() => sweepReorder(room), REORDER_SWEEP_INTERVAL_MS)
           ;(timer as { unref?: () => void }).unref?.()
           room.reorderTimer = timer
         }

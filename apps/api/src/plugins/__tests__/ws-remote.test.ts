@@ -258,6 +258,74 @@ describe('远程控制转发 /ws/remote', () => {
     host1.close()
   })
 
+  function laneFrame(frameId: number, payload: number): Buffer {
+    const head = Buffer.alloc(13)
+    head[0] = 0x81 // 关键帧标记 + 多 lane 分片标记
+    head.writeUInt32LE(frameId, 9)
+    return Buffer.concat([head, Buffer.from([payload])])
+  }
+
+  it('多 lane 乱序帧按 frameId 重排，转给控制端前清掉分片标记', async () => {
+    const host = await open(`${base}?role=host&token=u-9&deviceId=d9&lanes=3`)
+    const hostInbox = collect(host)
+    await hostInbox.next() // host_ready
+    const lane1 = await open(`${base}?role=host&token=u-9&deviceId=d9&lane=1&lanes=3`)
+    await collect(lane1).next() // lane_ready
+
+    const viewer = await open(`${base}?role=viewer&token=u-9&deviceId=d9`)
+    const viewerInbox = collect(viewer)
+    await viewerInbox.next() // paired
+    await hostInbox.next() // viewer_joined
+
+    lane1.send(laneFrame(2, 0xbb))
+    host.send(laneFrame(1, 0xaa))
+    const first = await viewerInbox.next()
+    const second = await viewerInbox.next()
+    expect(Buffer.isBuffer(first)).toBe(true)
+    expect(Buffer.isBuffer(second)).toBe(true)
+    expect((first as Buffer).readUInt8(0)).toBe(1)
+    expect((first as Buffer).readUInt8(9)).toBe(0xaa)
+    expect((second as Buffer).readUInt8(0)).toBe(1)
+    expect((second as Buffer).readUInt8(9)).toBe(0xbb)
+
+    lane1.close()
+    host.close()
+    viewer.close()
+  })
+
+  it('多 lane 缺帧后 160ms 级跳过并放行后续帧，不再冻屏约 1 秒', async () => {
+    const host = await open(`${base}?role=host&token=u-10&deviceId=d10&lanes=3`)
+    const hostInbox = collect(host)
+    await hostInbox.next() // host_ready
+    const lane1 = await open(`${base}?role=host&token=u-10&deviceId=d10&lane=1&lanes=3`)
+    await collect(lane1).next() // lane_ready
+
+    const viewer = await open(`${base}?role=viewer&token=u-10&deviceId=d10`)
+    const viewerInbox = collect(viewer)
+    await viewerInbox.next() // paired
+    await hostInbox.next() // viewer_joined
+
+    const startedAt = Date.now()
+    host.send(laneFrame(1, 0x01))
+    const first = await viewerInbox.next()
+    expect((first as Buffer).readUInt8(9)).toBe(0x01)
+    lane1.send(laneFrame(3, 0x03)) // 故意丢帧 2
+    const third = await Promise.race([
+      viewerInbox.next(),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('缺帧后 1.5 秒仍未放行后续帧')), 1500),
+      ),
+    ])
+    const elapsed = Date.now() - startedAt
+    expect(Buffer.isBuffer(third)).toBe(true)
+    expect((third as Buffer).readUInt8(9)).toBe(0x03)
+    expect(elapsed).toBeLessThan(700)
+
+    lane1.close()
+    host.close()
+    viewer.close()
+  })
+
   it('多控制端同看时，先离开的一方不会通知被控端停流', async () => {
     const host = await open(`${base}?role=host&token=u-8&deviceId=d8`)
     const hostInbox = collect(host)

@@ -1656,11 +1656,8 @@ class CapturePipeline:
                             continue
                         key = bool(packet.is_keyframe)
                         header = bytes([1 if key else 0]) + int(time.time() * 1000).to_bytes(8, "little")
-                        try:
-                            self.frames.put_nowait(header + payload)
+                        if put_latest_frame(self.frames, header + payload):
                             self._notify_frame()
-                        except queue.Full:
-                            pass
                     avcc_state["tick"] += 1
                     if avcc_state["tick"] % 60 == 0:
                         now = time.time()
@@ -1738,11 +1735,8 @@ class CapturePipeline:
                     continue
                 key = bool(packet.is_keyframe)
                 header = bytes([1 if key else 0]) + int(time.time() * 1000).to_bytes(8, "little")
-                try:
-                    self.frames.put_nowait(header + payload)
+                if put_latest_frame(self.frames, header + payload):
                     self._notify_frame()
-                except queue.Full:
-                    pass
 
         if _has_cv2:
             worker_thread = threading.Thread(target=avcc_worker, name="ihui-capture-encode", daemon=True)
@@ -2659,6 +2653,42 @@ class P2PSession:
         return True
 
 
+def pick_avcc_lane(pending: list[int], cursor: int = 0) -> int:
+    """选在途帧最少的 AVCC 分流 lane；积压相同时按 cursor 轮转。
+
+    旧实现 min(send_queues, key=qsize) 在三个队列都空时永远命中第 0 条，
+    三路并发实际只有主连接在扛视频帧；这里把「在途发送中」也计入积压，
+    并用轮转游标打破平局，保证 60 帧流量真正分散到多条独立连接。
+    """
+    if not pending:
+        return 0
+    count = len(pending)
+    start = cursor % count
+    best = start
+    for step in range(1, count):
+        idx = (start + step) % count
+        if pending[idx] < pending[best]:
+            best = idx
+    return best
+
+
+def put_latest_frame(q: queue.Queue, item: bytes) -> bool:
+    """队列满时丢最旧帧、保留最新帧，避免背压后继续补发过期画面拖高延迟。"""
+    try:
+        q.put_nowait(item)
+        return True
+    except queue.Full:
+        try:
+            q.get_nowait()
+        except queue.Empty:
+            pass
+        try:
+            q.put_nowait(item)
+            return True
+        except queue.Full:
+            return False
+
+
 async def _connect_host_lane(url: str, timeout: float = 6.0):
     """建立一条被控端 WS 连接；超时后由调用方硬掐底层 TCP。"""
     import websockets
@@ -2666,12 +2696,28 @@ async def _connect_host_lane(url: str, timeout: float = 6.0):
     # 心跳放宽（2026-12-05 真机实测）：原来 10s/20s 在推流忙时会被误判死连接。
     # open_timeout 收到 4 秒：直连入口不可达时尽快判失败并切到备用入口，
     # 不再让默认 10 秒握手把一次故障转移拖到十几秒。
-    return await asyncio.wait_for(
-        websockets.connect(
-            url, max_size=None, ping_interval=20, ping_timeout=45, open_timeout=4
-        ),
-        timeout=timeout,
-    )
+    # 2026-12-29：直连入口 fast.aizhs.top 在 TLS 1.3 + SNI 下会被边缘直接断开
+    # （实测 unexpected eof，被控端 4 秒超时后永远落到 Cloudflare 备用入口，延迟
+    # 飙升到秒级）；这里只对 fast 入口限定 TLS 1.2（实测握手 57ms、HTTP 200），
+    # 其余入口保持默认 TLS 版本，证书校验照常。
+    connect_kwargs: dict = {
+        "max_size": None,
+        "ping_interval": 20,
+        "ping_timeout": 45,
+        "open_timeout": 4,
+    }
+    try:
+        from urllib.parse import urlsplit
+
+        if urlsplit(url).hostname == "fast.aizhs.top":
+            import ssl
+
+            fast_ctx = ssl.create_default_context()
+            fast_ctx.maximum_version = ssl.TLSVersion.TLSv1_2
+            connect_kwargs["ssl"] = fast_ctx
+    except Exception:  # noqa: BLE001 - 解析失败时退回默认握手参数
+        pass
+    return await asyncio.wait_for(websockets.connect(url, **connect_kwargs), timeout=timeout)
 
 
 def _hard_abort_ws(ws) -> None:
@@ -2966,6 +3012,11 @@ async def run(
     pair_task = asyncio.create_task(pair_code_loop())
 
     send_queues: list[asyncio.Queue] = [asyncio.Queue(maxsize=8) for _ in conns]
+    # 每条 lane 真正排队/正在 await ws.send 的帧数（队列 get 后 qsize 变 0，
+    # 只看 qsize 会在三路都空闲时永远选中 lane 0）。轮转游标负责平局时均匀分配。
+    send_pending = [0] * len(conns)
+    sent_by_lane = [0] * len(conns)
+    lane_cursor = 0
     frame_id = 0
     sent = {"frames": 0, "bytes": 0}
     # 最近一次下发的解码参数：新控制端挂到已在推流的房间时（重复 start 被忽略）
@@ -3036,22 +3087,31 @@ async def run(
                     await ws.send(payload)
                 sent["frames"] += 1
                 sent["bytes"] += len(payload)
+                sent_by_lane[index] += 1
             except Exception:  # noqa: BLE001 - 连接坏了交给外层整体重连
                 return
             finally:
                 q.task_done()
+                send_pending[index] = max(0, send_pending[index] - 1)
 
     writers = [asyncio.create_task(lane_writer(i)) for i in range(len(conns))]
 
     async def stats_loop() -> None:
         last_frames = 0
         last_bytes = 0
+        last_by_lane = [0] * len(conns)
         while True:
             await asyncio.sleep(10)
             df = sent["frames"] - last_frames
             db = sent["bytes"] - last_bytes
             last_frames, last_bytes = sent["frames"], sent["bytes"]
-            print(f"[host] 发送 {df / 10:.1f} fps {db * 8 / 10000:.0f} kbps lanes={len(conns)}", flush=True)
+            lane_delta = [sent_by_lane[i] - last_by_lane[i] for i in range(len(conns))]
+            last_by_lane = list(sent_by_lane)
+            print(
+                f"[host] 发送 {df / 10:.1f} fps {db * 8 / 10000:.0f} kbps "
+                f"lanes={len(conns)} per_lane={lane_delta}",
+                flush=True,
+            )
 
     stats_task = asyncio.create_task(stats_loop())
 
@@ -3250,7 +3310,7 @@ async def run(
                 print(f"[host] 重建采集管线失败：{exc}", flush=True)
 
     async def pump_frames():
-        nonlocal pipeline, frame_id, last_ready_payload
+        nonlocal pipeline, frame_id, last_ready_payload, lane_cursor
         last_idle_ping = time.monotonic()
         last_stall_check = time.monotonic()
         viewer_missing_since = 0.0
@@ -3308,15 +3368,19 @@ async def run(
                         + frame_id.to_bytes(4, "little")
                         + bytes(item[9:])
                     )
-                    q = min(send_queues, key=lambda x: x.qsize())
+                    lane = pick_avcc_lane(send_pending, lane_cursor)
+                    lane_cursor = (lane + 1) % len(send_queues)
+                    q = send_queues[lane]
                     if q.full():
                         try:
                             q.get_nowait()
                             q.task_done()
+                            send_pending[lane] = max(0, send_pending[lane] - 1)
                         except Exception:  # noqa: BLE001
                             pass
                     try:
                         q.put_nowait(packet)
+                        send_pending[lane] += 1
                     except Exception:  # noqa: BLE001
                         pass
                 if frames:

@@ -1,5 +1,7 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 """远程被控端输入坐标/P2P 默认值单测。
 
 运行：python -m unittest apps/desktop/remote-host/test_remote_input.py -v
@@ -96,5 +98,36 @@ class FpsFloorTests(unittest.TestCase):
             self.assertNotIn(forbidden, source, forbidden)
 
 
+class AvccLaneDispatchTests(unittest.TestCase):
+    def test_lane_picker_rotates_when_idle_and_skips_backlogged_lane(self) -> None:
+        pending = [0, 0, 0]
+        cursor = 0
+        picks = []
+        for _ in range(6):
+            lane = host.pick_avcc_lane(pending, cursor)
+            picks.append(lane)
+            cursor = (lane + 1) % len(pending)
+        self.assertEqual(picks, [0, 1, 2, 0, 1, 2])
+        self.assertEqual(host.pick_avcc_lane([4, 0, 0], 0), 1)
+        self.assertEqual(host.pick_avcc_lane([2, 1, 1], 0), 1)
+        self.assertEqual(host.pick_avcc_lane([0, 0, 0], 5), 2)
+
+    def test_avcc_pump_uses_inflight_aware_lane_picker(self) -> None:
+        source = inspect.getsource(host.run)
+        self.assertIn("pick_avcc_lane(send_pending, lane_cursor)", source)
+        self.assertNotIn("min(send_queues, key=lambda x: x.qsize())", source)
+
+    def test_frame_queue_keeps_latest_frame_under_backpressure(self) -> None:
+        import queue
+
+        q: queue.Queue = queue.Queue(maxsize=2)
+        q.put_nowait(b"old1")
+        q.put_nowait(b"old2")
+        self.assertTrue(host.put_latest_frame(q, b"new3"))
+        self.assertEqual(q.get_nowait(), b"old2")
+        self.assertEqual(q.get_nowait(), b"new3")
+
+
 if __name__ == "__main__":
     unittest.main()
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
