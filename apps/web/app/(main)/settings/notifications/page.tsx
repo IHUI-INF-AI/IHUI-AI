@@ -20,6 +20,7 @@ import {
   Switch,
   TapTarget,
   Button,
+  SelectableChip,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
@@ -564,19 +565,16 @@ export default function NotificationsPage() {
                     {NOTIFICATION_TYPE_KEYS.map((type) => {
                       const selected = delivery.types.includes(type)
                       return (
-                        <button
+                        <SelectableChip
                           key={type}
-                          type="button"
-                          aria-pressed={selected}
+                          selected={selected}
+                          variant="cta"
+                          size="sm"
+                          className="rounded-full"
                           onClick={() => toggleType(type)}
-                          className={`rounded-full border px-3 py-1 text-label transition-colors ${
-                            selected
-                              ? 'border-primary bg-primary text-primary-foreground'
-                              : 'border-line-container text-muted-foreground hover:bg-muted'
-                          }`}
                         >
                           {t(`notifPref.types.${type}`)}
-                        </button>
+                        </SelectableChip>
                       )
                     })}
                   </div>
