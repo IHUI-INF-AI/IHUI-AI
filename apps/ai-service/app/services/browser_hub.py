@@ -2653,6 +2653,12 @@ class BrowserHub:
         self._browser: Browser | None = None
         self._sessions: dict[str, BrowserSession] = {}
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="playwright")
+        # 豆包验证/网页签到等「自带浏览器」任务走独立常驻线程与独立 CDP 长连接:
+        # 与通用网页自动化共用单线程会被长任务(视频/批量页面操作)排队饿死,
+        # 而每条 lane 内仍保持单线程串行,避免 WebView2 调试端口被反复开关连接打坏。
+        self._owned_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="owned-browser")
+        self._owned_browser: Any | None = None
+        self._owned_playwright: Any | None = None
         self._lock = asyncio.Lock()
         self._started = False
         self._main_loop: asyncio.AbstractEventLoop | None = None
@@ -2701,21 +2707,28 @@ class BrowserHub:
             if self._snapshot_task is None or self._snapshot_task.done():
                 self._snapshot_task = asyncio.create_task(self._session_snapshot_loop())
 
-    async def run_owned_browser(self, func: Callable[[Any], _T]) -> _T:
-        """在浏览器中枢的常驻专用线程里执行自带上下文的任务(复用同一条 CDP 长连接)。
+    def _get_owned_browser_sync(self) -> Any:
+        """在自有浏览器专用线程内惰性创建并复用同一条常驻 Playwright/CDP 连接。"""
+        if self._owned_browser is None:
+            from app.services.own_browser import OwnBrowserSyncBrowser
 
-        WebView2 的调试端口在 Playwright connect_over_cdp 断开后会卡死,之后新连接会
-        30 秒超时;豆包滑块验证/网页签到必须复用这条常驻连接,不能每次自行 sync_playwright。
+            self._owned_playwright = sync_playwright().start()
+            self._owned_browser = OwnBrowserSyncBrowser(self._owned_playwright)
+        return self._owned_browser
+
+    async def run_owned_browser(self, func: Callable[[Any], _T]) -> _T:
+        """在自有浏览器专用线程里执行自带上下文的任务(独立 CDP 长连接)。
+
+        不复用通用 browser_hub 的 `_executor`:那条线程被长网页任务占住时,
+        豆包滑块自动验证/网页签到会被无限排队,直到调用方超时。
+        专用 lane 内仍使用 max_workers=1 常驻复用,不反复 connect/disconnect。
         """
-        await self.start()
         loop = asyncio.get_running_loop()
 
         def _work() -> _T:
-            if self._browser is None:
-                raise RuntimeError("浏览器中枢尚未就绪")
-            return func(self._browser)
+            return func(self._get_owned_browser_sync())
 
-        return await loop.run_in_executor(self._executor, _work)
+        return await loop.run_in_executor(self._owned_executor, _work)
 
     async def stop(self) -> None:
         """关闭 Chromium 实例(应用关闭时调用)。"""
@@ -2750,6 +2763,30 @@ class BrowserHub:
             self._started = False
             self._restored = False
             logger.info("[browser_hub] Chromium 实例已关闭")
+        # 自有浏览器独立 lane 也要优雅断开 CDP,不关闭桌面端内置浏览器本身。
+        owned_browser, owned_pw = self._owned_browser, self._owned_playwright
+        if owned_browser is not None or owned_pw is not None:
+
+            def _sync_stop_owned() -> None:
+                if owned_browser is not None:
+                    try:
+                        owned_browser.close()
+                    except Exception as e:  # noqa: BLE001
+                        logger.warning(f"[browser_hub] 关闭自有浏览器连接异常: {e}")
+                if owned_pw is not None:
+                    try:
+                        owned_pw.stop()
+                    except Exception as e:  # noqa: BLE001
+                        logger.warning(f"[browser_hub] 关闭自有浏览器 playwright 异常: {e}")
+
+            try:
+                await asyncio.get_running_loop().run_in_executor(
+                    self._owned_executor, _sync_stop_owned
+                )
+            except Exception as e:  # noqa: BLE001
+                logger.warning(f"[browser_hub] 回收自有浏览器执行器异常: {e}")
+            self._owned_browser = None
+            self._owned_playwright = None
 
     async def persist_sessions(self) -> None:
         """把当前活会话的元数据/任务/phase 原子落盘;失败只告警,不影响主链路。"""
