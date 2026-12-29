@@ -556,7 +556,9 @@ export function GlobalShell({
             <div
               id="work-area-portal-root"
               className={cn(
-                'relative flex min-w-0 flex-1 min-h-0 flex-col overflow-hidden',
+                // 右侧工作区列的顶部 8px(窄屏 4px)缓冲由本容器统一承担，不再寄居在顶栏内部 padding 里：
+                // 顶栏隐藏/占位/被替换时工作区卡片顶部小窄边始终保留，不会贴到窗口顶边。
+                'relative flex min-w-0 flex-1 min-h-0 flex-col overflow-hidden pt-1 min-[1024px]:pt-2',
                 // 2026-08-17 工作展示区折叠:true 时整个右侧内容区隐藏,AI 面板 flex-1 占满
                 workAreaCollapsed && 'hidden',
               )}
@@ -576,14 +578,12 @@ export function GlobalShell({
               <TopBarBackAutoRegister />
               {/* 2026-12-14 布局稳定(实测修 CLS)：顶栏是懒加载分包，Suspense 的 fallback 原先是 null，
                   于是它一到场就把下方整块内容推下去 50px(首页实测 689ms 处 0.031、移动端 44px)。
-                  这里给一个同高占位：桌面 8+36+6=50px、窄屏 4+36+4=44px，与 GlobalTopBar 根节点同口径，
+                  顶部 8px/4px 由本列容器 #work-area-portal-root 统一承担，这里给与 GlobalTopBar 根节点
+                  同高的占位：占位自身 36+6=42px(窄屏 36+4=40px)，加容器顶部间距合计 50/44px，
                   顶栏到场时原地替换，不再推动内容。 */}
               <React.Suspense
                 fallback={
-                  <div
-                    aria-hidden="true"
-                    className="shrink-0 pt-1 pb-1 pr-2 min-[1024px]:pt-2 min-[1024px]:pb-1.5"
-                  >
+                  <div aria-hidden="true" className="shrink-0 pb-1 pr-2 min-[1024px]:pb-1.5">
                     <div className="h-9" />
                   </div>
                 }

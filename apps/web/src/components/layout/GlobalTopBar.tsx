@@ -142,7 +142,7 @@ const PLUS_MENU_GROUPS: Array<{
  *   全部跟原 MainShell 保持一致,只是位置上移到 GlobalTopBar。
  *
  * 布局:
- *   <div pt-1/pr-2/min-[1024px]:pt-2… shrink-0 select-none cursor-default>   ← 外层透明容器:仅管理垂直间距 + 右侧缓冲
+ *   <div pb-1/pr-2/min-[1024px]:pb-1.5… shrink-0 select-none cursor-default>   ← 外层透明容器:仅管理自身底部间距 + 右侧缓冲(顶部间距归 #work-area-portal-root)
  *     <div flex h-9 items-center gap-1 data-workspace-tag-bar="true">         ← 工作区标签栏整行(李总 2026-12-27 红框确认口径)
  *       <TagsViewSearchButton 36x36 />                                       ← 搜索
  *       <Plus 36x36 />                                                       ← 添加视图(8 项菜单)
@@ -682,9 +682,11 @@ export function GlobalTopBar() {
           根因(用户原话):"把 button button 这两个按钮挪到 button 后面 a 前面" → 后续"这两个按钮对换一下"
           → button(搜索) → button(添加视图) → button(更多Actions) → a(首页) → ...
 
-          总高 50px = 8(外层 pt-2) + 36(内层 h-9) + 6(外层 pb-1.5,与下方工作区卡片间距,2026-07-30 立)。
-          移动端总高 44px = 4(pt-1) + 36(h-9) + 4(pb-1),更紧凑(2026-08-01 移动端适配)。
-          垂直间距统一归 GlobalTopBar 管理(MainShell 注释契约:顶部间距由 GlobalTopBar 提供)。 */}
+          总高 50px = 右侧工作区列容器 #work-area-portal-root 的 pt-2(8) + 内层 h-9(36) + 本栏 pb-1.5(6)。
+          移动端总高 44px = 容器 pt-1(4) + 36 + pb-1(4)。
+          顶部间距归工作区列容器（不随顶栏隐藏而消失），本栏只负责自身底部 6px/4px 间距。 */}
+      {/* 顶部 8px(窄屏 4px)缓冲由右侧工作区列容器 #work-area-portal-root 统一承担，
+          本栏只保留底部与下方内容区的 6px(窄屏 4px)间距——顶栏隐藏/占位时顶部窄边不会消失。 */}
       <div
         // 2026-09-02 修复:补 pr-2,使右上角窗口控制(关闭)按钮右缘与下方工作展示区卡片右缘对齐
         // (MainShell 工作卡片外层 pr-2 = 8px 缓冲;此前顶栏缺水平 padding 导致关闭按钮贴边凸出 8px)。
@@ -696,7 +698,7 @@ export function GlobalTopBar() {
         // startWindowDrag),不再需要长按。交互子元素(Plus/搜索/chevron/
         // 标签 a/Min/Max/Close)均自带 cursor-pointer,自动覆盖父级 move 指针:
         // 空白区 → move 提示可拖;按钮/链接 → pointer 提示可点。
-        className="pt-1 pb-1 pr-2 min-[1024px]:pt-2 min-[1024px]:pb-1.5 shrink-0 select-none cursor-move"
+        className="pb-1 pr-2 min-[1024px]:pb-1.5 shrink-0 select-none cursor-move"
         // 原生拖拽区:Tauri 注入脚本在 mousedown 当下即启动窗口移动循环,零 IPC 往返延迟。
         // (JS 里 invoke start_dragging 有 ~50-90ms 启动延迟,实测会吃掉手势前几十像素,
         //  用户感知为"要按一会才跟手"。)按元素生效:子按钮/标签不带此属性,点击不受影响。

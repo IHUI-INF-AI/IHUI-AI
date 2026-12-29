@@ -4,8 +4,10 @@
 
 // 桌面壁纸模式壳层布局契约锁（2026-12-29 立）：
 // 壁纸模式下隐藏顶栏/监控版块导航等壳层元素的样式统一住在 web 端 globals.css（单一真相源），
-// 宿主只写 html[data-wallpaper='1'] 标记、不再注入布局 CSS；隐藏顶栏造成的顶部 8px 缓冲缺失，
-// 由壳层稳定锚点 [data-workspace-frame] 的 padding-top 补回，避免再次出现"卡片顶部贴屏幕边"。
+// 宿主只写 html[data-wallpaper='1'] 标记、不再注入布局 CSS。
+// 2026-12-29 结构根治「窄边被顶没」：顶部 8px(窄屏 4px)缓冲从 GlobalTopBar 内部 padding 迁到
+// 不会消失的右侧工作区列容器 #work-area-portal-root 统一承担——顶栏隐藏/占位/替换时工作区
+// 顶部小窄边始终保留，不再靠壁纸模式 CSS 补 padding 打补丁。
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -34,10 +36,13 @@ describe('桌面壁纸模式壳层布局契约', () => {
     expect(css).toContain("html.ihui-wallpaper-boot[data-wallpaper='1']")
   })
 
-  it('隐藏顶栏时由 [data-workspace-frame] 补回顶部 8px 缓冲', () => {
-    expect(css).toMatch(
-      /html\[data-wallpaper='1'\]:has\(\.wb-root, \.quant-live-header-aura\)\s+\[data-workspace-frame\]\s*\{\s*padding-top:\s*0\.5rem/,
-    )
+  it('顶部缓冲归右侧工作区列容器所有，不随顶栏隐藏丢失（结构根治，无壁纸专用 padding 补丁）', () => {
+    const shell = readWeb('src/components/layout/GlobalShell.tsx')
+    expect(shell).toContain('pt-1 min-[1024px]:pt-2')
+    const topbar = readWeb('src/components/layout/GlobalTopBar.tsx')
+    expect(topbar).toMatch(/className="pb-1 pr-2 min-\[1024px\]:pb-1\.5 shrink-0 select-none cursor-move"/)
+    expect(topbar).not.toMatch(/className="[^"]*min-\[1024px\]:pt-2/)
+    expect(css).not.toContain('padding-top: 0.5rem !important')
   })
 
   it('壁纸大屏隐藏更新/安装等全局提示浮层（按容器锚点整体隐藏）', () => {
