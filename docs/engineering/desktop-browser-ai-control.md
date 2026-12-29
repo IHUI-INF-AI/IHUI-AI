@@ -1493,3 +1493,32 @@ egister_all() 前过 should_register_system_links() 闸门。
 - 热态外链已压到 **38~125ms**(包含 Windows 创建 Launcher 进程约 18~22ms + WM_COPYDATA 交接 + 主线程状态接管 + 后台线程落位/导航/亮窗 + WebView2 本地首包);冷启动首条仍约 **0.9s** 量级(首个 WebView2 控制器/进程启动不可避免),不宣称首次冷启动毫秒级。
 - 双预暖池把“单次补位建控制器偶发数秒”兜住:一个就绪位被接管时另一个仍可用,补位线程在后台继续补满;极端情况下连续快速点击把池耗尽且补位正在慢建时,下一次点击仍会等待当前补位落定后直接接管(不重复冷建、不再卡死主线程)。
 - 主线程同步快路径现在只做内存状态接管与线程拉起,不碰 Win32 子窗摆位、不碰 WebView2、不拿建标签闸门、不做标签回收;所有可能阻塞的动作都在专用 OS 线程完成。
+
+## 外链唤起三十二压(WndProc 零业务逻辑只入队 + 常驻接收线程直办 + 去重复 place_host + Launcher 直查单实例窗口)(2026-12-29)
+
+**问题(1.44.8 分段 trace 复核)**:
+- **审计更正**:上一节写“主线程同步快路径不碰 Win32 子窗摆位”,但 1.44.8 实际源码在 `activate_new_tab_with_id_container_after_nav` 的 `if adopted && fast_only` 分支**之前**残留了一段无条件 `if adopted { app.get_window(...); place_host(...); }`,随后 fast 分支里的 `finish_fast_adopted_tab` 又 `place_host` 一遍——每次热链主线程与工作线程各摆位一次,既多花 Win32 查询/SetWindowPos,又放大了主线程重入风险。三十二压已删掉重复段并真正把 WndProc 改为只入队。
+- 1.44.8 带追踪四连点(`p34trace`)显示:单实例回调仍在主线程窗口过程内同步做 URL 解析、容器读取(每次 clone/normalize 整份容器库)、状态锁与工作线程拉起,随后 worker 再 `app.get_window` 查找一次标签窗口;launcher 每次热链还要 `EnumWindows` 遍历全部顶层窗并对每个窗口取类名/标题、对候选窗 `OpenProcess + QueryFullProcessImageNameW` 校验归属。理想样本 41.19ms 分段:Popen→launcher 启动 11.5ms、枚举窗口 1ms、主线程回调 7ms、worker 落位/导航 4ms、WebView2 导航→探针首包约 15.7ms。
+- 尾延迟样本(h2 275ms / h4 127ms)经时间戳对齐确认主要耗在 Launcher 进程启动/调度阶段(Popen→begin 93.8ms)以及带追踪时同步写 `launcher.log` 的偶发磁盘阻塞(begin→find-window 226ms);`IHUI_LAUNCHER_TRACE` 默认关闭,生产热路径无同步写盘。
+
+**结构性改动**:
+- `apps/desktop/src-tauri/src/embedded_browser_dock.rs`:
+  - **WndProc 零业务逻辑**:新增 `OpenLinkMode::{Normal, InlineMain, HotWorker}` 与常驻外链接收队列 `ihui-ext-intake`(无界 `mpsc`,在 `mark_external_urls_ready_and_drain` 里由 `warm_external_url_intake` 提前拉起待命,首击不再现场建线程)。单实例 WndProc 只把 URL `send` 进队列就立刻返回,launcher 的同步 `WM_COPYDATA` 随之中断;解析→预暖接管→落位→导航入队→亮窗→收尾全在常驻 OS 线程完成。预暖未就绪或热路径失败时该线程原样落回既有 `open_external_url_when_ready` 异步路径;队列不可用才退回旧 `InlineMain` 兜底。
+  - **去掉重复 place_host + 缓存直落**:`activate...` 删除 fast 分支前多余的无条件 `place_host`;新增 `place_host_cached`,热路径按标签 id 直接复用预暖创建时登记的 `host_hwnd_cache`,不再 `app.get_window(&host_label(id))` 查 Tauri 窗口表;缓存缺失仍回落完整 `place_host`。
+  - **热路径单次容器快照**:`open_link_core` 只读一次 `active_container_id()` 并同时用于预暖适配判断与接管,避免两次 clone/normalize 容器库。
+- `apps/desktop/launcher/src/platform.rs`、`apps/desktop/launcher/build.rs`、`scripts/desktop-launcher-build.mjs`:
+  - 构建时注入 Tauri identifier(`IHUI_APP_IDENTIFIER`,正式版 `com.ihui.desktop`),热链直接 `FindWindowW("{id}-sic", "{id}-siw")` 命中单实例隐藏窗,仍做 `belongs_to_app`(只认当前安装根 `versions\...\ihui-app.exe`)归属校验后再发 `WM_COPYDATA`;找不到/校验失败照旧回落 `EnumWindows` 通用遍历。`desktop-launcher-build.mjs` 自动从 `tauri.conf.json` 读取 identifier,dev/其他副本不匹配时自然走回落。
+
+**构建与部署**:
+- 版本 **`1.44.9`**(`app-version.json`、`tauri.conf.json` 同步);`versions\1.44.9\ihui-app.exe` 29,201,408 字节,SHA256 `7FE828AD5AEC251C51F4B7C84DF1983C99D77E4D9228743CB39C70FD7A088363`;Launcher `智汇AI.exe` 371,200 字节,SHA256 `FAF69C24E7641AA0AB8661C66167253519A5660EFF8AB74B507E78CBD7508EE7`;备份 `state.json.bak-20261229-before-1449`、`智汇AI.exe.bak-20261229-before-round32-1449` 后更新 `current=1.44.9 / previous=1.44.8 / pending=null / fail_count=0 / bad=null`。
+
+**正式版 1.44.9 实测**:
+- 带追踪四连点(`.ihui-agent\tmp\p35trace`,归档 `docs/benchmark-evidence/2026-12/desktop-external-url-round34-trace-2026-12-29.txt` 与 `...round34-trace-hits-2026-12-29.json`):**43.84 / 41.68 / 40.09 / 37.81ms**(含分段追踪每次同步写盘开销);Launcher 日志每次均为 `direct-window` 命中,`begin→direct-window→delivered` 约 1ms。h4 时间线:Launcher begin 5145 → delivered 5147 → 单实例回调 5147 → 接收线程出队 5148 → 导航提交 5155 → 导航入队 5156 → 探针首包 5169.79(导航到首包约 13.8ms)。
+- 干净 localStorage 无 trace 正式版测速(`bench30slow.py` 1 条预热 + 16 条热链,3 秒间隔;须等双预暖位完成后开测,未就绪时的排队样本不计入热链):
+  - 第一轮:`warmup hit=244.0ms`;16 条热链 `41.7 / 43.3 / 37.1 / 42.5 / 50.2 / 77.6 / 44.9 / 51.7 / 42.0 / 48.1 / 77.1 / 137.0 / 52.7 / 47.1 / 124.1 / 98.8ms` → 中位 **49.1ms**,最小 **37.1ms**,p90 **98.8ms**,最大 137.0ms,平均 63.5ms。
+  - 第二轮:`warmup hit=28.4ms`;16 条热链 `134.8 / 35.9 / 31.7 / 65.5 / 44.0 / 36.1 / 39.4 / 30.0 / 55.9 / 88.3 / 92.8 / 62.4 / 61.2 / 43.7 / 61.5 / 74.5ms` → 中位 **58.5ms**,最小 **30.0ms**,p90 **88.3ms**,最大 134.8ms,平均 59.9ms,Launcher 退出中位 50.3ms。原始输出归档 `...round34-bench-prod-1449-2026-12-29.txt` 与 `...round34-bench-run1-prod-1449-2026-12-29.txt`。
+  - 两轮合计 32 条热链样本:中位 **51.0ms**,最小 **30.0ms**,p90 **92.8ms**,平均 61.7ms。对比 1.44.8(中位 54.4ms / 最小 38.3ms / p90 94.2ms / 平均 61.5ms):中位、最小与 p90 均下降,最快进入 30ms 级。
+- 真实窗口截图:`docs/benchmark-evidence/2026-12/desktop-external-url-round34-prod-1449-2026-12-29.png`(正式版 1.44.9 PrintWindow 实拍:10 个标签停靠布局正常,地址 `http://127.0.0.1:18767/probe?tag=p30slow-38219-h16`,绿色 `HIT tag: p30slow-38219-h16`)。
+
+**边界与结论**:
+- 热链理想关键路径已压到约 **30ms**:Windows 创建 Launcher 进程约 12~14ms + 直查单实例窗并交接近 1~2ms + 常驻接收线程接管/落位/导航入队约 1~2ms + WebView2 导航到本机探针首包约 13~14ms。进程创建与系统调度抖动是本机当前主要尾延迟来源(纯 `智汇AI.exe --print-state` 进程创建基线也存在 56~158ms 离群值),不宣称把含 Windows 进程创建的全链路做成个位数毫秒;冷启动第一条仍需初始化 WebView2 环境,沿用此前约 0.9s 量级。持续刷新的双预暖池与常驻接收线程保证池不被耗尽时稳定走 30~60ms 快路径。

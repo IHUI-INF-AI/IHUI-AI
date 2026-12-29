@@ -5,6 +5,7 @@
 fn main() {
     println!("cargo:rerun-if-env-changed=IHUI_LAUNCHER_EMBED_RESOURCE");
     println!("cargo:rerun-if-env-changed=IHUI_APP_VERSION");
+    println!("cargo:rerun-if-env-changed=IHUI_APP_IDENTIFIER");
     // 关键：Launcher 既是独立 exe，也是 Tauri app 的 path 依赖。
     // 作为依赖被编译时若也把 VERSION 资源塞进 rlib，最终 app link 会出现
     // “CVT1100 duplicate resource: VERSION” 而链接失败。

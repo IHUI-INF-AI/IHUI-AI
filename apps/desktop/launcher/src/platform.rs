@@ -118,9 +118,32 @@ pub fn fast_handoff_running(root: &Path, args: &[String]) -> bool {
         OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetClassNameW, GetWindowTextW, GetWindowThreadProcessId, SendMessageTimeoutW,
-        SMTO_ABORTIFHUNG, SMTO_BLOCK, WM_COPYDATA,
+        EnumWindows, FindWindowW, GetClassNameW, GetWindowTextW, GetWindowThreadProcessId,
+        SendMessageTimeoutW, SMTO_ABORTIFHUNG, SMTO_BLOCK, WM_COPYDATA,
     };
+
+    /// 构建时注入的 Tauri identifier（正式版 com.ihui.desktop）。已知它时可直接
+    /// `FindWindowW("{id}-sic", "{id}-siw")` 命中单实例隐藏窗，省掉每击一次
+    /// EnumWindows 全量遍历；未注入/找不到/归属校验失败时仍退回通用遍历。
+    const EXPECTED_APP_IDENTIFIER: Option<&str> = option_env!("IHUI_APP_IDENTIFIER");
+
+    unsafe fn send_handoff_payload(hwnd: HWND, payload: &[u8]) -> bool {
+        let cds = COPYDATASTRUCT {
+            dwData: 1542,
+            cbData: payload.len() as u32,
+            lpData: payload.as_ptr() as *mut _,
+        };
+        let mut result: usize = 0;
+        SendMessageTimeoutW(
+            hwnd,
+            WM_COPYDATA,
+            0,
+            &cds as *const _ as LPARAM,
+            SMTO_ABORTIFHUNG | SMTO_BLOCK,
+            3000,
+            &mut result as *mut usize,
+        ) != 0
+    }
 
     let root_norm = root
         .to_string_lossy()
@@ -197,22 +220,7 @@ pub fn fast_handoff_running(root: &Path, args: &[String]) -> bool {
         if !belongs_to_app(hwnd, ctx.versions_prefix) {
             return TRUE;
         }
-        let cds = COPYDATASTRUCT {
-            dwData: 1542,
-            cbData: ctx.payload.len() as u32,
-            lpData: ctx.payload.as_ptr() as *mut _,
-        };
-        let mut result: usize = 0;
-        if SendMessageTimeoutW(
-            hwnd,
-            WM_COPYDATA,
-            0,
-            &cds as *const _ as LPARAM,
-            SMTO_ABORTIFHUNG | SMTO_BLOCK,
-            3000,
-            &mut result as *mut usize,
-        ) != 0
-        {
+        if unsafe { send_handoff_payload(hwnd, ctx.payload) } {
             ctx.delivered = true;
             return 0;
         }
@@ -228,8 +236,27 @@ pub fn fast_handoff_running(root: &Path, args: &[String]) -> bool {
         delivered: false,
     };
     crate::log::trace_mark(root, "url-handoff:find-window-begin");
-    unsafe {
-        EnumWindows(Some(try_handoff), &mut ctx as *mut _ as LPARAM);
+    if let Some(identifier) = EXPECTED_APP_IDENTIFIER.filter(|s| !s.is_empty()) {
+        let class: Vec<u16> = format!("{identifier}-sic")
+            .encode_utf16()
+            .chain(std::iter::once(0))
+            .collect();
+        let title: Vec<u16> = format!("{identifier}-siw")
+            .encode_utf16()
+            .chain(std::iter::once(0))
+            .collect();
+        let direct = unsafe { FindWindowW(class.as_ptr(), title.as_ptr()) };
+        if direct != 0 && belongs_to_app(direct, &versions_prefix) {
+            crate::log::trace_mark(root, "url-handoff:direct-window");
+            if unsafe { send_handoff_payload(direct, ctx.payload) } {
+                ctx.delivered = true;
+            }
+        }
+    }
+    if !ctx.delivered {
+        unsafe {
+            EnumWindows(Some(try_handoff), &mut ctx as *mut _ as LPARAM);
+        }
     }
     crate::log::trace_mark(
         root,
