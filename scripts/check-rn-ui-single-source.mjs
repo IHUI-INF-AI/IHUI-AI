@@ -447,7 +447,8 @@ const RULES = [
   // 存量按棘轮只报数(见 scripts/data/rn-ui-single-source-baseline.json),只拦本次新增。
   {
     id: 'R31',
-    label: '手搓空态(本地 emptyText/emptyWrap/emptyTitle/emptyDesc/emptyBlock/emptyCard 等样式自绘,未走 ScreenStates.EmptyState)',
+    label:
+      '手搓空态(本地 emptyText/emptyWrap/emptyTitle/emptyDesc/emptyBlock/emptyCard 等样式自绘,未走 ScreenStates.EmptyState)',
     count: countHandRolledEmpty,
     fix: '空态一律走共享层 ScreenStates.EmptyState:整屏用完整档(icon/title/desc/actionLabel+onAction),列表行内紧凑文案用 bare 档(bareSize 取 caption|bodySm|body|label,barePadding 按外层留白选 none|lg|xl|2xl…);禁在屏内自绘 emptyWrap/emptyText/emptyItem 一套',
   },
@@ -601,7 +602,7 @@ const RULES = [
     id: 'R44',
     label: '手写纯图标按钮(Tappable 包单个图标自绘)',
     count: countHandRolledIconButton,
-    fix: '纯图标按钮一律改用 @ihui/ui-native 的 Button:variant="icon-muted|secondary|tertiary|destructive|overlay...",size="icon-3xs|icon-2xs|icon-xs|icon-sm|icon|icon-lg|icon-xl";样式只留布局,禁止再写 Tappable 包单个图标自绘',
+    fix: '纯图标按钮一律改用 @ihui/ui-native 的 Button:variant="icon-muted|secondary|tertiary|destructive|overlay...",size="xs|sm|default|lg|icon-xs|icon|icon-lg|icon-xl";样式只留布局,禁止再写 Tappable 包单个图标自绘',
   },
   // R45:手写骨架屏(2026-12-17 立,李总「所有组件统一整合共用一个」)。
   // 各屏曾自建 skeletonTitle / skeletonRow / skeletonLine 等样式块,肤色/圆角/高度/呼吸动画各屏一套,
@@ -714,7 +715,7 @@ const RULES = [
     id: 'R51',
     label: '对话底栏 / 画布工具栏与 Web 基准漂移回潮',
     count: countComposerToolbarDrift,
-    fix: 'RN 底栏只保留「+ … 实时语音(AudioLines 32×32、icon-sm) → 模型(maxWidth 160) → 发送」,语音笔记从 + 面板进入,禁止 voiceNoteNode / 40px Mic 回退;画布顶栏右簇按 Web 顺序 缩小→100%→放大→适配,底部只留居中悬浮的回到最新,禁止 bottomBar/zoomControls;对照 apps/mobile-rn/tests/composer-toolbar-web-parity.test.ts',
+    fix: 'RN 底栏只保留「+ … 实时语音(AudioLines 32×32、icon) → 模型(maxWidth 160) → 发送」,语音笔记从 + 面板进入,禁止 voiceNoteNode / 40px Mic 回退;画布顶栏右簇按 Web 顺序 缩小→100%→放大→适配,底部只留居中悬浮的回到最新,禁止 bottomBar/zoomControls;对照 apps/mobile-rn/tests/composer-toolbar-web-parity.test.ts',
   },
 ]
 
@@ -2663,12 +2664,7 @@ function countHandRolledOptionChip(text, rel) {
     const styleChip =
       /(?:brand\.cta|surface\.inputBg)/.test(open) &&
       /(?:paddingHorizontal|paddingVertical)/.test(open)
-    if (
-      activeChip ||
-      classChip ||
-      styleChip ||
-      baseChip
-    ) {
+    if (activeChip || classChip || styleChip || baseChip) {
       n += 1
       continue
     }
@@ -3908,7 +3904,11 @@ function r50FactsDrawInputShell(facts) {
         hasShape = true
       }
     } else if (key === 'alignItems') {
-      if (info && ((info.kind === 'str' && info.lower === 'center') || (info.kind === 'dyn' && /center/.test(info.lower)))) {
+      if (
+        info &&
+        ((info.kind === 'str' && info.lower === 'center') ||
+          (info.kind === 'dyn' && /center/.test(info.lower)))
+      ) {
         hasShape = true
       }
     } else if (key === 'height' || key === 'minHeight') {
@@ -4012,10 +4012,7 @@ function countCompositeInputShellWithoutProvider(text, rel, raw, allTexts) {
         const ancTag = anc.tagName && anc.tagName.getText(sf)
         if (ancTag === 'InputShellProvider') break
         if (exemptNear(anc)) return
-        if (
-          r50OpeningHasShell(anc, 'style', ctx) ||
-          r50OpeningHasShell(anc, 'className', ctx)
-        ) {
+        if (r50OpeningHasShell(anc, 'style', ctx) || r50OpeningHasShell(anc, 'className', ctx)) {
           offending = anc
           break
         }
@@ -4064,7 +4061,8 @@ function countComposerToolbarDrift(text, rel) {
     const modelIdx = text.indexOf('resolvedModelButtonNode')
     const sendIdx = text.indexOf('sendInShellNode}')
     if (modelIdx < 0 || sendIdx < 0 || sendIdx < modelIdx) n += 1
-    if (!/variant=\{micActive \? 'tertiary' : 'icon-muted'\}[\s\S]{0,160}size="icon-sm"/.test(text)) n += 1
+    if (!/variant=\{micActive \? 'tertiary' : 'icon-muted'\}[\s\S]{0,160}size="icon"/.test(text))
+      n += 1
     return n
   }
   if (/(?:^|\/)apps\/mobile-rn\/src\/components\/chat\/ChatInputBar\.tsx$/.test(rel)) {
@@ -5545,7 +5543,7 @@ function selfTest() {
       rel: 'packages/app/src/features/x/X.tsx',
     },
     {
-      text: '<Button variant="icon-muted" size="icon-sm" onPress={refresh}><RefreshCw size={16} /></Button>',
+      text: '<Button variant="icon-muted" size="icon" onPress={refresh}><RefreshCw size={16} /></Button>',
       id: 'R44',
       want: 0,
       rel: 'apps/mobile-rn/src/screens/X.tsx',
@@ -6057,31 +6055,31 @@ function selfTest() {
     },
     // R51 四例:底栏多出 voiceNoteNode 拦下 / 合规底栏放行 / 画布底部缩放条拦下 / 合规画布放行
     {
-      text: "const catChip = { maxWidth: 160 }; const a = 'resolvedModelButtonNode'; const b = 'sendInShellNode}'; const c = 'voiceNoteNode'; <Button variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon-sm\" />",
+      text: "const catChip = { maxWidth: 160 }; const a = 'resolvedModelButtonNode'; const b = 'sendInShellNode}'; const c = 'voiceNoteNode'; <Button variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon\" />",
       id: 'R51',
       want: 1,
       rel: 'apps/mobile-rn/src/components/InputArea.tsx',
     },
     {
-      text: "const catChip = { maxWidth: 160 }; const a = 'resolvedModelButtonNode'; const b = 'sendInShellNode}'; <Button variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon-sm\" />",
+      text: "const catChip = { maxWidth: 160 }; const a = 'resolvedModelButtonNode'; const b = 'sendInShellNode}'; <Button variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon\" />",
       id: 'R51',
       want: 0,
       rel: 'apps/mobile-rn/src/components/InputArea.tsx',
     },
     {
-      text: "const CAT_CHIP_MAX_WIDTH_PX = 160; const catChip = { maxWidth: CAT_CHIP_MAX_WIDTH_PX }; const a = 'resolvedModelButtonNode'; const b = 'sendInShellNode}'; <Button variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon-sm\" />",
+      text: "const CAT_CHIP_MAX_WIDTH_PX = 160; const catChip = { maxWidth: CAT_CHIP_MAX_WIDTH_PX }; const a = 'resolvedModelButtonNode'; const b = 'sendInShellNode}'; <Button variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon\" />",
       id: 'R51',
       want: 0,
       rel: 'apps/mobile-rn/src/components/InputArea.tsx',
     },
     {
-      text: "testID=\"flow-zoom-out\" testID=\"flow-reset-zoom\" testID=\"flow-zoom-in\" testID=\"flow-fit-button\" const styles = { followBar: { position: 'absolute' } }; const old = 'bottomBar';",
+      text: 'testID="flow-zoom-out" testID="flow-reset-zoom" testID="flow-zoom-in" testID="flow-fit-button" const styles = { followBar: { position: \'absolute\' } }; const old = \'bottomBar\';',
       id: 'R51',
       want: 1,
       rel: 'packages/app/src/features/chat/ChatFlowCanvas.tsx',
     },
     {
-      text: "testID=\"flow-zoom-out\" testID=\"flow-reset-zoom\" testID=\"flow-zoom-in\" testID=\"flow-fit-button\" const styles = { followBar: { position: 'absolute' } };",
+      text: 'testID="flow-zoom-out" testID="flow-reset-zoom" testID="flow-zoom-in" testID="flow-fit-button" const styles = { followBar: { position: \'absolute\' } };',
       id: 'R51',
       want: 0,
       rel: 'packages/app/src/features/chat/ChatFlowCanvas.tsx',
