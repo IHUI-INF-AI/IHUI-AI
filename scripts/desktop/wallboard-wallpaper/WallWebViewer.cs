@@ -578,7 +578,9 @@ namespace IHUIWallpaper
             try
             {
                 var options = new CoreWebView2EnvironmentOptions(
-                    "--remote-debugging-port=" + Cfg.CdpPort + " --disable-features=CalculateNativeWinOcclusion");
+                    "--remote-debugging-port=" + Cfg.CdpPort +
+                    " --disable-features=CalculateNativeWinOcclusion" +
+                    " --disk-cache-size=104857600");
                 var env = await CoreWebView2Environment.CreateAsync(null, Program.DataDir, options);
                 await _webView.EnsureCoreWebView2Async(env);
                 var core = _webView.CoreWebView2;

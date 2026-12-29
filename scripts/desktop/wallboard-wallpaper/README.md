@@ -7,7 +7,7 @@
 # IHUI 桌面壁纸宿主（WallWebViewer）
 
 把 IHUI 页面作为**可交互桌面壁纸**铺在 Windows 桌面上：无边框、无地址栏、不遮挡任务栏，鼠标可直接点页面里的按钮。
-`WallWebViewer.exe`（WinForms + WebView2）把窗口挂进资源管理器桌面层 `SHELLDLL_DefView`，所以它是桌面的一部分，不是浏览器窗口。
+`WallWebViewer.exe`（WinForms + WebView2）把窗口挂进资源管理器桌面层 `SHELLDLL_DefView`，所以它是桌面的一部分，不是浏览器窗口。WebView2 磁盘缓存上限设为约 100MB，避免长期挂机缓存无限膨胀。
 
 ## 两种模式
 
