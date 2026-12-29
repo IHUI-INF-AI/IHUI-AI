@@ -2162,6 +2162,42 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
   display: none;
 }
 
+/* ============================================================
+ * Windows 桌面壁纸模式(2026-12-29):大屏壁纸宿主带 ?wallpaper=1 打开监控面板页,
+ * 宿主 document-created 脚本在 html 写 data-wallpaper='1'(不注入任何布局样式),
+ * 壳层适配统一收敛在本文件(与 data-workbench-immersive 同一模式,单一真相源):
+ * - 只在真正渲染出两个大屏容器(.wb-root / .quant-live-header-aura)时生效,
+ *   普通监控面板页 / 其它路由保持原壳层;
+ * - 隐藏顶栏后由 [data-workspace-frame] 补回顶部 8px 缓冲(正常由 GlobalTopBar 内部 pt-2 提供),
+ *   与右/下各 8px 保持同一口径;
+ * - 契约锁: src/tests/wallpaper-mode-layout-contract.test.ts
+ * ============================================================ */
+html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-topbar] {
+  display: none !important;
+}
+html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) nav.admin-workspace-nav {
+  display: none !important;
+}
+html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-workspace-frame] {
+  padding-top: 0.5rem !important;
+}
+html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) .wb-scroll-host {
+  scrollbar-width: none;
+}
+html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) .wb-scroll-host::-webkit-scrollbar {
+  display: none !important;
+}
+html[data-wallpaper='1']:has(.wb-root) .wb-header [role='tablist'] > button:first-child {
+  display: none !important;
+}
+html[data-wallpaper='1']:has(.quant-live-header-aura) [role='tablist'] > button:first-child {
+  display: none !important;
+}
+html.ihui-wallpaper-boot[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura)
+  [data-testid='ai-panel-root'] {
+  display: none !important;
+}
+
 /* AI 面板打开态手柄的 hover 竖向提示:tooltip 显示在面板内(手柄线左侧),
    避免遮挡 work-area。writing-mode/样式与关闭态 tooltip 一致,通过 :hover/:focus-within 同步触发。 */
 .ai-panel-resize-tooltip {
