@@ -5198,6 +5198,7 @@ class LLMGateway:
         _call_route_primary: str | None = None,
         _combo_name: str | None = None,
         _pool_retry: int = 0,
+        _skip_fallback: bool = False,
         **kwargs: Any,
     ) -> AsyncIterator[dict[str, Any]]:
         """流式调用 LLM,逐 token 产出。
@@ -5387,23 +5388,27 @@ class LLMGateway:
                                     model_requested=model,
                                     conversation_id=conversation_id,
                                 )
-                                async for fb_evt in self._astream_fallback_events(
-                                    trimmed_messages,
-                                    used_model,
-                                    str(evt.get("message", "")) or "native provider stream failed",
-                                    **(
-                                        {
-                                            "billing_user_id": billing_user_id,
-                                            "conversation_id": conversation_id,
-                                            "combo_name": _combo_name,
-                                        }
-                                        if billing_user_id
-                                        else {}
-                                    ),
-                                    tools=kwargs.get("tools"),
-                                ):
-                                    yield fb_evt
-                                return
+                                # 调用方显式接管降级链（总管 master fallback_models）时，
+                                # 这里只把原生错误帧透传出去，不再自作主张切默认兜底模型：
+                                # 否则内置兜底可能返回工具降级文本，绕过总管的逐候选切换。
+                                if not _skip_fallback:
+                                    async for fb_evt in self._astream_fallback_events(
+                                        trimmed_messages,
+                                        used_model,
+                                        str(evt.get("message", "")) or "native provider stream failed",
+                                        **(
+                                            {
+                                                "billing_user_id": billing_user_id,
+                                                "conversation_id": conversation_id,
+                                                "combo_name": _combo_name,
+                                            }
+                                            if billing_user_id
+                                            else {}
+                                        ),
+                                        tools=kwargs.get("tools"),
+                                    ):
+                                        yield fb_evt
+                                    return
                             if isinstance(evt, dict) and evt.get("type") == "tool_call":
                                 # 2026-08-29 修复:tool_call 分片按 index 累积,不透传。
                                 # 2026-11-05:开启逐分片直推时,先按同一份归一化判据取
@@ -6305,7 +6310,8 @@ class LLMGateway:
             # 流式 fallback:仅在未发送任何 chunk 时尝试 fallback provider
             # (已发送 chunk 不可撤回,无法中途切换 provider)
             if (
-                err_code in _STREAM_FALLBACK_TRIGGER_CODES
+                not _skip_fallback
+                and err_code in _STREAM_FALLBACK_TRIGGER_CODES
                 and not accumulated_content
                 and not accumulated_reasoning
                 and (

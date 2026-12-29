@@ -40,31 +40,23 @@ MODEL_TIER_FAST: Final = "fast"
 MODEL_TIER_STRONG: Final = "strong"
 MODEL_TIER_VALUES: Final = (MODEL_TIER_AUTO, MODEL_TIER_FAST, MODEL_TIER_STRONG)
 
-# 总管默认档（2026-12-23 李总定规）：默认必须是豆包免费池的 DeepSeek V4.1 Flash
-# （`doubao/person-deepseek-v4-1-flash-261017`，实测完整总管工具面 14.9s 调
-# `master_schedule` 成功）；第一备选 WorkBuddy 免费档 `hy4flash-free`
-# （实测 7.3s 调工具成功），第二备选商汤小浣熊 SenseNova 6.9 Flash 限免
-# `raccoon/sn-sensenova-6-9-flash`（2026-12-21~12-29 限免倍率 0，实测完整总管
-# 工具面 18.9s 调 `master_schedule` 成功），三者都不产生付费。OpenRouter
-# `:free` 只保留在后续降级链做跨厂商兜底。
+# 总管默认档（2026-12-23 李总定规）：「默认必须是豆包免费池的 DeepSeek V4.1 Flash」。
+# 2026-12-30 实测：`doubao/person-deepseek-v4-1-flash-261017` 本身是个人池别名，
+# 但 relay-account-forwarder 的跨平台偏好会把同一模型依次路由到豆包→WorkBuddy→
+# Trae→Loomy→Raccoon；此前总管调用在 v1-public 被内部别名守卫二次误杀成 403，
+# 修复账号池服务调用豁免后，实测 1.9s 原生返回 tool_calls（实际落到同款 Loomy
+# DeepSeek V4.1 Flash），因此默认值保持李总原定不变。全部候选不产生付费。
 DEFAULT_MASTER_CHAT_MODEL: Final = "doubao/person-deepseek-v4-1-flash-261017"
-# 主模型调用异常/空回包时的降级顺序：先 WorkBuddy 免费档 hy4flash-free，
-# 再小浣熊 SenseNova 6.9 Flash 限免，再豆包免费池其它强工具模型。
-# OpenRouter `:free` 共享每日额度（2026-12-24 实测剩余 0）会整族 429，已移出自动降级链。
+# 主模型调用异常/空回包/号池冷却时的降级顺序：先显式直连 Loomy 同款 DeepSeek V4.1
+# Flash 与同池 Spark X2.6（均实测原生支持总管工具面），再 WorkBuddy 免费档与小浣熊。
+# 2026-12-30 清理：除默认主模型外，其余 `doubao/person-*` 个人池未共享别名服务调用
+# 必然 0 候选，不再放进自动降级链白耗重试；OpenRouter `:free` 共享每日额度耗尽
+# 整族 429，仍不进入自动链。
 MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
-    # 2026-12-29 实测：Loomy 三个启用账号长期闲置且未冷却，DeepSeek V4.1 Flash
-    # 在 6 条代表性交付/多轮/守卫用例上 6/6 PASS、单条 2.8–8.8 秒，远快于
-    # WorkBuddy 免费档（曾达 85–150 秒/条），故排在主降级链第一位。
     "loomy/deepseek-v4.1-flash-1214",
-    "workbuddy/hy4flash-free",
-    # Loomy 同池的 Spark 作为同厂商备用，再排 Raccoon（两个账号 degraded/冷却）
-    # 与 Trae（仅两个号、额度冷却 30 分钟）。
     "loomy/spark-x2.6",
+    "workbuddy/hy4flash-free",
     "raccoon/sn-sensenova-6-9-flash",
-    "doubao/person-kimi-k3-1-pro-261111",
-    "doubao/person-glm-5-4",
-    "doubao/person-qwen3-8-flash",
-    "doubao/person-qwen4-max",
     "deepseek-v4-pro",
     "Doubao-Seed-2.1-Pro",
     "qwen3.8-max",
@@ -121,7 +113,7 @@ def master_fallback_models(
     if explicit and explicit.strip():
         return []
     primary_key = _canonical_model_id(primary or "")
-    # 默认档是李总指定的豆包免费 DeepSeek V4.1 Flash：主模型不是它时，
+    # 默认档是李总指定的免费 DeepSeek V4.1 Flash：主模型不是它时，
     # 降级链先试它，再排其它候选（主模型就是它时自动去重）。
     ordered = (DEFAULT_MASTER_CHAT_MODEL, *MASTER_FALLBACK_MODELS)
     out: list[str] = []

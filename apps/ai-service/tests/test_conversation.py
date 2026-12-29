@@ -574,8 +574,10 @@ async def test_stream_round_master_fallback_chain_skips_failed_candidates(
     tier_mod._MODEL_COOLDOWN_UNTIL.clear()
     complete_calls: list[str | None] = []
     complete_skip: list[object] = []
+    astream_skip: list[object] = []
 
     async def fake_astream(messages, **kwargs):
+        astream_skip.append(kwargs.get("_skip_fallback"))
         yield {"type": "chunk", "content": "前半"}
         yield {"type": "error", "message": "stream reset"}
 
@@ -603,6 +605,9 @@ async def test_stream_round_master_fallback_chain_skips_failed_candidates(
         fallback_models=["fallback-empty", "fallback-bad", "fallback-good"],
     )
     assert complete_calls == ["fallback-empty", "fallback-bad", "fallback-good"]
+    # 2026-12-30：有显式总管降级链时，astream 也必须禁用网关内置兜底，
+    # 由总管逐候选切换，避免内置文本兜底丢失原生 tool_calls。
+    assert astream_skip == [True]
     assert complete_skip == [True, True, True]
     assert out["content"] == "前半完整收口"
     assert out["_fallback_model_used"] == "fallback-good"

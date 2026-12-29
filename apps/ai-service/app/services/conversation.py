@@ -2384,7 +2384,9 @@ async def _stream_round(
     改走非流式 complete 收口；已流出的前缀与兜底正文重叠时只补缺口,避免重复。
     """
 
-    async def _consume(route_model: str | None) -> dict[str, Any]:
+    async def _consume(
+        route_model: str | None, *, skip_gateway_fallback: bool = False
+    ) -> dict[str, Any]:
         parts: list[str] = []
         pending_prefix = ""
         emitted_to_stream = False
@@ -2401,8 +2403,13 @@ async def _stream_round(
                 logger.debug("on_token 回调异常(已忽略)", exc_info=True)
 
         try:
+            stream_kwargs = dict(call_kwargs)
+            if skip_gateway_fallback:
+                # 总管显式降级链由 _stream_round 逐候选接管；禁用 llm_gateway 内置兜底，
+                # 避免主模型冷却时网关擅自落回默认文本模型（工具降级文本会污染总管回合）。
+                stream_kwargs["_skip_fallback"] = True
             async for ev in llm_gateway.astream(
-                messages, model=route_model, **call_kwargs
+                messages, model=route_model, **stream_kwargs
             ):
                 if not isinstance(ev, dict):
                     continue
@@ -2472,7 +2479,8 @@ async def _stream_round(
         emitted = ""
         try:
             result = await asyncio.wait_for(
-                _consume(model), timeout=_model_attempt_timeout_seconds()
+                _consume(model, skip_gateway_fallback=True),
+                timeout=_model_attempt_timeout_seconds(),
             )
         except Exception as exc:  # noqa: BLE001 -- 超时/异常统一走降级链
             result = {

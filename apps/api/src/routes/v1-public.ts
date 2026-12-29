@@ -2800,7 +2800,14 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
 
     // 非公开零价别名（如 workbuddy/auto、qoder/auto、default 等）仅限管理员/内部链路，
     // 外部 API Key 一律拒绝，避免把内部路由别名当作免费模型调用。
-    if (apiKey?.isAdmin !== true && (await isBlockedExternalModelAlias(billingModel))) {
+    // 账号池内部票调用（accountPoolServiceCall）没有 apiKey 身份，但它本身就是管理员内部链路：
+    // 必须与 requireApiKeyAuth 同口径放行，否则 ai-service 走运营池调用 doubao/person-* 等
+    // 内部别名会被二次误杀成 MODEL_NOT_PUBLIC 403（2026-12-30 总管默认模型实测）。
+    if (
+      !request.accountPoolServiceCall &&
+      apiKey?.isAdmin !== true &&
+      (await isBlockedExternalModelAlias(billingModel))
+    ) {
       return reply
         .status(403)
         .send(error(403, `模型「${billingModel}」为内部路由别名，未对外开放 API 调用`))
