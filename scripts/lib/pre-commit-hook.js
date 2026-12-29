@@ -619,10 +619,9 @@ if (!process.env.HUSKY_SKIP_RN_HEADER_ACTIONS) {
   }
 }
 
-// 0e4. Web 端表单控件单源(2026-12-15 立)──────────────────────────────
-// 立因:裸 <textarea> 242 文件 / 裸 <select> 135 文件,而 form/ 族早就在,Textarea 只有 17 个文件在用。
-// 与 RN 端「33 处手搓搜索框」同一型病,规模大 7 倍;设闸只拦新增。
-// 判据单源 scripts/check-web-form-controls-single-source.mjs(差值棘轮,基线 web-form-controls-baseline.json)。
+// 0e4. Web 端表单控件单源(2026-12-15 立;2026-12-30 零基线硬锁彻底根治)──────────────
+// Web 生产 .tsx 禁止裸 <input>/<textarea>/<select>;F1/F2/F3 基线必须全 0,零豁免,不允许 form-exempt 绕行。
+// 判据单源 scripts/check-web-form-controls-single-source.mjs;推送接收端与 guardian 全量档同判据硬拦。
 if (!process.env.HUSKY_SKIP_WEB_FORM_CONTROLS) {
   try {
     execSync('node scripts/check-web-form-controls-single-source.mjs --staged', {
@@ -632,10 +631,10 @@ if (!process.env.HUSKY_SKIP_WEB_FORM_CONTROLS) {
     })
   } catch {
     console.error(
-      '❌ Pre-commit 表单控件单源守门失败:本次改动在 Web 端手搓了 textarea 或 select。' +
-        '原生协议零改写用 @ihui/ui-react 的 Textarea / NativeSelect;要 label/error/计数/多选复合能力用 @/components/form 的 Textarea / Select;' +
-        '确需自定义几何行内写 form-exempt: <原因>。逐条出口见门脚本 RULES.fix。' +
-        '存量迁移请对齐基线(node scripts/check-web-form-controls-single-source.mjs --update-baseline)。',
+      '❌ Pre-commit 表单控件单源守门失败:本次改动在 Web 端手搓了原生 input / textarea / select。' +
+        '输入基座统一用 @ihui/ui-react 的 Input / Textarea / NativeSelect(与 RN 同源);' +
+        '需要 label/error/计数/多选复合能力用 @/components/form 的 Input / Textarea / Select;' +
+        '零豁免、不允许 form-exempt 绕行;推送接收端会再次硬拦,紧急跳过变量也绕不过。',
     )
     process.exit(1)
   }
@@ -2489,9 +2488,7 @@ if (!TOOL_ONLY && process.env.HUSKY_SKIP_PROD_CLIENT_UNTOUCHED !== '1') {
     process.exit(1)
   }
 } else {
-  console.log(
-    `⏭  生产客户端不可触碰守门(${skipCause('HUSKY_SKIP_PROD_CLIENT_UNTOUCHED')}, 跳过)`,
-  )
+  console.log(`⏭  生产客户端不可触碰守门(${skipCause('HUSKY_SKIP_PROD_CLIENT_UNTOUCHED')}, 跳过)`)
 }
 
 // 🛡️ button 文字换行守门(2026-07-28 立,warn-only 起步,1 周后评估升级 strict)

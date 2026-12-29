@@ -2,293 +2,528 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { checkPush, runPreReceive } from '../lib/push-gate-check.mjs';
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { checkPush, runPreReceive } from '../lib/push-gate-check.mjs'
 
 function makeRepo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ihui-push-gate-'));
-  const git = (args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
-  git(['init', '-q']);
-  git(['config', 'user.email', 'gate-test@example.com']);
-  git(['config', 'user.name', 'gate-test']);
-  return { dir, git };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ihui-push-gate-'))
+  const git = (args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim()
+  git(['init', '-q'])
+  git(['config', 'user.email', 'gate-test@example.com'])
+  git(['config', 'user.name', 'gate-test'])
+  return { dir, git }
 }
 
 function write(dir, rel, content) {
-  const p = path.join(dir, rel);
-  fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, content, 'utf8');
+  const p = path.join(dir, rel)
+  fs.mkdirSync(path.dirname(p), { recursive: true })
+  fs.writeFileSync(p, content, 'utf8')
 }
 
 async function cleanup(dir) {
   for (let i = 0; i < 30; i++) {
-    try { fs.rmSync(dir, { recursive: true, force: true }); return; } catch (e) {
-      if (i === 29) throw e;
-      await new Promise((r) => setTimeout(r, 50));
+    try {
+      fs.rmSync(dir, { recursive: true, force: true })
+      return
+    } catch (e) {
+      if (i === 29) throw e
+      await new Promise((r) => setTimeout(r, 50))
     }
   }
 }
 
 function commitFiles(repo, files, msg) {
   for (const [rel, content] of Object.entries(files)) {
-    if (content == null) fs.rmSync(path.join(repo.dir, rel), { force: true });
-    else write(repo.dir, rel, content);
+    if (content == null) fs.rmSync(path.join(repo.dir, rel), { force: true })
+    else write(repo.dir, rel, content)
   }
-  repo.git(['add', '-A']);
-  repo.git(['commit', '-q', '-m', msg]);
-  return repo.git(['rev-parse', 'HEAD']);
+  repo.git(['add', '-A'])
+  repo.git(['commit', '-q', '-m', msg])
+  return repo.git(['rev-parse', 'HEAD'])
 }
 
 test('移除仍被别处导入的导出 → 接收端直接拦截', async () => {
-  const repo = makeRepo();
+  const repo = makeRepo()
   try {
-    const base = commitFiles(repo, {
-      'apps/web/src/a.ts': 'export function foo() { return 1; }\nexport const keep = 1;\n',
-      'apps/web/src/use.ts': "import { foo } from './a';\nexport const v = foo();\n",
-    }, 'base');
-    const bad = commitFiles(repo, {
-      'apps/web/src/a.ts': 'export const keep = 1;\n',
-    }, 'remove exported foo');
-    const r = await checkPush({ cwd: repo.dir, oldrev: base, newrev: bad, ref: 'refs/heads/main' });
-    assert.equal(r.ok, false);
-    assert.match(r.errors.join('\n'), /foo/);
-    assert.match(r.errors.join('\n'), /use\.ts/);
+    const base = commitFiles(
+      repo,
+      {
+        'apps/web/src/a.ts': 'export function foo() { return 1; }\nexport const keep = 1;\n',
+        'apps/web/src/use.ts': "import { foo } from './a';\nexport const v = foo();\n",
+      },
+      'base',
+    )
+    const bad = commitFiles(
+      repo,
+      {
+        'apps/web/src/a.ts': 'export const keep = 1;\n',
+      },
+      'remove exported foo',
+    )
+    const r = await checkPush({ cwd: repo.dir, oldrev: base, newrev: bad, ref: 'refs/heads/main' })
+    assert.equal(r.ok, false)
+    assert.match(r.errors.join('\n'), /foo/)
+    assert.match(r.errors.join('\n'), /use\.ts/)
   } finally {
-    await cleanup(repo.dir);
+    await cleanup(repo.dir)
   }
-});
+})
 
 test('语法错误与不存在的本地模块 → 拦截；正常改动 → 放行', async () => {
-  const repo = makeRepo();
+  const repo = makeRepo()
   try {
-    const base = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = 1;\n' }, 'base');
-    const syntaxBad = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = ;\n' }, 'syntax');
-    const r1 = await checkPush({ cwd: repo.dir, oldrev: base, newrev: syntaxBad, ref: 'refs/heads/main' });
-    assert.equal(r1.ok, false);
+    const base = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = 1;\n' }, 'base')
+    const syntaxBad = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = ;\n' }, 'syntax')
+    const r1 = await checkPush({
+      cwd: repo.dir,
+      oldrev: base,
+      newrev: syntaxBad,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r1.ok, false)
 
-    const missingMod = commitFiles(repo, {
-      'apps/web/src/a.ts': "import { x } from './missing';\nexport const a = x;\n",
-    }, 'missing module');
-    const r2 = await checkPush({ cwd: repo.dir, oldrev: syntaxBad, newrev: missingMod, ref: 'refs/heads/main' });
-    assert.equal(r2.ok, false);
-    assert.match(r2.errors.join('\n'), /missing/);
+    const missingMod = commitFiles(
+      repo,
+      {
+        'apps/web/src/a.ts': "import { x } from './missing';\nexport const a = x;\n",
+      },
+      'missing module',
+    )
+    const r2 = await checkPush({
+      cwd: repo.dir,
+      oldrev: syntaxBad,
+      newrev: missingMod,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r2.ok, false)
+    assert.match(r2.errors.join('\n'), /missing/)
 
-    const good = commitFiles(repo, {
-      'apps/web/src/a.ts': "import { b } from './b';\nexport const a = b + 1;\n",
-      'apps/web/src/b.ts': 'export const b = 2;\n',
-    }, 'good');
-    const r3 = await checkPush({ cwd: repo.dir, oldrev: missingMod, newrev: good, ref: 'refs/heads/main' });
-    assert.equal(r3.ok, true, r3.errors.join('\n'));
+    const good = commitFiles(
+      repo,
+      {
+        'apps/web/src/a.ts': "import { b } from './b';\nexport const a = b + 1;\n",
+        'apps/web/src/b.ts': 'export const b = 2;\n',
+      },
+      'good',
+    )
+    const r3 = await checkPush({
+      cwd: repo.dir,
+      oldrev: missingMod,
+      newrev: good,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r3.ok, true, r3.errors.join('\n'))
 
-    const docOnly = commitFiles(repo, { 'docs/note.md': '# hi\n' }, 'docs');
-    const r4 = await checkPush({ cwd: repo.dir, oldrev: good, newrev: docOnly, ref: 'refs/heads/main' });
-    assert.equal(r4.ok, true);
+    const docOnly = commitFiles(repo, { 'docs/note.md': '# hi\n' }, 'docs')
+    const r4 = await checkPush({
+      cwd: repo.dir,
+      oldrev: good,
+      newrev: docOnly,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r4.ok, true)
   } finally {
-    await cleanup(repo.dir);
+    await cleanup(repo.dir)
   }
-});
+})
 
 test('拒绝非快进更新与删除 main；非 main 分支不做代码门', async () => {
-  const repo = makeRepo();
+  const repo = makeRepo()
   try {
-    const a = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = 1;\n' }, 'a');
-    const b = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = 2;\n' }, 'b');
-    const r = await checkPush({ cwd: repo.dir, oldrev: b, newrev: a, ref: 'refs/heads/main' });
-    assert.equal(r.ok, false);
-    assert.match(r.errors.join('\n'), /非快进|强推/);
-    const del = await checkPush({ cwd: repo.dir, oldrev: b, newrev: '0'.repeat(40), ref: 'refs/heads/main' });
-    assert.equal(del.ok, false);
-    const other = await checkPush({ cwd: repo.dir, oldrev: a, newrev: b, ref: 'refs/heads/feature' });
-    assert.equal(other.ok, true);
+    const a = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = 1;\n' }, 'a')
+    const b = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = 2;\n' }, 'b')
+    const r = await checkPush({ cwd: repo.dir, oldrev: b, newrev: a, ref: 'refs/heads/main' })
+    assert.equal(r.ok, false)
+    assert.match(r.errors.join('\n'), /非快进|强推/)
+    const del = await checkPush({
+      cwd: repo.dir,
+      oldrev: b,
+      newrev: '0'.repeat(40),
+      ref: 'refs/heads/main',
+    })
+    assert.equal(del.ok, false)
+    const other = await checkPush({
+      cwd: repo.dir,
+      oldrev: a,
+      newrev: b,
+      ref: 'refs/heads/feature',
+    })
+    assert.equal(other.ok, true)
   } finally {
-    await cleanup(repo.dir);
+    await cleanup(repo.dir)
   }
-});
+})
 
 test('官网营销页新增彩色渐变/硬编码颜色 → 推送接收端拦截；旧存量行与语义令牌放行', async () => {
-  const repo = makeRepo();
+  const repo = makeRepo()
   try {
-    const legacy = 'apps/web/src/components/marketing/Legacy.tsx';
-    const base = commitFiles(repo, {
-      [legacy]: "export const Legacy = () => <div className=\"bg-emerald-500/10\" />;\n",
-    }, 'base legacy');
-    const good = commitFiles(repo, {
-      [legacy]:
-        "export const Legacy = () => <div className=\"bg-emerald-500/10\" />;\nexport const Clean = () => <span className=\"bg-card text-foreground\">ok</span>;\n",
-    }, 'keep legacy add semantic');
-    const rGood = await checkPush({ cwd: repo.dir, oldrev: base, newrev: good, ref: 'refs/heads/main' });
-    assert.equal(rGood.ok, true, rGood.errors.join('\n'));
+    const legacy = 'apps/web/src/components/marketing/Legacy.tsx'
+    const base = commitFiles(
+      repo,
+      {
+        [legacy]: 'export const Legacy = () => <div className="bg-emerald-500/10" />;\n',
+      },
+      'base legacy',
+    )
+    const good = commitFiles(
+      repo,
+      {
+        [legacy]:
+          'export const Legacy = () => <div className="bg-emerald-500/10" />;\nexport const Clean = () => <span className="bg-card text-foreground">ok</span>;\n',
+      },
+      'keep legacy add semantic',
+    )
+    const rGood = await checkPush({
+      cwd: repo.dir,
+      oldrev: base,
+      newrev: good,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rGood.ok, true, rGood.errors.join('\n'))
 
-    const bad = commitFiles(repo, {
-      'apps/web/src/components/marketing/HomeCapabilityAtlas.tsx':
-        'export const Bad = () => <div className="bg-gradient-to-br from-violet-500/15 to-emerald-500/10 bg-clip-text text-transparent" />;\n',
-    }, 'bad marketing');
-    const rBad = await checkPush({ cwd: repo.dir, oldrev: good, newrev: bad, ref: 'refs/heads/main' });
-    assert.equal(rBad.ok, false);
-    assert.match(rBad.errors.join('\n'), /官网营销页视觉语言红线/);
+    const bad = commitFiles(
+      repo,
+      {
+        'apps/web/src/components/marketing/HomeCapabilityAtlas.tsx':
+          'export const Bad = () => <div className="bg-gradient-to-br from-violet-500/15 to-emerald-500/10 bg-clip-text text-transparent" />;\n',
+      },
+      'bad marketing',
+    )
+    const rBad = await checkPush({
+      cwd: repo.dir,
+      oldrev: good,
+      newrev: bad,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rBad.ok, false)
+    assert.match(rBad.errors.join('\n'), /官网营销页视觉语言红线/)
 
-    const cssBad = commitFiles(repo, {
-      'apps/web/src/components/marketing/hero.css': '.hero { color: #7c3aed; }\n',
-    }, 'bad css marketing');
-    const rCssBad = await checkPush({ cwd: repo.dir, oldrev: bad, newrev: cssBad, ref: 'refs/heads/main' });
-    assert.equal(rCssBad.ok, false);
-    assert.match(rCssBad.errors.join('\n'), /hero\.css:1/);
+    const cssBad = commitFiles(
+      repo,
+      {
+        'apps/web/src/components/marketing/hero.css': '.hero { color: #7c3aed; }\n',
+      },
+      'bad css marketing',
+    )
+    const rCssBad = await checkPush({
+      cwd: repo.dir,
+      oldrev: bad,
+      newrev: cssBad,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rCssBad.ok, false)
+    assert.match(rCssBad.errors.join('\n'), /hero\.css:1/)
 
-    const clean = commitFiles(repo, {
-      'apps/web/src/components/marketing/HomeCapabilityAtlas.tsx':
-        'export const Good = () => <div className="bg-card text-foreground border-line-divider" />;\n',
-    }, 'clean marketing');
-    const rClean = await checkPush({ cwd: repo.dir, oldrev: cssBad, newrev: clean, ref: 'refs/heads/main' });
-    assert.equal(rClean.ok, true, rClean.errors.join('\n'));
+    const clean = commitFiles(
+      repo,
+      {
+        'apps/web/src/components/marketing/HomeCapabilityAtlas.tsx':
+          'export const Good = () => <div className="bg-card text-foreground border-line-divider" />;\n',
+      },
+      'clean marketing',
+    )
+    const rClean = await checkPush({
+      cwd: repo.dir,
+      oldrev: cssBad,
+      newrev: clean,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rClean.ok, true, rClean.errors.join('\n'))
   } finally {
-    await cleanup(repo.dir);
+    await cleanup(repo.dir)
   }
-});
+})
 
 test('runPreReceive 在转发前拦截；通过时按顺序转发一次', async () => {
-  const repo = makeRepo();
+  const repo = makeRepo()
   try {
-    const base = commitFiles(repo, {
-      'apps/web/src/a.ts': 'export const foo = 1;\n',
-      'apps/web/src/use.ts': "import { foo } from './a';\nexport const v = foo;\n",
-    }, 'base');
-    const bad = commitFiles(repo, { 'apps/web/src/a.ts': 'export const bar = 1;\n' }, 'bad');
-    const oldrev = base;
-    const inputBad = `${oldrev} ${bad} refs/heads/main\n`;
-    let forwarded = 0;
+    const base = commitFiles(
+      repo,
+      {
+        'apps/web/src/a.ts': 'export const foo = 1;\n',
+        'apps/web/src/use.ts': "import { foo } from './a';\nexport const v = foo;\n",
+      },
+      'base',
+    )
+    const bad = commitFiles(repo, { 'apps/web/src/a.ts': 'export const bar = 1;\n' }, 'bad')
+    const oldrev = base
+    const inputBad = `${oldrev} ${bad} refs/heads/main\n`
+    let forwarded = 0
     const rBad = await runPreReceive({
-      cwd: repo.dir, env: process.env, input: inputBad,
-      onForward: () => { forwarded++; return { ok: true }; },
-    });
-    assert.equal(rBad.ok, false);
-    assert.equal(forwarded, 0);
+      cwd: repo.dir,
+      env: process.env,
+      input: inputBad,
+      onForward: () => {
+        forwarded++
+        return { ok: true }
+      },
+    })
+    assert.equal(rBad.ok, false)
+    assert.equal(forwarded, 0)
 
-    const good = commitFiles(repo, { 'apps/web/src/a.ts': 'export const foo = 2;\n' }, 'good');
+    const good = commitFiles(repo, { 'apps/web/src/a.ts': 'export const foo = 2;\n' }, 'good')
     const rGood = await runPreReceive({
-      cwd: repo.dir, env: process.env, input: `${bad} ${good} refs/heads/main\n`,
-      onForward: () => { forwarded++; return { ok: true }; },
-    });
-    assert.equal(rGood.ok, true, rGood.errors.join('\n'));
-    assert.equal(forwarded, 1);
+      cwd: repo.dir,
+      env: process.env,
+      input: `${bad} ${good} refs/heads/main\n`,
+      onForward: () => {
+        forwarded++
+        return { ok: true }
+      },
+    })
+    assert.equal(rGood.ok, true, rGood.errors.join('\n'))
+    assert.equal(forwarded, 1)
   } finally {
-    await cleanup(repo.dir);
+    await cleanup(repo.dir)
   }
-});
+})
 
 test('迁移 journal 乱序 when 或未登记 SQL → 推送门直接拦截；严格递增且双向一致 → 放行', async () => {
-  const repo = makeRepo();
-  const journalPath = 'packages/database/drizzle/meta/_journal.json';
-  const sqlA = 'packages/database/drizzle/20261220000000_a.sql';
-  const sqlB = 'packages/database/drizzle/20261220010000_b.sql';
-  const j = (entries) => JSON.stringify({ version: '7', dialect: 'postgresql', entries }, null, 2);
+  const repo = makeRepo()
+  const journalPath = 'packages/database/drizzle/meta/_journal.json'
+  const sqlA = 'packages/database/drizzle/20261220000000_a.sql'
+  const sqlB = 'packages/database/drizzle/20261220010000_b.sql'
+  const j = (entries) => JSON.stringify({ version: '7', dialect: 'postgresql', entries }, null, 2)
   try {
-    const base = commitFiles(repo, {
-      [sqlA]: 'SELECT 1;\n',
-      [journalPath]: j([{ version: '7', idx: 0, when: 1000, tag: '20261220000000_a', breakpoints: true }]),
-    }, 'base');
-    const outOfOrder = commitFiles(repo, {
-      [sqlB]: 'SELECT 2;\n',
-      [journalPath]: j([
-        { version: '7', idx: 0, when: 1000, tag: '20261220000000_a', breakpoints: true },
-        { version: '7', idx: 1, when: 900, tag: '20261220010000_b', breakpoints: true },
-      ]),
-    }, 'out of order');
-    const rBad = await checkPush({ cwd: repo.dir, oldrev: base, newrev: outOfOrder, ref: 'refs/heads/main' });
-    assert.equal(rBad.ok, false);
-    assert.match(rBad.errors.join('\n'), /when 必须严格递增/);
+    const base = commitFiles(
+      repo,
+      {
+        [sqlA]: 'SELECT 1;\n',
+        [journalPath]: j([
+          { version: '7', idx: 0, when: 1000, tag: '20261220000000_a', breakpoints: true },
+        ]),
+      },
+      'base',
+    )
+    const outOfOrder = commitFiles(
+      repo,
+      {
+        [sqlB]: 'SELECT 2;\n',
+        [journalPath]: j([
+          { version: '7', idx: 0, when: 1000, tag: '20261220000000_a', breakpoints: true },
+          { version: '7', idx: 1, when: 900, tag: '20261220010000_b', breakpoints: true },
+        ]),
+      },
+      'out of order',
+    )
+    const rBad = await checkPush({
+      cwd: repo.dir,
+      oldrev: base,
+      newrev: outOfOrder,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rBad.ok, false)
+    assert.match(rBad.errors.join('\n'), /when 必须严格递增/)
 
-    const good = commitFiles(repo, {
-      [sqlB]: 'SELECT 2;\n',
-      [journalPath]: j([
-        { version: '7', idx: 0, when: 1000, tag: '20261220000000_a', breakpoints: true },
-        { version: '7', idx: 1, when: 2000, tag: '20261220010000_b', breakpoints: true },
-      ]),
-    }, 'good');
-    const rGood = await checkPush({ cwd: repo.dir, oldrev: outOfOrder, newrev: good, ref: 'refs/heads/main' });
-    assert.equal(rGood.ok, true, rGood.errors.join('\n'));
+    const good = commitFiles(
+      repo,
+      {
+        [sqlB]: 'SELECT 2;\n',
+        [journalPath]: j([
+          { version: '7', idx: 0, when: 1000, tag: '20261220000000_a', breakpoints: true },
+          { version: '7', idx: 1, when: 2000, tag: '20261220010000_b', breakpoints: true },
+        ]),
+      },
+      'good',
+    )
+    const rGood = await checkPush({
+      cwd: repo.dir,
+      oldrev: outOfOrder,
+      newrev: good,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rGood.ok, true, rGood.errors.join('\n'))
 
-    const orphanSql = commitFiles(repo, { 'packages/database/drizzle/20261220020000_c.sql': 'SELECT 3;\n' }, 'unregistered sql');
-    const rOrphan = await checkPush({ cwd: repo.dir, oldrev: good, newrev: orphanSql, ref: 'refs/heads/main' });
-    assert.equal(rOrphan.ok, false);
-    assert.match(rOrphan.errors.join('\n'), /未登记/);
+    const orphanSql = commitFiles(
+      repo,
+      { 'packages/database/drizzle/20261220020000_c.sql': 'SELECT 3;\n' },
+      'unregistered sql',
+    )
+    const rOrphan = await checkPush({
+      cwd: repo.dir,
+      oldrev: good,
+      newrev: orphanSql,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rOrphan.ok, false)
+    assert.match(rOrphan.errors.join('\n'), /未登记/)
   } finally {
-    await cleanup(repo.dir);
+    await cleanup(repo.dir)
   }
-});
+})
 
 test('部署前预检 CLI 与门禁同判据：坏提交 exit 1，基线即目标/正常提交 exit 0', async () => {
-  const repo = makeRepo();
-  const preflight = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'push-gate-preflight.mjs');
+  const repo = makeRepo()
+  const preflight = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '..',
+    'push-gate-preflight.mjs',
+  )
   const run = (args) => {
     try {
-      const out = execFileSync(process.execPath, [preflight, ...args], { cwd: repo.dir, encoding: 'utf8', windowsHide: true });
-      return { rc: 0, out };
+      const out = execFileSync(process.execPath, [preflight, ...args], {
+        cwd: repo.dir,
+        encoding: 'utf8',
+        windowsHide: true,
+      })
+      return { rc: 0, out }
     } catch (e) {
-      return { rc: e.status, out: `${e.stdout || ''}${e.stderr || ''}` };
+      return { rc: e.status, out: `${e.stdout || ''}${e.stderr || ''}` }
     }
-  };
-  try {
-    const base = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = 1;\n' }, 'base');
-    const bad = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = ;\n' }, 'bad');
-    const rBad = run(['--sha', bad, '--base', base]);
-    assert.equal(rBad.rc, 1, rBad.out);
-    assert.match(rBad.out, /预检未通过/);
-    const rJson = run(['--sha', bad, '--base', base, '--json']);
-    assert.equal(rJson.rc, 1);
-    const parsed = JSON.parse(rJson.out.trim().split(/\r?\n/).pop());
-    assert.equal(parsed.ok, false);
-    assert.equal(parsed.sha, bad);
-    const rGood = run(['--sha', base]);
-    assert.equal(rGood.rc, 0, rGood.out);
-    const rSame = run(['--sha', base, '--base', base]);
-    assert.equal(rSame.rc, 0, rSame.out);
-  } finally {
-    await cleanup(repo.dir);
   }
-});
+  try {
+    const base = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = 1;\n' }, 'base')
+    const bad = commitFiles(repo, { 'apps/web/src/a.ts': 'export const a = ;\n' }, 'bad')
+    const rBad = run(['--sha', bad, '--base', base])
+    assert.equal(rBad.rc, 1, rBad.out)
+    assert.match(rBad.out, /预检未通过/)
+    const rJson = run(['--sha', bad, '--base', base, '--json'])
+    assert.equal(rJson.rc, 1)
+    const parsed = JSON.parse(rJson.out.trim().split(/\r?\n/).pop())
+    assert.equal(parsed.ok, false)
+    assert.equal(parsed.sha, bad)
+    const rGood = run(['--sha', base])
+    assert.equal(rGood.rc, 0, rGood.out)
+    const rSame = run(['--sha', base, '--base', base])
+    assert.equal(rSame.rc, 0, rSame.out)
+  } finally {
+    await cleanup(repo.dir)
+  }
+})
 
 test('防复活硬门:删后无台账登记 ⇒ 拒推;同批登记 ⇒ 放行;再次复活 ⇒ 拒推', async () => {
-  const repo = makeRepo();
-  const ledger = 'scripts/data/intentional-file-deletions.jsonl';
-  const dead = 'apps/web/src/legacy-dead.ts';
+  const repo = makeRepo()
+  const ledger = 'scripts/data/intentional-file-deletions.jsonl'
+  const dead = 'apps/web/src/legacy-dead.ts'
   try {
-    const base = commitFiles(repo, {
-      [dead]: 'export const dead = 1;\n',
-      [ledger]: '',
-    }, 'base');
+    const base = commitFiles(
+      repo,
+      {
+        [dead]: 'export const dead = 1;\n',
+        [ledger]: '',
+      },
+      'base',
+    )
     // 删除但不记账 ⇒ 完备性拦截
-    const deletedNoLedger = commitFiles(repo, { [dead]: null }, 'delete without ledger');
-    const rMissing = await checkPush({ cwd: repo.dir, oldrev: base, newrev: deletedNoLedger, ref: 'refs/heads/main' });
-    assert.equal(rMissing.ok, false);
-    assert.match(rMissing.errors.join('\n'), /本次推送删除.*未登记防复活台账/);
+    const deletedNoLedger = commitFiles(repo, { [dead]: null }, 'delete without ledger')
+    const rMissing = await checkPush({
+      cwd: repo.dir,
+      oldrev: base,
+      newrev: deletedNoLedger,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rMissing.ok, false)
+    assert.match(rMissing.errors.join('\n'), /本次推送删除.*未登记防复活台账/)
 
     // 同批补上通知书 ⇒ 放行
-    const deletedWithLedger = commitFiles(repo, {
-      [ledger]: `${JSON.stringify({ path: dead, reason: '测试:旧文件整文件删除并登记防回潮台账', until: '2099-12-31' })}\n`,
-    }, 'declare deletion');
-    const rDeclared = await checkPush({ cwd: repo.dir, oldrev: deletedNoLedger, newrev: deletedWithLedger, ref: 'refs/heads/main' });
-    assert.equal(rDeclared.ok, true, rDeclared.errors.join('\n'));
+    const deletedWithLedger = commitFiles(
+      repo,
+      {
+        [ledger]: `${JSON.stringify({ path: dead, reason: '测试:旧文件整文件删除并登记防回潮台账', until: '2099-12-31' })}\n`,
+      },
+      'declare deletion',
+    )
+    const rDeclared = await checkPush({
+      cwd: repo.dir,
+      oldrev: deletedNoLedger,
+      newrev: deletedWithLedger,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rDeclared.ok, true, rDeclared.errors.join('\n'))
 
     // 再把它加回来(整工作区快照回潮)⇒ 直接拦截
-    const resurrected = commitFiles(repo, { [dead]: 'export const dead = 1;\n' }, 'resurrect');
-    const rRevived = await checkPush({ cwd: repo.dir, oldrev: deletedWithLedger, newrev: resurrected, ref: 'refs/heads/main' });
-    assert.equal(rRevived.ok, false);
-    assert.match(rRevived.errors.join('\n'), /回潮拦截/);
-    assert.match(rRevived.errors.join('\n'), /legacy-dead\.ts/);
+    const resurrected = commitFiles(repo, { [dead]: 'export const dead = 1;\n' }, 'resurrect')
+    const rRevived = await checkPush({
+      cwd: repo.dir,
+      oldrev: deletedWithLedger,
+      newrev: resurrected,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rRevived.ok, false)
+    assert.match(rRevived.errors.join('\n'), /回潮拦截/)
+    assert.match(rRevived.errors.join('\n'), /legacy-dead\.ts/)
 
     // 删掉台账来绕过 ⇒ 同样拦截
-    const killLedger = commitFiles(repo, { [ledger]: null }, 'delete ledger');
-    const rKill = await checkPush({ cwd: repo.dir, oldrev: resurrected, newrev: killLedger, ref: 'refs/heads/main' });
-    assert.equal(rKill.ok, false);
-    assert.match(rKill.errors.join('\n'), /防复活台账.*被删除/);
+    const killLedger = commitFiles(repo, { [ledger]: null }, 'delete ledger')
+    const rKill = await checkPush({
+      cwd: repo.dir,
+      oldrev: resurrected,
+      newrev: killLedger,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rKill.ok, false)
+    assert.match(rKill.errors.join('\n'), /防复活台账.*被删除/)
   } finally {
-    await cleanup(repo.dir);
+    await cleanup(repo.dir)
   }
-});
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+test('Web 端新增裸 input/textarea/select → 推送接收端拦截；共享 Input 放行', async () => {
+  const repo = makeRepo()
+  try {
+    const base = commitFiles(
+      repo,
+      {
+        'apps/web/src/form-ok.tsx':
+          'const Input = () => null;\nexport const Ok = () => <Input type="text" />;\n',
+      },
+      'base form ok',
+    )
+    const badInput = commitFiles(
+      repo,
+      { 'apps/web/src/form-bad.tsx': 'export const Bad = () => <input type="text" />;\n' },
+      'bad input',
+    )
+    const r1 = await checkPush({
+      cwd: repo.dir,
+      oldrev: base,
+      newrev: badInput,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r1.ok, false)
+    assert.match(r1.errors.join('\n'), /表单控件单源红线/)
+    assert.match(r1.errors.join('\n'), /\[F3\]/)
+
+    const badSelect = commitFiles(
+      repo,
+      {
+        'apps/web/src/form-bad.tsx':
+          'export const Bad = () => <select><option>a</option></select>;\n',
+      },
+      'bad select',
+    )
+    const r2 = await checkPush({
+      cwd: repo.dir,
+      oldrev: badInput,
+      newrev: badSelect,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r2.ok, false)
+    assert.match(r2.errors.join('\n'), /\[F2\]/)
+
+    const clean = commitFiles(
+      repo,
+      {
+        'apps/web/src/form-bad.tsx':
+          'const Input = () => null;\nexport const Clean = () => <Input type="text" />;\n',
+      },
+      'clean form',
+    )
+    const r3 = await checkPush({
+      cwd: repo.dir,
+      oldrev: badSelect,
+      newrev: clean,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r3.ok, true, r3.errors.join('\n'))
+  } finally {
+    await cleanup(repo.dir)
+  }
+})

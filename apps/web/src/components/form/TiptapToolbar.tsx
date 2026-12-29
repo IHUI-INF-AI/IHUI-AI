@@ -40,7 +40,7 @@ import {
   Eraser,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Input, Button, NativeSelect } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { RICH_TEXT_TOOLBAR_CLASS } from '@/components/editor/rich-text-theme'
 
@@ -364,12 +364,12 @@ export function TiptapToolbar({
             })}
             <label className="font-[weight:inherit] inline-flex h-8 items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground">
               <span>{t('textColor')}</span>
-              <input
+              <Input
                 type="color"
                 value={typeof textStyleAttrs.color === 'string' ? textStyleAttrs.color : '#111827'}
                 onChange={(event) => applyTextStyle({ color: event.target.value.toUpperCase() })}
                 aria-label={t('textColor')}
-                className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
+                className="inline-block h-5 w-6 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none"
               />
               {textStyleAttrs.color ? (
                 <Button
@@ -386,7 +386,7 @@ export function TiptapToolbar({
             </label>
             <label className="font-[weight:inherit] inline-flex h-8 items-center gap-1 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground">
               <span>{t('highlightColor')}</span>
-              <input
+              <Input
                 type="color"
                 value={
                   typeof textStyleAttrs.highlight === 'string'
@@ -397,7 +397,7 @@ export function TiptapToolbar({
                   applyTextStyle({ highlight: event.target.value.toUpperCase() })
                 }
                 aria-label={t('highlightColor')}
-                className="h-5 w-6 cursor-pointer border-0 bg-transparent p-0"
+                className="inline-block h-5 w-6 cursor-pointer rounded-none border-0 bg-transparent p-0 shadow-none"
               />
               {textStyleAttrs.highlight ? (
                 <Button

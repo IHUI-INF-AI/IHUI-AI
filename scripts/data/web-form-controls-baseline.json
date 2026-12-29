@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-web-form-controls-single-source.mjs --update-baseline",
+  "note": "零基线硬锁:Web 生产 .tsx 禁止裸 input/textarea/select,F1/F2/F3 基线必须全为 0,禁止抬高基线。自检:node scripts/check-web-form-controls-single-source.mjs --self-test",
   "generatedAt": "2026-12-29T18:37:36.488Z",
   "fileCount": 3001,
   "rules": [
