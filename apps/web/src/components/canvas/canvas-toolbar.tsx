@@ -92,7 +92,7 @@ function syncChip(
   return {
     icon: <Check className="h-3.5 w-3.5" />,
     text: translate('synced'),
-    tone: 'text-emerald-600 dark:text-emerald-400',
+    tone: 'text-muted-foreground',
   }
 }
 
@@ -125,10 +125,16 @@ export function CanvasToolbar({
   const chip = syncChip(dirty, hasProject, sync, t)
   return (
     <div
-      className={`flex shrink-0 flex-wrap items-center rounded-lg bg-card px-2 py-1.5 ${
-        compact ? 'gap-1' : 'gap-1.5'
+      className={`flex shrink-0 flex-wrap items-center rounded-xl border border-line-container bg-card px-2 py-1.5 shadow-elevation-sm ${
+        compact ? 'gap-1.5' : 'gap-2'
       }`}
     >
+      <span
+        aria-hidden="true"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground"
+      >
+        <Sparkles className="h-4 w-4" />
+      </span>
       <Button
         type="button"
         size="icon-sm"
@@ -146,45 +152,50 @@ export function CanvasToolbar({
         onChange={(e) => onTitleChange(e.target.value)}
         className={
           compact
-            ? 'h-8 w-[92px] text-size-caption font-medium'
-            : 'h-8 w-[200px] text-label font-medium'
+            ? 'h-8 w-[124px] border-transparent bg-transparent px-1.5 text-label font-semibold hover:bg-muted-soft focus:border-line-container focus:bg-card'
+            : 'h-8 w-[220px] border-transparent bg-transparent px-1.5 text-label font-semibold hover:bg-muted-soft focus:border-line-container focus:bg-card'
         }
       />
       <Tooltip content={chip.text}>
         <span
           data-testid="canvas-sync-status"
-          className={`flex items-center gap-1.5 truncate text-size-caption ${compact ? 'max-w-[24px]' : 'max-w-[260px]'} ${chip.tone}`}
+          className={`flex h-8 items-center gap-1.5 rounded-md bg-muted-soft px-2 text-size-caption ${compact ? 'max-w-[128px]' : 'max-w-[260px]'} ${chip.tone}`}
         >
           {chip.icon}
-          <span className={compact ? 'sr-only' : 'truncate'}>{chip.text}</span>
+          <span className="truncate">{chip.text}</span>
         </span>
       </Tooltip>
 
-      <div className={`ml-auto flex flex-wrap items-center ${compact ? 'gap-1' : 'gap-1.5'}`}>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="icon-muted"
-          aria-label={t('undo')}
-          disabled={!canUndo}
-          onClick={onUndo}
-        >
-          <Undo2 className="h-4 w-4" />
-        </Button>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="icon-muted"
-          aria-label={t('redo')}
-          disabled={!canRedo}
-          onClick={onRedo}
-        >
-          <Redo2 className="h-4 w-4" />
-        </Button>
+      <span
+        className="mx-1 hidden h-5 w-px shrink-0 bg-line-container sm:block"
+        aria-hidden="true"
+      />
+
+      <div className={`ml-auto flex flex-wrap items-center ${compact ? 'gap-1.5' : 'gap-2'}`}>
+        <div className="flex items-center gap-0.5 rounded-md border border-line-container bg-card p-0.5">
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="icon-muted"
+            aria-label={t('undo')}
+            disabled={!canUndo}
+            onClick={onUndo}
+          >
+            <Undo2 className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="icon-muted"
+            aria-label={t('redo')}
+            disabled={!canRedo}
+            onClick={onRedo}
+          >
+            <Redo2 className="h-4 w-4" />
+          </Button>
+        </div>
         <div
-          className={`flex items-center ${
-            compact ? 'gap-0.5 rounded-md bg-muted/40 px-0.5' : 'gap-1 rounded-md bg-muted/40 px-1'
-          }`}
+          className={`flex items-center gap-0.5 rounded-md border border-line-container bg-muted-soft p-0.5`}
         >
           <Button
             type="button"
@@ -196,7 +207,7 @@ export function CanvasToolbar({
             <ZoomOut className="h-4 w-4" />
           </Button>
           <span
-            className={`text-center text-size-caption tabular-nums text-muted-foreground ${
+            className={`text-center text-size-caption font-medium tabular-nums text-foreground ${
               compact ? 'w-9' : 'w-11'
             }`}
           >
@@ -212,36 +223,41 @@ export function CanvasToolbar({
             <ZoomIn className="h-4 w-4" />
           </Button>
         </div>
+        <div className="flex items-center gap-0.5 rounded-md border border-line-container bg-card p-0.5">
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="icon-muted"
+            aria-label={t('fitAll')}
+            onClick={onFitView}
+          >
+            <Maximize className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="icon-muted"
+            aria-label={tu('toolbarGridAria')}
+            onClick={onAutoLayout}
+          >
+            <Grid2X2 className="h-4 w-4" />
+          </Button>
+        </div>
+        <span className="mx-0.5 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
         <Button
           type="button"
-          size="icon-sm"
-          variant="icon-muted"
-          aria-label={t('fitAll')}
-          onClick={onFitView}
-        >
-          <Maximize className="h-4 w-4" />
-        </Button>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="icon-muted"
-          aria-label={tu('toolbarGridAria')}
-          onClick={onAutoLayout}
-        >
-          <Grid2X2 className="h-4 w-4" />
-        </Button>
-        <Button
-          type="button"
-          size={compact ? 'icon-sm' : 'sm'}
-          variant={compact ? 'icon-muted' : 'outline'}
+          size="sm"
+          variant="outline"
+          className="h-8 gap-1.5 bg-card px-2.5 text-size-caption"
           onClick={onImportAiPanels}
         >
           <Sparkles className="h-3.5 w-3.5" />
-          <span className={compact ? 'sr-only' : undefined}>{t('importPanels')}</span>
+          <span>{t('importPanels')}</span>
         </Button>
         <Button
           type="button"
-          size={compact ? 'icon-sm' : 'sm'}
+          size="sm"
+          className="h-8 gap-1.5 px-3 text-size-caption shadow-elevation-sm"
           onClick={onSave}
           disabled={sync.saving}
         >
@@ -250,7 +266,7 @@ export function CanvasToolbar({
           ) : (
             <Save className="h-3.5 w-3.5" />
           )}
-          <span className={compact ? 'sr-only' : undefined}>{t('save')}</span>
+          <span>{t('save')}</span>
         </Button>
       </div>
     </div>

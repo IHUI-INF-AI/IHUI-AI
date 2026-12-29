@@ -12,7 +12,6 @@ import { Button, Input } from '@ihui/ui-react'
 import {
   CANVAS_AI_ACTIVITY_EVENT,
   CANVAS_AI_REFRESH_EVENT,
-  canvasToneOfNode,
   getCanvasNodeSpec,
   type CanvasNode,
 } from '@ihui/shared/canvas'
@@ -26,9 +25,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useChat } from '@/hooks/use-chat'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { ChatFlowCanvas } from '@/components/chat/chat-flow-canvas'
-import { CANVAS_TONE_BAR_CLASS } from './canvas-appearance'
 import { CanvasAiPanelPreview } from './canvas-ai-panel-preview'
-import { cn } from '@/lib/utils'
 
 function CanvasAiPanelLoading() {
   const t = useTranslations('canvasUi')
@@ -174,25 +171,19 @@ export const CanvasAiPanelNodeBody = React.memo(
     }
     if (!live) {
       const spec = getCanvasNodeSpec(node.type)
-      const tone = canvasToneOfNode(node)
       return (
-        <div className="flex h-full flex-col bg-card px-3 pb-3 pt-2 text-left">
-          <div className="flex items-center justify-between gap-2 text-size-badge font-medium text-muted-foreground">
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <span
-                className={cn('h-1.5 w-1.5 shrink-0 rounded-full', CANVAS_TONE_BAR_CLASS[tone])}
-              />
-              <span className="truncate">{spec.group}</span>
-            </span>
+        <div className="flex h-full flex-col bg-card px-3 pb-3 pt-1.5 text-left">
+          <div className="flex items-center justify-between gap-2 text-size-caption font-medium text-muted-foreground">
+            <span className="truncate">{spec.group}</span>
             <Maximize2
               aria-hidden="true"
               className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
             />
           </div>
-          <div className="mt-2 min-h-0 flex-1 overflow-hidden">
+          <div className="mt-1.5 min-h-0 flex-1 overflow-hidden">
             <CanvasAiPanelPreview tab={tab} />
           </div>
-          <p className="mt-2 line-clamp-2 text-size-caption leading-relaxed text-foreground/75">
+          <p className="mt-2 line-clamp-2 text-size-caption leading-relaxed text-muted-foreground">
             {spec.description}
           </p>
           {typeof node.data.runSummary === 'string' && node.data.runSummary.trim() ? (

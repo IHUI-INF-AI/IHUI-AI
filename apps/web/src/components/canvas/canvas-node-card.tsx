@@ -40,7 +40,6 @@ import {
   type CanvasNodeCategory,
 } from '@ihui/shared/canvas'
 import { useCanvasWorkbench } from './canvas-context'
-import { CANVAS_TONE_ICON_CLASS } from './canvas-appearance'
 import { CanvasActionNodeBody } from './canvas-action-node-body'
 import { CanvasFileNodeBody } from './canvas-file-node-body'
 import { CanvasMediaNodeBody } from './canvas-media-node-body'
@@ -81,7 +80,7 @@ const ACCENT_DOT_CLASS: Record<string, string> = {
 }
 
 function NodeIcon({ node }: { node: CanvasNode }) {
-  const cls = 'h-3.5 w-3.5 shrink-0'
+  const cls = 'h-4 w-4 shrink-0'
   if (node.type.startsWith('ai-panel:'))
     return <CanvasAiPanelTabIcon type={node.type} className={cls} />
   if (node.type === 'image') return <ImageIcon className={cls} />
@@ -165,7 +164,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           position={Position.Left}
           style={{ top: handleTop(index, inputPorts.length) }}
           aria-label={t('portInput', { label: port.label, type: port.dataType })}
-          className="!h-3 !w-3 !min-h-0 !min-w-0 !rounded-full !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
+          className="!h-2.5 !w-2.5 !min-h-0 !min-w-0 !rounded-full !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
         />
       ))}
       <div
@@ -179,25 +178,39 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
         className={cn(
           'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border bg-card text-foreground transition-[border-color,box-shadow] duration-150',
           selected
-            ? 'border-line-focus shadow-elevation-md ring-1 ring-line-focus'
+            ? 'border-line-focus shadow-elevation-lg ring-2 ring-line-focus'
             : aiActive
-              ? 'border-line-selected shadow-elevation-md ring-2 ring-line-selected'
-              : 'border-line-container shadow-elevation-sm hover:border-line-container-strong',
+              ? 'border-line-selected shadow-elevation-lg ring-2 ring-line-selected'
+              : 'border-line-container shadow-elevation-sm hover:border-line-container-strong hover:shadow-elevation-md',
         )}
       >
-        <div className="canvas-node-drag-handle flex h-9 shrink-0 cursor-grab items-center gap-2 bg-card px-3 transition-colors group-hover:bg-muted/30 active:cursor-grabbing">
+        <div className="canvas-node-drag-handle flex h-11 shrink-0 cursor-grab items-center gap-2.5 bg-card px-3 transition-colors group-hover:bg-muted-soft active:cursor-grabbing">
           <span
             className={cn(
-              'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md',
-              CANVAS_TONE_ICON_CLASS[tone],
+              'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border',
+              isAiPanel
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-line-divider bg-secondary text-foreground',
             )}
           >
             <NodeIcon node={node} />
           </span>
-          <span className="min-w-0 flex-1 truncate text-label font-medium">{node.title}</span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-label font-semibold leading-tight">{node.title}</div>
+            {!isAiPanel && (
+              <div className="mt-0.5 truncate text-size-caption leading-tight text-muted-foreground">
+                {spec.group}
+              </div>
+            )}
+          </div>
           {accent && (
             <Tooltip content={t('accentLabel', { color: accent })}>
-              <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', ACCENT_DOT_CLASS[accent])} />
+              <span
+                className={cn(
+                  'h-2 w-2 shrink-0 rounded-full ring-2 ring-card',
+                  ACCENT_DOT_CLASS[accent],
+                )}
+              />
             </Tooltip>
           )}
           {node.locked && (
@@ -215,12 +228,12 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
               data-testid="canvas-node-ai-badge"
               data-ai-badge={aiBadgeText}
               aria-label={aiBadgeAria}
-              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-caption font-medium text-primary"
+              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-size-caption font-medium text-foreground"
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  'h-1.5 w-1.5 shrink-0 rounded-full bg-primary',
+                  'h-1.5 w-1.5 shrink-0 rounded-full bg-foreground',
                   aiBadgeBusy && 'animate-pulse',
                 )}
               />
@@ -229,10 +242,10 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           )}
           <GripVertical
             aria-hidden="true"
-            className="h-3 w-3 shrink-0 text-muted-foreground/50 opacity-0 transition-opacity group-hover:opacity-100"
+            className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100"
           />
         </div>
-        <div className={cn('min-h-0 flex-1', isAiPanel || isSurface ? 'overflow-hidden' : 'p-2')}>
+        <div className={cn('min-h-0 flex-1', isAiPanel || isSurface ? 'overflow-hidden' : 'p-3')}>
           {isAiPanel ? (
             <CanvasAiPanelNodeBody node={node} live={live} />
           ) : isSurface ? (
@@ -256,7 +269,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
           position={Position.Right}
           style={{ top: handleTop(index, outputPorts.length) }}
           aria-label={t('portOutput', { label: port.label, type: port.dataType })}
-          className="!h-3 !w-3 !min-h-0 !min-w-0 !rounded-full !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
+          className="!h-2.5 !w-2.5 !min-h-0 !min-w-0 !rounded-full !border-2 !border-line-container-strong !bg-card transition-transform hover:!scale-125 hover:!border-line-focus"
         />
       ))}
     </>

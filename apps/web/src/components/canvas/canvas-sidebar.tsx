@@ -70,12 +70,17 @@ export function CanvasSidebar({
   return (
     <aside
       data-testid="canvas-sidebar"
-      className="absolute bottom-3 left-3 top-3 z-10 flex w-[min(252px,calc(100%-24px))] flex-col overflow-hidden rounded-lg border border-line-container bg-card shadow-elevation-md"
+      className="absolute bottom-3 left-3 top-3 z-10 flex w-[min(268px,calc(100%-24px))] flex-col overflow-hidden rounded-xl border border-line-container bg-card shadow-elevation-lg"
     >
-      <div className="flex shrink-0 items-center justify-between px-3 py-2">
-        <span className="flex items-center gap-1.5 text-label font-medium">
-          <Layers className="h-3.5 w-3.5" />
-          {t('sidebarTitle')}
+      <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2 pt-3">
+        <span className="flex min-w-0 items-center gap-2 text-label font-semibold tracking-tight">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground"
+          >
+            <Layers className="h-3.5 w-3.5" />
+          </span>
+          <span className="truncate">{t('sidebarTitle')}</span>
         </span>
         <Button
           type="button"
@@ -88,13 +93,24 @@ export function CanvasSidebar({
         </Button>
       </div>
 
-      <div className="shrink-0 space-y-2 bg-muted/20 px-3 py-2.5">
+      <div className="shrink-0 space-y-2 px-3 pb-3 pt-1">
         <div className="grid grid-cols-2 gap-1.5">
-          <Button type="button" size="sm" onClick={onCreateStarter}>
+          <Button
+            type="button"
+            size="sm"
+            className="h-8 text-size-caption shadow-elevation-sm"
+            onClick={onCreateStarter}
+          >
             <Plus className="h-3.5 w-3.5" />
             <span>{t('newCanvas')}</span>
           </Button>
-          <Button type="button" size="sm" variant="outline" onClick={onCreateWorkflow}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 bg-card text-size-caption hover:border-line-container-strong"
+            onClick={onCreateWorkflow}
+          >
             <Workflow className="h-3.5 w-3.5" />
             <span>{t('workflowCanvas')}</span>
           </Button>
@@ -102,7 +118,7 @@ export function CanvasSidebar({
             type="button"
             size="sm"
             variant="outline"
-            className="col-span-2"
+            className="col-span-2 h-8 bg-card text-size-caption hover:border-line-container-strong"
             onClick={onCreateAiBoard}
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -119,24 +135,45 @@ export function CanvasSidebar({
       </div>
 
       {projects.length > 0 && (
-        <div className="shrink-0 bg-muted/10 px-2 py-2">
-          <div className="px-1 pb-1 text-size-caption text-muted-foreground">{t('myCanvases')}</div>
-          <div className="max-h-36 space-y-0.5 overflow-y-auto">
+        <div className="shrink-0 px-3 pb-2.5">
+          <div className="mb-1.5 flex items-center justify-between px-1">
+            <span className="text-size-caption font-medium text-muted-foreground">
+              {t('myCanvases')}
+            </span>
+            <span className="text-size-caption tabular-nums text-muted-foreground">
+              {projects.length}
+            </span>
+          </div>
+          <div className="max-h-40 space-y-1 overflow-y-auto">
             {projects.map((project) => {
               const active = project.id === currentProjectId
               return (
                 <div
                   key={project.id}
-                  className={`flex items-center gap-1 rounded-md px-1 ${active ? 'bg-accent' : 'hover:bg-accent/50'}`}
+                  className={`flex items-center gap-1 rounded-lg border p-0.5 transition-colors ${
+                    active
+                      ? 'border-line-focus bg-muted-soft'
+                      : 'border-line-container bg-card hover:border-line-container-strong hover:bg-accent'
+                  }`}
                 >
                   <TapTarget
                     type="button"
                     data-testid={`canvas-project-${project.id}`}
                     onClick={() => onOpenProject(project.id)}
-                    className="min-w-0 flex-1 rounded-md px-1.5 py-1 text-left"
+                    className="min-w-0 flex-1 rounded-md px-2 py-1.5 text-left"
                   >
-                    <div className="truncate text-label">{project.title}</div>
-                    <div className="text-size-caption text-muted-foreground">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                          active ? 'bg-foreground' : 'bg-line-container-strong'
+                        }`}
+                      />
+                      <span className="min-w-0 flex-1 truncate text-label font-medium">
+                        {project.title}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 pl-3 text-size-caption text-muted-foreground">
                       {t('projectMeta', { count: project.nodeCount, version: project.version })}
                     </div>
                   </TapTarget>
@@ -156,15 +193,15 @@ export function CanvasSidebar({
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2.5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-1">
         {capabilities.length > 0 && (
           <div data-testid="canvas-capability-results" className="mb-3">
-            <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-size-caption text-muted-foreground">
+            <div className="sticky top-0 z-10 -mx-1 mb-1.5 flex items-center justify-between bg-card px-1 py-1">
+              <span className="text-size-caption font-medium text-muted-foreground">
                 {`全部能力 · ${capabilities.length}`}
               </span>
             </div>
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1.5">
               {capabilities.map((capability) => (
                 <Button
                   key={capability.id}
@@ -174,9 +211,9 @@ export function CanvasSidebar({
                   data-testid={`canvas-add-capability-${capability.id}`}
                   aria-label={`${capability.label}：${capability.description}`}
                   onClick={() => onAddCapability?.(capability.id)}
-                  className="w-full justify-start gap-1.5 overflow-hidden"
+                  className="h-8 w-full justify-start gap-1.5 overflow-hidden border-line-container bg-card px-2 text-size-caption font-normal hover:border-line-container-strong"
                 >
-                  <span className="shrink-0 rounded-md bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
+                  <span className="shrink-0 rounded-xs bg-muted px-1 py-0.5 text-size-badge text-muted-foreground">
                     {CANVAS_CAPABILITY_KIND_LABELS[capability.kind]}
                   </span>
                   <span className="truncate">{capability.label}</span>
@@ -194,10 +231,16 @@ export function CanvasSidebar({
         ) : (
           groups.map(({ group, specs }) => (
             <div key={group} className="mb-3 last:mb-0">
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-size-caption text-muted-foreground">{group}</span>
+              <div className="sticky top-0 z-10 -mx-1 mb-1.5 flex items-center justify-between gap-2 bg-card px-1 py-1">
+                <span className="text-size-caption font-medium text-muted-foreground">{group}</span>
                 {group === '对话' && (
-                  <Button type="button" size="2xs" variant="outline" onClick={onImportAiPanels}>
+                  <Button
+                    type="button"
+                    size="2xs"
+                    variant="outline"
+                    className="h-6 bg-card px-2 text-size-badge hover:border-line-container-strong"
+                    onClick={onImportAiPanels}
+                  >
                     {t('importAll')}
                   </Button>
                 )}
@@ -212,9 +255,10 @@ export function CanvasSidebar({
                     data-testid={`canvas-add-${spec.type}`}
                     aria-label={`${spec.label}：${spec.description}`}
                     onClick={() => onAddNode(spec.type)}
-                    className="w-full justify-start overflow-hidden"
+                    className="group/tile h-8 w-full justify-between gap-1.5 overflow-hidden border-line-container bg-card px-2 text-size-caption font-normal hover:border-line-container-strong"
                   >
                     <span className="truncate">{spec.label}</span>
+                    <Plus className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/tile:opacity-100" />
                   </Button>
                 ))}
               </div>

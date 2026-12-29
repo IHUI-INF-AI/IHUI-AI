@@ -33,7 +33,6 @@ import {
   canvasAiActivityTargetNodeIds,
   canvasStyleCssVars,
   canvasStylePresetOfDocument,
-  canvasToneHexOfNode,
   chooseAutoLayoutColumns,
   computeCanvasAiFollowViewport,
   computeFitViewport,
@@ -969,7 +968,7 @@ export function InfiniteCanvasWorkbench() {
   return (
     <CanvasWorkbenchContext.Provider value={ctx}>
       <div
-        className="flex h-full min-h-0 flex-col gap-2 px-2 pb-2 pt-1"
+        className="flex h-full min-h-0 flex-col gap-2 bg-background px-2 pb-2 pt-2"
         data-testid="ai-panel-infinite-canvas"
       >
         <CanvasToolbar
@@ -1009,7 +1008,7 @@ export function InfiniteCanvasWorkbench() {
             Math.round(doc.viewport.x),
             Math.round(doc.viewport.y),
           ].join(':')}
-          className="relative min-h-0 flex-1 overflow-hidden rounded-lg border border-line-container bg-master-canvas"
+          className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-line-container bg-background shadow-elevation-sm"
         >
           <ReactFlow
             nodes={rfNodes}
@@ -1051,28 +1050,25 @@ export function InfiniteCanvasWorkbench() {
             multiSelectionKeyCode="Shift"
             zoomOnDoubleClick={false}
             proOptions={{ hideAttribution: true }}
-            className="bg-master-canvas [&_.react-flow__attribution]:!bg-transparent"
+            className="bg-transparent [&_.react-flow__attribution]:!bg-transparent [&_.react-flow__pane]:cursor-grab [&_.react-flow__pane.dragging]:cursor-grabbing"
           >
             <Background
               variant={BackgroundVariant.Dots}
               gap={stylePreset.gridGap}
               size={stylePreset.gridSize}
-              color="var(--color-line-container)"
+              color="var(--color-line-container-strong)"
             />
             {!stylePreset.hideMiniMap && (
               <MiniMap
                 pannable
                 zoomable
-                nodeColor={(node) => {
-                  const data = node.data as { node?: CanvasNode } | undefined
-                  return data?.node
-                    ? canvasToneHexOfNode(data.node)
-                    : 'var(--color-muted-foreground)'
-                }}
+                nodeColor={(node) =>
+                  node.selected ? 'var(--color-foreground)' : 'var(--color-muted-foreground)'
+                }
                 nodeStrokeWidth={0}
-                style={{ width: 84, height: 54 }}
-                className="!rounded-lg !border !border-line-container !bg-card !opacity-90 !transition-opacity hover:!opacity-100"
-                maskColor="rgba(127,127,127,0.12)"
+                style={{ width: 104, height: 66 }}
+                className="!m-3 !rounded-lg !border !border-line-container !bg-card !shadow-elevation-md !transition-opacity"
+                maskColor="rgba(127,127,127,0.14)"
               />
             )}
           </ReactFlow>
@@ -1094,11 +1090,16 @@ export function InfiniteCanvasWorkbench() {
               }
               role="status"
               aria-live="polite"
-              className="pointer-events-none absolute left-3 top-3 z-20 w-[min(320px,calc(100%-24px))] rounded-lg border border-line-container bg-card/95 px-3 py-2 shadow-elevation-md backdrop-blur-sm"
+              className="pointer-events-none absolute left-3 top-3 z-20 w-[min(320px,calc(100%-24px))] rounded-xl border border-line-container bg-card px-3 py-2.5 shadow-elevation-md"
             >
               <div className="flex items-start gap-2 text-label font-medium text-foreground">
                 {activeLabel ? (
-                  <Loading iconOnly size="md" motionSafe className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  <Loading
+                    iconOnly
+                    size="md"
+                    motionSafe
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
+                  />
                 ) : (
                   <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                 )}
@@ -1178,7 +1179,7 @@ export function InfiniteCanvasWorkbench() {
 
           {doc.nodes.length === 0 && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <p className="rounded-lg bg-card px-4 py-2 text-body text-muted-foreground shadow-elevation-sm">
+              <p className="rounded-xl border border-line-container bg-card px-4 py-2.5 text-label text-muted-foreground shadow-elevation-sm">
                 {t('emptyCanvasHint')}
               </p>
             </div>

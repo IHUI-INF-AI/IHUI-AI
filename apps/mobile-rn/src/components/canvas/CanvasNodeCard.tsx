@@ -46,7 +46,6 @@ import {
   isCanvasContentNodeType,
   worldToScreen,
   canvasNodeSummaryOf,
-  canvasToneHexOfNode,
   type CanvasNode,
   type CanvasNodeCategory,
   type CanvasViewport,
@@ -178,7 +177,6 @@ function CanvasNodeCardInner({
   const scaledHeight = Math.max(1, node.height * viewport.zoom)
   const title = node.title.trim() || spec.label
   const isAiPanel = isAiPanelNodeType(node.type)
-  const toneHex = canvasToneHexOfNode(node)
   const textValue = textOf(node.data.text)
   const promptValue = textOf(node.data.prompt)
   const urlValue = textOf(node.data.url)
@@ -206,8 +204,13 @@ function CanvasNodeCardInner({
           style={[styles.nodeShell, nodeRadius !== undefined ? { borderRadius: nodeRadius } : null]}
         >
           <View style={styles.nodeHead}>
-            <View style={[styles.nodeIconBox, { backgroundColor: `${toneHex}1F` }]}>
-              <CanvasNodeIcon node={node} color={toneHex} />
+            <View
+              style={[
+                styles.nodeIconBox,
+                { backgroundColor: isAiPanel ? tk.text.primary : tk.surface.muted },
+              ]}
+            >
+              <CanvasNodeIcon node={node} color={isAiPanel ? tk.surface.card : tk.text.primary} />
             </View>
             <Text style={[styles.nodeTitleText, { color: tk.text.primary }]} numberOfLines={1}>
               {title}
@@ -219,7 +222,7 @@ function CanvasNodeCardInner({
           <View style={styles.nodeBody}>
             {isAiPanel ? (
               <>
-                <CanvasNodePreview type={node.type} toneHex={toneHex} tk={tk} />
+                <CanvasNodePreview type={node.type} toneHex={tk.text.primary} tk={tk} />
                 <Text style={[styles.nodeHint, { color: tk.text.secondary }]} numberOfLines={2}>
                   {spec.description}
                 </Text>

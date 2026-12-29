@@ -69,9 +69,9 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
         width: 'max-content',
         maxWidth: `calc(100% - ${offsetLeft + 24}px)`,
       }}
-      className="absolute top-3 z-10 flex -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-lg border border-line-container bg-card px-2 py-1.5 shadow-elevation-md"
+      className="absolute top-3 z-10 flex -translate-x-1/2 flex-wrap items-center justify-center gap-0.5 rounded-xl border border-line-container bg-card px-2.5 py-1.5 shadow-elevation-lg"
     >
-      <span className="px-1 text-size-caption text-muted-foreground">
+      <span className="mr-1 rounded-md bg-primary px-2 py-0.5 text-size-caption font-medium tabular-nums text-primary-foreground">
         {t('selectedCount', { count: selected.length })}
       </span>
       <Button
@@ -87,7 +87,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       >
         <Play className="h-3.5 w-3.5" />
       </Button>
-      <span className="mx-0.5 h-5" aria-hidden />
+      <span className="mx-1 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
       {ALIGN_ACTIONS.map(({ mode, labelKey, icon: Icon }) => (
         <Button
           key={mode}
@@ -101,7 +101,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
           <Icon className="h-3.5 w-3.5" />
         </Button>
       ))}
-      <span className="mx-0.5 h-5" aria-hidden />
+      <span className="mx-1 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
       <Button
         type="button"
         size="icon-sm"
@@ -122,7 +122,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       >
         <AlignVerticalDistributeCenter className="h-3.5 w-3.5" />
       </Button>
-      <span className="mx-0.5 h-5" aria-hidden />
+      <span className="mx-1 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
       <Button
         type="button"
         size="icon-sm"
@@ -153,7 +153,7 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       >
         <Grid2X2 className="h-3.5 w-3.5" />
       </Button>
-      <span className="mx-0.5 h-5" aria-hidden />
+      <span className="mx-1 h-5 w-px shrink-0 bg-line-container" aria-hidden="true" />
       <Button
         type="button"
         size="icon-sm"
