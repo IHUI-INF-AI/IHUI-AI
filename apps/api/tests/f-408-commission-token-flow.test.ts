@@ -29,6 +29,8 @@ const { db, state } = vi.hoisted(() => {
     margins: [] as Row[],
     commissionRows: [] as Row[],
     tokenFlowRows: [] as Row[],
+    fiatAccounts: [] as Row[],
+    fiatTransactions: [] as Row[],
     /** 注入 token_flows 写入失败,验证事务整体回滚 */
     failTokenFlow: false,
   }
@@ -42,6 +44,18 @@ const { db, state } = vi.hoisted(() => {
     balance_cents: 'balanceCents',
     frozen_cents: 'frozenCents',
     total_earned_cents: 'totalEarnedCents',
+    available_cents: 'availableCents',
+    principal_cents: 'principalCents',
+    profit_cents: 'profitCents',
+    gift_cents: 'giftCents',
+    total_recharged_cents: 'totalRechargedCents',
+    total_withdrawn_cents: 'totalWithdrawnCents',
+    total_exchanged_cents: 'totalExchangedCents',
+    amount_cents: 'amountCents',
+    balance_after_cents: 'balanceAfterCents',
+    gift_delta_cents: 'giftDeltaCents',
+    profit_delta_cents: 'profitDeltaCents',
+    principal_delta_cents: 'principalDeltaCents',
     beneficiary_id: 'beneficiaryId',
     invited_user_id: 'invitedUserId',
     order_id: 'orderId',
@@ -65,10 +79,14 @@ const { db, state } = vi.hoisted(() => {
   const isColumn = (x: unknown): boolean =>
     !!x && typeof x === 'object' && 'columnType' in (x as any) && 'name' in (x as any)
 
-  const tableKind = (table: unknown): 'tokenFlowRows' | 'commissionRows' | 'margins' => {
+  const tableKind = (
+    table: unknown,
+  ): 'tokenFlowRows' | 'commissionRows' | 'margins' | 'fiatAccounts' | 'fiatTransactions' => {
     const t = table as any
+    if (t && 'giftDeltaCents' in t) return 'fiatTransactions'
     if (t && 'amountCents' in t) return 'tokenFlowRows'
     if (t && 'beneficiaryId' in t) return 'commissionRows'
+    if (t && 'giftCents' in t) return 'fiatAccounts'
     return 'margins'
   }
 
@@ -143,6 +161,17 @@ const { db, state } = vi.hoisted(() => {
       state.tokenFlowRows.push(row)
     } else if (kind === 'commissionRows') {
       state.commissionRows.push(row)
+    } else if (kind === 'fiatAccounts') {
+      state.fiatAccounts.push({
+        availableCents: 0,
+        frozenCents: 0,
+        principalCents: 0,
+        profitCents: 0,
+        giftCents: 0,
+        ...row,
+      })
+    } else if (kind === 'fiatTransactions') {
+      state.fiatTransactions.push(row)
     } else {
       state.margins.push(row)
     }
@@ -157,8 +186,17 @@ const { db, state } = vi.hoisted(() => {
           const constraints = extractConstraints(cond)
           const filtered = () => rowsOf().filter((r) => matches(r, constraints))
           const chain: any = {
-            limit: (n: number) => Promise.resolve(filtered().slice(0, n)),
             orderBy: () => chain,
+            for: () => chain,
+          }
+          chain.limit = (n: number) => {
+            const limited: any = {
+              orderBy: () => limited,
+              for: () => limited,
+              then: (resolve: any, reject: any) =>
+                Promise.resolve(filtered().slice(0, n)).then(resolve, reject),
+            }
+            return limited
           }
           chain.then = (resolve: any, reject: any) =>
             Promise.resolve(filtered()).then(resolve, reject)
@@ -172,10 +210,38 @@ const { db, state } = vi.hoisted(() => {
         return base
       },
     }),
+    update: (table: unknown) => ({
+      set: (values: Row) => ({
+        where: (cond: unknown) => {
+          const constraints = extractConstraints(cond)
+          const row = state[tableKind(table)].find((r: Row) => matches(r, constraints))
+          if (row) applySet(values, row)
+          const result = Promise.resolve(row ? [{ ...row }] : [])
+          const chain: any = {
+            returning: () => result,
+            then: (resolve: any, reject: any) => result.then(resolve, reject),
+          }
+          return chain
+        },
+      }),
+    }),
     insert: (table: unknown) => ({
       values: (v: Row) => {
         const result: any = {
           returning: () => Promise.resolve([{ ...doInsert(table, v) }]),
+          onConflictDoNothing: (opts: any) => {
+            const targetName = (opts?.target as any)?.name ?? 'user_id'
+            const targetField = COL_TO_FIELD[targetName] ?? targetName
+            const kind = tableKind(table)
+            const existing = state[kind].find(
+              (r: Row) => r[targetField] === v[targetField],
+            )
+            const row = existing ?? doInsert(table, v)
+            const chained: any = { returning: () => Promise.resolve([{ ...row }]) }
+            chained.then = (resolve: any, reject: any) =>
+              Promise.resolve(undefined).then(resolve, reject)
+            return chained
+          },
           onConflictDoUpdate: (opts: any) => {
             const targetField = COL_TO_FIELD[(opts.target as any).name] ?? (opts.target as any).name
             const existing = state.margins.find((r) => r[targetField] === v[targetField])
@@ -203,6 +269,8 @@ const { db, state } = vi.hoisted(() => {
         margins: state.margins.map((r) => ({ ...r })),
         commissionRows: state.commissionRows.map((r) => ({ ...r })),
         tokenFlowRows: state.tokenFlowRows.map((r) => ({ ...r })),
+        fiatAccounts: state.fiatAccounts.map((r) => ({ ...r })),
+        fiatTransactions: state.fiatTransactions.map((r) => ({ ...r })),
       }
       try {
         return await cb(db)
@@ -213,6 +281,10 @@ const { db, state } = vi.hoisted(() => {
         state.commissionRows.push(...snap.commissionRows)
         state.tokenFlowRows.length = 0
         state.tokenFlowRows.push(...snap.tokenFlowRows)
+        state.fiatAccounts.length = 0
+        state.fiatAccounts.push(...snap.fiatAccounts)
+        state.fiatTransactions.length = 0
+        state.fiatTransactions.push(...snap.fiatTransactions)
         throw e
       }
     },
@@ -243,6 +315,8 @@ beforeEach(() => {
   state.margins.length = 0
   state.commissionRows.length = 0
   state.tokenFlowRows.length = 0
+  state.fiatAccounts.length = 0
+  state.fiatTransactions.length = 0
   state.failTokenFlow = false
 })
 
