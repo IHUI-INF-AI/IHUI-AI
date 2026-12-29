@@ -5,18 +5,18 @@
 /**
  * F-410 回归锁(2026-11-13,缺陷票 docs/tickets/2026-11/findings-api.md#F-410)。
  *
- * 病灶:POST /developer/withdrawals 只把金额加进 frozenQuantity,可用 tokenQuantity 不变;
- * 而 relay 计费/钱包充值路径只认 tokenQuantity ⇒ 同一笔 token 可一边提现打款、一边继续消费。
+ * 病灶:POST /developer/withdrawals 只把金额加进 frozenCents,可用 balanceCents 不变;
+ * 而 relay 计费/钱包充值路径只认 balanceCents ⇒ 同一笔 token 可一边提现打款、一边继续消费。
  *
  * 口径(与 applyWithdrawal F-406 一致):申请即从可用余额扣除并等额转入冻结,
- * 可用余额 = tokenQuantity(冻结额已不在其中);驳回退回,成功确认只清冻结不重复扣。
+ * 可用余额 = balanceCents(冻结额已不在其中);驳回退回,成功确认只清冻结不重复扣。
  *
  * 本文件用状态化假事务驱动真实路由/真实服务(不连 PG):
- *   ① 申请:tokenQuantity -= amount、frozenQuantity += amount,流水 balanceAfter = 扣后余额;
+ *   ① 申请:balanceCents -= amount、frozenCents += amount,流水 balanceAfter = 扣后余额;
  *   ② 余额不足:400,零写库(冻结额不可再被申请);
- *   ③ 驳回:tokenQuantity += 毛额(amount + fee)、frozenQuantity -= amount,只退一次;
- *   ④ 成功确认:只清 frozenQuantity,tokenQuantity 不再二次扣减;
- *   ⑤ relay 钱包充值:可用额度 = tokenQuantity(已扣冻结),frozenQuantity 不可消费。
+ *   ③ 驳回:balanceCents += 毛额(amount + fee)、frozenCents -= amount,只退一次;
+ *   ④ 成功确认:只清 frozenCents,balanceCents 不再二次扣减;
+ *   ⑤ relay 钱包充值:可用额度 = balanceCents(已扣冻结),frozenCents 不可消费。
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
@@ -29,7 +29,7 @@ const H = vi.hoisted(() => ({
   userId: '11111111-1111-4111-8111-111111111111',
   adminId: '22222222-2222-4222-8222-222222222222',
   apiKeyId: '33333333-3333-4333-8333-333333333333',
-  margin: { tokenQuantity: 0, frozenQuantity: 0 },
+  margin: { balanceCents: 0, frozenCents: 0 },
   flow: null as null | {
     id: string
     userId: string | null
@@ -168,7 +168,7 @@ vi.mock('../src/db/index.js', async () => {
   }
 
   function selectRows(table: string): unknown[] {
-    if (table === 'user_margins') return [{ userId: H.userId, ...H.margin }]
+    if (table === 'zhihui_value_accounts') return [{ userId: H.userId, ...H.margin }]
     if (table === 'withdrawal_flows') return H.flow ? [{ ...H.flow }] : []
     if (table === 'developer_api_keys') return [{ ...H.apiKey }]
     return []
@@ -194,22 +194,22 @@ vi.mock('../src/db/index.js', async () => {
     values: Record<string, unknown>,
     condition: unknown,
   ): unknown[] {
-    if (table === 'user_margins') {
+    if (table === 'zhihui_value_accounts') {
       const guard = numbersIn(condition)
       const threshold = guard.length > 0 ? Math.max(...guard) : 0
       const nextToken =
-        values.tokenQuantity === undefined
-          ? H.margin.tokenQuantity
-          : applyExpr(values.tokenQuantity, H.margin.tokenQuantity)
+        values.balanceCents === undefined
+          ? H.margin.balanceCents
+          : applyExpr(values.balanceCents, H.margin.balanceCents)
       const nextFrozen =
-        values.frozenQuantity === undefined
-          ? H.margin.frozenQuantity
-          : applyExpr(values.frozenQuantity, H.margin.frozenQuantity)
+        values.frozenCents === undefined
+          ? H.margin.frozenCents
+          : applyExpr(values.frozenCents, H.margin.frozenCents)
       // DB 级 WHERE:扣减维度必须仍有足额余额,否则 0 行(防超发)
-      if (nextToken < H.margin.tokenQuantity && H.margin.tokenQuantity < threshold) return []
-      if (nextFrozen < H.margin.frozenQuantity && H.margin.frozenQuantity < threshold) return []
-      H.margin.tokenQuantity = nextToken
-      H.margin.frozenQuantity = nextFrozen
+      if (nextToken < H.margin.balanceCents && H.margin.balanceCents < threshold) return []
+      if (nextFrozen < H.margin.frozenCents && H.margin.frozenCents < threshold) return []
+      H.margin.balanceCents = nextToken
+      H.margin.frozenCents = nextFrozen
       return [{ userId: H.userId, ...H.margin }]
     }
     if (table === 'withdrawal_flows') {
@@ -286,7 +286,7 @@ describe('F-410 提现冻结必须从可用余额扣除(申请/驳回/成功/rel
   })
 
   beforeEach(() => {
-    H.margin = { tokenQuantity: 0, frozenQuantity: 0 }
+    H.margin = { balanceCents: 0, frozenCents: 0 }
     H.flow = null
     H.apiKey = { id: H.apiKeyId, tokenBalance: 0, costBalanceCents: 0 }
     H.inserts.length = 0
@@ -296,29 +296,29 @@ describe('F-410 提现冻结必须从可用余额扣除(申请/驳回/成功/rel
     devApp.inject({ method: 'POST', url: '/api/developer/withdrawals', payload: { amount } })
 
   it('① 申请:可用余额立即减少,等额转入冻结,流水 balanceAfter = 扣后余额', async () => {
-    H.margin = { tokenQuantity: 1000, frozenQuantity: 0 }
+    H.margin = { balanceCents: 1000, frozenCents: 0 }
 
     const res = await withdraw(300)
     expect(res.statusCode).toBe(201)
-    expect(H.margin).toEqual({ tokenQuantity: 700, frozenQuantity: 300 })
+    expect(H.margin).toEqual({ balanceCents: 700, frozenCents: 300 })
 
-    const flow = H.inserts.find((i) => i.table === 'token_flows')
-    expect(flow?.values.quantity).toBe(-300)
-    expect(flow?.values.balanceAfter).toBe(700)
+    const flow = H.inserts.find((i) => i.table === 'zhihui_value_transactions')
+    expect(flow?.values.amountCents).toBe(-300)
+    expect(flow?.values.balanceAfterCents).toBe(700)
   })
 
   it('② 冻结额不可再用:仅剩 700 可用时申请 800 → 400 且零写库', async () => {
-    H.margin = { tokenQuantity: 700, frozenQuantity: 300 }
+    H.margin = { balanceCents: 700, frozenCents: 300 }
 
     const res = await withdraw(800)
     expect(res.statusCode).toBe(400)
-    expect(H.margin).toEqual({ tokenQuantity: 700, frozenQuantity: 300 })
+    expect(H.margin).toEqual({ balanceCents: 700, frozenCents: 300 })
     expect(H.inserts).toHaveLength(0)
   })
 
   it('③ 驳回:按毛额(到账额+手续费)退回到可用余额并释放冻结(只退一次)', async () => {
     // 申请 306：可用扣 306，冻结 300，手续费 6；驳回必须退 306，而不是只退 300。
-    H.margin = { tokenQuantity: 694, frozenQuantity: 300 }
+    H.margin = { balanceCents: 694, frozenCents: 300 }
     H.flow = { id: 'w-1', userId: H.userId, amount: 300, fee: 6, status: 0 }
 
     const res = await adminApp.inject({
@@ -327,13 +327,13 @@ describe('F-410 提现冻结必须从可用余额扣除(申请/驳回/成功/rel
       payload: { action: 'reject' },
     })
     expect(res.statusCode).toBe(200)
-    expect(H.margin).toEqual({ tokenQuantity: 1000, frozenQuantity: 0 })
+    expect(H.margin).toEqual({ balanceCents: 1000, frozenCents: 0 })
     expect(H.flow.status).toBe(3)
     expect(H.flow.failureKind).toBe('rejected')
   })
 
-  it('④ 成功确认:只清冻结,tokenQuantity 不再二次扣减', async () => {
-    H.margin = { tokenQuantity: 700, frozenQuantity: 300 }
+  it('④ 成功确认:只清冻结,balanceCents 不再二次扣减', async () => {
+    H.margin = { balanceCents: 700, frozenCents: 300 }
     H.flow = { id: 'w-1', userId: H.userId, amount: 300, status: 1 }
 
     const res = await adminApp.inject({
@@ -342,31 +342,31 @@ describe('F-410 提现冻结必须从可用余额扣除(申请/驳回/成功/rel
       payload: { action: 'approve' },
     })
     expect(res.statusCode).toBe(200)
-    expect(H.margin).toEqual({ tokenQuantity: 700, frozenQuantity: 0 })
+    expect(H.margin).toEqual({ balanceCents: 700, frozenCents: 0 })
     expect(H.flow.status).toBe(2)
   })
 
-  it('⑤ relay 钱包充值:可用额度 = tokenQuantity(冻结不可消费)', async () => {
+  it('⑤ relay 钱包充值:可用额度 = balanceCents(冻结不可消费)', async () => {
     // 真实申请链路后:可用 700、冻结 300 —— 冻结额必须不可被 relay/充值路径花掉
-    H.margin = { tokenQuantity: 1000, frozenQuantity: 0 }
+    H.margin = { balanceCents: 1000, frozenCents: 0 }
     expect((await withdraw(300)).statusCode).toBe(201)
-    expect(H.margin).toEqual({ tokenQuantity: 700, frozenQuantity: 300 })
+    expect(H.margin).toEqual({ balanceCents: 700, frozenCents: 300 })
 
     // 800 > 可用 700:即使总资产(700+300)够,也必须拒绝
     await expect(rechargeApiKeyFromWallet(H.userId, H.apiKeyId, 800, 0)).rejects.toMatchObject({
       statusCode: 400,
     })
-    expect(H.margin).toEqual({ tokenQuantity: 700, frozenQuantity: 300 })
+    expect(H.margin).toEqual({ balanceCents: 700, frozenCents: 300 })
 
     // 只有可用余额可消费,冻结额原样保留
     const result = await rechargeApiKeyFromWallet(H.userId, H.apiKeyId, 100, 0)
     // F-719:单边充值按 1 token = 1 cent 同步成本列,否则准入 costBalanceCents > 0 永远过不了
     expect(result).toEqual({ tokenBalance: 100, costBalanceCents: 100 })
-    expect(H.margin).toEqual({ tokenQuantity: 600, frozenQuantity: 300 })
+    expect(H.margin).toEqual({ balanceCents: 600, frozenCents: 300 })
   })
 
   it('⑥ F-719 单边充值:只充 token / 只充成本都同时入账两列', async () => {
-    H.margin = { tokenQuantity: 1000, frozenQuantity: 0 }
+    H.margin = { balanceCents: 1000, frozenCents: 0 }
     H.apiKey = { id: H.apiKeyId, tokenBalance: 0, costBalanceCents: 0 }
 
     // 只充 token 100(付 100)→ token 100 + 成本 100
@@ -380,6 +380,6 @@ describe('F-410 提现冻结必须从可用余额扣除(申请/驳回/成功/rel
       costBalanceCents: 150,
     })
     // 钱包只按实付额扣一次(100 + 50)
-    expect(H.margin).toEqual({ tokenQuantity: 850, frozenQuantity: 0 })
+    expect(H.margin).toEqual({ balanceCents: 850, frozenCents: 0 })
   })
 })
