@@ -1405,6 +1405,7 @@ function useRealtimeVoiceController(
                   ...(typeof count === 'number' && Number.isInteger(count) && count > 0
                     ? { displayCount: count }
                     : {}),
+                  ...(frame.keyframe !== undefined ? { keyframe: frame.keyframe } : {}),
                 })
               ) {
                 sawChanged = true

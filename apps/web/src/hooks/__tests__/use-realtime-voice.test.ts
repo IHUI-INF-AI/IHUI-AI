@@ -598,10 +598,12 @@ describe('useRealtimeVoice', () => {
       })
       .mockResolvedValueOnce({
         changed: true,
-        image: 'data:image/png;base64,BBBB',
+        image: 'data:video/h264;base64,BBBB',
         displayIndex: 0,
         changedRatio: 0.18,
         displayCount: 2,
+        codec: 'h264',
+        keyframe: true,
       })
     const { result } = renderHook(() => useRealtimeVoice())
     await act(async () => {
@@ -630,10 +632,11 @@ describe('useRealtimeVoice', () => {
         expect(first.changedRatio).toBe(0.42)
         expect(first.displayCount).toBe(2)
         const second = JSON.parse(frames[1]!) as Record<string, unknown>
-        expect(second.image).toBe('data:image/png;base64,BBBB')
+        expect(second.image).toBe('data:video/h264;base64,BBBB')
         expect(second.displayIndex).toBe(0)
         expect(second.changedRatio).toBe(0.18)
         expect(second.displayCount).toBe(2)
+        expect(second.keyframe).toBe(true)
       },
       { timeout: 5000 },
     )

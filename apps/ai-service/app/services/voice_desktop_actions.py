@@ -954,6 +954,104 @@ def _decode_screen_data_url(data_url: str) -> Any | None:
         return None
 
 
+_SCREEN_H264_PREFIX = "data:video/h264;base64,"
+
+
+def _encode_screen_image_data_url(image: Any) -> str:
+    """把解码后的最新屏幕图像编码成视觉模型可读的 JPEG data URL(按需编码,不逐帧烧 CPU)。"""
+    try:
+        from PIL import Image
+
+        if hasattr(image, "to_image"):
+            # PyAV VideoFrame 只在真正要看图这一刻才转图像,逐帧解码不分配 PIL 对象。
+            image = image.to_image()
+        if not isinstance(image, Image.Image):
+            image = Image.fromarray(image)
+        image = image.convert("RGB")
+        buf = io.BytesIO()
+        image.save(buf, format="JPEG", quality=60)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    except Exception:  # noqa: BLE001 - 单帧编码失败返回空,由调用方跳过这一拍
+        return ""
+
+
+def _annexb_h264_has_sps(raw: bytes) -> bool:
+    """Annex-B 码流里出现 type 7 SPS 说明这是可独立初始化解码器的关键帧包。"""
+    if not raw:
+        return False
+    offset = 0
+    size = len(raw)
+    while offset + 3 < size:
+        if raw[offset] == 0 and raw[offset + 1] == 0:
+            if raw[offset + 2] == 1:
+                if offset + 3 < size and (raw[offset + 3] & 0x1F) == 7:
+                    return True
+                offset += 3
+                continue
+            if (
+                offset + 3 < size
+                and raw[offset + 2] == 0
+                and raw[offset + 3] == 1
+            ):
+                if offset + 4 < size and (raw[offset + 4] & 0x1F) == 7:
+                    return True
+                offset += 4
+                continue
+        offset += 1
+    return False
+
+
+class _H264ScreenDecoder:
+    """单块屏的 H.264 裸流解码器:每个桌面包就是一个 Annex-B 访问单元。
+
+    关键帧包带 SPS/PPS+IDR,首次或失败后创建解码器;后续关键帧只冲刷参考帧缓冲继续复用
+    同一个解码器(反复新建/销毁 FFmpeg 线程池会逐秒拖慢事件循环甚至崩溃)。普通帧按序喂给
+    同一解码器,解码失败只丢弃当前包并清空上下文,等下一个关键帧自动重建恢复。
+    """
+
+    def __init__(self) -> None:
+        self._ctx: Any | None = None
+
+    def reset(self, *, reuse: bool = False) -> None:
+        if reuse and self._ctx is not None:
+            try:
+                self._ctx.flush_buffers()
+                return
+            except Exception:  # noqa: BLE001 - 冲刷失败再重建
+                pass
+        self._ctx = None
+        try:
+            import av
+
+            ctx = av.CodecContext.create("h264", "r")
+            ctx.thread_count = 1
+            self._ctx = ctx
+        except Exception:  # noqa: BLE001 - PyAV 缺失时由调用方回落/等待
+            self._ctx = None
+
+    def close(self) -> None:
+        self._ctx = None
+
+    def decode(self, raw: bytes, keyframe: bool) -> Any | None:
+        if not raw:
+            return None
+        if keyframe or self._ctx is None or _annexb_h264_has_sps(raw):
+            self.reset(reuse=bool(self._ctx is not None))
+        if self._ctx is None:
+            return None
+        try:
+            import av
+
+            frames = self._ctx.decode(av.Packet(raw))
+            if not frames:
+                return None
+            # 返回 VideoFrame,等分析任务真正要看图时再转 PIL/JPEG,不在逐帧热路径里烧 CPU。
+            return frames[-1]
+        except Exception:  # noqa: BLE001 - 单包解码失败等下一关键帧
+            self._ctx = None
+            return None
+
+
 def build_screen_mosaic(labelled_images: list[tuple[str, str]]) -> str | None:
     """把多块屏幕截图按编号从左到右、从上到下拼成一张图(返回 PNG data URL)。
 
@@ -1027,7 +1125,8 @@ class LiveScreenFrameContext:
 
     def __init__(self, user_id: str) -> None:
         self._user_id = user_id
-        self._latest_images: dict[int, str] = {}
+        self._latest_images: dict[int, Any] = {}
+        self._h264_decoders: dict[int, _H264ScreenDecoder] = {}
         self._summaries: dict[int, str] = {}
         self._summary_generations: dict[int, int] = {}
         self._generations: dict[int, int] = {}
@@ -1052,8 +1151,10 @@ class LiveScreenFrameContext:
             return False
         if len(value) > _SCREEN_FRAME_MAX_CHARS:
             return False
-        return value.startswith("data:image/png;base64,") or value.startswith(
-            "data:image/jpeg;base64,"
+        return (
+            value.startswith("data:image/png;base64,")
+            or value.startswith("data:image/jpeg;base64,")
+            or value.startswith(_SCREEN_H264_PREFIX)
         )
 
     @staticmethod
@@ -1079,6 +1180,10 @@ class LiveScreenFrameContext:
     def _apply_display_limit(self, limit: int) -> None:
         """按桌面壳回执的当前显示器总数裁掉已拔掉/已移出布局的旧屏摘要与待分析帧。"""
         if limit < self._display_limit:
+            for stale in [index for index in self._h264_decoders if index >= limit]:
+                decoder = self._h264_decoders.pop(stale, None)
+                if decoder is not None:
+                    decoder.close()
             for bucket in (
                 self._latest_images,
                 self._summaries,
@@ -1099,7 +1204,11 @@ class LiveScreenFrameContext:
         self._display_limit = limit
 
     async def submit(
-        self, image: Any, display_index: Any = None, display_count: Any = None
+        self,
+        image: Any,
+        display_index: Any = None,
+        display_count: Any = None,
+        keyframe: Any = None,
     ) -> bool:
         if self._closed or not self.valid_image(image):
             return False
@@ -1113,7 +1222,28 @@ class LiveScreenFrameContext:
         if index is None or index >= self._display_limit:
             # 非法/越界或旧布局的屏帧晚到:静默丢弃,别把已裁掉的旧屏摘要又写回来。
             return True
-        self._latest_images[index] = str(image)
+        latest: Any = str(image)
+        if latest.startswith(_SCREEN_H264_PREFIX):
+            _, sep, payload = latest.partition(";base64,")
+            if not sep or not payload:
+                return False
+            try:
+                raw = base64.b64decode(payload, validate=True)
+            except Exception:  # noqa: BLE001 - 截断/非法 base64 按坏帧拒绝
+                return False
+            if not raw:
+                return False
+            decoder = self._h264_decoders.get(index)
+            if decoder is None:
+                decoder = _H264ScreenDecoder()
+                self._h264_decoders[index] = decoder
+            keyframe = keyframe is True
+            frame_image = decoder.decode(raw, keyframe)
+            if frame_image is None:
+                # 缺参考帧/解析中/坏包:静默吞掉这一拍,下一个 IDR 关键帧会自动重启解码器。
+                return True
+            latest = frame_image
+        self._latest_images[index] = latest
         self._generations[index] = self._generations.get(index, 0) + 1
         # 新帧是全新的画面证据:重置该屏失败计数与待重试时间,按首轮重新分析。
         self._failures.pop(index, None)
@@ -1191,6 +1321,10 @@ class LiveScreenFrameContext:
             current = self._latest_images.get(index, "")
             if not current:
                 continue
+            if not isinstance(current, str):
+                current = _encode_screen_image_data_url(current)
+                if not current:
+                    continue
             epoch = self._epoch
             generation = self._generations.get(index, 0)
             task = asyncio.create_task(
@@ -1326,6 +1460,9 @@ class LiveScreenFrameContext:
         for index in list(self._generations):
             self._generations[index] = self._generations.get(index, 0) + 1
         self._latest_images.clear()
+        for decoder in self._h264_decoders.values():
+            decoder.close()
+        self._h264_decoders.clear()
         self._summaries.clear()
         self._summary_generations.clear()
         self._failures.clear()
@@ -1389,6 +1526,9 @@ class LiveScreenFrameContext:
         self._inflight.clear()
         self._epoch += 1
         self._latest_images.clear()
+        for decoder in self._h264_decoders.values():
+            decoder.close()
+        self._h264_decoders.clear()
         self._summaries.clear()
         self._summary_generations.clear()
         self._generations.clear()

@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * VoiceStreamClient 文字回合帧契约:
@@ -117,6 +118,47 @@ describe('VoiceStreamClient.sendScreenFrame', () => {
     client.close()
   })
 
+  it('接受 NVENC 硬件 H.264 视频帧并透传关键帧标记', async () => {
+    const { client, socket } = await connectedClient()
+    expect(
+      client.sendScreenFrame({
+        image: 'data:video/h264;base64,AAAB',
+        displayIndex: 3,
+        changedRatio: 1,
+        displayCount: 4,
+        keyframe: true,
+      }),
+    ).toBe(true)
+    expect(
+      client.sendScreenFrame({
+        image: 'data:video/h264;base64,AAAC',
+        displayIndex: 3,
+        changedRatio: 1,
+        displayCount: 4,
+        keyframe: false,
+      }),
+    ).toBe(true)
+    expect(socket.jsonFrames()).toEqual([
+      {
+        type: 'screen_frame',
+        image: 'data:video/h264;base64,AAAB',
+        displayIndex: 3,
+        changedRatio: 1,
+        displayCount: 4,
+        keyframe: true,
+      },
+      {
+        type: 'screen_frame',
+        image: 'data:video/h264;base64,AAAC',
+        displayIndex: 3,
+        changedRatio: 1,
+        displayCount: 4,
+        keyframe: false,
+      },
+    ])
+    client.close()
+  })
+
   it('显示器总数非法时不带 displayCount，避免把旧客户端误判成单屏', async () => {
     const { client, socket } = await connectedClient()
     expect(
@@ -212,7 +254,7 @@ describe('VoiceStreamClient.sendScreenFrame', () => {
     client.close()
   })
 
-  it('拒绝非 PNG/JPEG 帧和超大帧，未连接也不假装发送成功', async () => {
+  it('拒绝不支持的帧格式和超大帧，未连接也不假装发送成功', async () => {
     const { client } = await connectedClient()
     expect(client.sendScreenFrame({ image: 'data:image/webp;base64,AAAA' })).toBe(false)
     expect(client.sendScreenFrame({ image: `data:image/png;base64,${'A'.repeat(5_000_001)}` })).toBe(false)
@@ -416,3 +458,4 @@ describe('VoiceStreamClient 建连地址', () => {
     expect(() => client.connect()).toThrow('语音连接缺少服务地址')
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

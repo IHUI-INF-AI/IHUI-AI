@@ -12,6 +12,10 @@ use std::ffi::c_void;
 use std::ptr;
 
 use rusty_nvenc::abi::*;
+use windows::core::Interface;
+use windows::Win32::Foundation::TRUE;
+use windows::Win32::Graphics::Direct3D11::*;
+use windows::Win32::Graphics::Dxgi::Common::*;
 
 /// 所有 NVENC 调用的统一错误出口：0 成功，其余带十六进制状态码。
 macro_rules! nvcheck {
@@ -245,6 +249,12 @@ impl NvencDxEncoder {
 
     /// 编码一帧，返回码流；首帧或请求关键帧时带 SPS/PPS。
     pub fn encode(&mut self) -> Result<Option<Vec<u8>>, String> {
+        Ok(self.encode_packet()?.map(|(data, _)| data))
+    }
+
+    /// 编码一帧并返回 `(码流, 是否关键帧)`；关键帧同时带 SPS/PPS，便于接收端在
+    /// 中途重连或每两秒刷新时从任意关键帧独立初始化解码器。
+    pub fn encode_packet(&mut self) -> Result<Option<(Vec<u8>, bool)>, String> {
         unsafe {
             let mut map = NV_ENC_MAP_INPUT_RESOURCE::ZERO;
             map.version = NV_ENC_MAP_INPUT_RESOURCE_VER;
@@ -269,7 +279,8 @@ impl NvencDxEncoder {
             pic.inputDuration = 1;
             let want_idr = self.force_idr || self.frame_idx == 0;
             if want_idr {
-                pic.encodePicFlags = NV_ENC_PIC_FLAG_FORCEIDR.0;
+                pic.encodePicFlags =
+                    NV_ENC_PIC_FLAG_FORCEIDR.0 | NV_ENC_PIC_FLAG_OUTPUT_SPSPPS.0;
                 self.force_idr = false;
             }
 
@@ -311,7 +322,7 @@ impl NvencDxEncoder {
             }
             self.frame_idx += 1;
 
-            Ok(Some(data))
+            Ok(Some((data, want_idr)))
         }
     }
 
@@ -323,6 +334,289 @@ impl NvencDxEncoder {
     #[allow(dead_code)]
     pub fn dimensions(&self) -> (u32, u32) {
         (self.width, self.height)
+    }
+}
+
+/// 从 WGC 纹理直接转 NV12 并调用 NVENC 的通用硬件编码管线：
+/// 采集纹理 → D3D11 视频处理器缩放/色彩转换 → NV12 纹理 → NVENC H.264 码流。
+/// 远程控制会话与看屏 30fps 视频流共用这一份实现（不各写一套 D3D11/NVENC 初始化）。
+pub(crate) struct H264TextureEncoder {
+    // encoder 必须先析构(注销 NV12 纹理),再让纹理/视图释放。
+    encoder: NvencDxEncoder,
+    out_view: ID3D11VideoProcessorOutputView,
+    processor: ID3D11VideoProcessor,
+    enumerator: ID3D11VideoProcessorEnumerator,
+    _nv12_texture: ID3D11Texture2D,
+    video_device: ID3D11VideoDevice,
+    video_context: ID3D11VideoContext,
+    in_desc: D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC,
+    width: u32,
+    height: u32,
+}
+
+impl H264TextureEncoder {
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn new(
+        device: &ID3D11Device,
+        context: &ID3D11DeviceContext,
+        src_width: u32,
+        src_height: u32,
+        out_width: u32,
+        out_height: u32,
+        bitrate_bps: u32,
+        fps: u32,
+    ) -> Result<Self, String> {
+        if src_width == 0 || src_height == 0 || out_width == 0 || out_height == 0 {
+            return Err("硬件编码尺寸无效".to_string());
+        }
+        let video_device: ID3D11VideoDevice = device
+            .cast()
+            .map_err(|e| format!("取视频设备接口失败：{e}"))?;
+        let video_context: ID3D11VideoContext = context
+            .cast()
+            .map_err(|e| format!("取视频上下文失败：{e}"))?;
+        let content_desc = D3D11_VIDEO_PROCESSOR_CONTENT_DESC {
+            InputFrameFormat: D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE,
+            InputFrameRate: DXGI_RATIONAL {
+                Numerator: fps,
+                Denominator: 1,
+            },
+            InputWidth: src_width,
+            InputHeight: src_height,
+            OutputFrameRate: DXGI_RATIONAL {
+                Numerator: fps,
+                Denominator: 1,
+            },
+            OutputWidth: out_width,
+            OutputHeight: out_height,
+            Usage: D3D11_VIDEO_USAGE_PLAYBACK_NORMAL,
+        };
+        let enumerator =
+            unsafe { video_device.CreateVideoProcessorEnumerator(&content_desc) }
+                .map_err(|e| format!("创建视频处理器枚举器失败：{e}"))?;
+        let processor = unsafe { video_device.CreateVideoProcessor(&enumerator, 0) }
+            .map_err(|e| format!("创建视频处理器失败：{e}"))?;
+
+        let nv12_desc = D3D11_TEXTURE2D_DESC {
+            Width: out_width,
+            Height: out_height,
+            MipLevels: 1,
+            ArraySize: 1,
+            Format: DXGI_FORMAT_NV12,
+            SampleDesc: DXGI_SAMPLE_DESC {
+                Count: 1,
+                Quality: 0,
+            },
+            Usage: D3D11_USAGE_DEFAULT,
+            BindFlags: (D3D11_BIND_RENDER_TARGET.0 | D3D11_BIND_SHADER_RESOURCE.0) as u32,
+            CPUAccessFlags: 0,
+            MiscFlags: 0,
+        };
+        let mut nv12_texture: Option<ID3D11Texture2D> = None;
+        unsafe { device.CreateTexture2D(&nv12_desc, None, Some(&mut nv12_texture)) }
+            .map_err(|e| format!("创建 NV12 纹理失败：{e}"))?;
+        let nv12_texture = nv12_texture.ok_or_else(|| "NV12 纹理为空".to_string())?;
+
+        let out_desc = D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC {
+            ViewDimension: D3D11_VPOV_DIMENSION_TEXTURE2D,
+            Anonymous: D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC_0 {
+                Texture2D: D3D11_TEX2D_VPOV { MipSlice: 0 },
+            },
+        };
+        let mut out_view: Option<ID3D11VideoProcessorOutputView> = None;
+        unsafe {
+            video_device.CreateVideoProcessorOutputView(
+                &nv12_texture,
+                &enumerator,
+                &out_desc,
+                Some(&mut out_view),
+            )
+        }
+        .map_err(|e| format!("创建输出视图失败：{e}"))?;
+        let out_view = out_view.ok_or_else(|| "输出视图为空".to_string())?;
+
+        let in_desc = D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC {
+            FourCC: 0,
+            ViewDimension: D3D11_VPIV_DIMENSION_TEXTURE2D,
+            Anonymous: D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC_0 {
+                Texture2D: D3D11_TEX2D_VPIV {
+                    MipSlice: 0,
+                    ArraySlice: 0,
+                },
+            },
+        };
+
+        let mut encoder = NvencDxEncoder::new(
+            device.as_raw() as *mut c_void,
+            out_width,
+            out_height,
+            Codec::H264,
+            bitrate_bps.max(500_000),
+            fps.max(1),
+        )?;
+        encoder.register_texture(nv12_texture.as_raw() as *mut c_void)?;
+        Ok(Self {
+            encoder,
+            out_view,
+            processor,
+            enumerator,
+            _nv12_texture: nv12_texture,
+            video_device,
+            video_context,
+            in_desc,
+            width: out_width,
+            height: out_height,
+        })
+    }
+
+    pub(crate) fn dimensions(&self) -> (u32, u32) {
+        (self.width, self.height)
+    }
+
+    pub(crate) fn encode_texture(
+        &mut self,
+        texture: &ID3D11Texture2D,
+        force_keyframe: bool,
+    ) -> Result<Option<(Vec<u8>, bool)>, String> {
+        let mut in_view: Option<ID3D11VideoProcessorInputView> = None;
+        unsafe {
+            self.video_device.CreateVideoProcessorInputView(
+                texture,
+                &self.enumerator,
+                &self.in_desc,
+                Some(&mut in_view),
+            )
+        }
+        .map_err(|e| format!("创建输入视图失败：{e}"))?;
+        let in_view = in_view.ok_or_else(|| "输入视图为空".to_string())?;
+        let mut stream = D3D11_VIDEO_PROCESSOR_STREAM::default();
+        stream.Enable = TRUE;
+        stream.OutputIndex = 0;
+        stream.InputFrameOrField = 0;
+        stream.pInputSurface = std::mem::ManuallyDrop::new(Some(in_view));
+        unsafe {
+            self.video_context
+                .VideoProcessorBlt(&self.processor, &self.out_view, 0, &[stream])
+        }
+        .map_err(|e| format!("视频处理器转换失败：{e}"))?;
+        if force_keyframe {
+            self.encoder.request_idr();
+        }
+        self.encoder.encode_packet()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::Win32::Foundation::HMODULE;
+    use windows::Win32::Graphics::Direct3D::{
+        D3D_DRIVER_TYPE_HARDWARE, D3D_FEATURE_LEVEL_11_0,
+    };
+
+    /// 真实 NVENC 硬件验收(默认忽略):合成 35 帧纯色 BGRA 纹理,逐帧经 D3D11 VideoProcessor
+    /// 转 NV12 后硬件编码;检查首帧与第 31 帧是带 SPS/PPS 的关键帧、其余是 P 帧。
+    /// 设置 IHUI_NVENC_DUMP_PATH 可把每包 base64 落盘,交给服务端 PyAV 解码端到端验证。
+    #[test]
+    #[ignore = "需要真实 NVIDIA NVENC 硬件与图形桌面,按需手动运行"]
+    fn h264_texture_encoder_emits_keyframes_and_packets() {
+        use base64::Engine;
+        use windows::Win32::Graphics::Direct3D11::{
+            D3D11CreateDevice, D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_SDK_VERSION,
+        };
+
+        unsafe {
+            let mut device: Option<ID3D11Device> = None;
+            let mut context: Option<ID3D11DeviceContext> = None;
+            D3D11CreateDevice(
+                None,
+                D3D_DRIVER_TYPE_HARDWARE,
+                HMODULE::default(),
+                D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+                Some(&[D3D_FEATURE_LEVEL_11_0]),
+                D3D11_SDK_VERSION,
+                Some(&mut device),
+                None,
+                Some(&mut context),
+            )
+            .expect("创建 D3D11 设备");
+            let device = device.expect("D3D11 设备为空");
+            let context = context.expect("D3D11 上下文为空");
+            let width = 320u32;
+            let height = 180u32;
+            let desc = D3D11_TEXTURE2D_DESC {
+                Width: width,
+                Height: height,
+                MipLevels: 1,
+                ArraySize: 1,
+                Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                SampleDesc: DXGI_SAMPLE_DESC {
+                    Count: 1,
+                    Quality: 0,
+                },
+                Usage: D3D11_USAGE_DEFAULT,
+                BindFlags: (D3D11_BIND_SHADER_RESOURCE.0 | D3D11_BIND_RENDER_TARGET.0) as u32,
+                CPUAccessFlags: 0,
+                MiscFlags: 0,
+            };
+            let mut texture: Option<ID3D11Texture2D> = None;
+            device
+                .CreateTexture2D(&desc, None, Some(&mut texture))
+                .expect("创建输入纹理");
+            let texture = texture.expect("输入纹理为空");
+            let resource: ID3D11Resource = texture.cast().expect("转输入资源接口");
+            let mut encoder = H264TextureEncoder::new(
+                &device, &context, width, height, width, height, 3_000_000, 30,
+            )
+            .expect("初始化 H264TextureEncoder 失败");
+            assert_eq!(encoder.dimensions(), (width, height));
+
+            let mut dump = String::new();
+            let mut keyframes = Vec::new();
+            for index in 0..35u32 {
+                let pixels: Vec<u8> = (0..(width * height))
+                    .flat_map(|pixel| {
+                        let base = ((index * 7) % 256) as u8;
+                        [
+                            base.wrapping_add(pixel as u8),
+                            base.wrapping_mul(3),
+                            base.wrapping_add(80),
+                            255,
+                        ]
+                    })
+                    .collect();
+                context.UpdateSubresource(
+                    &resource,
+                    0,
+                    None,
+                    pixels.as_ptr() as *const c_void,
+                    width * 4,
+                    0,
+                );
+                let want_keyframe = index == 0 || index == 30;
+                let (packet, is_keyframe) = encoder
+                    .encode_texture(&texture, want_keyframe)
+                    .expect("硬件编码单帧失败")
+                    .expect("NVENC 未返回码流");
+                assert!(!packet.is_empty(), "第{index}帧码流为空");
+                assert_eq!(is_keyframe, want_keyframe, "第{index}帧关键帧标记不符");
+                if is_keyframe {
+                    keyframes.push(index);
+                }
+                if std::env::var("IHUI_NVENC_DUMP_PATH").is_ok() {
+                    dump.push_str(&format!(
+                        "{{\"width\":{width},\"height\":{height},\"keyframe\":{is_keyframe},\"data\":\"{}\"}}\n",
+                        base64::engine::general_purpose::STANDARD.encode(&packet)
+                    ));
+                }
+            }
+            assert_eq!(keyframes, vec![0, 30]);
+            if let Ok(path) = std::env::var("IHUI_NVENC_DUMP_PATH") {
+                if !path.trim().is_empty() {
+                    std::fs::write(path, dump).expect("写出 NVENC 码流样本");
+                }
+            }
+        }
     }
 }
 
