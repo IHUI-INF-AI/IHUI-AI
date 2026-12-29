@@ -108,7 +108,7 @@ export function LetterChatScreen({
                   disabled={isDeleting}
                   hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'], left: rnSpacing['xs-loose'], right: rnSpacing['xs-loose']}}
                 >
-                  <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
+                  <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
                 </Button>
                 <View style={item.mine ? styles.bubbleMine : styles.bubbleTheirs}>
                   <Text style={item.mine ? styles.bubbleMineText : styles.bubbleTextTheirs}>

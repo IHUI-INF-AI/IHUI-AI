@@ -74,7 +74,7 @@ function CoverPicker({
             accessibilityRole="button"
             accessibilityLabel={t('studyPublish.removeLabel', { label })}
           >
-            <CloseIcon size={ICON_SIZES.sm} color={baseTokens.surface.light} />
+            <CloseIcon size={ICON_SIZES.md} color={baseTokens.surface.light} />
           </Button>
         </View>
       </View>
@@ -133,7 +133,7 @@ function VideoPicker({
             accessibilityRole="button"
             accessibilityLabel={t('studyPublish.removeVideo')}
           >
-            <CloseIcon size={ICON_SIZES.sm} color={baseTokens.surface.light} />
+            <CloseIcon size={ICON_SIZES.md} color={baseTokens.surface.light} />
           </Button>
         </View>
       </View>

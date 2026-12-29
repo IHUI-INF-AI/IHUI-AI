@@ -154,7 +154,7 @@ export function CirclePostScreen({
                   onPress={() => onRemoveImage(img.key)}
                   hitSlop={{ top: rnSpacing.md, bottom: rnSpacing.md, left: rnSpacing.md, right: rnSpacing.md}}
                 >
-                  <X size={ICON_SIZES.sm} color={tk.surface.light} />
+                  <X size={ICON_SIZES.md} color={tk.surface.light} />
                 </Button>
               </View>
             ))}

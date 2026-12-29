@@ -179,7 +179,7 @@ export function MessageInput({
                   accessibilityLabel={t('common.remove')}
                   onPress={() => onRemoveFile(f.id)}
                 >
-                  <CloseIcon size={ICON_SIZES.sm} color={tk.surface.onBrand} />
+                  <CloseIcon size={ICON_SIZES.md} color={tk.surface.onBrand} />
                 </Button>
               </View>
             ))}

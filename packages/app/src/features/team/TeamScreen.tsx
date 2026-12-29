@@ -597,9 +597,9 @@ function TreeNodeRow({
             style={styles.treeArrow}
           >
             {expanded ? (
-              <ChevronDown size={ICON_SIZES.sm} color={iconColor} />
+              <ChevronDown size={ICON_SIZES.md} color={iconColor} />
             ) : (
-              <ChevronRight size={ICON_SIZES.sm} color={iconColor} />
+              <ChevronRight size={ICON_SIZES.md} color={iconColor} />
             )}
           </Button>
         ) : (

@@ -573,7 +573,7 @@ export function MasterScheduleScreen({
                       onPress={openCreate}
                       accessibilityLabel={t('master.schedule.newTask')}
                     >
-                      <Plus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
+                      <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                       <Text style={styles.primaryButtonText}>{t('master.schedule.createNew')}</Text>
                     </Button>
                   ) : null}

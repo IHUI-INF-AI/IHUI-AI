@@ -377,9 +377,9 @@ export function ApiKeysScreen({
                     hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'], left: rnSpacing['xs-loose'], right: rnSpacing['xs-loose']}}
                   >
                     {visible[key.id] ? (
-                      <EyeOff size={ICON_SIZES.sm} color={tk.text.secondary} />
+                      <EyeOff size={ICON_SIZES.md} color={tk.text.secondary} />
                     ) : (
-                      <Eye size={ICON_SIZES.sm} color={tk.text.secondary} />
+                      <Eye size={ICON_SIZES.md} color={tk.text.secondary} />
                     )}
                   </Button>
                   <Button
@@ -390,7 +390,7 @@ export function ApiKeysScreen({
                     onPress={() => onCopy?.(key.key, 'key')}
                     hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'], left: rnSpacing['xs-loose'], right: rnSpacing['xs-loose']}}
                   >
-                    <Copy size={ICON_SIZES.sm} color={tk.text.secondary} />
+                    <Copy size={ICON_SIZES.md} color={tk.text.secondary} />
                   </Button>
                 </View>
                 <View style={styles.chips}>
@@ -428,7 +428,7 @@ export function ApiKeysScreen({
                     disabled={deletingId === key.id}
                   >
                     <View style={styles.trashRow}>
-                      <Trash2 size={ICON_SIZES.sm} color={tk.danger.deepText} />
+                      <Trash2 size={ICON_SIZES.md} color={tk.danger.deepText} />
                       <Text style={styles.dangerLink}>{t('apiKeys.delete')}</Text>
                     </View>
                   </Button>

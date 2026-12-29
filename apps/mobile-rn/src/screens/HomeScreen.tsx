@@ -1829,7 +1829,7 @@ export function HomeScreen() {
 
                       accessibilityLabel={t('home.a11yRemoveMat')}
                     >
-                      <CloseIcon size={ICON_SIZES.sm} color={tokens.text.medium} />
+                      <CloseIcon size={ICON_SIZES.md} color={tokens.text.medium} />
                     </Button>
                   </View>
                 ))}

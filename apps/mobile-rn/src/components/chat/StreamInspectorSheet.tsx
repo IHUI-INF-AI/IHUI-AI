@@ -124,9 +124,9 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
                   accessibilityRole="button"
                 >
                   {on ? (
-                    <Square size={ICON_SIZES.sm} color={tokens.danger.deepText} />
+                    <Square size={ICON_SIZES.md} color={tokens.danger.deepText} />
                   ) : (
-                    <Play size={ICON_SIZES.sm} color={tokens.text.primary} />
+                    <Play size={ICON_SIZES.md} color={tokens.text.primary} />
                   )}
                   <Text style={[styles.actionText, on && styles.actionStopText]}>
                     {t(on ? 'chat.streamInspectorStop' : 'chat.streamInspectorStart')}
@@ -139,7 +139,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
                   onPress={handleExport}
                   accessibilityRole="button"
                 >
-                  <Download size={ICON_SIZES.sm} color={tokens.text.primary} />
+                  <Download size={ICON_SIZES.md} color={tokens.text.primary} />
                   <Text style={styles.actionText}>{t('chat.streamInspectorExport')}</Text>
                 </Button>
                 <Button
@@ -149,7 +149,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
                   onPress={handleClear}
                   accessibilityRole="button"
                 >
-                  <Trash2 size={ICON_SIZES.sm} color={tokens.text.primary} />
+                  <Trash2 size={ICON_SIZES.md} color={tokens.text.primary} />
                   <Text style={styles.actionText}>{t('chat.streamInspectorClear')}</Text>
                 </Button>
               </View>
@@ -250,7 +250,7 @@ function FrameRow({
 
           accessibilityLabel={t('chat.streamInspectorCopyOne')}
         >
-          <Copy size={ICON_SIZES.sm} color={tokens.text.secondary} />
+          <Copy size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Button>
       </Tappable>
       {expanded ? (

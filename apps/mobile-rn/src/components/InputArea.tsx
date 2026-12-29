@@ -521,7 +521,7 @@ export function InputArea({
 
           accessibilityLabel={t('iaa.removeAttach')}
         >
-          <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
+          <X size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Button>
       </View>
     )
@@ -610,7 +610,7 @@ export function InputArea({
 
           accessibilityLabel={t('chat.clearModel')}
         >
-          <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
+          <X size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Button>
       ) : null}
     </View>
@@ -797,7 +797,7 @@ export function InputArea({
                       accessibilityRole="button"
                       accessibilityLabel="清空输入"
                     >
-                      <Brush size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                      <Brush size={ICON_SIZES.md} color={tokens.text.secondary} />
                     </Button>
                   ) : null}
                   {value.length > 0 ? (

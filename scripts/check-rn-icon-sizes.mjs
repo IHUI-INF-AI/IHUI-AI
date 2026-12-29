@@ -23,8 +23,8 @@
  *   C 参数/解构默认值 `size = 数字` 必须红(头像盒等非图标默认值在 ALLOWED_SIZE_DEFAULTS 逐条留痕);
  *   D 变量声明名字含 ICON|GLYPH|QR_SIZE|EMOJI_SIZE|DIAMOND_FONT_SIZE|QR_CLOSE_FONT_SIZE 的常量不得写死数字或取 rnType.*.size;
  *   E 样式键含 Icon|Glyph|Emoji 的 `fontSize` 不得取 rnType.*.size 或数字字面量(Text/emoji 字形也走 token);
- *   F `<Button>` 内图标尺寸按按钮档位收口:mini / icon-3xs → ICON_SIZES.sm(14),
- *     icon-xl → ICON_SIZES.xl(20),其余 → ICON_SIZES.md(16);
+ *   F `<Button>` 内图标尺寸按按钮档位收口:icon-xl → ICON_SIZES.xl(20),
+ *     其余四档(xs/sm/default/lg 与 icon-xs/icon/icon-lg)→ ICON_SIZES.md(16);
  *     顶栏按钮不再允许 ICON_SIZES['4xl'](32),顶栏图标由 H 统一收敛到 NAVBAR_ACTION_GLYPH_PX(24)。
  *   G `<Avatar>` 的 size 是头像盒直径,组件契约允许逻辑 px 数字或 xs/sm/md/lg/xl 档,
  *     不按图标字形尺寸判(避免把头像盒当成 lucide 图标)。
@@ -347,12 +347,7 @@ function scanSource(rel, text) {
     const parentEl = open.parent
     if (!parentEl || !ts.isJsxElement(parentEl)) return
     const btnLabel = sizeAttr || 'default'
-    const expectedIcon =
-      sizeAttr === 'mini' || sizeAttr === 'icon-3xs'
-        ? 'ICON_SIZES.sm'
-        : sizeAttr === 'icon-xl'
-          ? 'ICON_SIZES.xl'
-          : 'ICON_SIZES.md'
+    const expectedIcon = sizeAttr === 'icon-xl' ? 'ICON_SIZES.xl' : 'ICON_SIZES.md'
     const visitChild = (child) => {
       if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) {
         const openNode = ts.isJsxElement(child) ? child.openingElement : child
@@ -374,7 +369,7 @@ function scanSource(rel, text) {
             if (!ok) {
               push(
                 expr,
-                `<Button size="${btnLabel}"> 内图标尺寸 ${txt} 与按钮档位口径不符(mini/icon-3xs→ICON_SIZES.sm,icon-xl→ICON_SIZES.xl,其余→ICON_SIZES.md;顶栏动作走 NAVBAR_ACTION_GLYPH_PX)`,
+                `<Button size="${btnLabel}"> 内图标尺寸 ${txt} 与按钮档位口径不符(icon-xl→ICON_SIZES.xl,其余四档→ICON_SIZES.md;顶栏动作走 NAVBAR_ACTION_GLYPH_PX)`,
               )
             }
           }
@@ -695,8 +690,8 @@ function __test__() {
       want: 1,
     },
     {
-      name: 'Button mini 内图标必须 sm',
-      src: `import { X } from 'lucide-react-native'\nexport const A = () => <Button size="mini"><X size={ICON_SIZES.md} /></Button>`,
+      name: 'Button xs 内图标必须 md',
+      src: `import { X } from 'lucide-react-native'\nexport const A = () => <Button size="xs"><X size={ICON_SIZES.sm} /></Button>`,
       want: 1,
     },
     {
@@ -706,7 +701,7 @@ function __test__() {
     },
     {
       name: 'Button 顶栏旧档 4xl 必须红',
-      src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <Button size="regular"><Plus size={ICON_SIZES['4xl']} /></Button>`,
+      src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <Button size="default"><Plus size={ICON_SIZES['4xl']} /></Button>`,
       want: 1,
     },
     {
@@ -766,12 +761,12 @@ function __test__() {
     },
     {
       name: 'Button 顶栏动作回落 3xl 必须红',
-      src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <Button size="regular"><Plus size={ICON_SIZES['3xl']} /></Button>`,
+      src: `import { Plus } from 'lucide-react-native'\nexport const A = () => <Button size="default"><Plus size={ICON_SIZES['3xl']} /></Button>`,
       want: 1,
     },
     {
-      name: 'Button icon-3xs 内图标取 sm 不红',
-      src: `import { X } from 'lucide-react-native'\nexport const A = () => <Button size="icon-3xs"><X size={ICON_SIZES.sm} /></Button>`,
+      name: 'Button icon-xs 内图标取 md 不红',
+      src: `import { X } from 'lucide-react-native'\nexport const A = () => <Button size="icon-xs"><X size={ICON_SIZES.md} /></Button>`,
       want: 0,
     },
     {
@@ -842,7 +837,7 @@ function main() {
   console.error('❌ 发现未走统一 token 的图标尺寸:')
   for (const v of res.violations) console.error('  ' + v)
   console.error(
-    "改法:交互图标取 ICON_SIZES.*(八档);空态/结果页/二维码等展示图形取 DISPLAY_GLYPH_SIZES.*;emoji 盒取 GLYPH_BOX_SIZES.*;按钮图标 mini→sm、其余→md;顶栏(PageShell.Header 与 NavBar rightAction)统一取 NAVBAR_ACTION_GLYPH_PX(24dp);禁止裸数字/rnGeometry.glyph*/rnType.*.size/ICON_SIZES['4xl'] 顶栏旧档。",
+    "改法:交互图标取 ICON_SIZES.*(八档);空态/结果页/二维码等展示图形取 DISPLAY_GLYPH_SIZES.*;emoji 盒取 GLYPH_BOX_SIZES.*;按钮图标四档统一取 md(icon-xl 取 xl);顶栏(PageShell.Header 与 NavBar rightAction)统一取 NAVBAR_ACTION_GLYPH_PX(24dp);禁止裸数字/rnGeometry.glyph*/rnType.*.size/ICON_SIZES['4xl'] 顶栏旧档。",
   )
   return 1
 }

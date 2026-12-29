@@ -88,7 +88,7 @@ export function MasterTodayBoard({
             hitSlop={8}
             accessibilityLabel={t('master.today.refreshA11y')}
           >
-            <RefreshCw size={ICON_SIZES.sm} color={tk.text.secondary} />
+            <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
           </Button>
         ) : null}
       </View>

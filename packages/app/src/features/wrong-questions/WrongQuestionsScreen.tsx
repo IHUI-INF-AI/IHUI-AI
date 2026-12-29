@@ -260,9 +260,9 @@ export function WrongQuestionsScreen({
                 accessibilityLabel={t('wrongQuestions.aiExplain')}
               >
                 {explainingId === item.questionId ? (
-                  <Loading size={ICON_SIZES.sm} color={tk.text.secondary} />
+                  <Loading size={ICON_SIZES.md} color={tk.text.secondary} />
                 ) : (
-                  <Sparkles size={ICON_SIZES.sm} color={tk.text.secondary} />
+                  <Sparkles size={ICON_SIZES.md} color={tk.text.secondary} />
                 )}
                 <Text style={styles.actionText}>{t('wrongQuestions.aiExplain')}</Text>
               </Button>
@@ -276,9 +276,9 @@ export function WrongQuestionsScreen({
                   accessibilityLabel={t('wrongQuestions.markAsResolved')}
                 >
                   {resolvingId === item.questionId ? (
-                    <Loading size={ICON_SIZES.sm} color={tk.text.secondary} />
+                    <Loading size={ICON_SIZES.md} color={tk.text.secondary} />
                   ) : (
-                    <CheckCircle2 size={ICON_SIZES.sm} color={tk.text.secondary} />
+                    <CheckCircle2 size={ICON_SIZES.md} color={tk.text.secondary} />
                   )}
                   <Text style={styles.actionText}>{t('wrongQuestions.markAsResolved')}</Text>
                 </Button>

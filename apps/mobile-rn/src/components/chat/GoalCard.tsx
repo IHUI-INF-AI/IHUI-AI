@@ -293,7 +293,7 @@ export function GoalCard(props: GoalCardProps) {
                     onPress={saveEditing}
                     accessibilityLabel={t('goalCard.editSave')}
                   >
-                    <Check size={ICON_SIZES.sm} color={tokens.success.deepText} />
+                    <Check size={ICON_SIZES.md} color={tokens.success.deepText} />
                   </Button>
                   <Button
                     variant="icon-muted"
@@ -302,7 +302,7 @@ export function GoalCard(props: GoalCardProps) {
                     onPress={() => setEditing(false)}
                     accessibilityLabel={t('goalCard.editCancel')}
                   >
-                    <X size={ICON_SIZES.sm} color={tokens.text.medium} />
+                    <X size={ICON_SIZES.md} color={tokens.text.medium} />
                   </Button>
                 </>
               ) : (
@@ -314,7 +314,7 @@ export function GoalCard(props: GoalCardProps) {
                     onPress={startEditing}
                     accessibilityLabel={t('goalCard.editAriaLabel')}
                   >
-                    <Pencil size={ICON_SIZES.sm} color={tokens.text.medium} />
+                    <Pencil size={ICON_SIZES.md} color={tokens.text.medium} />
                   </Button>
                   <Button
                     variant="icon-muted"
@@ -324,9 +324,9 @@ export function GoalCard(props: GoalCardProps) {
                     accessibilityLabel={expanded ? t('goalCard.collapse') : t('goalCard.expand')}
                   >
                     {expanded ? (
-                      <ChevronUp size={ICON_SIZES.sm} color={tokens.text.medium} />
+                      <ChevronUp size={ICON_SIZES.md} color={tokens.text.medium} />
                     ) : (
-                      <ChevronDown size={ICON_SIZES.sm} color={tokens.text.medium} />
+                      <ChevronDown size={ICON_SIZES.md} color={tokens.text.medium} />
                     )}
                   </Button>
                 </>
@@ -388,7 +388,7 @@ export function GoalCard(props: GoalCardProps) {
                         onPress={() => props.onRemoveBlocker(index)}
                         accessibilityLabel={t('goalCard.blockerRemove')}
                       >
-                        <X size={ICON_SIZES.sm} color={tokens.text.medium} />
+                        <X size={ICON_SIZES.md} color={tokens.text.medium} />
                       </Button>
                     </View>
                   ))}
@@ -410,7 +410,7 @@ export function GoalCard(props: GoalCardProps) {
                         setBlockerDraft('')
                       }}
                     >
-                      <Plus size={ICON_SIZES.sm} color={tokens.text.primary} />
+                      <Plus size={ICON_SIZES.md} color={tokens.text.primary} />
                       {t('goalCard.blockerAdd')}
                     </Button>
                   </View>
@@ -431,7 +431,7 @@ export function GoalCard(props: GoalCardProps) {
                       disabled={busy !== null}
                       onPress={() => void handleResume()}
                     >
-                      <Play size={ICON_SIZES.sm} color={tokens.text.primary} />
+                      <Play size={ICON_SIZES.md} color={tokens.text.primary} />
                       <Text style={s.actionText}>{t('goalCard.resume')}</Text>
                     </Button>
                   ) : (
@@ -442,7 +442,7 @@ export function GoalCard(props: GoalCardProps) {
                       disabled={busy !== null}
                       onPress={() => void handlePause()}
                     >
-                      <Pause size={ICON_SIZES.sm} color={tokens.text.primary} />
+                      <Pause size={ICON_SIZES.md} color={tokens.text.primary} />
                       <Text style={s.actionText}>{t('goalCard.pause')}</Text>
                     </Button>
                   )}
@@ -452,7 +452,7 @@ export function GoalCard(props: GoalCardProps) {
                     style={s.action}
                     onPress={() => props.onSetStatus('done')}
                   >
-                    <CheckCircle2 size={ICON_SIZES.sm} color={tokens.text.primary} />
+                    <CheckCircle2 size={ICON_SIZES.md} color={tokens.text.primary} />
                     <Text style={s.actionText}>{t('goalCard.done')}</Text>
                   </Button>
                   <Button
@@ -461,7 +461,7 @@ export function GoalCard(props: GoalCardProps) {
                     style={[s.action, s.clearAction]}
                     onPress={props.onClear}
                   >
-                    <Trash2 size={ICON_SIZES.sm} color={tokens.error.onBg} />
+                    <Trash2 size={ICON_SIZES.md} color={tokens.error.onBg} />
                     <Text style={[s.actionText, s.clearText]}>{t('goalCard.clear')}</Text>
                   </Button>
                 </View>

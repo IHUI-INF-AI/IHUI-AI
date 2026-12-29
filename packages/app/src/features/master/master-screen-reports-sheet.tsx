@@ -429,7 +429,7 @@ export function MasterReportsSheet({
               onPress={() => void handleCopyBriefing()}
               accessibilityLabel={t('master.reports.copyBriefingA11y')}
             >
-              <Copy size={ICON_SIZES.sm} color={tk.text.secondary} />
+              <Copy size={ICON_SIZES.md} color={tk.text.secondary} />
               <Text style={styles.headerActionText}>{t('master.reports.copy')}</Text>
             </Button>
           ) : null}
@@ -1061,7 +1061,7 @@ export function MasterReportsSheet({
                   accessibilityLabel={t('master.reports.markAllRead')}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
-                    <CheckCheck size={ICON_SIZES.sm} color={tk.text.secondary} />
+                    <CheckCheck size={ICON_SIZES.md} color={tk.text.secondary} />
                     <Text style={styles.reportActionText}>{t('master.reports.markAllRead')}</Text>
                   </View>
                 </Button>

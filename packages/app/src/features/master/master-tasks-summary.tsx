@@ -50,7 +50,7 @@ export function MasterTasksHeader({
           style={styles.headerAction as ViewStyle}
           accessibilityLabel={t('masterTasks.refresh')}
         >
-          <RefreshCw size={ICON_SIZES.sm} color={tk.text.secondary} />
+          <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
           <Text style={styles.headerActionText}>{t('masterTasks.refresh')}</Text>
         </Button>
       ) : null}

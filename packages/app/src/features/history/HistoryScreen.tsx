@@ -161,7 +161,7 @@ export function HistoryScreen({
                     testID={`history-delete-${item.id}`}
                   >
                     <Trash2
-                      size={ICON_SIZES.sm}
+                      size={ICON_SIZES.md}
                       color={deletingId === item.id ? tk.text.medium : tk.danger.deepText}
                     />
                   </Button>

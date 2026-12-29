@@ -272,7 +272,7 @@ export function MasterTaskCard({
             onPress={() => void onToggle(run)}
           >
             <ChevronDown
-              size={ICON_SIZES.sm}
+              size={ICON_SIZES.md}
               color={tk.text.secondary}
               style={expanded ? styles.rotated : undefined}
             />

@@ -65,7 +65,7 @@ export function InlineAiAsk({
       onPress={onPress ?? (() => void openAiAsk(prompt))}
       style={[styles.wrap, { backgroundColor: master.masterSoft }]}
     >
-      <Sparkles size={ICON_SIZES.sm} color={master.masterGold} />
+      <Sparkles size={ICON_SIZES.md} color={master.masterGold} />
       <Text style={[styles.label, { color: master.masterInk }]}>{label}</Text>
     </Button>
   )

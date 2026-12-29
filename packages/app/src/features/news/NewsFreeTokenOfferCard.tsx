@@ -135,9 +135,9 @@ export function NewsFreeTokenOfferCard({
           >
             <View style={styles.actionRow}>
               {expanded ? (
-                <ChevronDown size={ICON_SIZES.sm} color={tk.text.medium} />
+                <ChevronDown size={ICON_SIZES.md} color={tk.text.medium} />
               ) : (
-                <ChevronRight size={ICON_SIZES.sm} color={tk.text.medium} />
+                <ChevronRight size={ICON_SIZES.md} color={tk.text.medium} />
               )}
               <Text style={styles.meta}>{t('aiNews.freeTokens.offer.officialQuote')}</Text>
             </View>
@@ -164,7 +164,7 @@ export function NewsFreeTokenOfferCard({
                   ? t('aiNews.freeTokens.offer.openClient')
                   : t('aiNews.freeTokens.offer.goClaim')}
               </Text>
-              <ExternalLink size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
+              <ExternalLink size={ICON_SIZES.md} color={tk.brandAccent.deep} />
             </Button>
           ) : null}
           {offer.deepLink && offer.downloadUrl ? (
@@ -188,7 +188,7 @@ export function NewsFreeTokenOfferCard({
                 accessibilityLabel={t('aiNews.freeTokens.offer.agentClaim')}
               >
                 <View style={styles.claimButtonRow}>
-                  <Bot size={ICON_SIZES.sm} color={agentInk} />
+                  <Bot size={ICON_SIZES.md} color={agentInk} />
                   <Text style={[styles.actionText, { color: agentInk }]}>
                     {t('aiNews.freeTokens.offer.agentClaim')}
                   </Text>
@@ -208,11 +208,11 @@ export function NewsFreeTokenOfferCard({
             >
               <View style={styles.claimButtonRow}>
                 {busy ? (
-                  <Loading size={ICON_SIZES.sm} color={claimInk} />
+                  <Loading size={ICON_SIZES.md} color={claimInk} />
                 ) : offer.claimed ? (
-                  <RotateCcw size={ICON_SIZES.sm} color={claimInk} />
+                  <RotateCcw size={ICON_SIZES.md} color={claimInk} />
                 ) : (
-                  <Gift size={ICON_SIZES.sm} color={claimInk} />
+                  <Gift size={ICON_SIZES.md} color={claimInk} />
                 )}
                 <Text style={[styles.actionText, { color: claimInk }]}>
                   {offer.claimed

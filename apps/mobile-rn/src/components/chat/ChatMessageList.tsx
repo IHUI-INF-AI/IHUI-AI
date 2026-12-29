@@ -409,9 +409,9 @@ export function ChatMessageItem({
         accessibilityLabel={item.pinnedAt ? t('chat.unpin') : t('chat.pin')}
       >
         {item.pinnedAt ? (
-          <PinOff size={ICON_SIZES.sm} color={tokens.text.primary} />
+          <PinOff size={ICON_SIZES.md} color={tokens.text.primary} />
         ) : (
-          <Pin size={ICON_SIZES.sm} color={tokens.text.secondary} />
+          <Pin size={ICON_SIZES.md} color={tokens.text.secondary} />
         )}
       </Button>
       <Button
@@ -423,9 +423,9 @@ export function ChatMessageItem({
         accessibilityLabel={item.bookmarkedAt ? t('chat.unbookmark') : t('chat.bookmark')}
       >
         {item.bookmarkedAt ? (
-          <BookmarkCheck size={ICON_SIZES.sm} color={tokens.text.primary} />
+          <BookmarkCheck size={ICON_SIZES.md} color={tokens.text.primary} />
         ) : (
-          <Bookmark size={ICON_SIZES.sm} color={tokens.text.secondary} />
+          <Bookmark size={ICON_SIZES.md} color={tokens.text.secondary} />
         )}
       </Button>
     </>
@@ -504,7 +504,7 @@ export function ChatMessageItem({
                   onPress={retryLastTurn}
                   accessibilityLabel={t('chatAlert.errorRetry')}
                 >
-                  <RefreshCw size={ICON_SIZES.sm} color={tokens.error.onBg} />
+                  <RefreshCw size={ICON_SIZES.md} color={tokens.error.onBg} />
                   <Text style={styles.msgAlertRetryText}>{t('chatAlert.errorRetry')}</Text>
                 </Button>
               ) : null}
@@ -602,7 +602,7 @@ export function ChatMessageItem({
 
                           accessibilityLabel={t('chat.msg.copyCode')}
                         >
-                          <Copy size={ICON_SIZES.sm} color={tokens.gray['200']} />
+                          <Copy size={ICON_SIZES.md} color={tokens.gray['200']} />
                         </Button>
                         <Button
                           variant="ghost"
@@ -702,7 +702,7 @@ export function ChatMessageItem({
 
               accessibilityLabel={t('chat.msg.copy')}
             >
-              <Copy size={ICON_SIZES.sm} color={tokens.text.secondary} />
+              <Copy size={ICON_SIZES.md} color={tokens.text.secondary} />
             </Button>
             {flagButtons}
             {/* 失败轮不给"分享"(它不是内容);复制保留 —— 报错排查要用那段文字 */}
@@ -733,7 +733,7 @@ export function ChatMessageItem({
                 onPress={() => void rateMessage(item.id, 'like')}
                 accessibilityLabel={t('chat.msg.agree')}
               >
-                <ThumbsUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                <ThumbsUp size={ICON_SIZES.md} color={tokens.text.secondary} />
               </Button>
             )}
             {isFailed ? null : (
@@ -745,7 +745,7 @@ export function ChatMessageItem({
                 onPress={() => void rateMessage(item.id, 'dislike')}
                 accessibilityLabel={t('chat.msg.disagree')}
               >
-                <ThumbsDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                <ThumbsDown size={ICON_SIZES.md} color={tokens.text.secondary} />
               </Button>
             )}
           </View>

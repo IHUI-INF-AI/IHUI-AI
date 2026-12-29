@@ -845,7 +845,7 @@ export function ProfileScreen() {
                       accessibilityLabel={t('profile.levelIntro')}
                     >
                       <Text style={styles.levelIntroText}>{t('profile.levelIntro')}</Text>
-                      <ChevronRight size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                      <ChevronRight size={ICON_SIZES.md} color={tokens.text.secondary} />
                     </Button>
                   </View>
                   {showMembershipBenefits ? (
@@ -882,7 +882,7 @@ export function ProfileScreen() {
                           <Text style={styles.membershipUpgradeText}>
                             {t(user?.isVip === 1 ? 'menu.vip' : 'vipTrader.openTitle')}
                           </Text>
-                          <ChevronRight size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                          <ChevronRight size={ICON_SIZES.md} color={tokens.text.secondary} />
                         </Button>
                       </View>
                       <View style={styles.membershipBenefitList}>

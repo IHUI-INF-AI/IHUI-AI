@@ -53,7 +53,7 @@ function MiniButton({
       testID="update-ready-mini"
     >
       <View pointerEvents="none" style={styles.content}>
-        <RotateCw size={ICON_SIZES.sm} color={fg} strokeWidth={mini.iconStroke} />
+        <RotateCw size={ICON_SIZES.md} color={fg} strokeWidth={mini.iconStroke} />
         {!compact && (
           <Text style={[styles.label, { color: fg }]} numberOfLines={1}>
             {label}

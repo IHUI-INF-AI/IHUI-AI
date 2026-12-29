@@ -587,9 +587,9 @@ const FlowNodeCard = memo(function FlowNodeCard({
                 >
                   <View style={cardStyles.copyLabel}>
                     {collapsed ? (
-                      <ChevronDown size={ICON_SIZES.sm} color={metaColor} strokeWidth={1.8} />
+                      <ChevronDown size={ICON_SIZES.md} color={metaColor} strokeWidth={1.8} />
                     ) : (
-                      <ChevronUp size={ICON_SIZES.sm} color={metaColor} strokeWidth={1.8} />
+                      <ChevronUp size={ICON_SIZES.md} color={metaColor} strokeWidth={1.8} />
                     )}
                     <Text style={[cardStyles.actionText, { color: metaColor }]}>
                       {collapsed ? t('chat.msg.expand') : t('chat.msg.collapse')}
@@ -639,9 +639,9 @@ const FlowNodeCard = memo(function FlowNodeCard({
                 >
                   <View style={cardStyles.copyLabel}>
                     {copied ? (
-                      <Check size={ICON_SIZES.sm} color={tk.success.deepText} strokeWidth={2} />
+                      <Check size={ICON_SIZES.md} color={tk.success.deepText} strokeWidth={2} />
                     ) : (
-                      <Copy size={ICON_SIZES.sm} color={metaColor} strokeWidth={1.8} />
+                      <Copy size={ICON_SIZES.md} color={metaColor} strokeWidth={1.8} />
                     )}
                     <Text style={[cardStyles.actionText, { color: metaColor }]}>
                       {copied ? t('chat.flowCanvas.copied') : t('chat.flowCanvas.copy')}
@@ -1374,7 +1374,7 @@ export function ChatFlowCanvas({
               testID="flow-search-close"
               onPress={closeSearchNav}
             >
-              <X size={ICON_SIZES.sm} color={tk.text.secondary} />
+              <X size={ICON_SIZES.md} color={tk.text.secondary} />
             </Button>
           </View>
         </View>
@@ -1583,9 +1583,9 @@ export function ChatFlowCanvas({
                   >
                     <View style={stylesStatic.dirCopyLabel}>
                       {copiedAll ? (
-                        <Check size={ICON_SIZES.sm} color={tk.success.deepText} strokeWidth={2} />
+                        <Check size={ICON_SIZES.md} color={tk.success.deepText} strokeWidth={2} />
                       ) : (
-                        <Copy size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={1.8} />
+                        <Copy size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={1.8} />
                       )}
                       <Text
                         style={[
@@ -1815,7 +1815,7 @@ export function ChatFlowCanvas({
                             >
                               <View style={stylesStatic.dirCopyLabel}>
                                 <Quote
-                                  size={ICON_SIZES.sm}
+                                  size={ICON_SIZES.md}
                                   color={tk.text.secondary}
                                   strokeWidth={1.8}
                                 />
@@ -1840,13 +1840,13 @@ export function ChatFlowCanvas({
                               <View style={stylesStatic.dirCopyLabel}>
                                 {copied ? (
                                   <Check
-                                    size={ICON_SIZES.sm}
+                                    size={ICON_SIZES.md}
                                     color={tk.success.deepText}
                                     strokeWidth={2}
                                   />
                                 ) : (
                                   <Copy
-                                    size={ICON_SIZES.sm}
+                                    size={ICON_SIZES.md}
                                     color={tk.text.secondary}
                                     strokeWidth={1.8}
                                   />

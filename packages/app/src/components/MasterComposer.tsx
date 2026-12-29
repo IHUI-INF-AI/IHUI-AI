@@ -711,7 +711,7 @@ export function MasterComposer({
                     accessibilityRole="button"
                     accessibilityLabel={clearLabel}
                   >
-                    <Brush size={ICON_SIZES.sm} color={tk.text.secondary} />
+                    <Brush size={ICON_SIZES.md} color={tk.text.secondary} />
                   </Button>
                 ) : null}
                 {value.length > 0 ? (

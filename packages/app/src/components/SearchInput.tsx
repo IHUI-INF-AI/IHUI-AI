@@ -424,7 +424,7 @@ export function SearchInput({
             hitSlop={SEARCH_ICON_HIT_SLOP}
             accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
           >
-            <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
+            <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
           </Button>
         ) : (
           <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
@@ -466,7 +466,7 @@ export function SearchInput({
             hitSlop={CLEAR_BUTTON_HIT_SLOP}
             accessibilityLabel={clearAriaLabel}
           >
-            <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
+            <X size={ICON_SIZES.md} color={tokens.text.secondary} />
           </Button>
         ) : null}
 
@@ -504,7 +504,7 @@ export function SearchInput({
               hitSlop={SEARCH_ICON_HIT_SLOP}
               accessibilityLabel={accessibilityLabel ?? placeholder ?? '搜索'}
             >
-              <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
+              <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
             </Button>
           ) : null}
 
@@ -539,7 +539,7 @@ export function SearchInput({
               hitSlop={CLEAR_BUTTON_HIT_SLOP}
               accessibilityLabel={clearAriaLabel}
             >
-              <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
+              <X size={ICON_SIZES.md} color={tokens.text.secondary} />
             </Button>
           ) : null}
 

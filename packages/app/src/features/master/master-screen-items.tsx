@@ -239,7 +239,7 @@ export function MasterSessionRow({
 
           accessibilityLabel={t('master.items.deleteSessionA11y', { title: item.title })}
         >
-          <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
+          <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
         </Button>
       ) : null}
     </Tappable>
@@ -351,7 +351,7 @@ export function MasterAgentRow({
                 onPress={() => onOpenAgentChat?.(definitionId ?? '', item.name)}
                 accessibilityLabel={t('master.items.chatA11y', { name: item.name })}
               >
-                <MessageSquare size={ICON_SIZES.sm} color={tk.text.secondary} />
+                <MessageSquare size={ICON_SIZES.md} color={tk.text.secondary} />
                 <Text style={styles.agentActionText}>{t('master.items.chat')}</Text>
               </Button>
             ) : null}
@@ -374,7 +374,7 @@ export function MasterAgentRow({
                 onPress={() => onEditDefinition(definitionId ?? '')}
                 accessibilityLabel={t('master.items.editPromptA11y', { name: item.name })}
               >
-                <Pencil size={ICON_SIZES.sm} color={tk.text.secondary} />
+                <Pencil size={ICON_SIZES.md} color={tk.text.secondary} />
                 <Text style={styles.agentActionText}>{t('master.items.editPrompt')}</Text>
               </Button>
             ) : null}

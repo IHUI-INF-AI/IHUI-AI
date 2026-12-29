@@ -511,7 +511,7 @@ export function WorkflowDetailScreen({
                         disabled={busy}
                         onPress={() => void runAction(() => onCancelInstance(i.id))}
                       >
-                        <Square size={ICON_SIZES.sm} color={tk.warning.amberText} strokeWidth={2} />
+                        <Square size={ICON_SIZES.md} color={tk.warning.amberText} strokeWidth={2} />
                         <Text style={[styles.linkBtnText, { color: tk.warning.amberText }]}>
                           {t('workflowsPage.cancelAction')}
                         </Text>

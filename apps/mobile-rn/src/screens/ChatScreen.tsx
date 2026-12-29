@@ -3610,7 +3610,7 @@ export function ChatScreen() {
                 style={styles.materialCardClose}
                 accessibilityLabel={t('chat.matDeleteA11y')}
               >
-                <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                <X size={ICON_SIZES.md} color={tokens.text.secondary} />
               </Button>
               <Text style={styles.materialCardTitle} numberOfLines={1}>
                 {card.title}
@@ -3643,7 +3643,7 @@ export function ChatScreen() {
                 style={styles.imgsListClose}
                 accessibilityLabel={t('chat.imageDelete')}
               >
-                <X size={ICON_SIZES.sm} color={tokens.surface.light} />
+                <X size={ICON_SIZES.md} color={tokens.surface.light} />
               </Button>
             </View>
           ))}

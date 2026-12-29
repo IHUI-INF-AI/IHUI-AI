@@ -334,9 +334,9 @@ export function ModelRecordScreen({
                         style={styles.copyBtn}
                       >
                         {copied ? (
-                          <Check size={ICON_SIZES.sm} color={tk.success.deep} />
+                          <Check size={ICON_SIZES.md} color={tk.success.deep} />
                         ) : (
-                          <Copy size={ICON_SIZES.sm} color={tk.text.medium} />
+                          <Copy size={ICON_SIZES.md} color={tk.text.medium} />
                         )}
                         <Text style={[styles.copyText, copied ? styles.copyTextDone : null]}>
                           {copied ? t('modelRecord.copied') : t('modelRecord.copy')}
@@ -355,7 +355,7 @@ export function ModelRecordScreen({
                           accessibilityLabel={t('modelRecord.source')}
                           style={styles.sourceBtn}
                         >
-                          <ExternalLink size={ICON_SIZES.sm} color={tk.text.medium} />
+                          <ExternalLink size={ICON_SIZES.md} color={tk.text.medium} />
                           <Text style={styles.sourceText}>{t('modelRecord.source')}</Text>
                         </Button>
                       ) : null}

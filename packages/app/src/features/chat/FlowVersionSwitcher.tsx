@@ -67,7 +67,7 @@ export function FlowVersionSwitcher({
           <Text style={[styles.triggerText, { color: tk.text.secondary }]}>
             {info.index + 1}/{info.total}
           </Text>
-          <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={1.8} />
+          <ChevronDown size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={1.8} />
         </View>
       </Button>
       <AppModal visible={open} variant="fade" onRequestClose={() => setOpen(false)}>

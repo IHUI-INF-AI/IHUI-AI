@@ -381,7 +381,7 @@ function LinkText({
       }}
       accessibilityLabel={label ?? url}
     >
-      <ExternalLink size={ICON_SIZES.sm} color={tk.brandAccent.deep} strokeWidth={2} />
+      <ExternalLink size={ICON_SIZES.md} color={tk.brandAccent.deep} strokeWidth={2} />
       <Text style={styles.linkText} numberOfLines={2}>
         {label ?? url}
       </Text>

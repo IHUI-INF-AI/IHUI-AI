@@ -117,7 +117,7 @@ export function CartScreen({
             accessibilityLabel="-"
           >
             <Minus
-              size={ICON_SIZES.sm}
+              size={ICON_SIZES.md}
               color={item.quantity <= 1 ? tk.text.secondary : tk.text.secondary}
             />
           </Button>
@@ -130,7 +130,7 @@ export function CartScreen({
 
             accessibilityLabel="+"
           >
-            <Plus size={ICON_SIZES.sm} color={tk.text.secondary} />
+            <Plus size={ICON_SIZES.md} color={tk.text.secondary} />
           </Button>
         </View>
       </View>

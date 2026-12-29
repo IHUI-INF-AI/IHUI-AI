@@ -461,7 +461,7 @@ export function LlmSettingsScreen({
                           onPress={() => onAddModel(p)}
                           style={styles.linkBtn}
                         >
-                          <Plus size={ICON_SIZES.sm} color={tk.brand.cta} />
+                          <Plus size={ICON_SIZES.md} color={tk.brand.cta} />
                           <Text style={styles.linkText}>{t('llmSettings.v2.addModel')}</Text>
                         </Button>
                       ) : null}

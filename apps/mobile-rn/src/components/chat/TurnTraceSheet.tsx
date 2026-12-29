@@ -125,7 +125,7 @@ export function TurnTraceSheet({
                 accessibilityRole="button"
                 accessibilityLabel={t('chat.streamInspectorOpen')}
               >
-                <Activity size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                <Activity size={ICON_SIZES.md} color={tokens.text.secondary} />
                 <Text style={styles.inspectorText}>{t('chat.streamInspectorOpen')}</Text>
               </Button>
             ) : null}

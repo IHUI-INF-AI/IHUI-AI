@@ -200,7 +200,7 @@ export function QueueInteractionBar({
                         onReorder?.(index, index - 1)
                       }}
                     >
-                      <ChevronUp size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                      <ChevronUp size={ICON_SIZES.md} color={tokens.text.secondary} />
                     </Button>
                     <Button
                       variant="icon-muted"
@@ -224,7 +224,7 @@ export function QueueInteractionBar({
                         onReorder?.(index, index + 1)
                       }}
                     >
-                      <ChevronDown size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                      <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
                     </Button>
                   </>
                 ) : null}
@@ -287,7 +287,7 @@ export function QueueInteractionBar({
                           : setDeniedHint({ action: 'undo', reason: 'emptyQueue' })
                       }
                     >
-                      <Undo2 size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                      <Undo2 size={ICON_SIZES.md} color={tokens.text.secondary} />
                     </Button>
                     <Button
                       variant="icon-muted"
@@ -296,7 +296,7 @@ export function QueueInteractionBar({
                       testID={`queue-op-edit-${item.id}`}
                       onPress={() => startEdit(item.id, item.text)}
                     >
-                      <Pencil size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                      <Pencil size={ICON_SIZES.md} color={tokens.text.secondary} />
                     </Button>
                   </>
                 )}

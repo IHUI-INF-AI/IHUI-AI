@@ -162,7 +162,7 @@ export function MasterAgentsSheet({
                 onPress={onCreate}
                 accessibilityLabel={createAgentLabel}
               >
-                <Plus size={ICON_SIZES.sm} color={tk.text.secondary} />
+                <Plus size={ICON_SIZES.md} color={tk.text.secondary} />
                 <Text style={styles.headerActionText}>{createAgentLabel}</Text>
               </Button>
             ) : null}

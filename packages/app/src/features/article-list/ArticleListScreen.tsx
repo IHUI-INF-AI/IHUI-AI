@@ -457,9 +457,9 @@ export function ArticleListScreen({
                             : t('aiNewsFeed.expandCoverage')}
                         </Text>
                         {isStoryExpanded ? (
-                          <ChevronUp size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
+                          <ChevronUp size={ICON_SIZES.md} color={tk.brandAccent.deep} />
                         ) : (
-                          <ChevronDown size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
+                          <ChevronDown size={ICON_SIZES.md} color={tk.brandAccent.deep} />
                         )}
                       </Button>
                     </View>

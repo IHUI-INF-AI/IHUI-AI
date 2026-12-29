@@ -416,7 +416,7 @@ function SwipeableConversationItem({
             accessibilityLabel={`${item.favorited ? t('drawer.collected') : t('drawer.collect')} ${item.title}`}
           >
             <Star
-              size={ICON_SIZES.sm}
+              size={ICON_SIZES.md}
               color={tokens.surface.light}
               fill={item.favorited ? tokens.surface.light : 'transparent'}
             />
@@ -439,7 +439,7 @@ function SwipeableConversationItem({
             onPress={() => onDelete(item.id)}
             accessibilityLabel={`${t(drawerActionKey('delete'))} ${item.title}`}
           >
-            <Trash2 size={ICON_SIZES.sm} color={tokens.surface.light} />
+            <Trash2 size={ICON_SIZES.md} color={tokens.surface.light} />
             <Text style={styles.swipeBtnText}>{t('drawer.delete')}</Text>
           </Button>
         </View>
@@ -1441,9 +1441,9 @@ export function Drawer(props: DrawerProps) {
                             hitSlop={8}
                           >
                             {historySearchOpen ? (
-                              <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                              <X size={ICON_SIZES.md} color={tokens.text.secondary} />
                             ) : (
-                              <Search size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                              <Search size={ICON_SIZES.md} color={tokens.text.secondary} />
                             )}
                           </Button>
                           <Button
@@ -1458,7 +1458,7 @@ export function Drawer(props: DrawerProps) {
                             hitSlop={8}
                           >
                             <ListChecks
-                              size={ICON_SIZES.sm}
+                              size={ICON_SIZES.md}
                               color={batchMode ? tokens.brand.DEFAULT : tokens.text.secondary}
                             />
                           </Button>
@@ -1477,7 +1477,7 @@ export function Drawer(props: DrawerProps) {
                             hitSlop={8}
                           >
                             <ArrowUpDown
-                              size={ICON_SIZES.sm}
+                              size={ICON_SIZES.md}
                               color={
                                 historyNewestFirst ? tokens.text.secondary : tokens.brand.DEFAULT
                               }
@@ -1750,9 +1750,9 @@ export function Drawer(props: DrawerProps) {
                           </Text>
                           <View style={{ marginLeft: 'auto' }}>
                             {customOpen ? (
-                              <ChevronDown size={ICON_SIZES.sm} color={tokens.text.medium} />
+                              <ChevronDown size={ICON_SIZES.md} color={tokens.text.medium} />
                             ) : (
-                              <ChevronRight size={ICON_SIZES.sm} color={tokens.text.medium} />
+                              <ChevronRight size={ICON_SIZES.md} color={tokens.text.medium} />
                             )}
                           </View>
                         </Button>
@@ -1764,7 +1764,7 @@ export function Drawer(props: DrawerProps) {
                           accessibilityLabel={t('drawer.customEmptyHint')}
                           hitSlop={8}
                         >
-                          <Plus size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                          <Plus size={ICON_SIZES.md} color={tokens.text.secondary} />
                         </Button>
                       </View>
                       {customOpen ? (
@@ -1781,7 +1781,7 @@ export function Drawer(props: DrawerProps) {
                             justifyContent: 'flex-start',
                           }}
                         >
-                          <Plus size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                          <Plus size={ICON_SIZES.md} color={tokens.text.secondary} />
                           <Text
                             numberOfLines={1}
                             style={{

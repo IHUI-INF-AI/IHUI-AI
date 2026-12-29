@@ -123,7 +123,7 @@ export function MasterApprovalsScreen({
             accessibilityRole="button"
             accessibilityLabel={t('masterApprovals.refresh')}
           >
-            <RefreshCw size={ICON_SIZES.sm} color={tk.text.secondary} />
+            <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
             <Text style={styles.headerActionText}>{t('masterApprovals.refresh')}</Text>
           </Button>
         ) : null}

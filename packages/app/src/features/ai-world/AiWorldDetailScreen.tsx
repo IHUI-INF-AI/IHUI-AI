@@ -171,7 +171,7 @@ export function AiWorldDetailScreen({
                 onPress={onToggleFavorite}
               >
                 <Star
-                  size={ICON_SIZES.sm}
+                  size={ICON_SIZES.md}
                   color={favorited ? tk.brand.ctaForeground : tk.text.secondary}
                   strokeWidth={2}
                 />

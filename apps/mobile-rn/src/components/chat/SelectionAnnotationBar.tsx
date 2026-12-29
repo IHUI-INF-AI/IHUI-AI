@@ -127,7 +127,7 @@ export function SelectionAnnotationBar({
           accessibilityRole="button"
           accessibilityLabel={t('selectionAnnotations.hoverHint')}
         >
-          <MessageSquarePlus size={ICON_SIZES.sm} color={tokens.text.secondary} />
+          <MessageSquarePlus size={ICON_SIZES.md} color={tokens.text.secondary} />
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{annotations.length}</Text>
           </View>
@@ -185,7 +185,7 @@ export function SelectionAnnotationBar({
 
                     accessibilityLabel={t('selectionAnnotations.removeOne')}
                   >
-                    <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
+                    <X size={ICON_SIZES.md} color={tokens.text.secondary} />
                   </Button>
                 </View>
               </View>

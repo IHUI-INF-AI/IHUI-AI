@@ -279,7 +279,7 @@ export function AgentTeamsScreen({
                   accessibilityLabel={`${member.label} ${t('common.remove')}`}
                   onPress={() => onRemoveMember(member)}
                 >
-                  <X size={ICON_SIZES.sm} color={tk.text.secondary} strokeWidth={2} />
+                  <X size={ICON_SIZES.md} color={tk.text.secondary} strokeWidth={2} />
                 </Button>
               )}
             </View>

@@ -100,7 +100,7 @@ export function FreeAiScreen({
                 accessibilityLabel={t(`freeAi.${path.linkLabelKey}`)}
               >
                 <Text style={styles.linkText}>{t(`freeAi.${path.linkLabelKey}`)}</Text>
-                <ExternalLink size={ICON_SIZES.sm} color={tk.brand.cta} />
+                <ExternalLink size={ICON_SIZES.md} color={tk.brand.cta} />
               </Button>
 
               <View style={styles.afterRow}>
@@ -142,7 +142,7 @@ export function FreeAiScreen({
           onPress={onOpenSettings}
           accessibilityLabel={t('freeAi.radarTitle')}
         >
-          <Settings size={ICON_SIZES.sm} color={tk.text.medium} />
+          <Settings size={ICON_SIZES.md} color={tk.text.medium} />
           <Text style={styles.radarLinkText}>{t('freeAi.radarTitle')}</Text>
         </Button>
       </ScrollView>

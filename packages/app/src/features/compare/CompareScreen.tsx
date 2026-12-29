@@ -173,7 +173,7 @@ function CompareDetail({
       </View>
 
       <Button variant="ghost" size="xs" className="self-start" onPress={onPickOther}>
-        <ChevronLeft size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
+        <ChevronLeft size={ICON_SIZES.md} color={tk.brandAccent.deep} />
         <Text style={styles.backText}>{t('comparePage.pickOther')}</Text>
       </Button>
     </>

@@ -220,9 +220,9 @@ export function ShareLandingScreen({
                 >
                   <Text style={styles.thinkingLabel}>{t('share.creation.thinkingProcess')}</Text>
                   {thinkingOpen ? (
-                    <ChevronDown size={ICON_SIZES.sm} color={tk.text.secondary} />
+                    <ChevronDown size={ICON_SIZES.md} color={tk.text.secondary} />
                   ) : (
-                    <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
+                    <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
                   )}
                 </Button>
                 {thinkingOpen ? <Text style={styles.thinkingText}>{answer.thinking}</Text> : null}

@@ -57,9 +57,9 @@ function CodeBlock({
             accessibilityLabel={t('master.messageContent.copyCode')}
           >
             {copied ? (
-              <Check size={ICON_SIZES.sm} color={tk.text.secondary} />
+              <Check size={ICON_SIZES.md} color={tk.text.secondary} />
             ) : (
-              <Copy size={ICON_SIZES.sm} color={tk.text.secondary} />
+              <Copy size={ICON_SIZES.md} color={tk.text.secondary} />
             )}
           </Button>
         ) : null}

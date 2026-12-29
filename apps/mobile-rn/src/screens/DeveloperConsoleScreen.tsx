@@ -649,7 +649,7 @@ export function DeveloperConsoleScreen() {
                       <Text style={{ color: tk.brand.DEFAULT, fontSize: rnType.caption.size }}>
                         打开
                       </Text>
-                      <ChevronRight size={ICON_SIZES.sm} color={tk.brand.DEFAULT} />
+                      <ChevronRight size={ICON_SIZES.md} color={tk.brand.DEFAULT} />
                     </View>
                   </Button>
                 ) : null}

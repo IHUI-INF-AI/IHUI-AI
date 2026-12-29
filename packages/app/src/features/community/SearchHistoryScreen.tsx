@@ -131,9 +131,9 @@ export function SearchHistoryScreen({
                   hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm}}
                 >
                   {deletingId === item.id ? (
-                    <Loading size={ICON_SIZES.sm} color={tk.text.secondary} />
+                    <Loading size={ICON_SIZES.md} color={tk.text.secondary} />
                   ) : (
-                    <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
+                    <Trash2 size={ICON_SIZES.md} color={tk.text.secondary} />
                   )}
                 </Button>
               </View>

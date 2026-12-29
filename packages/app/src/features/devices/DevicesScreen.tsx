@@ -450,13 +450,13 @@ export function DevicesScreen({
                       disabled={delegating !== null}
                     >
                       <View style={styles.actionRow}>
-                        <Send size={ICON_SIZES.sm} color={tk.text.primary} />
+                        <Send size={ICON_SIZES.md} color={tk.text.primary} />
                         <Text style={styles.link}>{t('devices.delegate')}</Text>
                       </View>
                     </Button>
                     <Button variant="ghost" size="xs" onPress={() => void toggleTasks(device.id)}>
                       <View style={styles.actionRow}>
-                        <ClipboardList size={ICON_SIZES.sm} color={tk.text.primary} />
+                        <ClipboardList size={ICON_SIZES.md} color={tk.text.primary} />
                         <Text style={styles.link}>{t('devices.tasks')}</Text>
                       </View>
                     </Button>
@@ -467,7 +467,7 @@ export function DevicesScreen({
                       disabled={revoking === device.id}
                     >
                       <View style={styles.actionRow}>
-                        <Trash2 size={ICON_SIZES.sm} color={tk.danger.DEFAULT} />
+                        <Trash2 size={ICON_SIZES.md} color={tk.danger.DEFAULT} />
                         <Text style={styles.dangerLink}>{t('devices.revoke')}</Text>
                       </View>
                     </Button>
@@ -667,7 +667,7 @@ export function DevicesScreen({
                                         }}
                                       >
                                         <View style={styles.actionRow}>
-                                          <Check size={ICON_SIZES.sm} color={tk.text.primary} />
+                                          <Check size={ICON_SIZES.md} color={tk.text.primary} />
                                           <Text style={styles.link}>
                                             {t('devices.diffAcceptSelected', {
                                               count: review.files.filter(
@@ -684,7 +684,7 @@ export function DevicesScreen({
                                       >
                                         <View style={styles.actionRow}>
                                           <XCircle
-                                            size={ICON_SIZES.sm}
+                                            size={ICON_SIZES.md}
                                             color={tk.danger.deepText}
                                           />
                                           <Text style={styles.dangerLink}>
@@ -701,7 +701,7 @@ export function DevicesScreen({
                                     onPress={() => void onApproval(task)}
                                   >
                                     <View style={styles.actionRow}>
-                                      <ClipboardList size={ICON_SIZES.sm} color={tk.text.primary} />
+                                      <ClipboardList size={ICON_SIZES.md} color={tk.text.primary} />
                                       <Text style={styles.link}>{t('devices.diffReviewOpen')}</Text>
                                     </View>
                                   </Button>
@@ -714,7 +714,7 @@ export function DevicesScreen({
                                     onPress={() => void onApproval(task)}
                                   >
                                     <View style={styles.actionRow}>
-                                      <ClipboardList size={ICON_SIZES.sm} color={tk.text.primary} />
+                                      <ClipboardList size={ICON_SIZES.md} color={tk.text.primary} />
                                       <Text style={styles.link}>{t('devices.approvalView')}</Text>
                                     </View>
                                   </Button>
@@ -724,7 +724,7 @@ export function DevicesScreen({
                                     onPress={() => void onApproval(task, 'approved')}
                                   >
                                     <View style={styles.actionRow}>
-                                      <Check size={ICON_SIZES.sm} color={tk.text.primary} />
+                                      <Check size={ICON_SIZES.md} color={tk.text.primary} />
                                       <Text style={styles.link}>
                                         {t('devices.approvalApprove')}
                                       </Text>
@@ -736,7 +736,7 @@ export function DevicesScreen({
                                     onPress={() => void onApproval(task, 'rejected')}
                                   >
                                     <View style={styles.actionRow}>
-                                      <XCircle size={ICON_SIZES.sm} color={tk.text.primary} />
+                                      <XCircle size={ICON_SIZES.md} color={tk.text.primary} />
                                       <Text style={styles.link}>{t('devices.approvalReject')}</Text>
                                     </View>
                                   </Button>
@@ -751,7 +751,7 @@ export function DevicesScreen({
                                 onPress={() => void onTaskAction(task.id, 'cancel')}
                               >
                                 <View style={styles.actionRow}>
-                                  <XCircle size={ICON_SIZES.sm} color={tk.text.primary} />
+                                  <XCircle size={ICON_SIZES.md} color={tk.text.primary} />
                                   <Text style={styles.link}>{t('devices.taskCancel')}</Text>
                                 </View>
                               </Button>
@@ -762,7 +762,7 @@ export function DevicesScreen({
                                 onPress={() => void onTaskAction(task.id, 'retry')}
                               >
                                 <View style={styles.actionRow}>
-                                  <RotateCcw size={ICON_SIZES.sm} color={tk.text.primary} />
+                                  <RotateCcw size={ICON_SIZES.md} color={tk.text.primary} />
                                   <Text style={styles.link}>{t('devices.retry')}</Text>
                                 </View>
                               </Button>
