@@ -113,4 +113,17 @@ describe('remote-quality-controller 自适应画质策略', () => {
     // 手动选档仍可切回高清
     expect(lockRemoteQuality(lowered, 'hd').current).toBe('hd')
   })
+
+  it('floor=uhd 时持续低帧与高 RTT 都不再自动降档，手动选档不受影响', () => {
+    let state = createRemoteQualityState('uhd', 'uhd', false, 'uhd')
+    for (const t of [1000, 2000, 3000, 4000]) {
+      const out = evaluateRemoteQuality(state, { fps: 40, rttMs: 900 }, t)
+      expect(out.action).toBe('none')
+      expect(out.key).toBe('uhd')
+      state = out.state
+    }
+    expect(state.current).toBe('uhd')
+    expect(state.ceiling).toBe('uhd')
+    expect(lockRemoteQuality(state, 'hd').current).toBe('hd')
+  })
 })

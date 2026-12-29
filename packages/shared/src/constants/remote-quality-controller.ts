@@ -28,6 +28,8 @@ export interface RemoteQualitySample {
 export interface RemoteQualityState {
   current: RemoteQualityTier
   ceiling: RemoteQualityTier
+  /** 自动降档的下限（默认 smooth）；Web 默认 1080p60 可传 uhd 防止清晰度被自动降到 720p/540p。 */
+  floor?: RemoteQualityTier
   manual: boolean
   lowStreak: number
   highStreak: number
@@ -48,12 +50,15 @@ export function createRemoteQualityState(
   initial: RemoteQualityTier = 'smooth',
   ceiling: RemoteQualityTier = 'hd',
   manual = false,
+  floor: RemoteQualityTier = 'smooth',
 ): RemoteQualityState {
   const start = tierIndex(initial) >= 0 ? initial : 'smooth'
   const cap = tierIndex(ceiling) >= 0 ? ceiling : 'hd'
+  const min = tierIndex(floor) >= 0 ? floor : 'smooth'
   return {
     current: start,
     ceiling: cap,
+    floor: tierIndex(min) > tierIndex(cap) ? cap : min,
     manual,
     lowStreak: 0,
     highStreak: 0,
@@ -98,7 +103,9 @@ export function evaluateRemoteQuality(
     const lowStreak = state.lowStreak + 1
     const highStreak = 0
     const idx = tierIndex(state.current)
-    if (lowStreak >= REMOTE_QUALITY_DOWNGRADE_STREAK && idx > 0 && !cooling) {
+    const floorIdx = tierIndex(state.floor ?? 'smooth')
+    const minIdx = floorIdx >= 0 ? floorIdx : 0
+    if (lowStreak >= REMOTE_QUALITY_DOWNGRADE_STREAK && idx > minIdx && !cooling) {
       const key = REMOTE_QUALITY_LADDER[idx - 1] ?? state.current
       return {
         // 降档后把自动上限钉在降下来的这一档：60 帧优先，避免 8 秒冷却一过又升回

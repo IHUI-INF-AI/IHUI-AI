@@ -70,11 +70,12 @@ export default function RemotePage() {
   const [stats, setStats] = React.useState<RemoteStats>({ fps: 0, kbps: 0, width: 0, height: 0 })
   const [latency, setLatency] = React.useState<number | null>(null)
   // 画质 / 多屏 / 剪贴板 / 文件传输：入口在会话工具条与悬浮球面板
-  // 默认直接给 1080p60 超清（8Mbps），不再从 540p 流畅档慢慢爬档；
-  // 网络撑不住时仍由自动画质控制器降到高清/流畅，所有档位保持 60 帧。
+  // 默认直接给 1080p60 超清（8Mbps），不再从 540p 流畅档慢慢爬档；桌面端把超清档
+  // 设为自动降档的下限，网络的短时抖动只影响瞬时帧，不再把清晰度降到 720p/540p。
   const [quality, setQuality] = React.useState<QualityKey>('uhd')
-  // 自动画质从超清档起步、上限超清档；用户手动选档后锁定为手动，不再自动覆盖。
-  const qualityAutoRef = React.useRef(createRemoteQualityState('uhd', 'uhd'))
+  // 自动画质从超清档起步、上限与下限都为超清档（2026-12-30 李总反馈「差太远」后收口，
+  // 修复 RTT 抖动/起播低帧触发自动降档后永久钉在 540p 的问题）；用户手动选档仍锁定为手动。
+  const qualityAutoRef = React.useRef(createRemoteQualityState('uhd', 'uhd', false, 'uhd'))
   // 起播预热与自动评估节拍：前 6 秒统计窗里混有连接前的 0 帧读数，绝不能拿来降档，
   // 否则默认 1080p60 会在刚出画面时被误判成「低帧」永久降到 720p。latency 与 stats
   // 分开到达，评估也只允许每秒一次，避免同一秒内连记两个低帧窗口。
