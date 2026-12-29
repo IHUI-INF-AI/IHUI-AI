@@ -105,6 +105,7 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
   }
 
   const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.nativeEvent.isComposing) return
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
       event.preventDefault()
       event.stopPropagation()
@@ -223,6 +224,7 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
               aria-label="节点文案"
               value={node.text}
               onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return
                 if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.altKey) {
                   event.preventDefault()
                   addChildAndFocus(node.id)

@@ -141,6 +141,7 @@ export function BitableEditPanel({
   }
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.nativeEvent.isComposing) return
     const mod = event.metaKey || event.ctrlKey
     if (!mod) return
     const key = event.key.toLowerCase()

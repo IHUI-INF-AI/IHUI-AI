@@ -2709,6 +2709,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
   const handleRootKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.nativeEvent.isComposing) return
       const mod = event.metaKey || event.ctrlKey
       const key = event.key.toLowerCase()
       if (mod && key === 'z') {
@@ -3611,6 +3612,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
   }
 
   const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.nativeEvent.isComposing) return
     const mod = event.metaKey || event.ctrlKey
     const key = event.key.toLowerCase()
     if (mod && key === 's') {

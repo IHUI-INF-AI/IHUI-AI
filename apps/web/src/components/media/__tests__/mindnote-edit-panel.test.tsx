@@ -32,6 +32,9 @@ describe('MindNoteEditPanel 键盘大纲交互', () => {
     const first = (await screen.findAllByLabelText('节点文案'))[1] as HTMLInputElement
     expect(first.value).toBe('第一项')
 
+    fireEvent.keyDown(first, { key: 'Enter', isComposing: true })
+    expect(screen.getAllByLabelText('节点文案')).toHaveLength(2)
+
     fireEvent.keyDown(first, { key: 'Enter' })
     await waitFor(() => expect(screen.getAllByLabelText('节点文案')).toHaveLength(3))
     const inputs = screen.getAllByLabelText('节点文案') as HTMLInputElement[]

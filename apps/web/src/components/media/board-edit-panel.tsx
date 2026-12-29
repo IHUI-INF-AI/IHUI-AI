@@ -152,6 +152,7 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
   }
 
   const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.nativeEvent.isComposing) return
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
       event.preventDefault()
       event.stopPropagation()

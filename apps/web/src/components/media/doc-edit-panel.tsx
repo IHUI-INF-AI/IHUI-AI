@@ -786,6 +786,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
 
   const handleRootKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.nativeEvent.isComposing) return
       const mod = event.metaKey || event.ctrlKey
       if (!mod) return
       const key = event.key.toLowerCase()
@@ -2308,6 +2309,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
   )
 
   const handleSaveShortcut = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.nativeEvent.isComposing) return
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
       event.preventDefault()
       event.stopPropagation()

@@ -3789,6 +3789,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
   })
 
   const handleRootKeyDownWithSave = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.nativeEvent.isComposing) return
     const mod = event.metaKey || event.ctrlKey
     const key = event.key.toLowerCase()
     if (mod && key === 'f') {
