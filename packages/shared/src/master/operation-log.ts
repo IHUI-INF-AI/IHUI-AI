@@ -21,6 +21,15 @@ export const MASTER_AUDIT_FILTERS: ReadonlyArray<{ key: MasterAuditFilterKey; la
   { key: 'rollback', label: '恢复与回滚' },
 ]
 
+/** 操作记录筛选类别的当前语言名称；缺词条/未传翻译器回落规范中文。 */
+export function auditFilterLabel(key: MasterAuditFilterKey, t?: MasterTextFn | null): string {
+  const fallback = MASTER_AUDIT_FILTERS.find((item) => item.key === key)?.label ?? key
+  if (!t) return fallback
+  const fullKey = `master.opsLog.filter.${key}`
+  const out = t(fullKey)
+  return typeof out === 'string' && out.length > 0 && out !== fullKey ? out : fallback
+}
+
 export interface MasterServerAuditEntry {
   id: string
   action: string
@@ -95,7 +104,9 @@ export function summarizeMasterAudit(entry: MasterServerAuditEntry, t?: MasterTe
   const parts: string[] = []
   if (entry.changeSummary) parts.push(entry.changeSummary)
   if (entry.fromVersion !== null && entry.toVersion !== null) {
-    parts.push(tr('master.shared.opsVersionRange', { from: entry.fromVersion, to: entry.toVersion }))
+    parts.push(
+      tr('master.shared.opsVersionRange', { from: entry.fromVersion, to: entry.toVersion }),
+    )
   } else if (entry.toVersion !== null) {
     parts.push(tr('master.shared.opsVersion', { version: entry.toVersion }))
   } else if (entry.version !== null) {

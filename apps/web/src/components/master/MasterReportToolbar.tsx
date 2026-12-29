@@ -10,7 +10,7 @@
 
 import { useTranslations } from 'next-intl'
 
-import { REPORT_FILTERS } from '@ihui/shared/master'
+import { REPORT_FILTERS, reportFilterLabel } from '@ihui/shared/master'
 import { Loading, Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import type { useMasterReportBatch } from './use-master-report-batch'
@@ -24,6 +24,7 @@ export function MasterReportToolbar({
   b: ReturnType<typeof useMasterReportBatch>
 }) {
   const t = useTranslations('masterReport')
+  const rootT = useTranslations()
   return (
     <>
       <div className="mx-1 mb-1.5 flex items-center gap-1">
@@ -54,7 +55,7 @@ export function MasterReportToolbar({
                   : 'border-line-container bg-master-surface text-master-ink-muted hover:text-master-ink'
               }`}
             >
-              {option.label}
+              {reportFilterLabel(option.value, rootT)}
               <span className="ml-1 text-master-ink-faint tabular-nums">
                 {v.filterCounts[option.value]}
               </span>
@@ -80,7 +81,9 @@ export function MasterReportToolbar({
                 {b.autoHandling ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
                 {b.autoHandling
                   ? t('autoHandling')
-                  : t('handleAll', { count: v.batchTargets.length + v.batchFollowupTargets.length })}
+                  : t('handleAll', {
+                      count: v.batchTargets.length + v.batchFollowupTargets.length,
+                    })}
               </Button>
             ) : null}
             {v.batchTargets.length > 0 ? (
@@ -93,7 +96,9 @@ export function MasterReportToolbar({
                 className="gap-1 border border-line-container px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink disabled:opacity-45"
               >
                 {b.batchExecuting ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
-                {b.batchExecuting ? t('batchExecuting') : t('batchExecute', { count: v.batchTargets.length })}
+                {b.batchExecuting
+                  ? t('batchExecuting')
+                  : t('batchExecute', { count: v.batchTargets.length })}
               </Button>
             ) : null}
             {v.batchFollowupTargets.length > 0 ? (

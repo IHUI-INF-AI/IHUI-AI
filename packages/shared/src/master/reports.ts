@@ -243,9 +243,7 @@ export function buildReportBriefing(
       }),
     )
   }
-  lines.push(
-    tr('master.shared.briefingPending', { pending, total: cumulative }),
-  )
+  lines.push(tr('master.shared.briefingPending', { pending, total: cumulative }))
   if (options.execution) {
     lines.push(
       tr('master.shared.briefingRemaining', {
@@ -258,7 +256,10 @@ export function buildReportBriefing(
   if (activeGroups.length > 0) {
     lines.push('')
     for (const group of activeGroups) {
-      const failed = group.todayFailed > 0 ? tr('master.shared.briefingGroupFailed', { failed: group.todayFailed }) : ''
+      const failed =
+        group.todayFailed > 0
+          ? tr('master.shared.briefingGroupFailed', { failed: group.todayFailed })
+          : ''
       lines.push(
         tr('master.shared.briefingGroup', {
           title: briefingLine(group.title, 60),
@@ -373,6 +374,15 @@ export const REPORT_FILTERS: readonly ReportFilterOption[] = [
   { value: 'execution_succeeded', label: '执行成功' },
   { value: 'execution_failed', label: '执行失败' },
 ]
+
+/** 值班汇报筛选档的当前语言名称；缺词条/未传翻译器回落规范中文。 */
+export function reportFilterLabel(value: ReportFilter, t?: MasterTextFn | null): string {
+  const fallback = REPORT_FILTERS.find((option) => option.value === value)?.label ?? value
+  if (!t) return fallback
+  const key = `master.reports.filter.${value}`
+  const out = t(key)
+  return typeof out === 'string' && out.length > 0 && out !== key ? out : fallback
+}
 
 /** 原汇报对应的总管跟进已经成功执行，说明这条失败报告已跟进解决。 */
 function resolvedFollowupSourceIds(
@@ -554,7 +564,10 @@ export interface MasterReportBatchFollowupResult {
 }
 
 /** 批量执行/支招被跳过的原因码，统一翻译成人话，两端不各写一套。 */
-export function reportBatchSkipReasonLabel(reason: string | null | undefined, t?: MasterTextFn): string {
+export function reportBatchSkipReasonLabel(
+  reason: string | null | undefined,
+  t?: MasterTextFn,
+): string {
   const tr = resolveMasterText(t)
   if (reason === 'not_found') return tr('master.shared.reasonNotFound')
   if (reason === 'not_followup') return tr('master.shared.reasonNotFollowup')
@@ -595,12 +608,16 @@ interface ReportHandleAllSummaryInput {
 }
 
 /** 「一键处理待办」完成后的合并回执摘要，把执行与支招两边结果收成一句话。 */
-export function reportHandleAllSummary(input: ReportHandleAllSummaryInput, t?: MasterTextFn): string {
+export function reportHandleAllSummary(
+  input: ReportHandleAllSummaryInput,
+  t?: MasterTextFn,
+): string {
   const tr = resolveMasterText(t)
   const parts: string[] = []
   const execute = input.execute
   if (execute) {
-    const skipped = execute.skipped > 0 ? tr('master.shared.skippedParen', { count: execute.skipped }) : ''
+    const skipped =
+      execute.skipped > 0 ? tr('master.shared.skippedParen', { count: execute.skipped }) : ''
     parts.push(
       execute.queued > 0
         ? tr('master.shared.handleExecQueued', { count: execute.queued, skipped })
@@ -609,7 +626,8 @@ export function reportHandleAllSummary(input: ReportHandleAllSummaryInput, t?: M
   }
   const followup = input.followup
   if (followup) {
-    const skipped = followup.skipped > 0 ? tr('master.shared.skippedParen', { count: followup.skipped }) : ''
+    const skipped =
+      followup.skipped > 0 ? tr('master.shared.skippedParen', { count: followup.skipped }) : ''
     parts.push(
       followup.queued > 0
         ? tr('master.shared.handleFollowupQueued', { count: followup.queued, skipped })
@@ -627,10 +645,12 @@ export function reportBatchFollowupSummary(
 ): string {
   const tr = resolveMasterText(t)
   if (result.queued > 0) {
-    const skipped = result.skipped > 0 ? tr('master.shared.skippedComma', { count: result.skipped }) : ''
+    const skipped =
+      result.skipped > 0 ? tr('master.shared.skippedComma', { count: result.skipped }) : ''
     return tr('master.shared.followupQueued', { count: result.queued, skipped })
   }
-  const skipped = result.skipped > 0 ? tr('master.shared.skippedParen', { count: result.skipped }) : ''
+  const skipped =
+    result.skipped > 0 ? tr('master.shared.skippedParen', { count: result.skipped }) : ''
   return tr('master.shared.followupNone', { skipped })
 }
 
@@ -640,11 +660,15 @@ export function reportBatchResultSummary(
   t?: MasterTextFn,
 ): string {
   const tr = resolveMasterText(t)
-  const skipped = result.skipped > 0 ? tr('master.shared.skippedComma', { count: result.skipped }) : ''
+  const skipped =
+    result.skipped > 0 ? tr('master.shared.skippedComma', { count: result.skipped }) : ''
   const base =
     result.queued > 0
       ? tr('master.shared.execQueued', { count: result.queued, skipped })
-      : tr('master.shared.execNone', { skipped: result.skipped > 0 ? tr('master.shared.skippedParen', { count: result.skipped }) : '' })
+      : tr('master.shared.execNone', {
+          skipped:
+            result.skipped > 0 ? tr('master.shared.skippedParen', { count: result.skipped }) : '',
+        })
   return tr('master.shared.remainingLine', { base, remaining: result.remaining })
 }
 
