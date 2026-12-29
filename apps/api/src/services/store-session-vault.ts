@@ -102,6 +102,15 @@ const LOGIN_BODY_MARKERS = [
   'login-form',
   'passport-login',
 ]
+// 反爬/人机校验页（Cloudflare 等）拿到 403 不代表会话失效，只代表这台探针被挡在门外。
+const BOT_CHALLENGE_BODY_MARKERS = [
+  'Just a moment',
+  'cf-browser-verification',
+  'challenge-platform',
+  'cf_chl_opt',
+  'Attention Required! | Cloudflare',
+  '_Incapsula_Resource',
+]
 // 平台常见“HTTP 200 但业务层已掉线”的 JSON 特征：网关/接口不抛 401，只在 body 里回业务码。
 const JSON_AUTH_FAILURE_PATTERNS = [
   /"error"\s*:\s*"forbidden"/i,
@@ -361,6 +370,10 @@ export function classifyStoreProbeResponse(input: {
   bodySample?: string
 }): StoreProbeState {
   const { status } = input
+  // 先把“人机校验墙”排除掉：Cloudflare 类挑战页常以 403/503 返回，判成掉线会产生永久假红。
+  if (BOT_CHALLENGE_BODY_MARKERS.some((marker) => (input.bodySample ?? '').includes(marker))) {
+    return 'transient'
+  }
   if (status === 401 || status === 403) return 'expired'
   if (status >= 300 && status < 400) {
     if (!input.location) return 'transient'
