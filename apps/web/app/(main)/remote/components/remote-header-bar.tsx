@@ -186,7 +186,7 @@ export function RemoteHeaderBar({
           </Button>
           <Button
             variant="bare"
-            size="icon-sm"
+            size="icon-xs"
             type="button"
             onClick={() => onSendKey('AudioVolumeDown')}
             aria-label={t('volumeDown')}
@@ -196,7 +196,7 @@ export function RemoteHeaderBar({
           </Button>
           <Button
             variant="bare"
-            size="icon-sm"
+            size="icon-xs"
             type="button"
             onClick={() => onSendKey('AudioVolumeMute')}
             aria-label={t('mute')}
@@ -206,7 +206,7 @@ export function RemoteHeaderBar({
           </Button>
           <Button
             variant="bare"
-            size="icon-sm"
+            size="icon-xs"
             type="button"
             onClick={() => onSendKey('AudioVolumeUp')}
             aria-label={t('volumeUp')}
@@ -216,7 +216,7 @@ export function RemoteHeaderBar({
           </Button>
           <Button
             variant="bare"
-            size="icon-sm"
+            size="icon-xs"
             type="button"
             onClick={onTogglePrivacy}
             aria-label={privacyOn ? t('closePrivacy') : t('openPrivacy')}
@@ -228,7 +228,7 @@ export function RemoteHeaderBar({
           {/* 自动链路没转成（或想转回来）时的手动开关：整页旋转 90 度 */}
           <Button
             variant="bare"
-            size="icon-sm"
+            size="icon-xs"
             type="button"
             onClick={onToggleRotate}
             aria-label={cssRotate ? t('restorePortrait') : t('rotateLandscape')}
