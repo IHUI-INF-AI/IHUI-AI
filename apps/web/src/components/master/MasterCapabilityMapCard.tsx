@@ -19,6 +19,15 @@ import { ChevronDown, ChevronUp, Compass } from 'lucide-react'
 
 import { MASTER_CAPABILITY_KEYS } from '@ihui/shared/master/capability-map'
 
+const CAPABILITY_TEXT_KEYS = {
+  deliver: { name: 'deliver.name', desc: 'deliver.desc', example: 'deliver.example' },
+  delegate: { name: 'delegate.name', desc: 'delegate.desc', example: 'delegate.example' },
+  operate: { name: 'operate.name', desc: 'operate.desc', example: 'operate.example' },
+  schedule: { name: 'schedule.name', desc: 'schedule.desc', example: 'schedule.example' },
+  memory: { name: 'memory.name', desc: 'memory.desc', example: 'memory.example' },
+  trace: { name: 'trace.name', desc: 'trace.desc', example: 'trace.example' },
+} as const
+
 export function MasterCapabilityMapCard({ onPrompt }: { onPrompt: (prompt: string) => void }) {
   const t = useTranslations('masterCapability')
   const [expanded, setExpanded] = React.useState(false)
@@ -45,9 +54,10 @@ export function MasterCapabilityMapCard({ onPrompt }: { onPrompt: (prompt: strin
         <div className="mt-2 space-y-1.5" data-testid="master-capability-map-list">
           <p className="text-size-caption text-master-ink-subtle">{t('hint')}</p>
           {MASTER_CAPABILITY_KEYS.map((key) => {
-            const name = t(`${key}.name`)
-            const desc = t(`${key}.desc`)
-            const example = t(`${key}.example`)
+            const textKeys = CAPABILITY_TEXT_KEYS[key]
+            const name = t(textKeys.name)
+            const desc = t(textKeys.desc)
+            const example = t(textKeys.example)
             return (
               <div key={key} className="rounded-lg bg-master-soft px-2.5 py-2">
                 <p className="text-size-caption font-medium text-master-ink">{name}</p>
