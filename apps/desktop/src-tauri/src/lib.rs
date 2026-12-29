@@ -7042,18 +7042,30 @@ pub(crate) fn open_external_url_when_ready(app: &tauri::AppHandle, url: String) 
         return;
     }
     let handle = app.clone();
-    tauri::async_runtime::spawn(async move {
-        // 先挂引导页兜底：即便外链解析/创建失败，也保证主窗最终回到线上首页。
-        arm_cold_external_boot_fallback(&handle);
-        if let Err(e) = crate::embedded_browser_dock::open_link(handle.clone(), url).await {
-            log::warn!("[default-browser] 打开链接失败: {e}");
-            finish_cold_external_boot(&handle, "open-link-failed");
-        } else {
-            // 停靠标签与宿位已建好并已提交导航：主窗从本地引导页切回线上首页。
-            // 不依赖 on_page_load Started 回调的到达时机（实测冷启主线程繁忙时它会晚到）。
-            finish_cold_external_boot(&handle, "open-link-ready");
-        }
-    });
+    // 三十压：open_link 主体是同步阻塞实现（可能等待建标签闸门/WebView2 建控制器），
+    // 旧实现用 tauri::async_runtime::spawn 直接跑在 tokio 工作线程上。连续外链时多个
+    // 等待任务占死 tokio 工作线程，会把后台预暖补位也饿死几十秒（实测第 9 条外链起
+    // 连续 10 秒超时）。改到独立 OS 线程，tokio 运行时始终留给预暖/回调等异步任务。
+    let spawn_res = std::thread::Builder::new()
+        .name("ihui-open-link-ext".to_string())
+        .spawn(move || {
+            // 先挂引导页兜底：即便外链解析/创建失败，也保证主窗最终回到线上首页。
+            arm_cold_external_boot_fallback(&handle);
+            if let Err(e) =
+                crate::embedded_browser_dock::open_link_blocking(&handle, url)
+            {
+                log::warn!("[default-browser] 打开链接失败: {e}");
+                finish_cold_external_boot(&handle, "open-link-failed");
+            } else {
+                // 停靠标签与宿位已建好并已提交导航：主窗从本地引导页切回线上首页。
+                // 不依赖 on_page_load Started 回调的到达时机（实测冷启主线程繁忙时它会晚到）。
+                finish_cold_external_boot(&handle, "open-link-ready");
+            }
+        });
+    if let Err(e) = spawn_res {
+        log::warn!("[default-browser] 外链线程启动失败: {e}");
+        finish_cold_external_boot(app, "open-link-thread-failed");
+    }
 }
 
 /// setup 收尾：放开外链入口并排出启动期间收到的 URL。

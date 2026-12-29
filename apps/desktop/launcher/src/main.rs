@@ -89,6 +89,7 @@ fn run() -> i32 {
             || arg.starts_with("ihui://")
     });
     if external_url_arg {
+        log::trace_mark(&root, "url-handoff:begin");
         platform::allow_foreground_handoff();
         if platform::fast_handoff_running(&root, &all_args) {
             log::trace_line(&root, "external-url: fast-handoff via WM_COPYDATA");

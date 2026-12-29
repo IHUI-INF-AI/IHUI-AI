@@ -1454,3 +1454,42 @@ egister_all() 前过 should_register_system_links() 闸门。
 - 亮窗置前日志(`ihui-desktop.log`):`foreground=true` 100% 命中;测试终端非前台场景走 `AttachThreadInput` 兜底分段 `bring=0 setfg=0 attach=21 total=21ms`(旧顺序为 bring 12~14ms 再 attach 3~10ms)。
 - **真实窗口截图**:`docs/benchmark-evidence/2026-12/desktop-external-url-round28-prod-1443-2026-12-29.png`(正式版 1.44.3 PrintWindow 实拍:右侧停靠浏览器多标签 `cb-probe`、地址 `http://127.0.0.1:18767/probe?tag=p28v2-fore`、绿色 `HIT tag: p28v2-fore`)。
 - 收尾:探针标签已用 `clean.js` 清除,以无 `IHUI_STARTUP_TRACE` 的干净配置重启正式版 1.44.3(`D:\software\智汇AI\versions\1.44.3\ihui-app.exe`)并确认运行中。
+
+## 外链唤起二十九/三十/三十一压(主线程去重入 + 建标签全面移出 tokio/主线程 + 预暖位登记进闸门 + 后台回收超额标签 + 双预暖池)(2026-12-29)
+
+**问题(1.44.5 连续外链实测暴露)**:
+- 三十压把 `try_open_link_inline_fast` 门控从“几何可信/面板展开”放宽为“只要预暖就绪就进主线程同步快路径”后,首次折叠/首页态外链命中快路径(33ms / 160ms),但连续点击第 3~9 条后出现主线程永久卡死(`Responding=False`):分段 trace 最后一行停在 `newtab-before-show-only`,缺失 `newtab-host-placed`。根因是单实例 `WM_COPYDATA` 的 WndProc 主线程回调里直接同步执行 `place_host`(SetParent/SetWindowPos/SetWindowRgn)与 WebView2 导航,Win32 窗口操作同步派发窗口消息,在窗口过程内重入会把主线程自己锁死;后续所有外链 10 秒超时失败。
+- `fast_only` 路径在标签满 10 个时仍会进入腾位循环并在主线程调用 `close_tab`(跨线程关 WebView2);即使不死锁也会把主线程堵住。
+- 并发二十九压已把旧活动标签隐藏推迟到导航入队后(`ActivatedTab.prev_active` + 收尾 `run_on_main_thread` 隐藏、打点 `newtab-prev-hidden-after-nav`),但其 `place_host`/导航仍在 WndProc 主线程里同步跑,仍属重入风险。
+- 1.44.6 首次修复后仍出现第 9~11 条 10 秒超时(预暖登记竞态 + tokio 线程被同步建标签占死);1.44.7 修复后连续 16 条全部成功,但第 9 条命中 3008ms:日志显示预暖位补位 `add_child` 受系统负载拖慢到 3~6 秒;同时发现更底层的结构性竞态与线程占用:
+  - `open_external_url_when_ready` 用 `tauri::async_runtime::spawn` 在 tokio 工作线程里直接跑同步阻塞的 `open_link`;连续外链排队等 `lock_dock_creation()` 会占死 tokio 工作线程,反过来拖慢后台预暖/异步任务。
+  - 预暖 `create_tab` 返回即释放建标签闸门,但 `prewarm_id/PREWARM_STATE=READY` 要等调用方随后才写;等待闸门的外链线程会抢在登记之前进入,判 `can_adopt_prewarm=false` 后冷建出第二个 WebView2(1.44.6 日志:预暖 id=10 完成后立刻又建 id=11 同一 tag)。
+  - 预暖建标签和 `open_link` 都跑在 tokio 任务里,而两者都是同步阻塞实现(建控制器可达数秒),会互相饿死。
+  - 单预暖位无法吸收偶发慢补位:一次 `add_child` 卡 3 秒时,紧随其后的外链只能等待。
+
+**结构性改动**:
+- `apps/desktop/src-tauri/src/embedded_browser_dock.rs`:
+  - **三十压·主线程回调彻底不碰 Win32/WebView2**:`fast_only` 接管路径只在主线程做状态接管与 `ActivatedTab` 构造,随即 `std::thread::Builder::spawn("ihui-open-link-fast")` 把“`place_host`(含 SWP_SHOWWINDOW)→`wv.navigate` 入队→`on_nav_queued` 亮窗调度→`finish_external_open_tail` 收尾(emit/open_request/预暖补位)”整段交给专用 OS 线程(`finish_fast_adopted_tab`);主回调只花状态接管 1~2ms 立即归还消息泵,根治 WndProc 重入卡死。
+  - **三十压·标签满额回收绝不挡首屏**:`fast_only` 跳过建标签前的容量判断;`finish_fast_adopted_tab` 在导航/亮窗/收尾全部完成后,另起 `ihui-open-link-reclaim` 线程在独立闸门保护下按 `real_tab_count > max_dock_tabs` 逐个回收最久未用旧标签;异步路径抽出 `evict_one_oldest_unpinned_tab` 复用同一判据。首屏展示不被 `close_tab` 拖住,并发点击也不会多回收。
+  - **三十一压·异步外链改独立 OS 线程**:`lib.rs::open_external_url_when_ready` 由 `tauri::async_runtime::spawn` 改为 `std::thread::Builder::spawn("ihui-open-link-ext")`,调用新增 `open_link_blocking`;tokio 工作线程只留给预暖和异步回调,不再被同步建标签等待占死。
+  - **三十一压·预暖补位改独立 OS 线程 + 闸门内登记**:`schedule_idle_external_prewarm` 用 `std::thread::Builder::spawn("ihui-dock-prewarm")`;建标签后**在仍持有 `lock_dock_creation` 时**就把 `prewarm_ids` 与 `PREWARM_STATE=READY` 登记完成,消除“建好但尚未登记”竞态窗口。
+  - **三十一压·主线程快路径零锁**:`fast_only` 只手接预暖池里已就绪的空白位,不再拿建标签闸门/新建控制器,后台补位线程正持有闸门建另一个预暖位时也能零等待接管已就绪位。
+  - **三十一压·双预暖池**:`DockState.prewarm_id: Option<u64>` 升级为 `prewarm_ids: Vec<u64>`,`PREWARM_POOL_TARGET=2`;独立 `PREWARM_BUILDING` 串行补位线程循环建到池满(每个建好立即发布 READY 可供接管);`show_only` 跳过池内全部预暖位,`close_tab`/`cleanup_stale_prewarm_tabs` 按池成员精确清理;新增 `sync_prewarm_state` 统一刷新 NONE/CREATING/READY。
+- `apps/desktop/src-tauri/src/lib.rs`:外链异步入口改独立 OS 线程(见上);`startup_guard`/单实例快路径逻辑不变。
+- `apps/desktop/launcher/src/{log.rs,main.rs,platform.rs}`(二十九压并发改动一并收编):`trace_mark` 细分标记、`--ihui-url` 交接打点。
+
+**构建与部署(连续迭代,最终 1.44.8)**:
+- 1.44.5(门控放宽,卡死复现)→ 1.44.6(主线程快路径改工作线程 + 容量前置 Err,h9~h11 仍 10 秒超时)→ 1.44.7(异步路径/预暖搬 OS 线程、闸门内登记、后台回收,16 条全成功,中位 48.0ms,单条 3008ms 抖动)→ **1.44.8(双预暖池 + 快路径零闸门锁,最终交付)**。
+- 最终 `app-version.json` / `tauri.conf.json` 版本 **`1.44.8`**;`versions\1.44.8\ihui-app.exe` SHA256 `7E6E1C483162C3F88A2DFC703ED604B181BB22B9C7364F63E23D8DAF8868E52C`;Launcher `智汇AI.exe` SHA256 `0CD5558F1C2730B1C4A4BB31AC9BF0D401BC8580975BC1A20B5FB9CBC2C56007`;`state.json` 备份 `state.json.bak-20261229-before-1448` 后更新 `current=1.44.8 / previous=1.44.7 / pending=null / fail_count=0 / bad=null`。
+
+**正式版 1.44.8 实测(干净 localStorage，`bench30slow.py`，3 秒间隔，连续 1 条冷启动 + 16 条热链)**:
+- 冷启动首条 `warmup hit=944.0ms`;16 条热链命中:`41.4 / 39.5 / 40.9 / 46.7 / 40.3 / 71.5 / 38.3 / 43.5 / 125.1 / 94.2 / 62.6 / 57.4 / 53.3 / 55.5 / 57.7 / 115.4ms`。
+- 汇总:**n=16 全命中,0 超时,中位 54.4ms,最小 38.3ms,p90 94.2ms,最大 125.1ms,平均 61.5ms**;测试前 1.44.6/1.44.7 的 3 秒级抖动(3008ms / 3 条 10 秒超时)不再出现。
+- trace(1.44.7/1.44.8 同源预暖阶段,`.ihui-agent\tmp\p31trace\startup-timing.log`,归档 `docs/benchmark-evidence/2026-12/desktop-external-url-round31-prewarm-trace-2026-12-29.log`):首次 dock profile 建控制器 `dock-add-child-call→returned` 约 9.8s(WebView2 首个环境/浏览器进程初始化),之后补位仅 83ms;双预暖池用来吸收这类偶发慢补位,不需要用户点击等待。
+- 真实窗口截图:`docs/benchmark-evidence/2026-12/desktop-external-url-round33-prod-1448-2026-12-29.png`(正式版 1.44.8 PrintWindow 实拍:浏览器标签条 10 个 cb-probe 标签(上限 10 生效)、当前地址 `http://127.0.0.1:18767/probe?tag=p30slow-67763-h16`、页面绿色 `HIT tag: p30slow-67763-h16`,停靠位置正常)。
+- 测速原始输出归档:`docs/benchmark-evidence/2026-12/desktop-external-url-round33-bench-prod-1448-2026-12-29.txt`。
+
+**边界与结论**:
+- 热态外链已压到 **38~125ms**(包含 Windows 创建 Launcher 进程约 18~22ms + WM_COPYDATA 交接 + 主线程状态接管 + 后台线程落位/导航/亮窗 + WebView2 本地首包);冷启动首条仍约 **0.9s** 量级(首个 WebView2 控制器/进程启动不可避免),不宣称首次冷启动毫秒级。
+- 双预暖池把“单次补位建控制器偶发数秒”兜住:一个就绪位被接管时另一个仍可用,补位线程在后台继续补满;极端情况下连续快速点击把池耗尽且补位正在慢建时,下一次点击仍会等待当前补位落定后直接接管(不重复冷建、不再卡死主线程)。
+- 主线程同步快路径现在只做内存状态接管与线程拉起,不碰 Win32 子窗摆位、不碰 WebView2、不拿建标签闸门、不做标签回收;所有可能阻塞的动作都在专用 OS 线程完成。

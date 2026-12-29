@@ -12948,8 +12948,10 @@ struct DockState {
     child_keys: HashMap<u64, String>,
     /// 每个标签当前注册的容器全帧指纹脚本 id（WebView2 AddScriptToExecuteOnDocumentCreated）。
     fp_scripts: HashMap<u64, String>,
-    /// 隐藏常驻后台时预先建好、等待被首条外链接管的空白标签 id（background=true，不显示）。
-    prewarm_id: Option<u64>,
+    /// 隐藏常驻后台时预先建好、等待被外链接管的空白标签 id 池（background=true，不显示）。
+    /// 三十一压：由单个升级为最多 2 个备用位，某次补位建控制器受系统负载拖慢时下一条
+    /// 外链仍可直接命中另一个就绪预暖位，不再出现单点等待。
+    prewarm_ids: Vec<u64>,
 }
 
 /// 停靠浏览器会话。所有标签都是 main 窗口的子 webview；`open=false` 只表示
@@ -14064,7 +14066,39 @@ fn touch_tab_used(s: &mut DockState, id: u64) {
     s.last_used_ms.insert(id, now_unix_ms());
 }
 
-/// 计入停靠标签上限的标签数：about:blank 是前端首帧占位/弹窗临时空页，不算真实标签。
+/// 标签位满时自动回收最久未用的非固定、非当前、非 protect 标签腾位。
+/// 返回 Ok(true)=已回收一个；Ok(false)=没有可回收标签；Err=关闭失败。
+fn evict_one_oldest_unpinned_tab(
+    app: &AppHandle,
+    protect: Option<u64>,
+) -> Result<bool, String> {
+    let evict = {
+        let s = state(app);
+        let active = s.active;
+        s.tabs
+            .iter()
+            .filter(|t| {
+                t.url != "about:blank"
+                    && !t.pinned
+                    && !t.background
+                    && Some(t.id) != active
+                    && Some(t.id) != protect
+            })
+            .min_by_key(|t| s.last_used_ms.get(&t.id).copied().unwrap_or(0))
+            .map(|t| t.id)
+    };
+    let Some(evict_id) = evict else {
+        return Ok(false);
+    };
+    log::info!(
+        "[embedded-browser-dock] 标签位已满，自动回收最久未用的非固定标签 {evict_id} 腾位"
+    );
+    close_tab(app, evict_id)?;
+    Ok(true)
+}
+
+/// 标签位满时自动回收最久未用的非固定、非当前标签腾位；
+/// 只有所有标签都被固定/都在用时才拒绝，不让外部登录回跳只留一条后台日志。
 fn real_tab_count(s: &DockState) -> usize {
     s.tabs
         .iter()
@@ -21815,11 +21849,11 @@ fn tab_is_memory_low(id: u64) -> bool {
 fn show_only(app: &AppHandle, id: u64) {
     // 先收孤儿：失败建窗的 id 不在 tabs 里，只遍历 tabs 永远隐藏不到它。
     sweep_orphan_hosts(app, Some(id));
-    let (ids, prewarm_id) = {
+    let (ids, prewarm_ids) = {
         let s = state(app);
         (
             s.tabs.iter().map(|t| t.id).collect::<Vec<_>>(),
-            s.prewarm_id,
+            s.prewarm_ids.clone(),
         )
     };
     let can_show = !DOCK_HIDDEN.load(Ordering::SeqCst)
@@ -21831,7 +21865,7 @@ fn show_only(app: &AppHandle, id: u64) {
         // 就是隐藏建立的，WebView 从未 hide、内存档位正常；旧实现会把它当普通后台标签
         // 再 hide()+切低内存档，下一次外链接管时必须先 wv.show()+恢复档位(实测多花约
         // 5ms 才发导航)且让预暖页在后台被节流。
-        if prewarm_id == Some(tab_id) && tab_id != id {
+        if prewarm_ids.contains(&tab_id) && tab_id != id {
             continue;
         }
         let active = tab_id == id && can_show_host;
@@ -22939,8 +22973,27 @@ fn new_background_tab_in_container(
 const PREWARM_NONE: u8 = 0;
 const PREWARM_CREATING: u8 = 1;
 const PREWARM_READY: u8 = 2;
-/// 隐藏常驻(`--minimized`)外链预暖状态：0 无/已消费，1 正在建，2 空白标签已就绪。
+/// 外链预暖池目标容量：常备两个已就绪的空白停靠位轮转使用，抵消后台补位建控制器
+/// 偶发受系统负载拖慢（几百毫秒到数秒）的抖动，保证连续外链点击不出现单点等待。
+const PREWARM_POOL_TARGET: usize = 2;
+/// 隐藏常驻(`--minimized`)外链预暖状态：0 无/已消费，1 正在建，2 至少有一个空白标签就绪。
 static PREWARM_STATE: AtomicU8 = AtomicU8::new(PREWARM_NONE);
+/// 预暖补位线程是否正在运行（同一时刻只允许一个补位线程串行建标签）。
+static PREWARM_BUILDING: AtomicBool = AtomicBool::new(false);
+
+/// 根据当前就绪预暖位数量与补位线程状态刷新对外状态字。
+fn sync_prewarm_state(app: &AppHandle) {
+    let has_ready = !state(app).prewarm_ids.is_empty();
+    let building = PREWARM_BUILDING.load(Ordering::SeqCst);
+    let next = if has_ready {
+        PREWARM_READY
+    } else if building {
+        PREWARM_CREATING
+    } else {
+        PREWARM_NONE
+    };
+    PREWARM_STATE.store(next, Ordering::SeqCst);
+}
 
 /// 只有未做任何身份定制的普通容器才允许走「空白控制器直接改导航」的预暖快路：
 /// 这类容器首次导航前没有专属 UA/平台/字体/硬件指纹要赶在文档创建前注入，页面
@@ -22970,7 +23023,7 @@ fn cleanup_stale_prewarm_tabs(app: &AppHandle) {
             .filter(|t| {
                 t.background
                     && t.url == "about:blank"
-                    && Some(t.id) != s.prewarm_id
+                    && !s.prewarm_ids.contains(&t.id)
             })
             .map(|t| t.id)
             .collect()
@@ -22982,80 +23035,97 @@ fn cleanup_stale_prewarm_tabs(app: &AppHandle) {
 }
 
 pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
-    // 2026-12-28:CREATING 在安排当下同步置位,早到的外链在 open_link 里等待并接管,
-    // 不再因为异步任务还没跑到 CAS 而误判 NONE 落回冷建 WebView2。
-    if PREWARM_STATE
-        .compare_exchange(PREWARM_NONE, PREWARM_CREATING, Ordering::SeqCst, Ordering::SeqCst)
+    // 三十一压：预暖池保持 PREWARM_POOL_TARGET(2) 个就绪空白标签。补位线程自己串行
+    // 建池，外部重复调用（每次外链收尾/启动收尾都会排一次）在这里直接早退。
+    if state(&app).prewarm_ids.len() >= PREWARM_POOL_TARGET {
+        sync_prewarm_state(&app);
+        return;
+    }
+    if PREWARM_BUILDING
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_err()
     {
         return;
     }
-    // 2026-12-29(结构性修复):预暖建标签绝不能放在主线程执行。WebView2 的控制器创建
-    // 回调要靠主线程消息泵派发，在主线程里同步等 add_child 完成会卡住消息泵，实测
-    // 有时拖到 3 秒，期间外链 WM_COPYDATA/建标签全被堵死。这里直接放到异步运行时
-    // 工作线程（与 open_link 冷建路径同一方式），主线程始终可泵消息。
-    tauri::async_runtime::spawn(async move {
-        let finish_none = || {
-            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
-        };
-        cleanup_stale_prewarm_tabs(&app);
-        let container = active_container_id(&app);
-        if !container_exists(&app, &container)
-            || !container_profile_is_plain(container_spec_by_id(&app, &container).as_ref())
-        {
-            finish_none();
-            return;
-        }
-        let should_create = {
-            let s = state(&app);
-            // 2026-12-29(外链秒开循环预暖):不再要求"无标签/面板未打开"——首条外链
-            // 消耗掉预暖位后由 schedule_idle_external_prewarm_later 补位，后续外链同样
-            // 直接接管空白控制器；只保证全局最多一个预暖位（prewarm_id 与 about:blank
-            // 后台标签双判，防止旧进程残留状态导致叠加）。
-            s.prewarm_id.is_none()
-                && !s
-                    .tabs
-                    .iter()
-                    .any(|t| t.background && t.url == "about:blank")
-        };
-        if !should_create {
-            finish_none();
-            return;
-        }
-        let rect = rect_of(&app);
-        crate::startup_trace("dock-prewarm-create-start");
-        match create_tab(
-            &app,
-            Url::parse("about:blank").expect("about:blank 是合法 URL"),
-            rect,
-            &container,
-            true,
-            true,
-        ) {
-            Ok(id) => {
-                state(&app).prewarm_id = Some(id);
-                log::info!(
-                    "[embedded-browser-dock] 隐藏常驻外链预暖完成 id={id} container={container}"
-                );
-                crate::startup_trace("dock-prewarm-create-done");
-                PREWARM_STATE.store(PREWARM_READY, Ordering::SeqCst);
-                crate::startup_trace("dock-prewarm-ready");
-                // 预暖位跳过 about:blank 首航后,ServiceWorker 自动附加仍在这里后台预置,
-                // 不阻塞预暖就绪/外链接管;接管时导航即可带着已就绪的附加状态落地。
-                #[cfg(target_os = "windows")]
+    sync_prewarm_state(&app);
+    // 预暖建标签绝不能在主线程或 tokio 工作线程执行：WebView2 建控制器要等主线程消息泵
+    // 派发，tokio 工作线程又会被外链建标签的同步等待占死。独立 OS 线程串行建到池满。
+    let app_err = app.clone();
+    let spawn_res = std::thread::Builder::new()
+        .name("ihui-dock-prewarm".to_string())
+        .spawn(move || {
+            cleanup_stale_prewarm_tabs(&app);
+            loop {
+                if state(&app).prewarm_ids.len() >= PREWARM_POOL_TARGET {
+                    break;
+                }
+                let container = active_container_id(&app);
+                if !container_exists(&app, &container)
+                    || !container_profile_is_plain(container_spec_by_id(&app, &container).as_ref())
                 {
-                    let app_sw = app.clone();
-                    tauri::async_runtime::spawn(async move {
-                        let _ = ensure_service_worker_autoattach(app_sw, id).await;
-                    });
+                    break;
+                }
+                let rect = rect_of(&app);
+                crate::startup_trace("dock-prewarm-create-start");
+                // 建标签+登记必须在同一个建标签闸门临界区里完成：
+                // 否则等待闸门的外链线程会抢在登记之前进来，误判没有预暖去冷建重复标签。
+                let created = {
+                    let _creation_guard = lock_dock_creation();
+                    if state(&app).prewarm_ids.len() >= PREWARM_POOL_TARGET {
+                        Ok(None)
+                    } else {
+                        match create_tab_locked(
+                            &app,
+                            Url::parse("about:blank").expect("about:blank 是合法 URL"),
+                            rect,
+                            &container,
+                            true,
+                            true,
+                        ) {
+                            Ok(id) => {
+                                state(&app).prewarm_ids.push(id);
+                                // 每建好一个立刻发布 READY：即使补位线程接着建第二个，
+                                // 已就绪的这个也能被外链主线程快路径立刻接管。
+                                PREWARM_STATE.store(PREWARM_READY, Ordering::SeqCst);
+                                Ok(Some(id))
+                            }
+                            Err(e) => Err(e),
+                        }
+                    }
+                };
+                match created {
+                    Ok(Some(id)) => {
+                        let pool_len = state(&app).prewarm_ids.len();
+                        log::info!(
+                            "[embedded-browser-dock] 隐藏常驻外链预暖完成 id={id} container={container} 池={pool_len}/{PREWARM_POOL_TARGET}"
+                        );
+                        crate::startup_trace("dock-prewarm-create-done");
+                        crate::startup_trace("dock-prewarm-ready");
+                        // 预暖位跳过 about:blank 首航后,ServiceWorker 自动附加仍在这里后台预置,
+                        // 不阻塞预暖就绪/外链接管;接管时导航即可带着已就绪的附加状态落地。
+                        #[cfg(target_os = "windows")]
+                        {
+                            let app_sw = app.clone();
+                            tauri::async_runtime::spawn(async move {
+                                let _ = ensure_service_worker_autoattach(app_sw, id).await;
+                            });
+                        }
+                    }
+                    Ok(None) => break,
+                    Err(e) => {
+                        log::warn!("[embedded-browser-dock] 隐藏常驻外链预暖建标签失败: {e}");
+                        break;
+                    }
                 }
             }
-            Err(e) => {
-                log::warn!("[embedded-browser-dock] 隐藏常驻外链预暖建标签失败: {e}");
-                finish_none();
-            }
-        }
-    });
+            PREWARM_BUILDING.store(false, Ordering::SeqCst);
+            sync_prewarm_state(&app);
+        });
+    if let Err(e) = spawn_res {
+        log::warn!("[embedded-browser-dock] 预暖线程启动失败: {e}");
+        PREWARM_BUILDING.store(false, Ordering::SeqCst);
+        sync_prewarm_state(&app_err);
+    }
 }
 
 /// 2026-12-29(外链秒开循环预暖):预暖空白标签被任何新标签接管后，延迟在后台补建
@@ -23071,15 +23141,46 @@ pub(crate) fn schedule_idle_external_prewarm_later(app: AppHandle, delay_ms: u64
 }
 
 fn can_adopt_prewarm(app: &AppHandle, target: &str, container: &str) -> bool {
-    let st = PREWARM_STATE.load(Ordering::SeqCst);
-    let pid = state(app).prewarm_id;
     let exists = container_exists(app, container);
     let plain = container_profile_is_plain(container_spec_by_id(app, container).as_ref());
     let mobile = site_mode_key(target).map(|k| site_mode_is_mobile(app, &k)).unwrap_or(false);
-    if target == "about:blank" || st != PREWARM_READY || pid.is_none() || !exists || !plain || mobile {
+    if target == "about:blank" || !exists || !plain || mobile {
         return false;
     }
-    true
+    let s = state(app);
+    s.prewarm_ids.iter().any(|&id| {
+        s.tabs
+            .iter()
+            .any(|t| t.id == id && t.background && t.url == "about:blank" && t.container == container)
+    })
+}
+
+/// 从预暖池取一个与容器匹配的候选位并把它移出池，同时顺带剔除池里已经消失的失效项。
+fn take_prewarm_candidate(app: &AppHandle, container: &str) -> (Option<u64>, Vec<u64>) {
+    let mut s = state(app);
+    let pool = std::mem::take(&mut s.prewarm_ids);
+    let mut chosen = None;
+    let mut kept = Vec::with_capacity(pool.len());
+    let mut stale = Vec::new();
+    for cid in pool {
+        let valid = s
+            .tabs
+            .iter()
+            .any(|t| t.id == cid && t.background && t.url == "about:blank");
+        if !valid {
+            stale.push(cid);
+        } else if chosen.is_none()
+            && s.tabs
+                .iter()
+                .any(|t| t.id == cid && t.container == container)
+        {
+            chosen = Some(cid);
+        } else {
+            kept.push(cid);
+        }
+    }
+    s.prewarm_ids = kept;
+    (chosen, stale)
 }
 
 /// 把后台预暖的空白标签提升为普通新标签；返回 None 时调用方走原有 create_tab 完整流程
@@ -23090,66 +23191,75 @@ fn try_adopt_prewarmed_tab(
     container: &str,
     allow_cleanup: bool,
 ) -> Option<u64> {
-    if !can_adopt_prewarm(app, target, container) {
+    if target == "about:blank" {
         return None;
     }
-    let id = {
+    if !container_exists(app, container)
+        || !container_profile_is_plain(container_spec_by_id(app, container).as_ref())
+    {
+        return None;
+    }
+    let mobile = site_mode_key(target).map(|k| site_mode_is_mobile(app, &k)).unwrap_or(false);
+    if mobile {
+        return None;
+    }
+    loop {
+        let (cand, stale) = take_prewarm_candidate(app, container);
+        for sid in stale {
+            // 失效预暖位必须连同残留标签/宿位一起清掉，否则它会占着空白后台标签阻挡补位。
+            // 主线程同步快路径(fast_only)不做可能阻塞的清理，留给随后补位线程/异步路径善后。
+            if allow_cleanup {
+                let _ = close_tab(app, sid);
+            }
+        }
+        let Some(id) = cand else {
+            sync_prewarm_state(app);
+            return None;
+        };
+        if app.get_webview(&tab_label(id)).is_none() {
+            if allow_cleanup {
+                let _ = close_tab(app, id);
+            }
+            sync_prewarm_state(app);
+            continue;
+        }
         let mut s = state(app);
-        let id = s.prewarm_id?;
-        let valid = s.tabs.iter().any(|t| {
+        let Some(pos) = s.tabs.iter().position(|t| {
             t.id == id
                 && t.background
                 && t.url == "about:blank"
                 && t.container == container
-        });
-        if !valid {
-            s.prewarm_id = None;
+        }) else {
+            // 要么已被别的线程接管，要么标签已消失；若还存在就当被抢走，不能误关。
+            let still_exists = s.tabs.iter().any(|t| t.id == id);
             drop(s);
-            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
-            // 失效预暖位必须连同残留标签/宿位一起清掉，否则它会作为“残留空白后台标签”
-            // 永远挡住后续补位。主线程同步快路径(fast_only)不做可能阻塞的清理，留给
-            // 随后异步兜底路径善后，避免把主线程卡住。
-            if allow_cleanup {
+            sync_prewarm_state(app);
+            if !still_exists && allow_cleanup {
                 let _ = close_tab(app, id);
             }
-            return None;
-        }
+            continue;
+        };
+        let mut tab = s.tabs.remove(pos);
+        tab.background = false;
+        tab.url = target.to_string();
+        tab.title = target.to_string();
+        tab.active = false;
+        tab.favicon.clear();
+        tab.muted = false;
+        tab.pinned = false;
+        tab.discarded = false;
+        tab.container = container.to_string();
+        s.tabs.push(tab);
         drop(s);
-        let have_wv = app.get_webview(&tab_label(id)).is_some();
-        let mut s = state(app);
-        if !have_wv {
-            s.prewarm_id = None;
-            drop(s);
-            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
-            if allow_cleanup {
-                let _ = close_tab(app, id);
-            }
-            return None;
+        sync_prewarm_state(app);
+        // 纯默认桌面 UA 与预暖空白标签一致：直接标记该站点桌面 UA 已应用，避免
+        // page_load_finished 再次写 UA 并重载整个页面（实测多出一次整页加载）。
+        if let Some(key) = site_mode_key(target) {
+            mark_site_mode_applied(id, &key, false, None);
         }
-        s.prewarm_id = None;
-        if let Some(pos) = s.tabs.iter().position(|t| t.id == id) {
-            let mut tab = s.tabs.remove(pos);
-            tab.background = false;
-            tab.url = target.to_string();
-            tab.title = target.to_string();
-            tab.active = false;
-            tab.favicon.clear();
-            tab.muted = false;
-            tab.pinned = false;
-            tab.discarded = false;
-            tab.container = container.to_string();
-            s.tabs.push(tab);
-        }
-        id
-    };
-    PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
-    // 纯默认桌面 UA 与预暖空白标签一致：直接标记该站点桌面 UA 已应用，避免
-    // page_load_finished 再次写 UA 并重载整个页面（实测多出一次整页加载）。
-    if let Some(key) = site_mode_key(target) {
-        mark_site_mode_applied(id, &key, false, None);
+        crate::startup_trace("dock-prewarm-adopted");
+        return Some(id);
     }
-    crate::startup_trace("dock-prewarm-adopted");
-    Some(id)
 }
 
 /// 把“亮主窗”动作排到主线程队列（始终放在导航投递之后，保证先提交导航再 ShowWindow）。
@@ -23194,19 +23304,25 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
     open_link_core(&app, url, false)
 }
 
+/// 外链异步路径的阻塞入口：必须在独立 OS 线程调用，不能在 tokio 工作线程里调用。
+/// open_link_core 可能同步等待建标签闸门/WebView2 建控制器（实测受系统负载影响可达
+/// 数秒），放到 OS 线程后即便排队等待也绝不会占死 tokio 工作线程、反过来拖死预暖补位。
+pub(crate) fn open_link_blocking(app: &AppHandle, url: String) -> Result<Value, String> {
+    open_link_core(app, url, false)
+}
+
 /// 主线程同步快路径入口（仅由单实例回调在主线程调用）：
-/// 预暖位就绪 + 停靠几何已由前端量过才走：在主线程直接完成“接管预暖、摆位、
-/// 导航入队、拉起亮窗”，再把 emit/状态序列化等收尾丢回异步线程，避免收尾阻塞
-/// 主线程消息泵、拖慢 WebView2 处理导航。任一前提不满足返回 None，交回既有异步路径。
+/// 预暖位就绪就走：在主线程直接完成“接管预暖、摆位、导航入队、拉起亮窗”，再把
+/// emit/状态序列化等收尾丢回异步线程，避免收尾阻塞主线程消息泵、拖慢 WebView2 处理导航。
+/// 不再要求停靠几何已可信、面板已展开：首页态/折叠态先按隐藏宿位接管并导航，收尾线程
+/// 发的 open_request/标签列表会让前端打开工作区、上报真实几何后再显形，和异步路径同一套
+/// 轨迹但省掉“建异步任务→跨线程→回主线程再排队”的整圈调度；显形仍严格等前端量过的
+/// 几何，绝不用默认矩形盖首页。预暖未就绪或无预暖位时返回 None 交回既有异步路径。
 pub(crate) fn try_open_link_inline_fast(
     app: &AppHandle,
     url: String,
 ) -> Option<Result<Value, String>> {
-    if PREWARM_STATE.load(Ordering::SeqCst) != PREWARM_READY
-        || !DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst)
-        || DOCK_HIDDEN.load(Ordering::SeqCst)
-        || DOCK_PAGE_HIDDEN.load(Ordering::SeqCst)
-    {
+    if PREWARM_STATE.load(Ordering::SeqCst) != PREWARM_READY {
         return None;
     }
     Some(open_link_core(app, url, true))
@@ -23267,9 +23383,11 @@ fn open_link_core(
     let reveal_scheduled = std::sync::Arc::new(AtomicBool::new(false));
     let early_reveal_scheduled = reveal_scheduled.clone();
     let early_reveal_app = app.clone();
-    let after_nav: Option<Box<dyn FnOnce()>> = if defer_reveal && !revealed {
+    let after_nav: Option<Box<dyn FnOnce() + Send>> = if defer_reveal && !revealed {
         Some(Box::new(move || {
-            schedule_external_reveal(&early_reveal_app, inline_on_main);
+            // 三十压：同步快路径的落位/导航段已交给专用工作线程，回调不在主线程执行，
+            // 统一走 run_on_main_thread 排入主线程事件队列（与 Navigate 同队列 FIFO，导航在前）。
+            schedule_external_reveal(&early_reveal_app, false);
             early_reveal_scheduled.store(true, Ordering::SeqCst);
         }))
     } else {
@@ -23282,6 +23400,11 @@ fn open_link_core(
         after_nav,
         inline_on_main,
     )?;
+    if activation.worker_handoff {
+        // 三十压：落位/导航/亮窗/收尾已整体交给专用工作线程，主线程回调立刻归还消息泵。
+        crate::startup_trace("open-link-tab-created");
+        return Ok(Value::Null);
+    }
     if defer_reveal && !revealed && !reveal_scheduled.load(Ordering::SeqCst) {
         // 预暖接管路径已先排入导航、再亮窗：导航闭包先投进主线程队列，这里再把亮窗动作
         // 也排到主线程队列（FIFO 保证导航先提交），避免 ShowWindow 立刻占住主线程消息泵
@@ -23382,18 +23505,26 @@ fn new_tab_with_id_container(
 
 /// 新标签关键动作已完成（已接管/创建、摆位、导航入队、亮窗已安排）的现场，
 /// 供收尾逻辑统一发标签列表、开面板请求与状态序列化。
+#[derive(Clone)]
 struct ActivatedTab {
     id: u64,
     adopted: bool,
     was_open: bool,
     target: String,
+    /// 主线程同步快路径中暂缓隐藏的旧活动标签：导航入队后再由收尾线程隐藏，
+    /// 不再挡在 navigate 提交之前。
+    prev_active: Option<u64>,
+    /// 同步快路径已把“落位→导航→亮窗→收尾”整段交给专用工作线程：
+    /// WndProc/单实例回调里绝不再调用 SetWindowPos/SetParent/SetWindowRgn 或 WebView2，
+    /// 避免在主线程窗口过程里重入 Win32/WebView2 导致卡死；open_link_core 见到真值直接返回。
+    worker_handoff: bool,
 }
 
 fn new_tab_with_id_container_after_nav(
     app: &AppHandle,
     url: Option<String>,
     container: Option<String>,
-    on_nav_queued: Option<Box<dyn FnOnce()>>,
+    on_nav_queued: Option<Box<dyn FnOnce() + Send>>,
 ) -> Result<(Value, u64), String> {
     let activation =
         activate_new_tab_with_id_container_after_nav(app, url, container, on_nav_queued, false)?;
@@ -23405,7 +23536,7 @@ fn activate_new_tab_with_id_container_after_nav(
     app: &AppHandle,
     url: Option<String>,
     container: Option<String>,
-    mut on_nav_queued: Option<Box<dyn FnOnce()>>,
+    mut on_nav_queued: Option<Box<dyn FnOnce() + Send>>,
     fast_only: bool,
 ) -> Result<ActivatedTab, String> {
     let container = container
@@ -23426,35 +23557,24 @@ fn activate_new_tab_with_id_container_after_nav(
     let was_open = is_open(app);
     // 停靠面板标签上限：每次新建前现读设置（默认 10，4~20），与“独立窗口”分开计数；
     // about:blank 是前端首帧占位/弹窗临时空页，不计入真实标签数。
-    if target != "about:blank" {
+    //
+    // 三十压补充：主线程同步快路径(fast_only)只做“接管已就绪预暖位”，不在这里做容量
+    // 回收——一是它马上会消耗预暖位、不会新增真实标签数，二是 close_tab 会跨线程关
+    // WebView2，绝不能挡在首屏前面。超过上限的旧标签由快速工作线程在“导航已入队、
+    // 亮窗已安排、标签列表已发”之后在后台线程回收(见 reclaim_excess_tabs_in_background)。
+    if target != "about:blank" && !fast_only {
         let max_tabs = crate::browser_settings::current().max_dock_tabs as usize;
         loop {
             let count = { real_tab_count(&state(app)) };
             if count < max_tabs {
                 break;
             }
-            // 标签位满时自动回收最久未用的非固定、非当前标签腾位；
-            // 只有所有标签都被固定/都在用时才拒绝，不让外部登录回跳只留一条后台日志。
-            let evict = {
-                let s = state(app);
-                let active = s.active;
-                s.tabs
-                    .iter()
-                    .filter(|t| {
-                        t.url != "about:blank" && !t.pinned && !t.background && Some(t.id) != active
-                    })
-                    .min_by_key(|t| s.last_used_ms.get(&t.id).copied().unwrap_or(0))
-                    .map(|t| t.id)
-            };
-            let Some(evict_id) = evict else {
+            let evicted = evict_one_oldest_unpinned_tab(app, None)?;
+            if !evicted {
                 return Err(format!(
                     "停靠面板标签已达上限（{max_tabs} 个），可在浏览器设置里调大上限或关闭不用的标签"
                 ));
-            };
-            log::info!(
-                "[embedded-browser-dock] 标签位已满，自动回收最久未用的非固定标签 {evict_id} 腾位"
-            );
-            close_tab(app, evict_id)?;
+            }
         }
     }
     let _guard = opening(app);
@@ -23462,13 +23582,18 @@ fn activate_new_tab_with_id_container_after_nav(
     let parsed_nav = parsed.clone();
     // 建标签闸门内先判预暖再决定要不要冷建：若预暖此刻正在建（占着闸门），
     // 这里会等它落定后直接接管，不会像旧逻辑那样先判失败再排着队重复建第二个。
-    let (id, adopted) = {
-        let _creation_guard = lock_dock_creation();
-        match try_adopt_prewarmed_tab(app, &target, &container, !fast_only) {
+    let (id, adopted) = if fast_only {
+        // 三十一压：主线程同步快路径只接管预暖池里已就绪的空白位，不创建新 WebView2，
+        // 因此完全不需要拿建标签闸门（后台补位线程正拿着闸门建另一个预暖位时也能零等待
+        // 接管已就绪的那个，彻底消除主线程被建标签锁阻塞/等待线程的隐患）。
+        match try_adopt_prewarmed_tab(app, &target, &container, false) {
             Some(id) => (id, true),
-            // 同步快路径只允许白捡已就绪的预暖位；预暖已失效时返回错误让单实例回调
-            // 落回既有异步路径(它会做残留清理/现场冷建)，绝不在主线程上冷建 WebView2。
-            None if fast_only => return Err("外链预暖位已失效".to_string()),
+            None => return Err("外链预暖位已失效".to_string()),
+        }
+    } else {
+        let _creation_guard = lock_dock_creation();
+        match try_adopt_prewarmed_tab(app, &target, &container, true) {
+            Some(id) => (id, true),
             None => (
                 create_tab_locked(app, parsed, rect, &container, false, false)?,
                 false,
@@ -23514,6 +23639,7 @@ fn activate_new_tab_with_id_container_after_nav(
         inject_opener_proxy(app, id);
         log::info!("[embedded-browser-dock] 新标签 {id} 绑定 opener={opener_id} url={target}");
     }
+    let prev_active = { state(app).active };
     {
         let mut s = state(app);
         s.open = true;
@@ -23524,6 +23650,48 @@ fn activate_new_tab_with_id_container_after_nav(
     let can_show = DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst)
         && !DOCK_HIDDEN.load(Ordering::SeqCst)
         && !DOCK_PAGE_HIDDEN.load(Ordering::SeqCst);
+    if adopted {
+        // 预暖宿位只在几何已由前端真实测量过时才显形；冷启动未测量时保持隐藏，
+        // 避免用预暖的默认矩形盖到首页上，等前端 bounds/open 到达再按真实宿位显示。
+        if let Some(host) = app.get_window(&host_label(id)) {
+            place_host(app, &host, rect, can_show, Some(id));
+        }
+        crate::startup_trace("newtab-host-placed");
+    }
+    if adopted && fast_only {
+        // 2026-12-29(外链秒开三十压·结构性去重入):单实例 WndProc 回调里只做状态接管，
+        // 不在窗口过程内调 place_host(SetParent/SetWindowPos/SetWindowRgn)与 WebView2 导航：
+        // 这些 Win32 调用会同步派发窗口消息，偶发把主线程自己卡死(实测第 3~9 条外链后
+        // 主窗 Responding=False、后续所有外链超时)。这里立刻起专用工作线程，由它按
+        // “落位(含 SWP_SHOWWINDOW)→navigate 入队→亮窗→收尾(emit/open_request/预暖补位)”
+        // 顺序执行；主回调只花状态接管 1~2ms 就返回消息泵，总耗时与同步版同量级，同时
+        // 彻底规避 WndProc 重入死锁。标签容量回收等阻塞动作已在上面 fast_only 分支交回异步路径。
+        let activation = ActivatedTab {
+            id,
+            adopted,
+            was_open,
+            target: target.clone(),
+            prev_active: prev_active.filter(|p| *p != id),
+            worker_handoff: true,
+        };
+        let app_th = app.clone();
+        let act_th = activation.clone();
+        let parsed_th = parsed_nav.clone();
+        let cb_slot = std::sync::Arc::new(std::sync::Mutex::new(on_nav_queued.take()));
+        let cb_th = cb_slot.clone();
+        let spawn = std::thread::Builder::new()
+            .name("ihui-open-link-fast".to_string())
+            .spawn(move || {
+                let cb = cb_th.lock().ok().and_then(|mut g| g.take());
+                finish_fast_adopted_tab(&app_th, id, rect, can_show, parsed_th, cb, act_th);
+            });
+        if let Err(e) = spawn {
+            log::warn!("[embedded-browser-dock] 外链快速工作线程启动失败，回退当前线程: {e}");
+            let cb = cb_slot.lock().ok().and_then(|mut g| g.take());
+            finish_fast_adopted_tab(app, id, rect, can_show, parsed_nav, cb, activation.clone());
+        }
+        return Ok(activation);
+    }
     if adopted {
         // 预暖宿位只在几何已由前端真实测量过时才显形；冷启动未测量时保持隐藏，
         // 避免用预暖的默认矩形盖到首页上，等前端 bounds/open 到达再按真实宿位显示。
@@ -23570,18 +23738,119 @@ fn activate_new_tab_with_id_container_after_nav(
         adopted,
         was_open,
         target,
+        prev_active: None,
+        worker_handoff: false,
     })
+}
+
+/// 同步快路径接管预暖后的后台关键段：落位→导航入队→亮窗→收尾。
+/// 绝不在主线程 WndProc 内执行；线程入口与 spawn 失败兜底共用这一份实现。
+fn finish_fast_adopted_tab(
+    app: &AppHandle,
+    id: u64,
+    rect: DockRect,
+    can_show: bool,
+    parsed_nav: Url,
+    on_nav_queued: Option<Box<dyn FnOnce() + Send>>,
+    activation: ActivatedTab,
+) {
+    if let Some(host) = app.get_window(&host_label(id)) {
+        place_host(app, &host, rect, can_show, Some(id));
+    }
+    crate::startup_trace("newtab-host-placed");
+    // 2026-12-29(外链秒开二十九压): 接管路径不再先跑全量 show_only。
+    // 新宿位以 HWND_TOP+SWP_SHOWWINDOW 摆在最上面；旧活动标签的 hide/低内存切换
+    // 推迟到导航入队后的收尾(run_on_main_thread)，不挡在网页导航提交之前。
+    forget_applied_bounds(id);
+    if tab_is_memory_low(id) {
+        if let Some(wv) = app.get_webview(&tab_label(id)) {
+            let _ = wv.show();
+        }
+        set_tab_memory_low(app, id, false);
+    }
+    if let Some(wv) = app.get_webview(&tab_label(id)) {
+        if crate::startup_trace_enabled() {
+            log::info!(
+                "[embedded-browser-dock] 标签 {id} 接管外链预暖控制器导航 url={}",
+                activation.target
+            );
+        }
+        match wv.navigate(parsed_nav) {
+            Ok(()) => crate::startup_trace("dock-prewarm-nav-submitted"),
+            Err(e) => log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管导航失败: {e}"),
+        }
+    } else {
+        log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管时 WebView 缺失，无法导航");
+    }
+    crate::startup_trace("newtab-nav-queued");
+    if let Some(on_nav_queued) = on_nav_queued {
+        on_nav_queued();
+    }
+    let _ = finish_external_open_tail(app, activation);
+    // 三十压：首屏展示之后再在后台回收超额旧标签，绝不挡在新页面导航与亮窗之前。
+    // 连续外链超过默认 10 个标签上限时，回收旧标签的 close_tab 可能耗时数秒，放这里
+    // 只影响后台清理，不影响当前点击的响应；用一个独立闸门保证并发点击不会多回收。
+    let reclaim_app = app.clone();
+    let reclaim_id = id;
+    let _ = std::thread::Builder::new()
+        .name("ihui-open-link-reclaim".to_string())
+        .spawn(move || {
+            static EXCESS_EVICT_GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+            let _gate = match EXCESS_EVICT_GATE.lock() {
+                Ok(g) => g,
+                Err(p) => p.into_inner(),
+            };
+            let max_tabs = crate::browser_settings::current().max_dock_tabs as usize;
+            loop {
+                let count = real_tab_count(&state(&reclaim_app));
+                if count <= max_tabs {
+                    break;
+                }
+                match evict_one_oldest_unpinned_tab(&reclaim_app, Some(reclaim_id)) {
+                    Ok(true) => {}
+                    Ok(false) => break,
+                    Err(e) => {
+                        log::warn!(
+                            "[embedded-browser-dock] 后台回收超额标签失败(不影响已打开页面): {e}"
+                        );
+                        break;
+                    }
+                }
+            }
+        });
 }
 
 /// 新标签收尾（唯一实现）：补位预暖、广播标签列表、必要时发打开面板请求、取 state_json。
 /// 关键路径（导航/亮窗）已完成后再调用；同步快路径把它放到后台线程，避免占住主线程。
 fn complete_new_tab_activation(app: &AppHandle, activation: &ActivatedTab) -> Value {
     let ActivatedTab {
-        id: _,
+        id,
         adopted,
         was_open,
         target,
+        prev_active,
+        worker_handoff: _,
     } = activation;
+    if let Some(prev) = *prev_active {
+        // 2026-12-29(外链秒开二十九压): 旧活动标签的宿位隐藏必须回到主线程执行。
+        // 收尾线程(完成后台 emit)若直接调 host.hide()/wv.hide()/with_webview，
+        // 会跨线程碰 WebView2 控制器；改为投递主线程事件，在本次 WM_COPYDATA 回调
+        // 返回、wv.navigate 已入队后再隐藏，既保住导航先发的几毫秒又不在后台线程碰 UI。
+        let app_main = app.clone();
+        let id_val = *id;
+        if let Err(e) = app.run_on_main_thread(move || {
+            let still_valid = {
+                let s = state(&app_main);
+                s.active == Some(id_val) && s.tabs.iter().any(|t| t.id == prev)
+            };
+            if still_valid {
+                hide_host(&app_main, prev);
+                crate::startup_trace("newtab-prev-hidden-after-nav");
+            }
+        }) {
+            log::warn!("[embedded-browser-dock] 投递旧标签隐藏失败: {e}");
+        }
+    }
     if *adopted {
         // 2026-12-29(外链秒开二十五压):预暖建标签已改到后台工作线程（不卡主线程），
         // 补位窗口收到 60ms，页面还在首帧加载时下一个预暖位就已建好，连续点击也直接接管。
@@ -23782,9 +24051,16 @@ pub fn close_tab(app: &AppHandle, id: u64) -> Result<(), String> {
         let mut s = state(app);
         let old_index = s.tabs.iter().position(|t| t.id == id);
         s.tabs.retain(|t| t.id != id);
-        if s.prewarm_id == Some(id) {
-            s.prewarm_id = None;
-            PREWARM_STATE.store(PREWARM_NONE, Ordering::SeqCst);
+        if let Some(pos) = s.prewarm_ids.iter().position(|&x| x == id) {
+            s.prewarm_ids.remove(pos);
+            let next_st = if !s.prewarm_ids.is_empty() {
+                PREWARM_READY
+            } else if PREWARM_BUILDING.load(Ordering::SeqCst) {
+                PREWARM_CREATING
+            } else {
+                PREWARM_NONE
+            };
+            PREWARM_STATE.store(next_st, Ordering::SeqCst);
             prewarm_closed = true;
         }
         s.last_used_ms.remove(&id);
