@@ -64,6 +64,7 @@ function formatBitableCell(value: unknown): string {
 }
 import NavBar from '../components/NavBar'
 import { OfficeFileMembersPanel } from '../components/OfficeFileMembersPanel'
+import { OfficeFileVersionsPanel } from '../components/OfficeFileVersionsPanel'
 import { NavChrome } from '../components/NavChrome'
 
 type OfficeFilePreviewParams = {
@@ -82,6 +83,7 @@ export function OfficeFilePreviewScreen() {
   const [status, setStatus] = useState<'loading' | 'error' | 'done'>('loading')
   const [error, setError] = useState('')
   const [showMembers, setShowMembers] = useState(false)
+  const [showVersions, setShowVersions] = useState(false)
   const [mindnote, setMindnote] = useState<MindNoteDoc | null>(null)
   const [board, setBoard] = useState<BoardDoc | null>(null)
   const [bitable, setBitable] = useState<BitableDoc | null>(null)
@@ -206,12 +208,23 @@ export function OfficeFilePreviewScreen() {
         <NavBar title={name} />
       </NavChrome>
 
-      <View className="flex-row justify-end px-4 pt-2">
+      <View className="flex-row justify-end gap-4 px-4 pt-2">
+        <Text className="text-xs text-primary" onPress={() => setShowVersions((v) => !v)}>
+          {showVersions ? '收起版本历史' : '版本历史'}
+        </Text>
         <Text className="text-xs text-primary" onPress={() => setShowMembers((v) => !v)}>
           {showMembers ? '收起协作成员' : '协作成员'}
         </Text>
       </View>
       {showMembers ? <OfficeFileMembersPanel fileId={fileId} /> : null}
+      {showVersions ? (
+        <OfficeFileVersionsPanel
+          fileId={fileId}
+          onRolledBack={() => {
+            void load()
+          }}
+        />
+      ) : null}
 
       {status === 'loading' ? (
         <View className="flex-1 items-center justify-center" testID="office-file-loading">

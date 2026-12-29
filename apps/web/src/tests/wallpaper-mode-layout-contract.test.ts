@@ -39,11 +39,31 @@ describe('桌面壁纸模式壳层布局契约', () => {
     )
   })
 
+  it('视图切换器隐藏「监控面板」走显式语义标记，不依赖按钮顺序', () => {
+    expect(css).toContain("[role='tablist']")
+    expect(css).toContain("button[data-monitor-tab='panels']")
+    expect(css).not.toContain('button:first-child')
+  })
+
   it('MainShell 工作区外层挂稳定锚点 data-workspace-frame', () => {
     expect(readWeb('src/components/layout/MainShell.tsx')).toContain('data-workspace-frame')
   })
 
-  it('壁纸宿主不再注入布局 CSS，只写 data-wallpaper 标记并携带 wallpaper=1', () => {
+  it('壁纸交互与视图记忆由页面原生代码承载（侧栏/AI面板/视图切换/记忆）', () => {
+    const lib = readWeb('src/lib/wallpaper-mode.ts')
+    expect(lib).toContain("'ihui-wallpaper-view'")
+    expect(lib).toContain('ihui_wallpaper_view')
+    expect(lib).toContain("'ihui:wallpaper-switch-view'")
+    const page = readWeb('app/(main)/admin/monitor/panels/page.tsx')
+    expect(page).toContain('WallpaperModeBridge')
+    expect(page).toContain('WALLPAPER_SWITCH_VIEW_EVENT')
+    expect(page).toContain('writeSavedWallpaperView')
+    expect(page).toContain('useAiPanelStore')
+    expect(page).toContain('hidePanels')
+    expect(page).toContain('requestSidebarCollapsed')
+  })
+
+  it('壁纸宿主不再注入布局 CSS / 交互脚本，只写 data-wallpaper 标记并携带 wallpaper=1', () => {
     const host = readFileSync(
       join(repoRoot, 'scripts/desktop/wallboard-wallpaper/WallWebViewer.cs'),
       'utf8',
@@ -51,6 +71,11 @@ describe('桌面壁纸模式壳层布局契约', () => {
     expect(host).toContain('view=wallboard&wallpaper=1')
     expect(host).toContain("setAttribute('data-wallpaper','1')")
     expect(host).not.toContain('private const string WallpaperCss')
+    expect(host).not.toContain('private const string WallpaperCollapseScript')
+    expect(host).not.toContain('private const string WallpaperViewMemoryScript')
     expect(host).not.toContain("createElement('style')")
+    expect(host).not.toContain('ai-panel-close-button')
+    expect(host).not.toContain('sidebar-collapse-request')
+    expect(host).not.toContain('ihui_wallpaper_view')
   })
 })

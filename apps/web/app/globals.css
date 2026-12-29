@@ -2187,10 +2187,9 @@ html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) .wb-scroll-host 
 html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) .wb-scroll-host::-webkit-scrollbar {
   display: none !important;
 }
-html[data-wallpaper='1']:has(.wb-root) .wb-header [role='tablist'] > button:first-child {
-  display: none !important;
-}
-html[data-wallpaper='1']:has(.quant-live-header-aura) [role='tablist'] > button:first-child {
+html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura)
+  [role='tablist']
+  > button[data-monitor-tab='panels'] {
   display: none !important;
 }
 html.ihui-wallpaper-boot[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura)
