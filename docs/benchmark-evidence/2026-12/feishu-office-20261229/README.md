@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 37 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 38 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -47,6 +47,7 @@
 | 35 | 高级权限成员角色第一刀：文件协作成员（按用户名加成员 + viewer/editor 角色 + 移除，API） | 见下方第三十五轮 |
 | 36 | 成员角色第二刀：分享面板协作成员区 + 成员访问放行 | 见下方第三十六轮 |
 | 37 | 成员角色第三刀：可编辑角色放行保存链路（只读成员写操作 403） | 见下方第三十七轮 |
+| 38 | 画板第一刀：`.iboard` 画板模型（便签/文本/矩形元素 + 单测） | 见下方第三十八轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -396,6 +397,12 @@
 - `apps/api/src/routes/workspace.ts`：`POST /files/:id/versions` 改用 `canEditFile`（403「无权编辑该文件」）
 - `apps/api/src/routes/file-version.ts`：新增 `checkFileEditAccess`，`/file-versions/create`、回滚、删除版本三处写操作改用编辑权限校验，读端点保持只读成员可访问
 - 检查：三文件 ESLint 0 error
+
+### 第三十八轮落地（2026-12-29 续）：画板第一刀（`.iboard` 模型层）
+
+- 新增 `apps/web/src/components/media/board-model.ts`：`BoardDoc` / `BoardElement`（note/text/rect）画板模型（JSON version=1），上限 500 元素/文案 500 字；`createBoardDoc`、`createBoardElement`、`serializeBoard`、`parseBoard`、`findBoardElement`、`addBoardElement`、`updateBoardElement`、`removeBoardElement`、`bringBoardElementToFront`
+- 测试：新增 `board-model.test.ts`（创建/添加/更新/置顶/删除/序列化往返），1/1 通过；ESLint 0 error
+- 未做：`.iboard` 类型注册与画板编辑器 UI（下一刀）
 
 ## 七、复现方式
 
