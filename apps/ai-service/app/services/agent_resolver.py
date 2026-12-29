@@ -8,7 +8,8 @@
 --------
 - **不查全局表**：resolver 只读一份 `RegistrySnapshot`，快照由 `agent_registry_client`
   从内部 API 拉取。这样“用户定义不进进程全局单例”这条在代码结构上成立，不靠约定。
-- 可见性在解析时算：system 全员可见；personal 仅 owner；team 仅成员。
+- 可见性在解析时算：system 全员可见；personal 仅 owner；team 仅成员；
+  注册表管理员（roleId == 1，与 API `isRegistryAdmin` 同口径）与列表接口一样可见全部定义。
 - 裸名多义必须报 `AGENT_AMBIGUOUS` 并给限定名候选，不能“取第一个”。
 - 限定名语法：`personal:name`、`team:<teamId>:name`、`system:name`。
 """
@@ -83,10 +84,13 @@ class AgentResolver:
         actor_user_id: str,
         team_ids: Sequence[str],
         snapshot: RegistrySnapshot,
+        *,
+        is_admin: bool = False,
     ) -> None:
         self._actor_user_id = actor_user_id
         self._team_ids = frozenset(str(team_id) for team_id in team_ids if team_id)
         self._snapshot = snapshot
+        self._is_admin = is_admin
 
     @property
     def snapshot(self) -> RegistrySnapshot:
@@ -205,11 +209,14 @@ class AgentResolver:
                 self._snapshot.definitions[item_id]
                 for item_id in candidates
                 if self._snapshot.definitions[item_id].scope == "personal"
-                and self._snapshot.definitions[item_id].owner_user_id == self._actor_user_id
+                and (
+                    self._is_admin
+                    or self._snapshot.definitions[item_id].owner_user_id == self._actor_user_id
+                )
             ]
         else:
             team_id = parsed.get("team_id", "")
-            if team_id not in self._team_ids:
+            if not self._is_admin and team_id not in self._team_ids:
                 matches = []
             else:
                 matches = [
@@ -252,6 +259,8 @@ class AgentResolver:
     def _is_visible(self, definition: RuntimeAgentDefinition) -> bool:
         if definition.id in self._snapshot.tombstones:
             return False
+        if self._is_admin:
+            return definition.scope in ("system", "personal", "team")
         if definition.scope == "system":
             return True
         if definition.scope == "personal":

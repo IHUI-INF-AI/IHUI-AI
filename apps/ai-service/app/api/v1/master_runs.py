@@ -23,7 +23,11 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
-from ...core.jwt_auth import DEV_ANONYMOUS_PRINCIPAL, require_request_user_id
+from ...core.jwt_auth import (
+    DEV_ANONYMOUS_PRINCIPAL,
+    require_request_user_id,
+    resolve_request_role_id,
+)
 from ...services.master_tools.ops import agent_ops_tool
 
 router = APIRouter()
@@ -54,7 +58,11 @@ async def _handle_run_action(
     principal = await require_request_user_id(request)
     user_id = "" if principal == DEV_ANONYMOUS_PRINCIPAL else principal
     arguments = {"action": action, "runId": run_id, **(extra or {})}
-    result = await agent_ops_tool.handle(arguments, user_id=user_id)
+    result = await agent_ops_tool.handle(
+        arguments,
+        user_id=user_id,
+        user_role=resolve_request_role_id(request),
+    )
     if not result.get("ok"):
         error = result.get("error") if isinstance(result.get("error"), dict) else {}
         code = str(error.get("code") or "AGENT_RUN_CONTROL_FAILED")
@@ -88,7 +96,11 @@ async def list_runs(
         arguments["runStatus"] = status
     if session_id:
         arguments["sessionId"] = session_id
-    result = await agent_ops_tool.handle(arguments, user_id=user_id)
+    result = await agent_ops_tool.handle(
+        arguments,
+        user_id=user_id,
+        user_role=resolve_request_role_id(request),
+    )
     if not result.get("ok"):
         error = result.get("error") if isinstance(result.get("error"), dict) else {}
         code = str(error.get("code") or "AGENT_RUN_LIST_FAILED")

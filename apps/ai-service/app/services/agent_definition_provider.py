@@ -32,10 +32,12 @@ class AgentDefinitionProvider:
         *,
         user_id: str,
         team_ids: Sequence[str] = (),
+        is_admin: bool = False,
     ) -> None:
         self._client = client
         self._user_id = user_id
         self._team_ids = tuple(team_ids)
+        self._is_admin = is_admin
         self._snapshot: RegistrySnapshot | None = None
         self._resolver: AgentResolver | None = None
 
@@ -55,7 +57,9 @@ class AgentDefinitionProvider:
         """拉取快照并构建 resolver；网络/票据失败由 client 兜底为 degraded 快照。"""
         snapshot = await self._client.get_snapshot(force=force)
         self._snapshot = snapshot
-        self._resolver = AgentResolver(self._user_id, self._team_ids, snapshot)
+        self._resolver = AgentResolver(
+            self._user_id, self._team_ids, snapshot, is_admin=self._is_admin
+        )
         return snapshot
 
     async def apply_invalidation(
@@ -110,9 +114,12 @@ async def prepare_provider(
     *,
     user_id: str,
     team_ids: Sequence[str] = (),
+    is_admin: bool = False,
 ) -> AgentDefinitionProvider:
     """便捷入口；失败时抛 RegistryUnavailableError，方便调用方决定降级策略。"""
-    provider = AgentDefinitionProvider(client, user_id=user_id, team_ids=team_ids)
+    provider = AgentDefinitionProvider(
+        client, user_id=user_id, team_ids=team_ids, is_admin=is_admin
+    )
     try:
         await provider.prepare()
     except (InternalServiceCredentialError, ValueError, OSError) as exc:

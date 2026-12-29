@@ -83,6 +83,20 @@ async def test_prepare_then_resolve() -> None:
     assert provider.describe()["version"] == 5
 
 
+@pytest.mark.asyncio
+async def test_admin_provider_resolves_other_owner_definition() -> None:
+    provider = AgentDefinitionProvider(FakeClient(_snapshot()), user_id="admin-1", is_admin=True)
+    await provider.prepare()
+
+    assert provider.resolve("reviewer-readonly").id == "def-1"
+
+    non_admin = AgentDefinitionProvider(FakeClient(_snapshot()), user_id="admin-1")
+    await non_admin.prepare()
+    with pytest.raises(AgentResolveError) as exc:
+        non_admin.resolve("reviewer-readonly")
+    assert exc.value.code == "AGENT_NOT_FOUND"
+
+
 def test_resolve_before_prepare_is_explicit() -> None:
     provider = AgentDefinitionProvider(FakeClient(_snapshot()), user_id="user-1")
     with pytest.raises(AgentResolveError) as exc:

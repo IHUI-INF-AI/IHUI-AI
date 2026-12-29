@@ -21,8 +21,14 @@ class _FakeTool:
         self.reply = reply
         self.calls: list[tuple[dict[str, Any], str]] = []
 
-    async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
-        self.calls.append((arguments, user_id))
+    async def handle(
+        self,
+        arguments: dict[str, Any],
+        *,
+        user_id: str,
+        user_role: int = 0,
+    ) -> dict[str, Any]:
+        self.calls.append((arguments, user_id, user_role))
         return self.reply
 
 
@@ -48,7 +54,7 @@ async def test_pause_run_returns_tool_data(monkeypatch: pytest.MonkeyPatch) -> N
         "message": "ok",
         "data": {"outcome": "paused", "runStatus": "paused"},
     }
-    assert tool.calls == [({"action": "run_pause", "runId": "run-1"}, "user-1")]
+    assert tool.calls == [({"action": "run_pause", "runId": "run-1"}, "user-1", 0)]
 
 
 @pytest.mark.asyncio
@@ -73,6 +79,7 @@ async def test_talk_run_passes_message_only(monkeypatch: pytest.MonkeyPatch) -> 
                 "message": "补充风险点",
             },
             "user-1",
+            0,
         )
     ]
 

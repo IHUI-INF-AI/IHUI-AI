@@ -82,6 +82,16 @@ _PLACEHOLDER_DEFINITION_IDS = frozenset(
     }
 )
 
+#: 注册表管理员角色，与 API `isRegistryAdmin` 同口径（roleId == 1）。
+#: 管理员在列表接口能看到全部定义，总管解析引用时也必须用同一可见面，
+#: 否则会出现「列表里看得见、派活报 AGENT_NOT_FOUND」的割裂。
+_REGISTRY_ADMIN_ROLE_ID = 1
+
+
+def _is_registry_admin(user_role: int | None) -> bool:
+    return user_role == _REGISTRY_ADMIN_ROLE_ID
+
+
 #: 上游 schema 填充会把没给的可选参数补成**字符串** "None" / "null" / "undefined"
 #: （2026-12-14 实测:模型只给了 name,handler 收到的 definitionId 却是 "None"）。
 #: 它们和占位 UUID 同属「这不是一个引用」，一律让位给 name。
@@ -1274,7 +1284,9 @@ class AgentOpsTool:
                 raw_definition_id = str(payload.get("definitionId") or "").strip()
                 if raw_definition_id and not _is_uuid(raw_definition_id):
                     definition = await self._resolve_chat_definition(
-                        raw_definition_id, user_id=user_id
+                        raw_definition_id,
+                        user_id=user_id,
+                        is_admin=_is_registry_admin(user_role),
                     )
                     payload["definitionId"] = str(definition.id)
             if payload["action"] in _LOCAL_ACTIONS:
@@ -1392,7 +1404,9 @@ class AgentOpsTool:
             return f"{text}Z"
         return text
 
-    async def _chat_list(self, payload: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+    async def _chat_list(
+        self, payload: dict[str, Any], *, user_id: str, user_role: int = 0
+    ) -> dict[str, Any]:
         """2026-12-19 立：列「我和某些智能体的单聊会话」，让总管能接续单聊上下文。
 
         数据与 `/api/v1/ai/agents/{id}/chat/sessions` 同源（memory_store 里
@@ -1416,7 +1430,9 @@ class AgentOpsTool:
             client = AgentRegistryClient(
                 user_id=user_id, base_url=self._base_url, transport=self._transport
             )
-            provider = AgentDefinitionProvider(client, user_id=user_id)
+            provider = AgentDefinitionProvider(
+                client, user_id=user_id, is_admin=_is_registry_admin(user_role)
+            )
             await provider.prepare()
             try:
                 definition = provider.resolve(name)
@@ -1537,7 +1553,9 @@ class AgentOpsTool:
         match = re.match(r"^(.+)-\d{10,}$", body)
         return match.group(1) if match else ""
 
-    async def _resolve_chat_definition(self, ref: str, *, user_id: str) -> Any:
+    async def _resolve_chat_definition(
+        self, ref: str, *, user_id: str, is_admin: bool = False
+    ) -> Any:
         """按 definitionId/name 解析当前用户可见且启用的智能体定义（单聊发送与删除共用）。"""
         from ..agent_definition_provider import AgentDefinitionProvider
         from ..agent_registry_client import AgentRegistryClient
@@ -1545,7 +1563,7 @@ class AgentOpsTool:
         client = AgentRegistryClient(
             user_id=user_id, base_url=self._base_url, transport=self._transport
         )
-        provider = AgentDefinitionProvider(client, user_id=user_id)
+        provider = AgentDefinitionProvider(client, user_id=user_id, is_admin=is_admin)
         try:
             await provider.prepare()
         except Exception as error:  # noqa: BLE001 - 网络/票据失败给可重试错误
@@ -1603,7 +1621,9 @@ class AgentOpsTool:
         if not user_id:
             raise OpsToolError("AGENT_CHAT_USER_REQUIRED", "单聊需要登录账号")
 
-        definition = await self._resolve_chat_definition(ref, user_id=user_id)
+        definition = await self._resolve_chat_definition(
+            ref, user_id=user_id, is_admin=_is_registry_admin(user_role)
+        )
         definition_id = str(definition.id)
         if session_id and not session_id.startswith(f"agent-{definition_id}-"):
             raise OpsToolError(
@@ -1674,7 +1694,9 @@ class AgentOpsTool:
             "reply": str(data.get("final_response") or "").strip(),
         }
 
-    async def _chat_delete(self, payload: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+    async def _chat_delete(
+        self, payload: dict[str, Any], *, user_id: str, user_role: int = 0
+    ) -> dict[str, Any]:
         """2026-12-20 立：删除当前用户某只智能体的一条单聊会话，与页面删除同一内存归属。
 
         只认 `agent-<definitionId>-` 前缀且校验定义可见/启用；删除按 user_id 隔离，
@@ -1702,7 +1724,9 @@ class AgentOpsTool:
             )
         if not user_id:
             raise OpsToolError("AGENT_CHAT_USER_REQUIRED", "单聊需要登录账号")
-        definition = await self._resolve_chat_definition(ref, user_id=user_id)
+        definition = await self._resolve_chat_definition(
+            ref, user_id=user_id, is_admin=_is_registry_admin(user_role)
+        )
         definition_id = str(definition.id)
         if not session_id.startswith(f"agent-{definition_id}-"):
             raise OpsToolError(
@@ -1737,7 +1761,9 @@ class AgentOpsTool:
             "deleted": found,
         }
 
-    async def _chat_rename(self, payload: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+    async def _chat_rename(
+        self, payload: dict[str, Any], *, user_id: str, user_role: int = 0
+    ) -> dict[str, Any]:
         """2026-12-20 立：给当前用户某只智能体的一条单聊会话改标题。
 
         与页面改名接口写同一行 `session_title`（memory_store.add），归属按
@@ -1772,7 +1798,9 @@ class AgentOpsTool:
             )
         if not user_id:
             raise OpsToolError("AGENT_CHAT_USER_REQUIRED", "单聊需要登录账号")
-        definition = await self._resolve_chat_definition(ref, user_id=user_id)
+        definition = await self._resolve_chat_definition(
+            ref, user_id=user_id, is_admin=_is_registry_admin(user_role)
+        )
         definition_id = str(definition.id)
         if not session_id.startswith(f"agent-{definition_id}-"):
             raise OpsToolError(
@@ -1820,15 +1848,15 @@ class AgentOpsTool:
                 master_session_id=master_session_id,
             )
         if payload["action"] == "chat_list":
-            return await self._chat_list(payload, user_id=user_id)
+            return await self._chat_list(payload, user_id=user_id, user_role=user_role)
         if payload["action"] == "chat_history":
             return await self._chat_history(payload, user_id=user_id)
         if payload["action"] == "chat_send":
             return await self._chat_send(payload, user_id=user_id, user_role=user_role)
         if payload["action"] == "chat_delete":
-            return await self._chat_delete(payload, user_id=user_id)
+            return await self._chat_delete(payload, user_id=user_id, user_role=user_role)
         if payload["action"] == "chat_rename":
-            return await self._chat_rename(payload, user_id=user_id)
+            return await self._chat_rename(payload, user_id=user_id, user_role=user_role)
 
         run_id = str(payload.get("runId") or "").strip()
         if not run_id:
@@ -1920,7 +1948,12 @@ class AgentOpsTool:
                 await self._await_paused(run_id=run_id, user_id=user_id, data=data)
             return data
         if action == "run_resume":
-            runner = self._make_resume_runner(run, run_id=run_id, user_id=user_id)
+            runner = self._make_resume_runner(
+                run,
+                run_id=run_id,
+                user_id=user_id,
+                is_admin=_is_registry_admin(user_role),
+            )
             resumed = await resume_session(session_id, user_id, runner=runner)
             return {
                 "runId": run_id,
@@ -2291,11 +2324,15 @@ class AgentOpsTool:
             await asyncio.sleep(_REMOTE_CANCEL_POLL_SECONDS)
 
     def _make_resume_runner(
-        self, run: Any, *, run_id: str, user_id: str
+        self, run: Any, *, run_id: str, user_id: str, is_admin: bool = False
     ) -> Any:
         async def runner(checkpoint: Any, requester: str) -> dict[str, Any]:
             return await self._resume_master_checkpoint(
-                run, run_id=run_id, user_id=requester, checkpoint=checkpoint
+                run,
+                run_id=run_id,
+                user_id=requester,
+                checkpoint=checkpoint,
+                is_admin=is_admin,
             )
 
         return runner
@@ -2307,6 +2344,7 @@ class AgentOpsTool:
         run_id: str,
         user_id: str,
         checkpoint: Any,
+        is_admin: bool = False,
     ) -> dict[str, Any]:
         """从真实 paused checkpoint 继续同一 run；不重跑已完成轮次。"""
         from ..agent_checkpoint import get_agent_checkpoint_manager
@@ -2324,6 +2362,7 @@ class AgentOpsTool:
                 user_id=user_id,
                 checkpoint=checkpoint,
                 multi_state=multi_state,
+                is_admin=is_admin,
             )
         definition_ref = str(
             metadata.get("definition_id")
@@ -2351,7 +2390,7 @@ class AgentOpsTool:
         client = AgentRegistryClient(
             user_id=user_id, base_url=self._base_url, transport=self._transport
         )
-        provider = AgentDefinitionProvider(client, user_id=user_id)
+        provider = AgentDefinitionProvider(client, user_id=user_id, is_admin=is_admin)
         await provider.prepare()
         definition = _resolve_dispatchable(provider, definition_ref)
         ledger = RunLedgerClient(
@@ -2409,6 +2448,7 @@ class AgentOpsTool:
         user_id: str,
         checkpoint: Any,
         multi_state: dict[str, Any],
+        is_admin: bool = False,
     ) -> dict[str, Any]:
         """multi 编排从安全边界续跑：恢复已完成步骤，只跑未完成部分。"""
         from ..agent_checkpoint import get_agent_checkpoint_manager
@@ -2444,7 +2484,7 @@ class AgentOpsTool:
         client = AgentRegistryClient(
             user_id=user_id, base_url=self._base_url, transport=self._transport
         )
-        provider = AgentDefinitionProvider(client, user_id=user_id)
+        provider = AgentDefinitionProvider(client, user_id=user_id, is_admin=is_admin)
         await provider.prepare()
         definition = _resolve_dispatchable(provider, definition_ref) if definition_ref else None
         ledger = RunLedgerClient(
@@ -2605,7 +2645,9 @@ class AgentOpsTool:
             client = AgentRegistryClient(
                 user_id=user_id, base_url=self._base_url, transport=self._transport
             )
-            provider = AgentDefinitionProvider(client, user_id=user_id)
+            provider = AgentDefinitionProvider(
+                client, user_id=user_id, is_admin=_is_registry_admin(user_role)
+            )
             await provider.prepare()
             definition = _resolve_dispatchable(provider, reassign_to)
             retry_payload["definitionId"] = definition.id
@@ -2906,7 +2948,9 @@ class AgentOpsTool:
         client = AgentRegistryClient(
             user_id=user_id, base_url=self._base_url, transport=self._transport
         )
-        provider = AgentDefinitionProvider(client, user_id=user_id)
+        provider = AgentDefinitionProvider(
+            client, user_id=user_id, is_admin=_is_registry_admin(user_role)
+        )
         await provider.prepare()
         definition = _resolve_dispatchable(provider, ref)
 
@@ -3138,7 +3182,9 @@ class AgentOpsTool:
         client = AgentRegistryClient(
             user_id=user_id, base_url=self._base_url, transport=self._transport
         )
-        provider = AgentDefinitionProvider(client, user_id=user_id)
+        provider = AgentDefinitionProvider(
+            client, user_id=user_id, is_admin=_is_registry_admin(user_role)
+        )
         await provider.prepare()
 
         resolved = [_resolve_dispatchable(provider, ref) for ref in refs]

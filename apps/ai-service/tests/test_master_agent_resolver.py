@@ -72,6 +72,37 @@ def test_personal_only_visible_to_owner() -> None:
     assert exc.value.code == "AGENT_NOT_FOUND"
 
 
+def test_registry_admin_resolves_all_scopes_like_api_list() -> None:
+    """管理员在列表接口能看到全部定义，解析口径必须一致（2026-12-30 缺陷回归）。"""
+    snapshot = _snapshot(
+        _definition("def-other-personal", name="other-personal", owner_user_id="user-2"),
+        _definition(
+            "def-other-team",
+            name="other-team",
+            scope="team",
+            owner_user_id=None,
+            team_id="team-9",
+        ),
+        _definition("def-system", name="planner", scope="system", owner_user_id=None),
+    )
+    admin = AgentResolver("admin-1", [], snapshot, is_admin=True)
+
+    assert admin.resolve("def-other-personal").id == "def-other-personal"
+    assert admin.resolve("other-personal").id == "def-other-personal"
+    assert admin.resolve("personal:other-personal").id == "def-other-personal"
+    assert admin.resolve("team:team-9:other-team").id == "def-other-team"
+    assert [item.id for item in admin.list_visible(limit=10).items] == [
+        "def-other-personal",
+        "def-other-team",
+        "def-system",
+    ]
+
+    outsider = AgentResolver("user-2", [], snapshot)
+    with pytest.raises(AgentResolveError) as exc:
+        outsider.resolve("team:team-9:other-team")
+    assert exc.value.code == "AGENT_NOT_FOUND"
+
+
 def test_team_visible_only_to_members_and_system_visible_to_all() -> None:
     snapshot = _snapshot(
         _definition("def-team", scope="team", owner_user_id=None, team_id="team-1"),

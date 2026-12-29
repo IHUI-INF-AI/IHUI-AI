@@ -1681,6 +1681,33 @@ async def test_dispatch_plan_only_single_returns_plan_without_run() -> None:
 
 
 @pytest.mark.asyncio
+async def test_dispatch_admin_resolves_other_owner_personal_agent() -> None:
+    """管理员按列表可见面解析他人个人智能体（2026-12-30 AGENT_NOT_FOUND 回归）。"""
+    definition = _raw_definition("11111111-1111-4111-8111-111111111111", "other-owner-agent")
+    definition["ownerUserId"] = "other-user"
+    calls: list[tuple[str, str, dict[str, Any]]] = []
+    args = {
+        "action": "dispatch",
+        "mode": "single",
+        "name": "other-owner-agent",
+        "goal": "管理员代派任务",
+        "planOnly": True,
+    }
+
+    admin = await _tool(_run_handler([definition], calls)).handle(
+        args, user_id="admin-1", user_role=1
+    )
+    assert admin["ok"] is True, admin
+    assert admin["data"]["plan"]["participants"][0]["displayName"] == "other-owner-agent"
+
+    outsider = await _tool(_run_handler([definition], calls)).handle(
+        args, user_id="other-user-2", user_role=0
+    )
+    assert outsider["ok"] is False
+    assert outsider["error"]["code"] == "AGENT_NOT_FOUND"
+
+
+@pytest.mark.asyncio
 async def test_dispatch_plan_only_hierarchical_estimates_without_runs() -> None:
     definitions = [
         _raw_definition("11111111-1111-4111-8111-111111111111", "dec-a"),
