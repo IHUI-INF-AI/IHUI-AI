@@ -19,6 +19,7 @@ import {
   INITIAL_MASTER_TURN_STATE,
   masterTurnFinished,
   masterTurnText,
+  masterWaitText,
   reduceMasterTurn,
   type MasterTurnState,
 } from '@ihui/shared/master/chat'
@@ -70,14 +71,12 @@ export function useMasterChatSend({
   onMemoryDistilled,
 }: UseMasterChatSendOptions) {
   const t = useTranslations('masterChatSend')
+  const chatFeedT = useTranslations('master.chatFeed')
   const stageT = useTranslations('masterRunLabels')
-  const formatWait = (seconds: number): string => {
-    const total = Math.floor(seconds)
-    if (total < 60) return t('waitSec', { n: total })
-    const minutes = Math.floor(total / 60)
-    const rest = total % 60
-    return rest === 0 ? t('waitMin', { n: minutes }) : t('waitMinSec', { m: minutes, s: rest })
-  }
+  // 等待分段与文案取词走共享层同一份判据（@ihui/shared/master/chat），RN 端同一份；
+  // 「已等 X」的文案在 shared 词库 master.chatFeed 下，Web 与手机端读到同一套。
+  const formatWait = (seconds: number): string =>
+    masterWaitText(seconds, (key, params) => chatFeedT(key, params))
   const stageText = (tools?: readonly string[] | null): string => {
     const names = (tools ?? []).map((name) => String(name).trim()).filter(Boolean)
     if (names.length === 0) return stageT('stageProcessing')
@@ -149,7 +148,7 @@ export function useMasterChatSend({
           waitStart = Date.now()
           waitTimer = setInterval(() => {
             const span = formatWait(Math.round((Date.now() - waitStart) / 1000))
-            if (span) upsertBubble(t('waiting', { base: waitBase, span }))
+            if (span) upsertBubble(chatFeedT('waiting', { base: waitBase, span }))
           }, 5000)
         }
 

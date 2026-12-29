@@ -8192,7 +8192,11 @@
       "bubbleUnavailable": "이번에는 연결되지 않았습니다.",
       "bubbleNetwork": "네트워크 오류입니다.",
       "toolRunning": "도구 실행이 끝났고 결과를 정리하고 있어요…",
-      "organizing": "결과를 정리하고 있어요…"
+      "organizing": "결과를 정리하고 있어요…",
+      "waiting": "{base}（{span} 대기 중）…",
+      "waitSec": "{n}초",
+      "waitMin": "{n}분",
+      "waitMinSec": "{m}분 {s}초"
     },
     "approvals": {
       "expired": "만료됨",

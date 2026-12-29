@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * AI 总管对话的跨端协议内核（2026-12-22 立）。
  *
@@ -314,3 +318,36 @@ export function masterTurnText(state: MasterTurnState, fallbackText: string): st
 export function masterTurnFinished(state: MasterTurnState): boolean {
   return state.finalReply !== null
 }
+
+// ── 等待计时的同一份判据（Web 与 RN 共用）──────────────────────────────────
+
+/**
+ * 等待时长的展示分段：60 秒以内按秒说，超过按分钟说（整分不带秒）。
+ * 派活是同步等待，一两分钟很常见；不报秒数，用户分不清「在跑」和「卡死」。
+ */
+export type MasterWaitSpan =
+  { kind: 'sec'; n: number } | { kind: 'min'; n: number } | { kind: 'minSec'; m: number; s: number }
+
+/** 秒数 → 展示分段。负数 / 非数字按 0 秒处理，绝不把「已等 -1 秒」摆给用户。 */
+export function masterWaitSpan(seconds: number): MasterWaitSpan {
+  const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0))
+  if (total < 60) return { kind: 'sec', n: total }
+  const minutes = Math.floor(total / 60)
+  const rest = total % 60
+  return rest === 0 ? { kind: 'min', n: minutes } : { kind: 'minSec', m: minutes, s: rest }
+}
+
+/** 等待分段取词器：Web 传 `useTranslations('master.chatFeed')` 的 t，RN 传 `useMasterT()` 的 t。 */
+export type MasterWaitLabelFn = (
+  key: 'waitSec' | 'waitMin' | 'waitMinSec',
+  params: Record<string, string | number>,
+) => string
+
+/** 等待时长 → 已本地化的「N 秒 / N 分 / M 分 S 秒」；两端同一份分段与取词规则。 */
+export function masterWaitText(seconds: number, label: MasterWaitLabelFn): string {
+  const span = masterWaitSpan(seconds)
+  if (span.kind === 'sec') return label('waitSec', { n: span.n })
+  if (span.kind === 'min') return label('waitMin', { n: span.n })
+  return label('waitMinSec', { m: span.m, s: span.s })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

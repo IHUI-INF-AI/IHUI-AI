@@ -8192,7 +8192,11 @@
       "bubbleUnavailable": "Could not connect this time.",
       "bubbleNetwork": "Network error.",
       "toolRunning": "Tools are done, organizing results…",
-      "organizing": "Organizing results…"
+      "organizing": "Organizing results…",
+      "waiting": "{base} (waited {span})…",
+      "waitSec": "{n}s",
+      "waitMin": "{n}m",
+      "waitMinSec": "{m}m {s}s"
     },
     "approvals": {
       "expired": "Expired",

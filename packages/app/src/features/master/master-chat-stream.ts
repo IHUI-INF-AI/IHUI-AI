@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * 「AI 总管」会话数据层的流式路线（2026-12-10 O76 第三十刀；2026-12-22 收口共享协议）。
  *
@@ -12,6 +16,7 @@ import { masterStageText } from '@ihui/shared'
 import {
   INITIAL_MASTER_TURN_STATE,
   masterTurnText,
+  masterWaitText,
   parseMasterSseEvent,
   reduceMasterTurn,
   toMasterToolCalls,
@@ -59,6 +64,32 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
 
   const aborted = () => signal?.aborted === true
 
+  // 等待计时（2026-12-29）：派活是同步等待，一两分钟很常见。只有一行不动的阶段话术时，
+  // 用户分不清「在跑」还是「卡死」——每 5 秒把「已等 X」拼到阶段话术后面，与 Web 同一份口径
+  // （@ihui/shared/master/chat 的 masterWaitText，文案键在 shared 词库 master.chatFeed 下）。
+  // 答案开始流、阶段切换或本轮结束就停表，不让秒数粘在正文上。
+  let waitTimer: ReturnType<typeof setInterval> | null = null
+  let waitBase = ''
+  let waitStart = 0
+  const stopWait = () => {
+    if (waitTimer) {
+      clearInterval(waitTimer)
+      waitTimer = null
+    }
+  }
+  const startWait = (line: string) => {
+    stopWait()
+    waitBase = line.replace(/…$/, '')
+    waitStart = Date.now()
+    waitTimer = setInterval(() => {
+      if (aborted()) return
+      const span = masterWaitText(Math.round((Date.now() - waitStart) / 1000), (key, params) =>
+        t(`master.chatFeed.${key}`, params),
+      )
+      flush(t('master.chatFeed.waiting', { base: waitBase, span }))
+    }, 5000)
+  }
+
   try {
     if (aborted()) return { handled: true, error: '' }
     flush('')
@@ -68,21 +99,30 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
       if (!event) return
       turn = reduceMasterTurn(turn, event)
       if (event.type === 'token') {
+        stopWait()
         flush(masterTurnText(turn, ''))
       } else if (event.type === 'stage') {
         if (event.stage === 'tool_call' && !turn.answer) {
-          flush(masterStageText(event.tools))
+          const line = masterStageText(event.tools)
+          flush(line)
+          startWait(line)
         } else if (event.stage === 'tool_result' && !turn.answer) {
-          flush(t('master.chatFeed.toolRunning'))
+          const line = t('master.chatFeed.toolRunning')
+          flush(line)
+          startWait(line)
         } else if (event.stage === 'summarize' && !turn.answer) {
-          flush(t('master.chatFeed.organizing'))
+          const line = t('master.chatFeed.organizing')
+          flush(line)
+          startWait(line)
         }
       } else if (event.type === 'final') {
+        stopWait()
         if (turn.finalReply?.tool_calls) {
           onTools?.(toMasterToolCalls(turn.finalReply.tool_calls))
         }
         flush(masterTurnText(turn, t('master.chatHook.emptyReply')))
       } else if (event.type === 'error') {
+        stopWait()
         streamError = event.message || failText
       }
     })
@@ -101,5 +141,8 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
     }
     // 流式通道不可用(该端不支持/网络中断) ⇒ 交给调用方撤占位并回落非流式。
     return { handled: false, error: '' }
+  } finally {
+    stopWait()
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

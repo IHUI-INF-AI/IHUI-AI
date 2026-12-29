@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -8,6 +12,8 @@ import {
   INITIAL_MASTER_TURN_STATE,
   masterTurnFinished,
   masterTurnText,
+  masterWaitSpan,
+  masterWaitText,
   parseMasterSseEvent,
   parseSseFrame,
   projectMasterHistory,
@@ -226,3 +232,35 @@ describe('一轮对话的状态推进同源', () => {
     expect(masterTurnText(state, '无内容')).toBe('')
   })
 })
+
+describe('等待计时跨端同源（masterWaitSpan / masterWaitText）', () => {
+  it('60 秒以内按秒，整分不带秒，超过整分带秒', () => {
+    expect(masterWaitSpan(0)).toEqual({ kind: 'sec', n: 0 })
+    expect(masterWaitSpan(59)).toEqual({ kind: 'sec', n: 59 })
+    expect(masterWaitSpan(60)).toEqual({ kind: 'min', n: 1 })
+    expect(masterWaitSpan(125)).toEqual({ kind: 'minSec', m: 2, s: 5 })
+    expect(masterWaitSpan(599)).toEqual({ kind: 'minSec', m: 9, s: 59 })
+  })
+
+  it('负数与非数字按 0 秒处理，不把「已等 -1 秒」摆给用户', () => {
+    expect(masterWaitSpan(-3)).toEqual({ kind: 'sec', n: 0 })
+    expect(masterWaitSpan(Number.NaN)).toEqual({ kind: 'sec', n: 0 })
+    expect(masterWaitSpan(Number.POSITIVE_INFINITY)).toEqual({ kind: 'sec', n: 0 })
+  })
+
+  it('按分段选对应词条并把参数交给各端 t（同一份判据、各端自己的语言）', () => {
+    const calls: Array<{ key: string; params: Record<string, string | number> }> = []
+    const label = (
+      key: 'waitSec' | 'waitMin' | 'waitMinSec',
+      params: Record<string, string | number>,
+    ) => {
+      calls.push({ key, params })
+      return `${key}:${JSON.stringify(params)}`
+    }
+    expect(masterWaitText(12, label)).toBe('waitSec:{"n":12}')
+    expect(masterWaitText(60, label)).toBe('waitMin:{"n":1}')
+    expect(masterWaitText(125, label)).toBe('waitMinSec:{"m":2,"s":5}')
+    expect(calls.map((c) => c.key)).toEqual(['waitSec', 'waitMin', 'waitMinSec'])
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

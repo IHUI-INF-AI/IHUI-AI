@@ -8192,7 +8192,11 @@
       "bubbleUnavailable": "這次沒接上。",
       "bubbleNetwork": "網路不通。",
       "toolRunning": "工具跑完了，正在整理結果…",
-      "organizing": "正在整理結果…"
+      "organizing": "正在整理結果…",
+      "waiting": "{base}（已等 {span}）…",
+      "waitSec": "{n} 秒",
+      "waitMin": "{n} 分",
+      "waitMinSec": "{m} 分 {s} 秒"
     },
     "approvals": {
       "expired": "已到期",
