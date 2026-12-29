@@ -42,10 +42,8 @@ function trackedStream(
     },
   })
   const original = raw.getReader.bind(raw) as () => ReadableStreamDefaultReader<Uint8Array>
-  const body = raw as unknown as Omit<ReadableStream<Uint8Array>, 'getReader'> & {
-    getReader: () => ReadableStreamDefaultReader<Uint8Array>
-  }
-  body.getReader = () => {
+  const body = raw as unknown as ReadableStream<Uint8Array>
+  ;(body as unknown as { getReader: () => ReadableStreamDefaultReader<Uint8Array> }).getReader = () => {
     const reader = original()
     const cancel = reader.cancel.bind(reader)
     reader.cancel = (reason?: unknown) => {
@@ -115,10 +113,8 @@ describe('F-677 上游 SSE 读流非正常结束必须 cancel', () => {
       },
     })
     const original = raw.getReader.bind(raw) as () => ReadableStreamDefaultReader<Uint8Array>
-    const body = raw as unknown as ReadableStream<Uint8Array> & {
-      getReader: () => ReadableStreamDefaultReader<Uint8Array>
-    }
-    body.getReader = () => {
+    const body = raw as unknown as ReadableStream<Uint8Array>
+    ;(body as unknown as { getReader: () => ReadableStreamDefaultReader<Uint8Array> }).getReader = () => {
       const reader = original()
       const cancel = reader.cancel.bind(reader)
       reader.cancel = (reason?: unknown) => {
