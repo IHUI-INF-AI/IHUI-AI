@@ -197,6 +197,7 @@ export async function findPublishedArticles(opts: {
 }
 
 // =============================================================================
+import { resolveTruncation } from '../services/agent-runtime/session-store.js'
 // Agent 镜像同步（3.2）：snapshot 分页 + 变更账本
 // =============================================================================
 
@@ -223,8 +224,9 @@ export async function findNewsMirrorSnapshot(opts: {
     .where(and(...conds))
     .orderBy(asc(articleTime), asc(newsArticles.id))
     .limit(safeLimit + 1)
-  const hasMore = rows.length > safeLimit
-  const list: ArticleWithCategory[] = rows.slice(0, safeLimit).map((r) => ({
+  const page = resolveTruncation(rows, safeLimit, 'probed')
+  const hasMore = page.truncated
+  const list: ArticleWithCategory[] = page.items.map((r) => ({
     ...r.article,
     categoryName: r.categoryName,
   }))
@@ -254,7 +256,8 @@ export async function findNewsLedgerEvents(
     .where(gt(newsArticleChangeLog.seq, afterSeq))
     .orderBy(asc(newsArticleChangeLog.seq))
     .limit(safeLimit + 1)
-  return { events: rows.slice(0, safeLimit), hasMore: rows.length > safeLimit }
+  const page = resolveTruncation(rows, safeLimit, 'probed')
+  return { events: page.items, hasMore: page.truncated }
 }
 
 /** 账本事件对应的文章当前状态（含已下架/未精选行，用于判断 upsert 还是 remove）。 */
