@@ -123,9 +123,11 @@ export function QrTab({
           {list.map((tab) => {
             const active = tab.key === platform
             return (
-              <button
+              <Button
                 key={tab.key}
                 type="button"
+                variant="bare"
+                size="auto"
                 role="tab"
                 aria-selected={active}
                 data-testid={`qr-tab-${tab.key}`}
@@ -147,7 +149,7 @@ export function QrTab({
                   tab.icon
                 )}
                 <span>{t(tab.labelKey)}</span>
-              </button>
+              </Button>
             )
           })}
         </div>
