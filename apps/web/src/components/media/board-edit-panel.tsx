@@ -16,6 +16,7 @@ import {
   serializeBoard,
   updateBoardElement,
   type BoardDoc,
+  type BoardElement,
   type BoardElementType,
 } from './board-model'
 
@@ -33,13 +34,22 @@ const TYPE_LABEL: Record<BoardElementType, string> = {
   rect: '矩形',
 }
 
-/** 画板编辑面板：加载 .iboard → 加便签/文本/矩形、改文案与位置尺寸、置顶、删除 → 保存为新版本。 */
+interface DragState {
+  mode: 'move' | 'resize'
+  id: string
+  startX: number
+  startY: number
+  orig: { x: number; y: number; w: number; h: number }
+}
+
+/** 画板编辑面板：加载 .iboard → 画布拖拽移动/缩放 + 属性编辑（文案/坐标/颜色/置顶/删除）→ 保存为新版本。 */
 export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelProps) {
   const [doc, setDoc] = React.useState<BoardDoc | null>(null)
   const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
   const [dirty, setDirty] = React.useState(false)
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const docRef = React.useRef<BoardDoc | null>(null)
+  const dragRef = React.useRef<DragState | null>(null)
 
   React.useEffect(() => {
     let cancelled = false
@@ -84,6 +94,44 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
     })
     apply((current) => addBoardElement(current, element))
     setSelectedId(element.id)
+  }
+
+  const beginDrag = (
+    event: React.PointerEvent<HTMLElement>,
+    element: BoardElement,
+    mode: DragState['mode'],
+  ): void => {
+    event.preventDefault()
+    event.stopPropagation()
+    setSelectedId(element.id)
+    dragRef.current = {
+      mode,
+      id: element.id,
+      startX: event.clientX,
+      startY: event.clientY,
+      orig: { x: element.x, y: element.y, w: element.w, h: element.h },
+    }
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLElement>): void => {
+    const drag = dragRef.current
+    if (!drag) return
+    const dx = event.clientX - drag.startX
+    const dy = event.clientY - drag.startY
+    if (drag.mode === 'move') {
+      apply((current) =>
+        updateBoardElement(current, drag.id, { x: drag.orig.x + dx, y: drag.orig.y + dy }),
+      )
+    } else {
+      apply((current) =>
+        updateBoardElement(current, drag.id, { w: drag.orig.w + dx, h: drag.orig.h + dy }),
+      )
+    }
+  }
+
+  const endDrag = (): void => {
+    dragRef.current = null
   }
 
   const save = (): void => {
@@ -137,29 +185,83 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" data-testid="board-add-note" onClick={() => addElement('note')}>
+        <Button
+          variant="outline"
+          size="sm"
+          data-testid="board-add-note"
+          onClick={() => addElement('note')}
+        >
           添加便签
         </Button>
-        <Button variant="outline" size="sm" data-testid="board-add-text" onClick={() => addElement('text')}>
+        <Button
+          variant="outline"
+          size="sm"
+          data-testid="board-add-text"
+          onClick={() => addElement('text')}
+        >
           添加文本
         </Button>
-        <Button variant="outline" size="sm" data-testid="board-add-rect" onClick={() => addElement('rect')}>
+        <Button
+          variant="outline"
+          size="sm"
+          data-testid="board-add-rect"
+          onClick={() => addElement('rect')}
+        >
           添加矩形
         </Button>
       </div>
 
+      <div
+        className="relative min-h-64 overflow-auto rounded-md border border-line-container bg-muted/20"
+        data-testid="board-canvas"
+        onPointerMove={handlePointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+      >
+        <div className="relative" style={{ width: 960, height: 520 }}>
+          {doc.elements.length === 0 ? (
+            <p className="p-4 text-body text-muted-foreground">画板还是空的，先添加一个元素。</p>
+          ) : null}
+          {doc.elements.map((element) => (
+            <div
+              key={element.id}
+              data-testid={`board-canvas-element-${element.id}`}
+              onPointerDown={(event) => beginDrag(event, element, 'move')}
+              className={`absolute flex cursor-move select-none items-center justify-center overflow-hidden whitespace-pre-wrap break-words rounded-md border p-2 text-body text-foreground ${
+                element.id === selectedId ? 'border-primary' : 'border-line-container'
+              }`}
+              style={{
+                left: element.x,
+                top: element.y,
+                width: element.w,
+                height: element.h,
+                ...(element.color ? { backgroundColor: element.color } : {}),
+              }}
+            >
+              {element.text || (element.type === 'rect' ? '' : TYPE_LABEL[element.type])}
+              {element.id === selectedId ? (
+                <span
+                  data-testid="board-resize-handle"
+                  onPointerDown={(event) => beginDrag(event, element, 'resize')}
+                  className="absolute bottom-0 right-0 h-3 w-3 cursor-se-resize bg-primary"
+                />
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="grid min-h-0 flex-1 grid-cols-[200px_1fr] gap-3 overflow-hidden">
         <div className="flex min-h-0 flex-col gap-1 overflow-y-auto rounded-md border border-line-container p-2">
-          {doc.elements.length === 0 ? (
-            <p className="text-label text-muted-foreground">画板还是空的，先添加一个元素。</p>
-          ) : null}
           {doc.elements.map((element) => (
             <button
               key={element.id}
               type="button"
               onClick={() => setSelectedId(element.id)}
               className={`truncate rounded-md px-2 py-1 text-left text-label ${
-                element.id === selectedId ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted'
+                element.id === selectedId
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-foreground hover:bg-muted'
               }`}
             >
               {TYPE_LABEL[element.type]} · {element.text || '（空）'}
@@ -170,9 +272,7 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
         <div className="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-md border border-line-container p-3">
           {selected ? (
             <>
-              <div className="text-label text-muted-foreground">
-                {TYPE_LABEL[selected.type]}（{selected.id}）
-              </div>
+              <div className="text-label text-muted-foreground">{TYPE_LABEL[selected.type]}</div>
               <input
                 type="text"
                 aria-label="元素文案"
@@ -194,7 +294,10 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                     ['h', '高'],
                   ] as const
                 ).map(([key, label]) => (
-                  <label key={key} className="flex items-center gap-1 text-label text-muted-foreground">
+                  <label
+                    key={key}
+                    className="flex items-center gap-1 text-label text-muted-foreground"
+                  >
                     {label}
                     <input
                       type="number"
@@ -211,6 +314,21 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                     />
                   </label>
                 ))}
+                <label className="flex items-center gap-1 text-label text-muted-foreground">
+                  颜色
+                  <input
+                    type="color"
+                    aria-label="元素颜色"
+                    data-testid="board-color"
+                    value={selected.color && /^#[0-9a-fA-F]{6}$/.test(selected.color) ? selected.color : '#fde68a'}
+                    onChange={(event) =>
+                      apply((current) =>
+                        updateBoardElement(current, selected.id, { color: event.target.value }),
+                      )
+                    }
+                    className="h-8 w-10 rounded-md border border-line-container bg-background"
+                  />
+                </label>
               </div>
               <div className="flex items-center gap-2">
                 <Button
@@ -236,7 +354,9 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
               </div>
             </>
           ) : (
-            <p className="text-label text-muted-foreground">从左侧选中一个元素编辑属性。</p>
+            <p className="text-label text-muted-foreground">
+              在画布上点选元素拖拽移动（右下角缩放），也可从左侧列表选中编辑属性。
+            </p>
           )}
         </div>
       </div>
