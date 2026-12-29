@@ -573,7 +573,13 @@ export default function NotificationsPage() {
                           className="rounded-full"
                           onClick={() => toggleType(type)}
                         >
-                          {t(`notifPref.types.${type}`)}
+                          {({
+                            system: t('notifPref.types.system'),
+                            order: t('notifPref.types.order'),
+                            project: t('notifPref.types.project'),
+                            comment: t('notifPref.types.comment'),
+                            mention: t('notifPref.types.mention'),
+                          } as const)[type]}
                         </SelectableChip>
                       )
                     })}
