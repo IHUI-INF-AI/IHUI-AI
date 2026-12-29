@@ -182,7 +182,7 @@
       "ctrl5": "Switch to ask mode",
       "ctrlAltV": "Voice: start/stop recording",
       "ctrlAltB": "Voice: auto-playback toggle",
-      "ctrlAltH": "Voice: wake / hide desktop voice assistant"
+      "ctrlAltH": "Skydive: open / hide desktop control"
     }
   },
   "teamMemory": {
@@ -30948,7 +30948,9 @@
     "inviteFriends": "Invite friends",
     "moreAppearanceSettings": "More appearance settings",
     "desktopSkydiveShow": "Open desktop HUD",
-    "desktopSkydiveWake": "Wake voice",
+    "desktopSkydiveOpen": "Open Skydive",
+    "desktopSkydiveHide": "Hide Skydive",
+    "desktopSkydiveLauncherStop": "Stop Skydive",
     "desktopSkydiveSettings": "Desktop control settings",
     "desktopSkydiveStop": "Stop desktop control",
     "desktopSkydiveResume": "Resume desktop control",

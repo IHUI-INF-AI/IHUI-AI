@@ -211,23 +211,20 @@
       -webkit-app-region: no-drag;
     }
     .btn-wake {
+      width: 32px;
       height: 32px;
-      padding: 0 11px;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      font-weight: 650;
-      white-space: nowrap;
-      color: #0e1116;
-      background: linear-gradient(180deg, #ffffff, #dce3ee);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-      transition: transform 120ms ease, filter 120ms ease, opacity 120ms ease;
+      justify-content: center;
+      color: rgba(240, 245, 252, 0.9);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      transition: background 140ms ease, color 140ms ease, transform 120ms ease, opacity 120ms ease;
     }
-    .btn-wake svg { width: 14px; height: 14px; display: block; }
-    .btn-wake:hover { filter: brightness(1.04); }
-    .btn-wake:active { transform: scale(0.96); }
+    .btn-wake svg { width: 15px; height: 15px; display: block; }
+    .btn-wake:hover { background: rgba(62, 224, 161, 0.22); color: #dcfff2; }
+    .btn-wake:active { transform: scale(0.94); }
     .btn-wake:disabled { opacity: 0.65; cursor: default; }
     .btn-wake[hidden] { display: none; }
     .btn-resume {
@@ -369,9 +366,8 @@
     </div>
     <div class="wave" id="wave" aria-hidden="true"></div>
     <div class="actions">
-      <button class="btn-wake" id="btn-wake" type="button" aria-label="唤醒语音助手" title="唤醒语音助手">
+      <button class="btn-wake" id="btn-wake" type="button" aria-label="对 Skydive 说话，共享屏幕" title="对 Skydive 说话，共享屏幕">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.2" width="4" height="7.2" rx="2" /><path d="M4 8.2a4 4 0 008 0M8 12.2v2" /></svg>
-        <span>唤醒</span>
       </button>
       <button class="btn-resume" id="btn-resume" type="button" aria-label="恢复 AI 操作" hidden>恢复</button>
       <button class="btn-mute" id="btn-mute" type="button" aria-label="静音麦克风" aria-pressed="false" hidden>

@@ -874,6 +874,21 @@
 - **验证**：web 四文件定向单测 **27 passed**（`desktop-hud-voice.test.ts` 11、`realtime-voice-portal.test.tsx` 10、`sidebar-desktop-skydive.test.ts` 2、`sidebar-quick-action-color-single-source.test.ts` 4，含 `wakeDesktopVoice` 广播+`desktop_hud_action('wake')`、`onDesktopHudVoiceWake` 订阅、`autoStart` 自动开始与普通打开不自动开始）；五语言 JSON 解析与 `node --check desktop-hud.js` 通过。
 - **诚实边界**：本批为桌面端平台独占入口与唤醒事件链，属 Windows 桌面能力；未在真实桌面端做“点击侧栏/HUD/Ctrl+Alt+H 后麦克风自动开始”的整链路截图 E2E（需要桌面端隔离实例与真实麦克风授权），当前以单测与静态检查钉住行为。HUD 独立窗口仍不直连语音服务，实际收音仍由主窗既有实时语音控制器完成。
 
+### 第一百二十三批：按官方 Codex 首页真实组件纠正 Skydive 启动器与语音入口（2026-12-30）
+
+- **起因**：李总看完第一百二十二批后明确否决“侧栏顶部常驻大按钮 + 一点就自动开麦”的做法，要求对照官方 Codex 真实交互重做。
+- **官方取证（只读本机 `C:\Program Files\WindowsApps\OpenAI.Codex_26.1218.6710.0_x64__2p2nqsd0c76g0`）**：
+  - 官方侧栏把 Skydive 启动器放在底部用户资料行旁（`NativeCompanionFooterActions` → `data-skydive-launcher`），不是顶部快捷操作区；三态提示/动作分别为 `Open Skydive` / `Hide Skydive` / `Stop Skydive`，点击只切换协作条，不自动开麦。
+  - 官方快捷键（`Welcome.xaml` 的 `Control+Space` / `Control+Shift+Space` / `Control+Alt+Space`）文案是 `Press <Chord> to start Skydive`；欢迎引导写 `Click <mic> to use Skydive with voice`。
+  - 官方协作条（`Skydive.xaml`）主体是可打字的输入区，底部右侧 24×24 麦克风按钮 `Speak to Skydive, Share your screen` 才负责启动语音；另有 `Stop Skydive` 与收起按钮。
+- **实现（复用既有 `desktop_hud_action` 窄桥、实时语音胶囊与 `SidebarRailActions` 布局，不新增语音协议）**：
+  - 撤掉第一百二十二批放在 `SidebarQuickActions` 顶部的「唤醒语音」常驻按钮及其专属引入/状态；侧栏展开态在头像行右侧、折叠态在头像上方新增 `SidebarSkydiveLauncher` 36×36 图标启动器，tooltip 显示 `Open/Hide/Stop Skydive · 快捷键`，`aria-expanded` 仅在可见且非工作态为真，工作态点击发 `stop`，其余点击发 `toggle`。
+  - Rust `desktop_hud_action` 新增 `launcher-status`、`toggle` 动作：返回当前快照并附加 `visible`（HUD 窗口实际可见性）与 `working`（`inFlight`/`awaiting`）；全局快捷键 `Ctrl+Alt+H` 在 HUD 不可见时改为只调 `show_hud_composer` 打开协作条输入器，不再发 `desktop-hud-voice-wake` 自动收音；原 `wake` 动作保留给 HUD 内麦克风按钮。
+  - HUD 待命态的白色「唤醒」文字药丸改为 32×32 圆形麦克风图标按钮（`aria-label/title` 改为“对 Skydive 说话，共享屏幕”），待命副标题改为“点麦克风说话，或点键盘打字”；点击仍只走既有 `wake` 动作。
+  - Web 不再监听本地 `ihui:desktop-voice-wake` 事件（保留 `DESKTOP_VOICE_WAKE_EVENT`/`wakeDesktopVoice` 兼容导出，页面内无调用方），`DesktopVoiceWakeHost` 只保留 Tauri `desktop-hud-voice-wake` 监听（仅 HUD 麦克风按钮触发）；五语言 `nav` 新增 `desktopSkydiveOpen/Hide/LauncherStop`，删除 `desktopSkydiveWake`，`Ctrl+Alt+H` 说明改为“Skydive：打开 / 收起桌面操控”。
+- **验证**：web 五文件定向单测 **32 passed**（`desktop-hud-voice.test.ts` 13、`realtime-voice-portal.test.tsx` 10、`SidebarSkydiveLauncher.test.tsx` 2、`sidebar-desktop-skydive.test.ts` 2、`sidebar-quick-action-color-single-source.test.ts` 5）；Rust `desktop_hud_window::tests` **20 passed**；五语言 JSON 解析、水印校验与 `node --check desktop-hud.js` 通过。
+- **诚实边界**：本批为 Windows 桌面端平台独占入口与快捷键语义调整；未在真实桌面端隔离实例做“点击侧栏启动钮只打开协作条、再点 HUD 麦克风才收音”的整链路截图 E2E（需要隔离调试实例与真实麦克风授权），当前以组件单测、Rust 测试与静态检查钉住行为。
+
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像官方一样顺手"的影响排序:
@@ -885,7 +900,7 @@
 ### 3.1 剩余项收尾清单(第一百二十一批现读,不把未做写成已完成)
 
 已收尾、不再是待办:
-- 桌面语音唤醒入口: 第一百二十二批新增侧栏常驻「唤醒语音」按钮、HUD 待命态「唤醒」按钮与 `Ctrl+Alt+H`（HUD 不可见时）统一走 `desktop_hud_action('wake')`，主窗 `DesktopVoiceWakeHost` 打开既有 `RealtimeVoiceDialog` 并 `autoStart` 自动收音；web 四文件定向单测 27 passed、五语言 JSON 与 `node --check desktop-hud.js` 通过；边界是未做真实桌面端点击唤醒+真实麦克风整链路截图 E2E。
+- 桌面 Skydive 启动器与语音入口: 第一百二十三批按官方 Codex 纠正为头像旁三态图标启动器（打开/隐藏/停止 Skydive + 快捷键提示）只开关协作条，HUD 里圆形麦克风按钮才启动语音；web 五文件定向单测 32 passed、Rust `desktop_hud_window::tests` 20 passed；边界是未做真实桌面端点击整链路截图 E2E。第一百二十二批的顶部「唤醒语音」大按钮方案已被本批撤下。
 - 模型速度设置页文案与第 9 行收口: 第一百二十一批把设置页“只作用于实时语音、不改网页文字对话”旧说明更新为覆盖实时语音、总管文字对话与总管 Agent 单聊（定义固定模型/显式选择仍优先、不改写作助手等独立工具、不提供付费档），web `desktop-custom-instructions.test.ts` 12 passed；对照表第 9 行据此标为“已对齐”。
 - 总管 Agent 单聊模型速度最快档: 第一百二十批在 `agent-chat-model.ts` 最快档时条件写 `model_speed`，`agent_chat.py` 新增 `_resolve_agent_model`（定义模型 > 显式 model > 复用 `_master_model_for(... "fastest")` 免费快档 > 部署默认）；ai-service 11 passed、web 11 passed；边界是定义固定模型时仍按定义执行、独立写作助手等其它入口尚未逐一接入。
 - 总管文字对话模型速度最快档: 第一百一十九批让 `buildMasterChatPayload` 仅在桌面设置为 `fastest` 时写 `model_speed`，`use-master-chat-send.ts` 复用 `loadDesktopModelSpeed` 读取，`master_chat.py` 在未显式指定模型时经 `resolve_master_model("fast", tier_models=...)` 走既有免费快档；shared 17 passed、web 10 passed、ai-service 3 passed；边界是总管 Agent 单聊与其它文字入口尚未逐一接入。

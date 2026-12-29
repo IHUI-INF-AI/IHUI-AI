@@ -8,10 +8,8 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Plus, Package, Clock, PackageOpen, Bot, AudioLines } from 'lucide-react'
+import { Plus, Package, Clock, PackageOpen, Bot } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { getDesktopSkydiveSettings, wakeDesktopVoice } from '@/lib/desktop-hud-voice'
-import { useDesktop } from '@/hooks/use-desktop'
 import {
   SIDEBAR_QUICK_ICON_ACTIVE_CLASS,
   SIDEBAR_QUICK_ICON_CLASS,
@@ -38,21 +36,6 @@ export function SidebarQuickActions({
 }) {
   const t = useTranslations('nav')
   const tchat = useTranslations('aiChat')
-  const { isDesktop } = useDesktop()
-  const [wakeShortcut, setWakeShortcut] = React.useState('Ctrl+Alt+H')
-  React.useEffect(() => {
-    if (!isDesktop) {
-      setWakeShortcut('Ctrl+Alt+H')
-      return
-    }
-    let cancelled = false
-    void getDesktopSkydiveSettings().then((settings) => {
-      if (!cancelled && settings?.hudShortcut) setWakeShortcut(settings.hudShortcut)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [isDesktop])
   // 2026-10-30 G3 产物中心:入口文案放 artifacts.* 命名空间(与页面词同源,不动 nav)
   const tart = useTranslations('artifacts')
   const pathname = usePathname()
@@ -83,48 +66,6 @@ export function SidebarQuickActions({
 
   return (
     <>
-      {/* 2026-12-29(唤醒入口):桌面端常驻「唤醒语音」按钮。
-          此前只有聊天输入框里一枚小图标、头像菜单里的「打开协作条」和隐藏的 Ctrl+Alt+H,
-          普通用户找不到唤醒入口;这里给到可见文字、图标与快捷键角标,点一下直接唤醒 HUD + 实时语音。
-          属于平台独占:Windows 桌面端。 */}
-      {isDesktop && (
-        <div className={cn('mb-1', collapsed && 'flex justify-center')}>
-          {collapsed ? (
-            <Tooltip content={`${t('desktopSkydiveWake')} · ${wakeShortcut}`} side="right">
-              <Button
-                variant="bare"
-                size="icon-lg"
-                type="button"
-                onClick={() => void wakeDesktopVoice()}
-                aria-label={t('desktopSkydiveWake')}
-                data-testid="quick-desktop-voice-wake"
-                className={SIDEBAR_QUICK_ICON_CLASS}
-              >
-                <AudioLines className="h-5 w-5" />
-              </Button>
-            </Tooltip>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void wakeDesktopVoice()}
-              data-testid="quick-desktop-voice-wake"
-              className={SIDEBAR_QUICK_ITEM_CLASS}
-            >
-              <AudioLines className="h-5 w-5 shrink-0" />
-              <span className="min-w-0 whitespace-nowrap text-left">
-                {t('desktopSkydiveWake')}
-              </span>
-              <kbd
-                data-sidebar-expanded-only
-                className="ml-auto shrink-0 rounded-md border border-line-divider px-1 py-0.5 font-mono text-badge leading-none text-muted-foreground"
-              >
-                {wakeShortcut}
-              </kbd>
-            </button>
-          )}
-        </div>
-      )}
-
       {/* AI总管入口(2026-11-28 用户定档):
           不新开页面,点击把现有 AI 面板切成总管形态,并落到 `/master` 工作台;
           工作台不再单独占侧栏入口,日常队列和八卡都收进总管工作展示区。 */}
