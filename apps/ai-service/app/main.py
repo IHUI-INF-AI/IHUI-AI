@@ -377,6 +377,14 @@ async def lifespan(app: FastAPI) -> Any:
             _provider_health_warm_task = asyncio.create_task(warm_provider_health_cache())
         except Exception as e:  # noqa: BLE001 - 预热失败不得阻断启动
             logger.warning("[llm] provider 健康预检预热启动失败(忽略): %s", e)
+        # 2026-12-30:LangGraph 默认图后台预热(首次 build_agent_graph 冷导入实测 12.6s,
+        # 旧实现直接卡在首个 /state 请求上并把事件循环一起阻塞;这里放线程池启动后预热)。
+        try:
+            from app.routers.langgraph import warm_default_graph
+
+            _langgraph_graph_warm_task = asyncio.create_task(asyncio.to_thread(warm_default_graph))
+        except Exception as e:  # noqa: BLE001 - 预热失败不得阻断启动
+            logger.warning("[langgraph] 默认图预热启动失败(忽略): %s", e)
 
     try:
         result = await check_schema()

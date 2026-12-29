@@ -103,6 +103,19 @@ def _ensure_graph() -> Any | None:
         return None
 
 
+def warm_default_graph() -> None:
+    """后台预热默认 LangGraph 图。
+
+    2026-12-30:首次 /state 会走 _resolve_stream_graph → _ensure_graph → build_agent_graph,
+    实测冷启动一次要 12.6s(首次导入 + 编译),之前这段耗时直接落在第一个用户请求上、
+    还把事件循环一起卡住。改为 lifespan 启动后放线程池预热,请求路径只读已注册结果。
+    """
+    try:
+        _ensure_graph()
+    except Exception as e:  # noqa: BLE001 - 预热失败不得影响服务
+        logger.warning("LangGraph 默认图预热失败(忽略): %s", e)
+
+
 def _manager() -> LangGraphCheckpointManager:
     """获取 checkpoint manager 单例。"""
     return get_langgraph_checkpoint_manager()
