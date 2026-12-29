@@ -182,7 +182,7 @@
       "ctrl5": "質問モードへ切替",
       "ctrlAltV": "音声:録音開始/停止",
       "ctrlAltB": "音声:自動再生オン/オフ",
-      "ctrlAltH": "音声：デスクトップ音声アシスタントの起動／収納"
+      "ctrlAltH": "Skydive：デスクトップ操作の表示／収納"
     }
   },
   "teamMemory": {
@@ -31601,11 +31601,11 @@
     "adminNavAgentTools": "Agent ツールチェーン",
     "adminNavRelayInsights": "ゲートウェイ診断"
 ,
-    "desktopSkydiveOpen": "デスクトップ操作を開く"
+    "desktopSkydiveOpen": "Skydive を開く"
 ,
-    "desktopSkydiveHide": "デスクトップ操作を隠す"
+    "desktopSkydiveHide": "Skydive を隠す"
 ,
-    "desktopSkydiveLauncherStop": "デスクトップ操作を停止"
+    "desktopSkydiveLauncherStop": "Skydive を停止"
   },
   "news": {
     "allCategories": "All categories",

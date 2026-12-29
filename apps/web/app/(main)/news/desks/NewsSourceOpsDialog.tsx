@@ -18,6 +18,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import {
+  Input,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -431,20 +432,20 @@ export function NewsSourceOpsDialog({
             <section className="flex flex-wrap items-end gap-2 rounded-2xl bg-muted/40 p-4">
               <label className="space-y-1 text-caption">
                 <span className="text-muted-foreground">{t('name')}</span>
-                <input
+                <Input
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder={t('namePlaceholder')}
-                  className="h-8 w-48 rounded-md bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
+                  className="h-8 w-48 rounded-md border-0 bg-background px-2 shadow-none outline-none focus:ring-2 focus:ring-line-focus"
                 />
               </label>
               <label className="space-y-1 text-caption">
                 <span className="text-muted-foreground">{t('rssUrl')}</span>
-                <input
+                <Input
                   value={newUrl}
                   onChange={(e) => setNewUrl(e.target.value)}
                   placeholder="https://…/rss.xml"
-                  className="h-8 w-80 rounded-md bg-background px-2 outline-none focus:ring-2 focus:ring-line-focus"
+                  className="h-8 w-80 rounded-md border-0 bg-background px-2 shadow-none outline-none focus:ring-2 focus:ring-line-focus"
                 />
               </label>
               <Button

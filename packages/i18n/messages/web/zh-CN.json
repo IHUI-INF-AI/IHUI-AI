@@ -182,7 +182,7 @@
       "ctrl5": "切换到问答模式",
       "ctrlAltV": "语音:开始/停止录音",
       "ctrlAltB": "语音:自动朗读开关",
-      "ctrlAltH": "语音：唤醒 / 收起桌面语音助手"
+      "ctrlAltH": "Skydive：打开 / 收起桌面操控"
     }
   },
   "teamMemory": {
@@ -31611,11 +31611,11 @@
     "adminNavAgentTools": "Agent 工具链",
     "adminNavRelayInsights": "网关诊断"
 ,
-    "desktopSkydiveOpen": "打开桌面操控"
+    "desktopSkydiveOpen": "打开 Skydive"
 ,
-    "desktopSkydiveHide": "收起桌面操控"
+    "desktopSkydiveHide": "隐藏 Skydive"
 ,
-    "desktopSkydiveLauncherStop": "停止桌面操控"
+    "desktopSkydiveLauncherStop": "停止 Skydive"
   },
   "news": {
     "allCategories": "全部分类",

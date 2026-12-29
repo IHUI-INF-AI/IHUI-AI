@@ -7,15 +7,10 @@
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import {
-  CalendarRange,
-  CheckCircle2,
-  Copy,
-  RefreshCw,
-  TriangleAlert,
-} from 'lucide-react'
+import { CalendarRange, CheckCircle2, Copy, RefreshCw, TriangleAlert } from 'lucide-react'
 import { ExternalLink } from '@/components/icons/lucide-safe'
 import {
+  Input,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -214,13 +209,13 @@ export function NewsEngineIssueDialog({
           </label>
           <label className="space-y-1 text-caption">
             <span className="text-muted-foreground">{t('periodLabel')}</span>
-            <input
+            <Input
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
               placeholder={
                 kind === 'daily' ? '2026-12-21' : kind === 'weekly' ? '2026-W52' : '2026-12'
               }
-              className="h-8 w-36 rounded-md bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
+              className="h-8 w-36 rounded-md border-0 bg-background px-2.5 shadow-none outline-none focus:ring-2 focus:ring-line-focus"
             />
           </label>
           <Checkbox
@@ -231,12 +226,12 @@ export function NewsEngineIssueDialog({
           />
           <label className="space-y-1 text-caption">
             <span className="text-muted-foreground">{t('modelLabel')}</span>
-            <input
+            <Input
               value={model}
               onChange={(e) => setModel(e.target.value)}
               placeholder={t('modelPlaceholder')}
               disabled={!useModel}
-              className="h-8 w-40 rounded-md bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus disabled:opacity-50"
+              className="h-8 w-40 rounded-md border-0 bg-background px-2.5 shadow-none outline-none focus:ring-2 focus:ring-line-focus disabled:opacity-50"
             />
           </label>
           <Button

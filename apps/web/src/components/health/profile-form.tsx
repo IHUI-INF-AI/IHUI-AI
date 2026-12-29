@@ -11,7 +11,16 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Save } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Loading, Button, Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
+import {
+  Input,
+  Loading,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  NativeSelect,
+} from '@ihui/ui-react'
 import { updateHealthProfile } from '@ihui/api-client'
 import { bmiCategory, computeBmi, type HealthProfile, type HealthRecord } from '@ihui/shared/health'
 
@@ -22,7 +31,7 @@ interface ProfileFormProps {
 }
 
 const FIELD_CLASS =
-  'h-8 w-full rounded-md border border-line-container bg-background px-2 text-xs text-foreground outline-none focus:border-line-focus'
+  'h-8 w-full rounded-md border border-line-container bg-background px-2 text-xs text-foreground shadow-none outline-none focus:border-line-focus focus-visible:outline-none'
 
 const BMI_KEY = {
   thin: 'bmiThin',
@@ -121,7 +130,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
           </label>
           <label className="space-y-1 text-size-caption text-muted-foreground">
             <span>{t('profileBloodType')}</span>
-            <input
+            <Input
               className={FIELD_CLASS}
               value={form.bloodType ?? ''}
               onChange={(e) => set('bloodType', e.target.value || null)}
@@ -137,7 +146,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
 
         <label className="block space-y-1 text-size-caption text-muted-foreground">
           <span>{t('profileAllergies')}</span>
-          <input
+          <Input
             className={FIELD_CLASS}
             value={form.allergies ?? ''}
             onChange={(e) => set('allergies', e.target.value || null)}
@@ -145,7 +154,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
         </label>
         <label className="block space-y-1 text-size-caption text-muted-foreground">
           <span>{t('profileChronic')}</span>
-          <input
+          <Input
             className={FIELD_CLASS}
             value={form.chronicConditions ?? ''}
             onChange={(e) => set('chronicConditions', e.target.value || null)}
@@ -153,7 +162,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
         </label>
         <label className="block space-y-1 text-size-caption text-muted-foreground">
           <span>{t('profileMeds')}</span>
-          <input
+          <Input
             className={FIELD_CLASS}
             value={form.medications ?? ''}
             onChange={(e) => set('medications', e.target.value || null)}
@@ -161,7 +170,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
         </label>
         <label className="block space-y-1 text-size-caption text-muted-foreground">
           <span>{t('profileFamily')}</span>
-          <input
+          <Input
             className={FIELD_CLASS}
             value={form.familyHistory ?? ''}
             onChange={(e) => set('familyHistory', e.target.value || null)}

@@ -182,7 +182,7 @@
       "ctrl5": "Switch to ask mode",
       "ctrlAltV": "Voice: start/stop recording",
       "ctrlAltB": "Voice: auto-playback toggle",
-      "ctrlAltH": "Voice: wake / hide desktop voice assistant"
+      "ctrlAltH": "Skydive: open / hide desktop control"
     }
   },
   "teamMemory": {
@@ -31596,11 +31596,11 @@
     "adminNavAgentTools": "Agent toolchain",
     "adminNavRelayInsights": "Gateway diagnostics"
 ,
-    "desktopSkydiveOpen": "Open desktop control"
+    "desktopSkydiveOpen": "Open Skydive"
 ,
-    "desktopSkydiveHide": "Hide desktop control"
+    "desktopSkydiveHide": "Hide Skydive"
 ,
-    "desktopSkydiveLauncherStop": "Stop desktop control"
+    "desktopSkydiveLauncherStop": "Stop Skydive"
   },
   "news": {
     "allCategories": "All Categories",

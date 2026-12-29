@@ -17,13 +17,13 @@ import {
   type NewsAlertChannel,
   type NewsAlertRuleInput,
 } from '@ihui/shared/news'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Input, Button, NativeSelect } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 import { cn } from '@/lib/utils'
 import { alertKeywordsToText, parseAlertKeywordsText } from './NewsAlertCenterModel'
 
 const FIELD_CLASS =
-  'h-9 w-full rounded-lg bg-background px-3 text-body-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-line-focus'
+  'h-9 w-full rounded-lg border-0 bg-background px-3 text-body-sm text-foreground shadow-none outline-none placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-line-focus'
 
 interface NewsAlertRuleFormProps {
   initial: NewsAlertRuleInput
@@ -140,7 +140,7 @@ export function NewsAlertRuleForm({
 
       <label className="block space-y-1.5">
         <span className="text-caption font-medium text-muted-foreground">{t('nameLabel')}</span>
-        <input
+        <Input
           value={name}
           onChange={(event) => setName(event.target.value)}
           maxLength={NEWS_ALERT_NAME_MAX}
@@ -153,7 +153,7 @@ export function NewsAlertRuleForm({
         <span className="text-caption font-medium text-muted-foreground">
           {t('keywordsLabel', { max: NEWS_ALERT_KEYWORDS_MAX })}
         </span>
-        <input
+        <Input
           value={keywordsText}
           onChange={(event) => setKeywordsText(event.target.value)}
           placeholder={t('keywordsPlaceholder')}
@@ -254,7 +254,7 @@ export function NewsAlertRuleForm({
           <span className="text-caption font-medium text-muted-foreground">
             {t('feishuWebhookLabel')}
           </span>
-          <input
+          <Input
             value={feishuWebhookUrl}
             onChange={(event) => setFeishuWebhookUrl(event.target.value)}
             placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/..."
@@ -269,7 +269,7 @@ export function NewsAlertRuleForm({
           <span className="text-caption font-medium text-muted-foreground">
             {t('dingtalkWebhookLabel')}
           </span>
-          <input
+          <Input
             value={dingtalkWebhookUrl}
             onChange={(event) => setDingtalkWebhookUrl(event.target.value)}
             placeholder="https://oapi.dingtalk.com/robot/send?access_token=..."

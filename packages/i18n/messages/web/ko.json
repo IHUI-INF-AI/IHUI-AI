@@ -182,7 +182,7 @@
       "ctrl5": "질문 모드로 전환",
       "ctrlAltV": "음성: 녹음 시작/ 중지",
       "ctrlAltB": "음성: 자동 재생 토글",
-      "ctrlAltH": "음성: 데스크톱 음성 도우미 깨우기/숨기기"
+      "ctrlAltH": "Skydive: 데스크톱 조작 열기/숨기기"
     }
   },
   "teamMemory": {
@@ -31601,11 +31601,11 @@
     "adminNavAgentTools": "Agent 도구 체인",
     "adminNavRelayInsights": "게이트웨이 진단"
 ,
-    "desktopSkydiveOpen": "데스크톱 제어 열기"
+    "desktopSkydiveOpen": "Skydive 열기"
 ,
-    "desktopSkydiveHide": "데스크톱 제어 숨기기"
+    "desktopSkydiveHide": "Skydive 숨기기"
 ,
-    "desktopSkydiveLauncherStop": "데스크톱 제어 중지"
+    "desktopSkydiveLauncherStop": "Skydive 중지"
   },
   "news": {
     "allCategories": "All categories",

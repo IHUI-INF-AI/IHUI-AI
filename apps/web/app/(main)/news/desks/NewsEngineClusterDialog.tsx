@@ -9,6 +9,7 @@ import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { GitMerge, Lock, Trash2, WandSparkles } from 'lucide-react'
 import {
+  Input,
   Loading,
   Dialog,
   DialogContent,
@@ -256,20 +257,20 @@ export function NewsEngineClusterDialog({
           <div className="grid gap-2 sm:grid-cols-3">
             <label className="space-y-1 text-caption text-muted-foreground">
               {t('classifyModel')}
-              <input
+              <Input
                 value={classifyModel}
                 onChange={(e) => setClassifyModel(e.target.value)}
                 placeholder={t('classifyPlaceholder')}
-                className="h-8 w-full rounded-md bg-background px-2 text-body-sm text-foreground outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-selected"
+                className="h-8 w-full rounded-md border-0 bg-background px-2 text-body-sm text-foreground shadow-none outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-selected"
               />
             </label>
             <label className="space-y-1 text-caption text-muted-foreground">
               {t('reviewModel')}
-              <input
+              <Input
                 value={reviewModel}
                 onChange={(e) => setReviewModel(e.target.value)}
                 placeholder={t('reviewPlaceholder')}
-                className="h-8 w-full rounded-md bg-background px-2 text-body-sm text-foreground outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-selected"
+                className="h-8 w-full rounded-md border-0 bg-background px-2 text-body-sm text-foreground shadow-none outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-selected"
               />
             </label>
             <label className="space-y-1 text-caption text-muted-foreground">
