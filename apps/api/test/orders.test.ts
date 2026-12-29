@@ -426,6 +426,19 @@ describe('order routes', () => {
       expect(res.json().message).toContain('订单不存在')
     })
 
+    it('非 UUID 的 orderNo（如 /api/orders/list）不落入 UUID id 查询，返回 404 而非 500', async () => {
+      authAs()
+      mockFindOrderByOrderNo.mockResolvedValueOnce(undefined)
+      mockFindOrderById.mockClear()
+      const res = await app.inject({
+        method: 'GET',
+        url: '/api/orders/list',
+        headers: { authorization: 'Bearer t' },
+      })
+      expect(res.statusCode).toBe(404)
+      expect(mockFindOrderById).not.toHaveBeenCalled()
+    })
+
     it('非本人非管理员访问返回 403', async () => {
       authAs('user-002', 0)
       mockFindOrderByOrderNo.mockResolvedValueOnce(makeOrder({ userId: 'user-001' }))

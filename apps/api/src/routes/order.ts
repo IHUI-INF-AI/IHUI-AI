@@ -4,6 +4,7 @@
 
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply, FastifyBaseLogger } from 'fastify'
 import { z } from 'zod'
+import { isUuidString } from '../utils/uuid.js'
 import { checkAuth } from '../plugins/auth.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import {
@@ -484,9 +485,10 @@ export const orderRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       // 先按 orderNo 查,找不到再按 UUID id 查(兼容历史客户端用 id 调用)
+      // 非 UUID 形态(如路径误拼 /orders/list)不得进 uuid 列查询,否则 Postgres 22P02 → 500,应落 404
       const order =
         (await findOrderByOrderNo(parsed.data.orderNo)) ??
-        (await findOrderById(parsed.data.orderNo))
+        (isUuidString(parsed.data.orderNo) ? await findOrderById(parsed.data.orderNo) : undefined)
       if (!order) return reply.status(404).send(error(404, '订单不存在'))
       const roleId = request.jwtPayload?.roleId ?? 0
       if (order.userId !== request.userId && roleId < ADMIN_ROLE_ID) {
