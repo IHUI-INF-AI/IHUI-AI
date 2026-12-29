@@ -19,6 +19,8 @@
  *   - 所有 Web 画布组件禁止 Tailwind 彩色名调色板, 改用全局语义 token 或全局 CSS 变量;
  *   - 无限画布工作台外框与画布视口底色必须与工作区底卡同源, 唯一使用 bg-shell-panel,
  *     禁止 bg-card / bg-background / bg-master-canvas / bg-muted-soft 或内联背景色覆盖;
+ *   - 右下角画布概览图由 canvas-minimap.tsx 唯一承载并复用 React Flow MiniMap, 必须保留
+ *     最小化/展开控件; 缩略节点只用中性灰弱对比令牌, 禁止 foreground/primary 变量填充;
  *   - RN 画布预览的 toneHex 必须传中性文字令牌 tk.text.tertiary, 不得传 tk.text.primary;
  *   - 预览占位文件禁止 Tailwind 彩色名调色板、任意色值类、硬编码 #hex / rgb()/hsl()。
  *
@@ -45,6 +47,7 @@ const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const WEB_CANVAS_DIR = 'apps/web/src/components/canvas'
 const WEB_CURSOR = `${WEB_CANVAS_DIR}/canvas-ai-cursor.tsx`
 const WEB_PREVIEW = `${WEB_CANVAS_DIR}/canvas-ai-panel-preview.tsx`
+const WEB_MINIMAP = `${WEB_CANVAS_DIR}/canvas-minimap.tsx`
 const RN_PREVIEW = 'apps/mobile-rn/src/components/canvas/CanvasNodePreview.tsx'
 const RN_CARD = 'apps/mobile-rn/src/components/canvas/CanvasNodeCard.tsx'
 const WORKBENCH_FILE = `${WEB_CANVAS_DIR}/infinite-canvas-workbench.tsx`
@@ -87,6 +90,7 @@ const RAW_COLOR_RE = /(?:#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|hwb|la
 // 预览占位禁止把前景色/主色当装饰填充; 低透明度也不放行, 统一用 muted 灰阶。
 const FOREGROUND_FILL_RE = /\b(?:bg|text|fill|stroke|border|ring)-(?:foreground|primary)\b/
 const FULL_MUTED_FOREGROUND_RE = /\b(?:bg|text)-muted-foreground(?![/\w-])/
+const MINIMAP_FOREGROUND_VAR_RE = /var\(--color-(?:foreground|primary)\)/
 const RN_PRIMARY_TONE_RE = /toneHex=\{\s*tk\.text\.(?:primary|secondary)\b/
 
 function isCommentLine(line) {
@@ -180,6 +184,14 @@ export function findViolationsInLine(line, file = '') {
           '画布组件禁止硬编码彩色 #hex / rgb() / hsl(),请改用全局语义令牌或全局 CSS 变量(中性灰 rgba 遮罩除外)',
       })
     }
+  }
+
+  if (file === WEB_MINIMAP && MINIMAP_FOREGROUND_VAR_RE.test(line)) {
+    violations.push({
+      id: 'minimap-foreground-fill',
+      label:
+        '画布概览图缩略节点禁止使用 foreground/primary 变量填充,请改用 line-container-strong / muted-foreground 中性灰',
+    })
   }
 
   if (file === RN_CARD && RN_PRIMARY_TONE_RE.test(line)) {
@@ -307,6 +319,64 @@ export function findCanvasBackgroundViolations(content, file = WORKBENCH_FILE) {
   return hits
 }
 
+/**
+ * 右下角画布概览图契约: 工作台只渲染 CanvasMinimap, 概览图组件必须复用 MiniMap 且保留最小化/展开两个控件。
+ * 防止后续开发把概览图改回裸 MiniMap(无最小化) 或删掉收起入口。
+ * @param {string} content 源码全文
+ * @param {string} file 仓库相对路径
+ * @returns {{line:number,id:string,label:string,text:string}[]}
+ */
+export function findCanvasMinimapContractViolations(content, file = WEB_MINIMAP) {
+  const source = String(content ?? '')
+  const hits = []
+  const markerHit = (token, id, label) => {
+    const index = source.indexOf(token)
+    if (index >= 0) return
+    hits.push({ line: 1, id, label, text: token })
+  }
+  if (file === WORKBENCH_FILE) {
+    const directMiniMapIndex = source.indexOf('<MiniMap')
+    if (directMiniMapIndex >= 0) {
+      hits.push({
+        line: lineOfIndex(source, directMiniMapIndex),
+        id: 'canvas-minimap-single-owner',
+        label: '无限画布工作台禁止直接渲染裸 MiniMap,概览图统一由 CanvasMinimap 承载',
+        text: '<MiniMap',
+      })
+      return hits
+    }
+    markerHit(
+      '<CanvasMinimap',
+      'canvas-minimap-single-owner',
+      '无限画布工作台必须渲染 CanvasMinimap(保留可最小化的概览图入口)',
+    )
+    return hits
+  }
+  if (file !== WEB_MINIMAP) return hits
+  markerHit(
+    '<MiniMap',
+    'canvas-minimap-reuse',
+    '概览图必须复用 React Flow MiniMap 渲染缩略映射,禁止另写第二套缩略实现',
+  )
+  markerHit(
+    'data-testid="canvas-minimap"',
+    'canvas-minimap-root',
+    '概览图缺少根容器 data-testid="canvas-minimap"',
+  )
+  if (
+    !source.includes('data-testid="canvas-minimap-collapse"') ||
+    !source.includes('data-testid="canvas-minimap-expand"')
+  ) {
+    hits.push({
+      line: 1,
+      id: 'canvas-minimap-collapse-control',
+      label: '概览图必须同时保留最小化按钮(canvas-minimap-collapse)与展开入口(canvas-minimap-expand)',
+      text: 'canvas-minimap-collapse / canvas-minimap-expand',
+    })
+  }
+  return hits
+}
+
 function checkContent(content, file) {
   const hits = []
   const lines = String(content).split(/\r?\n/)
@@ -317,6 +387,9 @@ function checkContent(content, file) {
   })
   if (file === WORKBENCH_FILE) {
     hits.push(...findCanvasBackgroundViolations(content, file))
+  }
+  if (file === WORKBENCH_FILE || file === WEB_MINIMAP) {
+    hits.push(...findCanvasMinimapContractViolations(content, file))
   }
   return hits
 }
@@ -378,6 +451,10 @@ function runSelfTest() {
       '<div style={{ background: "rgba(124,58,237,0.2)" }} />',
       ['canvas-raw-color'],
     ],
+    [WEB_MINIMAP, "<MiniMap nodeColor={() => 'var(--color-foreground)'} />", ['minimap-foreground-fill']],
+    [WEB_MINIMAP, "<MiniMap nodeColor={() => 'var(--color-primary)'} />", ['minimap-foreground-fill']],
+    [WEB_MINIMAP, "<MiniMap nodeColor={() => 'var(--color-line-container-strong)'} />", []],
+    [WEB_MINIMAP, '<MiniMap maskColor="rgba(127,127,127,0.14)" />', []],
     [WEB_CURSOR, '<stop stopColor="#38bdf8" />', []],
     [`${WEB_CANVAS_DIR}/__tests__/canvas-node-card.test.tsx`, '<div className="bg-sky-500" />', []],
   ]
@@ -472,7 +549,46 @@ function runSelfTest() {
     )
     return 1
   }
-  const total = cases.length + backgroundCases.length
+  const minimapSnippet = `<Panel data-testid="canvas-minimap">
+    <Button data-testid="canvas-minimap-collapse" />
+    <Button data-testid="canvas-minimap-expand" />
+    <MiniMap />
+  </Panel>`
+  const minimapCases = [
+    [WEB_MINIMAP, minimapSnippet, []],
+    [
+      WEB_MINIMAP,
+      minimapSnippet.replace('data-testid="canvas-minimap-collapse"', ''),
+      ['canvas-minimap-collapse-control'],
+    ],
+    [
+      WEB_MINIMAP,
+      minimapSnippet.replace('<MiniMap />', '<div />'),
+      ['canvas-minimap-reuse'],
+    ],
+    [WORKBENCH_FILE, '<CanvasMinimap />', []],
+    [WORKBENCH_FILE, '<MiniMap />', ['canvas-minimap-single-owner']],
+    [WORKBENCH_FILE, '<div />', ['canvas-minimap-single-owner']],
+    [toolbar, minimapSnippet, []],
+  ]
+  let minimapFailed = 0
+  for (const [file, source, expected] of minimapCases) {
+    const actual = findCanvasMinimapContractViolations(source, file).map((v) => v.id)
+    const ok = JSON.stringify(actual) === JSON.stringify(expected)
+    if (!ok) {
+      minimapFailed += 1
+      console.error(
+        `FAIL 概览图契约 ${file}\n  期望 ${JSON.stringify(expected)} 实际 ${JSON.stringify(actual)}`,
+      )
+    }
+  }
+  if (minimapFailed) {
+    console.error(
+      `canvas-visual-language self-test 概览图约束失败 ${minimapFailed}/${minimapCases.length}`,
+    )
+    return 1
+  }
+  const total = cases.length + backgroundCases.length + minimapCases.length
   console.log(`canvas-visual-language self-test 通过 ${total}/${total}`)
   return 0
 }
@@ -607,6 +723,18 @@ export function checkCanvasRange({
           })
         }
       }
+      if (file === WORKBENCH_FILE || file === WEB_MINIMAP) {
+        const text = runGit(['show', `${target}:${file}`], root, env)
+        for (const hit of findCanvasMinimapContractViolations(text, file)) {
+          violations.push({
+            file,
+            line: hit.line,
+            rule: hit.id,
+            label: hit.label,
+            code: hit.text,
+          })
+        }
+      }
     }
     return { ok: violations.length === 0, violations, scanned: changed.length, error: null }
   } catch (e) {
@@ -645,7 +773,7 @@ function main(argv) {
         console.error(`     ${hit.code}`)
       }
       console.error(
-        '规范: docs/UI_GUIDELINES.md §14.1; foreground/primary 只用于正文/图标/交互态,所有画布组件一律使用全局语义 token 或全局 CSS 变量;无限画布工作台与画布视口底色必须唯一使用工作区底卡同源 token bg-shell-panel。',
+        '规范: docs/UI_GUIDELINES.md §14.1; foreground/primary 只用于正文/图标/交互态,所有画布组件一律使用全局语义 token 或全局 CSS 变量;无限画布工作台与画布视口底色必须唯一使用工作区底卡同源 token bg-shell-panel;概览图必须复用 CanvasMinimap/MiniMap 并保留最小化与展开控件,缩略节点禁止 foreground/primary 填充。',
       )
       return 1
     }
@@ -702,7 +830,7 @@ function main(argv) {
       console.error(`     ${hit.text}`)
     }
     console.error(
-      '规范: docs/UI_GUIDELINES.md §14.1; foreground/primary 只用于正文/图标/交互态,所有画布组件一律使用全局语义 token 或全局 CSS 变量;无限画布工作台与画布视口底色必须唯一使用工作区底卡同源 token bg-shell-panel。',
+      '规范: docs/UI_GUIDELINES.md §14.1; foreground/primary 只用于正文/图标/交互态,所有画布组件一律使用全局语义 token 或全局 CSS 变量;无限画布工作台与画布视口底色必须唯一使用工作区底卡同源 token bg-shell-panel;概览图必须复用 CanvasMinimap/MiniMap 并保留最小化与展开控件,缩略节点禁止 foreground/primary 填充。',
     )
     return 1
   }

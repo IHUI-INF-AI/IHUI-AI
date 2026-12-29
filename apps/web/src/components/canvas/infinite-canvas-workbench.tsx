@@ -9,7 +9,6 @@ import {
   Background,
   BackgroundVariant,
   ConnectionLineType,
-  MiniMap,
   ReactFlow,
   type Connection,
   type Edge,
@@ -65,6 +64,7 @@ import { CanvasEdge, type CanvasFlowEdge } from './canvas-edge'
 import { CanvasNodeCard, type CanvasFlowNode } from './canvas-node-card'
 import { CanvasSidebar } from './canvas-sidebar'
 import { CanvasInspector } from './canvas-inspector'
+import { CanvasMinimap } from './canvas-minimap'
 import { CanvasSelectionBar } from './canvas-selection-bar'
 import { CanvasToolbar } from './canvas-toolbar'
 import { createWebCanvasSyncAdapter } from './web-canvas-adapter'
@@ -1093,19 +1093,7 @@ export function InfiniteCanvasWorkbench() {
                 size={stylePreset.gridSize}
                 color="var(--color-line-container-strong)"
               />
-              {!stylePreset.hideMiniMap && (
-                <MiniMap
-                  pannable
-                  zoomable
-                  nodeColor={(node) =>
-                    node.selected ? 'var(--color-foreground)' : 'var(--color-muted-foreground)'
-                  }
-                  nodeStrokeWidth={0}
-                  style={{ width: 112, height: 72 }}
-                  className="!m-3 !rounded-lg !border !border-line-container !bg-card/95 !shadow-elevation-sm !transition-opacity"
-                  maskColor="rgba(127,127,127,0.14)"
-                />
-              )}
+              {!stylePreset.hideMiniMap && <CanvasMinimap />}
             </ReactFlow>
 
             <CanvasAiCursor point={aiCursorPoint} state={aiCursor?.state ?? 'acting'} />

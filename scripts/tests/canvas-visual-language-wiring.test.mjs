@@ -5,7 +5,10 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { findCanvasBackgroundViolations } from '../check-canvas-visual-language.mjs'
+import {
+  findCanvasBackgroundViolations,
+  findCanvasMinimapContractViolations,
+} from '../check-canvas-visual-language.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
@@ -22,10 +25,15 @@ test('视觉规范文档已写入画布预览 token 红线与守门入口', () =
   assert.match(doc, /check-canvas-visual-language\.mjs/)
   assert.match(doc, /foreground.*primary.*只允许用于正文、主图标、主按钮、选中\/聚焦态/)
   assert.match(doc, /bg-shell-panel.*工作区|工作区.*bg-shell-panel/)
+  assert.match(doc, /概览图/)
+  assert.match(doc, /canvas-minimap\.tsx/)
+  assert.match(doc, /最小化/)
   const agents = read('AGENTS.md')
   assert.match(agents, /6\.9 \*\*无限画布(?:预览)?视觉语言红线/)
   assert.match(agents, /Tailwind 彩色名调色板|check-canvas-visual-language\.mjs/)
   assert.match(agents, /bg-shell-panel/)
+  assert.match(agents, /CanvasMinimap|canvas-minimap\.tsx/)
+  assert.match(agents, /最小化/)
 })
 
 test('无限画布工作台外框与视口底色和 MainShell 工作区底卡同 token(bg-shell-panel)', () => {
@@ -42,6 +50,38 @@ test('无限画布工作台外框与视口底色和 MainShell 工作区底卡同
   )
   assert.match(workbench, /data-testid="ai-panel-infinite-canvas"/)
   assert.match(workbench, /data-testid="infinite-canvas"/)
+})
+
+test('右下角概览图复用 MiniMap 且可最小化/展开,不再用前景色填充', () => {
+  const workbench = read('apps/web/src/components/canvas/infinite-canvas-workbench.tsx')
+  assert.deepEqual(
+    findCanvasMinimapContractViolations(
+      workbench,
+      'apps/web/src/components/canvas/infinite-canvas-workbench.tsx',
+    ),
+    [],
+  )
+  assert.match(workbench, /<CanvasMinimap\s*\/>/)
+  assert.doesNotMatch(workbench, /<MiniMap\b/)
+
+  const minimap = read('apps/web/src/components/canvas/canvas-minimap.tsx')
+  assert.deepEqual(findCanvasMinimapContractViolations(minimap), [])
+  assert.match(minimap, /data-testid="canvas-minimap-collapse"/)
+  assert.match(minimap, /data-testid="canvas-minimap-expand"/)
+  assert.match(minimap, /localStorage/)
+  assert.match(minimap, /var\(--color-line-container-strong\)/)
+  assert.doesNotMatch(minimap, /var\(--color-(?:foreground|primary)\)/)
+
+  for (const lang of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+    const messages = JSON.parse(read(`packages/i18n/messages/web/${lang}.json`))
+    for (const key of ['minimap', 'minimizeMinimap', 'expandMinimap']) {
+      assert.equal(
+        typeof messages.canvasUi[key],
+        'string',
+        `${lang}.json 缺少 canvasUi.${key}`,
+      )
+    }
+  }
 })
 
 test('画布预览占位不再使用纯黑前景色填充或全浓度 muted-foreground', () => {
