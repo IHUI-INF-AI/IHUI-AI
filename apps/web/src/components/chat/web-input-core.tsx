@@ -286,9 +286,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
               用 role="separator" 表达才对:读屏会念「分隔条、可调整」,
               而不是「按钮」;指针拖拽 + 上下方向键的交互一并保留。
               AGENTS §4 也把「带 aria-orientation 的指针交互 role=separator」列为结构性允许项。 */}
-          <Button
-            variant="bare"
-            size="auto"
+          <button
             type="button"
             role="separator"
             aria-orientation="horizontal"
