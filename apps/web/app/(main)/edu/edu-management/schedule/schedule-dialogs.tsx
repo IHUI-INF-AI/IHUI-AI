@@ -19,7 +19,7 @@ import {
   DialogTitle,
   DialogFooter,
   Label,
-  Badge,
+  StatusPill,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
@@ -345,9 +345,9 @@ export function TermDialog({
                 <span className={cn(editTerm?.id === term.id && 'font-medium')}>
                   {term.name}
                   {term.isCurrent && (
-                    <Badge variant="default" className="ml-2 text-size-badge">
+                    <StatusPill tone="primary" className="ml-2 text-size-badge">
                       {t('current')}
-                    </Badge>
+                    </StatusPill>
                   )}
                 </span>
                 <span className="text-label text-muted-foreground">

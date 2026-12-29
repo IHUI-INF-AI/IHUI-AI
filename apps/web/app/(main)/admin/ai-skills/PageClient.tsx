@@ -22,7 +22,7 @@ import {
 } from '@ihui/api-client/endpoints/ai-skills'
 import { StatCard } from '@/components/data'
 import { DataTable, type Column } from '@/components/data'
-import { Badge } from '@/components/data'
+import { StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { PageShell, AdminPageTitle } from '@/components/common'
 
@@ -233,9 +233,9 @@ export default function AdminAiSkillStatsPage() {
               >
                 <div className="flex items-center gap-2">
                   <span className="font-medium">{skill.skillName}</span>
-                  <Badge variant="danger" className="text-size-badge">
+                  <StatusPill tone="danger" className="text-size-badge">
                     {(skill.successRate * 100).toFixed(1)}%
-                  </Badge>
+                  </StatusPill>
                 </div>
                 <div className="flex items-center gap-3 text-label text-muted-foreground">
                   <span>

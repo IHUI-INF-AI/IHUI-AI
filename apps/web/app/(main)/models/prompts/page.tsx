@@ -24,6 +24,7 @@ import {
   DialogTitle,
   DialogFooter,
   Badge,
+  StatusPill,
   Sheet,
   SheetContent,
   SheetHeader,
@@ -587,9 +588,9 @@ export default function PromptsPage() {
                               {t('prompts.history.version', { version: v.version })}
                             </span>
                             {isCurrent && (
-                              <Badge variant="default" className="text-size-badge">
+                              <StatusPill tone="primary" className="text-size-badge">
                                 {t('prompts.history.current')}
-                              </Badge>
+                              </StatusPill>
                             )}
                           </div>
                           {v.description && (

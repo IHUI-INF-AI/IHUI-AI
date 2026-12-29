@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react'
 import { get, patch } from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import { onToast } from '@/host/on-toast'
-import { Button } from '@ihui/ui-native'
+import { Button, StatusPill } from '@ihui/ui-native'
 
 /** 与 src/api getMessages 同形状;本模块只用到这些字段 */
 interface InSiteMessageRow {
@@ -197,9 +197,9 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
             }}
           >
             <View className="flex flex-row items-center gap-[12rpx]">
-              <Text className="rounded-md bg-muted px-[10rpx] py-[2rpx] text-caption font-semibold text-muted-foreground">
+              <StatusPill textClassName="text-caption font-semibold">
                 {typeLabel(row.msgType)}
-              </Text>
+              </StatusPill>
               <Text
                 className={`flex-1 truncate text-body font-medium ${
                   unread ? 'text-primary' : 'text-foreground'
