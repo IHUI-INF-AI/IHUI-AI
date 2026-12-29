@@ -249,7 +249,7 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                     x={(points.x1 + points.x2) / 2}
                     y={(points.y1 + points.y2) / 2 - 4}
                     textAnchor="middle"
-                    className="fill-muted-foreground text-[10px]"
+                    className="fill-muted-foreground text-size-badge"
                   >
                     {connector.label}
                   </text>

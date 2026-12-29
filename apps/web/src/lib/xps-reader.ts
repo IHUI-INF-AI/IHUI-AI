@@ -12,6 +12,7 @@
 
 import JSZip from 'jszip'
 import { normalizeArchivePath } from './archive-path'
+import { FONT_STYLES, FONT_WEIGHTS } from '@ihui/design-tokens'
 
 export interface XpsTextItem {
   readonly kind: 'text'
@@ -22,7 +23,7 @@ export interface XpsTextItem {
   readonly fill: string
   readonly transform?: string
   readonly fontStyle?: 'italic' | 'normal'
-  readonly fontWeight?: 'bold' | 'normal'
+  readonly fontWeight?: number
   readonly fontFamily?: string
 }
 
@@ -519,8 +520,8 @@ async function parseFixedPage(
             fontSize,
             fill,
             ...(transformSvg ? { transform: transformSvg } : {}),
-            ...(simulations.includes('italicsimulation') ? { fontStyle: 'italic' as const } : {}),
-            ...(simulations.includes('boldsimulation') ? { fontWeight: 'bold' as const } : {}),
+            ...(simulations.includes('italicsimulation') ? { fontStyle: FONT_STYLES.italic } : {}),
+            ...(simulations.includes('boldsimulation') ? { fontWeight: FONT_WEIGHTS.bold } : {}),
             ...(fontFamily ? { fontFamily } : {}),
           })
           textChunks.push(unicode)
