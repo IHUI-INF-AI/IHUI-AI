@@ -190,9 +190,12 @@ let app: FastifyInstance
 
 beforeAll(async () => {
   app = Fastify({ logger: false })
-  app.decorate('riskEngine', { evaluateRisk: () => ({ action: 'ALLOW', hits: [] }) })
+  app.decorate('riskEngine', {
+    evaluateRisk: () => ({ action: 'ALLOW', hits: [], totalScore: 0, undetermined: false, undeterminedCount: 0 }),
+  })
   app.setErrorHandler((err, _req, reply) => {
-    reply.status(err.statusCode ?? 500).send({ code: 500, message: '服务器错误' })
+    const e = err as { statusCode?: number }
+    reply.status(e.statusCode ?? 500).send({ code: 500, message: '服务器错误' })
   })
   await app.register(paymentGatewayRoutes)
   await app.ready()

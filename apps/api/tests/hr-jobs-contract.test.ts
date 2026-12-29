@@ -150,7 +150,7 @@ vi.mock('../src/db/index.js', () => {
       Promise.resolve(resolveUpdateRow()).then(resolve, reject)
     return step
 
-    function resolveUpdateRow(): Row {
+    function resolveUpdateRow(): Row[] {
       const target0 = target as Record<string, unknown> | undefined
       if (H.keyOf(target0) === 'jobrun') {
         const found = runId ? H.jobRunsByRunId.get(runId) : undefined

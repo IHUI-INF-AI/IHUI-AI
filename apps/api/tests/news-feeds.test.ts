@@ -241,7 +241,7 @@ describe('news-feeds RSS 2.0 渲染', () => {
 
   it('没有正文时回退摘要，确保 description 不为空', () => {
     const doc = sampleDoc()
-    const entry = { ...doc.entries[0], contentText: null }
+    const entry = { ...doc.entries[0]!, contentText: null }
     const xml = buildNewsRssFeed({ ...doc, entries: [entry] })
     expect(xml).toContain('<description>一句话&lt;摘要&gt; &amp; 重点</description>')
   })
@@ -273,7 +273,7 @@ describe('news-feeds JSON Feed 1.1 渲染', () => {
 
   it('空摘要与空正文不输出空字段', () => {
     const doc = sampleDoc()
-    const entry = { ...doc.entries[0], summary: null, contentText: null, meta: null }
+    const entry = { ...doc.entries[0]!, summary: null, contentText: null, meta: null }
     const feed = buildNewsJsonFeed({ ...doc, entries: [entry] })
     const item = (feed.items as Array<Record<string, unknown>>)[0]
     expect(item).not.toHaveProperty('summary')

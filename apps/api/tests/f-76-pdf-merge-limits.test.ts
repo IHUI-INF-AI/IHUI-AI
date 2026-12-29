@@ -112,8 +112,8 @@ describe('F-76 /pdf-service/merge 上限与异步读', () => {
 
   it('2 个真实最小 PDF 仍合并成功 → 201 + fileCount:2', async () => {
     const fileIds = [randomUUID(), randomUUID()]
-    writeFileSync(join(TMP, fileIds[0]), await makePdf(1))
-    writeFileSync(join(TMP, fileIds[1]), await makePdf(2))
+    writeFileSync(join(TMP, fileIds[0]!), await makePdf(1))
+    writeFileSync(join(TMP, fileIds[1]!), await makePdf(2))
     const res = await server.inject({
       method: 'POST',
       url: '/pdf-service/merge',
