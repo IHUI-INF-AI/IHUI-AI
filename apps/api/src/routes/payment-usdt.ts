@@ -78,8 +78,8 @@ const configPatchSchema = z
   .object({
     /** USDT 兑 USD 汇率(> 0) */
     rate: z.number().positive().optional(),
-    /** 支持的网络列表 */
-    supportedNetworks: z.array(z.string()).min(1).optional(),
+    /** 支持的网络列表；空数组 = 关闭全部 USDT 链上渠道（渠道总开关） */
+    supportedNetworks: z.array(z.string()).optional(),
   })
   .refine((d) => d.rate !== undefined || d.supportedNetworks !== undefined, {
     message: '至少填写一个配置项(rate / supportedNetworks)',

@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -11,8 +12,10 @@ import {
   fiatTxTypeLabel,
   fiatWithdrawChannelLabel,
   fiatWithdrawStatusLabel,
+  usdtPaymentStatusHint,
+  usdtPaymentStatusLabel,
 } from '../src/lib/fiat-labels'
-import { pickAvailableFiatPayMethod } from '../src/lib/fiat-recharge-channel'
+import { pickAvailableFiatPayMethod, recommendFiatPayMethod } from '../src/lib/fiat-recharge-channel'
 
 const root = join(__dirname, '..')
 const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
@@ -39,6 +42,10 @@ describe('真钱账户界面业务中文标签', () => {
     expect(fiatWithdrawChannelLabel('original')).toBe('原路退回')
     expect(fiatWithdrawChannelLabel('bank_card')).toBe('银行卡')
     expect(fiatWithdrawChannelLabel('unknown')).toBe('收款渠道')
+    expect(usdtPaymentStatusLabel('pending')).toBe('待支付')
+    expect(usdtPaymentStatusLabel('confirmed')).toBe('已到账')
+    expect(usdtPaymentStatusLabel('expired')).toBe('已过期')
+    expect(usdtPaymentStatusLabel('unknown')).toBe('处理中')
   })
 
   it('用户页与后台运营台复用同一标签来源，不再保留第二份映射', () => {
@@ -78,4 +85,97 @@ describe('真钱账户界面业务中文标签', () => {
     expect(userPage).toContain('当前充值渠道暂未开通')
     expect(userPage).toContain('暂无可用充值渠道')
   })
+
+  it('支付方式标签/合约地址统一走 @ihui/shared/constants/payment，两端不留副本', () => {
+    const webLabels = read('src/lib/fiat-labels.ts')
+    const apiService = read('../../apps/api/src/services/fiat-account-service.ts')
+    const sharedPayment = read('../../packages/shared/src/constants/payment.ts')
+    expect(webLabels).toContain('@ihui/shared/constants/payment')
+    expect(webLabels).not.toContain('const FIAT_PAYMENT_METHOD_LABELS')
+    expect(apiService).toContain('@ihui/shared/constants/payment')
+    expect(apiService).not.toContain('const PAYMENT_METHOD_LABELS')
+    expect(sharedPayment).toContain('USDT_CONTRACT_ADDRESSES')
+  })
+
+  it('智能推荐：法币优先 → TRC20 → ERC20 → 全未开通返回空，绝不推荐不可用渠道', () => {
+    expect(
+      recommendFiatPayMethod([
+        { code: 'wechat', name: '微信支付', available: false },
+        { code: 'alipay', name: '支付宝', available: true },
+        { code: 'usdt_trc20', name: 'USDT（TRC20）', available: true },
+      ])?.code,
+    ).toBe('alipay')
+    expect(
+      recommendFiatPayMethod([
+        { code: 'wechat', name: '微信支付', available: false },
+        { code: 'alipay', name: '支付宝', available: false },
+        { code: 'usdt_trc20', name: 'USDT（TRC20）', available: true },
+        { code: 'usdt_erc20', name: 'USDT（ERC20）', available: true },
+      ])?.code,
+    ).toBe('usdt_trc20')
+    expect(
+      recommendFiatPayMethod([
+        { code: 'alipay', name: '支付宝', available: false },
+        { code: 'usdt_trc20', name: 'USDT（TRC20）', available: false },
+        { code: 'usdt_erc20', name: 'USDT（ERC20）', available: true },
+      ])?.code,
+    ).toBe('usdt_erc20')
+    expect(recommendFiatPayMethod([{ code: 'alipay', name: '支付宝', available: false }])).toBeNull()
+
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    expect(userPage).toContain('recommendFiatPayMethod')
+    expect(userPage).toContain('智能推荐')
+  })
+
+  it('USDT 订单状态带白话解释，用户不用猜英文状态含义', () => {
+    expect(usdtPaymentStatusHint('pending')).toContain('等待链上到账')
+    expect(usdtPaymentStatusHint('confirmed')).toContain('已记入真钱账户本金')
+    expect(usdtPaymentStatusHint('expired')).toContain('交易哈希')
+    expect(usdtPaymentStatusHint('unknown')).toBe('状态确认中，稍后刷新查看')
+
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    expect(userPage).toContain('usdtPaymentStatusHint')
+  })
+
+  it('充值渠道分「常用支付 / 链上支付（自选）」两组，由服务端 kind 字段决定', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    expect(userPage).toContain("c.kind === 'crypto'")
+    expect(userPage).toContain('链上支付（自选）')
+    expect(userPage).toContain('常用支付')
+    expect(userPage).toContain('交易所直付')
+  })
+
+  it('ERC20 订单提供非托管钱包拉起链接（EIP-681），不碰用户私钥', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    expect(userPage).toContain('buildErc20UsdtPayUri')
+    expect(userPage).toContain("usdtOrder.network === 'ERC20'")
+    expect(userPage).toContain('平台不保管你的私钥')
+  })
+
+  it('USDT 订单带币安/欧易提币指引，不依赖交易所商户号也能充值', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    expect(userPage).toContain('从币安 / 欧易提币到这里')
+    expect(userPage).toContain('TRC20（波场）')
+    expect(userPage).toContain('ERC20（以太坊）')
+  })
+
+  it('USDT 充值记录可导出 CSV（含链上交易哈希与区块浏览器链接）', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    expect(userPage).toContain('buildUsdtOrdersCsv')
+    expect(userPage).toContain('导出记录')
+    expect(userPage).toContain('USDT充值记录-')
+  })
+
+  it('USDT 充值记录用链上交易哈希挂区块浏览器凭证，不再只有一串待支付文字', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    const sharedExplorer = read('../../packages/shared/src/utils/usdt-explorer.ts')
+    expect(userPage).toContain('/api/payment/usdt/orders')
+    expect(userPage).toContain('usdtTxExplorerUrl')
+    expect(userPage).toContain('@ihui/shared/utils/usdt-explorer')
+    expect(sharedExplorer).toContain('tronscan.org/#/transaction/')
+    expect(sharedExplorer).toContain('etherscan.io/tx/')
+    expect(userPage).toContain('查看链上凭证')
+    expect(userPage).toContain('usdtPaymentStatusLabel')
+  })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -194,6 +194,19 @@ describe('createUsdtPayment — 「未配置」500与「格式非法」400 是�
     expect((err as { statusCode?: number }).statusCode).toBe(500)
     expect(mockInsertValues).not.toHaveBeenCalled()
   })
+
+  it('后台把某网络移出 supported_networks ⇒ 下单侧同样 400,不只靠前端藏按钮', async () => {
+    process.env.USDT_TRC20_ADDRESS = REAL_TRON
+    mockConfigRows.push({ key: 'usdt_payment.supported_networks', value: 'ERC20' })
+    const err = await createUsdtPayment('u1', 1000, 'TRC20').catch(
+      (e) => e as Error & { statusCode?: number },
+    )
+    expect(err).toBeInstanceOf(Error)
+    if (!(err instanceof Error)) throw new Error('createUsdtPayment 未按预期抛错')
+    expect((err as { statusCode?: number }).statusCode).toBe(400)
+    expect(err.message).toContain('暂未开放')
+    expect(mockInsertValues).not.toHaveBeenCalled()
+  })
 })
 
 describe('取证侧第二调用点 — verifyErc20OnChain 与 verifyTrc20OnChain 同配方 fail-closed', () => {

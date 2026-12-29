@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 export type FiatPayMethod = 'wechat' | 'alipay' | 'usdt_trc20' | 'usdt_erc20'
 
@@ -34,3 +35,38 @@ export function pickAvailableFiatPayMethod(
   const first = channels.find((item) => item.available && isFiatPayMethod(item.code))
   return first && isFiatPayMethod(first.code) ? first.code : null
 }
+
+export interface FiatPayRecommendation {
+  code: FiatPayMethod
+  name: string
+  reason: string
+}
+
+/**
+ * 智能推荐充值渠道（确定性规则，纯函数不调大模型）：
+ * 1. 法币渠道已开通优先（实时到账、无链上手续费），微信与支付宝等价，谁开通用谁；
+ * 2. 无法币渠道时走链上：USDT(TRC20) 优先于 ERC20（手续费更低、确认更快）；
+ * 3. 全部未开通返回 null（页面据此禁用下单并提示，不推荐不可用渠道）。
+ */
+export function recommendFiatPayMethod(
+  channels: ReadonlyArray<FiatRechargeChannelOption>,
+): FiatPayRecommendation | null {
+  const available = channels.filter(
+    (item): item is FiatRechargeChannelOption & { code: FiatPayMethod } =>
+      item.available && isFiatPayMethod(item.code),
+  )
+  const fiat = available.find((item) => item.code === 'wechat' || item.code === 'alipay')
+  if (fiat) {
+    return { code: fiat.code, name: fiat.name, reason: '法币渠道实时到账，无链上手续费' }
+  }
+  const trc20 = available.find((item) => item.code === 'usdt_trc20')
+  if (trc20) {
+    return { code: trc20.code, name: trc20.name, reason: '链上渠道中手续费更低、到账更快' }
+  }
+  const erc20 = available.find((item) => item.code === 'usdt_erc20')
+  if (erc20) {
+    return { code: erc20.code, name: erc20.name, reason: '当前唯一可用的链上渠道' }
+  }
+  return null
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

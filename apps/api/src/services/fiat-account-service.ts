@@ -22,7 +22,9 @@ import { generateOrderNumber } from '../utils/crypto-random.js'
 import { ensureDailyCreditRow } from '../db/gamification-queries.js'
 import { availableOf } from './daily-credits.js'
 import { listStoredBankCards } from './bank-card-store.js'
+import { PAYMENT_METHOD_LABELS } from '@ihui/shared/constants/payment'
 import { computeRechargeRefundable, planPrincipalAllocation } from './fiat-account-math.js'
+import { listFiatRechargeChannels } from './payment-channels.js'
 
 type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -58,103 +60,6 @@ function userLabelOf(row: {
   nickname?: string | null
 }) {
   return row.nickname || row.email || row.phone || '未命名用户'
-}
-
-const PAYMENT_METHOD_LABELS: Record<string, string> = {
-  alipay: '支付宝',
-  wechat: '微信支付',
-  wechat_native: '微信支付',
-  wechat_android: '微信支付',
-  usdt: 'USDT',
-  usdt_trc20: 'USDT（TRC20）',
-  usdt_erc20: 'USDT（ERC20）',
-  paypal: 'PayPal',
-}
-
-interface FiatRechargeChannel {
-  code: string
-  name: string
-  available: boolean
-  note: string
-}
-
-/**
- * 真钱充值渠道：微信/支付宝复用已配置商户；USDT 复用项目已配置的链上收款地址与汇率配置。
- * USDT 是否可用以既有 fail-closed 配置检查为准；ERC20 需要配置免费公共节点 ERC20_RPC_URL 或 Etherscan 查询密钥。
- */
-async function getFiatRechargeChannels(): Promise<FiatRechargeChannel[]> {
-  let alipayAvailable = false
-  let wechatAvailable = false
-  try {
-    const [
-      { isAlipayConfigured },
-      { isWechatPayConfigured, isCallbackSignatureVerificationReady },
-    ] = await Promise.all([import('./alipay.js'), import('./wechat-pay.js')])
-    alipayAvailable = isAlipayConfigured()
-    wechatAvailable = isWechatPayConfigured() && isCallbackSignatureVerificationReady()
-  } catch {
-    alipayAvailable = false
-    wechatAvailable = false
-  }
-  const enabledNote = '支持支付宝及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金'
-  const channels: FiatRechargeChannel[] = [
-    {
-      code: 'alipay',
-      name: '支付宝',
-      available: alipayAvailable,
-      note: alipayAvailable ? enabledNote : '支付宝商户配置或证书未就绪，请检查商户密钥文件',
-    },
-    {
-      code: 'wechat',
-      name: '微信支付',
-      available: wechatAvailable,
-      note: wechatAvailable
-        ? '支持微信及已绑定的银行卡、信用卡付款，支付成功后进入真钱账户本金'
-        : '微信支付商户配置或证书未就绪，请检查商户密钥文件',
-    },
-  ]
-  try {
-    const { getUsdtPaymentConfig, isTronAddress, isErc20Address, isErc20ChainQueryConfigured } =
-      await import('./payment-usdt-service.js')
-    const cfg = await getUsdtPaymentConfig()
-    const trcAvailable =
-      cfg.supportedNetworks.includes('TRC20') &&
-      Boolean(cfg.trc20Address) &&
-      isTronAddress(cfg.trc20Address as string)
-    const ercAvailable =
-      cfg.supportedNetworks.includes('ERC20') &&
-      Boolean(cfg.erc20Address) &&
-      isErc20Address(cfg.erc20Address as string) &&
-      isErc20ChainQueryConfigured()
-    const rate = Number.isFinite(cfg.rate) ? cfg.rate.toFixed(2) : String(cfg.rate)
-    const note = `按当前 1 USDT = ${rate} 元折算，链上确认到账后进入真钱账户本金`
-    channels.push({
-      code: 'usdt_trc20',
-      name: 'USDT（TRC20）',
-      available: trcAvailable,
-      note: trcAvailable ? note : 'USDT（TRC20）收款地址未配置或格式不正确',
-    })
-    channels.push({
-      code: 'usdt_erc20',
-      name: 'USDT（ERC20）',
-      available: ercAvailable,
-      note: ercAvailable ? note : 'USDT（ERC20）链上确认服务暂不可用，可先使用 TRC20',
-    })
-  } catch {
-    channels.push({
-      code: 'usdt_trc20',
-      name: 'USDT（TRC20）',
-      available: false,
-      note: 'USDT 收款配置读取失败，请稍后重试',
-    })
-    channels.push({
-      code: 'usdt_erc20',
-      name: 'USDT（ERC20）',
-      available: false,
-      note: 'USDT 收款配置读取失败，请稍后重试',
-    })
-  }
-  return channels
 }
 
 /** 创建真钱账户 USDT 充值单：USDT 订单 + 对应真钱充值订单（orderType=11）双向落库。 */
@@ -267,7 +172,7 @@ export async function getFiatAccountSummary(userId: string) {
     minExchangeCents: FIAT_EXCHANGE_MIN_CENTS,
     minWithdrawCents: FIAT_WITHDRAW_MIN_CENTS,
     limits: getFiatRiskLimits(),
-    channels: await getFiatRechargeChannels(),
+    channels: await listFiatRechargeChannels(),
   }
 }
 

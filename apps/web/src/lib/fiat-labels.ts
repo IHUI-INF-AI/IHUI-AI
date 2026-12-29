@@ -1,7 +1,9 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /** 真钱账户业务中文标签单一来源（用户端与后台运营台共用，界面不暴露英文状态值）。 */
+import { PAYMENT_METHOD_LABELS } from '@ihui/shared/constants/payment'
 
 const FIAT_TX_SOURCE_LABELS: Record<string, string> = {
   recharge: '充值本金到账',
@@ -49,16 +51,10 @@ const FIAT_RECHARGE_STATUS_LABELS: Record<string, string> = {
   expired: '已过期',
 }
 
-const FIAT_PAYMENT_METHOD_LABELS: Record<string, string> = {
-  alipay: '支付宝',
-  wechat: '微信支付',
-  wechat_native: '微信支付',
-  wechat_android: '微信支付',
-  usdt: 'USDT',
-  usdt_trc20: 'USDT（TRC20）',
-  usdt_erc20: 'USDT（ERC20）',
-  bank_card: '银行卡',
-  paypal: 'PayPal',
+const USDT_PAYMENT_STATUS_LABELS: Record<string, string> = {
+  pending: '待支付',
+  confirmed: '已到账',
+  expired: '已过期',
 }
 
 export function fiatTxSourceLabel(source: string | null | undefined): string {
@@ -78,8 +74,24 @@ export function fiatRechargeStatusLabel(status: string | null | undefined): stri
   return FIAT_RECHARGE_STATUS_LABELS[status ?? ''] ?? '处理中'
 }
 
+/** USDT 链上充值订单状态（与 payment-usdt-service 的 pending/confirmed/expired 对齐）。 */
+export function usdtPaymentStatusLabel(status: string | null | undefined): string {
+  return USDT_PAYMENT_STATUS_LABELS[status ?? ''] ?? '处理中'
+}
+
+const USDT_PAYMENT_STATUS_HINTS: Record<string, string> = {
+  pending: '等待链上到账：请在有效期内按应付金额精确转账，系统自动匹配订单',
+  confirmed: '链上已确认，已记入真钱账户本金',
+  expired: '订单已过期：如已转账，请保留交易哈希联系客服人工核对',
+}
+
+/** 订单状态白话解释（给用户看的人话，界面不暴露英文状态值）。 */
+export function usdtPaymentStatusHint(status: string | null | undefined): string {
+  return USDT_PAYMENT_STATUS_HINTS[status ?? ''] ?? '状态确认中，稍后刷新查看'
+}
+
 export function fiatPaymentMethodLabel(method: string | null | undefined): string {
-  return FIAT_PAYMENT_METHOD_LABELS[method ?? ''] ?? '原支付渠道'
+  return PAYMENT_METHOD_LABELS[method ?? ''] ?? '原支付渠道'
 }
 
 export function fiatWithdrawChannelLabel(channel: string | null | undefined): string {
@@ -87,3 +99,4 @@ export function fiatWithdrawChannelLabel(channel: string | null | undefined): st
   if (channel === 'bank_card') return '银行卡'
   return '收款渠道'
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

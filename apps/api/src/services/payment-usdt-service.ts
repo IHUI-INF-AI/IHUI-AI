@@ -35,6 +35,7 @@
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep as defaultSleep } from '@ihui/shared/utils/async'
+import { USDT_CONTRACT_ADDRESSES } from '@ihui/shared/constants/payment'
 import { eq, and, not, sql, desc, inArray, type SQL } from 'drizzle-orm'
 import { randomInt } from 'node:crypto'
 import { db, dbRead } from '../db/index.js'
@@ -63,11 +64,11 @@ const ORDER_EXPIRY_MINUTES = 30
 /** USDT 小数位数(TRC20 和 ERC20 均为 6 位) */
 const USDT_DECIMALS = 6
 
-/** TRC20 USDT 合约地址(波场链上 USDT 代币合约) */
-const TRC20_USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
+/** TRC20 USDT 合约地址(波场链上 USDT 代币合约,单一真相源 @ihui/shared/constants/payment) */
+const TRC20_USDT_CONTRACT = USDT_CONTRACT_ADDRESSES.TRC20
 
-/** ERC20 USDT 合约地址(以太坊主网 USDT 代币合约) */
-const ERC20_USDT_CONTRACT = '0xdAC17F958D2ee523a2206206994597C13D831ec7'
+/** ERC20 USDT 合约地址(以太坊主网 USDT 代币合约,单一真相源 @ihui/shared/constants/payment) */
+const ERC20_USDT_CONTRACT = USDT_CONTRACT_ADDRESSES.ERC20
 
 /** 支持的网络列表 */
 const SUPPORTED_NETWORKS = ['TRC20', 'ERC20'] as const
@@ -530,6 +531,11 @@ export async function createUsdtPayment(
   }
 
   const config = await getUsdtPaymentConfig()
+  // 渠道开关：后台把某网络从 supported_networks 移除（含清空=关闭全部链上渠道）后，
+  // 下单侧同样必须拒绝——只靠前端隐藏按钮的话，直接打接口仍能建单，开关形同虚设。
+  if (!config.supportedNetworks.includes(upperNetwork)) {
+    throw Object.assign(new Error(`${upperNetwork} 充值通道暂未开放`), { statusCode: 400 })
+  }
   const address = upperNetwork === 'TRC20' ? config.trc20Address : config.erc20Address
   if (!address) {
     throw Object.assign(

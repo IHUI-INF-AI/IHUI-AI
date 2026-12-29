@@ -26,8 +26,22 @@ import { copyTextToClipboard } from '@/lib/clipboard'
 import { downloadBlob } from '@/lib/download'
 import { saveRechargeQr } from '@/lib/recharge-qr-session'
 import { useToast } from '@/hooks/use-toast'
-import { fiatTxSourceLabel, fiatTxTypeLabel, fiatWithdrawStatusLabel } from '@/lib/fiat-labels'
-import { pickAvailableFiatPayMethod, type FiatPayMethod } from '@/lib/fiat-recharge-channel'
+import {
+  fiatTxSourceLabel,
+  fiatTxTypeLabel,
+  fiatWithdrawStatusLabel,
+  usdtPaymentStatusHint,
+  usdtPaymentStatusLabel,
+} from '@/lib/fiat-labels'
+import {
+  pickAvailableFiatPayMethod,
+  recommendFiatPayMethod,
+  type FiatPayMethod,
+} from '@/lib/fiat-recharge-channel'
+import { buildErc20UsdtPayUri } from '@/lib/wallet-pay-uri'
+import { usdtTxExplorerUrl } from '@ihui/shared/utils/usdt-explorer'
+import type { PaymentChannelKind } from '@ihui/shared/constants/payment'
+import { buildUsdtOrdersCsv } from '@/lib/usdt-orders-csv'
 
 interface FiatSummary {
   account: {
@@ -44,7 +58,13 @@ interface FiatSummary {
   exchangeRate: number
   minExchangeCents: number
   minWithdrawCents: number
-  channels: Array<{ code: string; name: string; available: boolean; note: string }>
+  channels: Array<{
+    code: string
+    name: string
+    kind?: PaymentChannelKind
+    available: boolean
+    note: string
+  }>
 }
 
 interface FiatTx {
@@ -106,6 +126,19 @@ interface UsdtCreateData {
   amountCents: number
 }
 
+interface UsdtPaymentRecord {
+  orderId: string
+  network: 'TRC20' | 'ERC20'
+  amount: string
+  amountPaid: string
+  txHash: string | null
+  status: 'pending' | 'confirmed' | 'expired'
+  createdAt: string
+  confirmedAt: string | null
+}
+
+/** 链上凭证跳转：与赞助页 CryptoDonation 同源浏览器（tronscan / etherscan），实现见 @/lib/usdt-explorer。 */
+
 const formatYuanPlain = moneyNumberFormatYuan
 const fmt = moneyNumberFormatMoney
 const fmtMoneyValue = moneyNumberFormatMoney
@@ -139,6 +172,7 @@ export default function FiatAccountView() {
   const [payMethod, setPayMethod] = React.useState<FiatPayMethod>('wechat')
   const [usdtOrder, setUsdtOrder] = React.useState<UsdtCreateData | null>(null)
   const [usdtOrderStatus, setUsdtOrderStatus] = React.useState<'pending' | 'expired'>('pending')
+  const [usdtRecords, setUsdtRecords] = React.useState<UsdtPaymentRecord[]>([])
   const [exchangeYuan, setExchangeYuan] = React.useState('')
   const [withdrawSource, setWithdrawSource] = React.useState<'principal' | 'profit'>('principal')
   const [withdrawYuan, setWithdrawYuan] = React.useState('')
@@ -148,7 +182,7 @@ export default function FiatAccountView() {
   const load = React.useCallback(async () => {
     const txQs = new URLSearchParams({ page: String(txPage), pageSize: '20' })
     if (txType) txQs.set('source', txType)
-    const [sumRes, txRes, orderRes, wdRes, cardRes] = await Promise.all([
+    const [sumRes, txRes, orderRes, wdRes, cardRes, usdtRes] = await Promise.all([
       fetchApi<FiatSummary>('/api/fiat-account/summary'),
       fetchApi<{ items: FiatTx[]; total: number }>(
         `/api/fiat-account/transactions?${txQs.toString()}`,
@@ -156,12 +190,14 @@ export default function FiatAccountView() {
       fetchApi<RechargeOrder[]>('/api/fiat-account/recharge-orders'),
       fetchApi<FiatWithdrawal[]>('/api/fiat-account/withdrawals'),
       fetchApi<BankCard[] | { items?: BankCard[] }>('/api/zhihui-value/bank-cards'),
+      fetchApi<{ records: UsdtPaymentRecord[] }>('/api/payment/usdt/orders?page=1&pageSize=10'),
     ])
     if (!sumRes.success) throw new Error(errorText(sumRes, '加载真钱账户失败'))
     setSummary(sumRes.data)
     setPayMethod((prev) => pickAvailableFiatPayMethod(sumRes.data.channels, prev) ?? prev)
     setTxs(txRes.success ? txRes.data.items : [])
     setTxTotal(txRes.success ? txRes.data.total : 0)
+    setUsdtRecords(usdtRes.success ? usdtRes.data.records : [])
     const nextOrders = orderRes.success ? orderRes.data : []
     setOrders(nextOrders)
     setRechargeOrderNo(
@@ -411,6 +447,26 @@ export default function FiatAccountView() {
   const selectedChannelAvailable = Boolean(selectedChannel?.available)
   const hasAvailableChannel = summary.channels.some((c) => c.available)
   const selectedMethodName = selectedChannel?.name ?? '可用渠道'
+  const fiatChannels = summary.channels.filter((c) => c.kind !== 'crypto' && c.kind !== 'exchange')
+  const cryptoChannels = summary.channels.filter((c) => c.kind === 'crypto')
+  const exchangeChannels = summary.channels.filter((c) => c.kind === 'exchange')
+  const recommendation = recommendFiatPayMethod(summary.channels)
+  const renderChannelButton = (c: FiatSummary['channels'][number]) => (
+    <Tooltip key={c.code} content={c.note}>
+      <span className="inline-flex">
+        <Button
+          type="button"
+          size="sm"
+          variant={c.available && payMethod === c.code ? 'default' : 'outline'}
+          disabled={!c.available}
+          onClick={() => c.available && setPayMethod(c.code as FiatPayMethod)}
+        >
+          {c.name}
+          {!c.available ? '（待开通）' : ''}
+        </Button>
+      </span>
+    </Tooltip>
+  )
   const summaryCards: Array<{ label: string; cents?: number; points?: number; text?: string }> = [
     { label: '可用真钱', cents: acc.availableCents },
     { label: '充值本金（可原路退回）', cents: acc.principalCents },
@@ -471,24 +527,43 @@ export default function FiatAccountView() {
               <Wallet className="h-4 w-4" />
               充值到真钱账户
             </div>
-            <div className="flex flex-wrap gap-2">
-              {summary.channels.map((c) => (
-                <Tooltip key={c.code} content={c.note}>
-                  <span className="inline-flex">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={c.available && payMethod === c.code ? 'default' : 'outline'}
-                      disabled={!c.available}
-                      onClick={() => c.available && setPayMethod(c.code as FiatPayMethod)}
-                    >
-                      {c.name}
-                      {!c.available ? '（待开通）' : ''}
-                    </Button>
-                  </span>
-                </Tooltip>
-              ))}
+            <div className="space-y-2">
+              {fiatChannels.length > 0 ? (
+                <div className="space-y-1.5">
+                  <div className="text-label text-muted-foreground">常用支付</div>
+                  <div className="flex flex-wrap gap-2">{fiatChannels.map(renderChannelButton)}</div>
+                </div>
+              ) : null}
+              {cryptoChannels.length > 0 ? (
+                <div className="space-y-1.5">
+                  <div className="text-label text-muted-foreground">链上支付（自选）</div>
+                  <div className="flex flex-wrap gap-2">{cryptoChannels.map(renderChannelButton)}</div>
+                </div>
+              ) : null}
+              {exchangeChannels.length > 0 ? (
+                <div className="space-y-1.5">
+                  <div className="text-label text-muted-foreground">交易所直付</div>
+                  <div className="flex flex-wrap gap-2">{exchangeChannels.map(renderChannelButton)}</div>
+                </div>
+              ) : null}
             </div>
+            {recommendation ? (
+              <div className="flex flex-wrap items-center gap-2 text-label text-muted-foreground">
+                <span>
+                  智能推荐：{recommendation.name}（{recommendation.reason}）
+                </span>
+                {payMethod !== recommendation.code ? (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => setPayMethod(recommendation.code)}
+                  >
+                    采用
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
             <div className="space-y-1.5">
               <Label htmlFor="fiat-recharge">充值金额（元）</Label>
               <Input
@@ -514,7 +589,8 @@ export default function FiatAccountView() {
             </Button>
             <p className="text-label text-muted-foreground">
               支持微信、支付宝及 USDT
-              链上转账；银行卡、信用卡可在微信或支付宝收银台选择付款。到账后先进入真钱账户本金，再由你手动兑换智汇值。
+              链上转账；银行卡、信用卡可在微信或支付宝收银台选择付款。到账后先进入真钱账户本金，再由你手动兑换智汇值。每笔
+              USDT 到账均可在下方充值记录中按交易哈希在链上核验。
             </p>
             {usdtOrder ? (
               <div className="space-y-2.5 rounded-lg border p-3">
@@ -559,10 +635,43 @@ export default function FiatAccountView() {
                     </Button>
                   </div>
                 </div>
+                {usdtOrder.network === 'ERC20' ? (
+                  <div className="space-y-1">
+                    <a
+                      className="text-label text-primary underline-offset-2 hover:underline"
+                      href={buildErc20UsdtPayUri(
+                        usdtOrder.address,
+                        Number(usdtOrder.amount).toFixed(6),
+                      )}
+                    >
+                      在 EVM 钱包中打开付款（自动带入金额）
+                    </a>
+                    <p className="text-label text-muted-foreground">
+                      使用 MetaMask 等自托管钱包时会自动带入收款地址与金额；未识别请手动复制地址和金额。平台不保管你的私钥。
+                    </p>
+                  </div>
+                ) : null}
                 <p className="text-label text-muted-foreground">
                   请在 30 分钟内通过 {usdtOrder.network}{' '}
                   网络转入；金额尾差用于自动匹配订单，切勿少付或多付。确认到账后自动记入真钱账户本金。
                 </p>
+                <details className="rounded-md bg-muted/40 px-3 py-2 text-label">
+                  <summary className="cursor-pointer text-muted-foreground">
+                    从币安 / 欧易提币到这里？点开看步骤
+                  </summary>
+                  <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-muted-foreground">
+                    <li>打开币安或欧易 App → 资产 → 提币 → 选择 USDT</li>
+                    <li>
+                      网络选择{' '}
+                      <span className="font-medium">
+                        {usdtOrder.network === 'TRC20' ? 'TRC20（波场）' : 'ERC20（以太坊）'}
+                      </span>
+                      ，粘贴上方收款地址
+                    </li>
+                    <li>提币数量填上方应付金额（精确到 6 位小数），提交并完成安全验证</li>
+                    <li>提币一般几分钟内上链，到账后本页自动识别并记入真钱账户本金</li>
+                  </ol>
+                </details>
                 {usdtOrderStatus === 'expired' ? (
                   <p className="text-label text-destructive">
                     订单已过期。如您已完成转账，请保留交易哈希并联系客服人工核对。
@@ -629,6 +738,80 @@ export default function FiatAccountView() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardContent className="space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-semibold">USDT 充值记录（链上可核验）</div>
+            <div className="flex items-center gap-2">
+              <span className="text-label text-muted-foreground">
+                已到账订单可查看链上交易凭证
+              </span>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                disabled={usdtRecords.length === 0}
+                onClick={() => {
+                  if (usdtRecords.length === 0) return
+                  downloadBlob(
+                    new Blob([buildUsdtOrdersCsv(usdtRecords)], {
+                      type: 'text/csv;charset=utf-8',
+                    }),
+                    `USDT充值记录-${new Date().toISOString().slice(0, 10)}.csv`,
+                  )
+                  toast.success(`已导出 ${usdtRecords.length} 条 USDT 充值记录`)
+                }}
+              >
+                导出记录
+              </Button>
+            </div>
+          </div>
+          {usdtRecords.length === 0 ? (
+            <p className="text-label text-muted-foreground">暂无 USDT 充值记录。</p>
+          ) : (
+            <div className="space-y-1.5">
+              {usdtRecords.map((o) => (
+                <div
+                  key={o.orderId}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2 text-label"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="font-medium">
+                      {Number(o.amount).toFixed(6)} USDT（{o.network}）
+                    </div>
+                    <div className="text-muted-foreground">
+                      {o.createdAt.slice(0, 19).replace('T', ' ')} · 订单 {o.orderId}
+                    </div>
+                    <div className="text-muted-foreground">
+                      {usdtPaymentStatusHint(o.status)}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={
+                        o.status === 'confirmed' ? undefined : 'text-muted-foreground'
+                      }
+                    >
+                      {usdtPaymentStatusLabel(o.status)}
+                    </span>
+                    {o.status === 'confirmed' && o.txHash ? (
+                      <a
+                        className="text-primary underline-offset-2 hover:underline"
+                        href={usdtTxExplorerUrl(o.network, o.txHash)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        查看链上凭证
+                      </a>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardContent className="space-y-3 p-4">
