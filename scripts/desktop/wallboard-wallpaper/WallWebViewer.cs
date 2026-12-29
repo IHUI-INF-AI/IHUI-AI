@@ -390,24 +390,29 @@ namespace IHUIWallpaper
             "html:has(.wb-root) nav.admin-workspace-nav{display:none!important}" +
             "html:has(.wb-root) .wb-header [role=tablist]{display:none!important}" +
             "html:has(.wb-root) .wb-scroll-host{scrollbar-width:none}" +
-            "html:has(.wb-root) .wb-scroll-host::-webkit-scrollbar{display:none!important}";
+            "html:has(.wb-root) .wb-scroll-host::-webkit-scrollbar{display:none!important}" +
+            "html.ihui-wallpaper-boot:has(.wb-root) [data-testid=ai-panel-root]{display:none!important}";
 
         private const string WallpaperCssScript =
             "(function(){var css='" + WallpaperCss + "';function add(){if(!document.documentElement)return false;" +
+            "document.documentElement.classList.add('ihui-wallpaper-boot');" +
             "var s=document.getElementById('ihui-wallpaper-css');if(!s){s=document.createElement('style');" +
             "s.id='ihui-wallpaper-css';s.textContent=css;document.documentElement.appendChild(s);}return true;}" +
             "if(!add()){var o=new MutationObserver(function(){if(add())o.disconnect();});" +
             "o.observe(document,{childList:true});}})();";
 
         // 导航完成后：轮询等页面水合后强制「侧边栏折叠 + AI 面板最小化」——
-        // 每拍补写折叠偏好并广播页面自有的收回信号（Sidebar 监听），一旦 AI 面板关闭键
-        // 出现就点一次并停止（只点一次；用户按 Ctrl+Alt+B 切交互模式后手动重开不会被反复收起）。
+        // 每拍补写折叠偏好并广播页面自有的收回信号（Sidebar 监听）；AI 面板从首帧起由
+        // html.ihui-wallpaper-boot 隐藏（避免加载时闪一下），模拟点击其关闭键后延时摘下该 class，
+        // 之后交互模式里手动重开面板不会被再藏住。只点一次。
         private const string WallpaperCollapseScript =
-            "(function(){var n=0;function tick(){" +
+            "(function(){var n=0;function showPanel(){try{document.documentElement.classList.remove('ihui-wallpaper-boot');}catch(e){}}" +
+            "function tick(){" +
             "try{localStorage.setItem('sidebar-collapsed','true');}catch(e){}" +
             "try{window.dispatchEvent(new CustomEvent('ihui:sidebar-collapse-request',{detail:true}));}catch(e){}" +
             "var b=document.querySelector('[data-testid=\"ai-panel-close-button\"]');" +
-            "if(b){try{b.click();}catch(e){}return;}if(++n>80)return;setTimeout(tick,250);}tick();})();";
+            "if(b){try{b.click();}catch(e){}setTimeout(showPanel,600);return;}" +
+            "if(++n>80){showPanel();return;}setTimeout(tick,250);}tick();})();";
 
         public HostForm()
         {
