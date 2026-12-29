@@ -79,7 +79,7 @@ export function createMasterDrawerStyles(tk: AppThemeTokens) {
     agentSelectBox: {
       width: 18,
       height: 18,
-      borderRadius: 4,
+      borderRadius: rnRadiusFor.control,
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.text.secondary,
       alignItems: 'center',
