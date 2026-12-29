@@ -140,7 +140,9 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
           <div className="text-label text-muted-foreground">{t('subject')}</div>
           <div className="flex flex-wrap gap-1.5">
             {SUBJECTS.map((item) => (
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 key={item.value}
                 type="button"
                 onClick={() => setSubject(item.value)}
@@ -151,7 +153,7 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
                 }
               >
                 {t(item.labelKey)}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

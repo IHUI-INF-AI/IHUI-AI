@@ -86,7 +86,9 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
         </h3>
         <div className="inline-flex items-center gap-2.5" role="group" aria-label={t('rangeAria')}>
           {NEWS_TREND_RANGES.map((range) => (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               key={range}
               type="button"
               aria-pressed={days === range}
@@ -99,7 +101,7 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
               )}
             >
               {t('rangeDays', { days: range })}
-            </button>
+            </Button>
           ))}
         </div>
         <span className="text-caption text-muted-foreground">

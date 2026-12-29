@@ -28,13 +28,24 @@ export function EduSettingsFilter({
   const t = useTranslations('admin.eduSettings')
   return (
     <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/30 p-1">
-      <button onClick={() => setGroup('all')} className={tabCls(group === 'all')}>
+      <Button
+        variant="bare"
+        size="auto"
+        onClick={() => setGroup('all')}
+        className={tabCls(group === 'all')}
+      >
         {t('allGroups')}
-      </button>
+      </Button>
       {groups.map((g) => (
-        <button key={g} onClick={() => setGroup(g)} className={tabCls(group === g)}>
+        <Button
+          variant="bare"
+          size="auto"
+          key={g}
+          onClick={() => setGroup(g)}
+          className={tabCls(group === g)}
+        >
           {g}
-        </button>
+        </Button>
       ))}
       <div className="ml-auto flex items-center gap-1 px-2">
         <Input

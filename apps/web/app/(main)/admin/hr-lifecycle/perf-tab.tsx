@@ -127,9 +127,14 @@ export function PerfTab() {
       key: 'name',
       title: t('perfCycleName'),
       render: (c) => (
-        <button className={btnGhost} onClick={() => setSelectedCycle(String(c.id))}>
+        <Button
+          variant="bare"
+          size="auto"
+          className={btnGhost}
+          onClick={() => setSelectedCycle(String(c.id))}
+        >
           {String(c.name)}
-        </button>
+        </Button>
       ),
     },
     { key: 'cycleType', title: t('perfType'), render: (c) => String(c.cycleType) },
@@ -145,22 +150,26 @@ export function PerfTab() {
       render: (c) => (
         <>
           {c.status === 'draft' ? (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className={btnGhost}
               onClick={() => cycleStatus.mutate({ id: String(c.id), status: 'open' })}
             >
               <Play className="h-3 w-3" />
               {t('perfOpenCycle')}
-            </button>
+            </Button>
           ) : null}
           {c.status === 'reviewing' || c.status === 'open' ? (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className={btnGhost}
               onClick={() => cycleStatus.mutate({ id: String(c.id), status: 'closed' })}
             >
               <Square className="h-3 w-3" />
               {t('perfCloseCycle')}
-            </button>
+            </Button>
           ) : null}
         </>
       ),
@@ -204,13 +213,15 @@ export function PerfTab() {
             onChange={(e) => setManagerComment(e.target.value)}
           />
           {r.status === 'self_done' || r.status === 'refused' ? (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className={btnGhost}
               disabled={!finalScore || score.isPending}
               onClick={() => score.mutate(String(r.id))}
             >
               {t('perfManagerAct')}
-            </button>
+            </Button>
           ) : null}
         </div>
       ),
@@ -222,10 +233,10 @@ export function PerfTab() {
       <Card
         title={t('perfCycleTitle')}
         actions={
-          <button className={btnGhost} onClick={() => cyclesQ.refetch()}>
+          <Button variant="bare" size="auto" className={btnGhost} onClick={() => cyclesQ.refetch()}>
             <RefreshCw className="h-3 w-3" />
             {t('refresh')}
-          </button>
+          </Button>
         }
       >
         <div className="mb-3 flex flex-wrap items-end gap-2">
@@ -329,10 +340,15 @@ export function PerfTab() {
           <Card
             title={t('perfReviewsTitle')}
             actions={
-              <button className={btnGhost} onClick={() => reviewsQ.refetch()}>
+              <Button
+                variant="bare"
+                size="auto"
+                className={btnGhost}
+                onClick={() => reviewsQ.refetch()}
+              >
                 <Users className="h-3 w-3" />
                 {t('refresh')}
-              </button>
+              </Button>
             }
           >
             <DataTable<Row>

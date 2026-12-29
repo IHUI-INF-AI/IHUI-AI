@@ -5,6 +5,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
 import { adminTabCls as tabCls } from '@/lib/admin-tab'
 import { CATEGORIES, CATEGORY_KEY } from './helpers'
 import type { Category } from './types'
@@ -18,13 +19,24 @@ export function ConfigFilter({ category, setCategory }: Props) {
   const t = useTranslations('admin.configs')
   return (
     <div className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
-      <button onClick={() => setCategory('all')} className={tabCls(category === 'all')}>
+      <Button
+        variant="bare"
+        size="auto"
+        onClick={() => setCategory('all')}
+        className={tabCls(category === 'all')}
+      >
         {t('allCategories')}
-      </button>
+      </Button>
       {CATEGORIES.map((c) => (
-        <button key={c} onClick={() => setCategory(c)} className={tabCls(category === c)}>
+        <Button
+          variant="bare"
+          size="auto"
+          key={c}
+          onClick={() => setCategory(c)}
+          className={tabCls(category === c)}
+        >
           {t(CATEGORY_KEY[c] ?? 'categories.unknown')}
-        </button>
+        </Button>
       ))}
     </div>
   )

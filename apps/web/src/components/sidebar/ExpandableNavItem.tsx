@@ -213,7 +213,9 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
 
   return (
     <div>
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         data-testid={`nav-${item.labelKey}`}
         onClick={handleToggleOpen}
@@ -253,7 +255,7 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
             )}
           />
         </span>
-      </button>
+      </Button>
       {open && <div className="mt-0.5">{childList}</div>}
     </div>
   )

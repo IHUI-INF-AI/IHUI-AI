@@ -17,7 +17,7 @@ import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
 import { MENU_ITEM_CLASS } from '@/lib/menu-item'
-import { PageTabBar, pageTabItemClass } from '@ihui/ui-react'
+import { Button, PageTabBar, pageTabItemClass } from '@ihui/ui-react'
 import {
   resolveActiveAdminWorkspaceTab,
   resolveAdminWorkspaceTabs,
@@ -76,14 +76,16 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
         {hidden.length > 0 && (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 aria-label={t('moreAria', { count: hidden.length })}
                 className={pageTabItemClass(false)}
               >
                 {t('more')}
                 <ChevronDown className="size-3.5" aria-hidden />
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="start"

@@ -209,37 +209,45 @@ export function ContractsTab() {
       render: (c) => (
         <div className="flex flex-wrap gap-0.5">
           {c.status === 'draft' && (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className={btnGhost}
               disabled={transit.isPending}
               onClick={() => transit.mutate({ id: c.id, to: 'sign' })}
             >
               {t('sign')}
-            </button>
+            </Button>
           )}
           {(c.status === 'signed' || c.status === 'draft') && (
             <>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 className={btnGhost}
                 disabled={transit.isPending}
                 onClick={() => transit.mutate({ id: c.id, to: 'expire' })}
               >
                 {t('expire')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
                 className={btnGhost}
                 disabled={transit.isPending}
                 onClick={() => transit.mutate({ id: c.id, to: 'terminate' })}
               >
                 {t('terminate')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
                 className={btnGhost}
                 disabled={renew.isPending}
                 onClick={() => renew.mutate(c.id)}
               >
                 {t('renew')}
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -256,7 +264,9 @@ export function ContractsTab() {
       title: t('actions'),
       render: (p) => (
         <div className="flex gap-0.5">
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             className={btnGhost}
             disabled={review.isPending}
             onClick={() =>
@@ -269,8 +279,10 @@ export function ContractsTab() {
           >
             <UserCheck className="h-3 w-3" />
             {t('passProbation')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
+            size="auto"
             className={btnGhost}
             disabled={review.isPending || !extendTo}
             onClick={() =>
@@ -282,7 +294,7 @@ export function ContractsTab() {
             }
           >
             {t('extendProbation')}
-          </button>
+          </Button>
         </div>
       ),
     },
@@ -306,10 +318,15 @@ export function ContractsTab() {
                 </option>
               ))}
             </NativeSelect>
-            <button className={btnGhost} onClick={() => contractsQ.refetch()}>
+            <Button
+              variant="bare"
+              size="auto"
+              className={btnGhost}
+              onClick={() => contractsQ.refetch()}
+            >
               <RefreshCw className="h-3 w-3" />
               {t('refresh')}
-            </button>
+            </Button>
           </div>
         }
       >
@@ -500,12 +517,14 @@ export function RecruitTab() {
               ))}
             </NativeSelect>
             {c.stage === 'offer' && (
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 className={btnGhost}
                 onClick={() => setHireFor(hireFor === c.id ? null : c.id)}
               >
                 {t('hire')}
-              </button>
+              </Button>
             )}
           </div>
           {hireFor === c.id && (

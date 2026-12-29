@@ -8,6 +8,7 @@ import * as React from 'react'
 import { Wallet } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+import { Button } from '@ihui/ui-react'
 import { adminTabCls as tabCls } from '@/lib/admin-tab'
 
 import { useWithdrawalDetail } from './useWithdrawalDetail'
@@ -41,15 +42,30 @@ export default function AdminShopWithdrawalsPage() {
       />
 
       <div className="flex w-fit gap-1 rounded-lg bg-muted/30 p-1">
-        <button onClick={() => setTab('detail')} className={tabCls(tab === 'detail')}>
+        <Button
+          variant="bare"
+          size="auto"
+          onClick={() => setTab('detail')}
+          className={tabCls(tab === 'detail')}
+        >
           {t('withdrawals.tabDetail')}
-        </button>
-        <button onClick={() => setTab('flow')} className={tabCls(tab === 'flow')}>
+        </Button>
+        <Button
+          variant="bare"
+          size="auto"
+          onClick={() => setTab('flow')}
+          className={tabCls(tab === 'flow')}
+        >
           {t('withdrawals.tabFlow')}
-        </button>
-        <button onClick={() => setTab('conflict')} className={tabCls(tab === 'conflict')}>
+        </Button>
+        <Button
+          variant="bare"
+          size="auto"
+          onClick={() => setTab('conflict')}
+          className={tabCls(tab === 'conflict')}
+        >
           {t('withdrawals.tabConflict')}
-        </button>
+        </Button>
       </div>
 
       {tab === 'detail' && (

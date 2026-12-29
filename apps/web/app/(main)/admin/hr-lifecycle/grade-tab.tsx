@@ -110,13 +110,15 @@ export function GradeTab() {
       title: t('colActions'),
       render: (g) =>
         g.status === 'active' ? (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             className={btnGhost}
             disabled={retire.isPending}
             onClick={() => retire.mutate(String(g.id))}
           >
             {t('perfCloseCycle')}
-          </button>
+          </Button>
         ) : null,
     },
   ]
@@ -126,10 +128,10 @@ export function GradeTab() {
       <Card
         title={t('gradeCreateTitle')}
         actions={
-          <button className={btnGhost} onClick={() => gradesQ.refetch()}>
+          <Button variant="bare" size="auto" className={btnGhost} onClick={() => gradesQ.refetch()}>
             <RefreshCw className="h-3 w-3" />
             {t('refresh')}
-          </button>
+          </Button>
         }
       >
         <div className="mb-3 flex flex-wrap items-end gap-2">

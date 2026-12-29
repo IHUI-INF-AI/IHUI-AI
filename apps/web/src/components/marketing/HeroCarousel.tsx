@@ -123,7 +123,9 @@ export function HeroCarousel({
       {/* 右侧 5 个分页指示器 */}
       <div className="absolute right-5 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-2.5">
         {slides.map((_, idx) => (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             key={idx}
             onClick={() => setCurrent(idx)}
             aria-label={t('switchTo', { index: idx + 1 })}
@@ -136,7 +138,7 @@ export function HeroCarousel({
                 idx === current ? 'bg-card' : 'bg-card hover:bg-card/70'
               }`}
             />
-          </button>
+          </Button>
         ))}
       </div>
 

@@ -8,14 +8,7 @@ import { parseJsonSafe } from '@ihui/shared/utils/json-parse'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
-import {
-  Check,
-  Copy,
-  BarChart3,
-  Download,
-  Link2,
-  FileText,
-} from 'lucide-react'
+import { Check, Copy, BarChart3, Download, Link2, FileText } from 'lucide-react'
 import { ExternalLink } from '@/components/icons/lucide-safe'
 import { getArtifactToken, fetchMediaDownload } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
@@ -554,7 +547,9 @@ export function ImageResultBlock({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2" data-testid="tool-media-image-actions">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => void copy(imageUrl)}
           data-testid="tool-media-image-copy"
@@ -566,8 +561,10 @@ export function ImageResultBlock({
             <Link2 className="h-3.5 w-3.5" />
           )}
           <span>{copied ? t('imageLinkCopied') : t('copyImageLink')}</span>
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => void handleDownload()}
           disabled={saving}
@@ -584,7 +581,7 @@ export function ImageResultBlock({
           <span>
             {saving ? t('imageDownloading') : saved ? t('imageDownloaded') : t('downloadImage')}
           </span>
-        </button>
+        </Button>
         <ShareButton
           onClick={() => void handleShare()}
           data-testid="tool-media-image-share"
@@ -724,7 +721,9 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
         <track kind="captions" />
       </video>
       <div className="flex flex-wrap items-center gap-2" data-testid="tool-media-video-actions">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => void copy(videoUrl)}
           data-testid="tool-media-video-copy"
@@ -736,8 +735,10 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
             <Link2 className="h-3.5 w-3.5" />
           )}
           <span>{copied ? t('videoLinkCopied') : t('copyVideoLink')}</span>
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => void handleDownload()}
           disabled={saving}
@@ -754,7 +755,7 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
           <span>
             {saving ? t('videoDownloading') : saved ? t('videoDownloaded') : t('downloadVideo')}
           </span>
-        </button>
+        </Button>
         <ShareButton
           onClick={() => void handleShare()}
           data-testid="tool-media-video-share"
@@ -777,4 +778,3 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
     </div>
   )
 }
-

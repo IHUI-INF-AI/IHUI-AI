@@ -378,15 +378,33 @@ export function SiteFooter({ className }: { className?: string }) {
               >
                 {t('aboutUs')}
               </Link>
-              <button type="button" onClick={() => dlg.open('user')} className={FOOTER_BTN}>
+              <Button
+                variant="bare"
+                size="auto"
+                type="button"
+                onClick={() => dlg.open('user')}
+                className={FOOTER_BTN}
+              >
                 {t('userAgreement')}
-              </button>
-              <button type="button" onClick={() => dlg.open('privacy')} className={FOOTER_BTN}>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                type="button"
+                onClick={() => dlg.open('privacy')}
+                className={FOOTER_BTN}
+              >
                 {t('privacyPolicy')}
-              </button>
-              <button type="button" onClick={() => dlg.open('contact')} className={FOOTER_BTN}>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                type="button"
+                onClick={() => dlg.open('contact')}
+                className={FOOTER_BTN}
+              >
                 {t('contactUs')}
-              </button>
+              </Button>
             </div>
             {/* 2026-08-12 加:Row 1 栏 1 底部"代码仓库"小节(用户反馈"左边底部有点空,
                 跟右侧不太对称,可以再加点什么内容吗 比如仓库地址?一键跳转?")

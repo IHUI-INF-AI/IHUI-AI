@@ -106,17 +106,61 @@ const STOP_ITEMS: {
 ]
 
 const UNEMPLOYMENT_ITEMS: { jobType: string; title: string; hint: string }[] = [
-  { jobType: 'unemployment_benefit', title: '失业保险金申领', hint: '符合条件的参保失业人员按月领取失业保险金，申领时同步办理失业登记。' },
-  { jobType: 'unemployment_subsidy', title: '失业补助金申领', hint: '按国家和吉林省现行政策，符合条件人员申领失业补助金。' },
-  { jobType: 'unemployment_funeral_benefit', title: '养老失业丧葬费和抚恤金申领', hint: '领取失业保险金期间死亡的失业人员，其遗属申领丧葬补助金和抚恤金。' },
-  { jobType: 'unemployment_lump_sum', title: '失业待遇一次性支付', hint: '符合一次性领取失业待遇条件的人员申领一次性支付。' },
-  { jobType: 'unemployment_transfer_in', title: '失业保险转入申请', hint: '将外地失业保险关系转入吉林省的申请。' },
-  { jobType: 'unemployment_account_maintain', title: '失业保险待遇发放账户变更', hint: '维护失业保险待遇发放的银行账户或社保卡金融账户信息。' },
-  { jobType: 'unemployment_pension_contribution', title: '大龄领金人员基本养老保险费核定', hint: '大龄领取失业保险金人员基本养老保险费核定。' },
-  { jobType: 'unemployment_terminate', title: '失业待遇终止', hint: '出现重新就业等法定情形时办理失业待遇终止。' },
-  { jobType: 'unemployment_overpay_register', title: '失业待遇多领追回登记', hint: '失业待遇多领退回登记。' },
-  { jobType: 'unemployment_overpay_repay', title: '失业待遇多领追回办理', hint: '失业待遇多领退回办理。' },
-  { jobType: 'vocational_skill_subsidy', title: '职业技能补贴申请', hint: '符合条件的参保人员申领职业技能提升补贴。' },
+  {
+    jobType: 'unemployment_benefit',
+    title: '失业保险金申领',
+    hint: '符合条件的参保失业人员按月领取失业保险金，申领时同步办理失业登记。',
+  },
+  {
+    jobType: 'unemployment_subsidy',
+    title: '失业补助金申领',
+    hint: '按国家和吉林省现行政策，符合条件人员申领失业补助金。',
+  },
+  {
+    jobType: 'unemployment_funeral_benefit',
+    title: '养老失业丧葬费和抚恤金申领',
+    hint: '领取失业保险金期间死亡的失业人员，其遗属申领丧葬补助金和抚恤金。',
+  },
+  {
+    jobType: 'unemployment_lump_sum',
+    title: '失业待遇一次性支付',
+    hint: '符合一次性领取失业待遇条件的人员申领一次性支付。',
+  },
+  {
+    jobType: 'unemployment_transfer_in',
+    title: '失业保险转入申请',
+    hint: '将外地失业保险关系转入吉林省的申请。',
+  },
+  {
+    jobType: 'unemployment_account_maintain',
+    title: '失业保险待遇发放账户变更',
+    hint: '维护失业保险待遇发放的银行账户或社保卡金融账户信息。',
+  },
+  {
+    jobType: 'unemployment_pension_contribution',
+    title: '大龄领金人员基本养老保险费核定',
+    hint: '大龄领取失业保险金人员基本养老保险费核定。',
+  },
+  {
+    jobType: 'unemployment_terminate',
+    title: '失业待遇终止',
+    hint: '出现重新就业等法定情形时办理失业待遇终止。',
+  },
+  {
+    jobType: 'unemployment_overpay_register',
+    title: '失业待遇多领追回登记',
+    hint: '失业待遇多领退回登记。',
+  },
+  {
+    jobType: 'unemployment_overpay_repay',
+    title: '失业待遇多领追回办理',
+    hint: '失业待遇多领退回办理。',
+  },
+  {
+    jobType: 'vocational_skill_subsidy',
+    title: '职业技能补贴申请',
+    hint: '符合条件的参保人员申领职业技能提升补贴。',
+  },
 ]
 
 export const STATUS_COPY: Record<string, { label: string; tone: string }> = {
@@ -268,7 +312,11 @@ export function UnitOfficialPanel({
   const [pendingRunJob, setPendingRunJob] = React.useState<JobRow | null>(null)
   const [benefitConfirmOpen, setBenefitConfirmOpen] = React.useState(false)
   const [benefitJobType, setBenefitJobType] = React.useState('unemployment_benefit')
-  const [benefitPrecheck, setBenefitPrecheck] = React.useState<{ eligible: boolean | null; message: string; code: string } | null>(null)
+  const [benefitPrecheck, setBenefitPrecheck] = React.useState<{
+    eligible: boolean | null
+    message: string
+    code: string
+  } | null>(null)
   const [benefitPrechecking, setBenefitPrechecking] = React.useState(false)
   const [benefitRecords, setBenefitRecords] = React.useState<{
     ok: boolean
@@ -324,7 +372,12 @@ export function UnitOfficialPanel({
     progress: {
       message: string
       total: number
-      cases: Array<{ serialNo: string; itemName: string; statusLabel: string; startedAt: string | null }>
+      cases: Array<{
+        serialNo: string
+        itemName: string
+        statusLabel: string
+        startedAt: string | null
+      }>
     }
     catalog: { availableCount: number; unavailableTitles: string[] }
   } | null>(null)
@@ -489,7 +542,9 @@ export function UnitOfficialPanel({
         continue
       }
       const portal = UNIT_PORTALS[key]
-      void openEmbeddedBrowser(portal.loginUrl ?? portal.url, t(portal.label)).catch(() => undefined)
+      void openEmbeddedBrowser(portal.loginUrl ?? portal.url, t(portal.label)).catch(
+        () => undefined,
+      )
     }
   }, [session])
 
@@ -514,10 +569,7 @@ export function UnitOfficialPanel({
       for (const key of needed) {
         try {
           const portal = UNIT_PORTALS[key]
-          const err = await openEmbeddedBrowser(
-            portal.loginUrl ?? portal.url,
-            t(portal.label),
-          )
+          const err = await openEmbeddedBrowser(portal.loginUrl ?? portal.url, t(portal.label))
           if (err) openFailed = true
         } catch {
           openFailed = true
@@ -605,7 +657,9 @@ export function UnitOfficialPanel({
       return
     }
     if (!stopReason) {
-      toast.error('请先选择实际离职情形（单位辞退、个人主动辞职、合同到期等），系统不会默认按个人原因提交')
+      toast.error(
+        '请先选择实际离职情形（单位辞退、个人主动辞职、合同到期等），系统不会默认按个人原因提交',
+      )
       return
     }
     if (
@@ -669,7 +723,11 @@ export function UnitOfficialPanel({
         resultSummary?: string | null
       }>(`${OFFICIAL}/jobs/${created.job.id}/run`, { method: 'POST' })
       toast.success(
-        t('itemDone', { label: item ? t(item.label) : t('stopDefault'), official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
+        t('itemDone', {
+          label: item ? t(item.label) : t('stopDefault'),
+          official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '',
+          evidence: result.hasEvidence ? t('evidenceSaved') : '',
+        }),
       )
       setStopReason('')
       setStopNote('')
@@ -755,7 +813,10 @@ export function UnitOfficialPanel({
           const prev = prevRaw === null ? null : Number(prevRaw)
           if (prev !== null && Number.isFinite(prev) && res.totalPayments > prev) {
             const diff = res.totalPayments - prev
-            const latestText = res.latestPayment?.amount != null ? `，最近一笔 ${res.latestPayment.amount.toFixed(2)} 元` : ''
+            const latestText =
+              res.latestPayment?.amount != null
+                ? `，最近一笔 ${res.latestPayment.amount.toFixed(2)} 元`
+                : ''
             arrivalNotice = `到账提醒：发现新增失业待遇发放 ${diff} 笔${latestText}`
           }
           window.localStorage.setItem(storageKey, String(res.totalPayments))
@@ -831,13 +892,19 @@ export function UnitOfficialPanel({
         progress: {
           message: string
           total: number
-          cases: Array<{ serialNo: string; itemName: string; statusLabel: string; startedAt: string | null }>
+          cases: Array<{
+            serialNo: string
+            itemName: string
+            statusLabel: string
+            startedAt: string | null
+          }>
         }
         catalog: { availableCount: number; unavailableTitles: string[] }
       }>(`${OFFICIAL}/unemployment/automation/status`)
       setAutomationStatus(res)
       if (res.nextAction === 'READY_TO_APPLY') toast.success(res.nextActionLabel)
-      else if (res.nextAction === 'WAIT_STOP_APPROVED' || res.nextAction === 'RECEIVING') toast.info(res.nextActionLabel)
+      else if (res.nextAction === 'WAIT_STOP_APPROVED' || res.nextAction === 'RECEIVING')
+        toast.info(res.nextActionLabel)
       else toast.error(res.nextActionLabel)
     } catch (err) {
       toast.error(toFriendlyOr(err, '失业待遇一键巡检失败'))
@@ -903,7 +970,9 @@ export function UnitOfficialPanel({
     let uploadedHere = false
     try {
       const fileList = [...materials]
-      const pending = options.materialsReady ? [] : pendingOfficialMaterials(job.materials, fileList)
+      const pending = options.materialsReady
+        ? []
+        : pendingOfficialMaterials(job.materials, fileList)
       if (pending.length > 0) {
         await uploadMaterials(job.id, pending)
         uploadedHere = true
@@ -921,7 +990,11 @@ export function UnitOfficialPanel({
         body: JSON.stringify({ confirmed: true }),
       })
       toast.success(
-        t('itemDone', { label: job.jobLabel, official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '', evidence: result.hasEvidence ? t('evidenceSaved') : '' }),
+        t('itemDone', {
+          label: job.jobLabel,
+          official: result.officialRef ? t('officialNo', { ref: result.officialRef }) : '',
+          evidence: result.hasEvidence ? t('evidenceSaved') : '',
+        }),
       )
       await load()
       await onChanged?.()
@@ -961,14 +1034,22 @@ export function UnitOfficialPanel({
       }>(`${OFFICIAL}/jobs/${job.id}/refresh`, { method: 'POST' })
       if (res.state === 'approved') {
         toast.success(
-          t('approved', { label: job.jobLabel, evidence: res.evidenceUpdated ? t('resultEvidence') : '' }),
+          t('approved', {
+            label: job.jobLabel,
+            evidence: res.evidenceUpdated ? t('resultEvidence') : '',
+          }),
         )
       } else if (res.state === 'rejected') {
         toast.error(
-          t('rejected', { label: job.jobLabel, reason: res.reason ?? res.statusText ?? t('viewOfficialResult') }),
+          t('rejected', {
+            label: job.jobLabel,
+            reason: res.reason ?? res.statusText ?? t('viewOfficialResult'),
+          }),
         )
       } else if (res.state === 'pending') {
-        toast.info(t('stillProcessing', { label: job.jobLabel, text: res.statusText ?? t('reviewing') }))
+        toast.info(
+          t('stillProcessing', { label: job.jobLabel, text: res.statusText ?? t('reviewing') }),
+        )
       } else {
         toast.info(res.message || t('noResultYet'))
       }
@@ -992,7 +1073,11 @@ export function UnitOfficialPanel({
       },
     },
     { key: 'officialRef', title: t('colOfficialNo'), render: (row) => row.officialRef ?? '—' },
-    { key: 'message', title: t('colMessage'), render: (row) => row.message ?? row.resultSummary ?? '—' },
+    {
+      key: 'message',
+      title: t('colMessage'),
+      render: (row) => row.message ?? row.resultSummary ?? '—',
+    },
     {
       key: 'actions',
       title: t('colActions'),
@@ -1006,7 +1091,11 @@ export function UnitOfficialPanel({
             }
             onClick={() => void runExisting(row)}
           >
-            {busyKey === row.id ? t('rowExecuting') : row.status === 'succeeded' ? t('rowDone') : t('rowExecute')}
+            {busyKey === row.id
+              ? t('rowExecuting')
+              : row.status === 'succeeded'
+                ? t('rowDone')
+                : t('rowExecute')}
           </Button>
           {row.status === 'succeeded' || row.status === 'failed' ? (
             <Button
@@ -1027,10 +1116,15 @@ export function UnitOfficialPanel({
             {t('viewSteps')}
           </Button>
           {row.hasEvidence ? (
-            <button className={btnGhost} onClick={() => void downloadOfficialEvidence(row, t as unknown as EvidenceTranslator)}>
+            <Button
+              variant="bare"
+              size="auto"
+              className={btnGhost}
+              onClick={() => void downloadOfficialEvidence(row, t as unknown as EvidenceTranslator)}
+            >
               <Download className="mr-1 h-3.5 w-3.5" />
               {t('downloadEvidence')}
-            </button>
+            </Button>
           ) : null}
         </div>
       ),
@@ -1045,9 +1139,7 @@ export function UnitOfficialPanel({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-label text-muted-foreground">
-          {t('unitIntro')}
-        </p>
+        <p className="text-label text-muted-foreground">{t('unitIntro')}</p>
         <Button size="sm" variant="outline" onClick={() => void load()} disabled={loading}>
           <RefreshCw className={`mr-1 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           {t('refresh')}
@@ -1067,7 +1159,8 @@ export function UnitOfficialPanel({
           const isPortalChannel = item.key === 'hrss' || item.key === 'medical'
           // 人社/医保看「单位网厅」登录态：号池里的个人网厅会话不能冒充单位已登录
           const loggedIn = isPortalChannel ? state?.unitLoggedIn === true : state?.loggedIn === true
-          const portal = item.key === 'hrss' || item.key === 'medical' ? UNIT_PORTALS[item.key] : null
+          const portal =
+            item.key === 'hrss' || item.key === 'medical' ? UNIT_PORTALS[item.key] : null
           return (
             <div
               key={item.key}
@@ -1106,7 +1199,15 @@ export function UnitOfficialPanel({
 
       {session ? (
         <p className="text-label text-muted-foreground">
-          {t('sessionsSaved', { tax: session.savedSessions?.tax ?? 0, hrss: session.savedSessions?.hrss ?? 0, medical: session.savedSessions?.medical ?? 0, taxApi: session.discoveredApis?.tax ?? 0, hrssApi: session.discoveredApis?.hrss ?? 0, medicalApi: session.discoveredApis?.medical ?? 0, registered: session.registeredApis?.medical ?? 0 })}
+          {t('sessionsSaved', {
+            tax: session.savedSessions?.tax ?? 0,
+            hrss: session.savedSessions?.hrss ?? 0,
+            medical: session.savedSessions?.medical ?? 0,
+            taxApi: session.discoveredApis?.tax ?? 0,
+            hrssApi: session.discoveredApis?.hrss ?? 0,
+            medicalApi: session.discoveredApis?.medical ?? 0,
+            registered: session.registeredApis?.medical ?? 0,
+          })}
         </p>
       ) : null}
 
@@ -1211,9 +1312,7 @@ export function UnitOfficialPanel({
           </div>
         ) : null}
         {employees.length === 0 ? (
-          <p className="mt-1 text-label text-warning">
-            {t('noEmployees')}
-          </p>
+          <p className="mt-1 text-label text-warning">{t('noEmployees')}</p>
         ) : null}
       </div>
 
@@ -1304,11 +1403,16 @@ export function UnitOfficialPanel({
             </div>
             <div className="mt-1 text-muted-foreground">
               个人登录态：{automationStatus.sessionOk ? '有效' : '需重新登录'}；官方可办事项：
-              {automationStatus.catalog.availableCount} 项；历史到账：{automationStatus.records.totalPayments} 笔共{' '}
-              {automationStatus.records.totalAmount.toFixed(2)} 元；个人办件：{automationStatus.progress.total} 条
+              {automationStatus.catalog.availableCount} 项；历史到账：
+              {automationStatus.records.totalPayments} 笔共{' '}
+              {automationStatus.records.totalAmount.toFixed(2)} 元；个人办件：
+              {automationStatus.progress.total} 条
             </div>
-            <div className={`mt-1 ${automationStatus.unitSession.ok ? 'text-muted-foreground' : 'text-warning'}`}>
-              单位/法人登录态：{automationStatus.unitSession.ok ? '有效' : automationStatus.unitSession.message}
+            <div
+              className={`mt-1 ${automationStatus.unitSession.ok ? 'text-muted-foreground' : 'text-warning'}`}
+            >
+              单位/法人登录态：
+              {automationStatus.unitSession.ok ? '有效' : automationStatus.unitSession.message}
             </div>
             {automationStatus.canApply ? (
               <div className="mt-2">
@@ -1341,15 +1445,22 @@ export function UnitOfficialPanel({
         ) : null}
         {benefitRecords ? (
           <div className="mt-2 rounded-md border border-line-divider p-3 text-label">
-            <div className={benefitRecords.code === 'HAS_RECORD' ? 'text-foreground' : 'text-muted-foreground'}>
+            <div
+              className={
+                benefitRecords.code === 'HAS_RECORD' ? 'text-foreground' : 'text-muted-foreground'
+              }
+            >
               {benefitRecords.ok ? benefitRecords.message : `查询未完成：${benefitRecords.message}`}
             </div>
             {benefitRecords.benefitPeriod ? (
               <div className="mt-1 text-muted-foreground">
-                待遇享受期：{benefitRecords.benefitPeriod.startMonth} 至 {benefitRecords.benefitPeriod.endMonth}
+                待遇享受期：{benefitRecords.benefitPeriod.startMonth} 至{' '}
+                {benefitRecords.benefitPeriod.endMonth}
                 {benefitRecords.treatments.length > 0
                   ? `；核定发放标准：${benefitRecords.treatments
-                      .map((item) => (item.amount !== null ? `${item.amount.toFixed(2)} 元/月` : '待核定'))
+                      .map((item) =>
+                        item.amount !== null ? `${item.amount.toFixed(2)} 元/月` : '待核定',
+                      )
                       .join('、')}`
                   : ''}
               </div>
@@ -1371,7 +1482,8 @@ export function UnitOfficialPanel({
             ) : null}
             {benefitRecords.payments.length > 0 ? (
               <div className="mt-1 text-muted-foreground">
-                到账汇总：累计发放 {benefitRecords.totalPayments} 笔共 {benefitRecords.totalAmount.toFixed(2)} 元
+                到账汇总：累计发放 {benefitRecords.totalPayments} 笔共{' '}
+                {benefitRecords.totalAmount.toFixed(2)} 元
                 {benefitRecords.latestPayment
                   ? `；最近到账 ${benefitRecords.latestPayment.month}${
                       benefitRecords.latestPayment.amount !== null
@@ -1387,7 +1499,11 @@ export function UnitOfficialPanel({
         ) : null}
         {caseHistory ? (
           <div className="mt-2 rounded-md border border-line-divider p-3 text-label">
-            <div className={caseHistory.code === 'HAS_CASE' ? 'text-foreground' : 'text-muted-foreground'}>
+            <div
+              className={
+                caseHistory.code === 'HAS_CASE' ? 'text-foreground' : 'text-muted-foreground'
+              }
+            >
               {caseHistory.ok ? caseHistory.message : `查询未完成：${caseHistory.message}`}
             </div>
             {caseHistory.cases.length > 0 ? (
@@ -1420,7 +1536,9 @@ export function UnitOfficialPanel({
 
       <Card
         title={t('recordsTitle')}
-        actions={<span className="text-label text-muted-foreground">{t('periodLabel', { period })}</span>}
+        actions={
+          <span className="text-label text-muted-foreground">{t('periodLabel', { period })}</span>
+        }
       >
         <DataTable<JobRow>
           columns={columns}

@@ -104,7 +104,11 @@ export function ResignTab() {
       ),
     onSuccess: (data) => {
       toast.success(t('certReady'))
-      if (data?.text) downloadText(t('resignCertificateFileName', { no: data.certificateNo ?? 'cert' }), data.text)
+      if (data?.text)
+        downloadText(
+          t('resignCertificateFileName', { no: data.certificateNo ?? 'cert' }),
+          data.text,
+        )
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
@@ -135,22 +139,28 @@ export function ResignTab() {
         <div className="flex flex-wrap gap-0.5">
           {r.status === 'pending' && (
             <>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 className={btnGhost}
                 onClick={() => act.mutate({ id: r.id, action: 'approve' })}
               >
                 {t('approve')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
                 className={btnGhost}
                 onClick={() => act.mutate({ id: r.id, action: 'cancel' })}
               >
                 {t('cancel')}
-              </button>
+              </Button>
             </>
           )}
           {r.status === 'approved' && (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className={btnGhost}
               onClick={() =>
                 setSettleFor({
@@ -162,13 +172,18 @@ export function ResignTab() {
               }
             >
               {t('settle')}
-            </button>
+            </Button>
           )}
           {r.status === 'settled' && (
-            <button className={btnGhost} onClick={() => cert.mutate(r.id)}>
+            <Button
+              variant="bare"
+              size="auto"
+              className={btnGhost}
+              onClick={() => cert.mutate(r.id)}
+            >
               <FileDown className="h-3 w-3" />
               {t('certificate')}
-            </button>
+            </Button>
           )}
         </div>
       ),

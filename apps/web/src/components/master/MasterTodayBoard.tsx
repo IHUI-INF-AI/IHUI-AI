@@ -180,7 +180,9 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
           return (
             <li key={tile.key}>
               {guest ? (
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   data-testid={`master-today-${tile.key}`}
                   onClick={() => openLoginDialogOnce('/master')}
@@ -188,7 +190,7 @@ export function MasterTodayBoard({ className }: MasterTodayBoardProps) {
                   className={`${tileClass} w-full`}
                 >
                   {tileBody}
-                </button>
+                </Button>
               ) : (
                 <Link
                   href={tile.href}

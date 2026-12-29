@@ -125,7 +125,8 @@ export function SamplingParamsPanel({
             {conversationId ? t('scopeSession') : t('scopeDefault')}
           </p>
           {conversationId && (
-            <Button variant="bare"
+            <Button
+              variant="bare"
               type="button"
               data-testid="sampling-promote-defaults"
               onClick={() => promoteToDefaults(conversationId)}
@@ -295,7 +296,9 @@ export function AnswerStyleRow({
       : t('triggerValueDefault')
 
   return (
-    <button
+    <Button
+      variant="bare"
+      size="auto"
       type="button"
       data-testid="sampling-params-trigger"
       data-active={isCustomized ? 'true' : 'false'}
@@ -313,7 +316,7 @@ export function AnswerStyleRow({
         {summary}
       </span>
       <ChevronDown className={COMPOSER_MENU_ROW_CHEVRON_CLASS} aria-hidden />
-    </button>
+    </Button>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

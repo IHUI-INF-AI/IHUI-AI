@@ -129,10 +129,22 @@ export function DeclarePanel({
   const columns: Column<DeclarationRow>[] = [
     { key: 'periodMonth', title: t('colPeriod'), render: (row) => row.periodMonth },
     { key: 'personCount', title: t('colCount'), render: (row) => row.personCount },
-    { key: 'pensionAmount', title: t('insurancePension'), render: (row) => money(row.pensionAmount) },
-    { key: 'medicalAmount', title: t('insuranceMedical'), render: (row) => money(row.medicalAmount) },
+    {
+      key: 'pensionAmount',
+      title: t('insurancePension'),
+      render: (row) => money(row.pensionAmount),
+    },
+    {
+      key: 'medicalAmount',
+      title: t('insuranceMedical'),
+      render: (row) => money(row.medicalAmount),
+    },
     { key: 'injuryAmount', title: t('insuranceInjury'), render: (row) => money(row.injuryAmount) },
-    { key: 'unemploymentAmount', title: t('insuranceUnemployment'), render: (row) => money(row.unemploymentAmount) },
+    {
+      key: 'unemploymentAmount',
+      title: t('insuranceUnemployment'),
+      render: (row) => money(row.unemploymentAmount),
+    },
     { key: 'totalAmount', title: t('colTotal'), render: (row) => `¥ ${money(row.totalAmount)}` },
     { key: 'status', title: t('colStatus'), render: (row) => <Badge status={row.statusLabel} /> },
     { key: 'officialRef', title: t('colOfficialRef'), render: (row) => row.officialRef || '—' },
@@ -146,18 +158,33 @@ export function DeclarePanel({
           ) : null}
           {row.status === 'declared' ? (
             <>
-              <button className={btnGhost} onClick={() => void createPayment(row.id, 'agreement')}>
+              <Button
+                variant="bare"
+                size="auto"
+                className={btnGhost}
+                onClick={() => void createPayment(row.id, 'agreement')}
+              >
                 {t('agreementPay')}
-              </button>
-              <button className={btnGhost} onClick={() => void createPayment(row.id, 'bank')}>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                className={btnGhost}
+                onClick={() => void createPayment(row.id, 'bank')}
+              >
                 {t('bankPay')}
-              </button>
+              </Button>
             </>
           ) : null}
           {row.status !== 'paid' && row.status !== 'void' ? (
-            <button className={btnGhost} onClick={() => void voidOrder(row.id)}>
+            <Button
+              variant="bare"
+              size="auto"
+              className={btnGhost}
+              onClick={() => void voidOrder(row.id)}
+            >
               {t('voidAction')}
-            </button>
+            </Button>
           ) : null}
         </div>
       ),
@@ -175,9 +202,14 @@ export function DeclarePanel({
       title: t('colActions'),
       render: (row) =>
         row.status === 'pending' ? (
-          <button className={btnGhost} onClick={() => setPendingPayId(row.id)}>
+          <Button
+            variant="bare"
+            size="auto"
+            className={btnGhost}
+            onClick={() => setPendingPayId(row.id)}
+          >
             {t('backfillAction')}
-          </button>
+          </Button>
         ) : null,
     },
   ]
@@ -189,9 +221,7 @@ export function DeclarePanel({
           <RefreshCw className={`mr-1 h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
           {t('recalcButton')}
         </Button>
-        <span className="text-label text-muted-foreground">
-          {t('declareHint')}
-        </span>
+        <span className="text-label text-muted-foreground">{t('declareHint')}</span>
       </div>
 
       <DataTable<DeclarationRow>
@@ -310,14 +340,24 @@ export function VoucherPanel({
       render: (row) => (
         <div className="flex gap-1">
           {row.status !== 'active' ? (
-            <button className={btnGhost} onClick={() => void setStatus(row.id, 'active')}>
+            <Button
+              variant="bare"
+              size="auto"
+              className={btnGhost}
+              onClick={() => void setStatus(row.id, 'active')}
+            >
               {t('activateAction')}
-            </button>
+            </Button>
           ) : null}
           {row.status !== 'invalid' ? (
-            <button className={btnGhost} onClick={() => void setStatus(row.id, 'invalid')}>
+            <Button
+              variant="bare"
+              size="auto"
+              className={btnGhost}
+              onClick={() => void setStatus(row.id, 'invalid')}
+            >
               {t('invalidateAction')}
-            </button>
+            </Button>
           ) : null}
         </div>
       ),
@@ -428,10 +468,6 @@ function CertificateList({ period }: { period: string }) {
 
 function DataTablePlaceholder() {
   const t = useTranslations('socialInsuranceWorkbench')
-  return (
-    <p className="text-label text-muted-foreground">
-      {t('certificatesHint')}
-    </p>
-  )
+  return <p className="text-label text-muted-foreground">{t('certificatesHint')}</p>
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

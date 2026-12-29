@@ -20,7 +20,16 @@ import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
-import { Archive, ArchiveRestore, ClipboardPaste, Mic, RefreshCw, Square, Tag, X } from 'lucide-react'
+import {
+  Archive,
+  ArchiveRestore,
+  ClipboardPaste,
+  Mic,
+  RefreshCw,
+  Square,
+  Tag,
+  X,
+} from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
@@ -419,7 +428,9 @@ export function VoiceNote({
     <div className="relative" data-testid="voice-note" ref={rootRef}>
       {variant === 'row' ? (
         <Tooltip content={t('title')}>
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={() => setOpen((v) => !v)}
             data-testid="voice-note-trigger"
@@ -437,7 +448,7 @@ export function VoiceNote({
               )}
               aria-hidden
             />
-          </button>
+          </Button>
         </Tooltip>
       ) : (
         <Tooltip content={t('title')}>

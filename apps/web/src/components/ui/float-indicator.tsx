@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 
 /**
  * 浮动圆点指示条 — 全局单一来源(2026-09-17)
@@ -87,7 +88,9 @@ export const FloatIndicatorDot = React.forwardRef<HTMLButtonElement, FloatIndica
     ref,
   ) {
     return (
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         ref={ref}
         type="button"
         {...rest}
@@ -106,7 +109,7 @@ export const FloatIndicatorDot = React.forwardRef<HTMLButtonElement, FloatIndica
         } ${className}`}
       >
         {children}
-      </button>
+      </Button>
     )
   },
 )

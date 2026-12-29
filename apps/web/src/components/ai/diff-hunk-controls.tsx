@@ -163,7 +163,11 @@ export function HunkToolbar({
         )}
         data-testid="diff-hunk-apply-selected"
       >
-        {applying ? <Loading iconOnly size="md" className="h-3 w-3" /> : <Check className="h-3 w-3" />}
+        {applying ? (
+          <Loading iconOnly size="md" className="h-3 w-3" />
+        ) : (
+          <Check className="h-3 w-3" />
+        )}
         <span>
           {applying
             ? t('diffHunk.applyingSelected')
@@ -173,12 +177,26 @@ export function HunkToolbar({
       <span className="shrink-0 text-size-badge text-muted-foreground/70">
         {t('diffHunk.selectedSummary', { accepted: acceptedCount, total })}
       </span>
-      <button type="button" onClick={onClearSelection} disabled={disabled} className={linkCls}>
+      <Button
+        variant="bare"
+        size="auto"
+        type="button"
+        onClick={onClearSelection}
+        disabled={disabled}
+        className={linkCls}
+      >
         {t('diffHunk.clearSelection')}
-      </button>
-      <button type="button" onClick={onReset} disabled={disabled} className={linkCls}>
+      </Button>
+      <Button
+        variant="bare"
+        size="auto"
+        type="button"
+        onClick={onReset}
+        disabled={disabled}
+        className={linkCls}
+      >
         {t('diffHunk.resetSelection')}
-      </button>
+      </Button>
     </div>
   )
 }

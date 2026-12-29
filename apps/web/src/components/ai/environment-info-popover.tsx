@@ -6,7 +6,19 @@
 
 import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { ArrowDown, ArrowUp, CircleArrowOutUpRight, FileDiff, GitBranch, GitCommit, Monitor, Plus, RefreshCw, Server, Settings2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  CircleArrowOutUpRight,
+  FileDiff,
+  GitBranch,
+  GitCommit,
+  Monitor,
+  Plus,
+  RefreshCw,
+  Server,
+  Settings2,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { truncateText } from '@ihui/shared/utils/truncate'
 import { cn } from '@/lib/utils'
@@ -643,7 +655,9 @@ function EnvActionRow({
     )
   }
   return (
-    <button
+    <Button
+      variant="bare"
+      size="auto"
       type="button"
       onClick={onClick}
       disabled={disabled}
@@ -651,7 +665,7 @@ function EnvActionRow({
       data-testid={testId}
     >
       {inner}
-    </button>
+    </Button>
   )
 }
 

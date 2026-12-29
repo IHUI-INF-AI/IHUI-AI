@@ -551,7 +551,9 @@ export function HomePage3Magazine() {
           role="group"
           aria-label={t('title')}
         >
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             aria-pressed={activeTab === 'platform'}
             data-testid="magazine-tab-platform"
@@ -559,8 +561,10 @@ export function HomePage3Magazine() {
             className={tabClass('platform')}
           >
             {t('tabPlatform')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             aria-pressed={activeTab === 'external'}
             data-testid="magazine-tab-external"
@@ -568,7 +572,7 @@ export function HomePage3Magazine() {
             className={tabClass('external')}
           >
             {t('tabExternal')}
-          </button>
+          </Button>
         </div>
       </header>
 

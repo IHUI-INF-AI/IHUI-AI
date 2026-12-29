@@ -588,23 +588,25 @@ function ConfiguredBadge({
     if (variant === 'absolute') {
       return (
         <Tooltip content={t('market.configureKey')}>
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             className={cn(baseCls, 'absolute left-3 top-3 z-10')}
             onClick={onConfigure}
           >
             <TriangleAlert className="h-2.5 w-2.5" />
             {t('quickKey.notConfigured')}
-          </button>
+          </Button>
         </Tooltip>
       )
     }
     return (
       <Tooltip content={t('market.configureKey')}>
-        <button type="button" className={baseCls} onClick={onConfigure}>
+        <Button variant="bare" size="auto" type="button" className={baseCls} onClick={onConfigure}>
           <TriangleAlert className="h-2.5 w-2.5" />
           {t('quickKey.notConfigured')}
-        </button>
+        </Button>
       </Tooltip>
     )
   }

@@ -85,7 +85,9 @@ export default function HelpPage() {
 
       <div className="grid grid-cols-1 gap-6 min-[1024px]:grid-cols-[200px_1fr]">
         <nav className="space-y-1">
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={() => setActive('all')}
             className={catCls(active === 'all')}
@@ -95,9 +97,11 @@ export default function HelpPage() {
             <span className="ml-auto shrink-0 text-label text-muted-foreground">
               {articles.length}
             </span>
-          </button>
+          </Button>
           {cats.map((c) => (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               key={c.slug}
               type="button"
               onClick={() => setActive(c.slug)}
@@ -110,7 +114,7 @@ export default function HelpPage() {
                   {c.articleCount}
                 </span>
               )}
-            </button>
+            </Button>
           ))}
         </nav>
 

@@ -115,7 +115,9 @@ export function SidebarQuickActions({
             </Button>
           </Tooltip>
         ) : (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={() => {
               openMaster()
@@ -142,7 +144,7 @@ export function SidebarQuickActions({
             {masterPending !== null && masterPending > 0 && (
               <MasterPendingBadge count={masterPending} className="ml-1 shrink-0" />
             )}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -177,7 +179,9 @@ export function SidebarQuickActions({
             </Button>
           </Tooltip>
         ) : (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={handleNewTask}
             disabled={isStreaming}
@@ -190,7 +194,7 @@ export function SidebarQuickActions({
           >
             <Plus className="h-5 w-5 shrink-0" />
             <span className="min-w-0 whitespace-nowrap text-left">{tchat('newConversation')}</span>
-          </button>
+          </Button>
         )}
       </div>
 

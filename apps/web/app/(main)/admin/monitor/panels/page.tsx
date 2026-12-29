@@ -219,103 +219,108 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
 
   const dashboard = config?.MONITOR_DASHBOARDS.find((d) => d.uid === activeUid) ?? null
 
-  const load = React.useCallback(async (dash: NativeDashboard, rSec: number) => {
-    // 在飞防护:30s interval 不看上一次是否完成,批间慢于 30s 时新旧两次 load
-    // 会竞争 setResults(旧响应可覆盖新响应)。ref 跨闭包共享状态。
-    if (inFlight.current) return
-    inFlight.current = true
-    setLoading(true)
-    setPageError('')
-    const queries: Array<{
-      ref: string
-      expr: string
-      backend: 'prometheus' | 'loki'
-      rangeSeconds?: number
-      stepSeconds?: number
-    }> = []
-    const flat: Array<{ panelIdx: number; targetIdx: number }> = []
-    const stepSec = stepFor(rSec)
-    dash.panels.forEach((p, pi) => {
-      // stat/gauge/table 用即时查询(最新值);其余走区间查询
-      const instant = p.kind === 'stat' || p.kind === 'gauge' || p.kind === 'table'
-      p.targets.forEach((t, ti) => {
-        queries.push({
-          ref: `q${queries.length}`,
-          expr: materializeExpr(t.expr, rSec, stepSec),
-          backend: p.backend,
-          ...(instant ? {} : { rangeSeconds: rSec, stepSeconds: stepSec }),
-        })
-        flat.push({ panelIdx: pi, targetIdx: ti })
-      })
-    })
-    const next = new Map<number, QueryResult>()
-    let failed = false
-    try {
-      // 同键(expr+backend+窗口)去重:同盘常见多面板共享同一表达式,只查一次上游
-      const byKey = new Map<string, number[]>() // key -> queries 原始下标列表(含首个)
-      const uniq: typeof queries = []
-      const uniqOrig: number[] = [] // uniq[j] 对应 queries[uniqOrig[j]]
-      const uniqFlat: Array<{ panelIdx: number; targetIdx: number }> = []
-      queries.forEach((q, i) => {
-        const key = `${q.backend}|${q.rangeSeconds ?? '-'}|${q.stepSeconds ?? '-'}|${q.expr}`
-        const hit = byKey.get(key)
-        if (hit) hit.push(i)
-        else {
-          byKey.set(key, [i])
-          uniq.push(q)
-          uniqOrig.push(i)
-          uniqFlat.push(flat[i]!)
-        }
-      })
-      // API 单次上限 96 条,分批(服务端已并发执行,批间串行即可)
-      for (let i = 0; i < uniq.length; i += 96) {
-        const batch = uniq.slice(i, i + 96)
-        let res
-        try {
-          res = await fetchApi<{ results: QueryResult[] }>('/api/admin/monitor-panels/query', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ queries: batch }),
-            timeoutMs: 60_000,
+  const load = React.useCallback(
+    async (dash: NativeDashboard, rSec: number) => {
+      // 在飞防护:30s interval 不看上一次是否完成,批间慢于 30s 时新旧两次 load
+      // 会竞争 setResults(旧响应可覆盖新响应)。ref 跨闭包共享状态。
+      if (inFlight.current) return
+      inFlight.current = true
+      setLoading(true)
+      setPageError('')
+      const queries: Array<{
+        ref: string
+        expr: string
+        backend: 'prometheus' | 'loki'
+        rangeSeconds?: number
+        stepSeconds?: number
+      }> = []
+      const flat: Array<{ panelIdx: number; targetIdx: number }> = []
+      const stepSec = stepFor(rSec)
+      dash.panels.forEach((p, pi) => {
+        // stat/gauge/table 用即时查询(最新值);其余走区间查询
+        const instant = p.kind === 'stat' || p.kind === 'gauge' || p.kind === 'table'
+        p.targets.forEach((t, ti) => {
+          queries.push({
+            ref: `q${queries.length}`,
+            expr: materializeExpr(t.expr, rSec, stepSec),
+            backend: p.backend,
+            ...(instant ? {} : { rangeSeconds: rSec, stepSeconds: stepSec }),
           })
-        } catch (e) {
-          // 网络异常/请求中止:不静默,给出行内提示(数据保留旧值)
-          setPageError(translate('networkError', { msg: String(toUserFriendlyMessage(e)).slice(0, 120) }))
-          failed = true
-          break
-        }
-        if (!res.success || !res.data) {
-          setPageError(res.error || translate('queryFailed'))
-          failed = true
-          break
-        }
-        res.data.results.forEach((r, bi) => {
-          const j = i + bi
-          const f = uniqFlat[j]
-          if (!f) return
-          next.set(rkey(f.panelIdx, f.targetIdx), r)
-          // 克隆给共享同表达式的其余引用
-          const origIdx = uniqOrig[j]!
-          const q0 = queries[origIdx]!
-          const key = `${q0.backend}|${q0.rangeSeconds ?? '-'}|${q0.stepSeconds ?? '-'}|${q0.expr}`
-          for (const dup of byKey.get(key) ?? []) {
-            if (dup === origIdx) continue
-            const df = flat[dup]
-            if (df) next.set(rkey(df.panelIdx, df.targetIdx), r)
+          flat.push({ panelIdx: pi, targetIdx: ti })
+        })
+      })
+      const next = new Map<number, QueryResult>()
+      let failed = false
+      try {
+        // 同键(expr+backend+窗口)去重:同盘常见多面板共享同一表达式,只查一次上游
+        const byKey = new Map<string, number[]>() // key -> queries 原始下标列表(含首个)
+        const uniq: typeof queries = []
+        const uniqOrig: number[] = [] // uniq[j] 对应 queries[uniqOrig[j]]
+        const uniqFlat: Array<{ panelIdx: number; targetIdx: number }> = []
+        queries.forEach((q, i) => {
+          const key = `${q.backend}|${q.rangeSeconds ?? '-'}|${q.stepSeconds ?? '-'}|${q.expr}`
+          const hit = byKey.get(key)
+          if (hit) hit.push(i)
+          else {
+            byKey.set(key, [i])
+            uniq.push(q)
+            uniqOrig.push(i)
+            uniqFlat.push(flat[i]!)
           }
         })
+        // API 单次上限 96 条,分批(服务端已并发执行,批间串行即可)
+        for (let i = 0; i < uniq.length; i += 96) {
+          const batch = uniq.slice(i, i + 96)
+          let res
+          try {
+            res = await fetchApi<{ results: QueryResult[] }>('/api/admin/monitor-panels/query', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ queries: batch }),
+              timeoutMs: 60_000,
+            })
+          } catch (e) {
+            // 网络异常/请求中止:不静默,给出行内提示(数据保留旧值)
+            setPageError(
+              translate('networkError', { msg: String(toUserFriendlyMessage(e)).slice(0, 120) }),
+            )
+            failed = true
+            break
+          }
+          if (!res.success || !res.data) {
+            setPageError(res.error || translate('queryFailed'))
+            failed = true
+            break
+          }
+          res.data.results.forEach((r, bi) => {
+            const j = i + bi
+            const f = uniqFlat[j]
+            if (!f) return
+            next.set(rkey(f.panelIdx, f.targetIdx), r)
+            // 克隆给共享同表达式的其余引用
+            const origIdx = uniqOrig[j]!
+            const q0 = queries[origIdx]!
+            const key = `${q0.backend}|${q0.rangeSeconds ?? '-'}|${q0.stepSeconds ?? '-'}|${q0.expr}`
+            for (const dup of byKey.get(key) ?? []) {
+              if (dup === origIdx) continue
+              const df = flat[dup]
+              if (df) next.set(rkey(df.panelIdx, df.targetIdx), r)
+            }
+          })
+        }
+        // 失败时保留上一轮结果(与行内提示同现);不落半批结果,避免新旧窗口混在同一盘,updatedAt 也不推进
+        if (!failed) {
+          setResults(next)
+          setUpdatedAt(new Date())
+          setCountdown(AUTO_REFRESH_MS / 1000)
+        }
+      } finally {
+        inFlight.current = false
+        setLoading(false)
       }
-      // 失败时保留上一轮结果(与行内提示同现);不落半批结果,避免新旧窗口混在同一盘,updatedAt 也不推进
-      if (!failed) {
-        setResults(next)
-        setUpdatedAt(new Date())
-        setCountdown(AUTO_REFRESH_MS / 1000)
-      }
-    } finally {
-      inFlight.current = false
-      setLoading(false)
-    }
-  }, [translate])
+    },
+    [translate],
+  )
 
   React.useEffect(() => {
     if (dashboard) void load(dashboard, rangeSec)
@@ -356,7 +361,9 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
     const q = filter.trim().toLowerCase()
     return q
       ? dashboard.panels.filter(
-          (p) => p.title.toLowerCase().includes(q) || localizeMonitorLabel(p.title).toLowerCase().includes(q),
+          (p) =>
+            p.title.toLowerCase().includes(q) ||
+            localizeMonitorLabel(p.title).toLowerCase().includes(q),
         )
       : dashboard.panels
   }, [dashboard, filter])
@@ -394,7 +401,9 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         </Tooltip>
         {navOpen &&
           (!config ? (
-            <div className="px-3 py-2 text-size-caption text-muted-foreground">{translate('configLoading')}</div>
+            <div className="px-3 py-2 text-size-caption text-muted-foreground">
+              {translate('configLoading')}
+            </div>
           ) : (
             groups.map((group) => {
               const groupBoards = boards.filter((d) => d.group === group)
@@ -444,7 +453,9 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 bg-card px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
             <h2 className="min-w-0 truncate section-title-sm text-foreground">
-              {dashboard ? stripBrandPrefix(localizeMonitorLabel(dashboard.title)) : translate('viewPanels')}
+              {dashboard
+                ? stripBrandPrefix(localizeMonitorLabel(dashboard.title))
+                : translate('viewPanels')}
             </h2>
             {dashboard && (
               <span className="inline-flex h-4 shrink-0 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground">
@@ -464,7 +475,9 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
             />
             <div className="flex h-7 items-center overflow-hidden rounded-md border border-line-container bg-muted/40">
               {RANGES.map((r) => (
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   key={r.seconds}
                   type="button"
                   onClick={() => setRangeSec(r.seconds)}
@@ -476,7 +489,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
                   )}
                 >
                   {translate(r.labelKey)}
-                </button>
+                </Button>
               ))}
             </div>
             <Button
@@ -510,7 +523,9 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
             </Button>
             {updatedAt && (
               <span className="text-size-badge tabular-nums text-muted-foreground">
-                {translate('updatedAt', { time: updatedAt.toLocaleTimeString('zh-CN', { hour12: false }) })}
+                {translate('updatedAt', {
+                  time: updatedAt.toLocaleTimeString('zh-CN', { hour12: false }),
+                })}
               </span>
             )}
           </div>

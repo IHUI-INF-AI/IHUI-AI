@@ -396,7 +396,9 @@ export function PermissionModePopover({
       {variant === 'row' ? (
         /* + 菜单内的统一设置行(2026-11-04 第三轮):不再与模式/Agent 混排成迷你工具栏,
            左图标 + 「权限模式」标签 + 当前档位名 + 尾箭头;档位色彩语义仍保留 */
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           ref={triggerRef}
           type="button"
           disabled={disabled}
@@ -433,7 +435,7 @@ export function PermissionModePopover({
             {currentTitle}
           </span>
           <ChevronDown className={COMPOSER_MENU_ROW_CHEVRON_CLASS} aria-hidden />
-        </button>
+        </Button>
       ) : (
         <Tooltip content={currentTitle}>
           <Button

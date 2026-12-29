@@ -26,6 +26,7 @@ import { usePathname } from 'next/navigation'
 import { AudioLines } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
@@ -62,7 +63,9 @@ export function MobileVoiceFab({ className }: { className?: string }) {
 
   return (
     <>
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         ref={fabRef}
         type="button"
         onClick={() => setOpen(true)}
@@ -86,7 +89,7 @@ export function MobileVoiceFab({ className }: { className?: string }) {
         <span className="relative flex h-12 w-12 items-center justify-center rounded-md bg-cta text-cta-foreground shadow-elevation-lg ring-1 ring-line-divider transition-transform duration-200 group-active:scale-95">
           <AudioLines className="h-5 w-5" aria-hidden="true" />
         </span>
-      </button>
+      </Button>
       {open && <RealtimeVoiceDialog open anchorRef={fabRef} onClose={() => setOpen(false)} />}
     </>
   )

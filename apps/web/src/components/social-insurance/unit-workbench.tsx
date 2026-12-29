@@ -304,9 +304,14 @@ function EmployeePanel({ onChanged }: { onChanged: () => Promise<void> }) {
       render: (row) => (
         <div className="flex gap-1">
           {row.status === 'active' ? (
-            <button className={btnGhost} onClick={() => void stop(row.id)}>
+            <Button
+              variant="bare"
+              size="auto"
+              className={btnGhost}
+              onClick={() => void stop(row.id)}
+            >
               {t('stopAction')}
-            </button>
+            </Button>
           ) : (
             <span className="text-label text-muted-foreground">{t('stoppedStatus')}</span>
           )}
@@ -559,9 +564,14 @@ function WagePanel({ period, onChanged }: { period: string; onChanged: () => Pro
       title: t('colActions'),
       render: (row) => (
         <div className="flex gap-1">
-          <button className={btnGhost} onClick={() => void openDetail(row.id)}>
+          <Button
+            variant="bare"
+            size="auto"
+            className={btnGhost}
+            onClick={() => void openDetail(row.id)}
+          >
             {t('viewDetail')}
-          </button>
+          </Button>
           {row.status !== 'submitted' ? (
             <InlineRefInput onSubmit={(ref) => void submit(row.id, ref)} />
           ) : null}

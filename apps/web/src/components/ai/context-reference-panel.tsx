@@ -93,7 +93,9 @@ export function ContextReferencePanel({
                   ) : (
                     <Icon className={cn('h-4 w-4 shrink-0', ref.iconColor ?? meta.cls)} />
                   )}
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     onClick={() =>
                       hasPreview && setExpanded((prev) => toggleSetValue(prev, ref.id))
@@ -104,13 +106,15 @@ export function ContextReferencePanel({
                     )}
                   >
                     <span className="break-words">{ref.label}</span>
-                  </button>
+                  </Button>
                   {/* 矩阵 A #19:附件上传状态指示(uploading 转圈 / error 红色警示)。
                       文案走 chat 命名空间取词,SVG 无原生 title 提示,外包一层 span 承载 */}
                   {ref.uploadState === 'uploading' && (
                     <Tooltip content={t('contextUsage.uploading')}>
                       <span className="shrink-0">
-                        <Loading iconOnly size="md"
+                        <Loading
+                          iconOnly
+                          size="md"
                           className="h-3.5 w-3.5 text-muted-foreground"
                           aria-label={t('contextUsage.uploading')}
                         />

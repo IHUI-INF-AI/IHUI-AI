@@ -8,7 +8,7 @@ import { Maximize2 } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { Check, Copy, Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
+import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { ICON_BUTTON_BASE_CLASS, ICON_BUTTON_SIZES } from '@ihui/design-tokens' // 24px 图标按钮单一真相源
 import { Tooltip } from '@/components/feedback'
 // G-824:单元格可携 assistant 生成的不可信文本,CSV 落盘前必须过既有唯一出口
@@ -112,7 +112,9 @@ function ToolbarButton({
 }) {
   return (
     <Tooltip content={label}>
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         aria-label={label}
         data-testid={testId}
@@ -120,7 +122,7 @@ function ToolbarButton({
         className={ICON_BUTTON_BASE}
       >
         {children}
-      </button>
+      </Button>
     </Tooltip>
   )
 }

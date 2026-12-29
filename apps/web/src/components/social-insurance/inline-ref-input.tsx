@@ -23,9 +23,9 @@ export function InlineRefInput({ onSubmit }: { onSubmit: (value: string) => void
 
   if (!open) {
     return (
-      <button className={btnGhost} onClick={() => setOpen(true)}>
+      <Button variant="bare" size="auto" className={btnGhost} onClick={() => setOpen(true)}>
         {t('registerRef')}
-      </button>
+      </Button>
     )
   }
 

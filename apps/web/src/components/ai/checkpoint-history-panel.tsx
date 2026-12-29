@@ -98,7 +98,9 @@ export function CheckpointHistoryPanel({
                   <span className="z-10 mt-0.5 h-3.5 w-3.5 shrink-0 rounded-full border-2 border-line-selected bg-card" />
                   <div className="min-w-0 flex-1 pb-2">
                     <div className="flex items-center justify-between gap-2">
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         onClick={() =>
                           hasDiff && setExpanded((prev) => toggleSetValue(prev, cp.id))
@@ -117,7 +119,7 @@ export function CheckpointHistoryPanel({
                             )}
                           />
                         )}
-                      </button>
+                      </Button>
                       <span className="shrink-0 text-label text-muted-foreground">
                         {cp.timestamp}
                       </span>

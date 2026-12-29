@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -58,9 +59,7 @@ export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
   if (steps.length === 0) {
     return (
       <div className="rounded-xl bg-card p-3">
-        <p className="py-6 text-center text-body text-muted-foreground">
-          {t('progressEmpty')}
-        </p>
+        <p className="py-6 text-center text-body text-muted-foreground">{t('progressEmpty')}</p>
       </div>
     )
   }
@@ -96,7 +95,9 @@ export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
               </span>
               <div className="min-w-0 flex-1 pt-0.5">
                 <div className="flex items-center justify-between gap-2">
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     onClick={() =>
                       hasDetail && setExpanded((prev) => toggleSetValue(prev, step.id))
@@ -115,7 +116,7 @@ export function AgentProgressPanel({ steps }: AgentProgressPanelProps) {
                         )}
                       />
                     )}
-                  </button>
+                  </Button>
                   {step.duration !== undefined && (
                     <span className="shrink-0 text-label text-muted-foreground">
                       {formatMs(step.duration)}

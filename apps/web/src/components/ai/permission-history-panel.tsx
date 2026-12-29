@@ -356,7 +356,9 @@ export function PermissionHistoryPanel({
       {/* 重新提醒高风险(仅当用户已勾"不再提醒"时显示,供恢复确认弹窗) */}
       {isSuppressed && (
         <div className="px-1">
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={handleResetSuppressed}
             aria-label={t('resetSuppressedButton')}
@@ -368,7 +370,7 @@ export function PermissionHistoryPanel({
           >
             <BellRing className="h-3 w-3" aria-hidden="true" />
             <span>{t('resetSuppressedButton')}</span>
-          </button>
+          </Button>
         </div>
       )}
       {/* 屏幕阅读器宣告:打开 + 空状态时宣告"暂无历史" */}

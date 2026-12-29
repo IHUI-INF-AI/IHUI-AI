@@ -236,14 +236,16 @@ export function UpdatePrompt() {
               </p>
               <p className={`mt-0.5 ${bodyClass}`}>{t('bootstrapBody')}</p>
             </div>
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={() => void openExternalUrl('https://www.aizhs.top/')}
               className={actionClass}
               style={actionStyle}
             >
               {t('bootstrapAction')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -347,7 +349,9 @@ export function UpdatePrompt() {
               {t('later')}
             </Button>
           )}
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={() => void restart()}
             disabled={restarting}
@@ -358,7 +362,7 @@ export function UpdatePrompt() {
               <RefreshCw className="animate-spin" style={{ width: 14, height: 14 }} aria-hidden />
             )}
             {action}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

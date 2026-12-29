@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { Check, ChevronRight, CircleDashed, Minus, TriangleAlert, X } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Button, Loading } from '@ihui/ui-react'
 import type { LucideIcon } from 'lucide-react'
 import { SEMANTIC_ICON_COMPONENTS } from '@/lib/generated/semantic-icons'
 import { useTranslations } from 'next-intl'
@@ -351,7 +351,9 @@ export function StreamRow({
     )
   }
   return (
-    <button
+    <Button
+      variant="bare"
+      size="auto"
       type="button"
       onClick={onClick}
       aria-expanded={expanded}
@@ -370,7 +372,7 @@ export function StreamRow({
       {...(sectionHeader ? { 'data-section-header': 'true' } : {})}
     >
       {inner}
-    </button>
+    </Button>
   )
 }
 
@@ -533,7 +535,9 @@ export function StreamGroup({
         )}
       />
       <div className="flex items-center gap-1">
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => onOpenChange(!open)}
           aria-expanded={open}
@@ -576,7 +580,7 @@ export function StreamGroup({
             )}
             aria-hidden
           />
-        </button>
+        </Button>
         {headerExtra}
       </div>
       {open && (
@@ -699,7 +703,9 @@ export function StreamTag({
   )
   if (onClick) {
     return (
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         className={cn(tagClass, 'cursor-pointer border-0 hover:brightness-95')}
         data-testid={testId}
@@ -707,7 +713,7 @@ export function StreamTag({
         onClick={onClick}
       >
         {children}
-      </button>
+      </Button>
     )
   }
   return (

@@ -45,13 +45,15 @@ export function OfficialScriptSection({
         <p className="text-title font-medium">{t('stepTitle', { label: scriptLabel })}</p>
         <div className="flex items-center gap-2">
           {script?.calibrated ? (
-            <span className="text-label text-success">{t('calibrated', { version: script.version })}</span>
+            <span className="text-label text-success">
+              {t('calibrated', { version: script.version })}
+            </span>
           ) : (
             <span className="text-label text-warning">{t('uncalibrated')}</span>
           )}
-          <button className={btnGhost} onClick={closeScript}>
+          <Button variant="bare" size="auto" className={btnGhost} onClick={closeScript}>
             {t('collapse')}
-          </button>
+          </Button>
         </div>
       </div>
       {scriptLoading ? (
@@ -76,9 +78,7 @@ export function OfficialScriptSection({
                     onClick={() => void preflightAndCalibrate()}
                     disabled={busyKey !== null}
                   >
-                    {busyKey === `preflight:${scriptJobId}`
-                      ? t('preflighting')
-                      : t('preflightBtn')}
+                    {busyKey === `preflight:${scriptJobId}` ? t('preflighting') : t('preflightBtn')}
                   </Button>
                   <span className="text-label text-muted-foreground">{preflightHint}</span>
                 </div>

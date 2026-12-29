@@ -73,7 +73,9 @@ function CommentItemImpl({
           <p className="mt-1 text-body">{content}</p>
         </div>
         <div className="mt-1.5 flex items-center gap-4 text-label text-muted-foreground">
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             onClick={handleLike}
             className={cn(
               'flex items-center gap-1 hover:text-foreground',
@@ -82,7 +84,7 @@ function CommentItemImpl({
           >
             <ThumbsUp className={cn('h-3.5 w-3.5', isLiked && 'fill-current')} />
             {likeCount > 0 && likeCount}
-          </button>
+          </Button>
           <Button
             variant="bare"
             size="auto"

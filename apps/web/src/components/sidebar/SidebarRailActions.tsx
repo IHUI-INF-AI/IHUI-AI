@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Dropdown, Tooltip, type DropdownItem } from '@/components/feedback'
 
@@ -49,7 +50,9 @@ export function SidebarRailActions({ actions }: { actions: SidebarRailAction[] }
       {actions.map((action) => {
         const Icon = action.icon
         const button = (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             key={action.key}
             type="button"
             aria-label={action.label}
@@ -62,7 +65,7 @@ export function SidebarRailActions({ actions }: { actions: SidebarRailAction[] }
                 {action.badge}
               </span>
             ) : null}
-          </button>
+          </Button>
         )
 
         // 有二级菜单的(语言/下载/站内消息)交给 Dropdown:菜单位于折叠条右侧,避免被 60px 夹住。

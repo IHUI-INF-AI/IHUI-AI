@@ -304,7 +304,9 @@ export function ContextUsageRing({
       {variant === 'row' ? (
         /* + 菜单内的统一设置行(2026-11-04 第三轮):圆环降级为行内图标,右侧给百分比,
            详细归因仍在同一个弹层里 */
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           ref={triggerRef}
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
@@ -335,7 +337,7 @@ export function ContextUsageRing({
             {Math.round(ratio * 100)}%
           </span>
           <ChevronDown className={COMPOSER_MENU_ROW_CHEVRON_CLASS} aria-hidden />
-        </button>
+        </Button>
       ) : (
         <Tooltip content={triggerLabel} side="top">
           <Button

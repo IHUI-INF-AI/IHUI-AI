@@ -11,7 +11,7 @@
  */
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
-import { NativeSelect, Input } from '@ihui/ui-react'
+import { Button, NativeSelect, Input } from '@ihui/ui-react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -103,13 +103,15 @@ export function ExpenseTab() {
       key: 'title',
       title: t('titleText'),
       render: (r) => (
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           className={btnGhost}
           onClick={() => setExpanded(expanded === String(r.id) ? null : String(r.id))}
         >
           <ClipboardList className="h-3 w-3" />
           {String(r.title)}
-        </button>
+        </Button>
       ),
     },
     { key: 'category', title: t('expCategory'), render: (r) => String(r.category) },
@@ -141,53 +143,63 @@ export function ExpenseTab() {
         <div className="flex flex-wrap gap-0.5">
           {r.status === 'submitted' ? (
             <>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 className={btnGhost}
                 disabled={decide.isPending}
                 onClick={() => decide.mutate({ id: String(r.id), action: 'approve' })}
               >
                 <Check className="h-3 w-3" />
                 {t('expApprove')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
                 className={btnGhost}
                 disabled={decide.isPending}
                 onClick={() => decide.mutate({ id: String(r.id), action: 'reject' })}
               >
                 <X className="h-3 w-3" />
                 {t('expReject')}
-              </button>
+              </Button>
             </>
           ) : null}
           {r.status === 'approved' ? (
             <>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 className={btnGhost}
                 disabled={pay.isPending}
                 onClick={() => pay.mutate({ id: String(r.id), method: 'bank' })}
               >
                 <Banknote className="h-3 w-3" />
                 {t('expPay')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
                 className={btnGhost}
                 disabled={voidOne.isPending}
                 onClick={() => voidOne.mutate(String(r.id))}
               >
                 <CircleSlash className="h-3 w-3" />
                 {t('expVoid')}
-              </button>
+              </Button>
             </>
           ) : null}
           {r.status === 'paid' && r.ledgerId && !r.voucherId ? (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               className={btnGhost}
               disabled={link.isPending}
               onClick={() => link.mutate(String(r.id))}
             >
               <Link2 className="h-3 w-3" />
               {t('expLinkVoucher')}
-            </button>
+            </Button>
           ) : null}
         </div>
       ),
@@ -212,10 +224,10 @@ export function ExpenseTab() {
                 </option>
               ))}
             </NativeSelect>
-            <button className={btnGhost} onClick={() => listQ.refetch()}>
+            <Button variant="bare" size="auto" className={btnGhost} onClick={() => listQ.refetch()}>
               <RefreshCw className="h-3 w-3" />
               {t('refresh')}
-            </button>
+            </Button>
           </div>
         }
       >

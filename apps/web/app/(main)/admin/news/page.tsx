@@ -41,14 +41,24 @@ export default function AdminNewsPage() {
       </div>
 
       <div className="flex gap-1 rounded-lg bg-muted/30 p-1">
-        <button onClick={() => setTab('articles')} className={tabCls(tab === 'articles')}>
+        <Button
+          variant="bare"
+          size="auto"
+          onClick={() => setTab('articles')}
+          className={tabCls(tab === 'articles')}
+        >
           <Newspaper className="mr-1 inline h-4 w-4" />
           {t('tabArticles')}
-        </button>
-        <button onClick={() => setTab('information')} className={tabCls(tab === 'information')}>
+        </Button>
+        <Button
+          variant="bare"
+          size="auto"
+          onClick={() => setTab('information')}
+          className={tabCls(tab === 'information')}
+        >
           <Info className="mr-1 inline h-4 w-4" />
           {t('tabInformation')}
-        </button>
+        </Button>
       </div>
 
       {tab === 'articles' && (

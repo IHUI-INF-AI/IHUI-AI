@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Crown, Users } from 'lucide-react'
 
+import { Button } from '@ihui/ui-react'
 import { adminTabCls as tabCls } from '@/lib/admin-tab'
 import { useVipCrud } from './useVipCrud'
 import { VipTable } from './VipTable'
@@ -41,7 +42,11 @@ function translateItems<T extends { label: string }>(items: T[], tf: TFn): T[] {
   return items.map((item) => ({ ...item, label: tf(item.label) }))
 }
 
-function translateLabels(keys: string[], labels: Record<string, string>, tf: TFn): Record<string, string> {
+function translateLabels(
+  keys: string[],
+  labels: Record<string, string>,
+  tf: TFn,
+): Record<string, string> {
   return Object.fromEntries(keys.map((k) => [k, tf(labels[k] ?? '')]))
 }
 
@@ -100,14 +105,24 @@ export default function VipLevelPage() {
       </div>
 
       <div className="flex gap-1 rounded-lg bg-muted/30 p-1">
-        <button onClick={() => setTab('level')} className={tabCls(tab === 'level')}>
+        <Button
+          variant="bare"
+          size="auto"
+          onClick={() => setTab('level')}
+          className={tabCls(tab === 'level')}
+        >
           <Crown className="mr-1 inline h-4 w-4" />
           {t('tabLevel')}
-        </button>
-        <button onClick={() => setTab('user')} className={tabCls(tab === 'user')}>
+        </Button>
+        <Button
+          variant="bare"
+          size="auto"
+          onClick={() => setTab('user')}
+          className={tabCls(tab === 'user')}
+        >
           <Users className="mr-1 inline h-4 w-4" />
           {t('tabUser')}
-        </button>
+        </Button>
       </div>
 
       {tab === 'level' && (

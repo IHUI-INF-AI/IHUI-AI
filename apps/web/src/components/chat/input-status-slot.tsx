@@ -236,7 +236,9 @@ export function InputStatusSlot({
         {others.map((kind) => {
           const Icon = STATUS_KIND_ICON[kind]
           return (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               key={kind}
               type="button"
               data-testid={`input-status-slot-item-${kind}`}
@@ -248,7 +250,7 @@ export function InputStatusSlot({
             >
               <Icon className={MENU_ITEM_ICON_CLASS} aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{t(statusSlotLabelKey(kind))}</span>
-            </button>
+            </Button>
           )
         })}
       </PortalPanel>
