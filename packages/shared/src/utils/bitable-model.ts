@@ -83,13 +83,7 @@ export interface BitableLinkOptions {
 export type BitableCellValue = string | boolean | string[]
 
 export type BitableViewType =
-  | 'grid'
-  | 'kanban'
-  | 'gantt'
-  | 'calendar'
-  | 'pivot'
-  | 'dashboard'
-  | 'form'
+  'grid' | 'kanban' | 'gantt' | 'calendar' | 'pivot' | 'dashboard' | 'form'
 
 export const BITABLE_VIEW_TYPES: readonly BitableViewType[] = [
   'grid',
@@ -467,6 +461,18 @@ export interface BitableSubscriptionNotice {
   createdAt: string
 }
 
+/** 编辑历史：单元格变更留痕（最新在前，最多保留 200 条），对齐飞书多维表格「编辑历史」。 */
+export interface BitableEditHistoryEntry {
+  id: string
+  tableId: string
+  recordId: string
+  fieldId: string
+  fieldName: string
+  before: string
+  after: string
+  at: string
+}
+
 export interface BitableDoc {
   version: 1
   name: string
@@ -474,6 +480,7 @@ export interface BitableDoc {
   permissions?: BitablePermissions
   subscriptions?: BitableRecordSubscription[]
   subscriptionNotices?: BitableSubscriptionNotice[]
+  editHistory?: BitableEditHistoryEntry[]
 }
 
 export class BitableFormatError extends Error {
@@ -495,6 +502,7 @@ export const BITABLE_AUTOMATION_MAX_ACTIONS = 5
 export const BITABLE_AUTOMATION_MAX_LOGS = 50
 const MAX_SUBSCRIPTIONS = 200
 const MAX_SUBSCRIPTION_NOTICES = 50
+export const BITABLE_EDIT_HISTORY_MAX = 200
 const MAX_FORM_TITLE = 80
 const MAX_FORM_DESCRIPTION = 500
 const MAX_FORM_BUTTON = 30
@@ -551,9 +559,7 @@ function isGroupableField(field: BitableField): boolean {
 /** 系统字段：自动编号、创建时间、更新时间由系统维护，不允许手动写入。 */
 export function isBitableSystemField(field: Pick<BitableField, 'type'>): boolean {
   return (
-    field.type === 'auto_number' ||
-    field.type === 'created_time' ||
-    field.type === 'updated_time'
+    field.type === 'auto_number' || field.type === 'created_time' || field.type === 'updated_time'
   )
 }
 
@@ -617,10 +623,7 @@ function fillSystemFieldValues(
   if (!isBitableSystemField(field)) return [...records]
   const stamp = formatBitableSystemTime(now)
   return records.map((record, index) => {
-    const value =
-      field.type === 'auto_number'
-        ? String(index + 1)
-        : stamp
+    const value = field.type === 'auto_number' ? String(index + 1) : stamp
     return { ...record, cells: { ...record.cells, [field.id]: value } }
   })
 }
@@ -863,9 +866,7 @@ export function sanitizeBitableFormConfig(
 ): BitableFormConfig {
   const eligibleIds = new Set(formEligibleFields(fields).map((field) => field.id))
   const source = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
-  const rawFieldIds = Array.isArray(source.fieldIds)
-    ? source.fieldIds
-    : Array.from(eligibleIds)
+  const rawFieldIds = Array.isArray(source.fieldIds) ? source.fieldIds : Array.from(eligibleIds)
   const fieldIds: string[] = []
   const included = new Set<string>()
   for (const item of rawFieldIds) {
@@ -876,7 +877,8 @@ export function sanitizeBitableFormConfig(
   const requiredFieldIds: string[] = []
   if (Array.isArray(source.requiredFieldIds)) {
     for (const item of source.requiredFieldIds) {
-      if (typeof item !== 'string' || !included.has(item) || requiredFieldIds.includes(item)) continue
+      if (typeof item !== 'string' || !included.has(item) || requiredFieldIds.includes(item))
+        continue
       requiredFieldIds.push(item)
     }
   }
@@ -1092,6 +1094,62 @@ function sanitizeBitableSubscriptionNotices(raw: unknown): BitableSubscriptionNo
   return list.slice(-MAX_SUBSCRIPTION_NOTICES)
 }
 
+function sanitizeBitableEditHistory(raw: unknown): BitableEditHistoryEntry[] {
+  if (!Array.isArray(raw)) return []
+  const list: BitableEditHistoryEntry[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const src = item as Record<string, unknown>
+    const id = typeof src.id === 'string' ? src.id : ''
+    const tableId = typeof src.tableId === 'string' ? src.tableId : ''
+    const recordId = typeof src.recordId === 'string' ? src.recordId : ''
+    const fieldId = typeof src.fieldId === 'string' ? src.fieldId : ''
+    const at = typeof src.at === 'string' ? src.at : ''
+    if (!id || !tableId || !recordId || !fieldId || !at) continue
+    list.push({
+      id,
+      tableId,
+      recordId,
+      fieldId,
+      fieldName: typeof src.fieldName === 'string' ? src.fieldName : '',
+      before: typeof src.before === 'string' ? src.before : '',
+      after: typeof src.after === 'string' ? src.after : '',
+      at,
+    })
+    if (list.length >= BITABLE_EDIT_HISTORY_MAX) break
+  }
+  return list
+}
+
+/** 追加一条编辑历史（最新在前，超出上限丢弃最旧记录）。 */
+export function appendBitableEditHistory(
+  doc: BitableDoc,
+  entry: BitableEditHistoryEntry,
+): BitableDoc {
+  const list = [entry, ...(doc.editHistory ?? [])].slice(0, BITABLE_EDIT_HISTORY_MAX)
+  return { ...doc, editHistory: list }
+}
+
+/** 读取编辑历史：可按数据表/记录过滤，最新在前。 */
+export function listBitableEditHistory(
+  doc: BitableDoc,
+  filter?: { tableId?: string; recordId?: string; limit?: number },
+): BitableEditHistoryEntry[] {
+  let list = doc.editHistory ?? []
+  if (filter?.tableId) list = list.filter((entry) => entry.tableId === filter.tableId)
+  if (filter?.recordId) list = list.filter((entry) => entry.recordId === filter.recordId)
+  if (filter?.limit && filter.limit > 0) list = list.slice(0, filter.limit)
+  return list
+}
+
+/** 清空编辑历史（没有历史时原样返回）。 */
+export function clearBitableEditHistory(doc: BitableDoc): BitableDoc {
+  if (!doc.editHistory || doc.editHistory.length === 0) return doc
+  const next = { ...doc }
+  delete next.editHistory
+  return next
+}
+
 /** 重命名多维表格（trim + 最长 128 字，空名回落「未命名多维表格」）。 */
 export function renameBitableDoc(doc: BitableDoc, name: string): BitableDoc {
   const safe = name.trim().slice(0, 128) || '未命名多维表格'
@@ -1103,12 +1161,14 @@ export function serializeBitable(doc: BitableDoc): string {
   const permissions = sanitizeBitablePermissions(doc.permissions)
   const subscriptions = sanitizeBitableSubscriptions(doc.subscriptions)
   const subscriptionNotices = sanitizeBitableSubscriptionNotices(doc.subscriptionNotices)
+  const editHistory = sanitizeBitableEditHistory(doc.editHistory)
   const clean: BitableDoc = {
     version: 1,
     name: doc.name.trim() || '未命名多维表格',
     ...(permissions ? { permissions } : {}),
     ...(subscriptions.length > 0 ? { subscriptions } : {}),
     ...(subscriptionNotices.length > 0 ? { subscriptionNotices } : {}),
+    ...(editHistory.length > 0 ? { editHistory } : {}),
     tables: doc.tables.map((table, index) => {
       const automations = sanitizeBitableAutomations(table.automations, table.fields)
       const automationLogs = sanitizeBitableAutomationLogs(table.automationLogs)
@@ -1209,6 +1269,7 @@ export function parseBitable(text: string): BitableDoc {
   const permissions = sanitizeBitablePermissions(root.permissions)
   const subscriptions = sanitizeBitableSubscriptions(root.subscriptions)
   const subscriptionNotices = sanitizeBitableSubscriptionNotices(root.subscriptionNotices)
+  const editHistory = sanitizeBitableEditHistory(root.editHistory)
   return {
     version: 1,
     name,
@@ -1216,6 +1277,7 @@ export function parseBitable(text: string): BitableDoc {
     ...(permissions ? { permissions } : {}),
     ...(subscriptions.length > 0 ? { subscriptions } : {}),
     ...(subscriptionNotices.length > 0 ? { subscriptionNotices } : {}),
+    ...(editHistory.length > 0 ? { editHistory } : {}),
   }
 }
 
@@ -1450,10 +1512,7 @@ function sanitizeBitableAutomations(
       rule.scheduleInterval = isAutomationScheduleInterval(entry.scheduleInterval)
         ? entry.scheduleInterval
         : 'daily'
-      if (
-        typeof entry.lastRunAt === 'string' &&
-        Number.isFinite(Date.parse(entry.lastRunAt))
-      ) {
+      if (typeof entry.lastRunAt === 'string' && Number.isFinite(Date.parse(entry.lastRunAt))) {
         rule.lastRunAt = new Date(entry.lastRunAt).toISOString()
       }
     }
@@ -1630,7 +1689,8 @@ function applyBitableAutomations(
   const logs: BitableAutomationLogEntry[] = []
   const at = options.at ?? new Date().toISOString()
   for (const rule of rules) {
-    if (!options.force && !automationRuleMatchesEvent(rule, event, options.changedFieldIds)) continue
+    if (!options.force && !automationRuleMatchesEvent(rule, event, options.changedFieldIds))
+      continue
     const conditions = bitableAutomationTriggerConditions(rule)
     if (conditions.length === 0) continue
     if (
@@ -1644,7 +1704,10 @@ function applyBitableAutomations(
       continue
     }
     const actions = bitableAutomationActions(rule)
-    if (actions.length === 0 || actions.some((action) => action.kind !== 'bot' && !action.value.trim()))
+    if (
+      actions.length === 0 ||
+      actions.some((action) => action.kind !== 'bot' && !action.value.trim())
+    )
       continue
     const matched = conditions.map((condition) =>
       matchesBitableCondition(table, { ...record, cells }, condition),
@@ -1826,12 +1889,12 @@ export function retryBitableAutomationLog(
   const record = table.records.find((entry) => entry.id === failed.recordId)
   if (!rule || !record) return doc
   const attempts = (failed.attempts ?? 1) + 1
-  const applied = applyBitableAutomations(
-    { ...table, automations: [rule] },
-    record,
-    failed.event,
-    { doc, at: now.toISOString(), force: true, attempts },
-  )
+  const applied = applyBitableAutomations({ ...table, automations: [rule] }, record, failed.event, {
+    doc,
+    at: now.toISOString(),
+    force: true,
+    attempts,
+  })
   const outcome = applied.logs[0]
   if (!outcome) return doc
   const nextOutcome: BitableAutomationLogEntry = {
@@ -1908,7 +1971,9 @@ function defaultGanttFields(fields: BitableField[]): {
 }
 
 function isConditionalStyle(value: unknown): value is BitableConditionalStyle {
-  return typeof value === 'string' && (BITABLE_CONDITIONAL_STYLES as readonly string[]).includes(value)
+  return (
+    typeof value === 'string' && (BITABLE_CONDITIONAL_STYLES as readonly string[]).includes(value)
+  )
 }
 
 export function sanitizeBitableConditionalFormats(
@@ -2037,9 +2102,7 @@ function normalizeViews(table: Pick<BitableTable, 'views' | 'fields'>): BitableV
       .map((field) => field.id),
   )
   const firstSelect = fields.find((field) => field.type === 'single_select')?.id
-  const firstNumber = fields.find(
-    (field) => field.type === 'number' || field.type === 'rollup',
-  )?.id
+  const firstNumber = fields.find((field) => field.type === 'number' || field.type === 'rollup')?.id
   const ganttDefaults = defaultGanttFields(fields)
   const calendarDefaults = defaultCalendarFields(fields)
   const source = Array.isArray(table.views) && table.views.length > 0 ? table.views : []
@@ -2784,15 +2847,7 @@ export function addBitableField(
 ): BitableDoc {
   const sourceTable = doc.tables.find((item) => item.id === tableId)
   if (!sourceTable || sourceTable.fields.length >= MAX_FIELDS) return doc
-  const field = createBitableField(
-    name,
-    type,
-    options,
-    formula,
-    linkTableId,
-    computed,
-    linkOptions,
-  )
+  const field = createBitableField(name, type, options, formula, linkTableId, computed, linkOptions)
   let reverseField: BitableField | undefined
   let reverseTableId = ''
   if (type === 'link' && linkOptions.linkBidirectional && field.linkTableId) {
@@ -2801,10 +2856,7 @@ export function addBitableField(
     )
     if (targetTable && targetTable.fields.length < MAX_FIELDS) {
       reverseField = createBitableField(
-        uniqueBitableFieldName(
-          targetTable.fields,
-          `${sourceTable.name.trim() || '数据表'}关联`,
-        ),
+        uniqueBitableFieldName(targetTable.fields, `${sourceTable.name.trim() || '数据表'}关联`),
         'link',
         [],
         '',
@@ -2992,11 +3044,7 @@ export function removeBitableField(doc: BitableDoc, tableId: string, fieldId: st
   return pruneComputedFieldConfigs(next)
 }
 
-export function addBitableRecord(
-  doc: BitableDoc,
-  tableId: string,
-  now = new Date(),
-): BitableDoc {
+export function addBitableRecord(doc: BitableDoc, tableId: string, now = new Date()): BitableDoc {
   return mapTable(doc, tableId, (table, currentDoc) => {
     if (table.records.length >= MAX_RECORDS) return table
     const cells: Record<string, BitableCellValue> = {}
@@ -3057,8 +3105,7 @@ export function updateBitableCell(
     const records = table.records.map((record) => {
       if (record.id !== recordId) return record
       const previousValue = record.cells[fieldId]
-      const valueChanged =
-        JSON.stringify(previousValue ?? '') !== JSON.stringify(normalized ?? '')
+      const valueChanged = JSON.stringify(previousValue ?? '') !== JSON.stringify(normalized ?? '')
       const applied = applyBitableAutomations(
         table,
         { ...record, cells: { ...record.cells, [fieldId]: normalized } },
@@ -3080,10 +3127,20 @@ export function updateBitableCell(
     ?.records.find((record) => record.id === recordId)
   const beforeValue = recordBefore?.cells[fieldId]
   const afterValue = updatedRecord?.cells[fieldId]
-  if (
-    JSON.stringify(beforeValue ?? '') !== JSON.stringify(afterValue ?? '') &&
-    isBitableRecordSubscribed(updated, tableId, recordId)
-  ) {
+  const valueChanged = JSON.stringify(beforeValue ?? '') !== JSON.stringify(afterValue ?? '')
+  if (valueChanged && fieldBefore) {
+    updated = appendBitableEditHistory(updated, {
+      id: makeId('hist'),
+      tableId,
+      recordId,
+      fieldId,
+      fieldName: fieldBefore.name,
+      before: bitableCellText(beforeValue),
+      after: bitableCellText(afterValue),
+      at: now.toISOString(),
+    })
+  }
+  if (valueChanged && isBitableRecordSubscribed(updated, tableId, recordId)) {
     const notice: BitableSubscriptionNotice = {
       id: makeId('note'),
       tableId,
@@ -3165,7 +3222,11 @@ export function updateBitableRecordsCell(
 }
 
 /** 删除目标记录后清空全文档所有指向这些记录的关联引用（单记录与多记录关联均处理）。 */
-function stripLinkRecordRefs(doc: BitableDoc, targetTableId: string, removedIds: readonly string[]): BitableDoc {
+function stripLinkRecordRefs(
+  doc: BitableDoc,
+  targetTableId: string,
+  removedIds: readonly string[],
+): BitableDoc {
   if (removedIds.length === 0) return doc
   const removed = new Set(removedIds)
   let anyChanged = false
@@ -3249,22 +3310,20 @@ export function duplicateBitableRecords(
     const selected = table.records.filter((record) => targets.has(record.id))
     if (selected.length === 0 || table.records.length >= MAX_RECORDS) return table
     const accumulated = [...table.records]
-    const copies = selected
-      .slice(0, MAX_RECORDS - table.records.length)
-      .map((record) => {
-        const cells: Record<string, BitableCellValue> = {}
-        for (const [fieldId, value] of Object.entries(record.cells)) {
-          cells[fieldId] = Array.isArray(value) ? [...value] : value
-        }
-        const copy = applySystemFieldsOnCreate(
-          table.fields,
-          { id: makeId('rec'), cells },
-          accumulated,
-          now,
-        )
-        accumulated.push(copy)
-        return copy
-      })
+    const copies = selected.slice(0, MAX_RECORDS - table.records.length).map((record) => {
+      const cells: Record<string, BitableCellValue> = {}
+      for (const [fieldId, value] of Object.entries(record.cells)) {
+        cells[fieldId] = Array.isArray(value) ? [...value] : value
+      }
+      const copy = applySystemFieldsOnCreate(
+        table.fields,
+        { id: makeId('rec'), cells },
+        accumulated,
+        now,
+      )
+      accumulated.push(copy)
+      return copy
+    })
     return { ...table, records: [...table.records, ...copies] }
   })
 }
@@ -3343,9 +3402,7 @@ export function duplicateBitableView(doc: BitableDoc, tableId: string, viewId: s
         ? {
             formConfig: {
               ...source.formConfig,
-              ...(source.formConfig.fieldIds
-                ? { fieldIds: [...source.formConfig.fieldIds] }
-                : {}),
+              ...(source.formConfig.fieldIds ? { fieldIds: [...source.formConfig.fieldIds] } : {}),
               ...(source.formConfig.requiredFieldIds
                 ? { requiredFieldIds: [...source.formConfig.requiredFieldIds] }
                 : {}),
@@ -4462,11 +4519,7 @@ export function importBitableCsv(
   for (const rawRecord of addedRecords) {
     const record = applySystemFieldsOnCreate(baseTable.fields, rawRecord, accumulatedRecords, now)
     const applied = applyBitableAutomations(baseTable, record, 'created', { doc })
-    const nextRecord = applyUpdatedTimeFields(
-      baseTable.fields,
-      applied.record,
-      now,
-    )
+    const nextRecord = applyUpdatedTimeFields(baseTable.fields, applied.record, now)
     accumulatedRecords.push(nextRecord)
     appliedRecords.push(nextRecord)
     addedLogs.push(...applied.logs)
@@ -4481,7 +4534,10 @@ export function importBitableCsv(
     /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value
   const errorCsv =
     failedRows.length > 0
-      ? [headers.map(csvCell).join(','), ...failedRows.map((row) => row.map((cell) => csvCell(cell ?? '')).join(','))].join('\r\n')
+      ? [
+          headers.map(csvCell).join(','),
+          ...failedRows.map((row) => row.map((cell) => csvCell(cell ?? '')).join(',')),
+        ].join('\r\n')
       : ''
   return {
     doc: {
@@ -4678,8 +4734,7 @@ export function buildBitablePivot(
   const columnField = table.fields.find((field) => field.id === view?.pivotColumnFieldId)
   const valueField = table.fields.find(
     (field) =>
-      field.id === view?.pivotValueFieldId &&
-      (field.type === 'number' || field.type === 'rollup'),
+      field.id === view?.pivotValueFieldId && (field.type === 'number' || field.type === 'rollup'),
   )
   let aggregation: BitablePivotAggregation = isPivotAggregation(view?.pivotAggregation)
     ? view.pivotAggregation
@@ -4860,9 +4915,7 @@ export function buildBitableCalendar(
 ): BitableCalendarResult {
   const defaults = defaultCalendarFields(table.fields)
   const dateField =
-    table.fields.find(
-      (field) => field.type === 'date' && field.id === view?.calendarDateFieldId,
-    ) ??
+    table.fields.find((field) => field.type === 'date' && field.id === view?.calendarDateFieldId) ??
     table.fields.find((field) => field.type === 'date' && field.id === defaults.dateFieldId) ??
     table.fields.find((field) => field.type === 'date')
   const titleField =
