@@ -530,6 +530,22 @@ export function UserCard() {
 
 ---
 
+## 14.1 无限画布 / AI 面板总览预览视觉语言(强制,2026-12-29 李总定规)
+
+立因:画布视觉重做中,AI 面板总览预览占位把原来的紫色示意块统一改成 `bg-foreground` / `text-foreground` / `bg-muted-foreground` 的纯黑填充,节点卡片里出现刺眼黑横条、黑实心圆和黑块。李总当场否决:「都有全局 token 为啥还要自己瞎搞?没规范吗?没记忆吗?」全局 token 不是装饰配色建议,是语义边界;`foreground` / `primary` 不是画示意图的颜料。
+
+- **适用范围**:`apps/web/src/components/canvas/canvas-ai-panel-preview.tsx`、`apps/mobile-rn/src/components/canvas/CanvasNodePreview.tsx`、`apps/mobile-rn/src/components/canvas/CanvasNodeCard.tsx` 的 `toneHex` 传参;小程序画布复用 RN 画布屏,同受约束。新增画布总览预览/骨架/缩略图组件一律适用。
+- **token 语义红线**:`foreground`、`primary` 及其派生的纯黑/纯主色只允许用于正文、主图标、主按钮、选中/聚焦态和真实数据强调;禁止用它们做装饰占位的大面积填充、粗横线、实心圆、色块或黑描边。不要因为「黑白墨色」就把紫色换纯黑——这是把一种违规配色换成另一种违规配色。
+- **占位预览唯一灰阶档**:轨道、条形、气泡、节点、进度条、图表柱等装饰示意,统一使用中性灰弱对比语义令牌:`bg-muted`、`bg-muted-soft`、`bg-muted-foreground/15~55`、`text-muted-foreground/...`、`border-line-divider`、`text-muted-foreground`;禁止全浓度 `bg-muted-foreground` / `text-muted-foreground` 做填充,禁止硬编码 `#hex` / `rgb()` / `hsl()` 和 Tailwind 彩色名色调色板。
+- **RN 预览单源**:`CanvasNodeCard` 传给 `CanvasNodePreview` 的 `toneHex` 只能传中性文字令牌 `tk.text.tertiary`,禁止传 `tk.text.primary` 或 `tk.text.secondary` 把整张预览刷黑;节点图标底座的品牌黑白块属于控件语义,不在此限,但节点普通描边仍走 `line.*` 中性令牌。
+- **普通描边与选中态分开**:节点卡片静息描边继续用 `--color-line-container` / `--color-line-divider` 浅灰令牌;黑色聚焦环 `--color-line-focus` 只允许真实键盘/选中状态使用,不得当作装饰描边铺到所有卡片上。
+- **动手前先读**:任何画布视觉/样式/预览相关任务,动代码前必须先读本节与 `packages/design-tokens` / `globals.css` 中现有语义令牌,先查是否有可复用组件或预览形态,禁止自创色值和第二套占位实现;改完必须用真实页面截图请李总确认,截图前专门检查有无纯黑占位块、黑横线和重描边。
+- **守门**:`scripts/check-canvas-visual-language.mjs --staged` 已接入 `scripts/lib/pre-commit-hook.js`(无放行变量);支持 `--all` 全检工作树三份文件、`--self-test` 纯函数自检。另在 Web 画布预览测试中钉住源码不得出现 `bg-foreground` / `text-foreground` / 全浓度 `bg-muted-foreground` 等回潮标记。违反即阻断提交,不得以「黑白墨色」「统一风格」为理由绕过。
+
+---
+
+---
+
 ## 15. 「工作区」区域定义(术语定死,2026-12-27 李总确认)
 
 全项目(含用户与 AI 对话)说「工作区」,只指**顶部标签栏下方、AI 面板右侧、独立背景色(`bg-shell-panel`)的圆角内容容器**——不含顶部标签栏那一行,也不是 AI 面板。

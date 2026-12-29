@@ -222,7 +222,7 @@ function CanvasNodeCardInner({
           <View style={styles.nodeBody}>
             {isAiPanel ? (
               <>
-                <CanvasNodePreview type={node.type} toneHex={tk.text.primary} tk={tk} />
+                <CanvasNodePreview type={node.type} toneHex={tk.text.tertiary} tk={tk} />
                 <Text style={[styles.nodeHint, { color: tk.text.secondary }]} numberOfLines={2}>
                   {spec.description}
                 </Text>

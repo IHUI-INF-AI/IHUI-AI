@@ -59,7 +59,7 @@ function GoalPreview() {
           r="44"
           fill="currentColor"
           fillOpacity="0.08"
-          className="text-muted-foreground"
+          className="text-muted-foreground/60"
         />
         <circle
           cx="60"
@@ -67,7 +67,7 @@ function GoalPreview() {
           r="29"
           fill="currentColor"
           fillOpacity="0.14"
-          className="text-muted-foreground"
+          className="text-muted-foreground/60"
         />
         <circle
           cx="60"
@@ -75,7 +75,7 @@ function GoalPreview() {
           r="15"
           fill="currentColor"
           fillOpacity="0.4"
-          className="text-muted-foreground"
+          className="text-muted-foreground/60"
         />
         <circle cx="60" cy="60" r="5" fill="currentColor" className="text-card" />
         <path
