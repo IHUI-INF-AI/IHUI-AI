@@ -1621,14 +1621,20 @@ function proxyHttp(
       idempotent &&
       standbyReachable &&
       String(req.url || '').startsWith('/_next/static/')
-    const transient5xx = upStatus === 502 || upStatus === 503 || upStatus === 504
-    // 2026-12-24:非幂等请求(如 POST)遇活跃色 502/503/504 不会同请求重放(避免重复副作用),
-    // 但必须立刻把活跃色记为不健康,让后续请求(含 POST)直接优先走健康备色,不再等 10s 探活
-    // 累计两轮(20s)或外观看门切流(30s)期间持续撞 5xx。健康探针下一次成功会恢复活跃色优先。
-    if (!fixed && attempt === 0 && transient5xx && !idempotent) {
+    // 2026-12-30 根治:503 不全是「上游坏了」——本仓大量业务路由在依赖未配置/功能未开启时
+    // 也回 503(如 /api/github-app/webhook 未配密钥、第三方厂商未配 key)。旧口径把业务 503
+    // 当成实例故障:① 一次非幂等业务 503 就把健康实例记为不健康,双色先后被拉黑、流量乱切;
+    // ② 幂等请求双色各回 503 后还要按退避序列延迟重探 3 次(实测把一次 503 拖到 3.9s)。
+    // 真正需要故障转移的是网关级 502/504;503 只保留「活跃色 503 时补打备色一次」的切流保护,
+    // 不记不健康、不做延迟重探(同版本双色对同一业务路由必然同答,重探只会让用户白等)。
+    const gateway5xx = upStatus === 502 || upStatus === 504
+    const retryable5xx = gateway5xx || upStatus === 503
+    // 2026-12-24:非幂等请求(如 POST)遇活跃色网关级失败不会同请求重放(避免重复副作用),
+    // 必须立刻记为不健康,让后续请求(含 POST)直接优先走健康备色。健康探针成功会恢复活跃色优先。
+    if (!fixed && attempt === 0 && gateway5xx && !idempotent) {
       noteUpstreamFailure(port, `status=${upStatus}`)
     }
-    if (!fixed && attempt === 0 && idempotent && (transient5xx || missingOldChunk)) {
+    if (!fixed && attempt === 0 && idempotent && (retryable5xx || missingOldChunk)) {
       log('warn', missingOldChunk ? 'active static chunk 404, retrying standby' : 'primary upstream 5xx, retrying secondary', {
         primary: ports[0],
         secondary: ports[1],
@@ -1640,7 +1646,7 @@ function proxyHttp(
       proxyHttp(req, res, 1, edgeReason, replay, bodyScanner, fixed)
       return
     }
-    // 2026-12-24:双色在同一瞬间都回 5xx(实测切流/滚动重载后 Next→API 连接池短暂抖动约 1s),
+    // 2026-12-24:双色在同一瞬间都回网关级 5xx(实测切流/滚动重载后 Next→API 连接池短暂抖动约 1s),
     // 立即补打备色也失败时不要立刻把 502 甩给用户:幂等 GET/HEAD 按退避序列重探活跃色,
     // 累计约 1.55s 覆盖瞬时陈旧连接回收窗口;仍失败才原样返回最后状态,不掩盖真实故障。
     const nextRetryAttempt = attempt + 1
@@ -1648,7 +1654,7 @@ function proxyHttp(
       !fixed &&
       attempt >= 1 &&
       idempotent &&
-      transient5xx &&
+      gateway5xx &&
       nextRetryAttempt - 2 < BOTH_COLOR_RETRY_DELAYS_MS.length
     ) {
       log('warn', 'both colors 5xx, delayed retry active', {
