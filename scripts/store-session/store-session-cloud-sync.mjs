@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * 应用上架平台（程序发布）本地种子 → 云端会话号池的单向同步器。
  *
@@ -196,7 +200,8 @@ async function pushSnapshot(apiBase, token, payload) {
 export async function syncOnce(opts = {}) {
   const argv = opts.argv || process.argv.slice(2)
   const dryRun = argv.includes('--dry-run')
-  const forceHuawei = argv.includes('--force-huawei')
+  const CLOUD_AUTHORITATIVE = new Set(['huawei-agc', 'oppo-store', 'honor-store', 'yyb-store'])
+  const forcePush = argv.includes('--force-push') || argv.includes('--force-huawei')
   const seedFile = resolveSeedPath(argv)
   if (!seedFile || !fs.existsSync(seedFile))
     throw new Error('未找到本机 store-sessions.json 种子文件')
@@ -235,9 +240,10 @@ export async function syncOnce(opts = {}) {
     const cloudSavedAt = secondsOf(cloud.savedAt)
     const hash = snapshotHash(providerCode, slot)
     const last = state.platforms[providerCode]
-    // 华为的 authInfo 是一次性轮换令牌：云端每 10 分钟自己刷新一次，本机再拿旧值倒灌就会把
-    // 云端刚刷新的会话顶掉。所以云端健康时华为一律以云端为准，只有云端掉线才允许本机补推。
-    if (providerCode === 'huawei-agc' && !forceHuawei && cloud.healthStatus === 'healthy') {
+    // 这四家的会话 Cookie 都会被云端探活/续期轮换（华为 authInfo 一次性、OPPO OPPOSID 轮换）。
+    // 本机种子是浏览器某一刻的副本，云端健康时回推等于拿旧值把云端刚续好的会话顶掉。
+    // 所以云端健康时一律以云端为准，只有云端掉线才允许本机补推（--force-push 强制）。
+    if (CLOUD_AUTHORITATIVE.has(providerCode) && !forcePush && cloud.healthStatus === 'healthy') {
       skipped.push(`${providerCode}(云端自持)`)
       continue
     }
@@ -320,3 +326,5 @@ if (path.resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
       process.exitCode = 1
     })
 }
+
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
