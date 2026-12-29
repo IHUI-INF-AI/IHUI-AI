@@ -48,4 +48,25 @@ describe('分享对外落地页', () => {
     expect(html).toContain('&lt;b&gt;修&lt;/b&gt;')
     expect(html).toContain('/api/files/shared/t-4/download')
   })
+
+  it('视图分享展示视图名与记录表并转义单元格内容', () => {
+    const html = renderShareLandingPage({
+      token: 't-5',
+      fileName: '任务表.ibase',
+      viewTable: {
+        name: '进行中 <视图>',
+        columns: ['任务', '负责人'],
+        rows: [
+          ['<b>修页面</b>', '张三'],
+          ['写文档', ''],
+        ],
+      },
+    })
+    expect(html).toContain('class="wide"')
+    expect(html).toContain('进行中 &lt;视图&gt;')
+    expect(html).toContain('&lt;b&gt;修页面&lt;/b&gt;')
+    expect(html).not.toContain('<b>修页面</b>')
+    expect(html).toContain('负责人')
+    expect(html).toContain('/api/files/shared/t-5/download')
+  })
 })

@@ -25168,6 +25168,8 @@
       "bitableCsvImportAllSkipped": "インポートできるレコードがなく、{skipped} 行をスキップしました",
       "bitableRecordCopied": "レコードの内容をコピーしました",
       "bitableRecordLinkCopied": "レコードのリンクをコピーしました",
+      "bitableCopyViewLink": "ビューリンクをコピー",
+      "bitableViewLinkCopied": "ビューリンクをコピーしました",
       "bitableChangeIcon": "アイコンを変更",
       "bitableClearIcon": "アイコンをクリア",
       "bitableAdvancedPermission": "高度な権限",

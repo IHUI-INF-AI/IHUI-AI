@@ -568,6 +568,25 @@ export function BitableGrid({
     }
   }
 
+  const copyViewLink = async (): Promise<void> => {
+    if (!fileId || !activeView.id) return
+    if (isBitableShareBlocked(doc)) return
+    try {
+      const result = await fetchApi<{ share?: { shareToken?: string } }>(
+        `/api/files/${encodeURIComponent(fileId)}/share`,
+        { method: 'POST', body: JSON.stringify({ permissions: 'view' }) },
+      )
+      const token = result.success ? result.data?.share?.shareToken : undefined
+      if (!token || typeof navigator === 'undefined' || !navigator.clipboard) return
+      const link = `${window.location.origin}/api/files/shared/${encodeURIComponent(token)}/page?view=${encodeURIComponent(activeView.id)}`
+      await navigator.clipboard.writeText(link)
+      setRecordCopyHint(t('bitableViewLinkCopied'))
+      window.setTimeout(() => setRecordCopyHint(''), 1500)
+    } catch {
+      // 静默失败：无网络/无剪贴板权限时不阻塞表格操作
+    }
+  }
+
   const duplicateSelectedRecords = (): void => {
     if (visibleSelectedIds.length === 0) return
     if (isBitableRecordCopyBlocked(doc)) return
@@ -1873,6 +1892,22 @@ export function BitableGrid({
               >
                 {t('bitableFreezeFirstColumn')}
               </Button>
+            ) : null}
+            {fileId ? (
+              <Tooltip content={t('bitableCopyViewLink')}>
+                <span className="inline-flex">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    data-testid="bitable-copy-view-link"
+                    aria-label={t('bitableCopyViewLink')}
+                    onClick={() => void copyViewLink()}
+                  >
+                    <Link2 className="mr-1 h-3.5 w-3.5" />
+                    {t('bitableCopyViewLink')}
+                  </Button>
+                </span>
+              </Tooltip>
             ) : null}
             <Tooltip content={t('bitableDeleteView')}>
               <span className="inline-flex">
