@@ -96,8 +96,9 @@ describe('F-132 POST /admin/users 请求契约自洽', () => {
     // 与 server.ts 的 setErrorHandler 同形:把 FST_ERR_VALIDATION 等 4xx 归一为
     // { code, message },否则 route 的 400 响应 schema(code:number)会序列化失败
     app.setErrorHandler((err, _request, reply) => {
-      const statusCode = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500
-      return reply.status(statusCode).send({ code: statusCode, message: err.message })
+      const e = err as { statusCode?: number; message: string }
+      const statusCode = e.statusCode && e.statusCode >= 400 ? e.statusCode : 500
+      return reply.status(statusCode).send({ code: statusCode, message: e.message })
     })
     await app.register(adminRoutes, { prefix: '/api/admin' })
     await app.ready()

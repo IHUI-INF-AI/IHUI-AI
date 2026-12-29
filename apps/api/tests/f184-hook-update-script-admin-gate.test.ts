@@ -57,7 +57,7 @@ async function patchHook(headers: Record<string, string>, payload: unknown) {
     method: 'PATCH',
     url: `${PREFIX}/hooks/${HOOK_ID}`,
     headers,
-    payload,
+    payload: payload as never,
   })
 }
 

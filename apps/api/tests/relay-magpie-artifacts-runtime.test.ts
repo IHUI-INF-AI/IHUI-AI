@@ -1392,7 +1392,7 @@ describe('artifact runtime HTTP api', () => {
   it('user.search posts to /search and gates on shared, profile scope and query length', async () => {
     const run = async (
       cfg: Record<string, unknown>,
-      fetchImpl: (...args: unknown[]) => Promise<unknown>,
+      fetchImpl: (...args: any[]) => Promise<unknown>,
     ) => {
       const win: Record<string, unknown> = { __MAGPIE_ARTIFACT__: cfg }
       const ctx = {
