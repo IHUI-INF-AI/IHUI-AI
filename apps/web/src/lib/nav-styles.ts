@@ -69,10 +69,10 @@ export const NAV_CHILD_CLASS =
  *  - justify-start 必写(2026-12-29 根治):共享 Button 基座带 justify-center,横排
  *    图标+文字的组合类若漏写这一档,tailwind-merge 不会删掉基座的 justify-center,
  *    内容会被当成一组居中(线上「新建任务」整行右移缩进即由此而来)。
- *  - [&_svg]:size-5 必写(2026-12-30 根治):共享 Button 基座还带 [&_svg]:size-4(16px),
- *    会把传进来的 h-5 w-5(20px)压成 16px;同列 Link 型导航项不受基座影响仍是 20px,
- *    于是「新建任务 / AI总管」图标比下面三个入口小一圈、文字跟着左移 4px。补 size-5
- *    覆盖后五枚入口与下方全部导航项图标同为 20px、文字起点 x=48 逐像素一致。
+ *  - [&_svg]:size-5 必写(2026-12-30 根治):五枚快捷入口现已全部走共享 Button 基座
+ *    (动作型直接 <Button>,跳转型 <Button asChild><Link/></Button>),基座自带
+ *    [&_svg]:size-4(16px) 会把 h-5 w-5(20px)压成 16px;统一补 size-5 覆盖后五枚入口
+ *    与下方全部导航项图标同为 20px、文字起点 x=48 逐像素一致,不再依赖「哪枚没走 Button 基座」的巧合。
  */
 const BTN_NEW_CONVERSATION_CLASS =
   'flex h-9 min-w-0 w-full items-center justify-start gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)] [&_svg]:size-5'
