@@ -6322,6 +6322,17 @@
     "speak": "朗读",
     "stopSpeak": "停止朗读"
   },
+  "masterEval": {
+    "title": "总管评测效能",
+    "loading": "正在读取评测结果",
+    "unavailable": "评测结果没取回来，稍后再看",
+    "empty": "还没跑过评测",
+    "score": "通过 {passed} / {total}",
+    "passRate": "通过率 {rate}",
+    "avgDuration": "平均耗时 {seconds} 秒",
+    "endedAt": "{time} 跑完",
+    "infraErrors": "环境问题 {count} 条"
+  },
   "masterHealth": {
     "title": "全员体检",
     "refresh": "刷新",

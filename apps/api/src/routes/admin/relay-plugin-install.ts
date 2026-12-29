@@ -118,18 +118,27 @@ const adminRelayPluginInstallRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
-  server.post('/admin/relay/plugin-market/options', async (request, reply) => {
-    const parsed = optionsSchema.safeParse(request.body ?? {})
-    if (!parsed.success) {
-      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-    }
-    try {
-      const saved = await setPluginOptions(parsed.data.name, parsed.data.options)
-      return reply.send(success({ ...saved, items: await listInstalledPlugins() }))
-    } catch (e) {
-      return reply.status(400).send(error(400, e instanceof Error ? e.message : '插件配置保存失败'))
-    }
-  })
+  // 请求体是插件自由文本配置（提示词正文天然含引号/分号/SQL 示例），不是数据库查询；
+  // 走 sqli-guard 会把正常预设保存误拦成 400「请求包含不合法字符」。
+  server.post(
+    '/admin/relay/plugin-market/options',
+    { config: { sqliGuard: { enabled: false } } },
+    async (request, reply) => {
+      const parsed = optionsSchema.safeParse(request.body ?? {})
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+      }
+      try {
+        const saved = await setPluginOptions(parsed.data.name, parsed.data.options)
+        // 配置页只需要保存结果；?light=1 省掉重扫插件目录，避免保存按钮干等。
+        const light = (request.query as { light?: string } | undefined)?.light === '1'
+        if (light) return reply.send(success({ ...saved }))
+        return reply.send(success({ ...saved, items: await listInstalledPlugins() }))
+      } catch (e) {
+        return reply.status(400).send(error(400, e instanceof Error ? e.message : '插件配置保存失败'))
+      }
+    },
+  )
 }
 
 export default adminRelayPluginInstallRoutes

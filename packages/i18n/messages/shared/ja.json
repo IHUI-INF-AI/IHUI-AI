@@ -6322,6 +6322,17 @@
     "speak": "読み上げ",
     "stopSpeak": "読み上げを停止"
   },
+  "masterEval": {
+    "title": "マスター評価パフォーマンス",
+    "loading": "評価結果を読み込み中",
+    "unavailable": "評価結果を取得できませんでした。後でもう一度お試しください",
+    "empty": "まだ評価を実行していません",
+    "score": "合格 {passed} / {total}",
+    "passRate": "合格率 {rate}",
+    "avgDuration": "平均 {seconds} 秒",
+    "endedAt": "{time} に完了",
+    "infraErrors": "環境エラー {count} 件"
+  },
   "masterHealth": {
     "title": "全エージェント健康診断",
     "refresh": "更新",
