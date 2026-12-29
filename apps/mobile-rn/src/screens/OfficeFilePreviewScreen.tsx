@@ -49,6 +49,7 @@ import {
   addBitableView,
   bitableTableToCsv,
   duplicateBitableRecords,
+  duplicateBitableView,
   isBitableComputedField,
   isBitableSystemField,
   parseBitable,
@@ -1026,6 +1027,23 @@ export function OfficeFilePreviewScreen() {
                   )
                 }}
               />
+              <Text
+                className="text-xs text-primary"
+                onPress={() => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  const nextIndex = activeTable.views.length
+                  setBitable((current) =>
+                    current
+                      ? duplicateBitableView(current, activeTable.id, activeView.id)
+                      : current,
+                  )
+                  setViewIndex(nextIndex)
+                }}
+              >
+                复制视图
+              </Text>
               {activeTable.views.length > 1 ? (
                 <Button
                   variant="bare"
