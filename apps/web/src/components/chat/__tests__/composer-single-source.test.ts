@@ -73,7 +73,7 @@ describe('AI 对话输入框组件样式唯一真相源', () => {
       expect(src).not.toMatch(
         /data-testid="(?:send-button|stop-button|master-composer-send|master-composer-stop)"/,
       )
-      expect(src).not.toMatch(/<Button[^>]*size="icon-3xs"[^>]*>\s*<(?:Send|Square)\b/)
+      expect(src).not.toMatch(/<Button[^>]*size="icon-xs"[^>]*>\s*<(?:Send|Square)\b/)
       expect(src).not.toContain('<Textarea')
     }
   })
@@ -103,8 +103,8 @@ describe('AI 对话输入框组件样式唯一真相源', () => {
     const frame = files.find((f) => f.rel === FRAME)?.src ?? ''
     expect((frame.match(/<LaserHaloRing/g) ?? []).length).toBe(2)
     expect(frame).toContain('<LaserHaloRing active={isStreaming} />')
-    expect(frame).toMatch(/size="icon-3xs"[\s\S]{0,600}<LaserHaloRing active \/>/)
-    expect(frame).toContain('size="icon-3xs"')
+    expect(frame).toMatch(/size="icon-xs"[\s\S]{0,600}<LaserHaloRing active \/>/)
+    expect(frame).toContain('size="icon-xs"')
     expect(frame).toContain('ihui-send-action')
     expect(frame).toContain("sendTestId = 'send-button'")
     expect(frame).toContain("stopTestId = 'stop-button'")

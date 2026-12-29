@@ -82,7 +82,7 @@ function buttonTagByTestId(testId: string): string {
 }
 
 const ACTION_TIERS = [
-  { id: 'workspace-context-attach', size: 'icon-sm', icon: 'h-4 w-4' },
+  { id: 'workspace-context-attach', size: 'icon', icon: 'h-4 w-4' },
   { id: 'stop-button', size: 'icon-xs', icon: null },
   { id: 'send-button', size: 'icon-xs', icon: null },
 ] as const

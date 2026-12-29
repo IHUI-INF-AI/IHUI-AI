@@ -121,7 +121,7 @@ describe('接线面:主对话与总管共用唯一输入框组件 + 单源动画
       expect(face).not.toContain('ai-input-shell flex flex-col')
       expect(face).not.toContain('ai-input-toolbar flex min-w-0')
       expect(face).not.toMatch(/data-testid="(?:send-button|stop-button|master-composer-send|master-composer-stop)"/)
-      expect(face).not.toMatch(/<Button[^>]*size="icon-3xs"[^>]*>\s*<(?:Send|Square)\b/)
+      expect(face).not.toMatch(/<Button[^>]*size="icon-xs"[^>]*>\s*<(?:Send|Square)\b/)
     }
   })
 
