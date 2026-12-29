@@ -18,15 +18,15 @@ import {
   Minus,
   Pencil,
   Plus,
-  Table2,
+  Share2,
   Trash2,
   Upload,
   X,
   Zap,
 } from 'lucide-react'
-import { Button, Input, NativeSelect, SearchInput, ShareGlyph, Textarea } from '@ihui/ui-react'
+import { Button, Input, NativeSelect, SearchInput, Textarea } from '@ihui/ui-react'
 import { CHART_PALETTE } from '@ihui/design-tokens'
-import { ChevronDown, Eye } from '@/components/icons/lucide-safe'
+import { Eye } from '@/components/icons/lucide-safe'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -1551,7 +1551,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                 data-testid="bitable-table-icon"
                 onClick={() => setIconPickerOpen((open) => !open)}
               >
-                <span aria-hidden>{table.icon ?? <Table2 className="h-4 w-4" />}</span>
+                <span aria-hidden>{table.icon ?? '▦'}</span>
               </Button>
               {iconPickerOpen ? (
                 <div
@@ -1559,31 +1559,28 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                   data-testid="bitable-table-icon-picker"
                 >
                   {BITABLE_TABLE_ICON_PRESETS.map((icon) => (
-                    <Button
+                    <button
                       key={icon}
                       type="button"
-                      variant="ghost"
-                      size="icon-sm"
+                      className="flex h-8 w-8 items-center justify-center rounded hover:bg-muted"
                       onClick={() => {
                         patch((current) => setBitableTableIcon(current, table.id, icon))
                         setIconPickerOpen(false)
                       }}
                     >
                       {icon}
-                    </Button>
+                    </button>
                   ))}
-                  <Button
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="px-2 text-label text-muted-foreground"
+                    className="h-8 rounded px-2 text-label text-muted-foreground hover:bg-muted"
                     onClick={() => {
                       patch((current) => setBitableTableIcon(current, table.id, ''))
                       setIconPickerOpen(false)
                     }}
                   >
                     {t('bitableClearIcon')}
-                  </Button>
+                  </button>
                 </div>
               ) : null}
             </div>
@@ -2921,9 +2918,16 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                 }
                 const updateAction = (
                   position: number,
-                  change: (action: { fieldId: string; value: string }) => {
+                  change: (action: {
+                    kind?: 'field' | 'bot'
                     fieldId: string
                     value: string
+                    message?: string
+                  }) => {
+                    kind?: 'field' | 'bot'
+                    fieldId: string
+                    value: string
+                    message?: string
                   },
                 ): void => {
                   updateRule(rule.id, {
@@ -2943,6 +2947,15 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                     actions: [
                       ...actions,
                       { fieldId: field.id, value: defaultAutomationActionValue(field) },
+                    ],
+                  })
+                }
+                const addBotAction = (): void => {
+                  if (actions.length >= BITABLE_AUTOMATION_MAX_ACTIONS) return
+                  updateRule(rule.id, {
+                    actions: [
+                      ...actions,
+                      { kind: 'bot', fieldId: '', value: '', message: '有新的动态' },
                     ],
                   })
                 }
@@ -3257,6 +3270,47 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                         </span>
                         <div className="grid gap-1">
                           {actions.map((action, actionIndex) => {
+                            if (action.kind === 'bot') {
+                              return (
+                                <div
+                                  key={`${rule.id}-action-${actionIndex}`}
+                                  className="flex flex-wrap items-center gap-1"
+                                >
+                                  <span className="text-body text-foreground">机器人通知</span>
+                                  <input
+                                    type="text"
+                                    aria-label="机器人通知文案"
+                                    data-testid={conditionTestId(
+                                      'bitable-automation-action-bot-message',
+                                      actionIndex,
+                                    )}
+                                    value={action.message ?? ''}
+                                    placeholder="通知文案"
+                                    onChange={(event) =>
+                                      updateAction(actionIndex, (current) => ({
+                                        ...current,
+                                        kind: 'bot',
+                                        message: event.target.value,
+                                      }))
+                                    }
+                                    className="h-8 w-48 rounded-md border border-line-container bg-background px-2 text-body"
+                                  />
+                                  {actions.length > 1 ? (
+                                    <Tooltip content={t('bitableAutomationRemoveAction')}>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        aria-label={`${t('bitableAutomationRemoveAction')} ${actionIndex + 1}`}
+                                        data-testid={`bitable-automation-remove-action-${index}-${actionIndex}`}
+                                        onClick={() => removeAction(actionIndex)}
+                                      >
+                                        <X className="h-3.5 w-3.5" />
+                                      </Button>
+                                    </Tooltip>
+                                  ) : null}
+                                </div>
+                              )
+                            }
                             const actionField = table.fields.find(
                               (field) => field.id === action.fieldId,
                             )
@@ -3331,6 +3385,17 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                         >
                           <Plus className="mr-1 h-3 w-3" />
                           {t('bitableAutomationAddAction')}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          data-testid={`bitable-automation-add-bot-action-${index}`}
+                          onClick={addBotAction}
+                          disabled={actions.length >= BITABLE_AUTOMATION_MAX_ACTIONS}
+                          className="justify-self-start"
+                        >
+                          <Plus className="mr-1 h-3 w-3" />
+                          添加机器人通知
                         </Button>
                       </div>
                     </div>
@@ -4733,7 +4798,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                             className="flex w-full items-center gap-1.5 text-left text-body font-medium"
                           >
                             <span className="text-label text-muted-foreground">
-                              {collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                              {collapsed ? '▸' : '▾'}
                             </span>
                             <span>{groupKey || t('bitableUngrouped')}</span>
                             <span
@@ -4826,7 +4891,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                                 disabled={isBitableRecordCopyBlocked(doc)}
                                 onClick={() => copyRecordText(record)}
                               >
-                                <ShareGlyph className="h-3.5 w-3.5" />
+                                <Share2 className="h-3.5 w-3.5" />
                               </Button>
                             </Tooltip>
                             {fileId ? (
