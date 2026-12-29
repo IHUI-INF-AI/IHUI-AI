@@ -469,57 +469,15 @@ namespace IHUIWallpaper
         private const string LocalStorageScript =
             "try{localStorage.setItem('ihui-auth',JSON.stringify({\"state\":{\"isAuthenticated\":true,\"user\":{\"id\":\"30763d9f-a4c4-4f0c-84c3-16d6b8a67c35\",\"username\":\"admin\",\"nickname\":\"系统管理员\",\"phone\":\"18643389808\",\"avatar\":\"https://www.aizhs.top/uploads/e27376d8-33eb-4f9c-8a45-7c2059d4f88f.jpeg\",\"roleId\":1,\"status\":1}},\"version\":0}));}catch(e){}";
 
-        // 壁纸模式标记与布局偏好（仅 admin 大屏）：新文档创建即给 html 写 data-wallpaper='1'（壳层适配样式
-        // 统一住在 web 端 globals.css，宿主不再注入任何布局 CSS；样式规则只在两个大屏容器实际渲染时生效，
-        // 所以这里无需判断路径，避开 document-created 阶段 location 尚为中间地址/重定向源的时序问题）；
-        // 再加首屏防闪 class；同时把左侧导航设为折叠态。
+        // 壁纸模式标记（仅 admin 大屏）：新文档创建即给 html 写 data-wallpaper='1' 与首屏防闪 class；
+        // 壳层样式归 web 端 globals.css，侧栏折叠 / AI 面板最小化 / 视图记忆 / 视图切换事件全部由页面原生代码
+        // (apps/web/src/lib/wallpaper-mode.ts + monitor panels page)接手，宿主不再注入布局 CSS 或模拟点击。
         private const string WallpaperLayoutScript =
             "(function(){function mark(){if(!document.documentElement)return false;" +
             "try{document.documentElement.setAttribute('data-wallpaper','1');" +
             "document.documentElement.classList.add('ihui-wallpaper-boot');}catch(e){}return true;}" +
             "if(!mark()&&typeof MutationObserver!=='undefined'){var o=new MutationObserver(function(){" +
-            "if(mark())o.disconnect();});o.observe(document,{childList:true,subtree:true});}})();" +
-            "try{localStorage.setItem('sidebar-collapsed','true');}catch(e){}";
-
-        // 记住上次选的大屏视图（数据大屏 wallboard / 模型成本利润大屏 pnl）：页面脚本执行前，
-        // 若已有上次选择就经 history.replaceState 把地址栏 view 改回它，宿主重启/重载后不用重新点切换。
-        // 选择同时写入 localStorage 与 .aizhs.top 域 cookie（www / fast 两个源共享），只改写带 view 的地址，
-        // 交互模式下点「监控面板」等不带 view 的地址不会被劫持。
-        private const string WallpaperViewMemoryScript =
-            "(function(){try{if(location.pathname!=='/admin/monitor/panels')return;" +
-            "var m=location.search.match(/[?&]view=([a-z0-9_-]+)/i);var cur=m?m[1]:'';" +
-            "var ck=document.cookie.match(/(?:^|;\\s*)ihui_wallpaper_view=(wallboard|pnl)/);" +
-            "var saved=ck?ck[1]:localStorage.getItem('ihui-wallpaper-view');" +
-            "if((saved==='wallboard'||saved==='pnl')&&cur&&saved!==cur){var u=new URL(location.href);" +
-            "u.searchParams.set('view',saved);history.replaceState(null,'',u.toString());}" +
-            "}catch(e){}})();";
-
-        // 导航完成后：轮询等页面水合后强制「侧边栏折叠 + AI 面板最小化」——
-        // 每拍补写折叠偏好并广播页面自有的收回信号（Sidebar 监听）；AI 面板从首帧起由
-        // html.ihui-wallpaper-boot 隐藏（避免加载时闪一下），模拟点击其关闭键后延时摘下该 class，
-        // 之后交互模式里手动重开面板不会被再藏住。只点一次。
-        private const string WallpaperCollapseScript =
-            "(function(){" +
-            "try{if(location.pathname!=='/admin/monitor/panels'||!/[?&]wallpaper=1(&|$)/.test(location.search))return;}catch(e){}" +
-            "try{if(!window.__ihuiWpViewHook){window.__ihuiWpViewHook=true;" +
-            "var remember=function(ev){var t=ev.target;while(t&&t!==document){" +
-            "if(t.tagName==='BUTTON'&&t.getAttribute&&t.getAttribute('role')==='tab'){" +
-            "var x=(t.innerText||'').trim();" +
-            "var v=x==='数据大屏'?'wallboard':(x==='成本利润'?'pnl':'');" +
-            "if(v){try{localStorage.setItem('ihui-wallpaper-view',v);}catch(e){}" +
-            "try{document.cookie='ihui_wallpaper_view='+v+'; domain=.aizhs.top; path=/; max-age=31536000; secure; samesite=lax';}catch(e){}}break;}" +
-            "t=t.parentNode;}};" +
-            "document.addEventListener('pointerdown',remember,true);" +
-            "document.addEventListener('click',remember,true);}}catch(e){}" +
-            "var n=0;function showPanel(){try{document.documentElement.classList.remove('ihui-wallpaper-boot');}catch(e){}}" +
-            "function tick(){" +
-            "var big=document.querySelector('.wb-root,.quant-live-header-aura');" +
-            "if(!big){if(++n>80){showPanel();return;}setTimeout(tick,250);return;}" +
-            "try{localStorage.setItem('sidebar-collapsed','true');}catch(e){}" +
-            "try{window.dispatchEvent(new CustomEvent('ihui:sidebar-collapse-request',{detail:true}));}catch(e){}" +
-            "var b=document.querySelector('[data-testid=\"ai-panel-close-button\"]');" +
-            "if(b){try{b.click();}catch(e){}setTimeout(showPanel,600);return;}" +
-            "if(++n>80){showPanel();return;}setTimeout(tick,250);}tick();})();";
+            "if(mark())o.disconnect();});o.observe(document,{childList:true,subtree:true});}})();";
 
         public HostForm()
         {
@@ -607,10 +565,8 @@ namespace IHUIWallpaper
 
                     // 2) 登录快照（每次文档创建时写入 localStorage）
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(LocalStorageScript);
-                    // 3) 壁纸模式标记 + 侧边栏默认折叠（每次文档创建时先于页面脚本写入；壳层样式归 web 端 globals.css）
+                    // 3) 壁纸模式标记（每次文档创建时先于页面脚本写入；壳层样式/交互均归 web 端原生壁纸模式）
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(WallpaperLayoutScript);
-                    // 4) 记住上次选择的大屏视图（数据大屏 / 模型成本利润大屏）
-                    await core.AddScriptToExecuteOnDocumentCreatedAsync(WallpaperViewMemoryScript);
                 }
                 else
                 {
@@ -649,7 +605,6 @@ namespace IHUIWallpaper
                                 }
                                 return;
                             }
-                            core.ExecuteScriptAsync(WallpaperCollapseScript);
                         }
                         catch (Exception ex) { Program.Log("layout script error: " + ex.Message); }
                     }
@@ -709,7 +664,7 @@ namespace IHUIWallpaper
             Program.Log("toggle interactive=" + _interactive);
         }
 
-        // Ctrl+Alt+V / --switch-view：在两个大屏视图间切换（直接驱动页面自带 TabsTrigger，需完整指针事件序列）
+        // Ctrl+Alt+V / --switch-view：在两个大屏视图间切换（只派发语义事件，由页面原生壁纸模式监听并切换/记忆视图）
         internal void SwitchView()
         {
             if (!Cfg.InjectToken) return;
@@ -718,12 +673,7 @@ namespace IHUIWallpaper
                 var core = _webView.CoreWebView2;
                 if (core == null) return;
                 core.ExecuteScriptAsync(
-                    "(function(){try{var m=location.search.match(/[?&]view=([a-z0-9_-]+)/i);var cur=m?m[1]:'';" +
-                    "var want=cur==='pnl'?'数据大屏':'成本利润';" +
-                    "var b=[].slice.call(document.querySelectorAll('[role=tablist] button')).filter(function(x){return (x.innerText||'').trim()===want})[0];" +
-                    "if(!b)return 'no-tab';" +
-                    "['pointerdown','mousedown','pointerup','mouseup','click'].forEach(function(t){b.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true,view:window}));});" +
-                    "return 'ok-'+want;}catch(e){return 'err';}})()");
+                    "window.dispatchEvent(new CustomEvent('ihui:wallpaper-switch-view'))");
                 Program.Log("switch view requested");
             }
             catch (Exception ex) { Program.Log("switch view error: " + ex.Message); }

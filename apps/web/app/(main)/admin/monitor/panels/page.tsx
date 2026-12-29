@@ -26,6 +26,17 @@ import { Tooltip } from '@/components/feedback'
 import { PageContainer } from '@/components/common/PageContainer'
 import { Button, Tabs, TabsContent, TabsList, TabsTrigger, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import {
+  clearWallpaperBoot,
+  isWallpaperMode,
+  isWallpaperMonitorView,
+  markWallpaperMode,
+  readSavedWallpaperView,
+  WALLPAPER_SWITCH_VIEW_EVENT,
+  writeSavedWallpaperView,
+} from '@/lib/wallpaper-mode'
+import { requestSidebarCollapsed, writeSidebarCollapsed } from '@/lib/sidebar-preference'
+import { useAiPanelStore } from '@/stores/ai-panel'
 import type { NativeDashboard } from './dashboard-config.generated'
 import { rkey, materializeExpr, stepFor, DashboardGrid } from './panel-render'
 import { localizeMonitorLabel } from './monitor-label'
@@ -91,13 +102,15 @@ const TRIGGER_CLS =
  * trigger 的 `aria-controls` 都指向不存在的 id、整页没有 `role=tabpanel`(仓里其它页如
  * `app/(main)/agent-runtime/page.tsx` 都是"根包 List + Content"的写法)。
  */
-function MonitorViewSwitch() {
+function MonitorViewSwitch({ hidePanels }: { hidePanels: boolean }) {
   const translate = useTranslations('admin.monitorPanels')
   return (
     <TabsList className="h-9 shrink-0">
-      <TabsTrigger value="panels" className={TRIGGER_CLS}>
-        {translate('viewPanels')}
-      </TabsTrigger>
+      {!hidePanels && (
+        <TabsTrigger value="panels" data-monitor-tab="panels" className={TRIGGER_CLS}>
+          {translate('viewPanels')}
+        </TabsTrigger>
+      )}
       <TabsTrigger value="wallboard" className={TRIGGER_CLS}>
         {translate('viewWallboard')}
       </TabsTrigger>
@@ -108,28 +121,95 @@ function MonitorViewSwitch() {
   )
 }
 
+/**
+ * 壁纸模式交互统一走页面原生状态：一次页面加载内只收一次侧边栏与 AI 面板，
+ * 用户之后在交互窗口里手动重开不会被反复收起；同时负责在 AI 面板收起后摘下首屏防闪 class。
+ */
+function WallpaperModeBridge({ active }: { active: boolean }) {
+  React.useEffect(() => {
+    if (!active) return
+    writeSidebarCollapsed(true)
+    requestSidebarCollapsed(true)
+    let done = false
+    let hardTimer = 0
+    let unsubscribe = () => {}
+    const finish = () => {
+      if (done) return
+      done = true
+      window.clearTimeout(hardTimer)
+      unsubscribe()
+      clearWallpaperBoot()
+    }
+    const tryClose = () => {
+      const state = useAiPanelStore.getState()
+      if (!state.open) return
+      state.closePanel()
+      finish()
+    }
+    unsubscribe = useAiPanelStore.subscribe(tryClose)
+    hardTimer = window.setTimeout(finish, 1500)
+    tryClose()
+    return () => {
+      done = true
+      window.clearTimeout(hardTimer)
+      unsubscribe()
+    }
+  }, [active])
+  return null
+}
+
 export default function MonitorPanelsPage() {
   const [view, setView] = React.useState<MonitorView>('panels')
+  const [wallpaperMode, setWallpaperMode] = React.useState(false)
 
   React.useEffect(() => {
-    const v = new URLSearchParams(window.location.search).get('view')
-    if (v === 'wallboard' || v === 'pnl') {
-      setView(v)
+    const active = isWallpaperMode()
+    setWallpaperMode(active)
+    if (active) markWallpaperMode()
+    const params = new URLSearchParams(window.location.search)
+    const v = params.get('view')
+    if (!isWallpaperMonitorView(v)) return
+    if (active) {
+      const saved = readSavedWallpaperView()
+      if (saved && saved !== v) {
+        const url = new URL(window.location.href)
+        url.searchParams.set('view', saved)
+        window.history.replaceState(null, '', url.toString())
+        setView(saved)
+        return
+      }
     }
+    setView(v)
   }, [])
 
-  const switchView = (next: MonitorView) => {
+  const switchView = React.useCallback((next: MonitorView) => {
     setView(next)
     const url = new URL(window.location.href)
-    if (next === 'wallboard' || next === 'pnl') url.searchParams.set('view', next)
-    else url.searchParams.delete('view')
+    if (isWallpaperMonitorView(next)) {
+      url.searchParams.set('view', next)
+      if (isWallpaperMode()) writeSavedWallpaperView(next)
+    } else {
+      url.searchParams.delete('view')
+    }
     window.history.replaceState(null, '', url.toString())
-  }
+  }, [])
 
-  const headerExtra = <MonitorViewSwitch />
+  // 宿主全局热键 / --switch-view 只派发语义事件，由页面原生切换（不再依赖按钮文案/模拟点击）
+  React.useEffect(() => {
+    if (!wallpaperMode) return
+    const onSwitchView = () => {
+      const current = new URLSearchParams(window.location.search).get('view')
+      switchView(current === 'pnl' ? 'wallboard' : 'pnl')
+    }
+    window.addEventListener(WALLPAPER_SWITCH_VIEW_EVENT, onSwitchView)
+    return () => window.removeEventListener(WALLPAPER_SWITCH_VIEW_EVENT, onSwitchView)
+  }, [wallpaperMode, switchView])
+
+  const headerExtra = <MonitorViewSwitch hidePanels={wallpaperMode && view !== 'panels'} />
 
   return (
     <PageContainer padded={false} className="flex min-h-0 flex-1 flex-col">
+      <WallpaperModeBridge active={wallpaperMode} />
       <Tabs
         value={view}
         onValueChange={(v) => switchView(v as MonitorView)}
