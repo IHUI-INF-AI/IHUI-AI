@@ -688,17 +688,18 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                     {dropdownTab === 'favorites' && onRemoveFavorite && (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <button
-                            type="button"
+                          <Button
+                            variant="icon-muted"
+                            size="icon-3xs"
                             onClick={(e) => {
                               e.stopPropagation()
                               onRemoveFavorite(item.url)
                             }}
-                            className="shrink-0 rounded-md p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
+                            className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                             aria-label={labels.removeFavorite}
                           >
                             <X className="h-3 w-3" />
-                          </button>
+                          </Button>
                         </TooltipTrigger>
                         <TooltipContent>{labels.removeFavorite}</TooltipContent>
                       </Tooltip>
@@ -706,17 +707,18 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                     {dropdownTab === 'history' && onRemoveHistory && (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <button
-                            type="button"
+                          <Button
+                            variant="icon-muted"
+                            size="icon-3xs"
                             onClick={(e) => {
                               e.stopPropagation()
                               onRemoveHistory(item.url)
                             }}
-                            className="shrink-0 rounded-md p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
+                            className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                             aria-label={labels.removeHistory}
                           >
                             <X className="h-3 w-3" />
-                          </button>
+                          </Button>
                         </TooltipTrigger>
                         <TooltipContent>{labels.removeHistory}</TooltipContent>
                       </Tooltip>

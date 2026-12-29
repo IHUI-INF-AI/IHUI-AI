@@ -530,14 +530,15 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
                 )}
                 <div className="mt-0.5 text-muted-foreground">{formatSize(item.size)}</div>
               </div>
-              <button
-                type="button"
+              <Button
+                variant="icon-muted"
+                size="icon-3xs"
                 onClick={() => handleRemoveItem(item.key)}
                 aria-label={labels.removeItemAriaLabel}
-                className="shrink-0 text-muted-foreground transition-colors hover:text-destructive"
+                className="shrink-0"
               >
                 <X className="h-3 w-3" />
-              </button>
+              </Button>
             </li>
           ))}
           {hasUploading && (
