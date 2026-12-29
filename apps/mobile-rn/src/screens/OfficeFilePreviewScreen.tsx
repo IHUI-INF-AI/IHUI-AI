@@ -341,8 +341,14 @@ export function OfficeFilePreviewScreen() {
     try {
       const exportRows = queryBitableRecords(activeTable, activeView, '', bitable ?? undefined)
       const csv = bitableTableToCsv(activeTable, exportRows, bitable ?? undefined)
+      const fileName = `${(activeTable.name || 'table').replace(/[\\/:*?"<>|]/g, '_')}.csv`
+      const dir = FileSystem.cacheDirectory
+      const uri = dir ? `${dir}${fileName}` : ''
+      if (uri) {
+        await FileSystem.writeAsStringAsync(uri, csv, { encoding: FileSystem.EncodingType.UTF8 })
+      }
       const outcome = await share(
-        { title: `${activeTable.name}.csv`, text: csv },
+        { title: fileName, text: csv, ...(uri ? { fileUri: uri } : {}) },
         { channel: 'system' },
       )
       if (outcome === 'failed') setSaveError('导出失败')
