@@ -63,6 +63,7 @@ function formatBitableCell(value: unknown): string {
   return ''
 }
 import NavBar from '../components/NavBar'
+import { OfficeFileMembersPanel } from '../components/OfficeFileMembersPanel'
 import { NavChrome } from '../components/NavChrome'
 
 type OfficeFilePreviewParams = {
@@ -80,6 +81,7 @@ export function OfficeFilePreviewScreen() {
   const { fileId, name } = route.params
   const [status, setStatus] = useState<'loading' | 'error' | 'done'>('loading')
   const [error, setError] = useState('')
+  const [showMembers, setShowMembers] = useState(false)
   const [mindnote, setMindnote] = useState<MindNoteDoc | null>(null)
   const [board, setBoard] = useState<BoardDoc | null>(null)
   const [bitable, setBitable] = useState<BitableDoc | null>(null)
@@ -203,6 +205,13 @@ export function OfficeFilePreviewScreen() {
       <NavChrome>
         <NavBar title={name} />
       </NavChrome>
+
+      <View className="flex-row justify-end px-4 pt-2">
+        <Text className="text-xs text-primary" onPress={() => setShowMembers((v) => !v)}>
+          {showMembers ? '收起协作成员' : '协作成员'}
+        </Text>
+      </View>
+      {showMembers ? <OfficeFileMembersPanel fileId={fileId} /> : null}
 
       {status === 'loading' ? (
         <View className="flex-1 items-center justify-center" testID="office-file-loading">
