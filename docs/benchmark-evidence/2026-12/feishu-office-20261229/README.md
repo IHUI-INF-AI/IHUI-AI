@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-30 共 99 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-30 共 100 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -133,6 +133,7 @@
 | 23 | 知识库「清空回收站」 | 飞书知识库回收站支持清空（永久删除已删除页面） | **第九十七轮已补**：API `DELETE /api/wiki/spaces/:spaceId/trash`（仅创建者，硬删已软删页面并连带清理其历史版本，返回删除数量）；api-client `emptyWikiTrash`；Web 知识库回收站面板新增「回收站共 N 篇 + 清空回收站」按钮（`wiki-empty-trash`，危险确认框）；RN 知识库屏同批新增清空回收站入口（确认后调用）；Web+RN 同批 | 已做 |
 | 24 | 多维表格「复制字段」 | 飞书多维表格支持复制字段（字段副本含类型配置与同列数据） | **第九十八轮已补**：共享模型 `duplicateBitableField`——副本紧随原字段插入，名称自动去重（`X 副本` / `X 副本 2`），选项数组独立拷贝，逐条复制对应单元格值（数组值独立拷贝），同步维护视图 `fieldOrder`，剥离反向关联映射；网格可编辑表头新增复制字段按钮（`bitable-duplicate-field-{fieldId}`）；五语 1 键 | 已做 |
 | 25 | 编辑器交互：保存快捷键与操作可发现性 | 飞书文档/表格/演示编辑器支持快捷键保存，并在工具提示与效率指南（`guide.shortcuts`）展示撤销/重做/查找等快捷键 | **第九十九轮已补**：文档/表格/幻灯片三编辑器统一新增 Ctrl/Cmd+S 保存快捷键（阻止浏览器默认保存行为）；撤销/重做（表格含查找）按钮提示追加对应快捷键（Ctrl+Z / Ctrl+Y / Ctrl+F）；表格未保存变更计数改为与幻灯片一致的圆角浅底徽标（`bg-primary/10` + 徽标字号）；三端面板测试补齐保存快捷键断言 | 已做 |
+| 26 | 工具条分隔线与查找面板聚焦/Esc 交互 | 飞书编辑器工具条以细分隔线分组按钮，查找面板打开即聚焦输入框、Esc 关闭 | **第一百轮已补**：文档与表格查找/替换输入框支持 Esc 关闭查找面板，文档打开查找自动聚焦查找框、表格查找框挂载即聚焦（`focusOnMount`）；表格 6 处、幻灯片 9 处工具条分隔符由不可见空 span 改为 1px 细分隔线（`w-px shrink-0 bg-line-container` + `aria-hidden`）；测试补齐断言 | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -815,6 +816,14 @@
 - `apps/web/src/components/media/xlsx-edit-panel.tsx`：根容器新增 `onKeyDown` 处理 Ctrl/Cmd+S 调用保存（网格内快捷键仍由原处理函数负责）；撤销/重做/查找按钮提示追加 `Ctrl+Z` / `Ctrl+Y` / `Ctrl+F`；未保存变更计数（`xlsx-edit-changed`）改为与幻灯片一致的圆角浅底徽标样式（`ml-2 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground`）
 - 测试：`doc-edit-panel.test.tsx`「支持撤销与重做正文和页面设置修改，并支持快捷键」与 `pptx-edit-panel.test.tsx`「支持撤销与重做幻灯片结构及文本修改，并支持快捷键」末尾追加 Ctrl+S 断言（onSaved 收到 1 次保存回调）；`xlsx-edit-panel.test.tsx` 新增「Ctrl+S 快捷键触发保存编辑稿」用例（插入透视表后对表格按 Ctrl+S 触发下载，文件 5/5 通过）
 - 检查：三编辑器与三测试文件 Prettier 通过；三编辑器 ESLint 0 error（仅保留存量 `react-hooks/exhaustive-deps` warning）
+
+### 第一百轮落地（2026-12-30 追加）：工具条可见分隔线与查找面板聚焦/Esc 交互
+
+- `apps/web/src/components/media/doc-edit-panel.tsx`：查找输入框挂 `findInputRef`，查找面板打开时用 effect 自动聚焦（不用被 jsx-a11y 禁用的 `autoFocus` 属性）；查找框与替换框按 Esc 关闭查找面板
+- `apps/web/src/components/media/xlsx-edit-panel.tsx`：查找 `SearchInput` 开启 `focusOnMount`，Enter 查找下一处、Esc 关闭查找面板，替换输入框 Esc 同样关闭；6 处不可见空 span 分隔符统一改为 `w-px shrink-0 bg-line-container` 并加 `aria-hidden="true"`
+- `apps/web/src/components/media/pptx-edit-panel.tsx`：9 处不可见空 span 分隔符统一改为 `w-px shrink-0 bg-line-container` 并加 `aria-hidden="true"`（与画布工具条既有分隔线写法一致）
+- 测试：`doc-edit-panel.test.tsx` 查找替换用例补自动聚焦与 Esc 关闭断言；`xlsx-edit-panel.test.tsx` 新增「查找面板自动聚焦输入框并支持 Esc 关闭」用例（文件 6/6 通过）
+- 检查：改动文件 Prettier 通过、ESLint 0 error（仅存量 warning）
 
 ## 七、复现方式
 
