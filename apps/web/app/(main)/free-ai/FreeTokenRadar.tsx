@@ -51,7 +51,7 @@ import { cn } from '@/lib/utils'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { FreeTokenClaimDialog } from './FreeTokenClaimDialog'
-import { Loading, Button, Textarea } from '@ihui/ui-react'
+import { Input, Loading, Button, Textarea } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { formatYuanFromCents as fmtYuan } from './format'
 import { createDateFormatter } from '@/lib/date-format'
@@ -443,20 +443,20 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
           <div className="text-label font-medium">{t('radarReportTitle')}</div>
           <p className="mt-0.5 text-size-badge text-muted-foreground">{t('radarReportDesc')}</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_14rem]">
-            <input
+            <Input
               value={reportUrl}
               onChange={(e) => setReportUrl(e.target.value)}
               placeholder={t('radarReportUrlPlaceholder')}
               aria-label={t('radarReportUrlPlaceholder')}
-              className="rounded-md bg-background px-2.5 py-1.5 text-label outline-none"
+              className="h-auto rounded-md border-0 bg-background px-2.5 py-1.5 text-label shadow-none outline-none"
               required
             />
-            <input
+            <Input
               value={reportProvider}
               onChange={(e) => setReportProvider(e.target.value)}
               placeholder={t('radarReportProviderPlaceholder')}
               aria-label={t('radarReportProviderPlaceholder')}
-              className="rounded-md bg-background px-2.5 py-1.5 text-label outline-none"
+              className="h-auto rounded-md border-0 bg-background px-2.5 py-1.5 text-label shadow-none outline-none"
             />
           </div>
           <Textarea

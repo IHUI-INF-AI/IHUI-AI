@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { Plus, FileDown } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Input, Button } from '@ihui/ui-react'
 import { rowsOf } from '@/lib/api-rows'
 import {
   api,
@@ -305,8 +305,8 @@ export function PayoutTab() {
         title={t('payoutTitle')}
         actions={
           <div className="flex items-end gap-1">
-            <input
-              className={`${field} w-32`}
+            <Input
+              className={`${field} w-32 h-auto`}
               placeholder={t('periodMonth')}
               value={periodMonth}
               onChange={(e) => setPeriodMonth(e.target.value)}

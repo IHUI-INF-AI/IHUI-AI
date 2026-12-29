@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Printer, RefreshCw } from 'lucide-react'
 import {
+  Input,
   Loading,
   Button,
   Dialog,
@@ -73,7 +74,7 @@ interface OfficePrintDialogProps {
 }
 
 const SELECT_CLASS =
-  'h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus-visible:ring-2 focus-visible:ring-line-selected'
+  'h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground shadow-none outline-none focus-visible:ring-2 focus-visible:ring-line-selected'
 
 function kindTitle(kind: OfficePrintSource['kind'], t: (key: string) => string): string {
   switch (kind) {
@@ -509,7 +510,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
             {pageRangeMode === 'custom' ? (
               <label className="flex flex-col gap-1">
                 <span className="text-muted-foreground">{t('pagesToPrint')}</span>
-                <input
+                <Input
                   className={SELECT_CLASS}
                   value={pageRangeText}
                   disabled={busyAny}
@@ -586,7 +587,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               <div className="grid gap-2">
                 <label className="flex flex-col gap-1">
                   <span className="text-muted-foreground">{t('printRange')}</span>
-                  <input
+                  <Input
                     className={SELECT_CLASS}
                     value={sheetOptions.printRange ?? ''}
                     disabled={busyAny}
@@ -614,7 +615,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                   checked={sheetOptions.showSheetTitle !== false}
                   disabled={busyAny}
                   onChange={(checked) => updateSheet('showSheetTitle', checked)}
-                    data-testid="office-print-sheet-title"
+                  data-testid="office-print-sheet-title"
                   label={t('showSheetTitle')}
                 />
                 <label className="inline-flex items-center gap-1.5">
@@ -639,7 +640,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               <div className="grid gap-2">
                 <label className="flex flex-col gap-1">
                   <span className="text-muted-foreground">{t('header')}</span>
-                  <input
+                  <Input
                     className={SELECT_CLASS}
                     value={sheetOptions.header}
                     disabled={busyAny}
@@ -649,7 +650,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 </label>
                 <label className="flex flex-col gap-1">
                   <span className="text-muted-foreground">{t('footer')}</span>
-                  <input
+                  <Input
                     className={SELECT_CLASS}
                     value={sheetOptions.footer}
                     disabled={busyAny}

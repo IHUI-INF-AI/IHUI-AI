@@ -21,7 +21,7 @@ import { toast } from '@/components/common/Toaster'
 import { AlertTriangle, Download, RefreshCw, ShieldCheck } from 'lucide-react'
 import { ExternalLink } from '@/components/icons/lucide-safe'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Input, Button, NativeSelect } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { apiOrThrow as api } from '@/lib/api'
 import { openEmbeddedBrowser } from '@/lib/tauri-bridge'
@@ -1247,8 +1247,8 @@ export function UnitOfficialPanel({
           </label>
           <label className="text-label">
             解除劳动合同情况说明（单位辞退时必填）
-            <input
-              className={`${field} mt-1 h-8 min-w-72`}
+            <Input
+              className={`${field} mt-1 h-8 min-w-72 shadow-none`}
               value={stopNote}
               maxLength={200}
               onChange={(e) => setStopNote(e.target.value)}

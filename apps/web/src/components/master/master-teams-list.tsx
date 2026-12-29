@@ -6,7 +6,7 @@
 
 import { ChevronRight, Plus, RefreshCw, Sparkles, Users } from 'lucide-react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
-import { Button } from '@ihui/ui-react'
+import { Input, Button } from '@ihui/ui-react'
 import { buildTeamOverview, formatTeamTime } from './master-teams-model'
 import type { MasterTeamsController } from './use-master-teams'
 
@@ -43,7 +43,7 @@ export function MasterTeamsList({
 
       <div className="shrink-0 px-4 pb-2 sm:px-6">
         <div className="flex gap-2">
-          <input
+          <Input
             value={name}
             onChange={(event) => setName(event.target.value)}
             onKeyDown={(event) => {
@@ -52,7 +52,7 @@ export function MasterTeamsList({
             placeholder={t('teamsNewPlaceholder')}
             aria-label={t('teamsNewAria')}
             maxLength={128}
-            className="h-9 min-w-0 flex-1 rounded-md border border-line-container bg-master-surface px-3 text-size-label text-master-ink outline-none transition placeholder:text-master-ink-faint focus:border-line-focus"
+            className="h-9 min-w-0 flex-1 rounded-md border border-line-container bg-master-surface px-3 text-size-label text-master-ink shadow-none outline-none transition placeholder:text-master-ink-faint focus:border-line-focus"
           />
           <Button
             type="button"

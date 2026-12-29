@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { RefreshCw, Upload, CalendarCheck2 } from 'lucide-react'
 
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Input, Button, NativeSelect } from '@ihui/ui-react'
 import { api, FIN_RESOURCE, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -157,7 +157,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <NativeSelect
-          className={field}
+          className={`${field} shadow-none`}
           value={ledgerId}
           onChange={(e) => setLedgerId(e.target.value)}
         >
@@ -168,7 +168,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
             </option>
           ))}
         </NativeSelect>
-        <input
+        <Input
           className={field}
           placeholder={t('periodPlaceholder')}
           value={p}

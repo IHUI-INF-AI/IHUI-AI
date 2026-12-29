@@ -5,7 +5,7 @@
 
 import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Loading, Button } from '@ihui/ui-react'
+import { Input, Loading, Button } from '@ihui/ui-react'
 
 export interface PluginSearchApiView {
   key: string
@@ -48,10 +48,19 @@ interface Props {
   onTest: () => void
 }
 
-export function PluginSearchRow({ api, draft, rows, busy, onDraft, onConfigure, onRemove, onTest }: Props) {
+export function PluginSearchRow({
+  api,
+  draft,
+  rows,
+  busy,
+  onDraft,
+  onConfigure,
+  onRemove,
+  onTest,
+}: Props) {
   const t = useTranslations('admin.pluginSearchRow')
   const inputClass =
-    'rounded-md bg-background px-2 py-1 text-label outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus'
+    'rounded-md border-0 bg-background px-2 py-1 text-label shadow-none outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus'
   return (
     <div className="space-y-2 rounded-md bg-muted/40 p-2 text-label">
       <div className="flex flex-wrap items-center gap-2">
@@ -68,23 +77,35 @@ export function PluginSearchRow({ api, draft, rows, busy, onDraft, onConfigure, 
         </span>
         {api.keyOptional ? <span className="text-muted-foreground">{t('keyOptional')}</span> : null}
         {api.urlMode ? <span className="text-muted-foreground">{t('urlRequired')}</span> : null}
-        {api.auth ? <span className="text-muted-foreground">{t('authUsing', { auth: api.auth })}</span> : null}
-        {api.hasKey ? <span className="text-muted-foreground">{api.keyCount > 1 ? t('keySavedCount', { count: api.keyCount }) : t('keySaved')}</span> : null}
+        {api.auth ? (
+          <span className="text-muted-foreground">{t('authUsing', { auth: api.auth })}</span>
+        ) : null}
+        {api.hasKey ? (
+          <span className="text-muted-foreground">
+            {api.keyCount > 1 ? t('keySavedCount', { count: api.keyCount }) : t('keySaved')}
+          </span>
+        ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {!api.urlMode && !api.auth ? (
-          <input
+          <Input
             type="password"
             autoComplete="off"
             aria-label={t('apiKeyAria', { name: api.name })}
-            placeholder={api.hasKey ? t('keyPlaceholderSaved') : api.keyOptional ? t('keyPlaceholderOptional') : t('keyPlaceholderInput')}
+            placeholder={
+              api.hasKey
+                ? t('keyPlaceholderSaved')
+                : api.keyOptional
+                  ? t('keyPlaceholderOptional')
+                  : t('keyPlaceholderInput')
+            }
             value={draft.key}
             onChange={(e) => onDraft({ key: e.target.value })}
             className={`min-w-[180px] ${inputClass}`}
           />
         ) : null}
         {api.urlMode ? (
-          <input
+          <Input
             type="url"
             aria-label={t('urlAria', { name: api.name })}
             placeholder="https://searx.example"
@@ -95,25 +116,41 @@ export function PluginSearchRow({ api, draft, rows, busy, onDraft, onConfigure, 
         ) : null}
         <Button
           size="sm"
-          onClick={() => onConfigure({ enabled: true, key: draft.key.trim() || undefined, url: draft.url.trim() })}
+          onClick={() =>
+            onConfigure({
+              enabled: true,
+              key: draft.key.trim() || undefined,
+              url: draft.url.trim(),
+            })
+          }
           disabled={busy}
         >
           {t('saveEnable')}
         </Button>
-        <Button size="sm" variant="outline" onClick={() => onConfigure({ enabled: !api.enabled })} disabled={busy}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => onConfigure({ enabled: !api.enabled })}
+          disabled={busy}
+        >
           {api.enabled ? t('disable') : t('enable')}
         </Button>
         <Button size="sm" variant="outline" onClick={onRemove} disabled={busy || !api.configured}>
           {t('removeConfig')}
         </Button>
         {api.keysUrl ? (
-          <a href={api.keysUrl} target="_blank" rel="noreferrer" className="text-label text-muted-foreground underline">
+          <a
+            href={api.keysUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="text-label text-muted-foreground underline"
+          >
             {t('getKey')}
           </a>
         ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <Input
           aria-label={t('queryAria', { name: api.name })}
           placeholder={t('queryPlaceholder')}
           value={draft.query}
@@ -121,7 +158,11 @@ export function PluginSearchRow({ api, draft, rows, busy, onDraft, onConfigure, 
           className={`min-w-[180px] ${inputClass}`}
         />
         <Button size="sm" variant="outline" onClick={onTest} disabled={busy || !draft.query.trim()}>
-          {busy ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : <Search className="h-3.5 w-3.5" aria-hidden />}
+          {busy ? (
+            <Loading iconOnly size="md" className="h-3.5 w-3.5" />
+          ) : (
+            <Search className="h-3.5 w-3.5" aria-hidden />
+          )}
           {t('test')}
         </Button>
       </div>
@@ -132,7 +173,12 @@ export function PluginSearchRow({ api, draft, rows, busy, onDraft, onConfigure, 
           ) : (
             rows.map((item, idx) => (
               <p key={`${item.url}-${idx}`} className="break-all">
-                <a href={item.url} target="_blank" rel="noreferrer" className="font-medium underline">
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium underline"
+                >
                   {item.title}
                 </a>
                 {item.text ? <span className="text-muted-foreground"> — {item.text}</span> : null}

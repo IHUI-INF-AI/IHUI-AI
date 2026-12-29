@@ -4,7 +4,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Loading, Button, NativeSelect } from '@ihui/ui-react'
+import { Input, Loading, Button, NativeSelect } from '@ihui/ui-react'
 import { PluginAuthUsageCard, type AuthUsageView } from './plugin-auth-usage'
 import { PluginAuthCheckinButton, type AuthCheckinView } from './plugin-auth-checkin'
 
@@ -72,7 +72,7 @@ interface Props {
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
 const FIELD_CLASS =
-  'rounded-md bg-background px-2 py-1 text-label outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus'
+  'rounded-md border-0 bg-background px-2 py-1 text-label shadow-none outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus'
 
 export function PluginAuthRow({
   row,
@@ -195,7 +195,7 @@ export function PluginAuthRow({
                   ))}
                 </NativeSelect>
               ) : (
-                <input
+                <Input
                   type={prompt.type === 'password' ? 'password' : 'text'}
                   autoComplete="off"
                   placeholder={prompt.placeholder ?? ''}
@@ -226,7 +226,7 @@ export function PluginAuthRow({
             <p className="text-muted-foreground">{pending.instructions}</p>
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
-            <input
+            <Input
               aria-label={t('oauthCodeAria')}
               placeholder={pending.requiresCode ? t('pasteCode') : t('pasteCallback')}
               value={code}

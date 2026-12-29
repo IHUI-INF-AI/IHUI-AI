@@ -7,7 +7,7 @@
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { isOwnUnread } from '@ihui/shared/agent-teams'
 import { CheckCheck, Inbox, RefreshCw, Send, Users } from 'lucide-react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Input, Button, NativeSelect } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 import { memberName, teamInboxAccess } from './master-teams-model'
 import { MasterTeamInboxList } from './master-team-inbox-list'
@@ -94,7 +94,7 @@ export function MasterTeamInboxCard({ team }: { team: MasterTeamsController }) {
                   </option>
                 ))}
               </NativeSelect>
-              <input
+              <Input
                 value={msgText}
                 onChange={(event) => setMsgText(event.target.value)}
                 onKeyDown={(event) => {
@@ -103,7 +103,7 @@ export function MasterTeamInboxCard({ team }: { team: MasterTeamsController }) {
                 placeholder={t('teamsMsgPlaceholder')}
                 aria-label={t('teamsMsgAria')}
                 maxLength={4000}
-                className="h-8 min-w-0 flex-1 rounded-md border border-line-container bg-master-surface px-2 text-size-label text-master-ink outline-none transition placeholder:text-master-ink-faint focus:border-line-focus"
+                className="h-8 min-w-0 flex-1 rounded-md border border-line-container bg-master-surface px-2 text-size-label text-master-ink shadow-none outline-none transition placeholder:text-master-ink-faint focus:border-line-focus"
               />
               <Button
                 type="button"
@@ -140,11 +140,7 @@ export function MasterTeamInboxCard({ team }: { team: MasterTeamsController }) {
 
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
               <label className="inline-flex cursor-pointer items-center gap-1.5 text-size-body-sm text-master-ink-muted">
-                <Checkbox
-                  checked={msgDispatch}
-                  onChange={setMsgDispatch}
-                  className="h-3.5 w-3.5"
-                />
+                <Checkbox checked={msgDispatch} onChange={setMsgDispatch} className="h-3.5 w-3.5" />
                 {t('teamsLetExecute')}
               </label>
               <span className="text-size-body-sm text-master-ink-faint">

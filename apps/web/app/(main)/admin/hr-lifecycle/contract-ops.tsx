@@ -346,8 +346,8 @@ export function ContractOps() {
         actions={
           <div className="flex items-center gap-1">
             <span className="text-size-caption text-muted-foreground">{t('expiringDays')}</span>
-            <input
-              className={`${field} w-16`}
+            <Input
+              className={`${field} w-16 h-auto`}
               value={days}
               onChange={(e) => setDays(e.target.value)}
             />
