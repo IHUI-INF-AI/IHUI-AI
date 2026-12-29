@@ -1409,7 +1409,7 @@ _CAPTURE_CAM_LOCK = threading.Lock()
 _CAPTURE_CAMS: dict[int, object] = {}
 _GDI_FALLBACK_MARKER = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host-prefer-gdi")
 _CAPTURE_STALL_FALLBACK = {"prefer_gdi": False, "at": 0.0}
-_GDI_FALLBACK_TTL_SEC = 90.0
+_GDI_FALLBACK_TTL_SEC = 10.0
 
 
 def _boot_epoch_seconds() -> int:
@@ -3757,9 +3757,32 @@ async def run(
                             )
                             backend = getattr(cur, "backend", "") or ""
                             cur_phase = getattr(cur, "phase", "") or ""
+                            # GDI BitBlt 1920×1080 单帧约 31ms，物理上限只有 30 帧；它只能
+                            # 作为 DXGI 短暂卡顿时的保连接缓冲，绝不能一直停留在 GDI。
+                            # 兜底到期后即使当前仍有 29.5 帧，也主动重建管线切回 DXGI 60 帧。
+                            if (
+                                backend == "gdi"
+                                and _CAPTURE_STALL_FALLBACK.get("prefer_gdi")
+                                and now_mono - float(_CAPTURE_STALL_FALLBACK.get("at") or 0.0)
+                                >= _GDI_FALLBACK_TTL_SEC
+                                and now_mono - restart_state["last"] > 4.0
+                            ):
+                                if not _prefer_gdi_capture():
+                                    restart_state["last"] = now_mono
+                                    print(
+                                        f"[host] GDI 兜底已满 {int(_GDI_FALLBACK_TTL_SEC)} 秒，"
+                                        "自动切回 DXGI 60 帧",
+                                        flush=True,
+                                    )
+                                    asyncio.create_task(
+                                        restart_stalled_pipeline(
+                                            cur, "GDI 兜底到期，自动切回 DXGI 60 帧"
+                                        )
+                                    )
                             # DXGI 在虚拟显示器/远程虚拟屏上会间歇性卡住原生抓屏调用；
-                            # 推流中 4 秒无新帧就尽快切 GDI，冷启动首帧 8 秒拿不到也切 GDI，
-                            # 避免控制端对着冻屏等 35 秒。GDI 保留 12 秒，防止整机高负载误判。
+                            # 推流中 8 秒无新帧才判定卡死，给构建/负载突发留恢复余量（4 秒
+                            # 阈值曾在生产构建时把正常 DXGI 管线误切到 GDI 30 帧）；冷启动首帧
+                            # 8 秒拿不到也切 GDI，避免控制端对着冻屏等 35 秒。GDI 保留 12 秒，防止整机高负载误判。
                             if cold and cur_phase == "capture":
                                 stall_limit = 8.0
                             elif cold and cur_phase == "import":
@@ -3767,7 +3790,7 @@ async def run(
                             elif cold:
                                 stall_limit = 35.0
                             elif backend == "dxgi":
-                                stall_limit = 4.0
+                                stall_limit = 8.0
                             else:
                                 stall_limit = 12.0
                             if (
