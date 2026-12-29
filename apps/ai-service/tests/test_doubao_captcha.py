@@ -12,6 +12,8 @@ from PIL import Image
 
 from app.services.doubao_captcha import (
     _merge_doubao_cookie_jar,
+    _resolve_captcha_png,
+    _sdk_verify_data,
     build_drag_points,
     coerce_verify_data,
     compute_drag_distance,
@@ -114,6 +116,55 @@ def test_coerce_verify_data_base64_json():
     assert json.loads(out)["code"] == 10000
     assert coerce_verify_data("") is None
     assert coerce_verify_data(None) is None
+
+
+def test_sdk_verify_data_accepts_captcha_code_and_rejects_bdturing_params():
+    valid, code = _sdk_verify_data(json.dumps({"code": 10000, "fp": "x"}))
+    assert code == 10000
+    assert json.loads(valid)["fp"] == "x"
+
+    b64 = base64.b64encode(
+        json.dumps({"code": "10000", "verify_scene": "captcha"}).encode()
+    ).decode()
+    from_b64, b64_code = _sdk_verify_data(b64)
+    assert b64_code == 10000 and json.loads(from_b64)["code"] == "10000"
+
+    raw_params = base64.b64encode(json.dumps({"fp": "x", "detail": "d"}).encode()).decode()
+    no_sdk, no_code = _sdk_verify_data(raw_params)
+    assert no_sdk is None and no_code is None
+
+    other, other_code = _sdk_verify_data(json.dumps({"code": 20000}))
+    assert other is not None and other_code == 20000
+
+
+def test_resolve_captcha_png_falls_back_to_page_request():
+    body = b"fake-png-bytes"
+
+    class FakeResponse:
+        ok = True
+
+        def body(self):
+            return body
+
+    class FakeRequest:
+        def __init__(self):
+            self.urls = []
+
+        def get(self, url, timeout=0):
+            self.urls.append((url, timeout))
+            return FakeResponse()
+
+    class FakePage:
+        def __init__(self):
+            self.request = FakeRequest()
+
+    page = FakePage()
+    assert _resolve_captcha_png(page, {"bgSrc": "https://cdn/bg.png"}, "bg") == body
+    assert page.request.urls == [("https://cdn/bg.png", 10_000)]
+
+    png = _png_bytes(np.zeros((4, 4, 4), dtype=np.uint8))
+    data_url = "data:image/png;base64," + base64.b64encode(png).decode()
+    assert _resolve_captcha_png(page, {"bgPng": data_url}, "bg") == png
 
 
 def test_merge_doubao_cookie_jar_updates_rotated_and_adds_new_only():
