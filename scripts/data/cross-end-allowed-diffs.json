@@ -38,9 +38,9 @@
       "platform": "miniapp",
       "owner": "李春川",
       "expires": "2027-03-31",
-      "count": 2,
+      "count": 1,
       "reason": "小程序端已恢复维护(2026-12-24 李总定案),ModelConfigDialog 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-29 门 128 现读：采样参数主面板由 card 8 改 panel 12、上传图块改控件档 6 后，仅小程序剩 [6,12]（6=popover/控件档，12=panel 档，与 Web Dialog/RN Sheet 同角色），额度由 3 收紧到 2，仍待逐档收敛，到期复核。"
+      "evidence": "2026-12-29 门 128 现读：采样参数主面板由 card 8 改 panel 12、上传图块改控件档 6、RN 音色下拉补齐 rounded-md 控件圆角后，仅小程序剩 [12]（12=panel 档，与 Web Dialog/RN Sheet 同角色），额度由 2 收紧到 1，仍待逐档收敛，到期复核。"
     },
     {
       "component": "ModelList",
