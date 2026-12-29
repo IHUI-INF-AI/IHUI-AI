@@ -10,7 +10,6 @@ import { useLocale, useTranslations } from 'next-intl'
 import { ArrowRightCircle } from 'lucide-react'
 import { Loading, Button, Input, Label, cn, TapTarget, StatusPill } from '@ihui/ui-react'
 import {
-  Badge,
   Dialog,
   DialogContent,
   DialogHeader,
