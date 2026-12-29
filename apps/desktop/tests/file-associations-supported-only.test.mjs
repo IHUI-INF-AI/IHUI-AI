@@ -591,3 +591,24 @@ test('逐扩展名独立 ProgID 与透视键帽逐格式图标(2026-12-29 李总
   }
   assert.match(readFileSync(join(ROOT, 'apps/desktop/src-tauri/tauri.conf.json'), 'utf8'), /"resources\/file-icons": "file-icons"/)
 })
+
+test('浏览器能力落逐格式 ProgID 且旧 Applications 关联保留逐格式图标(2026-12-29)', () => {
+  const browser = readFileSync(join(ROOT, 'apps/desktop/src-tauri/src/default_browser.rs'), 'utf8')
+  assert.match(
+    browser,
+    /for ext in \["\.htm", "\.html"\][\s\S]{0,400}format!\("IHUI\.File\{ext\}"\)/,
+  )
+  assert.doesNotMatch(
+    browser,
+    /for ext in \["\.htm", "\.html"\][\s\S]{0,400}set_value\(ext, &PROG_ID\)/,
+  )
+
+  const lib = readFileSync(LIB_RS, 'utf8')
+  assert.match(lib, /let legacy_app_prog = "Applications\\\\智汇AI\.exe";/)
+  assert.match(lib, /let app_default_icon = match legacy_app_exts\.as_slice\(\)/)
+  assert.match(lib, /\[ext\] => \{[\s\S]{0,250}file_icons\.join\(format!\("\{ext\}\.ico"\)\)/)
+  assert.doesNotMatch(
+    lib,
+    /writes\.push\(\(format!\("\{app_key\}\\\\DefaultIcon"\), ""\.to_string\(\), icon\.clone\(\)\)\)/,
+  )
+})

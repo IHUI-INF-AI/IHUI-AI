@@ -7363,12 +7363,52 @@ fn ensure_file_associations_registered() {
 
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
 
+    // 兼容旧版「打开方式」把 UserChoice 写成共享 Applications\智汇AI.exe 的机器：
+    // 该 ProgID 所有格式共用一个 DefaultIcon。若当前只剩一个受支持扩展名还停在它上面，
+    // 就借用该扩展名的逐格式图标；多个扩展名无法共用不同图标，保留 exe 图标并留日志。
+    let legacy_app_prog = "Applications\\智汇AI.exe";
+    let mut legacy_app_exts: Vec<&str> = Vec::new();
+    for exts in [DOCUMENT_EXTS, MEDIA_EXTS] {
+        for ext in exts.iter().copied() {
+            let legacy = hkcu
+                .open_subkey(format!(
+                    "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\{ext}\\UserChoice"
+                ))
+                .and_then(|k| k.get_value::<String, _>("ProgId"))
+                .map(|prog| prog.eq_ignore_ascii_case(legacy_app_prog))
+                .unwrap_or(false);
+            if legacy {
+                legacy_app_exts.push(ext);
+            }
+        }
+    }
+    let app_default_icon = match legacy_app_exts.as_slice() {
+        [ext] => {
+            let ext_icon = file_icons.join(format!("{ext}.ico"));
+            if ext_icon.is_file() {
+                format!("{},0", ext_icon.to_string_lossy())
+            } else {
+                icon.clone()
+            }
+        }
+        _ => {
+            if legacy_app_exts.len() > 1 {
+                log::warn!(
+                    "[assoc] {} 个格式仍停在共享 Applications\\智汇AI.exe，无法逐格式区分图标: {:?}",
+                    legacy_app_exts.len(),
+                    legacy_app_exts
+                );
+            }
+            icon.clone()
+        }
+    };
+
     // 平面清单:顺序写、逐条幂等,写失败不 panic(下次启动重试)。
     let mut writes: Vec<(String, String, String)> = Vec::new();
     let app_key = "Software\\Classes\\Applications\\智汇AI.exe";
     writes.push((app_key.to_string(), "".to_string(), "智汇AI".to_string()));
     writes.push((app_key.to_string(), "FriendlyAppName".to_string(), "智汇AI".to_string()));
-    writes.push((format!("{app_key}\\DefaultIcon"), "".to_string(), icon.clone()));
+    writes.push((format!("{app_key}\\DefaultIcon"), "".to_string(), app_default_icon));
     writes.push((format!("{app_key}\\shell\\open\\command"), "".to_string(), command.clone()));
     // 逐扩展名独立 ProgID + 右下角扩展名角标图标：Windows「打开方式」与默认应用列表按 ProgID 的
     // DefaultIcon 显示格式图标；之前 700+ 扩展名共用两个 ProgID 和 exe 图标，选完默认应用后全是同一个图标。

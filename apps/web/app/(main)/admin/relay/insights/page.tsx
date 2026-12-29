@@ -18,7 +18,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { BrainCircuit, RefreshCw } from 'lucide-react'
 
-import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill, type StatusPillTone } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ADMIN_INSIGHTS_QUERY_KEY, useAdminInsightsStream } from '@/hooks/use-admin-insights-stream'
@@ -59,22 +59,10 @@ interface InsightsResult {
 }
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
-const SEV_STYLE: Record<Severity, { badge: string; border: string; labelKey: string }> = {
-  critical: {
-    badge: 'bg-red-500/10 text-red-600 dark:text-red-400',
-    border: '',
-    labelKey: 'sevCritical',
-  },
-  warning: {
-    badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-    border: '',
-    labelKey: 'sevWarning',
-  },
-  info: {
-    badge: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-    border: '',
-    labelKey: 'sevInfo',
-  },
+const SEV_STYLE: Record<Severity, { tone: StatusPillTone; labelKey: string }> = {
+  critical: { tone: 'danger', labelKey: 'sevCritical' },
+  warning: { tone: 'warning', labelKey: 'sevWarning' },
+  info: { tone: 'info', labelKey: 'sevInfo' },
 }
 
 export default function InsightsPage() {
@@ -125,9 +113,9 @@ export default function InsightsPage() {
           {(['critical', 'warning', 'info'] as const).map((s) => (
             <div key={s} className="rounded-lg bg-card p-3 text-center">
               <p className="text-display font-medium tabular-nums">{summary[s]}</p>
-              <p className={cn('mt-1 rounded-md px-2 py-0.5 text-label', SEV_STYLE[s].badge)}>
+              <StatusPill tone={SEV_STYLE[s].tone} className="mt-1">
                 {t(SEV_STYLE[s].labelKey)}
-              </p>
+              </StatusPill>
             </div>
           ))}
         </div>
@@ -149,21 +137,10 @@ export default function InsightsPage() {
       ) : (
         <div className="space-y-3">
           {insights.map((i, idx) => (
-            <Card
-              key={idx}
-              className={cn('border border-line-container', SEV_STYLE[i.severity].border)}
-            >
+            <Card key={idx} className="border border-line-container">
               <CardContent className="min-[640px]:p-3 space-y-1.5 p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <StatusPill
-                    className={cn(
-                      '',
-                      cn(
-                        '',
-                        SEV_STYLE[i.severity].badge,
-                      ),
-                    )}
-                  >
+                  <StatusPill tone={SEV_STYLE[i.severity].tone}>
                     {t(SEV_STYLE[i.severity].labelKey)}
                   </StatusPill>
                   <p className="text-body font-medium">{i.title}</p>

@@ -161,9 +161,12 @@ pub fn register_explicit() -> Result<(), String> {
     let (files, _) = hkcu
         .create_subkey(format!(r"{}\FileAssociations", caps_path))
         .map_err(|e| format!("写文件关联键失败: {e}"))?;
+    // .htm/.html 的默认应用候选必须落到逐格式 ProgID：若挂到共享的 IHUI.AI.Browser，
+    // Windows「按文件类型选择默认值」选智汇AI 后会写回共享 ProgID，图标退回 exe 通用图标。
+    // 逐格式 ProgID 由 lib.rs ensure_file_associations_registered / 安装器统一登记。
     for ext in [".htm", ".html"] {
         files
-            .set_value(ext, &PROG_ID)
+            .set_value(ext, &format!("IHUI.File{ext}"))
             .map_err(|e| format!("写 {ext} 关联失败: {e}"))?;
     }
 
