@@ -5,7 +5,7 @@
 
 // Button 高度/宽度覆盖守门(2026-09-07 立,AGENTS.md §4「Button 高度档位守门」配套)
 // 规则:<Button> 禁止 className h-* / w-* 覆盖尺寸,必须用 size 档位
-//       (xs/sm/default/lg/icon-2xs/icon-xs/icon-sm/icon;档位清单从
+//       (xs/sm/default/lg/icon-xs/icon-xs/icon-sm/icon;档位清单从
 //        packages/ui-react/src/components/button.tsx 的 size 表动态解析,勿硬编码)
 // 同时校验 size 值合法性(防拼写错误静默回退 default 档)。
 // 豁免:原生 <button> 自绘(IDE 面板等 24px 紧凑档为有意设计)、Input/SelectTrigger/Skeleton、
@@ -106,12 +106,12 @@ const FALLBACK_SIZES = [
  * 档位白名单:从 button.tsx 的 size 表动态解析(2026-09-21 起,此前为硬编码)。
  *
  * 背景:原为 `new Set(['xs','sm','default','lg','icon-xs','icon-sm','icon'])`。
- * 2026-09-21 按 AGENTS.md §4「需要新高度先在 size 表立档」新增 icon-2xs 档位后,
+ * 2026-09-21 按 AGENTS.md §4「需要新高度先在 size 表立档」新增 icon-xs 档位后,
  * 守门立即把合法用法误报成「不在档位表」—— 文档 / 实现 / 守门三处手抄同一份清单,
  * 必然漂移。改为单一事实源(button.tsx):立档后守门自动生效,无需再改三处。
  * 兜底:解析失败(文件缺失/结构变更)时回退静态表,保证守门不静默失效。
  * ⚠️ 兜底表与真表现值相同,"回退了"没有任何声响 —— 判动态解析是否真生效靠 --self-test
- *    的双向探针:夹具表独有档位 zz-mega 必须被认(回退会拦 → 红),夹具删除的 icon-2xs
+ *    的双向探针:夹具表独有档位 zz-mega 必须被认(回退会拦 → 红),夹具删除的 icon-xs
  *    必须被拦(回退会放 → 红)。两个方向都钉死。
  * @param {string} root
  * @returns {Set<string>}
@@ -126,7 +126,7 @@ function parseValidSizes(src) {
     .replace(/\/\/[^\n]*/g, '') // 去行注释(注释中的 `key:` 形态会污染键名解析)
     .replace(/\/\*[\s\S]*?\*\//g, '')
   // 键名允许数字开头:'2xs' / '3xl' 这类在 JS 对象里是合法字符串键(Tailwind 生态同形,
-  // 本项目已有 icon-2xs)。首字符若限定 [A-Za-z],立档了也解析不到 ⇒ 合法用法被误报"不在档位表"。
+  // 本项目已有 icon-xs)。首字符若限定 [A-Za-z],立档了也解析不到 ⇒ 合法用法被误报"不在档位表"。
   const names = [...body.matchAll(/^\s*'?([A-Za-z0-9][A-Za-z0-9_-]*)'?\s*:/gm)].map((x) => x[1])
   return names.length > 0 ? new Set(names) : new Set(FALLBACK_SIZES)
 }
@@ -563,7 +563,7 @@ async function main() {
 // 夹具落 <repo>/.ihui-agent/tmp/button-height/selftest-<pid>/(AGENTS.md §15 项目内路径)。
 // 每一组"必红"都配同源/同形"必绿"对照;所有 CLI 判定经 --root 注入夹具,
 // 若判据其实静默扫了真仓,fileCount 对不上夹具数量 → 立即红(反"只改 cwd"陷阱)。
-function buildButtonTsx(withIcon2xs, withZzMega) {
+function buildButtonTsx(withIconXs, withZzMega) {
   const lines = [
     `import { cva } from 'class-variance-authority'`,
     `export const buttonVariants = cva('base', {`,
@@ -573,13 +573,14 @@ function buildButtonTsx(withIcon2xs, withZzMega) {
     `      default: 'h-9 px-4 py-2',`,
     `      sm: 'h-8 rounded-md px-3 text-xs',`,
     `      lg: 'h-10 rounded-md px-8',`,
+    `      auto: '',`,
     `      // 注释里的 key: fake 不得污染档位解析`,
   ]
-  if (withIcon2xs) lines.push(`      'icon-2xs': 'h-7 w-7',`)
+  if (withIconXs) lines.push(`      'icon-xs': ICON_BUTTON_SIZES.xs.box,`)
   lines.push(
-    `      'icon-xs': ICON_BUTTON_SIZE,`,
-    `      'icon-sm': ICON_BUTTON_SIZE,`,
-    `      'icon': ICON_BUTTON_SIZE,`,
+    `      'icon': ICON_BUTTON_SIZES.sm.box,`,
+    `      'icon-lg': ICON_BUTTON_SIZES.lg.box,`,
+    `      'icon-xl': ICON_BUTTON_SIZES.xl.box,`,
   )
   if (withZzMega) lines.push(`      'zz-mega': 'h-12 w-12',`)
   lines.push(`    },`, `  },`, `  defaultVariants: { variant: 'default', size: 'default' },`, `})`)
@@ -612,7 +613,7 @@ const FIX_OK_TSX = `import { Button, Input } from '@ihui/ui-react'
 export function Ok(props) {
   return (
     <>
-      <Button size="icon-2xs">合法档位</Button>
+      <Button size="icon-xs">合法档位</Button>
       <Button size="sm">合法档位</Button>
       <Button size="zz-mega">夹具表独有档位(回退兜底表没有它,被拦即证明动态解析失效)</Button>
       <Button className="h-5">白名单紧凑档</Button>
@@ -669,13 +670,13 @@ async function runSelfTest() {
     w(path.join(MIN, EXCLUDE_FILE), buildButtonTsx(false, false))
     w(
       path.join(MIN, 'apps/web/src/b.tsx'),
-      `export const X = () => <Button size="icon-2xs">最小表删了 icon-2xs,必红</Button>\n`,
+      `export const X = () => <Button size="icon-xs">最小表删了 icon-xs,必红</Button>\n`,
     )
     w(path.join(OKR, EXCLUDE_FILE), buildButtonTsx(true, true))
     w(path.join(OKR, 'apps/web/src/ok.tsx'), FIX_OK_TSX)
     mkdirSync(EMPTY, { recursive: true })
 
-    // ── 1 必红:h-7 w-7 覆盖 ── 2 必绿:合法档位 icon-2xs/sm ──
+    // ── 1 必红:h-7 w-7 覆盖 ── 2 必绿:合法档位 icon-xs/sm ──
     const mainScan = scanTree(MAIN)
     ck(
       '夹具规模=fileCount 恰为 5(若其实扫了真仓,此数对不上 → 反静默扫真仓)',
@@ -695,7 +696,7 @@ async function runSelfTest() {
     ck('C:三元 className 里的 h-7 必红', badFlat.filter((b) => b === 'h-7').length >= 2)
     ck('D:多行属性 + {...props} 展开后的 h-9 必红', badFlat.includes('h-9'))
     ck(
-      'ok.tsx 全绿:icon-2xs/sm/zz-mega 档位与白名单不产生任何违规',
+      'ok.tsx 全绿:icon-xs/sm/zz-mega 档位与白名单不产生任何违规',
       !vio.some((v) => v.file.endsWith('ok.tsx')),
     )
 
@@ -804,14 +805,14 @@ async function runSelfTest() {
     )
     const minScan = scanTree(MIN)
     ck(
-      '探针②:夹具表删掉 icon-2xs 后 size="icon-2xs" 立即变红(判据跟着表走)',
-      minScan.violations.length === 1 && minScan.violations[0].bad[0].includes('icon-2xs'),
+      '探针②:夹具表删掉 icon-xs 后 size="icon-xs" 立即变红(判据跟着表走)',
+      minScan.violations.length === 1 && minScan.violations[0].bad[0].includes('icon-xs'),
     )
     ck(
-      '真仓 sanity:loadValidSizes(真仓根) ⊇ 核心档位 xs/sm/default/lg/icon-2xs',
+      '真仓 sanity:loadValidSizes(真仓根) ⊇ 核心档位 xs/sm/default/lg/icon-xs',
       (() => {
         const s = loadValidSizes(SCRIPT_REPO_ROOT)
-        return ['xs', 'sm', 'default', 'lg', 'icon-2xs'].every((k) => s.has(k))
+        return ['xs', 'sm', 'default', 'lg', 'icon-xs'].every((k) => s.has(k))
       })(),
     )
 

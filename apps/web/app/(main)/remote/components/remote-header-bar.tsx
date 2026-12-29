@@ -106,12 +106,12 @@ export function RemoteHeaderBar({
   return (
     <div
       className={
-        'flex flex-wrap items-center gap-3 ' +
+        'flex items-center gap-3 ' +
         (immersive
           ? isPhoneUi
             ? 'hidden'
-            : 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 bg-black/60 px-3 py-2 text-white'
-          : 'relative')
+            : 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 border-b border-white/10 bg-[#0b0e14]/95 px-3 py-2 text-white shadow-elevation-lg backdrop-blur-md'
+          : 'relative flex-wrap')
       }
     >
       <div
@@ -186,7 +186,7 @@ export function RemoteHeaderBar({
           </Button>
           <Button
             variant="bare"
-            size="icon"
+            size="icon-sm"
             type="button"
             onClick={() => onSendKey('AudioVolumeDown')}
             aria-label={t('volumeDown')}
@@ -196,7 +196,7 @@ export function RemoteHeaderBar({
           </Button>
           <Button
             variant="bare"
-            size="icon"
+            size="icon-sm"
             type="button"
             onClick={() => onSendKey('AudioVolumeMute')}
             aria-label={t('mute')}
@@ -206,7 +206,7 @@ export function RemoteHeaderBar({
           </Button>
           <Button
             variant="bare"
-            size="icon"
+            size="icon-sm"
             type="button"
             onClick={() => onSendKey('AudioVolumeUp')}
             aria-label={t('volumeUp')}
@@ -216,7 +216,7 @@ export function RemoteHeaderBar({
           </Button>
           <Button
             variant="bare"
-            size="icon"
+            size="icon-sm"
             type="button"
             onClick={onTogglePrivacy}
             aria-label={privacyOn ? t('closePrivacy') : t('openPrivacy')}
@@ -228,7 +228,7 @@ export function RemoteHeaderBar({
           {/* 自动链路没转成（或想转回来）时的手动开关：整页旋转 90 度 */}
           <Button
             variant="bare"
-            size="icon"
+            size="icon-sm"
             type="button"
             onClick={onToggleRotate}
             aria-label={cssRotate ? t('restorePortrait') : t('rotateLandscape')}
@@ -241,7 +241,7 @@ export function RemoteHeaderBar({
       )}
       {/* 电脑端会话工具条：对齐 UU 远程 PC 顶栏按钮组，画质/文件/剪贴板/更多随手点 */}
       {immersive && phase === 'streaming' && (
-        <div className={(isPhoneUi ? 'hidden' : 'flex') + ' items-center gap-1'}>
+        <div className={(isPhoneUi ? 'hidden' : 'flex') + ' items-center gap-0.5 2xl:gap-1'}>
           <Button
             variant="immersive"
             type="button"
@@ -251,7 +251,7 @@ export function RemoteHeaderBar({
             className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2.5 text-body text-white hover:bg-white/10"
           >
             <SlidersHorizontal className="h-4 w-4" />
-            {t('quality')}
+            <span className="hidden 2xl:inline">{t('quality')}</span>
           </Button>
           <Button
             variant="immersive"
@@ -262,7 +262,7 @@ export function RemoteHeaderBar({
             className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2.5 text-body text-white hover:bg-white/10"
           >
             <FolderUp className="h-4 w-4" />
-            {t('files')}
+            <span className="hidden 2xl:inline">{t('files')}</span>
           </Button>
           <Button
             variant="immersive"
@@ -278,7 +278,7 @@ export function RemoteHeaderBar({
             }
           >
             <Clipboard className="h-4 w-4" />
-            {t('clipboard')}
+            <span className="hidden 2xl:inline">{t('clipboard')}</span>
           </Button>
           <Button
             variant="immersive"
@@ -294,7 +294,7 @@ export function RemoteHeaderBar({
             }
           >
             {audioOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-            {t('sound')}
+            <span className="hidden 2xl:inline">{t('sound')}</span>
           </Button>
           <Button
             variant="immersive"
@@ -310,7 +310,7 @@ export function RemoteHeaderBar({
             }
           >
             <SquareTerminal className="h-4 w-4" />
-            {t('terminal')}
+            <span className="hidden 2xl:inline">{t('terminal')}</span>
           </Button>
           <Button
             variant="immersive"
@@ -326,7 +326,7 @@ export function RemoteHeaderBar({
             }
           >
             <PictureInPicture2 className="h-4 w-4" />
-            {t('mini')}
+            <span className="hidden 2xl:inline">{t('mini')}</span>
           </Button>
           <Button
             variant="immersive"
@@ -342,7 +342,7 @@ export function RemoteHeaderBar({
             }
           >
             <Gamepad2 className="h-4 w-4" />
-            {t('gamepad')}
+            <span className="hidden 2xl:inline">{t('gamepad')}</span>
           </Button>
           <Button
             variant="immersive"
@@ -353,7 +353,7 @@ export function RemoteHeaderBar({
             className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2.5 text-body text-white hover:bg-white/10"
           >
             <MoreHorizontal className="h-4 w-4" />
-            {t('more')}
+            <span className="hidden 2xl:inline">{t('more')}</span>
           </Button>
         </div>
       )}
@@ -361,7 +361,7 @@ export function RemoteHeaderBar({
         className={
           'font-[weight:inherit] inline-flex items-center gap-1.5 text-body ' +
           (immersive
-            ? 'text-white/75 font-[weight:inherit] max-md:ml-auto max-md:whitespace-nowrap max-md:text-label max-md:text-white/75'
+            ? 'shrink-0 whitespace-nowrap text-white/75 font-[weight:inherit] max-md:ml-auto max-md:text-label max-md:text-white/75'
             : 'text-black/60 dark:text-white/60')
         }
       >
@@ -376,8 +376,8 @@ export function RemoteHeaderBar({
       {stats.width > 0 && (
         <span
           className={
-            'font-[weight:inherit] text-body tabular-nums ' +
-            (immersive ? 'text-white/75 max-md:hidden' : 'text-black/60 dark:text-white/60')
+            'font-[weight:inherit] whitespace-nowrap text-body tabular-nums ' +
+            (immersive ? 'max-lg:hidden text-white/75' : 'text-black/60 dark:text-white/60')
           }
         >
           {t('statsLine', {

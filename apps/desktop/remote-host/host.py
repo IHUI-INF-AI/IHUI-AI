@@ -4181,7 +4181,7 @@ async def run(
                             )
                             cur_phase = getattr(cur, "phase", "") or ""
                             # 严禁 GDI/mss 30 帧兜底（李总定规：任何时刻都 60 帧起步）。
-                            # DXGI 推流中 8 秒无新帧才判定卡死，给构建/负载突发留恢复余量；
+                            # DXGI 推流中 30 秒无新帧才判定卡死，给构建/负载突发留足恢复余量；
                             # 超过阈值不再切 GDI，直接退出进程由守护重启全新 DXGI 60 帧。
                             # 2026-12-29 实修：首帧前（cold）DXGI 初始化/首次抓屏在满负载下
                             # 可能超过 8 秒；8 秒是已出帧后的运行期卡死阈值，不能拿来误杀
@@ -4191,7 +4191,7 @@ async def run(
                             elif cold:
                                 stall_limit = 35.0
                             else:
-                                stall_limit = 8.0
+                                stall_limit = 30.0
                             if (
                                 cur_phase == "import"
                                 and thread is not None

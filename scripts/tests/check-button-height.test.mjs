@@ -82,19 +82,19 @@ test('档位清单 = 真仓 button.tsx 独立解析结果(动态解析真实生�
   assert.ok(fromGate.size >= 8, `档位集异常小:${[...fromGate]}`)
   assert.deepEqual([...fromGate].sort(), [...fromProbe].sort())
   assert.ok(
-    fromGate.has('icon-2xs'),
-    'AGENTS §4 明载的 icon-2xs 必须在档(硬编码兜底被移除的回归锚)',
+    fromGate.has('icon-xs'),
+    'AGENTS §4 明载的 icon-xs 必须在档(硬编码兜底被移除的回归锚)',
   )
 })
 
 // ── 正反成对核心判据(纯函数面,无 fs / 无 git / 不触真仓) ──
-const SIZES = new Set(['xs', 'sm', 'default', 'lg', 'icon-2xs', 'icon-xs', 'icon-sm', 'icon'])
+const SIZES = new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl'])
 test('h-7 w-7 覆盖必红;档位内 size 必绿;非法 size 必红', () => {
   const red = bt.collectViolationsInSource(`const a = <Button className="h-7 w-7" />`, SIZES)
   assert.equal(red.length, 1)
   assert.deepEqual(red[0].bad, ['h-7', 'w-7'])
   assert.equal(
-    bt.collectViolationsInSource(`const a = <Button size="icon-2xs" />`, SIZES).length,
+    bt.collectViolationsInSource(`const a = <Button size="icon-xs" />`, SIZES).length,
     0,
   )
   assert.equal(bt.collectViolationsInSource(`const a = <Button size="sm" />`, SIZES).length, 0)
