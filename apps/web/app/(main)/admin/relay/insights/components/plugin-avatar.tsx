@@ -2,8 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 'use client'
 
-import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { Avatar } from '@/components/data/Avatar'
 import { resolveApiBaseUrl } from '@/lib/api-base-url'
 
 interface PluginAvatarProps {
@@ -11,11 +11,6 @@ interface PluginAvatarProps {
   avatarUrl?: string
   size?: 'sm' | 'md'
   className?: string
-}
-
-const SIZE_CLASS: Record<'sm' | 'md', string> = {
-  sm: 'h-8 w-8 text-caption',
-  md: 'h-10 w-10 text-label',
 }
 
 /** 从 github:owner/repo 或 GitHub 地址解析作者头像，供已安装插件与社区插件共用。 */
@@ -53,36 +48,14 @@ function initialsOf(name: string): string {
 
 /** 插件图标：首字母牌即时兜底，真实头像经站内代理加载成功后覆盖，不出现空白方块。 */
 export function PluginAvatar({ name, avatarUrl, size = 'md', className }: PluginAvatarProps) {
-  const [loadedUrl, setLoadedUrl] = React.useState<string | null>(null)
-  const [failedUrl, setFailedUrl] = React.useState<string | null>(null)
-  const imageSrc = proxiedAvatarSrc(avatarUrl)
-  const showImage = Boolean(imageSrc) && failedUrl !== avatarUrl
-  const loaded = Boolean(avatarUrl) && loadedUrl === avatarUrl
   return (
-    <span
-      className={cn(
-        'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line-container bg-muted font-semibold tracking-tight text-muted-foreground',
-        SIZE_CLASS[size],
-        className,
-      )}
-      aria-hidden="true"
-    >
-      <span className="flex h-full w-full items-center justify-center">{initialsOf(name)}</span>
-      {showImage && imageSrc ? (
-        <img
-          src={imageSrc}
-          alt=""
-          className={cn(
-            'absolute inset-0 h-full w-full object-cover transition-opacity',
-            loaded ? 'opacity-100' : 'opacity-0',
-          )}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onLoad={() => setLoadedUrl(avatarUrl ?? null)}
-          onError={() => setFailedUrl(avatarUrl ?? null)}
-        />
-      ) : null}
-    </span>
+    <Avatar
+      src={proxiedAvatarSrc(avatarUrl)}
+      name={name}
+      fallback={initialsOf(name)}
+      size={size}
+      shape="square"
+      className={cn(size === 'sm' ? 'text-caption' : 'text-label', 'font-semibold tracking-tight', className)}
+    />
   )
 }
