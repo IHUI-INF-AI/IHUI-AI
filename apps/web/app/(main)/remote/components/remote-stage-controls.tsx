@@ -84,7 +84,7 @@ export function RemoteStageControls({
             immersive
               ? isPhoneUi
                 ? 'hidden'
-                : 'font-[weight:inherit] absolute inset-x-0 bottom-0 z-20 flex flex-wrap items-center justify-between gap-1.5 border-t border-white/10 bg-[#0b0e14]/95 px-3 py-2 text-xs text-white shadow-[0_-4px_16px_rgba(0,0,0,0.35)] backdrop-blur-md'
+                : 'font-[weight:inherit] fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-between gap-1.5 border-t border-white/10 bg-[#0b0e14] px-3 py-2 text-xs text-white shadow-[0_-4px_16px_rgba(0,0,0,0.35)] xl:absolute xl:z-20'
               : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
           }
         >
@@ -115,7 +115,7 @@ export function RemoteStageControls({
             >
               {tr('zoomOut')}
             </Button>
-            <span className="w-12 text-center tabular-nums text-black/50 dark:text-white/50 max-md:text-white/60">
+            <span className={immersive ? 'w-12 text-center tabular-nums text-white/70' : 'w-12 text-center tabular-nums text-black/50 dark:text-white/60'}>
               {Math.round(zoom * 100)}%
             </span>
             <Button

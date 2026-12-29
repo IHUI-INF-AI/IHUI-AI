@@ -353,12 +353,17 @@ async def _close_page(user_id: str) -> None:
     if sess is None:
         return
     async with sess.lock:
-        for _obj in (sess.page, sess.context, sess.browser, sess.playwright):
+        for _obj in (sess.page, sess.context, sess.browser):
             if _obj is not None:
                 try:
                     await _obj.close()
                 except Exception as e:  # pragma: no cover - 防御性清理
                     logger.warning("[computer_use] 关闭浏览器组件失败(忽略): %s", e)
+        if sess.playwright is not None:
+            try:
+                await sess.playwright.stop()
+            except Exception as e:  # pragma: no cover - 防御性清理
+                logger.warning("[computer_use] 停止 Playwright 失败(忽略): %s", e)
         sess.page = sess.context = sess.browser = sess.playwright = None
         sess.last_snapshot = []
         sess.recording_trace_id = None

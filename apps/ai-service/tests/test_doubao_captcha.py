@@ -15,9 +15,11 @@ from app.services.doubao_captcha import (
     _resolve_captcha_png,
     _sdk_verify_data,
     build_drag_points,
+    build_semantic_sheet,
     coerce_verify_data,
     compute_drag_distance,
     locate_slider_target,
+    parse_semantic_selection,
 )
 
 
@@ -194,3 +196,23 @@ def test_merge_doubao_cookie_jar_updates_rotated_and_adds_new_only():
     }
     assert "user_tab_cookie" not in by_name
     assert "other_site" not in by_name
+
+
+def test_parse_semantic_selection_takes_last_valid_json_array():
+    text = "1号是床，2号是椅子...\n示例格式 [1,2,3]\n最终答案：[1, 2, 6, 7, 8, 9]"
+    assert parse_semantic_selection(text) == [1, 2, 6, 7, 8, 9]
+    # 去重、过滤越界编号、拒绝说明文字数组
+    assert parse_semantic_selection("答案：[9, 9, 0, 10, 3]") == [3, 9]
+    assert parse_semantic_selection("答案：符合的是 1、4、5") == [1, 4, 5]
+    assert parse_semantic_selection("没有任何可用数组") == []
+
+
+def test_build_semantic_sheet_is_722px_grid():
+    tiles = []
+    for i in range(9):
+        arr = np.full((32, 32, 3), (i * 25) % 255, dtype=np.uint8)
+        tiles.append(_png_bytes(arr))
+    png = build_semantic_sheet(tiles)
+    img = Image.open(__import__("io").BytesIO(png))
+    assert img.size == (722, 722)
+    assert img.format == "PNG"

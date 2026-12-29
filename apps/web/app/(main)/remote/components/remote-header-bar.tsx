@@ -115,7 +115,7 @@ export function RemoteHeaderBar({
       }
     >
       <div
-        className={'flex items-center gap-2 section-title ' + (immersive ? 'max-lg:hidden' : '')}
+        className={'flex shrink-0 items-center gap-2 whitespace-nowrap section-title ' + (immersive ? 'max-lg:hidden' : '')}
       >
         <MonitorPlay className="h-5 w-5" />
         {t('title')}
@@ -125,7 +125,7 @@ export function RemoteHeaderBar({
           variant="bare"
           type="button"
           onClick={onConnect}
-          className="inline-flex items-center gap-2 rounded-md bg-black px-4 text-body font-medium text-white hover:bg-black/80 dark:bg-white dark:text-black"
+          className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md bg-black px-4 text-body font-medium text-white hover:bg-black/80 dark:bg-white dark:text-black"
         >
           <Power className="h-4 w-4" />
           {t('connectDevice')}
@@ -137,9 +137,9 @@ export function RemoteHeaderBar({
           onClick={onDisconnect}
           aria-label={t('disconnect')}
           className={
-            'inline-flex items-center gap-2 rounded-md border border-line-container-strong px-4 text-body hover:bg-black/5 dark:hover:bg-white/5 ' +
+            'inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-line-container-strong px-4 text-body hover:bg-black/5 dark:hover:bg-white/5 ' +
             (immersive
-              ? 'max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-white max-md:hover:bg-white/10'
+              ? 'border-line-inverse dark:border-line-container-strong px-4 text-white hover:bg-white/10 max-md:border-line-inverse max-md:px-2 max-md:text-white max-md:hover:bg-white/10'
               : 'text-foreground')
           }
         >
@@ -241,7 +241,7 @@ export function RemoteHeaderBar({
       )}
       {/* 电脑端会话工具条：对齐 UU 远程 PC 顶栏按钮组，画质/文件/剪贴板/更多随手点 */}
       {immersive && phase === 'streaming' && (
-        <div className={(isPhoneUi ? 'hidden' : 'flex') + ' items-center gap-0.5 2xl:gap-1'}>
+        <div className={(isPhoneUi ? 'hidden' : 'flex') + ' shrink-0 items-center gap-0.5 2xl:gap-1'}>
           <Button
             variant="immersive"
             type="button"
@@ -366,18 +366,20 @@ export function RemoteHeaderBar({
         }
       >
         {busy ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Radio className="h-4 w-4" />}
-        {phase === 'idle' && t('idle')}
-        {phase === 'connecting' && t('connecting')}
-        {phase === 'waiting' && t('waiting')}
-        {phase === 'streaming' && link === 'p2p' && t('streamingP2p')}
-        {phase === 'streaming' && link !== 'p2p' && t('streamingRelay')}
-        {phase === 'error' && t('error')}
+        <span className={immersive ? 'hidden xl:inline' : undefined}>
+          {phase === 'idle' && t('idle')}
+          {phase === 'connecting' && t('connecting')}
+          {phase === 'waiting' && t('waiting')}
+          {phase === 'streaming' && link === 'p2p' && t('streamingP2p')}
+          {phase === 'streaming' && link !== 'p2p' && t('streamingRelay')}
+          {phase === 'error' && t('error')}
+        </span>
       </span>
       {stats.width > 0 && (
         <span
           className={
             'font-[weight:inherit] whitespace-nowrap text-body tabular-nums ' +
-            (immersive ? 'max-lg:hidden text-white/75' : 'text-black/60 dark:text-white/60')
+            (immersive ? 'shrink-0 max-[1090px]:hidden text-white/75' : 'text-black/60 dark:text-white/60')
           }
         >
           {t('statsLine', {
