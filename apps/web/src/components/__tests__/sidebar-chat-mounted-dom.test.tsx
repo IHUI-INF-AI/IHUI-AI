@@ -117,10 +117,18 @@ vi.mock('next-intl', () => ({
 }))
 
 vi.mock('@/lib/api', () => ({
-  fetchApi: vi.fn(async () => ({
-    success: true,
-    data: { conversations: CONVERSATIONS, total: CONVERSATIONS.length, page: 1, pageSize: 20 },
-  })),
+  // 与真实接口同语义:带 search 时按标题过滤（跨全量历史），不带时返回首页列表
+  fetchApi: vi.fn(async (url: string) => {
+    const query = new URLSearchParams(url.split('?')[1] ?? '')
+    const search = (query.get('search') ?? '').toLowerCase()
+    const list = search
+      ? CONVERSATIONS.filter((c) => c.title.toLowerCase().includes(search))
+      : CONVERSATIONS
+    return {
+      success: true,
+      data: { conversations: list, total: list.length, page: 1, pageSize: 20 },
+    }
+  }),
 }))
 
 vi.mock('@ihui/api-client', () => ({
@@ -219,7 +227,7 @@ function checkedTestId(): string[] {
 }
 function openSearch() {
   fireEvent.click(screen.getByTestId('conversation-search-toggle'))
-  return screen.getByRole('textbox', { name: SEARCH_NAME })
+  return screen.getByRole('searchbox', { name: SEARCH_NAME })
 }
 function typeSearch(input: HTMLElement, value: string) {
   fireEvent.change(input, { target: { value } })
@@ -251,10 +259,10 @@ describe('判据 1:侧栏搜索栏出现在界面上且可用', () => {
     renderSidebar()
     const toggle = await screen.findByTestId('conversation-search-toggle')
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByRole('textbox', { name: SEARCH_NAME })).toBeNull()
+    expect(screen.queryByRole('searchbox', { name: SEARCH_NAME })).toBeNull()
 
     fireEvent.click(toggle)
-    expect(screen.getByRole('textbox', { name: SEARCH_NAME })).toBeTruthy()
+    expect(screen.getByRole('searchbox', { name: SEARCH_NAME })).toBeTruthy()
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
   })
 
@@ -273,7 +281,16 @@ describe('判据 1:侧栏搜索栏出现在界面上且可用', () => {
     await screen.findByText(TITLE_A)
     typeSearch(openSearch(), '绝无此词')
 
-    const empty = screen.getByText(msg('chatHistory.noResults'))
+    // 防抖窗口内仍在向服务端查全量历史，不能抢先误报「无匹配」
+    expect(screen.queryByText(msg('chatHistory.noResults'))).toBeNull()
+
+    const empty = (await waitFor(
+      () => {
+        const node = screen.getByText(msg('chatHistory.noResults'))
+        return node
+      },
+      { timeout: 3000 },
+    )) as HTMLElement
     expect((empty.textContent ?? '').trim()).not.toBe('')
     for (const title of TITLES) expect(screen.queryByText(title as string)).toBeNull()
   })
@@ -287,7 +304,7 @@ describe('判据 1:侧栏搜索栏出现在界面上且可用', () => {
 
     fireEvent.keyDown(input, { key: 'Escape' })
 
-    expect(screen.queryByRole('textbox', { name: SEARCH_NAME })).toBeNull()
+    expect(screen.queryByRole('searchbox', { name: SEARCH_NAME })).toBeNull()
     for (const title of TITLES) expect(screen.getByText(title as string)).toBeTruthy()
   })
 
@@ -296,7 +313,7 @@ describe('判据 1:侧栏搜索栏出现在界面上且可用', () => {
     await screen.findByText(TITLE_A)
     const toggle = screen.getByTestId('conversation-search-toggle')
     fireEvent.click(toggle)
-    typeSearch(screen.getByRole('textbox', { name: SEARCH_NAME }), 'plan')
+    typeSearch(screen.getByRole('searchbox', { name: SEARCH_NAME }), 'plan')
     expect(screen.queryByText(TITLE_A)).toBeNull()
 
     fireEvent.click(toggle)
@@ -574,7 +591,9 @@ describe('D187/D188/D189/D190:侧栏补格四票(挂载级,语言包真值)', ()
     // 停止运行(mock 状态翻转 + rerender)→ 徽标消失
     if (h.chatState) h.chatState.isStreaming = false
     view.rerender(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
         <SidebarChatHistory collapsed={false} />
       </QueryClientProvider>,
     )
