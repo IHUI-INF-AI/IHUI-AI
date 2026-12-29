@@ -233,8 +233,10 @@ export default function MobileMasterPage() {
                     })}
                   </div>
                 ))}
-                <div role="group" aria-label="总控" className="pt-1">
-                  <p className="px-2 pb-1 pt-1.5 text-size-badge text-master-ink-faint">总控</p>
+                <div role="group" aria-label={t('groupControl')} className="pt-1">
+                  <p className="px-2 pb-1 pt-1.5 text-size-badge text-master-ink-faint">
+                    {t('groupControl')}
+                  </p>
                   <Button
                     variant="bare"
                     size="auto"
@@ -248,7 +250,7 @@ export default function MobileMasterPage() {
                     className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-size-caption text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink focus-visible:bg-master-soft focus-visible:text-master-ink ${MASTER_FOCUS_RING}`}
                   >
                     <ScrollText className="h-3.5 w-3.5" aria-hidden />
-                    操作记录
+                    {t('audit')}
                   </Button>
                 </div>
                 <MobileMasterObserveSection onNavigate={() => setMoreOpen(false)} />

@@ -44285,6 +44285,14 @@
     "guestAction": "로그인 후 장부 보기"
   },
   "createdAgentsActions": {
+    "auditEnable": "에이전트 활성화",
+    "auditDisable": "에이전트 비활성화",
+    "auditBulkDisable": "에이전트 일괄 비활성화",
+    "auditBulkEnable": "에이전트 일괄 활성화",
+    "auditBulkRestore": "에이전트 일괄 복원",
+    "auditBulkDetail": "{ok}/{total}개 성공",
+    "auditBulkDetailFail": "{ok}/{total}개 성공, {failed}개 실패",
+    "auditRestore": "에이전트 복원",
     "untitled": "이름 없는 에이전트",
     "busyPrevious": "이전 작업이 아직 진행 중입니다. 잠시 후 다시 시도하세요.",
     "disabledNotice": "{name} 비활성화됨",
@@ -44320,6 +44328,9 @@
     "redoDisable": "다시 비활성화"
   },
   "createdAgentsOps": {
+    "auditDeleteDefinition": "에이전트 삭제",
+    "auditDeleteRole": "하위 에이전트 역할 삭제",
+    "auditDeleteWorkspace": "워크스페이스 에이전트 삭제",
     "delReason": "내 에이전트 목록에서 삭제",
     "delTypedReason": "본인 확인 삭제",
     "delDone": "「{name}」을(를) 삭제했습니다. 30일 이내 복구할 수 있습니다.",
@@ -44468,6 +44479,12 @@
     "guestAction": "로그인 후 수익화 보기"
   },
   "masterMemory": {
+    "auditForget": "기억 잊기",
+    "auditEdit": "기억 다시 쓰기",
+    "auditSweep": "빈 기억 정리",
+    "auditSweepDetail": "{n}개 정리",
+    "auditSweepDetailFail": "{n}개 정리, {failed}개 실패",
+    "auditPurgeInternal": "벤치마크 출처 기억 정리",
     "panelAria": "슈퍼바이저 기억",
     "title": "기억",
     "refreshAria": "기억 새로고침",
@@ -45125,6 +45142,7 @@
     "failedLabel": "24시간 내 작업 {count}개 실패. 메인 창 「내 작업」에서 원인을 확인하세요"
   },
   "masterQuickLinks": {
+    "groupControl": "전체 제어",
     "linkArtifacts": "현재 대화 산출물",
     "linkAgents": "내 에이전트",
     "linkTasks": "내 작업",

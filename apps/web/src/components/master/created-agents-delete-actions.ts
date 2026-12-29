@@ -74,7 +74,7 @@ export function createDeleteActions(src: CreatedAgentsSource, t: DeleteT) {
       refreshMasterPendingCount()
       setNotice(t('delDone', { name: deleteTarget.displayName ?? '' }))
       logMasterOperation({
-        action: '删除智能体',
+        action: t('auditDeleteDefinition'),
         detail: deleteTarget.displayName || deleteTarget.name || deleteTarget.id,
         tone: 'danger',
       })
@@ -104,7 +104,7 @@ export function createDeleteActions(src: CreatedAgentsSource, t: DeleteT) {
       })
       setNotice(t('delRoleDone', { name: roleDeleteTarget.displayName ?? '' }))
       logMasterOperation({
-        action: '删除子智能体角色',
+        action: t('auditDeleteRole'),
         detail: roleDeleteTarget.displayName || roleDeleteTarget.id,
         tone: 'danger',
       })
@@ -131,7 +131,7 @@ export function createDeleteActions(src: CreatedAgentsSource, t: DeleteT) {
       })
       setNotice(t('delWorkspaceDone', { name: workspaceDeleteTarget.displayName ?? '' }))
       logMasterOperation({
-        action: '删除工作台智能体',
+        action: t('auditDeleteWorkspace'),
         detail: workspaceDeleteTarget.displayName || workspaceDeleteTarget.id,
         tone: 'danger',
       })

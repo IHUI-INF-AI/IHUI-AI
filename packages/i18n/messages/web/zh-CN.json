@@ -44295,6 +44295,14 @@
     "guestAction": "登录查看账本"
   },
   "createdAgentsActions": {
+    "auditEnable": "启用智能体",
+    "auditDisable": "停用智能体",
+    "auditBulkDisable": "批量停用智能体",
+    "auditBulkEnable": "批量启用智能体",
+    "auditBulkRestore": "批量恢复智能体",
+    "auditBulkDetail": "{ok}/{total} 个成功",
+    "auditBulkDetailFail": "{ok}/{total} 个成功，{failed} 个失败",
+    "auditRestore": "恢复智能体",
     "untitled": "未命名智能体",
     "busyPrevious": "上一个操作还在进行，稍等一下再试。",
     "disabledNotice": "{name} 已停用",
@@ -44330,6 +44338,9 @@
     "redoDisable": "重新停用"
   },
   "createdAgentsOps": {
+    "auditDeleteDefinition": "删除智能体",
+    "auditDeleteRole": "删除子智能体角色",
+    "auditDeleteWorkspace": "删除工作台智能体",
     "delReason": "从我的智能体列表删除",
     "delTypedReason": "本人确认删除",
     "delDone": "已删除「{name}」，30 天内可恢复。",
@@ -44478,6 +44489,12 @@
     "guestAction": "登录查看变现路径"
   },
   "masterMemory": {
+    "auditForget": "忘记记忆",
+    "auditEdit": "改写记忆",
+    "auditSweep": "清理空话记忆",
+    "auditSweepDetail": "清理 {n} 条",
+    "auditSweepDetailFail": "清理 {n} 条，失败 {failed} 条",
+    "auditPurgeInternal": "清理评测来源记忆",
     "panelAria": "总管记忆",
     "title": "记忆",
     "refreshAria": "刷新记忆",
@@ -45135,6 +45152,7 @@
     "failedLabel": "24 小时内 {count} 个任务没跑成，去主窗口「我的任务」看原因"
   },
   "masterQuickLinks": {
+    "groupControl": "总控",
     "linkArtifacts": "当前对话产物",
     "linkAgents": "我的智能体",
     "linkTasks": "我的任务",

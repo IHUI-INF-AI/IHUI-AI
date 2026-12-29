@@ -44280,6 +44280,14 @@
     "guestAction": "Sign in to view ledger"
   },
   "createdAgentsActions": {
+    "auditEnable": "Enable agent",
+    "auditDisable": "Disable agent",
+    "auditBulkDisable": "Bulk disable agents",
+    "auditBulkEnable": "Bulk enable agents",
+    "auditBulkRestore": "Bulk restore agents",
+    "auditBulkDetail": "{ok}/{total} succeeded",
+    "auditBulkDetailFail": "{ok}/{total} succeeded, {failed} failed",
+    "auditRestore": "Restore agent",
     "untitled": "Untitled agent",
     "busyPrevious": "The previous action is still running; wait a moment and try again.",
     "disabledNotice": "{name} disabled",
@@ -44315,6 +44323,9 @@
     "redoDisable": "re-disabled"
   },
   "createdAgentsOps": {
+    "auditDeleteDefinition": "Delete agent",
+    "auditDeleteRole": "Delete sub-agent role",
+    "auditDeleteWorkspace": "Delete workspace agent",
     "delReason": "Delete from My agents list",
     "delTypedReason": "Confirmed by the owner",
     "delDone": "Deleted “{name}”; recoverable within 30 days.",
@@ -44463,6 +44474,12 @@
     "guestAction": "Sign in to view monetization"
   },
   "masterMemory": {
+    "auditForget": "Forget memory",
+    "auditEdit": "Rewrite memory",
+    "auditSweep": "Clear empty memories",
+    "auditSweepDetail": "Cleared {n} entries",
+    "auditSweepDetailFail": "Cleared {n} entries, {failed} failed",
+    "auditPurgeInternal": "Clear benchmark-source memories",
     "panelAria": "Supervisor memory",
     "title": "Memory",
     "refreshAria": "Refresh memory",
@@ -45120,6 +45137,7 @@
     "failedLabel": "{count} tasks failed in the last 24 hours; see reasons under My tasks in the main window"
   },
   "masterQuickLinks": {
+    "groupControl": "Control",
     "linkArtifacts": "Conversation outputs",
     "linkAgents": "My agents",
     "linkTasks": "My tasks",

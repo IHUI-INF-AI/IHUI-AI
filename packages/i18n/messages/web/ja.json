@@ -44285,6 +44285,14 @@
     "guestAction": "ログインして台帳を見る"
   },
   "createdAgentsActions": {
+    "auditEnable": "エージェントを有効化",
+    "auditDisable": "エージェントを一時停止",
+    "auditBulkDisable": "エージェントを一括で一時停止",
+    "auditBulkEnable": "エージェントを一括で有効化",
+    "auditBulkRestore": "エージェントを一括で復元",
+    "auditBulkDetail": "{ok}/{total} 件成功",
+    "auditBulkDetailFail": "{ok}/{total} 件成功、{failed} 件失敗",
+    "auditRestore": "エージェントを復元",
     "untitled": "無名のエージェント",
     "busyPrevious": "前の操作がまだ実行中です。少し待ってからもう一度お試しください。",
     "disabledNotice": "{name} を一時停止しました",
@@ -44320,6 +44328,9 @@
     "redoDisable": "再一時停止"
   },
   "createdAgentsOps": {
+    "auditDeleteDefinition": "エージェントを削除",
+    "auditDeleteRole": "サブエージェントロールを削除",
+    "auditDeleteWorkspace": "ワークスペースエージェントを削除",
     "delReason": "マイエージェントリストから削除",
     "delTypedReason": "本人確認による削除",
     "delDone": "「{name}」を削除しました。30 日以内なら復元できます。",
@@ -44468,6 +44479,12 @@
     "guestAction": "ログインして収益化を見る"
   },
   "masterMemory": {
+    "auditForget": "記憶を忘れる",
+    "auditEdit": "記憶を書き換え",
+    "auditSweep": "空エントリの記憶を整理",
+    "auditSweepDetail": "{n} 件を削除",
+    "auditSweepDetailFail": "{n} 件を削除、{failed} 件失敗",
+    "auditPurgeInternal": "ベンチマーク由来の記憶を削除",
     "panelAria": "スーパーバイザーの記憶",
     "title": "記憶",
     "refreshAria": "記憶を更新",
@@ -45125,6 +45142,7 @@
     "failedLabel": "24 時間以内に {count} 件のタスクが失敗しました。メインウィンドウの「マイタスク」で原因を確認してください"
   },
   "masterQuickLinks": {
+    "groupControl": "全体制御",
     "linkArtifacts": "この会話の成果物",
     "linkAgents": "マイエージェント",
     "linkTasks": "マイタスク",

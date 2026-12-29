@@ -81,7 +81,7 @@ export function createLifecycleActions(
       })
       setNotice(message)
       logMasterOperation({
-        action: `${action === 'disable' ? '停用' : '启用'}智能体`,
+        action: t(action === 'disable' ? 'auditDisable' : 'auditEnable'),
         detail: labelOf(item),
       })
       await load(true)
@@ -168,10 +168,19 @@ export function createLifecycleActions(
     setBulkBusy(false)
     setBulkReceipt(receipt)
     if (receipt.succeeded > 0) {
-      const actionText = action === 'disable' ? '停用' : action === 'enable' ? '启用' : '恢复'
+      const auditBulkKey =
+        action === 'disable'
+          ? 'auditBulkDisable'
+          : action === 'enable'
+            ? 'auditBulkEnable'
+            : 'auditBulkRestore'
       logMasterOperation({
-        action: `批量${actionText}智能体`,
-        detail: `${receipt.succeeded}/${receipt.total} 个成功${receipt.failed > 0 ? `，${receipt.failed} 个失败` : ''}`,
+        action: t(auditBulkKey),
+        detail: t(receipt.failed > 0 ? 'auditBulkDetailFail' : 'auditBulkDetail', {
+          ok: receipt.succeeded,
+          total: receipt.total,
+          failed: receipt.failed,
+        }),
       })
     }
     setNotice(
@@ -310,7 +319,7 @@ export function createLifecycleActions(
       })
       setNotice(t('restored', { name: item.displayName?.trim() || t('untitled') }))
       logMasterOperation({
-        action: '恢复智能体',
+        action: t('auditRestore'),
         detail: labelOf(item),
         tone: 'success',
       })

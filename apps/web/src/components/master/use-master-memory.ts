@@ -173,7 +173,7 @@ export function useMasterMemory(autoLoad: boolean) {
       dropLocal(target.group.key, target.item)
       setForgetTarget(null)
       logMasterOperation({
-        action: '忘记记忆',
+        action: tRef.current('auditForget'),
         detail: target.item.text,
         tone: 'danger',
       })
@@ -228,7 +228,7 @@ export function useMasterMemory(autoLoad: boolean) {
           setNoiseCount((prev) => Math.max(0, prev + (noise ? 1 : -1)))
         }
         setEditTarget(null)
-        logMasterOperation({ action: '改写记忆', detail: text, tone: 'default' })
+        logMasterOperation({ action: tRef.current('auditEdit'), detail: text, tone: 'default' })
       } catch (reason) {
         setEditError(toFriendlyOr(reason, tRef.current('editFailedFallback')))
       } finally {
@@ -265,8 +265,11 @@ export function useMasterMemory(autoLoad: boolean) {
       setSweepOpen(false)
       await load()
       logMasterOperation({
-        action: '清理空话记忆',
-        detail: `清理 ${sweepTargets.length - failed} 条${failed > 0 ? `，失败 ${failed} 条` : ''}`,
+        action: tRef.current('auditSweep'),
+        detail: tRef.current(failed > 0 ? 'auditSweepDetailFail' : 'auditSweepDetail', {
+          n: sweepTargets.length - failed,
+          failed,
+        }),
         tone: 'danger',
       })
       if (failed > 0) setSweepError(tRef.current('sweepPartialFailed', { failed }))
@@ -289,7 +292,7 @@ export function useMasterMemory(autoLoad: boolean) {
       }
       setPurgeOpen(false)
       await load()
-      logMasterOperation({ action: '清理评测来源记忆', tone: 'danger' })
+      logMasterOperation({ action: tRef.current('auditPurgeInternal'), tone: 'danger' })
     } catch (reason) {
       setPurgeError(toFriendlyOr(reason, tRef.current('clearFailedFallback')))
     } finally {
