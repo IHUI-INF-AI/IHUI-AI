@@ -3,14 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, TextInput, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
 import { Button, Input, Loading } from '@ihui/ui-native'
 import { useShare } from '../share/share-service'
-import { SearchInput } from '@ihui/rn-app'
-import { useTheme } from '../context/ThemeContext'
 import {
   addMindNoteChild,
   flattenMindNoteOutline,
@@ -74,10 +72,7 @@ function formatBitableCell(value: unknown): string {
     return String(value)
   }
   if (Array.isArray(value)) {
-    return value
-      .map((item) => formatBitableCell(item))
-      .filter(Boolean)
-      .join('、')
+    return value.map((item) => formatBitableCell(item)).filter(Boolean).join('、')
   }
   return ''
 }
@@ -100,7 +95,6 @@ export function OfficeFilePreviewScreen() {
   const route = useRoute<RouteProp<OfficeFilePreviewParams, 'OfficeFilePreview'>>()
   const { fileId, name } = route.params
   const share = useShare()
-  const { resolvedTheme } = useTheme()
   const [status, setStatus] = useState<'loading' | 'error' | 'done'>('loading')
   const [error, setError] = useState('')
   const [showMembers, setShowMembers] = useState(false)
@@ -224,24 +218,18 @@ export function OfficeFilePreviewScreen() {
   }, [load])
 
   const activeTable = bitable ? (bitable.tables[tableIndex] ?? bitable.tables[0]) : undefined
-  const activeView = activeTable
-    ? (activeTable.views[viewIndex] ?? activeTable.views[0] ?? null)
-    : null
+  const activeView = activeTable ? (activeTable.views[viewIndex] ?? activeTable.views[0] ?? null) : null
   const visibleBitableRecords = activeTable
     ? queryBitableRecords(activeTable, activeView, bitableQuery, bitable ?? undefined).slice(0, 100)
     : []
-  const multiPickerField =
-    activeTable && multiPicker
-      ? (activeTable.fields.find((field) => field.id === multiPicker.fieldId) ?? null)
-      : null
-  const multiPickerRecord =
-    activeTable && multiPicker
-      ? (activeTable.records.find((record) => record.id === multiPicker.recordId) ?? null)
-      : null
+  const multiPickerField = activeTable && multiPicker
+    ? (activeTable.fields.find((field) => field.id === multiPicker.fieldId) ?? null)
+    : null
+  const multiPickerRecord = activeTable && multiPicker
+    ? (activeTable.records.find((record) => record.id === multiPicker.recordId) ?? null)
+    : null
   const multiPickerValues =
-    multiPickerField &&
-    multiPickerRecord &&
-    Array.isArray(multiPickerRecord.cells[multiPickerField.id])
+    multiPickerField && multiPickerRecord && Array.isArray(multiPickerRecord.cells[multiPickerField.id])
       ? (multiPickerRecord.cells[multiPickerField.id] as string[])
       : []
 
@@ -250,10 +238,7 @@ export function OfficeFilePreviewScreen() {
     try {
       const exportRows = queryBitableRecords(activeTable, activeView, '', bitable ?? undefined)
       const csv = bitableTableToCsv(activeTable, exportRows, bitable ?? undefined)
-      const outcome = await share(
-        { title: `${activeTable.name}.csv`, text: csv },
-        { channel: 'system' },
-      )
+      const outcome = await share({ title: `${activeTable.name}.csv`, text: csv }, { channel: 'system' })
       if (outcome === 'failed') setSaveError('导出失败')
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : '导出失败')
@@ -291,9 +276,9 @@ export function OfficeFilePreviewScreen() {
       ) : status === 'error' ? (
         <View className="flex-1 items-center justify-center gap-2 p-6">
           <Text className="text-center text-sm text-red-500">{error}</Text>
-          <Button variant="bare" size="auto" onPress={() => void load()}>
-            <Text className="text-center text-sm text-primary">点击重试</Text>
-          </Button>
+          <Text className="text-center text-sm text-primary" onPress={() => void load()}>
+            点击重试
+          </Text>
         </View>
       ) : mindnote ? (
         <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, gap: 8 }}>
@@ -301,26 +286,16 @@ export function OfficeFilePreviewScreen() {
             <Text className="flex-1 text-xs text-muted-foreground">
               {saveError || saveHint || (dirty ? '有未保存修改' : '思维笔记')}
             </Text>
-            <Button
-              variant="bare"
-              size="auto"
+            <Text
+              className={dirty && !saving ? 'text-sm font-medium text-primary' : 'text-sm text-muted-foreground'}
               onPress={() => {
                 if (dirty && !saving) void saveMindnote()
               }}
             >
-              <Text
-                className={
-                  dirty && !saving
-                    ? 'text-sm font-medium text-primary'
-                    : 'text-sm text-muted-foreground'
-                }
-              >
-                {saving ? '保存中…' : '保存'}
-              </Text>
-            </Button>
+              {saving ? '保存中…' : '保存'}
+            </Text>
           </View>
-          <Input
-            plain
+          <Input plain
             className="rounded border border-border px-2 py-1 text-sm text-foreground"
             value={mindnote.title}
             placeholder="思维笔记标题"
@@ -337,21 +312,17 @@ export function OfficeFilePreviewScreen() {
               className="flex-row items-center gap-1"
               style={{ paddingLeft: depth * 16 }}
             >
-              <Button
-                variant="bare"
-                size="auto"
+              <Text
+                className="text-xs text-muted-foreground"
                 onPress={() =>
                   setMindnote((current) =>
                     current ? toggleMindNoteCollapsed(current, node.id) : current,
                   )
                 }
               >
-                <Text className="text-xs text-muted-foreground">
-                  {depth === 0 ? '◆' : hasChildren ? (node.collapsed ? '▸' : '▾') : '•'}
-                </Text>
-              </Button>
-              <Input
-                plain
+                {depth === 0 ? '◆' : hasChildren ? (node.collapsed ? '▸' : '▾') : '•'}
+              </Text>
+              <Input plain
                 className="flex-1 rounded border border-border px-1 py-0.5 text-sm text-foreground"
                 value={node.text}
                 placeholder="输入节点内容"
@@ -364,9 +335,8 @@ export function OfficeFilePreviewScreen() {
                   )
                 }}
               />
-              <Button
-                variant="bare"
-                size="auto"
+              <Text
+                className="text-xs text-primary"
                 onPress={() => {
                   setDirty(true)
                   setSaveHint('')
@@ -375,11 +345,10 @@ export function OfficeFilePreviewScreen() {
                   )
                 }}
               >
-                <Text className="text-xs text-primary">＋</Text>
-              </Button>
-              <Button
-                variant="bare"
-                size="auto"
+                ＋
+              </Text>
+              <Text
+                className="text-xs text-primary"
                 onPress={() => {
                   setDirty(true)
                   setSaveHint('')
@@ -389,11 +358,10 @@ export function OfficeFilePreviewScreen() {
                   )
                 }}
               >
-                <Text className="text-xs text-primary">⇥</Text>
-              </Button>
-              <Button
-                variant="bare"
-                size="auto"
+                ⇥
+              </Text>
+              <Text
+                className="text-xs text-primary"
                 onPress={() => {
                   setDirty(true)
                   setSaveHint('')
@@ -403,12 +371,11 @@ export function OfficeFilePreviewScreen() {
                   )
                 }}
               >
-                <Text className="text-xs text-primary">⇤</Text>
-              </Button>
+                ⇤
+              </Text>
               {depth > 0 ? (
-                <Button
-                  variant="bare"
-                  size="auto"
+                <Text
+                  className="text-xs text-red-500"
                   onPress={() => {
                     setDirty(true)
                     setSaveHint('')
@@ -417,8 +384,8 @@ export function OfficeFilePreviewScreen() {
                     )
                   }}
                 >
-                  <Text className="text-xs text-red-500">删</Text>
-                </Button>
+                  删
+                </Text>
               ) : null}
             </View>
           ))}
@@ -429,26 +396,16 @@ export function OfficeFilePreviewScreen() {
             <Text className="flex-1 text-xs text-muted-foreground">
               {saveError || saveHint || (dirty ? '有未保存修改' : '画板')}
             </Text>
-            <Button
-              variant="bare"
-              size="auto"
+            <Text
+              className={dirty && !saving ? 'text-sm font-medium text-primary' : 'text-sm text-muted-foreground'}
               onPress={() => {
                 if (dirty && !saving) saveBoard()
               }}
             >
-              <Text
-                className={
-                  dirty && !saving
-                    ? 'text-sm font-medium text-primary'
-                    : 'text-sm text-muted-foreground'
-                }
-              >
-                {saving ? '保存中…' : '保存'}
-              </Text>
-            </Button>
+              {saving ? '保存中…' : '保存'}
+            </Text>
           </View>
-          <Input
-            plain
+          <Input plain
             className="mb-2 rounded border border-border px-2 py-1 text-sm text-foreground"
             value={board.name}
             placeholder="画板名称"
@@ -517,8 +474,7 @@ export function OfficeFilePreviewScreen() {
                     矩形（{el.w}×{el.h}）
                   </Text>
                 ) : (
-                  <Input
-                    plain
+                  <Input plain
                     className="rounded border border-border px-1 py-0.5 text-sm text-foreground"
                     value={el.text}
                     placeholder={el.type === 'note' ? '便签内容' : '文本内容'}
@@ -533,9 +489,8 @@ export function OfficeFilePreviewScreen() {
                   />
                 )}
                 <View className="flex-row flex-wrap gap-3">
-                  <Button
-                    variant="bare"
-                    size="auto"
+                  <Text
+                    className="text-xs text-primary"
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
@@ -545,11 +500,10 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   >
-                    <Text className="text-xs text-primary">←</Text>
-                  </Button>
-                  <Button
-                    variant="bare"
-                    size="auto"
+                    ←
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
@@ -559,11 +513,10 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   >
-                    <Text className="text-xs text-primary">→</Text>
-                  </Button>
-                  <Button
-                    variant="bare"
-                    size="auto"
+                    →
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
@@ -573,11 +526,10 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   >
-                    <Text className="text-xs text-primary">↑</Text>
-                  </Button>
-                  <Button
-                    variant="bare"
-                    size="auto"
+                    ↑
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
@@ -587,27 +539,23 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   >
-                    <Text className="text-xs text-primary">↓</Text>
-                  </Button>
-                  <Button
-                    variant="bare"
-                    size="auto"
+                    ↓
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
                       setSaveError('')
                       setBoard((current) =>
-                        current
-                          ? updateBoardElement(current, el.id, { w: Math.max(8, el.w - 20) })
-                          : current,
+                        current ? updateBoardElement(current, el.id, { w: Math.max(8, el.w - 20) }) : current,
                       )
                     }}
                   >
-                    <Text className="text-xs text-primary">宽−</Text>
-                  </Button>
-                  <Button
-                    variant="bare"
-                    size="auto"
+                    宽−
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
@@ -617,27 +565,23 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   >
-                    <Text className="text-xs text-primary">宽＋</Text>
-                  </Button>
-                  <Button
-                    variant="bare"
-                    size="auto"
+                    宽＋
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
                       setSaveError('')
                       setBoard((current) =>
-                        current
-                          ? updateBoardElement(current, el.id, { h: Math.max(8, el.h - 20) })
-                          : current,
+                        current ? updateBoardElement(current, el.id, { h: Math.max(8, el.h - 20) }) : current,
                       )
                     }}
                   >
-                    <Text className="text-xs text-primary">高−</Text>
-                  </Button>
-                  <Button
-                    variant="bare"
-                    size="auto"
+                    高−
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
@@ -647,13 +591,12 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   >
-                    <Text className="text-xs text-primary">高＋</Text>
-                  </Button>
+                    高＋
+                  </Text>
                 </View>
                 <View className="flex-row flex-wrap gap-3">
-                  <Button
-                    variant="bare"
-                    size="auto"
+                  <Text
+                    className="text-xs text-primary"
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
@@ -665,11 +608,10 @@ export function OfficeFilePreviewScreen() {
                       })
                     }}
                   >
-                    <Text className="text-xs text-primary">换色</Text>
-                  </Button>
-                  <Button
-                    variant="bare"
-                    size="auto"
+                    换色
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
                     onPress={() => {
                       if (linkFromId && linkFromId !== el.id) {
                         setDirty(true)
@@ -683,13 +625,10 @@ export function OfficeFilePreviewScreen() {
                       }
                     }}
                   >
-                    <Text className="text-xs text-primary">
-                      {linkFromId === el.id ? '取消连线' : linkFromId ? '连到此处' : '连线'}
-                    </Text>
-                  </Button>
-                  <Button
-                    variant="bare"
-                    size="auto"
+                    {linkFromId === el.id ? '取消连线' : linkFromId ? '连到此处' : '连线'}
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
@@ -698,11 +637,10 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   >
-                    <Text className="text-xs text-primary">复制</Text>
-                  </Button>
-                  <Button
-                    variant="bare"
-                    size="auto"
+                    复制
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
@@ -711,11 +649,10 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   >
-                    <Text className="text-xs text-primary">置顶</Text>
-                  </Button>
-                  <Button
-                    variant="bare"
-                    size="auto"
+                    置顶
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
@@ -724,11 +661,10 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   >
-                    <Text className="text-xs text-primary">置底</Text>
-                  </Button>
-                  <Button
-                    variant="bare"
-                    size="auto"
+                    置底
+                  </Text>
+                  <Text
+                    className="text-xs text-red-500"
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
@@ -737,8 +673,8 @@ export function OfficeFilePreviewScreen() {
                       )
                     }}
                   >
-                    <Text className="text-xs text-red-500">删除</Text>
-                  </Button>
+                    删除
+                  </Text>
                 </View>
               </View>
             ))}
@@ -752,8 +688,7 @@ export function OfficeFilePreviewScreen() {
                         ' → ' +
                         (board.elements.find((el) => el.id === connector.to)?.text || '元素')}
                     </Text>
-                    <Input
-                      plain
+                    <Input plain
                       className="flex-1 rounded border border-border px-1 py-0.5 text-xs text-foreground"
                       value={connector.label ?? ''}
                       placeholder="连线标签"
@@ -768,9 +703,8 @@ export function OfficeFilePreviewScreen() {
                         )
                       }}
                     />
-                    <Button
-                      variant="bare"
-                      size="auto"
+                    <Text
+                      className="text-xs text-red-500"
                       onPress={() => {
                         setDirty(true)
                         setSaveHint('')
@@ -779,15 +713,14 @@ export function OfficeFilePreviewScreen() {
                         )
                       }}
                     >
-                      <Text className="text-xs text-red-500">删</Text>
-                    </Button>
+                      删
+                    </Text>
                   </View>
                 ))}
               </View>
             ) : null}
-            <Button
-              variant="bare"
-              size="auto"
+            <Text
+              className="text-sm text-primary"
               onPress={() => {
                 setDirty(true)
                 setSaveHint('')
@@ -805,55 +738,52 @@ export function OfficeFilePreviewScreen() {
                 )
               }}
             >
-              <Text className="text-sm text-primary">＋ 添加便签</Text>
-            </Button>
-            <Button
-              variant="bare"
-              size="auto"
-              onPress={() => {
-                setDirty(true)
-                setSaveHint('')
-                setSaveError('')
-                setBoard((current) =>
-                  current
-                    ? addBoardElement(
-                        current,
-                        createBoardElement('text', {
-                          x: 40 + current.elements.length * 24,
-                          y: 40 + current.elements.length * 24,
-                          text: '新文本',
-                        }),
-                      )
-                    : current,
-                )
-              }}
-            >
-              <Text className="text-sm text-primary">＋ 添加文本</Text>
-            </Button>
-            <Button
-              variant="bare"
-              size="auto"
-              onPress={() => {
-                setDirty(true)
-                setSaveHint('')
-                setSaveError('')
-                setBoard((current) =>
-                  current
-                    ? addBoardElement(
-                        current,
-                        createBoardElement('rect', {
-                          x: 40 + current.elements.length * 24,
-                          y: 40 + current.elements.length * 24,
-                          text: '',
-                        }),
-                      )
-                    : current,
-                )
-              }}
-            >
-              <Text className="text-sm text-primary">＋ 添加矩形</Text>
-            </Button>{' '}
-          </View>
+              ＋ 添加便签
+            </Text>
+              <Text
+                className="text-sm text-primary"
+                onPress={() => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  setBoard((current) =>
+                    current
+                      ? addBoardElement(
+                          current,
+                          createBoardElement('text', {
+                            x: 40 + current.elements.length * 24,
+                            y: 40 + current.elements.length * 24,
+                            text: '新文本',
+                          }),
+                        )
+                      : current,
+                  )
+                }}
+              >
+                ＋ 添加文本
+              </Text>
+              <Text
+                className="text-sm text-primary"
+                onPress={() => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  setBoard((current) =>
+                    current
+                      ? addBoardElement(
+                          current,
+                          createBoardElement('rect', {
+                            x: 40 + current.elements.length * 24,
+                            y: 40 + current.elements.length * 24,
+                            text: '',
+                          }),
+                        )
+                      : current,
+                  )
+                }}
+              >
+                ＋ 添加矩形
+              </Text>          </View>
         </ScrollView>
       ) : bitable ? (
         <ScrollView className="flex-1" contentContainerStyle={{ padding: 12 }}>
@@ -862,30 +792,20 @@ export function OfficeFilePreviewScreen() {
               {saveError || saveHint || (dirty ? '有未保存修改' : '多维表格')}
             </Text>
             <View className="flex-row items-center gap-3">
-              <Button variant="bare" size="auto" onPress={() => void exportBitableCsv()}>
-                <Text className="text-sm text-primary">导出 CSV</Text>
-              </Button>
-              <Button
-                variant="bare"
-                size="auto"
+              <Text className="text-sm text-primary" onPress={() => void exportBitableCsv()}>
+                导出 CSV
+              </Text>
+              <Text
+                className={dirty && !saving ? 'text-sm font-medium text-primary' : 'text-sm text-muted-foreground'}
                 onPress={() => {
                   if (dirty && !saving) saveBitable()
                 }}
               >
-                <Text
-                  className={
-                    dirty && !saving
-                      ? 'text-sm font-medium text-primary'
-                      : 'text-sm text-muted-foreground'
-                  }
-                >
-                  {saving ? '保存中…' : '保存'}
-                </Text>
-              </Button>
+                {saving ? '保存中…' : '保存'}
+              </Text>
             </View>
           </View>
-          <Input
-            plain
+          <Input plain
             className="mb-2 rounded border border-border px-2 py-1 text-sm text-foreground"
             value={bitable.name}
             placeholder="多维表格名称"
@@ -899,30 +819,24 @@ export function OfficeFilePreviewScreen() {
           <View className="mb-2 flex-row flex-wrap items-center gap-2">
             {bitable.tables.length > 1
               ? bitable.tables.map((table, index) => (
-                  <Button
-                    variant="bare"
-                    size="auto"
+                  <Text
+                    key={table.id}
+                    className={
+                      index === tableIndex
+                        ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
+                        : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
+                    }
                     onPress={() => {
                       setTableIndex(index)
                       setViewIndex(0)
                     }}
                   >
-                    <Text
-                      key={table.id}
-                      className={
-                        index === tableIndex
-                          ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
-                          : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
-                      }
-                    >
-                      {table.name}
-                    </Text>
-                  </Button>
+                    {table.name}
+                  </Text>
                 ))
               : null}
-            <Button
-              variant="bare"
-              size="auto"
+            <Text
+              className="text-xs text-primary"
               onPress={() => {
                 setDirty(true)
                 setSaveHint('')
@@ -935,13 +849,12 @@ export function OfficeFilePreviewScreen() {
                 setViewIndex(0)
               }}
             >
-              <Text className="text-xs text-primary">＋ 新建数据表</Text>
-            </Button>
+              ＋ 新建数据表
+            </Text>
           </View>
           {bitable && activeTable ? (
             <View className="mb-2 flex-row items-center gap-2">
-              <Input
-                plain
+              <Input plain
                 className="flex-1 rounded border border-border px-1 py-0.5 text-xs text-foreground"
                 value={activeTable.name}
                 placeholder="数据表名称"
@@ -955,9 +868,8 @@ export function OfficeFilePreviewScreen() {
                 }}
               />
               {bitable.tables.length > 1 ? (
-                <Button
-                  variant="bare"
-                  size="auto"
+                <Text
+                  className="text-xs text-red-500"
                   onPress={() => {
                     setDirty(true)
                     setSaveHint('')
@@ -969,30 +881,28 @@ export function OfficeFilePreviewScreen() {
                     setViewIndex(0)
                   }}
                 >
-                  <Text className="text-xs text-red-500">删除数据表</Text>
-                </Button>
+                  删除数据表
+                </Text>
               ) : null}
             </View>
           ) : null}
           {activeTable ? (
             <View className="mb-2 flex-row flex-wrap items-center gap-2">
               {activeTable.views.map((view, index) => (
-                <Button variant="bare" size="auto" onPress={() => setViewIndex(index)}>
-                  <Text
-                    key={view.id}
-                    className={
-                      index === viewIndex
-                        ? 'rounded bg-secondary px-2 py-1 text-xs text-foreground'
-                        : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
-                    }
-                  >
-                    {view.name}
-                  </Text>
-                </Button>
+                <Text
+                  key={view.id}
+                  className={
+                    index === viewIndex
+                      ? 'rounded bg-secondary px-2 py-1 text-xs text-foreground'
+                      : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
+                  }
+                  onPress={() => setViewIndex(index)}
+                >
+                  {view.name}
+                </Text>
               ))}
-              <Button
-                variant="bare"
-                size="auto"
+              <Text
+                className="text-xs text-primary"
                 onPress={() => {
                   if (!activeTable) return
                   setDirty(true)
@@ -1005,14 +915,13 @@ export function OfficeFilePreviewScreen() {
                   setViewIndex(nextIndex)
                 }}
               >
-                <Text className="text-xs text-primary">＋ 新建视图</Text>
-              </Button>
+                ＋ 新建视图
+              </Text>
             </View>
           ) : null}
           {activeTable && activeView ? (
             <View className="mb-2 flex-row items-center gap-2">
-              <Input
-                plain
+              <Input plain
                 className="flex-1 rounded border border-border px-1 py-0.5 text-xs text-foreground"
                 value={activeView.name}
                 placeholder="视图名称"
@@ -1045,34 +954,32 @@ export function OfficeFilePreviewScreen() {
                 复制视图
               </Text>
               {activeTable.views.length > 1 ? (
-                <Button
-                  variant="bare"
-                  size="auto"
+                <Text
+                  className="text-xs text-red-500"
                   onPress={() => {
                     setDirty(true)
                     setSaveHint('')
                     setSaveError('')
                     setBitable((current) =>
-                      current ? removeBitableView(current, activeTable.id, activeView.id) : current,
+                      current
+                        ? removeBitableView(current, activeTable.id, activeView.id)
+                        : current,
                     )
                     setViewIndex(0)
                   }}
                 >
-                  <Text className="text-xs text-red-500">删除视图</Text>
-                </Button>
+                  删除视图
+                </Text>
               ) : null}
             </View>
           ) : null}
           {activeTable ? (
-            <View className="mb-2">
-              <SearchInput
-                colorScheme={resolvedTheme}
-                value={bitableQuery}
-                onChangeText={setBitableQuery}
-                placeholder="搜索记录"
-                accessibilityLabel="搜索记录"
-              />
-            </View>
+            <TextInput
+              className="mb-2 rounded border border-border px-2 py-1 text-xs text-foreground"
+              value={bitableQuery}
+              placeholder="搜索记录"
+              onChangeText={setBitableQuery}
+            />
           ) : null}
           <ScrollView horizontal>
             <View>
@@ -1083,13 +990,15 @@ export function OfficeFilePreviewScreen() {
                     {activeTable.fields.map((field) => (
                       <View key={field.id} className="w-28 flex-row items-center">
                         {isBitableSystemField(field) || isBitableComputedField(field) ? (
-                          <Text className="text-xs font-semibold text-foreground" numberOfLines={1}>
+                          <Text
+                            className="text-xs font-semibold text-foreground"
+                            numberOfLines={1}
+                          >
                             {field.name}
                           </Text>
                         ) : (
                           <>
-                            <Input
-                              plain
+                            <Input plain
                               className="flex-1 rounded border border-border px-1 text-xs font-semibold text-foreground"
                               value={field.name}
                               onChangeText={(text) => {
@@ -1105,9 +1014,8 @@ export function OfficeFilePreviewScreen() {
                                 )
                               }}
                             />
-                            <Button
-                              variant="bare"
-                              size="auto"
+                            <Text
+                              className="ml-1 text-xs text-red-500"
                               onPress={() => {
                                 setDirty(true)
                                 setSaveHint('')
@@ -1119,8 +1027,8 @@ export function OfficeFilePreviewScreen() {
                                 )
                               }}
                             >
-                              <Text className="ml-1 text-xs text-red-500">×</Text>
-                            </Button>
+                              ×
+                            </Text>
                           </>
                         )}
                       </View>
@@ -1128,9 +1036,8 @@ export function OfficeFilePreviewScreen() {
                   </View>
                   {visibleBitableRecords.map((record) => (
                     <View key={record.id} className="flex-row border-b border-border py-1">
-                      <Button
-                        variant="bare"
-                        size="auto"
+                      <Text
+                        className="w-8 text-xs text-foreground"
                         onPress={() =>
                           setSelectedRecordIds((current) =>
                             current.includes(record.id)
@@ -1139,10 +1046,8 @@ export function OfficeFilePreviewScreen() {
                           )
                         }
                       >
-                        <Text className="w-8 text-xs text-foreground">
-                          {selectedRecordIds.includes(record.id) ? '☑' : '☐'}
-                        </Text>
-                      </Button>
+                        {selectedRecordIds.includes(record.id) ? '☑' : '☐'}
+                      </Text>
                       {activeTable.fields.map((field) => {
                         const value = record.cells[field.id]
                         if (isBitableComputedField(field) || isBitableSystemField(field)) {
@@ -1158,9 +1063,9 @@ export function OfficeFilePreviewScreen() {
                         }
                         if (field.type === 'checkbox') {
                           return (
-                            <Button
-                              variant="bare"
-                              size="auto"
+                            <Text
+                              key={field.id}
+                              className="w-28 text-xs text-foreground"
                               onPress={() => {
                                 setDirty(true)
                                 setSaveHint('')
@@ -1178,48 +1083,32 @@ export function OfficeFilePreviewScreen() {
                                 )
                               }}
                             >
-                              <Text key={field.id} className="w-28 text-xs text-foreground">
-                                {value === true ? '✓' : '☐'}
-                              </Text>
-                            </Button>
+                              {value === true ? '✓' : '☐'}
+                            </Text>
                           )
                         }
                         if (field.type === 'single_select') {
                           return (
-                            <Button
-                              variant="bare"
-                              size="auto"
-                              onPress={() =>
-                                setMultiPicker({ recordId: record.id, fieldId: field.id })
-                              }
+                            <Text
+                              key={field.id}
+                              className="w-28 text-xs text-foreground"
+                              numberOfLines={1}
+                              onPress={() => setMultiPicker({ recordId: record.id, fieldId: field.id })}
                             >
-                              <Text
-                                key={field.id}
-                                className="w-28 text-xs text-foreground"
-                                numberOfLines={1}
-                              >
-                                {typeof value === 'string' && value ? value : '（点选）'}
-                              </Text>
-                            </Button>
+                              {typeof value === 'string' && value ? value : '（点选）'}
+                            </Text>
                           )
                         }
                         if (field.type === 'multi_select') {
                           return (
-                            <Button
-                              variant="bare"
-                              size="auto"
-                              onPress={() =>
-                                setMultiPicker({ recordId: record.id, fieldId: field.id })
-                              }
+                            <Text
+                              key={field.id}
+                              className="w-28 text-xs text-foreground"
+                              numberOfLines={1}
+                              onPress={() => setMultiPicker({ recordId: record.id, fieldId: field.id })}
                             >
-                              <Text
-                                key={field.id}
-                                className="w-28 text-xs text-foreground"
-                                numberOfLines={1}
-                              >
-                                {formatBitableCell(value) || '（点选）'}
-                              </Text>
-                            </Button>
+                              {formatBitableCell(value) || '（点选）'}
+                            </Text>
                           )
                         }
                         if (Array.isArray(value)) {
@@ -1234,8 +1123,7 @@ export function OfficeFilePreviewScreen() {
                           )
                         }
                         return (
-                          <Input
-                            plain
+                          <Input plain
                             key={field.id}
                             className="w-28 rounded border border-border px-1 text-xs text-foreground"
                             value={
@@ -1264,9 +1152,8 @@ export function OfficeFilePreviewScreen() {
                           />
                         )
                       })}
-                      <Button
-                        variant="bare"
-                        size="auto"
+                      <Text
+                        className="w-8 text-xs text-primary"
                         onPress={() => {
                           setDirty(true)
                           setSaveHint('')
@@ -1278,11 +1165,10 @@ export function OfficeFilePreviewScreen() {
                           )
                         }}
                       >
-                        <Text className="w-8 text-xs text-primary">复</Text>
-                      </Button>
-                      <Button
-                        variant="bare"
-                        size="auto"
+                        复
+                      </Text>
+                      <Text
+                        className="w-10 text-xs text-red-500"
                         onPress={() => {
                           setDirty(true)
                           setSaveHint('')
@@ -1294,8 +1180,8 @@ export function OfficeFilePreviewScreen() {
                           )
                         }}
                       >
-                        <Text className="w-10 text-xs text-red-500">删</Text>
-                      </Button>
+                        删
+                      </Text>
                     </View>
                   ))}
                 </>
@@ -1304,10 +1190,7 @@ export function OfficeFilePreviewScreen() {
               )}
             </View>
           </ScrollView>
-          {activeTable &&
-          multiPicker &&
-          multiPickerField &&
-          multiPickerField.type === 'multi_select' ? (
+          {activeTable && multiPicker && multiPickerField && multiPickerField.type === 'multi_select' ? (
             <View className="mt-2 gap-1 rounded border border-border p-2">
               <Text className="text-xs font-medium text-muted-foreground">
                 选择「{multiPickerField.name}」的选项
@@ -1316,9 +1199,13 @@ export function OfficeFilePreviewScreen() {
                 {(multiPickerField.options ?? []).map((option) => {
                   const selected = multiPickerValues.includes(option)
                   return (
-                    <Button
-                      variant="bare"
-                      size="auto"
+                    <Text
+                      key={option}
+                      className={
+                        selected
+                          ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
+                          : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
+                      }
                       onPress={() => {
                         const next = selected
                           ? multiPickerValues.filter((item) => item !== option)
@@ -1339,30 +1226,18 @@ export function OfficeFilePreviewScreen() {
                         )
                       }}
                     >
-                      <Text
-                        key={option}
-                        className={
-                          selected
-                            ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
-                            : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
-                        }
-                      >
-                        {selected ? '☑ ' : '☐ '}
-                        {option}
-                      </Text>
-                    </Button>
+                      {selected ? '☑ ' : '☐ '}
+                      {option}
+                    </Text>
                   )
                 })}
               </View>
-              <Button variant="bare" size="auto" onPress={() => setMultiPicker(null)}>
-                <Text className="text-xs text-primary">关闭选择</Text>
-              </Button>
+              <Text className="text-xs text-primary" onPress={() => setMultiPicker(null)}>
+                关闭选择
+              </Text>
             </View>
           ) : null}
-          {activeTable &&
-          multiPicker &&
-          multiPickerField &&
-          multiPickerField.type === 'single_select' ? (
+          {activeTable && multiPicker && multiPickerField && multiPickerField.type === 'single_select' ? (
             <View className="mt-2 gap-1 rounded border border-border p-2">
               <Text className="text-xs font-medium text-muted-foreground">
                 选择「{multiPickerField.name}」
@@ -1371,9 +1246,13 @@ export function OfficeFilePreviewScreen() {
                 {(multiPickerField.options ?? []).map((option) => {
                   const selected = multiPickerValues.includes(option)
                   return (
-                    <Button
-                      variant="bare"
-                      size="auto"
+                    <Text
+                      key={option}
+                      className={
+                        selected
+                          ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
+                          : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
+                      }
                       onPress={() => {
                         setDirty(true)
                         setSaveHint('')
@@ -1392,30 +1271,20 @@ export function OfficeFilePreviewScreen() {
                         setMultiPicker(null)
                       }}
                     >
-                      <Text
-                        key={option}
-                        className={
-                          selected
-                            ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
-                            : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
-                        }
-                      >
-                        {option}
-                      </Text>
-                    </Button>
+                      {option}
+                    </Text>
                   )
                 })}
               </View>
-              <Button variant="bare" size="auto" onPress={() => setMultiPicker(null)}>
-                <Text className="text-xs text-primary">关闭选择</Text>
-              </Button>
+              <Text className="text-xs text-primary" onPress={() => setMultiPicker(null)}>
+                关闭选择
+              </Text>
             </View>
           ) : null}
           {activeTable ? (
             <View className="mt-3 flex-row gap-4">
-              <Button
-                variant="bare"
-                size="auto"
+              <Text
+                className="text-sm text-primary"
                 onPress={() => {
                   setDirty(true)
                   setSaveHint('')
@@ -1425,12 +1294,11 @@ export function OfficeFilePreviewScreen() {
                   )
                 }}
               >
-                <Text className="text-sm text-primary">＋ 添加记录</Text>
-              </Button>
+                ＋ 添加记录
+              </Text>
               {selectedRecordIds.length > 0 ? (
-                <Button
-                  variant="bare"
-                  size="auto"
+                <Text
+                  className="text-sm text-red-500"
                   onPress={() => {
                     setDirty(true)
                     setSaveHint('')
@@ -1443,14 +1311,11 @@ export function OfficeFilePreviewScreen() {
                     setSelectedRecordIds([])
                   }}
                 >
-                  <Text className="text-sm text-red-500">
-                    删除所选（{selectedRecordIds.length}）
-                  </Text>
-                </Button>
+                  删除所选（{selectedRecordIds.length}）
+                </Text>
               ) : null}
-              <Button
-                variant="bare"
-                size="auto"
+              <Text
+                className="text-sm text-primary"
                 onPress={() => {
                   setDirty(true)
                   setSaveHint('')
@@ -1467,8 +1332,8 @@ export function OfficeFilePreviewScreen() {
                   )
                 }}
               >
-                <Text className="text-sm text-primary">＋ 添加字段</Text>
-              </Button>
+                ＋ 添加字段
+              </Text>
             </View>
           ) : null}
         </ScrollView>

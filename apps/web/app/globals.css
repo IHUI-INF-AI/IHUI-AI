@@ -2168,8 +2168,8 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
  * 壳层适配统一收敛在本文件(与 data-workbench-immersive 同一模式,单一真相源):
  * - 只在真正渲染出两个大屏容器(.wb-root / .quant-live-header-aura)时生效,
  *   普通监控面板页 / 其它路由保持原壳层;
- * - 隐藏顶栏后由 [data-workspace-frame] 补回顶部 8px 缓冲(正常由 GlobalTopBar 内部 pt-2 提供),
- *   与右/下各 8px 保持同一口径;
+ * - 顶部 8px(窄屏 4px)缓冲由右侧工作区列容器 #work-area-portal-root 统一承担,
+ *   与顶栏是否渲染无关;隐藏顶栏后不再需要任何壁纸专用 padding 补偿;
  * - 契约锁: src/tests/wallpaper-mode-layout-contract.test.ts
  * ============================================================ */
 html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-topbar] {
@@ -2177,9 +2177,6 @@ html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-top
 }
 html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) nav.admin-workspace-nav {
   display: none !important;
-}
-html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-workspace-frame] {
-  padding-top: 0.5rem !important;
 }
 html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) .wb-scroll-host {
   scrollbar-width: none;
