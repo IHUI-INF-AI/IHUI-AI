@@ -3,9 +3,10 @@
  * Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
  *
  * Tauri 本地静态壳（desktop-settings.html / desktop-hud.html / desktop-annotation.html）
- * 原生 button 基座唯一真相源。
+ * 原生 button 与表单控件基座唯一真相源。
  * 收敛所有原生 button 共用的外观重置、继承字体、可点击指针、键盘焦点环与禁用态；
- * 各窗口的配色、尺寸、圆角由自身局部样式覆盖，避免每个壳各写一套 button 重置。
+ * 同时收敛 input / textarea / select 共用的外观重置、继承字体、可拖拽区关闭与聚焦环；
+ * 各窗口的配色、尺寸、圆角由自身局部样式覆盖，避免每个壳各写一套控件重置。
  */
 :root {
   --shell-control-focus-ring: 2px solid var(--accent, #59b7ff);
@@ -28,4 +29,20 @@ button:focus-visible {
 button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+/* 原生表单控件共用基座:静态壳页面只保留自身尺寸/配色/圆角,不再各自重写重置与焦点环。 */
+input,
+textarea,
+select {
+  appearance: none;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  -webkit-app-region: no-drag;
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: var(--shell-control-focus-ring);
+  outline-offset: 1px;
 }

@@ -1480,6 +1480,10 @@
     "scripts/check-lucide-icon-exports.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引 blob,默认 HEAD ⇒ HEAD blob,--worktree 仅供人工复核;R1 判具名导入名字是否真实存在于 lucide-react 导出表(只判存在性,危险名单回潮由门 354 判);2026-12-16 接入全量档(门 355)时补登记,此前只在 pre-commit 15c 生效"
+    },
+    "scripts/check-desktop-shell-controls-single-source.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;--worktree 仅人工;零基线硬锁,所有静态壳 input/textarea/select 必须加载并继承 shell-controls.css 唯一基座;pre-commit/guardian/推送接收端三通道执行;2026-12-30 建门"
     }
   }
 }

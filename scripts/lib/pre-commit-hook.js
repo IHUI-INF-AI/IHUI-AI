@@ -640,6 +640,25 @@ if (!process.env.HUSKY_SKIP_WEB_FORM_CONTROLS) {
   }
 }
 
+// 0e4a. 桌面静态壳表单控件单源(2026-12-30 立,李总定案「彻底根治」)────────────────────────
+// apps/desktop/src-tauri/shell/ 无法用 React 组件;所有原生 input/textarea/select 必须加载并继承
+// shell-controls.css 唯一基座,页面只保留自身视觉样式;零例外,推送接收端与 guardian 同判据硬拦。
+if (!process.env.HUSKY_SKIP_DESKTOP_SHELL_CONTROLS) {
+  try {
+    execSync('node scripts/check-desktop-shell-controls-single-source.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 桌面静态壳表单控件单源守门失败:壳页面里的 input/textarea/select 没有走 shell-controls.css 唯一基座。' +
+        '确保页面 head 在第一个 <style> 之前加载 shell-controls.css;基座规则(外观重置/字体继承/可拖拽区关闭/聚焦环)只保留在 shell-controls.css,页面只写自身视觉样式;推送接收端会再次硬拦。',
+    )
+    process.exit(1)
+  }
+}
+
 // 0e4b. 全项目搜索框单源(2026-12-18 立,李总定案「整个项目只允许有一个搜索框组件及样式」)
 // 立因:两套搜索框实现样式各异,另有页面手写 <input type="search">。收口后按端原生分工:
 // Web/扩展唯一实现 = packages/ui-react/src/components/search-input.tsx(纯 DOM),

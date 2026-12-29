@@ -7514,6 +7514,31 @@ const checks = [
       '',
     ].join('\n'),
   },
+  // 361 桌面 Tauri 静态壳表单控件单源(2026-12-30 李总定案「彻底根治」):
+  //   shell HTML 中原生 input/textarea/select 必须加载并在内联样式前引入 shell-controls.css;
+  //   该文件必须保留 input/textarea/select 共用基座与 focus-visible 聚焦环;零基线、零例外。
+  //   pre-commit / guardian 全量档 / 推送中继接收端三通道同判据硬拦。
+  {
+    id: '361',
+    label: '🪟 桌面静态壳表单控件单源(input/textarea/select 必须继承 shell-controls.css 唯一基座)',
+    script: 'check-desktop-shell-controls-single-source.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/desktop/src-tauri/shell/',
+      'scripts/check-desktop-shell-controls-single-source.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_DESKTOP_SHELL_CONTROLS',
+    onFailHint: [
+      '',
+      '  💡 红 = 桌面静态壳又绕开了 shell-controls.css 唯一基座。',
+      '     含 input/textarea/select 的壳页面必须在第一个 <style> 前加载 shell-controls.css;',
+      '     基座规则只写 shell-controls.css,页面只保留尺寸/配色/圆角等视觉样式。',
+      '     单独复验:node scripts/check-desktop-shell-controls-single-source.mjs --worktree',
+      '     紧急跳过仅跳过本机钩子(不推荐,推送接收端仍会拦截):HUSKY_SKIP_DESKTOP_SHELL_CONTROLS=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
   // 354 lucide 危险图标回潮闸(2026-12-16):Next 16.4.6 的 optimizePackageImports 把 lucide-react
   //  里 13 个名字(AlertCircle/ArrowUpDown/ArrowUpRight/ChevronDown/ChevronUp/ExternalLink/Eye/EyeOff/
   //  Flame/Link/ListTree/Maximize2/Minimize2)解析成 undefined,生产曾整页 Element type is invalid

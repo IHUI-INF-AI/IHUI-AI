@@ -527,3 +527,71 @@ test('Web 端新增裸 input/textarea/select → 推送接收端拦截；共享 
     await cleanup(repo.dir)
   }
 })
+
+test('桌面静态壳表单控件未继承 shell-controls.css 基座 → 推送接收端拦截', async () => {
+  const repo = makeRepo()
+  try {
+    const base = commitFiles(
+      repo,
+      {
+        'apps/desktop/src-tauri/shell/shell-controls.css':
+          'input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\ninput:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\n',
+      },
+      'base shell css',
+    )
+    const badHtml = commitFiles(
+      repo,
+      {
+        'apps/desktop/src-tauri/shell/desktop-hud.html':
+          '<html><head><style>.command-input{}</style></head><body><input class="command-input" /></body></html>\n',
+      },
+      'bad shell html without shared css',
+    )
+    const r1 = await checkPush({
+      cwd: repo.dir,
+      oldrev: base,
+      newrev: badHtml,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r1.ok, false)
+    assert.match(r1.errors.join('\n'), /桌面静态壳表单控件单源红线/)
+    assert.match(r1.errors.join('\n'), /\[D1\]/)
+
+    const badCss = commitFiles(
+      repo,
+      {
+        'apps/desktop/src-tauri/shell/shell-controls.css': 'button { appearance: none; }\n',
+      },
+      'bad shell css missing field base',
+    )
+    const r2 = await checkPush({
+      cwd: repo.dir,
+      oldrev: badHtml,
+      newrev: badCss,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r2.ok, false)
+    assert.match(r2.errors.join('\n'), /\[D3\]/)
+    assert.match(r2.errors.join('\n'), /\[D4\]/)
+
+    const clean = commitFiles(
+      repo,
+      {
+        'apps/desktop/src-tauri/shell/shell-controls.css':
+          'input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\ninput:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\n',
+        'apps/desktop/src-tauri/shell/desktop-hud.html':
+          '<html><head><link rel="stylesheet" href="shell-controls.css" /><style>.command-input{}</style></head><body><input class="command-input" /></body></html>\n',
+      },
+      'clean shell controls',
+    )
+    const r3 = await checkPush({
+      cwd: repo.dir,
+      oldrev: badCss,
+      newrev: clean,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r3.ok, true, r3.errors.join('\n'))
+  } finally {
+    await cleanup(repo.dir)
+  }
+})

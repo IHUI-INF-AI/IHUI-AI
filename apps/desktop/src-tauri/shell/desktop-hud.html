@@ -300,12 +300,11 @@
       background: rgba(0, 0, 0, 0.34);
       color: #f8fbff;
       padding: 0 12px;
-      font: inherit;
       font-size: 12px;
       outline: none;
-      -webkit-app-region: no-drag;
     }
     .command-input::placeholder { color: rgba(226, 233, 244, 0.46); }
+    .command-input:focus-visible { outline: none; }
     .command-input:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 2px var(--accent-soft);
