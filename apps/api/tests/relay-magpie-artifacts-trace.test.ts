@@ -155,12 +155,15 @@ describe('Magpie Artifacts trace capability', () => {
   it('resolves trace nodes, attaches element attributes and observes inspector mode', async () => {
     const { win, attrs, observers } = runRuntime({ trace: {} })
     const claude = win.claude as { use: (name: string) => Promise<Record<string, unknown> | null> }
-    const trace = (await claude.use('trace')) as {
-      shows: (target: unknown, field?: unknown) => Record<string, unknown>
-      from: (src: unknown) => Record<string, unknown>
-      writes: (dst: unknown) => Record<string, unknown>
-      with: (extra: unknown) => Record<string, unknown>
+    type TraceNode = {
+      valueOf: () => unknown
+      with: (extra: unknown) => TraceNode
       on: (el: unknown) => unknown
+    }
+    const trace = (await claude.use('trace')) as {
+      shows: (target: unknown, field?: unknown) => TraceNode
+      from: (src: unknown, extra?: unknown) => Record<string, unknown>
+      writes: (dst: unknown) => Record<string, unknown>
       canvas: (el: Record<string, unknown>, info: unknown) => void
       inspecting: () => boolean
       onInspect: (fn: (v: boolean) => void) => () => void

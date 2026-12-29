@@ -150,7 +150,7 @@ vi.mock('../src/db/index.js', () => {
             id: rows().length + 100,
             isBuiltin: false,
             status: value.enabled ? 1 : 0,
-            ...(value as unknown as ModelRow),
+            ...(value as unknown as Partial<ModelRow>),
           }
           rows().push(row)
           return { returning: async () => [row] }

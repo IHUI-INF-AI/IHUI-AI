@@ -44,7 +44,7 @@ const {
   mockRestore: vi.fn(),
   mockCountUnread: vi.fn(async () => 0),
   mockFindByUser: vi.fn(async () => ({ list: [], total: 0 })),
-  mockQueryStateIds: vi.fn(async () => ({ readIds: [], archivedIds: [], deletedIds: [] })),
+  mockQueryStateIds: vi.fn(async (..._args: any[]): Promise<{ readIds: string[]; archivedIds: string[]; deletedIds: string[] }> => ({ readIds: [], archivedIds: [], deletedIds: [] })),
   mockDeleteOne: vi.fn(),
   mockDeleteAll: vi.fn(),
 }))
@@ -152,7 +152,7 @@ async function buildApp(): Promise<FastifyInstance> {
   } as never)
   // 鉴权在路由 preHandler 里调 authenticate(request),它读 request.userId;
   // 这里用一个把 userId 注进去的 hook 顶替(在路由 hook 之后设置不到,故 decorate request)。
-  app.decorateRequest('userId', null)
+  app.decorateRequest('userId', null as never)
   app.addHook('onRequest', async (request) => {
     ;(request as unknown as { userId: string }).userId = USER_A
   })

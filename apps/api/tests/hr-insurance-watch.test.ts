@@ -73,14 +73,14 @@ describe('diffInsuranceConfig', () => {
     const changes = diffInsuranceConfig(row, {
       ...(row as unknown as Record<string, unknown>),
       pensionPersonal: '0.0850',
-    })
+    } as never)
     expect(changes).toHaveLength(1)
     expect(changes[0]).toMatchObject({ field: 'pensionPersonal', from: '0.08', to: '0.085' })
   })
 
   it('同值重复提交 ⇒ 零变更(不发通知,避免提醒疲劳)', () => {
     const row = makeRow()
-    const changes = diffInsuranceConfig(row, row as unknown as Record<string, unknown>)
+    const changes = diffInsuranceConfig(row, row as never)
     expect(changes).toHaveLength(0)
   })
 
@@ -89,7 +89,7 @@ describe('diffInsuranceConfig', () => {
     const changes = diffInsuranceConfig(row, {
       ...(row as unknown as Record<string, unknown>),
       enabled: false,
-    })
+    } as never)
     expect(changes.map((c) => c.label)).toEqual(['是否启用'])
     expect(changes[0]).toMatchObject({ from: '启用', to: '停用' })
   })
