@@ -24,7 +24,7 @@ import { workspaceHostFromLastInteraction } from '@/lib/workspace-fixed-layer'
 
 interface ConfirmServiceOptions {
   title?: string
-  /** 说明文本（与 ConfirmDialog 的 description 同口径；与 content 同时存在时以 content 为准） */
+  /** 纯文本说明（与 ConfirmDialog 的 description 口径一致） */
   description?: React.ReactNode
   content?: React.ReactNode
   confirmText?: string
