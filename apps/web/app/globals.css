@@ -2194,8 +2194,14 @@ html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-ove
 html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-overlay='pwa-install'] {
   display: none !important;
 }
-html.ihui-wallpaper-boot[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura)
-  [data-testid='ai-panel-root'] {
+/* 首屏防闪：宿主 document-created 就写 ihui-wallpaper-boot；此时大屏 chunk 可能尚未渲染出
+   .wb-root/.quant-live-header-aura，隐藏规则不能等 :has 命中后才生效，否则加载期顶栏/底栏/
+   AI 面板会先闪一帧再消失。boot class 只覆盖加载期，hydrate 后由页面原生摘掉。 */
+html.ihui-wallpaper-boot[data-wallpaper='1'] [data-global-topbar],
+html.ihui-wallpaper-boot[data-wallpaper='1'] nav.admin-workspace-nav,
+html.ihui-wallpaper-boot[data-wallpaper='1'] [data-global-overlay='update-banners'],
+html.ihui-wallpaper-boot[data-wallpaper='1'] [data-global-overlay='pwa-install'],
+html.ihui-wallpaper-boot[data-wallpaper='1'] [data-testid='ai-panel-root'] {
   display: none !important;
 }
 
