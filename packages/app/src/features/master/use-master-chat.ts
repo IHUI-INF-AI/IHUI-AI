@@ -140,14 +140,17 @@ export function useMasterChat({
           : []),
       ])
 
-      const requestBody = buildMasterChatBody({
-        message: body,
-        sessionId: sessionRef.current,
-        masterName,
-        model,
-        pageContext,
-        attachmentContext: options?.attachmentContext,
-      })
+      const requestBody = buildMasterChatBody(
+        {
+          message: body,
+          sessionId: sessionRef.current,
+          masterName,
+          model,
+          pageContext,
+          attachmentContext: options?.attachmentContext,
+        },
+        t,
+      )
 
       // ── 路线一:流式(hook 消费者给了 stream 才走)──
       if (stream) {

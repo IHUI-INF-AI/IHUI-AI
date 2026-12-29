@@ -7389,6 +7389,13 @@
     "aiDisclaimer": "Health suggestions are for reference only and cannot replace a doctor diagnosis."
   },
   "master": {
+    "chatContext": {
+      "pageLine": "Current page: {pageName} ({pathname})",
+      "headingLine": "Page heading: {heading}",
+      "alertLine": "Page alert: {alert}",
+      "attachmentHeader": "[Attachment: {name}]\n{body}",
+      "attachmentTruncated": "(Attachment text was too long and has been truncated)"
+    },
     "onboarding": {
         "demoTitle": "Run the one-person company demo",
         "demoPrompt": "Walk me through the \"one-person company\" demo using \"writing short-video scripts for a neighborhood shop\" as the example, and actually do four steps in order:\n① First take stock of the agents I have now;\n② Break this goal into 2–3 roles and explain what each owns; confirm with me before creating any roles;\n③ Assign one role a small task it can deliver right away, and have it produce a sellable deliverable;\n④ Based on that deliverable, give me a draft listing (name, selling points, price range, launch copy, deliverables list).\nAfter each step, tell me the result and what comes next; for external actions like publishing, sending, or collecting payment, only tell me which page to go to and what to click—don't press it for me."

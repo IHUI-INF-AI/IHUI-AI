@@ -10,6 +10,7 @@
  * - 图片当前没有文本读取通道，如实回报失败，不假装看懂了。
  */
 import type { ChatAttachmentInput } from '@ihui/types'
+import { masterText, type MasterTextFn } from './i18n'
 import { fileExtOf } from '../utils/file-ext'
 import { UPLOADABLE_EXTS } from '../utils/upload-policy'
 
@@ -111,6 +112,7 @@ export async function readMasterAttachmentContext(
   files: readonly ChatAttachmentInput[],
   convert: MasterAttachmentConverter,
   translate: (key: string) => string,
+  t?: MasterTextFn | null,
 ): Promise<MasterAttachmentContextBlock> {
   const chunks: string[] = []
   const failures: string[] = []
@@ -129,7 +131,12 @@ export async function readMasterAttachmentContext(
         failures.push(`${file.name}:${result.error || translate('attachmentParseFailed')}`)
         continue
       }
-      chunks.push(`【附件:${file.name}】\n${markdown.trim()}`)
+      chunks.push(
+        masterText(t, 'master.chatContext.', 'attachmentHeader', '【附件:{name}】\n{body}', {
+          name: file.name,
+          body: markdown.trim(),
+        }),
+      )
     } catch {
       failures.push(`${file.name}:${translate('attachmentReadFailed')}`)
     }
@@ -137,7 +144,13 @@ export async function readMasterAttachmentContext(
 
   let context = chunks.join('\n\n')
   if (context.length > MASTER_MAX_ATTACHMENT_CONTEXT_CHARS) {
-    context = `${context.slice(0, MASTER_MAX_ATTACHMENT_CONTEXT_CHARS)}\n\n(附件正文过长,已截断)`
+    const suffix = masterText(
+      t,
+      'master.chatContext.',
+      'attachmentTruncated',
+      '(附件正文过长,已截断)',
+    )
+    context = `${context.slice(0, MASTER_MAX_ATTACHMENT_CONTEXT_CHARS)}\n\n${suffix}`
   }
   return { context, failures }
 }

@@ -4,9 +4,7 @@
 
 import type { ChatAttachmentInput } from '@ihui/types'
 import { fetchApi } from '@ihui/api-client'
-import {
-  projectMasterHistory,
-} from '@ihui/shared/master/chat'
+import { projectMasterHistory } from '@ihui/shared/master/chat'
 import {
   MASTER_MAX_ATTACHMENTS_PER_TURN,
   readMasterAttachmentContext,
@@ -40,6 +38,7 @@ export const MAX_ATTACHMENTS_PER_TURN = MASTER_MAX_ATTACHMENTS_PER_TURN
 export async function readAttachmentContext(
   files: ChatAttachmentInput[],
   translate: (key: string) => string,
+  masterT?: (key: string, params?: Record<string, string | number>) => string,
 ): Promise<MasterAttachmentContextBlock> {
   return readMasterAttachmentContext(
     files,
@@ -67,6 +66,7 @@ export async function readAttachmentContext(
       }
     },
     translate,
+    masterT,
   )
 }
 
