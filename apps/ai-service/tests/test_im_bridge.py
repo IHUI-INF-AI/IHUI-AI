@@ -686,6 +686,8 @@ async def test_init_redis_ping_failure_raises(monkeypatch):
     with pytest.raises(ConnectionError):
         await svc._init_redis()
     assert svc._redis is None
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 
@@ -707,9 +709,7 @@ async def test_master_command_binds_and_routes_to_master_persona(monkeypatch):
 
     monkeypatch.setattr(svc, "_send_text", fake_send)
 
-    bound = await svc._handle_message(
-        _queue_key(), {"text": "/master", "chatId": "chat-1"}
-    )
+    bound = await svc._handle_message(_queue_key(), {"text": "/master", "chatId": "chat-1"})
     assert bound is True
     assert fake._data["im:master:bind:u-123:wechat:chat-1"] == "1"
     assert "已绑定总管" in sent[-1]
@@ -774,9 +774,7 @@ async def test_master_falls_back_to_next_model_after_timeout(monkeypatch):
 
     monkeypatch.setattr(conversation_mod.conversation_service, "chat", fake_chat)
 
-    ok = await svc._handle_message(
-        _queue_key(), {"text": "在吗", "chatId": "chat-1"}
-    )
+    ok = await svc._handle_message(_queue_key(), {"text": "在吗", "chatId": "chat-1"})
 
     assert ok is True
     assert calls == ["slow-primary", "fast-fallback"]
@@ -807,9 +805,7 @@ async def test_master_all_candidates_failed_acks_with_honest_message(monkeypatch
 
     monkeypatch.setattr(conversation_mod.conversation_service, "chat", fake_chat)
 
-    ok = await svc._handle_message(
-        _queue_key(), {"text": "帮我看下任务", "chatId": "chat-1"}
-    )
+    ok = await svc._handle_message(_queue_key(), {"text": "帮我看下任务", "chatId": "chat-1"})
 
     assert ok is True
     assert "后台跑" not in sent[-1]
@@ -820,7 +816,9 @@ def test_master_model_candidates_dedupe_and_include_fast_default(monkeypatch):
     from app.services.im_bridge import ImBridgeService
 
     monkeypatch.setenv("MASTER_CHAT_FALLBACK_MODELS", "spark-x2.6, fast-extra ,")
-    candidates = ImBridgeService._master_model_candidates("account-pool:gemini/gemini-flash-lite-latest")
+    candidates = ImBridgeService._master_model_candidates(
+        "account-pool:gemini/gemini-flash-lite-latest"
+    )
     assert candidates[0] == "account-pool:gemini/gemini-flash-lite-latest"
     assert "spark-x2.6" in candidates
     assert "fast-extra" in candidates
@@ -858,10 +856,70 @@ async def test_master_off_unbinds_and_returns_to_generic_llm(monkeypatch):
 
     monkeypatch.setattr(svc, "_send_text", fake_send)
 
-    off = await svc._handle_message(
-        _queue_key(), {"text": "/master off", "chatId": "chat-1"}
-    )
+    off = await svc._handle_message(_queue_key(), {"text": "/master off", "chatId": "chat-1"})
 
     assert off is True
     assert "im:master:bind:u-123:wechat:chat-1" not in fake._data
     assert "已解绑总管" in sent[-1]
+
+
+@pytest.mark.asyncio
+async def test_master_long_attempt_sends_interim_ack_before_final_reply(monkeypatch):
+    """IM 里没有阶段播报：一次尝试超过阈值还没结果，先回一句「收到，正在处理」。"""
+    import app.services.conversation as conversation_mod
+    import app.services.im_bridge as im_bridge_mod
+
+    monkeypatch.setenv("MASTER_CHAT_MODEL", "slow-model")
+    monkeypatch.setattr(im_bridge_mod, "_MASTER_INTERIM_ACK_DELAY_S", 0.05)
+    fake = _FakeRedis()
+    fake._data["im:master:bind:u-123:wechat:chat-1"] = "1"
+    svc = _make_service(fake)
+    sent: list[str] = []
+
+    async def fake_send(user_id, platform, chat_id, text):
+        sent.append(text)
+        return True
+
+    monkeypatch.setattr(svc, "_send_text", fake_send)
+
+    async def fake_chat(text, **kwargs):
+        await asyncio.sleep(0.2)
+        return type("R", (), {"final_response": "活干完了"})()
+
+    monkeypatch.setattr(conversation_mod.conversation_service, "chat", fake_chat)
+
+    ok = await svc._handle_message(
+        _queue_key(), {"text": "帮我把这份报表整理一下", "chatId": "chat-1"}
+    )
+
+    assert ok is True
+    assert sent == [im_bridge_mod._MASTER_INTERIM_ACK_TEXT, "活干完了"]
+
+
+@pytest.mark.asyncio
+async def test_master_fast_reply_sends_no_interim_ack(monkeypatch):
+    import app.services.conversation as conversation_mod
+    import app.services.im_bridge as im_bridge_mod
+
+    monkeypatch.setenv("MASTER_CHAT_MODEL", "fast-model")
+    monkeypatch.setattr(im_bridge_mod, "_MASTER_INTERIM_ACK_DELAY_S", 0.05)
+    fake = _FakeRedis()
+    fake._data["im:master:bind:u-123:wechat:chat-1"] = "1"
+    svc = _make_service(fake)
+    sent: list[str] = []
+
+    async def fake_send(user_id, platform, chat_id, text):
+        sent.append(text)
+        return True
+
+    monkeypatch.setattr(svc, "_send_text", fake_send)
+
+    async def fake_chat(text, **kwargs):
+        return type("R", (), {"final_response": "马上就好"})()
+
+    monkeypatch.setattr(conversation_mod.conversation_service, "chat", fake_chat)
+
+    ok = await svc._handle_message(_queue_key(), {"text": "在吗", "chatId": "chat-1"})
+
+    assert ok is True
+    assert sent == ["马上就好"]

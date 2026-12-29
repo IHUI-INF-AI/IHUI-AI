@@ -81,6 +81,12 @@ _MASTER_FALLBACK_TIMEOUT_S = 75.0
 # 逐个候选串行硬等，把用户晾上十几分钟；预算耗尽即如实告知没接上。
 _MASTER_TOTAL_BUDGET_S = 150.0
 
+# 受理回执（2026-12-29）：IM 里没有 Web 的阶段播报与等待计时，派活常要 1-2 分钟，
+# 用户只看到已读不回分不清「在跑」还是「卡死」。一次尝试超过这个秒数还没结果就先
+# 回一句「收到，正在处理」；同一条用户消息只发一次（换候选模型不重复发）。
+_MASTER_INTERIM_ACK_DELAY_S = 10.0
+_MASTER_INTERIM_ACK_TEXT = "收到，正在处理，可能要一会儿，做完回你。"
+
 # 同一条消息最多投递几次;达到上限即移入死信 key(可人工重投)。
 # 没有这一档,"永久性失败"(路由 4xx / key 格式坏 / provider 长期不可用)会把
 # LLM 打成每秒重试的热循环 —— 那比原来的"静默丢一条"更坏。
@@ -212,9 +218,7 @@ class ImBridgeService:
         try:
             await self._init_redis()
         except Exception as e:
-            logger.warning(
-                "[ImBridge] Redis 初始化失败,IM 桥接服务降级为 no-op: %s", e
-            )
+            logger.warning("[ImBridge] Redis 初始化失败,IM 桥接服务降级为 no-op: %s", e)
             return
         self._initialized = True
         self._consume_task = asyncio.create_task(self._consume_loop())
@@ -572,16 +576,12 @@ class ImBridgeService:
         if self._redis is None:
             return False
         try:
-            return bool(
-                await self._redis.get(self._binding_key(user_id, platform, chat_id))
-            )
+            return bool(await self._redis.get(self._binding_key(user_id, platform, chat_id)))
         except Exception as error:  # noqa: BLE001 -- 读不到绑定按未绑定处理，仍走原 LLM
             logger.warning("[ImBridge] 读取总管绑定失败: %s", error)
             return False
 
-    async def _send_text(
-        self, user_id: str, platform: str, chat_id: str, text: str
-    ) -> bool:
+    async def _send_text(self, user_id: str, platform: str, chat_id: str, text: str) -> bool:
         """发一条纯文本到 IM；返回是否确认送达。与主回复共用同一发送出口。"""
         send_url = f"{settings.api_service_url}/api/im-gateway/send"
         payload: dict[str, Any] = {
@@ -615,6 +615,34 @@ class ImBridgeService:
             return False
         return True
 
+    async def _await_with_interim_ack(
+        self,
+        coro: Any,
+        *,
+        attempt_timeout: float,
+        send_ack: bool,
+        user_id: str,
+        platform: str,
+        chat_id: str,
+    ) -> tuple[Any, bool]:
+        """等一次总管模型尝试；超过 `_MASTER_INTERIM_ACK_DELAY_S` 还没回就先补一句受理回执。
+
+        返回 `(结果, 本次是否发过回执)`。回执发不出去（通道故障）只记日志，不影响正事。
+        `send_ack=False`（同一条用户消息已经发过回执）或超时窗口太短时不发。
+        """
+        if not send_ack or attempt_timeout <= _MASTER_INTERIM_ACK_DELAY_S:
+            return await asyncio.wait_for(coro, timeout=attempt_timeout), False
+        task = asyncio.ensure_future(coro)
+        done, _pending = await asyncio.wait({task}, timeout=_MASTER_INTERIM_ACK_DELAY_S)
+        if done:
+            return task.result(), False
+        try:
+            await self._send_text(user_id, platform, chat_id, _MASTER_INTERIM_ACK_TEXT)
+        except Exception as error:  # noqa: BLE001 -- 回执失败不能打断正事
+            logger.warning("[ImBridge] 发送受理回执失败: %s", error)
+        remaining = max(0.001, attempt_timeout - _MASTER_INTERIM_ACK_DELAY_S)
+        return await asyncio.wait_for(task, timeout=remaining), True
+
     async def _handle_master_message(
         self, user_id: str, platform: str, chat_id: str, text: str
     ) -> bool:
@@ -634,9 +662,7 @@ class ImBridgeService:
             env_model=deployment_master_model(),
             tier_models=persona.tier_models(),
         )
-        tier_token = set_current_tier(
-            normalize_tier(persona.model_tier), persona.tier_models()
-        )
+        tier_token = set_current_tier(normalize_tier(persona.model_tier), persona.tier_models())
         try:
             return await self._handle_master_message_with_model(
                 user_id, platform, chat_id, text, master_model
@@ -660,6 +686,7 @@ class ImBridgeService:
         candidates = self._master_model_candidates(master_model)
         last_error = ""
         deadline = time.monotonic() + _MASTER_TOTAL_BUDGET_S
+        interim_sent = False
         for idx, model in enumerate(candidates):
             remaining = deadline - time.monotonic()
             if remaining < 3.0:
@@ -678,7 +705,7 @@ class ImBridgeService:
                 remaining,
             )
             try:
-                result = await asyncio.wait_for(
+                result, sent_interim = await self._await_with_interim_ack(
                     conversation_service.chat(
                         text,
                         # conversation.chat 的复合键首段必须是票据主体；否则会被判成冒用他人会话。
@@ -697,8 +724,14 @@ class ImBridgeService:
                         allow_auto_fallback=False,
                         persist_user_message=(idx == 0),
                     ),
-                    timeout=attempt_timeout,
+                    attempt_timeout=attempt_timeout,
+                    send_ack=not interim_sent,
+                    user_id=user_id,
+                    platform=platform,
+                    chat_id=chat_id,
                 )
+                if sent_interim:
+                    interim_sent = True
             except TimeoutError:
                 last_error = f"{model} 超时({attempt_timeout:.0f}s)"
                 mark_master_model_unhealthy(model)
@@ -712,17 +745,13 @@ class ImBridgeService:
             except Exception as error:  # noqa: BLE001 -- 换下一个候选，不静默
                 last_error = f"{model}: {type(error).__name__}: {str(error)[:160]}"
                 mark_master_model_unhealthy(model)
-                logger.warning(
-                    "[ImBridge] 总管模型尝试失败(model=%s): %s", model, error
-                )
+                logger.warning("[ImBridge] 总管模型尝试失败(model=%s): %s", model, error)
                 continue
             reply = (result.final_response or "").strip()
             if not reply or "[LLM 调用失败]" in reply or "[LLM 摘要失败]" in reply:
                 last_error = f"{model}: {reply[:160] or '空回复'}"
                 mark_master_model_unhealthy(model)
-                logger.warning(
-                    "[ImBridge] 总管模型返回失败内容(model=%s): %s", model, reply[:200]
-                )
+                logger.warning("[ImBridge] 总管模型返回失败内容(model=%s): %s", model, reply[:200])
                 continue
             mark_master_model_healthy(model)
             sent = await self._send_text(user_id, platform, chat_id, reply[:1800])
@@ -849,9 +878,7 @@ class ImBridgeService:
                     logger.warning("[ImBridge] 删除总管绑定失败: %s", error)
                     await self._send_text(user_id, platform, chat_id, "解绑没成功，稍后再试。")
                     return False
-            await self._send_text(
-                user_id, platform, chat_id, "已解绑总管，这个会话回到普通助手。"
-            )
+            await self._send_text(user_id, platform, chat_id, "已解绑总管，这个会话回到普通助手。")
             return True
 
         if await self._is_master_bound(user_id, platform, chat_id):
@@ -879,7 +906,9 @@ class ImBridgeService:
             )
             return False
         except Exception as e:
-            logger.warning("[ImBridge] LLM 调用失败(key=%s): %s —— 未回复,消息留在队列", queue_key, e)
+            logger.warning(
+                "[ImBridge] LLM 调用失败(key=%s): %s —— 未回复,消息留在队列", queue_key, e
+            )
             return False
 
         reply_text = result.get("content") or ""
