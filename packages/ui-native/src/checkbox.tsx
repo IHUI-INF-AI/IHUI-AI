@@ -10,6 +10,7 @@ import {
   rnRadiusFor,
   rnSpacing,
 } from '@ihui/design-tokens'
+import { CHECKBOX_BORDER_WIDTH_PX, CHECKBOX_BOX_PX, CHECKBOX_HIT_SLOP_PX, CHECKBOX_MARK_PX } from '@ihui/shared/ui/checkbox-spec'
 import { useAppColorScheme } from './color-scheme'
 import { Pressable, View, type StyleProp, type ViewStyle } from './rn'
 
@@ -49,12 +50,12 @@ export function Checkbox({
   error = false,
   checkedColor,
   checkColor,
-  boxSize = rnSpacing.lg,
-  markSize = rnSpacing.md,
+  boxSize = CHECKBOX_BOX_PX,
+  markSize = CHECKBOX_MARK_PX,
   style,
   accessibilityLabel,
   testID,
-  hitSlop = 8,
+  hitSlop = CHECKBOX_HIT_SLOP_PX,
 }: CheckboxProps) {
   const colorScheme = useAppColorScheme()
   const tk = colorScheme === 'dark' ? rnDarkTokens : rnLightTokens
@@ -66,7 +67,7 @@ export function Checkbox({
     height: boxSize,
     boxSizing: 'border-box' as const,
     borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
+    borderWidth: CHECKBOX_BORDER_WIDTH_PX,
     borderColor: checked ? 'transparent' : error ? tk.line.danger : tk.line.container,
     backgroundColor: checked ? activeColor : tk.surface.bg,
     alignItems: 'center' as const,
