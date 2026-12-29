@@ -94,6 +94,7 @@ vi.mock('../../utils/logger.js', () => ({
 vi.mock('../relay-account-pool-checkin-sync.js', () => ({
   buildPoolSyncAccount: (x: Record<string, unknown>) => ({ ...x, poolAccountId: x['id'] }),
   checkinPlatformFor: () => null,
+  isCheckinEligiblePoolRow: () => false,
   extractCosy: () => null,
   pemFromSecrets: () => null,
   zcodePlanJwtFromSecrets: () => null,

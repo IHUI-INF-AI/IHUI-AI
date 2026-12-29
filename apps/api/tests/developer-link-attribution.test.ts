@@ -202,8 +202,7 @@ describe('F-138 开发者链接写归属', () => {
       payload: {
         user_id: USER_B,
         creator_id: USER_B,
-        user_name: '外部名称',
-        creator_name: '外部创建者',
+        agent_account_name: '外部创建者',
         type: 1,
         count: 2,
       },
@@ -213,9 +212,8 @@ describe('F-138 开发者链接写归属', () => {
     const bound = boundValues(seen[0])
     const raw = `insert 参数原文=${JSON.stringify(bound)}`
     expect(bound, raw).not.toContain(USER_B)
-    expect(bound.filter((v) => v === USER_A), raw).toHaveLength(2)
-    // 其它字段语义不动:非归属字段仍按 body 落库
-    expect(bound).toContain('外部名称')
+    expect(bound.filter((v) => v === USER_A), raw).toHaveLength(1)
+    // 其它字段语义不动:非归属字段仍按 body 落库（agent_account_name 是真实列）
     expect(bound).toContain('外部创建者')
   })
 
@@ -246,7 +244,7 @@ describe('F-138 开发者链接写归属', () => {
     const bound = boundValues(seen[0])
     const raw = `insert 参数原文=${JSON.stringify(bound)}`
     expect(bound, raw).not.toContain(USER_B)
-    expect(bound.filter((v) => v === USER_A), raw).toHaveLength(2)
+    expect(bound.filter((v) => v === USER_A), raw).toHaveLength(1)
   })
 
   it('⑤ 管理员代填他人 → 与同文件 /upload、/need-task 同口径,仍强制本人', async () => {
@@ -262,7 +260,7 @@ describe('F-138 开发者链接写归属', () => {
     const bound = boundValues(seen[0])
     const raw = `insert 参数原文=${JSON.stringify(bound)}`
     expect(bound, raw).not.toContain(USER_B)
-    expect(bound.filter((v) => v === USER_A), raw).toHaveLength(2)
+    expect(bound.filter((v) => v === USER_A), raw).toHaveLength(1)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

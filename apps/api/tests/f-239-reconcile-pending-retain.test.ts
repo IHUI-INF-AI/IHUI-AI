@@ -81,6 +81,7 @@ vi.mock('../src/db/index.js', () => ({
 }))
 vi.mock('../src/services/relay-account-pool-checkin-sync.js', () => ({
   checkinPlatformFor: (providerCode: string) => (providerCode === 'doubao' ? 'doubao' : null),
+  isCheckinEligiblePoolRow: (code: string) => code === 'doubao',
   buildPoolSyncAccount: (src: { id: string; name: string }) => ({
     poolAccountId: src.id,
     name: src.name,

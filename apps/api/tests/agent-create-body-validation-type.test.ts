@@ -290,7 +290,7 @@ describe('前提锁 —— 本文件镜像的是生产映射，不是自造判�
       { label: 'ZodError 判定', frag: `error.name === 'ZodError' && Array.isArray(` },
       {
         label: 'ZodError ⇒ 400',
-        frag: `const statusCode = adminImmutableMsg ? 400 : isZodErr ? 400 : error.statusCode`,
+        frag: `const statusCode = adminImmutableMsg ? 400 : invalidInputMsg ? 400 : isZodErr ? 400 : error.statusCode && error.statusCode >= 400 && error.statusCode < 600 ? error.statusCode : 500`,
       },
       {
         label: 'ZodError ⇒ VALIDATION_FAILED',

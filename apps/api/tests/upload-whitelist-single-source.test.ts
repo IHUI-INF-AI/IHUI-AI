@@ -60,6 +60,9 @@ const MAGIC_EXEMPT: readonly string[] = [
   'json',
   // 2026-12-26 多维表格：.ibase 是统一办公自有的 JSON 结构化文本文件，无容器头。
   'ibase',
+  // 2026-12-29 统一办公新增纯文本格式：imind 思维导图 / iboard 白板均为 JSON/文本结构，无固定容器头。
+  'imind',
+  'iboard',
   // 2026-12-27 画布文件互通：统一文件查看器已支持的纯文本/数据/邮件档，无固定容器头。
   'jsonl',
   'log',

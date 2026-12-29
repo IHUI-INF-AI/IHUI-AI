@@ -117,16 +117,16 @@ describe('守门 134 B8 —— 信封兜底站点改真:updated 由库侧 RETURN
   describe('PUT /api/agent-ext/need-task/:id', () => {
     it('命中一行 ⇒ updated=true 且返回库侧行', async () => {
       mocks.dbExecute
-        .mockResolvedValueOnce([{ id: REC_ID, user_id: USER_ID, title: '旧标题' }])
-        .mockResolvedValueOnce([{ id: REC_ID, user_id: USER_ID, title: '新标题' }])
+        .mockResolvedValueOnce([{ id: REC_ID, user_id: USER_ID, task_name: '旧标题' }])
+        .mockResolvedValueOnce([{ id: REC_ID, user_id: USER_ID, task_name: '新标题' }])
       const res = await app.inject({
         method: 'PUT',
         url: `/api/agent-ext/need-task/${REC_ID}`,
-        payload: { title: '新标题' },
+        payload: { task_name: '新标题' },
       })
       expect(res.statusCode).toBe(200)
       expect(res.json().data.updated).toBe(true)
-      expect(res.json().data.title).toBe('新标题')
+      expect(res.json().data.task_name).toBe('新标题')
     })
 
     it('前置存在但 UPDATE 零命中 ⇒ updated=false(不回真改同形)', async () => {
@@ -136,7 +136,7 @@ describe('守门 134 B8 —— 信封兜底站点改真:updated 由库侧 RETURN
       const res = await app.inject({
         method: 'PUT',
         url: `/api/agent-ext/need-task/${REC_ID}`,
-        payload: { title: '新标题' },
+        payload: { task_name: '新标题' },
       })
       expect(res.statusCode).toBe(200)
       expect(res.json().data.updated).toBe(false)
@@ -148,7 +148,7 @@ describe('守门 134 B8 —— 信封兜底站点改真:updated 由库侧 RETURN
       const res = await app.inject({
         method: 'PUT',
         url: `/api/agent-ext/need-task/${REC_ID}`,
-        payload: { title: '新标题' },
+        payload: { task_name: '新标题' },
       })
       expect(res.statusCode).toBe(404)
       expect(res.json().data?.updated).toBeUndefined()
