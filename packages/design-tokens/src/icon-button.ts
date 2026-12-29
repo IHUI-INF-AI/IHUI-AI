@@ -40,20 +40,6 @@ export const ICON_BUTTON_SIZES = {
 /** 档名(五档) */
 export type IconButtonTierName = keyof typeof ICON_BUTTON_SIZES
 
-/**
- * IconButton 组件对外的 size 三档 —— 与上表四档的别名映射。
- * 保留 default/compact/large 三个名字是为了不破坏 81 处既有调用;
- * 名字只是别名,值与上表同源(compact→xs / default→sm / large→xl)。
- */
-export const ICON_BUTTON_SIZE_ALIAS = {
-  default: 'sm',
-  compact: 'xs',
-  large: 'xl',
-} as const
-
-/** IconButton 组件接受的 size 档 */
-export type IconButtonSize = keyof typeof ICON_BUTTON_SIZE_ALIAS
-
 /** 图标按钮容器类名(default 档,32×32) — 向后兼容别名 */
 export const ICON_BUTTON_SIZE = ICON_BUTTON_SIZES.sm.box
 

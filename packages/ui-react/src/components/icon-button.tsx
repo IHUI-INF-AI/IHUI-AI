@@ -9,7 +9,7 @@
  *
  * 2026-12-13 起,尺寸不再由本组件独有:@ihui/design-tokens 的 ICON_BUTTON_SIZES
  * 是全项目**唯一**的图标按钮尺寸表,<Button size="icon-*"> 与本组件都引用它。
- * 本组件的 default/compact/large 只是 32/28/40 三个别名(映射见 ICON_BUTTON_SIZE_ALIAS)。
+ * 本组件直接使用四档规范名 xs/sm/lg/xl(28/32/36/40),默认 sm=32×32,不再保留旧别名。
  *
  * 历史:
  * 2026-09-17 用户指令:图标按钮以 32×32 为默认档,本组件不开放任意尺寸。
@@ -23,27 +23,28 @@
  * 需要 cloneElement 把自定义类写进子图标(Button 的 [&_svg]:size-* 父级选择器会压过子元素覆盖)。
  */
 import * as React from 'react'
-import type { IconButtonSize } from '@ihui/design-tokens'
+import type { IconButtonTierName } from '@ihui/design-tokens'
 import { Button } from './button'
 
 /**
- * 旧三档 → Button 的 icon-* 档:由 ICON_BUTTON_SIZE_ALIAS 单源派生(不再本地抄一份映射表)。
- * default → icon(32) / compact → icon-xs(28) / large → icon-xl(40)。
+ * 四档规范名 → Button 的 icon-* 档,与 Button/CloseButton 共用同一套尺寸刻度。
+ * xs→icon-xs(28) / sm→icon(32) / lg→icon-lg(36) / xl→icon-xl(40)。
  */
 const BUTTON_ICON_SIZE = {
-  default: 'icon',
-  compact: 'icon-xs',
-  large: 'icon-xl',
+  xs: 'icon-xs',
+  sm: 'icon',
+  lg: 'icon-lg',
+  xl: 'icon-xl',
 } as const
-const buttonSizeOf = (size: IconButtonSize) => BUTTON_ICON_SIZE[size]
+const buttonSizeOf = (size: IconButtonTierName) => BUTTON_ICON_SIZE[size]
 
 export type IconButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** 尺寸档:default 32×32(默认) / compact 28×28(行内紧凑) / large 40×40(浮层翻页) */
-  size?: IconButtonSize
+  /** 尺寸档(与 Button 四档同源):xs 28 / sm 32(默认) / lg 36 / xl 40 */
+  size?: IconButtonTierName
 }
 
 export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
-  ({ className, children, type = 'button', size = 'default', ...props }, ref) => (
+  ({ className, children, type = 'button', size = 'sm', ...props }, ref) => (
     <Button
       ref={ref}
       type={type}
