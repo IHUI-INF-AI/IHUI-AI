@@ -17,6 +17,7 @@
 'use client'
 
 import { cn } from '../lib/utils'
+import { Button } from './button'
 import type { EngineMode } from '@ihui/shared'
 
 const ENGINE_MODE_LABELS: Record<EngineMode, string> = {
@@ -62,9 +63,11 @@ export function EngineModeToggle({
       {modes.map((m) => {
         const active = m === value
         return (
-          <button
+          <Button
             key={m}
             type="button"
+            variant="bare"
+            size="auto"
             role="radio"
             aria-checked={active}
             disabled={disabled}
@@ -81,7 +84,7 @@ export function EngineModeToggle({
             {/* 2026-11-15 契约:语言包标签由调用方经 labelMap 注入(共享组件不引 next-intl);
                 未注入时回落内置兜底(旧调用面零行为变化)。 */}
             {labelMap?.[m] ?? ENGINE_MODE_LABELS[m]}
-          </button>
+          </Button>
         )
       })}
     </div>

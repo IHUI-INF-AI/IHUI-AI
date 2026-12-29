@@ -15,11 +15,16 @@
  * 交互、按压反馈、禁用态与无障碍角色全部继承共享 Button(variant="icon-muted" / overlay-soft)。
  */
 import { X } from 'lucide-react-native'
-import { ICON_SIZES, rnCssLight, rnDarkTokens, rnLightTokens } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  rnCssLight,
+  rnDarkTokens,
+  rnLightTokens,
+  type CloseButtonSize,
+} from '@ihui/design-tokens'
 import { Button, type ButtonProps } from './button'
 import { useAppColorScheme } from './color-scheme'
 
-export type CloseButtonSize = '3xs' | '2xs' | 'sm' | 'lg' | 'xl'
 export type CloseButtonTone = 'muted' | 'primary' | 'onDark' | 'overlay'
 
 export interface CloseButtonProps extends Omit<
