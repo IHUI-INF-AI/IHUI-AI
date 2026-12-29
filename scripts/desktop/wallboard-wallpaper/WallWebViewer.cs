@@ -25,7 +25,6 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -364,6 +363,8 @@ namespace IHUIWallpaper
         [DllImport("user32.dll")] internal static extern bool GetWindowRect(IntPtr hWnd, out Program.RECT lpRect);
         [DllImport("user32.dll")] internal static extern bool RegisterHotKey(IntPtr hWnd, int id, int fsModifiers, int vk);
         [DllImport("user32.dll")] internal static extern uint GetDpiForWindow(IntPtr hwnd);
+        [DllImport("gdi32.dll")] internal static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int width, int height);
+        [DllImport("user32.dll")] internal static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool bRedraw);
         [DllImport("user32.dll")] internal static extern sbyte GetMessage(out MSG lpMsg, IntPtr hWnd, uint wMsgFilterMin, uint wMsgFilterMax);
 
         [StructLayout(LayoutKind.Sequential)]
@@ -432,8 +433,6 @@ namespace IHUIWallpaper
         // 页面顶栏「桌面」按钮触发的正常桌面模式：隐藏壁纸窗口、恢复资源管理器桌面图标层（带快捷方式图标的桌面），
         // 巡检不得把图标再藏回去；Ctrl+Alt+B / --toggle 回到大屏壁纸。
         private bool _desktopMode;
-        private Form _returnForm;
-        private ReturnPill _returnButton;
         private DateTime _lastAuthRecover = DateTime.MinValue;
         private DateTime _lastAutoReload = DateTime.Now;
         private DateTime _lastContentCheck = DateTime.Now;
@@ -590,12 +589,22 @@ namespace IHUIWallpaper
                         {
                             try { BeginInvoke(new MethodInvoker(ShowDesktop)); } catch (Exception) { }
                         }
+                        else if (msg == "ihui:wallpaper-return-wallboard")
+                        {
+                            // 正常桌面模式胶囊里由项目原生 Button 发来的「返回监控大屏」
+                            try { BeginInvoke(new MethodInvoker(ExitDesktopMode)); } catch (Exception) { }
+                        }
                     }
                     catch (Exception ex) { Program.Log("web message error: " + ex.Message); }
                 };
                 core.NavigationCompleted += delegate(object s2, CoreWebView2NavigationCompletedEventArgs e2)
                 {
                     Program.Log("nav done ok=" + e2.IsSuccess + " err=" + e2.WebErrorStatus);
+                    if (e2.IsSuccess && _desktopMode)
+                    {
+                        // 桌面胶囊模式下页面若偶发重载，重载完成后再切回胶囊视图
+                        try { BeginInvoke(new MethodInvoker(SendDesktopBarEvent)); } catch (Exception) { }
+                    }
                     if (!e2.IsSuccess)
                     {
                         // 导航失败（开机网络未就绪、站点临时不可达等）：启动 5 秒重试定时器，成功后自动停
@@ -686,151 +695,52 @@ namespace IHUIWallpaper
             Program.Log("toggle interactive=" + _interactive);
         }
 
-        // 正常桌面模式下在桌面顶部居中浮一个圆角胶囊按钮「返回监控大屏」，不靠记快捷键也能点回大屏
-        private static GraphicsPath RoundRectPath(RectangleF r, float radius)
-        {
-            var p = new GraphicsPath();
-            float d = Math.Min(radius * 2f, Math.Min(r.Width, r.Height));
-            p.AddArc(r.X, r.Y, d, d, 180, 90);
-            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
-            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
-            p.CloseFigure();
-            return p;
-        }
+        // 正常桌面模式：不隐藏宿主，而是把已加载项目页面的 WebView 窗口脱离桌面层、收成顶部居中的胶囊，
+        // 页面切换为项目原生 Button 的「返回监控大屏」视图；点击后经 ihui:wallpaper-return-wallboard 回到大屏。
+        private const double DesktopBarCssWidth = 208;
+        private const double DesktopBarCssHeight = 56;
 
-        private sealed class ReturnPill : Control
-        {
-            private const string LabelText = "返回监控大屏";
-            private bool _hover;
-            public event EventHandler Activated;
-            public ReturnPill()
-            {
-                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint
-                    | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-                BackColor = Color.FromArgb(16, 16, 19);
-                Cursor = Cursors.Hand;
-                TabStop = false;
-            }
-            private static Font CreateFont()
-            {
-                return new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold, GraphicsUnit.Point);
-            }
-            // 按实际屏幕 DPI 量出文字宽度再决定胶囊尺寸，避免右缘裁字
-            public Size PreferredPillSize()
-            {
-                using (var g = CreateGraphics())
-                using (var font = CreateFont())
-                {
-                    var sz = g.MeasureString(LabelText, font);
-                    int w = (int)Math.Ceiling(sz.Width) + 12 + 9 + 26 + 26;
-                    int h = Math.Max(46, (int)Math.Ceiling(sz.Height) + 20);
-                    return new Size(w, h);
-                }
-            }
-            protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
-            protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
-            protected override void OnMouseDown(MouseEventArgs e)
-            {
-                base.OnMouseDown(e);
-                if (e.Button == MouseButtons.Left && Activated != null) Activated(this, EventArgs.Empty);
-            }
-            protected override void OnPaint(PaintEventArgs e)
-            {
-                var g = e.Graphics;
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-                g.Clear(BackColor);
-                var rect = new RectangleF(1.5f, 1.5f, Width - 3f, Height - 3f);
-                using (var path = RoundRectPath(rect, rect.Height / 2f))
-                using (var fill = new SolidBrush(_hover ? Color.FromArgb(40, 40, 46) : Color.FromArgb(22, 22, 26)))
-                using (var edge = new Pen(_hover ? Color.FromArgb(150, 255, 255, 255) : Color.FromArgb(70, 255, 255, 255), 1.2f))
-                {
-                    g.FillPath(fill, path);
-                    g.DrawPath(edge, path);
-                }
-                using (var font = CreateFont())
-                {
-                    var sz = g.MeasureString(LabelText, font);
-                    const float arrowW = 12f;
-                    const float gap = 9f;
-                    float contentW = arrowW + gap + sz.Width;
-                    float startX = Math.Max(18f, (Width - contentW) / 2f);
-                    float cy = Height / 2f;
-                    using (var arrow = new Pen(Color.FromArgb(240, 240, 245), 1.7f))
-                    {
-                        arrow.StartCap = LineCap.Round;
-                        arrow.EndCap = LineCap.Round;
-                        arrow.LineJoin = LineJoin.Round;
-                        g.DrawLine(arrow, startX + arrowW, cy, startX, cy);
-                        g.DrawLines(arrow, new PointF[] {
-                            new PointF(startX + 6f, cy - 5.5f), new PointF(startX, cy), new PointF(startX + 6f, cy + 5.5f)
-                        });
-                    }
-                    using (var textBrush = new SolidBrush(Color.FromArgb(246, 246, 250)))
-                    using (var sf = new StringFormat())
-                    {
-                        sf.Alignment = StringAlignment.Near;
-                        sf.LineAlignment = StringAlignment.Center;
-                        sf.FormatFlags = StringFormatFlags.NoWrap;
-                        g.DrawString(LabelText, font, textBrush, new RectangleF(startX + arrowW + gap, 0f, sz.Width + 6f, Height), sf);
-                    }
-                }
-            }
-        }
-
-        private void EnsureReturnButton()
-        {
-            if (_returnForm != null && !_returnForm.IsDisposed) return;
-            var f = new Form();
-            f.FormBorderStyle = FormBorderStyle.None;
-            f.ShowInTaskbar = false;
-            f.StartPosition = FormStartPosition.Manual;
-            f.TopMost = true;
-            f.Text = "返回监控大屏";
-            f.BackColor = Color.FromArgb(16, 16, 19);
-            var pill = new ReturnPill();
-            var pillSize = pill.PreferredPillSize();
-            f.Size = pillSize;
-            pill.Dock = DockStyle.Fill;
-            pill.Activated += delegate
-            {
-                try { BeginInvoke(new MethodInvoker(ExitDesktopMode)); } catch (Exception) { }
-            };
-            f.Controls.Add(pill);
-            using (var regionPath = RoundRectPath(new RectangleF(0, 0, f.Width, f.Height), f.Height / 2f))
-            {
-                f.Region = new Region(regionPath);
-            }
-            Program.Log("return pill size=" + pillSize.Width + "x" + pillSize.Height);
-            _returnForm = f;
-            _returnButton = pill;
-        }
-
-        private void ShowReturnButton()
+        private static void RunWebEvent(WebView2 view, string eventName)
         {
             try
             {
-                EnsureReturnButton();
-                var wa = Screen.PrimaryScreen.WorkingArea;
-                _returnForm.Location = new Point(wa.Left + (wa.Width - _returnForm.Width) / 2, wa.Top + 16);
-                if (!_returnForm.Visible) _returnForm.Show();
-                _returnForm.TopMost = true;
-                _returnForm.BringToFront();
+                var core = view.CoreWebView2;
+                if (core == null) return;
+                core.ExecuteScriptAsync(
+                    "window.dispatchEvent(new CustomEvent('" + eventName + "'))");
             }
-            catch (Exception ex) { Program.Log("return button show error: " + ex.Message); }
+            catch (Exception ex) { Program.Log("dispatch " + eventName + " error: " + ex.Message); }
         }
 
-        private void HideReturnButton()
+        private void SendDesktopBarEvent() { RunWebEvent(_webView, "ihui:wallpaper-desktop-bar"); }
+        private void SendWallboardModeEvent() { RunWebEvent(_webView, "ihui:wallpaper-wallboard-mode"); }
+
+        private double WindowScale()
         {
+            double scale = 1.0;
             try
             {
-                if (_returnForm != null && !_returnForm.IsDisposed && _returnForm.Visible) _returnForm.Hide();
+                uint dpi = Native.GetDpiForWindow(Handle);
+                if (dpi > 0) scale = dpi / 96.0;
             }
             catch (Exception) { }
+            return scale;
         }
 
-        // 页面「桌面」按钮：切到带快捷方式图标的正常 Windows 桌面（壁纸窗口隐藏、桌面图标层恢复）
+        private void ApplyDesktopBarGeometry()
+        {
+            Program.RECT wa = Program.WorkArea();
+            double scale = WindowScale();
+            int w = (int)Math.Round(DesktopBarCssWidth * scale);
+            int h = (int)Math.Round(DesktopBarCssHeight * scale);
+            int x = wa.Left + Math.Max(0, (wa.Right - wa.Left - w) / 2);
+            int y = wa.Top + (int)Math.Round(12 * scale);
+            Native.MoveWindow(Handle, x, y, w, h, true);
+            IntPtr rgn = Native.CreateRoundRectRgn(0, 0, w + 1, h + 1, h, h);
+            Native.SetWindowRgn(Handle, rgn, true);
+        }
+
+        // 页面「桌面」按钮：切到带快捷方式图标的正常 Windows 桌面（壁纸窗口脱离桌面层并收成顶部胶囊返回按钮）
         internal void ShowDesktop()
         {
             if (!Cfg.InjectToken) return;
@@ -839,10 +749,17 @@ namespace IHUIWallpaper
             {
                 if (!Native.IsWindow(_defView) || Native.GetParent(Handle) != _defView) return;
                 if (!Native.IsWindow(_iconList)) _iconList = Native.IconList(_defView);
-                if (Native.IsWindow(Handle)) Native.ShowWindow(Handle, Native.SW_HIDE);
-                if (Native.IsWindow(_iconList)) Native.ShowWindow(_iconList, Native.SW_SHOW);
+                Native.SetParent(Handle, IntPtr.Zero);
+                if (_origStyle != int.MinValue) Native.SetWindowLong(Handle, Native.GWL_STYLE, _origStyle);
+                Native.SetWindowLong(Handle, Native.GWL_EXSTYLE, _origEx);
+                _mounted = false;
                 _desktopMode = true;
-                ShowReturnButton();
+                try { _webView.ZoomFactor = 1.0; } catch (Exception) { }
+                TopMost = true;
+                ApplyDesktopBarGeometry();
+                SendDesktopBarEvent();
+                if (Native.IsWindow(Handle)) Native.ShowWindow(Handle, Native.SW_SHOW);
+                if (Native.IsWindow(_iconList)) Native.ShowWindow(_iconList, Native.SW_SHOW);
                 Program.Log("show desktop -> icons visible");
             }
             catch (Exception ex) { Program.Log("show desktop error: " + ex.Message); }
@@ -852,16 +769,17 @@ namespace IHUIWallpaper
         {
             if (!_desktopMode) return;
             _desktopMode = false;
-            HideReturnButton();
             try
             {
-                if (Native.IsWindow(_iconList)) Native.ShowWindow(_iconList, (int)0);
-                if (Native.IsWindow(Handle)) Native.ShowWindow(Handle, Native.SW_SHOW);
+                TopMost = false;
+                try { _webView.ZoomFactor = 0.9; } catch (Exception) { }
+                if (Native.IsWindow(Handle)) Native.SetWindowRgn(Handle, IntPtr.Zero, true);
+                SendWallboardModeEvent();
+                Mount();
                 Program.Log("exit desktop -> wallboard");
             }
             catch (Exception ex) { Program.Log("exit desktop error: " + ex.Message); }
         }
-
         // Ctrl+Alt+V / --switch-view：在两个大屏视图间切换（只派发语义事件，由页面原生壁纸模式监听并切换/记忆视图）
         internal void SwitchView()
         {
@@ -894,7 +812,6 @@ namespace IHUIWallpaper
                 Native.FindDefView(out host, out dv);
                 IntPtr lv = dv != IntPtr.Zero ? Native.IconList(dv) : IntPtr.Zero;
                 if (Native.IsWindow(lv)) Native.ShowWindow(lv, Native.SW_SHOW);
-                if (_returnForm != null && !_returnForm.IsDisposed) { try { _returnForm.Close(); _returnForm.Dispose(); } catch (Exception) { } }
                 try { _webView.Dispose(); } catch (Exception) { }
                 Program.ClearModeMark();
                 Program.Log("stop -> restore desktop (mode=" + Cfg.ModeName + ")");
@@ -973,8 +890,8 @@ namespace IHUIWallpaper
             {
                 if (_interactive) return;
                 if (!Native.IsWindow(Handle)) return;
-                // 正常桌面模式：保持壁纸窗口隐藏、桌面图标层可见；资源管理器重挂桌面层时重新挂载后再切回桌面。
-                // 此模式下不走尺寸校正/隐藏图标/内容看门狗，避免把刚切出来的正常桌面又盖回去。
+                // 正常桌面模式：壁纸窗口已脱离桌面层并收成顶部居中胶囊（页面渲染项目原生「返回监控大屏」按钮），
+                // 这里只保持桌面图标层可见、胶囊置顶与几何位置，不走尺寸校正/隐藏图标/内容看门狗。
                 if (_desktopMode)
                 {
                     if (!Native.IsWindow(_defView))
@@ -982,19 +899,22 @@ namespace IHUIWallpaper
                         IntPtr host0;
                         Native.FindDefView(out host0, out _defView);
                     }
-                    if (Native.IsWindow(_defView) && Native.GetParent(Handle) != _defView)
-                    {
-                        _mounted = false;
-                        Mount();
-                        if (Native.IsWindow(Handle)) Native.ShowWindow(Handle, Native.SW_HIDE);
-                        if (Native.IsWindow(_iconList)) Native.ShowWindow(_iconList, Native.SW_SHOW);
-                        return;
-                    }
-                    if (!Native.IsWindow(_iconList)) _iconList = Native.IconList(_defView);
+                    if (!Native.IsWindow(_iconList) && Native.IsWindow(_defView)) _iconList = Native.IconList(_defView);
                     if (Native.IsWindow(_iconList) && !Native.IsWindowVisible(_iconList))
                         Native.ShowWindow(_iconList, Native.SW_SHOW);
-                    if (Native.IsWindowVisible(Handle)) Native.ShowWindow(Handle, Native.SW_HIDE);
-                    if (_returnForm == null || _returnForm.IsDisposed || !_returnForm.Visible) ShowReturnButton();
+                    if (!TopMost) TopMost = true;
+                    Program.RECT waBar = Program.WorkArea();
+                    double barScale = WindowScale();
+                    int barW = (int)Math.Round(DesktopBarCssWidth * barScale);
+                    int barH = (int)Math.Round(DesktopBarCssHeight * barScale);
+                    int barX = waBar.Left + Math.Max(0, (waBar.Right - waBar.Left - barW) / 2);
+                    int barY = waBar.Top + (int)Math.Round(12 * barScale);
+                    Program.RECT rcBar;
+                    if (!Native.GetWindowRect(Handle, out rcBar) || rcBar.Left != barX || rcBar.Top != barY
+                        || (rcBar.Right - rcBar.Left) != barW || (rcBar.Bottom - rcBar.Top) != barH)
+                    {
+                        ApplyDesktopBarGeometry();
+                    }
                     return;
                 }
                 // 长挂机保活：每 6 小时整页重载一次，清掉长期运行的渲染内存与脚本状态（重载后收起脚本会自动再执行）
