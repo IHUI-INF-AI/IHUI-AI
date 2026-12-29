@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildWikiTree,
+  buildWikiCopyTree,
+  copyWikiPageTitle,
   collectWikiDescendantIds,
   isWikiDescendant,
   WIKI_HOME_TEMPLATES,
@@ -86,5 +88,24 @@ describe('知识库 Wiki 页面树', () => {
     expect(canReadWikiPage({ visibility: 'private' }, publicSpace, 'u2')).toBe(false)
     expect(canReadWikiPage({ visibility: 'public' }, privateSpace, 'u2')).toBe(true)
     expect(canReadWikiPage({ visibility: 'inherit' }, publicSpace, 'u2')).toBe(true)
+  })
+
+  it('buildWikiCopyTree 复制页面含子页：根标题加副本、子页保持原标题并按序', () => {
+    const pages = [
+      { id: 'root', parentId: null, title: '项目主页', content: 'root body', sortOrder: 0 },
+      { id: 'c2', parentId: 'root', title: '设计文档', content: 'c2', sortOrder: 2 },
+      { id: 'c1', parentId: 'root', title: '需求文档', content: 'c1', sortOrder: 1 },
+      { id: 'c1a', parentId: 'c1', title: '验收标准', content: 'c1a', sortOrder: 0 },
+      { id: 'other', parentId: null, title: '无关页面', content: 'other', sortOrder: 1 },
+    ]
+    const tree = buildWikiCopyTree(pages, 'root')
+    expect(tree).not.toBeNull()
+    expect(tree?.title).toBe('项目主页 副本')
+    expect(tree?.content).toBe('root body')
+    expect(tree?.children.map((node) => node.title)).toEqual(['需求文档', '设计文档'])
+    expect(tree?.children[0]?.children.map((node) => node.title)).toEqual(['验收标准'])
+    expect(buildWikiCopyTree(pages, 'missing')).toBeNull()
+    expect(copyWikiPageTitle('')).toBe('未命名页面 副本')
+    expect(copyWikiPageTitle('a'.repeat(300)).length).toBe(255)
   })
 })

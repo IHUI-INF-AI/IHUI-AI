@@ -20,6 +20,7 @@ import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
+  copyWikiPage,
   createWikiPage,
   createWikiSpace,
   deleteWikiPage,
@@ -230,6 +231,21 @@ export default function WikiPage() {
     }
   }
 
+  const handleCopyPage = async () => {
+    if (!activePage || !activeSpaceId) return
+    setSaving(true)
+    setError(null)
+    try {
+      const copied = await copyWikiPage(activePage.id)
+      await loadTree(activeSpaceId)
+      await loadPage(copied.page.id)
+    } catch (e) {
+      setError(toUserFriendlyMessage(e))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const moveOptions = React.useMemo(() => {
     if (!activePage) return []
     const childrenOf = new Map<string, string[]>()
@@ -383,7 +399,7 @@ export default function WikiPage() {
           </div>
           <NativeSelect
             aria-label="知识库模板"
-            className="h-8 rounded-md border border-border bg-background px-2 text-sm"
+            className="font-[weight:inherit] h-8 rounded-md border border-border bg-background px-2 text-body"
             value={newSpaceTemplate}
             onChange={(e) => setNewSpaceTemplate(e.target.value as 'blank' | 'team' | 'project')}
           >
@@ -512,7 +528,7 @@ export default function WikiPage() {
               </div>
               <NativeSelect
                 aria-label="页面权限"
-                className="h-8 rounded-md border border-border bg-background px-2 text-sm"
+                className="font-[weight:inherit] h-8 rounded-md border border-border bg-background px-2 text-body"
                 value={visibility}
                 onChange={(e) => setVisibility(e.target.value as 'inherit' | 'private' | 'public')}
               >
@@ -531,6 +547,14 @@ export default function WikiPage() {
                 <Button onClick={() => void handleSavePage()} disabled={saving || !title.trim()}>
                   {saving ? '保存中…' : '保存'}
                 </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => void handleCopyPage()}
+                  disabled={saving}
+                  data-testid="wiki-copy-page"
+                >
+                  复制页面
+                </Button>
                 <Button variant="ghost" onClick={() => void handleDeletePage()}>
                   删除页面
                 </Button>
@@ -542,9 +566,11 @@ export default function WikiPage() {
                 {versions !== null && (
                   <div className="mt-2 flex flex-col gap-2">
                     {versions.length === 0 && (
-                      <p className="text-sm text-muted-foreground">暂无历史版本</p>
+                      <p className="font-[weight:inherit] text-body text-muted-foreground">
+                        暂无历史版本
+                      </p>
                     )}
-                    <ul className="flex max-h-40 flex-col gap-1 overflow-auto text-sm">
+                    <ul className="font-[weight:inherit] flex max-h-40 flex-col gap-1 overflow-auto text-body">
                       {versions.map((v) => (
                         <li key={v.id} className="flex items-center justify-between gap-2">
                           <Button
@@ -565,9 +591,11 @@ export default function WikiPage() {
                       ))}
                     </ul>
                     {versionPreview && (
-                      <div className="rounded-md border border-border bg-muted/30 p-2 text-sm">
+                      <div className="font-[weight:inherit] rounded-md border border-border bg-muted/30 p-2 text-body">
                         <p className="mb-1 font-medium">{versionPreview.title}</p>
-                        <pre className="whitespace-pre-wrap text-sm">{versionPreview.content}</pre>
+                        <pre className="font-[weight:inherit] whitespace-pre-wrap text-body">
+                          {versionPreview.content}
+                        </pre>
                       </div>
                     )}
                   </div>

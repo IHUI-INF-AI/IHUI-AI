@@ -27,12 +27,14 @@ import { authenticate } from '../plugins/auth.js'
 import { parseOrThrow, success, error } from '../utils/response.js'
 import {
   buildWikiTree,
+  buildWikiCopyTree,
   collectWikiDescendantIds,
   isWikiDescendant,
   canReadWikiPage,
   WIKI_HOME_TEMPLATE_KEYS,
   WIKI_HOME_TEMPLATES,
   WIKI_PAGE_VISIBILITIES,
+  type WikiCopyNode,
   type WikiHomeTemplatePage,
 } from '../services/wiki-service.js'
 
@@ -82,6 +84,10 @@ const updateSpaceSchema = z.object({
 const movePageSchema = z.object({
   parentId: z.uuid({ error: '无效的父页面 ID' }).nullish(),
   sortOrder: z.number().int().min(0).max(10_000).optional(),
+})
+
+const copyPageSchema = z.object({
+  parentId: z.uuid({ error: '无效的父页面 ID' }).nullish(),
 })
 
 async function findVisibleSpace(spaceId: string, userId: string) {
@@ -138,8 +144,7 @@ export const wikiRoutes: FastifyPluginAsync = async (app) => {
       })
       .returning()
     const space = inserted[0]!
-    const templateKey =
-      body.template && body.template !== 'blank' ? body.template : null
+    const templateKey = body.template && body.template !== 'blank' ? body.template : null
     if (templateKey) {
       const template = WIKI_HOME_TEMPLATES[templateKey]
       const createTemplatePages = async (
@@ -440,8 +445,9 @@ export const wikiRoutes: FastifyPluginAsync = async (app) => {
         return reply.status(400).send(error(400, '不能移动到自己的子页面下'))
       }
     }
-    const siblings = allPages
-      .filter((item) => item.id !== pageId && (item.parentId ?? null) === nextParentId)
+    const siblings = allPages.filter(
+      (item) => item.id !== pageId && (item.parentId ?? null) === nextParentId,
+    )
     const orderedIds = siblings.map((item) => item.id)
     const insertAt =
       typeof body.sortOrder === 'number'
@@ -461,6 +467,79 @@ export const wikiRoutes: FastifyPluginAsync = async (app) => {
       }
     }
     return reply.send(success({ moved: true, parentId: nextParentId, sortOrder: insertAt }))
+  })
+
+  // POST /pages/:pageId/copy — 复制页面（含子页面，副本追加到目标同级末尾；仅创建者）
+  app.post('/pages/:pageId/copy', { preHandler: requireLogin }, async (request, reply) => {
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '请先登录'))
+    const { pageId } = parseOrThrow(pageIdParamSchema, request.params)
+    const page = await findActivePage(pageId)
+    if (!page) return reply.status(404).send(error(404, '页面不存在'))
+    const spaceRows = await db
+      .select()
+      .from(wikiSpaces)
+      .where(and(eq(wikiSpaces.id, page.spaceId), isNull(wikiSpaces.deletedAt)))
+      .limit(1)
+    const space = spaceRows[0]
+    if (!space || space.ownerId !== userId) {
+      return reply.status(403).send(error(403, '只有创建者可以复制页面'))
+    }
+    const body = parseOrThrow(copyPageSchema, request.body ?? {})
+    const allPages = await db
+      .select({
+        id: wikiPages.id,
+        parentId: wikiPages.parentId,
+        title: wikiPages.title,
+        content: wikiPages.content,
+        sortOrder: wikiPages.sortOrder,
+      })
+      .from(wikiPages)
+      .where(and(eq(wikiPages.spaceId, page.spaceId), isNull(wikiPages.deletedAt)))
+    const copyTree = buildWikiCopyTree(allPages, pageId)
+    if (!copyTree) return reply.status(404).send(error(404, '页面不存在'))
+    const targetParentId =
+      body.parentId === undefined ? (page.parentId ?? null) : (body.parentId ?? null)
+    if (targetParentId) {
+      if (!allPages.some((item) => item.id === targetParentId)) {
+        return reply.status(400).send(error(400, '父页面不存在'))
+      }
+      if (targetParentId === pageId || isWikiDescendant(allPages, pageId, targetParentId)) {
+        return reply.status(400).send(error(400, '不能复制到自己的子页面下'))
+      }
+    }
+    const rootSortOrder =
+      allPages
+        .filter((item) => (item.parentId ?? null) === targetParentId)
+        .reduce((max, item) => Math.max(max, item.sortOrder), -1) + 1
+    let copiedCount = 0
+    const insertCopy = async (
+      node: WikiCopyNode,
+      parentId: string | null,
+      sortOrder: number,
+    ): Promise<{ id: string }> => {
+      const inserted = await db
+        .insert(wikiPages)
+        .values({
+          spaceId: page.spaceId,
+          parentId,
+          title: node.title,
+          content: node.content,
+          sortOrder,
+          createdBy: userId,
+          updatedBy: userId,
+        })
+        .returning({ id: wikiPages.id })
+      copiedCount += 1
+      const newId = inserted[0]!.id
+      for (let index = 0; index < node.children.length; index += 1) {
+        await insertCopy(node.children[index]!, newId, index)
+      }
+      return inserted[0]!
+    }
+    const rootInserted = await insertCopy(copyTree, targetParentId, rootSortOrder)
+    const copiedPage = await findActivePage(rootInserted.id)
+    return reply.status(201).send(success({ page: copiedPage, copied: copiedCount }))
   })
 
   // GET /spaces/:spaceId/trash — 回收站（已软删页面）
@@ -490,7 +569,8 @@ export const wikiRoutes: FastifyPluginAsync = async (app) => {
     const { pageId } = parseOrThrow(pageIdParamSchema, request.params)
     const rows = await db.select().from(wikiPages).where(eq(wikiPages.id, pageId)).limit(1)
     const page = rows[0]
-    if (!page || !page.deletedAt) return reply.status(404).send(error(404, '页面不存在或不在回收站'))
+    if (!page || !page.deletedAt)
+      return reply.status(404).send(error(404, '页面不存在或不在回收站'))
     const spaceRows = await db
       .select()
       .from(wikiSpaces)

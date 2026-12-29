@@ -95,6 +95,15 @@ export interface MoveWikiPageInput {
   sortOrder?: number
 }
 
+export interface CopyWikiPageInput {
+  parentId?: string | null
+}
+
+export interface CopyWikiPageResult {
+  page: WikiPageDTO
+  copied: number
+}
+
 export async function listWikiSpaces(): Promise<WikiSpaceDTO[]> {
   const res = await fetchApi<{ spaces: WikiSpaceDTO[] }>('/api/wiki/spaces')
   if (!res.success) throw new Error(res.error || '加载知识库失败')
@@ -173,10 +182,9 @@ export async function updateWikiPage(
 }
 
 export async function deleteWikiPage(pageId: string): Promise<void> {
-  const res = await fetchApi<{ deleted: number }>(
-    `/api/wiki/pages/${encodeURIComponent(pageId)}`,
-    { method: 'DELETE' },
-  )
+  const res = await fetchApi<{ deleted: number }>(`/api/wiki/pages/${encodeURIComponent(pageId)}`, {
+    method: 'DELETE',
+  })
   if (!res.success) throw new Error(res.error || '删除页面失败')
 }
 
@@ -186,6 +194,19 @@ export async function moveWikiPage(pageId: string, input: MoveWikiPageInput): Pr
     { method: 'POST', body: JSON.stringify(input) },
   )
   if (!res.success) throw new Error(res.error || '移动页面失败')
+}
+
+/** 复制页面（含子页面），副本追加到目标同级末尾，默认放在原页面的同级位置。 */
+export async function copyWikiPage(
+  pageId: string,
+  input: CopyWikiPageInput = {},
+): Promise<CopyWikiPageResult> {
+  const res = await fetchApi<CopyWikiPageResult>(
+    `/api/wiki/pages/${encodeURIComponent(pageId)}/copy`,
+    { method: 'POST', body: JSON.stringify(input) },
+  )
+  if (!res.success) throw new Error(res.error || '复制页面失败')
+  return res.data
 }
 
 export async function listWikiTrash(spaceId: string): Promise<WikiTrashItem[]> {
@@ -218,9 +239,7 @@ export interface WikiPageVersionDTO extends WikiPageVersionSummaryDTO {
   content: string
 }
 
-export async function listWikiPageVersions(
-  pageId: string,
-): Promise<WikiPageVersionSummaryDTO[]> {
+export async function listWikiPageVersions(pageId: string): Promise<WikiPageVersionSummaryDTO[]> {
   const res = await fetchApi<{ versions: WikiPageVersionSummaryDTO[] }>(
     `/api/wiki/pages/${encodeURIComponent(pageId)}/versions`,
   )

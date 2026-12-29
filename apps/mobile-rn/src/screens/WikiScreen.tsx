@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import {
+  copyWikiPage,
   createWikiPage,
   createWikiSpace,
   deleteWikiPage,
@@ -278,6 +279,20 @@ export function WikiScreen() {
     }
   }, [page, spaceId, confirm, loadTree])
 
+  const handleCopyPage = useCallback(async () => {
+    if (!page || !spaceId) return
+    setSaving(true)
+    try {
+      const copied = await copyWikiPage(page.id)
+      await loadTree(spaceId)
+      await loadPage(copied.page.id)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSaving(false)
+    }
+  }, [page, spaceId, loadTree, loadPage])
+
   const handleToggleTrash = useCallback(async () => {
     if (!spaceId) return
     if (trash !== null) {
@@ -490,6 +505,13 @@ export function WikiScreen() {
                     <Text className="text-sm text-primary-foreground">
                       {saving ? '保存中…' : '保存'}
                     </Text>
+                  </Tappable>
+                  <Tappable
+                    className="rounded-md border border-line-container px-3 py-2"
+                    onPress={() => void handleCopyPage()}
+                    disabled={saving}
+                  >
+                    <Text className="text-sm text-foreground">复制页面</Text>
                   </Tappable>
                   <Tappable
                     className="rounded-md px-3 py-2"

@@ -119,7 +119,10 @@ export interface WikiHomeTemplate {
 }
 
 /** 新建知识库可选的主页模板（blank 不生成页面）。 */
-export const WIKI_HOME_TEMPLATES: Record<Exclude<WikiHomeTemplateKey, 'blank'>, WikiHomeTemplate> = {
+export const WIKI_HOME_TEMPLATES: Record<
+  Exclude<WikiHomeTemplateKey, 'blank'>,
+  WikiHomeTemplate
+> = {
   team: {
     key: 'team',
     label: '团队协作',
@@ -166,4 +169,60 @@ export function canReadWikiPage(
   if (page.visibility === 'private') return false
   if (page.visibility === 'public') return true
   return space.visibility === 'public'
+}
+
+/** 待复制页面的最小字段集合（数据层行或测试夹具均可）。 */
+export interface WikiCopySourcePage {
+  id: string
+  parentId: string | null
+  title: string
+  content: string
+  sortOrder: number
+}
+
+export interface WikiCopyNode {
+  sourceId: string
+  title: string
+  content: string
+  children: WikiCopyNode[]
+}
+
+/** 复制副本的标题：追加「副本」后缀并收敛到 255 字上限（对齐飞书 MakeCopy 的「副本」命名）。 */
+export function copyWikiPageTitle(title: string): string {
+  const base = title.trim() || '未命名页面'
+  return `${base} 副本`.slice(0, 255)
+}
+
+/**
+ * 构造「复制页面（含子页）」的克隆树：根节点标题追加「副本」，子页保持原标题；
+ * 同级按 sortOrder 再标题排序，成环/孤儿不会进入复制结果。源页不存在返回 null。
+ */
+export function buildWikiCopyTree(
+  pages: readonly WikiCopySourcePage[],
+  rootId: string,
+): WikiCopyNode | null {
+  const byId = new Map(pages.map((page) => [page.id, page]))
+  const root = byId.get(rootId)
+  if (!root) return null
+  const childrenOf = new Map<string, WikiCopySourcePage[]>()
+  for (const page of pages) {
+    if (!page.parentId) continue
+    const list = childrenOf.get(page.parentId) ?? []
+    list.push(page)
+    childrenOf.set(page.parentId, list)
+  }
+  const visited = new Set<string>([rootId])
+  const build = (page: WikiCopySourcePage, isRoot: boolean): WikiCopyNode => {
+    const children = (childrenOf.get(page.id) ?? [])
+      .filter((child) => !visited.has(child.id))
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title, 'zh-CN'))
+    for (const child of children) visited.add(child.id)
+    return {
+      sourceId: page.id,
+      title: isRoot ? copyWikiPageTitle(page.title) : page.title,
+      content: page.content,
+      children: children.map((child) => build(child, false)),
+    }
+  }
+  return build(root, true)
 }
