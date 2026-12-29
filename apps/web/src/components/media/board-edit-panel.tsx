@@ -254,18 +254,19 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
       <div className="grid min-h-0 flex-1 grid-cols-[200px_1fr] gap-3 overflow-hidden">
         <div className="flex min-h-0 flex-col gap-1 overflow-y-auto rounded-md border border-line-container p-2">
           {doc.elements.map((element) => (
-            <button
+            <Button
               key={element.id}
-              type="button"
+              variant="bare"
+              size="auto"
               onClick={() => setSelectedId(element.id)}
-              className={`truncate rounded-md px-2 py-1 text-left text-label ${
+              className={`truncate justify-start rounded-md px-2 py-1 text-left text-label ${
                 element.id === selectedId
                   ? 'bg-primary/10 text-primary'
                   : 'text-foreground hover:bg-muted'
               }`}
             >
               {TYPE_LABEL[element.type]} · {element.text || '（空）'}
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -320,7 +321,11 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                     type="color"
                     aria-label="元素颜色"
                     data-testid="board-color"
-                    value={selected.color && /^#[0-9a-fA-F]{6}$/.test(selected.color) ? selected.color : '#fde68a'}
+                    value={
+                      selected.color && /^#[0-9a-fA-F]{6}$/.test(selected.color)
+                        ? selected.color
+                        : '#fde68a'
+                    }
                     onChange={(event) =>
                       apply((current) =>
                         updateBoardElement(current, selected.id, { color: event.target.value }),

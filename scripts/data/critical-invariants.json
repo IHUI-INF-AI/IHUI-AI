@@ -104,6 +104,14 @@
       ],
       "why": "创建 Office 文件对话框的 ListTree 必须走安全图标源(守门 check-lucide-safe-icons);2026-12-29 并发合并曾回退成 lucide-react 直导,列入关键修复清单防再次静默回退。",
       "since": "2026-12-29"
+    },
+    {
+      "path": "apps/web/src/components/media/board-edit-panel.tsx",
+      "mustContain": [
+        "variant=\"bare\""
+      ],
+      "why": "画板编辑面板元素列表按钮必须走共享 Button(守门 check-web-button-single-source --full);2026-12-29 并发合并曾回退成裸 button,列入关键修复清单防再次静默回退。",
+      "since": "2026-12-29"
     }
   ]
 }
