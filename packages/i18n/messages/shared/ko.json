@@ -8196,7 +8196,16 @@
       "waiting": "{base}（{span} 대기 중）…",
       "waitSec": "{n}초",
       "waitMin": "{n}분",
-      "waitMinSec": "{m}분 {s}초"
+      "waitMinSec": "{m}분 {s}초",
+      "stageProcessing": "처리 중…",
+      "stageAgentOps": "이 작업을 하위 에이전트에게 맡기는 중",
+      "stageAgentRegistry": "에이전트 등록부를 확인하는 중",
+      "stageMasterMemory": "기억해 둔 내용을 찾는 중",
+      "stageCreateArtifact": "내용을 파일로 저장하는 중",
+      "stageToolPack": "도구를 실행하는 중",
+      "stageCalling": "{name} 호출 중",
+      "stageSlow": ", 몇 분 걸릴 수 있습니다",
+      "stageJoin": ", "
     },
     "approvals": {
       "expired": "만료됨",

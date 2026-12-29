@@ -15,6 +15,15 @@ function makeT(key: string, params?: Record<string, string | number>): string {
     'master.chatFeed.waitMinSec': '{m} 分 {s} 秒',
     'master.chatFeed.toolRunning': '工具跑完了，正在整理结果…',
     'master.chatFeed.organizing': '正在整理结果…',
+    'master.chatFeed.stageProcessing': '正在处理…',
+    'master.chatFeed.stageAgentOps': '正在把这件事交给子智能体去做',
+    'master.chatFeed.stageAgentRegistry': '正在查智能体注册表',
+    'master.chatFeed.stageMasterMemory': '正在翻我记住的东西',
+    'master.chatFeed.stageCreateArtifact': '正在把内容落成文件',
+    'master.chatFeed.stageToolPack': '正在调工具做这件事',
+    'master.chatFeed.stageCalling': '正在调用 {name}',
+    'master.chatFeed.stageSlow': '，可能要几分钟',
+    'master.chatFeed.stageJoin': '，',
   }
   let out = table[key] ?? key
   if (params) out = out.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? ''))

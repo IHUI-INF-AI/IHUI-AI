@@ -16,8 +16,6 @@
  * Web 把 tone 映射到 class 串、RN 映射到 theme tokens，各自在宿主里做 —— 平台样式不进契约层。
  */
 
-
-
 // ---------------------------------------------------------------------------
 // 运行账本视图（读 `GET /api/agent-registry/runs` 及其 logs 子资源）
 // ---------------------------------------------------------------------------
@@ -316,7 +314,6 @@ export function masterStatusTone(status?: string | null): MasterStatusTone {
 
 /** 该状态是否可直接「暂停/继续」：blocked 是等人工确认，对它显暂停按钮只会误导。 */
 
-
 /**
  * 哪些编排模式支持暂停/续跑（与 ai-service `ops._PAUSABLE_RUN_MODES` 同一份白名单，
  * 后端测试 `test_master_multimode_resume.py` 钉住 Python 侧；这里供 UI 提前收起注定报错的「暂停」按钮）。
@@ -398,12 +395,47 @@ export function masterToolDisplayName(tool?: string | null): string {
 }
 
 /**
+ * tool → shared 词库 `master.chatFeed` 下的相对词条键（2026-12-29 跨端统一）。
+ * Web 与 RN/小程序都走这一张表，不再各写一份映射；五语言词条在
+ * `packages/i18n/messages/shared/*.json` 的 `master.chatFeed` 下。
+ */
+export const MASTER_STAGE_LABEL_KEYS: Record<string, string> = {
+  agent_ops: 'stageAgentOps',
+  agent_registry: 'stageAgentRegistry',
+  master_memory: 'stageMasterMemory',
+  create_artifact: 'stageCreateArtifact',
+  tool_pack: 'stageToolPack',
+}
+
+/** 阶段话术翻译器：key 是 `master.chatFeed` 下的相对键，调用方自行补 namespace 前缀。 */
+export type MasterStageTranslate = (key: string, params?: Record<string, string | number>) => string
+
+/**
  * @param tools 流式 stage 事件里的工具名。
+ * @param translate 可选翻译器（接 shared 词库 `master.chatFeed`）：
+ *   - 传了：五语言阶段话术（Web 与 RN/小程序同一份，判据只在 shared）；
+ *   - 不传：中文兜底（旧调用方/单测），行为与之前逐字一致。
  *   派活（agent_ops）额外说明「可能要几分钟」：该路径是同步执行，
  *   子智能体跑多久，总管这一轮就等多久，不把等待伪装成瞬间完成。
  */
-export function masterStageText(tools?: readonly string[] | null): string {
+export function masterStageText(
+  tools?: readonly string[] | null,
+  translate?: MasterStageTranslate | null,
+): string {
   const names = (tools ?? []).map((name) => String(name).trim()).filter(Boolean)
+  if (translate) {
+    if (names.length === 0) return translate('stageProcessing')
+    const labels = Array.from(
+      new Set(
+        names.map((name) => {
+          const key = MASTER_STAGE_LABEL_KEYS[name]
+          return key ? translate(key) : translate('stageCalling', { name })
+        }),
+      ),
+    )
+    const slow = names.includes('agent_ops') ? translate('stageSlow') : ''
+    return `${labels.join(translate('stageJoin'))}${slow}…`
+  }
   if (names.length === 0) return '正在处理…'
   const labels = Array.from(
     new Set(names.map((name) => MASTER_STAGE_LABELS[name] ?? `正在调用 ${name}`)),

@@ -3,10 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 总管运行状态 / 最近结局 / 阶段话术的词条键（2026-12-18 本地化）。
+ * 总管运行状态 / 最近结局的词条键（2026-12-18 本地化）。
  *
- * 共享层 `masterStatusLabel` / `masterLastRunLabel` / `masterStageText` 只能出中文；
+ * 共享层 `masterStatusLabel` / `masterLastRunLabel` 只能出中文；
  * Web 做五语言时统一走这里，渲染处用 `useTranslations('masterRunLabels')`。
+ * 阶段话术（stage* 词条）2026-12-29 起跨端统一走 shared：tool→词条键映射是
+ * `@ihui/shared` 的 `MASTER_STAGE_LABEL_KEYS`，词条在 shared 词库 master.chatFeed。
  */
 const MASTER_STATUS_LABEL_KEYS: Record<string, string> = {
   queued: 'statusQueued',
@@ -28,14 +30,6 @@ const MASTER_LAST_RUN_LABEL_KEYS: Record<string, string> = {
   queued: 'lastQueued',
   paused: 'lastPaused',
   blocked: 'lastBlocked',
-}
-
-export const MASTER_STAGE_LABEL_KEYS: Record<string, string> = {
-  agent_ops: 'stageAgentOps',
-  agent_registry: 'stageAgentRegistry',
-  master_memory: 'stageMasterMemory',
-  create_artifact: 'stageCreateArtifact',
-  tool_pack: 'stageToolPack',
 }
 
 export function masterStatusLabelKey(status?: string | null): string {

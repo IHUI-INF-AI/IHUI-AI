@@ -8197,7 +8197,16 @@
       "waiting": "{base}（已等 {span}）…",
       "waitSec": "{n} 秒",
       "waitMin": "{n} 分",
-      "waitMinSec": "{m} 分 {s} 秒"
+      "waitMinSec": "{m} 分 {s} 秒",
+      "stageProcessing": "正在处理…",
+      "stageAgentOps": "正在把这件事交给子智能体去做",
+      "stageAgentRegistry": "正在查智能体注册表",
+      "stageMasterMemory": "正在翻我记住的东西",
+      "stageCreateArtifact": "正在把内容落成文件",
+      "stageToolPack": "正在调工具做这件事",
+      "stageCalling": "正在调用 {name}",
+      "stageSlow": "，可能要几分钟",
+      "stageJoin": "，"
     },
     "approvals": {
       "expired": "已到期",

@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MASTER_LAST_RUN_LABELS,
   MASTER_ROLE_LABELS,
+  MASTER_STAGE_LABEL_KEYS,
   MASTER_STATUS_LABELS,
   agentDisplayName,
   cleanRunErrorText,
@@ -176,6 +177,33 @@ describe('阶段话术', () => {
     expect(masterStageText(['master_memory', 'create_artifact'])).toBe(
       '正在翻我记住的东西，正在把内容落成文件…',
     )
+  })
+
+  it('传翻译器时走 shared 词条键（Web 与 RN/小程序同一份五语言话术）', () => {
+    const dict: Record<string, string> = {
+      stageProcessing: 'Processing…',
+      stageAgentOps: 'Handing this to a sub-agent',
+      stageAgentRegistry: 'Checking the agent registry',
+      stageMasterMemory: 'Looking through what I remember',
+      stageCreateArtifact: 'Saving the content as a file',
+      stageToolPack: 'Running tools for this task',
+      stageCalling: 'Calling {name}',
+      stageSlow: ', may take a few minutes',
+      stageJoin: ', ',
+    }
+    const t = (key: string, params?: Record<string, string | number>): string => {
+      const raw = dict[key] ?? key
+      return params ? raw.replace(/\{(\w+)\}/g, (_, n: string) => String(params[n] ?? '')) : raw
+    }
+    expect(masterStageText([], t)).toBe('Processing…')
+    expect(masterStageText(['agent_ops'], t)).toBe(
+      'Handing this to a sub-agent, may take a few minutes…',
+    )
+    expect(masterStageText(['some_new_tool'], t)).toBe('Calling some_new_tool…')
+    expect(masterStageText(['agent_registry', 'master_memory'], t)).toBe(
+      'Checking the agent registry, Looking through what I remember…',
+    )
+    expect(MASTER_STAGE_LABEL_KEYS.agent_ops).toBe('stageAgentOps')
   })
 })
 

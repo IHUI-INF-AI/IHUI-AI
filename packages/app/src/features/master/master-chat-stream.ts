@@ -103,7 +103,10 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
         flush(masterTurnText(turn, ''))
       } else if (event.type === 'stage') {
         if (event.stage === 'tool_call' && !turn.answer) {
-          const line = masterStageText(event.tools)
+          // 阶段话术走 shared 同一张 tool→词条键映射与 shared 词库（五语言），Web 同源。
+          const line = masterStageText(event.tools, (key, params) =>
+            t(`master.chatFeed.${key}`, params),
+          )
           flush(line)
           startWait(line)
         } else if (event.stage === 'tool_result' && !turn.answer) {

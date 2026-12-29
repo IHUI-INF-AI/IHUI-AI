@@ -23,10 +23,10 @@ import {
   reduceMasterTurn,
   type MasterTurnState,
 } from '@ihui/shared/master/chat'
+import { masterStageText } from '@ihui/shared'
 
 import type { ChatMessage } from '@/stores/chat'
 import { describeMasterError } from './master-error-text'
-import { MASTER_STAGE_LABEL_KEYS } from './master-run-label-keys'
 import {
   MAX_ATTACHMENTS_PER_TURN,
   buildMasterChatBody,
@@ -72,25 +72,14 @@ export function useMasterChatSend({
 }: UseMasterChatSendOptions) {
   const t = useTranslations('masterChatSend')
   const chatFeedT = useTranslations('master.chatFeed')
-  const stageT = useTranslations('masterRunLabels')
   // 等待分段与文案取词走共享层同一份判据（@ihui/shared/master/chat），RN 端同一份；
   // 「已等 X」的文案在 shared 词库 master.chatFeed 下，Web 与手机端读到同一套。
   const formatWait = (seconds: number): string =>
     masterWaitText(seconds, (key, params) => chatFeedT(key, params))
-  const stageText = (tools?: readonly string[] | null): string => {
-    const names = (tools ?? []).map((name) => String(name).trim()).filter(Boolean)
-    if (names.length === 0) return stageT('stageProcessing')
-    const labels = Array.from(
-      new Set(
-        names.map((name) => {
-          const key = MASTER_STAGE_LABEL_KEYS[name]
-          return key ? stageT(key) : stageT('stageCalling', { name })
-        }),
-      ),
-    )
-    const slow = names.includes('agent_ops') ? stageT('stageSlow') : ''
-    return `${labels.join(stageT('stageJoin'))}${slow}…`
-  }
+  // 阶段话术（2026-12-29 跨端统一）：tool→词条键映射与拼接规则都在 shared 的
+  // masterStageText 里，RN/小程序同一份；词条在 shared 词库 master.chatFeed 下。
+  const stageText = (tools?: readonly string[] | null): string =>
+    masterStageText(tools, (key, params) => chatFeedT(key, params))
   return useCallback(
     (content: string, attachments?: ChatAttachmentInput[]) => {
       const message = content.trim()

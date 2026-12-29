@@ -8196,7 +8196,16 @@
       "waiting": "{base} (waited {span})…",
       "waitSec": "{n}s",
       "waitMin": "{n}m",
-      "waitMinSec": "{m}m {s}s"
+      "waitMinSec": "{m}m {s}s",
+      "stageProcessing": "Processing…",
+      "stageAgentOps": "Handing this to a sub-agent",
+      "stageAgentRegistry": "Checking the agent registry",
+      "stageMasterMemory": "Looking through what I remember",
+      "stageCreateArtifact": "Saving the content as a file",
+      "stageToolPack": "Running tools for this task",
+      "stageCalling": "Calling {name}",
+      "stageSlow": ", may take a few minutes",
+      "stageJoin": ", "
     },
     "approvals": {
       "expired": "Expired",
