@@ -20,15 +20,18 @@ import {
   type MindNoteDoc,
 } from '@ihui/shared/utils/mindnote-model'
 import {
+  addBoardConnector,
   addBoardElement,
   boardConnectorEndpoints,
   bringBoardElementToFront,
   createBoardElement,
   duplicateBoardElement,
   parseBoard,
+  removeBoardConnector,
   removeBoardElement,
   sendBoardElementToBack,
   serializeBoard,
+  updateBoardConnectorLabel,
   updateBoardElement,
   type BoardDoc,
 } from '@ihui/shared/utils/board-model'
@@ -80,6 +83,7 @@ export function OfficeFilePreviewScreen() {
   const [board, setBoard] = useState<BoardDoc | null>(null)
   const [bitable, setBitable] = useState<BitableDoc | null>(null)
   const [tableIndex, setTableIndex] = useState(0)
+  const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveHint, setSaveHint] = useState('')
@@ -92,6 +96,7 @@ export function OfficeFilePreviewScreen() {
     setBoard(null)
     setBitable(null)
     setTableIndex(0)
+    setLinkFromId(null)
     setDirty(false)
     setSaveHint('')
     setSaveError('')
@@ -408,6 +413,23 @@ export function OfficeFilePreviewScreen() {
                   <Text
                     className="text-xs text-primary"
                     onPress={() => {
+                      if (linkFromId && linkFromId !== el.id) {
+                        setDirty(true)
+                        setSaveHint('')
+                        setBoard((current) =>
+                          current ? addBoardConnector(current, linkFromId, el.id) : current,
+                        )
+                        setLinkFromId(null)
+                      } else {
+                        setLinkFromId(linkFromId === el.id ? null : el.id)
+                      }
+                    }}
+                  >
+                    {linkFromId === el.id ? '取消连线' : linkFromId ? '连到此处' : '连线'}
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
                       setDirty(true)
                       setSaveHint('')
                       setBoard((current) =>
@@ -456,6 +478,47 @@ export function OfficeFilePreviewScreen() {
                 </View>
               </View>
             ))}
+            {(board.connectors ?? []).length > 0 ? (
+              <View className="mt-2 gap-2">
+                <Text className="text-xs font-medium text-muted-foreground">连线</Text>
+                {(board.connectors ?? []).map((connector) => (
+                  <View key={connector.id} className="flex-row items-center gap-2">
+                    <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+                      {(board.elements.find((el) => el.id === connector.from)?.text || '元素') +
+                        ' → ' +
+                        (board.elements.find((el) => el.id === connector.to)?.text || '元素')}
+                    </Text>
+                    <TextInput
+                      className="flex-1 rounded border border-border px-1 py-0.5 text-xs text-foreground"
+                      value={connector.label ?? ''}
+                      placeholder="连线标签"
+                      onChangeText={(label) => {
+                        setDirty(true)
+                        setSaveHint('')
+                        setSaveError('')
+                        setBoard((current) =>
+                          current
+                            ? updateBoardConnectorLabel(current, connector.id, label)
+                            : current,
+                        )
+                      }}
+                    />
+                    <Text
+                      className="text-xs text-red-500"
+                      onPress={() => {
+                        setDirty(true)
+                        setSaveHint('')
+                        setBoard((current) =>
+                          current ? removeBoardConnector(current, connector.id) : current,
+                        )
+                      }}
+                    >
+                      删
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
             <Text
               className="text-sm text-primary"
               onPress={() => {
