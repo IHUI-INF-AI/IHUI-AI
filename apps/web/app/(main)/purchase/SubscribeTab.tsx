@@ -23,7 +23,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { Building2, Check, Sparkles, Zap } from 'lucide-react'
 
-import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -243,9 +243,9 @@ export function SubscribeTab() {
               <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-label font-medium text-emerald-600">
+                    <StatusPill className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-label font-medium text-emerald-600">
                       {t('currentSubscription')}
-                    </span>
+                    </StatusPill>
                     <span className="text-body font-medium">{subscription.planName}</span>
                   </div>
                   <span className="text-label text-muted-foreground">

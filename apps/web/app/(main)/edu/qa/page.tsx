@@ -25,6 +25,7 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
@@ -196,7 +197,7 @@ export default function EduQAPage() {
                     <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                     {item.question}
                   </p>
-                  <span
+                  <StatusPill
                     className={cn(
                       'shrink-0 rounded-md px-2 py-0.5 text-label',
                       item.status === 'answered'
@@ -205,7 +206,7 @@ export default function EduQAPage() {
                     )}
                   >
                     {item.status === 'answered' ? t('answered') : t('pending')}
-                  </span>
+                  </StatusPill>
                 </div>
                 {item.answer && (
                   <p className="ml-6 text-body text-muted-foreground">{item.answer}</p>

@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Target, Users, Globe, Bot, ArrowRight, ArrowLeft, Check, Sparkles } from 'lucide-react'
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { AnimatedNumber } from '@/components/common'
 import { HeroCarousel } from '@/components/marketing/HeroCarousel'
 import { Marquee } from '@/components/marketing/Marquee'
@@ -120,9 +120,9 @@ export function EnterpriseContent() {
                 <span className="page-title text-primary">
                   <AnimatedNumber value={6000} prefix="¥" duration={2000} />
                 </span>
-                <span className="rounded-md bg-destructive/10 px-2 py-0.5 text-label font-medium text-destructive">
+                <StatusPill className="rounded-md bg-destructive/10 px-2 py-0.5 text-label font-medium text-destructive">
                   -67%
-                </span>
+                </StatusPill>
               </div>
               <div className="text-label text-muted-foreground">{t('hero.priceEarlyBird')}</div>
             </div>
@@ -189,9 +189,9 @@ export function EnterpriseContent() {
                   }`}
                 >
                   {MODULE_FEATURED[i] && (
-                    <span className="absolute right-3 top-3 rounded-md bg-cta px-2 py-0.5 text-label font-medium text-cta-foreground">
+                    <StatusPill className="absolute right-3 top-3 rounded-md bg-cta px-2 py-0.5 text-label font-medium text-cta-foreground">
                       {t('modules.coreServiceBadge')}
-                    </span>
+                    </StatusPill>
                   )}
                   <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                     <div className="flex items-center gap-3">
@@ -204,9 +204,9 @@ export function EnterpriseContent() {
                     <p className="text-body text-muted-foreground">{m.description}</p>
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {m.features.map((f) => (
-                        <span key={f} className="rounded-md bg-muted px-2 py-0.5 text-label">
+                        <StatusPill key={f} className="rounded-md bg-muted px-2 py-0.5 text-label">
                           {f}
-                        </span>
+                        </StatusPill>
                       ))}
                     </div>
                   </CardContent>

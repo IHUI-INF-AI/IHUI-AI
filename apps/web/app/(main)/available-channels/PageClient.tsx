@@ -16,7 +16,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Server, RefreshCw } from 'lucide-react'
 
-import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
 import { formatCny } from '@/lib/display-currency'
@@ -111,9 +111,9 @@ export default function AvailableChannelsClient() {
                       {resolveVendorDisplayName(c.providerCode, tChat)}
                     </p>
                   </div>
-                  <span className="rounded-md bg-muted px-2 py-0.5 text-label tabular-nums">
+                  <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label tabular-nums">
                     {t('models')} {c.modelCount}
-                  </span>
+                  </StatusPill>
                 </div>
 
                 <dl className="grid grid-cols-2 gap-2 text-label">

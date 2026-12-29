@@ -13,7 +13,7 @@
  */
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
-import { Loading, Button } from '@ihui/ui-react'
+import { Loading, Button, StatusPill } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Download } from 'lucide-react'
 
@@ -113,9 +113,9 @@ export default function WorkspacePage() {
             )}
             {t('exportCsv')}
           </Button>
-          <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+          <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
             {t('readOnly')}
-          </span>
+          </StatusPill>
         </div>
       </div>
 

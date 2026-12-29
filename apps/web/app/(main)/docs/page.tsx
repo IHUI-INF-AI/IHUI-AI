@@ -12,6 +12,7 @@ import { ProjectFilesSection } from '@/components/docs/project-files-section'
 import { BookOpen, Rocket, Container, Wrench, Brain, Files, ArrowRight } from 'lucide-react'
 import { buildBreadcrumbListJsonLd, jsonLdHtml } from '@/lib/seo/json-ld'
 import { PageShell } from '@/components/common'
+import { StatusPill } from '@ihui/ui-react'
 
 const docsJsonLd = {
   '@context': 'https://schema.org',
@@ -201,7 +202,7 @@ export default function DocsIndexPage() {
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {PREVIEW_FORMAT_LABELS.map((label) => (
-                  <span
+                  <StatusPill
                     key={label}
                     className={
                       label.startsWith('AI')
@@ -210,7 +211,7 @@ export default function DocsIndexPage() {
                     }
                   >
                     {label}
-                  </span>
+                  </StatusPill>
                 ))}
               </div>
             </div>

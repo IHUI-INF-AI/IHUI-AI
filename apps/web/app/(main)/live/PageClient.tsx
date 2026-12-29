@@ -25,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  StatusPill,
 } from '@ihui/ui-react'
 
 import { FeaturePageShell } from '@/components/layout'
@@ -217,22 +218,22 @@ export default function LivePage() {
                   <PlayCircle className="h-10 w-10 text-primary/40" />
                 )}
                 {channel.isLive ? (
-                  <span className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-red-500 px-2 py-0.5 text-label font-medium text-white">
+                  <StatusPill className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-red-500 px-2 py-0.5 text-label font-medium text-white">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
                     {t('liveNow')}
-                  </span>
+                  </StatusPill>
                 ) : isUpcoming(channel) ? (
-                  <span className="absolute left-2 top-2 rounded-md bg-primary/90 px-2 py-0.5 text-label font-medium text-white">
+                  <StatusPill className="absolute left-2 top-2 rounded-md bg-primary/90 px-2 py-0.5 text-label font-medium text-white">
                     {t('upcoming')}
-                  </span>
+                  </StatusPill>
                 ) : null}
               </div>
               <CardContent className="min-[640px]:p-3 flex min-w-0 flex-1 flex-col gap-2 p-3">
                 <div className="flex items-start justify-between gap-2">
                   <p className="line-clamp-2 font-medium">{channel.title}</p>
-                  <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                  <StatusPill className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                     {categoryName(channel.categoryId)}
-                  </span>
+                  </StatusPill>
                 </div>
                 <p className="flex items-center gap-1 text-label text-muted-foreground">
                   <Calendar className="h-3.5 w-3.5 shrink-0" />
@@ -275,14 +276,14 @@ export default function LivePage() {
             <DialogTitle className="flex flex-wrap items-center gap-2 pr-8">
               {selected?.title}
               {selected?.isLive ? (
-                <span className="flex items-center gap-1 rounded-md bg-red-500 px-2 py-0.5 text-label font-medium text-white">
+                <StatusPill className="flex items-center gap-1 rounded-md bg-red-500 px-2 py-0.5 text-label font-medium text-white">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
                   {t('liveNow')}
-                </span>
+                </StatusPill>
               ) : selected && isUpcoming(selected) ? (
-                <span className="rounded-md bg-primary/90 px-2 py-0.5 text-label font-medium text-white">
+                <StatusPill className="rounded-md bg-primary/90 px-2 py-0.5 text-label font-medium text-white">
                   {t('upcoming')}
-                </span>
+                </StatusPill>
               ) : null}
             </DialogTitle>
             <DialogDescription className="flex flex-wrap items-center gap-x-4 gap-y-1.5">

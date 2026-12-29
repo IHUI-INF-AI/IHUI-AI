@@ -6,7 +6,7 @@
 
 import { Calendar, CheckCircle2, Package } from 'lucide-react'
 
-import { Card } from '@ihui/ui-react'
+import { Card, StatusPill } from '@ihui/ui-react'
 import type { PlatformMeta } from '@/config/downloads.config'
 import type { DownloadEntry } from '@/lib/downloads'
 
@@ -44,9 +44,9 @@ export function DownloadDetailHeader({
               <h1 className="page-title flex-wrap text-cta-foreground">
                 <span>{label}</span>
                 {meta.version && (
-                  <span className="rounded-md bg-cta-foreground/15 px-2 py-0.5 text-label font-medium text-cta-foreground">
+                  <StatusPill className="rounded-md bg-cta-foreground/15 px-2 py-0.5 text-label font-medium text-cta-foreground">
                     v{meta.version}
-                  </span>
+                  </StatusPill>
                 )}
               </h1>
               {desc && <p className="page-subtitle text-cta-foreground/70">{desc}</p>}

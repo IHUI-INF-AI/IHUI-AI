@@ -66,7 +66,6 @@ class ClientCursorSkipTests(unittest.TestCase):
     def test_all_capture_paths_skip_system_cursor_for_touch_clients(self) -> None:
         methods = [
             host.CapturePipeline._run_inner,
-            host.CapturePipeline._run_fallback,
             host.Fmp4Pipeline._encode_one,
         ]
         for method in methods:
@@ -81,6 +80,20 @@ class FpsFloorTests(unittest.TestCase):
         self.assertEqual(host.requested_fps("30"), 60)
         self.assertEqual(host.requested_fps(None), 60)
         self.assertEqual(host.requested_fps(90), 90)
+
+    def test_no_gdi_or_mss_30fps_fallback_paths_exist(self) -> None:
+        source = inspect.getsource(host)
+        for forbidden in (
+            "GdiCapturer",
+            "switch_to_gdi",
+            "_prefer_gdi_capture",
+            "_mark_gdi_fallback",
+            "_GDI_FALLBACK_TTL_SEC",
+            "_run_fallback",
+            "_run_mss",
+            "IHUI_CAPTURE",
+        ):
+            self.assertNotIn(forbidden, source, forbidden)
 
 
 if __name__ == "__main__":

@@ -22,7 +22,7 @@ import { Eye } from '@/components/icons/lucide-safe'
 
 import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
-import { Card, CardContent, Button, TapTarget, SelectableChip } from '@ihui/ui-react'
+import { Card, CardContent, Button, TapTarget, SelectableChip, StatusPill } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { FeatureCenterHeader, FeatureCenterNav } from '@/components/feature-center'
@@ -512,17 +512,17 @@ export default function DocumentsPage() {
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col gap-3 p-3">
                   {/* 顶部:format 标签 + 分类徽章 */}
                   <div className="flex items-center justify-between gap-2">
-                    <span
+                    <StatusPill
                       className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium ${
                         FORMAT_BADGE_CLASS[item.format] ?? 'bg-muted text-muted-foreground'
                       }`}
                     >
                       <FileType2 className="h-3 w-3" />
                       {formatLabel}
-                    </span>
-                    <span className="shrink-0 rounded-md bg-cta/10 px-2 py-0.5 text-label font-medium text-primary">
+                    </StatusPill>
+                    <StatusPill className="shrink-0 rounded-md bg-cta/10 px-2 py-0.5 text-label font-medium text-primary">
                       {categoryLabel}
-                    </span>
+                    </StatusPill>
                   </div>
 
                   {/* 标题 */}

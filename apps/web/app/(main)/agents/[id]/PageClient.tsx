@@ -17,7 +17,16 @@ import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Loading, Badge, Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
+import {
+  Loading,
+  Badge,
+  Button,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+  StatusPill,
+} from '@ihui/ui-react'
 import { Avatar, VipBadge } from '@/components/data'
 import { toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -353,10 +362,10 @@ export default function AgentDetailPage() {
                     </Badge>
                     {agent.isVipExclusive && <VipBadge size="md" />}
                     {agent.categoryId && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                      <StatusPill className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                         <Tag className="h-3 w-3" />
                         {t('category')}
-                      </span>
+                      </StatusPill>
                     )}
                     <span
                       className={cn(

@@ -23,7 +23,7 @@ import {
   Wallet,
 } from 'lucide-react'
 
-import { Button, Input, NativeSelect } from '@ihui/ui-react'
+import { Button, Input, NativeSelect, StatusPill } from '@ihui/ui-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { api, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
 import { Card, Empty, field } from './tabs'
@@ -1044,20 +1044,20 @@ export function AiWorkflowTab({
                   <p className="text-sm font-medium">{workflow.headline}</p>
                   <div className="mt-2 flex flex-wrap gap-1">
                     {workflow.profileBadges.map((badge) => (
-                      <span
+                      <StatusPill
                         key={badge}
                         className="rounded-md bg-background px-2 py-0.5 text-size-caption text-muted-foreground"
                       >
                         {badge}
-                      </span>
+                      </StatusPill>
                     ))}
                     {overdueCount > 0 && (
-                      <span className="rounded-md bg-destructive/10 px-2 py-0.5 text-size-caption font-medium text-destructive">
+                      <StatusPill className="rounded-md bg-destructive/10 px-2 py-0.5 text-size-caption font-medium text-destructive">
                         有 {overdueCount} 项申报已逾期
-                      </span>
+                      </StatusPill>
                     )}
                     {dueInfo && (
-                      <span
+                      <StatusPill
                         className={`rounded-md px-2 py-0.5 text-size-caption font-medium ${
                           dueInfo.overdue
                             ? 'bg-destructive/10 text-destructive'
@@ -1065,7 +1065,7 @@ export function AiWorkflowTab({
                         }`}
                       >
                         {dueInfo.text}
-                      </span>
+                      </StatusPill>
                     )}
                   </div>
                 </div>

@@ -21,6 +21,7 @@ import {
   ShieldCheck,
   Switch,
   Wallet,
+  StatusPill,
 } from '@ihui/ui-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Tooltip } from '@/components/feedback'
@@ -188,9 +189,9 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             </span>
           </div>
         ) : (
-          <span className="whitespace-nowrap rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400">
+          <StatusPill className="whitespace-nowrap rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400">
             {tf('opsPoolGlobal')}
-          </span>
+          </StatusPill>
         ),
     },
     {
@@ -242,7 +243,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
       key: 'health',
       title: tf('colHealth'),
       render: (k) => (
-        <span
+        <StatusPill
           className={`whitespace-nowrap rounded-md px-2 py-0.5 text-label ${
             HEALTH_CLASS[k.healthStatus] ?? HEALTH_CLASS.unknown
           }`}
@@ -250,7 +251,7 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
           {HEALTH_LABEL_KEY[k.healthStatus]
             ? tf(HEALTH_LABEL_KEY[k.healthStatus]!)
             : k.healthStatus}
-        </span>
+        </StatusPill>
       ),
     },
     {
@@ -271,13 +272,13 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             }
           >
             <span className="inline-flex items-center gap-1">
-              <span
+              <StatusPill
                 className={`whitespace-nowrap rounded-md px-2 py-0.5 text-label ${
                   VERDICT_CLASS[k.verdict] ?? VERDICT_CLASS.indeterminate
                 }`}
               >
                 {VERDICT_LABEL_KEY[k.verdict] ? tf(VERDICT_LABEL_KEY[k.verdict]!) : k.verdict}
-              </span>
+              </StatusPill>
               {typeof k.idleDays === 'number' && (
                 <span className="text-label tabular-nums text-muted-foreground">
                   {tf('idleDays', { days: Math.round(k.idleDays) })}
@@ -296,10 +297,10 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
         k.circuitBreakReason ? (
           <Tooltip content={k.circuitBreakReason}>
             <span className="inline-flex">
-              <span className="flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-label text-red-600 dark:text-red-400">
+              <StatusPill className="flex items-center gap-1 rounded-md bg-red-500/10 px-2 py-0.5 text-label text-red-600 dark:text-red-400">
                 <ShieldAlert className="h-3 w-3" />
                 {tf('circuitBroken')}
-              </span>
+              </StatusPill>
             </span>
           </Tooltip>
         ) : (
@@ -324,10 +325,10 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
               })}
             >
               <span className="inline-flex">
-                <span className="flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-label text-amber-600 dark:text-amber-400">
+                <StatusPill className="flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-label text-amber-600 dark:text-amber-400">
                   <RefreshCw className="h-3 w-3" />
                   {tf('retryPending')}
-                </span>
+                </StatusPill>
               </span>
             </Tooltip>
           )
@@ -450,10 +451,10 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
           <Tooltip
             content={tf('proxyTooltip', { url: k.proxyUrlMasked ?? tf('proxyMaskedConfigured') })}
           >
-            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400">
+            <StatusPill className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-400">
               <ShieldCheck className="h-3 w-3" />
               {tf('proxyPrivate')}
-            </span>
+            </StatusPill>
           </Tooltip>
         ) : (
           <span className="text-label text-muted-foreground">{tf('proxyDirect')}</span>
@@ -482,11 +483,11 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             })}
           >
             <span className="inline-flex">
-              <span className="max-w-[10rem] truncate rounded-md bg-blue-500/10 px-2 py-0.5 text-label text-blue-600 dark:text-blue-400">
+              <StatusPill className="max-w-[10rem] truncate rounded-md bg-blue-500/10 px-2 py-0.5 text-label text-blue-600 dark:text-blue-400">
                 {tf('claimedBadge', {
                   by: k.claimedBy ? tf('claimedBySuffix', { by: k.claimedBy }) : '',
                 })}
-              </span>
+              </StatusPill>
             </span>
           </Tooltip>
         ) : (
@@ -511,9 +512,9 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
       title: tf('colRemoved'),
       render: (k) =>
         k.tempUnschedulable ? (
-          <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-label text-amber-600 dark:text-amber-400">
+          <StatusPill className="rounded-md bg-amber-500/10 px-2 py-0.5 text-label text-amber-600 dark:text-amber-400">
             {tf('removedBadge')}
-          </span>
+          </StatusPill>
         ) : (
           <span className="text-label text-muted-foreground">-</span>
         ),

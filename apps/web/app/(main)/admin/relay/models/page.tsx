@@ -47,6 +47,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer } from '@/components/common'
@@ -423,7 +424,7 @@ export default function AdminRelayModelsPage() {
       title: t('colStatus'),
       render: (m) => (
         <Tooltip content={!m.configEnabled ? '所属渠道配置已停用，前台不可用' : ''}>
-          <span
+          <StatusPill
             className={`rounded-md px-2 py-0.5 text-label ${
               !m.enabled || !m.configEnabled
                 ? 'bg-muted text-muted-foreground'
@@ -437,7 +438,7 @@ export default function AdminRelayModelsPage() {
               : m.isRelayPublic
                 ? t('statusPublic')
                 : t('statusPrivate')}
-          </span>
+          </StatusPill>
         </Tooltip>
       ),
     },

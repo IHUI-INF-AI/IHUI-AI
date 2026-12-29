@@ -8,7 +8,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Cpu } from 'lucide-react'
 
-import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@ihui/ui-react'
 import { listOpenclawModels, type OpenclawModelItem } from '@/lib/openclaw-api'
 
 export function ModelsPanel() {
@@ -54,9 +54,9 @@ export function ModelsPanel() {
                     )}
                   </div>
                   {m.context_length !== undefined && (
-                    <span className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
+                    <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
                       {m.context_length}
-                    </span>
+                    </StatusPill>
                   )}
                 </li>
               ))}

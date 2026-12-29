@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { FileClock } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { normalizeStatus } from './helpers'
 import type { JobLog } from './types'
@@ -70,13 +70,13 @@ export function JobLogsTable({ list, isLoading, onDetail, onDelete }: Props) {
       render: (item) => {
         const s = normalizeStatus(item.status)
         return (
-          <span className={`inline-flex rounded-md px-2 py-0.5 text-label ${BADGE[s]}`}>
+          <StatusPill className={`inline-flex rounded-md px-2 py-0.5 text-label ${BADGE[s]}`}>
             {s === 'success'
               ? t('statusSuccess')
               : s === 'fail'
                 ? t('statusFail')
                 : t('statusRunning')}
-          </span>
+          </StatusPill>
         )
       },
     },

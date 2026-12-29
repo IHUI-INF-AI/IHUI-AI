@@ -12,7 +12,7 @@ import { useConfirm } from '@/hooks/use-confirm'
 import Link from 'next/link'
 import { ArrowLeft, Brain, Save, Pencil, X } from 'lucide-react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
-import { Loading, Button, Input, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Input, Textarea, StatusPill } from '@ihui/ui-react'
 import {
   fetchMemory,
   deleteMemory,
@@ -149,17 +149,17 @@ export default function MemoryDetailPage() {
       {entry && (
         <div className="space-y-4 rounded-lg border bg-card p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span
+            <StatusPill
               className={cn(
                 'rounded-md px-2 py-0.5 text-size-caption font-medium',
                 typeOpt?.color ?? 'bg-muted text-muted-foreground',
               )}
             >
               {typeOpt?.label ?? entry.type}
-            </span>
-            <span className="rounded-md bg-muted px-2 py-0.5 text-size-caption text-muted-foreground">
+            </StatusPill>
+            <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-size-caption text-muted-foreground">
               {scopeOpt?.label ?? entry.scope}
-            </span>
+            </StatusPill>
             <span className="text-size-caption text-muted-foreground/70">来源:{entry.source}</span>
           </div>
 

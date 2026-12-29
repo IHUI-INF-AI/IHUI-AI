@@ -5,7 +5,7 @@
 'use client'
 
 import { ArrowLeftRight, History, RotateCcw } from 'lucide-react'
-import { Button, CountBadge, NativeSelect } from '@ihui/ui-react'
+import { Button, CountBadge, NativeSelect, StatusPill } from '@ihui/ui-react'
 import type { PlanVersionSnapshot } from '@/lib/plan-version-history'
 
 interface PlanVersionSwitcherProps {
@@ -77,9 +77,9 @@ export function PlanVersionSwitcher({
           </NativeSelect>
           {viewingHistory && (
             <>
-              <span className="rounded-md bg-amber-100 px-2 py-0.5 text-label text-amber-700">
+              <StatusPill className="rounded-md bg-amber-100 px-2 py-0.5 text-label text-amber-700">
                 Viewing round {selectedVersion} (read-only)
-              </span>
+              </StatusPill>
               <Button
                 size="sm"
                 variant="ghost"

@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogDescription,
   Textarea,
+  StatusPill,
 } from '@ihui/ui-react'
 import { normalizeStatus } from './helpers'
 import type { JobLog } from './types'
@@ -74,13 +75,13 @@ export function JobLogDetailDialog({ open, log, onClose }: Props) {
           <div className="space-y-1">
             <label className="text-label text-muted-foreground">{t('fieldStatus')}</label>
             <div>
-              <span className={`inline-flex rounded-md px-2 py-0.5 text-label ${BADGE[s]}`}>
+              <StatusPill className={`inline-flex rounded-md px-2 py-0.5 text-label ${BADGE[s]}`}>
                 {s === 'success'
                   ? t('statusSuccess')
                   : s === 'fail'
                     ? t('statusFail')
                     : t('statusRunning')}
-              </span>
+              </StatusPill>
             </div>
           </div>
           <Field label={t('fieldCreateTime')} value={fmt(log.createTime)} />

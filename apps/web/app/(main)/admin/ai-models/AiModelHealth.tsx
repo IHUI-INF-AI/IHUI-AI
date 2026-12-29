@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ShieldCheck, TriangleAlert, Info } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { AiModelGovernance, GovernanceIssue } from './types'
 import { Tooltip } from '@/components/feedback'
@@ -43,10 +43,14 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
             <ShieldCheck className="h-4 w-4 text-muted-foreground" />
             {t('title')}
             <span className="text-label font-normal text-muted-foreground">
-              {t('summary', { configs: summary.configs, models: summary.models, providers: summary.providers })}
+              {t('summary', {
+                configs: summary.configs,
+                models: summary.models,
+                providers: summary.providers,
+              })}
             </span>
           </CardTitle>
-          <span
+          <StatusPill
             className={cn(
               'inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-caption',
               actionable.length > 0
@@ -65,7 +69,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
                 {t('passed')}
               </>
             )}
-          </span>
+          </StatusPill>
         </div>
       </CardHeader>
       <CardContent className="px-4 pb-3 pt-1">
@@ -94,9 +98,7 @@ export function AiModelHealth({ governance }: { governance: AiModelGovernance })
             </Tooltip>
           ))}
           {issues.length === 0 && (
-            <span className="text-label text-muted-foreground">
-              {t('empty')}
-            </span>
+            <span className="text-label text-muted-foreground">{t('empty')}</span>
           )}
         </div>
       </CardContent>

@@ -19,7 +19,7 @@ import { Check, Copy, Layers, Sparkles, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { TapTarget, Button, StatusPill } from '@ihui/ui-react'
 
 interface DispatchPlanParticipant {
   id: string
@@ -120,9 +120,9 @@ export function MasterDispatchPlanCard({ plan }: { plan: DispatchPlan }) {
           <Layers className="h-4 w-4 text-master-gold" aria-hidden />
           {t('planTitle')}
         </span>
-        <span className="rounded-md bg-master-soft px-2 py-0.5 text-label font-medium text-master-ink-muted">
+        <StatusPill className="rounded-md bg-master-soft px-2 py-0.5 text-label font-medium text-master-ink-muted">
           {plan.modeLabel}
-        </span>
+        </StatusPill>
         <span className="font-[weight:inherit] ml-auto inline-flex items-center gap-1 text-label text-master-ink-subtle">
           <Sparkles className="h-3.5 w-3.5" aria-hidden />
           {t('estimatedRuns', { count: plan.estimatedRuns })}

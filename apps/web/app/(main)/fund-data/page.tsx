@@ -25,6 +25,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -162,9 +163,9 @@ export default function FundDataPage() {
                       <td className="py-2.5 pr-4">{fund.name}</td>
                       <td className="py-2.5 pr-4">
                         {fund.type && (
-                          <span className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
+                          <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
                             {fund.type}
-                          </span>
+                          </StatusPill>
                         )}
                       </td>
                       <td className="py-2.5 pr-4">

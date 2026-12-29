@@ -7,7 +7,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, FolderTree } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button, Checkbox } from '@ihui/ui-react'
+import { Button, Checkbox, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Tooltip } from '@/components/feedback'
@@ -94,7 +94,7 @@ export function CategoryTable({
       key: 'c7',
       title: t('column.status'),
       render: (r) => (
-        <span
+        <StatusPill
           className={cn(
             'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
             r.isInvalid === 1
@@ -103,7 +103,7 @@ export function CategoryTable({
           )}
         >
           {r.isInvalid === 1 ? t('dialog.invalid') : t('dialog.valid')}
-        </span>
+        </StatusPill>
       ),
     },
     {

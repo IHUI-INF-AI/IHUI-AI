@@ -8,7 +8,7 @@ import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toggleOptionSelection } from '@ihui/shared/chat/question-response'
-import { Loading, Button, Input } from '@ihui/ui-react'
+import { Loading, Button, Input, StatusPill } from '@ihui/ui-react'
 import { Lightbulb } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { PendingQuestion, PendingSubQuestion } from '@/stores/chat'
@@ -318,7 +318,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
         </p>
         <div className="flex shrink-0 items-center gap-1">
           {terminalLabel && (
-            <span
+            <StatusPill
               role="status"
               data-question-terminal={phase}
               className={cn(
@@ -334,7 +334,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
               )}
             >
               {terminalLabel}
-            </span>
+            </StatusPill>
           )}
           {phase === 'idle' && (
             <Button
@@ -564,9 +564,7 @@ export function InlineQuestionCard({ question, onSubmit, className }: InlineQues
             data-question-submit
             onClick={() => void respond('answer')}
           >
-            {phase === 'submitting' && (
-              <Loading iconOnly size="md" className="mr-1 size-3.5" />
-            )}
+            {phase === 'submitting' && <Loading iconOnly size="md" className="mr-1 size-3.5" />}
             {phase === 'submitting' ? t('submitting') : t('submit')}
           </Button>
         </div>

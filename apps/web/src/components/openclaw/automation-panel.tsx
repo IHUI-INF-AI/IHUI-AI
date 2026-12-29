@@ -30,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  StatusPill,
 } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'
 import {
@@ -162,9 +163,9 @@ function CronSection({ items }: { items: CronJobItem[] }) {
                   </p>
                 </div>
                 {c.enabled && (
-                  <span className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
+                  <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
                     {t('enabled')}
-                  </span>
+                  </StatusPill>
                 )}
                 <RowDeleteButton
                   aria-label={t('confirmDeleteCron')}

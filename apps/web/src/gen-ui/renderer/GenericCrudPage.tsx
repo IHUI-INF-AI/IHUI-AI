@@ -46,6 +46,7 @@ import {
   TableHeader,
   TableRow,
   TapTarget,
+  StatusPill,
 } from '@ihui/ui-react'
 
 import { SearchInput } from '@ihui/ui-react/search-input'
@@ -147,9 +148,9 @@ function renderCell(
       const text =
         column.valueLabels?.[String(raw)] ?? localizeOptionLabel(String(raw), String(raw))
       return (
-        <span className="font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-md border border-line-container bg-muted/40 px-2 py-0.5 text-label text-foreground">
+        <StatusPill className="font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-md border border-line-container bg-muted/40 px-2 py-0.5 text-label text-foreground">
           {text}
-        </span>
+        </StatusPill>
       )
     }
 
@@ -159,14 +160,14 @@ function renderCell(
         column.valueLabels?.[String(truthy)] ??
         (truthy ? tf('genCrudPage.yes') : tf('genCrudPage.no'))
       return (
-        <span
+        <StatusPill
           className={cn(
             'font-[weight:inherit] inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-label',
             truthy ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground',
           )}
         >
           {text}
-        </span>
+        </StatusPill>
       )
     }
 

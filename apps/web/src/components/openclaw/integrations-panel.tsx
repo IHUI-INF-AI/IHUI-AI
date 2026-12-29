@@ -30,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  StatusPill,
 } from '@ihui/ui-react'
 import {
   listChannels,
@@ -157,7 +158,7 @@ export function IntegrationsPanel() {
                       <p className="break-words text-body font-medium">{c.name}</p>
                       <p className="break-words text-label text-muted-foreground">{c.type}</p>
                     </div>
-                    <span
+                    <StatusPill
                       className={
                         connected
                           ? 'rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary'
@@ -165,7 +166,7 @@ export function IntegrationsPanel() {
                       }
                     >
                       {connected ? t('connected') : t('disconnected')}
-                    </span>
+                    </StatusPill>
                     {connected ? (
                       <Button
                         variant="outline"

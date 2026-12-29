@@ -5,7 +5,17 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Button, Label, RotateCcw, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import {
+  Button,
+  Label,
+  RotateCcw,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  StatusPill,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -82,7 +92,7 @@ export function WithdrawalConflictTable(props: Props) {
       title: t('withdrawals.conflict.columns.status'),
       render: (c) => (
         <>
-          <span
+          <StatusPill
             className={cn(
               'inline-flex items-center rounded-md px-2 py-0.5 text-label',
               c.status === 'open'
@@ -93,7 +103,7 @@ export function WithdrawalConflictTable(props: Props) {
             {c.status === 'open'
               ? t('withdrawals.conflict.statusOpen')
               : t('withdrawals.conflict.statusResolved')}
-          </span>
+          </StatusPill>
           {c.resolutionNote ? (
             <div className="mt-1 max-w-48 break-words text-label text-muted-foreground">
               {c.resolutionNote}

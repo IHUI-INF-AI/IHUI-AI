@@ -8,7 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Sparkles, Lightbulb, HelpCircle, Send } from 'lucide-react'
-import { Loading, Card, CardContent, Button, Input } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button, Input, StatusPill } from '@ihui/ui-react'
 import {
   explainConcept,
   getHint,
@@ -238,9 +238,9 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
                   <div className="text-label text-muted-foreground">{t('knowledgePoints')}</div>
                   <div className="flex flex-wrap gap-1.5">
                     {explain.knowledge_points.map((k, i) => (
-                      <span key={i} className="rounded-md bg-muted px-2 py-0.5 text-label">
+                      <StatusPill key={i} className="rounded-md bg-muted px-2 py-0.5 text-label">
                         {k}
-                      </span>
+                      </StatusPill>
                     ))}
                   </div>
                 </div>

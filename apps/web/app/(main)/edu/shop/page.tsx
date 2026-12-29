@@ -23,6 +23,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
+  StatusPill,
 } from '@ihui/ui-react'
 
 import { ConfirmDialog } from '@/components/feedback'
@@ -327,14 +328,14 @@ export default function EduShopPage() {
                         <span className="section-title-sm text-primary">
                           {formatPrice(order.payAmount)}
                         </span>
-                        <span
+                        <StatusPill
                           className={cn(
                             'rounded-md px-2 py-0.5 text-label',
                             STATUS_STYLE[order.status] ?? 'bg-muted text-muted-foreground',
                           )}
                         >
                           {t(order.status) ?? order.status}
-                        </span>
+                        </StatusPill>
                         {/* pending 订单此前只能取消不能支付(订单堆积无法闭环,G-978073);
                             edu 订单经 createOrder 双写通用 orders 表,orderNo 可直连支付确认页 */}
                         {order.status === 'pending' && (

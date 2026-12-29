@@ -13,7 +13,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Gauge, Loader2, RefreshCw } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
@@ -148,11 +148,11 @@ export function GatewayContextBreakdownPanel({
                     <div key={a.agent} className="space-y-1 rounded-md bg-muted/40 p-2 text-label">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium">{a.agent}</span>
-                        <span
+                        <StatusPill
                           className={`rounded-md px-2 py-0.5 text-label ${scoreClass(a.score)}`}
                         >
                           {t('score', { score: a.score })}
-                        </span>
+                        </StatusPill>
                       </div>
                       <div className="text-muted-foreground">
                         {t('stats', {

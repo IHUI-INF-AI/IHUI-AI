@@ -14,7 +14,15 @@ import { Crown, Check, Sparkles, Clock } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAnalytics } from '@/hooks/use-analytics'
-import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import {
+  Loading,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  StatusPill,
+} from '@ihui/ui-react'
 import { isPermanentVipDuration, MONETIZATION_PRODUCTS, isRetiredCatalogOffer } from '@ihui/shared'
 import { Badge } from '@/components/data'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -361,7 +369,7 @@ export default function VipPage() {
                       t,
                     )
                   : t('title')}
-                <span
+                <StatusPill
                   className={cn(
                     'rounded-md px-2 py-0.5 text-label',
                     myVip.status === 1
@@ -370,7 +378,7 @@ export default function VipPage() {
                   )}
                 >
                   {myVip.status === 1 ? t('active') : t('expired')}
-                </span>
+                </StatusPill>
               </p>
               <p className="text-label text-muted-foreground">
                 {t('expireAt')}: {formatShortDateWithYear(myVip.endTime, locale)}

@@ -13,7 +13,7 @@
  */
 
 import * as React from 'react'
-import { Button, NativeSelect, Input } from '@ihui/ui-react'
+import { Button, NativeSelect, Input, StatusPill } from '@ihui/ui-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
@@ -80,7 +80,7 @@ export function ApproverChain({
       {value.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {value.map((id, i) => (
-            <span
+            <StatusPill
               key={`${id}-${i}`}
               className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-label"
             >
@@ -93,7 +93,7 @@ export function ApproverChain({
               >
                 <X className="h-3 w-3" />
               </Button>
-            </span>
+            </StatusPill>
           ))}
         </div>
       )}

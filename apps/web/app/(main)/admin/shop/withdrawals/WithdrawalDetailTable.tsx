@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
   X,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
@@ -107,7 +108,7 @@ export function WithdrawalDetailTable(props: Props) {
       title: t('withdrawals.detail.table.status'),
       render: (w) => (
         <>
-          <span
+          <StatusPill
             className={cn(
               'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
               STATUS_STYLE[w.status],
@@ -115,7 +116,7 @@ export function WithdrawalDetailTable(props: Props) {
           >
             <span className="h-1.5 w-1.5 rounded-xs bg-current" />
             {t(STATUS_LABEL[w.status])}
-          </span>
+          </StatusPill>
           {(w.status === 'failed' || w.status === 'rejected') && w.notes && (
             <Tooltip content={w.notes}>
               <p className="mt-1 max-w-[180px] truncate text-label text-muted-foreground">
@@ -209,7 +210,12 @@ export function WithdrawalDetailTable(props: Props) {
             </>
           )}
           <HasPermi code="ai:withdrawaldetail:edit">
-            <Button size="icon-sm" variant="ghost" aria-label={tc('edit')} onClick={() => openEditDetail(w)}>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={tc('edit')}
+              onClick={() => openEditDetail(w)}
+            >
               <Edit className="h-4 w-4" />
             </Button>
           </HasPermi>

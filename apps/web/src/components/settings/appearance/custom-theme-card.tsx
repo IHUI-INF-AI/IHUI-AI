@@ -17,7 +17,7 @@ import { useTranslations } from 'next-intl'
 import { Moon, Palette, RotateCcw, Sun } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { contrastForeground, contrastRatio } from '@/lib/color-contrast'
 import {
   DEFAULT_CUSTOM_THEME,
@@ -35,7 +35,7 @@ type ThemeMode = 'light' | 'dark'
 function ContrastBadge({ ratio, threshold }: { ratio: number; threshold: number }) {
   const pass = ratio >= threshold
   return (
-    <span
+    <StatusPill
       className={
         pass
           ? 'rounded-md bg-emerald-500/10 px-2 py-0.5 text-size-caption font-medium text-emerald-600 dark:text-emerald-400'
@@ -43,7 +43,7 @@ function ContrastBadge({ ratio, threshold }: { ratio: number; threshold: number 
       }
     >
       {ratio.toFixed(2)}:1
-    </span>
+    </StatusPill>
   )
 }
 

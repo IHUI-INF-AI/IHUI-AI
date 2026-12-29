@@ -4,10 +4,9 @@
 
 'use client'
 
-
 import { Eye } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
@@ -83,14 +82,14 @@ export function OperationLogsTable({
       render: (l) => {
         const st = STATUS_LABEL[l.status]
         return (
-          <span
+          <StatusPill
             className={cn(
               'inline-flex rounded-md px-2 py-0.5 text-label',
               st?.cls ?? 'bg-muted text-muted-foreground',
             )}
           >
             {st ? t(st.label) : '-'}
-          </span>
+          </StatusPill>
         )
       },
     },

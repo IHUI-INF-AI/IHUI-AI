@@ -32,7 +32,7 @@ import {
 import { apiOrThrow as api } from '@/lib/api'
 import { AdminPageTitle, PageShell } from '@/components/common'
 import { dockedBrowserNavigate, dockedBrowserNewTab } from '@/lib/tauri-bridge'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, StatusPill } from '@ihui/ui-react'
 
 const BASE = '/api/admin/tax-session'
 
@@ -246,7 +246,7 @@ export default function TaxSessionPage() {
               <div className="section-title">
                 {primary.companyName ?? primary.displayName ?? translate('defaultBureau')}
               </div>
-              <span
+              <StatusPill
                 className={`font-[weight:inherit] inline-flex items-center rounded-md border border-line-container px-2 py-0.5 text-label ${
                   STATE_CLASS[primary.sessionState] ?? STATE_CLASS.unknown
                 }`}
@@ -259,7 +259,7 @@ export default function TaxSessionPage() {
                 {STATE_LABEL_KEY[primary.sessionState]
                   ? translate(STATE_LABEL_KEY[primary.sessionState] ?? primary.sessionState)
                   : primary.sessionState}
-              </span>
+              </StatusPill>
             </div>
             <div className="font-[weight:inherit] text-body text-muted-foreground">
               {translate('bureauLabel', { name: primary.bureauName ?? '—' })}

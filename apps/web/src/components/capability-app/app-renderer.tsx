@@ -41,7 +41,16 @@ import { handoffToAi } from '@/lib/ai-assist-core'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { toast } from '@/components/common'
 import { BlockDivider } from '@/components/common/block-divider'
-import { Button, Tabs, TabsList, TabsTrigger, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import {
+  Button,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+  NativeSelect,
+  Input,
+  StatusPill,
+} from '@ihui/ui-react'
 
 /**
  * 能力应用渲染器(2026-11-13 立)
@@ -392,14 +401,14 @@ function BadgeBlock({ block }: BlockProps) {
   if (block.kind !== 'badge') return null
   const tone = block.tone ?? 'info'
   return (
-    <span
+    <StatusPill
       className={cn(
         'font-[weight:inherit] inline-flex items-center rounded-md border border-line-container px-2 py-0.5 text-label',
         TONE_CLASS[tone],
       )}
     >
       {block.text}
-    </span>
+    </StatusPill>
   )
 }
 

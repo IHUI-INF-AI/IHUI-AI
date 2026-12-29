@@ -20,6 +20,7 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
+  StatusPill,
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { SearchInput } from '@ihui/ui-react/search-input'
@@ -50,7 +51,11 @@ interface BlacklistItem {
 
 export default function AdminMemberBlacklistPage() {
   const t = useTranslations('admin.blacklistPage')
-  const typeLabel: Record<BlacklistItem['type'], string> = { user: t('typeUser'), ip: t('typeIp'), device: t('typeDevice') }
+  const typeLabel: Record<BlacklistItem['type'], string> = {
+    user: t('typeUser'),
+    ip: t('typeIp'),
+    device: t('typeDevice'),
+  }
   const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [search, setSearch] = React.useState('')
@@ -129,7 +134,7 @@ export default function AdminMemberBlacklistPage() {
       title: t('colStatus'),
       render: (b) => (
         <>
-          <span
+          <StatusPill
             className={cn(
               'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
               b.status === 'active'
@@ -144,7 +149,7 @@ export default function AdminMemberBlacklistPage() {
               )}
             />
             {b.status === 'active' ? t('statusActive') : t('statusRemoved')}
-          </span>
+          </StatusPill>
         </>
       ),
     },

@@ -12,7 +12,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { Users } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data'
 import { PageShell, AdminPageTitle } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -87,9 +87,9 @@ export default function BehaviorPage() {
       key: 'topicType',
       title: t('topicType'),
       render: (w) => (
-        <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
+        <StatusPill className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
           {w.topicType}
-        </span>
+        </StatusPill>
       ),
     },
     {

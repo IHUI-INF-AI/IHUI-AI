@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowRight, Building2, Sparkles } from 'lucide-react'
 
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 
 import {
   CHIP,
@@ -163,9 +163,9 @@ export function CompanyOverview() {
                   >
                     <Icon className={ICON_GLYPH} />
                   </span>
-                  <span className="rounded-md bg-muted px-2 py-0.5 text-label font-medium tracking-wide text-muted-foreground">
+                  <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label font-medium tracking-wide text-muted-foreground">
                     {dept.codename}
-                  </span>
+                  </StatusPill>
                 </div>
                 <h3 className="mt-4 text-heading font-bold text-foreground">{dept.name}</h3>
                 <p className="mt-0.5 text-label text-muted-foreground">{dept.lead}</p>

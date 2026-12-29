@@ -12,7 +12,14 @@ import { useTranslations } from 'next-intl'
 import { ScrollText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@ihui/ui-react'
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+  StatusPill,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
@@ -72,7 +79,7 @@ export default function AdminMemberLogsPage() {
       key: 'status',
       title: t('status'),
       render: (l) => (
-        <span
+        <StatusPill
           className={cn(
             'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
             l.status === 'success'
@@ -87,7 +94,7 @@ export default function AdminMemberLogsPage() {
             )}
           />
           {l.status === 'success' ? t('success') : t('failed')}
-        </span>
+        </StatusPill>
       ),
     },
     {

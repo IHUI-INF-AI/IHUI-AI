@@ -12,7 +12,7 @@ import { toast } from '@/components/common/Toaster'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatDateTimeWithSeconds } from '@/lib/format'
-import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { formatZhihui } from '../format'
 
 interface MallItem {
@@ -103,7 +103,9 @@ export function PointsMallTab({ active }: { active: boolean }) {
         </div>
       ) : mallQ.error ? (
         <div className="rounded-lg bg-card p-3 text-center">
-          <p className="mb-3 text-body text-muted-foreground">{toUserFriendlyMessage(mallQ.error)}</p>
+          <p className="mb-3 text-body text-muted-foreground">
+            {toUserFriendlyMessage(mallQ.error)}
+          </p>
           <Button variant="outline" size="sm" onClick={() => void mallQ.refetch()}>
             {tm('retry')}
           </Button>
@@ -195,9 +197,9 @@ export function PointsMallTab({ active }: { active: boolean }) {
                       </p>
                     ) : null}
                   </div>
-                  <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                  <StatusPill className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                     {ORDER_STATUS_LABEL[order.status] ?? '待处理'}
-                  </span>
+                  </StatusPill>
                 </div>
               ))}
             </div>

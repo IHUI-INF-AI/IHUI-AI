@@ -6,7 +6,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 
 import { UnifiedAgentRow } from './created-agents-unified-row'
 import { matchesUnifiedFilter } from './created-agents-unified-label'
@@ -60,14 +60,14 @@ export function UnifiedAgentGroup({
             ? t(UNIFIED_SOURCE_TITLE_KEYS[source as keyof typeof UNIFIED_SOURCE_TITLE_KEYS])
             : group[0]?.sourceLabel}
         </h3>
-        <span className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
+        <StatusPill className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
           {/* 2026-12-14 实测口径冲突：这一组标题写着「能直接派活的 11」，
               而上面「能派活」档给的是 10 —— 差的正是总管本人（不能派给自己）。
               两处数字并排却各算一套，用户不知道信哪个；这里与档位同一个判据。 */}
           {source === 'registry'
             ? group.filter((item) => matchesUnifiedFilter(item, 'dispatchable')).length
             : group.length}
-        </span>
+        </StatusPill>
         <span className="text-size-caption text-master-ink-faint">
           {UNIFIED_SOURCE_HINT_KEYS[source as keyof typeof UNIFIED_SOURCE_HINT_KEYS]
             ? t(UNIFIED_SOURCE_HINT_KEYS[source as keyof typeof UNIFIED_SOURCE_HINT_KEYS])

@@ -8,7 +8,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Check, Crown, Server, Sparkles } from 'lucide-react'
-import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { isRetiredCatalogOffer, MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -222,7 +222,11 @@ export function PricingContent(): React.JSX.Element {
           </div>
         ) : error ? (
           <div className="col-span-full rounded-md bg-destructive/10 p-3 text-body text-destructive">
-            <p>{error.message === 'PRICING_LOAD_FAILED' ? t('loadError') : toUserFriendlyMessage(error)}</p>
+            <p>
+              {error.message === 'PRICING_LOAD_FAILED'
+                ? t('loadError')
+                : toUserFriendlyMessage(error)}
+            </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => void loadLevels()}>
                 {tc('retry')}
@@ -325,9 +329,9 @@ export function PricingContent(): React.JSX.Element {
                 <CardContent className="min-[640px]:p-3 flex flex-1 flex-col p-3">
                   <div className="flex items-center justify-between">
                     <h2 className="section-title">{vipLevelLabel(level, isZh, t)}</h2>
-                    <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                    <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                       {tierLabel(level)}
-                    </span>
+                    </StatusPill>
                   </div>
 
                   <div className="mt-4 flex items-baseline gap-1">

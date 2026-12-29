@@ -21,7 +21,7 @@ import { asStringOrEmpty as asText } from '@ihui/shared/utils/string-guards'
 import { addFavorite, checkFavorite, deleteFavorite } from '@ihui/api-client'
 import { useAuthStore } from '@/stores/auth'
 import { AiAssistButton } from '@/components/ai/ai-assist'
-import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
@@ -359,12 +359,12 @@ export default function AiWorldDetailPage() {
           {data.topics && data.topics.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {data.topics.slice(0, 8).map((topic) => (
-                <span
+                <StatusPill
                   key={topic}
                   className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground"
                 >
                   #{topic}
-                </span>
+                </StatusPill>
               ))}
             </div>
           ) : null}

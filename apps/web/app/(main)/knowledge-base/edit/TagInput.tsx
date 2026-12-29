@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { X } from 'lucide-react'
-import { Input, Button } from '@ihui/ui-react'
+import { Input, Button, StatusPill } from '@ihui/ui-react'
 
 interface Props {
   tags: string[]
@@ -40,7 +40,7 @@ export function TagInput({ tags, value, onChange, onAdd, onRemove }: Props) {
       {tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5 pt-1">
           {tags.map((tag) => (
-            <span
+            <StatusPill
               key={tag}
               className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary"
             >
@@ -54,7 +54,7 @@ export function TagInput({ tags, value, onChange, onAdd, onRemove }: Props) {
               >
                 <X className="h-3 w-3" />
               </Button>
-            </span>
+            </StatusPill>
           ))}
         </div>
       )}

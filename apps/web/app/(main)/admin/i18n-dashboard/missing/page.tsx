@@ -14,7 +14,7 @@ import { ChevronRight } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Loading, Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { Loading, Card, CardContent, TapTarget, StatusPill } from '@ihui/ui-react'
 import { CHART_BLUE, CHART_AMBER, CHART_VIOLET, CHART_PINK } from '@ihui/design-tokens'
 import { AdminPageContainer, AdminPageTitle, Empty, ListPager } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -104,7 +104,9 @@ export default function I18nMissingPage() {
             <AlertCircle className="h-6 w-6 text-amber-500" />
             <AdminPageTitle>{t('missingTitle')}</AdminPageTitle>
           </div>
-          <p className="text-label text-muted-foreground">{t('missingSubtitle', { total: data?.total ?? 0 })}</p>
+          <p className="text-label text-muted-foreground">
+            {t('missingSubtitle', { total: data?.total ?? 0 })}
+          </p>
         </header>
 
         <div className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
@@ -159,9 +161,9 @@ export default function I18nMissingPage() {
                         <ChevronRight className="h-4 w-4 text-muted-foreground" />
                       )}
                       <span className="font-mono text-body font-medium">{ns}</span>
-                      <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+                      <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                         {keys.length}
-                      </span>
+                      </StatusPill>
                     </TapTarget>
                     {isOpen && (
                       <div className="space-y-2">

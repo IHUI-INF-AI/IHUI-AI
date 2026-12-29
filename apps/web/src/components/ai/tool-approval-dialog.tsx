@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Loading, Button, Textarea } from '@ihui/ui-react'
+import { Loading, Button, Textarea, StatusPill } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Check, Globe, ShieldAlert, ShieldCheck } from 'lucide-react'
 import {
@@ -423,9 +423,9 @@ export function ToolApprovalDialog() {
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2 rounded-md bg-amber-50 px-3 py-2 dark:bg-amber-950/30">
             <span className="truncate font-mono text-body font-medium">{current.toolName}</span>
-            <span className="shrink-0 rounded-md bg-amber-500/15 px-2 py-0.5 text-label font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400">
+            <StatusPill className="shrink-0 rounded-md bg-amber-500/15 px-2 py-0.5 text-label font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400">
               {current.dangerLevel}
-            </span>
+            </StatusPill>
           </div>
           {/* 批次 2(2026-11-06):结构化审批决策信息。审批面给"执行什么、在哪执行、
               会碰哪些文件、为什么弹窗",而不是让用户读一段被截断的裸 JSON。 */}

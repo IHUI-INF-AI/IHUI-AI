@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { TruncatedText } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -63,7 +63,7 @@ export function PostTable({
       key: 'status',
       title: t('status'),
       render: (p) => (
-        <span
+        <StatusPill
           className={cn(
             'inline-flex rounded-md px-2 py-0.5 text-label',
             p.status === 0
@@ -72,7 +72,7 @@ export function PostTable({
           )}
         >
           {p.status === 0 ? t('normal') : t('disabled')}
-        </span>
+        </StatusPill>
       ),
     },
     {

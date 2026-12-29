@@ -9,16 +9,7 @@ import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { TASK_EXECUTION_STATUSES, type TaskExecutionStatus } from '@ihui/types'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import {
-  Activity,
-  Bot,
-  CheckCircle2,
-  Network,
-  Plus,
-  RefreshCw,
-  Send,
-  XCircle,
-} from 'lucide-react'
+import { Activity, Bot, CheckCircle2, Network, Plus, RefreshCw, Send, XCircle } from 'lucide-react'
 import {
   Loading,
   Badge,
@@ -31,6 +22,7 @@ import {
   Label,
   Textarea,
   NativeSelect,
+  StatusPill,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { getA2ATaskStatus, listA2AAgents, registerA2AAgent, sendA2ATask } from '@ihui/api-client'
@@ -388,9 +380,9 @@ export default function A2APage() {
                   <CardContent className="space-y-2 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="text-body font-medium">{agent.name}</h3>
-                      <span className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-label text-primary">
+                      <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 font-mono text-label text-primary">
                         {agent.agent_id}
-                      </span>
+                      </StatusPill>
                     </div>
                     {agent.description && (
                       <p className="line-clamp-2 text-label text-muted-foreground">

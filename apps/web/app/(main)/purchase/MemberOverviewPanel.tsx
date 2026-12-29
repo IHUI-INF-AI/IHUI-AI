@@ -19,7 +19,7 @@ import { Crown, Coins, ShoppingBag, Ticket } from 'lucide-react'
 import { getCoupons, getOrders, getUserStatistics, type Order } from '@ihui/api-client'
 import { formatPrice, formatZhihui } from '@ihui/shared/utils/format'
 
-import { Loading, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { ErrorState } from '@/components/common/ErrorState'
 import { apiOrThrow } from '@/lib/api'
 import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
@@ -120,9 +120,9 @@ export function MemberOverviewPanel() {
           <div className="flex items-center gap-2">
             <Crown className="h-4 w-4 text-amber-500" aria-hidden />
             <span className="section-title-sm">{t('memberOverview')}</span>
-            <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-label font-medium text-amber-600 dark:text-amber-400">
+            <StatusPill className="rounded-md bg-amber-500/10 px-2 py-0.5 text-label font-medium text-amber-600 dark:text-amber-400">
               {summary.levelName ?? t('memberLevel')}
-            </span>
+            </StatusPill>
             {expireText && (
               <span className="text-label text-muted-foreground">
                 {t('memberExpireAt')} {expireText}

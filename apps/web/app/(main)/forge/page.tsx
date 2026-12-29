@@ -32,6 +32,7 @@ import {
   Textarea,
   NativeSelect,
   Input,
+  StatusPill,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback/Alert'
 import { fetchAiServiceJson } from '@/lib/api'
@@ -495,14 +496,14 @@ export default function ForgePage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-body font-medium">{run.title}</span>
-                      <span
+                      <StatusPill
                         className={cn(
                           'font-[weight:inherit] shrink-0 rounded-md px-2 py-0.5 text-label',
                           STATUS_TONE[run.status] ?? STATUS_TONE.pending,
                         )}
                       >
                         {t((RUN_STATUS_KEY[run.status] ?? 'statusPending') as never)}
-                      </span>
+                      </StatusPill>
                     </div>
                     <div className="font-[weight:inherit] mt-2 flex items-center gap-3 text-label text-muted-foreground">
                       <span>
@@ -527,14 +528,14 @@ export default function ForgePage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="text-base">{detail.title}</CardTitle>
                   <div className="flex items-center gap-2">
-                    <span
+                    <StatusPill
                       className={cn(
                         'font-[weight:inherit] rounded-md px-2 py-0.5 text-label',
                         STATUS_TONE[detail.status] ?? STATUS_TONE.pending,
                       )}
                     >
                       {t((RUN_STATUS_KEY[detail.status] ?? 'statusPending') as never)}
-                    </span>
+                    </StatusPill>
                     {detail.status === 'interrupted' || detail.status === 'failed' ? (
                       <Button
                         size="sm"

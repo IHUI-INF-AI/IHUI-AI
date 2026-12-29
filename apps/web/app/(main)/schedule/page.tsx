@@ -16,7 +16,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { Clock, CalendarClock, PlayCircle, CheckCircle2, XCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { FeaturePageShell } from '@/components/layout'
 import { formatDate } from '@/lib/date-utils'
@@ -127,7 +127,7 @@ export default function SchedulePage() {
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-2">
                   <CardTitle className="text-base">{task.name}</CardTitle>
-                  <span
+                  <StatusPill
                     className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-label ${
                       task.enabled
                         ? 'bg-emerald-100 text-emerald-700'
@@ -135,7 +135,7 @@ export default function SchedulePage() {
                     }`}
                   >
                     {task.enabled ? t('enabled') : t('disabled')}
-                  </span>
+                  </StatusPill>
                 </div>
               </CardHeader>
               <CardContent className="flex-1 min-w-0 space-y-2 text-body">

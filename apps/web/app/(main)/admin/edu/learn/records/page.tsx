@@ -24,6 +24,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 
@@ -88,18 +89,16 @@ export default function EduLearnRecordsPage() {
       key: 'student',
       title: t('colStudent'),
       render: (r) => (
-        <span className="font-medium">
-          {r.userName ?? (r.userId ? r.userId.slice(0, 8) : '-')}
-        </span>
+        <span className="font-medium">{r.userName ?? (r.userId ? r.userId.slice(0, 8) : '-')}</span>
       ),
     },
     {
       key: 'type',
       title: t('colType'),
       render: (r) => (
-        <span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400">
+        <StatusPill className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400">
           {TYPES.includes(r.type) ? t(TYPE_KEY[r.type] ?? 'type.unknown') : r.type}
-        </span>
+        </StatusPill>
       ),
     },
     {
