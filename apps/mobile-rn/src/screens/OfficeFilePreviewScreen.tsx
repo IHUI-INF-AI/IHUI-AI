@@ -773,6 +773,36 @@ export function OfficeFilePreviewScreen() {
                             </Text>
                           )
                         }
+                        if (field.type === 'multi_select') {
+                          return (
+                            <TextInput
+                              key={field.id}
+                              className="w-28 rounded border border-border px-1 text-xs text-foreground"
+                              value={formatBitableCell(value)}
+                              placeholder="多选，用、分隔"
+                              onChangeText={(text) => {
+                                const next = text
+                                  .split(/[、,，]/)
+                                  .map((item) => item.trim())
+                                  .filter(Boolean)
+                                setDirty(true)
+                                setSaveHint('')
+                                setSaveError('')
+                                setBitable((current) =>
+                                  current
+                                    ? updateBitableCell(
+                                        current,
+                                        activeTable.id,
+                                        record.id,
+                                        field.id,
+                                        next,
+                                      )
+                                    : current,
+                                )
+                              }}
+                            />
+                          )
+                        }
                         if (Array.isArray(value)) {
                           return (
                             <Text
