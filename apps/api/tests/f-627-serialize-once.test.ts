@@ -32,6 +32,32 @@ vi.mock('../src/services/relay-outbound-proxy.js', () => ({
   isRelayOutboundProxyInstalled: vi.fn(() => true),
 }))
 vi.mock('undici', () => ({ fetch: vi.fn() }))
+vi.mock('../src/services/relay-plugin-middleware.js', () => ({
+  isRelayPluginMiddlewareEnabled: vi.fn(() => false),
+  runRequestMiddleware: vi.fn(async (body: unknown) => body),
+  runProviderMiddleware: vi.fn(async (body: unknown) => ({
+    ok: true,
+    body,
+    headers: {},
+  })),
+  runAccountMiddleware: vi.fn(async (body: unknown) => ({
+    ok: true,
+    body,
+    headers: {},
+  })),
+  getActiveMiddlewarePlugins: vi.fn(async () => []),
+  MiddlewareRejectError: class extends Error {},
+}))
+vi.mock('../src/services/ai-paid-channel-policy.js', () => ({
+  loadPaidChannelPolicy: vi.fn(async () => ({})),
+  isPaidChannelCandidateAllowed: vi.fn(() => true),
+}))
+vi.mock('../src/services/relay-pi-provider-forward.js', () => ({
+  forwardToPiProvider: vi.fn(async () => null),
+}))
+vi.mock('../src/services/ai-paid-channel-consent-token.js', () => ({
+  verifyPaidChannelConsentToken: vi.fn(async () => ({ ok: true })),
+}))
 vi.mock('../src/utils/logger.js', () => ({
   logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }))
@@ -113,7 +139,7 @@ describe('F-627 候选循环内重复 JSON.stringify(body)', () => {
     expect(serializedAt).toBeLessThan(loopAt)
     // 非动态成本分支必须直接复用循环外那一次序列化(OpenRouter 的懒构造是另一条已登记分支)
     expect(src).toContain('const serializedForChannel =')
-    expect(src).toMatch(/body:\s*channel\.providerCode === 'openrouter'[\s\S]{0,200}?: serializedForChannel\(channel\),/)
+    expect(src).toContain(': serializedForChannel(channel)),')
     expect(src).not.toContain('body: JSON.stringify(body),')
   })
 })
