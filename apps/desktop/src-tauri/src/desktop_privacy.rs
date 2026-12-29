@@ -182,16 +182,21 @@ fn foreground_window_info() -> (String, String) {
 
 /// 截屏前实时检查:命中指定隐私应用/隐私标题,或焦点在密码输入框时返回人话原因。
 pub fn active_shield_reason() -> Option<String> {
-    let extra_apps = env_list("IHUI_DESKTOP_PRIVACY_APPS");
-    let extra_titles = env_list("IHUI_DESKTOP_PRIVACY_TITLES");
-    let (process, title) = foreground_window_info();
-    if let Some(reason) = shield_reason_for(&process, &title, &extra_apps, &extra_titles) {
+    if let Some(reason) = active_window_shield_reason() {
         return Some(reason);
     }
     if crate::desktop_uia::focused_is_password() {
         return Some("密码输入框已拦截截屏".to_string());
     }
     None
+}
+
+/// 只检查前台应用名/窗口标题(毫秒级、不阻塞);密码框焦点由调用方按需单独判定。
+pub fn active_window_shield_reason() -> Option<String> {
+    let extra_apps = env_list("IHUI_DESKTOP_PRIVACY_APPS");
+    let extra_titles = env_list("IHUI_DESKTOP_PRIVACY_TITLES");
+    let (process, title) = foreground_window_info();
+    shield_reason_for(&process, &title, &extra_apps, &extra_titles)
 }
 
 /// 键鼠/文本/剪贴板注入前实时检查:命中隐私应用/隐私标题或焦点在密码框时返回人话原因。

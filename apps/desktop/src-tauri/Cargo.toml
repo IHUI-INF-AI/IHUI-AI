@@ -171,6 +171,10 @@ strip = true
 [profile.release.package.ihui-desktop]
 codegen-units = 4
 opt-level = 1
+# 30fps 连续视频流每帧都要走 image 的 JPEG 编码:全局 opt-level="s" 偏体积优化,
+# 本包实测编码占单帧约一半 CPU;仅把 image 提到 O3,目标包与依赖版本不变。
+[profile.release.package.image]
+opt-level = 3
 
 # 2026-09-02:托盘图标显隐记忆根治补丁。
 # 根因:tray-icon 0.24.2 注册通知图标时只设置 (hWnd, 自增计数器 uID),不设置

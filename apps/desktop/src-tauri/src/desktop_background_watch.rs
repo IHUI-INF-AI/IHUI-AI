@@ -11,11 +11,10 @@
 //!   变化签名门控与 PNG 编码;隐私屏蔽立即关闭采集会话、清空队列并暂停,恢复后重建;
 //! - 显示器布局每秒核对,拔插/分辨率变化只重建采集会话并裁掉越界屏帧。
 //!
-//! 边界:默认仍是应用进程内的变化帧采样流(最高 10fps 签名采样、5fps 变化帧发布);显式
-//! `watch-engine:video-start` 开启 30fps 连续视频流模式(33ms 采样/发布、JPEG 编码)。两种
-//! 模式都复用同一隐私屏蔽/租约/布局重建边界;目前仍不在应用进程退出后继续采集,消费者租约
-//! 15 秒无人取帧时自动停采并释放 WGC 会话,避免页面卸载/退出登录后仍在采集;后台主动动作
-//! 调度仍未在本模块实现。
+//! 边界:默认仍是变化帧采样流(最高 10fps 签名采样、5fps 变化帧发布);显式
+//! `watch-engine:video-start` 开启 30fps 连续视频流模式(30ms 采样节拍、只采前台窗口所在单屏、
+//! JPEG 800 宽质量 60)。两种模式都复用同一隐私屏蔽/租约/布局重建边界;消费者租约 15 秒无人取帧
+//! 时自动停采并释放 WGC 会话;应用退出后由独立用户态侧车进程(desktop_watch_daemon.rs)继续驱动同一引擎。
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -29,20 +28,23 @@ use serde_json::{json, Value};
 const MAX_ENGINE_DISPLAYS: usize = 4;
 /// 持续帧流签名采样上限:每块屏最高 10 帧/秒(100ms 一拍)。
 const STREAM_SAMPLE_INTERVAL_MS: u64 = 100;
-/// 30fps 连续视频流模式:签名采样与变化画面发布都按 30 帧/秒(33ms 一拍)。
-const VIDEO_SAMPLE_INTERVAL_MS: u64 = 33;
+/// 30fps 连续视频流模式:签名采样与变化画面发布按 30fps 档节拍(30ms 一拍,给调度留余量)。
+const VIDEO_SAMPLE_INTERVAL_MS: u64 = 30;
 /// 显示器布局核对周期:布局变化或拔插后清空并重建 WGC 采集会话。
 const STREAM_LAYOUT_CHECK_MS: u64 = 1000;
 /// 单屏采集会话打开失败后的重试冷却,避免坏屏每 40ms 重建一次。
 const STREAM_OPEN_RETRY_MS: u64 = 2000;
 /// 空闲等待粒度:不忙等,关闭后最多 40ms 内退出本轮并释放 WGC 会话。
 const LOOP_SLEEP_MS: u64 = 40;
-/// 视频流模式循环等待粒度:小于 33ms 保证 30 帧/秒节拍。
-const VIDEO_LOOP_SLEEP_MS: u64 = 12;
 /// 消费者租约:网页每拍 `watch-engine:next` 取帧都会续约;15 秒没有任何取帧即自动停采,
 /// 防止 WebView 卸载、退出登录或崩溃后原生线程仍持续截屏。
 const STREAM_CONSUMER_LEASE_MS: u64 = 15_000;
 const MAX_SESSION_ID_CHARS: usize = 128;
+
+/// 视频模式下密码框焦点的后台巡查结果:UI Automation 查询放到独立线程,采集线程只读原子量,
+/// 避免焦点查询阻塞把 30fps 采样节拍拖出十几毫秒空档。
+static PASSWORD_SHIELDED: AtomicBool = AtomicBool::new(false);
+static PASSWORD_WATCH_ACTIVE: AtomicBool = AtomicBool::new(false);
 
 #[derive(Clone, Debug)]
 struct QueuedFrame {
@@ -426,15 +428,47 @@ fn engine_is_current(generation: u64) -> bool {
     state.active && state.generation == generation
 }
 
-fn layout_signature() -> Vec<(usize, String, i32, i32)> {
-    crate::remote::capture::list_monitors()
-        .into_iter()
+fn layout_signature(monitors: &[crate::remote::capture::MonitorDescriptor]) -> Vec<(usize, String, i32, i32)> {
+    monitors
+        .iter()
         .take(MAX_ENGINE_DISPLAYS)
-        .map(|monitor| (monitor.index, monitor.name, monitor.width, monitor.height))
+        .map(|monitor| (monitor.index, monitor.name.clone(), monitor.width, monitor.height))
         .collect()
 }
 
+#[cfg(target_os = "windows")]
+#[link(name = "winmm")]
+extern "system" {
+    fn timeBeginPeriod(u_period: u32) -> u32;
+    fn timeEndPeriod(u_period: u32) -> u32;
+}
+
+fn spawn_password_watch_thread() {
+    let _ = thread::Builder::new()
+        .name("ihui-watch-password".to_string())
+        .spawn(|| loop {
+            if PASSWORD_WATCH_ACTIVE.load(Ordering::Relaxed) {
+                let shielded = crate::desktop_uia::focused_is_password();
+                PASSWORD_SHIELDED.store(shielded, Ordering::Release);
+                thread::sleep(Duration::from_millis(150));
+            } else {
+                PASSWORD_SHIELDED.store(false, Ordering::Release);
+                thread::sleep(Duration::from_millis(100));
+            }
+        });
+}
+
 fn engine_loop() {
+    spawn_password_watch_thread();
+    // 30fps 视频流是近实时采集:普通线程优先级下系统繁忙时容易错过 30ms 采样窗口(实测会掉到 24-27fps);
+    // 提到 HIGHEST 只影响这一条采集线程的调度优先级,不改变其他线程/进程行为。
+    #[cfg(target_os = "windows")]
+    unsafe {
+        use windows::Win32::System::Threading::{
+            GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST,
+        };
+        let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+    }
     let mut streams: BTreeMap<usize, crate::desktop_computer::WatchCaptureStream> = BTreeMap::new();
     let mut last_samples: BTreeMap<usize, Instant> = BTreeMap::new();
     let mut retry_after: BTreeMap<usize, Instant> = BTreeMap::new();
@@ -442,17 +476,29 @@ fn engine_loop() {
     let mut layout: Option<Vec<(usize, String, i32, i32)>> = None;
     let mut last_layout_check: Option<Instant> = None;
     let mut streamed_generation: u64 = 0;
-
+    let mut video_display_index: Option<usize> = None;
+    let mut streamed_video_mode = false;
+    let mut high_res_timer = false;
     loop {
-        let loop_sleep_ms = {
+        let video_mode_active = {
             let state = lock_engine();
-            if state.active && state.video_mode {
-                VIDEO_LOOP_SLEEP_MS
-            } else {
-                LOOP_SLEEP_MS
-            }
+            state.active && state.video_mode
         };
-        thread::sleep(Duration::from_millis(loop_sleep_ms));
+        PASSWORD_WATCH_ACTIVE.store(video_mode_active, Ordering::Relaxed);
+        // 视频流模式改为直接睡到下一拍到期时刻:原来固定睡 1ms 再回来轮询,
+        // Windows 下每轮睡眠+加锁实际约 1.9ms,8 轮就把 30ms 节拍拖成 36ms(掉到 27fps)。
+        let wait = if video_mode_active {
+            let interval = Duration::from_millis(VIDEO_SAMPLE_INTERVAL_MS);
+            last_samples
+                .values()
+                .filter_map(|sample| interval.checked_sub(sample.elapsed()))
+                .min()
+                .map(|remaining| remaining.max(Duration::from_millis(1)))
+                .unwrap_or(Duration::from_millis(4))
+        } else {
+            Duration::from_millis(LOOP_SLEEP_MS)
+        };
+        thread::sleep(wait);
         let (active, generation, video_mode) = {
             let mut state = lock_engine();
             // 页面卸载/退出登录/崩溃后不再有 `watch-engine:next`:租约过期立即停采,
@@ -460,6 +506,19 @@ fn engine_loop() {
             let _ = state.stop_expired_consumer(now_ms());
             (state.active, state.generation, state.video_mode)
         };
+        // 30fps 视频流用 1ms 细粒度睡眠对齐 33ms 采样节拍;Windows 默认 15.6ms
+        // 定时器粒度在无浏览器进程拉高精度时会把 1ms 睡眠放大成 15ms。
+        #[cfg(target_os = "windows")]
+        {
+            let wants_high_res = active && video_mode;
+            if wants_high_res && !high_res_timer {
+                unsafe { timeBeginPeriod(1) };
+                high_res_timer = true;
+            } else if !wants_high_res && high_res_timer {
+                unsafe { timeEndPeriod(1) };
+                high_res_timer = false;
+            }
+        }
         let sample_interval_ms = if video_mode {
             VIDEO_SAMPLE_INTERVAL_MS
         } else {
@@ -508,7 +567,20 @@ fn engine_loop() {
             }
             continue;
         }
-        if let Some(reason) = crate::desktop_privacy::active_shield_reason() {
+        // 视频模式下前台应用/标题仍每帧立即判定(毫秒级);密码框焦点由独立巡查线程每 150ms 更新原子结果,
+        // 采集线程不再被 UI Automation 跨进程查询阻塞,避免偶发十几毫秒停顿把 30fps 节拍吃掉。
+        let privacy_reason = if video_mode {
+            crate::desktop_privacy::active_window_shield_reason().or_else(|| {
+                if PASSWORD_SHIELDED.load(Ordering::Acquire) {
+                    Some("密码输入框已拦截截屏".to_string())
+                } else {
+                    None
+                }
+            })
+        } else {
+            crate::desktop_privacy::active_shield_reason()
+        };
+        if let Some(reason) = privacy_reason {
             streams.clear();
             last_samples.clear();
             retry_after.clear();
@@ -533,21 +605,42 @@ fn engine_loop() {
                 .unwrap_or(true);
         if layout_due {
             last_layout_check = Some(now);
-            let current = layout_signature();
-            if layout.as_ref() != Some(&current) {
+        let monitors = crate::remote::capture::list_monitors();
+        let video_target = if video_mode {
+            Some(
+                crate::desktop_computer::foreground_display_index(&monitors)
+                    .unwrap_or(0),
+            )
+        } else {
+            None
+        };
+        let current = layout_signature(&monitors);
+            let layout_changed = layout.as_ref() != Some(&current);
+            let target_changed = video_mode && video_display_index != video_target;
+            let mode_changed = streamed_video_mode != video_mode;
+            if layout_changed || target_changed || mode_changed {
                 streams.clear();
                 last_samples.clear();
                 retry_after.clear();
                 stream_errors.clear();
+                video_display_index = video_target;
+                streamed_video_mode = video_mode;
                 let mut state = lock_engine();
                 if state.active && state.generation == generation {
                     state.stream_rebuilds = state.stream_rebuilds.saturating_add(1);
-                    state.set_display_count(current.len());
+                    // 30fps 视频模式按前台窗口所在单屏输出(队列键 0),其余屏仍走变化帧模式。
+                    let effective = if video_mode { 1 } else { current.len() };
+                    state.set_display_count(effective);
+                    state.queued.clear();
                 }
                 layout = Some(current);
             }
         }
-        let display_count = layout.as_ref().map(Vec::len).unwrap_or(0);
+        let display_count = if video_mode {
+            1
+        } else {
+            layout.as_ref().map(Vec::len).unwrap_or(0)
+        };
         if display_count == 0 {
             let mut state = lock_engine();
             if state.active && state.generation == generation {
@@ -570,7 +663,9 @@ fn engine_loop() {
                     }
                 }
                 let opened = if video_mode {
-                    crate::desktop_computer::WatchCaptureStream::open_video(index)
+                    crate::desktop_computer::WatchCaptureStream::open_video(
+                        video_display_index.unwrap_or(0),
+                    )
                 } else {
                     crate::desktop_computer::WatchCaptureStream::open(index)
                 };
