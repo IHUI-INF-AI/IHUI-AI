@@ -37,6 +37,7 @@ type PreviewKind =
   | 'delimited'
   | 'bitable'
   | 'mindnote'
+  | 'board'
   | 'text'
   | 'three'
   | 'font'
@@ -206,6 +207,8 @@ export function isSpreadsheetEditExt(ext: string): ext is 'xlsx' | 'xls' | 'csv'
 export const BITABLE_EXTS: ReadonlySet<string> = new Set(['ibase'])
 /** 思维笔记档：统一办公链自有的树形大纲文件（JSON 结构，扩展名 .imind）。 */
 export const MINDNOTE_EXTS: ReadonlySet<string> = new Set(['imind'])
+/** 画板档：统一办公链自有的自由画板文件（JSON 结构，扩展名 .iboard）。 */
+export const BOARD_EXTS: ReadonlySet<string> = new Set(['iboard'])
 /** 统一办公打印支持的格式：PDF + 浏览器真渲染 Office + 服务端转 PDF 的旧格式 Office。 */
 export const PRINTABLE_EXTS: ReadonlySet<string> = new Set([
   'pdf',
@@ -967,6 +970,7 @@ export function previewKindOf(ext: string): PreviewKind {
   if (normalized === 'csv' || normalized === 'tsv') return 'delimited'
   if (BITABLE_EXTS.has(normalized)) return 'bitable'
   if (MINDNOTE_EXTS.has(normalized)) return 'mindnote'
+  if (BOARD_EXTS.has(normalized)) return 'board'
   if (THREE_EXTS.has(normalized)) return 'three'
   if (FONT_EXTS.has(normalized)) return 'font'
   if (DATABASE_EXTS.has(normalized)) return 'database'

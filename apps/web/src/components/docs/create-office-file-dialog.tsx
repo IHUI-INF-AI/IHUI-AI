@@ -5,8 +5,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { FileText, LayoutGrid, Loader2, Presentation, Table2 } from 'lucide-react'
-import { ListTree } from '@/components/icons/lucide-safe'
+import { FileText, LayoutGrid, ListTree, Loader2, Presentation, Table2 } from 'lucide-react'
 import {
   Button,
   Dialog,
@@ -20,9 +19,10 @@ import { fetchApi } from '@/lib/api'
 import { toast } from '@/components/common'
 import { createBitableDoc, serializeBitable } from '@/components/media/bitable-model'
 import { createMindNoteDoc, serializeMindNote } from '@/components/media/mindnote-model'
+import { createBoardDoc, serializeBoard } from '@/components/media/board-model'
 import { officeTemplatesForKind } from '@ihui/shared/constants/office-templates'
 
-export type CreateOfficeKind = 'docx' | 'xlsx' | 'pptx' | 'ibase' | 'mindnote'
+export type CreateOfficeKind = 'docx' | 'xlsx' | 'pptx' | 'ibase' | 'mindnote' | 'board'
 
 export interface CreatedOfficeFile {
   id: string
@@ -123,10 +123,20 @@ export function CreateOfficeFileDialog({
       description: '大纲式思维笔记（.imind）',
       placeholder: '未命名思维笔记',
     },
+    {
+      kind: 'board',
+      icon: LayoutGrid,
+      label: '画板',
+      description: '自由画板（.iboard）',
+      placeholder: '未命名画板',
+    },
   ]
 
   const selected = options.find((option) => option.kind === kind) ?? options[0]!
-  const kindTemplates = kind === 'ibase' || kind === 'mindnote' ? [] : officeTemplatesForKind(kind)
+  const kindTemplates =
+    kind === 'ibase' || kind === 'mindnote' || kind === 'board'
+    ? []
+    : officeTemplatesForKind(kind)
   const activeTemplate = kindTemplates.find((item) => item.id === templateId)
   const targetProjectId = fixedProjectId ?? projectId
 
@@ -147,7 +157,7 @@ export function CreateOfficeFileDialog({
     setCreating(true)
     try {
       let created: CreatedOfficeFile
-      if (kind === 'ibase' || kind === 'mindnote') {
+      if (kind === 'ibase' || kind === 'mindnote' || kind === 'board') {
         const form = new FormData()
         if (kind === 'ibase') {
           const doc = createBitableDoc(title)
@@ -157,11 +167,19 @@ export function CreateOfficeFileDialog({
               type: 'application/json',
             }),
           )
-        } else {
+        } else if (kind === 'mindnote') {
           const doc = createMindNoteDoc(title)
           form.append(
             'file',
             new File([serializeMindNote(doc)], `${safeBitableName(title)}.imind`, {
+              type: 'application/json',
+            }),
+          )
+        } else {
+          const doc = createBoardDoc(title)
+          form.append(
+            'file',
+            new File([serializeBoard(doc)], `${safeBitableName(title)}.iboard`, {
               type: 'application/json',
             }),
           )

@@ -10,6 +10,7 @@ import { OfficeConvertPreview } from './office-convert-preview'
 import { DelimitedFilePreview } from '@/components/file-preview/delimited-file-preview'
 import { BitablePreview } from './bitable-preview'
 import { MindNotePreview } from './mindnote-preview'
+import { BoardPreview } from './board-preview'
 import { ArchivePreview } from './archive-preview'
 import { IworkPreview } from './iwork-preview'
 import { XpsPreview } from './xps-preview'
@@ -186,6 +187,8 @@ export function UniversalFilePreview({
       return <BitablePreview src={src} className={className} />
     case 'mindnote':
       return <MindNotePreview src={src} className={className} />
+    case 'board':
+      return <BoardPreview src={src} className={className} />
     case 'three':
       return (
         <FilePreview
