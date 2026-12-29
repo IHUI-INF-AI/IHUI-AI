@@ -7,7 +7,7 @@
  *
  * 只声明 6 个能力主题的键与顺序；名称 / 一句话说明 / 示例句在语言包
  * `masterCapability.<key>.{name,desc,example}` 里，Web 空态说明卡与 RN / 小程序共享屏
- * 按同一顺序渲染、同一条示例预填输入框，不再各写一份能力名单。
+ * 按同一顺序渲染、同一条示例点击即作为消息发送，不再各写一份能力名单。
  */
 
 export const MASTER_CAPABILITY_KEYS = [

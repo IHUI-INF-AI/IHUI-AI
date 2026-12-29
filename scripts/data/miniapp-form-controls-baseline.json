@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "note": "HEAD 面逐文件计数;零基线硬锁,所有规则必须为 0。更新:node scripts/check-miniapp-form-controls-single-source.mjs --update-baseline",
+  "generatedAt": "2026-12-29T19:49:24.350Z",
+  "fileCount": 933,
+  "rules": [
+    {
+      "id": "M1",
+      "label": "小程序端裸原生 HTML 表单标签",
+      "fix": "输入框统一用 @/components/FocusField 的 FocusInput / FocusTextarea;选择器统一用 @/components/FormPicker"
+    },
+    {
+      "id": "M2",
+      "label": "小程序端直接从 Taro 运行时导入 Input/Textarea",
+      "fix": "不要从 @tarojs/components 直接导入 Input/Textarea;改用 @/components/FocusField 的 FocusInput/FocusTextarea"
+    },
+    {
+      "id": "M3",
+      "label": "小程序端输入控件绕过 FocusField 唯一出口",
+      "fix": "从 '@/components/FocusField' 引入 FocusInput/FocusTextarea(可别名);禁止自建第二套输入控件或直接渲染 Taro Input/Textarea"
+    },
+    {
+      "id": "M4",
+      "label": "小程序端绕过 FocusField 直接引用共享 Input",
+      "fix": "统一经 @/components/FocusField 的 FocusInput/FocusTextarea 适配 Taro 事件与聚焦态,业务组件不得直接导入 @ihui/ui-native 的 Input"
+    },
+    {
+      "id": "M5",
+      "label": "小程序端直接从 Taro 运行时导入 Picker",
+      "fix": "选择器统一用 @/components/FormPicker;不要从 @tarojs/components 直接导入 Picker"
+    },
+    {
+      "id": "M6",
+      "label": "小程序端选择器绕过 FormPicker 唯一出口",
+      "fix": "从 '@/components/FormPicker' 引入 FormPicker;禁止页面直接渲染 Taro Picker"
+    },
+    {
+      "id": "M7",
+      "label": "FocusField 适配器未落到 @ihui/ui-native 共享 Input",
+      "fix": "FocusField.tsx 必须从 @ihui/ui-native 导入 Input,且 FocusInput/FocusTextarea 都渲染共享 Input"
+    },
+    {
+      "id": "M8",
+      "label": "FormPicker 适配器未包装 Taro Picker",
+      "fix": "FormPicker.tsx 必须从 @tarojs/components 导入 Picker,并渲染 <Picker {...props} />"
+    }
+  ],
+  "totals": {
+    "M1": 0,
+    "M2": 0,
+    "M3": 0,
+    "M4": 0,
+    "M5": 0,
+    "M6": 0,
+    "M7": 0,
+    "M8": 0
+  },
+  "files": {
+    "M1": {},
+    "M2": {},
+    "M3": {},
+    "M4": {},
+    "M5": {},
+    "M6": {},
+    "M7": {},
+    "M8": {}
+  }
+}

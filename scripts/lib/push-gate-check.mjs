@@ -23,6 +23,13 @@ import {
   validateShellCss,
   validateShellHtml,
 } from '../check-desktop-shell-controls-single-source.mjs'
+import {
+  RULES as MINIAPP_FORM_RULES,
+  FOCUS_FIELD_FILE as MINIAPP_FOCUS_FIELD_FILE,
+  FORM_PICKER_FILE as MINIAPP_FORM_PICKER_FILE,
+  countMiniappForm,
+  isMiniappFormScanFile,
+} from '../check-miniapp-form-controls-single-source.mjs'
 import { checkCanvasRange } from '../check-canvas-visual-language.mjs'
 import {
   INTENTIONAL_FILE_DELETION_FILE,
@@ -1017,6 +1024,21 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
             errors.push(
               `桌面静态壳表单控件单源红线 ${file} [${issue.id}] ${rule?.label || '违规'}:${rule?.fix || '改走 shell-controls.css 共享基座'}`,
             )
+          }
+        }
+      }
+      if (status === 'D' && (file === MINIAPP_FOCUS_FIELD_FILE || file === MINIAPP_FORM_PICKER_FILE)) {
+        errors.push(
+          `小程序端表单控件单源红线 ${file}:FocusField.tsx / FormPicker.tsx 是小程序表单控件唯一适配器,禁止删除`,
+        )
+      } else if (status !== 'D' && isMiniappFormScanFile(file)) {
+        const miniText = await snap.readNew(file)
+        if (miniText != null) {
+          const miniHits = countMiniappForm(file, miniText)
+          for (const rule of MINIAPP_FORM_RULES) {
+            if (miniHits[rule.id] > 0) {
+              errors.push(`小程序端表单控件单源红线 ${file} [${rule.id}] ${rule.label}:${rule.fix}`)
+            }
           }
         }
       }

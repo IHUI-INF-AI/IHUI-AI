@@ -9,7 +9,7 @@
  *
  * 冷启动时只看到几句短示例，用户不知道总管还能干什么。这里在空态欢迎卡里加一个
  * 默认收起的说明卡：展开后按 6 大能力（交付产物 / 派活组团 / 运营盘账 / 定时任务 /
- * 记忆偏好 / 追溯记录）各给一句说明 + 一条示例，点示例即预填到输入框（不自动发送）。
+ * 记忆偏好 / 追溯记录）各给一句说明 + 一条示例，点示例即把整句作为消息发出。
  * 键与顺序复用 `@ihui/shared/master` 的 MASTER_CAPABILITY_KEYS，与 RN 共享屏同一份。
  */
 
@@ -17,7 +17,10 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, Compass } from 'lucide-react'
 
-import { MASTER_CAPABILITY_KEYS, type MasterCapabilityKey } from '@ihui/shared/master/capability-map'
+import {
+  MASTER_CAPABILITY_KEYS,
+  type MasterCapabilityKey,
+} from '@ihui/shared/master/capability-map'
 
 /**
  * 能力名称 / 说明 / 示例的**字面量键表**（2026-12-30）。

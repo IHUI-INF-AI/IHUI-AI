@@ -48,7 +48,7 @@ describe('MasterCapabilityMapCard（Web 总管能力地图说明卡，2026-12-30
     expect(screen.queryByTestId('master-capability-map-list')).toBeNull()
   })
 
-  it('点示例句把完整示例预填输入框', () => {
+  it('点示例句把完整示例交给发送回调', () => {
     const onPrompt = vi.fn()
     render(<MasterCapabilityMapCard onPrompt={onPrompt} />)
     fireEvent.click(screen.getByTestId('master-capability-map-toggle'))

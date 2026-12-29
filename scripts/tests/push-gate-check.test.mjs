@@ -650,3 +650,66 @@ test('RN 端新增手写纯图标按钮 → 推送接收端按 RN 单源门拦�
     await cleanup(repo.dir)
   }
 })
+
+test('小程序端新增直接 Taro Input 或绕过 FocusField → 推送接收端拦截;清理后放行;删除唯一适配器拦截', async () => {
+  const repo = makeRepo()
+  try {
+    const focusOk =
+      "import { Input as SharedInput } from '@ihui/ui-native'\n" +
+      'export function FocusInput(props: any) { return <SharedInput {...props} /> }\n' +
+      'export function FocusTextarea(props: any) { return <SharedInput {...props} multiline /> }\n'
+    const base = commitFiles(
+      repo,
+      { 'apps/miniapp-taro/src/components/FocusField.tsx': focusOk },
+      'base miniapp focus field',
+    )
+    const bad = commitFiles(
+      repo,
+      {
+        'apps/miniapp-taro/src/components/bad-form.tsx':
+          "import { Input } from '@tarojs/components'\nexport const Bad = () => <Input value=\"\" />;\n",
+      },
+      'add direct taro input',
+    )
+    const r1 = await checkPush({
+      cwd: repo.dir,
+      oldrev: base,
+      newrev: bad,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r1.ok, false)
+    assert.match(r1.errors.join('\n'), /小程序端表单控件单源红线/)
+    assert.match(r1.errors.join('\n'), /\[M2\]/)
+
+    const clean = commitFiles(
+      repo,
+      { 'apps/miniapp-taro/src/components/bad-form.tsx': 'export const Ok = () => null;\n' },
+      'remove direct taro input',
+    )
+    const r2 = await checkPush({
+      cwd: repo.dir,
+      oldrev: bad,
+      newrev: clean,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r2.ok, true, r2.errors.join('\n'))
+
+    const deleted = commitFiles(
+      repo,
+      { 'apps/miniapp-taro/src/components/FocusField.tsx': null },
+      'delete focus field',
+    )
+    const r3 = await checkPush({
+      cwd: repo.dir,
+      oldrev: clean,
+      newrev: deleted,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r3.ok, false)
+    assert.match(r3.errors.join('\n'), /小程序端表单控件单源红线/)
+    assert.match(r3.errors.join('\n'), /禁止删除/)
+  } finally {
+    await cleanup(repo.dir)
+  }
+})
+

@@ -3548,3 +3548,10 @@ def test_master_eval_summary_reads_latest_master_report(tmp_path) -> None:
     missing = module.load_master_eval_summary(reports_dir=tmp_path / "no-such-dir")
     assert missing["latest"] is None
     assert missing["candidateCount"] == 0
+
+    # 默认目录必须按文件位置推到仓库根（app/api/v1 比 app/tools 深一层，parents[4] 会落到 apps/）。
+    from pathlib import Path as _Path
+
+    expected = _Path(__file__).resolve().parents[3] / "benchmarks" / "tool-use" / "reports"
+    assert module._MASTER_EVAL_REPORTS_DIR == expected
+    assert module._MASTER_EVAL_REPORTS_DIR.is_dir()

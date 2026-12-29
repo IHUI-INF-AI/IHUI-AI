@@ -7539,6 +7539,32 @@ const checks = [
       '',
     ].join('\n'),
   },
+  // 362 小程序端表单控件单源(2026-12-30 李总定案「彻底根治」):
+    //   小程序输入控件只能经 FocusField(FocusInput/FocusTextarea → @ihui/ui-native Input),
+    //   选择器只能经 FormPicker;禁止直接运行时导入 @tarojs/components 的 Input/Textarea/Picker,
+    //   也禁止业务代码绕开 FocusField 直接导入共享 Input。零基线全 0,三通道同判据硬拦。
+    {
+      id: '362',
+      label: '📱 小程序端表单控件单源(Input/Textarea 必走 FocusField,Picker 必走 FormPicker)',
+      script: 'check-miniapp-form-controls-single-source.mjs',
+      args: [],
+      mode: 'blocking',
+      stagedTriggers: [
+        'apps/miniapp-taro/src/',
+        'packages/ui-native/src/',
+        'scripts/check-miniapp-form-controls-single-source.mjs',
+      ],
+      skipEnv: 'HUSKY_SKIP_MINIAPP_FORM_CONTROLS',
+      onFailHint: [
+        '',
+        '  💡 红 = 小程序端又绕开了 FocusField / FormPicker 唯一出口。',
+        '     输入框统一用 @/components/FocusField 的 FocusInput/FocusTextarea(内部走 @ihui/ui-native 共享 Input);',
+        '     选择器统一用 @/components/FormPicker;禁止直接 import @tarojs/components 的 Input/Textarea/Picker。',
+        '     单独复验:node scripts/check-miniapp-form-controls-single-source.mjs --worktree',
+        '     紧急跳过仅跳过本机钩子(不推荐,推送接收端仍会拦截):HUSKY_SKIP_MINIAPP_FORM_CONTROLS=1 git commit ...',
+        '',
+      ].join('\n'),
+    },
   // 354 lucide 危险图标回潮闸(2026-12-16):Next 16.4.6 的 optimizePackageImports 把 lucide-react
   //  里 13 个名字(AlertCircle/ArrowUpDown/ArrowUpRight/ChevronDown/ChevronUp/ExternalLink/Eye/EyeOff/
   //  Flame/Link/ListTree/Maximize2/Minimize2)解析成 undefined,生产曾整页 Element type is invalid
