@@ -595,6 +595,9 @@ function buildConfig(ids, nodes, tpl, interfaceName = '') {
     'RULE-SET,rule24,🚀 节点选择',
     'RULE-SET,rule25,🎯 全球直连',
     'RULE-SET,rule26,🎯 全球直连',
+    // 通用自动分流兜底（2026-12-29 李总定规：国内直连、国外走代理，不靠逐个点名）：
+    // 国内域名（GeoSite cn）直连 → 国内/局域网 IP 直连 → 其余未命中的境外流量才走代理。
+    'GEOSITE,cn,🎯 全球直连',
     'GEOIP,LAN,🎯 全球直连,no-resolve',
     'GEOIP,CN,🎯 全球直连',
   ]
