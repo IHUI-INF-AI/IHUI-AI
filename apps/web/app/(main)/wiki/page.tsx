@@ -425,7 +425,12 @@ export default function WikiPage() {
                   onChange={(e) => setNewPageTitle(e.target.value)}
                   placeholder={activePage ? '新建子页面标题' : '新建页面标题'}
                 />
-                <Button size="sm" onClick={() => void handleCreatePage()} disabled={saving}>
+                <Button
+                  size="sm"
+                  aria-label="新建页面"
+                  onClick={() => void handleCreatePage()}
+                  disabled={saving}
+                >
                   <Plus className="h-4 w-4" />
                 </Button>
               </div>
