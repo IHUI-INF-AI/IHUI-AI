@@ -44315,6 +44315,38 @@
     "welcomeExpandPrompt": "按我现在的业务给我扩编一套班子，先列岗位和职责，等我确认再建",
     "welcomeMonetizePrompt": "看看我的变现路径：盘点现有产物和上架记录，按真实数据给我下一步建议",
     "welcomeOnboardingLabel": "跑样板"
+,
+    "acceptance": {
+      "title": "交付对账"
+,
+      "verdictMet": "已达成"
+,
+      "verdictPartial": "部分达成"
+,
+      "verdictUnmet": "未达成"
+,
+      "verdictUnverified": "无法验证"
+,
+      "next": "下一步："
+    }
+,
+    "undo": {
+      "fallbackSummary": "最近一次改动"
+,
+      "done": "已撤回"
+,
+      "failed": "撤回失败"
+,
+      "aria": "撤回最近一次改动"
+,
+      "latest": "最近改动：{summary}"
+,
+      "more": "另有 {count} 项"
+,
+      "undoing": "撤回中..."
+,
+      "action": "撤回"
+    }
   },
   "masterSchedule": {
     "kindAlways": "7×24 常驻",
@@ -49204,6 +49236,12 @@
     "adapterOpenFailed": "打开画布失败",
     "adapterSaveFailed": "保存画布失败",
     "adapterDeleteFailed": "删除画布失败"
+,
+    "expandMinimap": "展开缩略图"
+,
+    "minimap": "缩略图"
+,
+    "minimizeMinimap": "收起缩略图"
   },
   "coveragePanel": {
     "platformFeishu": "飞书",

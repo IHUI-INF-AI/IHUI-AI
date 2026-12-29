@@ -44315,6 +44315,38 @@
     "welcomeExpandPrompt": "按我現在的業務給我擴編一套班子，先列崗位和職責，等我確認再建",
     "welcomeMonetizePrompt": "看看我的變現路徑：盤點現有產物和上架記錄，按真實數據給我下一步建議",
     "welcomeOnboardingLabel": "跑樣板"
+,
+    "acceptance": {
+      "title": "交付對帳"
+,
+      "verdictMet": "已達成"
+,
+      "verdictPartial": "部分達成"
+,
+      "verdictUnmet": "未達成"
+,
+      "verdictUnverified": "無法驗證"
+,
+      "next": "下一步："
+    }
+,
+    "undo": {
+      "fallbackSummary": "最近一次改動"
+,
+      "done": "已撤回"
+,
+      "failed": "撤回失敗"
+,
+      "aria": "撤回最近一次改動"
+,
+      "latest": "最近改動：{summary}"
+,
+      "more": "另有 {count} 項"
+,
+      "undoing": "撤回中..."
+,
+      "action": "撤回"
+    }
   },
   "masterSchedule": {
     "kindAlways": "7×24 常駐",
@@ -49204,6 +49236,12 @@
     "adapterOpenFailed": "開啟畫布失敗",
     "adapterSaveFailed": "儲存畫布失敗",
     "adapterDeleteFailed": "刪除畫布失敗"
+,
+    "expandMinimap": "展開縮略圖"
+,
+    "minimap": "縮略圖"
+,
+    "minimizeMinimap": "收起縮略圖"
   },
   "coveragePanel": {
     "platformFeishu": "飛書",

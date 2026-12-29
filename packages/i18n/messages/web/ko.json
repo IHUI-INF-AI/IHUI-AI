@@ -44305,6 +44305,38 @@
     "welcomeExpandPrompt": "지금 사업에 맞게 팀을 확장해 주세요. 먼저 직무와 역할을 보여 주고 제가 확인한 뒤에 만들어 주세요",
     "welcomeMonetizePrompt": "수익화 경로를 보여 주세요. 기존 산출물과 상품 등록 기록을 점검하고 실제 데이터로 다음 단계를 제안해 주세요",
     "welcomeOnboardingLabel": "데모"
+,
+    "acceptance": {
+      "title": "납품 점검"
+,
+      "verdictMet": "달성"
+,
+      "verdictPartial": "부분 달성"
+,
+      "verdictUnmet": "미달성"
+,
+      "verdictUnverified": "검증 불가"
+,
+      "next": "다음: "
+    }
+,
+    "undo": {
+      "fallbackSummary": "최근 변경 사항"
+,
+      "done": "되돌렸습니다"
+,
+      "failed": "되돌리기 실패"
+,
+      "aria": "최근 변경 사항 되돌리기"
+,
+      "latest": "최근 변경: {summary}"
+,
+      "more": "외 {count}건"
+,
+      "undoing": "되돌리는 중..."
+,
+      "action": "되돌리기"
+    }
   },
   "masterSchedule": {
     "kindAlways": "7×24 상시 가동",
@@ -49194,6 +49226,12 @@
     "adapterOpenFailed": "캔버스 열기에 실패했습니다",
     "adapterSaveFailed": "캔버스 저장에 실패했습니다",
     "adapterDeleteFailed": "캔버스 삭제에 실패했습니다"
+,
+    "expandMinimap": "미니맵 펼치기"
+,
+    "minimap": "미니맵"
+,
+    "minimizeMinimap": "미니맵 접기"
   },
   "coveragePanel": {
     "platformFeishu": "Feishu",

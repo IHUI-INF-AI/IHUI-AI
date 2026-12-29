@@ -44305,6 +44305,38 @@
     "welcomeExpandPrompt": "今の事業に合わせてチームを増やしてください。まず役割と担当範囲を出して、私が確認してから作ってください",
     "welcomeMonetizePrompt": "収益化のルートを見せてください。既存の成果物と出品記録を確認し、実際のデータから次の一手を提案してください",
     "welcomeOnboardingLabel": "デモ"
+,
+    "acceptance": {
+      "title": "納品確認"
+,
+      "verdictMet": "達成"
+,
+      "verdictPartial": "一部達成"
+,
+      "verdictUnmet": "未達成"
+,
+      "verdictUnverified": "検証不可"
+,
+      "next": "次: "
+    }
+,
+    "undo": {
+      "fallbackSummary": "最新の変更"
+,
+      "done": "元に戻しました"
+,
+      "failed": "元に戻せませんでした"
+,
+      "aria": "最新の変更を元に戻す"
+,
+      "latest": "最新の変更：{summary}"
+,
+      "more": "他 {count} 件"
+,
+      "undoing": "元に戻しています..."
+,
+      "action": "元に戻す"
+    }
   },
   "masterSchedule": {
     "kindAlways": "7×24 常時稼働",
@@ -49194,6 +49226,12 @@
     "adapterOpenFailed": "キャンバスを開くのに失敗しました",
     "adapterSaveFailed": "キャンバスの保存に失敗しました",
     "adapterDeleteFailed": "キャンバスの削除に失敗しました"
+,
+    "expandMinimap": "ミニマップを展開"
+,
+    "minimap": "ミニマップ"
+,
+    "minimizeMinimap": "ミニマップを折りたたむ"
   },
   "coveragePanel": {
     "platformFeishu": "Feishu",

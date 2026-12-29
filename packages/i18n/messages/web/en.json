@@ -44300,6 +44300,38 @@
     "welcomeExpandPrompt": "Build out a team for my current business: list the roles and responsibilities first, and create them after I confirm",
     "welcomeMonetizePrompt": "Show me my monetization path: review my artifacts and listings, then recommend next steps based on real data",
     "welcomeOnboardingLabel": "Demo"
+,
+    "acceptance": {
+      "title": "Delivery check"
+,
+      "verdictMet": "Met"
+,
+      "verdictPartial": "Partially met"
+,
+      "verdictUnmet": "Not met"
+,
+      "verdictUnverified": "Unable to verify"
+,
+      "next": "Next: "
+    }
+,
+    "undo": {
+      "fallbackSummary": "Latest change"
+,
+      "done": "Undone"
+,
+      "failed": "Undo failed"
+,
+      "aria": "Undo latest change"
+,
+      "latest": "Latest change: {summary}"
+,
+      "more": "{count} more"
+,
+      "undoing": "Undoing..."
+,
+      "action": "Undo"
+    }
   },
   "masterSchedule": {
     "kindAlways": "24/7 always on",
@@ -49189,6 +49221,12 @@
     "adapterOpenFailed": "Failed to open canvas",
     "adapterSaveFailed": "Failed to save canvas",
     "adapterDeleteFailed": "Failed to delete canvas"
+,
+    "expandMinimap": "Expand minimap"
+,
+    "minimap": "Minimap"
+,
+    "minimizeMinimap": "Collapse minimap"
   },
   "coveragePanel": {
     "platformFeishu": "Feishu",
