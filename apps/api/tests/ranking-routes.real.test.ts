@@ -6,7 +6,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest'
 import Fastify from 'fastify'
 import { sql } from 'drizzle-orm'
 import { db } from '../src/db/index.js'
-import { users, userPoints, agents, lessons } from '@ihui/database'
+import { users, zhihuiValueAccounts as userPoints, agents, lessons } from '@ihui/database'
 import rankingRoutes from '../src/routes/ranking.js'
 
 async function createUser(phone: string, nickname?: string) {
@@ -25,7 +25,7 @@ async function createUserPoints(data: {
     .insert(userPoints)
     .values({
       userId: data.userId,
-      points: data.points ?? 0,
+      balanceCents: data.points ?? 0,
       level: data.level ?? 1,
       experience: data.experience ?? 0,
     })
@@ -91,7 +91,7 @@ describe('ranking-routes — 路由层真实 DB 集成测试', () => {
   })
 
   beforeEach(async () => {
-    await db.execute(sql`DELETE FROM user_points`)
+    await db.execute(sql`DELETE FROM zhihui_value_accounts`)
     await db.execute(sql`DELETE FROM agents`)
     await db.execute(sql`DELETE FROM lessons`)
     await db.execute(sql`DELETE FROM users WHERE is_system_admin = false`)
