@@ -612,7 +612,11 @@ export function GlobalShell({
                   顶栏到场时原地替换，不再推动内容。 */}
               <React.Suspense
                 fallback={
-                  <div aria-hidden="true" className="shrink-0 pb-1 pr-2 min-[1024px]:pb-1.5">
+                  <div
+                    aria-hidden="true"
+                    data-global-topbar-fallback=""
+                    className="shrink-0 pb-1 pr-2 min-[1024px]:pb-1.5"
+                  >
                     <div className="h-9" />
                   </div>
                 }

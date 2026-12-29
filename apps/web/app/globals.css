@@ -2172,7 +2172,8 @@ html[data-workbench-immersive='true'] aside[data-main-sidebar] {
  *   与顶栏是否渲染无关;隐藏顶栏后不再需要任何壁纸专用 padding 补偿;
  * - 契约锁: src/tests/wallpaper-mode-layout-contract.test.ts
  * ============================================================ */
-html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-topbar] {
+html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-topbar],
+html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-topbar-fallback] {
   display: none !important;
 }
 html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) nav.admin-workspace-nav {
@@ -2198,6 +2199,7 @@ html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-ove
    .wb-root/.quant-live-header-aura，隐藏规则不能等 :has 命中后才生效，否则加载期顶栏/底栏/
    AI 面板会先闪一帧再消失。boot class 只覆盖加载期，hydrate 后由页面原生摘掉。 */
 html.ihui-wallpaper-boot[data-wallpaper='1'] [data-global-topbar],
+html.ihui-wallpaper-boot[data-wallpaper='1'] [data-global-topbar-fallback],
 html.ihui-wallpaper-boot[data-wallpaper='1'] nav.admin-workspace-nav,
 html.ihui-wallpaper-boot[data-wallpaper='1'] [data-global-overlay='update-banners'],
 html.ihui-wallpaper-boot[data-wallpaper='1'] [data-global-overlay='pwa-install'],

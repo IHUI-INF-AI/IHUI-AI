@@ -26,7 +26,12 @@ describe('桌面壁纸模式壳层布局契约', () => {
   const css = readWeb('app/globals.css')
 
   it('globals.css 承载壁纸壳层适配（隐藏顶栏/导航/滚动条，且只在真正大屏渲染时生效）', () => {
-    expect(css).toContain("html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-topbar]")
+    expect(css).toContain(
+      "html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-topbar]",
+    )
+    expect(css).toContain(
+      "html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-topbar-fallback]",
+    )
     expect(css).toContain(
       "html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) nav.admin-workspace-nav",
     )
@@ -36,6 +41,9 @@ describe('桌面壁纸模式壳层布局契约', () => {
     expect(css).toContain("html.ihui-wallpaper-boot[data-wallpaper='1']")
     // 加载期防闪不能依赖 :has 等大屏根节点先渲染，否则 chunk 到位前会闪一帧顶栏/AI 面板
     expect(css).toContain("html.ihui-wallpaper-boot[data-wallpaper='1'] [data-global-topbar]")
+    expect(css).toContain(
+      "html.ihui-wallpaper-boot[data-wallpaper='1'] [data-global-topbar-fallback]",
+    )
     expect(css).toContain("html.ihui-wallpaper-boot[data-wallpaper='1'] [data-testid='ai-panel-root']")
   })
 
