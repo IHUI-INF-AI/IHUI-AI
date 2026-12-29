@@ -56,7 +56,7 @@ function TreeItem({
 }) {
   return (
     <div>
-      <button
+      <Button
         type="button"
         onClick={() => onSelect(node.id)}
         className={`font-[weight:inherit] w-full truncate rounded-md px-2 py-1 text-left text-body ${
@@ -65,7 +65,7 @@ function TreeItem({
         style={{ paddingLeft: 8 + depth * 14 }}
       >
         {node.title}
-      </button>
+      </Button>
       {node.children.map((child) => (
         <TreeItem
           key={child.id}
@@ -389,7 +389,7 @@ export default function WikiPage() {
             <ul className="flex flex-col gap-1">
               {spaces.map((space) => (
                 <li key={space.id}>
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setActiveSpaceId(space.id)}
                     className={`font-[weight:inherit] w-full truncate rounded-md px-2 py-1 text-left text-body ${
@@ -397,7 +397,7 @@ export default function WikiPage() {
                     }`}
                   >
                     {space.name}
-                  </button>
+                  </Button>
                 </li>
               ))}
               {spaces.length === 0 && (
@@ -519,13 +519,13 @@ export default function WikiPage() {
                     <ul className="flex max-h-40 flex-col gap-1 overflow-auto text-sm">
                       {versions.map((v) => (
                         <li key={v.id} className="flex items-center justify-between gap-2">
-                          <button
+                          <Button
                             type="button"
                             className="truncate text-left underline-offset-2 hover:underline"
                             onClick={() => void handlePreviewVersion(v.id)}
                           >
                             {new Date(v.createdAt).toLocaleString()} · {v.title}
-                          </button>
+                          </Button>
                           <Button
                             variant="outline"
                             size="sm"

@@ -1546,28 +1546,31 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                   data-testid="bitable-table-icon-picker"
                 >
                   {BITABLE_TABLE_ICON_PRESETS.map((icon) => (
-                    <button
+                    <Button
                       key={icon}
                       type="button"
-                      className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted"
+                      variant="ghost"
+                      size="icon-sm"
                       onClick={() => {
                         patch((current) => setBitableTableIcon(current, table.id, icon))
                         setIconPickerOpen(false)
                       }}
                     >
                       {icon}
-                    </button>
+                    </Button>
                   ))}
-                  <button
+                  <Button
                     type="button"
-                    className="h-8 rounded-md px-2 text-label text-muted-foreground hover:bg-muted"
+                    variant="ghost"
+                    size="sm"
+                    className="px-2 text-label text-muted-foreground"
                     onClick={() => {
                       patch((current) => setBitableTableIcon(current, table.id, ''))
                       setIconPickerOpen(false)
                     }}
                   >
                     {t('bitableClearIcon')}
-                  </button>
+                  </Button>
                 </div>
               ) : null}
             </div>
