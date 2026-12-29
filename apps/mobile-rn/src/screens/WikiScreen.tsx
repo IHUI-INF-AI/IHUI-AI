@@ -43,7 +43,10 @@ import { NavChrome } from '../components/NavChrome'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 
-function flattenTree(nodes: WikiTreeNode[], depth = 0): Array<{ node: WikiTreeNode; depth: number }> {
+function flattenTree(
+  nodes: WikiTreeNode[],
+  depth = 0,
+): Array<{ node: WikiTreeNode; depth: number }> {
   const out: Array<{ node: WikiTreeNode; depth: number }> = []
   for (const node of nodes) {
     out.push({ node, depth })
@@ -322,7 +325,7 @@ export function WikiScreen() {
         <NavBar title="知识库" />
       </NavChrome>
       <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, gap: 12 }}>
-        {error ? <Text className="text-sm text-red-500">{error}</Text> : null}
+        {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
 
         <View className="flex-row gap-2">
           <TextField
@@ -418,7 +421,11 @@ export function WikiScreen() {
             {page ? (
               <View className="gap-2 rounded-md border border-border p-3">
                 <TextField
-                  style={{ fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: '600' }}
+                  style={{
+                    fontSize: rnType.title.size,
+                    lineHeight: rnType.title.lineHeight,
+                    fontWeight: '600',
+                  }}
                   value={title}
                   onChangeText={setTitle}
                   placeholder="页面标题"
@@ -453,15 +460,21 @@ export function WikiScreen() {
                   ))}
                 </View>
                 <View className="flex-row gap-2">
-                  <Tappable className="rounded-md bg-muted px-3 py-2" onPress={() => void handleReorder(-1)}>
+                  <Tappable
+                    className="rounded-md border border-line-container px-3 py-2"
+                    onPress={() => void handleReorder(-1)}
+                  >
                     <Text className="text-sm text-foreground">上移</Text>
                   </Tappable>
-                  <Tappable className="rounded-md bg-muted px-3 py-2" onPress={() => void handleReorder(1)}>
+                  <Tappable
+                    className="rounded-md border border-line-container px-3 py-2"
+                    onPress={() => void handleReorder(1)}
+                  >
                     <Text className="text-sm text-foreground">下移</Text>
                   </Tappable>
                   {page.parentId ? (
                     <Tappable
-                      className="rounded-md bg-muted px-3 py-2"
+                      className="rounded-md border border-line-container px-3 py-2"
                       onPress={() => void handleMoveToRoot()}
                     >
                       <Text className="text-sm text-foreground">移到根目录</Text>
@@ -482,7 +495,7 @@ export function WikiScreen() {
                     className="rounded-md px-3 py-2"
                     onPress={() => void handleDeletePage()}
                   >
-                    <Text className="text-sm text-red-500">删除页面</Text>
+                    <Text className="text-sm text-destructive">删除页面</Text>
                   </Tappable>
                 </View>
                 <View className="mt-2 gap-2 border-t border-border pt-2">
@@ -537,7 +550,7 @@ export function WikiScreen() {
                 </Text>
               </Tappable>
               <Tappable className="rounded-md px-3 py-2" onPress={() => void handleDeleteSpace()}>
-                <Text className="text-sm text-red-500">删除知识库</Text>
+                <Text className="text-sm text-destructive">删除知识库</Text>
               </Tappable>
             </View>
 

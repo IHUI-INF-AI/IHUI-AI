@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Building2, Coins, Receipt, Zap } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { CountBadge, Loading } from '@ihui/ui-react'
 
 import {
   getAgentTokenUsage,
@@ -66,10 +66,7 @@ interface EnterpriseUsageSlice {
 }
 
 /** 模板插值 fallback({var} 替换,缺值保留原占位) */
-function interpolateTemplate(
-  template: string,
-  values?: Record<string, string | number>,
-): string {
+function interpolateTemplate(template: string, values?: Record<string, string | number>): string {
   if (!values) return template
   return template.replace(/\{(\w+)\}/g, (m, k: string) => {
     const v: string | number | undefined = values[k]
@@ -286,12 +283,12 @@ export function SessionUsageBadge({
                             style={{ width: `${Math.max(2, percent)}%` }}
                           />
                         </span>
-                        <span
+                        <CountBadge
                           data-testid={`session-usage-enterprise-percent-${slice.key}`}
-                          className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-primary/10 px-1 text-size-badge font-semibold leading-none tabular-nums text-foreground"
+                          toneClassName="bg-primary/10 text-foreground"
                         >
                           <span>{percent}%</span>
-                        </span>
+                        </CountBadge>
                       </span>
                     )}
                   </div>

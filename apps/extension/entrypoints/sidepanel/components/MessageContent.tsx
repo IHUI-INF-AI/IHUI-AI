@@ -35,7 +35,7 @@ import {
 } from '@ihui/shared'
 import { formatTokenCount } from '@ihui/shared/utils'
 import { formatDurationCompactMs } from '@ihui/shared/utils/format-duration'
-import { Button, ContextInjectionList, Input } from '@ihui/ui-react'
+import { Button, ContextInjectionList, CountBadge, Input } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 
 /** i18n 翻译函数签名(与 useI18n 的 t 一致) */
@@ -342,14 +342,6 @@ const METRIC_UNIT_KEY: Record<ToolMetricKind, string> = {
   none: 'unitLines',
 }
 
-/**
- * 徽章确定性居中(AGENTS §4 数字计数徽章规范):
- * inline-flex + h-4 + leading-none + items-center 保证垂直居中不依赖字体行高,
- * tabular-nums 保证多位数字等宽不抖。
- */
-const BADGE_CLASS =
-  'inline-flex h-4 shrink-0 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums'
-
 const SpinnerIcon = ({ className }: { className?: string }) => (
   <Loading iconOnly size="md" className={className} />
 )
@@ -529,9 +521,9 @@ function ToolBlockView({
           <span className="min-w-0 flex-1" />
         )}
         {block.serverName ? (
-          <span className={`${BADGE_CLASS} bg-muted font-normal text-muted-foreground`}>
+          <CountBadge toneClassName="bg-muted font-normal text-muted-foreground">
             {block.serverName}
-          </span>
+          </CountBadge>
         ) : null}
         {metricText ? (
           <span className="shrink-0 tabular-nums text-muted-foreground">{metricText}</span>
@@ -539,18 +531,18 @@ function ToolBlockView({
         {showAdded || showRemoved ? (
           <span className="flex shrink-0 items-center gap-1">
             {showAdded ? (
-              <span className={`${BADGE_CLASS} bg-success/10 text-success`}>
+              <CountBadge toneClassName="bg-success/10 text-success">
                 {tTool('addedCount', { n: view.added })}
-              </span>
+              </CountBadge>
             ) : null}
             {showRemoved ? (
-              <span className={`${BADGE_CLASS} bg-destructive/10 text-destructive`}>
+              <CountBadge toneClassName="bg-destructive/10 text-destructive">
                 {tTool('removedCount', { n: view.removed })}
-              </span>
+              </CountBadge>
             ) : null}
           </span>
         ) : null}
-        <span className={`${BADGE_CLASS} ${toolStatusClass(block)}`}>{statusText}</span>
+        <CountBadge toneClassName={toolStatusClass(block)}>{statusText}</CountBadge>
         {durationText ? (
           <span className="shrink-0 tabular-nums text-muted-foreground">{durationText}</span>
         ) : null}
@@ -625,9 +617,9 @@ function TerminalBlockView({
             {tTool('exitCode', { n: block.exitCode })}
           </span>
         ) : null}
-        <span className={`${BADGE_CLASS} ${terminalStatusClass(block.status)}`}>
+        <CountBadge toneClassName={terminalStatusClass(block.status)}>
           {terminalStatusLabel(block.status, t)}
-        </span>
+        </CountBadge>
         {typeof block.durationMs === 'number' ? (
           <span className="shrink-0 tabular-nums text-muted-foreground">
             {formatDurationMs(block.durationMs)}
@@ -693,9 +685,9 @@ function SubagentBlockView({
         >
           {enumLabel(block.type, SUBAGENT_ROLE_KEY, t)}
         </span>
-        <span className={`${BADGE_CLASS} bg-muted text-muted-foreground`}>
+        <CountBadge toneClassName="bg-muted text-muted-foreground">
           {subagentStatusLabel(block.status, tTool)}
-        </span>
+        </CountBadge>
         {typeof block.toolCallsCount === 'number' ? (
           <span className="shrink-0 tabular-nums text-size-badge text-muted-foreground">
             · {t('chat.subagentTools', { count: block.toolCallsCount })}
@@ -739,9 +731,9 @@ export function PlanStepsView({ steps, explanation }: PlanStepsViewProps) {
       <ol className="m-0 p-0 list-none flex flex-col gap-1">
         {steps.map((step) => (
           <li key={step.id} className="flex items-start gap-1.5">
-            <span className={`${BADGE_CLASS} shrink-0 ${planStatusClass(step.status)}`}>
+            <CountBadge toneClassName={planStatusClass(step.status)} className="shrink-0">
               {planStatusLabel(step.status, t)}
-            </span>
+            </CountBadge>
             <span className="min-w-0 flex-1 break-words whitespace-pre-wrap">
               {humanizeToolText(step.step, tTool)}
             </span>

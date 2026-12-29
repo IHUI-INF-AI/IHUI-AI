@@ -42,6 +42,7 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
+  CountBadge,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { getAccountsHealthSummary, type CookieHealthInfo } from '@ihui/api-client'
@@ -355,9 +356,7 @@ export default function AccountsPage() {
             >
               <QrCode className="h-3.5 w-3.5" />
               <span>{t('accounts.batchScanBtn')}</span>
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-white/20 px-1 text-size-badge font-semibold leading-none tabular-nums">
-                {quickScanQueue.length}
-              </span>
+              <CountBadge toneClassName="bg-white/20" count={quickScanQueue.length} />
             </Button>
             <span className="text-label font-medium text-orange-600 dark:text-orange-400">
               待配置平台 — 也可点击下方平台逐个配置

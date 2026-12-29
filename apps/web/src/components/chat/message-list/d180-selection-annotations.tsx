@@ -14,7 +14,7 @@ import { Eraser, MessageSquareText, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, CountBadge, Input } from '@ihui/ui-react'
 import { TOOLTIP_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 import {
   EMPTY_SELECTION_ANNOTATIONS,
@@ -70,9 +70,7 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
         >
           <MessageSquareText className="h-3 w-3" aria-hidden />
           {/* 数字计数徽章:确定性居中模板(AGENTS §4),不裸 span 手搓 */}
-          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-primary/15 px-1 text-size-badge font-semibold leading-none tabular-nums text-primary">
-            {annotations.length}
-          </span>
+          <CountBadge toneClassName="bg-primary/15 text-primary" count={annotations.length} />
         </Button>
         <Button
           size="icon-3xs"

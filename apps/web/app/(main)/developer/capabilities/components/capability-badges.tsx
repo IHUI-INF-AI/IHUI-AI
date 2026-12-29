@@ -16,6 +16,8 @@ import {
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 
+export { CountBadge } from '@ihui/ui-react'
+
 /** 徽章基底:方形圆角(禁胶囊),leading-none 让文字确定性垂直居中。 */
 export const BADGE_BASE =
   'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-size-caption font-medium leading-none'
@@ -40,30 +42,6 @@ export const DATA_CLASS_DESC_KEY: Record<CapabilityDataClass, string> = {
   'scoped-read': 'dataClassDesc.scopedRead',
   'scoped-write': 'dataClassDesc.scopedWrite',
   platform: 'dataClassDesc.platform',
-}
-
-/**
- * 数字计数徽章(AGENTS.md §4 强制规范):
- * inline-flex + justify-center 保证任意位数水平居中;h-4 + leading-none + items-center
- * 保证垂直居中(不依赖字体行高);min-w-4 保证单位数不掉宽;tabular-nums 保证等宽不抖动。
- */
-export function CountBadge({
-  count,
-  className,
-}: {
-  count: number
-  className?: string
-}): React.JSX.Element {
-  return (
-    <span
-      className={cn(
-        'inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground',
-        className,
-      )}
-    >
-      {count}
-    </span>
-  )
 }
 
 const RISK_LABEL_KEY: Record<CapabilityRisk, string> = {

@@ -13,7 +13,14 @@ import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronRight, FilePlus2 } from 'lucide-react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, TapTarget } from '@ihui/ui-react'
+import {
+  CountBadge,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  TapTarget,
+} from '@ihui/ui-react'
 import { useSessionDiffStore } from '@/stores/session-diff'
 import { Tooltip } from '@/components/feedback'
 
@@ -71,12 +78,12 @@ export function SessionDiffDialog() {
                       <span className="truncate font-medium">{c.filePath}</span>
                     </Tooltip>
                     {c.changedCount > 1 && (
-                      <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums">
+                      <CountBadge toneClassName="bg-muted" className="ml-auto">
                         {t('changedTimes', {
                           count: Math.min(c.changedCount, CHANGED_COUNT_CAP),
                           plus: c.changedCount > CHANGED_COUNT_CAP ? '+' : '',
                         })}
-                      </span>
+                      </CountBadge>
                     )}
                   </TapTarget>
                   {isOpen && (

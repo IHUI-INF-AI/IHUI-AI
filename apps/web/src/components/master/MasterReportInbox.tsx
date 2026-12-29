@@ -25,7 +25,7 @@ import { CheckCheck, Inbox, Loader2, LogIn, RefreshCw } from 'lucide-react'
 
 import { nextReportLimit } from '@ihui/shared/master'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
-import { Button, UnreadCountBadge } from '@ihui/ui-react'
+import { Button, CountBadge, UnreadCountBadge } from '@ihui/ui-react'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { MasterReportGroups } from './MasterReportGroups'
 import { MasterReportNotices } from './MasterReportNotices'
@@ -107,9 +107,9 @@ export function MasterReportInbox({
           <UnreadCountBadge count={v.unread} />
         ) : v.pendingCount > 0 ? (
           <Tooltip content={t('pendingTitle', { count: v.pendingCount })}>
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 pt-px text-size-badge leading-none tabular-nums text-master-red">
+            <CountBadge toneClassName="bg-master-red-soft text-master-red">
               {formatUnreadBadgeText(v.pendingCount)}
-            </span>
+            </CountBadge>
           </Tooltip>
         ) : null}
       </Button>

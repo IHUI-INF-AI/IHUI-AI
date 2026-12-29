@@ -15,6 +15,7 @@ import { eduAttendanceBatchCheckIn } from '@ihui/api-client'
 import {
   Loading,
   Button,
+  CountBadge,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -38,20 +39,6 @@ interface BatchCheckInResult {
   created: number
   skipped: number
   missedIds: string[]
-}
-
-/** 数字计数徽章模板(AGENTS §4,禁止裸 span 手搓) */
-function CountBadge({ value, tone }: { value: number; tone: string }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums text-white',
-        tone,
-      )}
-    >
-      {value}
-    </span>
-  )
 }
 
 export function BatchCheckInDialog({
@@ -137,7 +124,11 @@ export function BatchCheckInDialog({
           {mutation.error ? (
             <ErrorState
               message={t('batchFailed')}
-              hint={toUserFriendlyMessage(mutation.error).trim().length > 0 ? toUserFriendlyMessage(mutation.error) : undefined}
+              hint={
+                toUserFriendlyMessage(mutation.error).trim().length > 0
+                  ? toUserFriendlyMessage(mutation.error)
+                  : undefined
+              }
               dense
             />
           ) : null}
@@ -146,15 +137,18 @@ export function BatchCheckInDialog({
               <div className="flex flex-wrap items-center gap-3">
                 <span className="flex items-center gap-1.5">
                   {t('batchResultCreated')}
-                  <CountBadge value={result.created} tone="bg-green-500" />
+                  <CountBadge count={result.created} toneClassName="bg-green-500 text-white" />
                 </span>
                 <span className="flex items-center gap-1.5">
                   {t('batchResultSkipped')}
-                  <CountBadge value={result.skipped} tone="bg-gray-500" />
+                  <CountBadge count={result.skipped} toneClassName="bg-gray-500 text-white" />
                 </span>
                 <span className="flex items-center gap-1.5">
                   {t('batchResultMissed')}
-                  <CountBadge value={result.missedIds.length} tone="bg-red-500" />
+                  <CountBadge
+                    count={result.missedIds.length}
+                    toneClassName="bg-red-500 text-white"
+                  />
                 </span>
               </div>
               {result.missedIds.length > 0 && (
