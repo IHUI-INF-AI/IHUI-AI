@@ -21,6 +21,20 @@ export type LocaleCode = Locale
 
 export const LOCALE_COOKIE = 'locale'
 
+/**
+ * cookie 来源标记(2026-12-30 根治繁体残留):只有带来源标记的 cookie 才可信。
+ * - user:用户明确在语言菜单选择过,长期按该语言渲染;
+ * - system:当前是跟随系统得到的渲染缓存,下次 SSR 仍按请求头 Accept-Language 现算;
+ * - 缺省/非法(旧版本遗留、共享浏览器测试残留):一律不信任,按浏览器/请求语言重新解析。
+ */
+export const LOCALE_SOURCE_COOKIE = 'locale_source'
+
+export type LocaleSource = 'user' | 'system'
+
+export function isLocaleSource(value: unknown): value is LocaleSource {
+  return value === 'user' || value === 'system'
+}
+
 export { UI_LOCALES as SUPPORTED_LOCALES } from '@ihui/types'
 
 export { DEFAULT_LOCALE }
@@ -33,10 +47,12 @@ export function isSupportedLocale(value: unknown): value is LocaleCode {
 /**
  * 写 cookie:`path=/` 全站可读,`max-age=1 年` 与 localStorage 偏好同寿命,
  * `samesite=lax` 跟随本站会话 cookie 口径(跨站子请求不带,避免偏好被第三方页读出)。
+ * source 标记必须与 locale 同写,否则 SSR 会把缓存当用户显式选择。
  */
-export function writeLocaleCookie(locale: LocaleCode): void {
+export function writeLocaleCookie(locale: LocaleCode, source: LocaleSource = 'user'): void {
   if (typeof document === 'undefined') return
   document.cookie = `${LOCALE_COOKIE}=${locale};path=/;max-age=31536000;samesite=lax`
+  document.cookie = `${LOCALE_SOURCE_COOKIE}=${source};path=/;max-age=31536000;samesite=lax`
 }
 
 /** 读 SSR 侧可见的语言 cookie(无 cookie / 服务端渲染返回 undefined) */

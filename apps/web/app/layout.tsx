@@ -6,9 +6,11 @@ import type { Metadata, Viewport } from 'next'
 import { Suspense } from 'react'
 import Script from 'next/script'
 import { cookies, headers } from 'next/headers'
+import { resolveLocaleFromTags } from '@ihui/types'
 import {
   DEFAULT_LOCALE,
   LOCALE_COOKIE,
+  LOCALE_SOURCE_COOKIE,
   isSupportedLocale,
   type LocaleCode,
 } from '@/lib/locale-cookie'
@@ -289,6 +291,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const isStaticExport = process.env.EXPORT_STATIC === 'true' || process.env.GITHUB_PAGES === 'true'
   const cookieStore = isStaticExport ? null : await cookies()
   const cookieLocale = cookieStore?.get(LOCALE_COOKIE)?.value
+  const cookieLocaleSource = cookieStore?.get(LOCALE_SOURCE_COOKIE)?.value
   // 2026-12-27 侧栏折叠根治(服务端首屏):折叠偏好除 localStorage 外同步写入同名 cookie,
   // 这里在服务端读出后传给 GlobalShell → Sidebar 作为 useState 初值,SSR HTML 直接按折叠态输出
   // (首字节即折叠,不再依赖水合前 CSS 模拟);无 cookie 的旧用户由内联脚本迁移 + 兜底样式兜住首访。
@@ -299,11 +302,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const pathHeaders = isStaticExport ? null : await headers()
   const requestPathname = pathHeaders?.get('x-pathname') ?? ''
   const isEnRoute = requestPathname === '/en' || requestPathname.startsWith('/en/')
+  // 2026-12-30 根治繁体残留:
+  // - 只有「用户明确选择」且带 locale_source=user 的 cookie 才可作为显式偏好;
+  // - 旧版遗留 cookie(无来源标记)与 system 缓存一律不信任,每次按 Accept-Language 现算;
+  // - 与客户端 detectSystemLocale 共用 resolveLocaleFromTags,服务端首屏与客户端首帧口径一致。
+  const acceptLanguage = pathHeaders?.get('accept-language') ?? ''
+  const acceptLocales = acceptLanguage
+    .split(',')
+    .map((part) => part.trim().split(';')[0])
+    .filter((part): part is string => Boolean(part))
   const locale: LocaleCode = isEnRoute
     ? 'en'
-    : isSupportedLocale(cookieLocale)
+    : cookieLocaleSource === 'user' && isSupportedLocale(cookieLocale)
       ? cookieLocale
-      : DEFAULT_LOCALE
+      : acceptLocales.length > 0
+        ? resolveLocaleFromTags(acceptLocales)
+        : DEFAULT_LOCALE
   // 2026-12-14 全路由首屏词库瘦身：首页维持 pickHomeMessages（以 shared 为底、web 只覆盖壳），
   // 非首页按 route-ns-map 精确切片（命中则只带本页需要的命名空间，切页时客户端补全整本）；
   // 未命中的路由回退全量，保证零回归。实测 /vip/details 词库 ~1.07MB → ~0.4MB。

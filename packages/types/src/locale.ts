@@ -46,3 +46,53 @@ export const LOCALE_BADGES: Record<Locale, string> = {
 export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (SUPPORTED_LOCALES as readonly string[]).includes(value)
 }
+
+/** 语言偏好中的「跟随系统」哨兵值(2026-12-30 立) */
+export const SYSTEM_LOCALE = 'system' as const
+
+/** 用户语言偏好:明确指定某语言,或跟随系统 */
+export type LocalePreference = Locale | typeof SYSTEM_LOCALE
+
+export function isLocalePreference(value: unknown): value is LocalePreference {
+  return value === SYSTEM_LOCALE || isLocale(value)
+}
+
+/**
+ * 单个语言标签匹配(内部):只认受支持语言,无法识别时返回 null 由调用方决定回落。
+ * 规则与 RN 既有口径保持一致,Web / RN / 小程序共用这一份,不再各写一套。
+ */
+function matchLocaleTag(raw: unknown): Locale | null {
+  const tag = typeof raw === 'string' ? raw.replace(/_/g, '-').toLowerCase() : ''
+  if (!tag) return null
+  if (tag.startsWith('zh')) {
+    // 繁体三地 + Hant 脚本都归 zh-TW;其余中文(含 zh、zh-CN、zh-Hans)归简体
+    const traditional =
+      /(?:^|-)tw(?:-|$)/.test(tag) ||
+      /(?:^|-)hk(?:-|$)/.test(tag) ||
+      /(?:^|-)mo(?:-|$)/.test(tag) ||
+      tag.includes('hant')
+    return traditional ? 'zh-TW' : 'zh-CN'
+  }
+  if (tag.startsWith('ja')) return 'ja'
+  if (tag.startsWith('ko')) return 'ko'
+  if (tag.startsWith('en')) return 'en'
+  return null
+}
+
+/** 设备/App/浏览器语言标签 → 受支持 Locale(无法识别回落默认中文) */
+export function resolveLocaleTag(raw: unknown): Locale {
+  return matchLocaleTag(raw) ?? DEFAULT_LOCALE
+}
+
+/**
+ * 多语言候选列表 → 受支持 Locale:按顺序取第一个可识别的,
+ * 跳过不支持的语言(例如系统列表为 fr-FR,en-US 时取 en 而非直接回落中文)。
+ */
+export function resolveLocaleFromTags(tags: readonly unknown[] | string | undefined): Locale {
+  const list = typeof tags === 'string' ? [tags] : (tags ?? [])
+  for (const raw of list) {
+    const hit = matchLocaleTag(raw)
+    if (hit) return hit
+  }
+  return DEFAULT_LOCALE
+}

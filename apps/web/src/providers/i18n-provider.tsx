@@ -134,6 +134,8 @@ export function I18nProvider({
   messagesComplete?: boolean
 }) {
   const locale = useLanguageStore((s) => s.locale)
+  const preference = useLanguageStore((s) => s.preference)
+  const syncSystemLocale = useLanguageStore((s) => s.syncSystemLocale)
   const setInitialized = useLanguageStore((s) => s.setInitialized)
   // 提前取(原在下方 <title> 覆写段声明):<html lang> 同步 effect 也要判 /en 路由
   const pathname = usePathname()
@@ -142,6 +144,16 @@ export function I18nProvider({
   useEffect(() => {
     setInitialized(true)
   }, [setInitialized])
+
+  // 「跟随系统语言」:浏览器/系统语言变化时重新解析。只在用户偏好为 system 时生效;
+  // 若用户已明确选了某种语言,系统语言变化不得覆盖其选择。
+  useEffect(() => {
+    if (preference !== 'system' || typeof window === 'undefined') return
+    syncSystemLocale()
+    const onChange = () => syncSystemLocale()
+    window.addEventListener('languagechange', onChange)
+    return () => window.removeEventListener('languagechange', onChange)
+  }, [preference, syncSystemLocale])
 
   // 语言切换后同步 <html lang>:app/layout.tsx:219 服务端恒写 'zh-CN'(语言已改为客户端驱动),
   // 而 `document.documentElement.lang` 是 5+ 处取词口径的真值源(number-format.ts:23 与
@@ -153,8 +165,10 @@ export function I18nProvider({
     document.documentElement.lang = isEnRoute ? 'en' : locale
     // 同步补写 cookie:用户清过 cookie 但留着 localStorage 偏好时,只改 DOM 会让下一次
     // SSR 又退回 zh-CN(闪烁一次)。每次挂载都把 store 真值镜像回去,SSR 与客户端才收敛。
-    writeLocaleCookie(locale)
-  }, [locale, pathname])
+    // 2026-12-30:必须带上来源标记(system 仅作渲染缓存、user 才是用户明确选择),
+    // 否则旧版残留 / 跟随系统缓存会被服务端当成永久显式偏好。
+    writeLocaleCookie(locale, preference === 'system' ? 'system' : 'user')
+  }, [locale, pathname, preference])
 
   // 2026-09-06 产品名本地化(用户决策:中文→智汇AI,其他→IHUI AI)。
   // 仅桌面端(Tauri)同步窗口标题与 document.title;web 端 SEO 标题由 Next metadata 管理,不动。
