@@ -38,6 +38,24 @@ test('RN 画布预览 toneHex 只传中性 tertiary,不得传 primary/secondary'
   assert.doesNotMatch(card, /toneHex=\{\s*tk\.text\.(?:primary|secondary)\b/)
 })
 
+test('画布视觉红线已接入推送中继和全部旁路入库通道,绕开 pre-commit 也拦得住', () => {
+  const push = read('scripts/lib/push-gate-check.mjs')
+  assert.match(push, /import \{ checkCanvasRange \} from '\.\.\/check-canvas-visual-language\.mjs'/)
+  assert.match(push, /无限画布视觉语言红线/)
+  assert.match(push, /checkCanvasRange\(\{/)
+  const land = read('scripts/land-file.mjs')
+  assert.match(land, /check-canvas-visual-language\.mjs', '--staged'/)
+  const osl = read('scripts/object-space-land.mjs')
+  assert.match(osl, /function runCanvasVisualLanguageGate/)
+  assert.match(osl, /check-canvas-visual-language\.mjs/)
+  assert.match(osl, /runCanvasVisualLanguageGate\(\{/)
+  const gate = read('scripts/check-canvas-visual-language.mjs')
+  assert.match(gate, /export function checkCanvasRange/)
+  for (const file of ['scripts/lib/pre-commit-hook.js', 'scripts/land-file.mjs', 'scripts/object-space-land.mjs', 'scripts/lib/push-gate-check.mjs']) {
+    assert.doesNotMatch(read(file), /(?:SKIP|BYPASS)[A-Z_]*(?:CANVAS|VISUAL)|(?:CANVAS|VISUAL)[A-Z_]*(?:SKIP|BYPASS)/i, `${file} 不得为画布视觉守门留跳过变量`)
+  }
+})
+
 test('画布全部生产组件不使用 Tailwind 彩色名调色板,守门覆盖全画布目录', () => {
   const gate = read('scripts/check-canvas-visual-language.mjs')
   assert.match(gate, /export function isWebCanvasUiFile/)

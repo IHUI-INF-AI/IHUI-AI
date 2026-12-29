@@ -3589,6 +3589,46 @@ function runMarketingVisualLanguageGate({ root, tree, base, paths }) {
   }
 }
 
+/**
+ * 无限画布视觉语言涉事判据(2026-12-29 李总定规,门体 `--rev <tree> --base <head> --only <清单> --root <root>`)。
+ * 旁路入库通道(commit-tree + CAS)不跑 pre-commit 与 pre-push 钩子,必须在造树处硬拦。
+ * 不设任何跳过变量;整份声明清单交门体自己的射程过滤,不在本器复刻第二份射程表。
+ */
+function runCanvasVisualLanguageGate({ root, tree, base, paths }) {
+  const gate = join(dirname(fileURLToPath(import.meta.url)), 'check-canvas-visual-language.mjs')
+  try {
+    const out = execFileSync(
+      process.execPath,
+      [gate, '--rev', tree, '--base', base, '--only', paths.join(';'), '--root', root],
+      {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: Number(process.env.IHUI_LAND_CANVAS_VISUAL_TIMEOUT_MS || 120000),
+        maxBuffer: 64 << 20,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+    return { pass: true, out: String(out) }
+  } catch (e) {
+    const rc = e.status ?? 9
+    const killed =
+      e.status === undefined && e.signal ? ` | 孩子被 ${e.signal} 掐死 ⇒ 预检没跑完,这不是判定` : ''
+    const out = String((e.stdout ?? '') + (e.stderr ?? ''))
+    if (rc === 1)
+      return {
+        pass: false,
+        why: '无限画布视觉语言涉事判据判红(新增了彩色名调色板/彩色硬编码/装饰性黑填充),拒绝落盘',
+        out,
+      }
+    return {
+      pass: false,
+      undetermined: true,
+      why: `无限画布视觉语言涉事判据未判定(rc=${rc})${killed},拒绝落盘`,
+      out,
+    }
+  }
+}
+
 async function main() {
   const parsed = parseArgs()
   if (parsed.error) {
@@ -3645,6 +3685,7 @@ async function main() {
   let danglingGate = null
   let warmBorderGate = null
   let marketingVisualGate = null
+  let canvasVisualGate = null
 
   const head0 = git(['rev-parse', 'HEAD'], { root })
   const base = new Map(paths.map((p) => [p, headBlobOf(baseRef, p, { root })]))
@@ -4186,6 +4227,17 @@ async function main() {
           marketingVisualGate = r
           if (!r.pass) return r.why
         }
+        // 无限画布视觉语言红线(2026-12-29 李总定规):不设跳过变量,commit-tree 通道同样硬拦。
+        {
+          const r = runCanvasVisualLanguageGate({
+            root,
+            tree,
+            base: head,
+            paths: entries.map((e) => e.path),
+          })
+          canvasVisualGate = r
+          if (!r.pass) return r.why
+        }
         gatesPassedOnce = true
         return ''
       },
@@ -4229,6 +4281,18 @@ async function main() {
             '本门不设跳过变量,视觉风格方向调整须先获李总明确同意并改规则。',
         )
         process.exit(marketingVisualGate.undetermined ? 2 : 1)
+      }
+      if (canvasVisualGate && !canvasVisualGate.pass) {
+        console.error(`❌ ${canvasVisualGate.why}(未创建任何 commit、HEAD 与主索引均未动):`)
+        for (const line of String(canvasVisualGate.out ?? '')
+          .split('\n')
+          .slice(-16))
+          if (line.trim()) console.error(`   ${line.slice(0, 240)}`)
+        console.error(
+          '   出路:把新增的彩色名调色板/彩色硬编码/装饰性 foreground 填充改回全局语义令牌或全局 CSS 变量后重落;' +
+            '本门不设跳过变量(规范 docs/UI_GUIDELINES.md §14.1)。',
+        )
+        process.exit(canvasVisualGate.undetermined ? 2 : 1)
       }
       console.error(`❌ 悬空相对引用预检不通过,拒绝落地(未创建任何 commit、HEAD 与主索引均未动):`)
       for (const m of importGaps.missing) {
