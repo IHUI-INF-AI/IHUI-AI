@@ -146,12 +146,12 @@ vi.mock('../src/db/index.js', () => {
       insert: () => ({
         values: (value: Record<string, unknown>) => {
           state.inserts.push(value)
-          const row: ModelRow = {
+          const row = {
             id: rows().length + 100,
             isBuiltin: false,
             status: value.enabled ? 1 : 0,
             ...(value as unknown as Partial<ModelRow>),
-          }
+          } as ModelRow
           rows().push(row)
           return { returning: async () => [row] }
         },
