@@ -64,7 +64,7 @@ describe('agentLoop.run 演示路径 · 只登记不执行', () => {
       },
     })
 
-    const task = takeTask(await agentLoop.run({ goal: 'g-demo', tools: ['probe_demo_leg'] }))
+    const task = takeTask(await agentLoop.run({ goal: 'g-demo', userId: 'test-user', tools: ['probe_demo_leg'] }))
 
     // LLM 只回内容、未发 tool_call ⇒ 探针从不执行，副作用集合恒空。
     expect(seen).toEqual([])
@@ -96,7 +96,7 @@ describe('agentLoop.run 演示路径 · 只登记不执行', () => {
   it('③ tools=[write_file] → LLM 未发 tool_call 时不触碰 fsBridge.write', async () => {
     const writeSpy = vi.spyOn(fsBridge, 'write')
 
-    const task = takeTask(await agentLoop.run({ goal: 'g-write', tools: ['write_file'] }))
+    const task = takeTask(await agentLoop.run({ goal: 'g-write', userId: 'test-user', tools: ['write_file'] }))
 
     expect(writeSpy).not.toHaveBeenCalled()
     expect(task.steps.filter((s) => s.type === 'tool_call' || s.type === 'tool_result')).toEqual([])
@@ -105,7 +105,7 @@ describe('agentLoop.run 演示路径 · 只登记不执行', () => {
   })
 
   it('④ 反向对照:未注册的工具名不产生任何 tool_* 轨迹', async () => {
-    const task = takeTask(await agentLoop.run({ goal: 'g-unknown', tools: ['no_such_tool'] }))
+    const task = takeTask(await agentLoop.run({ goal: 'g-unknown', userId: 'test-user', tools: ['no_such_tool'] }))
 
     expect(task.steps.filter((s) => s.type === 'tool_call' || s.type === 'tool_result')).toEqual([])
     expect(task.status).toBe('completed')

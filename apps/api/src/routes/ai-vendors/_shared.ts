@@ -1208,8 +1208,8 @@ export async function pollVolcengineTask(
   reqKey: string,
   taskId: string,
   reply: FastifyReply,
-  maxPolls = VOLCENGINE_POLL_MAX_POLLS,
-  intervalMs = VOLCENGINE_POLL_LIMITS.intervalMs,
+  maxPolls: number = VOLCENGINE_POLL_MAX_POLLS,
+  intervalMs: number = VOLCENGINE_POLL_LIMITS.intervalMs,
 ): Promise<Record<string, unknown> | null> {
   const pollParams = { Action: 'CVSync2AsyncGetResult', Version: '2022-08-31' }
   const pollBody = { req_key: reqKey, task_id: taskId }

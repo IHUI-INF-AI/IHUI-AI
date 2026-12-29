@@ -148,9 +148,10 @@ describe('F-639 ③:单批失败被抛出并带批次/已写入行数', () => {
     const err = await broadcastNotification(INPUT).catch((e: unknown) => e as Error)
 
     expect(err).toBeInstanceOf(Error)
-    expect(err.message).toContain('第 2 批')
-    expect(err.message).toContain('已写入 500/1203 行')
-    expect(err.message).toContain('insert batch #2 failed')
+    const message = (err as Error).message
+    expect(message).toContain('第 2 批')
+    expect(message).toContain('已写入 500/1203 行')
+    expect(message).toContain('insert batch #2 failed')
     // 只尝试了两批:首批已真落库,失败批之后的行没有被当成成功
     expect(H.insertCalls).toBe(2)
     expect(H.insertBatches.map((b) => b.length)).toEqual([500, 500])
