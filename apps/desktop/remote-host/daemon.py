@@ -9,14 +9,20 @@ from __future__ import annotations
 import ctypes
 import json
 import os
+import queue
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 import cred_store
+try:
+    import heartbeat_bus
+except Exception:  # noqa: BLE001 - 共享内存不可用时回落到旧心跳文件
+    heartbeat_bus = None
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -32,6 +38,13 @@ ERR_FILE = LOG_DIR / "remote-host.err.log"
 KEEP_FILE = LOG_DIR / "remote-host.daemon.log"
 MUTEX_NAME = "IHUI-RemoteHost-Daemon"
 REFRESH_AHEAD_MS = 7 * 24 * 60 * 60 * 1000
+# 2026-12-29 生产复盘：部署构建/内存抖动期间整机调度可能连续停顿几十秒。
+# 旧阈值（启动宽限 120s / 心跳 25s 未更新就杀）会在每次系统卡顿时把仍存活的
+# 被控端强杀重启，09:47–10:56 形成重启循环。现在给足冷启动窗口，并用单调时钟
+# 观察“心跳文件有没有发生更新”，避免系统时间跳变或看护自身被饿住时误杀。
+STARTUP_GRACE_SEC = 240.0
+HEARTBEAT_STALE_SEC = 90.0
+DAEMON_STARVE_RESET_SEC = 5.0
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -39,13 +52,50 @@ def now_text() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
+_LOG_QUEUE: queue.Queue = queue.Queue(maxsize=1024)
+_LOG_WRITER_LOCK = threading.Lock()
+_LOG_WRITER_STARTED = False
+
+
+def _ensure_log_writer() -> None:
+    global _LOG_WRITER_STARTED
+    if _LOG_WRITER_STARTED:
+        return
+    with _LOG_WRITER_LOCK:
+        if _LOG_WRITER_STARTED:
+            return
+        _LOG_WRITER_STARTED = True
+
+        def _drain() -> None:
+            while True:
+                ts, message = _LOG_QUEUE.get()
+                try:
+                    LOG_DIR.mkdir(parents=True, exist_ok=True)
+                    with open(KEEP_FILE, "a", encoding="utf-8") as fh:
+                        fh.write(f"{ts} [daemon] {message}\n")
+                except OSError:
+                    pass
+                finally:
+                    _LOG_QUEUE.task_done()
+
+        threading.Thread(target=_drain, name="ihui-daemon-log", daemon=True).start()
+
+
 def keep_log(message: str) -> None:
+    """日志入有界异步队列，磁盘 I/O 卡死绝不阻塞守护主循环/心跳看护。"""
+    _ensure_log_writer()
     try:
-        LOG_DIR.mkdir(parents=True, exist_ok=True)
-        with open(KEEP_FILE, "a", encoding="utf-8") as fh:
-            fh.write(f"{now_text()} [daemon] {message}\n")
-    except OSError:
+        _LOG_QUEUE.put_nowait((now_text(), str(message)))
+    except queue.Full:
         pass
+
+
+def flush_daemon_log(timeout: float = 0.5) -> None:
+    deadline = time.monotonic() + max(0.0, timeout)
+    while time.monotonic() < deadline:
+        if getattr(_LOG_QUEUE, "unfinished_tasks", 0) <= 0:
+            break
+        time.sleep(0.02)
 
 
 def read_cred() -> dict | None:
@@ -128,7 +178,16 @@ def write_pid_file() -> None:
         pass
 
 
-def kill_orphan_hosts() -> None:
+def kill_orphan_hosts(
+    exclude_pids: set[int] | None = None,
+    active_host: dict[str, int] | None = None,
+) -> None:
+    """后台清理遗留被控端；绝不在启动主链路同步等待，避免进程枚举/等待卡死拖住拉起。
+
+    进程枚举本身可能被系统满负载拖住数分钟，期间被控端可能已经崩溃重启过；
+    因此每次准备结束前都复查“当前在管 pid”，绝不误杀新拉起的被控端。
+    """
+    excluded = exclude_pids or set()
     try:
         if str(VENV_SITE) not in sys.path:
             sys.path.insert(0, str(VENV_SITE))
@@ -137,13 +196,16 @@ def kill_orphan_hosts() -> None:
         me = os.getpid()
         for proc in psutil.process_iter(["pid", "name", "cmdline"]):
             try:
-                if proc.info["pid"] == me:
+                pid = proc.info["pid"]
+                if pid == me or pid in excluded or pid == int((active_host or {}).get("pid") or 0):
                     continue
                 name = (proc.info.get("name") or "").lower()
                 if name not in ("pythonw.exe", "python.exe"):
                     continue
                 cmd = " ".join(proc.info.get("cmdline") or [])
                 if str(HOST_PY) in cmd:
+                    if pid == int((active_host or {}).get("pid") or 0):
+                        continue
                     proc.terminate()
                     try:
                         proc.wait(timeout=3)
@@ -242,21 +304,38 @@ def run_daemon() -> int:
 
     write_pid_file()
     keep_log(f"守护启动 pid={os.getpid()}")
-    kill_orphan_hosts()
+    # 2026-12-29 生产实修：曾出现新守护启动后卡在 kill_orphan_hosts 的进程枚举/等待里，
+    # 90 秒都没拉起被控端。清理改为拉起被控端后的后台线程，且排除新 pid，永不阻塞主链路。
     cred = ensure_token_fresh(cred)
     backoff = 3
     heartbeat_file = STATE_DIR / "remote-host.heartbeat"
+    hb_map = None
+    if heartbeat_bus is not None:
+        try:
+            hb_map = heartbeat_bus.open_map()
+        except Exception:  # noqa: BLE001
+            hb_map = None
+    cleanup_started = False
+    active_host = {"pid": 0}
     while True:
         started_at = time.time()
+        started_mono = time.monotonic()
         proc = None
         try:
             rotate_log_if_needed()
             cmd, env = build_host_command(cred)
             LOG_DIR.mkdir(parents=True, exist_ok=True)
-            try:
-                heartbeat_file.unlink()
-            except OSError:
-                pass
+            if hb_map is None:
+                try:
+                    heartbeat_file.unlink()
+                except OSError:
+                    pass
+            hb_baseline = b""
+            if hb_map is not None:
+                try:
+                    hb_baseline = heartbeat_bus.read_tick(hb_map)
+                except Exception:  # noqa: BLE001
+                    hb_baseline = b""
             with open(LOG_FILE, "a", encoding="utf-8", errors="ignore") as out_fh, open(
                 ERR_FILE, "a", encoding="utf-8", errors="ignore"
             ) as err_fh:
@@ -270,10 +349,25 @@ def run_daemon() -> int:
                     creationflags=CREATE_NO_WINDOW,
                 )
                 keep_log(f"启动被控端 pid={proc.pid} deviceId={(os.environ.get('COMPUTERNAME', 'windows').lower())}-desktop")
-                # 2026-12-29 实修：不再无限期阻塞在 proc.wait()。旧实现遇到被控端
-                # 卡死在 DXGI 原生调用/僵尸进程时，四分钟都感知不到退出，控制端只能干等。
-                # 现在每秒检查独立心跳文件（主事件循环每秒续写），25 秒没更新直接硬杀重启。
+                active_host["pid"] = proc.pid
+                if not cleanup_started:
+                    cleanup_started = True
+                    threading.Thread(
+                        target=kill_orphan_hosts,
+                        kwargs={
+                            "exclude_pids": {os.getpid()},
+                            "active_host": active_host,
+                        },
+                        name="orphan-host-cleanup",
+                        daemon=True,
+                    ).start()
+                # 2026-12-29 实修：每秒检查独立心跳文件（serve_forever 的常驻协程每 0.5 秒续写）。
+                # 用单调时钟只认“mtime 是否真的变化过”，系统时间跳变不误杀；看护自身被整机
+                # 卡顿饿住超过 5 秒时重置一次宽限，避免系统刚恢复就把健康被控端强杀。
                 last_check = 0.0
+                last_tick = started_mono
+                hb_seen_mtime = 0.0
+                hb_changed_mono = started_mono
                 code = None
                 while True:
                     rc = proc.poll()
@@ -283,16 +377,34 @@ def run_daemon() -> int:
                     now_mono = time.monotonic()
                     if now_mono - last_check >= 1.0:
                         last_check = now_mono
-                        try:
-                            hb_mtime = heartbeat_file.stat().st_mtime
-                        except OSError:
-                            hb_mtime = 0.0
-                        hb_age = (time.time() - hb_mtime) if hb_mtime > 0 else (time.time() - started_at)
-                        # 启动宽限 120 秒：主连接冷启动/隧道抖动时可能 20-40 秒才拿到 host_ready，
-                        # 主循环心跳任务在握手完成后才开始写；这段窗口内不能按“卡死”误杀新进程。
-                        if time.time() - started_at > 120.0 and hb_age > 25.0:
+                        tick_gap = now_mono - last_tick
+                        last_tick = now_mono
+                        if tick_gap > DAEMON_STARVE_RESET_SEC:
+                            hb_changed_mono = now_mono
+                        if hb_map is not None:
+                            try:
+                                current_tick = heartbeat_bus.read_tick(hb_map)
+                            except Exception:  # noqa: BLE001
+                                current_tick = b""
+                            if current_tick and current_tick != hb_baseline:
+                                hb_baseline = current_tick
+                                hb_changed_mono = now_mono
+                        else:
+                            try:
+                                hb_mtime = heartbeat_file.stat().st_mtime
+                            except OSError:
+                                hb_mtime = 0.0
+                            if hb_mtime > 0 and hb_mtime != hb_seen_mtime:
+                                hb_seen_mtime = hb_mtime
+                                hb_changed_mono = now_mono
+                        hb_age = now_mono - hb_changed_mono
+                        run_for = now_mono - started_mono
+                        # 启动宽限 240 秒：部署构建/满负载冷启动时可能很久才拿到 host_ready；
+                        # 超过宽限后仍连续 90 秒没有心跳更新才判定真卡死，硬杀重启。
+                        if run_for > STARTUP_GRACE_SEC and hb_age > HEARTBEAT_STALE_SEC:
                             keep_log(
-                                f"被控端 pid={proc.pid} 心跳文件已 {int(hb_age)} 秒未更新（主循环卡死），强制结束并重启"
+                                f"被控端 pid={proc.pid} 心跳已 {int(hb_age)} 秒未更新"
+                                f"（已运行 {int(run_for)} 秒，判定主循环卡死），强制结束并重启"
                             )
                             try:
                                 proc.kill()
@@ -306,6 +418,7 @@ def run_daemon() -> int:
                             break
                     time.sleep(0.5)
             keep_log(f"被控端退出 code={code}，准备重启")
+            active_host["pid"] = 0
             if cred and cred.get("hostTokenMode") and code in (1, 2, 3):
                 prev_token = cred.get("hostToken")
                 fresh = ensure_token_fresh(cred, force=(code == 3))
@@ -336,6 +449,7 @@ def main() -> int:
     mutex = kernel32.CreateMutexW(None, False, MUTEX_NAME)
     if not mutex:
         keep_log("创建单实例互斥量失败")
+        flush_daemon_log(0.5)
         return 2
     if kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
         kernel32.CloseHandle(mutex)
@@ -343,6 +457,7 @@ def main() -> int:
     try:
         return run_daemon()
     finally:
+        flush_daemon_log(0.5)
         kernel32.CloseHandle(mutex)
 
 

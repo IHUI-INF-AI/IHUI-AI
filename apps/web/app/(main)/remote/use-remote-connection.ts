@@ -124,6 +124,21 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
         ws = new WebSocket(url)
       } catch {
         wsRef.current = null
+        if (connectModeRef.current === 'pair') {
+          // 协助码首次建连时浏览器若瞬时抛错（网络切换等），同样走退避自愈，
+          // 不能停在 error 态让连接码模式的巡检停止重试。
+          if (!reconnectTimerRef.current) {
+            const attempt = retryCountRef.current
+            retryCountRef.current = attempt + 1
+            setPhase('waiting')
+            setMessage(tr('reconnectInProgress'))
+            reconnectTimerRef.current = window.setTimeout(() => {
+              reconnectTimerRef.current = 0
+              void connectRef.current()
+            }, remoteReconnectDelay(attempt))
+          }
+          return
+        }
         setPhase('error')
         setMessage(failHint)
         return
@@ -219,14 +234,15 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
         // 不能把用户停在一个不会再动的「连接异常」上（2026-12-29 连接码模式补齐）。
         if (manualCloseRef.current) return
         const mode = connectModeRef.current
+        let pairRetryHint = ''
         if (mode === 'pair' && e.code === 4003) {
           // 服务端兑换即删，被控端重启/API 蓝绿切流后重新登记同码需要几秒；
           // 首次打开/刷新撞上切流也会先吃 4003。宽限期内继续自动重试，不能立刻判过期。
           if (!pairInvalidSinceRef.current) pairInvalidSinceRef.current = Date.now()
           if (Date.now() - pairInvalidSinceRef.current >= REMOTE_PAIR_INVALID_GRACE_MS) {
-            setPhase('error')
-            setMessage(tr('pairInvalidExpired'))
-            return
+            // 2026-12-29 实修：超过宽限也不能停！被控端重启/长时间部署后同码会重新登记，
+            // 页面只要没手动断开就保持 waiting 继续无限重试；仅提示连接码可能已更新。
+            pairRetryHint = tr('pairInvalidExpired')
           }
         }
         if (!reconnectTimerRef.current) {
@@ -234,7 +250,7 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
           retryCountRef.current = attempt + 1
           const delay = remoteReconnectDelay(attempt)
           setPhase('waiting')
-          setMessage(tr('reconnectInProgress'))
+          setMessage(pairRetryHint || tr('reconnectInProgress'))
           reconnectTimerRef.current = window.setTimeout(() => {
             reconnectTimerRef.current = 0
             void connectRef.current()
@@ -302,6 +318,9 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
       connectSeqRef.current += 1
       const code = normalizeRemotePairCode(raw)
       if (!isValidRemotePairCode(code)) {
+        lastPairCodeRef.current = ''
+        pairEstablishedRef.current = false
+        pairInvalidSinceRef.current = 0
         setPhase('error')
         setMessage(tr('pairFormatInvalid'))
         return

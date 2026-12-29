@@ -43,6 +43,10 @@ import uuid
 from ctypes import wintypes
 import power as power_mod
 import cred_store
+try:
+    import heartbeat_bus
+except Exception:  # noqa: BLE001 - 共享内存不可用时回落到旧心跳文件
+    heartbeat_bus = None
 from fractions import Fraction
 
 # 待机常驻期间不加载视频/图像大库（numpy、PyAV、DXCam、aiortc、soundcard 合计约 75MB），
@@ -68,8 +72,14 @@ def load_media_modules() -> bool:
         if _MEDIA_LOADED:
             return True
         import av as _av
-        import dxcam as _dxcam
         import numpy as _np
+
+        # dxcam 需要 COM/桌面会话：锁屏或非交互会话下 import 本身就可能抛 COMError；
+        # DXGI 主抓屏与 GDI 兜底都允许它缺席，只禁用 DXGI 路径，绝不能让采集线程异常退出。
+        try:
+            import dxcam as _dxcam
+        except Exception:  # noqa: BLE001
+            _dxcam = None
 
         # 2026-12-29：cv2 原来在采集线程首帧时才 import，满负载下导入可卡 20 秒+
         # 并拖住首次出帧；这里一并加载（首次仍可能较慢，但不再另起后台预热线程抢 GIL）。
@@ -584,11 +594,128 @@ def list_monitors() -> list[dict]:
 
 _LOOP_HEARTBEAT = {"armed": False, "last": 0.0}
 _LOOP_WATCHDOG_STARTED = False
+_LOOP_HEARTBEAT_INTERVAL_SEC = 0.5
+# 生产 09:47–10:56 部署构建/内存抖动期间，整机调度停顿曾多次超过 15 秒，旧阈值
+# 把仍会恢复的被控端反复杀掉重启，形成重启循环。60 秒足够覆盖整机卡顿，又能在
+# 事件循环真正卡死（Python 层无法自愈）时由进程内看门狗兜底重启。
+_LOOP_WATCHDOG_STALL_SEC = 60.0
 _HEARTBEAT_FILE = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host.heartbeat")
+_HEARTBEAT_MMAP = None
+_HEARTBEAT_MMAP_TRIED = False
+
+
+class _AsyncLogStream:
+    """把 stdout/stderr 写入移到后台线程：磁盘 I/O 被构建/杀毒打满时，
+    事件循环与采集线程的 print 只入有界队列，绝不阻塞或拖死主循环。"""
+
+    _ihui_async_log = True
+
+    def __init__(self, target, name: str):
+        self._target = target
+        self._name = name
+        self.encoding = getattr(target, "encoding", None) or "utf-8"
+        self.errors = getattr(target, "errors", None) or "replace"
+        self._queue: queue.Queue = queue.Queue(maxsize=1024)
+        if target is not None:
+            threading.Thread(target=self._drain, name=f"ihui-{name}-log", daemon=True).start()
+
+    def write(self, text) -> int:
+        data = str(text)
+        if not data:
+            return 0
+        if self._target is None:
+            return len(data)
+        try:
+            self._queue.put_nowait(data)
+        except queue.Full:
+            pass
+        return len(data)
+
+    def flush(self) -> None:
+        return None
+
+    def isatty(self) -> bool:
+        return False
+
+    def writable(self) -> bool:
+        return True
+
+    def fileno(self) -> int:
+        if self._target is None:
+            raise OSError("log stream has no fileno")
+        return self._target.fileno()
+
+    def _drain(self) -> None:
+        target = self._target
+        while True:
+            try:
+                chunk = self._queue.get(timeout=0.5)
+            except queue.Empty:
+                try:
+                    target.flush()
+                except Exception:  # noqa: BLE001
+                    pass
+                continue
+            try:
+                target.write(chunk)
+            except Exception:  # noqa: BLE001
+                pass
+            finally:
+                self._queue.task_done()
+            if self._queue.empty():
+                try:
+                    target.flush()
+                except Exception:  # noqa: BLE001
+                    pass
+
+
+def install_nonblocking_stdio() -> None:
+    """启动最早期安装异步日志包装；重复调用无副作用。"""
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name, None)
+        if stream is not None and getattr(stream, "_ihui_async_log", False):
+            continue
+        setattr(sys, name, _AsyncLogStream(stream, name))
+
+
+def flush_async_stdio(timeout: float = 0.5) -> None:
+    """退出前最多等一小会儿让日志线程落盘；磁盘卡死时绝不无限等。"""
+    deadline = time.monotonic() + max(0.0, timeout)
+    for name in ("stdout", "stderr"):
+        stream = getattr(sys, name, None)
+        q = getattr(stream, "_queue", None)
+        if q is None:
+            continue
+        while time.monotonic() < deadline:
+            if getattr(q, "unfinished_tasks", 0) <= 0:
+                break
+            time.sleep(0.02)
+
+
+def _open_heartbeat_map():
+    global _HEARTBEAT_MMAP, _HEARTBEAT_MMAP_TRIED
+    if _HEARTBEAT_MMAP is not None or _HEARTBEAT_MMAP_TRIED:
+        return _HEARTBEAT_MMAP
+    _HEARTBEAT_MMAP_TRIED = True
+    if heartbeat_bus is None:
+        return None
+    try:
+        _HEARTBEAT_MMAP = heartbeat_bus.open_map()
+    except Exception:  # noqa: BLE001
+        _HEARTBEAT_MMAP = None
+    return _HEARTBEAT_MMAP
 
 
 def touch_loop_heartbeat() -> None:
-    """主事件循环每秒写一次心跳文件（daemon 独立看护：文件停更就硬杀重启）。"""
+    """主事件循环每 0.5 秒更新一次共享内存心跳（不落盘，磁盘打满也不阻塞）。"""
+    mm = _open_heartbeat_map()
+    if mm is not None:
+        try:
+            heartbeat_bus.write_tick(mm, time.monotonic_ns())
+            return
+        except Exception:  # noqa: BLE001
+            pass
+    # 共享内存不可用时的兼容兜底（正常 Windows 路径不会走到这里）
     try:
         os.makedirs(os.path.dirname(_HEARTBEAT_FILE), exist_ok=True)
         with open(_HEARTBEAT_FILE, "w", encoding="utf-8") as fh:
@@ -598,8 +725,9 @@ def touch_loop_heartbeat() -> None:
 
 
 def start_loop_watchdog() -> None:
-    """2026-12-29 实修：进程内第二道保险。主事件循环被任何同步阻塞卡住超过 15 秒时，
-    立即退出等待 daemon 拉起；同时用单调时钟避免系统时间跳变误判。"""
+    """2026-12-29 实修：进程内第二道保险。主事件循环被同步阻塞卡住超过 60 秒时，
+    等 2 秒再确认一次（避免整机卡顿刚恢复、事件循环还没来得及续心跳的瞬间误杀），
+    仍无心跳才退出等待 daemon 拉起；全程用单调时钟避免系统时间跳变误判。"""
     global _LOOP_WATCHDOG_STARTED
     if _LOOP_WATCHDOG_STARTED:
         return
@@ -610,11 +738,19 @@ def start_loop_watchdog() -> None:
             time.sleep(1.0)
             if not _LOOP_HEARTBEAT["armed"]:
                 continue
-            if time.monotonic() - float(_LOOP_HEARTBEAT["last"]) <= 15.0:
+            if time.monotonic() - float(_LOOP_HEARTBEAT["last"]) <= _LOOP_WATCHDOG_STALL_SEC:
+                continue
+            # 整机被构建/换页卡住时看门狗线程和事件循环会一起停顿；醒来后先给
+            # 事件循环一个调度恢复窗口，若它确实只是被系统饿住，会在这里补上心跳。
+            time.sleep(2.0)
+            if time.monotonic() - float(_LOOP_HEARTBEAT["last"]) <= _LOOP_WATCHDOG_STALL_SEC:
                 continue
             try:
-                print("[host] 主循环超过 15 秒无心跳，判定事件循环卡死：立即退出等待守护重启", flush=True)
-                sys.stdout.flush()
+                print(
+                    f"[host] 主循环超过 {int(_LOOP_WATCHDOG_STALL_SEC)} 秒无心跳，判定事件循环卡死：立即退出等待守护重启",
+                    flush=True,
+                )
+                flush_async_stdio(0.3)
             except Exception:  # noqa: BLE001
                 pass
             # 2026-12-29 根因修复：卡死路径绝不调 faulthandler.dump_traceback，也不做
@@ -1175,6 +1311,8 @@ def _get_dxcam_camera(monitor: int):
         cam = _CAPTURE_CAMS.get(monitor)
         if cam is not None and not getattr(cam, "is_released", False):
             return cam
+        if dxcam is None:
+            raise RuntimeError("DXCam 不可用（当前桌面会话不支持 COM/DXGI）")
         try:
             cam = dxcam.create(output_color="RGB", output_idx=monitor)
         except Exception:  # noqa: BLE001 - 显示器序号越界时退回主屏
@@ -1943,6 +2081,15 @@ class Fmp4Pipeline:
         return sink, container, encoder
 
     def _run(self) -> None:
+        try:
+            self._run_inner()
+        except Exception as exc:  # noqa: BLE001 - 与 CapturePipeline 对齐：异常钉日志并复位 running
+            print(f"[host] fMP4 采集线程异常退出：{type(exc).__name__}: {exc}", flush=True)
+            traceback.print_exc(file=sys.stderr)
+        finally:
+            self.running = False
+
+    def _run_inner(self) -> None:
         self.phase = "import"
         load_media_modules()
         self.phase = "capture"
@@ -2557,6 +2704,22 @@ async def serve_forever(
     backoff = [2, 3, 5, 8, 12]
     if not endpoints:
         endpoints = [(tokens.api_base, "")]
+
+    async def loop_heartbeat() -> None:
+        """2026-12-29 实修：心跳协程挂在整个 serve_forever 生命周期上。
+
+        旧实现放在 run() 里，首次连接握手/分流 lane/协助码登记之前、以及断线退避
+        （单轮最多 6s×3 + 12s ≈ 30s）期间都不写心跳，既会被本进程看门狗误杀，也会
+        被守护按心跳文件过期强杀。事件循环活着就必须持续续写，重连中也一样。
+        """
+        while True:
+            _LOOP_HEARTBEAT["last"] = time.monotonic()
+            _LOOP_HEARTBEAT["armed"] = True
+            touch_loop_heartbeat()
+            await asyncio.sleep(_LOOP_HEARTBEAT_INTERVAL_SEC)
+
+    asyncio.create_task(loop_heartbeat(), name="ihui-loop-heartbeat")
+
     attempt = 0
     index = 0
     # 连不上的入口冷却 120 秒不再反复试：避免一个失效的直连入口每次都浪费
@@ -2583,7 +2746,8 @@ async def serve_forever(
         api_base, ws_base = endpoints[index % len(endpoints)]
         started = time.monotonic()
         try:
-            urls = build_urls(ws_base, tokens.ticket(api_base))
+            ticket = await asyncio.to_thread(tokens.ticket, api_base)
+            urls = build_urls(ws_base, ticket)
             await run(urls, fps, bitrate_mbps, lanes, power_caps, power_network)
             print("[host] 服务端正常关闭连接，2 秒后重连", flush=True)
             attempt = 0
@@ -2894,8 +3058,7 @@ async def run(
         # 由守护 1 秒内拉起；协助码沿用，控制端可自动重连。
         print(f"[host] {reason}，立即退出进程等待守护重启", flush=True)
         try:
-            sys.stdout.flush()
-            sys.stderr.flush()
+            flush_async_stdio(0.3)
         except Exception:  # noqa: BLE001
             pass
         os._exit(75)
@@ -2936,7 +3099,7 @@ async def run(
                     return
                 print("[host] 控制端断开后采集线程超过 12 秒未退出，立即退出等待守护重启", flush=True)
                 try:
-                    sys.stdout.flush()
+                    flush_async_stdio(0.3)
                 except Exception:  # noqa: BLE001
                     pass
                 os._exit(75)
@@ -3317,14 +3480,6 @@ async def run(
 
     clipboard_task = asyncio.create_task(clipboard_loop())
 
-    async def loop_heartbeat() -> None:
-        while True:
-            _LOOP_HEARTBEAT["last"] = time.monotonic()
-            _LOOP_HEARTBEAT["armed"] = True
-            touch_loop_heartbeat()
-            await asyncio.sleep(1.0)
-
-    heartbeat_task = asyncio.create_task(loop_heartbeat())
     # 2026-12-29 生产实修：媒体库预热改到主连接已上线、心跳已开始之后的后台线程。
     # 原先在 main() 里同步预热，在满负载生产机上实测 av/dxcam/numpy/cv2 导入耗时
     # 82 秒，期间被控端根本没连上 WS 也没有心跳，守护 120 秒宽限一到就会误杀重启，
@@ -3825,9 +3980,7 @@ async def run(
                 except Exception as exc:  # noqa: BLE001 - 单个事件失败不该断流
                     print(f"[host] 输入注入失败：{exc}", flush=True)
     finally:
-        _LOOP_HEARTBEAT["armed"] = False
         auth_close = getattr(main_ws, "close_code", None)
-        heartbeat_task.cancel()
         pump.cancel()
         control_task.cancel()
         send_watchdog_task.cancel()
@@ -3911,6 +4064,13 @@ def ensure_p2p_firewall() -> None:
 
 
 def main() -> int:
+    # 2026-12-29 生产实修：先把 stdout/stderr 换成有界异步队列，任何线程的
+    # print 都不再同步写磁盘。部署构建把磁盘打满时，旧同步写日志会把主事件
+    # 循环卡在文件写入里几十秒甚至数分钟，心跳/WS 全停，看门狗退出也卡住。
+    install_nonblocking_stdio()
+    # 启动即更新共享内存心跳，便于守护区分“启动很慢但还活着”和“从未启动”；
+    # 真正的事件循环心跳由 serve_forever 的常驻协程按 0.5 秒续写。
+    touch_loop_heartbeat()
     enable_dpi_awareness()
     _vw, _vh, _vx, _vy = virtual_desktop()
     print(f"[host] 虚拟桌面 {_vw}x{_vh} 原点 {_vx},{_vy}（DPI 感知后应为物理分辨率）", flush=True)
