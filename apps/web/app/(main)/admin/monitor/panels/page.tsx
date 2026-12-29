@@ -16,6 +16,7 @@
  * 运行时用户完全不接触外部看板程序。零假数据:所有曲线/数字都来自真实指标。
  */
 import { useTranslations } from 'next-intl'
+import { createPortal } from 'react-dom'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { ArrowLeft, ChevronsLeft, ChevronsRight, RefreshCw } from 'lucide-react'
@@ -237,13 +238,14 @@ export default function MonitorPanelsPage() {
   }, [wallpaperMode])
 
   if (desktopBar) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-card">
+    // 挂到 body 顶层并盖住整个小窗视口，避免外壳顶栏/侧栏在桌面胶囊窗里露出
+    const returnBar = (
+      <div className="fixed inset-0 z-[9999] flex h-screen w-screen items-center justify-center bg-card">
         <Button
           variant="outline"
           size="3xl"
           type="button"
-          className="w-full gap-2 rounded-full border-line-container bg-card px-4 text-sm font-medium text-foreground"
+          className="w-full gap-2 rounded-full border-line-container bg-card px-4 text-body font-medium text-foreground"
           onClick={() => {
             requestReturnToWallboard()
           }}
@@ -253,6 +255,7 @@ export default function MonitorPanelsPage() {
         </Button>
       </div>
     )
+    return typeof document !== 'undefined' ? createPortal(returnBar, document.body) : returnBar
   }
 
   const headerExtra = <MonitorViewSwitch hidePanels={wallpaperMode && view !== 'panels'} />
