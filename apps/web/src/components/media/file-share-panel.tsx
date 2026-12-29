@@ -165,7 +165,6 @@ function FileMembersSection({ fileId }: { fileId: string }) {
           ))}
         </ul>
       )}
-      <FileMembersSection fileId={fileId} />
     </div>
   )
 }
@@ -376,6 +375,7 @@ export function FileSharePanel({ fileId }: { fileId: string }) {
           ))}
         </ul>
       )}
+      <FileMembersSection fileId={fileId} />
     </div>
   )
 }

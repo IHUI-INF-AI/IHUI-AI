@@ -4,8 +4,8 @@
 
 'use client'
 
-import { Button, useTranslations } from 'next-intl'
-import { Textarea } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
+import { Button, Textarea } from '@ihui/ui-react'
 
 import { Tooltip } from '@/components/feedback'
 

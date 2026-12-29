@@ -20,7 +20,7 @@
  *   这种把两种世界糊在一起的话。
  */
 
-import { Button, toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
@@ -30,7 +30,7 @@ import { sag2Search, type Sag2SearchItem } from '@/api/sag2-lexical'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { OPEN_KNOWLEDGE_SEARCH_EVENT } from '@/lib/shortcut-events'
 import { Highlighted } from './highlighted'
-import { TapTarget } from '@ihui/ui-react'
+import { Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { useFocusOnArrival } from '@/hooks/use-focus-on-arrival'
 import { workspacePortalHost } from '@/lib/workspace-fixed-layer'

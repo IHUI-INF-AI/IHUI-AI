@@ -11,12 +11,12 @@
  * 会话条承载，缺的是记忆、沟通偏好、组织架构三枚。这里复用 Web 既有弹层与偏好 hook，
  * 不新建第二套面板；弹层经 portal 挂到 body，菜单收起不会把弹层一起 hidden 掉。
  */
-import { Button, useState } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Brain, Network, SlidersHorizontal } from 'lucide-react'
-import { useWorkspacePortalContainer } from '@ihui/ui-react'
+import { Button, useWorkspacePortalContainer } from '@ihui/ui-react'
 
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
