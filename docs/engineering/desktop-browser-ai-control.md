@@ -1285,3 +1285,32 @@ egister_all() 前过 should_register_system_links() 闸门。
 - 首次隐藏态 `ShowWindow` 已从 889ms 压到 22ms(有状态分支 19ms),首次外链墙钟 287ms、热链 95~110ms(命中延迟 74~91ms);墙钟含 `Start-Process` 拉起第二实例的进程创建/Tauri 单实例转发开销,并非应用内部单一计时,不宣称所有负载下恒定个位数毫秒。
 - 预暖位补位后仍存在极短窗口(补位 `add_child` 进行中),此时新外链可能等待预暖或冷建;本轮只消除了预暖接管导航竞态。
 - 本轮 devx 实测完成;因未重启生产客户端,`1.41.1` 尚未做生产实机读数;`gitee/main` 仍受远端仓库 1024MB 配额限制未同步。
+
+## 外链唤起二十三压(多标签停放 O(1) + 导航/亮窗主线程排序 + 预暖建立中提前亮窗)(2026-12-29)
+
+**问题**:二十二压后热态外链墙钟约 95~110ms,继续用 `IHUI_STARTUP_TRACE=1` 逐毫秒分段发现三处剩余结构性问题:
+- `show_only` 每次切换活动标签都遍历**全部标签**,对每个非活动标签各做一次跨线程 `host.hide()` + `wv.hide()` + `set_tab_memory_low(true)`(低内存档虽已内部去重,前两个隐藏调用没有);标签越多越慢。devx 2→4 标签实测 `newtab-before-show-only → newtab-after-show-only` 从 12ms 涨到 19ms,10+ 标签会继续线性放大。
+- 首次隐藏态外链接管预暖后,导航闭包已排进主线程队列,但 `reveal_main_window` 紧接着就另起后台线程做原生 `ShowWindow`;ShowWindow 引发的主线程消息处理会把排队中的导航闭包挤后约 52ms(22 压 p23-1 分段:`open-link-tab-created` 到 `dock-prewarm-nav-submitted` 间隔 52ms)。
+- 外链进入时若预暖位正好处在 `PREWARM_CREATING`,旧逻辑先 `wait_for_idle_external_prewarm()` 死等最多 1800ms 才亮主窗,用户点击后整段无响应。
+
+**结构性改动(`apps/desktop/src-tauri/src/embedded_browser_dock.rs`)**: 
+- **停放状态复用唯一真相源**:新增 `tab_is_memory_low(id)` 读取既有 `LOW_MEMORY_TABS`(停用隐藏即写入、激活恢复即清除,不新增第二套状态);`show_only` 对已停放的后台标签直接 `continue`,不再重复跨线程 `host.hide()`/`wv.hide()`;活动标签用既有 `host_hwnd_cache()` 原生 `IsWindowVisible` 快读跳过已可见的 `host.show()`/`SetWindowPos`,仅从低内存档恢复时才 `wv.show()`。多标签下由 O(标签数) 跨线程调用降为 O(1)(每轮只处理活动标签 ± 本次状态变化)。
+- **导航先于亮窗的主线程 FIFO 排序**:预暖接管路径不再在 `new_tab` 返回后立刻另起亮窗线程,而是把 `reveal_main_window` 也经 `run_on_main_thread` 投递到主线程队列——导航闭包先入队、亮窗闭包后入队,主线程按 FIFO 先提交导航再触发 `ShowWindow`,导航派发不再被首次显示抢走几十毫秒。
+- **预暖建立中提前亮窗**:`open_link` 进入时若 `PREWARM_STATE != READY`,立即先 `reveal_main_window` 再等待预暖落定;热态 READY 路径仍保持“先排导航、再亮窗”,不增加快路开销。
+- **观测点**:`lib.rs` 在单实例回调与 `open_external_url_when_ready` 入口增加 `startup_trace` 埋点(仅在 `IHUI_STARTUP_TRACE` 环境变量开启时落盘),便于后续继续逐毫秒排查。
+- **已否决并回退的实验**:试过让预暖位真正加载 `about:blank` 并以 `Finished` 作为 READY 来预热渲染进程(担心全新 profile 首次导航慢);devx 实测全新 profile 首条反而从 1041ms 增到 2639ms、热链也退化到 118~395ms,已完整回退并恢复“预暖跳过 about:blank 首航 + 控制器就绪即 READY”的二十二压结论。
+
+**devx 隔离实测(`com.ihui.desktop.devx`,干净 EBWebView + dock-profile + 无 window-state,探针 127.0.0.1:18767,3ms 轮询)**:
+- 5 条连续外链全部命中(无超时、无现场冷建):全新 profile 首条 `p23e-1` 墙钟 **1074ms**(全新 WebView2 profile 首条仍需初始化渲染/缓存,与本次改动无关),后续 `p23e-2..5` 墙钟 **144 / 116 / 109 / 111ms**;对应命中相对发令的内部段:单实例回调 `callback → 探针命中` 约 31~44ms(含主线程调度与页面请求),其余约 68~88ms 为 `Start-Process` 创建第二实例进程/预检开销。
+- 分段验证 O(1) 效果:`newtab-before-show-only → newtab-after-show-only` 在 2→5 标签时稳定 **3~9ms**(含 `IHUI_STARTUP_TRACE` 每次打开/追加文件写盘的观测开销),不再随标签数上涨;导航提交 `open-link-tab-created → dock-prewarm-nav-submitted` 热链 **0~31ms**(多数 0~20ms)。
+- 真实窗口截图:`docs/benchmark-evidence/2026-12/desktop-external-url-show-only-linear-reveal-order23-devx-2026-12-29.png`(顶栏「首页/浏览器」、5 个 `cb-probe` 标签、当前地址 `http://127.0.0.1:18767/probe?tag=p23e-5`、绿色 HIT `p23e-5`,停靠位置正常无漂移)。
+
+**正式版构建与部署**:
+- 正式标识 `com.ihui.desktop`、版本 `1.41.2` 构建成功(`ihui-desktop.exe` 28,859,392 字节,SHA256 `5B150C7078B1287EC85EAFD653E0EA5FD4BAB5E55C16FE1F29D160D167B01A66`,FileVersion/ProductVersion 均 `1.41.2`);部署到 `D:\software\智汇AI\versions\1.41.2\ihui-app.exe`;生产 `state.json` 备份为 `state.json.bak-20261229-before-show23` 后更新为 `current=1.41.2 / previous=1.41.1 / pending=null`(保留原 `fail_count=0` / `last_good_at` / `bad=null`)。
+- **未触碰李总正在使用的正式客户端**:部署时生产 `1.40.9` 实例(PID 49412)仍在运行处理 WorkBuddy 登录授权,全程未停止/重启/转发调用,也未改动其 `%LOCALAPPDATA%\com.ihui.desktop` 数据;新版本已就位,下一次正常启动自动落到 `1.41.2`。
+
+**边界与未宣称项**:
+- 墙钟含 PowerShell `Start-Process` 拉起第二实例的进程创建、预检与 Tauri 单实例转发开销;应用内部从收到 WM_COPYDATA 到探针命中约 31~44ms(含观测埋点写盘)。不宣称全场景恒定个位数毫秒。
+- 全新 WebView2 profile 第一条外链仍约 1.0s(首条渲染/缓存初始化),且预暖补位 `add_child` 进行中的极短窗口仍可能等待/冷建;本轮只压掉多标签停放线性开销、主线程亮窗抢占导航、预暖建立中亮窗等待三处。
+- 试过的 about:blank 渲染预热实验实测负收益已回退,不作为成果。
+- 本轮因未重启生产运行中的客户端,`1.41.2` 尚未做生产实机读数;devx 实测使用独立标识与隔离数据目录。

@@ -24,7 +24,8 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 
 # ── 白名单(与 relay-switch/relay-account-switch 的射程对齐)──
-$script:GuiProviders = @('workbuddy', 'qoder', 'trae', 'trae-solo')
+# WorkBuddy 2026-12-29 起彻底隔离：号池凭据不再写入本机客户端，本协议也不再承接 workbuddy 切换。
+$script:GuiProviders = @('qoder', 'trae', 'trae-solo')
 
 function Parse-RelayUrl([string]$u) {
     if ([string]::IsNullOrWhiteSpace($u)) { return $null }
@@ -43,31 +44,18 @@ function Parse-RelayUrl([string]$u) {
 }
 
 function Get-PoolSnapshotName([string]$provider, [string]$uid) {
-    # workbuddy:pool-snapshot-sync 的固定名(号池派生件,常备常新)
-    if ($provider -eq 'workbuddy') {
-        $safe = $uid -replace '[^A-Za-z0-9-]', '_'
-        return "workbuddy-desktop.pool-$safe.info"
-    }
     # ide 族:capture 约定名 pool-<uid>(relay:ide-switch capture --name pool-<uid>)
     return "pool-$uid"
 }
 
 function Test-SnapshotExists([string]$provider, [string]$name) {
     $home2 = $env:USERPROFILE
-    if ($provider -eq 'workbuddy') {
-        return (Test-Path (Join-Path $home2 ".wb-switch\backups\$name"))
-    }
     return (Test-Path (Join-Path $home2 ".wb-switch\backups\ide\$provider\$name"))
 }
 
 function Invoke-Switch([string]$provider, [string]$snapshot) {
     $pnpm = 'pnpm'
-    if ($provider -eq 'workbuddy') {
-        & $pnpm --dir $RepoRoot relay:switch-oneclick --to $snapshot --apply --close-client --restart-client 2>&1
-    }
-    else {
-        & $pnpm --dir $RepoRoot relay:ide-switch --ide $provider --to $snapshot --apply 2>&1
-    }
+    & $pnpm --dir $RepoRoot relay:ide-switch --ide $provider --to $snapshot --apply 2>&1
     return $LASTEXITCODE
 }
 
@@ -84,6 +72,10 @@ function Main {
     }
     $provider = $parsed['provider']
     $uid = $parsed['uid']
+    if ($provider -eq 'workbuddy') {
+        Show-Result 'WorkBuddy 号池与客户端已隔离' "WorkBuddy 号池不再导出登录态到本机客户端，已禁用「本机切换」。`n`n请直接打开 WorkBuddy 客户端用独立账号登录；号池由服务端独立续期，两端不再共用同一枚刷新票。"
+        return 2
+    }
     if ($script:GuiProviders -notcontains $provider) {
         Show-Result 'ihui-relay' "平台「$provider」没有本机桌面客户端可切换。`n(可切换: $($script:GuiProviders -join ' / '))"
         return 2
@@ -113,10 +105,9 @@ if ($SelfTest) {
     if ($null -ne $p3) { $fail++ }
     $p4 = Parse-RelayUrl 'javascript:alert(1)'
     if ($null -ne $p4) { $fail++ }
-    $n1 = Get-PoolSnapshotName 'workbuddy' 'u-1'
-    if ($n1 -ne 'workbuddy-desktop.pool-u-1.info') { $fail++ }
-    $n2 = Get-PoolSnapshotName 'qoder' 'u-1'
-    if ($n2 -ne 'pool-u-1') { $fail++ }
+    $n1 = Get-PoolSnapshotName 'qoder' 'u-1'
+    if ($n1 -ne 'pool-u-1') { $fail++ }
+    if ($script:GuiProviders -contains 'workbuddy') { $fail++ }
     if ($script:GuiProviders -contains 'doubao') { $fail++ }
     if ($fail -gt 0) { Write-Host "SELF-FAIL $fail"; exit 1 }
     Write-Host 'SELF-OK'

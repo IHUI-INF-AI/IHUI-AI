@@ -1679,9 +1679,10 @@ async function refreshOneLocked(
   const journalKey = `pool-refresh-${row.id}`
   let journalPrevToken = credentials.refreshToken ?? null
   // 镜像仲裁 · 刷前 pull(2026-11-11 根治"双消费者轮换竞态"①):
-  // 采自本机客户端的 OAuth 票(minimax/qoder/workbuddy),客户端副本若在池上次刷新
-  // 之后自己轮换过 rt,池里这份就是上游已见过的旧票 —— 拿它刷新 = rt 重放,会被
-  // 反滥用判定吊销整条 grant(minimax 死票实证)。这里读客户端副本,确比池新就采纳。
+  // 采自本机客户端的 OAuth 票(minimax/qoder);workbuddy 2026-12-29 起彻底隔离，
+  // 不在 MIRROR_PROVIDERS 集合，pullClientSession 直接返回 null，绝不读取客户端票。
+  // 客户端副本若在池上次刷新之后自己轮换过 rt,池里这份就是上游已见过的旧票 ——
+  // 拿它刷新 = rt 重放,会被反滥用判定吊销整条 grant(minimax 死票实证)。
   // 失败/超时返回 null 不阻塞;纯镜像外的平台零开销。
   const secretsDecoded = (credentials.secrets ?? null) as Record<string, unknown> | null
   try {

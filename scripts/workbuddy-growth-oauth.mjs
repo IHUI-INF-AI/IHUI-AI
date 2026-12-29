@@ -56,6 +56,7 @@ import {
 } from './workbuddy-growth-experts.mjs'
 import { isDirectRun } from './lib/direct-run.mjs'
 import { workbuddyAuthHeaders as authHeaders } from './lib/workbuddy-growth-http.mjs'
+import { WORKBUDDY_GROWTH_CREDENTIAL_DIR } from './lib/workbuddy-growth-paths.mjs'
 
 /** 公众号关注项的任务码 */
 export const OA_TASK_CODE = 'wb_wechat_oa_subscribe_task'
@@ -162,7 +163,7 @@ export const OA_SUBSCRIBE_WRITE_CANDIDATES_PROBED = Object.freeze([
 export function readLocalWechatBinding(uid) {
   const empty = { found: false, wechatOpenId: false, mpOpenId: false, loginChannels: [] }
   try {
-    const dir = path.join(os.homedir(), '.wb-switch', 'backups')
+    const dir = WORKBUDDY_GROWTH_CREDENTIAL_DIR
     const f = fs
       .readdirSync(dir)
       .find((x) => x.startsWith(`workbuddy-desktop.pool-${uid}`) && x.endsWith('.info'))

@@ -202,6 +202,11 @@ export function defaultSwitchPaths(home = homedir()): SwitchPaths {
   return { authFile, backupsDir: join(home, '.wb-switch', 'backups') }
 }
 
+/** 号池派生快照命名（2026-12-29 彻底隔离后永久禁止进入客户端切换面）。 */
+export function isPoolSnapshotName(name: string): boolean {
+  return /^workbuddy-desktop\.pool-/i.test(name)
+}
+
 /** 枚举快照库 + 当前文件,新→旧;快照命名 workbuddy-desktop.<ISO ts>.info ⇒ 按名字倒序即时间倒序 */
 export function listSwitchTargets(paths: SwitchPaths): {
   current: SwitchTarget | null
@@ -215,6 +220,9 @@ export function listSwitchTargets(paths: SwitchPaths): {
   if (existsSync(paths.backupsDir)) {
     const names = readdirSync(paths.backupsDir)
       .filter((n) => /^workbuddy-desktop\..+\.info$/.test(n))
+      // 号池与客户端彻底隔离：即使本机还残留 pool-*.info（或有人手工塞回），
+      // 也不允许它出现在一键切号候选面里，避免把号池轮换票再次灌进客户端。
+      .filter((n) => !isPoolSnapshotName(n))
       .sort()
     for (const n of names) {
       const t = describeAuthFile(join(paths.backupsDir, n), n, currentSha)
@@ -230,6 +238,12 @@ export function listSwitchTargets(paths: SwitchPaths): {
 
 /** 生成切换计划(纯函数,不落盘);同名同内容拒绝,过期/信封形态给告警 */
 export function planSwitch(paths: SwitchPaths, targetName: string, now = new Date()): SwitchPlan {
+  if (isPoolSnapshotName(targetName)) {
+    throw new Error(
+      `[workbuddy-client-isolated] 禁止切换到号池快照 ${targetName}：` +
+        'WorkBuddy 号池与客户端已彻底隔离，号池凭据不再写入客户端，请直接打开客户端独立登录',
+    )
+  }
   const { current, targets } = listSwitchTargets(paths)
   const target = targets.find((t) => t.name === targetName)
   if (!target) {
@@ -276,6 +290,12 @@ interface SwitchApplyResult {
  */
 export function applySwitch(plan: SwitchPlan): SwitchApplyResult {
   try {
+    if (isPoolSnapshotName(plan.targetName)) {
+      return {
+        ok: false,
+        error: '[workbuddy-client-isolated] 禁止应用号池快照：WorkBuddy 号池与客户端已彻底隔离',
+      }
+    }
     if (!existsSync(plan.targetPath))
       return { ok: false, error: `目标文件不存在: ${plan.targetPath}` }
     if (!existsSync(plan.authFile))

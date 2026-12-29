@@ -7023,6 +7023,7 @@ pub(crate) fn arm_cold_external_boot_fallback(app: &tauri::AppHandle) {
 
 /// 统一外链投递入口：启动就绪前只入队，就绪后再真正打开标签。
 pub(crate) fn open_external_url_when_ready(app: &tauri::AppHandle, url: String) {
+    startup_trace("external-url-enter");
     if !EXTERNAL_URL_READY.load(std::sync::atomic::Ordering::SeqCst) {
         match PENDING_EXTERNAL_URLS.lock() {
             Ok(mut queue) => queue.push(url),
@@ -8943,6 +8944,7 @@ pub fn run() {
         })
         // single-instance 必须在 plugin chain 最前,防止多开 + 唤起已有窗口
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            crate::startup_trace("single-instance-callback");
             // 2026-10-13 立(用户实测:浏览器授权完,桌面端永远"没反应"):壳在运行时,浏览器的
             // ihui:// 回跳由 OS 拉起第二实例转发 argv —— deep-link 插件 2.4.9 的 on_open_url
             // 只覆盖冷启动/自身注册路径,**不会**消费第二实例的 argv;旧实现把 _argv 原样丢弃,
