@@ -30,7 +30,23 @@ const KEY_ID = 'remember-password-aes-gcm'
 const CIPHER_STORAGE_KEY = 'ihui-remember-password-v2'
 const LEGACY_PLAINTEXT_KEY = 'ihui-remember-password'
 
-interface CipherRecord {
+interface CipherEntry {
+  iv: string
+  data: string
+}
+
+/**
+ * 2026-12-30:从单账号记录升级为按账号分槽。
+ * 此前 localStorage 只存一份 {account,iv,data}：用户换另一个账号登录一次（或勾选
+ * 不同账号的密码），前一个账号的密文就被覆盖/清掉，回到原账号输完账号后密码再也
+ * 不会回填。现在每个账号独立一份密文，读取/清除都按账号命中，互不影响。
+ */
+interface CipherStore {
+  v: 3
+  records: Record<string, CipherEntry>
+}
+
+interface LegacyCipherRecord {
   v: 2
   account: string
   iv: string
@@ -134,11 +150,25 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return buffer
 }
 
-function readCipherRecord(): CipherRecord | null {
+function isValidEntry(value: unknown): value is CipherEntry {
+  if (!value || typeof value !== 'object') return false
+  const entry = value as Partial<CipherEntry>
+  return typeof entry.iv === 'string' && typeof entry.data === 'string'
+}
+
+function readCipherStore(): CipherStore | null {
   try {
     const raw = localStorage.getItem(CIPHER_STORAGE_KEY)
     if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<CipherRecord>
+    const parsed = JSON.parse(raw) as Partial<CipherStore> & Partial<LegacyCipherRecord>
+    if (parsed && parsed.v === 3 && parsed.records && typeof parsed.records === 'object') {
+      const records: Record<string, CipherEntry> = {}
+      for (const [account, entry] of Object.entries(parsed.records)) {
+        if (isValidEntry(entry)) records[account] = { iv: entry.iv, data: entry.data }
+      }
+      return { v: 3, records }
+    }
+    // 兼容历史单账号 v2 记录：在内存中归一成新形状，下一次写入时落盘为 v3。
     if (
       parsed &&
       parsed.v === 2 &&
@@ -146,7 +176,10 @@ function readCipherRecord(): CipherRecord | null {
       typeof parsed.iv === 'string' &&
       typeof parsed.data === 'string'
     ) {
-      return parsed as CipherRecord
+      return {
+        v: 3,
+        records: { [parsed.account]: { iv: parsed.iv, data: parsed.data } },
+      }
     }
     return null
   } catch {
@@ -154,9 +187,24 @@ function readCipherRecord(): CipherRecord | null {
   }
 }
 
-function removeCipherRecord(): void {
-  try {
+function writeCipherStore(store: CipherStore): void {
+  if (Object.keys(store.records).length === 0) {
     localStorage.removeItem(CIPHER_STORAGE_KEY)
+    return
+  }
+  localStorage.setItem(CIPHER_STORAGE_KEY, JSON.stringify(store))
+}
+
+function removeCipherRecord(account?: string): void {
+  try {
+    if (!account) {
+      localStorage.removeItem(CIPHER_STORAGE_KEY)
+      return
+    }
+    const store = readCipherStore()
+    if (!store || !(account in store.records)) return
+    delete store.records[account]
+    writeCipherStore(store)
   } catch {
     /* localStorage 不可用时静默失败 */
   }
@@ -166,8 +214,8 @@ function removeCipherRecord(): void {
 export function hasRememberedPasswordForAccount(account: string): boolean {
   const normalized = account.trim()
   if (!normalized) return false
-  const record = readCipherRecord()
-  if (record?.account === normalized && canUseVault()) return true
+  const store = readCipherStore()
+  if (store && normalized in store.records && canUseVault()) return true
   // 旧版明文记录:让勾选框先保持勾选,挂载 effect 读取时迁移并删除明文。
   try {
     const legacyRaw = localStorage.getItem(LEGACY_PLAINTEXT_KEY)
@@ -232,13 +280,12 @@ export async function saveRememberedPasswordForAccount(
       key,
       new TextEncoder().encode(password),
     )
-    const record: CipherRecord = {
-      v: 2,
-      account: normalized,
+    const store: CipherStore = readCipherStore() ?? { v: 3, records: {} }
+    store.records[normalized] = {
       iv: bytesToBase64(iv),
       data: bytesToBase64(new Uint8Array(cipher)),
     }
-    localStorage.setItem(CIPHER_STORAGE_KEY, JSON.stringify(record))
+    writeCipherStore(store)
     return true
   } catch {
     return false
@@ -252,35 +299,37 @@ export async function getRememberedPasswordForAccount(account: string): Promise<
   const legacy = await consumeLegacyRecord(normalized)
   if (legacy) return legacy
 
-  const record = readCipherRecord()
-  if (!record) {
+  const store = readCipherStore()
+  if (!store) {
     // 记录存在但解析失败 ⇒ 清掉坏记录,避免每次挂载重复失败。
     removeCipherRecord()
     return ''
   }
-  if (record.account !== normalized || !canUseVault()) return ''
+  const entry = store.records[normalized]
+  if (!entry || !canUseVault()) return ''
   try {
     const key = await getOrCreateKey()
     const plain = await crypto.subtle.decrypt(
       {
         name: 'AES-GCM',
-        iv: toArrayBuffer(base64ToBytes(record.iv)),
+        iv: toArrayBuffer(base64ToBytes(entry.iv)),
         additionalData: toArrayBuffer(new TextEncoder().encode(normalized)),
       },
       key,
-      toArrayBuffer(base64ToBytes(record.data)),
+      toArrayBuffer(base64ToBytes(entry.data)),
     )
     return new TextDecoder().decode(plain)
   } catch {
-    // 密钥丢失/密文损坏:清掉坏记录,避免每次挂载都重复失败。
-    removeCipherRecord()
+    // 密钥丢失/密文损坏:只清当前账号这一条,不得连带清掉其他账号的记录。
+    removeCipherRecord(normalized)
     return ''
   }
 }
 
 /** 本机是否有任何账号的口令记录(只判断存在,不解密)。 */
 export function hasAnyRememberedPassword(): boolean {
-  if (readCipherRecord()) return true
+  const store = readCipherStore()
+  if (store && Object.keys(store.records).length > 0) return true
   try {
     const legacyRaw = localStorage.getItem(LEGACY_PLAINTEXT_KEY)
     if (!legacyRaw) return false
@@ -291,9 +340,14 @@ export function hasAnyRememberedPassword(): boolean {
   }
 }
 
-/** 删除加密口令记录;不删除账号历史。 */
-export function clearRememberedPassword(): void {
-  removeCipherRecord()
+/**
+ * 删除加密口令记录；不删除账号历史。
+ * 传 account 只删该账号那一条（登录另一个没勾记住密码的账号时不得误伤旧账号），
+ * 不传则清空整个保险箱记录。
+ */
+export function clearRememberedPassword(account?: string): void {
+  removeCipherRecord(account?.trim() || undefined)
+  if (account) return
   try {
     localStorage.removeItem(LEGACY_PLAINTEXT_KEY)
   } catch {

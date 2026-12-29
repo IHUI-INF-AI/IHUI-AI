@@ -25,7 +25,8 @@
  *
  * 存储格式(localStorage,btoa/atob 可用)
  * - ihui-remember-credentials: {"account"} —— **永远不含 password**(历史 base64 形态读到即抹)
- * - ihui-remember-password-v2: {v:2, account, iv, data} —— 仅密文;密钥在 IndexedDB
+ * - ihui-remember-password-v2: {v:3, records:{[account]:{iv,data}}} —— 按账号分槽的密文;密钥在 IndexedDB
+ *   (兼容读取历史 v2 单账号 {v:2, account, iv, data},下次写入自动升级为 v3)
  * - ihui-auto-login: '1' / '0'
  * - ihui-login-history: string[](最多 LOGIN_HISTORY_MAX 个,不含口令;历史 base64 形态仍可读)
  */
@@ -90,8 +91,8 @@ function readItem(key: string): string | null {
  * 写盘的只有账号。`_password` 入参只为保留调用方与跨端 `CredentialStorage` 接口的形状,
  * 值被**丢弃**:口令由下面的显式「记住密码」路径单独加密保存,不走这里。
  *
- * 本函数同时**清掉已记住的口令**:它走的是登录成功但"未勾选记住密码"的分支,
- * 语义 = 用户本次不想记口令;账号历史(ihui-login-history)与账号回填 key 都不受影响。
+ * 本函数同时**清掉该账号已记住的口令**:它走的是登录成功但"未勾选记住密码"的分支,
+ * 语义 = 用户本次不想记这个账号的口令;按账号清除,不误伤本机其他已保存账号的口令。
  */
 export function saveRememberedCredentials(account: string, _password: string): void {
   try {
@@ -99,7 +100,7 @@ export function saveRememberedCredentials(account: string, _password: string): v
   } catch {
     // 静默失败
   }
-  clearVaultPassword()
+  clearVaultPassword(account)
 }
 
 /**

@@ -471,7 +471,14 @@ export function LoginFormContent({ onSuccess, tabs }: LoginFormContentProps) {
       // 登录表单的「自动登录」勾选同步到登录偏好（本地缓存 + 服务端），
       // 让设置页开关和登录表单显示同一个值，不会刷新后变回关闭。
       saveLocalLoginPrefs({ autoLogin })
-      void saveLoginPreferences({ autoLogin }).catch(() => {})
+      // 登录成功后紧接着就会关闭弹窗/跳转，fire-and-forget 的 PUT 容易被卸载/导航打断，
+      // 导致服务端仍是旧开关、下次设置页读取又把本地自动登录覆盖回关闭。这里等它写完
+      // 再收尾；网络失败不阻塞登录（本地 ihui-auto-login 已落盘，仍保留本次选择）。
+      try {
+        await saveLoginPreferences({ autoLogin })
+      } catch {
+        /* 本地偏好已持久化，服务端同步失败不阻塞登录 */
+      }
       qc.invalidateQueries({ queryKey: ['header'] })
       qc.invalidateQueries({ queryKey: ['announcements'] })
       onSuccess?.()

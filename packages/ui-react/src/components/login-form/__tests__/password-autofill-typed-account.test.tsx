@@ -175,6 +175,21 @@ describe('输入账号后自动回填加密口令', () => {
     expect(saveBox?.getAttribute('aria-checked')).toBe('true')
   })
 
+  it('本机保存了多个账号口令:输入任意已保存账号都能回填对应口令', async () => {
+    await saveRememberedPasswordForAccount('alice-account', 'Alice-pw-1')
+    await saveRememberedPasswordForAccount('bob-account', 'Bob-pw-2')
+    const host = renderForm()
+    const accountInput = host.querySelector<HTMLInputElement>('#login-form-account')
+    const passwordInput = host.querySelector<HTMLInputElement>('#login-form-password')
+    typeInto(accountInput as HTMLInputElement, 'alice-account')
+    await flushUntil(() => passwordInput?.value === 'Alice-pw-1')
+    expect(passwordInput?.value).toBe('Alice-pw-1')
+
+    typeInto(accountInput as HTMLInputElement, 'bob-account')
+    await flushUntil(() => passwordInput?.value === 'Bob-pw-2')
+    expect(passwordInput?.value).toBe('Bob-pw-2')
+  })
+
   it('设置页已打开自动登录时:即使没有记住账号,登录表单也默认勾上自动登录与密码自动填充', () => {
     saveAutoLogin(true)
     const host = renderForm()

@@ -111,10 +111,54 @@ describe('AES-GCM 保险箱', () => {
     const raw = localStorage.getItem(CIPHER_KEY)
     expect(raw, '必须留下一条密文记录').toBeTruthy()
     expect(raw).not.toContain(SECRET)
-    expect(JSON.parse(raw as string)).toMatchObject({ v: 2, account: 'alice@example.com' })
+    expect(JSON.parse(raw as string)).toMatchObject({
+      v: 3,
+      records: { 'alice@example.com': { iv: expect.any(String), data: expect.any(String) } },
+    })
 
     await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe(SECRET)
     expect(hasRememberedPasswordForAccount('alice@example.com')).toBe(true)
+  })
+
+  it('多个账号各自保存口令，互不覆盖；清除一个账号不误伤另一个', async () => {
+    await expect(saveRememberedPasswordForAccount('alice@example.com', SECRET)).resolves.toBe(true)
+    await expect(saveRememberedPasswordForAccount('bob@example.com', 'Bob-pass-2')).resolves.toBe(
+      true,
+    )
+
+    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe(SECRET)
+    await expect(getRememberedPasswordForAccount('bob@example.com')).resolves.toBe('Bob-pass-2')
+
+    clearRememberedPassword('bob@example.com')
+    expect(hasRememberedPasswordForAccount('bob@example.com')).toBe(false)
+    await expect(getRememberedPasswordForAccount('bob@example.com')).resolves.toBe('')
+    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe(SECRET)
+  })
+
+  it('历史 v2 单账号密文可继续读取，并与新增账号一并升级落盘', async () => {
+    // 通过公开写入路径生成一份当前格式记录，再改写成历史 v2 单账号形态
+    await saveRememberedPasswordForAccount('alice@example.com', SECRET)
+    const current = JSON.parse(localStorage.getItem(CIPHER_KEY) as string) as {
+      records: Record<string, { iv: string; data: string }>
+    }
+    const alice = current.records['alice@example.com']
+    localStorage.setItem(
+      CIPHER_KEY,
+      JSON.stringify({ v: 2, account: 'alice@example.com', iv: alice.iv, data: alice.data }),
+    )
+
+    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe(SECRET)
+    await expect(saveRememberedPasswordForAccount('bob@example.com', 'Bob-pass-2')).resolves.toBe(
+      true,
+    )
+    const upgraded = JSON.parse(localStorage.getItem(CIPHER_KEY) as string) as {
+      v: number
+      records: Record<string, unknown>
+    }
+    expect(upgraded.v).toBe(3)
+    expect(Object.keys(upgraded.records).sort()).toEqual(['alice@example.com', 'bob@example.com'])
+    await expect(getRememberedPasswordForAccount('alice@example.com')).resolves.toBe(SECRET)
+    await expect(getRememberedPasswordForAccount('bob@example.com')).resolves.toBe('Bob-pass-2')
   })
 
   it('账号是 additionalData:换一个账号读不回同一份密文', async () => {
