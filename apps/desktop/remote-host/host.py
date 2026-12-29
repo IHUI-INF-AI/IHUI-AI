@@ -1212,6 +1212,66 @@ class CursorOverlay:
         self._scaled = None
         self._scaled_hot = (0, 0)
         self._logged_shapes: set[tuple[tuple[int, ...], tuple[int, int]]] = set()
+        # GDI 光标位图解析（GetIconInfo/GetDIBits）在系统繁忙时可能卡住采集线程数百毫秒甚至
+        # 一秒，导致 60 帧编码窗口出现 60 帧/2 秒的假 30 帧。把解析挪到后台线程：采集线程每帧
+        # 只读 GetCursorInfo 并用最近一次缓存位图画光标，等新位图解析好再原子切换，绝不阻塞。
+        self._lock = threading.Lock()
+        self._req_lock = threading.Lock()
+        self._req_event = threading.Event()
+        self._req_h = None
+        self._extract_worker: threading.Thread | None = None
+
+    def _schedule_extract(self, h_cursor) -> None:
+        with self._req_lock:
+            if self._req_h == h_cursor:
+                return
+            self._req_h = h_cursor
+            if self._extract_worker is None:
+                self._extract_worker = threading.Thread(
+                    target=self._extract_loop,
+                    name="ihui-cursor-extract",
+                    daemon=True,
+                )
+                self._extract_worker.start()
+        self._req_event.set()
+
+    def _extract_loop(self) -> None:
+        while True:
+            self._req_event.wait()
+            self._req_event.clear()
+            while True:
+                with self._req_lock:
+                    h_cursor = self._req_h
+                if not h_cursor:
+                    break
+                try:
+                    parsed = self._extract(h_cursor)
+                except Exception:  # noqa: BLE001 - 光标解析失败绝不能影响推流
+                    parsed = None
+                apply = False
+                with self._req_lock:
+                    apply = self._req_h == h_cursor
+                if apply:
+                    with self._lock:
+                        self._h_cursor = h_cursor
+                        self._rgba = parsed[0] if parsed else None
+                        self._hot = parsed[1] if parsed else (0, 0)
+                        self._scaled_key = None
+                        self._scaled = None
+                        if self._rgba is not None:
+                            shape_key = (tuple(self._rgba.shape), self._hot)
+                            if shape_key not in self._logged_shapes:
+                                self._logged_shapes.add(shape_key)
+                                print(
+                                    f"[host] 光标叠加已启用 {self._rgba.shape[1]}x{self._rgba.shape[0]}"
+                                    f" hotspot={self._hot}",
+                                    flush=True,
+                                )
+                    with self._req_lock:
+                        if self._req_h == h_cursor:
+                            self._req_h = None
+                            break
+                # 解析期间又来了更新的光标句柄：只保留并解析最新一个。
 
     def _dib(self, hbm, w: int, h: int, bpp: int):
         # GetDIBits 对设备相关位图（光标给的是 DDB）必须带一个有效的 DC，
@@ -1335,28 +1395,20 @@ class CursorOverlay:
         local_y = ci.ptScreenPos.y - top
         if mw > 0 and mh > 0 and not (0 <= local_x < mw and 0 <= local_y < mh):
             return frame
-        if ci.hCursor != self._h_cursor:
-            parsed = self._extract(ci.hCursor)
-            self._h_cursor = ci.hCursor
-            self._rgba = parsed[0] if parsed else None
-            self._hot = parsed[1] if parsed else (0, 0)
-            self._scaled_key = None
-            self._scaled = None
-            if self._rgba is not None:
-                shape_key = (tuple(self._rgba.shape), self._hot)
-                if shape_key not in self._logged_shapes:
-                    self._logged_shapes.add(shape_key)
-                    print(
-                        f"[host] 光标叠加已启用 {self._rgba.shape[1]}x{self._rgba.shape[0]}"
-                        f" hotspot={self._hot}",
-                        flush=True,
-                    )
-        cur = self._prepare(scale)
-        if cur is None:
-            return frame
+        h_cur = ci.hCursor
+        with self._lock:
+            need_extract = h_cur != self._h_cursor
+        if need_extract:
+            # 绝不在采集线程同步调 GetIconInfo/GetDIBits；后台解析完再切换缓存。
+            self._schedule_extract(h_cur)
+        with self._lock:
+            cur = self._prepare(scale)
+            if cur is None:
+                return frame
+            scaled_hot = self._scaled_hot
         h, w = cur.shape[:2]
-        px = int(round(local_x * scale)) - self._scaled_hot[0]
-        py = int(round(local_y * scale)) - self._scaled_hot[1]
+        px = int(round(local_x * scale)) - scaled_hot[0]
+        py = int(round(local_y * scale)) - scaled_hot[1]
         fh, fw = frame.shape[:2]
         x0, y0 = max(0, px), max(0, py)
         x1, y1 = min(fw, px + w), min(fh, py + h)
@@ -1399,6 +1451,18 @@ def draw_cursor(
         if os.environ.get("IHUI_CURSOR_DEBUG") == "1":
             print(f"[host] 光标叠加失败：{exc!r}", flush=True)
         return frame
+
+
+def _raise_current_thread_priority() -> None:
+    """把关键采集/编码线程提到系统最高线程优先级，避免生产机构建/部署负载时掉帧。"""
+    try:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.GetCurrentThread.restype = wintypes.HANDLE
+        kernel32.SetThreadPriority.argtypes = [wintypes.HANDLE, ctypes.c_int]
+        kernel32.SetThreadPriority.restype = wintypes.BOOL
+        kernel32.SetThreadPriority(kernel32.GetCurrentThread(), 15)  # TIME_CRITICAL
+    except Exception:  # noqa: BLE001 - 权限受限时保持原优先级，不影响推流
+        pass
 
 
 def requested_fps(value, fallback: int = 60) -> int:
@@ -1549,6 +1613,7 @@ class CapturePipeline:
             self.running = False
 
     def _run_inner(self) -> None:
+        _raise_current_thread_priority()
         # 停在导入锁等待期间被停掉的旧管线，拿到锁后不要再白做一轮抓屏和编码初始化，否则
         # 会往旧队列里塞 ready/帧，让控制端先收到一份马上作废的解码参数。
         if not self.running:
@@ -1622,6 +1687,7 @@ class CapturePipeline:
         worker_thread: threading.Thread | None = None
 
         def avcc_worker() -> None:
+            _raise_current_thread_priority()
             while True:
                 item = enc_q.get()
                 if item is None:
@@ -1754,6 +1820,9 @@ class CapturePipeline:
                 # DXGI 只在桌面有变化时返回新帧；静屏时必须继续用上一帧按 60fps 节拍补发，
                 # 否则控制端会饿帧，帧率掉到 17–40 且角标来回跳（2026-12-22 真机实测）。
                 frame = None
+                grab_started = time.perf_counter()
+                grab_ms = 0.0
+                enc_ms = 0.0
                 try:
                     frame = grab()
                 except Exception as exc:  # noqa: BLE001 - 锁屏/切桌面会触发 DXGI access loss
@@ -1765,6 +1834,7 @@ class CapturePipeline:
                     )
                     self.running = False
                     break
+                grab_ms = (time.perf_counter() - grab_started) * 1000.0
                 if frame is None:
                     empty_grabs += 1
                     if empty_grabs >= max(30, self.fps * 2):
@@ -1779,12 +1849,20 @@ class CapturePipeline:
                     empty_grabs = 0
                     last_frame = frame
                 if last_frame is not None:
+                    enc_started = time.perf_counter()
                     try:
                         encode(last_frame)
                     except Exception as exc:  # noqa: BLE001 - 单帧失败不该整条流崩掉
                         print(f"[host] 编码异常：{exc}", flush=True)
+                    enc_ms = (time.perf_counter() - enc_started) * 1000.0
                 next_tick += interval
                 now = time.perf_counter()
+                slow_ms = (now - grab_started) * 1000.0
+                if slow_ms > 250.0:
+                    print(
+                        f"[host] 采集慢帧 {slow_ms:.0f}ms（抓屏 {grab_ms:.0f}ms / 编码准备 {enc_ms:.0f}ms）",
+                        flush=True,
+                    )
                 rest = next_tick - now
                 if rest > 0:
                     time.sleep(rest)
@@ -3218,10 +3296,10 @@ async def run(
                 except asyncio.TimeoutError:
                     if index > 0:
                         async with lock:
-                            await ws.send('{"type":"lane_keepalive"}')
+                            await asyncio.wait_for(ws.send('{"type":"lane_keepalive"}'), timeout=5.0)
                     continue
                 async with lock:
-                    await ws.send(payload)
+                    await asyncio.wait_for(ws.send(payload), timeout=8.0)
                 sent["frames"] += 1
                 sent["bytes"] += len(payload)
                 sent_by_lane[index] += 1
