@@ -464,7 +464,7 @@ namespace IHUIWallpaper
 
         private const string WallpaperCssScript =
             "(function(){var css='" + WallpaperCss + "';function add(){if(!document.documentElement)return false;" +
-            "document.documentElement.classList.add('ihui-wallpaper-boot');" +
+            "try{if(location.pathname==='/admin/monitor/panels')document.documentElement.classList.add('ihui-wallpaper-boot');}catch(e){}" +
             "var s=document.getElementById('ihui-wallpaper-css');if(!s){s=document.createElement('style');" +
             "s.id='ihui-wallpaper-css';s.textContent=css;document.documentElement.appendChild(s);}return true;}" +
             "if(!add()){var o=new MutationObserver(function(){if(add())o.disconnect();});" +
@@ -502,6 +502,8 @@ namespace IHUIWallpaper
             "document.addEventListener('click',remember,true);}}catch(e){}" +
             "var n=0;function showPanel(){try{document.documentElement.classList.remove('ihui-wallpaper-boot');}catch(e){}}" +
             "function tick(){" +
+            "var big=document.querySelector('.wb-root,.quant-live-header-aura');" +
+            "if(!big){if(++n>80){showPanel();return;}setTimeout(tick,250);return;}" +
             "try{localStorage.setItem('sidebar-collapsed','true');}catch(e){}" +
             "try{window.dispatchEvent(new CustomEvent('ihui:sidebar-collapse-request',{detail:true}));}catch(e){}" +
             "var b=document.querySelector('[data-testid=\"ai-panel-close-button\"]');" +
