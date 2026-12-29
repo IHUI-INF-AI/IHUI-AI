@@ -798,13 +798,18 @@ def _do_verify_on_browser(
             page.wait_for_timeout(1000)
             try:
                 sdk_state = page.evaluate("() => window.__doubaoVerifyResult || null")
-                if isinstance(sdk_state, dict) and sdk_state.get("status") in ("error", "closed"):
-                    out = {
-                        **out,
-                        "ok": sdk_state.get("status") == "success",
-                        "status": str(sdk_state.get("status")),
-                        "detail": str(sdk_state.get("message") or out.get("detail") or ""),
-                    }
+                if isinstance(sdk_state, dict):
+                    if sdk_state.get("status") in ("error", "closed"):
+                        out = {
+                            **out,
+                            "ok": sdk_state.get("status") == "success",
+                            "status": str(sdk_state.get("status")),
+                            "detail": str(sdk_state.get("message") or out.get("detail") or ""),
+                        }
+                    elif sdk_state.get("status") == "success":
+                        headers = sdk_state.get("headers")
+                        if isinstance(headers, dict) and headers:
+                            out = {**out, "verifyHeaders": headers}
             except Exception:  # noqa: BLE001
                 pass
         return out
