@@ -14,7 +14,6 @@ import {
   ICON_SIZES,
   cn,
   BUTTON_HEIGHT,
-  rnControlHeight,
   rnCssLight,
   rnDarkTokens,
   rnLightTokens,
