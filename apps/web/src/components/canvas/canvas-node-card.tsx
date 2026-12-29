@@ -37,11 +37,11 @@ export type CanvasFlowNode = Node<
 
 const ACCENT_DOT_CLASS: Record<string, string> = {
   neutral: 'bg-muted-foreground',
-  blue: 'bg-sky-500',
-  green: 'bg-emerald-500',
-  amber: 'bg-amber-500',
-  red: 'bg-rose-500',
-  purple: 'bg-violet-500',
+  blue: 'bg-info',
+  green: 'bg-success',
+  amber: 'bg-warning',
+  red: 'bg-destructive',
+  purple: 'bg-[var(--chart-5)]',
 }
 
 function handleTop(index: number, total: number): string {

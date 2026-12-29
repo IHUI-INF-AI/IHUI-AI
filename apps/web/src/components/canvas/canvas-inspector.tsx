@@ -23,11 +23,11 @@ import { CanvasNodeTypeIcon } from './canvas-node-icon'
 
 const ACCENT_OPTIONS: readonly { value: CanvasNodeAccent; labelKey: string; dot: string }[] = [
   { value: 'neutral', labelKey: 'accentNeutral', dot: 'bg-muted-foreground' },
-  { value: 'blue', labelKey: 'accentBlue', dot: 'bg-sky-500' },
-  { value: 'green', labelKey: 'accentGreen', dot: 'bg-emerald-500' },
-  { value: 'amber', labelKey: 'accentAmber', dot: 'bg-amber-500' },
-  { value: 'red', labelKey: 'accentRed', dot: 'bg-rose-500' },
-  { value: 'purple', labelKey: 'accentPurple', dot: 'bg-violet-500' },
+  { value: 'blue', labelKey: 'accentBlue', dot: 'bg-info' },
+  { value: 'green', labelKey: 'accentGreen', dot: 'bg-success' },
+  { value: 'amber', labelKey: 'accentAmber', dot: 'bg-warning' },
+  { value: 'red', labelKey: 'accentRed', dot: 'bg-destructive' },
+  { value: 'purple', labelKey: 'accentPurple', dot: 'bg-[var(--chart-5)]' },
 ]
 
 interface CanvasInspectorProps {
