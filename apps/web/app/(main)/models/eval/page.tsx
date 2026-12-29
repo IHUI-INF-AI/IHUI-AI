@@ -29,6 +29,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
+  StatusPill,
 } from '@ihui/ui-react'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { fetchApi } from '@/lib/api'
@@ -313,11 +314,11 @@ export default function EvalPage() {
                             <td className="px-4 py-2.5">{run.model}</td>
                             <td className="px-4 py-2.5 text-muted-foreground">{run.prompt_name}</td>
                             <td className="px-4 py-2.5">
-                              <span
-                                className={`inline-flex items-center rounded-md px-2 py-0.5 text-size-badge font-medium ${scoreCls(run.avg_score)}`}
+                              <StatusPill
+                                className={`     text-size-badge  ${scoreCls(run.avg_score)}`}
                               >
                                 {(run.avg_score * 100).toFixed(0)}%
-                              </span>
+                              </StatusPill>
                             </td>
                             <td className="px-4 py-2.5 tabular-nums text-muted-foreground">
                               {durationFmt(run.total_duration_ms)}

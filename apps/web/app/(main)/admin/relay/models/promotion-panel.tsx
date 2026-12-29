@@ -25,6 +25,7 @@ import {
   DialogTitle,
   Input,
   Label,
+  StatusPill,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -277,9 +278,9 @@ export function PromotionPanel() {
                       })}
                     </td>
                     <td className="py-2 pr-3">
-                      <span className={`rounded-md px-2 py-0.5 text-size-badge ${st.className}`}>
+                      <StatusPill className={`   text-size-badge ${st.className}`}>
                         {t(st.labelKey)}
-                      </span>
+                      </StatusPill>
                     </td>
                     <td className="py-2 text-right">
                       <div className="inline-flex items-center gap-1">

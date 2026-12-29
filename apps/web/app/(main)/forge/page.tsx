@@ -589,14 +589,14 @@ export default function ForgePage() {
                           </span>
                         </div>
                         <div className="font-[weight:inherit] flex items-center gap-2 text-label text-muted-foreground">
-                          <span
+                          <StatusPill
                             className={cn(
-                              'rounded-md px-2 py-0.5',
+                              '  ',
                               STAGE_TONE[stage.status] ?? STAGE_TONE.pending,
                             )}
                           >
                             {t((STAGE_STATUS_KEY[stage.status] ?? 'stagePending') as never)}
-                          </span>
+                          </StatusPill>
                           {stage.verdict ? (
                             <span>
                               {t('verdict')}:{verdictLabel(stage.verdict)}

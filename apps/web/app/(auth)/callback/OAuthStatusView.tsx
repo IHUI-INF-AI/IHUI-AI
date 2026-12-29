@@ -9,7 +9,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { ArrowRight, Check, ShieldCheck, Sparkles, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Loading, Button } from '@ihui/ui-react'
+import { Loading, Button, StatusPill } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
@@ -110,15 +110,15 @@ export function OAuthStatusView({ status, providerName, message, onAskAi }: OAut
         <div className="min-w-0 flex-1 pt-0.5">
           <div className="flex items-center gap-2">
             <p className="text-label text-muted-foreground">{t('pageEyebrow')}</p>
-            <span
+            <StatusPill
               className={cn(
-                'hidden shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-caption min-[560px]:inline-flex',
+                'hidden shrink-0  gap-1.5    text-caption min-[560px]:inline-flex',
                 chip.cls,
               )}
             >
               <span className={cn('h-1.5 w-1.5 rounded-full', chip.dot)} aria-hidden="true" />
               {chip.label}
-            </span>
+            </StatusPill>
           </div>
           <h1 className="mt-1 text-display font-semibold tracking-tight">{title}</h1>
           <p className="mt-1.5 max-w-[34rem] text-pretty text-body leading-relaxed text-muted-foreground">
