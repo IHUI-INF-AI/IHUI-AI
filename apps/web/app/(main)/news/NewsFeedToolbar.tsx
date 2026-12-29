@@ -53,7 +53,9 @@ export function NewsFeedToolbar({
         {views.map((item) => {
           const active = view === item.id
           return (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               key={item.id}
               type="button"
               role="tab"
@@ -67,7 +69,7 @@ export function NewsFeedToolbar({
               )}
             >
               {item.label}
-            </button>
+            </Button>
           )
         })}
       </div>

@@ -435,7 +435,9 @@ export default function UserLlmConfigsPage() {
             testId="llm-more-panel"
             className="w-52 overflow-hidden rounded-xl border border-line-container bg-card p-1 text-left shadow-elevation-xl"
           >
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               role="menuitem"
               onClick={() => {
@@ -446,7 +448,7 @@ export default function UserLlmConfigsPage() {
             >
               <PackagePlus className="h-4 w-4 shrink-0" />
               {tV2('bulk.title')}
-            </button>
+            </Button>
             <Link
               role="menuitem"
               href="/settings/import"

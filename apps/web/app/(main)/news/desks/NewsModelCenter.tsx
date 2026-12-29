@@ -1,5 +1,6 @@
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { BarChart3, Layers3, Sparkles } from 'lucide-react'
@@ -90,7 +91,9 @@ export function NewsModelCenter({
               const Icon = tab.icon
               const active = view === tab.key
               return (
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   key={tab.key}
                   type="button"
                   role="tab"
@@ -122,7 +125,7 @@ export function NewsModelCenter({
                     <span className="block text-label font-semibold">{tab.label}</span>
                     <span className="mt-0.5 block text-size-badge text-slate-400">{tab.hint}</span>
                   </span>
-                </button>
+                </Button>
               )
             })}
           </div>

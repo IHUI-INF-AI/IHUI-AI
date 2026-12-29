@@ -72,7 +72,9 @@ export function NewsSubscriptionTopics({
                     ? t('subscriptionTopics.all')
                     : (groupLabels[group.id] ?? group.label)
                 return (
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     key={group.id}
                     type="button"
                     role="tab"
@@ -86,7 +88,7 @@ export function NewsSubscriptionTopics({
                     )}
                   >
                     {label}
-                  </button>
+                  </Button>
                 )
               },
             )}

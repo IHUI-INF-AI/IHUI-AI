@@ -12,6 +12,7 @@
  * 聊天「回答风格」弹窗与设置页「AI 回答偏好」卡片共用本组件(单一实现)。
  */
 
+import { Button } from '@ihui/ui-react'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check } from 'lucide-react'
@@ -117,7 +118,9 @@ export function PersonalityPresetPicker({
         const item = copy[id]
         const selected = active === id
         return (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             key={id}
             type="button"
             role="radio"
@@ -141,7 +144,7 @@ export function PersonalityPresetPicker({
             <span className="mt-0.5 block text-size-caption leading-snug text-muted-foreground">
               {item.description}
             </span>
-          </button>
+          </Button>
         )
       })}
     </div>

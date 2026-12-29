@@ -11,7 +11,7 @@
  * 会话条承载，缺的是记忆、沟通偏好、组织架构三枚。这里复用 Web 既有弹层与偏好 hook，
  * 不新建第二套面板；弹层经 portal 挂到 body，菜单收起不会把弹层一起 hidden 掉。
  */
-import { useState } from 'react'
+import { Button, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -46,7 +46,9 @@ export function MobileMasterObserveSection({ onNavigate }: { onNavigate: () => v
         <p className="px-2 pb-1 pt-1.5 text-size-badge text-master-ink-faint">
           {t('observeGroup')}
         </p>
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           role="menuitem"
           data-testid="mobile-master-memory"
@@ -58,8 +60,10 @@ export function MobileMasterObserveSection({ onNavigate }: { onNavigate: () => v
         >
           <Brain className="h-3.5 w-3.5" aria-hidden />
           {tCockpit('actionMemory')}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           role="menuitem"
           data-testid="mobile-master-persona"
@@ -71,7 +75,7 @@ export function MobileMasterObserveSection({ onNavigate }: { onNavigate: () => v
         >
           <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
           {tCockpit('personaTitle')}
-        </button>
+        </Button>
         <Link
           href="/master"
           role="menuitem"

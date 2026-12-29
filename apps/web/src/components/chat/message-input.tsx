@@ -441,7 +441,10 @@ function MessageInputImpl(props: MessageInputProps) {
   return (
     <div>
       <div
-        className={cn('mx-auto px-4 pb-[calc(var(--spacing-2xs)_-_1px)]', compactTop ? 'pt-0' : 'pt-3')}
+        className={cn(
+          'mx-auto px-4 pb-[calc(var(--spacing-2xs)_-_1px)]',
+          compactTop ? 'pt-0' : 'pt-3',
+        )}
         style={{ maxWidth: 'var(--chat-content-width, 48rem)' }}
       >
         {/* 高风险模式持久化视觉警告(2026-07-25 深化,深度对齐统一规范)
@@ -856,7 +859,9 @@ function MessageInputImpl(props: MessageInputProps) {
                     <>
                       {/* D68 统一多源建议面板入口(2026-09-30 底栏单行化收纳):单一聚合建议面。
                         不新增全局快捷键,复用面板内 ↑↓/Enter/ESC 键位。 */}
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         type="button"
                         role="menuitem"
                         aria-label={tSuggest('title')}
@@ -872,7 +877,7 @@ function MessageInputImpl(props: MessageInputProps) {
                       >
                         <ListFilter className={MENU_ITEM_ICON_CLASS} />
                         <span className="min-w-0 flex-1 truncate">{tSuggest('title')}</span>
-                      </button>
+                      </Button>
                       {/* D82 一键润色入口(2026-09-30 底栏单行化收纳):对当前草稿**就地改写**
                         (空草稿禁用),失败保稿见输入卡上方提示条 */}
                       <PromptPolishEntry

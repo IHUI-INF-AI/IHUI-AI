@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { NewsResetProviderSummary } from '@ihui/shared/news'
@@ -29,7 +30,9 @@ export function NewsResetProviderTabs({ providers, activeId, onChange }: Props) 
       {providers.map((item) => {
         const active = item.id === activeId
         return (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             key={item.id}
             type="button"
             role="tab"
@@ -57,7 +60,7 @@ export function NewsResetProviderTabs({ providers, activeId, onChange }: Props) 
                 aria-label={t('resetMonitor.pendingAria')}
               />
             ) : null}
-          </button>
+          </Button>
         )
       })}
     </div>

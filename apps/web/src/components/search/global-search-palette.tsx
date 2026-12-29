@@ -20,7 +20,7 @@
  *   这种把两种世界糊在一起的话。
  */
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
+import { Button, toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
@@ -239,7 +239,9 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
             </p>
           ) : (
             items.map((item, index) => (
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 key={item.path}
                 type="button"
                 role="option"
@@ -263,7 +265,7 @@ export function GlobalSearchPalette({ initialOpen = false }: { initialOpen?: boo
                   <Highlighted text={item.snippet} spans={item.highlights} />
                 </p>
                 <p className="truncate text-size-caption text-muted-foreground">{item.path}</p>
-              </button>
+              </Button>
             ))
           )}
         </div>

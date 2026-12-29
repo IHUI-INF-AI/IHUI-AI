@@ -571,7 +571,9 @@ export function PermissionModePopover({
               const isFocused = idx === focusedIndex
               const tierText = permissionTierText(opt.value, tTier)
               return (
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   key={opt.value}
                   ref={(el) => {
                     radioRefs.current[idx] = el
@@ -644,7 +646,7 @@ export function PermissionModePopover({
                       <Check className="h-3.5 w-3.5 text-primary" />
                     ) : null}
                   </div>
-                </button>
+                </Button>
               )
             })}
           </div>

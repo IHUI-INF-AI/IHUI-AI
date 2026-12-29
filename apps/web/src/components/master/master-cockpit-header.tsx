@@ -259,7 +259,9 @@ export function MasterCockpitHeader({
             panelRef={moreMenuRef}
             className="w-[168px] rounded-xl border border-line-container bg-master-surface p-1.5 shadow-elevation-xl"
           >
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               role="menuitem"
               onClick={runMoreAction(onOpenProject)}
@@ -268,8 +270,10 @@ export function MasterCockpitHeader({
             >
               <FolderGit2 className="h-3.5 w-3.5" aria-hidden />
               {t('actionProject')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               role="menuitem"
               onClick={runMoreAction(onOpenMemory)}
@@ -278,8 +282,10 @@ export function MasterCockpitHeader({
             >
               <Brain className="h-3.5 w-3.5" aria-hidden />
               {t('actionMemory')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               role="menuitem"
               onClick={runMoreAction(onOpenPersona)}
@@ -288,8 +294,10 @@ export function MasterCockpitHeader({
             >
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
               {t('actionPersona')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               role="menuitem"
               onClick={runMoreAction(onOpenWorkspace)}
@@ -298,8 +306,10 @@ export function MasterCockpitHeader({
             >
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
               {t('actionWorkspace')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               role="menuitem"
               onClick={runMoreAction(onOpenAudit)}
@@ -308,7 +318,7 @@ export function MasterCockpitHeader({
             >
               <ScrollText className="h-3.5 w-3.5" aria-hidden />
               {t('actionAudit')}
-            </button>
+            </Button>
           </PortalPanel>
         </span>
       </div>

@@ -112,7 +112,9 @@ export function NewsTopicsDesk() {
             {[{ id: 'all', label: t('newsTopics.all') }, ...NEWS_TOPIC_GROUPS].map((group) => {
               const active = groupFilter === group.id
               return (
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   key={group.id}
                   type="button"
                   role="tab"
@@ -126,7 +128,7 @@ export function NewsTopicsDesk() {
                   )}
                 >
                   {group.id === 'all' ? group.label : groupLabel(group.id, group.label)}
-                </button>
+                </Button>
               )
             })}
           </div>

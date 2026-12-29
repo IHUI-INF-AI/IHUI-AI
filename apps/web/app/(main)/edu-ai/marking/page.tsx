@@ -4,13 +4,24 @@
 
 'use client'
 
-import { ChevronDown } from '@/components/icons/lucide-safe'
+import { Button, ChevronDown } from '@/components/icons/lucide-safe'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { BarChart3, BookOpenCheck, CheckCircle, ClipboardCheck, FileText, Lightbulb, PenLine, Sparkles, TriangleAlert, XCircle } from 'lucide-react'
+import {
+  BarChart3,
+  BookOpenCheck,
+  CheckCircle,
+  ClipboardCheck,
+  FileText,
+  Lightbulb,
+  PenLine,
+  Sparkles,
+  TriangleAlert,
+  XCircle,
+} from 'lucide-react'
 
 import { Loading, Card, CardContent, Label, NativeSelect, Input } from '@ihui/ui-react'
 import { uploadFileMultipart, resolveFileUrl } from '@ihui/api-client'
@@ -220,7 +231,9 @@ export default function EduAiMarkingPage() {
 
       <nav className="flex flex-wrap gap-1 rounded-lg bg-muted/40 p-1" role="tablist">
         {MARKING_TABS.map(({ key, labelKey, Icon }) => (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             key={key}
             type="button"
             role="tab"
@@ -235,235 +248,241 @@ export default function EduAiMarkingPage() {
           >
             <Icon className="h-4 w-4" />
             {t(labelKey)}
-          </button>
+          </Button>
         ))}
       </nav>
 
       {tab === 'grade' ? (
         <>
-      <Card>
-        <CardContent className="space-y-3 p-3">
-          <AiInputBar
-            value={requirement}
-            onChange={setRequirement}
-            onSubmit={handleGrade}
-            placeholder={t('inputPlaceholder')}
-            submitLabel={loading ? t('grading') : t('gradeBtn')}
-            loading={loading}
-            images={images}
-            onPickFiles={handlePickFiles}
-            onRemoveImage={handleRemoveImage}
-            uploading={uploading}
-            maxImages={MAX_IMAGES}
-            models={models}
-            model={model}
-            onModelChange={setModel}
-            autoLabel={t('modelAuto')}
-            modelLabel={t('modelLabel')}
-            cameraLabel={t('camera')}
-            albumLabel={t('album')}
-            removeLabel={t('removePhoto')}
-          />
+          <Card>
+            <CardContent className="space-y-3 p-3">
+              <AiInputBar
+                value={requirement}
+                onChange={setRequirement}
+                onSubmit={handleGrade}
+                placeholder={t('inputPlaceholder')}
+                submitLabel={loading ? t('grading') : t('gradeBtn')}
+                loading={loading}
+                images={images}
+                onPickFiles={handlePickFiles}
+                onRemoveImage={handleRemoveImage}
+                uploading={uploading}
+                maxImages={MAX_IMAGES}
+                models={models}
+                model={model}
+                onModelChange={setModel}
+                autoLabel={t('modelAuto')}
+                modelLabel={t('modelLabel')}
+                cameraLabel={t('camera')}
+                albumLabel={t('album')}
+                removeLabel={t('removePhoto')}
+              />
 
-          {/* 可选设置默认收起(2026-12-11 简化):普通用户打开就是「拍照 → 开始批改」,
+              {/* 可选设置默认收起(2026-12-11 简化):普通用户打开就是「拍照 → 开始批改」,
               学科/满分不填也能出结果(后端按整卷 100 分兜底),需要时再展开。 */}
-          <details className="group rounded-md border border-line-divider">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-label text-muted-foreground">
-              <span className="truncate">
-                {t('settingsSummary', {
-                  subject: subject || t('subjectAny'),
-                  maxScore: maxScore || t('defaultMax'),
-                })}
-              </span>
-              <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="grid grid-cols-1 gap-3 px-3 pb-3 min-[640px]:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="mk-subject">{t('subject')}</Label>
-                <NativeSelect
-                  id="mk-subject"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-                >
-                  <option value="">{t('subjectPlaceholder')}</option>
-                  {SUBJECT_OPTIONS.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="mk-max">{t('maxScore')}</Label>
-                <Input
-                  id="mk-max"
-                  type="number"
-                  min={1}
-                  max={1000}
-                  value={maxScore}
-                  onChange={(e) => setMaxScore(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+              <details className="group rounded-md border border-line-divider">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-label text-muted-foreground">
+                  <span className="truncate">
+                    {t('settingsSummary', {
+                      subject: subject || t('subjectAny'),
+                      maxScore: maxScore || t('defaultMax'),
+                    })}
+                  </span>
+                  <ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="grid grid-cols-1 gap-3 px-3 pb-3 min-[640px]:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="mk-subject">{t('subject')}</Label>
+                    <NativeSelect
+                      id="mk-subject"
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      className="flex h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                    >
+                      <option value="">{t('subjectPlaceholder')}</option>
+                      {SUBJECT_OPTIONS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="mk-max">{t('maxScore')}</Label>
+                    <Input
+                      id="mk-max"
+                      type="number"
+                      min={1}
+                      max={1000}
+                      value={maxScore}
+                      onChange={(e) => setMaxScore(e.target.value)}
+                      className="flex h-9 w-full rounded-md border border-line-container bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                    />
+                  </div>
+                </div>
+              </details>
+
+              <p className="text-label text-muted-foreground">
+                {t('photoHint', { count: MAX_IMAGES })}
+              </p>
+
+              {error && (
+                <AiAlert
+                  ctx={{ channel: 'list', errorCode: 'page.edu-ai.marking.error' }}
+                  variant="danger"
+                  description={error}
                 />
+              )}
+            </CardContent>
+          </Card>
+
+          {loading ? (
+            <div className="flex items-center justify-center gap-2 rounded-lg py-8 text-muted-foreground">
+              <Loading iconOnly size="md" className="h-5 w-5" />
+              {t('grading')}
+            </div>
+          ) : result ? (
+            <div className="space-y-4">
+              <Card className="border-line-selected bg-primary/5">
+                <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-4 p-3">
+                  <Sparkles className="h-8 w-8 shrink-0 text-primary" />
+                  <div>
+                    <p className="text-label text-muted-foreground">{t('score')}</p>
+                    <p className="text-3xl font-bold tracking-tight">
+                      {result.score}
+                      <span className="ml-1 text-base font-normal text-muted-foreground">
+                        / {result.maxScore}
+                      </span>
+                    </p>
+                  </div>
+                  <div className="ml-auto text-right">
+                    <p className="text-label text-muted-foreground">{t('modelUsed')}</p>
+                    <p className="max-w-[220px] truncate text-body">
+                      {result.model || t('modelAuto')}
+                    </p>
+                    {result.modelFallback ? (
+                      <p className="text-label text-amber-600">{t('modelFallback')}</p>
+                    ) : null}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardContent className="min-[640px]:p-3 space-y-1 p-3">
+                  <h3 className="text-body font-medium">{t('comment')}</h3>
+                  <p className="whitespace-pre-wrap text-body leading-relaxed text-muted-foreground">
+                    {result.comment || t('noComment')}
+                  </p>
+                </CardContent>
+              </Card>
+
+              {result.items.length > 0 && (
+                <Card>
+                  <CardContent className="min-[640px]:p-3 space-y-3 p-3">
+                    <h3 className="text-body font-medium">{t('itemsTitle')}</h3>
+                    <div className="space-y-2">
+                      {result.items.map((item, index) => {
+                        const tone = verdictTone(item.verdict)
+                        const Icon = tone.Icon
+                        return (
+                          <div key={`${index}-${item.question}`} className="rounded-md p-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-label text-muted-foreground">
+                                {t('itemIndex', { index: index + 1 })}
+                              </span>
+                              <span
+                                className={cn(
+                                  'inline-flex items-center gap-1 text-label',
+                                  tone.className,
+                                )}
+                              >
+                                <Icon className="h-3.5 w-3.5" />
+                                {item.verdict || t('verdictUnknown')}
+                              </span>
+                              <span className="ml-auto text-label tabular-nums">
+                                {t('itemScore', { score: item.score })}
+                              </span>
+                            </div>
+                            <p className="mt-1 whitespace-pre-wrap text-body">{item.question}</p>
+                            {item.studentAnswer ? (
+                              <p className="mt-1 whitespace-pre-wrap text-label text-muted-foreground">
+                                {t('itemStudent')}
+                                {item.studentAnswer}
+                              </p>
+                            ) : null}
+                            {item.correctAnswer ? (
+                              <p className="mt-1 whitespace-pre-wrap text-label text-muted-foreground">
+                                {t('itemCorrect')}
+                                {item.correctAnswer}
+                              </p>
+                            ) : null}
+                            {item.comment ? (
+                              <p className="mt-1 whitespace-pre-wrap text-label">{item.comment}</p>
+                            ) : null}
+                            {item.errorType ? (
+                              <p className="mt-1 text-label text-rose-600">
+                                {t('itemErrorType')}
+                                {item.errorType}
+                              </p>
+                            ) : null}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-3">
+                <Card>
+                  <CardContent className="min-[640px]:p-3 space-y-2 p-3">
+                    <h3 className="flex items-center gap-1.5 text-body font-medium">
+                      <CheckCircle className="h-4 w-4 text-emerald-600" />
+                      {t('strengths')}
+                    </h3>
+                    <SectionList
+                      icon={CheckCircle}
+                      iconClass="text-emerald-600"
+                      items={result.strengths}
+                    />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="min-[640px]:p-3 space-y-2 p-3">
+                    <h3 className="flex items-center gap-1.5 text-body font-medium">
+                      <XCircle className="h-4 w-4 text-rose-600" />
+                      {t('weaknesses')}
+                    </h3>
+                    <SectionList
+                      icon={XCircle}
+                      iconClass="text-rose-600"
+                      items={result.weaknesses}
+                    />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="min-[640px]:p-3 space-y-2 p-3">
+                    <h3 className="flex items-center gap-1.5 text-body font-medium">
+                      <Lightbulb className="h-4 w-4 text-amber-600" />
+                      {t('suggestions')}
+                    </h3>
+                    <SectionList
+                      icon={Lightbulb}
+                      iconClass="text-amber-600"
+                      items={result.suggestions}
+                    />
+                  </CardContent>
+                </Card>
               </div>
             </div>
-          </details>
-
-          <p className="text-label text-muted-foreground">
-            {t('photoHint', { count: MAX_IMAGES })}
-          </p>
-
-          {error && (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu-ai.marking.error' }}
-              variant="danger"
-              description={error}
-            />
-          )}
-        </CardContent>
-      </Card>
-
-      {loading ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg py-8 text-muted-foreground">
-          <Loading iconOnly size="md" className="h-5 w-5" />
-          {t('grading')}
-        </div>
-      ) : result ? (
-        <div className="space-y-4">
-          <Card className="border-line-selected bg-primary/5">
-            <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-4 p-3">
-              <Sparkles className="h-8 w-8 shrink-0 text-primary" />
-              <div>
-                <p className="text-label text-muted-foreground">{t('score')}</p>
-                <p className="text-3xl font-bold tracking-tight">
-                  {result.score}
-                  <span className="ml-1 text-base font-normal text-muted-foreground">
-                    / {result.maxScore}
-                  </span>
-                </p>
+          ) : (
+            !error && (
+              <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center text-muted-foreground">
+                <Sparkles className="h-8 w-8" />
+                <p className="text-body">{t('photoEmpty')}</p>
               </div>
-              <div className="ml-auto text-right">
-                <p className="text-label text-muted-foreground">{t('modelUsed')}</p>
-                <p className="max-w-[220px] truncate text-body">{result.model || t('modelAuto')}</p>
-                {result.modelFallback ? (
-                  <p className="text-label text-amber-600">{t('modelFallback')}</p>
-                ) : null}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="min-[640px]:p-3 space-y-1 p-3">
-              <h3 className="text-body font-medium">{t('comment')}</h3>
-              <p className="whitespace-pre-wrap text-body leading-relaxed text-muted-foreground">
-                {result.comment || t('noComment')}
-              </p>
-            </CardContent>
-          </Card>
-
-          {result.items.length > 0 && (
-            <Card>
-              <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-                <h3 className="text-body font-medium">{t('itemsTitle')}</h3>
-                <div className="space-y-2">
-                  {result.items.map((item, index) => {
-                    const tone = verdictTone(item.verdict)
-                    const Icon = tone.Icon
-                    return (
-                      <div key={`${index}-${item.question}`} className="rounded-md p-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-label text-muted-foreground">
-                            {t('itemIndex', { index: index + 1 })}
-                          </span>
-                          <span
-                            className={cn(
-                              'inline-flex items-center gap-1 text-label',
-                              tone.className,
-                            )}
-                          >
-                            <Icon className="h-3.5 w-3.5" />
-                            {item.verdict || t('verdictUnknown')}
-                          </span>
-                          <span className="ml-auto text-label tabular-nums">
-                            {t('itemScore', { score: item.score })}
-                          </span>
-                        </div>
-                        <p className="mt-1 whitespace-pre-wrap text-body">{item.question}</p>
-                        {item.studentAnswer ? (
-                          <p className="mt-1 whitespace-pre-wrap text-label text-muted-foreground">
-                            {t('itemStudent')}
-                            {item.studentAnswer}
-                          </p>
-                        ) : null}
-                        {item.correctAnswer ? (
-                          <p className="mt-1 whitespace-pre-wrap text-label text-muted-foreground">
-                            {t('itemCorrect')}
-                            {item.correctAnswer}
-                          </p>
-                        ) : null}
-                        {item.comment ? (
-                          <p className="mt-1 whitespace-pre-wrap text-label">{item.comment}</p>
-                        ) : null}
-                        {item.errorType ? (
-                          <p className="mt-1 text-label text-rose-600">
-                            {t('itemErrorType')}
-                            {item.errorType}
-                          </p>
-                        ) : null}
-                      </div>
-                    )
-                  })}
-                </div>
-              </CardContent>
-            </Card>
+            )
           )}
-
-          <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-3">
-            <Card>
-              <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-                <h3 className="flex items-center gap-1.5 text-body font-medium">
-                  <CheckCircle className="h-4 w-4 text-emerald-600" />
-                  {t('strengths')}
-                </h3>
-                <SectionList
-                  icon={CheckCircle}
-                  iconClass="text-emerald-600"
-                  items={result.strengths}
-                />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-                <h3 className="flex items-center gap-1.5 text-body font-medium">
-                  <XCircle className="h-4 w-4 text-rose-600" />
-                  {t('weaknesses')}
-                </h3>
-                <SectionList icon={XCircle} iconClass="text-rose-600" items={result.weaknesses} />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-                <h3 className="flex items-center gap-1.5 text-body font-medium">
-                  <Lightbulb className="h-4 w-4 text-amber-600" />
-                  {t('suggestions')}
-                </h3>
-                <SectionList
-                  icon={Lightbulb}
-                  iconClass="text-amber-600"
-                  items={result.suggestions}
-                />
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      ) : (
-        !error && (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center text-muted-foreground">
-            <Sparkles className="h-8 w-8" />
-            <p className="text-body">{t('photoEmpty')}</p>
-          </div>
-        )
-      )}
         </>
       ) : tab === 'history' ? (
         <MarkingHistoryPanel />

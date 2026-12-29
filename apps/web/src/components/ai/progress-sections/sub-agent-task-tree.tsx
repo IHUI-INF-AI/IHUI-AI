@@ -4,9 +4,19 @@
 
 'use client'
 
-import { AlertCircle } from '@/components/icons/lucide-safe'
+import { Button, AlertCircle } from '@/components/icons/lucide-safe'
 import * as React from 'react'
-import { Bot, ChevronRight, Clock, Wrench, Hash, AtSign, User, FileText, Check as CheckIcon } from 'lucide-react'
+import {
+  Bot,
+  ChevronRight,
+  Clock,
+  Wrench,
+  Hash,
+  AtSign,
+  User,
+  FileText,
+  Check as CheckIcon,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
@@ -479,7 +489,9 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
           )}
           style={{ left: menuPos.x, top: menuPos.y }}
         >
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             role="menuitem"
             onClick={() => void onMenuClick('threadId')}
@@ -491,8 +503,10 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             {copied === 'threadId' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             role="menuitem"
             onClick={() => void onMenuClick('handle')}
@@ -504,8 +518,10 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             {copied === 'handle' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             role="menuitem"
             onClick={() => void onMenuClick('nickname')}
@@ -517,8 +533,10 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             {copied === 'nickname' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             role="menuitem"
             onClick={() => void onMenuClick('details')}
@@ -530,7 +548,7 @@ export const SubAgentTaskTree = React.memo(function SubAgentTaskTree({
             {copied === 'details' && (
               <CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" aria-hidden />
             )}
-          </button>
+          </Button>
         </div>
       )}
     </div>

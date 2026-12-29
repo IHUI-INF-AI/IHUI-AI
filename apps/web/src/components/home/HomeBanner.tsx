@@ -143,7 +143,9 @@ export function HomeBanner() {
       {/* 轮播指示器:容器 tablist + 子项 tab + aria-selected,读屏可识别 */}
       <div className="absolute bottom-3 right-4 z-20 flex items-center gap-0.5" role="tablist">
         {SLIDES.map((_, idx) => (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             key={idx}
             type="button"
             role="tab"
@@ -157,7 +159,7 @@ export function HomeBanner() {
                 idx === current ? 'w-6 bg-white' : 'w-2.5 bg-white/35'
               }`}
             />
-          </button>
+          </Button>
         ))}
       </div>
     </div>

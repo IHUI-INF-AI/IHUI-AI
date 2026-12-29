@@ -372,7 +372,9 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
           className="absolute left-0 right-0 top-full z-[1250] mt-1 max-h-72 overflow-y-auto rounded-md border border-line-container-strong bg-popover p-1 shadow-elevation-lg"
         >
           {suggestItems.map((item, index) => (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               key={`${item.kind}:${item.url}`}
               id={optionId(index)}
               type="button"
@@ -404,12 +406,14 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
                   ? tw('addressSuggestBookmarks')
                   : tw('addressSuggestHistory')}
               </span>
-            </button>
+            </Button>
           ))}
           {hasQuery ? (
             <div role="presentation" className="mt-1 pt-1">
               <div role="presentation" className="flex items-center gap-1">
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   id={optionId(suggestItems.length)}
                   type="button"
                   role="option"
@@ -428,7 +432,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
                   <span className="truncate">
                     {tw('searchWith', { engine: engineLabel, query })}
                   </span>
-                </button>
+                </Button>
                 <Tooltip content={tw('switchSearchEngineAria')}>
                   <Button
                     id={optionId(suggestItems.length + 1)}

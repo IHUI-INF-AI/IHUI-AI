@@ -353,7 +353,9 @@ export function NewsFeed() {
             {scopes.map((item) => {
               const active = scope === item.key
               return (
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   key={item.key}
                   type="button"
                   role="tab"
@@ -370,7 +372,7 @@ export function NewsFeed() {
                   )}
                 >
                   {t(item.labelKey)}
-                </button>
+                </Button>
               )
             })}
           </div>

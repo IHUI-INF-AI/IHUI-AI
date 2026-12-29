@@ -280,7 +280,9 @@ function DockMenuItem({
   disabled?: boolean
 }) {
   return (
-    <button
+    <Button
+      variant="bare"
+      size="auto"
       type="button"
       role="menuitem"
       tabIndex={-1}
@@ -292,7 +294,7 @@ function DockMenuItem({
         {icon}
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
-    </button>
+    </Button>
   )
 }
 

@@ -683,7 +683,9 @@ export function ToolApprovalDialog() {
               data-testid="tool-approval-scope"
             >
               {SCOPE_OPTIONS.map((opt, index) => (
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   key={opt.value}
                   type="button"
                   role="radio"
@@ -697,7 +699,7 @@ export function ToolApprovalDialog() {
                   }`}
                 >
                   {t(SCOPE_LABEL_KEYS[index] ?? opt.labelKey)}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -705,7 +707,9 @@ export function ToolApprovalDialog() {
               仅 chat-stream + run_command 展示,见上方判据注释) */}
           {showGrantRule && (
             <div>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 role="checkbox"
                 aria-checked={grantRule}
@@ -719,7 +723,7 @@ export function ToolApprovalDialog() {
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {t('grantRuleToggle')}
-              </button>
+              </Button>
               <p className="mt-1 text-label leading-relaxed text-muted-foreground">
                 {t('grantRuleDesc', { prefix: grantPrefix })}
               </p>

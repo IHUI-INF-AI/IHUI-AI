@@ -313,7 +313,9 @@ export function AddMenuPopover(props: {
               /* 更多工具抽屉(2026-11-04):返回菜单 + 宿主注入的控件组。
                  控件仍在宿主(message-input)里 import 与持有状态,这里只做分组容器。 */
               <div className="w-60 p-1" data-testid="composer-tools-panel">
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   role="menuitem"
                   data-testid="composer-tools-back"
@@ -324,7 +326,7 @@ export function AddMenuPopover(props: {
                 >
                   <ArrowRight className={cn(MENU_ITEM_ICON_CLASS, 'rotate-180')} aria-hidden />
                   <span className="min-w-0 flex-1 truncate">{t('backToMenu')}</span>
-                </button>
+                </Button>
                 <div className="mt-1 flex flex-col gap-0.5 pt-1">{toolsMenuItems}</div>
               </div>
             ) : (
@@ -348,7 +350,9 @@ export function AddMenuPopover(props: {
                 <span className={cn(MENU_ITEM_SECTION_CLASS, 'mt-1')}>
                   {t('composerSectionContent')}
                 </span>
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   role="menuitem"
                   disabled={isStreaming || !inputValue.trim()}
@@ -360,8 +364,10 @@ export function AddMenuPopover(props: {
                 >
                   <FileText className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{t('addContextReference')}</span>
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   role="menuitem"
                   disabled={isStreaming}
@@ -372,9 +378,11 @@ export function AddMenuPopover(props: {
                 >
                   <Plus className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{tA11y('addAttachment')}</span>
-                </button>
+                </Button>
                 {/* 语音录制入口(2026-09-14 接线 VoiceRecord 孤儿组件):切换到 voice 子面板 */}
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   role="menuitem"
                   disabled={isStreaming}
@@ -385,11 +393,13 @@ export function AddMenuPopover(props: {
                 >
                   <Mic className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{t('voiceRecord.menuLabel')}</span>
-                </button>
+                </Button>
                 <span className={cn(MENU_ITEM_SECTION_CLASS, 'mt-1')}>
                   {t('composerSectionCapability')}
                 </span>
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   role="menuitem"
                   disabled={isStreaming}
@@ -401,8 +411,10 @@ export function AddMenuPopover(props: {
                   <SkillIcon className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{t('skillLibrary.title')}</span>
                   <ArrowRight className={MENU_ITEM_CHEVRON_CLASS} aria-hidden />
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   role="menuitem"
                   disabled={isStreaming}
@@ -413,12 +425,14 @@ export function AddMenuPopover(props: {
                 >
                   <Package className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{tNav('pluginMarket')}</span>
-                </button>
+                </Button>
                 {/* 连接器入口(2026-11-25,同日扩写):toggle 挂载读写能力到对话。挂载后 AI 可
                     调用 connector_capabilities/connector_call_read 查询已授权连接器数据,
                     也可用 connector_write_capabilities/connector_call_write 执行写操作 ——
                     写操作执行前弹审批,用户批准才真正执行。授权管理仍在 /connectors 页。 */}
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   role="menuitemcheckbox"
                   aria-checked={connectorsMounted}
@@ -431,9 +445,11 @@ export function AddMenuPopover(props: {
                   <Cable className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{tNav('connectors')}</span>
                   {connectorsMounted && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
-                </button>
+                </Button>
                 {/* 深度研究入口(2026-09-07 工作线 B):跳转 /deep-research 页面发起多轮深挖研究 */}
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   role="menuitem"
                   disabled={isStreaming}
@@ -444,14 +460,16 @@ export function AddMenuPopover(props: {
                 >
                   <Telescope className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{t('deepResearchEntry')}</span>
-                </button>
+                </Button>
                 {/* 底栏降级入口(2026-09-30 底栏单行化):多源建议 / 一键润色等
                     从输入框底栏收纳进本菜单,由宿主以 extraMenuItems 传入 */}
                 {extraMenuItems}
                 {/* 压缩上下文(2026-09-06 整合):原工具栏独立剪刀按钮收纳进本菜单,
                     请求中显示 Loader2 且禁用;无会话(conversationId 为空)时禁用 */}
                 {onCompactContext && (
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     role="menuitem"
                     data-testid="compact-context-button"
@@ -479,14 +497,16 @@ export function AddMenuPopover(props: {
                     <span className="min-w-0 flex-1 truncate">
                       {compacting ? t('compaction.compacting') : t('compaction.compactButton')}
                     </span>
-                  </button>
+                  </Button>
                 )}
                 <div className="my-1" aria-hidden />
                 {/* 更多工具入口(2026-11-04 信息架构重构):底栏降级的次要控件
                     (任务进度 / 上下文环 / 语音输入 / 语音笔记 / 流式 Steer)收纳于此,
                     点击进入 tools 子层;不改变任何控件自身的弹层与状态机。 */}
                 {toolsMenuItems && (
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     role="menuitem"
                     data-testid="composer-tools-entry"
@@ -498,7 +518,7 @@ export function AddMenuPopover(props: {
                     <Wrench className={MENU_ITEM_ICON_CLASS} />
                     <span className="min-w-0 flex-1 truncate">{t('moreTools')}</span>
                     <ArrowRight className={MENU_ITEM_CHEVRON_CLASS} aria-hidden />
-                  </button>
+                  </Button>
                 )}
               </div>
             )}

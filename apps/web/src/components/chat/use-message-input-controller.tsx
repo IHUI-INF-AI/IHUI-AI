@@ -201,7 +201,9 @@ export function PromptPolishEntry({
   const disabledReason = emptyDraft ? 'emptyDraft' : 'none'
   if (variant === 'menu-item') {
     return (
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         role="menuitem"
         data-testid="prompt-polish-entry"
@@ -218,7 +220,7 @@ export function PromptPolishEntry({
         <span className="shrink-0 text-size-badge text-muted-foreground">
           {phaseLabel[state.phase]}
         </span>
-      </button>
+      </Button>
     )
   }
   return (

@@ -229,7 +229,9 @@ export function NewsAlertRuleForm({
           {NEWS_ALERT_CHANNELS.map((channel) => {
             const active = channels.includes(channel)
             return (
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 key={channel}
                 type="button"
                 role="checkbox"
@@ -244,7 +246,7 @@ export function NewsAlertRuleForm({
               >
                 {active ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
                 {channelLabels[channel]}
-              </button>
+              </Button>
             )
           })}
         </div>

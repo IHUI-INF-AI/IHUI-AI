@@ -48,10 +48,7 @@ import {
 } from '@/lib/modal-overlay-watcher'
 import { makeWindowDragHandler } from '@/lib/window-drag'
 import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
-import {
-  PAGE_TAB_STRIP_SELECTOR,
-  WORKSPACE_TAG_BAR_MARKER,
-} from '@/lib/workspace-tag-bar'
+import { PAGE_TAB_STRIP_SELECTOR, WORKSPACE_TAG_BAR_MARKER } from '@/lib/workspace-tag-bar'
 import { TagsView, TagsViewSearchButton, TagsViewChevronButton } from './TagsView'
 import { TopBarPinButton } from './topbar-pin-button'
 import { Tooltip } from '@/components/feedback/Tooltip'
@@ -828,7 +825,9 @@ export function GlobalTopBar() {
                     const Icon = item.icon
                     const isActive = idx === activeIndex
                     return (
-                      <button
+                      <Button
+                        variant="bare"
+                        size="auto"
                         key={item.key}
                         type="button"
                         role="menuitem"
@@ -853,7 +852,7 @@ export function GlobalTopBar() {
                             {item.shortcut}
                           </span>
                         )}
-                      </button>
+                      </Button>
                     )
                   })}
                 </div>

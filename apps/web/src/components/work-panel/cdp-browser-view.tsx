@@ -971,7 +971,9 @@ export function CdpBrowserView({
             {menuItems.map((item) => {
               const Icon = item.icon
               return (
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   key={item.key}
                   type="button"
                   role="menuitem"
@@ -981,7 +983,7 @@ export function CdpBrowserView({
                 >
                   <Icon className={MENU_ITEM_ICON_CLASS} />
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                </button>
+                </Button>
               )
             })}
           </div>,

@@ -439,7 +439,9 @@ export function ImageAnnotator({ open, imageUrl, onClose, onApply }: ImageAnnota
             {/* 2026-12-13:这是一组「颜色单选」,不是一排独立开关。原来用 aria-pressed
                 (开关语义),容器已是 role="group",子项改用 radio + aria-checked。 */}
             {ANNOTATION_COLORS.map((option) => (
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 key={option.value}
                 type="button"
                 role="radio"

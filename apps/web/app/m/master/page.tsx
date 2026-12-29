@@ -235,7 +235,9 @@ export default function MobileMasterPage() {
                 ))}
                 <div role="group" aria-label="总控" className="pt-1">
                   <p className="px-2 pb-1 pt-1.5 text-size-badge text-master-ink-faint">总控</p>
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     role="menuitem"
                     data-testid="mobile-master-audit"
@@ -247,7 +249,7 @@ export default function MobileMasterPage() {
                   >
                     <ScrollText className="h-3.5 w-3.5" aria-hidden />
                     操作记录
-                  </button>
+                  </Button>
                 </div>
                 <MobileMasterObserveSection onNavigate={() => setMoreOpen(false)} />
               </div>

@@ -1173,7 +1173,9 @@ export function TagsView() {
           className="fixed z-popover min-w-[10rem] overflow-hidden rounded-md border border-line-container-strong bg-popover p-1 text-popover-foreground shadow-elevation-md"
           style={menuStyle ?? undefined}
         >
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             role="menuitem"
             onClick={() => {
@@ -1184,9 +1186,11 @@ export function TagsView() {
           >
             <X className="h-4 w-4" />
             {tCommon('close')}
-          </button>
+          </Button>
           {/* pin/unpin 项(2026-07-31 Chrome 风格,根据当前 pinned 状态切换文案 + 图标) */}
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             role="menuitem"
             onClick={() => {
@@ -1201,9 +1205,11 @@ export function TagsView() {
               <Pin className="h-4 w-4" />
             )}
             {pinnedPaths.has(ctxMenu.path) ? tCommon('unpin') : tCommon('pin')}
-          </button>
+          </Button>
           <div className="my-1" aria-hidden="true" />
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             role="menuitem"
             onClick={() => {
@@ -1217,7 +1223,7 @@ export function TagsView() {
           >
             <XCircle className="h-4 w-4" />
             {tCommon('closeAll')}
-          </button>
+          </Button>
         </div>
       )}
       {confirmClose && (

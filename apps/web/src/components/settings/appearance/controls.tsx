@@ -17,7 +17,7 @@
  * 不引入第二套设置页样式。
  */
 
-import { SettingsSectionCard, Switch } from '@ihui/ui-react'
+import { Button, SettingsSectionCard, Switch } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
 export const SectionCard = SettingsSectionCard
@@ -55,7 +55,9 @@ export function OptionGrid<T extends string>({
       {options.map((option) => {
         const active = option.value === value
         return (
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             key={option.value}
             type="button"
             role="radio"
@@ -75,7 +77,7 @@ export function OptionGrid<T extends string>({
                 {option.desc}
               </span>
             ) : null}
-          </button>
+          </Button>
         )
       })}
     </div>

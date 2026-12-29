@@ -13,7 +13,7 @@
  * 细调仍走下方「自定义主题」。
  */
 
-import { useTheme } from 'next-themes'
+import { Button, useTheme } from 'next-themes'
 import { useTranslations } from 'next-intl'
 import { Monitor, Palette } from 'lucide-react'
 
@@ -121,7 +121,9 @@ export function ThemeCard() {
         <span className="text-body font-medium">{t('themeSkinLabel')}</span>
         <div role="radiogroup" aria-label={t('themeSkinLabel')} className="grid grid-cols-2 gap-2">
           {skins.map((skin) => (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               key={skin.id}
               type="button"
               role="radio"
@@ -132,7 +134,7 @@ export function ThemeCard() {
             >
               {skin.swatch}
               <span className="whitespace-nowrap font-medium">{skin.label}</span>
-            </button>
+            </Button>
           ))}
         </div>
         {activeChoice === 'pink' ? (

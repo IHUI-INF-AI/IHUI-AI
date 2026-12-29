@@ -3,6 +3,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -118,7 +119,9 @@ export function NewsAgentDesk() {
         {TABS.map((item) => {
           const active = tab === item.id
           return (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               key={item.id}
               type="button"
               role="tab"
@@ -150,7 +153,7 @@ export function NewsAgentDesk() {
                   ? t(item.descKey, { count: NEWS_AGENT_MCP_TOOL_COUNT })
                   : t(item.descKey)}
               </span>
-            </button>
+            </Button>
           )
         })}
       </div>

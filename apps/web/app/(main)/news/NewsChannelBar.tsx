@@ -3,6 +3,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { NEWS_CHANNELS, type NewsChannelId } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
@@ -49,7 +50,9 @@ export function NewsChannelBar({ active, onChange, className }: Props) {
         {NEWS_CHANNELS.map((channel) => {
           const on = channel.id === active
           return (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               key={channel.id}
               type="button"
               role="tab"
@@ -63,7 +66,7 @@ export function NewsChannelBar({ active, onChange, className }: Props) {
               )}
             >
               {t(CHANNEL_LABEL_KEYS[channel.id])}
-            </button>
+            </Button>
           )
         })}
       </div>
