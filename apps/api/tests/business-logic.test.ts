@@ -243,7 +243,7 @@ describe('business logic', () => {
     it('POST /api/zhihui-value/checkin 成功签到返回 201 与积分', async () => {
       vi.mocked(findTodaySignIn).mockResolvedValue(undefined)
       vi.mocked(calculateConsecutiveDays).mockResolvedValue(1)
-      vi.mocked(signInWithPoints).mockResolvedValue(mockSignInWithPointsResult)
+      vi.mocked(signInWithPoints).mockResolvedValue(mockSignInWithPointsResult as never)
 
       const res = await server.inject({
         method: 'POST',

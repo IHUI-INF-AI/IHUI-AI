@@ -56,7 +56,7 @@ function makeMutex(): ClaimMutex {
 
 function countingExecutor(): FixExecutor & { calls: number } {
   const exec = {
-    name: 'stub',
+    name: 'stub' as const,
     calls: 0,
     async execute() {
       exec.calls++

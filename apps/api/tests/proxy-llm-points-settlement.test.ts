@@ -182,7 +182,7 @@ describe('普通 LLM 代理 — 成本与积分双账', () => {
     const reply = {} as never
 
     await expect(ensurePointsBalance(request, reply, 'openai/gpt-4o')).resolves.toBe(true)
-    expect(mocks.readMaxCompletionTokens).toHaveBeenCalledWith(request.body)
+    expect(mocks.readMaxCompletionTokens).toHaveBeenCalledWith((request as { body?: unknown }).body)
     expect(mocks.ensureLlmPointsBalance).toHaveBeenCalledWith(
       request,
       reply,

@@ -224,11 +224,11 @@ describe('news-mcp 参数映射到站内 Agent 接口', () => {
 })
 
 describe('news-mcp JSON-RPC 协议分发', () => {
-  const okRunner: NewsMcpToolRunner = vi.fn(async (name) => ({
+  const okRunner = vi.fn(async (name: any) => ({
     content: [{ type: 'text', text: JSON.stringify({ tool: name }) }],
     structuredContent: { tool: name },
     isError: false,
-  }))
+  })) as unknown as NewsMcpToolRunner
 
   it('initialize 协商受支持协议版本并返回工具能力', async () => {
     const response = await dispatchNewsMcpMessage(

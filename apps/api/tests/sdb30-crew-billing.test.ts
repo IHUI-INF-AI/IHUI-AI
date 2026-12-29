@@ -77,7 +77,7 @@ describe('SDB-30 / F-203 Crew 路由不重复扣费', () => {
         fixture.deducts.push({ userId, amount, reason, key })
         return { success: true, remaining: 0 }
       }),
-    })
+    } as never)
     await app.register(crewRoutes, { prefix: '/api/crew' })
     await app.ready()
   })

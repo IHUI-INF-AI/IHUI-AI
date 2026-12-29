@@ -55,7 +55,7 @@ describe('Remote magpie 地址规范化与模型探测', () => {
 
   it('探测 /v1/magpie/routing-groups：解析并去重非法 slug，不支持或失败时回落空列表', async () => {
     const fetcher = vi.fn(
-      async () =>
+      async (..._args: any[]) =>
         new Response(
           JSON.stringify({
             groups: [
@@ -106,7 +106,7 @@ describe('Remote magpie 地址规范化与模型探测', () => {
 
   it('探测 /v1/models：携带 Bearer、走允许局域网的安全校验并解析模型', async () => {
     const fetcher = vi.fn(
-      async () =>
+      async (..._args: any[]) =>
         new Response(
           JSON.stringify({
             data: [

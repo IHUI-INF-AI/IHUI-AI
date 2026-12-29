@@ -98,7 +98,7 @@ function setup() {
 describe('artifact runtime db extensions', () => {
   it('supports startAfter, count and non-enumerable FieldValue/builders', async () => {
     const { db: use, calls } = setup()
-    const db = await use('db')
+    const db = (await use('db')) as Record<string, any>
     const query = db.collection('tasks') as Record<string, (...args: unknown[]) => unknown>
     expect(Object.keys(db)).toEqual(['doc', 'collection'])
     expect('FieldValue' in db).toBe(true)
@@ -141,7 +141,7 @@ describe('artifact runtime db extensions', () => {
 
   it('commits write batches atomically and rejects reuse', async () => {
     const { db: use, calls } = setup()
-    const db = await use('db')
+    const db = (await use('db')) as Record<string, any>
     const wb = (db.writeBatch as () => Record<string, (...args: unknown[]) => unknown>)()
     const refA = (db.doc as (p: string) => unknown)('tasks/a')
     const refB = (db.doc as (p: string) => unknown)('tasks/b')
@@ -166,7 +166,7 @@ describe('artifact runtime db extensions', () => {
 
   it('retries transactions on aborted conflicts and sends read preconditions', async () => {
     const { db: use, calls, setAbortCommits } = setup()
-    const db = await use('db')
+    const db = (await use('db')) as Record<string, any>
     setAbortCommits(1)
     const doc = (db.doc as (p: string) => unknown)('tasks/d1')
     const out = await (

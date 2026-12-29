@@ -85,7 +85,7 @@ describe('GET /api/callback/connectors/oauth', () => {
   })
 
   it('上游状态码原样回传(如 state 校验失败 400)', async () => {
-    mockUpstream(400, { error: 'state 签名校验失败' })
+    mockUpstream(400, { error: 'state 签名校验失败' } as never)
     const res = await app.inject({
       method: 'GET',
       url: '/api/callback/connectors/oauth?code=CODE&state=BAD',

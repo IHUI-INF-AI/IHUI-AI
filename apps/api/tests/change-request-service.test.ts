@@ -142,7 +142,7 @@ describe('change-request-service / 快照短路', () => {
   })
 
   it('查询成功但 0 条 → fetchFailed=false', async () => {
-    const snapshot = await buildChangeRequestSnapshot(deps(), { workspacePath: '/repo' })
+    const snapshot = await buildChangeRequestSnapshot(deps())
     expect(snapshot.fetchFailed).toBe(false)
     expect(snapshot.items).toEqual([])
     expect(snapshot.credentialsReady).toBe(true)

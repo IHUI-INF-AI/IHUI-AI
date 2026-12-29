@@ -211,7 +211,7 @@ describe('F-234 佣金兜底校准窗口', () => {
     mockCreateCommissionFlow.mockResolvedValue({ id: 'cf1' })
 
     const created = await feedbackInvite(
-      { id: 'u1', tokenQuantity: 200 },
+      { id: 'u1', tokenQuantity: 200 } as never,
       { id: 'o1', amount: 10000, orderType: 1, productId: null },
     )
 
