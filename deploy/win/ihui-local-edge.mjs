@@ -3103,6 +3103,9 @@ let prewarmEpoch = 0
 // 预热工人看到访客正在等冷回源就让出并发，避免把十几发 SSR 排在前面把首访拖成秒级；
 // 平时全速预热，不再被健康探针/正常浏览的命中请求长期压成单路。
 let lastUserRequestAt = 0
+// 远程控制 WS（/ws/remote）活跃连接数：视频/输入对尾延迟极敏感，活跃期间让后台预热
+// 全部让路（原先只认 HTTP 冷页面回源，远控页面加载 800ms 后预热又全速开跑，压垮事件循环）。
+let activeRemoteWsSockets = 0
 // 快照恢复后的首访静默窗：先让真实首访以毫秒级命中，再启动后台补热缺失桶，避免刚恢复就被预热任务抢占。
 let prewarmQuietUntil = 0
 // 公开页与匿名应用壳的后台预热共享同一张上游并发闸（默认 2 路）：
@@ -3130,7 +3133,7 @@ function runPrewarmPageJob(fn, epoch) {
       // 排队等槽位的工人也要在拿到槽位后重新看访客空闲闸，不能在真实请求期间把队列继续打出去。
       // 真实访客刚发起 HTML 请求后的 800ms 内继续暂停后台同步改写/压缩，避免占用事件循环把命中页拖出秒级尾延迟。
       if (epoch !== undefined) {
-        while (epoch === prewarmEpoch && (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 800)) {
+        while (epoch === prewarmEpoch && (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 800 || activeRemoteWsSockets > 0)) {
           await new Promise((r) => setTimeout(r, 80))
         }
         if (epoch !== prewarmEpoch) return null
@@ -3702,7 +3705,7 @@ function yieldEventLoop() {
 }
 // 真实访客刚发起过 HTML 页面请求时，所有后台预热/扫描/压缩任务统一让路，等静默 800ms 再继续。
 async function waitForVisitorIdleWindow() {
-  while (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 800) {
+  while (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 800 || activeRemoteWsSockets > 0) {
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
 }
@@ -5975,7 +5978,7 @@ function prewarmKeyList(keys, label) {
     while (cursor < keys.length) {
       const key = keys[cursor++]
       if (loginEntryFreshEnough(key)) continue
-      while (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 800) {
+      while (Date.now() < prewarmQuietUntil || Date.now() - lastUserRequestAt < 800 || activeRemoteWsSockets > 0) {
         await new Promise((r) => setTimeout(r, 80))
       }
       await refreshLogin(key, prewarmHeadersForKey(key))
@@ -8200,7 +8203,7 @@ function prewarmNotFoundRoute() {
   })
   notFoundPrewarmPromise = (async () => {
     const idleDeadline = Date.now() + 12000
-    while (Date.now() < prewarmQuietUntil || (Date.now() - lastUserRequestAt < 600 && Date.now() < idleDeadline)) {
+    while (activeRemoteWsSockets > 0 || Date.now() < prewarmQuietUntil || (Date.now() - lastUserRequestAt < 600 && Date.now() < idleDeadline)) {
       await new Promise((r) => setTimeout(r, 100))
     }
     for (const path of paths) await one(path)
@@ -9518,10 +9521,12 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
     }
     if (onProgress) onProgress(preparedPublic.size, preparedDynamic.size)
   }
-  // 预水合与线上请求共用主线程：真实访客刚请求过 HTML 时先让路，等静默 800ms 再继续压缩/改写，
-  // 避免部署等待窗口里把线上命中页拖成秒级尾延迟。
+  // 预水合与线上请求共用主线程：真实访客刚请求过 HTML 时短暂让路，避免部署等待窗口里把线上命中页拖成秒级尾延迟。
+  // 但让路最多只持续 2 秒：远控会话（activeRemoteWsSockets 长期 >0）或持续访问会让无限等待把切流前
+  // 预热门拖到 30 分钟超时、部署轮反复失败；超预算后仍逐条 setImmediate 让出事件循环，保证切流能完成。
+  const visitorYieldDeadline = Date.now() + 2000
   const waitForVisitorIdle = async () => {
-    while (!isCancelled() && Date.now() - lastUserRequestAt < 800) {
+    while (!isCancelled() && Date.now() < visitorYieldDeadline && (activeRemoteWsSockets > 0 || Date.now() - lastUserRequestAt < 800)) {
       await new Promise((r) => setTimeout(r, 120))
     }
   }
@@ -10458,6 +10463,18 @@ function handle(req, res) {
 
 function attachUpgradeHandler(server) {
   server.on('upgrade', (req, socket, head) => {
+    const reqUrlForRemote = String(req.url || '')
+    // 只认控制端 viewer：被控端 host 的 3 条 lane 是 7×24 常驻长连接，不能把它算成正在远控。
+    const isRemoteWs = /^\/ws\/remote(?:\?|$)/.test(reqUrlForRemote) && /[?&]role=viewer(?:&|$)/.test(reqUrlForRemote)
+    let remoteCounted = isRemoteWs
+    const releaseRemoteWs = () => {
+      if (!remoteCounted) return
+      remoteCounted = false
+      activeRemoteWsSockets = Math.max(0, activeRemoteWsSockets - 1)
+    }
+    if (isRemoteWs) activeRemoteWsSockets += 1
+    socket.once('close', releaseRemoteWs)
+    socket.once('error', releaseRemoteWs)
     const upstream = http.request({
       host: UPSTREAM_HOST,
       port: requestHost(req) === 'api.aizhs.top' ? API_PORT : upstreamPortFor(req.url),
@@ -10490,13 +10507,22 @@ function attachUpgradeHandler(server) {
   })
 }
 
-// 2026-12-29 远程控制高帧链路止血：边缘进程原先把 dynamicHtmlCache 最多 8000 条
-// 每条约 200KB 的整页 HTML 常驻堆里（叠加公开页/flight/i18n 缓存实测 RSS 3GB），
-// V8 大堆老年代 GC 一次就停顿数秒，直通 WS 的视频/心跳被整段阻塞，手机端表现为
-// 延迟 2000ms+、10fps。按堆水位做 LRU 缩容，把常驻堆压在软上限附近，GC 停顿回到毫秒级。
-const EDGE_HEAP_SOFT_LIMIT_MB = Number(process.env.IHUI_LOCAL_EDGE_HEAP_SOFT_LIMIT_MB || 900)
-const EDGE_HEAP_HARD_LIMIT_MB = Number(process.env.IHUI_LOCAL_EDGE_HEAP_HARD_LIMIT_MB || 1400)
+// 2026-12-29 远程控制高帧链路止血：边缘进程恢复/预热后会常驻 1.6GB 级 prepared
+// 快照对象（loginCache 5180 公开页 + dynamicHtmlCache 2530 应用壳 + adoptedStagedHtml
+// + flight/i18n 资产，RSS 实测 2.5~3GB），大堆老年代 GC 一次停顿数秒，直通 WS 的
+// 视频/心跳被整段阻塞，手机端表现为延迟 2000ms+、10fps。按实际占用做 LRU 缩容并
+// 主动回收，让每次 GC 只扫小堆。
+const EDGE_HEAP_SOFT_LIMIT_MB = Number(process.env.IHUI_LOCAL_EDGE_HEAP_SOFT_LIMIT_MB || 1100)
+const EDGE_HEAP_HARD_LIMIT_MB = Number(process.env.IHUI_LOCAL_EDGE_HEAP_HARD_LIMIT_MB || 1800)
 let edgeLastHeapPruneAt = 0
+let edgeForceGc = null
+try {
+  v8.setFlagsFromString('--expose-gc')
+  const gcCandidate = vm.runInNewContext('gc')
+  if (typeof gcCandidate === 'function') edgeForceGc = gcCandidate
+} catch {
+  // 运行时不允许暴露 gc 时退回自然回收
+}
 function trimMapOldest(map, dropRatio, minKeep) {
   if (!map || map.size <= minKeep) return 0
   const target = Math.max(minKeep, Math.floor(map.size * (1 - dropRatio)))
@@ -10513,21 +10539,26 @@ function pruneEdgeCachesForHeap(forceHard = false) {
   const now = Date.now()
   if (!forceHard && now - edgeLastHeapPruneAt < 5000) return
   const m = process.memoryUsage()
-  const heapMb = m.heapUsed / 1048576
-  if (heapMb < EDGE_HEAP_SOFT_LIMIT_MB) return
+  // 快照里大量内容是 Buffer/外部内存，只看 heapUsed 会漏判，必须把 external/arrayBuffers 算进来。
+  const liveMb = (m.heapUsed + m.external + m.arrayBuffers) / 1048576
+  const rssMb = m.rss / 1048576
+  if (liveMb < EDGE_HEAP_SOFT_LIMIT_MB) return
   edgeLastHeapPruneAt = now
-  const hard = forceHard || heapMb >= EDGE_HEAP_HARD_LIMIT_MB
+  const hard = forceHard || liveMb >= EDGE_HEAP_HARD_LIMIT_MB
   const ratio = hard ? 0.5 : 0.35
+  const adopted = adoptedStagedHtml && adoptedStagedHtml.entries ? adoptedStagedHtml : null
   const removed =
-    trimMapOldest(dynamicHtmlCache, ratio, 400) +
-    trimMapOldest(loginCache, ratio, 800) +
+    trimMapOldest(dynamicHtmlCache, ratio, 300) +
+    trimMapOldest(loginCache, ratio, 600) +
+    trimMapOldest(adopted && adopted.entries, ratio, 300) +
+    trimMapOldest(adopted && adopted.dynamicEntries, ratio, 300) +
     trimMapOldest(flightCache, ratio, 300) +
     trimMapOldest(flightLiveCache, ratio, 300) +
     trimMapOldest(flightI18nAssetCache, ratio, 500) +
     trimMapOldest(i18nCache, ratio, 60)
-  if (removed > 0) {
-    console.warn(`[edge] heap=${Math.round(heapMb)}MB 超过软限 ${EDGE_HEAP_SOFT_LIMIT_MB}MB，LRU 腾出 ${removed} 条缓存`)
-  }
+  try { edgeForceGc?.() } catch { /* 忽略回收异常 */ }
+  const after = process.memoryUsage()
+  console.warn(`[edge] mem heap=${Math.round(after.heapUsed / 1048576)}MB ext=${Math.round((after.external + after.arrayBuffers) / 1048576)}MB rss=${Math.round(after.rss / 1048576)}MB 超软限 ${EDGE_HEAP_SOFT_LIMIT_MB}MB，LRU 腾出 ${removed} 条缓存`)
 }
 const edgeHeapPruneTimer = setInterval(() => pruneEdgeCachesForHeap(false), 5000)
 edgeHeapPruneTimer.unref?.()
