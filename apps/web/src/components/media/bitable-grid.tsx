@@ -74,6 +74,7 @@ import {
   createBitableDashboardWidget,
   createBitableConditionalFormat,
   defaultAutomationActionValue,
+  duplicateBitableField,
   duplicateBitableView,
   formatBitableRecordText,
   duplicateBitableRecords,
@@ -4795,6 +4796,24 @@ export function BitableGrid({
                               </option>
                             ))}
                           </NativeSelect>
+                          <Tooltip content={t('bitableDuplicateField')}>
+                            <span className="inline-flex shrink-0">
+                              <Button
+                                variant="ghost"
+                                size="icon-2xs"
+                                aria-label={`${t('bitableDuplicateField')} ${field.name}`}
+                                data-testid={`bitable-duplicate-field-${field.id}`}
+                                onClick={() =>
+                                  patch((current) =>
+                                    duplicateBitableField(current, table.id, field.id),
+                                  )
+                                }
+                                className="shrink-0"
+                              >
+                                <Copy className="h-3.5 w-3.5" />
+                              </Button>
+                            </span>
+                          </Tooltip>
                           <Tooltip content={t('bitableDeleteField')}>
                             <span className="inline-flex shrink-0">
                               <Button

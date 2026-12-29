@@ -24925,6 +24925,7 @@
       "bitableFieldType": "字段类型",
       "bitableFieldOptions": "选项（用逗号分隔）",
       "bitableDeleteField": "删除字段",
+      "bitableDuplicateField": "复制字段",
       "bitableAddRecord": "添加记录",
       "bitableDeleteRecord": "删除记录",
       "bitableEmptyRecords": "暂无记录，点击“添加记录”开始填写",
@@ -31609,12 +31610,9 @@
     "vipLicense": "授权说明",
     "vipRefund": "退款说明",
     "adminNavAgentTools": "Agent 工具链",
-    "adminNavRelayInsights": "网关诊断"
-,
-    "desktopSkydiveOpen": "打开 Skydive"
-,
-    "desktopSkydiveHide": "隐藏 Skydive"
-,
+    "adminNavRelayInsights": "网关诊断",
+    "desktopSkydiveOpen": "打开 Skydive",
+    "desktopSkydiveHide": "隐藏 Skydive",
     "desktopSkydiveLauncherStop": "停止 Skydive"
   },
   "news": {
@@ -49038,9 +49036,6 @@
     "reportTimeInvalid": "开始时间与结束时间不能相同。"
   },
   "canvasUi": {
-      "minimap": "概览",
-      "minimizeMinimap": "最小化概览",
-      "expandMinimap": "展开概览",
     "alignLeft": "左对齐",
     "alignCenterX": "水平居中",
     "alignRight": "右对齐",

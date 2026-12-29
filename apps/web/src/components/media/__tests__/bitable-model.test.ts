@@ -32,6 +32,7 @@ import {
   bitableToPlainText,
   createBitableDoc,
   createBitableConditionalFormat,
+  duplicateBitableField,
   duplicateBitableRecords,
   duplicateBitableView,
   filterBitableRecords,
@@ -2453,6 +2454,28 @@ describe('bitable-model 多维表格文件模型', () => {
     expect(cleared.tables[0]!.fields[0]!.description).toBeUndefined()
     const parsedCleared = parseBitable(serializeBitable(cleared))
     expect(parsedCleared.tables[0]!.fields[0]!.description).toBeUndefined()
+  })
+
+  it('复制字段：副本紧随原字段、名称去重、选项独立拷贝并复制记录值', () => {
+    let doc = createBitableDoc('复制字段')
+    const tableId = doc.tables[0]!.id
+    const status = doc.tables[0]!.fields[1]!
+    doc = addBitableRecord(doc, tableId)
+    const recordId = doc.tables[0]!.records[0]!.id
+    doc = updateBitableCell(doc, tableId, recordId, status.id, '进行中')
+    doc = duplicateBitableField(doc, tableId, status.id)
+    const fields = doc.tables[0]!.fields
+    const sourceIndex = fields.findIndex((field) => field.id === status.id)
+    const copy = fields[sourceIndex + 1]!
+    expect(copy.name).toBe('状态 副本')
+    expect(copy.id).not.toBe(status.id)
+    expect(copy.type).toBe('single_select')
+    expect(copy.options).toEqual(status.options)
+    expect(copy.options).not.toBe(status.options)
+    expect(doc.tables[0]!.records[0]!.cells[copy.id]).toBe('进行中')
+    doc = duplicateBitableField(doc, tableId, status.id)
+    expect(doc.tables[0]!.fields.map((field) => field.name)).toContain('状态 副本 2')
+    expect(duplicateBitableField(doc, tableId, 'missing')).toEqual(doc)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -24925,6 +24925,7 @@
       "bitableFieldType": "欄位類型",
       "bitableFieldOptions": "選項（以逗號分隔）",
       "bitableDeleteField": "刪除欄位",
+      "bitableDuplicateField": "複製欄位",
       "bitableAddRecord": "新增記錄",
       "bitableDeleteRecord": "刪除記錄",
       "bitableEmptyRecords": "尚無記錄，點擊「新增記錄」開始填寫",
@@ -31609,12 +31610,9 @@
     "vipLicense": "授權說明",
     "vipRefund": "退款說明",
     "adminNavAgentTools": "Agent 工具鏈",
-    "adminNavRelayInsights": "網關診斷"
-,
-    "desktopSkydiveOpen": "開啟 Skydive"
-,
-    "desktopSkydiveHide": "隱藏 Skydive"
-,
+    "adminNavRelayInsights": "網關診斷",
+    "desktopSkydiveOpen": "開啟 Skydive",
+    "desktopSkydiveHide": "隱藏 Skydive",
     "desktopSkydiveLauncherStop": "停止 Skydive"
   },
   "news": {
@@ -49038,9 +49036,6 @@
     "reportTimeInvalid": "開始時間與結束時間不能相同。"
   },
   "canvasUi": {
-      "minimap": "概覽",
-      "minimizeMinimap": "最小化概覽",
-      "expandMinimap": "展開概覽",
     "alignLeft": "靠左對齊",
     "alignCenterX": "水平置中",
     "alignRight": "靠右對齊",

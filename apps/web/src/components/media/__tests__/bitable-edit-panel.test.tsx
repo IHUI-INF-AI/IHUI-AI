@@ -18,6 +18,7 @@ const MESSAGES: Record<string, string> = {
   bitableFieldType: '字段类型',
   bitableFieldOptions: '选项（用逗号分隔）',
   bitableDeleteField: '删除字段',
+  bitableDuplicateField: '复制字段',
   bitableAddRecord: '添加记录',
   bitableDeleteRecord: '删除记录',
   bitableEmptyRecords: '暂无记录，点击“添加记录”开始填写',
@@ -154,6 +155,22 @@ describe('BitableEditPanel 多维表格编辑面板', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
     const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
     expect(saved.tables[0]!.fields[0]!.description).toBe('填写任务名称')
+  })
+
+  it('点击字段复制按钮生成副本字段并随保存写回', async () => {
+    const doc = createBitableDoc('任务看板')
+    const fieldId = doc.tables[0]!.fields[0]!.id
+    const blob = new Blob([serializeBitable(doc)], { type: 'application/json' })
+    const onSaved = vi.fn()
+    render(
+      <BitableEditPanel file={blob} name="任务看板.ibase" onClose={vi.fn()} onSaved={onSaved} />,
+    )
+    expect(await screen.findByTestId('bitable-edit-panel')).toBeTruthy()
+    fireEvent.click(screen.getByTestId(`bitable-duplicate-field-${fieldId}`))
+    fireEvent.click(screen.getByTestId('bitable-save'))
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    const saved = parseBitable(await (onSaved.mock.calls[0]![0] as Blob).text())
+    expect(saved.tables[0]!.fields.map((field) => field.name)).toContain('任务名称 副本')
   })
 
   it('可以新增单选字段并保存到字段列表', async () => {

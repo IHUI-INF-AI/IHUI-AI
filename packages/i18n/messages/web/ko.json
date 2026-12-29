@@ -24915,6 +24915,7 @@
       "bitableFieldType": "필드 유형",
       "bitableFieldOptions": "옵션(쉼표로 구분)",
       "bitableDeleteField": "필드 삭제",
+      "bitableDuplicateField": "필드 복제",
       "bitableAddRecord": "레코드 추가",
       "bitableDeleteRecord": "레코드 삭제",
       "bitableEmptyRecords": "아직 레코드가 없습니다. \"레코드 추가\"를 눌러 입력을 시작하세요.",
@@ -31599,12 +31600,9 @@
     "vipLicense": "라이선스 안내",
     "vipRefund": "환불 안내",
     "adminNavAgentTools": "Agent 도구 체인",
-    "adminNavRelayInsights": "게이트웨이 진단"
-,
-    "desktopSkydiveOpen": "Skydive 열기"
-,
-    "desktopSkydiveHide": "Skydive 숨기기"
-,
+    "adminNavRelayInsights": "게이트웨이 진단",
+    "desktopSkydiveOpen": "Skydive 열기",
+    "desktopSkydiveHide": "Skydive 숨기기",
     "desktopSkydiveLauncherStop": "Skydive 중지"
   },
   "news": {
@@ -49028,9 +49026,6 @@
     "reportTimeInvalid": "시작 시간과 종료 시간은 같을 수 없습니다."
   },
   "canvasUi": {
-      "minimap": "개요",
-      "minimizeMinimap": "개요 최소화",
-      "expandMinimap": "개요 펼치기",
     "alignLeft": "왼쪽 정렬",
     "alignCenterX": "가로 가운데 정렬",
     "alignRight": "오른쪽 정렬",

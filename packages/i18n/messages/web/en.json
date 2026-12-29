@@ -24910,6 +24910,7 @@
       "bitableFieldType": "Field type",
       "bitableFieldOptions": "Options (comma separated)",
       "bitableDeleteField": "Delete field",
+      "bitableDuplicateField": "Duplicate field",
       "bitableAddRecord": "Add record",
       "bitableDeleteRecord": "Delete record",
       "bitableEmptyRecords": "No records yet. Click \"Add record\" to start.",
@@ -31594,12 +31595,9 @@
     "vipLicense": "License Terms",
     "vipRefund": "Refund Policy",
     "adminNavAgentTools": "Agent toolchain",
-    "adminNavRelayInsights": "Gateway diagnostics"
-,
-    "desktopSkydiveOpen": "Open Skydive"
-,
-    "desktopSkydiveHide": "Hide Skydive"
-,
+    "adminNavRelayInsights": "Gateway diagnostics",
+    "desktopSkydiveOpen": "Open Skydive",
+    "desktopSkydiveHide": "Hide Skydive",
     "desktopSkydiveLauncherStop": "Stop Skydive"
   },
   "news": {
@@ -49023,9 +49021,6 @@
     "reportTimeInvalid": "Start time and end time cannot be the same."
   },
   "canvasUi": {
-      "minimap": "Overview",
-      "minimizeMinimap": "Minimize overview",
-      "expandMinimap": "Expand overview",
     "alignLeft": "Align left",
     "alignCenterX": "Align horizontal centers",
     "alignRight": "Align right",

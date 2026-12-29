@@ -24915,6 +24915,7 @@
       "bitableFieldType": "フィールドの種類",
       "bitableFieldOptions": "選択肢（カンマ区切り）",
       "bitableDeleteField": "フィールドを削除",
+      "bitableDuplicateField": "フィールドを複製",
       "bitableAddRecord": "レコードを追加",
       "bitableDeleteRecord": "レコードを削除",
       "bitableEmptyRecords": "レコードはまだありません。「レコードを追加」から入力してください。",
@@ -31599,12 +31600,9 @@
     "vipLicense": "ライセンスについて",
     "vipRefund": "返金について",
     "adminNavAgentTools": "Agent ツールチェーン",
-    "adminNavRelayInsights": "ゲートウェイ診断"
-,
-    "desktopSkydiveOpen": "Skydive を開く"
-,
-    "desktopSkydiveHide": "Skydive を隠す"
-,
+    "adminNavRelayInsights": "ゲートウェイ診断",
+    "desktopSkydiveOpen": "Skydive を開く",
+    "desktopSkydiveHide": "Skydive を隠す",
     "desktopSkydiveLauncherStop": "Skydive を停止"
   },
   "news": {
@@ -49028,9 +49026,6 @@
     "reportTimeInvalid": "開始時刻と終了時刻は同じにできません。"
   },
   "canvasUi": {
-      "minimap": "概要",
-      "minimizeMinimap": "概要を最小化",
-      "expandMinimap": "概要を展開",
     "alignLeft": "左揃え",
     "alignCenterX": "水平中央揃え",
     "alignRight": "右揃え",

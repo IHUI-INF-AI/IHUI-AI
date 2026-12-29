@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 97 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 98 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -131,6 +131,7 @@
 | 21 | 演示文稿「复制文本框」 | 飞书幻灯片支持复制选中对象（形状/文本框） | **第九十五轮已补**：文本块工具栏新增「复制文本框」按钮（`pptx-edit-duplicate-block-{页}-{序号}`），副本保留当前文案/样式/超链接并按 3% 偏移（超出边界夹紧），名称自动去重（`{name} 副本` / `副本 2`），以 `added` 文本框写回（只需新增文本框，不依赖 XML 侧复制源）；五语 4 键文案；面板测试 31/31 | 已做 |
 | 22 | 多维表格「字段说明」 | 飞书多维表格字段可配置说明文字，表单中作为字段帮助文案展示 | **第九十六轮已补**：`BitableField.description`（可选，trim 后最多 200 字，`BITABLE_FIELD_DESCRIPTION_MAX`），`parseField` 反序列化保留、`updateBitableField` 支持设置/清空；网格表头编辑态新增「字段说明」输入（`bitable-field-description-{fieldId}`），只读表头 hover 提示；表单视图字段标签下展示说明（`bitable-form-field-description-{fieldId}`）；五语 2 键 | 已做 |
 | 23 | 知识库「清空回收站」 | 飞书知识库回收站支持清空（永久删除已删除页面） | **第九十七轮已补**：API `DELETE /api/wiki/spaces/:spaceId/trash`（仅创建者，硬删已软删页面并连带清理其历史版本，返回删除数量）；api-client `emptyWikiTrash`；Web 知识库回收站面板新增「回收站共 N 篇 + 清空回收站」按钮（`wiki-empty-trash`，危险确认框）；RN 知识库屏同批新增清空回收站入口（确认后调用）；Web+RN 同批 | 已做 |
+| 24 | 多维表格「复制字段」 | 飞书多维表格支持复制字段（字段副本含类型配置与同列数据） | **第九十八轮已补**：共享模型 `duplicateBitableField`——副本紧随原字段插入，名称自动去重（`X 副本` / `X 副本 2`），选项数组独立拷贝，逐条复制对应单元格值（数组值独立拷贝），同步维护视图 `fieldOrder`，剥离反向关联映射；网格可编辑表头新增复制字段按钮（`bitable-duplicate-field-{fieldId}`）；五语 1 键 | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -797,6 +798,13 @@
 - Web `apps/web/app/(main)/wiki/page.tsx`：回收站展开且非空时展示「回收站共 N 篇」与「清空回收站」按钮（`data-testid="wiki-empty-trash"`），点击弹危险确认框（`confirmDialog`）确认后调用 `emptyWikiTrash` 并刷新回收站列表
 - RN `apps/mobile-rn/src/screens/WikiScreen.tsx`：回收站非空时展示「回收站共 N 篇」+「清空回收站」入口，原生 `confirm` 确认后调用 `emptyWikiTrash` 并刷新列表
 - 检查：四文件 Prettier 通过、ESLint 0 error（RN 仅存量 `confirm` 依赖 warning）
+
+### 第九十八轮落地（2026-12-29 追加）：多维表格「复制字段」
+
+- `packages/shared/src/utils/bitable-model.ts`：新增 `duplicateBitableField(doc, tableId, fieldId)`——副本紧随原字段插入、名称自动去重（`X 副本`、`X 副本 2`…），复制字段配置（选项数组深拷贝），把每条记录的对应单元格值复制到副本字段（数组值独立拷贝），若视图存在 `fieldOrder` 则在原字段后插入副本 id，关联字段副本剥离 `linkReverseFieldId`；字段不存在或达到字段上限时原样返回
+- `apps/web/src/components/media/bitable-grid.tsx`：网格可编辑表头字段操作区新增「复制字段」图标按钮（`data-testid=bitable-duplicate-field-{fieldId}`，aria-label 含字段名，复用已有 `Copy` 图标）
+- 五语 `packages/i18n/messages/web/*.json` 的 `docs.projectFiles` 新增 1 键：`bitableDuplicateField`
+- 测试：`bitable-model.test.ts` 新增 1 例（38/38）；`bitable-edit-panel.test.tsx` 新增 1 例（点击复制字段→保存→解析校验副本字段名，该文件 16 例通过）；ESLint 无新增错误、Prettier 新增行合规
 
 ## 七、复现方式
 

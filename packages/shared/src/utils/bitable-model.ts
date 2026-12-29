@@ -3337,6 +3337,48 @@ export function removeBitableRecords(
 }
 
 /** 批量复制记录：按原表顺序追加副本，保留所有字段值并遵守记录上限。 */
+/** 复制字段：副本紧随原字段插入，名称自动去重（X 副本 / X 副本 2），并复制每条记录对应单元格值。 */
+export function duplicateBitableField(
+  doc: BitableDoc,
+  tableId: string,
+  fieldId: string,
+): BitableDoc {
+  return mapTable(doc, tableId, (table) => {
+    const index = table.fields.findIndex((item) => item.id === fieldId)
+    if (index < 0 || table.fields.length >= MAX_FIELDS) return table
+    const source = table.fields[index]!
+    let name = `${source.name} 副本`
+    let suffix = 2
+    while (table.fields.some((item) => item.name === name)) name = `${source.name} 副本 ${suffix++}`
+    const copy: BitableField = {
+      ...source,
+      id: makeId('fld'),
+      name,
+      ...(source.options ? { options: [...source.options] } : {}),
+    }
+    // 关联反向字段仍指向原字段，副本不能沿用反向映射，避免双向关联错乱
+    delete copy.linkReverseFieldId
+    const fields = [...table.fields.slice(0, index + 1), copy, ...table.fields.slice(index + 1)]
+    const records = table.records.map((record) => {
+      if (!(fieldId in record.cells)) return record
+      const value = record.cells[fieldId]
+      return {
+        ...record,
+        cells: { ...record.cells, [copy.id]: Array.isArray(value) ? [...value] : value },
+      }
+    })
+    const views = table.views.map((view) => {
+      if (!view.fieldOrder || view.fieldOrder.length === 0) return view
+      const at = view.fieldOrder.indexOf(fieldId)
+      if (at < 0 || view.fieldOrder.includes(copy.id)) return view
+      const fieldOrder = [...view.fieldOrder]
+      fieldOrder.splice(at + 1, 0, copy.id)
+      return { ...view, fieldOrder }
+    })
+    return { ...table, fields, records, views }
+  })
+}
+
 export function duplicateBitableRecords(
   doc: BitableDoc,
   tableId: string,
