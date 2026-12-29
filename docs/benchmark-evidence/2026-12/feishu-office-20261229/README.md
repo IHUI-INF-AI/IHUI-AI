@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 86 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 87 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -120,6 +120,7 @@
 | 10 | 移动端（RN）办公编辑覆盖 | —（IHUI 跨端红线，非飞书差距） | 仅 Web；RN 无 office 屏 | 独立议题 |
 | 11 | 多维表格「更改图标」 | `Bitable_ChangeIcon`（6 键） | **第七轮已补**：`BitableTable.icon` 字段 + 网格数据表栏图标选择器（10 个预设 + 清除），存进 `.ibase` | 已做 |
 | 12 | 多维表格「编辑历史」 | `Bitable_EditHistory_Onboard`（4 键）、`Bitable_History_FunctionUpdates` | **第八十六轮已补**：`BitableDoc.editHistory`（最新在前，最多 200 条），`updateBitableCell` 值变更时自动留痕（字段名/旧值/新值/时间）+ `listBitableEditHistory` / `clearBitableEditHistory`；网格工具栏「编辑历史」面板可查看与清空 | 已做 |
+| 13 | 多维表格仪表盘「文本块」 | `Bitable_Dashboard_AddTextBlock`（2 键） | **第八十七轮已补**：`BitableDashboardChart` 新增 `text`，`BitableDashboardWidget.text`（最多 2000 字）；`createBitableDashboardWidget(fields, 'text')` 不再因缺分组字段降级；`buildBitableDashboard` 原样返回文本块；仪表盘工具栏可选「文本块」新增，卡片内展示文本、可编辑文本内容 | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -697,6 +698,14 @@
 - `apps/web/src/components/media/bitable-grid.tsx`：视图工具栏新增「编辑历史」按钮（`data-testid="bitable-toggle-edit-history"`，带条数计数）与面板（`bitable-edit-history-panel`：时间、记录、字段、旧值→新值，最多展示 50 条；「清空历史」`bitable-edit-history-clear`；空态 `bitable-edit-history-empty`）
 - 五语 i18n `docs.projectFiles` 新增 5 键：`bitableEditHistory`、`bitableEditHistoryHint`、`bitableEditHistoryEmpty`、`bitableEditHistoryEmptyValue`、`bitableEditHistoryClear`
 - 测试：新增 `__tests__/bitable-edit-history.test.ts` 2 例（变更留痕/同值不记/往返/清空 + 上限丢弃最旧），与 `bitable-model` / 高级权限 / 订阅记录回归合计 46/46 通过
+- 检查：ESLint 本轮新代码 0 error（`bitable-grid.tsx:732` 的 `!=` 是 HEAD 存量行）；改动文件 Prettier 通过
+
+### 第八十七轮落地（2026-12-29 追加）：多维表格仪表盘「文本块」
+
+- 对齐飞书 `Bitable_Dashboard_AddTextBlock`：`packages/shared/src/utils/bitable-model.ts` 的 `BitableDashboardChart` 新增 `'text'`，`BitableDashboardWidget` 新增 `text?: string`（清洗时截断 2000 字）；`createBitableDashboardWidget(fields, 'text')` 直接产出空文本块（不因缺分组字段降级指标卡）；`buildBitableDashboard` 对文本块返回 `value: 0, slices: []`
+- `apps/web/src/components/media/bitable-grid.tsx`：仪表盘工具栏新增「文本块」选项（`bitable-dashboard-add-chart`）与新增按钮放行；卡片渲染文本块（`bitable-dashboard-text-block`，空态提示）；编辑配置区新增文本内容输入（`bitable-dashboard-widget-text`），并隐藏文本块的字段/聚合选择器
+- 五语 i18n `docs.projectFiles` 新增 5 键：`bitableDashboardChartText`、`bitableDashboardTextBlock`、`bitableDashboardTextContent`、`bitableDashboardTextPlaceholder`、`bitableDashboardTextEmpty`
+- 测试：新增 `__tests__/bitable-dashboard-text.test.ts` 2 例（新建/改动/往返/仪表盘结果 + 2000 字截断与不降级），与模型回归合计 38/38 通过
 - 检查：ESLint 本轮新代码 0 error（`bitable-grid.tsx:732` 的 `!=` 是 HEAD 存量行）；改动文件 Prettier 通过
 
 ## 七、复现方式
