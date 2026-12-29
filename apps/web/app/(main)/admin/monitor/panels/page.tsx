@@ -166,23 +166,32 @@ export default function MonitorPanelsPage() {
   const [wallpaperMode, setWallpaperMode] = React.useState(false)
 
   React.useEffect(() => {
+    const hadWallpaperAttr = document.documentElement.getAttribute('data-wallpaper') === '1'
     const active = isWallpaperMode()
     setWallpaperMode(active)
     if (active) markWallpaperMode()
     const params = new URLSearchParams(window.location.search)
     const v = params.get('view')
-    if (!isWallpaperMonitorView(v)) return
-    if (active) {
-      const saved = readSavedWallpaperView()
-      if (saved && saved !== v) {
-        const url = new URL(window.location.href)
-        url.searchParams.set('view', saved)
-        window.history.replaceState(null, '', url.toString())
-        setView(saved)
-        return
+    if (isWallpaperMonitorView(v)) {
+      let next: MonitorView = v
+      if (active) {
+        const saved = readSavedWallpaperView()
+        if (saved && saved !== v) {
+          const url = new URL(window.location.href)
+          url.searchParams.set('view', saved)
+          window.history.replaceState(null, '', url.toString())
+          next = saved
+        }
       }
+      setView(next)
     }
-    setView(v)
+    return () => {
+      // 普通浏览器预览(?wallpaper=1)离开时撤掉本页写上的标记，避免旧标记污染后续路由；
+      // 宿主在 document-created 就写入的标记保留，由宿主自身生命周期管理。
+      if (!active || hadWallpaperAttr) return
+      document.documentElement.removeAttribute('data-wallpaper')
+      clearWallpaperBoot()
+    }
   }, [])
 
   const switchView = React.useCallback((next: MonitorView) => {
