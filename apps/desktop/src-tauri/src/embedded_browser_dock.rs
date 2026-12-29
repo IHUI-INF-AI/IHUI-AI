@@ -13058,6 +13058,10 @@ fn close_host(app: &AppHandle, id: u64) {
     if let Ok(mut g) = host_hwnd_cache().lock() {
         g.remove(&id);
     }
+    #[cfg(target_os = "windows")]
+    if let Ok(mut g) = host_fast_placement_cache().lock() {
+        g.remove(&id);
+    }
     if let Some(host) = app.get_window(&host_label(id)) {
         let _ = host.close();
     }
@@ -13483,6 +13487,28 @@ fn host_hwnd_cache() -> &'static Mutex<HashMap<u64, isize>> {
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+#[cfg(target_os = "windows")]
+/// 2026-12-29(外链秒开二十七压): 宿主窗上一次完整摆位的结果。
+/// 预暖宿主在创建时已完成去边框/子类化/圆角区域设置；接管外链只改显隐与置顶，
+/// 几何/圆角/遮挡区都没变时跳过重复的 FRAMECHANGED 与 SetWindowRgn。
+#[derive(Clone)]
+struct HostFastPlacement {
+    hwnd: isize,
+    main_hwnd: isize,
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+    radius: i32,
+    occluders: Vec<[f64; 4]>,
+}
+
+#[cfg(target_os = "windows")]
+fn host_fast_placement_cache() -> &'static Mutex<HashMap<u64, HostFastPlacement>> {
+    static CACHE: OnceLock<Mutex<HashMap<u64, HostFastPlacement>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
 fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool, tab_id: Option<u64>) {
     // 2026-12-28:停靠宿主落位依赖 Win32 子窗(HWND/WS_CHILD/SetWindowRgn),macOS 上无对应实现,直接不落位。
     #[cfg(not(target_os = "windows"))]
@@ -13628,6 +13654,47 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool,
     } else {
         (w.min((cw - x).max(1)), h.min((ch - y).max(1)))
     };
+    let css_radius = DOCK_CORNER_RADIUS
+        .lock()
+        .map(|r| r.clamp(0.0, 24.0))
+        .unwrap_or(12.0);
+    let radius = (css_radius * scale).round().max(0.0) as i32;
+    let occluders = dock_occluders_snapshot();
+    // 外链预暖接管：预暖宿位创建时已按同一几何完成去边框、子类化与圆角区域；
+    // 这里只改显隐/置顶，避免每次热链重复两次 FRAMECHANGED 与整块 SetWindowRgn（实测约 4ms）。
+    if let Some(tid) = tab_id {
+        let hit = unsafe { GetParent(host_hwnd).ok() == Some(main_hwnd) }
+            && host_fast_placement_cache()
+                .lock()
+                .ok()
+                .and_then(|g| {
+                    g.get(&tid).map(|c| {
+                        c.hwnd == host_hwnd.0 as isize
+                            && c.main_hwnd == main_hwnd.0 as isize
+                            && c.x == x
+                            && c.y == y
+                            && c.w == w
+                            && c.h == h
+                            && c.radius == radius
+                            && c.occluders == occluders
+                    })
+                })
+                .unwrap_or(false);
+        if hit {
+            unsafe {
+                let flags = if show {
+                    SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOSIZE
+                } else {
+                    SWP_NOACTIVATE
+                        | windows::Win32::UI::WindowsAndMessaging::SET_WINDOW_POS_FLAGS(0x0080)
+                        | SWP_NOMOVE
+                        | SWP_NOSIZE
+                };
+                let _ = SetWindowPos(host_hwnd, Some(HWND_TOP), 0, 0, 0, 0, flags);
+            }
+            return;
+        }
+    }
     // child 坐标就是主窗客户区坐标，不能再加 ClientToScreen 的屏幕原点。
     // 显隐统一由下面的 SetWindowPos 完成(SWP_SHOWWINDOW / SWP_HIDEWINDOW),
     // 不再在工作线程调 Tauri host.hide()/host.show()(冷启动实测会同步等主线程,慢 4.3s)。
@@ -13650,11 +13717,6 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool,
         );
         // 圆角必须和工作区卡片（rounded-xl，12px）同心，不能各自算一套：
         // 前端有实测值就用实测值；全屏档 rounded-none 传 0 时保持直角。
-        let css_radius = DOCK_CORNER_RADIUS
-            .lock()
-            .map(|r| r.clamp(0.0, 24.0))
-            .unwrap_or(12.0);
-        let radius = (css_radius * scale).round().max(0.0) as i32;
         let mut client = Default::default();
         let _ = GetClientRect(host_hwnd, &mut client);
         let (cw, ch) = (client.right, client.bottom);
@@ -13671,7 +13733,7 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool,
             };
             // 原生子窗永远排在主 WebView2 之上；把被 HTML 弹层/浮窗盖住的矩形从
             // 窗口区域里减掉，让主 WebView2 的 DOM 浮层显示出来，而不是被网页压住。
-            for occ in dock_occluders_snapshot() {
+            for occ in &occluders {
                 let l = (((occ[0] - rect.x) * scale).floor() as i32).clamp(0, cw);
                 let t = (((occ[1] - rect.y) * scale).floor() as i32).clamp(0, ch);
                 let r = (((occ[0] + occ[2] - rect.x) * scale).ceil() as i32).clamp(0, cw);
@@ -13685,6 +13747,23 @@ fn place_host(app: &AppHandle, host: &tauri::Window, rect: DockRect, show: bool,
             let _ = SetWindowRgn(host_hwnd, Some(region), true);
         } else {
             let _ = SetWindowRgn(host_hwnd, None, true);
+        }
+    }
+    if let Some(tid) = tab_id {
+        if let Ok(mut g) = host_fast_placement_cache().lock() {
+            g.insert(
+                tid,
+                HostFastPlacement {
+                    hwnd: host_hwnd.0 as isize,
+                    main_hwnd: main_hwnd.0 as isize,
+                    x,
+                    y,
+                    w,
+                    h,
+                    radius,
+                    occluders,
+                },
+            );
         }
     }
     }
@@ -23063,6 +23142,30 @@ fn try_adopt_prewarmed_tab(app: &AppHandle, target: &str, container: &str) -> Op
     Some(id)
 }
 
+/// 把“亮主窗”动作排到主线程队列（始终放在导航投递之后，保证先提交导航再 ShowWindow）。
+fn schedule_external_reveal(app: &AppHandle) {
+    let reveal_app = app.clone();
+    let reveal_fallback = app.clone();
+    if app
+        .run_on_main_thread(move || {
+            crate::reveal_main_window(
+                &reveal_app,
+                "default_browser_open_link",
+                "默认浏览器/外部程序打开链接",
+            );
+            crate::startup_trace("open-link-reveal-scheduled");
+        })
+        .is_err()
+    {
+        crate::reveal_main_window(
+            &reveal_fallback,
+            "default_browser_open_link",
+            "默认浏览器/外部程序打开链接",
+        );
+        crate::startup_trace("open-link-reveal-scheduled");
+    }
+}
+
 /// 默认浏览器 / 外部链接入口：在右侧工作区浏览器**新标签**打开 URL，并展开工作区。
 /// 与 [`open_default`]（AI navigate，复用/导航当前标签）不同：外链不覆盖用户
 /// 正在看的页面；也绝不创建独立浏览器窗口（独立窗只能由用户显式「弹出」）。
@@ -23111,31 +23214,31 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
     // 胡乱盖在首页上并随前端首帧测量来回跳(李总实报"探针页位置随便漂移、盖在首页")。
     // 这里只确保几何未就绪时保持隐藏，等前端 WebWorkPanel 实测到真实宿位后再显形。
     crate::startup_trace("open-link-geometry-ready");
-    let new_tab_result = new_tab_with_id(&app, Some(target_text.clone()));
-    if defer_reveal && !revealed {
+    // 2026-12-29(外链秒开二十七压): 接管预暖时，导航一投进主线程队列就立刻排亮窗，
+    // 不再等 emit_tabs/state_json/标签落账这些收尾动作全部跑完才亮窗（实测那些收尾
+    // 占 4~6ms，正好把用户可感知的响应往后推）。导航先、亮窗后仍由同一主线程队列 FIFO 保证。
+    let reveal_scheduled = std::sync::Arc::new(AtomicBool::new(false));
+    let early_reveal_scheduled = reveal_scheduled.clone();
+    let early_reveal_app = app.clone();
+    let after_nav: Option<Box<dyn FnOnce()>> = if defer_reveal && !revealed {
+        Some(Box::new(move || {
+            schedule_external_reveal(&early_reveal_app);
+            early_reveal_scheduled.store(true, Ordering::SeqCst);
+        }))
+    } else {
+        None
+    };
+    let new_tab_result = new_tab_with_id_container_after_nav(
+        &app,
+        Some(target_text.clone()),
+        None,
+        after_nav,
+    );
+    if defer_reveal && !revealed && !reveal_scheduled.load(Ordering::SeqCst) {
         // 预暖接管路径已先排入导航、再亮窗：导航闭包先投进主线程队列，这里再把亮窗动作
         // 也排到主线程队列（FIFO 保证导航先提交），避免 ShowWindow 立刻占住主线程消息泵
         // 反把导航派发挤后几十毫秒（23压实测首窗+52ms）。导航已发起的页面加载与亮窗重叠。
-        let reveal_app = app.clone();
-        let reveal_fallback = app.clone();
-        if app
-            .run_on_main_thread(move || {
-                crate::reveal_main_window(
-                    &reveal_app,
-                    "default_browser_open_link",
-                    "默认浏览器/外部程序打开链接",
-                );
-                crate::startup_trace("open-link-reveal-scheduled");
-            })
-            .is_err()
-        {
-            crate::reveal_main_window(
-                &reveal_fallback,
-                "default_browser_open_link",
-                "默认浏览器/外部程序打开链接",
-            );
-            crate::startup_trace("open-link-reveal-scheduled");
-        }
+        schedule_external_reveal(&app);
     }
     let (state_value, id) = new_tab_result?;
     crate::startup_trace("open-link-tab-created");
@@ -23205,6 +23308,15 @@ fn new_tab_with_id_container(
     app: &AppHandle,
     url: Option<String>,
     container: Option<String>,
+) -> Result<(Value, u64), String> {
+    new_tab_with_id_container_after_nav(app, url, container, None)
+}
+
+fn new_tab_with_id_container_after_nav(
+    app: &AppHandle,
+    url: Option<String>,
+    container: Option<String>,
+    mut on_nav_queued: Option<Box<dyn FnOnce()>>,
 ) -> Result<(Value, u64), String> {
     let container = container
         .filter(|c| !c.trim().is_empty())
@@ -23337,20 +23449,24 @@ fn new_tab_with_id_container(
         // 会跳过预暖位(不再把它当后台标签停放/切低内存档)，所以接管时它一直可见、档位
         // 正常。旧实现在这里无条件 wv.show()，实测在正式主线程上多花约 5ms 才发出导航；
         // 现已删除，只保留"取控制器→navigate"两步。
-        let nav_app = app.clone();
-        let nav_url = parsed_nav;
-        let nav_target = target.clone();
-        let _ = app.run_on_main_thread(move || {
-            let Some(wv) = nav_app.get_webview(&tab_label(id)) else {
-                return;
-            };
-            log::info!("[embedded-browser-dock] 标签 {id} 接管外链预暖控制器导航 url={nav_target}");
-            match wv.navigate(nav_url) {
+        //
+        // 2026-12-29(外链秒开二十七压):不再套 app.run_on_main_thread 再调 navigate。
+        // Tauri 的 wv.navigate 自身就会把 WebviewMessage::Navigate 投递到主线程事件队列，
+        // 旧写法多绕一层闭包队列(分段追踪实测多花约 3~8ms)。这里直接投递，顺序仍早于
+        // open_link 随后排入的亮窗闭包。
+        if let Some(wv) = app.get_webview(&tab_label(id)) {
+            log::info!("[embedded-browser-dock] 标签 {id} 接管外链预暖控制器导航 url={target}");
+            match wv.navigate(parsed_nav) {
                 Ok(()) => crate::startup_trace("dock-prewarm-nav-submitted"),
                 Err(e) => log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管导航失败: {e}"),
             }
-        });
+        } else {
+            log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管时 WebView 缺失，无法导航");
+        }
         crate::startup_trace("newtab-nav-queued");
+        if let Some(on_nav_queued) = on_nav_queued.take() {
+            on_nav_queued();
+        }
     }
     if adopted {
         // 2026-12-29(外链秒开二十五压):预暖建标签已改到后台工作线程（不卡主线程），
