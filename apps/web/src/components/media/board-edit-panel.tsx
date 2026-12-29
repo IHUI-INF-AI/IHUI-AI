@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { Save, Trash2, X } from 'lucide-react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, Input, NativeSelect } from '@ihui/ui-react'
 import {
   addBoardConnector,
   addBoardElement,
@@ -312,7 +312,7 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
           {selected ? (
             <>
               <div className="text-label text-muted-foreground">{TYPE_LABEL[selected.type]}</div>
-              <input
+              <Input
                 type="text"
                 aria-label="元素文案"
                 value={selected.text}
@@ -322,7 +322,7 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                   )
                 }
                 placeholder="文案"
-                className="h-8 rounded-md border border-line-container bg-background px-2 text-body"
+                className="h-8 bg-background px-2 text-body"
               />
               <div className="flex flex-wrap items-center gap-2">
                 {(
@@ -338,7 +338,7 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                     className="flex items-center gap-1 text-label text-muted-foreground"
                   >
                     {label}
-                    <input
+                    <Input
                       type="number"
                       aria-label={`元素${label}`}
                       value={selected[key]}
@@ -349,13 +349,13 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                           }),
                         )
                       }
-                      className="h-8 w-20 rounded-md border border-line-container bg-background px-2 text-body"
+                      className="h-8 w-20 bg-background px-2 text-body"
                     />
                   </label>
                 ))}
                 <label className="flex items-center gap-1 text-label text-muted-foreground">
                   颜色
-                  <input
+                  <Input
                     type="color"
                     aria-label="元素颜色"
                     data-testid="board-color"
@@ -369,7 +369,7 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                         updateBoardElement(current, selected.id, { color: event.target.value }),
                       )
                     }
-                    className="h-8 w-10 rounded-md border border-line-container bg-background"
+                    className="h-8 w-10 bg-background px-1 py-0"
                   />
                 </label>
               </div>
@@ -419,7 +419,7 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                         <span className="truncate">
                           {from?.text || '（空）'} → {to?.text || '（空）'}
                         </span>
-                        <input
+                        <Input
                           type="text"
                           aria-label="连线标签"
                           value={connector.label ?? ''}
@@ -429,7 +429,7 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                               updateBoardConnectorLabel(current, connector.id, event.target.value),
                             )
                           }
-                          className="h-7 w-24 rounded-md border border-line-container bg-background px-2 text-label"
+                          className="h-7 w-24 bg-background px-2 text-label"
                         />
                         <Button
                           variant="ghost"

@@ -3284,7 +3284,7 @@ export function BitableGrid({
                                   className="flex flex-wrap items-center gap-1"
                                 >
                                   <span className="text-body text-foreground">机器人通知</span>
-                                  <input
+                                  <Input
                                     type="text"
                                     aria-label="机器人通知文案"
                                     data-testid={conditionTestId(
@@ -3300,7 +3300,7 @@ export function BitableGrid({
                                         message: event.target.value,
                                       }))
                                     }
-                                    className="h-8 w-48 rounded-md border border-line-container bg-background px-2 text-body"
+                                    className="h-8 w-48 bg-background px-2 text-body"
                                   />
                                   {actions.length > 1 ? (
                                     <Tooltip content={t('bitableAutomationRemoveAction')}>

@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { ChevronRight, Plus, Save, Trash2, X } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
-import { Button } from '@ihui/ui-react'
+import { Button, Input } from '@ihui/ui-react'
 import {
   addMindNoteChild,
   flattenMindNoteOutline,
@@ -142,14 +142,14 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
                 <span aria-hidden="true" className="inline-block h-1.5 w-1.5 bg-muted-foreground" />
               </span>
             )}
-            <input
+            <Input
               type="text"
               aria-label="节点文案"
               value={node.text}
               onChange={(event) =>
                 apply((current) => updateMindNoteText(current, node.id, event.target.value))
               }
-              className="h-8 min-w-0 flex-1 rounded-md border border-line-container bg-background px-2 text-body"
+              className="h-8 min-w-0 flex-1 bg-background px-2 text-body"
             />
             <Button
               variant="ghost"
