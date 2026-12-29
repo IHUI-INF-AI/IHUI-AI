@@ -86,38 +86,30 @@ function render(node: React.ReactElement): HTMLElement {
 }
 
 /**
- * 协议复选框的勾选态。
- *
- * 读 `role="checkbox"` 那个 span 的 `aria-checked`:它是 AgreementCheckbox 里
- * 真正承载勾选语义的一枚(外层 label 只有点击代理职责,2026-09-22 起不再有 role)。
- * 同时把 sr-only 真实 input 的 `checked` 一起读出来 —— 两者同源于 `checked` prop,
- * 不一致就说明有一处漏了。
+ * 协议复选框的勾选态：读取共享 Checkbox（Radix role="checkbox" 按钮）的
+ * `aria-checked` 与 `data-state`，两者同源于 `checked` prop。
  */
-function agreementState(host: HTMLElement): { aria: string | null; input: boolean } {
+function agreementState(host: HTMLElement): { aria: string | null; state: string | null } {
   const box = host.querySelector('[data-testid="agreement-checkbox-box"]')
   expect(box, '必须渲染出 AgreementCheckbox').not.toBeNull()
-  const input = host.querySelector<HTMLInputElement>(
-    '[data-testid="agreement-checkbox"] input[type="checkbox"]',
-  )
-  expect(input, 'AgreementCheckbox 必须带 sr-only 真实 input').not.toBeNull()
   return {
     aria: box?.getAttribute('aria-checked') ?? null,
-    input: input?.checked ?? false,
+    state: box?.getAttribute('data-state') ?? null,
   }
 }
 
-/** 断言"未勾选":aria 与真实 input 两处都得是未勾(缺省不得只改一处) */
+/** 断言"未勾选":aria 与数据态都得是未勾 */
 function expectNotPreChecked(host: HTMLElement) {
   const state = agreementState(host)
   expect(state.aria, 'aria-checked 不得为 true —— 缺省必须是"未同意"').toBe('false')
-  expect(state.input, '真实 checkbox 的 checked 不得为 true').toBe(false)
+  expect(state.state, 'data-state 不得为 checked').toBe('unchecked')
 }
 
 /** 断言"已勾选":显式传 agreed={true} 的受控通道必须仍然能勾上 */
 function expectPreChecked(host: HTMLElement) {
   const state = agreementState(host)
   expect(state.aria, 'aria-checked 应为 true —— 显式传 true 必须仍然生效').toBe('true')
-  expect(state.input, '真实 checkbox 的 checked 应为 true').toBe(true)
+  expect(state.state, 'data-state 应为 checked').toBe('checked')
 }
 
 /**

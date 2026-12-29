@@ -5,11 +5,12 @@
 'use client'
 
 import * as React from 'react'
-import { RefreshCw, Check } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { Loading } from '../loading'
 
 import { Button } from '../button'
 import { Input } from '../input'
+import { Checkbox } from '../checkbox'
 import { PasswordInput } from '../password-input'
 import { Label } from '../label'
 import { cn } from '../../lib/utils'
@@ -467,45 +468,13 @@ export function PasswordLoginForm({
           data-testid="remember-password-checkbox"
           className="group flex cursor-pointer items-center gap-2 select-none rounded-md"
         >
-          <span
-            role="checkbox"
-            aria-checked={rememberPassword}
-            aria-label={t('auth.autoLogin')}
-            tabIndex={0}
-            data-testid="remember-password-checkbox-box"
-            onClick={(e) => {
-              // preventDefault 掐掉 label 的默认转发(避免 sr-only input 被再点一次 → 双切换),
-              // 同时避免焦点被交给隐藏 input(与 AgreementCheckbox 同款处理)。
-              e.preventDefault()
-              setRememberPasswordChecked(!rememberPassword)
-            }}
-            onKeyDown={(e) => {
-              if (e.key === ' ') {
-                e.preventDefault()
-                setRememberPasswordChecked(!rememberPassword)
-              } else if (e.key === 'Enter') {
-                // Enter:提交所在表单(与 AgreementCheckbox 行为一致)
-                e.preventDefault()
-                const form = e.currentTarget.closest('form')
-                if (form instanceof HTMLFormElement) form.requestSubmit()
-              }
-            }}
-            className={cn(
-              'flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line-container outline-none transition-all duration-200',
-              'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-              rememberPassword
-                ? 'border-transparent bg-cta text-cta-foreground'
-                : 'border-line-container bg-background group-hover:border-line-container-strong',
-            )}
-          >
-            {rememberPassword && <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />}
-          </span>
-          <input
-            type="checkbox"
-            className="sr-only"
-            tabIndex={-1}
+          <Checkbox
             checked={rememberPassword}
-            onChange={(e) => setRememberPasswordChecked(e.target.checked)}
+            onCheckedChange={(value) => setRememberPasswordChecked(value === true)}
+            aria-label={t('auth.autoLogin')}
+            data-testid="remember-password-checkbox-box"
+            submitFormOnEnter
+            className="group-hover:border-line-container-strong data-[state=checked]:bg-cta data-[state=checked]:text-cta-foreground"
           />
           <span className="text-xs leading-5 text-muted-foreground">{t('auth.autoLogin')}</span>
         </label>
@@ -518,42 +487,13 @@ export function PasswordLoginForm({
               data-testid="save-password-checkbox"
               className="group flex cursor-pointer items-center gap-2 select-none rounded-md"
             >
-              <span
-                role="checkbox"
-                aria-checked={savePassword}
-                aria-label={t('auth.rememberPasswordAutoFill')}
-                tabIndex={0}
-                data-testid="save-password-checkbox-box"
-                onClick={(e) => {
-                  e.preventDefault()
-                  setSavePassword((v) => !v)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === ' ') {
-                    e.preventDefault()
-                    setSavePassword((v) => !v)
-                  } else if (e.key === 'Enter') {
-                    e.preventDefault()
-                    const form = e.currentTarget.closest('form')
-                    if (form instanceof HTMLFormElement) form.requestSubmit()
-                  }
-                }}
-                className={cn(
-                  'flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line-container outline-none transition-all duration-200',
-                  'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-                  savePassword
-                    ? 'border-transparent bg-cta text-cta-foreground'
-                    : 'border-line-container bg-background group-hover:border-line-container-strong',
-                )}
-              >
-                {savePassword && <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />}
-              </span>
-              <input
-                type="checkbox"
-                className="sr-only"
-                tabIndex={-1}
+              <Checkbox
                 checked={savePassword}
-                onChange={(e) => setSavePassword(e.target.checked)}
+                onCheckedChange={(value) => setSavePassword(value === true)}
+                aria-label={t('auth.rememberPasswordAutoFill')}
+                data-testid="save-password-checkbox-box"
+                submitFormOnEnter
+                className="group-hover:border-line-container-strong data-[state=checked]:bg-cta data-[state=checked]:text-cta-foreground"
               />
               <span className="text-xs leading-5 text-muted-foreground">
                 {t('auth.rememberPasswordAutoFill')}

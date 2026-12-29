@@ -127,13 +127,10 @@ describe('勾选协议后点第三方按钮', () => {
     // 取最后一枚(LoginForm 自己那枚),证明门禁读的是父组件的 agreed 状态
     const label = labels[labels.length - 1] as HTMLElement
     const box = label.querySelector('[data-testid="agreement-checkbox-box"]') as HTMLElement
-    const input = label.querySelector('input[type="checkbox"]') as HTMLInputElement
 
     React.act(() => {
-      // 点 label 关联的 sr-only input = 用户点勾选框的等价路径。
-      // 不走 span.click():happy-dom 的 label 激活不认 preventDefault,会让 input 再被点一次、
-      // onChange 连发两次(true→false),净结果回到未勾选 —— 那是宿主实现的偏差,不是用户路径。
-      input.click()
+      // 共享 Checkbox 是 role=checkbox 的按钮控件；直接点它（用户点方框等价路径）。
+      box.click()
     })
     expect(box.getAttribute('aria-checked')).toBe('true')
 
