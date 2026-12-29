@@ -94,6 +94,17 @@ describe('侧边栏快捷区:文字色单一真相源', () => {
     }
   })
 
+  it('⑦ 五个入口统一走共享 Button 基座:跳转项用 asChild 保留真实 Link(2026-12-30 根治)', () => {
+    // 病象:此前只有「AI总管 / 新建任务」走共享 Button,插件市场/自动化/产物展开态是裸 Link,
+    // 于是 Button 基座改一次只影响一半入口(justify-center / [&_svg]:size-4 两次线上复发都源于此)。
+    // 统一后:动作型直接 <Button>,跳转型 <Button asChild><Link/></Button>;
+    // 展开态五枚 + 折叠态五枚都过同一份 buttonVariants 基座。
+    const buttonOpenCount = QUICK_ACTIONS_SRC.match(/<Button\b/g)?.length ?? 0
+    expect(buttonOpenCount).toBeGreaterThanOrEqual(10)
+    const asChildCount = QUICK_ACTIONS_SRC.match(/\basChild\b/g)?.length ?? 0
+    expect(asChildCount).toBeGreaterThanOrEqual(6)
+  })
+
   it('⑥ 图标尺寸与同列导航项一致:覆盖共享 Button 基座的 [&_svg]:size-4(2026-12-30 线上复发)', () => {
     // 病象:<Button variant="bare"> 基座带 [&_svg]:size-4(16px),把调用点 h-5 w-5(20px)
     // 压小;同列 Link 型导航项不受基座影响仍是 20px ⇒「新建任务 / AI总管」图标小一圈、

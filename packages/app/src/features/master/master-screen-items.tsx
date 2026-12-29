@@ -16,11 +16,10 @@ import {
   Square,
   Trash2,
   Volume2,
-  Wrench,
 } from 'lucide-react-native'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { agentAvatarStatus, getMasterToolDisplayName } from '@ihui/shared'
+import { agentAvatarStatus } from '@ihui/shared'
 import { extractMasterAgentLinks } from '@ihui/shared/master/attachments'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { MasterAgentAvatar } from './master-agent-avatar'
@@ -34,9 +33,10 @@ import type { createMasterStyles } from './master-styles'
 import { useMasterT } from './master-i18n'
 
 import { Button, FadeSlideIn, OptionChip, Tappable } from '@ihui/ui-native'
-import { ICON_SIZES, STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { MasterRichContent } from './master-message-content'
 import { MasterAcceptanceCard } from './master-acceptance-card'
+import { MasterProcessActions } from './master-process-actions'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
 export function MasterMessageRow({
@@ -79,9 +79,6 @@ export function MasterMessageRow({
   }
 
   const toolCalls = item.toolCalls ?? []
-  const toolNames = Array.from(
-    new Set(toolCalls.map((call) => getMasterToolDisplayName(call.toolName, t))),
-  )
   const agentLinks = extractMasterAgentLinks(toolCalls)
 
   const copyReply = () => {
@@ -94,22 +91,7 @@ export function MasterMessageRow({
     <FadeSlideIn offsetY={8} duration={220}>
       <View style={isUser ? styles.bubbleRowUser : styles.assistantBlock}>
         {!isUser && toolCalls.length > 0 ? (
-          <View
-            style={[
-              msgStyles.toolRow,
-              {
-                backgroundColor: tk.surface.muted,
-                borderColor: tk.line.container,
-                borderWidth: STROKE_WIDTH.base,
-              },
-            ]}
-          >
-            <Wrench size={ICON_SIZES.sm} color={tk.text.secondary} />
-            <Text numberOfLines={2} style={[msgStyles.toolText, { color: tk.text.secondary }]}>
-              {toolNames.join(' · ') ||
-                t('master.messageRow.toolCalls', { count: toolCalls.length })}
-            </Text>
-          </View>
+          <MasterProcessActions toolCalls={toolCalls} tk={tk} />
         ) : null}
         <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}>
           <MasterRichContent

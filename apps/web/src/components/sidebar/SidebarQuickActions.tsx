@@ -193,7 +193,9 @@ export function SidebarQuickActions({
       </div>
 
       {/* 插件市场按钮(2026-07-22 新增,位于"新建任务"按钮正下方)
-            - 与新建任务按钮共用 SIDEBAR_QUICK_ITEM_CLASS(几何来自快捷区基类,颜色由快捷区常量统一)
+            - 2026-12-30 统一渲染壳:与上方两枚动作按钮一样走共享 Button(asChild 保留真实 <Link> DOM),
+              五个入口无论点击动作还是路由跳转都过同一份 buttonVariants 基座与 SIDEBAR_QUICK_ITEM_CLASS,
+              不再出现「两枚走 Button、三枚裸 Link」导致基座改动只影响一半的分裂
             - 2026-12-11 起颜色/悬停/active 全部走 nav-styles 的 SIDEBAR_QUICK_* 四件套,调用点不再写色
             - 2026-07-22 用户反馈:默认不应与新建任务一样有灰底,改为透明 */}
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
@@ -222,18 +224,20 @@ export function SidebarQuickActions({
             </Button>
           </Tooltip>
         ) : (
-          <Link
-            href="/plugins"
-            onClick={onCloseMobile}
-            aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
-            className={cn(
-              SIDEBAR_QUICK_ITEM_CLASS,
-              pathname.startsWith('/plugins') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
-            )}
-          >
-            <Package className="h-5 w-5 shrink-0" />
-            <span className="min-w-0 whitespace-nowrap text-left">{t('pluginMarket')}</span>
-          </Link>
+          <Button asChild variant="bare" size="auto">
+            <Link
+              href="/plugins"
+              onClick={onCloseMobile}
+              aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
+              className={cn(
+                SIDEBAR_QUICK_ITEM_CLASS,
+                pathname.startsWith('/plugins') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
+              )}
+            >
+              <Package className="h-5 w-5 shrink-0" />
+              <span className="min-w-0 whitespace-nowrap text-left">{t('pluginMarket')}</span>
+            </Link>
+          </Button>
         )}
       </div>
 
@@ -265,18 +269,20 @@ export function SidebarQuickActions({
             </Button>
           </Tooltip>
         ) : (
-          <Link
-            href="/automations"
-            onClick={onCloseMobile}
-            aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
-            className={cn(
-              SIDEBAR_QUICK_ITEM_CLASS,
-              pathname.startsWith('/automations') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
-            )}
-          >
-            <Clock className="h-5 w-5 shrink-0" />
-            <span className="min-w-0 whitespace-nowrap text-left">{t('automationsNav')}</span>
-          </Link>
+          <Button asChild variant="bare" size="auto">
+            <Link
+              href="/automations"
+              onClick={onCloseMobile}
+              aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
+              className={cn(
+                SIDEBAR_QUICK_ITEM_CLASS,
+                pathname.startsWith('/automations') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
+              )}
+            >
+              <Clock className="h-5 w-5 shrink-0" />
+              <span className="min-w-0 whitespace-nowrap text-left">{t('automationsNav')}</span>
+            </Link>
+          </Button>
         )}
       </div>
 
@@ -310,18 +316,20 @@ export function SidebarQuickActions({
             </Button>
           </Tooltip>
         ) : (
-          <Link
-            href="/artifacts"
-            onClick={onCloseMobile}
-            aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}
-            className={cn(
-              SIDEBAR_QUICK_ITEM_CLASS,
-              pathname.startsWith('/artifacts') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
-            )}
-          >
-            <PackageOpen className="h-5 w-5 shrink-0" />
-            <span className="min-w-0 whitespace-nowrap text-left">{tart('navEntry')}</span>
-          </Link>
+          <Button asChild variant="bare" size="auto">
+            <Link
+              href="/artifacts"
+              onClick={onCloseMobile}
+              aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}
+              className={cn(
+                SIDEBAR_QUICK_ITEM_CLASS,
+                pathname.startsWith('/artifacts') && SIDEBAR_QUICK_ITEM_ACTIVE_CLASS,
+              )}
+            >
+              <PackageOpen className="h-5 w-5 shrink-0" />
+              <span className="min-w-0 whitespace-nowrap text-left">{tart('navEntry')}</span>
+            </Link>
+          </Button>
         )}
       </div>
     </>
