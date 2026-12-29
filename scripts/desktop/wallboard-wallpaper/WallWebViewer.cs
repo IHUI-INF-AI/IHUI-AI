@@ -732,14 +732,27 @@ namespace IHUIWallpaper
                                         if (_contentMisses >= 3)
                                         {
                                             _contentMisses = 0;
-                                            Program.Log("content watchdog -> reload");
                                             try
                                             {
                                                 if (!IsDisposed && IsHandleCreated)
                                                 {
                                                     BeginInvoke(new MethodInvoker(delegate()
                                                     {
-                                                        try { core2.Reload(); }
+                                                        try
+                                                        {
+                                                            string src = core2.Source ?? "";
+                                                            if (src.IndexOf("/admin/monitor/panels", StringComparison.OrdinalIgnoreCase) < 0)
+                                                            {
+                                                                // 被带到别的页面（交互模式误点导航等）→ 回大屏；视图记忆脚本会还原上次选的大屏
+                                                                Program.Log("content watchdog -> navigate back to wallboard from " + src);
+                                                                core2.Navigate(Cfg.Url);
+                                                            }
+                                                            else
+                                                            {
+                                                                Program.Log("content watchdog -> reload");
+                                                                core2.Reload();
+                                                            }
+                                                        }
                                                         catch (Exception ex3) { Program.Log("content watchdog reload error: " + ex3.Message); }
                                                     }));
                                                 }
