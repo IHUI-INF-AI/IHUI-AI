@@ -40,7 +40,7 @@ function Clear-StaleWebView2([int]$WaitSeconds = 12) {
             $attempt++
             foreach ($sp in $stale) {
                 try { Stop-Process -Id $sp.ProcessId -Force -ErrorAction Stop }
-                catch { BLog ('stale webview2 kill failed pid=' + $sp.ProcessId + ': ' + $_.Exception.Message) }
+                catch { if ($_.Exception.Message -notmatch 'Cannot find a process') { BLog ('stale webview2 kill failed pid=' + $sp.ProcessId + ': ' + $_.Exception.Message) } }
             }
         } catch { break }
         if ((Get-Date) -ge $deadline) { BLog ('stale webview2 still alive after wait: count=' + $stale.Count + ' attempts=' + $attempt); break }
@@ -78,10 +78,14 @@ try {
     $blackOk = $false
     try {
         $cp = (Get-ItemProperty -LiteralPath $pers -Name ColorPrevalence -ErrorAction SilentlyContinue).ColorPrevalence
+        $et = (Get-ItemProperty -LiteralPath $pers -Name EnableTransparency -ErrorAction SilentlyContinue).EnableTransparency
         $ac = (Get-ItemProperty -LiteralPath $dwm -Name AccentColor -ErrorAction SilentlyContinue).AccentColor
+        $acm = (Get-ItemProperty -LiteralPath $accent -Name AccentColorMenu -ErrorAction SilentlyContinue).AccentColorMenu
         $acU = 0
         if ($null -ne $ac) { $acU = [uint32]([int64]$ac -band 0xFFFFFFFF) }
-        if ($cp -eq 1 -and $acU -eq 4278190080) { $blackOk = $true }
+        $acmU = 0
+        if ($null -ne $acm) { $acmU = [uint32]([int64]$acm -band 0xFFFFFFFF) }
+        if ($cp -eq 1 -and $et -eq 0 -and $acU -eq 4278190080 -and $acmU -eq 4278190080) { $blackOk = $true }
     } catch { }
     if (-not $blackOk) {
         try {
