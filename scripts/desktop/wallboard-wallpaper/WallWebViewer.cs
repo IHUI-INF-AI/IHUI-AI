@@ -373,6 +373,7 @@ namespace IHUIWallpaper
         private bool _interactive;
         private bool _inited;
         private DateTime _lastAuthRecover = DateTime.MinValue;
+        private DateTime _lastAutoReload = DateTime.Now;
 
         // admin 模式注入登录态与侧边栏折叠 cookie（初始化与「落到统一登录页」自愈共用这一处）
         private void InjectAuthState(CoreWebView2 core)
@@ -645,6 +646,17 @@ namespace IHUIWallpaper
             {
                 if (_interactive) return;
                 if (!Native.IsWindow(Handle)) return;
+                // 长挂机保活：每 6 小时整页重载一次，清掉长期运行的渲染内存与脚本状态（重载后收起脚本会自动再执行）
+                if (Cfg.InjectToken && (DateTime.Now - _lastAutoReload).TotalHours >= 6)
+                {
+                    _lastAutoReload = DateTime.Now;
+                    try
+                    {
+                        var core = _webView.CoreWebView2;
+                        if (core != null) { Program.Log("periodic reload (6h)"); core.Reload(); }
+                    }
+                    catch (Exception ex) { Program.Log("periodic reload error: " + ex.Message); }
+                }
                 if (!_mounted || !Native.IsWindow(_defView) || Native.GetParent(Handle) != _defView)
                 {
                     _mounted = false;
