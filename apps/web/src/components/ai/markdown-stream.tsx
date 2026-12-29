@@ -26,7 +26,7 @@ import {
   resolveStaticBlockWindow,
   sliceBlocksForWindow,
 } from '@/lib/markdown-block-window'
-import { Button } from '@ihui/ui-react'
+import { Input, Button } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 import { Tooltip } from '@/components/feedback'
 import { STREAM_REMARK_PLUGINS } from './markdown-stream-primitives'
@@ -430,7 +430,7 @@ function MarkdownStreamImpl({
       input({ checked, ...props }) {
         // 仅处理 checkbox(其他 input 透传)
         if (props.type !== 'checkbox' && checked === undefined) {
-          return <input {...props} />
+          return <Input {...props} />
         }
         return (
           <Checkbox

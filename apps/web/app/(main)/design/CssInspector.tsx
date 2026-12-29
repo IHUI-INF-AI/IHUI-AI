@@ -6,7 +6,7 @@
 
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { rnRadius } from '@ihui/design-tokens'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Input, Button, NativeSelect } from '@ihui/ui-react'
 
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -65,7 +65,7 @@ function CssPropRow({
             cursor: 'pointer',
           }}
         />
-        <input
+        <Input
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={t('design.css.placeholder')}
@@ -85,7 +85,7 @@ function CssPropRow({
     )
   } else {
     inputEl = (
-      <input
+      <Input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={t('design.css.placeholder')}

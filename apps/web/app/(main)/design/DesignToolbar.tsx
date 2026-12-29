@@ -4,7 +4,7 @@
 
 'use client'
 
-import { Button } from '@ihui/ui-react'
+import { Input, Button } from '@ihui/ui-react'
 import { rnRadius } from '@ihui/design-tokens'
 
 import type { Dispatch, RefObject, SetStateAction } from 'react'
@@ -144,7 +144,7 @@ export function DesignToolbar({
             <span>{t('design.templates.title')}</span>
           </Button>
         </Tooltip>
-        <input
+        <Input
           value={aiPrompt}
           onChange={(e) => onAiPromptChange(e.target.value)}
           onKeyDown={(e) => {
@@ -164,7 +164,7 @@ export function DesignToolbar({
         >
           {aiGenerating ? t('common.loading') : t('design.aiGenerate.button')}
         </Button>
-        <input
+        <Input
           value={previewName}
           onChange={(e) => onPreviewNameChange(e.target.value)}
           placeholder={t('design.previewNamePlaceholder')}
