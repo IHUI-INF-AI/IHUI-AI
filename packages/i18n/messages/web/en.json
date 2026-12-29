@@ -44122,6 +44122,8 @@
     "inFlight": "{count} running"
   },
   "masterChat": {
+    "auditSessionDeleteAction": "Delete conversation",
+    "auditSessionDeleteDetail": "Conversation {id}",
     "toastError": "Could not load this conversation",
     "toastErrorDesc": "Staying on the previous one; try again later.",
     "inputPlaceholder": "Message {name}, or say what you want to get done today",
@@ -51068,5 +51070,14 @@
     "pageInfo": "Page {page} / {totalPages}, {total} records",
     "prevPage": "Previous",
     "nextPage": "Next"
+  },
+  "masterMeta": {
+    "cockpitTitle": "AI Chief · Cockpit | IHUI AI",
+    "cockpitDesc": "One entry point to dispatch, chat with, add, remove and control all agents: conversations live in the AI panel on the right, while this page shows your agents and activity.",
+    "approvalsTitle": "Awaiting Your Confirmation · Chief | IHUI AI",
+    "approvalsDesc": "Whenever the Chief is about to touch your stuff, give it a nod here first.",
+    "approvalsBack": "Back to cockpit",
+    "mobileTitle": "AI Chief · Mobile",
+    "mobileDesc": "Assign tasks to the Chief on your phone and review tasks and deliverables."
   }
 }

@@ -295,6 +295,10 @@ const LOCALIZED_FILES = [
   'app/(main)/admin/gen-ui/components/table-import-panel.tsx',
   'app/(main)/admin/gen-ui/components/spec-history-panel.tsx',
   'app/(main)/admin/gen-ui/components/spec-audit-panel.tsx',
+  'app/(main)/master/page.tsx',
+  'app/(main)/master/approvals/page.tsx',
+  'app/m/master/layout.tsx',
+  'src/components/master/use-master-session-mutations.ts',
 ] as const
 
 /** 去掉行注释、块注释与 JSX 注释，只留下会真正渲染出去的代码。 */

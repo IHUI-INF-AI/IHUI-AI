@@ -44137,6 +44137,8 @@
     "inFlight": "{count} 在跑"
   },
   "masterChat": {
+    "auditSessionDeleteAction": "删除会话",
+    "auditSessionDeleteDetail": "会话 {id}",
     "toastError": "这段对话没读出来",
     "toastErrorDesc": "先留在上一段，稍后再试一次。",
     "inputPlaceholder": "给{name}发消息，或者说说你今天想完成什么",
@@ -51083,5 +51085,14 @@
     "pageInfo": "第 {page} / {totalPages} 页，共 {total} 条",
     "prevPage": "上一页",
     "nextPage": "下一页"
+  },
+  "masterMeta": {
+    "cockpitTitle": "AI总管 · 驾驶舱 | 智汇 AI",
+    "cockpitDesc": "一个入口调度、对话、增删、操控全部智能体：对话在右侧 AI 面板，这一页看智能体与动态。",
+    "approvalsTitle": "待你确认 · 总管 | 智汇 AI",
+    "approvalsDesc": "总管要动你的东西之前，先在这里点一下头。",
+    "approvalsBack": "回驾驶舱",
+    "mobileTitle": "AI 总管 · 移动端",
+    "mobileDesc": "在手机上直接给总管派活、看任务和交付物"
   }
 }

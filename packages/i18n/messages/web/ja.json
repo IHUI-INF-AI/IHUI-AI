@@ -44127,6 +44127,8 @@
     "inFlight": "{count} 実行中"
   },
   "masterChat": {
+    "auditSessionDeleteAction": "会話を削除",
+    "auditSessionDeleteDetail": "会話 {id}",
     "toastError": "この会話を読み込めませんでした",
     "toastErrorDesc": "前の会話のままにしています。後でもう一度お試しください。",
     "inputPlaceholder": "{name} にメッセージ、または今日やりたいことを入力",
@@ -51073,5 +51075,14 @@
     "pageInfo": "{page} / {totalPages} ページ、全 {total} 件",
     "prevPage": "前へ",
     "nextPage": "次へ"
+  },
+  "masterMeta": {
+    "cockpitTitle": "AI 総管 · コックピット | 智匯 AI",
+    "cockpitDesc": "ひとつの入口で全エージェントの派遣・会話・追加・削除・操作を管理。会話は右側の AI パネル、このページではエージェントと動きを確認できます。",
+    "approvalsTitle": "確認待ち · 総管 | 智匯 AI",
+    "approvalsDesc": "総管があなたのものを動かす前に、ここでひとつ確認してください。",
+    "approvalsBack": "コックピットに戻る",
+    "mobileTitle": "AI 総管 · モバイル",
+    "mobileDesc": "スマホから直接総管に仕事を頼み、タスクと成果物を確認できます。"
   }
 }

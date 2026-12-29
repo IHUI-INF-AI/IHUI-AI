@@ -4,14 +4,18 @@
 
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
 import { ArrowLeft } from 'lucide-react'
 
 import { SharedMasterApprovalsView } from '@/components/master/SharedMasterApprovalsView'
 
-export const metadata: Metadata = {
-  title: '待你确认 · 总管 | 智汇 AI',
-  description: '总管要动你的东西之前，先在这里点一下头。',
-  robots: { index: false, follow: false },
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('masterMeta')
+  return {
+    title: t('approvalsTitle'),
+    description: t('approvalsDesc'),
+    robots: { index: false, follow: false },
+  }
 }
 
 /**
@@ -21,7 +25,8 @@ export const metadata: Metadata = {
  * 旧审批列表。为了让用户永远落到安全的那一版，本页不收敛进驾驶舱固定工作区面板，
  * 驾驶舱的「待确认」卡也直接跳这里，而不是在舱内再开一份旧列表。
  */
-export default function Page() {
+export default async function Page() {
+  const t = await getTranslations('masterMeta')
   return (
     <div className="flex h-full min-h-0 flex-col bg-master-surface px-4">
       <header className="flex h-10 shrink-0 items-center gap-2">
@@ -30,7 +35,7 @@ export default function Page() {
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-label text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          回驾驶舱
+          {t('approvalsBack')}
         </Link>
       </header>
       <div className="min-h-0 flex-1">

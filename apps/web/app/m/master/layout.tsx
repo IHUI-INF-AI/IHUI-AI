@@ -4,9 +4,14 @@
 import { ChildrenLayout } from '@/components/common/children-layout'
 
 import type { Metadata, Viewport } from 'next'
-export const metadata: Metadata = {
-  title: 'AI 总管 · 移动端',
-  description: '在手机上直接给总管派活、看任务和交付物',
+import { getTranslations } from 'next-intl/server'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('masterMeta')
+  return {
+    title: t('mobileTitle'),
+    description: t('mobileDesc'),
+  }
 }
 
 export const viewport: Viewport = {

@@ -73,8 +73,8 @@ export function useMasterSessionMutations({
         })
         if (sid === sessionId) onCurrentDeleted()
         logMasterOperation({
-          action: '删除会话',
-          detail: `会话 ${sid.slice(0, 12)}`,
+          action: t('auditSessionDeleteAction'),
+          detail: t('auditSessionDeleteDetail', { id: sid.slice(0, 12) }),
           tone: 'danger',
         })
         await queryClient.invalidateQueries({ queryKey: ['master-chat-sessions'] })

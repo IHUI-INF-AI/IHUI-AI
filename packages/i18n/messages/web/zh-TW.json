@@ -44137,6 +44137,8 @@
     "inFlight": "{count} 在跑"
   },
   "masterChat": {
+    "auditSessionDeleteAction": "刪除會話",
+    "auditSessionDeleteDetail": "會話 {id}",
     "toastError": "這段對話沒讀出來",
     "toastErrorDesc": "先留在上一段，稍後再試一次。",
     "inputPlaceholder": "給{name}發訊息，或者說說你今天想完成什麼",
@@ -51083,5 +51085,14 @@
     "pageInfo": "第 {page} / {totalPages} 頁，共 {total} 條",
     "prevPage": "上一頁",
     "nextPage": "下一頁"
+  },
+  "masterMeta": {
+    "cockpitTitle": "AI總管 · 駕駛艙 | 智匯 AI",
+    "cockpitDesc": "一個入口排程、對話、增刪、操控全部智慧體：對話在右側 AI 面板，這一頁看智慧體與動態。",
+    "approvalsTitle": "待你確認 · 總管 | 智匯 AI",
+    "approvalsDesc": "總管要動你的東西之前，先在這裡點一下頭。",
+    "approvalsBack": "回駕駛艙",
+    "mobileTitle": "AI 總管 · 行動端",
+    "mobileDesc": "在手機上直接給總管派活、看任務和交付物"
   }
 }

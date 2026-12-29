@@ -44127,6 +44127,8 @@
     "inFlight": "{count} 실행 중"
   },
   "masterChat": {
+    "auditSessionDeleteAction": "대화 삭제",
+    "auditSessionDeleteDetail": "대화 {id}",
     "toastError": "이 대화를 읽지 못했습니다",
     "toastErrorDesc": "이전 대화에 그대로 있습니다. 나중에 다시 시도하세요.",
     "inputPlaceholder": "{name}에게 메시지 보내기, 또는 오늘 하고 싶은 일을 말하세요",
@@ -51073,5 +51075,14 @@
     "pageInfo": "{page} / {totalPages} 페이지, 총 {total}건",
     "prevPage": "이전 페이지",
     "nextPage": "다음 페이지"
+  },
+  "masterMeta": {
+    "cockpitTitle": "AI 총관 · 조종석 | 지혜 AI",
+    "cockpitDesc": "하나의 입구에서 모든 에이전트의 파견, 대화, 추가, 삭제, 조작을 관리합니다. 대화는 오른쪽 AI 패널에 있으며 이 페이지에서는 에이전트와 동향을 확인합니다.",
+    "approvalsTitle": "확인 대기 · 총관 | 지혜 AI",
+    "approvalsDesc": "총관이 당신의 것을 건드리기 전에 여기서 먼저 확인해 주세요.",
+    "approvalsBack": "조종석으로 돌아가기",
+    "mobileTitle": "AI 총관 · 모바일",
+    "mobileDesc": "휴대폰에서 총관에게 직접 일을 맡기고 작업과 결과물을 확인하세요."
   }
 }
