@@ -75,6 +75,11 @@ export default function RemotePage() {
   const [quality, setQuality] = React.useState<QualityKey>('uhd')
   // 自动画质从超清档起步、上限超清档；用户手动选档后锁定为手动，不再自动覆盖。
   const qualityAutoRef = React.useRef(createRemoteQualityState('uhd', 'uhd'))
+  // 起播预热与自动评估节拍：前 6 秒统计窗里混有连接前的 0 帧读数，绝不能拿来降档，
+  // 否则默认 1080p60 会在刚出画面时被误判成「低帧」永久降到 720p。latency 与 stats
+  // 分开到达，评估也只允许每秒一次，避免同一秒内连记两个低帧窗口。
+  const qualityWarmupAtRef = React.useRef(0)
+  const qualityEvalAtRef = React.useRef(0)
   const persistUiPrefs = React.useCallback((patch: RemoteUiPreferences) => {
     try {
       const current = parseRemoteUiPreferences(
@@ -777,9 +782,19 @@ export default function RemotePage() {
   // 自适应画质：每秒用最新 fps / RTT 采样评估一次，连续低质量降档、连续健康升档，
   // 切换后 8 秒冷却防抖；用户手动选择后 manual=true，自动评估全部跳过。
   React.useEffect(() => {
-    if (phase !== 'streaming' || document.hidden) return
-    if (qualityAutoRef.current.manual) return
+    if (phase !== 'streaming') {
+      qualityWarmupAtRef.current = 0
+      qualityEvalAtRef.current = 0
+      return
+    }
+    if (document.hidden) return
     const now = Date.now()
+    if (!qualityWarmupAtRef.current) qualityWarmupAtRef.current = now
+    // 起播预热 6 秒：等三窗统计全部换成真实推流读数后再允许自动降档/升档。
+    if (now - qualityWarmupAtRef.current < 6000) return
+    if (now - qualityEvalAtRef.current < 950) return
+    qualityEvalAtRef.current = now
+    if (qualityAutoRef.current.manual) return
     const evaluated = evaluateRemoteQuality(
       qualityAutoRef.current,
       { fps: stats.fps, kbps: stats.kbps, rttMs: latency },

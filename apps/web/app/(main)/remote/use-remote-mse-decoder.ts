@@ -43,6 +43,12 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
   // 3440×1440 并每帧整幅 drawImage，主线程会被 2D 画布合成拖到 10fps。画布按
   // 移动端视口需要的宽度封顶（1600），由 GPU 缩放上屏，解码帧本身不丢。
   const frameDimsRef = React.useRef({ sw: 0, sh: 0 })
+  // 最新帧只保留一枚，由 requestAnimationFrame 统一上屏：主线程偶发卡顿（React 重渲染、
+  // HUD 更新、输入事件）时不会把旧帧一帧帧排队画完，避免画面越播越落后；缓存 2D 上下文
+  // 省掉每帧 getContext 查找。rAF 暂停（后台标签页）时也只压住 1 帧，不会泄漏解码帧。
+  const pendingFrameRef = React.useRef<VideoFrame | null>(null)
+  const rafRef = React.useRef(0)
+  const canvasCtxRef = React.useRef<CanvasRenderingContext2D | null>(null)
   const flushMse = React.useCallback(() => {
     const sb = sourceBufferRef.current
     const ms = msRef.current
@@ -148,30 +154,71 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
   )
 
   const onFrame = React.useCallback((frame: VideoFrame) => {
-    const canvas = canvasRef.current
     const sw = frame.displayWidth
     const sh = frame.displayHeight
-    if (canvas && sw > 0 && sh > 0) {
-      // 超清档源画面是 1920×1080，画布不要再封顶 1600 把 1080p 二次缩糊；
-      // 1:1 绘制到 1920 宽画布，再由 CSS 按视口等比显示。
-      const MAX_AVCC_CANVAS_WIDTH = 1920
-      const dw = Math.min(sw, MAX_AVCC_CANVAS_WIDTH)
-      const dh = Math.max(1, Math.round((sh * dw) / sw))
-      if (canvas.width !== dw || canvas.height !== dh) {
-        canvas.width = dw
-        canvas.height = dh
-      }
-      const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true })
-      ctx?.drawImage(frame, 0, 0, dw, dh)
-    }
     if (sw !== frameDimsRef.current.sw || sh !== frameDimsRef.current.sh) {
       frameDimsRef.current = { sw, sh }
       setStats((prev) => ({ ...prev, width: sw, height: sh }))
     }
-    frame.close()
+    // 解码统计按真实解码帧计数；显示则合并到下一帧刷新，始终画最新一帧。
     framesRef.current += 1
     lastFrameAtRef.current = Date.now()
+    const previous = pendingFrameRef.current
+    if (previous) {
+      try {
+        previous.close()
+      } catch {
+        // 已被关闭
+      }
+    }
+    pendingFrameRef.current = frame
+    if (rafRef.current) return
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = 0
+      const next = pendingFrameRef.current
+      pendingFrameRef.current = null
+      if (!next) return
+      const canvas = canvasRef.current
+      const nw = next.displayWidth
+      const nh = next.displayHeight
+      if (canvas && nw > 0 && nh > 0) {
+        // 超清档源画面是 1920×1080，画布不要再封顶 1600 把 1080p 二次缩糊；
+        // 1:1 绘制到 1920 宽画布，再由 CSS 按视口等比显示。
+        const MAX_AVCC_CANVAS_WIDTH = 1920
+        const dw = Math.min(nw, MAX_AVCC_CANVAS_WIDTH)
+        const dh = Math.max(1, Math.round((nh * dw) / nw))
+        if (canvas.width !== dw || canvas.height !== dh) {
+          canvas.width = dw
+          canvas.height = dh
+          canvasCtxRef.current = null
+        }
+        const ctx = canvasCtxRef.current ?? canvas.getContext('2d', { alpha: false, desynchronized: true })
+        canvasCtxRef.current = ctx
+        ctx?.drawImage(next, 0, 0, dw, dh)
+      }
+      next.close()
+    })
   }, [])
+
+  React.useEffect(
+    () => () => {
+      if (rafRef.current) {
+        window.cancelAnimationFrame(rafRef.current)
+        rafRef.current = 0
+      }
+      const pending = pendingFrameRef.current
+      pendingFrameRef.current = null
+      if (pending) {
+        try {
+          pending.close()
+        } catch {
+          // 已被关闭
+        }
+      }
+      canvasCtxRef.current = null
+    },
+    [],
+  )
 
   /** 一帧/一分片进解码面：AVCC 喂 WebCodecs，fMP4 进 MSE 队列（WS 与 P2P 共用）。 */
 
