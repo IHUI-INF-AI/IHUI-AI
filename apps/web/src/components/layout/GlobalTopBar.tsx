@@ -315,33 +315,28 @@ export function GlobalTopBar() {
   //
   // 触发场景覆盖:
   // 1. 首次 measure + 两次 setTimeout(100ms/500ms):兜底 Suspense lazy-loaded 搜索按钮挂载
-  // 2. ResizeObserver:内层 flex 容器 + 稳定工作区列容器 #work-area-portal-root 尺寸变化触发
-  //    (标签增减/侧栏或 AI 面板开合/跨断点布局切换);顶栏隐藏时 inner 恒为 0，仍能靠
-  //    portal-root 的尺寸变化重算真实工作区左界，避免隐藏期间 work-area-left 残留旧值
+  // 2. ResizeObserver:内层 flex 容器尺寸变化触发(如 TagsView 标签数量变化)
   // 3. matchMedia(640px):跨断点布局档位切换时主动重测兜底
   // 4. window resize:scheduleMeasure rAF 去重兜底
   // 5. 顶栏被隐藏(如壁纸沉浸模式 display:none ⇒ innerRect.width=0):主动 removeProperty 清掉
   //    测量写入的 --topbar-content-left / --topbar-tags-right 内联覆盖，回落到 :root 默认 0px，
   //    不让旧的测量值残留在 documentElement 上造成工作区左侧漂移；
-  //    --work-area-left 改从稳定的 #work-area-portal-root 实测，不再依赖顶栏自身是否可见。
+  //    --work-area-left 由 GlobalShell 在稳定容器 #work-area-portal-root 上单独维护，不依赖本组件。
   React.useEffect(() => {
     const inner = topbarInnerRef.current
     if (!inner) return
     const measure = () => {
       const innerRect = inner.getBoundingClientRect()
       const rootStyle = document.documentElement.style
-      // 2026-12-21:工作区真实左边界(已扣除 Sidebar 与 AISidePanel),供 FloatingBanner
-      // 等覆盖层在工作区居中。2026-12-29 改量稳定容器 #work-area-portal-root:
-      // 顶栏隐藏时 innerRect 归零,但工作区列容器仍在,测量值依旧代表真实工作区左界。
-      const workAreaRoot = document.getElementById('work-area-portal-root')
-      const workAreaLeft = Math.round((workAreaRoot ?? inner).getBoundingClientRect().left)
-      rootStyle.setProperty('--work-area-left', `${workAreaLeft}px`)
       // 顶栏不可见(被隐藏/尚未布局):清除测量覆盖，回落到 :root 的 0px 默认口径。
       if (innerRect.width <= 0) {
         rootStyle.removeProperty('--topbar-content-left')
         rootStyle.removeProperty('--topbar-tags-right')
         return
       }
+      // 顶栏可见时其内层左缘即工作区左界(内层紧贴 #work-area-portal-root 左侧，无 padding)。
+      // 该值只用于本组件计算 --topbar-tags-right；--work-area-left 由 GlobalShell 单独维护。
+      const workAreaLeft = Math.round(innerRect.left)
       // 2026-12-21 补:顶栏已打开标签的右边缘(含 8px 间距)。悬浮提示条在窄视口/多标签时
       // 若仍按工作区居中,会压在「首页」等标签上;FloatingBanner 以 max(本值, 工作区左界)
       // 作为横向锚点,只在标签右侧的顶栏空白区居中,任何宽度都不遮住可点击标签。
@@ -382,10 +377,6 @@ export function GlobalTopBar() {
     const t2 = setTimeout(measure, 500)
     const ro = new ResizeObserver(measure)
     ro.observe(inner)
-    // 顶栏隐藏时自身宽高恒为 0(ResizeObserver 不会再触发)；同时观察稳定容器，保证视口/侧栏/
-    // 面板尺寸变化后仍更新 --work-area-left，不残留隐藏前的旧左界。
-    const portalRoot = document.getElementById('work-area-portal-root')
-    if (portalRoot) ro.observe(portalRoot)
     // 标签增删/切换不改变顶栏总宽,ResizeObserver 不会触发;监听顶栏子节点变化重算
     // 标签右边界,保证悬浮提示条不会在新标签展开后压住它。rAF 去重避免高频 DOM 变动抖动。
     let raf = 0

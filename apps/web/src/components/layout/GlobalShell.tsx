@@ -382,6 +382,35 @@ export function GlobalShell({
     return () => window.removeEventListener('resize', sync)
   }, [aiOpen, aiWidth, aiFloatMode, aiFloatMinimized])
 
+  // 工作区左界变量归稳定容器 #work-area-portal-root 自身所有（2026-12-29 再下沉）：
+  // 不再由可隐藏/懒加载的 GlobalTopBar 写入，顶栏缺席/隐藏/尺寸为 0 时也能实时反映真实左界，
+  // 供 FloatingBanner 等全局覆盖层在工作区居中。随侧栏/AI 面板/窗口尺寸变化重测（rAF 去重）。
+  React.useEffect(() => {
+    const portal = document.getElementById('work-area-portal-root')
+    if (!portal) return
+    let raf = 0
+    const write = () => {
+      raf = 0
+      document.documentElement.style.setProperty(
+        '--work-area-left',
+        `${Math.round(portal.getBoundingClientRect().left)}px`,
+      )
+    }
+    const schedule = () => {
+      if (raf) return
+      raf = requestAnimationFrame(write)
+    }
+    write()
+    const ro = new ResizeObserver(schedule)
+    ro.observe(portal)
+    window.addEventListener('resize', schedule)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', schedule)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [pathname])
+
   // 小尺寸侧边栏折叠(2026-11-29 收敛为单一断点 <1024):
   // - JS 层:Sidebar 内部 useMediaQuery('(max-width: 1023px)')
   //   → effectiveCollapsed,窄视口(手机+平板)一律渲染折叠态(竖排 footer、方形 logo、隐藏文字)。

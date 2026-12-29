@@ -72,14 +72,16 @@ describe('顶栏首按钮 ↔ 工作区卡片 左对齐(单一口径契约锁)',
     )
   })
 
-  it('⑤ 隐藏顶栏时清掉旧测量变量并回落默认 0px，--work-area-left 改由稳定工作区列容器实测', () => {
+  it('⑤ 隐藏顶栏时清掉旧测量变量并回落默认 0px；工作区左界变量归稳定列容器维护', () => {
     expect(GLOBAL_TOPBAR).toContain("removeProperty('--topbar-content-left')")
     expect(GLOBAL_TOPBAR).toContain("removeProperty('--topbar-tags-right')")
-    expect(GLOBAL_TOPBAR).toContain("getElementById('work-area-portal-root')")
     expect(GLOBAL_TOPBAR).toMatch(/innerRect\.width\s*<=\s*0/)
-    // 隐藏期间自身宽度恒 0，必须同时观察稳定的工作区列容器 + 监听窗口 resize，避免左界变量残留旧值
-    expect(GLOBAL_TOPBAR).toContain('ro.observe(portalRoot)')
-    expect(GLOBAL_TOPBAR).toContain("addEventListener('resize', scheduleMeasure)")
+    expect(GLOBAL_TOPBAR).not.toContain("setProperty('--work-area-left'")
+    // --work-area-left 不再由可隐藏/懒加载的顶栏写入，改由 GlobalShell 在稳定列容器上观察
+    expect(GLOBAL_SHELL).toContain("getElementById('work-area-portal-root')")
+    expect(GLOBAL_SHELL).toMatch(/setProperty\(\s*'--work-area-left'/)
+    expect(GLOBAL_SHELL).toContain('ro.observe(portal)')
+    expect(GLOBAL_SHELL).toContain("addEventListener('resize', schedule)")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
