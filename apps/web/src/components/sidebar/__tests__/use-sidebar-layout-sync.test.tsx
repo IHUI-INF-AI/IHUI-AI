@@ -76,6 +76,38 @@ describe('useSidebarLayoutSync', () => {
     expect(mocks.update).not.toHaveBeenCalled()
   })
 
+  it('拉取远端在飞期间用户已改本机布局 → 本地优先,不让旧远端覆盖并上传本地', async () => {
+    let resolveGet: ((value: unknown) => void) | undefined
+    mocks.get.mockReturnValue(
+      new Promise((resolve) => {
+        resolveGet = resolve
+      }),
+    )
+    mocks.update.mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplyRemote = vi.fn()
+    const { rerender } = renderHook(
+      ({ width, collapsed }: { width: number; collapsed: boolean }) =>
+        useSidebarLayoutSync({
+          userId: 'u1',
+          width,
+          collapsed,
+          ...BASE_OPTIONS,
+          onApplyRemote,
+        }),
+      { initialProps: { width: 160, collapsed: false } },
+    )
+
+    rerender({ width: 175, collapsed: true })
+    await act(async () => {
+      resolveGet?.({
+        success: true,
+        data: { layout: { width: 162, collapsed: false }, exists: true },
+      })
+    })
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith({ width: 175, collapsed: true }))
+    expect(onApplyRemote).not.toHaveBeenCalled()
+  })
+
   it('远端没有记录时把本机布局种上云;之后本地变更防抖上传最新值', async () => {
     mocks.get.mockResolvedValue({ success: true, data: { layout: null, exists: false } })
     mocks.update.mockResolvedValue({ success: true, data: { exists: true } })

@@ -18,12 +18,36 @@
  * toast 文案取词与来源实现逐字同口径:tc=aiChat('deleteFailed'/'toast.pinFailed')。
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { QueryKey } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
 import { archiveConversation, setConversationPinned, unarchiveConversation } from '@ihui/api-client'
 import { fetchApi } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 import type { Conversation } from '@/components/chat/conversation-list'
+
+/**
+ * 2026-12-30:侧栏/历史页用的是无限滚动缓存 `['chat','conversations','infinite']`
+ * (页码分页的扁平数组),原乐观更新只改扁平缓存,侧栏要到 onSettled 重新拉取才变化。
+ * 这里统一把无限缓存按页映射,让收藏/置顶/归档/删除在侧栏行内即时生效。
+ */
+function mapInfiniteConversations(
+  data: unknown,
+  transform: (list: Conversation[]) => Conversation[],
+): unknown {
+  if (!data || typeof data !== 'object') return data
+  const record = data as { pages?: unknown }
+  if (!Array.isArray(record.pages)) return data
+  return {
+    ...record,
+    pages: record.pages.map((page) => {
+      if (!page || typeof page !== 'object') return page
+      const p = page as { conversations?: unknown }
+      if (!Array.isArray(p.conversations)) return page
+      return { ...p, conversations: transform(p.conversations as Conversation[]) }
+    }),
+  }
+}
 
 export function useConversationRowActions() {
   const queryClient = useQueryClient()
@@ -35,6 +59,18 @@ export function useConversationRowActions() {
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] }),
       queryClient.invalidateQueries({ queryKey: ['chat', 'favorites'] }),
     ])
+
+  const infiniteKey = ['chat', 'conversations', 'infinite'] as const
+  const snapshotInfinite = () =>
+    queryClient.getQueriesData({ queryKey: infiniteKey }) as Array<[QueryKey, unknown]>
+  const applyInfinite = (transform: (list: Conversation[]) => Conversation[]) => {
+    queryClient.setQueriesData({ queryKey: infiniteKey }, (old: unknown) =>
+      mapInfiniteConversations(old, transform),
+    )
+  }
+  const restoreInfinite = (snapshot: Array<[QueryKey, unknown]>) => {
+    for (const [key, data] of snapshot) queryClient.setQueryData(key, data)
+  }
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -66,15 +102,18 @@ export function useConversationRowActions() {
       await queryClient.cancelQueries({ queryKey: ['chat', 'favorites'] })
       const prevConv = queryClient.getQueryData<Conversation[]>(['chat', 'conversations'])
       const prevFav = queryClient.getQueryData<Conversation[]>(['chat', 'favorites'])
+      const prevInfinite = snapshotInfinite()
       const apply = (list: Conversation[] | undefined) =>
         list?.map((c) => (c.id === id ? { ...c, favorite } : c))
       queryClient.setQueryData(['chat', 'conversations'], apply)
       queryClient.setQueryData(['chat', 'favorites'], apply)
-      return { prevConv, prevFav }
+      applyInfinite((list) => list.map((c) => (c.id === id ? { ...c, favorite } : c)))
+      return { prevConv, prevFav, prevInfinite }
     },
     onError: (_e, _vars, ctx) => {
       if (ctx?.prevConv) queryClient.setQueryData(['chat', 'conversations'], ctx.prevConv)
       if (ctx?.prevFav) queryClient.setQueryData(['chat', 'favorites'], ctx.prevFav)
+      if (ctx?.prevInfinite) restoreInfinite(ctx.prevInfinite)
     },
     onSettled: () => invalidateAll(),
   })
@@ -91,15 +130,18 @@ export function useConversationRowActions() {
       await queryClient.cancelQueries({ queryKey: ['chat', 'favorites'] })
       const prevConv = queryClient.getQueryData<Conversation[]>(['chat', 'conversations'])
       const prevFav = queryClient.getQueryData<Conversation[]>(['chat', 'favorites'])
+      const prevInfinite = snapshotInfinite()
       const apply = (list: Conversation[] | undefined) =>
         list?.map((c) => (c.id === id ? { ...c, pinned } : c))
       queryClient.setQueryData(['chat', 'conversations'], apply)
       queryClient.setQueryData(['chat', 'favorites'], apply)
-      return { prevConv, prevFav }
+      applyInfinite((list) => list.map((c) => (c.id === id ? { ...c, pinned } : c)))
+      return { prevConv, prevFav, prevInfinite }
     },
     onError: (_e, _id, ctx) => {
       if (ctx?.prevConv) queryClient.setQueryData(['chat', 'conversations'], ctx.prevConv)
       if (ctx?.prevFav) queryClient.setQueryData(['chat', 'favorites'], ctx.prevFav)
+      if (ctx?.prevInfinite) restoreInfinite(ctx.prevInfinite)
       error(tc('toast.pinFailed'))
     },
     onSettled: () => invalidateAll(),
@@ -116,14 +158,17 @@ export function useConversationRowActions() {
       await queryClient.cancelQueries({ queryKey: ['chat', 'favorites'] })
       const prevConv = queryClient.getQueryData<Conversation[]>(['chat', 'conversations'])
       const prevFav = queryClient.getQueryData<Conversation[]>(['chat', 'favorites'])
+      const prevInfinite = snapshotInfinite()
       const remove = (list: Conversation[] | undefined) => list?.filter((c) => c.id !== id)
       queryClient.setQueryData(['chat', 'conversations'], remove)
       queryClient.setQueryData(['chat', 'favorites'], remove)
-      return { prevConv, prevFav }
+      applyInfinite((list) => list.filter((c) => c.id !== id))
+      return { prevConv, prevFav, prevInfinite }
     },
     onError: (_e, _id, ctx) => {
       if (ctx?.prevConv) queryClient.setQueryData(['chat', 'conversations'], ctx.prevConv)
       if (ctx?.prevFav) queryClient.setQueryData(['chat', 'favorites'], ctx.prevFav)
+      if (ctx?.prevInfinite) restoreInfinite(ctx.prevInfinite)
     },
     onSettled: () => invalidateAll(),
   })

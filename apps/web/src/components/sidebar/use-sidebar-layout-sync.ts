@@ -40,18 +40,29 @@ export function useSidebarLayoutSync({
   onApplyRemoteRef.current = onApplyRemote
   const readyRef = React.useRef(false)
   const syncedKeyRef = React.useRef<string | null>(null)
+  // 2026-12-30 补:拉取远端在飞期间用户已经亲手改了本机布局 → 本地优先,
+  // 不让迟到的旧远端值覆盖刚做的调节,并把本地新值上传。
+  const localChangedBeforeSyncRef = React.useRef(false)
+  const lastSeenKeyRef = React.useRef(sidebarLayoutKey({ width, collapsed }))
 
   React.useEffect(() => {
     if (!userId) return
     let cancelled = false
     let appliedKey: string | null = null
     let shouldSeedRemote = false
+    localChangedBeforeSyncRef.current = false
     void getSidebarLayoutPreference()
       .then((res) => {
         if (cancelled || !res?.success) return
         const remote = parseSidebarLayoutPreference(res.data?.layout, minWidth, maxWidth)
         if (remote) {
+          if (localChangedBeforeSyncRef.current) {
+            // 登录/挂载拉取期间用户已改布局:跳过远端覆盖,按本地新值种上云
+            shouldSeedRemote = true
+            return
+          }
           appliedKey = sidebarLayoutKey(remote)
+          lastSeenKeyRef.current = appliedKey
           onApplyRemoteRef.current(remote)
         } else {
           shouldSeedRemote = true
@@ -85,9 +96,13 @@ export function useSidebarLayoutSync({
   }, [userId, minWidth, maxWidth])
 
   React.useEffect(() => {
-    if (!userId || !readyRef.current) return
     const snapshot = { width, collapsed }
     const key = sidebarLayoutKey(snapshot)
+    if (key !== lastSeenKeyRef.current) {
+      lastSeenKeyRef.current = key
+      if (!readyRef.current) localChangedBeforeSyncRef.current = true
+    }
+    if (!userId || !readyRef.current) return
     if (syncedKeyRef.current === key) return
     const timer = setTimeout(() => {
       void updateSidebarLayoutPreference(snapshot)
