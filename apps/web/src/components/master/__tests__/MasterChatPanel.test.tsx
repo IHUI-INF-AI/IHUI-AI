@@ -18,6 +18,12 @@ vi.mock('@ihui/ui-react/search-input', async () => ({
   SearchInput: (await import('./search-input-stub')).SearchInputStub,
 }))
 
+// 聊天壳懒加载真实 MessageList 会拉进整个 Markdown/KaTeX 依赖图，单测冷启动要几十秒；
+// 总管面板只验发送与空态欢迎面，消息区退化到只渲染正文的共用替身（真实渲染由 MessageList 单测覆盖）。
+vi.mock('@/components/chat/message-list/MessageList', async () => ({
+  MessageList: (await import('./message-list-stub')).MessageListStub,
+}))
+
 // next-intl：真站有 provider，组件单测没有；按 zh-CN 真词条解析，断言照旧读中文。
 vi.mock('next-intl', async () => {
   const { default: zh } = await import('@ihui/i18n/messages/web/zh-CN.json')
@@ -28,8 +34,17 @@ vi.mock('next-intl', async () => {
     }
     return typeof node === 'string' ? node : key
   }
-  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
-    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  const nsCache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
+  const withNs = (ns: string) => {
+    const cached = nsCache.get(ns)
+    if (cached) return cached
+    const fn = (key: string, values?: Record<string, unknown>) =>
+      lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) =>
+        values && k in values ? String(values[k]) : m,
+      )
+    nsCache.set(ns, fn)
+    return fn
+  }
   return {
     useTranslations: (ns = '') => withNs(ns),
     useLocale: () => 'zh-CN',
@@ -197,7 +212,7 @@ describe('MasterChatPanel', () => {
     )
 
     renderPanel()
-    expect(screen.getByText('嗨，我是总管！')).toBeTruthy()
+    expect(screen.getByText(/我现在叫/)).toBeTruthy()
     expect(screen.getByText(/你专心做你的，有进展或需要你拿主意的事/)).toBeTruthy()
     const input = screen.getByPlaceholderText(/说说你今天想完成什么/)
     fireEvent.change(input, { target: { value: '列一下我的智能体' } })
@@ -266,7 +281,7 @@ describe('MasterChatPanel', () => {
     })
     fireEvent.click(screen.getByTestId('send-button'))
 
-    await screen.findByText('收到')
+    await screen.findByText('收到', undefined, { timeout: 8000 })
     const body = calls.find((call) => call.url.includes('/api/master/chat'))?.body
     expect(String(body?.page_context)).toContain('当前页面：订单 #123（/orders/123）')
     expect(String(body?.page_context)).toContain('页面标题：订单详情')
@@ -302,7 +317,7 @@ describe('MasterChatPanel', () => {
     })
     fireEvent.click(screen.getByTestId('send-button'))
 
-    await screen.findByText('收到')
+    await screen.findByText('收到', undefined, { timeout: 8000 })
     const body = calls.find((call) => call.url.includes('/api/master/chat'))?.body
     expect(body).not.toHaveProperty('page_context')
   })
@@ -336,7 +351,7 @@ describe('MasterChatPanel', () => {
     })
     fireEvent.click(screen.getByTestId('send-button'))
 
-    await screen.findByText('收到')
+    await screen.findByText('收到', undefined, { timeout: 8000 })
     const body = calls.find((call) => call.url.includes('/api/master/chat'))?.body
     expect(String(body?.page_context)).toContain('当前页面：订单 #123（/orders/123）')
   })
@@ -372,7 +387,7 @@ describe('MasterChatPanel', () => {
     })
     fireEvent.click(screen.getByTestId('send-button'))
 
-    await screen.findByText('收到')
+    await screen.findByText('收到', undefined, { timeout: 8000 })
     const body = calls.find((call) => call.url.includes('/api/master/chat'))?.body
     expect(String(body?.page_context)).toContain('当前页面：订单 #123（/orders/123）')
   })
@@ -505,7 +520,7 @@ describe('MasterChatPanel', () => {
     })
     fireEvent.click(screen.getByTestId('send-with-image'))
 
-    await screen.findByText('收到')
+    await screen.findByText('收到', undefined, { timeout: 8000 })
     // 图片不调文档解析(调了也只会 422),而是直接给可行动的说明
     expect(calls.some((url) => url.includes('/convert-markdown'))).toBe(false)
     expect(screen.getByText(/图片暂时读不到内容/)).toBeTruthy()

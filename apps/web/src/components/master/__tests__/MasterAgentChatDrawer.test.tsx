@@ -55,6 +55,12 @@ vi.mock('@ihui/ui-react/search-input', async () => ({
   SearchInput: (await import('./search-input-stub')).SearchInputStub,
 }))
 
+// 聊天壳懒加载真实 MessageList 会拉进整个 Markdown/KaTeX 依赖图，单测冷启动要几十秒；
+// 抽屉只验发送、回放与历史切换，消息区退化到只渲染正文的共用替身（真实渲染由 MessageList 单测覆盖）。
+vi.mock('@/components/chat/message-list/MessageList', async () => ({
+  MessageList: (await import('./message-list-stub')).MessageListStub,
+}))
+
 const webMessages = JSON.parse(
   readFileSync(join(process.cwd(), '../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
 ) as Record<string, unknown>

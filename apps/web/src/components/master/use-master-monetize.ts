@@ -36,6 +36,9 @@ import { masterApi } from './master-api'
 export function useMasterMonetize(onClose: () => void) {
   const t = useTranslations('masterMonetize')
   const ledger = useMasterLedger()
+  // 等账本先判定完登录态再拉产物/上架：游客不触发两条必然 401 的请求，
+  // 登录用户也只在确认已登录后取数（与账本、体检的游客守卫同一口径）。
+  const canLoad = ledger.settled && ledger.guest !== true
   const [reloadKey, setReloadKey] = React.useState(0)
   const [artifacts, setArtifacts] = React.useState<LoadState<ArtifactSummary>>({
     status: 'loading',
@@ -46,6 +49,7 @@ export function useMasterMonetize(onClose: () => void) {
   const [pinIndex, setPinIndex] = React.useState<number | null>(null)
 
   React.useEffect(() => {
+    if (!canLoad) return
     let alive = true
     setArtifacts({ status: 'loading' })
     setMarket({ status: 'loading' })
@@ -77,7 +81,7 @@ export function useMasterMonetize(onClose: () => void) {
     return () => {
       alive = false
     }
-  }, [reloadKey])
+  }, [reloadKey, canLoad])
 
   const refreshAll = React.useCallback(() => {
     setReloadKey((key) => key + 1)
@@ -118,6 +122,7 @@ export function useMasterMonetize(onClose: () => void) {
   // 上架草案（2026-12-17）：把面板现读到的真实数字交给 /api/master/monetize-draft，
   // 模型只出文案与定价建议；没生成出来就明说，不拿半成品冒充草案。
   const generateDraft = React.useCallback(async () => {
+    if (ledger.guest === true) return
     setDraftState({ status: 'loading' })
     const payload: Record<string, unknown> = {}
     if (artifacts.status === 'ok') {
@@ -142,7 +147,7 @@ export function useMasterMonetize(onClose: () => void) {
     } catch {
       setDraftState({ status: 'error' })
     }
-  }, [artifacts, focusName, market, rosterTotal])
+  }, [artifacts, focusName, ledger.guest, market, rosterTotal])
 
   const copyDraft = React.useCallback(
     async (draft: ListingDraft) => {

@@ -14,8 +14,17 @@ vi.mock('next-intl', async () => {
     }
     return typeof node === 'string' ? node : key
   }
-  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
-    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  const nsCache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
+  const withNs = (ns: string) => {
+    const cached = nsCache.get(ns)
+    if (cached) return cached
+    const fn = (key: string, values?: Record<string, unknown>) =>
+      lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) =>
+        values && k in values ? String(values[k]) : m,
+      )
+    nsCache.set(ns, fn)
+    return fn
+  }
   return {
     useTranslations: (ns = '') => withNs(ns),
     useLocale: () => 'zh-CN',
@@ -54,7 +63,12 @@ vi.mock('@/stores/master-followup', () => ({
 }))
 
 const ROWS = [
-  { id: 'r1', name: '代码助手', description: '实现功能、修复 bug、写代码', stats: { runsTotal: 9 } },
+  {
+    id: 'r1',
+    name: '代码助手',
+    description: '实现功能、修复 bug、写代码',
+    stats: { runsTotal: 9 },
+  },
   { id: 'r2', name: 'DevOps 工程师', description: 'Docker/CI/CD', stats: { runsTotal: 5 } },
   { id: 'r3', name: '研究助手', description: '调研、收集信息', stats: { runsTotal: 1 } },
   { id: 'r4', name: '前端开发专家', description: 'React/Next.js', stats: { runsTotal: 0 } },
@@ -64,8 +78,23 @@ const ROWS = [
 
 /** 总管本人与已归档那只：都该被剔掉，不能算进「能派活的」。 */
 const NOISE = [
-  { id: 'm1', name: 'master', displayName: '总管', description: '总管本人', source: 'registry', status: 'active', stats: { runsTotal: 0 } },
-  { id: 'x1', name: '已归档的', description: '旧版', source: 'registry', status: 'archived', stats: { runsTotal: 0 } },
+  {
+    id: 'm1',
+    name: 'master',
+    displayName: '总管',
+    description: '总管本人',
+    source: 'registry',
+    status: 'active',
+    stats: { runsTotal: 0 },
+  },
+  {
+    id: 'x1',
+    name: '已归档的',
+    description: '旧版',
+    source: 'registry',
+    status: 'archived',
+    stats: { runsTotal: 0 },
+  },
 ]
 
 function makeCtx(items: unknown[] = [...ROWS, ...NOISE], over: Record<string, unknown> = {}) {

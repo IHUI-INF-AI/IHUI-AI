@@ -44242,7 +44242,15 @@
     "welcomeReviewLabel": "復盤最近七天",
     "welcomeHealthLabel": "全員體檢",
     "welcomeExpandLabel": "擴編一套班子",
-    "welcomeMonetizeLabel": "看看變現路徑"
+    "welcomeMonetizeLabel": "看看變現路徑",
+    "welcomeTryPrompt": "先派一件小事試試：把我今天手頭最緊的事拆成三步，並直接派給合適的人去做",
+    "welcomeAgentsPrompt": "看看我現在有哪些智慧體，按在崗狀態列給我，並說說誰最適合接什麼",
+    "welcomeWriterPrompt": "建一個專寫小紅書文案的智慧體",
+    "welcomeTodayPrompt": "今天跑了哪些任務？把已完成的、卡住的、待我確認的分開說",
+    "welcomeReviewPrompt": "幫我復盤最近七天的運行，指出最值得改的一處並給出今天就能做的動作",
+    "welcomeHealthPrompt": "給全員做一次體檢，告訴我誰在正常跑、誰需要處置、誰還沒派過活",
+    "welcomeExpandPrompt": "按我現在的業務給我擴編一套班子，先列崗位和職責，等我確認再建",
+    "welcomeMonetizePrompt": "看看我的變現路徑：盤點現有產物和上架記錄，按真實數據給我下一步建議"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常駐",

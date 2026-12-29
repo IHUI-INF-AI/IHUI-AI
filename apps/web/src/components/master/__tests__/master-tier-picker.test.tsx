@@ -14,8 +14,17 @@ vi.mock('next-intl', async () => {
     }
     return typeof node === 'string' ? node : key
   }
-  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
-    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  const nsCache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
+  const withNs = (ns: string) => {
+    const cached = nsCache.get(ns)
+    if (cached) return cached
+    const fn = (key: string, values?: Record<string, unknown>) =>
+      lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) =>
+        values && k in values ? String(values[k]) : m,
+      )
+    nsCache.set(ns, fn)
+    return fn
+  }
   return {
     useTranslations: (ns = '') => withNs(ns),
     useLocale: () => 'zh-CN',
@@ -214,9 +223,7 @@ describe('MasterTierPicker', () => {
       // 未改动的档位不再随整包重复提交，避免偏好未拉回时覆盖服务端原值。
       expect(body).not.toHaveProperty('modelTier')
     })
-    await waitFor(() =>
-      expect(screen.getByText('模型：强档专用模型')).toBeTruthy(),
-    )
+    await waitFor(() => expect(screen.getByText('模型：强档专用模型')).toBeTruthy())
   })
 
   it('号池模型保存为带提供方前缀的句柄，个人号池模型不混进档位列表', async () => {

@@ -25,8 +25,17 @@ vi.mock('next-intl', async () => {
     }
     return typeof node === 'string' ? node : key
   }
-  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
-    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  const nsCache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
+  const withNs = (ns: string) => {
+    const cached = nsCache.get(ns)
+    if (cached) return cached
+    const fn = (key: string, values?: Record<string, unknown>) =>
+      lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) =>
+        values && k in values ? String(values[k]) : m,
+      )
+    nsCache.set(ns, fn)
+    return fn
+  }
   return {
     useTranslations: (ns = '') => withNs(ns),
     useLocale: () => 'zh-CN',

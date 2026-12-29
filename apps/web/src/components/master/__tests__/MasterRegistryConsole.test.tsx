@@ -30,8 +30,17 @@ vi.mock('next-intl', async () => {
     }
     return typeof node === 'string' ? node : key
   }
-  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
-    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  const nsCache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
+  const withNs = (ns: string) => {
+    const cached = nsCache.get(ns)
+    if (cached) return cached
+    const fn = (key: string, values?: Record<string, unknown>) =>
+      lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) =>
+        values && k in values ? String(values[k]) : m,
+      )
+    nsCache.set(ns, fn)
+    return fn
+  }
   // 同一个命名空间始终返回同一个函数：否则每次渲染都生成新 t，
   // 而数据层 reload 的 useCallback 依赖 t，会让加载副作用在每次渲染后重新触发。
   const translatorCache = new Map<string, ReturnType<typeof withNs>>()

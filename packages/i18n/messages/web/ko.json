@@ -44232,7 +44232,15 @@
     "welcomeReviewLabel": "최근 7일 되돌아보기",
     "welcomeHealthLabel": "전원 건강검진",
     "welcomeExpandLabel": "팀 확장하기",
-    "welcomeMonetizeLabel": "수익화 경로 보기"
+    "welcomeMonetizeLabel": "수익화 경로 보기",
+    "welcomeTryPrompt": "작은 일 하나를 맡겨 보세요. 오늘 가장 급한 일을 세 단계로 나누고 알맞은 담당에게 바로 배정해 주세요",
+    "welcomeAgentsPrompt": "지금 있는 에이전트를 상태별로 보여 주고, 누가 어떤 일에 가장 잘 맞는지 알려 주세요",
+    "welcomeWriterPrompt": "샤오홍슈 문안을 전문으로 쓰는 에이전트를 만들어 주세요",
+    "welcomeTodayPrompt": "오늘 어떤 작업이 돌았나요? 완료된 것, 막힌 것, 제 승인이 필요한 것으로 나눠서 말해 주세요",
+    "welcomeReviewPrompt": "최근 7일 실행을 돌아보고 가장 고칠 가치가 큰 한 가지와 오늘 바로 할 수 있는 행동을 알려 주세요",
+    "welcomeHealthPrompt": "전원 건강검진을 해 주고, 정상 가동 중인 사람, 조치가 필요한 사람, 아직 일을 맡기지 않은 사람을 알려 주세요",
+    "welcomeExpandPrompt": "지금 사업에 맞게 팀을 확장해 주세요. 먼저 직무와 역할을 보여 주고 제가 확인한 뒤에 만들어 주세요",
+    "welcomeMonetizePrompt": "수익화 경로를 보여 주세요. 기존 산출물과 상품 등록 기록을 점검하고 실제 데이터로 다음 단계를 제안해 주세요"
   },
   "masterSchedule": {
     "kindAlways": "7×24 상시 가동",

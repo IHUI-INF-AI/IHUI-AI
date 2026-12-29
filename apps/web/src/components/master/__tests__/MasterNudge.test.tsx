@@ -14,14 +14,34 @@ vi.mock('next-intl', async () => {
     }
     return typeof node === 'string' ? node : key
   }
-  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
-    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  const nsCache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
+  const withNs = (ns: string) => {
+    const cached = nsCache.get(ns)
+    if (cached) return cached
+    const fn = (key: string, values?: Record<string, unknown>) =>
+      lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) =>
+        values && k in values ? String(values[k]) : m,
+      )
+    nsCache.set(ns, fn)
+    return fn
+  }
   return {
     useTranslations: (ns = '') => withNs(ns),
     useLocale: () => 'zh-CN',
     NextIntlClientProvider: ({ children }: { children: unknown }) => children,
   }
 })
+
+// 待确认角标走 useMasterPendingCount，其轮询受登录守卫约束；本文件验的是留言条本身，
+// 与真实登录态无关。直接放行轮询，避免为了置登录态再动态载入整套 auth store
+// （冷启动依赖很重，并行跑单测时会把用例拖到超时）。
+vi.mock('@/lib/auth-poll-guard', () => ({
+  isPollingLoggedIn: () => true,
+  onPollingAuthChange: () => () => {},
+}))
+
+import { refreshMasterPendingCount } from '@/hooks/use-master-pending-count'
+import { MasterNudge } from '../MasterNudge'
 
 const HOUR = 60 * 60 * 1000
 const MINUTE = 60 * 1000
@@ -56,22 +76,14 @@ function run(overrides: Record<string, unknown> = {}) {
   }
 }
 
-/** hook 与组件都按模块级单例取数，每个用例重新载入模块。 */
-async function importNudge() {
-  const mod = await import('../MasterNudge')
-  return mod.MasterNudge
-}
-
-/** 待确认角标走 useMasterPendingCount，其轮询受登录守卫约束：未登录不发请求。 */
-async function loginForPolling() {
-  const { useAuthStore } = await import('@/stores/auth')
-  useAuthStore.setState({ isAuthenticated: true, token: 'test-token' })
-}
-
+/**
+ * 待确认计数是模块级单例。组件事先静态载入（避免 resetModules 后动态 import 把整套依赖图
+ * 重新求值，冷启动在并行单测下会拖过用例超时），每个用例前只清掉单例快照。
+ */
 const CASE_TIMEOUT = 30_000
 
 beforeEach(() => {
-  vi.resetModules()
+  refreshMasterPendingCount()
   window.localStorage.clear()
 })
 
@@ -84,7 +96,6 @@ describe('MasterNudge', () => {
   it(
     '有待确认时先说审批',
     async () => {
-      await loginForPolling()
       vi.stubGlobal(
         'fetch',
         vi.fn((url: string) => {
@@ -92,7 +103,7 @@ describe('MasterNudge', () => {
           return Promise.resolve(jsonResponse({ items: [] }))
         }),
       )
-      const Nudge = await importNudge()
+      const Nudge = MasterNudge
       render(<Nudge sessionId="s1" />)
 
       await waitFor(() => expect(screen.getByText(/压着 2 件删除申请/)).toBeTruthy(), {
@@ -114,7 +125,7 @@ describe('MasterNudge', () => {
           return Promise.resolve(jsonResponse({ items: [run()] }))
         }),
       )
-      const Nudge = await importNudge()
+      const Nudge = MasterNudge
       render(<Nudge sessionId="s1" />)
 
       await waitFor(() => expect(screen.getByText('你让我做的事有结果了')).toBeTruthy(), {
@@ -138,7 +149,7 @@ describe('MasterNudge', () => {
           return Promise.resolve(jsonResponse({ items: [run()] }))
         }),
       )
-      const Nudge = await importNudge()
+      const Nudge = MasterNudge
       render(<Nudge sessionId="s1" />)
 
       await waitFor(() => expect(screen.getByText('你让我做的事有结果了')).toBeTruthy(), {
@@ -158,7 +169,7 @@ describe('MasterNudge', () => {
           return Promise.resolve(jsonResponse({ items: [run()] }))
         }),
       )
-      const Nudge = await importNudge()
+      const Nudge = MasterNudge
       const { container } = render(<Nudge sessionId="s1" />)
 
       // 首次进入要落下水位，供下一次比较；没落水位就等不到。
@@ -194,7 +205,7 @@ describe('MasterNudge', () => {
           )
         }),
       )
-      const Nudge = await importNudge()
+      const Nudge = MasterNudge
       render(<Nudge sessionId="s1" />)
 
       await waitFor(() => expect(screen.getByText(/刚才那件没跑成/)).toBeTruthy(), {
@@ -227,7 +238,7 @@ describe('MasterNudge', () => {
           )
         }),
       )
-      const Nudge = await importNudge()
+      const Nudge = MasterNudge
       const { container } = render(<Nudge sessionId="s1" />)
 
       await waitFor(() => expect(screen.getByText(/刚才那件没跑成/)).toBeTruthy(), {
@@ -262,7 +273,7 @@ describe('MasterNudge', () => {
           )
         }),
       )
-      const Nudge = await importNudge()
+      const Nudge = MasterNudge
       const { container } = render(<Nudge sessionId="s1" />)
 
       await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled(), { timeout: 10_000 })

@@ -44232,7 +44232,15 @@
     "welcomeReviewLabel": "直近7日を振り返る",
     "welcomeHealthLabel": "全員健診",
     "welcomeExpandLabel": "チームを増やす",
-    "welcomeMonetizeLabel": "収益化ルートを見る"
+    "welcomeMonetizeLabel": "収益化ルートを見る",
+    "welcomeTryPrompt": "まず小さな仕事をひとつ任せてみます。今日いちばん急ぎのことを3ステップに分け、適した担当にそのまま割り振ってください",
+    "welcomeAgentsPrompt": "いまいるエージェントを稼働状況つきで一覧にして、誰が何に向いているか教えてください",
+    "welcomeWriterPrompt": "小紅書（Xiaohongshu）向けの投稿文を専門に書くエージェントを作ってください",
+    "welcomeTodayPrompt": "今日はどんなタスクが動きましたか？完了・停止中・承認待ちに分けて教えてください",
+    "welcomeReviewPrompt": "直近7日の実行を振り返り、いちばん改善すべき点をひとつ挙げ、今日できるアクションを教えてください",
+    "welcomeHealthPrompt": "全員の健康診断をして、正常に動いている人、対応が必要な人、まだ仕事を割り振っていない人を教えてください",
+    "welcomeExpandPrompt": "今の事業に合わせてチームを増やしてください。まず役割と担当範囲を出して、私が確認してから作ってください",
+    "welcomeMonetizePrompt": "収益化のルートを見せてください。既存の成果物と出品記録を確認し、実際のデータから次の一手を提案してください"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常時稼働",

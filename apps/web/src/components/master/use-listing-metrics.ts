@@ -28,9 +28,11 @@ import { masterApi } from './master-api'
 export function useListingMetrics({
   reloadKey,
   suggestedName,
+  enabled = true,
 }: {
   reloadKey: number
   suggestedName: string
+  enabled?: boolean
 }) {
   const t = useTranslations('listingMetrics')
   const [metrics, setMetrics] = React.useState<LoadState<ListingMetricsStore>>({
@@ -49,6 +51,7 @@ export function useListingMetrics({
   } | null>(null)
 
   React.useEffect(() => {
+    if (!enabled) return
     let alive = true
     setMetrics({ status: 'loading' })
     setMetricMsg(null)
@@ -63,13 +66,11 @@ export function useListingMetrics({
     return () => {
       alive = false
     }
-  }, [reloadKey])
+  }, [reloadKey, enabled])
 
-  // 在售名称默认跟着当前主推/草案走；老板自己改过就不再覆盖。
-  React.useEffect(() => {
-    if (metricNameTouched || metricName.trim()) return
-    if (suggestedName) setMetricNameRaw(suggestedName)
-  }, [suggestedName, metricName, metricNameTouched])
+  // 在售名称默认实时跟着当前主推/草案走；老板自己改过一次（含清空）以后就不再覆盖。
+  // 直接派生而不是用 effect 回写：主推名和列表同帧出现，不会先闪一下空输入框再补上。
+  const effectiveMetricName = metricNameTouched ? metricName : suggestedName
 
   const setMetricName = React.useCallback((value: string) => {
     setMetricNameRaw(value)
@@ -87,7 +88,7 @@ export function useListingMetrics({
     }
     const base = metrics.data
     const applied = applyListingMetric(base, {
-      name: metricName,
+      name: effectiveMetricName,
       exposure: metricExposure,
       inquiries: metricInquiries,
       orders: metricOrders,
@@ -119,7 +120,7 @@ export function useListingMetrics({
   }, [
     metricSaving,
     metrics,
-    metricName,
+    effectiveMetricName,
     metricExposure,
     metricInquiries,
     metricOrders,
@@ -155,7 +156,7 @@ export function useListingMetrics({
     metrics,
     metricsReady,
     metricItems,
-    metricName,
+    metricName: effectiveMetricName,
     setMetricName,
     metricExposure,
     setMetricExposure,

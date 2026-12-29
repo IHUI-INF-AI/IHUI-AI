@@ -165,6 +165,16 @@ export function ChatStreamPanel({
   const showEmpty = empty !== undefined && messages.length === 0 && !isStreaming
   // 无限画布空态同步直出(与 ChatFlowCanvas 的非 compact 空态同结构),避免等待懒加载分包。
   const showFlowEmpty = !showEmpty && flowCanvas && messages.length === 0 && !isStreaming
+  // 带宿主开屏内容(emptyExtra)的空会话也同步直出 EmptyState:MessageList 已改为 next/dynamic 懒加载,
+  // 若继续等它渲染空态,首帧会空白一段时间,慢网下用户先看到空壳再突然冒出欢迎面。
+  // 没有 emptyExtra 的普通空态仍交给 MessageList(保持其默认行为与其他宿主不变)。
+  const showSyncEmpty =
+    !showEmpty &&
+    !showFlowEmpty &&
+    !flowCanvas &&
+    messages.length === 0 &&
+    !isStreaming &&
+    messageListProps?.emptyExtra !== undefined
   const flowMessages = React.useMemo(
     () => (flowCanvas ? projectActiveMessages(messages, flowActiveVersionByRoot) : messages),
     [flowCanvas, messages, flowActiveVersionByRoot],
@@ -264,6 +274,7 @@ export function ChatStreamPanel({
                   emptyTitle={messageListProps?.emptyTitle ?? t('empty')}
                   emptyHint={messageListProps?.emptyHint ?? t('emptyHint')}
                   extra={messageListProps?.emptyExtra}
+                  denseExtra={messageListProps?.emptyExtraDense}
                   onTemplateSelect={
                     messageListProps?.emptyKind === 'anchor-unresolved'
                       ? undefined
@@ -275,6 +286,24 @@ export function ChatStreamPanel({
                   t={t}
                 />
               </div>
+            ) : showSyncEmpty ? (
+              <EmptyState
+                isLoading={messageListProps?.isLoading}
+                loadingLabel={messageListProps?.loadingLabel ?? t('loading')}
+                emptyTitle={messageListProps?.emptyTitle ?? t('empty')}
+                emptyHint={messageListProps?.emptyHint ?? t('emptyHint')}
+                extra={messageListProps?.emptyExtra}
+                denseExtra={messageListProps?.emptyExtraDense}
+                onTemplateSelect={
+                  messageListProps?.emptyKind === 'anchor-unresolved'
+                    ? undefined
+                    : messageListProps?.onTemplateSelect
+                }
+                brandSlogan={
+                  messageListProps?.emptyKind === 'welcome' ? tCommon('brandSlogan') : undefined
+                }
+                t={t}
+              />
             ) : flowCanvas ? (
               <ChatFlowCanvas
                 className="min-h-0 flex-1"

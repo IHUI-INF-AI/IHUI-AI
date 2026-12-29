@@ -62,7 +62,10 @@ function runView(overrides: Partial<MasterRunView> = {}): MasterRunView {
 function stubRuns(items: MasterRunView[]) {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => new Response(JSON.stringify({ code: 0, message: 'ok', data: { items } }), { status: 200 })),
+    vi.fn(
+      async () =>
+        new Response(JSON.stringify({ code: 0, message: 'ok', data: { items } }), { status: 200 }),
+    ),
   )
 }
 
@@ -85,7 +88,8 @@ describe('MasterGlobalNotifier', () => {
     window.localStorage.setItem(KEY, '2026-12-09T00:30:00.000Z')
     stubRuns([runView()])
     render(<MasterGlobalNotifier />)
-    await waitFor(() => expect(h.toast.success).toHaveBeenCalledTimes(1))
+    // 组件首拍有意延后 1200ms（避开首屏请求高峰），断言必须等过首拍。
+    await waitFor(() => expect(h.toast.success).toHaveBeenCalledTimes(1), { timeout: 3000 })
     expect(h.toast.success).toHaveBeenCalledWith(
       '写周报',
       expect.objectContaining({ description: 'runDone' }),
@@ -96,7 +100,7 @@ describe('MasterGlobalNotifier', () => {
   it('首次进入只写基线,不翻旧账', async () => {
     stubRuns([runView()])
     render(<MasterGlobalNotifier />)
-    await waitFor(() => expect(window.localStorage.getItem(KEY)).toBeTruthy())
+    await waitFor(() => expect(window.localStorage.getItem(KEY)).toBeTruthy(), { timeout: 3000 })
     expect(h.toast.success).not.toHaveBeenCalled()
     expect(h.toast.error).not.toHaveBeenCalled()
   })
@@ -106,7 +110,8 @@ describe('MasterGlobalNotifier', () => {
     window.localStorage.setItem(KEY, '2026-12-09T00:30:00.000Z')
     stubRuns([runView()])
     render(<MasterGlobalNotifier />)
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    // 等过 1200ms 首拍，确认确实一条请求都不发，而不是只测了延后窗口。
+    await new Promise((resolve) => setTimeout(resolve, 1400))
     expect(fetch).not.toHaveBeenCalled()
     expect(h.toast.success).not.toHaveBeenCalled()
   })
@@ -116,7 +121,7 @@ describe('MasterGlobalNotifier', () => {
     stubRuns([runView()])
     h.pending = 0
     const { rerender } = render(<MasterGlobalNotifier />)
-    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    await waitFor(() => expect(fetch).toHaveBeenCalled(), { timeout: 3000 })
     expect(h.toast).not.toHaveBeenCalled()
     h.pending = 2
     rerender(<MasterGlobalNotifier />)

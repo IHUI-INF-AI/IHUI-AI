@@ -15,8 +15,17 @@ vi.mock('next-intl', async () => {
     }
     return typeof node === 'string' ? node : key
   }
-  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
-    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  const nsCache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
+  const withNs = (ns: string) => {
+    const cached = nsCache.get(ns)
+    if (cached) return cached
+    const fn = (key: string, values?: Record<string, unknown>) =>
+      lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) =>
+        values && k in values ? String(values[k]) : m,
+      )
+    nsCache.set(ns, fn)
+    return fn
+  }
   return {
     useTranslations: (ns = '') => withNs(ns),
     useLocale: () => 'zh-CN',
@@ -141,8 +150,10 @@ vi.mock('next/dynamic', async () => {
     MasterMemoryDialog: (await import('../master-cockpit-dialogs')).MasterMemoryDialog,
     MasterPersonaDialog: (await import('../master-cockpit-dialogs')).MasterPersonaDialog,
     MasterProjectDialog: (await import('../MasterProjectDialog')).MasterProjectDialog,
-    MasterOperationLogDialog: (await import('../MasterOperationLogDialog')).MasterOperationLogDialog,
-    MasterCreatedAgentsPanel: (await import('../MasterCreatedAgentsPanel')).MasterCreatedAgentsPanel,
+    MasterOperationLogDialog: (await import('../MasterOperationLogDialog'))
+      .MasterOperationLogDialog,
+    MasterCreatedAgentsPanel: (await import('../MasterCreatedAgentsPanel'))
+      .MasterCreatedAgentsPanel,
     MasterPulseRail: (await import('../MasterPulseRail')).MasterPulseRail,
     MasterQuickAsk: (await import('../MasterQuickAsk')).MasterQuickAsk,
   }

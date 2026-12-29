@@ -20,8 +20,17 @@ vi.mock('next-intl', async () => {
     }
     return typeof node === 'string' ? node : key
   }
-  const withNs = (ns: string) => (key: string, values?: Record<string, unknown>) =>
-    lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) => (values && k in values ? String(values[k]) : m))
+  const nsCache = new Map<string, (key: string, values?: Record<string, unknown>) => string>()
+  const withNs = (ns: string) => {
+    const cached = nsCache.get(ns)
+    if (cached) return cached
+    const fn = (key: string, values?: Record<string, unknown>) =>
+      lookup(ns, key).replace(/\{(\w+)\}/g, (m, k) =>
+        values && k in values ? String(values[k]) : m,
+      )
+    nsCache.set(ns, fn)
+    return fn
+  }
   return {
     useTranslations: (ns = '') => withNs(ns),
     useLocale: () => 'zh-CN',
@@ -273,11 +282,7 @@ describe('MasterMemoryPanel（真实记忆层）', () => {
     fireEvent.click(screen.getByText('保存'))
 
     await waitFor(() => {
-      expect(updateMemoryLayerItem).toHaveBeenCalledWith(
-        'semantic',
-        's1',
-        '用户是李春川，常住长春',
-      )
+      expect(updateMemoryLayerItem).toHaveBeenCalledWith('semantic', 's1', '用户是李春川，常住长春')
     })
     expect(await screen.findByText('用户是李春川，常住长春')).toBeTruthy()
     expect(screen.queryByText('用户是李春川')).toBeNull()

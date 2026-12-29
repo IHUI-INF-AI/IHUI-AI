@@ -44227,7 +44227,15 @@
     "welcomeReviewLabel": "Review the last 7 days",
     "welcomeHealthLabel": "Full health check",
     "welcomeExpandLabel": "Build out a team",
-    "welcomeMonetizeLabel": "See monetization paths"
+    "welcomeMonetizeLabel": "See monetization paths",
+    "welcomeTryPrompt": "Give me a small task to try: break down what's most urgent for me today into three steps and dispatch it to the right agent",
+    "welcomeAgentsPrompt": "Show me my agents by status and tell me who's best suited for what",
+    "welcomeWriterPrompt": "Create an agent that specializes in writing Xiaohongshu posts",
+    "welcomeTodayPrompt": "What ran today? Separate what's done, what's stuck, and what needs my approval",
+    "welcomeReviewPrompt": "Review the last seven days of runs, point out the single most valuable improvement, and give me one action I can take today",
+    "welcomeHealthPrompt": "Run a full health check: tell me who's working normally, who needs attention, and who hasn't been assigned anything yet",
+    "welcomeExpandPrompt": "Build out a team for my current business: list the roles and responsibilities first, and create them after I confirm",
+    "welcomeMonetizePrompt": "Show me my monetization path: review my artifacts and listings, then recommend next steps based on real data"
   },
   "masterSchedule": {
     "kindAlways": "24/7 always on",
