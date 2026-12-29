@@ -20715,6 +20715,7 @@
     "rememberPassword": "Keep me signed in",
     "rememberPasswordAutoFill": "Remember password and autofill",
     "clearSavedPassword": "Clear saved password",
+    "savedPasswordExpired": "Saved password couldn't be read. Please enter it again.",
     "rememberPasswordAutoFillHint": "The password is encrypted on this device and only used to autofill next time. Don't enable it on a shared computer.",
     "removeAccount": "Remove account",
     "resendCode": "Resend in {seconds}s",

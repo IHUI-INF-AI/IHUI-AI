@@ -40,6 +40,7 @@ import { userPasskeys } from '@ihui/database'
 import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { setAuthCookies } from '../utils/auth-cookies.js'
+import { resolveLoginRemember } from '../services/login-remember.js'
 import { verifyPassword } from '../utils/password-crypto.js'
 import { findUserById, saveRefreshToken } from '../db/queries.js'
 import { gateLoginIpWhitelist } from './user/ip-whitelist-guard.js'
@@ -159,7 +160,13 @@ async function buildTokenPair(
   // ihui_auth_jwt_issued_total:与 auth-extended buildTokenPair 同口径
   recordAuthJwtIssued()
   // P2-18:签发成功设置 httpOnly auth cookie(浏览器场景)
-  if (reply) setAuthCookies(reply, { accessToken, refreshToken }, true)
+  if (reply) {
+    setAuthCookies(
+      reply,
+      { accessToken, refreshToken },
+      await resolveLoginRemember(String(user.id)),
+    )
+  }
   return {
     accessToken,
     refreshToken,

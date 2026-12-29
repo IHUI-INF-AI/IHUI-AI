@@ -19,6 +19,7 @@ import {
   clearRememberedPassword,
   getRememberedPasswordForAccount,
   hasRememberedPasswordForAccount,
+  migrateLegacyPlaintextPassword,
   purgeRememberedPasswordVault,
   saveRememberedPasswordForAccount,
 } from '../remembered-password-vault'
@@ -141,7 +142,7 @@ describe('AES-GCM 保险箱', () => {
     const current = JSON.parse(localStorage.getItem(CIPHER_KEY) as string) as {
       records: Record<string, { iv: string; data: string }>
     }
-    const alice = current.records['alice@example.com']
+    const alice = current.records['alice@example.com']!
     localStorage.setItem(
       CIPHER_KEY,
       JSON.stringify({ v: 2, account: 'alice@example.com', iv: alice.iv, data: alice.data }),
@@ -197,6 +198,15 @@ describe('AES-GCM 保险箱', () => {
     expect(localStorage.getItem(LEGACY_KEY), '输入到一半不得把真正账号的明文删掉').not.toBeNull()
     await expect(getRememberedPasswordForAccount('alice')).resolves.toBe(SECRET)
     expect(localStorage.getItem(LEGACY_KEY)).toBeNull()
+  })
+
+  it('打开登录页统一迁移：不需要用户输入账号，旧明文也会转成密文并删除明文 key', async () => {
+    localStorage.setItem(LEGACY_KEY, JSON.stringify({ account: 'never-typed', password: SECRET }))
+    await migrateLegacyPlaintextPassword()
+    expect(localStorage.getItem(LEGACY_KEY)).toBeNull()
+    expect(localStorage.getItem(CIPHER_KEY)).toContain('never-typed')
+    expect(localStorage.getItem(CIPHER_KEY)).not.toContain(SECRET)
+    await expect(getRememberedPasswordForAccount('never-typed')).resolves.toBe(SECRET)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

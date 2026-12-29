@@ -10,6 +10,7 @@ import { authenticate } from '../plugins/auth.js'
 import { issueTokenPair } from '../services/token-service.js'
 import { assessRefreshReplay } from '../services/refresh-replay-policy.js'
 import { setAuthCookies } from '../utils/auth-cookies.js'
+import { resolveLoginRemember } from '../services/login-remember.js'
 import {
   findUserById,
   revokeAllUserRefreshTokens,
@@ -197,7 +198,7 @@ async function buildTokenPair(
   }
   const tokens = await issueTokenPair(payload)
   // P2-18:签发成功设置 httpOnly auth cookie(浏览器场景)
-  if (reply) setAuthCookies(reply, tokens, true)
+  if (reply) setAuthCookies(reply, tokens, await resolveLoginRemember(String(user.id)))
   return { ...tokens, refreshExpiresIn: REFRESH_TOKEN_TTL_SECONDS }
 }
 

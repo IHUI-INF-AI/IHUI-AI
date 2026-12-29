@@ -20715,6 +20715,7 @@
     "rememberPassword": "保持登入",
     "rememberPasswordAutoFill": "記住密碼，自動填入",
     "clearSavedPassword": "清除已儲存密碼",
+    "savedPasswordExpired": "已儲存的密碼無法讀取，請重新輸入密碼。",
     "rememberPasswordAutoFillHint": "密碼會加密儲存在本裝置，僅用於下次自動填入；公共電腦請勿開啟。",
     "removeAccount": "移除賬號",
     "resendCode": "{seconds}s 後重發",

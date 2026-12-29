@@ -88,8 +88,23 @@ export function getLastRefreshFailure(): RefreshFailureKind | null {
   return refreshFailureState.kind
 }
 
+// 2026-12-30:401 驱动的续期也要遵守设置页「自动续期」开关；关闭后只保留冷启动恢复
+// 与手动刷新，不让业务接口 401 继续把会话悄悄续下去。挂在既有 setTokenProvider 上，
+// 不新增导出符号（批量测试对 @ihui/api-client 的最小替身无需补新键）。
+const isUnauthorizedRefreshAllowed = (): boolean => {
+  if (typeof window === 'undefined') return true
+  try {
+    const raw = window.localStorage.getItem('ihui-login-prefs')
+    if (!raw) return true
+    return JSON.parse(raw).autoRenew !== false
+  } catch {
+    return true
+  }
+}
+
 setTokenProvider({
   getToken: () => useAuthStore.getState().token ?? getAuthCookie(),
+  isUnauthorizedRefreshAllowed,
   // 2026-08-06 401 自动续期:access token 过期(15min)时,api-client 收到 401 会调用
   // 此回调,用 httpOnly refresh_token cookie(30 天)静默换取新 access token。
   // 走 fetchApi 自身(经 isAuthEndpoint 判断 /auth/refresh 不递归续期)。

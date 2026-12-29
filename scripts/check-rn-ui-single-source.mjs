@@ -5058,7 +5058,7 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text: 'const s = StyleSheet.create({\n  saveBtn: { marginTop: 8 },\n})\n<Button variant="default" size="touch" style={styles.saveBtn} onPress={f}>保存</Button>',
+      text: 'const s = StyleSheet.create({\n  saveBtn: { marginTop: 8 },\n})\n<Button variant="default" size="lg" style={styles.saveBtn} onPress={f}>保存</Button>',
       id: 'R34',
       want: 0,
       rel: 'apps/mobile-rn/src/x.tsx',
@@ -5095,7 +5095,7 @@ function selfTest() {
       rel: 'apps/mobile-rn/src/x.tsx',
     },
     {
-      text: 'const s = StyleSheet.create({\n  saveBtn: {\n    marginTop: 8,\n    paddingHorizontal: 16,\n  },\n})\n<Button variant="default" size="regular" style={styles.saveBtn} onPress={f}>保存</Button>',
+      text: 'const s = StyleSheet.create({\n  saveBtn: {\n    marginTop: 8,\n    paddingHorizontal: 16,\n  },\n})\n<Button variant="default" size="default" style={styles.saveBtn} onPress={f}>保存</Button>',
       id: 'R35',
       want: 0,
       rel: 'apps/mobile-rn/src/x.tsx',

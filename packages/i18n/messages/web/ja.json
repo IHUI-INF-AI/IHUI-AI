@@ -20715,6 +20715,7 @@
     "rememberPassword": "ログイン状態を保持",
     "rememberPasswordAutoFill": "パスワードを記憶して自動入力",
     "clearSavedPassword": "保存したパスワードを削除",
+    "savedPasswordExpired": "保存されたパスワードを読み取れませんでした。もう一度入力してください。",
     "rememberPasswordAutoFillHint": "パスワードはこの端末に暗号化して保存され、次回の自動入力にのみ使用されます。共有PCでは有効にしないでください。",
     "removeAccount": "アカウントを削除",
     "resendCode": "{seconds}秒後に再送信",

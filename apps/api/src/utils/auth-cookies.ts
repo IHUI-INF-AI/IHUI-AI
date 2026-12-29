@@ -150,7 +150,14 @@ export function setAuthCookies(
     // ihui-session-established 会被一次被动失效清掉 —— 都看不见时前端冷启动闸门把「cookie
     // 还在」的老用户判成匿名,连 /auth/refresh 都不发。值恒 '1'、不含凭据、必须非 httpOnly;
     // 寿命取 refresh 的 30d(能不能静默续期只取决于 refresh cookie),不是 auth_token 那档。
-    buildCookie(SESSION_HINT_COOKIE_NAME, '1', REMEMBER_MAX_AGE, secure, domain, false),
+    buildCookie(
+      SESSION_HINT_COOKIE_NAME,
+      '1',
+      remember ? REMEMBER_MAX_AGE : undefined,
+      secure,
+      domain,
+      false,
+    ),
   ]
   // 使用 reply.setCookie() 设置多个 cookie，避免 reply.header('Set-Cookie', ...)
   // 覆盖同名 header（Fastify 的 reply.header 对同名 header 会覆盖而非追加）。

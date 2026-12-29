@@ -1,0 +1,67 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 登录偏好（自动登录 / 自动续期）唯一读写口。
+ *
+ * 自动登录不能只停在设置页布尔值：登录、续期、改偏好三条链路都要按同一份偏好
+ * 决定 httpOnly 凭证是 30 天（remember=true）还是仅当前浏览器会话（remember=false）。
+ */
+import { findUserPreferences, upsertUserPreference } from '../db/user-preferences-queries.js'
+
+const SECURITY_GROUP = 'security'
+
+export interface LoginPreferences {
+  autoLogin: boolean
+  autoRenew: boolean
+}
+
+/**
+ * 解析用户登录偏好。autoLogin 默认 false，autoRenew 无记录默认 true（自动续期默认开启）。
+ */
+export function parseLoginPreferences(
+  list: { key: string; value: string | null }[],
+): LoginPreferences {
+  const map = new Map(list.map((r) => [r.key, r.value]))
+  const autoLogin = map.get('autoLogin') === '1'
+  const autoRenewRaw = map.get('autoRenew')
+  const autoRenew = autoRenewRaw === undefined ? true : autoRenewRaw === '1'
+  return { autoLogin, autoRenew }
+}
+
+export async function readLoginPreferences(userId: string): Promise<LoginPreferences> {
+  const { list } = await findUserPreferences(userId, SECURITY_GROUP)
+  return parseLoginPreferences(list)
+}
+
+export async function saveAutoLoginPreference(userId: string, autoLogin: boolean): Promise<void> {
+  await upsertUserPreference(userId, SECURITY_GROUP, 'autoLogin', autoLogin ? '1' : '0')
+}
+
+/**
+ * 解析本次登录应不应该发长期凭证：
+ * - 调用方显式传入（账号密码登录页的勾选）→ 以本次选择为准并落库；
+ * - 未传（扫码/验证码/第三方/续期）→ 读取该用户已保存的偏好。
+ */
+export async function resolveLoginRemember(
+  userId: string,
+  explicitAutoLogin?: boolean,
+): Promise<boolean> {
+  if (typeof explicitAutoLogin === 'boolean') {
+    try {
+      await saveAutoLoginPreference(userId, explicitAutoLogin)
+    } catch {
+      // 偏好落库失败不能阻断登录本身：本次仍按用户本次勾选决定凭证寿命。
+    }
+    return explicitAutoLogin
+  }
+  try {
+    const prefs = await readLoginPreferences(userId)
+    return prefs.autoLogin
+  } catch {
+    // 读偏好失败时按「保持登录」兜底，避免一次库抖动把已有用户全部踢成会话态。
+    return true
+  }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

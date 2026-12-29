@@ -272,6 +272,7 @@ export {
   clearRememberedCredentials,
   saveAutoLogin,
   loadAutoLogin,
+  loadAutoLoginPreference,
   clearAutoLogin,
   saveLoginHistory,
   loadLoginHistory,

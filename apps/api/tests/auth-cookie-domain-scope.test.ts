@@ -51,6 +51,10 @@ async function buildApp(mod: AuthCookiesModule): Promise<FastifyInstance> {
     mod.setAuthCookies(reply, PAYLOAD)
     return { ok: true }
   })
+  app.get('/set-session', (_request, reply) => {
+    mod.setAuthCookies(reply, PAYLOAD, false)
+    return { ok: true }
+  })
   app.get('/clear', (_request, reply) => {
     mod.clearAuthCookies(reply)
     return { ok: true }
@@ -129,6 +133,19 @@ describe('setAuthCookies / clearAuthCookies —— 接线', () => {
     expect(hint).toContain('Max-Age=2592000')
     expect(/HttpOnly/i.test(hint as string)).toBe(false)
     expect(/SameSite=Lax/i.test(hint as string)).toBe(true)
+  })
+
+  it('不记住登录时三条 Cookie 全部是会话 Cookie（不得有 Max-Age/Expires），提示 Cookie 非 HttpOnly、凭据 Cookie HttpOnly', async () => {
+    const instance = await buildApp(mod)
+    const list = await cookiesFor(instance, '/set-session', 'bsm.aizhs.top')
+    expect(list).toHaveLength(3)
+    for (const c of list) {
+      expect(c).not.toMatch(/Max-Age=/i)
+      expect(c).not.toMatch(/Expires=/i)
+    }
+    expect(credentialCookies(list).every((c) => /HttpOnly/i.test(c))).toBe(true)
+    expect(/HttpOnly/i.test(hintCookie(list) as string)).toBe(false)
+    expect(hintCookie(list)).toBeDefined()
   })
 
   it('登出摘除与下发共用同一判据:本机档不得把 Domain 挂回来,提示 Cookie 也同批摘', async () => {
