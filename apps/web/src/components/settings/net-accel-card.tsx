@@ -107,7 +107,7 @@ export function NetAccelCard() {
   const watchError = watch?.phase === 'error' ? watch.message : null
 
   return (
-    <Card className="mt-3">
+    <Card data-testid="net-accel-card">
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle className="flex items-center gap-2 text-title">
           <Gauge className="h-4 w-4 text-muted-foreground" aria-hidden />
