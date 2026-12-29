@@ -70,9 +70,11 @@ export default function RemotePage() {
   const [stats, setStats] = React.useState<RemoteStats>({ fps: 0, kbps: 0, width: 0, height: 0 })
   const [latency, setLatency] = React.useState<number | null>(null)
   // 画质 / 多屏 / 剪贴板 / 文件传输：入口在会话工具条与悬浮球面板
-  const [quality, setQuality] = React.useState<QualityKey>('smooth')
-  // 自动画质默认从流畅档开始、上限高清档；用户手动选档后锁定为手动，不再自动覆盖。
-  const qualityAutoRef = React.useRef(createRemoteQualityState('smooth', 'hd'))
+  // 默认直接给 1080p60 超清（8Mbps），不再从 540p 流畅档慢慢爬档；
+  // 网络撑不住时仍由自动画质控制器降到高清/流畅，所有档位保持 60 帧。
+  const [quality, setQuality] = React.useState<QualityKey>('uhd')
+  // 自动画质从超清档起步、上限超清档；用户手动选档后锁定为手动，不再自动覆盖。
+  const qualityAutoRef = React.useRef(createRemoteQualityState('uhd', 'uhd'))
   const persistUiPrefs = React.useCallback((patch: RemoteUiPreferences) => {
     try {
       const current = parseRemoteUiPreferences(
@@ -135,9 +137,9 @@ export default function RemotePage() {
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   // start 的 fps/码率/宽度、当前显示器、延迟心跳：都是事件回调里要读的最新值
   const qualityRef = React.useRef({
-    fps: QUALITY_PRESETS.smooth.fps,
-    bitrateMbps: QUALITY_PRESETS.smooth.bitrateMbps,
-    width: QUALITY_PRESETS.smooth.width,
+    fps: QUALITY_PRESETS.uhd.fps,
+    bitrateMbps: QUALITY_PRESETS.uhd.bitrateMbps,
+    width: QUALITY_PRESETS.uhd.width,
   })
   const monitorRef = React.useRef(0)
   const pingTimerRef = React.useRef(0)
