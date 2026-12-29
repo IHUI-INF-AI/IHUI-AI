@@ -3105,6 +3105,39 @@ async def _fast_direct_bypass_socket(url: str):
         return None
 
 
+async def _fast_ipv6_direct_socket(url: str):
+    """优先用公网 IPv6 直连 fast 入口。
+
+    2026-12-30 生产实测：服务器本机到 fast 公网 IPv4 绕回拥塞（curl -4 超时 10s、
+    正常路径 5.8s），而 IPv6 仅 ~0.1s；旧逻辑只试 IPv4/系统路径，导致发布切断长连接后
+    被控端反复握手超时无法回归。先尝试 IPv6，连接失败返回 None 再走原有 IPv4 路径。
+    """
+    try:
+        parsed = urlsplit(url)
+        host = parsed.hostname
+        if not host:
+            return None
+        port = parsed.port or 443
+        infos = await asyncio.to_thread(socket.getaddrinfo, host, port, socket.AF_INET6, socket.SOCK_STREAM)
+        loop = asyncio.get_running_loop()
+        for info in infos[:3]:
+            sockaddr = info[4]
+            raw = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+            raw.setblocking(False)
+            try:
+                await asyncio.wait_for(loop.sock_connect(raw, sockaddr), timeout=1.8)
+                print(f"[{time.strftime('%H:%M:%S')}] fast IPv6 直连成功：{sockaddr[0]}:{port}", flush=True)
+                return raw
+            except Exception:  # noqa: BLE001
+                try:
+                    raw.close()
+                except Exception:
+                    pass
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 async def _connect_host_lane(url: str, timeout: float = 6.0):
     """建立一条被控端 WS 连接；超时后由调用方硬掐底层 TCP。"""
     import websockets
@@ -3133,7 +3166,13 @@ async def _connect_host_lane(url: str, timeout: float = 6.0):
             connect_kwargs["ssl"] = fast_ctx
     except Exception:  # noqa: BLE001 - 解析失败时退回默认握手参数
         pass
-    raw = await _fast_direct_bypass_socket(url) if is_fast else None
+    raw = None
+    if is_fast:
+        # 2026-12-30 生产实修：快入口公网 IPv4 绕回拥塞（实测 5.8~10s+ 超时），
+        # IPv6 直连 ~0.1s；先走 IPv6，失败再走物理网卡 IPv4 / 系统路径。
+        raw = await _fast_ipv6_direct_socket(url)
+        if raw is None:
+            raw = await _fast_direct_bypass_socket(url)
     if raw is not None:
         try:
             return await asyncio.wait_for(websockets.connect(url, sock=raw, **connect_kwargs), timeout=timeout)
