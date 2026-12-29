@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect, useRef } from 'react'
-import { Animated, Pressable } from './rn'
+import { Animated } from './rn'
+import { Tappable } from './tappable'
 import { useAppColorScheme } from './color-scheme'
 import { useReduceMotionEnabled } from './use-reduce-motion'
 import {
@@ -85,17 +86,19 @@ export function Switch({
   const thumb = SWITCH_THUMB_SIZE_PX[size]
 
   return (
-    <Pressable
+    <Tappable
       accessibilityRole="switch"
       accessibilityState={{ checked, disabled }}
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
+      feedback={!disabled}
       onPress={() => onCheckedChange?.(!checked)}
       className={cn(className)}
-      // 几何/边框/底色/按压透明度一律内联:小程序端的 Tailwind 只扫端内源码,
+      // 几何/边框/底色一律静态内联:小程序端的 Tailwind 只扫端内源码,
       // 共享组件的类名不会稳定生成(w-11 等命名档曾整条缺失),内联才能三端同形。
+      // 按压态必须交 Tappable 持有,不能写函数式 style —— 会被 cssInterop 展开成 {} 吞掉全部样式。
       // 豁免类别:Neo-Brutalist 硬投影(与 web `shadow-[3px_3px_0_var(--color-foreground)]` 同源,零模糊、方向固定)
-      style={(state) => ({
+      style={{
         width: w,
         height: h,
         padding: SWITCH_TRACK_PADDING_PX,
@@ -105,13 +108,14 @@ export function Switch({
         boxSizing: 'border-box',
         flexDirection: 'row',
         alignItems: 'center',
-        opacity: disabled ? 0.5 : state.pressed ? 0.6 : 1,
+        opacity: disabled ? 0.5 : 1,
         shadowColor: foreground,
         shadowOffset: { width: 3, height: 3 },
+        // 豁免类别:Neo-Brutalist 零模糊硬投影(与 web shadow-[3px_3px_0_var(--color-foreground)] 同源)
         shadowOpacity: 1,
         shadowRadius: 0,
         backgroundColor: checked ? accentDeep : tk.surface.bg,
-      })}
+      }}
     >
       <Animated.View
         style={{
@@ -122,7 +126,7 @@ export function Switch({
           transform: [{ translateX: translate }],
         }}
       />
-    </Pressable>
+    </Tappable>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

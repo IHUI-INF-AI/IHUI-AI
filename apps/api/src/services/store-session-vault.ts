@@ -101,6 +101,14 @@ const LOGIN_BODY_MARKERS = [
   'login-form',
   'passport-login',
 ]
+// 平台常见“HTTP 200 但业务层已掉线”的 JSON 特征：网关/接口不抛 401，只在 body 里回业务码。
+const JSON_AUTH_FAILURE_PATTERNS = [
+  /"error"\s*:\s*"forbidden"/i,
+  /"code"\s*:\s*"?(?:BE000401|401|403)"?\b/i,
+  /"errno"\s*:\s*(?:401|403|800003|800029)\b/i,
+  /"msg"\s*:\s*"无权限"/,
+  /"(?:msg|message)"\s*:\s*"[^"]*(?:登录状态失效|登录已经超过有效期|请重新登录|未登录|无权限)/i,
+]
 const FORBIDDEN_HEADER_NAMES = new Set([
   'cookie',
   'host',
@@ -305,8 +313,20 @@ export function classifyStoreProbeResponse(input: {
   }
   if (status >= 200 && status < 300) {
     const ct = (input.contentType ?? '').toLowerCase()
-    if (ct.includes('text/html') && input.bodySample) {
-      if (LOGIN_BODY_MARKERS.some((marker) => input.bodySample!.includes(marker))) return 'expired'
+    const body = input.bodySample ?? ''
+    if (input.platform.keepaliveLoggedOutMarkers?.some((marker) => body.includes(marker))) {
+      return 'expired'
+    }
+    if (JSON_AUTH_FAILURE_PATTERNS.some((pattern) => pattern.test(body))) return 'expired'
+    // 会话接口本应回 JSON，却回落到 HTML 登录壳（如华为 AGC 的 credentials 接口），按掉线处理。
+    if (
+      input.platform.keepaliveExpectJson &&
+      (ct.includes('text/html') || body.trimStart().startsWith('<'))
+    ) {
+      return 'expired'
+    }
+    if (ct.includes('text/html') && body) {
+      if (LOGIN_BODY_MARKERS.some((marker) => body.includes(marker))) return 'expired'
     }
     return 'alive'
   }

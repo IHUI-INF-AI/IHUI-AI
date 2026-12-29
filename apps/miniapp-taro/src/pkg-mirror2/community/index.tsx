@@ -16,16 +16,13 @@
 import RnShellPage from '@/components/RnShellPage'
 import { NotificationProvider } from '@ihui/shared/notifications/notification-store'
 import CommunityMainShell from '@rn-shells/CommunityMainScreen'
-import { View } from '@tarojs/components'
 
 export default function CommunityMirrorPage() {
   return (
-    <View className="rn-home-viewport">
-      <RnShellPage>
-        <NotificationProvider>
-          <CommunityMainShell />
-        </NotificationProvider>
-      </RnShellPage>
-    </View>
+    <RnShellPage viewport>
+      <NotificationProvider>
+        <CommunityMainShell />
+      </NotificationProvider>
+    </RnShellPage>
   )
 }

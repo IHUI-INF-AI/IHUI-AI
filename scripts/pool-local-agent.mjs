@@ -11,6 +11,7 @@
  * Windows 计划任务。本进程以登录用户身份运行,自己在进程内维护调度与心跳:
  *   - 每 10 分钟:回灌 8 条客户端会话腿(复用 relay-account-local-session-sync.mjs);
  *   - 每 2 分钟:双向同步本地号池 → 生产(复用 relay-account-pool-sync.mjs);
+ *   - 每 5 分钟:把本机应用商店会话种子回写云端托管(复用 store-session/store-session-cloud-sync.mjs);
  *   - 每日 09:10:无刷新协议平台本机重新提取(复用 relay-account-local-reextract.mjs)。
  *
  * 启动方式:登录用户 HKCU\...\Run 下登记 wscript 隐藏启动器(不是 Windows 计划任务)。
@@ -45,13 +46,16 @@ const RUN_VALUE = 'IHUI-Pool-Local-Agent'
 
 const TASK_SESSION = 'session-sync'
 const TASK_POOL = 'pool-sync'
+const TASK_STORE = 'store-session-sync'
 const TASK_REEXTRACT = 'local-reextract'
 
 const SESSION_INTERVAL_MS = 10 * 60 * 1000
 const POOL_SYNC_INTERVAL_MS = 2 * 60 * 1000
+const STORE_SYNC_INTERVAL_MS = 5 * 60 * 1000
 const REEXTRACT_TIME = { hour: 9, minute: 10 }
 const SESSION_TIMEOUT_MS = 15 * 60 * 1000
 const POOL_SYNC_TIMEOUT_MS = 180 * 1000
+const STORE_SYNC_TIMEOUT_MS = 90 * 1000
 const REEXTRACT_TIMEOUT_MS = 9 * 60 * 1000
 const TICK_MS = 2000
 
@@ -182,11 +186,10 @@ function installAutoStart() {
   fs.writeFileSync(LAUNCHER_VBS, buildLauncherVbs(), 'ascii')
   const wscript = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'wscript.exe')
   const value = `"${wscript}" //B "${LAUNCHER_VBS}"`
-  execFileSync(
-    'reg.exe',
-    ['add', RUN_KEY, '/v', RUN_VALUE, '/t', 'REG_SZ', '/d', value, '/f'],
-    { windowsHide: true, stdio: 'ignore' },
-  )
+  execFileSync('reg.exe', ['add', RUN_KEY, '/v', RUN_VALUE, '/t', 'REG_SZ', '/d', value, '/f'], {
+    windowsHide: true,
+    stdio: 'ignore',
+  })
   return { vbs: LAUNCHER_VBS, registry: `${RUN_KEY}\\${RUN_VALUE}`, value }
 }
 
@@ -324,18 +327,21 @@ function runScript(scriptName, args, timeoutMs) {
         timedOut,
         durationMs: Date.now() - startedAt,
         summary,
-        stderr: String(err || '').trim().slice(0, 400),
+        stderr: String(err || '')
+          .trim()
+          .slice(0, 400),
       })
     })
   })
 }
 
-/** 计算该跑哪个任务(纯函数,供单测):优先级 重提取 > 会话回灌 > 同步。 */
+/** 计算该跑哪个任务(纯函数,供单测):优先级 重提取 > 会话回灌 > 同步 > 商店会话上云。 */
 export function pickDueTask(params) {
   const {
     nowMs,
     lastSessionAtMs,
     lastPoolSyncAtMs,
+    lastStoreSyncAtMs,
     lastReextractDate,
     localDate,
     localHour,
@@ -347,6 +353,7 @@ export function pickDueTask(params) {
   if (afterReextractTime && lastReextractDate !== localDate) return TASK_REEXTRACT
   if (!lastSessionAtMs || nowMs - lastSessionAtMs >= SESSION_INTERVAL_MS) return TASK_SESSION
   if (!lastPoolSyncAtMs || nowMs - lastPoolSyncAtMs >= POOL_SYNC_INTERVAL_MS) return TASK_POOL
+  if (!lastStoreSyncAtMs || nowMs - lastStoreSyncAtMs >= STORE_SYNC_INTERVAL_MS) return TASK_STORE
   return null
 }
 
@@ -421,9 +428,7 @@ function persistLegResult(leg, result, extra = {}) {
   currentState.legs = { ...(currentState.legs ?? {}), [leg]: entry }
   writeJson(STATE_FILE, currentState)
   const detail =
-    result.code === 0
-      ? 'ok'
-      : `exit=${result.exitCode ?? '-'}${result.timedOut ? ' timeout' : ''}`
+    result.code === 0 ? 'ok' : `exit=${result.exitCode ?? '-'}${result.timedOut ? ' timeout' : ''}`
   appendLog(
     `leg=${leg} status=${entry.status} ${detail} durationMs=${result.durationMs}` +
       (extra.detail ? ` ${extra.detail}` : ''),
@@ -478,6 +483,15 @@ async function runLeg(leg, state) {
     state.lastPoolSyncAt = now.toISOString()
     state.lastPoolSyncAtMs = now.getTime()
     entry = persistLegResult(leg, result)
+  } else if (leg === TASK_STORE) {
+    const result = await runScript(
+      'store-session/store-session-cloud-sync.mjs',
+      ['--json'],
+      STORE_SYNC_TIMEOUT_MS,
+    )
+    state.lastStoreSyncAt = now.toISOString()
+    state.lastStoreSyncAtMs = now.getTime()
+    entry = persistLegResult(leg, result)
   } else if (leg === TASK_REEXTRACT) {
     const result = await runScript(
       'relay-account-local-reextract.mjs',
@@ -493,9 +507,10 @@ async function runLeg(leg, state) {
 async function runOnce({ writeState = true } = {}) {
   const state = writeState ? readState() : {}
   const startedAt = new Date().toISOString()
-  // 首轮立即把会话回灌与同步各跑一次(替代原计划任务启动节奏)
+  // 首轮立即把会话回灌、同步与商店会话上云各跑一次(替代原计划任务启动节奏)
   const sessionResult = await runLeg(TASK_SESSION, state)
   const poolResult = await runLeg(TASK_POOL, state)
+  const storeResult = await runLeg(TASK_STORE, state)
   if (writeState) {
     state.startedAt = state.startedAt ?? startedAt
     state.pid = process.pid
@@ -503,7 +518,7 @@ async function runOnce({ writeState = true } = {}) {
     state.lastTickAt = new Date().toISOString()
     writeJson(STATE_FILE, state)
   }
-  return { session: sessionResult, pool: poolResult }
+  return { session: sessionResult, pool: poolResult, store: storeResult }
 }
 
 async function runDaemon() {
@@ -547,6 +562,7 @@ async function runDaemon() {
           nowMs: now.getTime(),
           lastSessionAtMs: currentState.lastSessionAtMs ?? 0,
           lastPoolSyncAtMs: currentState.lastPoolSyncAtMs ?? 0,
+          lastStoreSyncAtMs: currentState.lastStoreSyncAtMs ?? 0,
           lastReextractDate: currentState.lastReextractDate ?? '',
           localDate: localDateKey(now),
           localHour: now.getHours(),
@@ -557,7 +573,9 @@ async function runDaemon() {
           continue
         }
       } catch (err) {
-        appendLog(`daemon loop error: ${err instanceof Error ? err.stack || err.message : String(err)}`)
+        appendLog(
+          `daemon loop error: ${err instanceof Error ? err.stack || err.message : String(err)}`,
+        )
         await new Promise((r) => setTimeout(r, 5_000))
       }
       await new Promise((r) => setTimeout(r, TICK_MS))
@@ -580,6 +598,7 @@ export function printStatusText() {
     `当前任务=${state.runningLeg ?? '-'}`,
     `最近会话=${state.legs?.[TASK_SESSION]?.at ?? '-'} 状态=${state.legs?.[TASK_SESSION]?.status ?? '-'}`,
     `最近同步=${state.legs?.[TASK_POOL]?.at ?? '-'} 状态=${state.legs?.[TASK_POOL]?.status ?? '-'}`,
+    `最近商店会话上云=${state.legs?.[TASK_STORE]?.at ?? '-'} 状态=${state.legs?.[TASK_STORE]?.status ?? '-'}`,
     `最近重提取=${state.legs?.[TASK_REEXTRACT]?.at ?? '-'} 状态=${state.legs?.[TASK_REEXTRACT]?.status ?? '-'}`,
   ]
   return lines.join('\n')
@@ -610,9 +629,10 @@ const HELP = `号池本地用户态自有守护进程(不依赖 Windows 计划�
   node scripts/pool-local-agent.mjs --status      查看心跳与最近各腿结果
 
 调度(进程内自有,不用 Windows 计划任务):
-  · session-sync     每 10 分钟回灌 8 条客户端会话腿(含 WorkBuddy)
-  · pool-sync        每 2 分钟双向同步本地号池 ⇄ 生产
-  · local-reextract  每日 09:10 无刷新平台本机重新提取`
+  · session-sync       每 10 分钟回灌 8 条客户端会话腿(含 WorkBuddy)
+  · pool-sync          每 2 分钟双向同步本地号池 ⇄ 生产
+  · store-session-sync 每 5 分钟把本机应用商店会话种子回写云端托管
+  · local-reextract    每日 09:10 无刷新平台本机重新提取`
 
 async function main() {
   const mode = parseMode(process.argv.slice(2))
@@ -669,7 +689,9 @@ if (isMain) {
     })
     .catch((err) => {
       appendLog(`fatal: ${err instanceof Error ? err.stack || err.message : String(err)}`)
-      process.stderr.write(`pool-local-agent 失败: ${err instanceof Error ? err.message : String(err)}\n`)
+      process.stderr.write(
+        `pool-local-agent 失败: ${err instanceof Error ? err.message : String(err)}\n`,
+      )
       process.exitCode = 1
     })
 }
