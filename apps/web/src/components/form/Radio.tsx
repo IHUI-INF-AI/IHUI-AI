@@ -112,7 +112,7 @@ export function Radio({
   const move = (index: number, direction: 1 | -1) => {
     for (let step = 1; step <= options.length; step += 1) {
       const candidate = options[(index + direction * step + options.length) % options.length]
-      if (!candidate.disabled) {
+      if (candidate && !candidate.disabled) {
         onChange?.(candidate.value)
         return
       }
