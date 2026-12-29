@@ -266,9 +266,9 @@ export function AiWorkspaceProjectScreen({
             <View style={styles.fileActions}>
               {(
                 [
-                  { kind: 'mindnote', label: '思维笔记' },
-                  { kind: 'board', label: '画板' },
-                  { kind: 'ibase', label: '多维表格' },
+                  { kind: 'mindnote', labelKey: 'aiWorkspace.mindnote' },
+                  { kind: 'board', labelKey: 'aiWorkspace.board' },
+                  { kind: 'ibase', labelKey: 'aiWorkspace.ibase' },
                 ] as const
               ).map((item) => (
                 <Button
@@ -279,7 +279,7 @@ export function AiWorkspaceProjectScreen({
                   onPress={() => onCreateOfficeFile(item.kind)}
                   disabled={uploading}
                 >
-                  <Text style={styles.actionBtnText}>{'＋ ' + item.label}</Text>
+                  <Text style={styles.actionBtnText}>{'＋ ' + t(item.labelKey)}</Text>
                 </Button>
               ))}
             </View>
@@ -330,7 +330,7 @@ export function AiWorkspaceProjectScreen({
                         onPress={() => onPreviewOfficeFile(file)}
                         disabled={busy}
                       >
-                        <Text style={styles.actionBtnText}>预览</Text>
+                        <Text style={styles.actionBtnText}>{t('aiWorkspace.preview')}</Text>
                       </Button>
                     ) : null}
                     {onConvert ? (

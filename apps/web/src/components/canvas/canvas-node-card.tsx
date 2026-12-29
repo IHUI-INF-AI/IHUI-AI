@@ -134,7 +134,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
             ? 'border-line-focus shadow-elevation-lg ring-2 ring-line-focus/80'
             : aiActive
               ? 'border-line-selected shadow-elevation-lg ring-2 ring-line-selected'
-              : 'border-line-container shadow-elevation-sm hover:border-line-container-strong hover:shadow-elevation-md',
+              : 'border-line-container shadow-elevation-sm hover:border-line-container-strong',
         )}
       >
         {overview ? (
