@@ -99,6 +99,17 @@ try {
     if ($running) {
         BLog ('already running pid=' + ($running | Select-Object -First 1).Id)
     } else {
+        # 清掉上次宿主退出后可能残留的本壁纸 WebView2 进程：它们若还占着用户数据目录(wv2\EBWebView)，
+        # 新宿主初始化会报 0x800700AA「请求的资源在使用中」并反复重试几十秒。
+        try {
+            $stale = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue |
+                Where-Object { $_.CommandLine -and $_.CommandLine -match 'IHUIWallpaper\\wv2\\EBWebView' })
+            if ($stale.Count -gt 0) {
+                $stale | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } catch { } }
+                BLog ('cleaned stale webview2 procs=' + $stale.Count)
+                Start-Sleep -Milliseconds 500
+            }
+        } catch { }
         $hostLog = Join-Path $LogDir 'host.log'
         $logMark = 0
         if (Test-Path -LiteralPath $hostLog) { try { $logMark = (Get-Item -LiteralPath $hostLog).Length } catch { } }
@@ -125,6 +136,11 @@ try {
             BLog 'startup unhealthy, retry once'
             Get-Process WallWebViewer -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Kill() } catch { } }
             Start-Sleep -Seconds 3
+            try {
+                Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue |
+                    Where-Object { $_.CommandLine -and $_.CommandLine -match 'IHUIWallpaper\\wv2\\EBWebView' } |
+                    ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } catch { } }
+            } catch { }
             Start-Process -FilePath $Exe -WorkingDirectory $Dir | Out-Null
             BLog 'wallpaper restarted'
         }

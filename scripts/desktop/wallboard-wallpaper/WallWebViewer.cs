@@ -433,12 +433,32 @@ namespace IHUIWallpaper
             "if(!add()){var o=new MutationObserver(function(){if(add())o.disconnect();});" +
             "o.observe(document,{childList:true});}})();";
 
+        // 记住上次选的大屏视图（数据大屏 wallboard / 模型成本利润大屏 pnl）：页面脚本执行前，
+        // 若 localStorage 有上次选择就在地址栏把 view 改回它，宿主重启/重载后不用重新点切换。
+        private const string WallpaperViewMemoryScript =
+            "(function(){try{if(location.pathname!=='/admin/monitor/panels')return;" +
+            "var m=location.search.match(/[?&]view=([a-z0-9_-]+)/i);var cur=m?m[1]:'';" +
+            "var saved=localStorage.getItem('ihui-wallpaper-view');" +
+            "if((saved==='wallboard'||saved==='pnl')&&saved!==cur){var u=new URL(location.href);" +
+            "u.searchParams.set('view',saved);history.replaceState(null,'',u.toString());}" +
+            "}catch(e){}})();";
+
         // 导航完成后：轮询等页面水合后强制「侧边栏折叠 + AI 面板最小化」——
         // 每拍补写折叠偏好并广播页面自有的收回信号（Sidebar 监听）；AI 面板从首帧起由
         // html.ihui-wallpaper-boot 隐藏（避免加载时闪一下），模拟点击其关闭键后延时摘下该 class，
         // 之后交互模式里手动重开面板不会被再藏住。只点一次。
         private const string WallpaperCollapseScript =
-            "(function(){var n=0;function showPanel(){try{document.documentElement.classList.remove('ihui-wallpaper-boot');}catch(e){}}" +
+            "(function(){" +
+            "try{if(!window.__ihuiWpViewHook){window.__ihuiWpViewHook=true;" +
+            "var remember=function(ev){var t=ev.target;while(t&&t!==document){" +
+            "if(t.tagName==='BUTTON'&&t.getAttribute&&t.getAttribute('role')==='tab'){" +
+            "var x=(t.innerText||'').trim();" +
+            "if(x==='数据大屏'){try{localStorage.setItem('ihui-wallpaper-view','wallboard');}catch(e){}}" +
+            "else if(x==='成本利润'){try{localStorage.setItem('ihui-wallpaper-view','pnl');}catch(e){}}break;}" +
+            "t=t.parentNode;}};" +
+            "document.addEventListener('pointerdown',remember,true);" +
+            "document.addEventListener('click',remember,true);}}catch(e){}" +
+            "var n=0;function showPanel(){try{document.documentElement.classList.remove('ihui-wallpaper-boot');}catch(e){}}" +
             "function tick(){" +
             "try{localStorage.setItem('sidebar-collapsed','true');}catch(e){}" +
             "try{window.dispatchEvent(new CustomEvent('ihui:sidebar-collapse-request',{detail:true}));}catch(e){}" +
@@ -496,6 +516,8 @@ namespace IHUIWallpaper
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(WallpaperLayoutScript);
                     // 4) 壁纸沉浸样式：隐藏大屏模式的页面外壳（文档创建即注入，避免加载后闪一下标签条）
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(WallpaperCssScript);
+                    // 5) 记住上次选择的大屏视图（数据大屏 / 模型成本利润大屏）
+                    await core.AddScriptToExecuteOnDocumentCreatedAsync(WallpaperViewMemoryScript);
                 }
                 else
                 {
