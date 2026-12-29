@@ -441,14 +441,19 @@ describe('AVCC 背压按整段 GOP 跳帧（不破坏 H.264 参考链）', () =>
 })
 
 describe('控制端发送缓冲预算按码率自适应（避免一次小抖动误触整秒跳帧）', () => {
-  it('AVCC 8Mbps 给 0.5 秒预算（500KB），恢复阈值取半水位', () => {
-    expect(viewerSendBufferLimits('avcc', 8)).toEqual({ enter: 500_000, resume: 250_000 })
+  it('AVCC 8Mbps 给 1.5 秒预算（1.5MB），恢复阈值取半水位', () => {
+    expect(viewerSendBufferLimits('avcc', 8)).toEqual({ enter: 1_500_000, resume: 750_000 })
   })
 
-  it('低码率抬高到 64KB 下限，高码率封顶 512KB', () => {
-    expect(viewerSendBufferLimits('avcc', 1.2)).toEqual({ enter: 75_000, resume: 37_500 })
-    expect(viewerSendBufferLimits('avcc', 0.6)).toEqual({ enter: 64 * 1024, resume: 32 * 1024 })
-    expect(viewerSendBufferLimits('avcc', 30)).toEqual({ enter: 512 * 1024, resume: 256 * 1024 })
+  it('低码率抬高到 64KB 下限，高码率封顶 6MB', () => {
+    expect(viewerSendBufferLimits('avcc', 1.2)).toEqual({ enter: 225_000, resume: 112_500 })
+    expect(viewerSendBufferLimits('avcc', 0.6)).toEqual({ enter: 112_500, resume: 56_250 })
+    expect(viewerSendBufferLimits('avcc', 0.3)).toEqual({ enter: 64 * 1024, resume: 32 * 1024 })
+    expect(viewerSendBufferLimits('avcc', 30)).toEqual({ enter: 5_625_000, resume: 2_812_500 })
+    expect(viewerSendBufferLimits('avcc', 100)).toEqual({
+      enter: 6 * 1024 * 1024,
+      resume: 3 * 1024 * 1024,
+    })
   })
 
   it('缺省或非法码率按 8Mbps 处理，fMP4 保持固定 64KB 不变', () => {
