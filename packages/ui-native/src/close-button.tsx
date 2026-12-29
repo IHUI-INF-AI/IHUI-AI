@@ -22,6 +22,7 @@ import {
   rnLightTokens,
   type CloseButtonSize,
 } from '@ihui/design-tokens'
+export type { CloseButtonSize } from '@ihui/design-tokens'
 import { Button, type ButtonProps } from './button'
 import { useAppColorScheme } from './color-scheme'
 
