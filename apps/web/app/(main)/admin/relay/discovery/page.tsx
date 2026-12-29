@@ -39,6 +39,7 @@ import {
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { MagpieProvidersPanel } from '../insights/components/magpie-providers-panel'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { createDateFormatter } from '@/lib/date-format'
@@ -446,6 +447,7 @@ export default function AdminRelayDiscoveryPage() {
           </form>
         </DialogContent>
       </Dialog>
+  <MagpieProvidersPanel />
     </AdminPageContainer>
   )
 }

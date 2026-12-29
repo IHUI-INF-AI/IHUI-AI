@@ -27,6 +27,7 @@ import { Loading, Button, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+import { BackupSyncPanel } from '../insights/components/backup-sync-panel'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { useConfirm } from '@/hooks/use-confirm'
 
@@ -245,6 +246,7 @@ export default function DataManagementPage() {
           <Loading iconOnly size="md" className="h-6 w-6 text-muted-foreground" />
         </div>
       )}
+      <BackupSyncPanel />
     </AdminPageContainer>
   )
 }

@@ -24,23 +24,7 @@ import { AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { ADMIN_INSIGHTS_QUERY_KEY, useAdminInsightsStream } from '@/hooks/use-admin-insights-stream'
 import { cn } from '@/lib/utils'
 import { RelayInsightsPanel } from './components/relay-insights-panel'
-import { MagpieProvidersPanel } from './components/magpie-providers-panel'
-import { RoutingGroupsAdminPanel } from './components/routing-groups-admin-panel'
 import { ContextBreakdownPanel } from './components/context-breakdown-panel'
-import { AutoGroupsPanel } from './components/auto-groups-panel'
-import { BackupSyncPanel } from './components/backup-sync-panel'
-import { PrivacyMaskPanel } from './components/privacy-mask-panel'
-import { PrivacyAuditPanel } from './components/privacy-audit-panel'
-import { PluginSearchPanel } from './components/plugin-search-panel'
-import { PluginAuthPanel } from './components/plugin-auth-panel'
-import { PluginRuntimePanel } from './components/plugin-runtime-panel'
-import { PluginMarketPanel } from './components/plugin-market-panel'
-import { PluginPiPanel } from './components/plugin-pi-panel'
-import { AgentLibraryPanel } from './components/agent-library-panel'
-import { ArtifactsAdminPanel } from './components/artifacts-admin-panel'
-import { ObservabilityPanel } from './components/observability-panel'
-import { RelayImportPanel } from './components/relay-import-panel'
-import { AgentCliUpdatePanel } from './components/agent-cli-update-panel'
 
 type Severity = 'critical' | 'warning' | 'info'
 
@@ -157,23 +141,7 @@ export default function InsightsPage() {
       )}
 
       <RelayInsightsPanel />
-      <MagpieProvidersPanel />
-      <RoutingGroupsAdminPanel />
       <ContextBreakdownPanel />
-      <AutoGroupsPanel />
-      <BackupSyncPanel />
-      <RelayImportPanel />
-      <ObservabilityPanel />
-      <AgentLibraryPanel />
-      <ArtifactsAdminPanel />
-      <PrivacyMaskPanel />
-      <PrivacyAuditPanel />
-      <PluginSearchPanel />
-      <PluginAuthPanel />
-      <PluginRuntimePanel />
-      <PluginMarketPanel />
-      <PluginPiPanel />
-      <AgentCliUpdatePanel />
     </AdminPageContainer>
   )
 }
