@@ -4,8 +4,7 @@
 
 import { View, Text } from '@tarojs/components'
 import { useI18n } from '@/i18n'
-import LineIcon from '@/components/LineIcon'
-import { Button } from '@ihui/ui-native'
+import { Button, Checkbox } from '@ihui/ui-native'
 
 /**
  * 注册页协议同意行 — 对齐共享屏 packages/app/src/features/register/RegisterScreen.tsx 的 agreementRow:
@@ -31,17 +30,15 @@ export default function AgreementRow({
   return (
     <View className="reg-agreement">
       <View className="reg-agreement-main">
-        <Button
-          variant="bare"
-          ariaRole="button"
-          ariaLabel={t('auth.agreeTermsCheckbox')}
-          className={`reg-checkbox ${agreed ? 'reg-checkbox-checked' : ''}`}
-          hoverClass="opacity-60"
-          onClick={onToggle}
-        >
-          {/* 勾选符原为字符「✓」,按图标纪律改用 LineIcon;居中由父级 .reg-checkbox 的 flex 负责 */}
-          {agreed ? <LineIcon name="check" size={22} color="var(--color-card)" /> : null}
-        </Button>
+        <View className="reg-checkbox-slot">
+          {/* 与 RN 共享 RegisterScreen 复用同一枚 @ihui/ui-native Checkbox(16×16 / 控件圆角 / CTA 实底勾)。 */}
+          <Checkbox
+            checked={agreed}
+            error={showError}
+            onCheckedChange={onToggle}
+            accessibilityLabel={t('auth.agreeTermsCheckbox')}
+          />
+        </View>
         <Text className="reg-agreement-text">
           {t('auth.agreePrefix')}
           <Button

@@ -21550,6 +21550,16 @@ fn create_tab(
     // 不再做"5 秒按当前猜测矩形揭幕"兜底：猜测矩形会在首页/未展开工作区时把原生页
     // 裸盖在主界面上且位置漂移。几何只认前端 [data-ihui-dock-host] 实测上报，未到达就保持隐藏。
 
+    // 2026-12-29(外链秒开·预暖接管零竞态):预暖空白位只建到控制器就绪,不投递 about:blank 首航。
+    // 旧行为在 create_tab 里异步投递 about:blank,而 PREWARM_READY 在返回前就已置位;外链恰好
+    // 在此时接管并 Navigate 真实 URL 时,两条跨线程导航的真实执行顺序可能颠倒,about:blank
+    // 后落地把真实页面顶回空白(22压实测 p22b-4 命中丢失)。预暖位不需要空白导航,跳过即可
+    // 根除竞态,接管时只投递唯一一条真实导航。
+    if prewarm {
+        crate::startup_trace("dock-prewarm-skip-blank-nav");
+        crate::startup_trace("dock-create-tab-return");
+        return Ok(id);
+    }
     // add_child 不会自动加载 Builder 里的 URL，显式导航一次（与独立窗同一条实测结论）。
     if cold_direct_nav {
         crate::startup_trace("dock-cold-direct-nav");
@@ -22893,6 +22903,15 @@ pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
                     crate::startup_trace("dock-prewarm-create-done");
                     PREWARM_STATE.store(PREWARM_READY, Ordering::SeqCst);
                     crate::startup_trace("dock-prewarm-ready");
+                    // 预暖位跳过 about:blank 首航后,ServiceWorker 自动附加仍在这里后台预置,
+                    // 不阻塞预暖就绪/外链接管;接管时导航即可带着已就绪的附加状态落地。
+                    #[cfg(target_os = "windows")]
+                    {
+                        let app_sw = app_main.clone();
+                        tauri::async_runtime::spawn(async move {
+                            let _ = ensure_service_worker_autoattach(app_sw, id).await;
+                        });
+                    }
                 }
                 Err(e) => {
                     log::warn!("[embedded-browser-dock] 隐藏常驻外链预暖建标签失败: {e}");

@@ -231,4 +231,92 @@ test('T16 同名不同内容拒绝覆盖(CDN 按 7 天缓存,覆盖即让用户�
     rmScratch(dir)
   }
 })
+
+test('T17 npm 国内镜像腿校验闸:404 / 版本名不符 / 首段字节不符都拒绝,正常包放行', async () => {
+  const dir = mkScratch('apk-npm-leg-')
+  try {
+    const version = '1.43.2'
+    const versionCode = 104302000
+    const apkName = `ihui-ai-${version}-${versionCode}.apk`
+    const apkBytes = 100 * 1024
+    const apk = Buffer.alloc(apkBytes)
+    for (let i = 0; i < apk.length; i += 1) apk[i] = (i * 31 + 7) & 0xff
+    const apkPath = join(dir, apkName)
+    writeFileSync(apkPath, apk)
+
+    function buildStoredTgz() {
+      const uLen = 131070
+      const u = Buffer.alloc(uLen)
+      const tarAt = 0
+      u.write(`package/${apkName}`, tarAt, 'ascii')
+      u.write(apkBytes.toString(8).padStart(11, '0') + '\0', tarAt + 124, 'ascii')
+      apk.copy(u, pub.NPM_MIRROR_APK_TAR_OFFSET, 0, Math.min(apkBytes, uLen - pub.NPM_MIRROR_APK_TAR_OFFSET))
+      const blocks = [u.subarray(0, 65535), u.subarray(65535, 131070)]
+      const parts = [Buffer.alloc(10)]
+      for (const payload of blocks) {
+        const h = Buffer.alloc(5)
+        h[0] = 0
+        h.writeUInt16LE(payload.length, 1)
+        h.writeUInt16LE(payload.length ^ 0xffff, 3)
+        parts.push(h, payload)
+      }
+      return Buffer.concat(parts)
+    }
+    const tgz = buildStoredTgz()
+    const route = pub.npmMirrorTarballUrl(version)
+    const makeFetch = (status, body) => async (url, init = {}) => {
+      assert.equal(url, route)
+      const range = init.headers?.Range ?? ''
+      const m = /bytes=(\d+)-(\d+)/.exec(range)
+      const bodyBuf = m ? body.subarray(Number(m[1]), Number(m[2]) + 1) : body
+      return {
+        status,
+        arrayBuffer: async () => bodyBuf.buffer.slice(bodyBuf.byteOffset, bodyBuf.byteOffset + bodyBuf.byteLength),
+      }
+    }
+    const ok = await pub.verifyNpmMirrorLeg({
+      version,
+      versionCode,
+      expectedSize: apkBytes,
+      apkPath,
+      fetchImpl: makeFetch(206, tgz),
+    })
+    assert.equal(ok.ok, true, ok.reason)
+    const missing = await pub.verifyNpmMirrorLeg({
+      version,
+      versionCode,
+      expectedSize: apkBytes,
+      apkPath,
+      fetchImpl: makeFetch(404, Buffer.from('<Error/>')),
+    })
+    assert.equal(missing.ok, false)
+    assert.match(missing.reason, /HTTP 404/)
+    // 首段字节对不上:用同一尺寸但不同内容的包冒充,必须拒绝
+    const wrong = Buffer.from(tgz)
+    wrong[10 + 5 + pub.NPM_MIRROR_APK_TAR_OFFSET + 512 + 500] ^= 0xff
+    const mismatch = await pub.verifyNpmMirrorLeg({
+      version,
+      versionCode,
+      expectedSize: apkBytes,
+      apkPath,
+      fetchImpl: makeFetch(206, wrong),
+    })
+    assert.equal(mismatch.ok, false)
+    assert.match(mismatch.reason, /首段 APK 字节/)
+    // 包内文件名版本不符(防止 CDN 缓存/路径错挂到旧版)
+    const badName = buildStoredTgz()
+    badName.write('package/ihui-ai-1.43.1-104301000.apk', 10 + 5, 'ascii')
+    const badNameRes = await pub.verifyNpmMirrorLeg({
+      version,
+      versionCode,
+      expectedSize: apkBytes,
+      apkPath,
+      fetchImpl: makeFetch(206, badName),
+    })
+    assert.equal(badNameRes.ok, false)
+    assert.match(badNameRes.reason, /包内文件名/)
+  } finally {
+    rmScratch(dir)
+  }
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

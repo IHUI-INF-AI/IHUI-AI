@@ -70,6 +70,29 @@ describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
     )
   })
 
+  it('协议勾选与支付单选复用共享 Checkbox / Radio，不再自绘方框/圆点', () => {
+    const agree = readFileSync(resolve(SRC, 'pages/register/agreement-row.tsx'), 'utf8')
+    expect(agree).toContain("import { Button, Checkbox } from '@ihui/ui-native'")
+    expect(agree).toContain('<Checkbox')
+    expect(agree).not.toContain('<LineIcon')
+
+    const login = readFileSync(resolve(SRC, 'components/LoginPopUp.tsx'), 'utf8')
+    expect(login).toContain('Checkbox } from \'@ihui/ui-native\'')
+    expect(login).toMatch(/<Checkbox\s+checked=\{agreeChecked\}/)
+    expect(login).not.toContain('rounded-md border border-line-container border-solid')
+
+    const pay = readFileSync(resolve(SRC, 'pkg-shop/pay/index.tsx'), 'utf8')
+    expect(pay).toContain("import { Button as SharedButton, Radio } from '@ihui/ui-native'")
+    expect(pay).toMatch(/<Radio checked=\{payMethod === '(?:wechat|alipay|balance)'\} \/>/)
+    expect(pay).not.toContain('radioBase')
+
+    const modelConfig = readFileSync(resolve(SRC, 'components/ModelConfigDialog.tsx'), 'utf8')
+    expect(modelConfig).toContain("import { Button, Switch } from '@ihui/ui-native'")
+    expect(modelConfig).toContain('onCheckedChange={(next) => update({ knowledgeContext: next })}')
+    expect(modelConfig).toContain('onCheckedChange={(next) => setConfigValue(item.name, next)}')
+    expect(modelConfig).not.toContain('mcd-switch')
+  })
+
   it('通知设置与开发者订阅开关使用共享 Switch 的 checked / onCheckedChange 契约', () => {
     const notification = readFileSync(resolve(SRC, 'components/NotificationSettings.tsx'), 'utf8')
     const subscribe = readFileSync(resolve(SRC, 'pkg-ai/developer/subscribe.tsx'), 'utf8')

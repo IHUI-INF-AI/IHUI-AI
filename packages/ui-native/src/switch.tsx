@@ -6,16 +6,20 @@ import { useEffect, useRef } from 'react'
 import { Animated, Pressable } from './rn'
 import { useAppColorScheme } from './color-scheme'
 import { useReduceMotionEnabled } from './use-reduce-motion'
-import { cn, rnMotion, rnDarkTokens, rnLightTokens } from '@ihui/design-tokens'
+import {
+  cn,
+  rnMotion,
+  rnDarkTokens,
+  rnLightTokens,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
 import {
   SWITCH_DEFAULT_SIZE,
-  SWITCH_THUMB_RADIUS_TIER,
   SWITCH_THUMB_SIZE_PX,
   SWITCH_THUMB_TRANSLATE_X_PX,
   SWITCH_TRACK_BORDER_W_PX,
   SWITCH_TRACK_H_PX,
   SWITCH_TRACK_PADDING_PX,
-  SWITCH_TRACK_RADIUS_TIER,
   SWITCH_TRACK_W_PX,
   type SwitchSizeTier,
 } from '@ihui/shared/ui/switch-spec'
@@ -31,24 +35,14 @@ import {
  *  - 按下位移:web `active:` 伪类;本端无伪类通道,本实现省略(仅保留 ON 位移动画)。
  */
 
-const TRACK_W_CLASS: Record<number, string> = { 36: 'w-9', 44: 'w-11', 52: 'w-[52px]' }
-const TRACK_H_CLASS: Record<number, string> = { 20: 'h-xl', 24: 'h-2xl', 28: 'h-7' }
-const THUMB_SIZE_CLASS: Record<number, string> = {
-  12: 'h-md w-md',
-  16: 'h-lg w-lg',
-  20: 'h-xl w-xl',
-}
-const TRACK_RADIUS_CLASS: Record<typeof SWITCH_TRACK_RADIUS_TIER, string> = { md: 'rounded-md' }
-const THUMB_RADIUS_CLASS: Record<typeof SWITCH_THUMB_RADIUS_TIER, string> = { sm: 'rounded-md' }
-const BORDER_CLASS: Record<number, string> = { 1: 'border' }
-const PADDING_CLASS: Record<number, string> = { 4: 'p-1' } // p-1 在 tailwind.config.cjs 映射到 SPACING_STEPS.xs
-
 export interface SwitchProps {
   checked?: boolean
   onCheckedChange?: (value: boolean) => void
   disabled?: boolean
   size?: SwitchSizeTier
   className?: string
+  /** 无障碍读屏名称(小程序端没有外层 label 时由调用方补)。 */
+  accessibilityLabel?: string
 }
 
 export function Switch({
@@ -57,6 +51,7 @@ export function Switch({
   disabled,
   size = SWITCH_DEFAULT_SIZE,
   className,
+  accessibilityLabel,
 }: SwitchProps) {
   const colorScheme = useAppColorScheme()
   const tk = colorScheme === 'dark' ? rnDarkTokens : rnLightTokens
@@ -93,39 +88,39 @@ export function Switch({
     <Pressable
       accessibilityRole="switch"
       accessibilityState={{ checked, disabled }}
+      accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       onPress={() => onCheckedChange?.(!checked)}
-      className={cn(
-        'flex-row items-center border-line-container-strong',
-        TRACK_W_CLASS[w],
-        TRACK_H_CLASS[h],
-        TRACK_RADIUS_CLASS[SWITCH_TRACK_RADIUS_TIER],
-        PADDING_CLASS[SWITCH_TRACK_PADDING_PX],
-        BORDER_CLASS[SWITCH_TRACK_BORDER_W_PX],
-        // 2026-12-15:原写 bg-brand-accent-deep,该名字在 nativewind 里始终没生成出样式
-        // (真机「开」态只剩白底白滑块,像坏掉的空胶囊)。底色改走内联 accentDeep。
-        checked ? null : 'bg-background',
-        'active:opacity-60',
-        disabled && 'opacity-50',
-        className,
-      )}
+      className={cn(className)}
+      // 几何/边框/底色/按压透明度一律内联:小程序端的 Tailwind 只扫端内源码,
+      // 共享组件的类名不会稳定生成(w-11 等命名档曾整条缺失),内联才能三端同形。
       // 豁免类别:Neo-Brutalist 硬投影(与 web `shadow-[3px_3px_0_var(--color-foreground)]` 同源,零模糊、方向固定)
-      style={{
+      style={(state) => ({
+        width: w,
+        height: h,
+        padding: SWITCH_TRACK_PADDING_PX,
+        borderWidth: SWITCH_TRACK_BORDER_W_PX,
+        borderColor: tk.line.containerStrong,
+        borderRadius: rnRadiusFor.control,
+        boxSizing: 'border-box',
+        flexDirection: 'row',
+        alignItems: 'center',
+        opacity: disabled ? 0.5 : state.pressed ? 0.6 : 1,
         shadowColor: foreground,
         shadowOffset: { width: 3, height: 3 },
         shadowOpacity: 1,
         shadowRadius: 0,
-        backgroundColor: checked ? accentDeep : undefined,
-      }}
+        backgroundColor: checked ? accentDeep : tk.surface.bg,
+      })}
     >
       <Animated.View
-        className={cn(
-          'bg-foreground',
-          THUMB_SIZE_CLASS[thumb],
-          THUMB_RADIUS_CLASS[SWITCH_THUMB_RADIUS_TIER],
-          checked && 'bg-background',
-        )}
-        style={{ transform: [{ translateX: translate }] }}
+        style={{
+          width: thumb,
+          height: thumb,
+          borderRadius: rnRadiusFor.control,
+          backgroundColor: checked ? tk.surface.bg : tk.text.primary,
+          transform: [{ translateX: translate }],
+        }}
       />
     </Pressable>
   )

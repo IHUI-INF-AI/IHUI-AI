@@ -339,12 +339,16 @@ function createXhrRangeTransport(): NpmRangeTransport {
           if (xhr.readyState !== 2) return
           if (xhr.status !== 206) {
             const status = xhr.status
+            // 2026-12-29 根治:必须先 settle 成 HTTP 错误再 abort。
+            // 之前顺序写反:abort() 同步触发 onabort ⇒ settle 成 DownloadCancelledError,
+            // 上层当成"用户按了取消"直接终止整条更新(镜像包缺失 404 时表现为 0% 永远不动,
+            // 也不会回退快腿);改成先落 HTTP 错误,abort 触发的 onabort 因已 settle 被忽略。
+            settle(() => reject(new Error(`镜像不支持 Range 或请求失败(HTTP ${status})`)))
             try {
               xhr.abort()
             } catch {
               // 同上
             }
-            settle(() => reject(new Error(`镜像不支持 Range 或请求失败(HTTP ${status})`)))
           }
         }
         xhr.onload = () => {
@@ -808,6 +812,7 @@ export async function downloadApkFromNpmMirror(
 
 export const __test__ = {
   decodeAscii,
+  createXhrRangeTransport,
   parseApkBytesFromNpmTarballHead,
   mapApkRangeToTgzRange,
   extractApkBytesFromStoredGzipRange,

@@ -4,7 +4,6 @@ import path from 'node:path'
 import {
   REMOTE_POWER_ACTIONS,
   REMOTE_POWER_ACTION_LABELS_ZH,
-  REMOTE_POWER_ACTION_LABEL_KEYS,
   REMOTE_POWER_AUDIT_ACTION_LABELS_ZH,
   REMOTE_POWER_AUDIT_STATUSES,
   REMOTE_POWER_AUDIT_STATUS_LABELS_ZH,
@@ -71,9 +70,11 @@ describe('remote-power 共享契约', () => {
     const i18nRoot = path.resolve(__dirname, '../../../../i18n/messages/web')
     for (const locale of locales) {
       const raw = fs.readFileSync(path.join(i18nRoot, `${locale}.json`), 'utf8')
-      const parsed = JSON.parse(raw) as Record<string, Record<string, Record<string, string>>>
-      const errorMap = parsed.remote?.power?.error ?? {}
-      const stateMap = parsed.remote?.power?.state ?? {}
+      const parsed = JSON.parse(raw) as Record<string, unknown>
+      const remote = parsed.remote as Record<string, Record<string, Record<string, string>>> | undefined
+      const power = remote?.power ?? {}
+      const errorMap: Record<string, string> = power.error ?? {}
+      const stateMap: Record<string, string> = power.state ?? {}
       for (const key of Object.values(REMOTE_POWER_ERROR_KEYS)) {
         const leaf = key.split('.').pop()!
         expect(errorMap[leaf], `${locale} 缺少 ${key}`).toBeTruthy()
@@ -82,7 +83,7 @@ describe('remote-power 共享契约', () => {
         const leaf = key.split('.').pop()!
         expect(stateMap[leaf], `${locale} 缺少 ${key}`).toBeTruthy()
       }
-      expect(Object.keys(parsed.remote?.power?.action ?? {}).length).toBeGreaterThan(0)
+      expect(Object.keys(power.action ?? {}).length).toBeGreaterThan(0)
     }
   })
 })

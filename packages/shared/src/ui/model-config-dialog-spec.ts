@@ -47,7 +47,7 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
  * 读数(`node scripts/check-cross-end-ui-parity.mjs --json`,face=head,HEAD 977d324b22):
  *   findings[ModelConfigDialog] = diffCount 6(几何仅小程序 37 / 几何仅 RN 2·10·25·32·64)/
  *   radiusCount 0 / elementRadiusCount 0。
- *   SL ModelConfigDialog(5)= 仅小程序引用 MODEL_CONFIG_UPLOAD_TILE_PX、MODEL_CONFIG_SWITCH_THUMB_PX
+ *   SL ModelConfigDialog(4)= 仅小程序引用 MODEL_CONFIG_UPLOAD_TILE_PX
  *   | 仅 RN 引用 MODEL_CONFIG_UPLOAD_MARK_PX、MODEL_CONFIG_RECORD_BUTTON_PX、MODEL_CONFIG_RECORD_GLYPH_PX。
  *   RE 维零判据:两侧无一同名元素(仅小程序具名 mcd-audio-menu / mcd-delete-btn / mcd-upload-btn,
  *   RN 同槽位是 className 圆角、无元素名)⇒ elementRadiusCount 0 是"这一维没判",不是"已一致"。
@@ -70,8 +70,6 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
  *   仅 RN 32     selecter 变体空态 `py-8`;同上,小程序无该变体
  *   仅 RN 64     MODEL_CONFIG_RECORD_BUTTON_PX  录音按钮;小程序无录音界面(克隆音色走
  *               `Taro.chooseMessageFile`)
- *   仅小程序 18  MODEL_CONFIG_SWITCH_THUMB_PX    自绘开关拇指;RN 用平台 `<Switch>`,原生控件不暴露
- *               几何档(机制差异;与 BLOCK_GLYPH 的 18 只是巧合,不是同一元素)
  *   仅 RN 24     MODEL_CONFIG_RECORD_GLYPH_PX   录音按钮内字形;同 64,小程序无该界面
  *
  * B 同一元素两端各取一档:**0 枚** —— 两端共用的 9 枚档(输入行内衬 / 胶囊三档 / 标签间距 /
@@ -84,8 +82,8 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
  * 端内残迹(2026-12-29 已清):`ModelConfigDialog.css` 的 `.mcd-upload-btn` 与 `.mcd-delete-btn`
  *   在 HEAD 面**零消费方**,其中 `.mcd-delete-btn` 的 `width/height: 32rpx`(=16)与
  *   MODEL_CONFIG_DELETE_BADGE_PX(20)同槽不同值 —— 这是**同一端**的第二份真相,不是跨端分叉;
- *   已随本轮删除。小程序动态布尔开关也改用与知识库开关同一套 `.mcd-switch` / `.mcd-switch-thumb`
- *   类(删掉 `rounded-md` / `rounded-2xl` 与内联背景第二份写法),补 `ariaRole="switch"`。
+ *   已随本轮删除。小程序知识库开关与动态布尔开关均已改用共享 `@ihui/ui-native` `Switch`,
+ *   删除自绘 `.mcd-switch` / `.mcd-switch-thumb` 及其专用几何档。
  *   另 `.mcd-audio-menu` 的 `--radius-md`(6)↔ RN 同槽 `rounded-xl`(12)在 RE 维**看不见**
  *   (两侧不同名),属门 128 覆盖面缺口,另票。
  *
@@ -183,32 +181,6 @@ export const MODEL_CONFIG_MENU_PAD_PX = rnSpacing.xl
 
 /** 音色菜单行(选择音色 / 克隆音色)纵向内衬 12:RN `py-3`=12 vs 小程序克隆行 `py-2`=8 → 取大。 */
 export const MODEL_CONFIG_MENU_ROW_PAD_Y_PX = rnSpacing.md
-
-/**
- * 自绘开关轨道宽 44(小程序 88rpx)。**机制差异,非取值分叉** —— RN 侧是平台 `<Switch>`,
- * 没有可对齐的几何档(见文件头)。44 恰为触控下限,但轨道**高只有 22** —— 小程序端无 hitSlop
- * 通道,本票只收编现档不改观感,补触控高度另计一票。
- */
-const MODEL_CONFIG_SWITCH_TRACK_WIDTH_PX = 44
-
-/** 自绘开关轨道高 22(小程序 44rpx)。同上,机制差异档。 */
-const MODEL_CONFIG_SWITCH_TRACK_HEIGHT_PX = 22
-
-/** 自绘开关轨道左右内衬 2(小程序 `px-[4rpx]`)。拇指行程的减数,见下面 TRAVEL。 */
-const MODEL_CONFIG_SWITCH_TRACK_PAD_X_PX = 2
-
-/** 自绘开关拇指方块 18(小程序 36rpx)。与 RN 端 BLOCK_GLYPH 同为 18 属**巧合**而非同一元素。 */
-export const MODEL_CONFIG_SWITCH_THUMB_PX = 18
-
-/**
- * 拇指位移 = 轨道宽 − 拇指 − 左右内衬(派生式,不留第二个真相)。
- * 小程序端原文案是字面量 `translateX(44rpx)`,与本式算得的 22px(=44rpx)同值 —— 收编只换取数
- * 来源,不改观感。
- */
-export const MODEL_CONFIG_SWITCH_THUMB_TRAVEL_PX =
-  MODEL_CONFIG_SWITCH_TRACK_WIDTH_PX -
-  MODEL_CONFIG_SWITCH_THUMB_PX -
-  MODEL_CONFIG_SWITCH_TRACK_PAD_X_PX * 2
 
 /**
  * 行内小字形 12(箭头 / 关闭叉)。裁决规则 1:两端现值已同(小程序 `LineIcon size={24}` 按 rpx
@@ -357,19 +329,4 @@ export function modelConfigMenuRowStyle<U extends string | number>(
 }
 
 /** 上传虚线卡(RN 独有形态):只有宽度是档,高度由"标记盒 + 单行标签"撑出。 */
-
-/**
- * 自绘开关轨道:宽 / 高 / 左右内衬三档同时给,因为拇指行程是它们的派生式
- * (`MODEL_CONFIG_SWITCH_THUMB_TRAVEL_PX`)。拆开写就会有一处漏改而轨道与拇指不再相减。
- */
-export function modelConfigSwitchTrackStyle<U extends string | number>(
-  toUnit: GeometryUnit<U>,
-): { width: U; height: U; paddingLeft: U; paddingRight: U } {
-  return {
-    width: toUnit(MODEL_CONFIG_SWITCH_TRACK_WIDTH_PX),
-    height: toUnit(MODEL_CONFIG_SWITCH_TRACK_HEIGHT_PX),
-    paddingLeft: toUnit(MODEL_CONFIG_SWITCH_TRACK_PAD_X_PX),
-    paddingRight: toUnit(MODEL_CONFIG_SWITCH_TRACK_PAD_X_PX),
-  }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

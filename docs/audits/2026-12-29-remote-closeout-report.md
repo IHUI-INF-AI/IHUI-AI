@@ -63,6 +63,14 @@
 - 5% 帧丢弃下连接未中断，仍能持续收到帧与心跳；所有弱网场景首帧均到达，未出现会话掉线。
 - 本次未完成的内核级 `tc netem` 复测（需具备 `CAP_NET_ADMIN` 的宿主机或独立测试机）仍保留在计划中，不能用本节的用户态代理读数冒充内核级系统实测。
 
+## 安卓 APK 更新「弹窗出现但 0% 不下载」根治与 1.43.3 发布（2026-12-29 补充）
+
+- **根因**：`apps/mobile-rn/src/lib/npm-mirror-download.ts` 的 XHR Range 传输在收到非 206（如镜像包 404）时先 `xhr.abort()` 再 settle 错误，`abort()` 同步触发 `onabort` 把 Promise 提前结算为 `DownloadCancelledError`，上层 `downloadApk` 误判为“用户按了取消”，直接终止整条更新链，不再回退快来源 ⇒ 窗口弹出但进度永远 0%。
+- **客户端修复**：先以真实 HTTP 错误结算 Promise 再中止 XHR；`apps/mobile-rn/src/lib/apk-update.ts` 为 npm 镜像腿加 3 秒首字节看门狗，并把取消守卫限定为“用户真取消（state 已离开 downloading）”，内部超时/取消仍继续回退混合腿、快腿与 Gitee 腿。
+- **发布门禁**：`scripts/publish-mobile-apk.mjs` 新增 `verifyNpmMirrorLeg`，发布翻指针/登记 app_versions 前必须校验 npmmirror CDN 上包内文件名、版本、体积与 APK 首段字节逐字节一致；不通过即以 2 退出并阻止发布。该门禁已同步到生产发布脚本。
+- **测试**：`scripts/tests/publish-mobile-apk.test.mjs` 13/13 通过（T17 覆盖 404/文件名不符/字节不符拒绝与正常放行）；`npm-mirror-download.test.ts` 17/17 通过（新增 404 不得抛取消错误回归）；`apk-update.test.ts` 39/39 通过（新增内部取消仍回退并安装成功用例）。移动端 typecheck 仍有 156 条既有无关类型存量，本次改动文件无错误；构建使用 `-SkipGate` 并在产物验收、回读基址、签名与 ABI 门正常通过。
+- **1.43.3 发布结果**：APK 72,922,804 字节，SHA256 `e9ac73ef13a3fd249be2681ed3fad987df7365d9b9848fb003120b75e1791f86`，versionCode `104303000`；`@ihui-ai/mobile-apk@1.43.3` 已发布且 npmmirror CDN 整包 SHA-256 一致；生产 `latest` 已切到 1.43.3/104303000，`check-update` 返回 `hasUpdate=true`，固定地址 302 指向 `https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-1.43.3-104303000.apk`，站点腿与 npm 镜像首段 Range 均实测 HTTP 206。
+
 ## 未完成的外部依赖项（未伪造通过）
 
 1. **O51 国内安卓厂商推送凭据与真机到达**：本机、生产环境与 APK 内均没有华为/个推等服务端凭据（仅有 FCM 配置），无法完成真实厂商通道到达验收；需补充服务端凭据或确认只需 FCM。

@@ -526,6 +526,14 @@ export const FAST_LEG_STALL_TIMEOUT_MS = 8000
 export const FAST_LEG_MAX_ATTEMPTS = 3
 export const FAST_LEG_RETRY_BASE_DELAY_MS = 500
 
+/**
+ * 2026-12-29 根治「更新弹窗弹了但一直 0% 不下载」:
+ * npm 国内镜像包缺失/同步慢时,原生探测会在 3 条镜像地址上串行等连接/读取超时(6–20 秒),
+ * 用户盯着 0% 只会以为更新坏了直接卸载。任何下载腿 3 秒内连一个字节都没吐出来,
+ * 就取消它立刻切快源单流;真在下载(已有字节落盘)则不受影响。
+ */
+export const NPM_MIRROR_FIRST_PROGRESS_TIMEOUT_MS = 3000
+
 /** HTTP 4xx(除 408/429 这类临时限流)是永久错误,重试同一地址只会白等。 */
 function isPermanentFastLegFailure(e: unknown): boolean {
   const msg = e instanceof Error ? e.message : String(e)
@@ -972,26 +980,42 @@ async function downloadApkNpmMirrorLeg(primaryUrl: string, version: string): Pro
   const cancellation = new DownloadCancellation()
   activeDownload = { kind: 'parts', cancellation }
   const startedAt = Date.now()
+  let sawFirstByte = false
+  let firstProgressTimedOut = false
+  let watchdog: ReturnType<typeof setTimeout> | undefined
+  const firstByteDeadline = new Promise<never>((_, reject) => {
+    watchdog = setTimeout(() => {
+      if (sawFirstByte) return
+      firstProgressTimedOut = true
+      // 先取消在飞的原生/JS 探测,再让外层立刻回退快源,绝不让用户盯着 0% 空等。
+      cancellation.cancel()
+      reject(new Error('npm 镜像首字节超时,切换快源'))
+    }, NPM_MIRROR_FIRST_PROGRESS_TIMEOUT_MS)
+  })
   try {
-    const result = await downloadApkFromNpmMirror({
-      version,
-      uri: target,
-      fastUrl: isSelfHostedApkDownloadUrl(primaryUrl) ? primaryUrl : null,
-      concurrency: NPM_MIRROR_CONCURRENCY,
-      cancellation,
-      onProgress: (p) => {
-        const elapsedMs = Math.max(1, Date.now() - startedAt)
-        patch({
-          progress:
-            p.totalBytes > 0 ? Math.min(100, Math.round((p.downloadedBytes / p.totalBytes) * 100)) : 0,
-          downloadedBytes: p.downloadedBytes,
-          totalBytes: p.totalBytes,
-          bytesPerSecond:
-            p.downloadedBytes > 0 ? Math.round((p.downloadedBytes / elapsedMs) * 1000) : 0,
-          connections: p.connections,
-        })
-      },
-    })
+    const result = await Promise.race([
+      downloadApkFromNpmMirror({
+        version,
+        uri: target,
+        fastUrl: isSelfHostedApkDownloadUrl(primaryUrl) ? primaryUrl : null,
+        concurrency: NPM_MIRROR_CONCURRENCY,
+        cancellation,
+        onProgress: (p) => {
+          if (p.downloadedBytes > 0) sawFirstByte = true
+          const elapsedMs = Math.max(1, Date.now() - startedAt)
+          patch({
+            progress:
+              p.totalBytes > 0 ? Math.min(100, Math.round((p.downloadedBytes / p.totalBytes) * 100)) : 0,
+            downloadedBytes: p.downloadedBytes,
+            totalBytes: p.totalBytes,
+            bytesPerSecond:
+              p.downloadedBytes > 0 ? Math.round((p.downloadedBytes / elapsedMs) * 1000) : 0,
+            connections: p.connections,
+          })
+        },
+      }),
+      firstByteDeadline,
+    ])
     const elapsedMs = Math.max(1, Date.now() - startedAt)
     const host = result.sources.join(' + ') || 'cdn.npmmirror.com'
     const speed = Math.round((result.bytes / elapsedMs) * 1000)
@@ -1004,7 +1028,13 @@ async function downloadApkNpmMirrorLeg(primaryUrl: string, version: string): Pro
       sourceHost: host,
     })
     return result.uri
+  } catch (e) {
+    // 看门狗主动取消会被底层包装成 DownloadCancelledError;它代表"这条腿太慢,该换腿",
+    // 不是用户按了取消,必须转成普通错误交给 downloadApk 继续回退。
+    if (firstProgressTimedOut) throw new Error('npm 镜像首字节超时,切换快源')
+    throw e
   } finally {
+    if (watchdog) clearTimeout(watchdog)
     if (activeDownload?.kind === 'parts' && activeDownload.cancellation === cancellation) {
       activeDownload = null
     }
@@ -1040,7 +1070,9 @@ async function downloadApk(
     const uri = await downloadApkNpmMirrorLeg(primaryUrl, version)
     return { uri, url: primaryUrl }
   } catch (e) {
-    if (e instanceof DownloadCancelledError) throw e
+    // 只有用户真的按了取消(状态已复位成 available)才终止整条更新;
+    // 镜像腿内部取消/看门狗超时仍停在 downloading,必须继续回退快腿而不是把状态晾在 0%。
+    if (e instanceof DownloadCancelledError && store.state !== 'downloading') throw e
     patch({
       progress: 0,
       downloadedBytes: 0,
@@ -1062,7 +1094,7 @@ async function downloadApk(
       const uri = await downloadApkHybridLeg(primaryUrl, version)
       return { uri, url: primaryUrl }
     } catch (e) {
-      if (e instanceof DownloadCancelledError) throw e
+      if (e instanceof DownloadCancelledError && store.state !== 'downloading') throw e
       // 任一腿不可用(Gitee 反爬 405/断网/快腿前缀失败)⇒ 立刻回退快腿原生单流整包,
       // 单源实测仍有 16–18MB/s,绝不让用户停在失败态或掉进慢腿。
       patch({
@@ -1108,8 +1140,8 @@ async function downloadApk(
     const uri = await downloadApkPartsLeg(version)
     return { uri, url: primaryUrl }
   } catch (e) {
-    if (e instanceof DownloadCancelledError) throw e
-    // 分片腿不可用 ⇒ 回退单文件腿(失败原因不吞掉重试入口,由单文件腿兜底)
+    if (e instanceof DownloadCancelledError && store.state !== 'downloading') throw e
+    // 分片腿不可用/内部取消 ⇒ 回退单文件腿(失败原因不吞掉重试入口,由单文件腿兜底)
   }
 
   const leg = await resolveApkDownloadUrl(primaryUrl)

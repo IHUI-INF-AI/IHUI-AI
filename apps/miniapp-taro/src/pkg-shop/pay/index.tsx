@@ -17,7 +17,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { createNumberFormatter } from '@ihui/shared/utils/number-format'
 import { pad2 } from '@ihui/shared/utils/pad'
-import { Button as SharedButton } from '@ihui/ui-native'
+import { Button as SharedButton, Radio } from '@ihui/ui-native'
 
 type PayMethod = 'wechat' | 'alipay' | 'balance'
 
@@ -372,8 +372,6 @@ export default function PayIndex() {
 
   const methodBase = 'py-method'
   const methodActive = 'py-method--active'
-  const radioBase = 'py-radio'
-  const radioOn = 'py-radio--on'
 
   return (
     <ThemeRoot>
@@ -430,11 +428,7 @@ export default function PayIndex() {
             <View className="py-method-body">
               <Text className="py-method-name">{t('pay.wechat')}</Text>
             </View>
-            <View className={`${radioBase}${payMethod === 'wechat' ? ` ${radioOn}` : ''}`}>
-              {payMethod === 'wechat' && (
-                <LineIcon name="check" size={24} color="var(--color-cta-foreground)" />
-              )}
-            </View>
+            <Radio checked={payMethod === 'wechat'} />
           </SharedButton>
 
           <SharedButton
@@ -449,11 +443,7 @@ export default function PayIndex() {
             <View className="py-method-body">
               <Text className="py-method-name">{tt('pay.alipay', '支付宝')}</Text>
             </View>
-            <View className={`${radioBase}${payMethod === 'alipay' ? ` ${radioOn}` : ''}`}>
-              {payMethod === 'alipay' && (
-                <LineIcon name="check" size={24} color="var(--color-cta-foreground)" />
-              )}
-            </View>
+            <Radio checked={payMethod === 'alipay'} />
           </SharedButton>
 
           <SharedButton
@@ -487,11 +477,7 @@ export default function PayIndex() {
                 {tt('pay.recharge', '充值')}
               </SharedButton>
             ) : (
-              <View className={`${radioBase}${payMethod === 'balance' ? ` ${radioOn}` : ''}`}>
-                {payMethod === 'balance' && (
-                  <LineIcon name="check" size={24} color="var(--color-cta-foreground)" />
-                )}
-              </View>
+              <Radio checked={payMethod === 'balance'} />
             )}
           </SharedButton>
         </View>

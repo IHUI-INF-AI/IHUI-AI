@@ -38,8 +38,6 @@ import {
   MODEL_CONFIG_LABEL_GAP_PX,
   MODEL_CONFIG_MENU_PAD_PX,
   MODEL_CONFIG_MENU_ROW_PAD_Y_PX,
-  MODEL_CONFIG_SWITCH_THUMB_PX,
-  MODEL_CONFIG_SWITCH_THUMB_TRAVEL_PX,
   MODEL_CONFIG_UPLOAD_TILE_PX,
   modelConfigAudioMenuIconStyle,
   modelConfigChipInnerStyle,
@@ -50,7 +48,6 @@ import {
   modelConfigMenuCardStyle,
   modelConfigMenuRowStyle,
   modelConfigSquareStyle,
-  modelConfigSwitchTrackStyle,
   modelConfigSysPromptBoxStyle,
 } from '@ihui/shared/ui/model-config-dialog-spec'
 
@@ -60,10 +57,10 @@ import { Selecter } from './adapters/Selecter.taro'
 
 import './ModelConfigDialog.css'
 import LineIcon from '@/components/LineIcon'
-import { Button } from '@ihui/ui-native'
+import { Button, Switch } from '@ihui/ui-native'
 
-/// 本组件所有会显形的几何数字(删除角标 / 音色菜单图标块 / 上传图块 / 自绘开关轨道
-/// 与拇指及其行程 / 参数输入行高与横向内衬 / 选项胶囊内衬与间距 / 字段标签间距 /
+/// 本组件所有会显形的几何数字(删除角标 / 音色菜单图标块 / 上传图块 /
+/// 参数输入行高与横向内衬 / 选项胶囊内衬与间距 / 字段标签间距 /
 /// 音色弹窗内衬与行纵向内衬 / 行内字形与块内字形)一律不在本文件取数 —— 唯一源是
 /// @ihui/shared/ui/model-config-dialog-spec(与 RN 端同档,裁决依据写在该文件);
 /// 本文件只做 rpx 换算与挂自己的布局原语。胶囊间距两端用同一档但各挂自己的机制
@@ -503,25 +500,11 @@ export default function ModelConfigDialog({
                         {field.hint}
                       </Text>
                     </View>
-                    <Button
-                      variant="bare"
-                      className={`mcd-switch${knowledgeEnabled ? ' is-on' : ''} justify-start`}
-                      style={modelConfigSwitchTrackStyle(toUnit)}
-                      hoverClass="opacity-80"
-                      ariaRole="switch"
-                      ariaLabel={field.label}
-                      onClick={() => update({ knowledgeContext: !knowledgeEnabled })}
-                    >
-                      <View
-                        className="mcd-switch-thumb"
-                        style={{
-                          ...modelConfigSquareStyle(MODEL_CONFIG_SWITCH_THUMB_PX, toUnit),
-                          transform: knowledgeEnabled
-                            ? `translateX(${toUnit(MODEL_CONFIG_SWITCH_THUMB_TRAVEL_PX)})`
-                            : 'translateX(0)',
-                        }}
-                      />
-                    </Button>
+                    <Switch
+                      checked={knowledgeEnabled}
+                      onCheckedChange={(next) => update({ knowledgeContext: next })}
+                      accessibilityLabel={field.label}
+                    />
                   </View>
                 )
               }
@@ -1048,26 +1031,11 @@ export default function ModelConfigDialog({
               return (
                 <View key={item.name} className="flex items-center justify-between py-sm mb-sm">
                   <Text className="text-body text-foreground">{item.desc}</Text>
-                  <Button
-                    variant="bare"
-                    className={`mcd-switch${checked ? ' is-on' : ''} justify-start`}
-                    style={modelConfigSwitchTrackStyle(toUnit)}
-                    hoverClass="opacity-60"
-                    ariaRole="switch"
-                    ariaLabel={item.desc}
-                    onClick={() => setConfigValue(item.name, !checked)}
-                  >
-                    <View
-                      className="mcd-switch-thumb"
-                      style={{
-                        ...modelConfigSquareStyle(MODEL_CONFIG_SWITCH_THUMB_PX, toUnit),
-                        // 位移由"轨道宽 − 拇指 − 左右内衬"在 spec 里派生,与原文案 translateX(44rpx) 同值
-                        transform: checked
-                          ? `translateX(${toUnit(MODEL_CONFIG_SWITCH_THUMB_TRAVEL_PX)})`
-                          : 'translateX(0)',
-                      }}
-                    />
-                  </Button>
+                  <Switch
+                    checked={checked}
+                    onCheckedChange={(next) => setConfigValue(item.name, next)}
+                    accessibilityLabel={item.desc}
+                  />
                 </View>
               )
             }
