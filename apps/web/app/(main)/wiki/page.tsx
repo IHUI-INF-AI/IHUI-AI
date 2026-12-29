@@ -25,13 +25,18 @@ import {
   deleteWikiPage,
   deleteWikiSpace,
   getWikiPage,
+  getWikiPageVersion,
   listWikiPages,
   listWikiSpaces,
+  listWikiPageVersions,
   listWikiTrash,
   moveWikiPage,
   restoreWikiPage,
+  restoreWikiPageVersion,
   updateWikiPage,
   type WikiPageDTO,
+  type WikiPageVersionDTO,
+  type WikiPageVersionSummaryDTO,
   type WikiPageSummaryDTO,
   type WikiSpaceDTO,
   type WikiTreeNode,
@@ -54,7 +59,7 @@ function TreeItem({
       <button
         type="button"
         onClick={() => onSelect(node.id)}
-        className={`w-full truncate rounded-md px-2 py-1 text-left text-sm ${
+        className={`font-[weight:inherit] w-full truncate rounded-md px-2 py-1 text-left text-body ${
           activeId === node.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
         }`}
         style={{ paddingLeft: 8 + depth * 14 }}
@@ -85,6 +90,8 @@ export default function WikiPage() {
   const [newSpaceName, setNewSpaceName] = React.useState('')
   const [newPageTitle, setNewPageTitle] = React.useState('')
   const [trash, setTrash] = React.useState<WikiTrashItem[] | null>(null)
+  const [versions, setVersions] = React.useState<WikiPageVersionSummaryDTO[] | null>(null)
+  const [versionPreview, setVersionPreview] = React.useState<WikiPageVersionDTO | null>(null)
   const [loading, setLoading] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -267,6 +274,46 @@ export default function WikiPage() {
     }
   }
 
+  const handleToggleVersions = async () => {
+    if (!activePage) return
+    if (versions !== null) {
+      setVersions(null)
+      setVersionPreview(null)
+      return
+    }
+    try {
+      setVersions(await listWikiPageVersions(activePage.id))
+    } catch (e) {
+      setError(toUserFriendlyMessage(e))
+    }
+  }
+
+  const handlePreviewVersion = async (versionId: string) => {
+    if (!activePage) return
+    try {
+      setVersionPreview(await getWikiPageVersion(activePage.id, versionId))
+    } catch (e) {
+      setError(toUserFriendlyMessage(e))
+    }
+  }
+
+  const handleRestoreVersion = async (versionId: string) => {
+    if (!activePage || !activeSpaceId) return
+    const ok = await confirmDialog({ title: '回滚到所选历史版本？', variant: 'danger' })
+    if (!ok) return
+    try {
+      const restored = await restoreWikiPageVersion(activePage.id, versionId)
+      setActivePage(restored)
+      setTitle(restored.title)
+      setContent(restored.content ?? '')
+      setVersionPreview(null)
+      setVersions(await listWikiPageVersions(activePage.id))
+      await loadTree(activeSpaceId)
+    } catch (e) {
+      setError(toUserFriendlyMessage(e))
+    }
+  }
+
   const handleToggleTrash = async () => {
     if (!activeSpaceId) return
     if (trash !== null) {
@@ -332,7 +379,7 @@ export default function WikiPage() {
                   <button
                     type="button"
                     onClick={() => setActiveSpaceId(space.id)}
-                    className={`w-full truncate rounded-md px-2 py-1 text-left text-sm ${
+                    className={`font-[weight:inherit] w-full truncate rounded-md px-2 py-1 text-left text-body ${
                       activeSpaceId === space.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted'
                     }`}
                   >
@@ -341,7 +388,7 @@ export default function WikiPage() {
                 </li>
               ))}
               {spaces.length === 0 && (
-                <li className="text-sm text-muted-foreground">还没有知识库，先新建一个吧</li>
+                <li className="font-[weight:inherit] text-body text-muted-foreground">还没有知识库，先新建一个吧</li>
               )}
             </ul>
           )}
@@ -369,7 +416,7 @@ export default function WikiPage() {
                   />
                 ))}
                 {tree.length === 0 && (
-                  <p className="text-sm text-muted-foreground">这个知识库还没有页面</p>
+                  <p className="font-[weight:inherit] text-body text-muted-foreground">这个知识库还没有页面</p>
                 )}
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
@@ -382,7 +429,7 @@ export default function WikiPage() {
                 </Button>
               </div>
               {trash !== null && (
-                <ul className="flex flex-col gap-1 text-sm">
+                <ul className="font-[weight:inherit] flex flex-col gap-1 text-body">
                   {trash.length === 0 && <li className="text-muted-foreground">回收站是空的</li>}
                   {trash.map((item) => (
                     <li key={item.id} className="flex items-center justify-between gap-2">
@@ -411,7 +458,7 @@ export default function WikiPage() {
                 placeholder="页面标题"
                 className="text-base font-semibold"
               />
-              <div className="flex flex-wrap items-center gap-2 text-sm">
+              <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-body">
                 <select
                   className="h-8 rounded-md border border-border bg-background px-2"
                   value={activePage.parentId ?? ''}
@@ -437,7 +484,7 @@ export default function WikiPage() {
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="在这里写正文…"
                 rows={16}
-                className="w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-sm"
+                className="font-[weight:inherit] w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-body"
               />
               <div className="flex items-center gap-2">
                 <Button onClick={() => void handleSavePage()} disabled={saving || !title.trim()}>
@@ -447,9 +494,47 @@ export default function WikiPage() {
                   删除页面
                 </Button>
               </div>
+              <div className="mt-2 border-t border-border pt-2">
+                <Button variant="ghost" size="sm" onClick={() => void handleToggleVersions()}>
+                  {versions !== null ? '收起历史版本' : '历史版本'}
+                </Button>
+                {versions !== null && (
+                  <div className="mt-2 flex flex-col gap-2">
+                    {versions.length === 0 && (
+                      <p className="text-sm text-muted-foreground">暂无历史版本</p>
+                    )}
+                    <ul className="flex max-h-40 flex-col gap-1 overflow-auto text-sm">
+                      {versions.map((v) => (
+                        <li key={v.id} className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            className="truncate text-left underline-offset-2 hover:underline"
+                            onClick={() => void handlePreviewVersion(v.id)}
+                          >
+                            {new Date(v.createdAt).toLocaleString()} · {v.title}
+                          </button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void handleRestoreVersion(v.id)}
+                          >
+                            回滚
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                    {versionPreview && (
+                      <div className="rounded-md border border-border bg-muted/30 p-2 text-sm">
+                        <p className="mb-1 font-medium">{versionPreview.title}</p>
+                        <pre className="whitespace-pre-wrap text-sm">{versionPreview.content}</pre>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <p className="font-[weight:inherit] text-body text-muted-foreground">
               选择左侧页面查看和编辑内容，或在左侧新建页面。
             </p>
           )}
@@ -458,3 +543,4 @@ export default function WikiPage() {
     </PageShell>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
