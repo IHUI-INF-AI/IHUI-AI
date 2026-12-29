@@ -8,17 +8,19 @@
  * 判据与话术都在 `@ihui/shared` 的 morning-brief，这里只管取数、水位落盘与状态。
  * 取不到 / 断网：不落水位、不播报，下次进来再试。
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   MORNING_BRIEF_STORAGE_KEY,
-  MORNING_BRIEF_TITLE,
+  MORNING_BRIEF_TITLE_KEY,
   computeMorningBriefStats,
   morningBriefDetail,
   morningDayKey,
   type MorningBriefRunLike,
+  type MorningBriefStats,
 } from '@ihui/shared'
 
 import type { MasterChatStorage, MasterRequest } from './master-chat-types'
+import { useMasterT } from './master-i18n'
 
 interface MasterMorningBriefView {
   title: string
@@ -37,7 +39,13 @@ export function useMasterMorningBrief({
   storage,
   enabled = true,
 }: UseMasterMorningBriefOptions) {
-  const [brief, setBrief] = useState<MasterMorningBriefView | null>(null)
+  const t = useMasterT()
+  const [stats, setStats] = useState<MorningBriefStats | null>(null)
+  const brief = useMemo<MasterMorningBriefView | null>(
+    () =>
+      stats ? { title: t(MORNING_BRIEF_TITLE_KEY), detail: morningBriefDetail(stats, t) } : null,
+    [stats, t],
+  )
 
   useEffect(() => {
     if (!enabled) return
@@ -66,9 +74,9 @@ export function useMasterMorningBrief({
             /* 写不进水位就本次会话内只播一次，不影响主流程 */
           }
         }
-        const stats = computeMorningBriefStats(res.data.items, current)
-        if (!stats) return
-        setBrief({ title: MORNING_BRIEF_TITLE, detail: morningBriefDetail(stats) })
+        const nextStats = computeMorningBriefStats(res.data.items, current)
+        if (!nextStats) return
+        setStats(nextStats)
       } catch {
         // 断网保持沉默，不落水位，下一次再试。
       }
@@ -78,7 +86,7 @@ export function useMasterMorningBrief({
     }
   }, [request, storage, enabled])
 
-  const dismiss = useCallback(() => setBrief(null), [])
+  const dismiss = useCallback(() => setStats(null), [])
 
   return { brief, dismiss }
 }

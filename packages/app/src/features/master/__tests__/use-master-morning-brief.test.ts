@@ -2,11 +2,30 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MORNING_BRIEF_STORAGE_KEY, morningDayKey } from '@ihui/shared'
+import sharedZh from '../../../../../i18n/messages/shared/zh-CN.json'
 
+import { registerMasterT } from '../master-i18n'
 import { useMasterMorningBrief } from '../use-master-morning-brief'
 import type { MasterChatStorage, MasterRequest } from '../master-chat-types'
+
+function makeChineseT() {
+  return (key: string, params?: Record<string, unknown>) => {
+    let current: unknown = sharedZh
+    for (const part of key.split('.')) {
+      current =
+        current && typeof current === 'object'
+          ? (current as Record<string, unknown>)[part]
+          : undefined
+    }
+    return typeof current === 'string'
+      ? current.replace(/\{(\w+)\}/g, (match, name: string) =>
+          params && name in params ? String(params[name]) : match,
+        )
+      : key
+  }
+}
 
 function makeStorage(initial: Record<string, string> = {}) {
   const store = new Map<string, string>(Object.entries(initial))
@@ -28,6 +47,14 @@ function yesterdayIso(): string {
 }
 
 describe('useMasterMorningBrief', () => {
+  beforeEach(() => {
+    registerMasterT(makeChineseT() as Parameters<typeof registerMasterT>[0])
+  })
+
+  afterEach(() => {
+    registerMasterT(null)
+  })
+
   it('昨天有顶层运行：播晨报并写当天水位，收起后消失', async () => {
     const { storage, store } = makeStorage()
     const request = vi.fn(async () => ({

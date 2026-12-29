@@ -3,7 +3,13 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 import { describe, expect, it } from 'vitest'
 
-import { computeMorningBriefStats, morningBriefDetail, morningDayKey } from '../morning-brief'
+import {
+  computeMorningBriefStats,
+  MORNING_BRIEF_ALL_OK_KEY,
+  MORNING_BRIEF_FAILED_KEY,
+  morningBriefDetail,
+  morningDayKey,
+} from '../morning-brief'
 
 describe('morning-brief', () => {
   const now = new Date(2026, 11, 17, 9, 0, 0)
@@ -30,9 +36,18 @@ describe('morning-brief', () => {
     expect(computeMorningBriefStats([], now)).toBeNull()
   })
 
-  it('正文分「有没成的」与「全成了」两种说法', () => {
-    expect(morningBriefDetail({ total: 3, failed: 1 })).toContain('跑了 3 件，1 件没成')
-    expect(morningBriefDetail({ total: 3, failed: 0 })).toContain('跑了 3 件，全成了')
+  it('正文把总数与失败数交给当前语言词条，有失败与全成走不同键', () => {
+    const calls: Array<[string, Record<string, string | number> | undefined]> = []
+    const t = (key: string, values?: Record<string, string | number>) => {
+      calls.push([key, values])
+      return key
+    }
+    expect(morningBriefDetail({ total: 3, failed: 1 }, t)).toBe(MORNING_BRIEF_FAILED_KEY)
+    expect(morningBriefDetail({ total: 3, failed: 0 }, t)).toBe(MORNING_BRIEF_ALL_OK_KEY)
+    expect(calls).toEqual([
+      [MORNING_BRIEF_FAILED_KEY, { total: 3, failed: 1 }],
+      [MORNING_BRIEF_ALL_OK_KEY, { total: 3 }],
+    ])
   })
 
   it('本地自然日键为 年-月-日', () => {

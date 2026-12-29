@@ -14,12 +14,13 @@
  */
 
 import * as React from 'react'
+import { useTranslations } from 'next-intl'
 import { Sunrise } from 'lucide-react'
 
 import { fetchApi } from '@ihui/api-client'
 import {
   MORNING_BRIEF_STORAGE_KEY,
-  MORNING_BRIEF_TITLE,
+  MORNING_BRIEF_TITLE_KEY,
   computeMorningBriefStats,
   morningBriefDetail,
   morningDayKey,
@@ -49,6 +50,7 @@ function writeBriefDay(value: string): void {
 }
 
 export function MasterMorningBrief({ className }: { className?: string }) {
+  const t = useTranslations()
   const [stats, setStats] = React.useState<MorningBriefStats | null>(null)
   const [dismissed, setDismissed] = React.useState(false)
 
@@ -80,13 +82,14 @@ export function MasterMorningBrief({ className }: { className?: string }) {
 
   if (!stats || dismissed) return null
 
-  const detail = morningBriefDetail(stats)
+  const title = t(MORNING_BRIEF_TITLE_KEY)
+  const detail = morningBriefDetail(stats, t)
 
   return (
     <Nudge
       tone="green"
       icon={Sunrise}
-      title={MORNING_BRIEF_TITLE}
+      title={title}
       body={detail}
       className={className}
       onClose={() => setDismissed(true)}
