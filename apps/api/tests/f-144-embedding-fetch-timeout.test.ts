@@ -103,7 +103,7 @@ describe('F-144 embedding 出站请求必须有超时中断', () => {
     let capturedSignal: AbortSignal | undefined
 
     fetchMock.mockImplementationOnce(
-      (_input: RequestInfo | URL, init?: RequestInit) =>
+      (_input: Parameters<typeof fetch>[0], init?: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {
           const signal = init?.signal as AbortSignal
           capturedSignal = signal

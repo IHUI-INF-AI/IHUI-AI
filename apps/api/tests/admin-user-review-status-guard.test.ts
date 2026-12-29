@@ -1,3 +1,4 @@
+import type { PgDialect as PgDialectCtorType } from 'drizzle-orm/pg-core'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -33,7 +34,7 @@ const { mockAuthenticate, mockLogAction, state } = vi.hoisted(() => ({
 }))
 
 vi.mock('../src/db/index.js', async () => {
-  const { PgDialect } = await vi.importActual<{ PgDialect: typeof PgDialect }>(
+  const { PgDialect } = await vi.importActual<{ PgDialect: typeof PgDialectCtorType }>(
     'drizzle-orm/pg-core',
   )
   const dialect = new PgDialect()
@@ -41,7 +42,7 @@ vi.mock('../src/db/index.js', async () => {
   /** 模拟真实条件写:where 里没有 status 等值条件 ⇒ 无条件命中(旧行为);有 ⇒ 只有状态相符才命中。 */
   function rowMatches(whereArg: unknown, row: Record<string, unknown>): boolean {
     if (whereArg === undefined) return true
-    const compiled = dialect.sqlToQuery(whereArg as Parameters<PgDialect['sqlToQuery']>[0])
+    const compiled = dialect.sqlToQuery(whereArg as Parameters<PgDialectCtorType['sqlToQuery']>[0])
     if (!/"status"/.test(compiled.sql)) return true
     return row.status === compiled.params[compiled.params.length - 1]
   }
@@ -154,7 +155,7 @@ async function buildApp(): Promise<FastifyInstance> {
 function lastUpdateWhereSql(): string {
   const arg = state.updateWhereArgs[state.updateWhereArgs.length - 1]
   if (arg === undefined) return ''
-  return new PgDialect().sqlToQuery(arg as Parameters<PgDialect['sqlToQuery']>[0]).sql
+  return new PgDialect().sqlToQuery(arg as Parameters<PgDialectCtorType['sqlToQuery']>[0]).sql
 }
 
 beforeEach(() => {

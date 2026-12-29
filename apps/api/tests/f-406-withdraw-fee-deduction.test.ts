@@ -220,7 +220,7 @@ describe('F-406 提现手续费必须从余额扣减', () => {
 
   it('④ 正常提现返回结构与写入字段不变(防误伤下游打款/对账)', async () => {
     ledger = makeLedger({ commissionTotal: 500, tokenQuantity: 500 })
-    const flow = await run({ method: 'bank', accountInfo: { bank: 'ICBC' } })
+    const flow = await run({ method: 'bank', accountInfo: { bank: 'ICBC' } as never })
 
     expect(flow.status).toBe(0)
     expect(flow.method).toBe('bank')

@@ -60,7 +60,7 @@ const CHAIN_ID = '11111111-1111-4111-8111-111111111111'
 
 async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({ logger: false })
-  app.decorateRequest('user', null)
+  app.decorateRequest('user', null as never)
   app.addHook('onRequest', async (request) => {
     const uid = request.headers['x-test-user']
     if (typeof uid === 'string' && uid) {

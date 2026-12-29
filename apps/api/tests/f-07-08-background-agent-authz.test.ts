@@ -335,7 +335,7 @@ describe('F-07 background-agents 必须按调用者归属收敛', () => {
 describe('F-07 同族 agent-extended/permission 身份不得回退 query', () => {
   async function setupAgentExtended() {
     const { server, handlers } = makeServer()
-    await agentExtendedPlugin(server as never)
+    await agentExtendedPlugin(server as never, {})
     return handlers
   }
 
