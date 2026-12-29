@@ -257,6 +257,16 @@ export function removeBoardElement(doc: BoardDoc, elementId: string): BoardDoc {
   return next
 }
 
+/** 把元素移到最下层（数组首项即最先绘制）。 */
+export function sendBoardElementToBack(doc: BoardDoc, elementId: string): BoardDoc {
+  const target = doc.elements.find((element) => element.id === elementId)
+  if (!target || doc.elements[0]?.id === elementId) return doc
+  return {
+    ...doc,
+    elements: [target, ...doc.elements.filter((element) => element.id !== elementId)],
+  }
+}
+
 /** 把元素移到最上层（数组末尾即最后绘制）。 */
 export function bringBoardElementToFront(doc: BoardDoc, elementId: string): BoardDoc {
   const target = doc.elements.find((element) => element.id === elementId)
@@ -294,6 +304,26 @@ export function removeBoardConnector(doc: BoardDoc, connectorId: string): BoardD
   if (connectors.length > 0) next.connectors = connectors
   else delete next.connectors
   return next
+}
+
+/** 更新连线标签（空字符串表示清除标签）。 */
+export function updateBoardConnectorLabel(
+  doc: BoardDoc,
+  connectorId: string,
+  label: string,
+): BoardDoc {
+  let changed = false
+  const connectors = (doc.connectors ?? []).map((connector) => {
+    if (connector.id !== connectorId) return connector
+    const safe = label.slice(0, 60)
+    const next: BoardConnector = { ...connector }
+    if (safe.trim()) next.label = safe
+    else delete next.label
+    if (next.label === connector.label) return connector
+    changed = true
+    return next
+  })
+  return changed ? { ...doc, connectors } : doc
 }
 
 /** 连线两端点坐标（取两端元素中心点），元素缺失返回 null。 */

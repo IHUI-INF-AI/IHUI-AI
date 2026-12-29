@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 import {
   addBoardConnector,
   addBoardElement,
+  sendBoardElementToBack,
+  updateBoardConnectorLabel,
   boardConnectorEndpoints,
   bringBoardElementToFront,
   createBoardDoc,
@@ -68,5 +70,14 @@ describe('画板模型', () => {
 
     const withRemoved = removeBoardElement(round, b.id)
     expect(withRemoved.connectors).toBeUndefined()
+
+    const labelled = updateBoardConnectorLabel(round, connector.id, '新标签')
+    expect(labelled.connectors?.[0]?.label).toBe('新标签')
+    expect(updateBoardConnectorLabel(labelled, connector.id, '新标签')).toBe(labelled)
+    const cleared = updateBoardConnectorLabel(labelled, connector.id, ' ')
+    expect(cleared.connectors?.[0]?.label).toBeUndefined()
+
+    const back = sendBoardElementToBack(doc, b.id)
+    expect(back.elements[0]!.id).toBe(b.id)
   })
 })
