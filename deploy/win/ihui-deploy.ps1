@@ -886,6 +886,21 @@ function Write-EntryLayerHashState {
     ($rec | ConvertTo-Json -Depth 5) | Set-Content -LiteralPath $Path -Encoding utf8 -NoNewline
 }
 
+# 2026-12-29 远程控制会话在场判据（读 deploy\run\remote-sessions\*.json，边缘每秒刷新、带 expiresAt）。
+# 入口 router 重载会断开正在传输的 /ws/remote（房间状态在 API 内存里），有远控 viewer 在场时本轮不重载。
+function Test-RemoteViewerSessionActive {
+    $dir = Join-Path $Root 'deploy\run\remote-sessions'
+    if (-not (Test-Path -LiteralPath $dir)) { return $false }
+    $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+    foreach ($f in @(Get-ChildItem -LiteralPath $dir -Filter '*.json' -ErrorAction SilentlyContinue)) {
+        try {
+            $j = Get-Content -LiteralPath $f.FullName -Raw -Encoding utf8 | ConvertFrom-Json
+            if ([int]$j.count -gt 0 -and [long]$j.expiresAt -gt $nowMs) { return $true }
+        } catch {}
+    }
+    return $false
+}
+
 function Invoke-EntryLayerRefresh {
     param([string]$Sha = '')
     $statePath = Get-EntryLayerStatePath
@@ -923,6 +938,12 @@ function Invoke-EntryLayerRefresh {
     if ($targets.Count -eq 0) {
         Log "WARN  入口层有变化但未发现 WEB/API router 服务(非蓝绿形态)⇒ 不重启,仅记录新哈希基线"
         Write-EntryLayerHashState -Path $statePath -Hashes $cur -Sha $Sha
+        return
+    }
+    # 2026-12-29：远程控制会话活跃时让路，不滚动重载入口 router（会切断 /ws/remote）。
+    # 不写哈希基线，会话结束后下一轮部署自然重试并收敛。
+    if (Test-RemoteViewerSessionActive) {
+        Log "REMOTE-GUARD 远程控制会话进行中 ⇒ 本轮不滚动重载入口 router(避免中断 /ws/remote);入口哈希基线不写,下一轮部署重试"
         return
     }
     # 重启前留「备用色兜底」说明:双色进程仍在各自端口,router 未回来时人工可直接指向另一色。
