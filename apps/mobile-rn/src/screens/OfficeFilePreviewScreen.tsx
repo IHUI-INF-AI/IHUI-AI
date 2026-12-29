@@ -400,6 +400,112 @@ export function OfficeFilePreviewScreen() {
                     onPress={() => {
                       setDirty(true)
                       setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { x: el.x - 20 }) : current,
+                      )
+                    }}
+                  >
+                    ←
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { x: el.x + 20 }) : current,
+                      )
+                    }}
+                  >
+                    →
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { y: el.y - 20 }) : current,
+                      )
+                    }}
+                  >
+                    ↑
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { y: el.y + 20 }) : current,
+                      )
+                    }}
+                  >
+                    ↓
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { w: Math.max(8, el.w - 20) }) : current,
+                      )
+                    }}
+                  >
+                    宽−
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { w: el.w + 20 }) : current,
+                      )
+                    }}
+                  >
+                    宽＋
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { h: Math.max(8, el.h - 20) }) : current,
+                      )
+                    }}
+                  >
+                    高−
+                  </Text>
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
+                      setSaveError('')
+                      setBoard((current) =>
+                        current ? updateBoardElement(current, el.id, { h: el.h + 20 }) : current,
+                      )
+                    }}
+                  >
+                    高＋
+                  </Text>
+                </View>
+                <View className="flex-row flex-wrap gap-3">
+                  <Text
+                    className="text-xs text-primary"
+                    onPress={() => {
+                      setDirty(true)
+                      setSaveHint('')
                       setBoard((current) => {
                         if (!current) return current
                         const index = BOARD_COLORS.indexOf(el.color ?? '')

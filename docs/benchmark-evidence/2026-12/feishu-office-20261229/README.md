@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 62 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 63 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -570,6 +570,11 @@
 - `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：画板元素行新增「连线」→ 点另一元素「连到此处」创建连线（`addBoardConnector`）；新增「连线」区列出每条连线「起点→终点」、可改标签（`updateBoardConnectorLabel`）、可「删」（`removeBoardConnector`）
 - 复用 shared `board-model` 全部连线函数；保存仍走统一 `saveSerialized`
 - 检查：RN ESLint 0 error
+
+### 第六十三轮落地（2026-12-29 续）：RN `.iboard` 元素位置/尺寸微调
+
+- `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：每个画板元素新增移动「← → ↑ ↓」（每次 20px）与「宽− / 宽＋ / 高− / 高＋」（每次 20，最小 8），全部经 shared `updateBoardElement` 更新坐标/尺寸
+- 保存沿用统一 `saveSerialized`；检查：RN ESLint 0 error
 
 ## 七、复现方式
 
