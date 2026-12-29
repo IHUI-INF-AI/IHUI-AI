@@ -3360,7 +3360,6 @@ export function duplicateBitableField(
     delete copy.linkReverseFieldId
     const fields = [...table.fields.slice(0, index + 1), copy, ...table.fields.slice(index + 1)]
     const records = table.records.map((record) => {
-      if (!(fieldId in record.cells)) return record
       const value = record.cells[fieldId]
       if (value === undefined) return record
       return {
