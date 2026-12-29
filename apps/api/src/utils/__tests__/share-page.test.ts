@@ -69,4 +69,26 @@ describe('分享对外落地页', () => {
     expect(html).toContain('负责人')
     expect(html).toContain('/api/files/shared/t-5/download')
   })
+
+  it('仪表盘分享展示组件摘要并转义标题与文本内容', () => {
+    const html = renderShareLandingPage({
+      token: 't-6',
+      fileName: '任务表.ibase',
+      dashboard: {
+        name: '仪表盘 <总览>',
+        blocks: [
+          { title: '指标卡', chart: 'kpi', value: 12, slices: [] },
+          { title: '按状态', chart: 'bar', value: 0, slices: [{ key: '进行中', value: 8 }] },
+          { title: '文本块', chart: 'text', value: 0, text: '<b>本周重点</b>', slices: [] },
+        ],
+      },
+    })
+    expect(html).toContain('class="wide"')
+    expect(html).toContain('仪表盘 &lt;总览&gt;')
+    expect(html).toContain('dash-value')
+    expect(html).toContain('>12<')
+    expect(html).toContain('&lt;b&gt;本周重点&lt;/b&gt;')
+    expect(html).not.toContain('<b>本周重点</b>')
+    expect(html).toContain('进行中')
+  })
 })

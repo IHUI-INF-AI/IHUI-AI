@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import type { ShareDashboard } from './share-view-table.js'
+
 export type ShareLandingError = 'notFound' | 'wrongPassword'
 
 export interface ShareLandingInput {
@@ -27,6 +29,8 @@ export interface ShareLandingInput {
     columns: string[]
     rows: string[][]
   }
+  /** 仪表盘分享：落地页展示仪表盘组件摘要 */
+  dashboard?: ShareDashboard
 }
 
 function escapeHtml(raw: string): string {
@@ -57,6 +61,12 @@ function formatSize(bytes: number | undefined): string {
 function formatTime(date: Date | null | undefined): string {
   if (!date) return '永久有效'
   return date.toLocaleString('zh-CN', { hour12: false, timeZone: 'Asia/Shanghai' })
+}
+
+function formatNumber(value: number): string {
+  if (!Number.isFinite(value)) return '0'
+  if (Number.isInteger(value)) return String(value)
+  return value.toFixed(2).replace(/\.?0+$/, '')
 }
 
 /** 分享对外落地页（服务端直出 HTML，不依赖登录）：显示文件信息与下载入口；设密分享先出密码表单。 */
@@ -92,8 +102,33 @@ export function renderShareLandingPage(input: ShareLandingInput): string {
           .join('')}</tbody></table></div>` +
         (input.viewTable.rows.length === 0 ? `<p class="muted">该视图暂无记录</p>` : '')
       : ''
+    const dashboardBlock = input.dashboard
+      ? `<h2 class="view-title">${escapeHtml(input.dashboard.name)}</h2>` +
+        `<div class="dash">${input.dashboard.blocks
+          .map((block) => {
+            const head = `<h3>${escapeHtml(block.title)}</h3>`
+            if (block.chart === 'text') {
+              return `<section class="dash-card">${head}<p class="dash-text">${escapeHtml(block.text ?? '')}</p></section>`
+            }
+            if (block.chart === 'kpi') {
+              return `<section class="dash-card">${head}<div class="dash-value">${escapeHtml(formatNumber(block.value))}</div></section>`
+            }
+            const items =
+              block.slices.length > 0
+                ? `<ul class="dash-slices">${block.slices
+                    .map(
+                      (slice) =>
+                        `<li><span>${escapeHtml(slice.key)}</span><b>${escapeHtml(formatNumber(slice.value))}</b></li>`,
+                    )
+                    .join('')}</ul>`
+                : `<p class="muted">暂无数据</p>`
+            return `<section class="dash-card">${head}${items}</section>`
+          })
+          .join('')}</div>`
+      : ''
     body =
       `<h1>${title}</h1>` +
+      dashboardBlock +
       viewBlock +
       recordBlock +
       `<p class="muted">大小：${escapeHtml(formatSize(input.size))}</p>` +
@@ -128,9 +163,16 @@ export function renderShareLandingPage(input: ShareLandingInput): string {
   .vt th,.vt td{border-bottom:1px solid #e5e6eb;border-right:1px solid #e5e6eb;padding:6px 8px;text-align:left;vertical-align:top;white-space:pre-wrap;word-break:break-all}
   .vt th{background:#f6f7f9;position:sticky;top:0}
   .vt th:last-child,.vt td:last-child{border-right:0}
+  .dash{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:10px 0}
+  .dash-card{border:1px solid #e5e6eb;border-radius:var(--radius-lg);padding:10px 12px}
+  .dash-card h3{font-size:13px;margin:0 0 6px;color:#646a73;font-weight:500}
+  .dash-value{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+  .dash-text{font-size:13px;white-space:pre-wrap;word-break:break-word;margin:0}
+  .dash-slices{list-style:none;margin:0;padding:0;font-size:13px;display:grid;gap:4px}
+  .dash-slices li{display:flex;justify-content:space-between;gap:8px}
 </style>
 </head>
-<body><main${input.viewTable ? ' class="wide"' : ''}>${body}</main></body>
+<body><main${input.viewTable || input.dashboard ? ' class="wide"' : ''}>${body}</main></body>
 </html>`
 }
 
