@@ -98,4 +98,25 @@ export function requestShowNormalDesktop(): boolean {
     return false
   }
 }
+
+export const WALLPAPER_DESKTOP_BAR_EVENT = 'ihui:wallpaper-desktop-bar'
+export const WALLPAPER_WALLBOARD_MODE_EVENT = 'ihui:wallpaper-wallboard-mode'
+export const WALLPAPER_RETURN_WALLBOARD_MESSAGE = 'ihui:wallpaper-return-wallboard'
+
+/**
+ * 正常桌面模式下的「返回监控大屏」按钮：页面用项目原生 Button 渲染，
+ * 点击通过 WebView2 宿主通道通知 WallWebViewer 收拢回桌面壁纸大屏。
+ */
+export function requestReturnToWallboard(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const bridge = (window as unknown as { chrome?: { webview?: WallpaperWebViewBridge } }).chrome
+      ?.webview
+    if (!bridge || typeof bridge.postMessage !== 'function') return false
+    bridge.postMessage(WALLPAPER_RETURN_WALLBOARD_MESSAGE)
+    return true
+  } catch {
+    return false
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

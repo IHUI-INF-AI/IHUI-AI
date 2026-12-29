@@ -107,6 +107,15 @@ describe('桌面壁纸模式壳层布局契约', () => {
     expect(page).toContain('value="desktop"')
     expect(page).toContain('data-monitor-tab="desktop"')
     expect(page).toContain('viewDesktop')
+    // 正常桌面模式下用项目原生 Button 渲染「返回监控大屏」胶囊，而不是宿主自绘控件
+    expect(lib).toContain("'ihui:wallpaper-return-wallboard'")
+    expect(lib).toContain("'ihui:wallpaper-desktop-bar'")
+    expect(lib).toContain("'ihui:wallpaper-wallboard-mode'")
+    expect(lib).toContain('requestReturnToWallboard')
+    expect(page).toContain('requestReturnToWallboard')
+    expect(page).toContain('desktopBar')
+    expect(page).toContain('returnWallboard')
+    expect(page).toContain('ArrowLeft')
     const host = readFileSync(
       join(repoRoot, 'scripts/desktop/wallboard-wallpaper/WallWebViewer.cs'),
       'utf8',
@@ -115,8 +124,9 @@ describe('桌面壁纸模式壳层布局契约', () => {
     expect(host).toContain('WebMessageReceived')
     expect(host).toContain('ShowDesktop')
     expect(host).toContain('_desktopMode')
-    expect(host).toContain('ShowReturnButton')
-    expect(host).toContain('返回监控大屏')
+    expect(host).toContain('ihui:wallpaper-return-wallboard')
+    expect(host).toContain('ihui:wallpaper-desktop-bar')
+    expect(host).toContain('ihui:wallpaper-wallboard-mode')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

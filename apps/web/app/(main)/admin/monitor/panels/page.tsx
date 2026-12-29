@@ -18,7 +18,7 @@
 import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
-import { ChevronsLeft, ChevronsRight, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ChevronsLeft, ChevronsRight, RefreshCw } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
@@ -33,7 +33,10 @@ import {
   markWallpaperMode,
   readSavedWallpaperView,
   requestShowNormalDesktop,
+  requestReturnToWallboard,
+  WALLPAPER_DESKTOP_BAR_EVENT,
   WALLPAPER_SWITCH_VIEW_EVENT,
+  WALLPAPER_WALLBOARD_MODE_EVENT,
   writeSavedWallpaperView,
 } from '@/lib/wallpaper-mode'
 import { requestSidebarCollapsed, writeSidebarCollapsed } from '@/lib/sidebar-preference'
@@ -162,8 +165,11 @@ function WallpaperModeBridge({ active }: { active: boolean }) {
 }
 
 export default function MonitorPanelsPage() {
+  const tReturnBar = useTranslations('admin.monitorPanels')
   const [view, setView] = React.useState<MonitorView>('panels')
   const [wallpaperMode, setWallpaperMode] = React.useState(false)
+  // 正常桌面模式：宿主把壁纸窗口收成顶部小条并派发事件，本页只渲染项目原生 Button 样式的「返回监控大屏」胶囊
+  const [desktopBar, setDesktopBar] = React.useState(false)
 
   React.useEffect(() => {
     const hadWallpaperAttr = document.documentElement.getAttribute('data-wallpaper') === '1'
@@ -216,6 +222,38 @@ export default function MonitorPanelsPage() {
     window.addEventListener(WALLPAPER_SWITCH_VIEW_EVENT, onSwitchView)
     return () => window.removeEventListener(WALLPAPER_SWITCH_VIEW_EVENT, onSwitchView)
   }, [wallpaperMode, switchView])
+
+  // 正常桌面模式：宿主把壁纸窗口收成顶部小条时派发事件，页面改用项目原生 Button 渲染「返回监控大屏」胶囊
+  React.useEffect(() => {
+    if (!wallpaperMode) return
+    const onDesktopBar = () => setDesktopBar(true)
+    const onWallboard = () => setDesktopBar(false)
+    window.addEventListener(WALLPAPER_DESKTOP_BAR_EVENT, onDesktopBar)
+    window.addEventListener(WALLPAPER_WALLBOARD_MODE_EVENT, onWallboard)
+    return () => {
+      window.removeEventListener(WALLPAPER_DESKTOP_BAR_EVENT, onDesktopBar)
+      window.removeEventListener(WALLPAPER_WALLBOARD_MODE_EVENT, onWallboard)
+    }
+  }, [wallpaperMode])
+
+  if (desktopBar) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-card">
+        <Button
+          variant="outline"
+          size="3xl"
+          type="button"
+          className="w-full gap-2 rounded-full border-line-container bg-card px-4 text-sm font-medium text-foreground"
+          onClick={() => {
+            requestReturnToWallboard()
+          }}
+        >
+          <ArrowLeft />
+          {tReturnBar('returnWallboard')}
+        </Button>
+      </div>
+    )
+  }
 
   const headerExtra = <MonitorViewSwitch hidePanels={wallpaperMode && view !== 'panels'} />
 
