@@ -654,6 +654,8 @@ def list_monitors() -> list[dict]:
 
 
 _LOOP_HEARTBEAT = {"armed": False, "last": 0.0}
+_LOOP_HEARTBEAT_TASK = None
+_ACTIVE_LOOP = None
 _LOOP_WATCHDOG_STARTED = False
 _LOOP_HEARTBEAT_INTERVAL_SEC = 0.5
 # 生产 09:47–10:56 部署构建/内存抖动期间，整机调度停顿曾多次超过 15 秒，旧阈值
@@ -806,6 +808,24 @@ def start_loop_watchdog() -> None:
                 continue
             if time.monotonic() - float(_LOOP_HEARTBEAT["last"]) <= _LOOP_WATCHDOG_STALL_SEC:
                 continue
+            # 2026-12-29 生产二次根因：心跳协程任务可能因未保留强引用/异常退出而停止续写，
+            # 此时主循环、推流、WS 都还活着，却会被看门狗误判「主循环卡死」强杀重启（code=75）。
+            # 先向事件循环投递一个探针回调：只要主循环还能调度就会立刻执行并刷新心跳，绝不误杀；
+            # 探针 2 秒内没执行才说明事件循环真的被同步调用堵死，再进入退出判定。
+            loop = _ACTIVE_LOOP
+            if loop is not None and not loop.is_closed():
+                probe_done = threading.Event()
+
+                def _probe(_done=probe_done):
+                    _LOOP_HEARTBEAT["last"] = time.monotonic()
+                    _done.set()
+
+                try:
+                    loop.call_soon_threadsafe(_probe)
+                except Exception:  # noqa: BLE001
+                    pass
+                if probe_done.wait(2.0):
+                    continue
             # 整机被构建/换页卡住时看门狗线程和事件循环会一起停顿；醒来后先给
             # 事件循环一个调度恢复窗口，若它确实只是被系统饿住，会在这里补上心跳。
             time.sleep(2.0)
@@ -2882,6 +2902,9 @@ async def serve_forever(
     if not endpoints:
         endpoints = [(tokens.api_base, "")]
 
+    global _ACTIVE_LOOP, _LOOP_HEARTBEAT_TASK
+    _ACTIVE_LOOP = asyncio.get_running_loop()
+
     async def loop_heartbeat() -> None:
         """2026-12-29 实修：心跳协程挂在整个 serve_forever 生命周期上。
 
@@ -2890,12 +2913,16 @@ async def serve_forever(
         被守护按心跳文件过期强杀。事件循环活着就必须持续续写，重连中也一样。
         """
         while True:
-            _LOOP_HEARTBEAT["last"] = time.monotonic()
-            _LOOP_HEARTBEAT["armed"] = True
-            touch_loop_heartbeat()
+            try:
+                _LOOP_HEARTBEAT["last"] = time.monotonic()
+                _LOOP_HEARTBEAT["armed"] = True
+                touch_loop_heartbeat()
+            except Exception as exc:  # noqa: BLE001 - 心跳任务本身绝不能静默退出
+                print(f"[host] 主循环心跳续写异常（继续保活）：{exc}", flush=True)
             await asyncio.sleep(_LOOP_HEARTBEAT_INTERVAL_SEC)
 
-    asyncio.create_task(loop_heartbeat(), name="ihui-loop-heartbeat")
+    # 保留强引用，避免 asyncio 只持弱引用导致心跳任务被回收后看门狗误杀
+    _LOOP_HEARTBEAT_TASK = asyncio.create_task(loop_heartbeat(), name="ihui-loop-heartbeat")
 
     attempt = 0
     index = 0
