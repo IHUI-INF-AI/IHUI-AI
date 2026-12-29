@@ -18,6 +18,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  StatusPill,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -168,11 +169,11 @@ export function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
                           {t('eval.runs.detail.item', { index: i + 1 })}
                         </span>
                         <div className="flex items-center gap-2">
-                          <span
-                            className={`inline-flex items-center rounded-md px-2 py-0.5 text-size-badge font-medium ${scoreCls(result.score)}`}
+                          <StatusPill
+                            className={`     text-size-badge  ${scoreCls(result.score)}`}
                           >
                             {(result.score * 100).toFixed(0)}%
-                          </span>
+                          </StatusPill>
                           <span className="text-size-badge text-muted-foreground">
                             {durationFmt(result.duration_ms)}
                           </span>

@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, BookOpen, Users, Star } from 'lucide-react'
 import { eduApi } from '@/lib/edu'
-import { Loading, Card, CardContent, Button } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Avatar } from '@/components/data/Avatar'
 import { PageShell } from '@/components/common'
@@ -126,16 +126,16 @@ export default function EduTeacherDetailPage() {
             <AdminPageTitle>{data.nickname}</AdminPageTitle>
             <p className="page-subtitle">{contactLine || t('noContact')}</p>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-label text-muted-foreground">
-              <span
+              <StatusPill
                 className={cn(
-                  'rounded-md px-2 py-0.5',
+                  '  ',
                   data.status === 1
                     ? 'bg-emerald-500/10 text-emerald-600'
                     : 'bg-muted text-muted-foreground',
                 )}
               >
                 {teacherT(data.status === 1 ? 'statusActive' : 'statusInactive')}
-              </span>
+              </StatusPill>
               <span>{t('joinedAt', { date: formatDateOnly(data.createdAt) })}</span>
             </p>
             {data.bio && <p className="page-subtitle">{data.bio}</p>}

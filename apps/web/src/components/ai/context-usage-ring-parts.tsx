@@ -16,6 +16,7 @@ import {
   type AttributionMessage,
 } from '@ihui/shared/utils/context-attribution'
 import type { SegmentLabelKey } from '@ihui/types'
+import { StatusPill } from '@ihui/ui-react'
 
 // ============================================================================
 // 圆环尺寸常量
@@ -306,11 +307,11 @@ export function PanelRing({ ratio, usedTokens, maxTokens }: PanelRingProps) {
           trackOpacityClass="opacity-15"
         />
       </div>
-      <span
-        className={cn('rounded-md px-2 py-0.5 text-size-badge font-medium', style.bg, style.text)}
+      <StatusPill
+        className={cn('   text-size-badge ', style.bg, style.text)}
       >
         {t(style.label)}
-      </span>
+      </StatusPill>
       <div className="text-center text-label text-muted-foreground">
         <span className="tabular-nums text-foreground">{formatTokenCount(usedTokens)}</span>
         <span className="mx-1">/</span>
