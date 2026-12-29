@@ -92,6 +92,18 @@ export function clearDesktopRecoveryCredential(): Promise<void> {
   return writeRecoveryToken(null)
 }
 
+/**
+ * 读取跨重装恢复凭据(**不受会话提示 Cookie 在场与否影响**)。
+ *
+ * 用法:远端同源窗口正常只走 httpOnly Cookie;当 Cookie 已被服务端判死/清掉、
+ * 而页面里仍留有会话提示 Cookie 时,必须能显式取回这份恢复凭据再试一次 body 刷新,
+ * 否则一次死 Cookie 的 401 会把仍然有效的恢复凭据一起判死(用户重装后仍被登出)。
+ */
+export async function getDesktopRecoveryCredential(): Promise<string | null> {
+  if (!shouldUseRecoveryCredential()) return null
+  return readRecoveryToken()
+}
+
 /** 测试用:重置「旧壳无此命令」的进程内缓存。 */
 export function __resetRecoveryIpcAvailabilityForTest(): void {
   recoveryIpcUnavailable = false

@@ -29,10 +29,13 @@ const mocks = vi.hoisted(() => ({
   // 需要可控的读/写两侧才能真验"值变了就不动",故把 vault 整体替身。
   vaultGet: vi.fn(async (): Promise<string | null> => null),
   vaultSet: vi.fn(async (_token: string | null): Promise<void> => {}),
+  recoveryGet: vi.fn(async (): Promise<string | null> => null),
+  setToken: vi.fn(),
 }))
 
 vi.mock('@/lib/desktop-token-vault', () => ({
   getDesktopRefreshToken: mocks.vaultGet,
+  getDesktopRecoveryCredential: mocks.recoveryGet,
   setDesktopRefreshToken: mocks.vaultSet,
   clearDesktopRecoveryCredential: vi.fn(async () => {}),
 }))
@@ -78,7 +81,7 @@ vi.mock('@/stores/login-dialog', () => ({
 }))
 
 vi.mock('@/stores/auth', () => ({
-  useAuthStore: { getState: () => ({ token: null }) },
+  useAuthStore: { getState: () => ({ token: null, setToken: mocks.setToken }) },
 }))
 
 // 固定 currentPath,验证 open('login', currentPath) 参数传递
@@ -230,6 +233,9 @@ describe('refreshAccessToken 失败分型(2026-10-09 根治「自动登录总被
     mocks.vaultGet.mockResolvedValue(null)
     mocks.vaultSet.mockReset()
     mocks.vaultSet.mockResolvedValue(undefined)
+    mocks.recoveryGet.mockReset()
+    mocks.recoveryGet.mockResolvedValue(null)
+    mocks.setToken.mockReset()
   })
 
   it('500 → 抛 TransientRefreshError,落账 transient', async () => {
@@ -289,6 +295,36 @@ describe('refreshAccessToken 失败分型(2026-10-09 根治「自动登录总被
 
     await expect(refresh()).rejects.toBeInstanceOf(TransientRefreshError)
     expect(mocks.vaultSet).not.toHaveBeenCalled()
+  })
+
+  it('Cookie 模式 401 后从恢复凭据回退成功 → 接回会话并写回新凭据', async () => {
+    mocks.fetchApiShared
+      .mockResolvedValueOnce({ success: false, status: 401 })
+      .mockResolvedValueOnce({
+        success: true,
+        status: 200,
+        data: { accessToken: 'at-new', refreshToken: 'rt-new' },
+      })
+    mocks.recoveryGet.mockResolvedValue('rt-recovery')
+    const { refresh } = await loadRefresh()
+
+    await expect(refresh()).resolves.toBe('at-new')
+    expect(mocks.fetchApiShared).toHaveBeenCalledTimes(2)
+    expect(mocks.fetchApiShared.mock.calls[1]?.[1]?.body).toBe(
+      JSON.stringify({ refreshToken: 'rt-recovery' }),
+    )
+    expect(mocks.vaultSet).toHaveBeenCalledWith('rt-new')
+    expect(mocks.setToken).toHaveBeenCalledWith('at-new', 'rt-new')
+  })
+
+  it('Cookie 与恢复凭据都被 401 拒绝 → 只清掉那份恢复凭据', async () => {
+    mocks.fetchApiShared.mockResolvedValue({ success: false, status: 401 })
+    mocks.recoveryGet.mockResolvedValue('rt-recovery')
+    const { refresh, getLastRefreshFailure } = await loadRefresh()
+
+    await expect(refresh()).resolves.toBeNull()
+    expect(getLastRefreshFailure()).toBe('rejected')
+    expect(mocks.vaultSet).toHaveBeenCalledWith(null)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
