@@ -18,7 +18,6 @@ function fakeTask(over: Partial<RepairTaskRecord> = {}): RepairTaskRecord {
     key: 'issue:1',
     source: 'issue',
     repo: 'o/r',
-    async hydrate() {},
     title: 't',
     goal: 'g',
     url: null,

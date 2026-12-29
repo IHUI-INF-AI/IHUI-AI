@@ -28,7 +28,6 @@ function fakeService(): AutomationRepairService {
     key: 'issue:42',
     source: 'issue',
     repo: 'o/r',
-    async hydrate() {},
     title: 't',
     goal: 'g',
     url: null,
