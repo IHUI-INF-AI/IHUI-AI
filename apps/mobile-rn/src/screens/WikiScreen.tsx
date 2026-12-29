@@ -10,14 +10,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import {
   createWikiPage,
   createWikiSpace,
@@ -41,6 +34,10 @@ import {
   type WikiTreeNode,
   type WikiTrashItem,
 } from '@ihui/api-client/endpoints/wiki'
+import { ICON_SIZES, rnType } from '@ihui/design-tokens'
+import { TextField } from '@ihui/rn-app'
+import { Loading, Tappable } from '@ihui/ui-native'
+import { useTheme } from '../context/ThemeContext'
 import NavBar from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { appAlert } from '../components/BottomPops'
@@ -57,6 +54,7 @@ function flattenTree(nodes: WikiTreeNode[], depth = 0): Array<{ node: WikiTreeNo
 
 export function WikiScreen() {
   const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
   const [spaces, setSpaces] = useState<WikiSpaceDTO[]>([])
   const [spaceId, setSpaceId] = useState<string | null>(null)
   const [tree, setTree] = useState<WikiTreeNode[]>([])
@@ -325,20 +323,20 @@ export function WikiScreen() {
         {error ? <Text className="text-sm text-red-500">{error}</Text> : null}
 
         <View className="flex-row gap-2">
-          <TextInput
-            className="flex-1 rounded-md border border-border px-3 py-2 text-sm text-foreground"
+          <TextField
+            className="flex-1"
             value={newSpaceName}
             onChangeText={setNewSpaceName}
             placeholder="新建知识库名称"
-            placeholderTextColor="#999"
+            colorScheme={resolvedTheme}
           />
-          <Pressable
+          <Tappable
             className="rounded-md bg-primary px-3 py-2"
             onPress={() => void handleCreateSpace()}
             disabled={saving}
           >
             <Text className="text-sm text-primary-foreground">新建</Text>
-          </Pressable>
+          </Tappable>
         </View>
 
         <View className="flex-row gap-2">
@@ -349,7 +347,7 @@ export function WikiScreen() {
               ['project', '项目文档模板'],
             ] as const
           ).map(([key, label]) => (
-            <Pressable
+            <Tappable
               key={key}
               className={`rounded-md px-2 py-1 ${
                 newSpaceTemplate === key ? 'bg-primary/10' : 'bg-muted/40'
@@ -357,14 +355,14 @@ export function WikiScreen() {
               onPress={() => setNewSpaceTemplate(key)}
             >
               <Text className="text-xs text-foreground">{label}</Text>
-            </Pressable>
+            </Tappable>
           ))}
         </View>
 
-        {loading && spaces.length === 0 ? <ActivityIndicator /> : null}
+        {loading && spaces.length === 0 ? <Loading size={ICON_SIZES.xl} /> : null}
 
         {spaces.map((space) => (
-          <Pressable
+          <Tappable
             key={space.id}
             className={`rounded-md px-3 py-2 ${
               spaceId === space.id ? 'bg-primary/10' : 'bg-muted/40'
@@ -372,7 +370,7 @@ export function WikiScreen() {
             onPress={() => setSpaceId(space.id)}
           >
             <Text className="text-sm text-foreground">{space.name}</Text>
-          </Pressable>
+          </Tappable>
         ))}
         {!loading && spaces.length === 0 ? (
           <Text className="text-sm text-muted-foreground">还没有知识库，先新建一个吧</Text>
@@ -381,24 +379,24 @@ export function WikiScreen() {
         {spaceId ? (
           <>
             <View className="flex-row gap-2">
-              <TextInput
-                className="flex-1 rounded-md border border-border px-3 py-2 text-sm text-foreground"
+              <TextField
+                className="flex-1"
                 value={newPageTitle}
                 onChangeText={setNewPageTitle}
                 placeholder={page ? '新建子页面标题' : '新建页面标题'}
-                placeholderTextColor="#999"
+                colorScheme={resolvedTheme}
               />
-              <Pressable
+              <Tappable
                 className="rounded-md bg-primary px-3 py-2"
                 onPress={() => void handleCreatePage()}
                 disabled={saving}
               >
                 <Text className="text-sm text-primary-foreground">新建</Text>
-              </Pressable>
+              </Tappable>
             </View>
 
             {flattenTree(tree).map(({ node, depth }) => (
-              <Pressable
+              <Tappable
                 key={node.id}
                 className={`rounded-md py-2 pr-2 ${
                   page?.id === node.id ? 'bg-primary/10' : 'bg-muted/30'
@@ -409,7 +407,7 @@ export function WikiScreen() {
                 <Text className="text-sm text-foreground" numberOfLines={1}>
                   {node.title}
                 </Text>
-              </Pressable>
+              </Tappable>
             ))}
             {tree.length === 0 ? (
               <Text className="text-sm text-muted-foreground">这个知识库还没有页面</Text>
@@ -417,40 +415,40 @@ export function WikiScreen() {
 
             {page ? (
               <View className="gap-2 rounded-md border border-border p-3">
-                <TextInput
-                  className="rounded-md border border-border px-3 py-2 text-base font-semibold text-foreground"
+                <TextField
+                  style={{ fontSize: rnType.title.size, lineHeight: rnType.title.lineHeight, fontWeight: '600' }}
                   value={title}
                   onChangeText={setTitle}
                   placeholder="页面标题"
-                  placeholderTextColor="#999"
+                  colorScheme={resolvedTheme}
                 />
-                <TextInput
-                  className="min-h-40 rounded-md border border-border px-3 py-2 text-sm text-foreground"
+                <TextField
+                  style={{ minHeight: 160 }}
                   value={content}
                   onChangeText={setContent}
                   placeholder="在这里写正文…"
-                  placeholderTextColor="#999"
+                  colorScheme={resolvedTheme}
                   multiline
                   textAlignVertical="top"
                 />
                 <View className="flex-row gap-2">
-                  <Pressable className="rounded-md bg-muted px-3 py-2" onPress={() => void handleReorder(-1)}>
+                  <Tappable className="rounded-md bg-muted px-3 py-2" onPress={() => void handleReorder(-1)}>
                     <Text className="text-sm text-foreground">上移</Text>
-                  </Pressable>
-                  <Pressable className="rounded-md bg-muted px-3 py-2" onPress={() => void handleReorder(1)}>
+                  </Tappable>
+                  <Tappable className="rounded-md bg-muted px-3 py-2" onPress={() => void handleReorder(1)}>
                     <Text className="text-sm text-foreground">下移</Text>
-                  </Pressable>
+                  </Tappable>
                   {page.parentId ? (
-                    <Pressable
+                    <Tappable
                       className="rounded-md bg-muted px-3 py-2"
                       onPress={() => void handleMoveToRoot()}
                     >
                       <Text className="text-sm text-foreground">移到根目录</Text>
-                    </Pressable>
+                    </Tappable>
                   ) : null}
                 </View>
                 <View className="flex-row gap-2">
-                  <Pressable
+                  <Tappable
                     className="rounded-md bg-primary px-3 py-2"
                     onPress={() => void handleSavePage()}
                     disabled={saving || !title.trim()}
@@ -458,23 +456,23 @@ export function WikiScreen() {
                     <Text className="text-sm text-primary-foreground">
                       {saving ? '保存中…' : '保存'}
                     </Text>
-                  </Pressable>
-                  <Pressable
+                  </Tappable>
+                  <Tappable
                     className="rounded-md px-3 py-2"
                     onPress={() => void handleDeletePage()}
                   >
                     <Text className="text-sm text-red-500">删除页面</Text>
-                  </Pressable>
+                  </Tappable>
                 </View>
                 <View className="mt-2 gap-2 border-t border-border pt-2">
-                  <Pressable
+                  <Tappable
                     className="rounded-md px-3 py-2"
                     onPress={() => void handleToggleVersions()}
                   >
                     <Text className="text-sm text-foreground">
                       {versions !== null ? '收起历史版本' : '历史版本'}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                   {versions !== null ? (
                     versions.length === 0 ? (
                       <Text className="text-sm text-muted-foreground">暂无历史版本</Text>
@@ -482,17 +480,17 @@ export function WikiScreen() {
                       versions.map((v) => (
                         <View key={v.id} className="gap-1 rounded-md bg-muted/30 px-3 py-2">
                           <View className="flex-row items-center justify-between">
-                            <Pressable
+                            <Tappable
                               className="flex-1"
                               onPress={() => void handlePreviewVersion(v.id)}
                             >
                               <Text className="text-sm text-foreground" numberOfLines={1}>
                                 {v.title} · {v.createdAt.slice(0, 16).replace('T', ' ')}
                               </Text>
-                            </Pressable>
-                            <Pressable onPress={() => void handleRestoreVersion(v.id)}>
+                            </Tappable>
+                            <Tappable onPress={() => void handleRestoreVersion(v.id)}>
                               <Text className="text-sm text-primary">回滚</Text>
-                            </Pressable>
+                            </Tappable>
                           </View>
                           {versionPreview?.id === v.id ? (
                             <Text className="text-xs text-muted-foreground">
@@ -512,14 +510,14 @@ export function WikiScreen() {
             )}
 
             <View className="flex-row gap-2">
-              <Pressable className="rounded-md px-3 py-2" onPress={() => void handleToggleTrash()}>
+              <Tappable className="rounded-md px-3 py-2" onPress={() => void handleToggleTrash()}>
                 <Text className="text-sm text-foreground">
                   {trash !== null ? '收起回收站' : '回收站'}
                 </Text>
-              </Pressable>
-              <Pressable className="rounded-md px-3 py-2" onPress={() => void handleDeleteSpace()}>
+              </Tappable>
+              <Tappable className="rounded-md px-3 py-2" onPress={() => void handleDeleteSpace()}>
                 <Text className="text-sm text-red-500">删除知识库</Text>
-              </Pressable>
+              </Tappable>
             </View>
 
             {trash !== null ? (
@@ -534,9 +532,9 @@ export function WikiScreen() {
                     <Text className="flex-1 text-sm text-foreground" numberOfLines={1}>
                       {item.title}
                     </Text>
-                    <Pressable onPress={() => void handleRestore(item.id)}>
+                    <Tappable onPress={() => void handleRestore(item.id)}>
                       <Text className="text-sm text-primary">恢复</Text>
-                    </Pressable>
+                    </Tappable>
                   </View>
                 ))
               )
