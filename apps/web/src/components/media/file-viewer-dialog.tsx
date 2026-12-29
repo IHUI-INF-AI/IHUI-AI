@@ -7,18 +7,19 @@
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
-import { Download, FileText, History, MessageSquare, Pencil, Printer, Sparkles } from 'lucide-react'
+import {
+  Download,
+  FileText,
+  History,
+  MessageSquare,
+  Pencil,
+  Printer,
+  Share2,
+  Sparkles,
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
-import {
-  Loading,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  ShareGlyph,
-} from '@ihui/ui-react'
+import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import {
@@ -61,6 +62,10 @@ const BitableEditPanel = dynamic(
 )
 const MindNoteEditPanel = dynamic(
   () => import('./mindnote-edit-panel').then((m) => m.MindNoteEditPanel),
+  { ssr: false },
+)
+const BoardEditPanel = dynamic(
+  () => import('./board-edit-panel').then((m) => m.BoardEditPanel),
   { ssr: false },
 )
 const MeetingMinutesPanel = dynamic(
@@ -307,20 +312,24 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     editableExt === 'pptx' ||
     editableExt === 'ibase' ||
     editableExt === 'imind' ||
+    editableExt === 'iboard' ||
     isSpreadsheetEditExt(editableExt)
   const isSpreadsheetEdit = isSpreadsheetEditExt(editableExt)
   const isPptxEdit = editableExt === 'pptx'
   const isBitableEdit = editableExt === 'ibase'
   const isMindNoteEdit = editableExt === 'imind'
-  const editLabel = isMindNoteEdit
-    ? '编辑思维笔记'
-    : isBitableEdit
-      ? t('editBitable')
-      : isSpreadsheetEdit
-        ? t('editSpreadsheet')
-        : isPptxEdit
-          ? t('editPresentation')
-          : t('editDocument')
+  const isBoardEdit = editableExt === 'iboard'
+  const editLabel = isBoardEdit
+    ? '编辑画板'
+    : isMindNoteEdit
+      ? '编辑思维笔记'
+        : isBitableEdit
+          ? t('editBitable')
+          : isSpreadsheetEdit
+            ? t('editSpreadsheet')
+            : isPptxEdit
+              ? t('editPresentation')
+              : t('editDocument')
 
   const openPrint = async () => {
     if (!blob || !target) return
@@ -570,7 +579,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         data-testid="file-viewer-share"
                         className="gap-1.5"
                       >
-                        <ShareGlyph className="h-4 w-4" aria-hidden />
+                        <Share2 className="h-4 w-4" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
                           {t('shareFile')}
                         </span>
@@ -682,6 +691,13 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
               />
             ) : isMindNoteEdit ? (
               <MindNoteEditPanel
+                file={blob}
+                name={target.name}
+                onClose={() => setPanel(null)}
+                onSaved={handleEditedSaved}
+              />
+            ) : isBoardEdit ? (
+              <BoardEditPanel
                 file={blob}
                 name={target.name}
                 onClose={() => setPanel(null)}
