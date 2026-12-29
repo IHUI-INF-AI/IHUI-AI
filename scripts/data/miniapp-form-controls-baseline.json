@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "note": "HEAD 面逐文件计数;零基线硬锁,所有规则必须为 0。更新:node scripts/check-miniapp-form-controls-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-29T19:49:24.350Z",
+  "note": "HEAD 面逐文件计数;覆盖 Input/Textarea/Picker 与 Switch/Checkbox/Radio 等全部表单控件,零基线硬锁,所有规则必须为 0。更新:node scripts/check-miniapp-form-controls-single-source.mjs --update-baseline",
+  "generatedAt": "2026-12-29T20:07:07.009Z",
   "fileCount": 933,
   "rules": [
     {
@@ -43,6 +43,16 @@
       "id": "M8",
       "label": "FormPicker 适配器未包装 Taro Picker",
       "fix": "FormPicker.tsx 必须从 @tarojs/components 导入 Picker,并渲染 <Picker {...props} />"
+    },
+    {
+      "id": "M9",
+      "label": "小程序端直接从 Taro 运行时导入开关/单选/复选等表单控件",
+      "fix": "开关/单选/复选统一从 @ihui/ui-native 引入共享组件;不要从 @tarojs/components 直接导入 Switch/Checkbox/Radio/Group/Slider/PickerView 等(仅 rn-compat/primitives.tsx 平台桥可适配 Taro Switch)"
+    },
+    {
+      "id": "M10",
+      "label": "小程序端开关/单选/复选等控件绕过 @ihui/ui-native 共享出口",
+      "fix": "Switch/Checkbox/Radio 必须从 '@ihui/ui-native' 导入渲染;禁止自建同名包装,禁止直接渲染 Taro CheckboxGroup/RadioGroup/Slider/PickerView 等未收口控件"
     }
   ],
   "totals": {
@@ -53,7 +63,9 @@
     "M5": 0,
     "M6": 0,
     "M7": 0,
-    "M8": 0
+    "M8": 0,
+    "M9": 0,
+    "M10": 0
   },
   "files": {
     "M1": {},
@@ -63,6 +75,8 @@
     "M5": {},
     "M6": {},
     "M7": {},
-    "M8": {}
+    "M8": {},
+    "M9": {},
+    "M10": {}
   }
 }

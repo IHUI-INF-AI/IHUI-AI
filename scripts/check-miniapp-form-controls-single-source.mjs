@@ -23,6 +23,10 @@
  *   M6 选择器 JSX 绕过 FormPicker 唯一出口(页面直接写 <Picker> 或从非 FormPicker 来源引入)
  *   M7 FocusField.tsx 未落到 @ihui/ui-native 共享 Input(FocusInput/FocusTextarea 需都渲染它)
  *   M8 FormPicker.tsx 未包装 Taro Picker(必须导入 Picker 并渲染它)
+ *   M9 直接从 @tarojs/components 运行时导入 Switch/Checkbox/Radio/Group/Slider/PickerView 等表单控件
+ *      (仅 rn-compat/primitives.tsx 这一最低层跨端原语桥允许做 Taro Switch 适配)
+ *   M10 开关/单选/复选等选择控件绕过 @ihui/ui-native 共享出口(JSX 未从 @ihui/ui-native 导入,
+ *       或自建同名包装/直接渲染 Taro CheckboxGroup/RadioGroup/Slider/PickerView 等)
  *
  * 零基线硬锁:基线落 scripts/data/miniapp-form-controls-baseline.json,所有规则必须全 0;
  * --update-baseline 遇到任何违规文件拒绝写入,禁止抬高基线合法化。零豁免。
@@ -97,7 +101,39 @@ export const RULES = [
     label: 'FormPicker 适配器未包装 Taro Picker',
     fix: 'FormPicker.tsx 必须从 @tarojs/components 导入 Picker,并渲染 <Picker {...props} />',
   },
+  {
+    id: 'M9',
+    label: '小程序端直接从 Taro 运行时导入开关/单选/复选等表单控件',
+    fix: '开关/单选/复选统一从 @ihui/ui-native 引入共享组件;不要从 @tarojs/components 直接导入 Switch/Checkbox/Radio/Group/Slider/PickerView 等(仅 rn-compat/primitives.tsx 平台桥可适配 Taro Switch)',
+  },
+  {
+    id: 'M10',
+    label: '小程序端开关/单选/复选等控件绕过 @ihui/ui-native 共享出口',
+    fix: "Switch/Checkbox/Radio 必须从 '@ihui/ui-native' 导入渲染;禁止自建同名包装,禁止直接渲染 Taro CheckboxGroup/RadioGroup/Slider/PickerView 等未收口控件",
+  },
 ]
+
+const TARO_OTHER_FORM_IMPORTS = new Set([
+  'Switch',
+  'Checkbox',
+  'CheckboxGroup',
+  'Radio',
+  'RadioGroup',
+  'Slider',
+  'PickerView',
+  'PickerViewColumn',
+  'Form',
+  'Label',
+])
+const SHARED_CHOICE_EXPORTS = new Set(['Switch', 'Checkbox', 'Radio'])
+const SHARED_CHOICE_TAGS = new Set(['Switch', 'Checkbox', 'Radio'])
+const UNWRAPPED_TARO_CHOICE_TAGS = new Set([
+  'CheckboxGroup',
+  'RadioGroup',
+  'Slider',
+  'PickerView',
+  'PickerViewColumn',
+])
 
 /** 小程序扫描面:apps/miniapp-taro/src 下生产 .ts/.tsx(排除测试)。 */
 export function isMiniappFormScanFile(file) {
@@ -275,6 +311,48 @@ export function countMiniappForm(file, text) {
     if (!ok) out.M8 = 1
   }
 
+  // M9 Taro 其余表单控件运行时导入:只允许 rn-compat/primitives.tsx 最低层平台原语桥适配 Switch
+  if (!isRnCompatPrimitives && taroRuntime.some((i) => TARO_OTHER_FORM_IMPORTS.has(i.imported))) {
+    out.M9 = 1
+  }
+  for (const i of taroRuntime) {
+    if (isRnCompatPrimitives || i.imported !== '*') continue
+    const ns = i.local.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    if (
+      new RegExp(
+        `(?:<${ns}\\.(?:Switch|Checkbox|CheckboxGroup|Radio|RadioGroup|Slider|PickerView|PickerViewColumn)(?=[\\s/>])|\\b${ns}\\.(?:Switch|Checkbox|CheckboxGroup|Radio|RadioGroup|Slider|PickerView|PickerViewColumn)\\b)`,
+      ).test(body)
+    ) {
+      out.M9 = 1
+    }
+  }
+
+  // M10 开关/单选/复选等控件 JSX 必须来自 @ihui/ui-native 共享出口(允许别名);平台原语桥除外
+  const allowedChoiceTags = new Set(
+    imports
+      .filter((i) => i.source === '@ihui/ui-native' && SHARED_CHOICE_EXPORTS.has(i.imported))
+      .map((i) => i.local),
+  )
+  if (!isRnCompatPrimitives) {
+    for (const tag of jsxTagNames(body)) {
+      if (SHARED_CHOICE_TAGS.has(tag) && !allowedChoiceTags.has(tag)) out.M10 = 1
+      if (UNWRAPPED_TARO_CHOICE_TAGS.has(tag)) out.M10 = 1
+    }
+    if (
+      /<[A-Za-z_$][\w$]*\.(?:Switch|Checkbox|CheckboxGroup|Radio|RadioGroup|Slider|PickerView|PickerViewColumn)(?=[\s/>])/.test(
+        body,
+      )
+    ) {
+      out.M10 = 1
+    }
+    if (
+      /\bexport\s+function\s+(?:Switch|Checkbox|Radio)\b/.test(body) ||
+      /\bexport\s+const\s+(?:Switch|Checkbox|Radio)\s*=\s*(?:React\.)?(?:forwardRef|memo|memo\(|\()/.test(body)
+    ) {
+      out.M10 = 1
+    }
+  }
+
   return out
 }
 
@@ -445,6 +523,66 @@ export function FormPicker(props: any) { return <Picker {...props} /> }
       'M3',
       "import { Input, Textarea } from '@tarojs/components'\nexport const P = () => <Input />",
       RN_COMPAT_PRIMITIVES_FILE,
+      0,
+    ],
+    [
+      'M9',
+      "import { Switch } from '@tarojs/components'\nexport const P = () => <Switch checked />",
+      'apps/miniapp-taro/src/components/Probe.tsx',
+      1,
+    ],
+    [
+      'M9',
+      "import { CheckboxGroup } from '@tarojs/components'\nexport const P = () => <CheckboxGroup />",
+      'apps/miniapp-taro/src/components/Probe.tsx',
+      1,
+    ],
+    [
+      'M9',
+      "import { Switch as TaroSwitch } from '@tarojs/components'\nexport function Switch(p: any) { return <TaroSwitch checked={p.value === true} /> }",
+      RN_COMPAT_PRIMITIVES_FILE,
+      0,
+    ],
+    [
+      'M10',
+      "import { Switch } from '@ihui/ui-native'\nexport const P = () => <Switch value={true} />",
+      'apps/miniapp-taro/src/components/Probe.tsx',
+      0,
+    ],
+    [
+      'M10',
+      "import { Switch as SharedSwitch } from '@ihui/ui-native'\nexport const P = () => <SharedSwitch value={true} />",
+      'apps/miniapp-taro/src/components/Probe.tsx',
+      0,
+    ],
+    [
+      'M10',
+      "import { Switch } from './fake'\nexport const P = () => <Switch value={true} />",
+      'apps/miniapp-taro/src/components/Probe.tsx',
+      1,
+    ],
+    [
+      'M10',
+      "export const P = () => <Checkbox />",
+      'apps/miniapp-taro/src/components/Probe.tsx',
+      1,
+    ],
+    [
+      'M10',
+      "export const P = () => <RadioGroup />",
+      'apps/miniapp-taro/src/components/Probe.tsx',
+      1,
+    ],
+    [
+      'M10',
+      "export function Switch(p: any) { return null }",
+      'apps/miniapp-taro/src/components/DuplicateChoice.tsx',
+      1,
+    ],
+    [
+      'M10',
+      "export const Radio = makeIcon('Radio', src('Radio'))",
+      'apps/miniapp-taro/src/rn-compat/icons-generated.tsx',
       0,
     ],
     ['M1', '<input />', 'apps/miniapp-taro/src/pages/demo/x.test.tsx', 0],

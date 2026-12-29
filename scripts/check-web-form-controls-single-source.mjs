@@ -15,15 +15,20 @@
  *   出口族补全之后设闸,迁一批不会同时长出两批。
  *
  * 判据(三条,都是「同一件事应当只有一个出口」):
- *   F1 裸 <textarea>  → 走 apps/web/src/components/form/Textarea.tsx
- *   F2 裸 <select>    → 走 apps/web/src/components/form/Select.tsx
+ *   F1 裸 <textarea>  → 走 @ihui/ui-react 的 Textarea(与 RN 同源 input-spec);复合表单用 @/components/form 的 Textarea
+ *   F2 裸 <select>    → 走 @ihui/ui-react 的 NativeSelect / Select 家族或 @/components/form 的 Select
  *   F3 裸 <input>     → 走 @ihui/ui-react 的 Input(与 RN 同源 input-spec)
+ *
+ * 覆盖全 Web 生态:apps/web、apps/extension、packages/ui-react 共享 Web 基座。
+ * 共享基座三枚原生元素只允许留在自己的唯一基座文件:
+ *   packages/ui-react/src/components/{input,textarea,native-select}.tsx
+ * 其它共享组件(搜索框/上传/数据表格分页等)与扩展端页面同样必须复用基座,不得再手搓。
  *
  * 零基线硬锁(2026-12-30 李总定案「彻底根治」):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/web-form-controls-baseline.json
  *   - F1/F2/F3 基线必须全 0;任何非 0 基线直接判未通过
  *   - --update-baseline 遇到任何违规文件拒绝写入,禁止靠抬高基线合法化
- *   - 零豁免:不再识别 form-exempt;Web 生产 .tsx 内不得出现原生 input/textarea/select
+ *   - 零豁免:不再识别 form-exempt;Web/扩展/共享 Web 基座生产 .tsx 内不得出现原生 input/textarea/select
  *   - 同一判据由 pre-commit、guardian 全量档、推送中继接收端三通道执行;推送接收端按 oldrev..newrev 复核
  *
  * 取材纪律(§0 规则 4):全量判 HEAD blob、--staged 判索引 blob、--worktree 仅人工;
@@ -51,26 +56,45 @@ const BASELINE_PATH = 'scripts/data/web-form-controls-baseline.json'
 export const RULES = [
   {
     id: 'F1',
-    label: 'Web 端裸 <textarea>(应走 Textarea 出口)',
+    label: 'Web/扩展/共享 Web 基座裸 <textarea>(应走 Textarea 出口)',
     fix: "基座原语:import { Textarea } from '@ihui/ui-react'(与 Input 同源 input-spec:透明底/轻阴影/field 描边);需要 label/error/字数计数复合时用 @/components/form 的 Textarea",
   },
   {
     id: 'F2',
-    label: 'Web 端裸 <select>(应走 Select 家族)',
+    label: 'Web/扩展/共享 Web 基座裸 <select>(应走 Select 家族)',
     fix: '原生 option/onChange 字段零改写迁移用 @ihui/ui-react 的 NativeSelect(与 Input/Textarea 同源);需要 label/error/搜索/多选/options 数据驱动用 @/components/form 的 Select;要自定义弹层且与同页 Radix 表单一致时用 @ihui/ui-react 的 Select/SelectTrigger/SelectContent 家族(onValueChange 协议不同,勿机械替换)',
   },
   {
     id: 'F3',
-    label: 'Web 端裸 <input>(应走共享 Input 出口)',
+    label: 'Web/扩展/共享 Web 基座裸 <input>(应走共享 Input 出口)',
     fix: '输入基座统一用 @ihui/ui-react 的 Input(与 RN 同源 input-spec),保留 type/value/onChange 等原生属性;需要 label/error 复合时用 @/components/form 的 Input',
   },
 ]
 
-/** 与 web-single-source-face 的扫描面完全一致:仅 apps/web/app 与 apps/web/src 下的生产 .tsx。 */
+/** Web 表单门在 apps/web 之外额外扫描扩展端与共享 Web 基座,防止基座内部或扩展端绕门。 */
+export const EXTRA_SCAN_ROOTS = ['apps/extension', 'packages/ui-react/src']
+
+/** 共享基座唯一原生元素出口:每个元素只允许留在自己的基座文件,其它文件不得出现。 */
+export const BASE_PRIMITIVE_FILES = {
+  F1: 'packages/ui-react/src/components/textarea.tsx',
+  F2: 'packages/ui-react/src/components/native-select.tsx',
+  F3: 'packages/ui-react/src/components/input.tsx',
+}
+
+/** 与 web-single-source-face 的扫描面完全一致:apps/web、扩展端与 packages/ui-react 共享基座的生产 .tsx。 */
 export function isWebFormScanFile(file) {
   const f = String(file).replace(/\\/g, '/')
   if (!/\.tsx$/.test(f)) return false
-  if (!(f.startsWith('apps/web/app/') || f.startsWith('apps/web/src/'))) return false
+  if (
+    !(
+      f.startsWith('apps/web/app/') ||
+      f.startsWith('apps/web/src/') ||
+      f.startsWith('apps/extension/') ||
+      f.startsWith('packages/ui-react/src/')
+    )
+  ) {
+    return false
+  }
   if (f.includes('/__tests__/') || f.includes('/tests/')) return false
   if (/\.(test|spec)\.tsx$/.test(f)) return false
   return true
@@ -78,14 +102,15 @@ export function isWebFormScanFile(file) {
 
 /**
  * 逐文件计数:同一规则在一个文件里命中多处只记 1 次。
- * 零豁免:不再识别 form-exempt,Web 生产代码一律不得手搓原生控件。
+ * 零豁免:不再识别 form-exempt;唯一允许保留原生标签的只有三枚共享基座文件各自的本元素。
  */
-export function countWebForm(text) {
+export function countWebForm(text, file = '') {
   const out = { F1: 0, F2: 0, F3: 0 }
   const body = hideComments(text)
-  if (/<textarea\b/.test(body)) out.F1 = 1
-  if (/<select\b/.test(body)) out.F2 = 1
-  if (/<input\b/.test(body)) out.F3 = 1
+  const f = String(file).replace(/\\/g, '/')
+  if (/<textarea\b/.test(body) && f !== BASE_PRIMITIVE_FILES.F1) out.F1 = 1
+  if (/<select\b/.test(body) && f !== BASE_PRIMITIVE_FILES.F2) out.F2 = 1
+  if (/<input\b/.test(body) && f !== BASE_PRIMITIVE_FILES.F3) out.F3 = 1
   return out
 }
 
@@ -95,7 +120,7 @@ function tally(texts) {
   let hitFiles = 0
   for (const [file, text] of Object.entries(texts)) {
     if (!isWebFormScanFile(file)) continue
-    const c = countWebForm(text)
+    const c = countWebForm(text, file)
     let any = false
     for (const r of RULES) {
       if (c[r.id] > 0) {
@@ -110,7 +135,7 @@ function tally(texts) {
 }
 
 function buildBaselineFromHead(root) {
-  const texts = loadFaceTexts(root, 'head')
+  const texts = loadFaceTexts(root, 'head', EXTRA_SCAN_ROOTS)
   const t = tally(texts)
   return {
     schema: 1,
@@ -141,6 +166,16 @@ function selfTest() {
     { text: '{/* 旧实现 <select> 已删 */}', id: 'F2', want: 0 },
     // F3 正例:裸 input
     { text: '<input type="text" onChange={() => {}} />', id: 'F3', want: 1 },
+    // F3 正例:共享 Web 基座非基座组件与扩展端同样不得绕过 Input
+    { text: '<input type="text" />', id: 'F3', want: 1, file: 'packages/ui-react/src/components/search-input.tsx' },
+    { text: '<input type="text" />', id: 'F3', want: 1, file: 'apps/extension/entrypoints/popup/App.tsx' },
+    // F3 唯一基座文件允许保留原生 input
+    { text: '<input type="text" />', id: 'F3', want: 0, file: 'packages/ui-react/src/components/input.tsx' },
+    // 基座文件只豁免本元素,错放其它元素仍判红
+    { text: '<select />', id: 'F2', want: 1, file: 'packages/ui-react/src/components/input.tsx' },
+    // F1/F2 唯一基座文件各自允许本元素
+    { text: '<textarea />', id: 'F1', want: 0, file: 'packages/ui-react/src/components/textarea.tsx' },
+    { text: '<select />', id: 'F2', want: 0, file: 'packages/ui-react/src/components/native-select.tsx' },
     // F3 反例:共享 Input 不算
     { text: '<Input type="text" />', id: 'F3', want: 0 },
     // 多规则同文件各记 1
@@ -171,7 +206,7 @@ function main() {
     const dirty = RULES.filter((r) => (b.totals[r.id] ?? 0) > 0)
     if (dirty.length > 0) {
       console.error(
-        '❌ 拒绝抬高基线:Web 端仍有手搓表单控件(' +
+        '❌ 拒绝抬高基线:Web/扩展/共享 Web 基座仍有手搓表单控件(' +
           dirty.map((r) => r.id + ' ' + b.totals[r.id]).join(' / ') +
           '),基线必须全 0;请先迁移为共享 Input / Textarea / Select。',
       )
@@ -194,7 +229,7 @@ function main() {
 
   let texts
   try {
-    texts = loadFaceTexts(root, face)
+    texts = loadFaceTexts(root, face, EXTRA_SCAN_ROOTS)
   } catch (e) {
     if (e instanceof Undetermined) {
       console.error(`[UNDETERMINED] 未判定:${e.message}`)

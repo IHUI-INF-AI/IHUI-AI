@@ -619,8 +619,9 @@ if (!process.env.HUSKY_SKIP_RN_HEADER_ACTIONS) {
   }
 }
 
-// 0e4. Web 端表单控件单源(2026-12-15 立;2026-12-30 零基线硬锁彻底根治)──────────────
-// Web 生产 .tsx 禁止裸 <input>/<textarea>/<select>;F1/F2/F3 基线必须全 0,零豁免,不允许 form-exempt 绕行。
+// 0e4. Web/扩展/共享 Web 基座表单控件单源(2026-12-15 立;2026-12-30 零基线硬锁彻底根治)──────────
+// apps/web、apps/extension 与 packages/ui-react 共享基座生产 .tsx 禁止裸 <input>/<textarea>/<select>;
+// 仅 input.tsx / textarea.tsx / native-select.tsx 三枚基座文件可各自保留本元素。F1/F2/F3 基线必须全 0,零豁免,不允许 form-exempt 绕行。
 // 判据单源 scripts/check-web-form-controls-single-source.mjs;推送接收端与 guardian 全量档同判据硬拦。
 if (!process.env.HUSKY_SKIP_WEB_FORM_CONTROLS) {
   try {
@@ -631,7 +632,7 @@ if (!process.env.HUSKY_SKIP_WEB_FORM_CONTROLS) {
     })
   } catch {
     console.error(
-      '❌ Pre-commit 表单控件单源守门失败:本次改动在 Web 端手搓了原生 input / textarea / select。' +
+      '❌ Pre-commit 表单控件单源守门失败:本次改动在 Web/扩展/共享 Web 基座手搓了原生 input / textarea / select。' +
         '输入基座统一用 @ihui/ui-react 的 Input / Textarea / NativeSelect(与 RN 同源);' +
         '需要 label/error/计数/多选复合能力用 @/components/form 的 Input / Textarea / Select;' +
         '零豁免、不允许 form-exempt 绕行;推送接收端会再次硬拦,紧急跳过变量也绕不过。',
@@ -659,25 +660,26 @@ if (!process.env.HUSKY_SKIP_DESKTOP_SHELL_CONTROLS) {
   }
 }
 
-  // 0e4a2. 小程序端表单控件单源(2026-12-30 立,李总定案「彻底根治」)──────────────────────
-  // 小程序输入只能走 components/FocusField(FocusInput/FocusTextarea → @ihui/ui-native Input),
-  // 选择器只能走 components/FormPicker;禁止直接 import @tarojs/components 的 Input/Textarea/Picker,
-  // 也禁止绕开适配器直接引共享 Input。零基线全 0,推送接收端与 guardian 同判据硬拦。
-  if (!process.env.HUSKY_SKIP_MINIAPP_FORM_CONTROLS) {
-    try {
-      execSync('node scripts/check-miniapp-form-controls-single-source.mjs --staged', {
-        stdio: 'inherit',
-        cwd: process.cwd(),
-        windowsHide: true,
-      })
-    } catch {
-      console.error(
-        '❌ Pre-commit 小程序表单控件单源守门失败:输入控件必须走 FocusField(FocusInput/FocusTextarea → 共享 Input),选择器必须走 FormPicker。' +
-          '禁止直接 import @tarojs/components 的 Input/Textarea/Picker,也禁止绕开 FocusField 直接引 @ihui/ui-native Input;推送接收端会再次硬拦。',
-      )
-      process.exit(1)
-    }
+// 0e4a2. 小程序端表单控件单源(2026-12-30 立,李总定案「彻底根治」)──────────────────────
+// 小程序输入只能走 components/FocusField(FocusInput/FocusTextarea → @ihui/ui-native Input),
+// 选择器只能走 components/FormPicker;开关/单选/复选只能走 @ihui/ui-native 共享 Switch/Radio/Checkbox;
+// 禁止直接 import @tarojs/components 的 Input/Textarea/Picker/Switch/Checkbox/Radio/Group/Slider/PickerView,
+// 也禁止绕开适配器直接引共享 Input。零基线全 0,推送接收端与 guardian 同判据硬拦。
+if (!process.env.HUSKY_SKIP_MINIAPP_FORM_CONTROLS) {
+  try {
+    execSync('node scripts/check-miniapp-form-controls-single-source.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 小程序表单控件单源守门失败:输入控件必须走 FocusField(FocusInput/FocusTextarea → 共享 Input),选择器必须走 FormPicker,开关/单选/复选必须走 @ihui/ui-native 共享组件。' +
+        '禁止直接 import @tarojs/components 的 Input/Textarea/Picker/Switch/Checkbox/Radio/Group/Slider/PickerView,也禁止绕开 FocusField 直接引 @ihui/ui-native Input;推送接收端会再次硬拦。',
+    )
+    process.exit(1)
   }
+}
 
 // 0e4b. 全项目搜索框单源(2026-12-18 立,李总定案「整个项目只允许有一个搜索框组件及样式」)
 // 立因:两套搜索框实现样式各异,另有页面手写 <input type="search">。收口后按端原生分工:

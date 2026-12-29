@@ -1,22 +1,22 @@
 {
   "schema": 1,
-  "note": "零基线硬锁:Web 生产 .tsx 禁止裸 input/textarea/select,F1/F2/F3 基线必须全为 0,禁止抬高基线。自检:node scripts/check-web-form-controls-single-source.mjs --self-test",
-  "generatedAt": "2026-12-29T18:37:36.488Z",
-  "fileCount": 3001,
+  "note": "HEAD 面逐文件计数;覆盖 apps/web、apps/extension 与 packages/ui-react 共享 Web 基座,只拦新增,存量全 0。更新:node scripts/check-web-form-controls-single-source.mjs --update-baseline",
+  "generatedAt": "2026-12-29T20:17:10.136Z",
+  "fileCount": 3190,
   "rules": [
     {
       "id": "F1",
-      "label": "Web 端裸 <textarea>(应走 Textarea 出口)",
+      "label": "Web/扩展/共享 Web 基座裸 <textarea>(应走 Textarea 出口)",
       "fix": "基座原语:import { Textarea } from '@ihui/ui-react'(与 Input 同源 input-spec:透明底/轻阴影/field 描边);需要 label/error/字数计数复合时用 @/components/form 的 Textarea"
     },
     {
       "id": "F2",
-      "label": "Web 端裸 <select>(应走 Select 家族)",
+      "label": "Web/扩展/共享 Web 基座裸 <select>(应走 Select 家族)",
       "fix": "原生 option/onChange 字段零改写迁移用 @ihui/ui-react 的 NativeSelect(与 Input/Textarea 同源);需要 label/error/搜索/多选/options 数据驱动用 @/components/form 的 Select;要自定义弹层且与同页 Radix 表单一致时用 @ihui/ui-react 的 Select/SelectTrigger/SelectContent 家族(onValueChange 协议不同,勿机械替换)"
     },
     {
       "id": "F3",
-      "label": "Web 端裸 <input>(应走共享 Input 出口)",
+      "label": "Web/扩展/共享 Web 基座裸 <input>(应走共享 Input 出口)",
       "fix": "输入基座统一用 @ihui/ui-react 的 Input(与 RN 同源 input-spec),保留 type/value/onChange 等原生属性;需要 label/error 复合时用 @/components/form 的 Input"
     }
   ],

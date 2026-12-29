@@ -523,6 +523,43 @@ test('Web 端新增裸 input/textarea/select → 推送接收端拦截；共享 
       ref: 'refs/heads/main',
     })
     assert.equal(r3.ok, true, r3.errors.join('\n'))
+
+    const badExtension = commitFiles(
+      repo,
+      {
+        'apps/extension/entrypoints/popup/App.tsx':
+          'export const Bad = () => <input type="search" />;\n',
+      },
+      'bad extension input',
+    )
+    const r4 = await checkPush({
+      cwd: repo.dir,
+      oldrev: clean,
+      newrev: badExtension,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r4.ok, false)
+    assert.match(r4.errors.join('\n'), /\[F3\]/)
+    assert.match(r4.errors.join('\n'), /apps\/extension\/entrypoints\/popup\/App\.tsx/)
+
+    const badShared = commitFiles(
+      repo,
+      {
+        'apps/extension/entrypoints/popup/App.tsx': 'export const Ok = () => null;\n',
+        'packages/ui-react/src/components/data-table.tsx':
+          'export const Bad = () => <select><option>a</option></select>;\n',
+      },
+      'bad shared component select',
+    )
+    const r5 = await checkPush({
+      cwd: repo.dir,
+      oldrev: badExtension,
+      newrev: badShared,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(r5.ok, false)
+    assert.match(r5.errors.join('\n'), /\[F2\]/)
+    assert.match(r5.errors.join('\n'), /packages\/ui-react\/src\/components\/data-table\.tsx/)
   } finally {
     await cleanup(repo.dir)
   }
@@ -694,6 +731,40 @@ test('小程序端新增直接 Taro Input 或绕过 FocusField → 推送接收�
     })
     assert.equal(r2.ok, true, r2.errors.join('\n'))
 
+    const badSwitch = commitFiles(
+      repo,
+      {
+        'apps/miniapp-taro/src/components/bad-form.tsx':
+          "import { Switch } from '@tarojs/components'\nexport const Bad = () => <Switch checked />;\n",
+      },
+      'add direct taro switch',
+    )
+    const rSwitch = await checkPush({
+      cwd: repo.dir,
+      oldrev: clean,
+      newrev: badSwitch,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rSwitch.ok, false)
+    assert.match(rSwitch.errors.join('\n'), /小程序端表单控件单源红线/)
+    assert.match(rSwitch.errors.join('\n'), /\[M9\]/)
+
+    const sharedSwitch = commitFiles(
+      repo,
+      {
+        'apps/miniapp-taro/src/components/bad-form.tsx':
+          "import { Switch } from '@ihui/ui-native'\nexport const Ok = () => <Switch value={true} />;\n",
+      },
+      'use shared switch',
+    )
+    const rSharedSwitch = await checkPush({
+      cwd: repo.dir,
+      oldrev: badSwitch,
+      newrev: sharedSwitch,
+      ref: 'refs/heads/main',
+    })
+    assert.equal(rSharedSwitch.ok, true, rSharedSwitch.errors.join('\n'))
+
     const deleted = commitFiles(
       repo,
       { 'apps/miniapp-taro/src/components/FocusField.tsx': null },
@@ -701,7 +772,7 @@ test('小程序端新增直接 Taro Input 或绕过 FocusField → 推送接收�
     )
     const r3 = await checkPush({
       cwd: repo.dir,
-      oldrev: clean,
+      oldrev: sharedSwitch,
       newrev: deleted,
       ref: 'refs/heads/main',
     })

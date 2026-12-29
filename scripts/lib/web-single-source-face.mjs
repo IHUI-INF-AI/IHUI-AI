@@ -21,20 +21,31 @@ import { repoRoot } from './repo-root.mjs'
 
 export { repoRoot }
 
-/** 两个单源门扫的是同一批 Web 源码。 */
+/** Web 单源门默认扫描面(空态/表单共用);表单门可额外扩展扩展端与共享 Web 基座。 */
 const SCAN_ROOTS = ['apps/web/app', 'apps/web/src']
 const CODE_RE = /\.tsx$/
+const faceRelPathsCache = new Map()
 
-const faceRelPaths = makeFaceRelPaths({
-  scanRoots: SCAN_ROOTS,
-  codeRe: CODE_RE,
-  isTestPath: (p) => p.includes('/__tests__/') || p.includes('/tests/'),
-})
+function faceRelPathsFor(extraScanRoots = []) {
+  const extras = [...new Set(extraScanRoots)]
+  const key = extras.join('|')
+  let fn = faceRelPathsCache.get(key)
+  if (!fn) {
+    fn = makeFaceRelPaths({
+      scanRoots: [...SCAN_ROOTS, ...extras],
+      codeRe: CODE_RE,
+      isTestPath: (p) => p.includes('/__tests__/') || p.includes('/tests/'),
+    })
+    faceRelPathsCache.set(key, fn)
+  }
+  return { fn, scanRoots: [...SCAN_ROOTS, ...extras] }
+}
 
-export function loadFaceTexts(root, face) {
-  const rels = faceRelPaths(root, face)
+export function loadFaceTexts(root, face, extraScanRoots = []) {
+  const { fn, scanRoots } = faceRelPathsFor(extraScanRoots)
+  const rels = fn(root, face)
   if (rels.length === 0) {
-    throw new Undetermined(`面 ${face} 在 ${SCAN_ROOTS.join(' / ')} 下枚举到 0 个 tsx`)
+    throw new Undetermined(`面 ${face} 在 ${scanRoots.join(' / ')} 下枚举到 0 个 tsx`)
   }
   const texts = {}
   let missing = 0

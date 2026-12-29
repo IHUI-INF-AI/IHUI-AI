@@ -1046,11 +1046,11 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
       stats.code++
       const newContent = status === 'D' ? null : await snap.readNew(file)
       if (status !== 'D' && newContent != null && isWebFormScanFile(file)) {
-        const formHits = countWebForm(newContent)
+        const formHits = countWebForm(newContent, file)
         for (const rule of WEB_FORM_RULES) {
           if (formHits[rule.id] > 0) {
             errors.push(
-              `Web 端表单控件单源红线 ${file} [${rule.id}] ${rule.label}:禁止手搓原生 input/textarea/select,改走 @ihui/ui-react 共享控件`,
+              `Web/扩展/共享 Web 基座表单控件单源红线 ${file} [${rule.id}] ${rule.label}:禁止手搓原生 input/textarea/select,改走 @ihui/ui-react 共享控件`,
             )
           }
         }

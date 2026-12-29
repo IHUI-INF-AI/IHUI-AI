@@ -34,6 +34,7 @@ import { guardEscKeyDown, mergeEscStackRef, useEscStackId } from '../lib/use-esc
 import { useWorkspacePortalContainer } from '../lib/workspace-portal'
 import { cn } from '../lib/utils'
 import { Button } from './button'
+import { Input } from './input'
 
 type LegacySearchInputSize = 'sm' | 'md' | 'lg'
 
@@ -348,7 +349,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
               <Search size={16} aria-hidden="true" className="text-muted-foreground shrink-0" />
             )}
 
-            <input
+            <Input
               {...rest}
               ref={bindInputRef}
               data-search-input="true"
@@ -366,7 +367,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
               placeholder={placeholder}
               maxLength={maxLength}
               disabled={disabled}
-              className="text-foreground placeholder:text-muted-foreground min-w-0 flex-1 border-0 bg-transparent p-0 text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="text-foreground placeholder:text-muted-foreground h-auto w-auto min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 px-0 py-0 text-sm shadow-none outline-none disabled:cursor-not-allowed disabled:opacity-50"
             />
 
             {showClear ? (
@@ -505,7 +506,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
                       />
                     )}
 
-                    <input
+                    <Input
                       {...rest}
                       ref={bindInputRef}
                       data-search-input="true"
@@ -523,7 +524,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
                       placeholder={placeholder}
                       maxLength={maxLength}
                       disabled={disabled}
-                      className="min-w-0 flex-1 border-0 bg-transparent p-0 text-size-title-lg leading-normal text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                      className="h-auto w-auto min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 px-0 py-0 text-size-title-lg leading-normal text-foreground shadow-none outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     />
 
                     {showClear ? (

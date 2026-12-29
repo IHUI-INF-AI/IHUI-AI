@@ -8,6 +8,7 @@ import * as React from 'react'
 import { UploadCloud, X, FileIcon, ImageIcon } from 'lucide-react'
 import { Loading } from './loading'
 import { Button } from './button'
+import { Input } from './input'
 import { cn } from '../lib/utils'
 import { TapTarget } from './tap-target'
 
@@ -556,7 +557,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
         </ul>
       )}
 
-      <input
+      <Input
         ref={inputRef}
         type="file"
         accept={accept}

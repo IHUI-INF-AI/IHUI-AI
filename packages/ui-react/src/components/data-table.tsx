@@ -23,6 +23,7 @@ import {
 import { ChevronLeft, ChevronRight, ChevronsUpDown, Inbox } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { Button } from './button'
+import { NativeSelect } from './native-select'
 import { SearchInput } from './search-input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table'
 
@@ -239,18 +240,18 @@ function DataTable<TData>({
           {pageSizeOptions.length > 0 && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <span>{labels.perPage}</span>
-              <select
+              <NativeSelect
                 value={currentPageSize}
                 onChange={(e) => handlePageSizeChange(Number(e.target.value))}
                 aria-label={labels.perPageCountAriaLabel}
-                className="h-8 rounded-md border border-line-container bg-transparent px-2 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                className="h-8 w-auto rounded-md border border-line-container bg-transparent px-2 text-sm shadow-elevation-sm transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               >
                 {pageSizeOptions.map((s) => (
                   <option key={s} value={s}>
                     {s}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               <span>{labels.rowsUnit}</span>
             </div>
           )}
