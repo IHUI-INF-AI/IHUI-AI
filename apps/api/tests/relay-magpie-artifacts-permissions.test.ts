@@ -491,6 +491,7 @@ describe('Magpie Artifacts permissions capability', () => {
     nav.geolocation.getCurrentPosition(
       () => {},
       (e: Record<string, unknown>) => (geoErr = e),
+      {},
     )
     expect(await reply({ geolocation: 'denied' })).toMatchObject({ names: ['geolocation'] })
     await new Promise((r) => setTimeout(r, 0))
@@ -498,6 +499,7 @@ describe('Magpie Artifacts permissions capability', () => {
     nav.geolocation.getCurrentPosition(
       () => {},
       () => {},
+      {},
     )
     expect(await reply({ geolocation: 'granted' })).toMatchObject({ names: ['geolocation'] })
     await new Promise((r) => setTimeout(r, 0))
@@ -508,7 +510,7 @@ describe('Magpie Artifacts permissions capability', () => {
     await expect(midi).resolves.toEqual({ midi: true })
     expect(midiCalls).toHaveLength(1)
 
-    const rec = new SpeechRecognition() as { start: () => void }
+    const rec = new (SpeechRecognition as unknown as new () => { start: () => void })()
     rec.start()
     expect(await reply({ speech: 'denied' })).toMatchObject({ names: ['speech'] })
     await new Promise((r) => setTimeout(r, 0))

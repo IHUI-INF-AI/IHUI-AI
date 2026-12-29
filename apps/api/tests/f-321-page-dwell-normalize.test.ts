@@ -98,7 +98,7 @@ describe('F-321 page-dwell 归一后合并/排序', () => {
     expect(urls).not.toContain('/topic-l')
     // 合并后按时长降序
     const secs = snap.rows.map((r) => r.avgDwellSec)
-    expect([...secs].sort((a, b) => b - a)).toEqual(secs)
+    expect([...secs].sort((a, b) => (b ?? 0) - (a ?? 0))).toEqual(secs)
   })
 
   it('取回阶段放大名额,避免按原始 label 截断挤掉真实高停留页', async () => {

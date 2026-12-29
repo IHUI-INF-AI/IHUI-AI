@@ -277,10 +277,11 @@ describe('Magpie Artifacts hot reload handoff', () => {
       scroll: { x: 12, y: 34 },
       focus: { path: '#name', start: 1, end: 3 },
     })
-    expect(snapCtx?.handoff).toBe(true)
-    expect(snapCtx?.timeoutMs).toBe(200)
+    const ctxSeen = snapCtx as Record<string, unknown> | null
+    expect(ctxSeen?.handoff).toBe(true)
+    expect(ctxSeen?.timeoutMs).toBe(200)
     expect(Object.isFrozen(snapCtx)).toBe(true)
-    expect(Object.isFrozen(snapCtx?.deadline)).toBe(true)
+    expect(Object.isFrozen(ctxSeen?.deadline)).toBe(true)
 
     ;(hot.accept as (fn: (u: Record<string, unknown>) => Promise<void>) => void)(async (u) => {
       ;(u.adopt as () => void)()
