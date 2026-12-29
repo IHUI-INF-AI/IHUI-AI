@@ -1,5 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * key 池失败 → 账号池回落的回归锁(2026-12-21):
  * 渠道 key 池有候选但全部失败(402 欠费/429/5xx/超时)时,不能再把同模型下健康的账号池挡死;
@@ -46,6 +48,32 @@ vi.mock('undici', () => ({
   },
 }))
 
+vi.mock('../src/services/relay-plugin-middleware.js', () => ({
+  isRelayPluginMiddlewareEnabled: vi.fn(() => false),
+  runRequestMiddleware: vi.fn(async (body: unknown) => body),
+  runProviderMiddleware: vi.fn(async (body: unknown) => ({
+    ok: true,
+    body,
+    headers: {},
+  })),
+  runAccountMiddleware: vi.fn(async (body: unknown) => ({
+    ok: true,
+    body,
+    headers: {},
+  })),
+  getActiveMiddlewarePlugins: vi.fn(async () => []),
+  MiddlewareRejectError: class extends Error {},
+}))
+vi.mock('../src/services/ai-paid-channel-policy.js', () => ({
+  loadPaidChannelPolicy: vi.fn(async () => ({})),
+  isPaidChannelCandidateAllowed: vi.fn(() => true),
+}))
+vi.mock('../src/services/relay-pi-provider-forward.js', () => ({
+  forwardToPiProvider: vi.fn(async () => null),
+}))
+vi.mock('../src/services/ai-paid-channel-consent-token.js', () => ({
+  verifyPaidChannelConsentToken: vi.fn(async () => ({ ok: true })),
+}))
 vi.mock('../src/services/relay-plugins-service.js', () => ({
   getEnabledPlugins: async () => [],
   applyUpstreamHeaderPlugins: (_plugins: unknown, headers: Record<string, string>) => headers,
@@ -116,11 +144,12 @@ describe('key 池失败后的账号池回落', () => {
     mockUndiciFetch.mockResolvedValue(makeResp(400))
 
     const res = await forwardToChannel(baseRequest())
-    expect(res).toEqual({
+    expect(res).toMatchObject({
       ok: false,
       reason: 'upstream 400 (client error)',
       lastHttpStatus: 400,
     })
+    expect(res?.lastHttpStatus).toBe(400)
     expect(mockForwardToAccountPool).not.toHaveBeenCalled()
   })
 
@@ -136,3 +165,4 @@ describe('key 池失败后的账号池回落', () => {
     expect(res).toMatchObject({ ok: false, lastHttpStatus: 402 })
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -50,6 +50,32 @@ vi.mock('undici', () => ({
   },
 }))
 
+vi.mock('../src/services/relay-plugin-middleware.js', () => ({
+  isRelayPluginMiddlewareEnabled: vi.fn(() => false),
+  runRequestMiddleware: vi.fn(async (body: unknown) => body),
+  runProviderMiddleware: vi.fn(async (body: unknown) => ({
+    ok: true,
+    body,
+    headers: {},
+  })),
+  runAccountMiddleware: vi.fn(async (body: unknown) => ({
+    ok: true,
+    body,
+    headers: {},
+  })),
+  getActiveMiddlewarePlugins: vi.fn(async () => []),
+  MiddlewareRejectError: class extends Error {},
+}))
+vi.mock('../src/services/ai-paid-channel-policy.js', () => ({
+  loadPaidChannelPolicy: vi.fn(async () => ({})),
+  isPaidChannelCandidateAllowed: vi.fn(() => true),
+}))
+vi.mock('../src/services/relay-pi-provider-forward.js', () => ({
+  forwardToPiProvider: vi.fn(async () => null),
+}))
+vi.mock('../src/services/ai-paid-channel-consent-token.js', () => ({
+  verifyPaidChannelConsentToken: vi.fn(async () => ({ ok: true })),
+}))
 vi.mock('../src/services/relay-plugins-service.js', () => ({
   getEnabledPlugins: async () => [],
   applyUpstreamHeaderPlugins: (_plugins: unknown, headers: Record<string, string>) => headers,
