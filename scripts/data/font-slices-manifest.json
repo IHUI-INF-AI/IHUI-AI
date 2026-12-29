@@ -1,0 +1,214 @@
+{
+  "generated_at": "2026-12-14T15:04:02.388442+00:00",
+  "slice_sizes": [
+    260,
+    330,
+    420,
+    540,
+    690,
+    880,
+    1120,
+    1430,
+    1820,
+    2320,
+    2960,
+    3800
+  ],
+  "faces": {
+    "Regular": {
+      "src": "HarmonyOS_SansSC_Regular.gb2312-l12.woff2",
+      "src_kb": 987,
+      "css_weight": "400",
+      "chars": 7846,
+      "slices": [
+        {
+          "index": 0,
+          "file": "HarmonyOS_SansSC_Regular-00.woff2",
+          "chars": 332,
+          "bytes": 19420
+        },
+        {
+          "index": 1,
+          "file": "HarmonyOS_SansSC_Regular-01.woff2",
+          "chars": 260,
+          "bytes": 31108
+        },
+        {
+          "index": 2,
+          "file": "HarmonyOS_SansSC_Regular-02.woff2",
+          "chars": 330,
+          "bytes": 42516
+        },
+        {
+          "index": 3,
+          "file": "HarmonyOS_SansSC_Regular-03.woff2",
+          "chars": 420,
+          "bytes": 58164
+        },
+        {
+          "index": 4,
+          "file": "HarmonyOS_SansSC_Regular-04.woff2",
+          "chars": 540,
+          "bytes": 76600
+        },
+        {
+          "index": 5,
+          "file": "HarmonyOS_SansSC_Regular-05.woff2",
+          "chars": 690,
+          "bytes": 103448
+        },
+        {
+          "index": 6,
+          "file": "HarmonyOS_SansSC_Regular-06.woff2",
+          "chars": 880,
+          "bytes": 100496
+        },
+        {
+          "index": 7,
+          "file": "HarmonyOS_SansSC_Regular-07.woff2",
+          "chars": 1120,
+          "bytes": 144092
+        },
+        {
+          "index": 8,
+          "file": "HarmonyOS_SansSC_Regular-08.woff2",
+          "chars": 1430,
+          "bytes": 217912
+        },
+        {
+          "index": 9,
+          "file": "HarmonyOS_SansSC_Regular-09.woff2",
+          "chars": 1844,
+          "bytes": 288472
+        }
+      ],
+      "total_kb": 1056
+    },
+    "Medium": {
+      "src": "HarmonyOS_SansSC_Medium.gb2312-l1.woff2",
+      "src_kb": 596,
+      "css_weight": "500",
+      "chars": 4966,
+      "slices": [
+        {
+          "index": 0,
+          "file": "HarmonyOS_SansSC_Medium-00.woff2",
+          "chars": 332,
+          "bytes": 20860
+        },
+        {
+          "index": 1,
+          "file": "HarmonyOS_SansSC_Medium-01.woff2",
+          "chars": 260,
+          "bytes": 30996
+        },
+        {
+          "index": 2,
+          "file": "HarmonyOS_SansSC_Medium-02.woff2",
+          "chars": 330,
+          "bytes": 42540
+        },
+        {
+          "index": 3,
+          "file": "HarmonyOS_SansSC_Medium-03.woff2",
+          "chars": 420,
+          "bytes": 58248
+        },
+        {
+          "index": 4,
+          "file": "HarmonyOS_SansSC_Medium-04.woff2",
+          "chars": 540,
+          "bytes": 76484
+        },
+        {
+          "index": 5,
+          "file": "HarmonyOS_SansSC_Medium-05.woff2",
+          "chars": 690,
+          "bytes": 103524
+        },
+        {
+          "index": 6,
+          "file": "HarmonyOS_SansSC_Medium-06.woff2",
+          "chars": 880,
+          "bytes": 99536
+        },
+        {
+          "index": 7,
+          "file": "HarmonyOS_SansSC_Medium-07.woff2",
+          "chars": 1120,
+          "bytes": 159616
+        },
+        {
+          "index": 8,
+          "file": "HarmonyOS_SansSC_Medium-08.woff2",
+          "chars": 394,
+          "bytes": 63704
+        }
+      ],
+      "total_kb": 640
+    },
+    "Bold": {
+      "src": "HarmonyOS_SansSC_Bold.gb2312-l1.woff2",
+      "src_kb": 599,
+      "css_weight": "600 800",
+      "chars": 4966,
+      "slices": [
+        {
+          "index": 0,
+          "file": "HarmonyOS_SansSC_Bold-00.woff2",
+          "chars": 332,
+          "bytes": 20900
+        },
+        {
+          "index": 1,
+          "file": "HarmonyOS_SansSC_Bold-01.woff2",
+          "chars": 260,
+          "bytes": 31008
+        },
+        {
+          "index": 2,
+          "file": "HarmonyOS_SansSC_Bold-02.woff2",
+          "chars": 330,
+          "bytes": 42416
+        },
+        {
+          "index": 3,
+          "file": "HarmonyOS_SansSC_Bold-03.woff2",
+          "chars": 420,
+          "bytes": 58224
+        },
+        {
+          "index": 4,
+          "file": "HarmonyOS_SansSC_Bold-04.woff2",
+          "chars": 540,
+          "bytes": 76828
+        },
+        {
+          "index": 5,
+          "file": "HarmonyOS_SansSC_Bold-05.woff2",
+          "chars": 690,
+          "bytes": 103624
+        },
+        {
+          "index": 6,
+          "file": "HarmonyOS_SansSC_Bold-06.woff2",
+          "chars": 880,
+          "bytes": 99812
+        },
+        {
+          "index": 7,
+          "file": "HarmonyOS_SansSC_Bold-07.woff2",
+          "chars": 1120,
+          "bytes": 160348
+        },
+        {
+          "index": 8,
+          "file": "HarmonyOS_SansSC_Bold-08.woff2",
+          "chars": 394,
+          "bytes": 63788
+        }
+      ],
+      "total_kb": 641
+    }
+  }
+}

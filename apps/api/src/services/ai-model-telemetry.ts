@@ -1,0 +1,132 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { toSafeCount } from '../utils/safe-count.js';
+
+const MINUTE_MS = 60_000
+
+/** 少于 20 次/小时的样本不足以评质量,避免"1 次成功=100 分"式的假精度。 */
+const RUNTIME_GRADE_MIN_SAMPLE = 20
+
+type RuntimeGradeTier = 'excellent' | 'good' | 'fair' | 'poor' | 'insufficient'
+
+/**
+ * 运行质量分级(2026-11-26 立)。
+ *
+ * 只用两个能解释质量的维度,**不把 QPS/聚合 TPS 当质量**——它们是负载,不是好坏:
+ * - 错误率(可靠性):≤0.5% 100 分(99.5% 可用性,常见 SLO 起点),≤1% 90,≤2% 78,
+ *   ≤5% 60,≤10% 30,>10% 0;
+ * - 端到端 P95(尾延迟):≤3s 100,≤8s 88,≤15s 70,≤30s 40,>30s 10。
+ * 综合分取两项中的**较低分**(短板决定等级),避免"错误率很差但延迟很快"被平均成良好。
+ * 端到端延迟含生成耗时,长输出模型要结合 Token 量解读;这是展示口径,不替代 TTFT。
+ */
+export interface RuntimeGrade {
+  tier: RuntimeGradeTier
+  /** 综合分 0-100;样本不足/无延迟样本时为 null(未判定)。 */
+  score: number | null
+  /** 参与判定的 60 分钟调用数。 */
+  sample: number
+}
+
+interface TelemetrySeriesPoint {
+  /** 分钟桶起点(epoch ms,UTC 绝对时间;显示时区由调用方决定)。 */
+  t: number
+  calls: number
+  tokens: number
+}
+
+export interface ConfigTelemetry {
+  calls: number
+  tokens: number
+  calls5m: number
+  tokens5m: number
+  errors: number
+  p95LatencyMs: number | null
+  lastCallAt: string | null
+  grade: RuntimeGrade
+}
+
+/** 窗口起点 = 分钟对齐的 now 往前 (minutes - 1) 分钟,保证恰好 minutes 个桶。 */
+export function alignWindowStart(nowMs: number, minutes: number): number {
+  return Math.floor(nowMs / MINUTE_MS) * MINUTE_MS - (minutes - 1) * MINUTE_MS
+}
+
+/** 把 SQL 的分钟桶铺成连续序列:缺桶补 0,越界桶丢弃(不把窗口外读数画进来)。 */
+export function fillMinuteSeries(
+  rows: Array<{ bucket: number; calls: number; tokens: number }>,
+  nowMs: number,
+  minutes: number,
+): TelemetrySeriesPoint[] {
+  const start = alignWindowStart(nowMs, minutes)
+  const points: TelemetrySeriesPoint[] = Array.from({ length: minutes }, (_, i) => ({
+    t: start + i * MINUTE_MS,
+    calls: 0,
+    tokens: 0,
+  }))
+  for (const row of rows) {
+    const bucketMs = toSafeCount(row.bucket) * 1000
+    const idx = Math.round((bucketMs - start) / MINUTE_MS)
+    if (idx < 0 || idx >= points.length) continue
+    const point = points[idx]!
+    point.calls += toSafeCount(row.calls)
+    point.tokens += toSafeCount(row.tokens)
+  }
+  return points
+}
+
+/** 速率统一两位小数;窗口非法时回 0(调用方不会传 0)。 */
+export function perSecond(amount: number, minutes: number): number {
+  const seconds = minutes * 60
+  if (seconds <= 0) return 0
+  return Number((toSafeCount(amount) / seconds).toFixed(2))
+}
+
+/** 占比统一四位小数(前端按百分比展示);分母为 0 时回 null(未判定,不是 0%)。 */
+export function ratio(part: number, whole: number): number | null {
+  if (whole <= 0) return null
+  return Number((toSafeCount(part) / toSafeCount(whole)).toFixed(4))
+}
+
+/** 错误率分项:阈值来自常见 99.5%/99%/98%/95% 可用性档位,不是"感觉"。 */
+function scoreErrorRate(rate: number | null): number | null {
+  if (rate === null) return null
+  if (rate <= 0.005) return 100
+  if (rate <= 0.01) return 90
+  if (rate <= 0.02) return 78
+  if (rate <= 0.05) return 60
+  if (rate <= 0.1) return 30
+  return 0
+}
+
+/** 端到端 P95 分项:比 TTFT 宽,因为本表 latency_ms 含完整生成耗时。 */
+function scoreP95Latency(ms: number | null): number | null {
+  if (ms === null) return null
+  if (ms <= 3_000) return 100
+  if (ms <= 8_000) return 88
+  if (ms <= 15_000) return 70
+  if (ms <= 30_000) return 40
+  return 10
+}
+
+/** 综合分取两项较低分:任一维度掉档,整体就不该被另一维度拉高。 */
+export function gradeRuntime(input: {
+  calls: number
+  errors: number
+  p95LatencyMs: number | null
+}): RuntimeGrade {
+  const sample = toSafeCount(input.calls)
+  if (sample < RUNTIME_GRADE_MIN_SAMPLE || input.p95LatencyMs === null) {
+    return { tier: 'insufficient', score: null, sample }
+  }
+  const errorScore = scoreErrorRate(ratio(input.errors, sample))
+  const latencyScore = scoreP95Latency(input.p95LatencyMs)
+  if (errorScore === null || latencyScore === null) {
+    return { tier: 'insufficient', score: null, sample }
+  }
+  const score = Math.round(Math.min(errorScore, latencyScore))
+  const tier: RuntimeGradeTier =
+    score >= 90 ? 'excellent' : score >= 75 ? 'good' : score >= 60 ? 'fair' : 'poor'
+  return { tier, score, sample }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

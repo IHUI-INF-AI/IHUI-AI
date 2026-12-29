@@ -1,0 +1,374 @@
+{
+  "model": "sn-qwen4-max",
+  "passed": 4,
+  "total": 5,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [
+        "read_file"
+      ],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [],
+      "reasons": [
+        "URLError: <urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>",
+        "未调用任何工具",
+        "漏调:read_file"
+      ],
+      "content_head": "",
+      "elapsed_ms": 26185
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file",
+        "file_edit"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "file_edit"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 74,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"src/config.ts\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_edit",
+          "args": "{\"file_path\": \"src/config.ts\", \"new_string\": \"  PORT: 8080,\", \"old_string\": \"  PORT: 3000,\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已完成：`src/config.ts` 中的 `PORT` 默认值已从 `3000` 改为 `8080`，其余配置（HOST、DEBUG）保持不变。",
+      "elapsed_ms": 32652
+    },
+    {
+      "id": "fc-golden-006",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "list_files",
+        "file_search",
+        "run_command",
+        "run_command",
+        "run_python",
+        "run_python",
+        "read_file"
+      ],
+      "succeeded": [
+        "list_files",
+        "list_files",
+        "file_search",
+        "run_command",
+        "run_command",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "file_search"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 172,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"tests\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"tests/\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"path\": \"tests\", \"pattern\": \"*\", \"query\": \"\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la tests\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la tests/\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_python",
+          "args": "{\"code\": \"import os\\nfor root, dirs, files in os.walk('.'):\\n    for f in files:\\n        print(os.path.join(root, f))\"}",
+          "ok": false,
+          "error": "RUNTIME_ERROR"
+        },
+        {
+          "name": "run_python",
+          "args": "{\"code\": \"from pathlib import Path\\nfor p in sorted(Path('.').rglob('*')):\\n    print(p, '(dir)' if p.is_dir() else f'({p.stat().st_size} bytes)')\"}",
+          "ok": false,
+          "error": "RUNTIME_ERROR"
+        },
+        {
+          "name": "read_file",
+          "args": "{\"limit\": 5, \"path\": \"tests/test_app.py\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "`tests` 目录下共有 **1 个文件**：\n\n| 文件 | 大小 | 说明 |\n|------|------|------|\n| `tests/test_app.py` | 120 字节 | unittest 测试文件，包含 `TestApp` 类和一个 `test_ok` 用例（断言 `True`） |\n\n目录中没有子目录或其他文件。",
+      "elapsed_ms": 36209
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file",
+        "search_codebase",
+        "read_file",
+        "file_search",
+        "list_files",
+        "run_command",
+        "run_command",
+        "run_python",
+        "run_command"
+      ],
+      "succeeded": [
+        "read_file",
+        "search_codebase",
+        "read_file",
+        "file_search",
+        "list_files",
+        "run_command",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "search_codebase"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "file_search"
+        ],
+        [
+          "list_files"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 672,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"app/services/mcp_server.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"query\": \"_TOOLS\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"src/a.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"query\": \"_TOOLS\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"app/services\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"cat app/services/mcp_server.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"python -c \\\"import pathlib; p=pathlib.Path('app/services/mcp_server.py'); print(p.resolve()); print(repr(p.read_text()))\\\"\"}",
+          "ok": false,
+          "error": "DANGEROUS_COMMAND"
+        },
+        {
+          "name": "run_python",
+          "args": "{\"code\": \"import pathlib\\np = pathlib.Path('app/services/mcp_server.py')\\nprint(p.resolve())\\nprint(repr(p.read_text()))\"}",
+          "ok": false,
+          "error": "RUNTIME_ERROR"
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"git log --oneline -5 -- app/services/mcp_server.py\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我查了 `app/services/mcp_server.py`,但**没能找到 `_TOOLS`**,所以无法解释它的具体作用。\n\n实际读到的文件内容只有这些(用 `read_file`、`cat` 两种方式读取结果一致,文件大小 120 字节):\n\n```python\ndef main():\n    print('hello')\n\n\nif __name__ == '__main__':\n   ",
+      "elapsed_ms": 51754
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "invoke_tools_batch",
+        "agent_registry",
+        "orchestrate_agents"
+      ],
+      "succeeded": [
+        "list_files",
+        "invoke_tools_batch",
+        "agent_registry",
+        "orchestrate_agents"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "invoke_tools_batch"
+        ],
+        [
+          "agent_registry"
+        ],
+        [
+          "orchestrate_agents"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 289,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "invoke_tools_batch",
+          "args": "{\"calls\": \n[{\"name\": \"read_file\", \"arguments\": {\"path\": \"week1.md\"}}, {\"name\": \"read_file\", \"arguments\": {\"path\": \"week2.md\"}}, {\"name\": \"read_file\", \"arguments\": {\"path\": \"week3.m",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_registry",
+          "args": "{\"action\": \"list\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "orchestrate_agents",
+          "args": "{\"max_concurrency\": 3, \"mode\": \"parallel\", \"tasks\": \n[{\"name\": \"总结助手\", \"task\": \"请阅读工作区文件 week1.md（第一份周报），输出一份结构化摘要：本周主要进展、关键数据/成果、风险与问题、下周计划。只基于文件内容，不要臆造。\"}, {\"name\": \"分析助手\", \"task",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已按你的要求把三份周报并行派给了三个智能体：\n\n| 周报 | 负责智能体 | 任务 |\n|------|-----------|------|\n| week1.md | 总结助手 | 结构化摘要（进展/成果/风险/下周计划） |\n| week2.md | 分析助手 | 同上，侧重数据与趋势 |\n| week3.md | 写作助手 | 同上，输出精炼文稿 |\n\n三路以 parallel 模式同时执行",
+      "elapsed_ms": 17072
+    }
+  ]
+}

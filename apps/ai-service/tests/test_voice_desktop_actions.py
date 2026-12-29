@@ -1,0 +1,4681 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+"""实时语音看前台窗口 + 桌面指令快判执行(2026-12-25 第十九批)的单元与协议测试。
+
+不触网、不调真模型、不真操作电脑:桌面端点与安全门走既有链路,这里只钉
+「什么时候读屏、读到的摘要怎么落地、桌面指令怎么进快判、失败怎么用人话收尾」。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.routers import voice_stream
+from app.services import voice_desktop_actions
+
+_USER = "11111111-1111-4111-8111-111111111111"
+_USER2 = "33333333-3333-4333-8333-333333333333"
+
+
+def test_takeover_drain_timeout_env_is_bounded(monkeypatch) -> None:
+    env = "VOICE_TAKEOVER_DRAIN_TIMEOUT_S"
+    monkeypatch.delenv(env, raising=False)
+    assert voice_desktop_actions._takeover_drain_timeout_s() == 12.0
+    monkeypatch.setattr(voice_desktop_actions, "_TAKEOVER_DRAIN_TIMEOUT_S", 7.5)
+    assert voice_desktop_actions._takeover_drain_timeout_s() == 7.5
+    monkeypatch.setenv(env, "20")
+    assert voice_desktop_actions._takeover_drain_timeout_s() == 20.0
+    monkeypatch.setenv(env, "0.1")
+    assert voice_desktop_actions._takeover_drain_timeout_s() == 1.0
+    monkeypatch.setenv(env, "999")
+    assert voice_desktop_actions._takeover_drain_timeout_s() == 60.0
+    for bad in ("", "abc", "nan", "inf"):
+        monkeypatch.setenv(env, bad)
+        assert voice_desktop_actions._takeover_drain_timeout_s() == 7.5, bad
+
+
+def test_background_plan_step_uses_user_fast_tier_model(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    import app.services.desktop_fast_plan as desktop_fast_plan
+    import app.services.master_persona_prefs as master_persona_prefs
+
+    seen: dict[str, str | None] = {}
+
+    async def _persona(_user_id: str):
+        return SimpleNamespace(
+            tier_models=lambda: {"auto": None, "fast": "qoder/fast-user", "strong": None}
+        )
+
+    async def _plan(goal, observation="", *, history=None, model=None, stream_fn=None):
+        seen["model"] = model
+        return {"wait": True, "reason": "继续观察"}
+
+    monkeypatch.setattr(master_persona_prefs, "get_master_persona", _persona)
+    monkeypatch.setattr(desktop_fast_plan, "plan_background_step", _plan)
+    result = asyncio.run(
+        voice_desktop_actions._background_plan_step("目标", "画面", [], user_id=_USER)
+    )
+    assert result == {"wait": True, "reason": "继续观察"}
+    assert seen["model"] == "qoder/fast-user"
+
+
+def test_looks_like_desktop_command_positive_cases() -> None:
+    for text in (
+        "帮我打开记事本并输入你好",
+        "把记事本最小化",
+        "点击确定",
+        "能帮我打开记事本吗",
+        "在输入框里输入 hello",
+        "请把窗口最大化",
+        "切到浏览器",
+        "显示桌面",
+    ):
+        assert voice_desktop_actions.looks_like_desktop_command(text), text
+
+
+def test_looks_like_desktop_command_negative_cases() -> None:
+    for text in (
+        "怎么打开记事本",
+        "今天天气怎么样",
+        "你好",
+        "给我讲个笑话",
+        "为什么桌面图标不见了",
+        "打开记事本的步骤是什么",
+        "这是什么意思？",
+        "",
+        "啊" * (voice_desktop_actions.MAX_GOAL_CHARS + 1),
+    ):
+        assert not voice_desktop_actions.looks_like_desktop_command(text), text
+
+
+def test_needs_screen_context_positive_and_negative() -> None:
+    assert voice_desktop_actions.needs_screen_context("把记事本最小化")
+    assert voice_desktop_actions.needs_screen_context("我屏幕上现在是什么窗口")
+    assert voice_desktop_actions.needs_screen_context("这个按钮是干什么的")
+    assert not voice_desktop_actions.needs_screen_context("你好")
+    assert not voice_desktop_actions.needs_screen_context("帮我写一篇关于春天的作文")
+
+
+def test_summarize_active_window_lists_controls_and_caps_at_twelve() -> None:
+    window = {
+        "title": "无标题 - 记事本",
+        "appName": "记事本",
+        "controls": [
+            {"index": 1, "name": "确定", "type": "按钮"},
+            {"index": 1, "name": "确定", "type": "按钮"},
+            {"index": 2, "name": "取消", "type": "按钮"},
+            *[{"index": i, "name": f"按钮{i}", "type": "按钮"} for i in range(3, 20)],
+        ],
+    }
+    summary = voice_desktop_actions.summarize_active_window(window)
+    assert "前台窗口：「无标题 - 记事本」（应用：记事本）" in summary
+    assert "可见控件（序号对应 click_index）" in summary
+    assert "1:按钮「确定」" in summary
+    assert summary.count("按钮「确定」") == 1
+    assert summary.count("；") + 1 == voice_desktop_actions.MAX_VISIBLE_CONTROLS
+
+
+def test_summarize_active_window_unwraps_desktop_bridge_nested_window() -> None:
+    window = {
+        "window": {"title": "无标题 - 记事本", "appName": "记事本"},
+        "controls": [{"index": 1, "name": "文件", "type": "菜单"}],
+        "controlsCount": 1,
+    }
+    summary = voice_desktop_actions.summarize_active_window(window)
+    assert "前台窗口：「无标题 - 记事本」（应用：记事本）" in summary
+    assert "1:菜单「文件」" in summary
+
+    shielded = {
+        "window": {"title": "银行密码 - 记事本", "appName": "Chrome"},
+        "controlsError": "隐私保护开启：密码输入框已拦截操作",
+    }
+    assert (
+        voice_desktop_actions.summarize_active_window(shielded)
+        == "当前窗口受隐私保护，不能读取窗口内容和控件。"
+    )
+
+
+def test_summarize_active_window_privacy_shield_hides_title_and_controls() -> None:
+    window = {
+        "title": "银行密码 - 记事本",
+        "appName": "Chrome",
+        "controlsError": "隐私保护开启：密码输入框已拦截操作",
+        "controls": [{"index": 1, "name": "显示密码", "type": "按钮"}],
+    }
+    summary = voice_desktop_actions.summarize_active_window(window)
+    assert summary == "当前窗口受隐私保护，不能读取窗口内容和控件。"
+    assert "银行密码" not in summary and "Chrome" not in summary and "显示密码" not in summary
+
+
+def test_summarize_active_window_non_privacy_error_keeps_title() -> None:
+    summary = voice_desktop_actions.summarize_active_window(
+        {"title": "记事本", "appName": "记事本", "controlsError": "桌面端响应超时"}
+    )
+    assert "前台窗口：「记事本」（应用：记事本）" in summary
+    assert "暂时读不到" in summary and "桌面端响应超时" in summary
+
+
+def test_speak_desktop_success_is_conversational_and_never_reads_typed_text() -> None:
+    result = {
+        "ok": True,
+        "steps": [
+            {"index": 1, "action": "launch_app", "ok": True, "result": {"launched": "记事本"}},
+            {"index": 2, "action": "keyboard_type", "ok": True, "result": {"data": {"typed": "我的银行卡密码是123456"}}},
+            {"index": 3, "action": "click_label", "ok": True, "result": {"success": True, "data": {"clicked": "保存"}}},
+        ],
+    }
+    speech = voice_desktop_actions.speak_desktop_result(result)
+    assert speech == "好了，打开了「记事本」，输入了文字，点了「保存」。"
+    assert "123456" not in speech and "银行卡" not in speech
+
+
+def test_speak_desktop_success_caps_long_plan() -> None:
+    result = {
+        "ok": True,
+        "steps": [
+            {"index": 1, "action": "launch_app", "ok": True, "result": {"launched": "记事本"}},
+            {"index": 2, "action": "keyboard_type", "ok": True, "result": {}},
+            {"index": 3, "action": "keyboard_hotkey", "ok": True, "result": {}},
+            {"index": 4, "action": "screenshot_screen", "ok": True, "result": {}},
+            {"index": 5, "action": "mouse_click", "ok": True, "result": {}},
+        ],
+    }
+    speech = voice_desktop_actions.speak_desktop_result(result)
+    assert speech == "好了，打开了「记事本」，输入了文字，按了快捷键，等共 5 步。"
+
+
+def test_desktop_failure_reply_maps_error_codes_to_plain_chinese() -> None:
+    assert "确认" in voice_desktop_actions.desktop_failure_reply({"errorCode": "AWAITING_USER"})
+    takeover = voice_desktop_actions.desktop_failure_reply({"errorCode": "USER_TAKEOVER"})
+    assert "接管" in takeover and "继续" in takeover
+    assert "只教" in voice_desktop_actions.desktop_failure_reply({"errorCode": "GUIDE_ONLY"})
+    assert "演练" in voice_desktop_actions.desktop_failure_reply({"errorCode": "DRY_RUN"})
+    assert "隐私" in voice_desktop_actions.desktop_failure_reply({"errorCode": "PRIVACY_SHIELDED"})
+    plan_failed = voice_desktop_actions.desktop_failure_reply({"errorCode": "PLAN_FAILED"})
+    assert "没动你的电脑" in plan_failed
+    unknown = voice_desktop_actions.desktop_failure_reply({"errorCode": "SOMETHING_NEW"})
+    assert unknown == "这一步没做成，我先停手了。"
+    assert "SOMETHING_NEW" not in unknown
+
+
+def test_run_desktop_goal_binds_principal_and_passes_observation(monkeypatch) -> None:
+    from app.services import agent_security_prefs, mcp_server
+
+    captured: dict = {}
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        captured["arguments"] = dict(arguments)
+        captured["principal"] = agent_security_prefs.current_security_principal()
+        return {
+            "ok": True,
+            "steps": [
+                {"index": 1, "action": "launch_app", "ok": True, "result": {"launched": "记事本"}},
+            ],
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "打开记事本", user_id=_USER2, observation="前台窗口：「桌面」"
+        )
+    )
+    assert reply == "好了，打开了「记事本」。"
+    assert captured["arguments"] == {
+        "goal": "打开记事本",
+        "observation": "前台窗口：「桌面」",
+    }
+    assert captured["principal"] == _USER2
+
+
+def test_run_desktop_goal_returns_none_when_not_desktop_goal(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def fake_desktop_act(_arguments: dict) -> dict:
+        return {"ok": False, "errorCode": "NOT_DESKTOP_GOAL", "error": "not a desktop goal"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    assert asyncio.run(voice_desktop_actions.run_desktop_goal("讲个笑话", user_id="u1")) is None
+
+
+def test_run_desktop_goal_failure_is_conversational(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def fake_desktop_act(_arguments: dict) -> dict:
+        return {"ok": False, "errorCode": "USER_TAKEOVER", "error": "user took over"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id="u1"))
+    assert reply == voice_desktop_actions._FAILURE_REPLIES["USER_TAKEOVER"]
+    assert "USER_TAKEOVER" not in (reply or "")
+
+
+def test_run_desktop_goal_propagates_cancelled_error(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def fake_desktop_act(_arguments: dict) -> dict:
+        raise asyncio.CancelledError()
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(voice_desktop_actions.run_desktop_goal("打开记事本", user_id="u1"))
+
+
+def test_read_screen_context_reads_window_and_summarizes(monkeypatch) -> None:
+    from app.services import agent_security_prefs, mcp_server
+
+    captured: dict = {}
+
+    async def fake_snapshot(*, include_controls=False, include_windows=False, timeout=None):
+        captured["include_controls"] = include_controls
+        captured["timeout"] = timeout
+        captured["principal"] = agent_security_prefs.current_security_principal()
+        return {
+            "title": "无标题 - 记事本",
+            "appName": "记事本",
+            "controls": [{"index": 1, "name": "文件", "type": "菜单"}],
+        }, ""
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_active_window_snapshot", fake_snapshot)
+    context = asyncio.run(voice_desktop_actions.read_screen_context(_USER2))
+    assert captured == {"include_controls": True, "timeout": 2200, "principal": _USER2}
+    assert "前台窗口：「无标题 - 记事本」" in context
+    assert "1:菜单「文件」" in context
+
+
+def test_read_screen_context_failure_and_timeout_return_empty(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def failing(*_args, **_kwargs):
+        raise RuntimeError("desktop offline")
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_active_window_snapshot", failing)
+    assert asyncio.run(voice_desktop_actions.read_screen_context(_USER)) == ""
+
+    async def erroring(*_args, **_kwargs):
+        return None, "未连接"
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_active_window_snapshot", erroring)
+    assert asyncio.run(voice_desktop_actions.read_screen_context(_USER)) == ""
+
+
+def test_snapshot_helper_reuses_active_window_contract(monkeypatch) -> None:
+    import app.services.mcp_server as mcp_server
+
+    calls: list[tuple[str, str, dict]] = []
+
+    async def fake_agent_control(category: str, action: str, arguments: dict) -> dict:
+        calls.append((category, action, dict(arguments)))
+        return {
+            "ok": True,
+            "result": {"data": {"title": "记事本", "controls": [{"index": 1, "name": "确定"}]}},
+        }
+
+    monkeypatch.setattr(mcp_server, "_tool_agent_control", fake_agent_control)
+    window, error = asyncio.run(
+        mcp_server._tool_desktop_active_window_snapshot(
+            include_controls=True, include_windows=True, timeout=2200
+        )
+    )
+    assert error == ""
+    assert window and window["title"] == "记事本"
+    assert calls == [
+        (
+            "computer",
+            "active_window",
+            {"timeout": 2200, "includeControls": True, "includeWindows": True},
+        )
+    ]
+
+
+def test_prompt_with_screen_context_keeps_custom_instruction_boundary() -> None:
+    prompt = voice_stream._prompt_with_instructions(
+        "我屏幕上是什么", "回答尽量简短", "前台窗口：「记事本」"
+    )
+    assert "【用户长期自定义指令】" in prompt
+    assert "回答尽量简短" in prompt
+    assert "【当前屏幕观察" in prompt and "前台窗口：「记事本」" in prompt
+    assert prompt.index("【用户长期自定义指令】") < prompt.index("【当前屏幕观察")
+    assert "【用户本轮输入】\n我屏幕上是什么" in prompt
+    assert (
+        voice_stream._prompt_with_instructions("打开记事本", "")
+        == "打开记事本"
+    )
+
+
+def _make_ws_client(monkeypatch, sent_text: str = "你好") -> TestClient:
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+
+    async def _fake_stt(_wav: bytes, _language):
+        return sent_text
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_desk"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    return TestClient(app)
+
+
+def _drive_text_turn(client: TestClient, text: str) -> list[dict]:
+    events: list[dict] = []
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json() == {"type": "started", "threadId": "th_voice_desk"}
+        ws.send_json({"type": "text", "text": text})
+        while True:
+            msg = ws.receive()
+            assert msg.get("type") == "websocket.send", f"连接提前关闭: {msg}"
+            if not msg.get("text"):
+                continue
+            ev = json.loads(msg["text"])
+            events.append(ev)
+            if ev["type"] == "turn_end":
+                break
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+    return events
+
+
+def test_ws_desktop_command_reads_screen_and_runs_desktop_goal(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    direct_calls: list[tuple] = []
+    goal_calls: list[dict] = []
+    screen_calls: list[str] = []
+
+    async def _fake_direct(*args, **kwargs):
+        direct_calls.append((args, kwargs))
+        yield "普通聊天不该走这里。"
+
+    async def _fake_screen(user_id: str) -> str:
+        screen_calls.append(user_id)
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
+
+    async def _fake_goal(goal: str, *, user_id: str, observation: str = "") -> str:
+        goal_calls.append({"goal": goal, "user_id": user_id, "observation": observation})
+        return "好了，打开了「记事本」，输入了文字。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "帮我打开记事本，然后输入你好")
+    stt = [e for e in events if e["type"] == "stt"]
+    finals = [e for e in events if e["type"] == "final"]
+    assert stt and stt[0]["text"] == "帮我打开记事本，然后输入你好"
+    assert [e["text"] for e in finals] == ["好了，打开了「记事本」，输入了文字。"]
+    assert events[-1]["type"] == "turn_end"
+    assert direct_calls == []
+    assert screen_calls == [_USER]
+    assert len(goal_calls) == 1
+    assert goal_calls[0]["goal"] == "帮我打开记事本，然后输入你好"
+    assert goal_calls[0]["user_id"] == _USER
+    assert "前台窗口：「无标题 - 记事本」" in goal_calls[0]["observation"]
+
+
+def test_ws_screen_question_passes_context_to_normal_chat(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    direct_calls: list[dict] = []
+    goal_calls: list[dict] = []
+
+    async def _fake_direct(thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""):
+        direct_calls.append(
+            {
+                "thread_id": thread_id,
+                "text": text,
+                "user_id": user_id,
+                "role_id": role_id,
+                "screen_context": screen_context,
+            }
+        )
+        yield "你当前打开的是记事本。"
+
+    async def _fake_screen(user_id: str) -> str:
+        assert user_id == _USER
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）"
+
+    async def _fake_goal(*_args, **_kwargs) -> str | None:
+        goal_calls.append({"called": True})
+        return None
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "我屏幕上现在是什么窗口")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["你当前打开的是记事本。"]
+    assert events[-1]["type"] == "turn_end"
+    assert goal_calls == []
+    assert len(direct_calls) == 1
+    assert direct_calls[0]["text"] == "我屏幕上现在是什么窗口"
+    assert "前台窗口：「无标题 - 记事本」" in direct_calls[0]["screen_context"]
+
+
+def test_ws_plain_chat_keeps_four_arg_direct_call_and_skips_screen(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    direct_calls: list[str] = []
+    screen_called: list[str] = []
+
+    async def _strict_four_arg_direct(thread_id: str, text: str, user_id: str, role_id: int):
+        direct_calls.append(text)
+        yield "你好，我是小汇。"
+
+    async def _boom_screen(_user_id: str) -> str:
+        screen_called.append("called")
+        raise AssertionError("闲聊不应读屏")
+
+    async def _boom_goal(*_args, **_kwargs) -> str | None:
+        raise AssertionError("闲聊不应触发桌面操作")
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _strict_four_arg_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _boom_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _boom_goal)
+
+    events = _drive_text_turn(client, "你好")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["你好，我是小汇。"]
+    assert direct_calls == ["你好"]
+    assert screen_called == []
+
+
+def test_ws_desktop_goal_not_desktop_falls_back_to_chat_with_context(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    direct_calls: list[dict] = []
+
+    async def _fake_direct(thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "那咱们聊聊别的。"
+
+    async def _fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def _fake_goal(_goal: str, **_kwargs) -> str | None:
+        return None
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "帮我打开一下这个")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["那咱们聊聊别的。"]
+    assert events[-1]["type"] == "turn_end"
+    assert len(direct_calls) == 1
+    assert direct_calls[0]["text"] == "帮我打开一下这个"
+    assert "前台窗口" in direct_calls[0]["screen_context"]
+
+
+def test_ws_desktop_failure_speaks_plain_reason(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+
+    async def _fake_direct(*_args, **_kwargs):
+        yield "不该走这里"
+
+    async def _fake_screen(_user_id: str) -> str:
+        return ""
+
+    async def _fake_goal(_goal: str, **_kwargs) -> str | None:
+        return "你刚接管了鼠标或键盘，我先停手；弄完说“继续”。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "点击确定")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["你刚接管了鼠标或键盘，我先停手；弄完说“继续”。"]
+    assert events[-1]["type"] == "turn_end"
+
+
+def test_ws_desktop_command_waits_on_screen_read_failure_without_crashing(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    observed: list[str] = []
+
+    async def _fake_direct(*_args, **_kwargs):
+        yield "不该走这里"
+
+    async def _fake_screen(_user_id: str) -> str:
+        return ""
+
+    async def _fake_goal(_goal: str, *, user_id: str, observation: str = "") -> str:
+        observed.append(observation)
+        return "好了，打开了「记事本」。"
+
+    monkeypatch.setattr(voice_stream, "_direct_stream", _fake_direct)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", _fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", _fake_goal)
+
+    events = _drive_text_turn(client, "打开记事本")
+    finals = [e for e in events if e["type"] == "final"]
+    assert [e["text"] for e in finals] == ["好了，打开了「记事本」。"]
+    assert observed == [""]
+    assert events[-1]["type"] == "turn_end"
+
+
+def test_contextual_click_commands_recognize_common_and_visible_targets() -> None:
+    context = (
+        "前台窗口：「无标题 - 记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「确定」；2:按钮「取消」；3:按钮「提交订单」"
+    )
+    assert voice_desktop_actions.looks_like_desktop_command("点确定")
+    assert voice_desktop_actions.looks_like_desktop_command("再点一下取消")
+    assert voice_desktop_actions.looks_like_desktop_command("点提交订单", context)
+    assert not voice_desktop_actions.looks_like_desktop_command("点提交订单")
+    assert voice_desktop_actions.looks_like_desktop_command("点它", context)
+    assert not voice_desktop_actions.looks_like_desktop_command("点它")
+    assert voice_desktop_actions.looks_like_desktop_command("选第二个", context)
+    assert not voice_desktop_actions.looks_like_desktop_command("选第二个")
+    assert not voice_desktop_actions.looks_like_desktop_command(
+        "点外卖",
+        "前台窗口：「美团外卖」（应用：浏览器）\n可见控件（序号对应 click_index）：1:按钮「买单」",
+    )
+    assert not voice_desktop_actions.looks_like_desktop_command("点外卖")
+    assert voice_desktop_actions.needs_screen_context("点确定")
+    assert voice_desktop_actions.needs_screen_context("点它")
+    assert not voice_desktop_actions.needs_screen_context("点外卖")
+
+
+def test_screen_context_cache_ttl_expiry_and_clear() -> None:
+    now = [100.0]
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=4.0, clock=lambda: now[0])
+    assert cache.get() == ""
+    cache.set("前台窗口：「记事本」")
+    assert cache.get() == "前台窗口：「记事本」"
+    now[0] = 104.0
+    assert cache.get() == "前台窗口：「记事本」"
+    now[0] = 104.1
+    assert cache.get() == ""
+    cache.set("新摘要")
+    cache.clear()
+    assert cache.get() == ""
+
+
+
+def test_describe_screen_change_window_switch_and_control_diff() -> None:
+    old_window = (
+        "前台窗口：「无标题 - 记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「确定」；2:按钮「取消」"
+    )
+    new_window = "前台窗口：「另存为」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「保存」"
+    assert voice_desktop_actions.describe_screen_change(old_window, new_window) == (
+        "前台窗口从「无标题 - 记事本」（记事本）切到「另存为」（记事本）"
+    )
+    changed_controls = (
+        "前台窗口：「无标题 - 记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「确定」；2:按钮「保存」；3:按钮「更多」"
+    )
+    note = voice_desktop_actions.describe_screen_change(old_window, changed_controls)
+    assert note == "同一窗口里新增控件「保存」「更多」，少了控件「取消」"
+    assert voice_desktop_actions.describe_screen_change(old_window, old_window) == ""
+    assert voice_desktop_actions.describe_screen_change("", old_window) == ""
+
+
+def test_screen_context_cache_keeps_recent_change_then_expires() -> None:
+    now = [0.0]
+    cache = voice_desktop_actions.ScreenContextCache(
+        ttl_s=4.0, clock=lambda: now[0], change_ttl_s=12.0
+    )
+    first = "前台窗口：「记事本」（应用：记事本）\n可见控件：1:按钮「确定」"
+    second = "前台窗口：「另存为」（应用：记事本）\n可见控件：1:按钮「保存」"
+    cache.set(first)
+    assert cache.get_with_change() == first
+    assert cache.get_change() == ""
+    now[0] = 1.0
+    cache.set(second)
+    combined = cache.get_with_change()
+    assert combined.startswith(second)
+    assert "最近变化：前台窗口从「记事本」（记事本）切到「另存为」（记事本）" in combined
+    now[0] = 5.0
+    cache.set(second)
+    assert "最近变化：" in cache.get_with_change()
+    now[0] = 14.0
+    cache.set(second)
+    assert cache.get_with_change() == second
+    assert cache.get_change() == ""
+    cache.clear()
+    assert cache.get_with_change() == "" and cache.get_change() == ""
+
+def test_resolve_screen_context_reuses_cache_and_refreshes_after_clear(monkeypatch) -> None:
+    calls: list[str] = []
+
+    async def fake_read(user_id: str) -> str:
+        calls.append(user_id)
+        return f"屏幕摘要第{len(calls)}次"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_read)
+    now = [0.0]
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=4.0, clock=lambda: now[0])
+
+    first = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("我屏幕上现在是什么窗口", _USER, cache)
+    )
+    second = asyncio.run(voice_desktop_actions.resolve_screen_context("点确定", _USER, cache))
+    assert first == "屏幕摘要第1次"
+    assert second == first
+    assert calls == [_USER]
+
+    cache.clear()
+    third = asyncio.run(voice_desktop_actions.resolve_screen_context("点取消", _USER, cache))
+    assert third == "屏幕摘要第2次"
+    assert calls == [_USER, _USER]
+
+    now[0] = 20.0
+    fourth = asyncio.run(
+        voice_desktop_actions.resolve_screen_context("再点一下确定", _USER, cache)
+    )
+    assert fourth == "屏幕摘要第3次"
+    assert calls == [_USER, _USER, _USER]
+    assert asyncio.run(voice_desktop_actions.resolve_screen_context("你好", _USER, cache)) == ""
+    assert calls == [_USER, _USER, _USER]
+
+
+def test_resolve_screen_context_empty_read_clears_stale_cache(monkeypatch) -> None:
+    async def empty_read(_user_id: str) -> str:
+        return ""
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", empty_read)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+    cache.set("旧窗口摘要")
+    assert asyncio.run(voice_desktop_actions.resolve_screen_context("点确定", _USER, cache, force=True)) == ""
+    assert cache.get() == ""
+
+
+def _drive_text_turns(client: TestClient, texts: list[str]) -> list[list[dict]]:
+    turns: list[list[dict]] = []
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json() == {"type": "started", "threadId": "th_voice_desk"}
+        for text in texts:
+            events: list[dict] = []
+            ws.send_json({"type": "text", "text": text})
+            while True:
+                msg = ws.receive()
+                assert msg.get("type") == "websocket.send", f"连接提前关闭: {msg}"
+                if not msg.get("text"):
+                    continue
+                ev = json.loads(msg["text"])
+                events.append(ev)
+                if ev["type"] == "turn_end":
+                    break
+            turns.append(events)
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+    return turns
+
+
+def test_ws_reuses_screen_cache_for_followup_and_refreshes_after_action(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    contexts = [
+        "前台窗口：「无标题 - 记事本」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「确定」；2:按钮「取消」",
+        "前台窗口：「另存为」（应用：记事本）\n"
+        "可见控件（序号对应 click_index）：1:按钮「取消」；2:按钮「保存」",
+    ]
+    screen_calls: list[str] = []
+    goal_calls: list[dict] = []
+    direct_calls: list[dict] = []
+
+    async def fake_screen(user_id: str) -> str:
+        screen_calls.append(user_id)
+        return contexts[min(len(screen_calls) - 1, len(contexts) - 1)]
+
+    async def fake_goal(goal: str, *, user_id: str, observation: str = "") -> str:
+        goal_calls.append({"goal": goal, "user_id": user_id, "observation": observation})
+        return "好了，点了按钮。"
+
+    async def fake_direct(thread_id: str, text: str, user_id: str, role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "现在屏幕上是记事本。"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", fake_goal)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    turns = _drive_text_turns(client, ["我屏幕上现在是什么窗口", "点确定", "再点取消"])
+    first_final = [e["text"] for e in turns[0] if e["type"] == "final"]
+    second_final = [e["text"] for e in turns[1] if e["type"] == "final"]
+    third_final = [e["text"] for e in turns[2] if e["type"] == "final"]
+    assert first_final == ["现在屏幕上是记事本。"]
+    assert second_final == ["好了，点了按钮。"]
+    assert third_final == ["好了，点了按钮。"]
+    assert all(turn[-1]["type"] == "turn_end" for turn in turns)
+    assert screen_calls == [_USER, _USER]
+    assert len(direct_calls) == 1
+    assert direct_calls[0]["text"] == "我屏幕上现在是什么窗口"
+    assert "无标题 - 记事本" in direct_calls[0]["screen_context"]
+    assert len(goal_calls) == 2
+    assert goal_calls[0]["goal"] == "点确定"
+    assert "无标题 - 记事本" in goal_calls[0]["observation"]
+    assert "确定" in goal_calls[0]["observation"]
+    assert goal_calls[1]["goal"] == "再点取消"
+    assert "另存为" in goal_calls[1]["observation"]
+    assert "取消" in goal_calls[1]["observation"]
+
+
+def test_desktop_control_command_only_matches_short_stop_or_resume() -> None:
+    for text in ("停", "停下", "帮我停一下", "停止！", "急停", "别动了", "暂停", "stop", "PAUSE"):
+        assert voice_desktop_actions.desktop_control_command(text) == "stop", text
+    for text in ("继续", "恢复", "帮我继续", "继续操作", "恢复桌面操控", "resume", "CONTINUE"):
+        assert voice_desktop_actions.desktop_control_command(text) == "resume", text
+    for text in ("点停止", "停止播放", "继续写文章", "把窗口关掉", "你好", "停下来听我说", ""):
+        assert voice_desktop_actions.desktop_control_command(text) is None, text
+
+
+def test_run_desktop_control_stop_active_then_resume_uses_existing_session_tools(monkeypatch) -> None:
+    calls: list[str] = []
+    state = {"active": True, "stopped": False, "userTaken": False}
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        calls.append(action)
+        if action == "session_status":
+            return {"ok": True, "result": {"success": True, "data": dict(state)}}
+        if action == "session_stop":
+            state.update(active=False, stopped=True)
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        if action == "session_resume":
+            state.update(stopped=False)
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        return {"ok": False}
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    stopped = asyncio.run(voice_desktop_actions.run_desktop_control("stop", user_id=_USER))
+    assert stopped == "好了，已经停手了；弄完说“继续”。"
+    assert calls == ["session_status", "session_stop"]
+    resumed = asyncio.run(voice_desktop_actions.run_desktop_control("resume", user_id=_USER))
+    assert resumed == "好了，继续操作电脑。"
+    assert calls == ["session_status", "session_stop", "session_status", "session_resume"]
+
+
+def test_run_desktop_control_inactive_stop_and_non_stopped_resume(monkeypatch) -> None:
+    calls: list[str] = []
+    state = {"active": False, "stopped": False, "userTaken": False}
+    resume_result = {"ok": False, "errorCode": "USER_DECLINED"}
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        calls.append(action)
+        if action == "session_status":
+            return {"ok": True, "result": {"success": True, "data": dict(state)}}
+        if action == "session_resume":
+            return resume_result
+        return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    assert (
+        asyncio.run(voice_desktop_actions.run_desktop_control("stop", user_id=_USER))
+        == "现在没有在操作电脑，不用停。"
+    )
+    assert calls == ["session_status"]
+    assert asyncio.run(voice_desktop_actions.run_desktop_control("resume", user_id=_USER)) is None
+    assert calls == ["session_status", "session_status"]
+    state["stopped"] = True
+    declined = asyncio.run(voice_desktop_actions.run_desktop_control("resume", user_id=_USER))
+    assert declined == voice_desktop_actions._FAILURE_REPLIES["USER_DECLINED"]
+    assert calls == ["session_status", "session_status", "session_status", "session_resume"]
+
+
+def test_run_desktop_control_status_failure_speaks_plain_reason(monkeypatch) -> None:
+    async def fake_session(action: str, _user_id: str) -> dict:
+        assert action == "session_status"
+        return {"ok": False, "errorCode": "TARGET_NOT_CONNECTED"}
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_control("stop", user_id=_USER))
+    assert reply == voice_desktop_actions._FAILURE_REPLIES["TARGET_NOT_CONNECTED"]
+
+
+def test_voice_turn_cancel_during_desktop_goal_stops_desktop_and_clears_cache(monkeypatch) -> None:
+    events: dict[str, object] = {}
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def fake_goal(_goal: str, *, user_id: str, observation: str = "") -> str:
+        events["goal_user"] = user_id
+        events["goal_observation"] = observation
+        started = events.get("started")
+        if isinstance(started, asyncio.Event):
+            started.set()
+        await asyncio.Event().wait()
+        return "不会走到这里"
+
+    async def fake_stop(user_id: str) -> bool:
+        stopped = events.setdefault("stopped", [])
+        if isinstance(stopped, list):
+            stopped.append(user_id)
+        return True
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", fake_goal)
+    monkeypatch.setattr(voice_desktop_actions, "stop_desktop_session_after_interrupt", fake_stop)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+
+    async def scenario() -> None:
+        started = asyncio.Event()
+        events["started"] = started
+
+        async def consume() -> None:
+            async for _piece in voice_stream._voice_turn_stream(
+                "th_cancel", "点确定", _USER, 0, cache
+            ):
+                pass
+
+        task = asyncio.create_task(consume())
+        await asyncio.wait_for(started.wait(), timeout=1.0)
+        assert "无标题 - 记事本" in cache.get()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert events["goal_user"] == _USER
+    assert "无标题 - 记事本" in str(events["goal_observation"])
+    assert events["stopped"] == [_USER]
+    assert cache.get() == ""
+
+
+def test_has_executed_desktop_steps_counts_only_successful_steps() -> None:
+    failed_entry_only = {
+        "ok": False,
+        "errorCode": "USER_TAKEOVER",
+        "completedSteps": 0,
+        "partial": False,
+        "steps": [{"index": 1, "action": "click_label", "ok": False, "errorCode": "USER_TAKEOVER"}],
+    }
+    assert voice_desktop_actions._has_executed_desktop_steps(failed_entry_only) is False
+    one_done = {
+        "ok": False,
+        "errorCode": "USER_TAKEOVER",
+        "completedSteps": 1,
+        "partial": True,
+        "steps": [
+            {"index": 1, "action": "click_label", "ok": True},
+            {"index": 2, "action": "keyboard_type", "ok": False},
+        ],
+    }
+    assert voice_desktop_actions._has_executed_desktop_steps(one_done) is True
+    assert voice_desktop_actions._has_executed_desktop_steps(
+        {"ok": False, "result": {"data": {"steps": [{"ok": True}]}}}
+    ) is True
+
+
+def test_run_desktop_goal_takeover_with_failed_step_entry_retries_after_resume(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    session_calls: list[str] = []
+    desktop_calls: list[dict] = []
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        if action == "session_status":
+            return {
+                "ok": True,
+                "result": {"success": True, "data": {"stopped": True, "userTaken": False}},
+            }
+        if action == "session_resume":
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        return {"ok": False}
+
+    async def fake_goal(payload: dict) -> dict:
+        desktop_calls.append(dict(payload))
+        if len(desktop_calls) == 1:
+            return {
+                "ok": False,
+                "errorCode": "USER_TAKEOVER",
+                "completedSteps": 0,
+                "partial": False,
+                "steps": [{"index": 1, "action": "click_label", "ok": False, "errorCode": "USER_TAKEOVER"}],
+            }
+        return {
+            "ok": True,
+            "steps": [
+                {
+                    "index": 1,
+                    "action": "click_label",
+                    "ok": True,
+                    "result": {"data": {"clicked": "确定"}},
+                }
+            ],
+        }
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_goal)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("点确定", user_id=_USER, observation="前台窗口：记事本")
+    )
+    assert reply == "好了，点了「确定」。"
+    assert len(desktop_calls) == 2
+    assert session_calls == ["session_status", "session_resume"]
+
+
+def test_voice_turn_interrupt_before_first_desktop_step_skips_stop(monkeypatch) -> None:
+    from app.services import desktop_fast_plan as fast_plan
+
+    entered = asyncio.Event()
+    stopped: list[str] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def slow_plan(goal: str, observation: str = ""):
+        entered.set()
+        await asyncio.Event().wait()
+        yield {"type": "step", "step": {"action": "active_window"}}
+
+    async def fake_stop(user_id: str) -> bool:
+        stopped.append(user_id)
+        return True
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(fast_plan, "stream_desktop_plan", slow_plan)
+    monkeypatch.setattr(voice_desktop_actions, "stop_desktop_session_after_interrupt", fake_stop)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+
+    async def scenario() -> None:
+        async def consume() -> None:
+            async for _piece in voice_stream._voice_turn_stream("th_skip", "点确定", _USER, 0, cache):
+                pass
+
+        task = asyncio.create_task(consume())
+        await asyncio.wait_for(entered.wait(), timeout=1.0)
+        assert "无标题 - 记事本" in cache.get()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert stopped == []
+    assert cache.get() == ""
+
+
+def test_voice_turn_interrupt_between_desktop_steps_skips_stop(monkeypatch) -> None:
+    from app.services import desktop_fast_plan as fast_plan, mcp_server
+
+    step_done = asyncio.Event()
+    stopped: list[str] = []
+    action_calls: list[str] = []
+    real_act = mcp_server._tool_desktop_act
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def one_step_then_wait(goal: str, observation: str = ""):
+        yield {"type": "start", "model": "test"}
+        yield {"type": "step", "step": {"action": "active_window", "delayMs": 0}}
+        step_done.set()
+        await asyncio.Event().wait()
+
+    async def fake_act(arguments: dict):
+        if "goal" in arguments:
+            return await real_act(arguments)
+        action_calls.append(str(arguments.get("action") or ""))
+        return {"ok": True, "result": {"data": {"ok": True}}}
+
+    async def fake_stop(user_id: str) -> bool:
+        stopped.append(user_id)
+        return True
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(fast_plan, "stream_desktop_plan", one_step_then_wait)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    monkeypatch.setattr(voice_desktop_actions, "stop_desktop_session_after_interrupt", fake_stop)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+
+    async def scenario() -> None:
+        async def consume() -> None:
+            async for _piece in voice_stream._voice_turn_stream("th_between", "点确定", _USER, 0, cache):
+                pass
+
+        task = asyncio.create_task(consume())
+        await asyncio.wait_for(step_done.wait(), timeout=1.0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert action_calls == ["active_window"]
+    assert stopped == []
+    assert cache.get() == ""
+
+
+def test_voice_turn_interrupt_during_short_action_drains_without_stop(monkeypatch) -> None:
+    from app.services import desktop_fast_plan as fast_plan, mcp_server
+
+    action_started = asyncio.Event()
+    release_action = asyncio.Event()
+    action_calls: list[str] = []
+    stopped: list[str] = []
+    real_act = mcp_server._tool_desktop_act
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def two_step_plan(goal: str, observation: str = ""):
+        yield {"type": "start", "model": "test"}
+        yield {"type": "step", "step": {"action": "active_window", "delayMs": 0}}
+        yield {"type": "step", "step": {"action": "active_window", "delayMs": 0}}
+
+    async def fake_act(arguments: dict):
+        if "goal" in arguments:
+            return await real_act(arguments)
+        action_calls.append(str(arguments.get("action") or ""))
+        action_started.set()
+        await release_action.wait()
+        return {"ok": True, "result": {"data": {"ok": True}}}
+
+    async def fake_stop(user_id: str) -> bool:
+        stopped.append(user_id)
+        return True
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(fast_plan, "stream_desktop_plan", two_step_plan)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    monkeypatch.setattr(voice_desktop_actions, "stop_desktop_session_after_interrupt", fake_stop)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+
+    async def scenario() -> None:
+        async def consume() -> None:
+            async for _piece in voice_stream._voice_turn_stream("th_inflight", "点确定", _USER, 0, cache):
+                pass
+
+        task = asyncio.create_task(consume())
+        await asyncio.wait_for(action_started.wait(), timeout=1.0)
+        task.cancel()
+        await asyncio.sleep(0.02)
+        release_action.set()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert action_calls == ["active_window"]
+    assert stopped == []
+    assert cache.get() == ""
+
+
+def test_voice_turn_interrupt_when_inflight_action_hangs_times_out_and_stops(monkeypatch) -> None:
+    from app.services import desktop_fast_plan as fast_plan, mcp_server
+
+    action_started = asyncio.Event()
+    action_calls: list[str] = []
+    stopped: list[str] = []
+    real_act = mcp_server._tool_desktop_act
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def one_step_plan(goal: str, observation: str = ""):
+        yield {"type": "start", "model": "test"}
+        yield {"type": "step", "step": {"action": "active_window", "delayMs": 0}}
+        await asyncio.Event().wait()
+
+    async def fake_act(arguments: dict):
+        if "goal" in arguments:
+            return await real_act(arguments)
+        action_calls.append(str(arguments.get("action") or ""))
+        action_started.set()
+        await asyncio.Event().wait()
+        return {"ok": True}
+
+    async def fake_stop(user_id: str) -> bool:
+        stopped.append(user_id)
+        return True
+
+    monkeypatch.setattr(voice_desktop_actions, "_TAKEOVER_DRAIN_TIMEOUT_S", 0.05)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(fast_plan, "stream_desktop_plan", one_step_plan)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    monkeypatch.setattr(voice_desktop_actions, "stop_desktop_session_after_interrupt", fake_stop)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+
+    async def scenario() -> None:
+        async def consume() -> None:
+            async for _piece in voice_stream._voice_turn_stream("th_inflight_timeout", "点确定", _USER, 0, cache):
+                pass
+
+        task = asyncio.create_task(consume())
+        await asyncio.wait_for(action_started.wait(), timeout=1.0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert action_calls == ["active_window"]
+    assert stopped == [_USER]
+    assert cache.get() == ""
+
+
+def test_voice_turn_interrupt_during_post_resume_retry_short_action_drains_without_stop(
+    monkeypatch,
+) -> None:
+    from app.services import desktop_fast_plan as fast_plan, mcp_server
+
+    action_started = asyncio.Event()
+    release_action = asyncio.Event()
+    action_calls: list[str] = []
+    stopped: list[str] = []
+    session_calls: list[str] = []
+    goal_calls = 0
+    real_act = mcp_server._tool_desktop_act
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def two_step_plan(goal: str, observation: str = ""):
+        yield {"type": "start", "model": "test"}
+        yield {"type": "step", "step": {"action": "active_window", "delayMs": 0}}
+        yield {"type": "step", "step": {"action": "active_window", "delayMs": 0}}
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        if action == "session_status":
+            return {
+                "ok": True,
+                "result": {"success": True, "data": {"stopped": True, "userTaken": False}},
+            }
+        if action == "session_resume":
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        return {"ok": False}
+
+    async def fake_act(arguments: dict):
+        nonlocal goal_calls
+        if "goal" in arguments:
+            goal_calls += 1
+            if goal_calls == 1:
+                return {
+                    "ok": False,
+                    "errorCode": "USER_TAKEOVER",
+                    "completedSteps": 0,
+                    "partial": False,
+                    "steps": [
+                        {
+                            "index": 1,
+                            "action": "active_window",
+                            "ok": False,
+                            "errorCode": "USER_TAKEOVER",
+                        }
+                    ],
+                }
+            return await real_act(arguments)
+        action_calls.append(str(arguments.get("action") or ""))
+        action_started.set()
+        await release_action.wait()
+        return {"ok": True, "result": {"data": {"ok": True}}}
+
+    async def fake_stop(user_id: str) -> bool:
+        stopped.append(user_id)
+        return True
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(fast_plan, "stream_desktop_plan", two_step_plan)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    monkeypatch.setattr(voice_desktop_actions, "stop_desktop_session_after_interrupt", fake_stop)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+
+    async def scenario() -> None:
+        async def consume() -> None:
+            async for _piece in voice_stream._voice_turn_stream("th_retry_inflight", "点确定", _USER, 0, cache):
+                pass
+
+        task = asyncio.create_task(consume())
+        await asyncio.wait_for(action_started.wait(), timeout=1.0)
+        task.cancel()
+        await asyncio.sleep(0.02)
+        release_action.set()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert goal_calls == 2
+    assert session_calls == ["session_status", "session_resume"]
+    assert action_calls == ["active_window"]
+    assert stopped == []
+    assert cache.get() == ""
+
+
+def test_voice_turn_interrupt_during_post_resume_retry_hang_times_out_and_stops(
+    monkeypatch,
+) -> None:
+    from app.services import desktop_fast_plan as fast_plan, mcp_server
+
+    action_started = asyncio.Event()
+    action_calls: list[str] = []
+    stopped: list[str] = []
+    session_calls: list[str] = []
+    goal_calls = 0
+    real_act = mcp_server._tool_desktop_act
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def one_step_plan(goal: str, observation: str = ""):
+        yield {"type": "start", "model": "test"}
+        yield {"type": "step", "step": {"action": "active_window", "delayMs": 0}}
+        await asyncio.Event().wait()
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        if action == "session_status":
+            return {
+                "ok": True,
+                "result": {"success": True, "data": {"stopped": True, "userTaken": False}},
+            }
+        if action == "session_resume":
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        return {"ok": False}
+
+    async def fake_act(arguments: dict):
+        nonlocal goal_calls
+        if "goal" in arguments:
+            goal_calls += 1
+            if goal_calls == 1:
+                return {
+                    "ok": False,
+                    "errorCode": "USER_TAKEOVER",
+                    "completedSteps": 0,
+                    "partial": False,
+                    "steps": [
+                        {
+                            "index": 1,
+                            "action": "active_window",
+                            "ok": False,
+                            "errorCode": "USER_TAKEOVER",
+                        }
+                    ],
+                }
+            return await real_act(arguments)
+        action_calls.append(str(arguments.get("action") or ""))
+        action_started.set()
+        await asyncio.Event().wait()
+        return {"ok": True}
+
+    async def fake_stop(user_id: str) -> bool:
+        stopped.append(user_id)
+        return True
+
+    monkeypatch.setattr(voice_desktop_actions, "_TAKEOVER_DRAIN_TIMEOUT_S", 0.05)
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(fast_plan, "stream_desktop_plan", one_step_plan)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    monkeypatch.setattr(voice_desktop_actions, "stop_desktop_session_after_interrupt", fake_stop)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+
+    async def scenario() -> None:
+        async def consume() -> None:
+            async for _piece in voice_stream._voice_turn_stream("th_retry_hang", "点确定", _USER, 0, cache):
+                pass
+
+        task = asyncio.create_task(consume())
+        await asyncio.wait_for(action_started.wait(), timeout=1.0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert goal_calls == 2
+    assert session_calls == ["session_status", "session_resume"]
+    assert action_calls == ["active_window"]
+    assert stopped == [_USER]
+    assert cache.get() == ""
+
+
+def test_voice_turn_interrupt_before_action_next_direction_takes_same_session(monkeypatch) -> None:
+    from app.services import desktop_fast_plan as fast_plan, mcp_server
+
+    entered = asyncio.Event()
+    plan_calls: list[str] = []
+    action_calls: list[str] = []
+    stopped: list[str] = []
+    session_calls: list[str] = []
+    real_act = mcp_server._tool_desktop_act
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def switching_plan(goal: str, observation: str = ""):
+        plan_calls.append(goal)
+        if len(plan_calls) == 1:
+            entered.set()
+            await asyncio.Event().wait()
+        yield {"type": "start", "model": "test"}
+        yield {"type": "step", "step": {"action": "click_label", "label": "确定", "delayMs": 0}}
+
+    async def fake_act(arguments: dict):
+        if "goal" in arguments:
+            return await real_act(arguments)
+        action_calls.append(str(arguments.get("action") or ""))
+        return {"ok": True, "result": {"data": {"clicked": "确定"}}}
+
+    async def fake_stop(user_id: str) -> bool:
+        stopped.append(user_id)
+        return True
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        return {"ok": True, "result": {"success": True, "data": {"stopped": False, "userTaken": False}}}
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(fast_plan, "stream_desktop_plan", switching_plan)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_act)
+    monkeypatch.setattr(voice_desktop_actions, "stop_desktop_session_after_interrupt", fake_stop)
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+
+    async def scenario() -> list[str]:
+        async def consume_first() -> None:
+            async for _piece in voice_stream._voice_turn_stream("th_takeover", "点确定", _USER, 0, cache):
+                pass
+
+        first = asyncio.create_task(consume_first())
+        await asyncio.wait_for(entered.wait(), timeout=1.0)
+        first.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await first
+        pieces: list[str] = []
+        async for piece in voice_stream._voice_turn_stream("th_takeover", "再点确定", _USER, 0, cache):
+            pieces.append(piece)
+        return pieces
+
+    pieces = asyncio.run(scenario())
+    assert "".join(pieces) == "好了，点了「确定」。"
+    assert plan_calls == ["点确定", "再点确定"]
+    assert action_calls == ["click_label"]
+    assert stopped == []
+    assert session_calls == []
+
+
+def test_ws_voice_stop_and_resume_use_existing_session_tools(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    calls: list[str] = []
+    state = {"active": True, "stopped": False, "userTaken": False}
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        calls.append(action)
+        if action == "session_status":
+            return {"ok": True, "result": {"success": True, "data": dict(state)}}
+        if action == "session_stop":
+            state.update(active=False, stopped=True)
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        if action == "session_resume":
+            state.update(stopped=False)
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        return {"ok": False}
+
+    async def fake_direct(*_args, **_kwargs):
+        yield "不该走这里"
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    turns = _drive_text_turns(client, ["停", "继续"])
+    assert [e["text"] for e in turns[0] if e["type"] == "final"] == ["好了，已经停手了；弄完说“继续”。"]
+    assert [e["text"] for e in turns[1] if e["type"] == "final"] == ["好了，继续操作电脑。"]
+    assert calls == ["session_status", "session_stop", "session_status", "session_resume"]
+    assert all(turn[-1]["type"] == "turn_end" for turn in turns)
+
+
+def test_ws_resume_without_stopped_desktop_falls_back_to_chat(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    calls: list[str] = []
+    direct_calls: list[str] = []
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        calls.append(action)
+        return {
+            "ok": True,
+            "result": {"success": True, "data": {"active": False, "stopped": False, "userTaken": False}},
+        }
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append(text)
+        yield "好，继续聊刚才的话题。"
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    events = _drive_text_turn(client, "继续")
+    assert [e["text"] for e in events if e["type"] == "final"] == ["好，继续聊刚才的话题。"]
+    assert calls == ["session_status"]
+    assert direct_calls == ["继续"]
+
+
+def _capture_watchers(monkeypatch) -> list:
+    created: list = []
+    original = voice_desktop_actions.ScreenWatcher
+
+    def factory(*args, **kwargs):
+        watcher = original(*args, **kwargs)
+        created.append(watcher)
+        return watcher
+
+    monkeypatch.setattr(voice_desktop_actions, "ScreenWatcher", factory)
+    return created
+
+
+def _wait_until(predicate, timeout: float = 1.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.01)
+    return bool(predicate())
+
+
+def _send_text_collect(ws, text: str) -> list[dict]:
+    events: list[dict] = []
+    ws.send_json({"type": "text", "text": text})
+    while True:
+        msg = ws.receive()
+        assert msg.get("type") == "websocket.send", f"连接提前关闭: {msg}"
+        if not msg.get("text"):
+            continue
+        ev = json.loads(msg["text"])
+        events.append(ev)
+        if ev["type"] == "turn_end":
+            return events
+
+
+def test_desktop_watch_command_only_matches_explicit_watch_phrases() -> None:
+    for text in (
+        "看着屏幕",
+        "帮我看着我的屏幕",
+        "开始看屏",
+        "持续看屏幕",
+        "盯着屏幕",
+        "一直看着屏幕",
+        "watch screen",
+        "KEEP WATCHING",
+    ):
+        assert voice_desktop_actions.desktop_watch_command(text) == "start", text
+    for text in ("别看了", "不用看了", "停止看屏", "别看屏幕", "帮我关掉看屏", "stop watching"):
+        assert voice_desktop_actions.desktop_watch_command(text) == "stop", text
+    for text in (
+        "帮我看看屏幕上是什么",
+        "看着屏幕点确定",
+        "看屏幕",
+        "把这篇文章看完",
+        "你好",
+        "",
+    ):
+        assert voice_desktop_actions.desktop_watch_command(text) is None, text
+
+
+def test_screen_watcher_polls_on_cadence_wakes_and_stops_cleanly() -> None:
+    async def scenario() -> None:
+        calls: list[str] = []
+        value = ["前台窗口：「记事本」"]
+
+        async def reader(user_id: str) -> str:
+            calls.append(user_id)
+            return value[0]
+
+        cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+        watcher = voice_desktop_actions.ScreenWatcher(
+            cache, user_id=_USER, interval_s=60.0, reader=reader
+        )
+        assert await watcher.start() == "前台窗口：「记事本」"
+        assert watcher.enabled and cache.get() == "前台窗口：「记事本」"
+        value[0] = "前台窗口：「另存为」"
+        watcher.wake()
+        for _ in range(100):
+            if cache.get() == "前台窗口：「另存为」":
+                break
+            await asyncio.sleep(0.01)
+        assert cache.get() == "前台窗口：「另存为」"
+        assert "最近变化：前台窗口从「记事本」切到「另存为」" in cache.get_with_change()
+        assert calls == [_USER, _USER]
+        before = len(calls)
+        await watcher.stop()
+        assert not watcher.enabled and cache.get() == ""
+        assert cache.get_with_change() == ""
+        await asyncio.sleep(0.05)
+        assert len(calls) == before
+        await watcher.stop()
+        assert not watcher.enabled
+
+        value2 = ["A", "B"]
+        polled: list[str] = []
+
+        async def cadence_reader(_user_id: str) -> str:
+            item = value2[min(len(polled), len(value2) - 1)]
+            polled.append(item)
+            return item
+
+        cache2 = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+        watcher2 = voice_desktop_actions.ScreenWatcher(
+            cache2, user_id=_USER, interval_s=0.02, reader=cadence_reader
+        )
+        assert await watcher2.start() == "A"
+        for _ in range(100):
+            if cache2.get() == "B":
+                break
+            await asyncio.sleep(0.01)
+        assert cache2.get() == "B" and polled == ["A", "B"]
+        await watcher2.stop()
+        assert cache2.get() == ""
+
+    asyncio.run(scenario())
+
+
+def test_screen_watcher_announces_state_on_start_focus_change_and_stop() -> None:
+    async def scenario() -> None:
+        states: list[tuple[bool, str]] = []
+        value = [
+            "前台窗口：「记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        ]
+
+        async def reader(_user_id: str) -> str:
+            return value[0]
+
+        async def on_state(enabled: bool, focus_window: str) -> None:
+            states.append((enabled, focus_window))
+
+        cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+        watcher = voice_desktop_actions.ScreenWatcher(
+            cache, user_id=_USER, interval_s=60.0, reader=reader, on_state=on_state
+        )
+        assert await watcher.start() == value[0]
+        assert states == [(True, "记事本")]
+        assert watcher.focus_window == "记事本"
+        value[0] = (
+            "前台窗口：「记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「保存」"
+        )
+        await watcher.poll_once()
+        assert states == [(True, "记事本")]
+        value[0] = "前台窗口：「另存为」（应用：记事本）"
+        await watcher.poll_once()
+        assert states == [(True, "记事本"), (True, "另存为")]
+        assert watcher.focus_window == "另存为"
+        value[0] = ""
+        await watcher.poll_once()
+        assert states[-1] == (True, "")
+        await watcher.stop()
+        assert states[-1] == (False, "")
+        assert watcher.focus_window == ""
+        before = list(states)
+        await watcher.stop()
+        assert states == before
+
+    asyncio.run(scenario())
+
+
+def test_run_desktop_watch_start_and_stop_replies_and_clears_cache() -> None:
+    async def scenario() -> None:
+        value = [""]
+        reads: list[str] = []
+
+        async def reader(user_id: str) -> str:
+            reads.append(user_id)
+            return value[0]
+
+        cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+        watcher = voice_desktop_actions.ScreenWatcher(
+            cache, user_id=_USER, interval_s=60.0, reader=reader
+        )
+        first = await voice_desktop_actions.run_desktop_watch("start", watcher=watcher)
+        assert first == (
+            "现在读不到你的屏幕，先不看了；确认桌面端连着、电脑控制开着再跟我说“开始看屏”。"
+        )
+        assert not watcher.enabled and cache.get() == "" and len(reads) == 1
+        value[0] = "前台窗口：「记事本」"
+        started = await voice_desktop_actions.run_desktop_watch("start", watcher=watcher)
+        assert started == "好，我盯着屏幕了；不想让我看就说“别看了”。"
+        assert watcher.enabled and "记事本" in cache.get() and len(reads) == 2
+        again = await voice_desktop_actions.run_desktop_watch("start", watcher=watcher)
+        assert again == "我正盯着屏幕呢；不想让我看就说“别看了”。"
+        assert len(reads) == 2
+        stopped = await voice_desktop_actions.run_desktop_watch("stop", watcher=watcher)
+        assert stopped == "好，不看了。"
+        assert not watcher.enabled and cache.get() == ""
+        assert await voice_desktop_actions.run_desktop_watch("stop", watcher=watcher) is None
+
+    asyncio.run(scenario())
+
+
+def test_ws_continuous_watch_injects_latest_screen_context_into_chat_and_stops(monkeypatch) -> None:
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.03)
+    created = _capture_watchers(monkeypatch)
+    screen_calls: list[str] = []
+    direct_calls: list[dict] = []
+
+    async def fake_screen(user_id: str) -> str:
+        screen_calls.append(user_id)
+        if len(screen_calls) == 1:
+            return "前台窗口：「记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+        return "前台窗口：「另存为」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「保存」"
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "好的。"
+
+    async def _fake_stt(_wav: bytes, _language):
+        return "你好"
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_watch"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    client = TestClient(app)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json() == {"type": "started", "threadId": "th_voice_watch"}
+        started = _send_text_collect(ws, "开始看屏")
+        assert [e["text"] for e in started if e["type"] == "final"] == [
+            "好，我盯着屏幕了；不想让我看就说“别看了”。"
+        ]
+        assert any(
+            e.get("type") == "screen_watch"
+            and e.get("enabled") is True
+            and e.get("focusWindow") == "记事本"
+            for e in started
+        )
+        watcher = created[0]
+        assert watcher.enabled and "记事本" in watcher._cache.get()
+        assert _wait_until(lambda: "另存为" in watcher._cache.get())
+        first = _send_text_collect(ws, "这个是什么意思")
+        assert [e["text"] for e in first if e["type"] == "final"] == ["好的。"]
+        assert "另存为" in direct_calls[-1]["screen_context"]
+        assert "最近变化：前台窗口从「记事本」（记事本）切到「另存为」（记事本）" in direct_calls[-1]["screen_context"]
+        assert any(
+            e.get("type") == "screen_watch" and e.get("focusWindow") == "另存为"
+            for e in first
+        )
+        stopped = _send_text_collect(ws, "别看了")
+        assert [e["text"] for e in stopped if e["type"] == "final"] == ["好，不看了。"]
+        assert any(
+            e.get("type") == "screen_watch"
+            and e.get("enabled") is False
+            and e.get("focusWindow") == ""
+            for e in stopped
+        )
+        assert not watcher.enabled and watcher._cache.get() == ""
+        calls_at_stop = len(screen_calls)
+        time.sleep(0.08)
+        assert len(screen_calls) == calls_at_stop
+        after = _send_text_collect(ws, "这个是什么意思")
+        assert [e["text"] for e in after if e["type"] == "final"] == ["好的。"]
+        assert direct_calls[-1]["screen_context"] == ""
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+    assert not created[0].enabled
+
+
+def test_ws_stop_control_also_stops_screen_watch(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    created = _capture_watchers(monkeypatch)
+    calls: list[str] = []
+    state = {"active": True, "stopped": False, "userTaken": False}
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        calls.append(action)
+        if action == "session_status":
+            return {"ok": True, "result": {"success": True, "data": dict(state)}}
+        if action == "session_stop":
+            state.update(active=False, stopped=True)
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        return {"ok": False}
+
+    async def fake_direct(*_args, **_kwargs):
+        yield "不该走这里"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    turns = _drive_text_turns(client, ["开始看屏", "停"])
+    assert [e["text"] for e in turns[0] if e["type"] == "final"] == [
+        "好，我盯着屏幕了；不想让我看就说“别看了”。"
+    ]
+    assert [e["text"] for e in turns[1] if e["type"] == "final"] == [
+        "好了，已经停手了，也不看屏了；弄完说“继续”。"
+    ]
+    assert calls == ["session_status", "session_stop"]
+    assert created and not created[0].enabled and created[0]._cache.get() == ""
+
+
+def test_ws_start_watch_when_screen_unreadable_stops_immediately(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    created = _capture_watchers(monkeypatch)
+
+    async def empty_screen(_user_id: str) -> str:
+        return ""
+
+    async def fake_direct(*_args, **_kwargs):
+        yield "不该走这里"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", empty_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    events = _drive_text_turn(client, "开始看屏")
+    assert [e["text"] for e in events if e["type"] == "final"] == [
+        "现在读不到你的屏幕，先不看了；确认桌面端连着、电脑控制开着再跟我说“开始看屏”。"
+    ]
+    assert created and not created[0].enabled and created[0]._cache.get() == ""
+
+
+def test_run_desktop_goal_stopped_prompts_existing_resume_then_retries_once(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    session_calls: list[str] = []
+    desktop_calls: list[dict] = []
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        if action == "session_status":
+            return {
+                "ok": True,
+                "result": {"success": True, "data": {"stopped": True, "userTaken": False}},
+            }
+        if action == "session_resume":
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        return {"ok": False}
+
+    async def fake_goal(payload: dict) -> dict:
+        desktop_calls.append(dict(payload))
+        if len(desktop_calls) == 1:
+            return {"ok": False, "errorCode": "USER_TAKEOVER"}
+        return {
+            "ok": True,
+            "steps": [
+                {
+                    "index": 1,
+                    "action": "click_label",
+                    "ok": True,
+                    "result": {"data": {"clicked": "确定"}},
+                }
+            ],
+        }
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_goal)
+
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal("点确定", user_id=_USER, observation="前台窗口：记事本")
+    )
+    assert reply == "好了，点了「确定」。"
+    assert desktop_calls == [
+        {"goal": "点确定", "observation": "前台窗口：记事本"},
+        {"goal": "点确定", "observation": "前台窗口：记事本"},
+    ]
+    assert session_calls == ["session_status", "session_resume"]
+
+
+def test_run_desktop_goal_declined_resume_does_not_retry(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    session_calls: list[str] = []
+    desktop_calls: list[dict] = []
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        if action == "session_status":
+            return {
+                "ok": True,
+                "result": {"success": True, "data": {"stopped": True, "userTaken": False}},
+            }
+        return {"ok": False, "errorCode": "USER_DECLINED"}
+
+    async def fake_goal(payload: dict) -> dict:
+        desktop_calls.append(dict(payload))
+        return {"ok": False, "errorCode": "USER_TAKEOVER"}
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_goal)
+
+    reply = asyncio.run(voice_desktop_actions.run_desktop_goal("点确定", user_id=_USER))
+    assert reply == voice_desktop_actions._FAILURE_REPLIES["USER_DECLINED"]
+    assert len(desktop_calls) == 1
+    assert session_calls == ["session_status", "session_resume"]
+
+
+def test_run_desktop_goal_takeover_without_stopped_or_with_steps_does_not_auto_resume(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    session_calls: list[str] = []
+    desktop_calls: list[dict] = []
+    mode = {"value": "not_stopped"}
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        return {
+            "ok": True,
+            "result": {
+                "success": True,
+                "data": {"stopped": False, "userTaken": False, "active": False},
+            },
+        }
+
+    async def fake_goal(payload: dict) -> dict:
+        desktop_calls.append(dict(payload))
+        if mode["value"] == "steps":
+            return {
+                "ok": False,
+                "errorCode": "USER_TAKEOVER",
+                "steps": [{"index": 1, "action": "click_label", "ok": True}],
+            }
+        return {"ok": False, "errorCode": "USER_TAKEOVER"}
+
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_goal)
+
+    first = asyncio.run(voice_desktop_actions.run_desktop_goal("点确定", user_id=_USER))
+    assert first == voice_desktop_actions._FAILURE_REPLIES["USER_TAKEOVER"]
+    assert session_calls == ["session_status"]
+    assert len(desktop_calls) == 1
+
+    mode["value"] = "steps"
+    second = asyncio.run(voice_desktop_actions.run_desktop_goal("点确定", user_id=_USER))
+    assert second == voice_desktop_actions._FAILURE_REPLIES["USER_TAKEOVER"]
+    assert session_calls == ["session_status"]
+    assert len(desktop_calls) == 2
+
+
+def test_ws_stopped_desktop_goal_prompts_resume_then_executes_new_direction(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    client = _make_ws_client(monkeypatch)
+    session_calls: list[str] = []
+    desktop_calls: list[dict] = []
+    direct_calls: list[str] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def fake_goal(payload: dict) -> dict:
+        desktop_calls.append(dict(payload))
+        if len(desktop_calls) == 1:
+            return {"ok": False, "errorCode": "USER_TAKEOVER"}
+        return {
+            "ok": True,
+            "steps": [
+                {
+                    "index": 1,
+                    "action": "click_label",
+                    "ok": True,
+                    "result": {"data": {"clicked": "确定"}},
+                }
+            ],
+        }
+
+    async def fake_session(action: str, _user_id: str) -> dict:
+        session_calls.append(action)
+        if action == "session_status":
+            return {
+                "ok": True,
+                "result": {"success": True, "data": {"stopped": True, "userTaken": False}},
+            }
+        if action == "session_resume":
+            return {"ok": True, "result": {"success": True, "data": {"ok": True}}}
+        return {"ok": False}
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append(text)
+        yield "不该走这里"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "_call_desktop_session", fake_session)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_goal)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+
+    events = _drive_text_turn(client, "点确定")
+    assert [e["text"] for e in events if e["type"] == "final"] == ["好了，点了「确定」。"]
+    assert len(desktop_calls) == 2
+    assert session_calls == ["session_status", "session_resume"]
+    assert direct_calls == []
+
+
+def test_desktop_screen_view_command_only_matches_multi_screen_view_requests() -> None:
+    for text in (
+        "看看所有屏幕",
+        "帮我看看所有屏幕",
+        "把所有屏幕都看一遍",
+        "同时看两块屏",
+        "看看两块显示器",
+        "把每个屏幕都看一下",
+        "看看多屏",
+        "看两块屏幕",
+        "同时看看我的两块屏幕",
+    ):
+        assert voice_desktop_actions.desktop_screen_view_command(text) == "all", text
+    for text in (
+        "看看屏幕",
+        "我屏幕上现在是什么窗口",
+        "帮我打开记事本",
+        "把所有屏幕上的按钮点一下",
+        "同时看两块屏并点击确定",
+        "把所有屏幕都截屏",
+        "把记事本最小化",
+        "刚才你看到两块屏幕上分别显示了什么",
+        "刚才两块屏幕分别显示什么",
+        "帮我看看刚才两块屏幕显示什么",
+        "刚才后台收到的第1帧和第2帧分别显示了什么",
+    ):
+        assert voice_desktop_actions.desktop_screen_view_command(text) is None, text
+
+
+def _stash_fake_screen_image(data_url: str) -> str:
+    from app.services.tool_image_delivery import stash_image
+
+    return stash_image(
+        {
+            "data_url": data_url,
+            "media_type": "image/png",
+            "bytes": 8,
+            "width": 1,
+            "height": 1,
+        }
+    )
+
+
+def test_run_desktop_screen_view_summarizes_each_screen_in_order(monkeypatch) -> None:
+    from app.services import agent_security_prefs, mcp_server
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    cid0 = _stash_fake_screen_image("data:image/png;base64,AAA0")
+    cid1 = _stash_fake_screen_image("data:image/png;base64,AAA1")
+    observe_calls: list[tuple[dict, str]] = []
+    vision_calls: list[tuple[dict, str]] = []
+
+    async def fake_observe(arguments: dict) -> dict:
+        observe_calls.append(
+            (dict(arguments), agent_security_prefs.current_security_principal())
+        )
+        return {
+            "tool": "desktop_observe",
+            "ok": True,
+            "multiDisplay": True,
+            "screens": [
+                {"displayIndex": 0, "ok": True, "image": {"content_id": cid0}},
+                {"displayIndex": 1, "ok": True, "image": {"content_id": cid1}},
+            ],
+            "images": [
+                {"content_id": cid0},
+                {"content_id": cid1},
+            ],
+        }
+
+    async def fake_vision(arguments: dict) -> dict:
+        vision_calls.append(
+            (dict(arguments), agent_security_prefs.current_security_principal())
+        )
+        if arguments["image_url"].endswith("AAA0"):
+            return {"ok": True, "analysis": "左边屏幕打开记事本，正在编辑一段文字。"}
+        return {"ok": True, "analysis": "右边屏幕打开浏览器，停在搜索页面。"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_screen_view(_USER2))
+    assert reply == (
+        "现在看到 2 块屏。第1块屏：左边屏幕打开记事本，正在编辑一段文字；"
+        "第2块屏：右边屏幕打开浏览器，停在搜索页面。"
+    )
+    assert observe_calls == [
+        (
+            {"allDisplays": True, "includeWindow": False, "maxWidth": 1280, "timeout": 4000},
+            _USER2,
+        )
+    ]
+    assert len(vision_calls) == 2
+    assert [call[0]["image_url"] for call in vision_calls] == [
+        "data:image/png;base64,AAA0",
+        "data:image/png;base64,AAA1",
+    ]
+    assert all(call[1] == _USER2 for call in vision_calls)
+    assert all("Windows 电脑屏幕截图" in call[0]["task"] for call in vision_calls)
+
+
+def _tiny_png_data_url(rgb: tuple[int, int, int]) -> str:
+    import base64
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (40, 24), rgb).save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def test_run_desktop_screen_view_builds_one_numbered_mosaic_for_multiple_screens(monkeypatch) -> None:
+    import base64
+    import io
+
+    from PIL import Image
+
+    from app.services import agent_security_prefs, mcp_server
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    cid0 = _stash_fake_screen_image(_tiny_png_data_url((30, 80, 180)))
+    cid1 = _stash_fake_screen_image(_tiny_png_data_url((180, 70, 30)))
+    vision_calls: list[tuple[dict, str]] = []
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return {
+            "ok": True,
+            "multiDisplay": True,
+            "screens": [
+                {"displayIndex": 0, "ok": True, "image": {"content_id": cid0}},
+                {"displayIndex": 1, "ok": True, "image": {"content_id": cid1}},
+            ],
+        }
+
+    async def fake_vision(arguments: dict) -> dict:
+        vision_calls.append(
+            (dict(arguments), agent_security_prefs.current_security_principal())
+        )
+        return {"ok": True, "analysis": "第1块屏是蓝色页面；第2块屏是橙色页面。"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_screen_view(_USER2))
+    assert reply == "现在看到 2 块屏，拼成一张图一起看的：第1块屏是蓝色页面；第2块屏是橙色页面。"
+    assert len(vision_calls) == 1
+    assert vision_calls[0][0]["task"] == voice_desktop_actions._SCREEN_MOSAIC_VISION_TASK
+    assert vision_calls[0][1] == _USER2
+    mosaic_url = vision_calls[0][0]["image_url"]
+    assert mosaic_url.startswith("data:image/png;base64,")
+    mosaic = Image.open(
+        io.BytesIO(base64.b64decode(mosaic_url.split(";base64,", 1)[1]))
+    )
+    assert mosaic.width > 2 * 40
+    assert mosaic.height >= 24
+
+
+def test_build_screen_mosaic_falls_back_when_any_screen_image_is_invalid() -> None:
+    assert (
+        voice_desktop_actions.build_screen_mosaic(
+            [("1", "data:image/png;base64,AAA0"), ("2", _tiny_png_data_url((1, 2, 3)))]
+        )
+        is None
+    )
+    assert (
+        voice_desktop_actions.build_screen_mosaic([("1", _tiny_png_data_url((1, 2, 3)))])
+        is None
+    )
+
+
+def test_run_desktop_screen_view_single_fallback_when_layout_unavailable(monkeypatch) -> None:
+    from app.services import mcp_server
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    cid = _stash_fake_screen_image("data:image/png;base64,SINGLE")
+
+    async def fake_observe(_arguments: dict) -> dict:
+        return {
+            "tool": "desktop_observe",
+            "ok": True,
+            "multiDisplay": False,
+            "multiDisplayUnavailable": "当前端没有返回显示器列表",
+            "image": {"content_id": cid},
+        }
+
+    async def fake_vision(arguments: dict) -> dict:
+        assert arguments["image_url"] == "data:image/png;base64,SINGLE"
+        return {"ok": True, "analysis": "当前屏幕是记事本。"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", fake_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_screen_view(_USER))
+    assert reply == "现在只能看到当前这一块屏幕：当前屏幕是记事本。"
+
+
+def test_run_desktop_screen_view_privacy_and_partial_vision_failures(monkeypatch) -> None:
+    from app.services import mcp_server
+    from app.services.tool_image_delivery import reset_image_stash
+
+    reset_image_stash()
+    vision_called = {"count": 0}
+
+    async def privacy_observe(_arguments: dict) -> dict:
+        return {
+            "ok": False,
+            "errorCode": "PRIVACY_SHIELDED",
+            "screens": [
+                {"displayIndex": 0, "ok": False, "errorCode": "PRIVACY_SHIELDED"},
+                {"displayIndex": 1, "ok": False, "errorCode": "PRIVACY_SHIELDED"},
+            ],
+        }
+
+    async def fake_vision(_arguments: dict) -> dict:
+        vision_called["count"] += 1
+        return {"ok": False, "errorCode": "VISION_FAILED"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", privacy_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_screen_view(_USER))
+    assert reply == voice_desktop_actions._FAILURE_REPLIES["PRIVACY_SHIELDED"]
+    assert vision_called["count"] == 0
+
+    cid0 = _stash_fake_screen_image("data:image/png;base64,FAIL0")
+    cid1 = _stash_fake_screen_image("data:image/png;base64,OK1")
+
+    async def partial_observe(_arguments: dict) -> dict:
+        return {
+            "ok": True,
+            "multiDisplay": True,
+            "screens": [
+                {"displayIndex": 0, "ok": True, "image": {"content_id": cid0}},
+                {"displayIndex": 1, "ok": True, "image": {"content_id": cid1}},
+            ],
+        }
+
+    async def partial_vision(arguments: dict) -> dict:
+        if arguments["image_url"].endswith("FAIL0"):
+            return {"ok": False, "errorCode": "VISION_TIMEOUT"}
+        return {"ok": True, "analysis": "右边屏幕是浏览器。"}
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", partial_observe)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", partial_vision)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_screen_view(_USER))
+    assert reply == "一共 2 块屏，看清了 1 块。第1块屏没看清；第2块屏：右边屏幕是浏览器。"
+
+
+def test_run_desktop_screen_view_observe_timeout_is_conversational(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def slow_observe(_arguments: dict) -> dict:
+        await asyncio.sleep(0.2)
+        return {"ok": True}
+
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_VIEW_OBSERVE_TIMEOUT_S", 0.01)
+    monkeypatch.setattr(mcp_server, "_tool_desktop_observe", slow_observe)
+    reply = asyncio.run(voice_desktop_actions.run_desktop_screen_view(_USER))
+    assert reply == "看多块屏幕等太久了，这次没看完，再说一次“看看所有屏幕”，我重试。"
+
+
+def test_ws_voice_multi_screen_view_short_circuits_desktop_and_chat(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    view_calls: list[str] = []
+    screen_calls: list[str] = []
+    goal_calls: list[dict] = []
+    direct_calls: list[str] = []
+
+    async def fake_view(*, user_id: str) -> str:
+        view_calls.append(user_id)
+        return "现在看到 2 块屏。第1块屏：记事本；第2块屏：浏览器。"
+
+    async def fake_screen(user_id: str) -> str:
+        screen_calls.append(user_id)
+        return ""
+
+    async def fake_goal(*_args, **_kwargs):
+        goal_calls.append({"called": True})
+        return None
+
+    async def fake_direct(*args, **_kwargs):
+        direct_calls.append(args[1] if len(args) > 1 else "")
+        yield "不该走这里"
+
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_screen_view", fake_view)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", fake_goal)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    events = _drive_text_turn(client, "看看所有屏幕")
+    finals = [e["text"] for e in events if e["type"] == "final"]
+    assert finals == ["现在看到 2 块屏。第1块屏：记事本；第2块屏：浏览器。"]
+    assert view_calls == [_USER]
+    assert screen_calls == []
+    assert goal_calls == []
+    assert direct_calls == []
+
+
+def test_live_screen_frame_context_analyzes_latest_changed_frame(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    vision_calls: list[dict] = []
+
+    async def fake_vision(arguments: dict) -> dict:
+        vision_calls.append(dict(arguments))
+        await asyncio.sleep(0.01)
+        return {"ok": True, "analysis": f"画面里有 {len(vision_calls)} 个窗口"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[bool, bool, bool, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        accepted = await ctx.submit("data:image/png;base64,AAAA")
+        bad_scheme = await ctx.submit("data:text/html;base64,AAAA")
+        too_long = await ctx.submit("data:image/png;base64," + "A" * 5_000_001)
+        await asyncio.sleep(0.05)
+        summary = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return accepted, bad_scheme, too_long, summary, stats
+
+    accepted, bad_scheme, too_long, summary, stats = asyncio.run(run())
+    assert accepted is True
+    assert bad_scheme is False
+    assert too_long is False
+    assert vision_calls and vision_calls[0]["task"] == voice_desktop_actions._SCREEN_FRAME_VISION_TASK
+    assert summary == "画面里有 1 个窗口"
+    assert stats == (1, 1)
+
+
+def test_live_screen_frame_context_accepts_jpeg_video_frames_and_coalesces_burst(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    async def fake_vision(arguments: dict) -> dict:
+        await asyncio.sleep(0.01)
+        return {"ok": True, "analysis": "视频帧最新画面"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[bool, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        accepted = True
+        for index in range(30):
+            accepted = accepted and await ctx.submit(
+                f"data:image/jpeg;base64,FRAME{index:03d}", 0
+            )
+        for _ in range(100):
+            if ctx.summary():
+                break
+            await asyncio.sleep(0.01)
+        summary = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return accepted, summary, stats
+
+    accepted, summary, stats = asyncio.run(run())
+    assert accepted is True
+    assert summary == "视频帧最新画面"
+    assert stats[0] == 30
+
+
+def test_live_screen_frame_context_publishes_completed_frame_while_newer_pending(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    first_entered = asyncio.Event()
+    release_first = asyncio.Event()
+    second_entered = asyncio.Event()
+    release_second = asyncio.Event()
+    analyzed_tags: list[str] = []
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        analyzed_tags.append(tag)
+        if tag == "AAA0":
+            first_entered.set()
+            await release_first.wait()
+            return {"ok": True, "analysis": "旧画面"}
+        second_entered.set()
+        await release_second.wait()
+        return {"ok": True, "analysis": "新画面"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, tuple[int, int], str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.wait_for(first_entered.wait(), timeout=1.0)
+        # 第一帧还在看图时同一块屏来了更新的一帧:有界并发让新帧立刻开始看图,
+        # 旧帧先完成时先补位旧摘要,新帧完成后以新摘要为准。
+        await ctx.submit("data:image/png;base64,BBB0", 0)
+        await asyncio.wait_for(second_entered.wait(), timeout=1.0)
+        assert analyzed_tags == ["AAA0", "BBB0"]
+        release_first.set()
+        for _ in range(100):
+            if ctx.summary():
+                break
+            await asyncio.sleep(0.01)
+        interim_summary = ctx.summary()
+        interim_stats = ctx.stats
+        release_second.set()
+        for _ in range(100):
+            if ctx.summary() == "新画面":
+                break
+            await asyncio.sleep(0.01)
+        final_summary = ctx.summary()
+        final_stats = ctx.stats
+        await ctx.close()
+        return interim_summary, interim_stats, final_summary, final_stats
+
+    interim_summary, interim_stats, final_summary, final_stats = asyncio.run(run())
+    assert analyzed_tags == ["AAA0", "BBB0"]
+    assert interim_summary == "旧画面"
+    assert interim_stats == (2, 1)
+    assert final_summary == "新画面"
+    assert final_stats == (2, 2)
+
+
+def test_live_screen_frame_context_bounds_concurrency_and_keeps_summary_monotonic(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    entered: list[str] = []
+    started: dict[str, asyncio.Event] = {}
+    release: dict[str, asyncio.Event] = {}
+
+    def event_for(bucket: dict[str, asyncio.Event], tag: str) -> asyncio.Event:
+        return bucket.setdefault(tag, asyncio.Event())
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        entered.append(tag)
+        event_for(started, tag).set()
+        await event_for(release, tag).wait()
+        return {"ok": True, "analysis": f"画面{tag}"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def wait_summary(ctx, expected: str) -> None:
+        for _ in range(100):
+            if ctx.summary() == expected:
+                return
+            await asyncio.sleep(0.01)
+        raise AssertionError(f"摘要未等到 {expected!r},当前为 {ctx.summary()!r}")
+
+    async def run() -> tuple[list[str], str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.wait_for(event_for(started, "AAA0").wait(), timeout=1.0)
+        await ctx.submit("data:image/png;base64,BBB0", 0)
+        await asyncio.wait_for(event_for(started, "BBB0").wait(), timeout=1.0)
+        # 同一块屏最多两帧在途:第三帧先排队,不无限并发刷视觉模型。
+        await ctx.submit("data:image/png;base64,CCC0", 0)
+        await asyncio.sleep(0.05)
+        before_release = list(entered)
+        event_for(release, "BBB0").set()
+        await wait_summary(ctx, "画面BBB0")
+        event_for(release, "AAA0").set()
+        await asyncio.sleep(0.05)
+        after_stale = ctx.summary()
+        await asyncio.wait_for(event_for(started, "CCC0").wait(), timeout=1.0)
+        event_for(release, "CCC0").set()
+        await wait_summary(ctx, "画面CCC0")
+        stats = ctx.stats
+        await ctx.close()
+        return before_release, after_stale, stats
+
+    before_release, after_stale, stats = asyncio.run(run())
+    assert before_release == ["AAA0", "BBB0"]
+    assert after_stale == "画面BBB0"
+    assert stats == (3, 2)
+
+
+def test_live_screen_frame_context_clears_old_summary_when_latest_frame_fails(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        if tag == "AAA0":
+            return {"ok": True, "analysis": "旧画面"}
+        return {"ok": False, "errorCode": "VISION_FAILED"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.sleep(0.05)
+        before = ctx.summary()
+        await ctx.submit("data:image/png;base64,BBB0", 0)
+        await asyncio.sleep(0.05)
+        after = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return before, after, stats
+
+    before, after, stats = asyncio.run(run())
+    assert before == "旧画面"
+    assert after == ""
+    assert stats == (2, 1)
+
+
+def test_live_screen_frame_context_clears_old_summary_when_latest_frame_returns_empty(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    monkeypatch.setattr(voice_desktop_actions, "LIVE_SCREEN_RETRY_DELAYS_S", (30.0, 30.0))
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        if tag == "AAA0":
+            return {"ok": True, "analysis": "旧画面"}
+        return {"ok": True, "analysis": "   "}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.sleep(0.05)
+        before = ctx.summary()
+        await ctx.submit("data:image/png;base64,BBB0", 0)
+        await asyncio.sleep(0.05)
+        after = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return before, after, stats
+
+    before, after, stats = asyncio.run(run())
+    assert before == "旧画面"
+    assert after == ""
+    assert stats == (2, 1)
+
+
+def test_live_screen_frame_context_retries_failed_latest_frame_until_recovered(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    monkeypatch.setattr(voice_desktop_actions, "LIVE_SCREEN_RETRY_DELAYS_S", (0.05, 0.05))
+    calls: list[str] = []
+
+    async def fake_vision(arguments: dict) -> dict:
+        calls.append(str(arguments.get("image_url", ""))[-4:])
+        if len(calls) < 3:
+            return {"ok": False, "errorCode": "VISION_FAILED"}
+        return {"ok": True, "analysis": "恢复后的静态屏幕"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        for _ in range(40):
+            if ctx.summary():
+                break
+            await asyncio.sleep(0.05)
+        summary = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return summary, "".join(calls), stats
+
+    summary, analyzed_tags, stats = asyncio.run(run())
+    assert summary == "恢复后的静态屏幕"
+    assert analyzed_tags == "AAA0AAA0AAA0"
+    assert stats == (1, 1)
+
+
+def test_live_screen_frame_context_stops_retrying_after_budget_and_new_frame_resets(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    monkeypatch.setattr(voice_desktop_actions, "LIVE_SCREEN_RETRY_DELAYS_S", (0.05, 0.05))
+    calls: list[str] = []
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        calls.append(tag)
+        if tag == "AAA0":
+            return {"ok": False, "errorCode": "VISION_FAILED"}
+        return {"ok": True, "analysis": "新画面"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[list[str], str, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.sleep(0.25)
+        before_new_frame = list(calls)
+        await ctx.submit("data:image/png;base64,BBB0", 0)
+        for _ in range(40):
+            if ctx.summary():
+                break
+            await asyncio.sleep(0.05)
+        summary = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return before_new_frame, "".join(calls), summary, stats
+
+    before_new_frame, tags, summary, stats = asyncio.run(run())
+    # 两次自动重试(共 1 次首判 + 2 次重试)后停止,不会无限刷视觉模型;新帧提交后重新获得首判加两次重试预算。
+    assert before_new_frame == ["AAA0", "AAA0", "AAA0"]
+    assert tags == "AAA0AAA0AAA0BBB0"
+    assert summary == "新画面"
+    assert stats == (2, 1)
+
+
+def test_live_screen_frame_context_cleans_up_after_close() -> None:
+    async def run() -> tuple[bool, str]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.close()
+        after_close = await ctx.submit("data:image/png;base64,AAAA")
+        return after_close, "closed:" + str(after_close)
+
+    after_close, after = asyncio.run(run())
+    assert after_close is False
+    assert after == "closed:False"
+
+
+def test_live_screen_frame_context_combines_displays(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        await asyncio.sleep(0.01)
+        return {"ok": True, "analysis": f"画面{tag}"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[bool, bool, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        ok0 = await ctx.submit("data:image/png;base64,AAA0", 0)
+        ok1 = await ctx.submit("data:image/png;base64,AAA1", 1)
+        await asyncio.sleep(0.08)
+        summary = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return ok0, ok1, summary, stats
+
+    ok0, ok1, summary, stats = asyncio.run(run())
+    assert ok0 is True and ok1 is True
+    assert summary == "第1块屏：画面AAA0；第2块屏：画面AAA1"
+    assert stats == (2, 2)
+
+
+def test_live_screen_frame_context_analyzes_displays_concurrently(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    first_started = asyncio.Event()
+    release_first = asyncio.Event()
+    second_done = asyncio.Event()
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        if tag == "AAA0":
+            first_started.set()
+            await release_first.wait()
+            return {"ok": True, "analysis": "慢屏"}
+        second_done.set()
+        return {"ok": True, "analysis": "快屏"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.wait_for(first_started.wait(), timeout=1.0)
+        # 第1块屏的视觉调用还没返回时,第2块屏的新帧必须立刻并行分析,不能排队等第1块屏。
+        await ctx.submit("data:image/png;base64,BBB1", 1)
+        await asyncio.wait_for(second_done.wait(), timeout=1.0)
+        before = ctx.summary()
+        release_first.set()
+        for _ in range(100):
+            if "慢屏" in ctx.summary():
+                break
+            await asyncio.sleep(0.01)
+        after = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return before, after, stats
+
+    before, after, stats = asyncio.run(run())
+    assert before == "第2块屏：快屏"
+    assert after == "第1块屏：慢屏；第2块屏：快屏"
+    assert stats == (2, 2)
+
+
+def test_live_screen_frame_context_trims_stale_displays_after_count_shrinks(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        await asyncio.sleep(0.01)
+        return {"ok": True, "analysis": f"画面{tag}"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, bool, bool, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0, 2)
+        await ctx.submit("data:image/png;base64,AAA1", 1, 2)
+        await asyncio.sleep(0.08)
+        before = ctx.summary()
+        # 副屏拔掉后桌面壳随帧回执 displayCount=1：先丢掉旧第2块屏,旧布局晚到的 index=1 帧静默忽略。
+        late = await ctx.submit("data:image/png;base64,BBB1", 1, 1)
+        ok0 = await ctx.submit("data:image/png;base64,CCC0", 0, 1)
+        await asyncio.sleep(0.08)
+        after = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return before, late, ok0, after, stats
+
+    before, late, ok0, after, stats = asyncio.run(run())
+    assert before == "第1块屏：画面AAA0；第2块屏：画面AAA1"
+    assert late is True and ok0 is True
+    assert after == "画面CCC0"
+    assert stats == (3, 3)
+
+
+def test_screen_frame_ws_requires_watch_enabled(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        ws.send_json(
+            {"type": "screen_frame", "image": "data:image/png;base64,AAAA", "displayIndex": 0}
+        )
+        error = ws.receive_json()
+        assert error["type"] == "error"
+        assert error["stage"] == "screen_frame"
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+
+
+def test_ws_watch_start_control_restores_watch_without_chat_turn(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    created = _capture_watchers(monkeypatch)
+    direct_calls: list[str] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_direct(*_args, **_kwargs):
+        direct_calls.append("called")
+        yield "不该产生对话回复。"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        ws.send_json({"type": "watch_start"})
+        event = ws.receive_json()
+        assert event == {
+            "type": "screen_watch",
+            "enabled": True,
+            "focusWindow": "记事本",
+        }
+        watcher = created[0]
+        assert watcher.enabled and "记事本" in watcher._cache.get()
+        ws.send_json({"type": "close"})
+        assert ws.receive_json() == {
+            "type": "screen_watch",
+            "enabled": False,
+            "focusWindow": "",
+        }
+        assert ws.receive_json()["type"] == "closed"
+    assert not watcher.enabled
+    assert direct_calls == []
+
+
+def test_ws_watch_start_without_voice_start_then_start_reuses_connection(monkeypatch) -> None:
+    """显式后台看屏:允许连接后先只发 watch_start(不开麦/不 start),之后再在同一连接发 start 开语音。"""
+    client = _make_ws_client(monkeypatch)
+    created = _capture_watchers(monkeypatch)
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "watch_start"})
+        assert ws.receive_json() == {
+            "type": "screen_watch",
+            "enabled": True,
+            "focusWindow": "记事本",
+        }
+        watcher = created[0]
+        assert watcher.enabled and "记事本" in watcher._cache.get()
+        ws.send_json({"type": "start"})
+        started = ws.receive_json()
+        assert started["type"] == "started"
+        assert started["threadId"]
+        assert watcher.enabled
+        ws.send_json({"type": "close"})
+        assert ws.receive_json() == {
+            "type": "screen_watch",
+            "enabled": False,
+            "focusWindow": "",
+        }
+        assert ws.receive_json()["type"] == "closed"
+    assert not watcher.enabled
+
+
+def test_ws_watch_start_when_unreadable_reports_disabled(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    created = _capture_watchers(monkeypatch)
+
+    async def empty_screen(_user_id: str) -> str:
+        return ""
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", empty_screen)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        ws.send_json({"type": "watch_start"})
+        assert ws.receive_json() == {
+            "type": "screen_watch",
+            "enabled": False,
+            "focusWindow": "",
+        }
+        assert not created[0].enabled
+        ws.send_json({"type": "close"})
+        assert ws.receive_json()["type"] == "closed"
+
+
+def test_ws_screen_frame_visual_summary_enters_next_turn_context(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    _capture_watchers(monkeypatch)
+    direct_calls: list[dict] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        if tag == "AAAA":
+            return {"ok": True, "analysis": "记事本里刚打完一行待办"}
+        return {"ok": True, "analysis": f"记事本里新内容{tag}"}
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "看到了。"
+
+    async def _fake_stt(_wav: bytes, _language):
+        return "你好"
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_frame"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        _send_text_collect(ws, "开始看屏")
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,AAAA",
+                "displayIndex": 1,
+                "changedRatio": 0.25,
+                "displayCount": 2,
+            }
+        )
+        time.sleep(0.25)
+        turn = _send_text_collect(ws, "这个页面上写了什么")
+        assert "连续看屏最新画面：第2块屏：记事本里刚打完一行待办" in direct_calls[-1]["screen_context"]
+        assert turn and any(e.get("type") == "final" for e in turn)
+        # 副屏拔掉后桌面壳回执 displayCount=1，旧第2块屏摘要必须从下一轮上下文消失。
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,BBBB",
+                "displayIndex": 0,
+                "changedRatio": 0.3,
+                "displayCount": 1,
+            }
+        )
+        time.sleep(0.25)
+        _send_text_collect(ws, "现在屏幕上是什么")
+        latest_context = direct_calls[-1]["screen_context"]
+        assert "连续看屏最新画面：记事本里新内容BBBB" in latest_context
+        assert "第2块屏" not in latest_context
+        assert "一行待办" not in latest_context
+
+
+def test_ws_screen_frame_recall_question_uses_live_summary_without_rescreenshot(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    _capture_watchers(monkeypatch)
+    direct_calls: list[dict] = []
+    rescreenshot_calls: list[str] = []
+    vision_replies = iter(["记事本里刚打完一行待办", "浏览器打开了项目文档"])
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(_arguments: dict) -> dict:
+        return {"ok": True, "analysis": next(vision_replies)}
+
+    async def fake_screen_view(_user_id: str) -> str:
+        rescreenshot_calls.append(_user_id)
+        return "不应该重新截屏"
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "第1块屏记事本、第2块屏浏览器。"
+
+    async def _fake_stt(_wav: bytes, _language):
+        return "你好"
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_frame_recall"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_screen_view", fake_screen_view)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        _send_text_collect(ws, "开始看屏")
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,AAAA",
+                "displayIndex": 0,
+                "changedRatio": 0.25,
+            }
+        )
+        time.sleep(0.2)
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,BBBB",
+                "displayIndex": 1,
+                "changedRatio": 0.25,
+            }
+        )
+        time.sleep(0.25)
+        turn = _send_text_collect(ws, "刚才你看到两块屏幕上分别显示了什么?用口语简单说。")
+        context = direct_calls[-1]["screen_context"]
+        assert rescreenshot_calls == []
+        assert "第1块屏：记事本里刚打完一行待办" in context
+        assert "第2块屏：浏览器打开了项目文档" in context
+        assert turn and any(e.get("type") == "final" for e in turn)
+
+
+def test_live_screen_frame_context_clear_discards_inflight_and_allows_new_frame(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    first_entered = asyncio.Event()
+    release_first = asyncio.Event()
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        if tag == "AAA0":
+            first_entered.set()
+            await release_first.wait()
+            return {"ok": True, "analysis": "隐私窗口之前的旧画面"}
+        return {"ok": True, "analysis": "新画面"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[str, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAA0", 0)
+        await asyncio.wait_for(first_entered.wait(), timeout=1.0)
+        # 看图期间前台进入隐私屏蔽/读不到窗口:清空画面和摘要,在途旧帧结果回来也不能写回。
+        ctx.clear()
+        release_first.set()
+        await asyncio.sleep(0.05)
+        after_clear = ctx.summary()
+        await ctx.submit("data:image/png;base64,BBB0", 0)
+        await asyncio.sleep(0.05)
+        after_new = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return after_clear, after_new, stats
+
+    after_clear, after_new, stats = asyncio.run(run())
+    assert after_clear == ""
+    assert after_new == "新画面"
+    assert stats == (2, 1)
+
+
+def test_live_screen_frame_context_foreground_unavailable_blocks_late_frames(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    seen_tags: list[str] = []
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        seen_tags.append(tag)
+        return {"ok": True, "analysis": f"看到{tag}"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def wait_summary(ctx, expected: str) -> None:
+        for _ in range(100):
+            if ctx.summary() == expected:
+                return
+            await asyncio.sleep(0.01)
+
+    async def run() -> tuple[bool, bool, list[str]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        await ctx.submit("data:image/png;base64,AAAA", 0)
+        await wait_summary(ctx, "看到AAAA")
+        # 前台进入隐私屏蔽/读不到窗口:立即清空旧摘要,并拒绝隐私期间晚到的旧帧。
+        ctx.set_foreground_available(False)
+        after_block = ctx.summary()
+        late_ok = await ctx.submit("data:image/png;base64,BBBB", 0)
+        await asyncio.sleep(0.05)
+        during_block = (ctx.summary(), ctx.stats)
+        # 前台恢复可读后才重新放行新帧。
+        ctx.set_foreground_available(True)
+        accepted = await ctx.submit("data:image/png;base64,CCCC", 0)
+        await wait_summary(ctx, "看到CCCC")
+        restored = (ctx.summary(), ctx.stats)
+        await ctx.close()
+        assert after_block == ""
+        assert late_ok is True
+        assert during_block == ("", (1, 1))
+        assert accepted is True
+        assert restored == ("看到CCCC", (2, 2))
+        return late_ok, accepted, seen_tags
+
+    _, _, tags = asyncio.run(run())
+    assert tags == ["AAAA", "CCCC"]
+
+
+def test_ws_screen_frame_summary_cleared_when_foreground_unreadable_after_privacy(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    _capture_watchers(monkeypatch)
+    screen_state = {"allowed": True}
+    direct_calls: list[dict] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        if not screen_state["allowed"]:
+            return ""
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    vision_tags: list[str] = []
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        vision_tags.append(tag)
+        if tag == "CCCC":
+            return {"ok": True, "analysis": "恢复看屏后的新画面"}
+        return {"ok": True, "analysis": "记事本里刚打完一行待办"}
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "好的。"
+
+    async def _fake_stt(_wav: bytes, _language):
+        return "你好"
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_privacy_clear"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        _send_text_collect(ws, "开始看屏")
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,AAAA",
+                "displayIndex": 0,
+                "changedRatio": 0.25,
+            }
+        )
+        time.sleep(0.25)
+        _send_text_collect(ws, "现在屏幕上是什么")
+        assert "记事本里刚打完一行待办" in direct_calls[-1]["screen_context"]
+        # 前台切到隐私屏蔽应用/读不到当前窗口:ScreenWatcher 报空焦点,立即清旧画面摘要。
+        screen_state["allowed"] = False
+        time.sleep(0.3)
+        # 隐私屏蔽期间晚到的旧帧必须被静默拒绝,不能把旧画面摘要重新写回来。
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,BBBB",
+                "displayIndex": 0,
+                "changedRatio": 0.25,
+            }
+        )
+        time.sleep(0.2)
+        _send_text_collect(ws, "现在屏幕上是什么")
+        latest_context = direct_calls[-1]["screen_context"]
+        assert "连续看屏最新画面" not in latest_context
+        assert "记事本里刚打完一行待办" not in latest_context
+        assert "隐私窗口之前的旧画面" not in latest_context
+        assert "BBBB" not in vision_tags
+        # 前台恢复可读后,ScreenWatcher 重新上报非空焦点,新帧才能重新生成摘要。
+        screen_state["allowed"] = True
+        time.sleep(0.3)
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,CCCC",
+                "displayIndex": 0,
+                "changedRatio": 0.25,
+            }
+        )
+        time.sleep(0.25)
+        _send_text_collect(ws, "现在屏幕上是什么")
+        assert "恢复看屏后的新画面" in direct_calls[-1]["screen_context"]
+        assert vision_tags == ["AAAA", "CCCC"]
+
+
+def test_ws_screen_frame_summary_cleared_when_watch_stops_and_restarts(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    direct_calls: list[dict] = []
+    vision_tags: list[str] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        vision_tags.append(tag)
+        if tag == "CCCC":
+            return {"ok": True, "analysis": "重新开始看屏后的新画面"}
+        return {"ok": True, "analysis": "上一轮看屏的旧画面摘要"}
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "好的。"
+
+    async def _fake_stt(_wav: bytes, _language):
+        return "你好"
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_watch_restart_clear"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json({"type": "start"})
+        assert ws.receive_json()["type"] == "started"
+        _send_text_collect(ws, "开始看屏")
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,AAAA",
+                "displayIndex": 0,
+                "changedRatio": 0.25,
+            }
+        )
+        time.sleep(0.3)
+        _send_text_collect(ws, "现在屏幕上是什么")
+        assert "上一轮看屏的旧画面摘要" in direct_calls[-1]["screen_context"]
+        # 停止看屏再重新开始:上一次的视觉摘要必须清掉,不能在新一轮第一帧到达前复用旧画面。
+        _send_text_collect(ws, "别看了")
+        _send_text_collect(ws, "开始看屏")
+        _send_text_collect(ws, "现在屏幕上是什么")
+        restarted_context = direct_calls[-1]["screen_context"]
+        assert "连续看屏最新画面" not in restarted_context
+        assert "上一轮看屏的旧画面摘要" not in restarted_context
+        assert "前台窗口：「记事本」" in restarted_context
+        ws.send_json(
+            {
+                "type": "screen_frame",
+                "image": "data:image/png;base64,CCCC",
+                "displayIndex": 0,
+                "changedRatio": 0.25,
+            }
+        )
+        time.sleep(0.3)
+        _send_text_collect(ws, "现在屏幕上是什么")
+        assert "重新开始看屏后的新画面" in direct_calls[-1]["screen_context"]
+        assert vision_tags == ["AAAA", "CCCC"]
+
+
+def test_screen_watcher_loop_exception_clears_cache_and_reports_empty_focus() -> None:
+    async def run() -> tuple[list[tuple[bool, str]], str]:
+        cache = voice_desktop_actions.ScreenContextCache()
+        states: list[tuple[bool, str]] = []
+
+        async def fake_reader(_user_id: str) -> str:
+            return "前台窗口：「记事本」（应用：记事本）"
+
+        watcher = voice_desktop_actions.ScreenWatcher(
+            cache,
+            user_id=_USER,
+            interval_s=0.05,
+            reader=fake_reader,
+            on_state=lambda enabled, focus: states.append((enabled, focus)),
+        )
+        first = await watcher.start()
+        original_poll = watcher.poll_once
+        calls = {"n": 0}
+
+        async def flaky_poll() -> str:
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise RuntimeError("单拍异常")
+            return await original_poll()
+
+        watcher.poll_once = flaky_poll  # type: ignore[method-assign]
+        watcher.wake()
+        deadline = time.monotonic() + 1.0
+        while time.monotonic() < deadline and (True, "") not in states:
+            await asyncio.sleep(0.01)
+        await watcher.stop()
+        return states, first
+
+    states, first = asyncio.run(run())
+    assert "记事本" in first
+    assert (True, "") in states
+    assert states[-1] == (False, "")
+
+
+def test_screen_continuity_store_bounded_text_only_and_ttl() -> None:
+    now = [100.0]
+    store = voice_desktop_actions.LiveScreenContinuityStore(
+        ttl_s=20.0, max_entries=2, clock=lambda: now[0]
+    )
+    normalize = voice_desktop_actions.normalize_screen_continuity_id
+    assert normalize("wc-valid-001") == "wc-valid-001"
+    for bad in ("short", "bad id", "x" * 65, "中文令牌令牌", "", None, 123):
+        assert normalize(bad) == ""
+    assert store.remember(
+        _USER,
+        "wc-valid-001",
+        {0: " 记事本待办 ", 1: "长" * 300, 2: "", 9: "越界"},
+        2,
+    )
+    entry = store.restore(_USER, "wc-valid-001")
+    assert entry is not None
+    summaries, limit = entry
+    assert summaries[0] == "记事本待办"
+    assert 1 in summaries and len(summaries[1]) == 120 and summaries[1].endswith("…")
+    assert 2 not in summaries and 9 not in summaries and limit == 2
+    assert store.restore(_USER, "wc-valid-001") is None  # 取出即消费
+
+    assert not store.remember(_USER, "bad id", {0: "不合法"}, 1)
+    assert store.remember(_USER, "wc-valid-002", {0: "第二屏"}, 1)
+    assert store.remember(_USER, "wc-valid-003", {0: "第三屏"}, 1)
+    assert store.remember(_USER, "wc-valid-004", {0: "第四屏"}, 1)
+    assert store.restore(_USER, "wc-valid-002") is None  # 容量上限 2 挤出最旧
+    assert store.restore(_USER, "wc-valid-003") == ({0: "第三屏"}, 1)
+    assert store.restore(_USER, "wc-valid-004") == ({0: "第四屏"}, 1)
+
+    assert store.remember(_USER, "wc-valid-005", {0: "隐私前"}, 1)
+    store.forget(_USER, "wc-valid-005")
+    assert store.restore(_USER, "wc-valid-005") is None
+
+    assert store.remember(_USER, "wc-valid-006", {0: "过期前"}, 1)
+    now[0] += 20.0
+    assert store.restore(_USER, "wc-valid-006") is None
+    assert not store.remember(_USER, "wc-valid-007", {}, 1)
+
+    assert store.remember(_USER, "wc-valid-008", {0: "用户A"}, 1)
+    assert store.restore(_USER2, "wc-valid-008") is None
+    assert store.restore(_USER, "wc-valid-008") == ({0: "用户A"}, 1)
+    assert len(store) == 0
+
+def test_screen_continuity_owner_rejects_stale_connection_writes_and_forgets() -> None:
+    store = voice_desktop_actions.LiveScreenContinuityStore(
+        ttl_s=20.0, max_entries=2, clock=lambda: 100.0
+    )
+    cid = "wc_owner_001"
+    assert store.claim(_USER, cid, "conn-old")
+    assert store.owner_of(_USER, cid) == "conn-old"
+    assert store.remember(_USER, cid, {0: "旧连接画面"}, 1, owner_id="conn-old")
+    assert store.owner_of(_USER, cid) == ""
+    assert store.claim(_USER, cid, "conn-new")
+    assert store.owner_of(_USER, cid) == "conn-new"
+    assert store.restore(_USER, cid, owner_id="conn-old") is None
+    assert store.restore(_USER, cid, owner_id="conn-new") == ({0: "旧连接画面"}, 1)
+    assert store.remember(_USER, cid, {0: "新连接画面"}, 1, owner_id="conn-new")
+    # 旧连接迟到的显式清理/暂存都不能碰到新连接已暂存的摘要。
+    store.forget(_USER, cid, owner_id="conn-old")
+    assert not store.remember(_USER, cid, {0: "旧连接迟到画面"}, 1, owner_id="conn-old")
+    assert store.claim(_USER, cid, "conn-third")
+    assert store.restore(_USER, cid, owner_id="conn-old") is None
+    assert store.restore(_USER, cid, owner_id="conn-third") == ({0: "新连接画面"}, 1)
+    assert store.owner_of(_USER, cid) == "conn-third"
+    assert store.remember(_USER, cid, {}, 1, owner_id="conn-third") is False
+    assert store.owner_of(_USER, cid) == ""
+    assert store.restore(_USER, cid) is None
+    store.clear()
+
+
+def test_live_screen_context_restore_continuity_respects_privacy_and_display_limit() -> None:
+    ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+    assert ctx.restore_continuity({0: "第一屏", 1: "第二屏"}, 2) == 2
+    assert ctx.summary() == "第1块屏：第一屏；第2块屏：第二屏"
+
+    trimmed = voice_desktop_actions.LiveScreenFrameContext(_USER)
+    assert trimmed.restore_continuity({0: "只留第一屏", 1: "超出上限"}, 1) == 1
+    assert trimmed.summary() == "只留第一屏"
+
+    blocked = voice_desktop_actions.LiveScreenFrameContext(_USER)
+    blocked.set_foreground_available(False)
+    assert blocked.restore_continuity({0: "隐私前画面"}, 1) == 0
+    assert blocked.summary() == ""
+    assert blocked.export_continuity() == ({}, 4)
+
+
+def test_ws_screen_summary_survives_abrupt_disconnect_only_with_same_continuity_id(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    store = voice_desktop_actions._LIVE_SCREEN_CONTINUITY
+    store.clear()
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    _capture_watchers(monkeypatch)
+    direct_calls: list[dict] = []
+    vision_tags: list[str] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(arguments: dict) -> dict:
+        vision_tags.append(str(arguments.get("image_url", ""))[-4:])
+        return {"ok": True, "analysis": "记事本里刚打完一行待办"}
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "看到了。"
+
+    async def _fake_stt(_wav: bytes, _language):
+        return "你好"
+
+    async def _fake_tts(_text: str, _voice: str) -> bytes:
+        return b"ID3-fake-mp3"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_continuity"
+
+    monkeypatch.setattr(voice_stream, "_stt", _fake_stt)
+    monkeypatch.setattr(voice_stream, "_tts", _fake_tts)
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    try:
+        # 第一段连接:带续接令牌开始看屏并产生一条真实摘要,随后不带 close 帧直接断线。
+        with client.websocket_connect("/api/voice/stream?token=t") as ws:
+            assert ws.receive_json()["type"] == "ready"
+            ws.send_json({"type": "watch_start", "continuityId": "wc_resume_001"})
+            event = ws.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            ws.send_json(
+                {
+                    "type": "screen_frame",
+                    "image": "data:image/png;base64,AAAA",
+                    "displayIndex": 0,
+                    "changedRatio": 0.25,
+                }
+            )
+            assert _wait_until(lambda: len(vision_tags) == 1)
+            time.sleep(0.15)
+        assert _wait_until(lambda: len(store) == 1)
+
+        # 不同续接令牌的新连接不能拿到旧摘要,显式关闭也只清自己那份,不误删原令牌暂存。
+        with client.websocket_connect("/api/voice/stream?token=t") as ws:
+            assert ws.receive_json()["type"] == "ready"
+            ws.send_json({"type": "start", "continuityId": "wc_other_002"})
+            assert ws.receive_json()["type"] == "started"
+            ws.send_json({"type": "watch_start", "continuityId": "wc_other_002"})
+            event = ws.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            _send_text_collect(ws, "刚才看到什么")
+            other_context = direct_calls[-1]["screen_context"]
+            assert "连续看屏最新画面" not in other_context
+            assert "记事本里刚打完一行待办" not in other_context
+            ws.send_json({"type": "close"})
+            while True:
+                closed_ev = ws.receive_json()
+                if closed_ev["type"] == "closed":
+                    break
+        assert len(store) == 1
+
+        # 同令牌新连接 watch_start 后无需新帧,下一轮上下文直接带上断线前的同一份文字摘要。
+        with client.websocket_connect("/api/voice/stream?token=t") as ws:
+            assert ws.receive_json()["type"] == "ready"
+            ws.send_json({"type": "start", "continuityId": "wc_resume_001"})
+            assert ws.receive_json()["type"] == "started"
+            ws.send_json({"type": "watch_start", "continuityId": "wc_resume_001"})
+            event = ws.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            assert len(store) == 0
+            _send_text_collect(ws, "刚才看到什么")
+            restored_context = direct_calls[-1]["screen_context"]
+            assert "连续看屏最新画面：记事本里刚打完一行待办" in restored_context
+            assert len(vision_tags) == 1
+            ws.send_json({"type": "close"})
+            while True:
+                closed_ev = ws.receive_json()
+                if closed_ev["type"] == "closed":
+                    break
+        assert len(store) == 0
+    finally:
+        store.clear()
+def test_ws_voice_stop_handoff_to_background_watch_keeps_summary_only_when_flagged(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    store = voice_desktop_actions._LIVE_SCREEN_CONTINUITY
+    store.clear()
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    _capture_watchers(monkeypatch)
+    direct_calls: list[dict] = []
+    vision_calls = 0
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(_arguments: dict) -> dict:
+        nonlocal vision_calls
+        vision_calls += 1
+        return {"ok": True, "analysis": "记事本里刚打完一行待办"}
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "看到了。"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_handoff"
+
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    try:
+        # 普通显式关闭(未带后台看屏保留标记)仍不得暂存摘要。
+        with client.websocket_connect("/api/voice/stream?token=t") as ws:
+            assert ws.receive_json()["type"] == "ready"
+            ws.send_json({"type": "watch_start", "continuityId": "wc_handoff_plain"})
+            event = ws.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            ws.send_json(
+                {
+                    "type": "screen_frame",
+                    "image": "data:image/png;base64,AAAA",
+                    "displayIndex": 0,
+                    "changedRatio": 0.25,
+                }
+            )
+            assert _wait_until(lambda: vision_calls == 1)
+            time.sleep(0.15)
+            ws.send_json({"type": "close"})
+            while True:
+                closed_ev = ws.receive_json()
+                if closed_ev["type"] == "closed":
+                    break
+        assert len(store) == 0
+
+        # 语音会话停止但显式后台看屏仍开启:带保留标记关闭,先暂存给同令牌的 watch-only 新连接。
+        with client.websocket_connect("/api/voice/stream?token=t") as ws:
+            assert ws.receive_json()["type"] == "ready"
+            ws.send_json({"type": "start", "continuityId": "wc_handoff_keep"})
+            assert ws.receive_json()["type"] == "started"
+            ws.send_json({"type": "watch_start", "continuityId": "wc_handoff_keep"})
+            event = ws.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            ws.send_json(
+                {
+                    "type": "screen_frame",
+                    "image": "data:image/png;base64,BBBB",
+                    "displayIndex": 0,
+                    "changedRatio": 0.25,
+                }
+            )
+            assert _wait_until(lambda: vision_calls == 2)
+            time.sleep(0.15)
+            ws.send_json({"type": "close", "keepScreenContinuity": True})
+            while True:
+                closed_ev = ws.receive_json()
+                if closed_ev["type"] == "closed":
+                    break
+        assert len(store) == 1
+
+        # 紧接重建的 watch-only 连接只发 watch_start,即可恢复同一份文字摘要;随后开语音沿用同一线程/令牌。
+        with client.websocket_connect("/api/voice/stream?token=t") as ws:
+            assert ws.receive_json()["type"] == "ready"
+            ws.send_json({"type": "watch_start", "continuityId": "wc_handoff_keep"})
+            event = ws.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            assert len(store) == 0
+            ws.send_json({"type": "start", "continuityId": "wc_handoff_keep"})
+            assert ws.receive_json()["type"] == "started"
+            _send_text_collect(ws, "刚才看到什么")
+            restored_context = direct_calls[-1]["screen_context"]
+            assert "连续看屏最新画面：记事本里刚打完一行待办" in restored_context
+            assert vision_calls == 2
+            ws.send_json({"type": "close"})
+            while True:
+                closed_ev = ws.receive_json()
+                if closed_ev["type"] == "closed":
+                    break
+        assert len(store) == 0
+    finally:
+        store.clear()
+
+def test_ws_stale_connection_cannot_overwrite_newer_continuity_owner(
+    monkeypatch,
+) -> None:
+    from app.services import mcp_server
+
+    store = voice_desktop_actions._LIVE_SCREEN_CONTINUITY
+    store.clear()
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    _capture_watchers(monkeypatch)
+    direct_calls: list[dict] = []
+    vision_calls = 0
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(arguments: dict) -> dict:
+        nonlocal vision_calls
+        vision_calls += 1
+        tail = str(arguments.get("image_url", ""))[-4:]
+        return {"ok": True, "analysis": f"画面{tail}"}
+
+    async def fake_direct(_thread_id: str, text: str, _user_id: str, _role_id: int, screen_context: str = ""):
+        direct_calls.append({"text": text, "screen_context": screen_context})
+        yield "看到了。"
+
+    async def _fake_thread(_u: str, _r: int) -> str:
+        return "th_voice_owner"
+
+    monkeypatch.setattr(voice_stream, "_new_thread", _fake_thread)
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_stream, "_direct_stream", fake_direct)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    try:
+        with client.websocket_connect("/api/voice/stream?token=t") as ws_old:
+            assert ws_old.receive_json()["type"] == "ready"
+            ws_old.send_json({"type": "watch_start", "continuityId": "wc_owner_ws"})
+            event = ws_old.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            ws_old.send_json(
+                {
+                    "type": "screen_frame",
+                    "image": "data:image/png;base64,AAAA",
+                    "displayIndex": 0,
+                    "changedRatio": 0.25,
+                }
+            )
+            assert _wait_until(lambda: vision_calls == 1)
+            time.sleep(0.15)
+
+            with client.websocket_connect("/api/voice/stream?token=t") as ws_new:
+                assert ws_new.receive_json()["type"] == "ready"
+                # 新连接 claim 同一令牌并成为唯一所有者。
+                ws_new.send_json({"type": "watch_start", "continuityId": "wc_owner_ws"})
+                event = ws_new.receive_json()
+                assert event["type"] == "screen_watch" and event["enabled"] is True
+                ws_new.send_json(
+                    {
+                        "type": "screen_frame",
+                        "image": "data:image/png;base64,BBBB",
+                        "displayIndex": 0,
+                        "changedRatio": 0.25,
+                    }
+                )
+                assert _wait_until(lambda: vision_calls == 2)
+                time.sleep(0.15)
+
+                # 旧连接迟到的“带保留标记关闭”不能把旧摘要写进新连接持有的令牌。
+                ws_old.send_json({"type": "close", "keepScreenContinuity": True})
+                while True:
+                    closed_ev = ws_old.receive_json()
+                    if closed_ev["type"] == "closed":
+                        break
+                assert len(store) == 0
+            # 新连接按异常断开收尾,只有它自己的摘要能进入暂存。
+            assert len(store) == 1
+
+        with client.websocket_connect("/api/voice/stream?token=t") as ws_resumed:
+            assert ws_resumed.receive_json()["type"] == "ready"
+            ws_resumed.send_json({"type": "watch_start", "continuityId": "wc_owner_ws"})
+            event = ws_resumed.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            assert len(store) == 0
+            ws_resumed.send_json({"type": "start", "continuityId": "wc_owner_ws"})
+            assert ws_resumed.receive_json()["type"] == "started"
+            _send_text_collect(ws_resumed, "刚才看到什么")
+            restored_context = direct_calls[-1]["screen_context"]
+            assert "连续看屏最新画面：画面BBBB" in restored_context
+            assert "画面AAAA" not in restored_context
+            assert vision_calls == 2
+            ws_resumed.send_json({"type": "close"})
+            while True:
+                closed_ev = ws_resumed.receive_json()
+                if closed_ev["type"] == "closed":
+                    break
+        assert len(store) == 0
+    finally:
+        store.clear()
+
+
+
+def test_ws_new_watch_owner_revokes_old_connection_frames(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    store = voice_desktop_actions._LIVE_SCREEN_CONTINUITY
+    store.clear()
+    app = FastAPI()
+    app.include_router(voice_stream.router, prefix="/api")
+    monkeypatch.setattr(voice_stream, "verify_access_token", lambda _t: {"userId": _USER, "roleId": 1})
+    monkeypatch.setattr(voice_desktop_actions, "SCREEN_WATCH_INTERVAL_S", 0.05)
+    created = _capture_watchers(monkeypatch)
+    vision_tags: list[str] = []
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    async def fake_vision(arguments: dict) -> dict:
+        tail = str(arguments.get("image_url", ""))[-4:]
+        vision_tags.append(tail)
+        return {"ok": True, "analysis": f"画面{tail}"}
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    client = TestClient(app)
+    try:
+        with client.websocket_connect("/api/voice/stream?token=t") as ws_old:
+            assert ws_old.receive_json()["type"] == "ready"
+            ws_old.send_json({"type": "watch_start", "continuityId": "wc_revoke_ws"})
+            event = ws_old.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            assert voice_desktop_actions.live_screen_continuity_owner_id(_USER, "wc_revoke_ws")
+            ws_old.send_json(
+                {
+                    "type": "screen_frame",
+                    "image": "data:image/png;base64,AAAA",
+                    "displayIndex": 0,
+                    "changedRatio": 0.25,
+                }
+            )
+            assert _wait_until(lambda: vision_tags == ["AAAA"])
+            time.sleep(0.15)
+
+            with client.websocket_connect("/api/voice/stream?token=t") as ws_new:
+                assert ws_new.receive_json()["type"] == "ready"
+                ws_new.send_json({"type": "watch_start", "continuityId": "wc_revoke_ws"})
+                event = ws_new.receive_json()
+                assert event["type"] == "screen_watch" and event["enabled"] is True
+                # 新连接接管同一令牌后,旧连接收到明确撤销通知并停表。
+                revoked = ws_old.receive_json()
+                assert revoked == {
+                    "type": "screen_watch",
+                    "enabled": False,
+                    "focusWindow": "",
+                    "reason": "superseded",
+                }
+                assert not created[0].enabled
+                # 旧连接迟到的画面被拒绝,不触发视觉调用,也不进入新连接的摘要。
+                ws_old.send_json(
+                    {
+                        "type": "screen_frame",
+                        "image": "data:image/png;base64,CCCC",
+                        "displayIndex": 0,
+                        "changedRatio": 0.25,
+                    }
+                )
+                rejected = ws_old.receive_json()
+                assert rejected["type"] == "error" and rejected["stage"] == "screen_frame"
+                assert "新连接" in rejected["message"]
+                time.sleep(0.2)
+                assert vision_tags == ["AAAA"]
+                # 旧连接用同一令牌重复 watch_start 也不能反抢所有权或重新开表。
+                ws_old.send_json({"type": "watch_start", "continuityId": "wc_revoke_ws"})
+                assert ws_old.receive_json() == {
+                    "type": "screen_watch",
+                    "enabled": False,
+                    "focusWindow": "",
+                    "reason": "superseded",
+                }
+                assert not created[0].enabled
+                # 新连接仍可正常上传画面并触发视觉摘要。
+                ws_new.send_json(
+                    {
+                        "type": "screen_frame",
+                        "image": "data:image/png;base64,BBBB",
+                        "displayIndex": 0,
+                        "changedRatio": 0.25,
+                    }
+                )
+                assert _wait_until(lambda: vision_tags == ["AAAA", "BBBB"])
+                # 旧连接普通关闭保持正常收尾,不影响新连接令牌所有权。
+                ws_old.send_json({"type": "close"})
+                assert ws_old.receive_json()["type"] == "closed"
+                assert voice_desktop_actions.live_screen_continuity_owner_id(_USER, "wc_revoke_ws")
+                ws_new.send_json({"type": "close"})
+                while True:
+                    closed_ev = ws_new.receive_json()
+                    if closed_ev["type"] == "closed":
+                        break
+        assert len(store) == 0
+    finally:
+        store.clear()
+def test_run_desktop_goal_incremental_payload_contains_flag_and_observer(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    captured: dict = {}
+
+    async def fake_desktop_act(arguments: dict) -> dict:
+        captured.update(arguments)
+        return {
+            "ok": True,
+            "steps": [
+                {"index": 1, "action": "launch_app", "ok": True, "result": {"launched": "记事本"}},
+            ],
+        }
+
+    async def observer() -> str:
+        return "前台窗口：记事本"
+
+    monkeypatch.setattr(mcp_server, "_tool_desktop_act", fake_desktop_act)
+    reply = asyncio.run(
+        voice_desktop_actions.run_desktop_goal(
+            "打开记事本",
+            user_id=_USER,
+            observation="初始桌面",
+            incremental=True,
+            step_observer=observer,
+        )
+    )
+    assert reply == "好了，打开了「记事本」。"
+    assert captured["incremental"] is True
+    assert captured["_step_observer"] is observer
+    assert captured["goal"] == "打开记事本"
+
+
+def test_voice_turn_watching_uses_incremental_goal_with_fresh_screen_observer(monkeypatch) -> None:
+    captured: dict = {}
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「无标题 - 记事本」（应用：记事本）\n可见控件（序号对应 click_index）：1:按钮「确定」"
+
+    async def fake_goal(
+        _goal: str,
+        *,
+        user_id: str,
+        observation: str = "",
+        incremental: bool = False,
+        step_observer=None,
+    ) -> str:
+        captured.update(
+            user_id=user_id,
+            observation=observation,
+            incremental=incremental,
+            observer=step_observer,
+        )
+        return "好了，点了「确定」。"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    monkeypatch.setattr(voice_desktop_actions, "run_desktop_goal", fake_goal)
+
+    async def scenario() -> tuple[list[str], str]:
+        cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+        watcher = voice_desktop_actions.ScreenWatcher(
+            cache, user_id=_USER, reader=fake_screen
+        )
+        live_screen = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        live_screen.restore_continuity({0: "记事本里写着草稿"}, 1)
+        await watcher.start()
+        try:
+            pieces = [
+                piece
+                async for piece in voice_stream._voice_turn_stream(
+                    "th_watch_incremental",
+                    "点确定",
+                    _USER,
+                    0,
+                    cache,
+                    watcher,
+                    live_screen,
+                )
+            ]
+            observer = captured["observer"]
+            fresh = await observer() if callable(observer) else ""
+        finally:
+            await watcher.stop()
+            await live_screen.close()
+        return pieces, fresh
+
+    pieces, fresh = asyncio.run(scenario())
+    assert pieces == ["好了，点了「确定」。"]
+    assert captured["incremental"] is True and captured["user_id"] == _USER
+    assert "无标题 - 记事本" in captured["observation"]
+    assert callable(captured["observer"])
+    assert "无标题 - 记事本" in fresh
+    assert "连续看屏最新画面：记事本里写着草稿" in fresh
+
+
+def test_live_screen_summary_revision_tracks_new_summaries() -> None:
+    ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+    assert ctx.summary_snapshot() == (0, "")
+    ctx.restore_continuity({0: "画面一"}, 4)
+    rev1, text1 = ctx.summary_snapshot()
+    assert rev1 == 1 and text1 == "画面一"
+    ctx.restore_continuity({0: "画面一"}, 4)
+    assert ctx.summary_snapshot()[0] == 2
+    ctx.clear()
+    rev2, text2 = ctx.summary_snapshot()
+    assert rev2 > 2 and text2 == ""
+
+
+def test_background_action_scheduler_default_off_and_safe_flow() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 0
+            self.text = ""
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        acted: list[tuple[str, dict[str, Any]]] = []
+        plans: list[dict[str, Any]] = []
+        now = [10.0]
+
+        async def fake_plan(goal: str, observation: str, history: list[dict[str, Any]]):
+            return plans.pop(0)
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append((action, args))
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=fake_plan,
+            act=fake_act,
+            clock=lambda: now[0],
+            cooldown_s=6.0,
+        )
+        assert scheduler.enabled is False
+        assert await scheduler.run_once() == {"state": "off"}
+        await scheduler.configure(True, " 看到下载完成点确定 ")
+        assert scheduler.enabled is True
+        assert events[-1]["state"] == "armed" and events[-1]["enabled"] is True
+
+        # 同版本摘要不重复问模型;等待结论不执行动作。
+        live.revision = 1
+        live.text = "正在下载 40%"
+        plans.append({"wait": True, "reason": "还没完成"})
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "wait"
+        assert acted == []
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "unchanged"
+        assert plans == []
+
+        live.revision = 2
+        live.text = "下载完成弹窗已出现"
+        plans.append({"action": "click_label", "label": "确定"})
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert acted == [("click_label", {"label": "确定"})]
+        assert events[-1]["state"] == "acted" and events[-1]["action"] == "click_label"
+
+        live.revision = 3
+        live.text = "弹窗仍在"
+        plans.append({"action": "click_label", "label": "确定"})
+        now[0] = 12.0
+        assert (await scheduler.run_once())["state"] == "cooldown"
+        assert len(acted) == 1
+        now[0] = 16.5
+        assert (await scheduler.run_once())["state"] == "acted"
+        assert len(acted) == 2
+
+        live.revision = 4
+        live.text = "已完成"
+        plans.append({"done": True, "reason": "已经点好"})
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "done"
+        assert scheduler.enabled is False
+        assert events[-1]["state"] == "done"
+        await scheduler.close()
+
+    asyncio.run(run())
+
+
+def test_background_action_scheduler_rejects_unsafe_and_pauses_after_failures() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "弹窗"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        events: list[dict[str, Any]] = []
+        calls: list[tuple[str, Any]] = []
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            calls.append((action, args))
+            return {"ok": True}
+
+        async def unsafe_plan(*_args: Any):
+            return {"action": "keyboard_type", "text": "密码", "steps": []}
+
+        live = FakeLive()
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=unsafe_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler.configure(True, "看到弹窗点确定")
+        result = await scheduler.run_once(honor_cooldown=False)
+        assert result["state"] == "failed" and "安全白名单" in result["message"]
+        assert scheduler.enabled is False and calls == []
+        assert events[-1]["state"] == "failed"
+
+        async def broken_plan(*_args: Any):
+            raise RuntimeError("model down")
+
+        live2 = FakeLive()
+        scheduler2 = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live2,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=broken_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler2.configure(True, "看到弹窗点确定")
+        assert (await scheduler2.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler2.enabled is True
+        live2.revision = 2
+        assert (await scheduler2.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler2.enabled is False
+        assert events[-1]["state"] == "paused"
+        await scheduler2.close()
+
+        inactive = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            FakeLive(),  # type: ignore[arg-type]
+            is_active=lambda: False,
+            plan_step=unsafe_plan,
+            act=fake_act,
+        )
+        await inactive.configure(True, "看到弹窗点确定")
+        assert (await inactive.run_once(honor_cooldown=False))["state"] == "paused"
+        await inactive.close()
+
+    asyncio.run(run())
+
+
+def test_ws_watch_start_carries_background_action_config(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    _capture_watchers(monkeypatch)
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json(
+            {
+                "type": "watch_start",
+                "backgroundActionEnabled": True,
+                "backgroundActionGoal": "看到下载完成点确定",
+            }
+        )
+        watch = ws.receive_json()
+        assert watch["type"] == "screen_watch" and watch["enabled"] is True
+        armed = ws.receive_json()
+        assert armed["type"] == "background_action"
+        assert armed["state"] == "armed" and armed["enabled"] is True
+
+        # 下一次 watch_start 不带授权/条件:服务端立即收回后台主动动作授权。
+        ws.send_json({"type": "watch_start"})
+        off = ws.receive_json()
+        assert off["type"] == "background_action"
+        assert off["state"] == "off" and off["enabled"] is False
+
+        ws.send_json({"type": "close"})
+        assert ws.receive_json() == {
+            "type": "screen_watch",
+            "enabled": False,
+            "focusWindow": "",
+        }
+        assert ws.receive_json()["type"] == "closed"
+
+
+def test_background_action_inflight_plan_is_dropped_when_watch_revoked() -> None:
+    class FakeLive:
+        def summary_snapshot(self) -> tuple[int, str]:
+            return 1, "弹窗仍在"
+
+    async def run() -> None:
+        started = asyncio.Event()
+        release = asyncio.Event()
+        active = [True]
+        acted: list[tuple[str, dict[str, Any]]] = []
+
+        async def slow_plan(*_args: Any):
+            started.set()
+            await release.wait()
+            return {"action": "click_label", "label": "确定"}
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append((action, args))
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            FakeLive(),  # type: ignore[arg-type]
+            is_active=lambda: active[0],
+            plan_step=slow_plan,
+            act=fake_act,
+            poll_s=10.0,
+        )
+        await scheduler.configure(True, "看到弹窗点确定")
+        task = asyncio.create_task(scheduler.run_once(honor_cooldown=False))
+        await asyncio.wait_for(started.wait(), timeout=1.0)
+        # 规划仍在等模型时,看屏所有权被接管/收回:迟到的规划结果必须作废,绝不执行动作。
+        active[0] = False
+        release.set()
+        result = await asyncio.wait_for(task, timeout=1.0)
+        assert result == {"state": "paused"}
+        assert acted == []
+        await scheduler.close()
+
+    asyncio.run(run())
+
+
+def test_background_action_cooldown_starts_at_execution_not_planning() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "弹窗"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        clock = [100.0]
+        plans: list[dict[str, Any]] = [
+            {"wait": True},
+            {"action": "click_label", "label": "确定"},
+            {"action": "click_label", "label": "确定"},
+        ]
+        acted_at: list[float] = []
+
+        async def slow_plan(*_args: Any):
+            decision = plans.pop(0)
+            clock[0] += 7.0  # 模拟模型规划耗时超过 6 秒冷却
+            return decision
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted_at.append(clock[0])
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            plan_step=slow_plan,
+            act=fake_act,
+            clock=lambda: clock[0],
+            cooldown_s=6.0,
+            poll_s=10.0,
+        )
+        await scheduler.configure(True, "看到弹窗点确定")
+        assert (await scheduler.run_once())["state"] == "wait"
+        live.revision = 2
+        live.text = "弹窗仍在"
+        assert (await scheduler.run_once())["state"] == "acted"
+        assert acted_at == [114.0]
+        live.revision = 3
+        live.text = "弹窗还在"
+        # 距真正执行动作才过去 0 秒(规划耗掉的 7 秒不能抵扣冷却),必须继续冷却。
+        assert (await scheduler.run_once())["state"] == "cooldown"
+        assert len(acted_at) == 1 and len(plans) == 1
+        await scheduler.close()
+
+    asyncio.run(run())
+
+
+def test_ws_superseded_connection_revokes_background_action(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    _capture_watchers(monkeypatch)
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws_old:
+        assert ws_old.receive_json()["type"] == "ready"
+        ws_old.send_json(
+            {
+                "type": "watch_start",
+                "continuityId": "wc_bg_revoke_ws",
+                "backgroundActionEnabled": True,
+                "backgroundActionGoal": "看到下载完成点确定",
+            }
+        )
+        watch = ws_old.receive_json()
+        assert watch["type"] == "screen_watch" and watch["enabled"] is True
+        armed = ws_old.receive_json()
+        assert armed["type"] == "background_action"
+        assert armed["state"] == "armed" and armed["enabled"] is True
+
+        with client.websocket_connect("/api/voice/stream?token=t") as ws_new:
+            assert ws_new.receive_json()["type"] == "ready"
+            ws_new.send_json({"type": "watch_start", "continuityId": "wc_bg_revoke_ws"})
+            event = ws_new.receive_json()
+            assert event["type"] == "screen_watch" and event["enabled"] is True
+            old_msgs: list[dict[str, Any]] = []
+            for _ in range(4):
+                old_msgs.append(ws_old.receive_json())
+                bg_off = any(
+                    m.get("type") == "background_action"
+                    and m.get("enabled") is False
+                    and m.get("state") == "off"
+                    for m in old_msgs
+                )
+                revoked = any(
+                    m.get("type") == "screen_watch"
+                    and m.get("enabled") is False
+                    and m.get("reason") == "superseded"
+                    for m in old_msgs
+                )
+                if bg_off and revoked:
+                    break
+            assert any(
+                m.get("type") == "background_action"
+                and m.get("enabled") is False
+                and m.get("state") == "off"
+                for m in old_msgs
+            )
+            assert any(
+                m.get("type") == "screen_watch"
+                and m.get("enabled") is False
+                and m.get("reason") == "superseded"
+                for m in old_msgs
+            )
+            ws_new.send_json({"type": "close"})
+            while True:
+                if ws_new.receive_json()["type"] == "closed":
+                    break
+        ws_old.send_json({"type": "close"})
+        assert ws_old.receive_json()["type"] == "closed"
+
+
+def test_ws_voice_stop_watch_command_revokes_background_action(monkeypatch) -> None:
+    client = _make_ws_client(monkeypatch)
+    created = _capture_watchers(monkeypatch)
+
+    async def fake_screen(_user_id: str) -> str:
+        return "前台窗口：「记事本」（应用：记事本）"
+
+    monkeypatch.setattr(voice_desktop_actions, "read_screen_context", fake_screen)
+    with client.websocket_connect("/api/voice/stream?token=t") as ws:
+        assert ws.receive_json()["type"] == "ready"
+        ws.send_json(
+            {
+                "type": "watch_start",
+                "continuityId": "wc_bg_stop_cmd",
+                "backgroundActionEnabled": True,
+                "backgroundActionGoal": "看到下载完成点确定",
+            }
+        )
+        watch = ws.receive_json()
+        assert watch["type"] == "screen_watch" and watch["enabled"] is True
+        armed = ws.receive_json()
+        assert armed["type"] == "background_action"
+        assert armed["state"] == "armed" and armed["enabled"] is True
+        ws.send_json({"type": "start", "continuityId": "wc_bg_stop_cmd"})
+        assert ws.receive_json()["type"] == "started"
+
+        stopped = _send_text_collect(ws, "别看了")
+        assert [e["text"] for e in stopped if e["type"] == "final"] == ["好，不看了。"]
+        assert any(
+            e.get("type") == "background_action"
+            and e.get("enabled") is False
+            and e.get("state") == "off"
+            for e in stopped
+        )
+        assert any(
+            e.get("type") == "screen_watch"
+            and e.get("enabled") is False
+            and e.get("focusWindow") == ""
+            and "reason" not in e
+            for e in stopped
+        )
+        assert not created[0].enabled
+
+        # 之后同一会话里重新开始看屏,之前被收回的后台主动动作授权绝不自动恢复。
+        restarted = _send_text_collect(ws, "开始看屏")
+        assert any(
+            e.get("type") == "screen_watch" and e.get("enabled") is True
+            for e in restarted
+        )
+        assert not any(e.get("type") == "background_action" for e in restarted)
+        ws.send_json({"type": "close"})
+        while True:
+            ev = ws.receive_json()
+            if ev["type"] == "closed":
+                break
+
+
+def test_background_action_terminal_states_clear_goal_for_fresh_reenable() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 0
+            self.text = "弹窗"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        plans: list[dict[str, Any]] = []
+        histories: list[list[str]] = []
+        acted: list[tuple[str, dict[str, Any]]] = []
+
+        async def fake_plan(goal: str, observation: str, history: list[dict[str, Any]]):
+            histories.append([str(entry.get("action") or "") for entry in history])
+            return plans.pop(0)
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append((action, args))
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=fake_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler.configure(True, "看到弹窗点确定")
+        for index in range(voice_desktop_actions.BACKGROUND_ACTION_MAX_STEPS):
+            live.revision = index + 1
+            live.text = f"弹窗 {index + 1}"
+            plans.append({"action": "click_label", "label": "确定"})
+            assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert len(acted) == voice_desktop_actions.BACKGROUND_ACTION_MAX_STEPS
+        live.revision += 1
+        live.text = "又出现一个弹窗"
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "done"
+        assert scheduler.enabled is False
+        assert events[-1]["state"] == "done" and events[-1]["enabled"] is False
+        assert scheduler._goal == ""  # noqa: SLF001 - 直接验证终态清空旧条件
+
+        # 用户用同一条件重新授权:必须从空历史、新画面重新开始,不能沿用旧 8 步历史立刻又判满。
+        await scheduler.configure(True, "看到弹窗点确定")
+        assert scheduler.enabled is True
+        live.revision += 1
+        live.text = "新弹窗"
+        plans.append({"action": "click_label", "label": "确定"})
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert histories[-1] == []
+        assert len(acted) == voice_desktop_actions.BACKGROUND_ACTION_MAX_STEPS + 1
+
+        # 白名单拦截也是终态:清空条件,后续 close/stop 不再因残留目标重复外显关闭事件。
+        live.revision += 1
+        live.text = "密码框"
+        plans.append({"action": "keyboard_type", "text": "密码", "steps": []})
+        blocked = await scheduler.run_once(honor_cooldown=False)
+        assert blocked["state"] == "failed" and "安全白名单" in blocked["message"]
+        assert scheduler.enabled is False
+        assert scheduler._goal == ""  # noqa: SLF001
+        event_count = len(events)
+        await scheduler.close()
+        assert len(events) == event_count
+
+    asyncio.run(run())
+
+
+def test_background_action_plan_failure_retries_same_revision_and_pauses_after_two() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "下载完成弹窗已出现"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        plans: list[Any] = [RuntimeError("temporary model timeout"), {"action": "click_label", "label": "确定"}]
+        acted: list[str] = []
+
+        async def flaky_plan(*_args: Any):
+            item = plans.pop(0)
+            if isinstance(item, Exception):
+                raise item
+            return item
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append(action)
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=flaky_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler.configure(True, "看到下载完成点确定")
+        first = await scheduler.run_once(honor_cooldown=False)
+        assert first["state"] == "failed" and scheduler.enabled is True
+        # 画面完全没变(修订号仍为 1),失败不能被当作已消费,下一拍必须重试并成功执行。
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert acted == ["click_label"]
+
+        live2 = FakeLive()
+        events2: list[dict[str, Any]] = []
+
+        async def always_broken(*_args: Any):
+            raise RuntimeError("model down")
+
+        scheduler2 = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live2,  # type: ignore[arg-type]
+            notify=lambda payload: events2.append(payload),
+            plan_step=always_broken,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler2.configure(True, "看到下载完成点确定")
+        assert (await scheduler2.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler2.enabled is True
+        assert (await scheduler2.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler2.enabled is False
+        assert events2[-1]["state"] == "paused" and events2[-1]["enabled"] is False
+        await scheduler2.close()
+
+    asyncio.run(run())
+
+
+def test_background_action_discards_stale_plan_when_screen_changes_during_planning() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "下载完成弹窗已出现"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        observations: list[str] = []
+        plans: list[dict[str, Any]] = [
+            {"action": "click_label", "label": "确定"},
+            {"action": "click_label", "label": "确定"},
+            {"done": True, "reason": "旧的完成结论"},
+        ]
+        acted: list[str] = []
+
+        async def changing_plan(goal: str, observation: str, history: list[dict[str, Any]]):
+            observations.append(observation)
+            decision = plans.pop(0)
+            if len(observations) == 1:
+                live.revision += 1
+                live.text = "新的下载完成弹窗"
+            elif len(observations) == 3:
+                live.revision += 1
+                live.text = "另一个新弹窗"
+            return decision
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append(action)
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=changing_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler.configure(True, "看到下载完成点确定")
+        first = await scheduler.run_once(honor_cooldown=False)
+        assert first == {"state": "stale"}
+        assert acted == []
+        assert scheduler.enabled is True
+
+        # 旧画面算出的动作作废后,下一拍必须按最新画面重新规划并执行。
+        second = await scheduler.run_once(honor_cooldown=False)
+        assert second["state"] == "acted"
+        assert acted == ["click_label"]
+
+        # 规划期间画面又变化时,旧画面的 done 结论同样作废,不能提前结束授权。
+        live.revision += 1
+        live.text = "新的下载完成弹窗二"
+        third = await scheduler.run_once(honor_cooldown=False)
+        assert third == {"state": "stale"}
+        assert scheduler.enabled is True
+        assert observations == ["下载完成弹窗已出现", "新的下载完成弹窗", "新的下载完成弹窗二"]
+        assert not any(event.get("state") == "done" for event in events)
+        await scheduler.close()
+
+    asyncio.run(run())
+
+
+def test_background_action_stale_success_resets_consecutive_failure_count() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "初始弹窗"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        observations: list[str] = []
+        acted: list[str] = []
+
+        async def flaky_then_stale_plan(goal: str, observation: str, history: list[dict[str, Any]]):
+            observations.append(observation)
+            attempt = len(observations)
+            if attempt == 1:
+                raise RuntimeError("第一次临时超时")
+            if attempt == 2:
+                live.revision = 2
+                live.text = "规划期间变了的新弹窗"
+                return {"action": "click_label", "label": "确定"}
+            if attempt == 3:
+                raise RuntimeError("第二次临时超时")
+            return {"action": "click_label", "label": "确定"}
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append(action)
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=flaky_then_stale_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+        )
+        await scheduler.configure(True, "看到弹窗点确定")
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler.enabled is True
+
+        # 规划成功但画面变化导致旧决策作废:模型本身没失败,连续失败计数必须清零。
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "stale"
+        assert scheduler.enabled is True
+
+        # 画面更新后再次模型失败:这是“作废成功”后的第一次失败,不能按连续两次失败暂停。
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "failed"
+        assert scheduler.enabled is True
+        assert not any(event.get("state") == "paused" for event in events)
+
+        # 下一拍仍可继续规划并成功执行动作。
+        live.revision = 3
+        live.text = "第三个弹窗"
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert acted == ["click_label"]
+        assert observations == ["初始弹窗", "初始弹窗", "规划期间变了的新弹窗", "第三个弹窗"]
+        await scheduler.close()
+
+    asyncio.run(run())
+
+
+def test_background_action_discards_plan_when_goal_changes_during_planning() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "弹窗已出现"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        observations: list[tuple[str, str]] = []
+        acted: list[tuple[str, dict[str, Any]]] = []
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def changing_plan(goal: str, observation: str, history: list[dict[str, Any]]):
+            observations.append((goal, observation))
+            if goal == "旧条件":
+                started.set()
+                await release.wait()
+                return {"action": "click_label", "label": "旧按钮"}
+            return {"action": "click_label", "label": "新按钮"}
+
+        async def fake_act(action: str, args: dict[str, Any]):
+            acted.append((action, args))
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=changing_plan,
+            act=fake_act,
+            cooldown_s=0.0,
+            poll_s=60.0,
+        )
+        await scheduler.configure(True, "旧条件")
+        in_flight = asyncio.create_task(scheduler.run_once(honor_cooldown=False))
+        await started.wait()
+        await scheduler.configure(True, "新条件")
+        release.set()
+        assert await in_flight == {"state": "paused"}
+        assert acted == []
+        assert scheduler.enabled is True
+        assert scheduler._last_revision == -1  # noqa: SLF001 - 新条件必须从当前画面重新规划
+        assert not any(event.get("state") in {"acted", "failed"} for event in events)
+
+        # 新条件不会跳过当前画面,也不会把旧条件的决策执行到新条件上。
+        live.revision += 1
+        live.text = "新条件弹窗"
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert acted == [("click_label", {"label": "新按钮"})]
+        assert observations == [("旧条件", "弹窗已出现"), ("新条件", "新条件弹窗")]
+        await scheduler.close()
+
+    asyncio.run(run())
+
+
+def test_background_action_ignores_action_result_when_goal_changes_during_execution() -> None:
+    class FakeLive:
+        def __init__(self) -> None:
+            self.revision = 1
+            self.text = "弹窗已出现"
+
+        def summary_snapshot(self) -> tuple[int, str]:
+            return self.revision, self.text
+
+    async def run() -> None:
+        live = FakeLive()
+        events: list[dict[str, Any]] = []
+        plan_goals: list[str] = []
+        action_started = asyncio.Event()
+        release_action = asyncio.Event()
+        acted: list[dict[str, Any]] = []
+
+        async def fast_plan(goal: str, observation: str, history: list[dict[str, Any]]):
+            plan_goals.append(goal)
+            if len(plan_goals) == 1:
+                return {"action": "click_label", "label": "旧按钮"}
+            return {"action": "click_label", "label": "新按钮"}
+
+        async def slow_first_act(action: str, args: dict[str, Any]):
+            acted.append(args)
+            if len(acted) == 1:
+                action_started.set()
+                await release_action.wait()
+            return {"ok": True}
+
+        scheduler = voice_desktop_actions.BackgroundActionScheduler(
+            _USER,
+            live,  # type: ignore[arg-type]
+            notify=lambda payload: events.append(payload),
+            plan_step=fast_plan,
+            act=slow_first_act,
+            cooldown_s=0.0,
+            poll_s=60.0,
+        )
+        await scheduler.configure(True, "旧执行条件")
+        in_flight = asyncio.create_task(scheduler.run_once(honor_cooldown=False))
+        await action_started.wait()
+        await scheduler.configure(True, "新执行条件")
+        release_action.set()
+        assert await in_flight == {"state": "paused"}
+        assert scheduler.enabled is True
+        assert scheduler._history == []  # noqa: SLF001 - 旧条件动作结果不能记到新条件历史
+        assert not any(
+            event.get("state") in {"acted", "failed"} and event.get("action") == "click_label"
+            for event in events
+        )
+
+        live.revision += 1
+        live.text = "新执行条件弹窗"
+        assert (await scheduler.run_once(honor_cooldown=False))["state"] == "acted"
+        assert plan_goals == ["旧执行条件", "新执行条件"]
+        assert acted == [{"label": "旧按钮"}, {"label": "新按钮"}]
+        await scheduler.close()
+
+    asyncio.run(run())
+
+
+def test_screen_watcher_standalone_enables_frames_without_reader() -> None:
+    async def run() -> None:
+        reads: list[str] = []
+
+        async def fake_reader(user_id: str) -> str:
+            reads.append(user_id)
+            return "不该被调用"
+
+        cache = voice_desktop_actions.ScreenContextCache(ttl_s=30.0)
+        watcher = voice_desktop_actions.ScreenWatcher(
+            cache, user_id=_USER, reader=fake_reader
+        )
+        watcher.enable_standalone()
+        assert watcher.enabled is True
+        assert watcher.focus_window == ""
+        assert watcher._task is None  # noqa: SLF001 - 独立模式不拉起前台窗口轮询
+        await asyncio.sleep(0.05)
+        assert reads == []
+        await watcher.stop()
+        assert watcher.enabled is False
+
+        live = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        ok = await live.submit("data:image/jpeg;base64,QUJD", 0, 1)
+        assert ok is True
+        await live.close()
+
+    asyncio.run(run())

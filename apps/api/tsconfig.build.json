@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    "dist",
+    "tests",
+    "**/node_modules.*",
+    "src/**/*.test.ts",
+    "src/**/__tests__/**"
+  ]
+}

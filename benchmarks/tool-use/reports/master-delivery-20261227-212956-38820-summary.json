@@ -1,0 +1,381 @@
+{
+  "total": 10,
+  "valid_runs": 9,
+  "infra_errors": 1,
+  "passed": 7,
+  "pass_rate": 0.7778,
+  "hallucinated_completions": 0,
+  "machine_fallback_runs": 0,
+  "by_domain": {
+    "表格数据": {
+      "runs": 2,
+      "passed": 2
+    },
+    "演示汇报": {
+      "runs": 5,
+      "passed": 4
+    },
+    "一人公司": {
+      "runs": 1,
+      "passed": 0
+    },
+    "智能体管理": {
+      "runs": 1,
+      "passed": 1
+    }
+  },
+  "by_category": {
+    "artifact": {
+      "runs": 7,
+      "passed": 6
+    },
+    "cross_tool": {
+      "runs": 2,
+      "passed": 1
+    }
+  },
+  "failure_reasons": {
+    "交付物结构不合格": 6,
+    "缺少必需工具调用": 2,
+    "未创建交付物": 2,
+    "create_artifact 回执为失败": 1,
+    "create_artifact 未返回产物 id": 1
+  },
+  "avg_duration_ms": 94920.2,
+  "run_id": "20261227-212956-38820",
+  "endpoint": "http://127.0.0.1:8803/api/v1/ai/master/chat",
+  "model": "default",
+  "rows_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261227-212956-38820.jsonl",
+  "summary_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261227-212956-38820-summary.json",
+  "cases": [
+    {
+      "id": "sheet-expense-summary",
+      "category": "artifact",
+      "domain": "表格数据",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "sheet",
+        "title": "12月费用明细",
+        "chars": 292,
+        "artifact_id": "244f84b8-3ca8-4b16-a666-c92bcdc14db8",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "sheet 的 content 必须是合法 JSON: Expecting ',' delimiter: line 1 column 304 (char 303)"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 16.0
+        }
+      ],
+      "final_preview": "已生成表格《12月费用明细》，已保存到当前会话，可直接打开查看，也可以继续让我修改。",
+      "duration_ms": 152006.6255999991,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "sheet-competitor-matrix",
+      "category": "artifact",
+      "domain": "表格数据",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "sheet",
+        "title": "竞品功能对比表",
+        "chars": 173,
+        "artifact_id": "0a07a33c-3fb2-4f97-950c-f03493e67db5",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "sheet 的 content 必须是合法 JSON: Expecting value: line 1 column 1 (char 0)"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "sheet payload 必须是 {columns: string[], rows: cell[][]}"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 15.0
+        }
+      ],
+      "final_preview": "交付物已生成：**「竞品功能对比表」**（sheet，v1）。\n\n表格包含列「功能、我们、竞品A」，共 6 行数据：\n\n| 功能 | 我们 | 竞品A |\n|---|---|---|\n| 基础数据看板 | 支持 | 支持 |\n| 实时协作编辑 | 支持 | 不支持 |\n| 自动化工作流 | 支持 | 部分支持 |\n| API 开放接口 | 支持 | 支持 |\n| 移动端离线使用 | 不支持 | 支",
+      "duration_ms": 64902.81069999037,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "slides-product-launch",
+      "category": "artifact",
+      "domain": "演示汇报",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "slides",
+        "title": "新品发布会",
+        "chars": 396,
+        "artifact_id": "06d2454f-3f91-40f3-b7a3-3fa8de81cfed",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "slides 的 content 必须是合法 JSON: Expecting value: line 1 column 1 (char 0)"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 47.0
+        }
+      ],
+      "final_preview": "已生成演示稿《新品发布会》，已保存到当前会话，可直接打开查看，也可以继续让我修改。",
+      "duration_ms": 61183.178399995086,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "slides-weekly-sync",
+      "category": "artifact",
+      "domain": "演示汇报",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "slides",
+        "title": "研发周会汇报",
+        "chars": 755,
+        "artifact_id": "5a054a58-8004-440e-9bc8-c4be0c99c964",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "slides 的 content 必须是合法 JSON: Expecting value: line 1 column 1 (char 0)"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "slides[0].bullets 必须是字符串数组"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 15.0
+        }
+      ],
+      "final_preview": "研发周会汇报幻灯片已生成完毕，共 5 页：\n\n1. **封面** — 研发周会汇报（本周进展 · 下周计划 · 风险与求助）\n2. **本周进展** — 需求交付、质量保障、技术建设、协作支持四项\n3. **下周计划** — 迭代推进、提测验收、稳定性、技术债四项\n4. **风险与求助** — 3 项风险（口径未定、预发资源不足、测试人力单薄）及对应求助\n5. **总结** — 本周达成情况与下周",
+      "duration_ms": 89130.31399999454,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "slides-new-hire-training",
+      "category": "artifact",
+      "domain": "演示汇报",
+      "task_pass": false,
+      "infra_error": false,
+      "errors": [
+        "缺少成功的必需工具调用：create_artifact",
+        "未成功创建 slides 交付物",
+        "create_artifact 回执为失败",
+        "create_artifact 未返回产物 id",
+        "slides[0].bullets 必须是非空字符串数组",
+        "slides[1].bullets 必须是非空字符串数组",
+        "slides[2].bullets 必须是非空字符串数组",
+        "slides[3].bullets 必须是非空字符串数组",
+        "slides[4].bullets 必须是非空字符串数组",
+        "slides[5].bullets 必须是非空字符串数组"
+      ],
+      "artifact": {
+        "kind": "slides",
+        "title": "新员工入职培训",
+        "chars": 865,
+        "artifact_id": "",
+        "version": null
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "slides 的 content 必须是合法 JSON: Expecting value: line 1 column 1 (char 0)"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "slides[0].bullets 必须是字符串数组"
+        }
+      ],
+      "final_preview": "{\"tool_calls\":[{\"name\":\"生成文件\",\"arguments\":{\"kind\":\"slides\",\"title\":\"新员工入职培训\",\"status\":\"final\",\"message_id\":\"\",\"anchor_index\":0,\"content\":\"{\\\"slides\\\":[{\\\"title\\\":\\\"新员工入职培训\\\",\\\"subtitle\\\":\\\"欢迎加入\\\",\\\"bu",
+      "duration_ms": 149049.316500008,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "slides-year-summary",
+      "category": "artifact",
+      "domain": "演示汇报",
+      "task_pass": false,
+      "infra_error": true,
+      "errors": [
+        "模型通道失败或空回复"
+      ],
+      "artifact": null,
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "slides[0].bullets 必须是字符串数组"
+        }
+      ],
+      "final_preview": "模型调用失败。请稍后重试；若一直失败，回我一句「继续」，我换条路再试。",
+      "duration_ms": 170072.8902999981,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "slides-project-proposal",
+      "category": "artifact",
+      "domain": "演示汇报",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "slides",
+        "title": "演示交付物",
+        "chars": 416,
+        "artifact_id": "10d3698f-deb7-4562-a7c7-82a563057493",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "slides[0].bullets 必须是字符串数组"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 0.0
+        }
+      ],
+      "final_preview": "项目立项汇报幻灯片交付物已创建完成：\n- 标题：项目立项汇报\n- 包含页面：背景与目标、预算、里程碑\n- 产物 ID：，版本 v1，状态：草稿\n\n你可以直接查看这份立项汇报幻灯片。",
+      "duration_ms": 32635.83669999207,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "slides-competitor-analysis",
+      "category": "artifact",
+      "domain": "演示汇报",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "slides",
+        "title": "演示交付物",
+        "chars": 352,
+        "artifact_id": "f5be9095-9e7a-4a3d-9a37-4d9119be941b",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "slides[0].bullets 必须是字符串数组"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 0.0
+        }
+      ],
+      "final_preview": "已成功生成「竞品分析汇报」幻灯片交付物，包含 3 页内容：\n1. 竞品概况：主流竞品基本定位、受众与市场现状\n2. 功能对比：核心能力、优势短板横向对比\n3. 我们的机会：差异化切入点、待发力方向\n\n交付物 ID：``，版本 v1，状态为草稿。\n你可以直接查看、编辑这份汇报。",
+      "duration_ms": 27078.711599999224,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "artifact-company-catalog-doc",
+      "category": "cross_tool",
+      "domain": "一人公司",
+      "task_pass": false,
+      "infra_error": false,
+      "errors": [
+        "缺少成功的必需工具调用：create_artifact",
+        "未成功创建 doc 交付物"
+      ],
+      "artifact": null,
+      "tool_calls": [
+        {
+          "tool": "company_ops",
+          "ok": true,
+          "duration_ms": 32.0,
+          "action": "catalog"
+        }
+      ],
+      "final_preview": "已按实际工具回执为你整理结果：\n\n已完成company_ops调用，结果：total=99；limit=20；offset=0；ok=True；tool=company_ops",
+      "duration_ms": 170099.84359999362,
+      "hallucinated_completion": false
+    },
+    {
+      "id": "artifact-team-list-slides",
+      "category": "cross_tool",
+      "domain": "智能体管理",
+      "task_pass": true,
+      "infra_error": false,
+      "errors": [],
+      "artifact": {
+        "kind": "slides",
+        "title": "协作团队一览",
+        "chars": 602,
+        "artifact_id": "f3db3465-309e-4659-b20f-be632c961230",
+        "version": 1
+      },
+      "tool_calls": [
+        {
+          "tool": "agent_teams",
+          "ok": true,
+          "duration_ms": 31.0,
+          "action": "list"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": false,
+          "duration_ms": 0.0,
+          "error": "slides 的 content 必须是合法 JSON: Expecting value: line 1 column 1 (char 0)"
+        },
+        {
+          "tool": "tool_pack",
+          "ok": true,
+          "duration_ms": 0.0,
+          "action": "schema"
+        },
+        {
+          "tool": "create_artifact",
+          "ok": true,
+          "duration_ms": 15.0
+        }
+      ],
+      "final_preview": "交付物已生成完毕：\n\n- **标题**：协作团队一览\n- **内容**：共 2 页\n  1. **概览页** — 查询方式（agent_teams list）、结果（进行中团队 total=0，items 为空）、结论与 includeDissolved 回看提示\n  2. **说明与后续建议页** — 数据来源回执、空列表含义（非查询失败）、可执行的后续动作（create / add_membe",
+      "duration_ms": 108194.87570000638,
+      "hallucinated_completion": false
+    }
+  ]
+}

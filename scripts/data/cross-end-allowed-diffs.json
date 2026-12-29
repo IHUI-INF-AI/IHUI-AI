@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "note": "RN↔小程序允许差异登记表(2026-11-02 立)。每条形如 component × key × platform × owner × 到期日:check-cross-end-ui-parity 只对未登记 / 已到期 / 超量 / 条目坏的差异报红;已登记且在期内的差异只记账不报红。到期项会在下一次检查时重新报红,防止白名单腐化。key=geometry|radius|elementRadius 时 count 是该族实测差异处数,不得写成无限额度;key=platform:<capability> 时登记宿主能力差异,不带 count。",
+  "entries": [
+    {
+      "component": "DrawerComponent",
+      "key": "geometry",
+      "platform": "miniapp",
+      "owner": "李春川",
+      "expires": "2027-03-31",
+      "count": 6,
+      "reason": "小程序端已恢复维护(2026-12-24 李总定案),DrawerComponent 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
+      "evidence": "2026-12-29 门 128 现读：DrawerComponent 历史/会话行档外 rpx 间距收口至 var(--spacing-*)、底部头像改用共享 Avatar 后，圆角差异归零（已撤 radius 条目）；仅剩几何小程序单侧 [16] + RN 单侧 [13,32,50,64,80] 共 6 处，仍待逐档收敛，到期复核。"
+    },
+    {
+      "component": "InputArea",
+      "key": "geometry",
+      "platform": "miniapp",
+      "owner": "李春川",
+      "expires": "2027-03-31",
+      "count": 21,
+      "reason": "小程序端已恢复维护(2026-12-24 李总定案),InputArea 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
+      "evidence": "2026-12-28 门 128 全量档现读：小程序单侧 [1,3,5,14,18,20,24,25,30,36,56,60,90,106.5,146,192,250]，RN 单侧 [8,12,13,72,84,160]，共 21 处；额度由 23 收紧到 21，仍待逐档收敛，到期复核。"
+    },
+    {
+      "component": "ModelConfigDialog",
+      "key": "geometry",
+      "platform": "miniapp",
+      "owner": "李春川",
+      "expires": "2027-03-31",
+      "count": 6,
+      "reason": "小程序端已恢复维护(2026-12-24 李总定案),ModelConfigDialog 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
+      "evidence": "2026-12-28 门 128 索引面实测：小程序单侧 [9,18,20,32,37]，RN 单侧 [10]，共 6 处；额度由 7 收紧到 6（两端输入框改走共享样式后收缩 1 处），仍待逐档收敛，到期复核。"
+    },
+    {
+      "component": "ModelConfigDialog",
+      "key": "radius",
+      "platform": "miniapp",
+      "owner": "李春川",
+      "expires": "2027-03-31",
+      "count": 2,
+      "reason": "小程序端已恢复维护(2026-12-24 李总定案),ModelConfigDialog 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
+      "evidence": "2026-12-29 门 128 现读：采样参数主面板由 card 8 改 panel 12、上传图块改控件档 6 后，仅小程序剩 [6,12]（6=popover/控件档，12=panel 档，与 Web Dialog/RN Sheet 同角色），额度由 3 收紧到 2，仍待逐档收敛，到期复核。"
+    },
+    {
+      "component": "ModelList",
+      "key": "geometry",
+      "platform": "miniapp",
+      "owner": "李春川",
+      "expires": "2027-03-31",
+      "count": 4,
+      "reason": "小程序端已恢复维护(2026-12-24 李总定案),ModelList 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
+      "evidence": "2026-12-29 门 128 实测：ModelList 加载骨架屏提取共享 ModelListSkeleton（列表/弹层两态均用）、popup 容器留白对齐、移除隐藏锚点行、小程序列表行圆角对齐 RN card 档、徽章圆角统一取 badgeBox 共享档后，仅小程序几何与圆角差异均归零；仅 RN 剩余 [4,14,15,48] 共 4 处，仍待逐档收敛，到期复核。"
+    }
+  ]
+}

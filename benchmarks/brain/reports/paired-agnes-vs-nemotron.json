@@ -1,0 +1,202 @@
+{
+  "generatedAt": "2026-12-03T00:53:08.136Z",
+  "primary": {
+    "path": "C:\\IHUI-AI\\benchmarks\\brain\\reports\\raw-agnes-direct.json",
+    "model": null,
+    "passed": 17,
+    "total": 35,
+    "passRate": 48.6
+  },
+  "backup": {
+    "path": "C:\\IHUI-AI\\benchmarks\\brain\\reports\\raw-nemotron-clean.json",
+    "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "passed": 17,
+    "total": 35,
+    "passRate": 48.6
+  },
+  "deltaPp": 0,
+  "contingency": {
+    "bothPass": 7,
+    "primaryOnly": 10,
+    "backupOnly": 10,
+    "bothFail": 8
+  },
+  "mcnemarExactP": 1,
+  "tasks": [
+    {
+      "task": "01-fix-sum-off-by-one",
+      "primaryPass": true,
+      "backupPass": true
+    },
+    {
+      "task": "02-fix-reverse-words",
+      "primaryPass": true,
+      "backupPass": true
+    },
+    {
+      "task": "03-fix-async-sum",
+      "primaryPass": false,
+      "backupPass": true
+    },
+    {
+      "task": "04-fix-nested-optional",
+      "primaryPass": false,
+      "backupPass": true
+    },
+    {
+      "task": "05-fix-dedupe",
+      "primaryPass": false,
+      "backupPass": true
+    },
+    {
+      "task": "06-fix-date-pad",
+      "primaryPass": false,
+      "backupPass": false
+    },
+    {
+      "task": "07-fix-email-regex",
+      "primaryPass": false,
+      "backupPass": false
+    },
+    {
+      "task": "08-py-fix-fizzbuzz",
+      "primaryPass": true,
+      "backupPass": false
+    },
+    {
+      "task": "09-py-fix-fib",
+      "primaryPass": true,
+      "backupPass": false
+    },
+    {
+      "task": "10-py-fix-csv-parse",
+      "primaryPass": true,
+      "backupPass": false
+    },
+    {
+      "task": "11-py-fix-account",
+      "primaryPass": true,
+      "backupPass": false
+    },
+    {
+      "task": "12-feat-stats",
+      "primaryPass": false,
+      "backupPass": true
+    },
+    {
+      "task": "13-feat-debounce",
+      "primaryPass": true,
+      "backupPass": false
+    },
+    {
+      "task": "14-feat-uuid-validate",
+      "primaryPass": false,
+      "backupPass": true
+    },
+    {
+      "task": "15-feat-queue",
+      "primaryPass": false,
+      "backupPass": true
+    },
+    {
+      "task": "16-multi-rename",
+      "primaryPass": false,
+      "backupPass": true
+    },
+    {
+      "task": "17-multi-extract",
+      "primaryPass": false,
+      "backupPass": false
+    },
+    {
+      "task": "18-multi-fix-imports",
+      "primaryPass": false,
+      "backupPass": false
+    },
+    {
+      "task": "19-write-tests",
+      "primaryPass": false,
+      "backupPass": false
+    },
+    {
+      "task": "20-fix-clamp-edge",
+      "primaryPass": false,
+      "backupPass": true
+    },
+    {
+      "task": "21-fix-array-average",
+      "primaryPass": true,
+      "backupPass": true
+    },
+    {
+      "task": "22-fix-capitalize",
+      "primaryPass": false,
+      "backupPass": true
+    },
+    {
+      "task": "23-py-fix-gcd",
+      "primaryPass": true,
+      "backupPass": false
+    },
+    {
+      "task": "24-fix-object-omit",
+      "primaryPass": false,
+      "backupPass": true
+    },
+    {
+      "task": "25-py-fix-slugify",
+      "primaryPass": false,
+      "backupPass": false
+    },
+    {
+      "task": "26-multi-fix-cart-total",
+      "primaryPass": true,
+      "backupPass": false
+    },
+    {
+      "task": "27-multi-rename-export",
+      "primaryPass": true,
+      "backupPass": true
+    },
+    {
+      "task": "28-multi-fix-date-format",
+      "primaryPass": true,
+      "backupPass": true
+    },
+    {
+      "task": "29-multi-fix-queue-drain",
+      "primaryPass": true,
+      "backupPass": true
+    },
+    {
+      "task": "30-multi-fix-api-error-map",
+      "primaryPass": false,
+      "backupPass": false
+    },
+    {
+      "task": "31-multi-fix-word-count",
+      "primaryPass": false,
+      "backupPass": false
+    },
+    {
+      "task": "32-multi-fix-cache-ttl",
+      "primaryPass": true,
+      "backupPass": false
+    },
+    {
+      "task": "33-hard-fix-debounce",
+      "primaryPass": true,
+      "backupPass": true
+    },
+    {
+      "task": "34-hard-fix-retry",
+      "primaryPass": true,
+      "backupPass": false
+    },
+    {
+      "task": "35-hard-fix-lru",
+      "primaryPass": true,
+      "backupPass": false
+    }
+  ]
+}

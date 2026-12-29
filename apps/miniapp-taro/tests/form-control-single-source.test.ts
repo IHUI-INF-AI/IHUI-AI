@@ -1,0 +1,105 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const SRC = resolve(__dirname, '../src')
+const HOST_COMPAT = 'rn-compat/primitives.tsx'
+const HOST_CAPABILITY_SHELLS: Record<string, string> = {
+  Button: 'components/OpenTypeButton.tsx',
+  Picker: 'components/FormPicker.tsx',
+}
+
+function listSource(dir: string): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === 'dist') continue
+      out.push(...listSource(full))
+    } else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.includes('.test.')) {
+      out.push(full)
+    }
+  }
+  return out
+}
+
+describe('小程序表单控件单一实现回归锁(2026-12-28)', () => {
+  it('Button / Input / Textarea / Switch / Picker 统一走共享实现或宿主能力壳，仅宿主层可直取 Taro 原生控件', () => {
+    const violations: string[] = []
+    for (const file of listSource(SRC)) {
+      const rel = relative(SRC, file).replace(/\\/g, '/')
+      if (rel === HOST_COMPAT) continue
+      const text = readFileSync(file, 'utf8')
+      for (const name of ['Button', 'Input', 'Textarea', 'Switch', 'Picker']) {
+        if (HOST_CAPABILITY_SHELLS[name] === rel) continue
+        const importRe = new RegExp(
+          `import\\s+\\{[^}]*\\b${name}\\b[^}]*\\}\\s+from\\s+['"]@tarojs/components['"]`,
+        )
+        if (importRe.test(text)) violations.push(`${rel} -> ${name}`)
+      }
+    }
+    expect(violations).toEqual([])
+  })
+
+  it('FormPicker 作为小程序选择器唯一宿主壳，三个调用点统一经它渲染原生 Picker', () => {
+    const formPicker = readFileSync(resolve(SRC, 'components/FormPicker.tsx'), 'utf8')
+    expect(formPicker).toContain("import { Picker } from '@tarojs/components'")
+    expect(formPicker).toContain('<Picker {...props} />')
+    for (const rel of [
+      'pages/study/publish/index.tsx',
+      'pkg-ai/business-card-edit/index.tsx',
+      'pkg-user/edu-mgmt-attendance/day-bar.tsx',
+    ]) {
+      const page = readFileSync(resolve(SRC, rel), 'utf8')
+      expect(page).toContain("import { FormPicker } from '@/components/FormPicker'")
+      expect(page).not.toMatch(
+        /import\s+\{[^}]*\bPicker\b[^}]*\}\s+from\s+['"]@tarojs\/components['"]/,
+      )
+    }
+  })
+
+  it('FocusField 作为小程序表单唯一适配壳，内部渲染共享 Input 而不是第二套 Taro 输入', () => {
+    const focusField = readFileSync(resolve(SRC, 'components/FocusField.tsx'), 'utf8')
+    expect(focusField).toContain('import { Input as SharedInput')
+    expect(focusField).toContain("from '@ihui/ui-native'")
+    expect(focusField).not.toMatch(
+      /import\s+\{[^}]*\b(Input|Textarea)\b[^}]*\}\s+from\s+['"]@tarojs\/components['"]/,
+    )
+  })
+
+  it('协议勾选与支付单选复用共享 Checkbox / Radio，不再自绘方框/圆点', () => {
+    const agree = readFileSync(resolve(SRC, 'pages/register/agreement-row.tsx'), 'utf8')
+    expect(agree).toContain("import { Button, Checkbox } from '@ihui/ui-native'")
+    expect(agree).toContain('<Checkbox')
+    expect(agree).not.toContain('<LineIcon')
+
+    const login = readFileSync(resolve(SRC, 'components/LoginPopUp.tsx'), 'utf8')
+    expect(login).toContain('Checkbox } from \'@ihui/ui-native\'')
+    expect(login).toMatch(/<Checkbox\s+checked=\{agreeChecked\}/)
+    expect(login).not.toContain('rounded-md border border-line-container border-solid')
+
+    const pay = readFileSync(resolve(SRC, 'pkg-shop/pay/index.tsx'), 'utf8')
+    expect(pay).toContain("import { Button as SharedButton, Radio } from '@ihui/ui-native'")
+    expect(pay).toMatch(/<Radio checked=\{payMethod === '(?:wechat|alipay|balance)'\} \/>/)
+    expect(pay).not.toContain('radioBase')
+
+    const modelConfig = readFileSync(resolve(SRC, 'components/ModelConfigDialog.tsx'), 'utf8')
+    expect(modelConfig).toContain("import { Button, Switch } from '@ihui/ui-native'")
+    expect(modelConfig).toContain('onCheckedChange={(next) => update({ knowledgeContext: next })}')
+    expect(modelConfig).toContain('onCheckedChange={(next) => setConfigValue(item.name, next)}')
+    expect(modelConfig).not.toContain('mcd-switch')
+  })
+
+  it('通知设置与开发者订阅开关使用共享 Switch 的 checked / onCheckedChange 契约', () => {
+    const notification = readFileSync(resolve(SRC, 'components/NotificationSettings.tsx'), 'utf8')
+    const subscribe = readFileSync(resolve(SRC, 'pkg-ai/developer/subscribe.tsx'), 'utf8')
+    expect(notification).toContain("import { Switch } from '@ihui/ui-native'")
+    expect(notification).toContain('onCheckedChange')
+    expect(subscribe).toContain("import { Switch } from '@ihui/ui-native'")
+    expect(subscribe).toContain('onCheckedChange={setNotifyNew}')
+    expect(subscribe).toContain('onCheckedChange={setNotifyUpdate}')
+  })
+})

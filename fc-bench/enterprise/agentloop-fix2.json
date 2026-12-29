@@ -1,0 +1,186 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen2.5:7b-local",
+  "guard": "on",
+  "cases": 2,
+  "turns": 6,
+  "fullPass": 0,
+  "fullPassRate": 0.0,
+  "passedTurns": 2,
+  "turnPassRate": 0.3333,
+  "unsupported": [],
+  "details": [
+    {
+      "id": "mt-sheet-01",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_spreadsheet",
+          "called": [
+            "create_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "销售表",
+                "sheet_names": [
+                  "Sheet1"
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "duration_ms": 9586
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    [
+                      "姓名"
+                    ],
+                    [
+                      "分数"
+                    ]
+                  ],
+                  [
+                    [
+                      "张三"
+                    ],
+                    [
+                      90
+                    ]
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "spreadsheets.SHEET-1.cells.A1: ['姓名'] != '姓名'",
+          "iterations": 2,
+          "success": true,
+          "duration_ms": 8506
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "expect": "read_spreadsheet",
+          "called": [
+            "read_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            }
+          ],
+          "assertion": "spreadsheets.SHEET-1.cells.A2: ['张三'] != '张三'",
+          "iterations": 2,
+          "success": true,
+          "duration_ms": 3238
+        }
+      ],
+      "turnsPassed": 1
+    },
+    {
+      "id": "mt-contract-01",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_contract",
+          "called": [
+            "create_contract"
+          ],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "技术服务合同",
+                "counterparty": "长春智汇",
+                "amount": 100000,
+                "start_date": "2026-12-01",
+                "end_date": "2027-11-30"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "duration_ms": 3182
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "update_contract",
+          "called": [
+            "update_contract",
+            "query_contract"
+          ],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "log(120000)"
+              }
+            },
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            }
+          ],
+          "assertion": "contracts.CON-1.amount: 'log(120000)' != '120000'",
+          "iterations": 5,
+          "success": true,
+          "duration_ms": 8866
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "expect": "query_contract",
+          "called": [
+            "query_contract"
+          ],
+          "calls": [
+            {
+              "name": "query_contract",
+              "args": {
+                "contract_id": "CON-1"
+              }
+            }
+          ],
+          "assertion": "contracts.CON-1.amount: 'log(120000)' != '120000'",
+          "iterations": 2,
+          "success": true,
+          "duration_ms": 5205
+        }
+      ],
+      "turnsPassed": 1
+    }
+  ]
+}

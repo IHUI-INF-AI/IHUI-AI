@@ -1,0 +1,100 @@
+{
+  "engine": "app.services.tool_search.ToolSearchIndex.search_plan(per_query=8, limit=20)",
+  "cases": 30,
+  "coverage": 0.9556,
+  "all_tools_hit": 0.8667,
+  "misses": [
+    {
+      "id": "multi-edu-004",
+      "domain": "education",
+      "user": "导出本月缴费汇总，按班级拆开，再发给校长",
+      "expected": ["edu_payment_summary", "edu_list_payment_records", "send_team_message"],
+      "found": ["edu_payment_summary", "edu_list_payment_records"],
+      "missing": ["send_team_message"],
+      "coverage": 0.6666666666666666,
+      "all": false,
+      "candidates": [
+        "edu_payment_summary",
+        "edu_send_fee_reminder",
+        "edu_create_payment_record",
+        "edu_list_tuition_fees",
+        "edu_list_payment_records",
+        "edu_send_fee_reminder_batch",
+        "edu_create_refund",
+        "edu_my_bills",
+        "edu_list_refunds",
+        "send_to_session"
+      ]
+    },
+    {
+      "id": "multi-edu-005",
+      "domain": "education",
+      "user": "查哪些家庭没收到提醒，补发提醒，再记录跟进结果",
+      "expected": [
+        "edu_list_fee_reminders",
+        "edu_send_fee_reminder_batch",
+        "edu_create_payment_record"
+      ],
+      "found": ["edu_list_fee_reminders", "edu_send_fee_reminder_batch"],
+      "missing": ["edu_create_payment_record"],
+      "coverage": 0.6666666666666666,
+      "all": false,
+      "candidates": [
+        "edu_list_fee_reminders",
+        "investigate_codebase",
+        "edu_send_fee_reminder_batch",
+        "edu_list_arrears",
+        "get_publish_acceptance",
+        "schedule_wakeup",
+        "edu_send_fee_reminder",
+        "list_project_rules",
+        "image_search",
+        "edu_list_payment_records"
+      ]
+    },
+    {
+      "id": "multi-web-004",
+      "domain": "web",
+      "user": "下拉选省份，填搜索框，再点搜索",
+      "expected": ["browser_select_option", "browser_type_text", "browser_click_element"],
+      "found": ["browser_select_option", "browser_type_text"],
+      "missing": ["browser_click_element"],
+      "coverage": 0.6666666666666666,
+      "all": false,
+      "candidates": [
+        "browser_type_text",
+        "browser_select_option",
+        "image_search",
+        "db_query",
+        "file_search",
+        "search_web",
+        "social_insurance_calc",
+        "search_codebase",
+        "advisor_consult",
+        "search_knowledge"
+      ]
+    },
+    {
+      "id": "multi-media-004",
+      "domain": "media_meta",
+      "user": "读图片，分析布局，生成修改建议",
+      "expected": ["read_image", "vision_analyze", "generate_report"],
+      "found": ["read_image", "vision_analyze"],
+      "missing": ["generate_report"],
+      "coverage": 0.6666666666666666,
+      "all": false,
+      "candidates": [
+        "vision_analyze",
+        "proactive_suggestion",
+        "read_image",
+        "image_edit",
+        "analyze_code",
+        "image_generation",
+        "create_artifact",
+        "ai_tutor",
+        "image_search",
+        "team_task"
+      ]
+    }
+  ]
+}

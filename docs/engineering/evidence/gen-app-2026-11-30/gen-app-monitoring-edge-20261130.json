@@ -1,0 +1,54 @@
+{
+  "kind": "monitoring-alerting-and-edge-limit-verification",
+  "generatedAt": "2026-11-30T13:15:00+08:00",
+  "prometheus": {
+    "url": "http://127.0.0.1:8815",
+    "healthy": 200,
+    "activeTargets": 15,
+    "upTargets": 15,
+    "downTargets": 0
+  },
+  "alertmanager": {
+    "url": "http://127.0.0.1:9093",
+    "healthy": 200,
+    "receiver": "default-webhook",
+    "webhook": "http://127.0.0.1:9096/alert"
+  },
+  "loki": {
+    "url": "http://127.0.0.1:3100",
+    "ready": 200
+  },
+  "promtail": {
+    "service": "Running",
+    "rootCause": "positions.yaml 1789 字节全为 0x00，promtail 报 yaml control characters are not allowed 后退出并被 NSSM 置为 Paused",
+    "fix": "将 positions.yaml 重置为最小合法 YAML {}，重启服务",
+    "metrics": 200
+  },
+  "alertDeliveryProof": {
+    "source": "D:\\DevEnv\\logs\\monitor-alerts.log",
+    "line": "[2026-11-30 12:17:55] MAIL 已送达 lizong@aizhs.top (品牌模板)",
+    "channel": "alertmanager -> alert-bridge(9096) -> 品牌邮件",
+    "ok": true
+  },
+  "edgeLimit": {
+    "nginxInstalled": false,
+    "entry": "ihui-api-router.mjs (8802)",
+    "routerLimitDefaults": "500 rps / 1000 burst, key=TCP peer, loopback exempt",
+    "cloudflaredOriginPeer": "127.0.0.1 (loopback)",
+    "publicProbe": {
+      "url": "https://api.aizhs.top/api/health",
+      "requests": 120,
+      "concurrency": 10,
+      "status": {
+        "200": 118,
+        "timeout": 2
+      },
+      "http429": 0,
+      "note": "120 请求远低于 1000 burst，未触发入口限流；应用层真实 429 证据见 .gen-app-rate-limit-smoke-20261130.log"
+    }
+  },
+  "notes": [
+    "Cloudflare/EdgeOne 控制台规则不在本机，无法通过仓内配置读取；本机可验证的入口层为 ihui-api-router。",
+    "应用层限流已有真实 429 证据：999×200 + 101×429、50 并发、663.9 RPS。"
+  ]
+}

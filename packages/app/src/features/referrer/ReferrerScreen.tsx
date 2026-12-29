@@ -1,0 +1,190 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { useMemo } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import type { ReferrerScreenProps } from '../../types'
+
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { FieldError } from '../../components/FieldError'
+import { TextField } from '../../components/TextField'
+import { PageShell } from '../../components/PageShell'
+
+import { cardSurface, Button } from '@ihui/ui-native'
+
+/**
+ * 推荐人共享屏 — props 注入式跨端组件
+ *
+ * 平台无关:渲染 header + 当前推荐人卡片 + 绑定表单(若未绑定)。
+ * 平台特定(导航 / API 调用)由 wrapper 通过 props 注入。
+ */
+export function ReferrerScreen({
+  t,
+  info,
+  code,
+  loading,
+  submitting,
+  error,
+  success,
+  onCodeChange,
+  onSubmit,
+  onBack,
+  colorScheme = 'light',
+  ownCodeLabel,
+  onRetry,
+  retryLabel,
+}: ReferrerScreenProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
+      </View>
+    )
+  }
+
+  return (
+    <PageShell
+      title={t('referrer.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        <View style={styles.body}>
+          {!info && error ? (
+            <ErrorState
+              message={error}
+              onRetry={onRetry}
+              retryLabel={retryLabel}
+              colorScheme={colorScheme}
+              dense
+            />
+          ) : (
+            <>
+              <View style={styles.card}>
+                <Text style={styles.label}>{t('referrer.current')}</Text>
+                {info?.referrerCode ? (
+                  <Text style={styles.value}>{info.referrerName || info.referrerCode}</Text>
+                ) : (
+                  <Text style={styles.muted}>{t('referrer.noReferrer')}</Text>
+                )}
+                <Text style={styles.desc}>{t('referrer.desc')}</Text>
+                {info?.ownCode && ownCodeLabel ? (
+                  <Text style={styles.ownCode}>
+                    {ownCodeLabel}: {info.ownCode}
+                  </Text>
+                ) : null}
+              </View>
+              {info?.referrerCode ? null : (
+                <View style={styles.card}>
+                  <Text style={styles.label}>{t('referrer.codeLabel')}</Text>
+                  <TextField
+                    colorScheme={colorScheme}
+                    style={styles.input}
+                    value={code}
+                    onChangeText={onCodeChange}
+                    placeholder={t('referrer.codePlaceholder')}
+                    placeholderTextColor={tk.text.secondary}
+                    autoCapitalize="none"
+                  />
+                  <View style={styles.fieldGap}>
+                    <FieldError message={error} colorScheme={colorScheme} />
+                  </View>
+                  {success ? <Text style={styles.successText}>{success}</Text> : null}
+                  <Button
+                    variant="default"
+                    style={styles.submitBtn}
+                    onPress={onSubmit}
+                    disabled={submitting}
+                  >
+                    <Text style={styles.submitText}>
+                      {submitting ? t('referrer.submitting') : t('referrer.bindBtn')}
+                    </Text>
+                  </Button>
+                </View>
+              )}
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </PageShell>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: tk.surface.bg },
+    title: {
+      fontSize: rnType.heading.size,
+      lineHeight: rnType.heading.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    body: {
+      paddingTop: rnSpacingFor.pagePadTop,
+      paddingBottom: rnSpacingFor.pageBottom,
+    },
+    card: {
+      ...cardSurface(tk),
+      padding: rnSpacingFor.cardPad,
+      marginBottom: rnSpacingFor.cardGap,
+    },
+    label: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+    },
+    value: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.success.deepText,
+    },
+    desc: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.medium,
+    },
+    ownCode: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
+    },
+    muted: {
+      fontSize: rnType.body.size,
+      lineHeight: rnType.body.lineHeight,
+      color: tk.text.secondary,
+      marginTop: rnSpacing.sm,
+    },
+    input: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.title.size,
+      color: tk.text.primary,
+    },
+    fieldGap: {
+      marginTop: rnSpacing.sm,
+    },
+    successText: {
+      fontSize: rnType.body.size,
+      color: tk.success.deepText,
+      marginTop: rnSpacing.sm,
+    },
+    submitBtn: {
+      marginTop: rnSpacing.md,
+    },
+    submitText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.title.size,
+      lineHeight: rnType.title.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

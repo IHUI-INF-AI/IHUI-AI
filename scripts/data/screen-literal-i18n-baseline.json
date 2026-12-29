@@ -1,0 +1,16 @@
+{
+  "$schema": "ihui.screen-literal-i18n-baseline/v1",
+  "note": "共享屏(非测试)含中文字面量条数的存量快照。只拦新增,存量减少后跑 --update-baseline 收缩基线。",
+  "generatedAt": "2026-12-25",
+  "files": {
+    "packages/app/src/features/ai-career/questions.ts": 32,
+    "packages/app/src/features/category-detail/CategoryDetailScreen.tsx": 3,
+    "packages/app/src/features/community-home/CommunityHomeScreen.tsx": 2,
+    "packages/app/src/features/edu-ai/EduAiHubScreen.tsx": 1,
+    "packages/app/src/features/icp-record/IcpRecordScreen.tsx": 4,
+    "packages/app/src/features/model-plaza/provider-mappings.ts": 11,
+    "packages/app/src/features/set-need/SetNeedScreen.tsx": 12,
+    "packages/app/src/features/usage-rules/UsageRulesScreen.tsx": 73
+  },
+  "total": 138
+}

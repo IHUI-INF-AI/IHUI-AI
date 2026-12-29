@@ -1,0 +1,73 @@
+{
+  "comment": "Q2-A3「反白族配底合同」。每个反白前景 token 必须声明唯一合法承载面(bg),审计尺子按这一对量明暗两档对比度;文字门槛 4.5、图形门槛 3.0。没有合同的 token 不得当作已配对,新增反白 token 必须同时补合同。",
+  "schemaVersion": 1,
+  "pairs": [
+    {
+      "fg": "brand.ctaForeground",
+      "bg": "brand.cta",
+      "kind": "text",
+      "reason": "主按钮/选中胶囊反白字"
+    },
+    {
+      "fg": "brand.foreground",
+      "bg": "brand.DEFAULT",
+      "kind": "text",
+      "reason": "品牌底上的前景字"
+    },
+    {
+      "fg": "surface.onBrand",
+      "bg": "brand.cta",
+      "kind": "text",
+      "reason": "品牌 CTA 底上的反白字"
+    },
+    {
+      "fg": "text.inverse",
+      "bg": "text.primary",
+      "kind": "text",
+      "reason": "正文反色,压在主文字色底上"
+    },
+    {
+      "fg": "selection.foreground",
+      "bg": "selection.DEFAULT",
+      "kind": "text",
+      "reason": "选中态胶囊字"
+    },
+    {
+      "fg": "brandAccent.foreground",
+      "bg": "brandAccent.DEFAULT",
+      "kind": "text",
+      "reason": "高级灰蓝填充底上的字"
+    },
+    { "fg": "error.onBg", "bg": "error.bg", "kind": "text", "reason": "错误浅底上的深红字" },
+    {
+      "fg": "success.onGreen",
+      "bg": "success.DEFAULT",
+      "kind": "text",
+      "reason": "成功绿底上的深绿字"
+    },
+    {
+      "fg": "success.deepText",
+      "bg": "success.light",
+      "kind": "text",
+      "reason": "成功卡片浅绿底上的绿字"
+    },
+    {
+      "fg": "warning.amberText",
+      "bg": "warning.light",
+      "kind": "text",
+      "reason": "警告浅黄底上的琥珀字"
+    },
+    {
+      "fg": "warning.onAmber",
+      "bg": "warning.amber",
+      "kind": "text",
+      "reason": "琥珀底上的深褐字"
+    },
+    {
+      "fg": "danger.deepText",
+      "bg": "danger.light",
+      "kind": "text",
+      "reason": "危险浅红底上的红字"
+    }
+  ]
+}

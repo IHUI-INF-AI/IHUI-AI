@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "path": "apps/web/app/(main)/admin/",
+      "reason": "后台纯表格空态:空表本身即答案,硬塞 AI 按钮是噪音(2026-12-06 产品决策)",
+      "reviewBy": "2027-06-06"
+    },
+    {
+      "path": "apps/web/app/(main)/models/ModelsHeader.tsx",
+      "reason": "Provider 下拉面板内嵌空态,配置动作就在同一面板;页面级空态已由 models 主列表覆盖",
+      "reviewBy": "2027-06-06"
+    },
+        {
+      "path": "apps/web/app/(main)/docs/rag/page.tsx",
+      "reason": "「暂无渲染器」是文档描述文案,非用户可见空态",
+      "reviewBy": "2027-06-06"
+    }
+  ]
+}

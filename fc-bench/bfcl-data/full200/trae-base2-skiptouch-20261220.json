@@ -1,0 +1,148 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/Doubao-Seed-2.1-Pro",
+  "provider": "custom",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-20T04:28:54+0800",
+  "elapsedMs": 89875,
+  "items": 1,
+  "totalTurns": 5,
+  "passedTurns": 0,
+  "turnAccuracy": 0.0,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 0,
+  "effectiveTurns": 5,
+  "effectivePassedTurns": 0,
+  "effectiveTurnAccuracy": 0.0,
+  "effectiveItems": 1,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0.0,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_2",
+      "classes": [
+        "TicketAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 5,
+      "passed": 0,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cd: 'document': No such file or directory\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "TeamNotes.txt"
+              },
+              "result": {
+                "ok": false,
+                "error": "未执行：同批前序目录切换 `cd` 失败（cd: 'document': No such file or directory），为避免在错误目录产生副作用，本次 `touch` 已跳过；请依据随后返回的真实目录结果纠正目录后再重试。",
+                "_verify": {
+                  "verdict": "fail",
+                  "reason": "工具返回错误: 未执行：同批前序目录切换 `cd` 失败（cd: 'document': No such file or directory），为避免在错误目录产生副作用，本次 `touch` 已跳过；请依据随后返回的真实目录结果纠正目录后再重试。",
+                  "hint": "先读错误原文，修正参数或换一条路径再试；不要假设这次已经成功。"
+                }
+              },
+              "error": "未执行：同批前序目录切换 `cd` 失败（cd: 'document': No such file or directory），为避免在错误目录产生副作用，本次 `touch` 已跳过；请依据随后返回的真实目录结果纠正目录后再重试。"
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "documents"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"documents\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "TeamNotes.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='document')",
+            "touch(file_name='TeamNotes.txt')",
+            "cd(folder='documents')",
+            "touch(file_name='TeamNotes.txt')"
+          ],
+          "truth": [
+            "cd(folder='documents')",
+            "touch(file_name='TeamNotes.txt')"
+          ],
+          "finalText": "任务已经完成，无需再次调用工具。此前的真实执行结果显示：\n\n- `cd(\"documents\")` 成功，当前工作目录已切换到 `documents`\n- `touch(\"TeamNotes.txt\")` 成功（返回 `{\"ok\": true, \"output\": \"null\"}`），文件 `TeamNotes.txt` 已在 `documents` 目录下创建\n\n按照规则，已经成功的动作不能重复调用，因此不再输出新的 `tool_calls`。空文件 `TeamNotes.txt` 现已存在，可用于记录新想法。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for GorillaFileSystem does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "root": {
+                  "model": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>",
+                  "ground_truth": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>}>"
+                }
+              },
+              "model_instance_state": {
+                "long_context": false,
+                "root": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>"
+              },
+              "ground_truth_instance_state": {
+                "long_context": false,
+                "root": "<Directory: simona, Parent: None, Contents: {'documents': <Directory: documents, Parent: simona, Contents: {'ideas.txt': <<File: ideas.txt, Content: Collaboration leads to success. Innovation ignites growth.>>, 'Archived': <Directory: Archived, Parent: documents, Contents: {}>, 'past_projects': <Directory: past_projects, Parent: documents, Contents: {}>, 'TeamNotes.txt': <<File: TeamNotes.txt, Content: >>}>}>"
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"error\": \"cd: 'document': No such file or directory\"}",
+                    "None",
+                    "{\"current_working_directory\": \"documents\"}",
+                    "None"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"current_working_directory\": \"documents\"}",
+                  "None"
+                ]
+              }
+            ]
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

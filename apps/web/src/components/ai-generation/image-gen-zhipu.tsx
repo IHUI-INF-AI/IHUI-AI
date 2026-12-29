@@ -1,0 +1,95 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import * as React from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { toast } from '@/components/common'
+
+import { fetchApi } from '@/lib/api'
+import { AI_IMAGE_SIZES } from '@ihui/shared'
+import { extractMediaUrls } from '@/lib/ai-media'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  ImageGenGallery,
+} from './generation-ui'
+
+const SIZES = AI_IMAGE_SIZES
+const MODELS = ['cogview-4-250304', 'cogview-4', 'cogview-3-flash'] as const
+
+interface ZhipuImageResult {
+  data?: Array<{ url?: string; b64_json?: string }>
+}
+
+export function ImageGenZhipu() {
+  const t = useTranslations('aiGeneration')
+  const [prompt, setPrompt] = React.useState('')
+  const [size, setSize] = React.useState<string>(SIZES[0])
+  const [model, setModel] = React.useState<string>(MODELS[0])
+  const [images, setImages] = React.useState<string[]>([])
+
+  const mutation = useMutation({
+    mutationFn: async (payload: { prompt: string; model: string; size: string }) => {
+      const res = await fetchApi<ZhipuImageResult>('/api/ai/zhipu/images', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      if (!res.success) throw new Error(res.error)
+      const items = res.data?.data ?? []
+      const urls = [
+        ...items.map((item) => item.url).filter((u): u is string => !!u),
+        ...items
+          .filter((item) => !item.url && item.b64_json)
+          .map((item) => `data:image/png;base64,${item.b64_json}`),
+      ]
+      const extracted = urls.length > 0 ? urls : extractMediaUrls(res.data)
+      if (extracted.length === 0) throw new Error(t('noResult'))
+      return extracted
+    },
+    onSuccess: (urls) => {
+      setImages(urls)
+      toast.success(t('generateSuccess'))
+    },
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
+  })
+
+  const onSubmit = () => {
+    if (!prompt.trim()) {
+      toast.error(t('promptRequired'))
+      return
+    }
+    setImages([])
+    mutation.mutate({ prompt: prompt.trim(), model, size })
+  }
+
+  return (
+    <AiGenerationCard title={t('zhipuImageTitle')} subtitle={t('zhipuImageSubtitle')}>
+      <AiPromptField id="zhipu-img-prompt" value={prompt} onChange={setPrompt} />
+      <div className="grid grid-cols-2 gap-4">
+        <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+        <AiSelectField
+          label={t('size')}
+          value={size}
+          onValueChange={setSize}
+          options={SIZES.map((v) => ({ value: v, label: v.replace('x', 'x') }))}
+        />
+      </div>
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+
+      {mutation.isError ? (
+        <p className="text-body text-destructive">{toUserFriendlyMessage(mutation.error)}</p>
+      ) : null}
+      <ImageGenGallery images={images} prompt={prompt} shortKey />
+    </AiGenerationCard>
+  )
+}
+
+export default ImageGenZhipu
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

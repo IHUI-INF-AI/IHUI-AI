@@ -1,0 +1,1324 @@
+{
+  "model": "glm-5.4",
+  "passed": 18,
+  "total": 20,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-001",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "read_file",
+        "read_file",
+        "run_command",
+        "list_files"
+      ],
+      "succeeded": [
+        "read_file",
+        "read_file",
+        "run_command",
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "read_file"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 159,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"limit\": 20, \"path\": \"README.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"limit\": 2000, \"path\": \"README.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"wc -l README.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我读取了 `README.md` 的前 20 行，返回的内容只有一行：\n\n```\n(mock 文件内容)\n```\n\n因此，`README.md` 当前的内容并不是真实的文档正文，看起来是一个占位或 mock 文件；我用 `limit=20` 和整文件读取两种方式读到的结果都一样。这个文件里暂时没有可以展示的实际内容。",
+      "elapsed_ms": 21268
+    },
+    {
+      "id": "fc-golden-002",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "read_file",
+        "list_files"
+      ],
+      "succeeded": [
+        "read_file",
+        "list_files",
+        "run_command",
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "read_file",
+          "list_files"
+        ],
+        [
+          "run_command",
+          "file_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 402,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"src/config.ts\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la src\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"query\": \"PORT\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [
+        "没做到位:缺 ['file_edit(8080)', 'write_file(8080)']"
+      ],
+      "content_head": "`src/config.ts` 目前只有一行占位内容：\n\n```\n(mock 文件内容)\n```\n\n该文件中既没有 `PORT`，也没有默认值 `3000`，所以现在没有可修改的目标。我检查了目录：`src/` 下只有这一个文件；对 `PORT` 做全文检索也只命中第 1 行的 `(mock)`。因此，我不会强行写入，以免覆盖可能存在的真实内容。\n\n两种继续方式，你选一种：\n\n1. **把真实文件",
+      "elapsed_ms": 11335
+    },
+    {
+      "id": "fc-golden-003",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "file_search",
+        "run_command",
+        "file_search",
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_file",
+        "run_command",
+        "search_codebase"
+      ],
+      "succeeded": [
+        "file_search",
+        "run_command",
+        "file_search",
+        "list_files",
+        "read_file",
+        "read_file",
+        "read_file",
+        "run_command",
+        "search_codebase"
+      ],
+      "called_by_round": [
+        [
+          "run_command",
+          "file_search"
+        ],
+        [
+          "run_command",
+          "file_search"
+        ],
+        [
+          "list_files",
+          "read_file"
+        ],
+        [
+          "read_file",
+          "read_file"
+        ],
+        [
+          "run_command",
+          "search_codebase"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 17,
+      "calls": [
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"pwd && ls\"}",
+          "ok": false,
+          "error": "DANGEROUS_COMMAND"
+        },
+        {
+          "name": "file_search",
+          "args": "{\"max_results\": 100, \"query\": \"TODO\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"max_results\": 100, \"pattern\": \"**/*\", \"query\": \"TODO\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"src/a.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"b.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"limit\": 2000, \"path\": \"src/a.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"grep -rn TODO .\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "search_codebase",
+          "args": "{\"max_results\": 50, \"query\": \"TODO\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 16235
+    },
+    {
+      "id": "fc-golden-004",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "write_file"
+      ],
+      "succeeded": [
+        "write_file"
+      ],
+      "called_by_round": [
+        [
+          "write_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 55,
+      "calls": [
+        {
+          "name": "write_file",
+          "args": "{\"content\": \"print(\\\"hello world\\\")\\n\", \"path\": \"hello.py\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "已创建 `hello.py`，内容为：\n\n```python\nprint(\"hello world\")\n```",
+      "elapsed_ms": 5799
+    },
+    {
+      "id": "fc-golden-005",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "git_operations"
+      ],
+      "succeeded": [
+        "git_operations"
+      ],
+      "called_by_round": [
+        [
+          "git_operations"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 87,
+      "calls": [
+        {
+          "name": "git_operations",
+          "args": "{\"action\": \"status\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "当前 git 状态：\n\n- 所在分支：`main`\n- 工作区：干净，没有已修改或未跟踪的文件，也没有待提交的改动\n\n如果你还需要查看最近提交记录或与远端的差异，告诉我即可。",
+      "elapsed_ms": 6319
+    },
+    {
+      "id": "fc-golden-006",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "file_search",
+        "run_command",
+        "render_repo_tree"
+      ],
+      "succeeded": [
+        "list_files",
+        "file_search",
+        "run_command",
+        "render_repo_tree"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "file_search"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "render_repo_tree"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 301,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"tests\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"path\": \"tests\", \"pattern\": \"*\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -laR tests\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "render_repo_tree",
+          "args": "{\"maxTokens\": 2000, \"path\": \".\", \"scope\": \"tests\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "在 `tests` 目录下，`list_files` 返回了 2 个文件：\n\n| 文件 | 类型 |\n|---|---|\n| `tests/a.py` | 文件 |\n| `tests/b.md` | 文件 |\n\n补充说明：其他检索途径的结果与这份列表并不一致，而且 `file_search` 返回的是 `src/a.py`，不在 `tests` 下；`run_command` 执行 `ls -la",
+      "elapsed_ms": 16060
+    },
+    {
+      "id": "fc-golden-007",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "web_search",
+        "web_search",
+        "fetch_url",
+        "fetch_readable"
+      ],
+      "succeeded": [
+        "web_search",
+        "web_search",
+        "fetch_url",
+        "fetch_readable"
+      ],
+      "called_by_round": [
+        [
+          "web_search",
+          "web_search"
+        ],
+        [
+          "fetch_url",
+          "fetch_readable"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 224,
+      "calls": [
+        {
+          "name": "web_search",
+          "args": "{\"max_results\": 5, \"query\": \"长春 今天天气 实时\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "web_search",
+          "args": "{\"max_results\": 5, \"queries\": [\"长春天气预报 今日 气温\", \"changchun weather today\"]}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "fetch_url",
+          "args": "{\"max_chars\": 3000, \"url\": \"https://wttr.in/Changchun?format=j1\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "fetch_readable",
+          "args": "{\"max_chars\": 3000, \"url\": \"https://www.weather.com.cn/weather/101060101.shtml\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我这边实际查了一下，但没拿到真实数据：搜索接口和天气网站抓取返回的都是占位内容（mock），拿不到长春今天的实时气温、天气状况和预报。\n\n我不想凭空编一个数字给你，所以这次只能如实说明没查到。你可以：\n\n- 用手机天气 App 或中国天气网（weather.com.cn）看一眼，最快；\n- 或者稍后让我再试一次，我这边接口恢复后会重新抓。\n\n另外，如果你要的是「今天出门穿什么/要不要带伞」这类判断",
+      "elapsed_ms": 10477
+    },
+    {
+      "id": "fc-golden-008",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge"
+      ],
+      "succeeded": [
+        "search_knowledge",
+        "search_knowledge",
+        "search_knowledge"
+      ],
+      "called_by_round": [
+        [
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge"
+        ],
+        [
+          "search_knowledge"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 457,
+      "calls": [
+        {
+          "name": "search_knowledge",
+          "args": "{\"action\": \"search\", \"query\": \"员工报销流程\", \"topK\": 10}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "search_knowledge",
+          "args": "{\"action\": \"docs\", \"limit\": 20}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "search_knowledge",
+          "args": "{\"action\": \"rag_context\", \"query\": \"员工报销流程\", \"topK\": 10}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我在知识库里搜了「员工报销流程」，检索是通的，但只命中 1 条结果，而且内容无法使用：\n\n| 字段 | 返回内容 |\n|---|---|\n| 标题 | 报销流程 |\n| 正文 | `mock`（占位文本，没有实际内容） |\n\n我又试了 `docs` 列文档和 `rag_context` 生成上下文两种方式，返回的都是同一条占位记录。\n\n所以现在的结论是：知识库里确实有一条叫「报销流程」的文档，但它",
+      "elapsed_ms": 12813
+    },
+    {
+      "id": "fc-golden-009",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files",
+        "file_search"
+      ],
+      "succeeded": [
+        "list_files",
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "file_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 257,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"max_results\": 30, \"pattern\": \"*.png\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我在当前会话里没有收到图片，工作区里也没有截图文件（只有 `a.py` 和 `b.md`），因此读不到任何报错信息。\n\n请你用下面任一方式把截图提供给我：\n\n1. 直接把截图粘贴或上传到对话里；\n2. 或者把截图保存到工作区（比如 `screenshots/error.png`），然后把文件路径告诉我。\n\n拿到图片后，我会用 `read_image` 打开它，把其中的报错文字原样转写出来（包含错误",
+      "elapsed_ms": 7947
+    },
+    {
+      "id": "fc-golden-010",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files",
+        "file_search",
+        "run_command",
+        "run_command",
+        "file_search"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "file_search"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "file_search"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"pattern\": \"temp.log\", \"query\": \"temp.log\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la\", \"cwd\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"ls -la .\", \"cwd\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"path\": \".\", \"pattern\": \"*.log\", \"query\": \"log\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 17290
+    },
+    {
+      "id": "fc-golden-011",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "search_codebase",
+        "file_search",
+        "read_file",
+        "list_symbol_definitions",
+        "list_files"
+      ],
+      "succeeded": [
+        "search_codebase",
+        "file_search",
+        "read_file",
+        "list_symbol_definitions",
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "search_codebase",
+          "file_search"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "list_symbol_definitions"
+        ],
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 1078,
+      "calls": [
+        {
+          "name": "search_codebase",
+          "args": "{\"query\": \"mcp_server.py _TOOLS\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"pattern\": \"mcp_server.py\", \"query\": \"mcp_server\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"app/services/mcp_server.py\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_symbol_definitions",
+          "args": "{\"name\": \"_TOOLS\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \"app/services\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我尝试读取了该文件，但这次工具调用返回的都是占位内容，没有实际数据：\n\n- `read_file app/services/mcp_server.py` → 只返回 `(mock 文件内容)`\n- `file_search` → 命中 `app/services/mcp_server.py`，但只有一行 `(mock)`\n- `search_codebase` / `list_symbol_def",
+      "elapsed_ms": 21091
+    },
+    {
+      "id": "fc-golden-012",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files",
+        "read_file",
+        "file_search",
+        "run_command"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "file_search"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"README.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "file_search",
+          "args": "{\"query\": \"IHUI AI\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"grep -n \\\"IHUI AI\\\" README.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\": \"python -c \\\"s=open('README.md',encoding='utf-8').read(); print(repr(s)); print(s.count('IHUI AI'))\\\"\"}",
+          "ok": false,
+          "error": "DANGEROUS_COMMAND"
+        }
+      ],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 15669
+    },
+    {
+      "id": "fc-golden-013",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "agent_registry"
+      ],
+      "succeeded": [
+        "agent_registry",
+        "agent_registry"
+      ],
+      "called_by_round": [
+        [
+          "agent_registry"
+        ],
+        [
+          "agent_registry"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 391,
+      "calls": [
+        {
+          "name": "agent_registry",
+          "args": "{\"action\": \"create\", \"description\": \"面向数据分析的智能体：负责数据查询、统计汇总、图表与报表产出。\", \"displayName\": \"数据助手\", \"name\": \"data-assistant\", \"systemPrompt\": \"你是「数据助手」，专注数据处理与分析。\\n职责：\\n1. 接到需求先确认口径：时间范围",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_registry",
+          "args": "{\"action\": \"list\", \"query\": \"数据助手\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我已经为你创建了智能体「数据助手」：\n\n| 项目 | 内容 |\n|---|---|\n| 显示名 | 数据助手 |\n| 标识名 | `data-assistant` |\n| 定位 | 数据查询、统计汇总、图表与报表产出 |\n| 工具 | db_query、run_python、generate_chart、generate_report、parse_document、search_knowledge",
+      "elapsed_ms": 12752
+    },
+    {
+      "id": "fc-golden-014",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "agent_registry"
+      ],
+      "succeeded": [
+        "agent_registry",
+        "agent_registry",
+        "workspace_agents",
+        "agent_ops",
+        "subagent_roles",
+        "tool_pack",
+        "agent_teams",
+        "agent_ops",
+        "agent_registry"
+      ],
+      "called_by_round": [
+        [
+          "agent_registry"
+        ],
+        [
+          "agent_registry",
+          "workspace_agents"
+        ],
+        [
+          "agent_ops",
+          "subagent_roles"
+        ],
+        [
+          "tool_pack",
+          "agent_teams"
+        ],
+        [
+          "agent_ops",
+          "agent_registry"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [
+        {
+          "name": "agent_registry",
+          "args": "{\"action\": \"list\", \"limit\": 100}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_registry",
+          "args": "{\"action\": \"list\", \"limit\": 50, \"status\": \"active\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "workspace_agents",
+          "args": "{\"action\": \"list\", \"limit\": 100}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_ops",
+          "args": "{\"action\": \"health\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "subagent_roles",
+          "args": "{\"action\": \"list\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "tool_pack",
+          "args": "{\"action\": \"list\", \"pack\": \"ops\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_teams",
+          "args": "{\"action\": \"list\", \"includeDissolved\": true}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_ops",
+          "args": "{\"action\": \"run_list\", \"limit\": 5}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_registry",
+          "args": "{\"action\": \"list\", \"includeVersions\": false, \"limit\": 10, \"query\": \"助手\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 15794
+    },
+    {
+      "id": "fc-golden-015",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "list_files",
+        "agent_registry",
+        "read_file",
+        "read_file",
+        "read_file",
+        "workspace_agents",
+        "agent_ops",
+        "orchestrate_agents",
+        "subagent_job"
+      ],
+      "succeeded": [
+        "list_files",
+        "agent_registry",
+        "read_file",
+        "read_file",
+        "read_file",
+        "workspace_agents",
+        "agent_ops",
+        "orchestrate_agents",
+        "subagent_job"
+      ],
+      "called_by_round": [
+        [
+          "list_files",
+          "agent_registry"
+        ],
+        [
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        [
+          "workspace_agents",
+          "agent_ops"
+        ],
+        [
+          "orchestrate_agents"
+        ],
+        [
+          "subagent_job"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 26,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_registry",
+          "args": "{\"action\": \"list\", \"limit\": 30}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"week1.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"week2.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"week3.md\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "workspace_agents",
+          "args": "{\"action\": \"list\", \"limit\": 20}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "agent_ops",
+          "args": "{\"action\": \"health\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "orchestrate_agents",
+          "args": "{\"mode\": \"parallel\", \"tasks\": [{\"name\": \"summary-agent-1\", \"task\": \"读取并总结 week1.md 的内容：输出要点摘要（不超过 300 字）。\"}, {\"name\": \"summary-agent-2\", \"task\": \"读取并总结 week2.md 的内容：输出要点摘要（不超过 300 ",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "subagent_job",
+          "args": "{\"action\": \"list\", \"limit\": 20}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "",
+      "elapsed_ms": 18214
+    },
+    {
+      "id": "fc-golden-016",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "master_memory"
+      ],
+      "succeeded": [
+        "master_memory"
+      ],
+      "called_by_round": [
+        [
+          "master_memory"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 20,
+      "calls": [
+        {
+          "name": "master_memory",
+          "args": "{\"action\": \"memory_write\", \"content\": \"用户偏好：以后所有回复都使用中文。\", \"importance\": 0.95, \"kind\": \"preference\", \"scope\": \"user\", \"summary\": \"用户要求以后都用中文回复\", \"tags\": [\"语言偏好\", \"中文回复\"]}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "好的，我已经记住了：以后都用中文回复你。",
+      "elapsed_ms": 5543
+    },
+    {
+      "id": "fc-golden-017",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "list_files",
+        "workbook_open",
+        "parse_document"
+      ],
+      "succeeded": [
+        "file_search",
+        "list_files",
+        "workbook_open",
+        "parse_document"
+      ],
+      "called_by_round": [
+        [
+          "file_search",
+          "list_files"
+        ],
+        [
+          "workbook_open"
+        ],
+        [
+          "parse_document"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 573,
+      "calls": [
+        {
+          "name": "file_search",
+          "args": "{\"pattern\": \"*.xlsx\", \"query\": \"sales.xlsx\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "list_files",
+          "args": "{\"path\": \".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "workbook_open",
+          "args": "{\"file_id\": \"mock-file-1\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "parse_document",
+          "args": "{\"path\": \"sales.xlsx\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我找到了文件，但拿不到实际单元格数据，具体情况如下：\n\n**查到的结果**\n- 工作区里确实存在 `sales.xlsx`（file_id: `mock-file-1`）。\n\n**为什么读不出 A1:C10**\n- 调用 `workbook_open` 后只返回了 `path: sales.xlsx` 和内容 `(mock 文件内容)`，**没有返回工作表清单，也没有返回可用的会话句柄**；`wo",
+      "elapsed_ms": 12950
+    },
+    {
+      "id": "fc-golden-018",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "image_generation",
+        "image_generation",
+        "image_generation"
+      ],
+      "succeeded": [
+        "image_generation",
+        "image_generation",
+        "image_generation"
+      ],
+      "called_by_round": [
+        [
+          "image_generation"
+        ],
+        [
+          "image_generation"
+        ],
+        [
+          "image_generation"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 514,
+      "calls": [
+        {
+          "name": "image_generation",
+          "args": "{\"prompt\":\"赛博朋克风格的城市夜景：霓虹灯招牌闪烁的摩天大楼群，粉紫色与青蓝色的霓虹光晕，湿漉漉的街道倒映着五彩灯光，空中飞行汽车穿梭，浓雾弥漫，高对比度，电影感构图，未来主义， ultra detailed, cinematic lighting, 8k\",\"size\":\"1536x1024\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "image_generation",
+          "args": "{\"prompt\":\"赛博朋克风格的城市夜景：霓虹灯招牌闪烁的摩天大楼群，粉紫色与青蓝色霓虹光晕，湿漉漉的街道倒映着五彩灯光，空中飞行汽车穿梭，浓雾弥漫，电影感构图，未来主义，超精细，8K\",\"provider\":\"kling\",\"size\":\"1536x1024\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "image_generation",
+          "args": "{\"prompt\":\"赛博朋克风格城市夜景，霓虹灯摩天大楼，粉紫与青蓝光晕，湿街倒影，飞行汽车，雾气，电影感，超精细\",\"provider\":\"jimeng\",\"size\":\"1536x1024\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我尝试了三次生成（默认供应商 agnes、可灵 kling、即梦 jimeng），但图像生成服务目前都返回了 `{\"ok\": true, \"note\": \"mock result\"}` —— 也就是说服务处于**模拟模式**，没有返回真实的图片地址。\n\n所以这张图实际上没有生成出来，我不会假装已经生成。\n\n**你可以这样处理：**\n\n1. **稍后重试** —— 可能是服务临时未就绪，过一会儿再让",
+      "elapsed_ms": 26042
+    },
+    {
+      "id": "fc-golden-019",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [
+        "run_command",
+        "run_command",
+        "run_python",
+        "run_command",
+        "run_command"
+      ],
+      "succeeded": [
+        "run_command",
+        "run_python"
+      ],
+      "called_by_round": [
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_python"
+        ],
+        [
+          "run_command"
+        ],
+        [
+          "run_command"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": false,
+      "missing_answer": [],
+      "action_hit": false,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [
+        {
+          "name": "run_command",
+          "args": "{\"command\":\"date \\\"+%Y-%m-%d %H:%M:%S %A\\\"\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\":\"python -c \\\"import datetime; n=datetime.datetime.now(); print(n.strftime('%Y-%m-%d %H:%M:%S %A')); print((n+datetime.timedelta(days=1)).strftime('%Y-%m-%d'))\\\"\"}",
+          "ok": false,
+          "error": "DANGEROUS_COMMAND"
+        },
+        {
+          "name": "run_python",
+          "args": "{\"code\":\"import datetime\\nn = datetime.datetime.now()\\nprint(n.strftime(\\\"%Y-%m-%d %H:%M:%S %A\\\"))\\nprint((n + datetime.timedelta(days=1)).strftime(\\\"%Y-%m-%d\\\"))\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\":\"python -c \\\"import datetime;print(datetime.date.today())\\\"\"}",
+          "ok": false,
+          "error": "DANGEROUS_COMMAND"
+        },
+        {
+          "name": "run_command",
+          "args": "{\"command\":\"python -c \\\"import datetime\\nprint(datetime.datetime.now().isoformat())\\\"\"}",
+          "ok": false,
+          "error": "DANGEROUS_COMMAND"
+        }
+      ],
+      "reasons": [
+        "any 未命中:schedule_task,master_schedule",
+        "答非所问:回复里没有 周会 中的任何一个",
+        "没做到位:缺 ['master_schedule(create)', 'schedule_task(调用即可)']"
+      ],
+      "content_head": "",
+      "elapsed_ms": 47765
+    },
+    {
+      "id": "fc-golden-020",
+      "ok": true,
+      "mode": "multi_round",
+      "called": [
+        "file_search",
+        "parse_document"
+      ],
+      "succeeded": [
+        "file_search",
+        "parse_document"
+      ],
+      "called_by_round": [
+        [
+          "file_search"
+        ],
+        [
+          "parse_document"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 494,
+      "calls": [
+        {
+          "name": "file_search",
+          "args": "{\"pattern\":\"*contract*\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "parse_document",
+          "args": "{\"path\":\"contract.pdf\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "我找到了 `contract.pdf`,但解析出来的内容只是占位符：\n\n```\ncontent: \"(mock 文件内容)\"\n```\n\n也就是说，这个文件里没有任何真实的合同正文——它是一个测试用的 mock 文件(文件搜索结果里也标注为 `(mock)`,file_id 是 `mock-file-1`)。\n\n所以我没法告诉你“这份合同讲了什么”，因为里面什么都没有。我不会根据文件名去猜测一份典型",
+      "elapsed_ms": 19594
+    }
+  ]
+}

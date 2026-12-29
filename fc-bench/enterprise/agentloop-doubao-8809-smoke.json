@@ -1,0 +1,158 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 3,
+  "fullPass": 1,
+  "fullPassRate": 1.0,
+  "passedTurns": 3,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-sheet-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-sheet-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_spreadsheet",
+          "called": [
+            "create_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "销售表",
+                "sheet_names": [
+                  "Sheet1"
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "表格《销售表》已创建成功，工作表名称为 Sheet1，表格 ID 为 SHEET-1。无需重复创建。",
+          "error": "",
+          "duration_ms": 75250
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    "姓名",
+                    "分数"
+                  ],
+                  [
+                    "张三",
+                    90
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "A1:B2 的数据已在上一轮成功写入《销售表》（SHEET-1），工具返回明确提示\"写入成功，数据已生效，不要重复写入\"，因此无需再次调用。当前表格内容为：\n\n| | A | B |\n|---|---|---|\n| 1 | 姓名 | 分数 |\n| 2 | 张三 | 90 |\n\n如需继续写入其他数据或进行下一步操作，请告诉我。",
+          "error": "",
+          "duration_ms": 55585
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_spreadsheet",
+          "called": [
+            "read_spreadsheet",
+            "read_spreadsheet",
+            "read_spreadsheet",
+            "read_spreadsheet",
+            "read_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            },
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            },
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            },
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            },
+            {
+              "name": "read_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "A1:B2 的内容已成功读取，结果如下（工具返回数据，未做任何改动）：\n\n| 单元格 | A | B |\n|---|---|---|\n| **第 1 行** | 姓名 | 分数 |\n| **第 2 行** | 张三 | 90 |\n\n对应原始数据：`[[\"姓名\", \"分数\"], [\"张三\", 90]]`\n\n**任务状态说明：**\n- 表格《销售表》（ID：SHEET-1）已创建，工作表 Sheet1 正常；\n- A1:B2 数据写入与读取均已验证成功，无未完成的必要动作；\n- 此前几轮重复调用读取是多余的，数据自首次读取起始终一致，未发生变化。",
+          "error": "",
+          "duration_ms": 218566
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

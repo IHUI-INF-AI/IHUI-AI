@@ -1,0 +1,185 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { makeCloseFormHandler, createRequiredFormSubmit, openEditFormDialog } from '@/lib/form-dialog'
+import * as React from 'react'
+import { useDebouncedSearch } from '@/hooks/use-debounce'
+import { confirmDeleteAction } from '@/components/feedback'
+import Link from 'next/link'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { toast } from '@/components/common/Toaster'
+import { Plus, Bot } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { AgentsFilter } from './AgentsFilter'
+import { AgentsTable } from './AgentsTable'
+import { AgentEditDialog } from './AgentEditDialog'
+import { PAGE_SIZE, EMPTY_FORM, api, fetchAgents } from './helpers'
+import type { Agent, AgentForm, CategoriesData } from './types'
+import { ListPager, AdminPageContainer } from '@/components/common'
+import { AdminPageHeading } from '@/components/admin/admin-page-heading'
+
+export default function AdminAgentsPage() {
+  const t = useTranslations('admin.agents')
+  const tc = useTranslations('common')
+  const qc = useQueryClient()
+
+  const [search, setSearch] = React.useState('')
+  const [status, setStatus] = React.useState('all')
+  const [page, setPage] = React.useState(1)
+
+  const [open, setOpen] = React.useState(false)
+  const [editing, setEditing] = React.useState<Agent | null>(null)
+  const [form, setForm] = React.useState<AgentForm>(EMPTY_FORM)
+  const [err, setErr] = React.useState<string | null>(null)
+
+  const debounced = useDebouncedSearch(search, () => setPage(1))
+  const { data: catData } = useQuery({
+    queryKey: ['agents', 'categories'],
+    queryFn: () => api<CategoriesData>(`/api/categories/list?page=1&pageSize=100`),
+  })
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['admin', 'agents', debounced, status, page],
+    queryFn: () => fetchAgents({ page, keyword: debounced, status }),
+  })
+
+  const saveMut = useMutation({
+    mutationFn: () => {
+      const body = {
+        name: form.name.trim(),
+        description: form.description.trim() || undefined,
+        avatar: form.avatar.trim() || undefined,
+        cover: form.cover.trim() || undefined,
+        categoryId: form.categoryId || undefined,
+        status: form.status,
+        price: Number(form.price) || 0,
+        isFree: form.isFree,
+        sort: Number(form.sort) || 0,
+        remark: form.remark.trim() || undefined,
+      }
+      return api<Agent>(`/api/agents/${editing!.agentId}`, {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      })
+    },
+    onSuccess: () => {
+      toast.success(t('updateSuccess'))
+      qc.invalidateQueries({ queryKey: ['admin', 'agents'] })
+      closeDialog()
+    },
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
+  })
+
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => api(`/api/agents/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      toast.success(t('deleteSuccess'))
+      qc.invalidateQueries({ queryKey: ['admin', 'agents'] })
+    },
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
+  })
+
+  function openEdit(agent: Agent) {
+    openEditFormDialog({
+      item: agent,
+      toForm: (agent) => ({
+        name: agent.name,
+        description: agent.description ?? '',
+        avatar: agent.avatar ?? '',
+        cover: agent.cover ?? '',
+        categoryId: agent.categoryId ?? '',
+        status: agent.status,
+        price: String(agent.price),
+        isFree: agent.isFree,
+        sort: String(agent.sort),
+        remark: agent.remark ?? '',
+      }),
+      setEditing,
+      setForm,
+      setErr,
+      setOpen,
+    })
+  }
+
+  const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
+
+  const submit = createRequiredFormSubmit({
+    setErr,
+    requiredValue: form.name,
+    requiredMessage: t('nameRequired'),
+    onSubmit: () => saveMut.mutate(),
+  })
+
+  function handleDelete(agent: Agent) {
+    confirmDeleteAction(t('deleteConfirm'), () => deleteMut.mutate(agent.agentId))
+  }
+
+  const categories = catData?.list ?? []
+  const agents = data?.list ?? []
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  return (
+    <AdminPageContainer>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <AdminPageHeading icon={Bot} title={t('title')} subtitle={t('subtitle')} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild size="sm">
+            <Link href="/agents/create">
+              <Plus className="h-4 w-4" />
+              {tc('create')}
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      <AgentsFilter
+        search={search}
+        status={status}
+        onSearchChange={setSearch}
+        onStatusChange={(v) => {
+          setStatus(v)
+          setPage(1)
+        }}
+      />
+
+      <AgentsTable
+        list={agents}
+        isLoading={isLoading}
+        error={error as Error | null}
+        categories={categories}
+        deletePending={deleteMut.isPending}
+        onEdit={openEdit}
+        onDelete={handleDelete}
+      />
+
+      <ListPager
+        summary={t('total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('page', { page, total: totalPages })}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
+
+      <AgentEditDialog
+        open={open}
+        form={form}
+        err={err}
+        isPending={saveMut.isPending}
+        categories={categories}
+        onFormChange={setForm}
+        onClose={closeDialog}
+        onSubmit={submit}
+      />
+    </AdminPageContainer>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

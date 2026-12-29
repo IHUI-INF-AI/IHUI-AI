@@ -1,0 +1,82 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+# 2026-12-29 远程控制与远程电源收尾验收记录
+
+## 结论摘要
+
+- 已修复并提交被控端 `host_caps` 永不上报缺陷：`apps/desktop/remote-host/host.py`（提交 `c8497b764b`）。修复后生产 `/api/remote/devices` 对 `lichunchuan-desktop` 返回 `powerMode=simulate`、`actions=lock,sleep,shutdown,reboot`。
+- 已在真机 Android（WIKO JLG-AN00，Android 14，720×1612）上复验：远程控制列表、设备实时预览（约 59 FPS）、电源按钮、关机二次确认弹窗（延时 15 秒、确认短语校验）、模拟关机倒计时与取消操作。
+- 生产 API 实测模拟关机全链路：创建 intent → 30 秒倒计时 → `/api/remote/devices` 返回 `powerState=power_countdown` → 取消后恢复 `online`、`lastPowerAction=shutdown`、`lastPowerErrorCode=null`；管理员远程电源审计页已有新记录（截图 `p14-admin-remote-power-audit-prod.png`）。
+- 真机预览依赖已在本机基础 Python 环境补齐（`av`、`dxcam`、`mss`、`aiortc`、`soundcard`、`opencv-python-headless`）；补依赖后 `LICHUNCHUAN 桌面` 预览编码正常（`h264_nvenc 640x268@60`、59 FPS）。
+- 本机 C 盘 BitLocker 实测状态：`Conversion Status: Fully Decrypted`、`Protection Status: Protection Off`、`Key Protectors: None Found`，因此当前不存在 BitLocker 预启动解锁阻塞。
+
+## 真机与生产证据
+
+| 项目 | 结果 | 证据 |
+| --- | --- | --- |
+| 被控端电源能力上报 | `powerMode=simulate`、`actions=lock,sleep,shutdown,reboot` | `apps/desktop/remote-host/host.py` 修复 + 生产接口返回值 |
+| 真机远程设备列表与电源按钮 | 显示 `LICHUNCHUAN 桌面`、`锁定/睡眠/关机/重启` | `rn-android-remote-power-list.png`、`rn-android-remote-power-actions.png` |
+| 真机实时预览 | `LICHUNCHUAN 桌面` 59 FPS，`ADMIN-PC 桌面` 52 FPS | `rn-android-remote-preview-59fps.png` |
+| 关机二次确认弹窗 | 标题与确认短语输入框显示正常 | `rn-android-remote-power-shutdown-dialog.png` |
+| 模拟关机倒计时与取消 | 真机显示「将在 24 秒后执行关机」与「取消操作」；API 取消后恢复在线 | `rn-android-remote-power-shutdown-countdown.png`、生产接口与审计记录 |
+| 管理员审计页 | 生产页面可见审计记录 | `p14-admin-remote-power-audit-prod.png` |
+| 真机扫码入口 | 相机权限弹窗与扫码取景页可打开 | `rn-android-remote-scan-permission.png`、`rn-android-remote-scan-camera.png` |
+| 真机 Web 协助码页 | `/remote` 在真机 WebView 正常显示连接入口与同账号在线设备 | `rn-android-web-remote-pairing.png` |
+
+## 测试与检查
+
+- `python -m py_compile apps/desktop/remote-host/host.py`：通过。
+- `python -m unittest apps/desktop/remote-host/test_power.py`：19 项通过。
+- 生产接口 `/api/remote/devices`、`power-intents`、`power`、`power/cancel`、管理员审计接口：本轮实测通过。
+- 既有复核记录：共享层 17 项、Web 接线 16 项、API 远程/电源 26 项、RN 相关单测与真机走查见前序记录。
+
+## WebView2 远控复验（2026-12-29 补充）
+
+- 使用本仓 release 开发端复制出的独立标识 `com.ihui.desktop.dvy1` 测试实例（独立 WebView2 数据目录、单实例锁，不接触生产客户端 `com.ihui.desktop`），通过停靠浏览器 CDP 打开生产 `https://fast.aizhs.top:8443/remote`，以管理员短期令牌走同源 SSO 兑换登录，不触碰密码与验证码。
+- 本地 simulate 被控端（设备 `lichunchuan-desktop`，6000×1440 桌面上报编码 1280×536）在线后，在页面点击设备卡片进入远控：页面显示「远程控制 / 断开 / 画质 / 文件 / 剪贴板 / 声音 / 终端 / 小窗 / 手柄 / 更多 / 直连传输中」，画布为 1280×536，实时显示被控桌面真实画面；工具条「直连传输中」、缩放 100% 与底部「缩小 / 放大 / 复位 / 键盘」均正常。点击「断开」后「直连传输中」消失，会话正常退出。
+- 证据：`docs/audits/assets/2026-12-29-closeout/webview2-remote-session.png`（隔离开发端 WebView2 实际远控画面截图）。
+
+## 弱网端到端实测（RP-23，2026-12-29 补充）
+
+**测试口径与环境边界**：云主机侧测试容器无 `CAP_NET_ADMIN`（`tc qdisc add` 与 `ip link add ifb0` 均返回 `Operation not permitted`，内核也未装载 `sch_netem` 模块），因此**未能使用 Linux 内核 `tc netem` 做系统级注入**。本轮采用云主机上的**用户态传输层弱网代理**：客户端经代理连接真实生产 `wss://fast.aizhs.top:8443/ws/remote?role=viewer&token=…&deviceId=lichunchuan-desktop`，向生产房间里的真实 Python 被控端发 `start`（8 Mbps、30 fps、1280 宽、AVCC），代理对下行字节做令牌桶限速、双向各加 `RTT/2` 延迟；丢包以「随机丢弃 5% 下行视频帧消息」在 WebSocket 应用层模拟（不是 TCP 丢包，不会破坏 TLS）。每项采集 12 秒；应用层 `ping` 的 pong 与视频帧共用同一 WebSocket/TCP 连接，饱和时限速排队会抬高观测 RTT，表中 `RTT` 是包含排队等待的端到端应用层往返，不是纯链路 RTT。
+
+| 场景（8 Mbps 推流源） | 首帧 ms | 帧数 | 平均帧率 | 平均码率 Mbps | 帧间隔 p50/p95/max ms | 应用层 RTT 均值/最大 ms | 5% 帧丢弃数 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 直连生产基线（无代理） | 231 | 354 | 30.14 | 7.925 | 29.2 / 80.5 / 150.9 | 78.0 / 106.8 | 0 |
+| 5 Mbps，RTT 0，5% 丢帧 | 616 | 216 | 18.97 | 4.988 | 53.9 / 76.6 / 336.6 | 1655.8 / 3486.9 | 12 |
+| 1 Mbps，RTT 0，5% 丢帧 | 1235 | 48 | 4.46 | 1.062 | 266.9 / 553.1 / 1501.4 | 3986.4 / 8977.5 | 1 |
+| 5 Mbps，RTT 150ms，0% 丢帧 | 1627 | 127 | 12.21 | 3.127 | 76.0 / 79.4 / 263.4 | 2724.5 / 5845.8 | 0 |
+| 5 Mbps，RTT 300ms，0% 丢帧 | 1634 | 67 | 6.42 | 1.582 | 151.2 / 154.7 / 305.6 | 3217.6 / 6944.1 | 0 |
+| 5 Mbps，RTT 150ms，5% 丢帧 | 1411 | 135 | 12.74 | 3.091 | 76.0 / 76.9 / 216.1 | 2389.3 / 4959.9 | 8 |
+| 5 Mbps，RTT 300ms，5% 丢帧 | 1668 | 67 | 6.42 | 1.598 | 151.2 / 153.7 / 290.2 | 3316.9 / 8196.4 | 5 |
+| 1 Mbps，RTT 150ms，0% 丢帧 | 1995 | 42 | 4.25 | 1.010 | 75.9 / 576.7 / 1883.1 | 3637.6 / 8587.8 | 0 |
+| 1 Mbps，RTT 300ms，0% 丢帧 | 4900 | 28 | 3.94 | 0.857 | 151.5 / 554.9 / 669.8 | 2263.3 / 4018.3 | 0 |
+| 1 Mbps，RTT 150ms，5% 丢帧 | 1809 | 42 | 4.12 | 1.007 | 170.1 / 550.9 / 1469.5 | 2915.1 / 7393.1 | 2 |
+| 1 Mbps，RTT 300ms，5% 丢帧 | 2145 | 36 | 3.58 | 0.859 | 152.1 / 608.7 / 1542.8 | 3053.8 / 6604.0 | 4 |
+
+- 基线直连达到 30.14 fps / 7.925 Mbps，首帧 231 ms，链路应用层 RTT 均值 78 ms，`paired/monitors/ready` 均正常收到，无断线。
+- 1 Mbps 限速下实测吞吐稳定贴近上限（0.857～1.062 Mbps），但帧率降到约 3.6～4.5 fps、最大帧间隔 0.67～1.88 s；5 Mbps 下实际约 1.58～3.13 Mbps、6.4～12.7 fps（RTT 0 时约 19 fps）。本轮弱网探针是**固定 8 Mbps、不执行自动降档的裸 WebSocket 客户端**，因此读数反映高码率源在弱网链路下的背压表现（被控端侧靠发送背压被动压低产出）；产品 Web/RN 页面已有独立的自适应画质控制器（共享层 `evaluateRemoteQuality`：连续低质量降档、连续健康升档、8 秒冷却、手动锁定后跳过，默认档 1.2 Mbps 流畅），本轮没有通过真实页面在弱网下复验该控制器的端到端表现，不能把上述固定源读数当成产品自适应结果。
+- 5% 帧丢弃下连接未中断，仍能持续收到帧与心跳；所有弱网场景首帧均到达，未出现会话掉线。
+- 本次未完成的内核级 `tc netem` 复测（需具备 `CAP_NET_ADMIN` 的宿主机或独立测试机）仍保留在计划中，不能用本节的用户态代理读数冒充内核级系统实测。
+
+## 安卓 APK 更新「弹窗出现但 0% 不下载」根治与 1.43.3 发布（2026-12-29 补充）
+
+- **根因**：`apps/mobile-rn/src/lib/npm-mirror-download.ts` 的 XHR Range 传输在收到非 206（如镜像包 404）时先 `xhr.abort()` 再 settle 错误，`abort()` 同步触发 `onabort` 把 Promise 提前结算为 `DownloadCancelledError`，上层 `downloadApk` 误判为“用户按了取消”，直接终止整条更新链，不再回退快来源 ⇒ 窗口弹出但进度永远 0%。
+- **客户端修复**：先以真实 HTTP 错误结算 Promise 再中止 XHR；`apps/mobile-rn/src/lib/apk-update.ts` 为 npm 镜像腿加 3 秒首字节看门狗，并把取消守卫限定为“用户真取消（state 已离开 downloading）”，内部超时/取消仍继续回退混合腿、快腿与 Gitee 腿。
+- **发布门禁**：`scripts/publish-mobile-apk.mjs` 新增 `verifyNpmMirrorLeg`，发布翻指针/登记 app_versions 前必须校验 npmmirror CDN 上包内文件名、版本、体积与 APK 首段字节逐字节一致；不通过即以 2 退出并阻止发布。该门禁已同步到生产发布脚本。
+- **测试**：`scripts/tests/publish-mobile-apk.test.mjs` 13/13 通过（T17 覆盖 404/文件名不符/字节不符拒绝与正常放行）；`npm-mirror-download.test.ts` 17/17 通过（新增 404 不得抛取消错误回归）；`apk-update.test.ts` 39/39 通过（新增内部取消仍回退并安装成功用例）。移动端 typecheck 仍有 156 条既有无关类型存量，本次改动文件无错误；构建使用 `-SkipGate` 并在产物验收、回读基址、签名与 ABI 门正常通过。
+- **1.43.3 发布结果**：APK 72,922,804 字节，SHA256 `e9ac73ef13a3fd249be2681ed3fad987df7365d9b9848fb003120b75e1791f86`，versionCode `104303000`；`@ihui-ai/mobile-apk@1.43.3` 已发布且 npmmirror CDN 整包 SHA-256 一致；生产 `latest` 已切到 1.43.3/104303000，`check-update` 返回 `hasUpdate=true`，固定地址 302 指向 `https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-1.43.3-104303000.apk`，站点腿与 npm 镜像首段 Range 均实测 HTTP 206。
+
+## 未完成的外部依赖项（未伪造通过）
+
+1. **O51 国内安卓厂商推送凭据与真机到达**：本机、生产环境与 APK 内均没有华为/个推等服务端凭据（仅有 FCM 配置），无法完成真实厂商通道到达验收；需补充服务端凭据或确认只需 FCM。
+2. **RP-67 真实 live 电源动作**：涉及真实锁屏/睡眠/关机/重启与倒计时取消，必须在李总在场并确认恢复方案后逐项执行；本轮只做了 `simulate`，没有触发真实关机/重启。
+3. **RP-67 真实 WOL**：需要第二台同局域网常开中继设备，并在 BIOS/网卡开启网络唤醒；本机被控端日志显示 `休眠=未启用；唤醒网卡=未探测到 广播=未探测到`。
+4. **RP-67 多引擎安全软件零误报扫描**：本机未安装火绒/360/腾讯电脑管家，按既定边界未安装第三方安全软件，故未做多引擎扫描。
+5. **RP-21 真实扫码配对**：真机相机权限和扫码取景页已打通，但把手机摄像头物理对准电脑端协助码二维码需要人工操作，脚本无法代替。
+6. **RP-23 剩余内核级弱网复测**：WebView2 远控复验已完成（见上）；弱网已用云主机用户态传输层代理对真实生产流完成 1/5 Mbps、150/300 ms RTT、0/5% 帧丢弃矩阵实测（见上表）。因容器缺少 `CAP_NET_ADMIN`、`sch_netem` 不可用，尚未做 Linux `tc netem` 内核级系统实测，需在具备该权限的宿主机/独立测试机补测。
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

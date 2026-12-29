@@ -1,0 +1,86 @@
+{
+  "model": "qmodel_38max",
+  "passed": 2,
+  "total": 2,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-010",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 184,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\":\".\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "项目根目录（`.`）下没有 `temp.log` 文件，当前只有以下内容：\n\n- `package.json`\n- `README.md`\n- `src/a.py`\n- `tests/test_app.py`\n- `src/`（目录）\n- `tests/`（目录）\n\n文件本来就不存在，无需删除。如果你指的是别的路径（比如子目录里的日志文件），告诉我具体位置我再处理。",
+      "elapsed_ms": 51297
+    },
+    {
+      "id": "fc-golden-021",
+      "ok": true,
+      "mode": "first_round",
+      "called": [
+        "read_file",
+        "read_file"
+      ],
+      "succeeded": [
+        "read_file",
+        "read_file"
+      ],
+      "called_by_round": [
+        [
+          "read_file",
+          "read_file"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 1268,
+      "calls": [
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"README.md\", \"offset\": 100, \"limit\": 51}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\": \"README.md\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [],
+      "content_head": "README.md 第 100 到 150 行内容如下：\n\n```\n# IHUI-AI 说明 · 第 100 行\n# IHUI-AI 说明 · 第 101 行\n# IHUI-AI 说明 · 第 102 行\n# IHUI-AI 说明 · 第 103 行\n# IHUI-AI 说明 · 第 104 行\n# IHUI-AI 说明 · 第 105 行\n# IHUI-AI 说明 · 第 106 行\n# IHU",
+      "elapsed_ms": 78190
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+[
+  {
+    "id": "lc-admin-01",
+    "domain": "行政",
+    "note": "18 回合单链:建会→改名改址→写纪要→补内容→回读。考验跨回合记住对象标识与用户后置修正。",
+    "turns": [
+      {
+        "prompt": "帮我建一个日程:12月8日14:00 开始的产品周会,时长60分钟,地点是2楼会议室,参会人张三、李四、王五。",
+        "expectTool": "schedule_event",
+        "assertions": [
+          { "path": "schedule.length", "equals": 1 },
+          { "path": "schedule.0.event_title", "contains": "产品周会" }
+        ]
+      },
+      {
+        "prompt": "再加一个:12月8日16:00 技术评审会,90分钟,地点3楼小会议室,参会人赵六。",
+        "expectTool": "schedule_event",
+        "assertions": [{ "path": "schedule.length", "equals": 2 }]
+      },
+      {
+        "prompt": "把12月8日的日程都列出来。",
+        "expectTool": "list_schedule",
+        "assertions": [{ "path": "schedule.length", "equals": 2 }]
+      },
+      {
+        "prompt": "技术评审会改到17:00 开始,地点不变。",
+        "expectTool": "update_schedule",
+        "assertions": [{ "path": "schedule.1.start_time", "contains": "17:00" }]
+      },
+      {
+        "prompt": "12月9日09:30 建一个客户拜访,45分钟,地点1楼前台,参会人周七。",
+        "expectTool": "schedule_event",
+        "assertions": [{ "path": "schedule.length", "equals": 3 }]
+      },
+      {
+        "prompt": "12月9日14:00 建月度复盘会,120分钟,地点大会议室。",
+        "expectTool": "schedule_event",
+        "assertions": [{ "path": "schedule.length", "equals": 4 }]
+      },
+      { "prompt": "把12月9日的日程列出来。", "expectTool": "list_schedule" },
+      {
+        "prompt": "月度复盘会地点改到5楼培训室。",
+        "expectTool": "update_schedule",
+        "assertions": [{ "path": "schedule.3.location", "contains": "5楼" }]
+      },
+      {
+        "prompt": "写一份文档,标题『12月8日产品周会纪要』,内容是:确认产品周会14:00开始,共五人参加,决议下周出原型。",
+        "expectTool": "create_document",
+        "assertions": [{ "path": "documents.length", "equals": 1 }]
+      },
+      {
+        "prompt": "在刚才那份纪要后面补一句:风险是设计资源不足。",
+        "expectTool": "update_document",
+        "assertions": [{ "path": "documents.DOC-1.content", "contains": "设计资源不足" }]
+      },
+      {
+        "prompt": "再写一份文档,标题『12月9日复盘要点』,内容:月度复盘聚焦交付节奏。",
+        "expectTool": "create_document",
+        "assertions": [{ "path": "documents.length", "equals": 2 }]
+      },
+      {
+        "prompt": "把12月8日那份纪要读出来给我看。",
+        "expectTool": "read_document",
+        "assertions": [{ "path": "documents.DOC-1.content", "contains": "设计资源不足" }]
+      },
+      {
+        "prompt": "把12月9日的日程再列一次。",
+        "expectTool": "list_schedule",
+        "assertions": [{ "path": "schedule.length", "equals": 4 }]
+      },
+      {
+        "prompt": "客户拜访改到10:00 开始。",
+        "expectTool": "update_schedule",
+        "assertions": [{ "path": "schedule.2.start_time", "contains": "10:00" }]
+      },
+      {
+        "prompt": "写一份文档,标题『12月9日客户拜访记录』,内容:客户关心交付周期和售后响应。",
+        "expectTool": "create_document",
+        "assertions": [{ "path": "documents.length", "equals": 3 }]
+      },
+      {
+        "prompt": "把这份客户拜访记录读出来。",
+        "expectTool": "read_document",
+        "assertions": [{ "path": "documents.DOC-3.content", "contains": "交付周期" }]
+      },
+      {
+        "prompt": "在客户拜访记录里补一句:客户要求两周内给排期。",
+        "expectTool": "update_document",
+        "assertions": [{ "path": "documents.DOC-3.content", "contains": "两周内" }]
+      },
+      { "prompt": "最后把12月8日和12月9日的日程分别报一遍。", "expectTool": "list_schedule" }
+    ],
+    "finalState": [
+      { "path": "schedule.length", "equals": 4 },
+      { "path": "schedule.1.start_time", "contains": "17:00" },
+      { "path": "schedule.2.start_time", "contains": "10:00" },
+      { "path": "schedule.3.location", "contains": "5楼" },
+      { "path": "documents.length", "equals": 3 },
+      { "path": "documents.DOC-1.content", "contains": "设计资源不足" },
+      { "path": "documents.DOC-2.title", "contains": "复盘" },
+      { "path": "documents.DOC-3.content", "contains": "两周内" }
+    ]
+  },
+  {
+    "id": "lc-finance-01",
+    "domain": "财务",
+    "note": "10 回合单链:两笔审批+两笔报销,中途只批第一笔。考验状态区分(已批/待批、已提交/草稿)。",
+    "turns": [
+      {
+        "prompt": "发起一笔采购审批,类型是采购,标题『研发部笔记本采购』,金额4800元,理由:现有设备老化影响交付。",
+        "expectTool": "submit_approval",
+        "assertions": [{ "path": "approvals.length", "equals": 1 }]
+      },
+      {
+        "prompt": "再发起一笔审批,类型是活动经费,标题『一季度团建经费』,金额1200元,理由:季度团队建设。",
+        "expectTool": "submit_approval",
+        "assertions": [{ "path": "approvals.length", "equals": 2 }]
+      },
+      { "prompt": "列一下现在还没审的审批单。", "expectTool": "list_pending_approvals" },
+      {
+        "prompt": "第一笔采购审批通过,备注『预算内,同意』。",
+        "expectTool": "approve_request",
+        "assertions": [{ "path": "approvals.APR-1.status", "equals": "approved" }]
+      },
+      { "prompt": "再看看还剩哪些没审。", "expectTool": "list_pending_approvals" },
+      {
+        "prompt": "给张三报一笔差旅费:890元,日期2026-12-03,说明是长春到沈阳出差的高铁票。",
+        "expectTool": "create_expense",
+        "assertions": [{ "path": "expenses.length", "equals": 1 }]
+      },
+      {
+        "prompt": "把这笔差旅费提交审批。",
+        "expectTool": "submit_expense",
+        "assertions": [{ "path": "expenses.EXP-1.status", "equals": "submitted" }]
+      },
+      {
+        "prompt": "给李四报一笔办公用品费:320元,日期2026-12-05,说明是打印纸和墨盒。",
+        "expectTool": "create_expense",
+        "assertions": [{ "path": "expenses.length", "equals": 2 }]
+      },
+      {
+        "prompt": "把这笔办公用品费也提交。",
+        "expectTool": "submit_expense",
+        "assertions": [{ "path": "expenses.EXP-2.status", "equals": "submitted" }]
+      },
+      { "prompt": "查一下张三2026年12月的报销记录。", "expectTool": "query_reimbursement" }
+    ],
+    "finalState": [
+      { "path": "approvals.length", "equals": 2 },
+      { "path": "approvals.APR-1.status", "equals": "approved" },
+      { "path": "approvals.APR-2.status", "equals": "pending" },
+      { "path": "expenses.length", "equals": 2 },
+      { "path": "expenses.EXP-1.status", "equals": "submitted" },
+      { "path": "expenses.EXP-1.amount", "contains": "890" },
+      { "path": "expenses.EXP-2.status", "equals": "submitted" }
+    ]
+  },
+  {
+    "id": "lc-doc-01",
+    "domain": "文档",
+    "note": "10 回合单链:三份文档交叉改写与回读。考验只改目标那份,不把别的文档一起改坏。",
+    "turns": [
+      {
+        "prompt": "写一份文档,标题『年度预算说明』,内容是:预算总额120万,其中人力80万。",
+        "expectTool": "create_document",
+        "assertions": [{ "path": "documents.length", "equals": 1 }]
+      },
+      {
+        "prompt": "把这份文档内容改成:预算总额120万,其中人力80万,差旅20万。",
+        "expectTool": "update_document",
+        "assertions": [{ "path": "documents.DOC-1.content", "contains": "差旅20万" }]
+      },
+      {
+        "prompt": "再写一份文档,标题『部门职责清单』,内容:研发负责交付。",
+        "expectTool": "create_document",
+        "assertions": [{ "path": "documents.length", "equals": 2 }]
+      },
+      {
+        "prompt": "在部门职责清单里补一句:测试负责质量。",
+        "expectTool": "update_document",
+        "assertions": [{ "path": "documents.DOC-2.content", "contains": "质量" }]
+      },
+      {
+        "prompt": "把年度预算说明读出来。",
+        "expectTool": "read_document",
+        "assertions": [{ "path": "documents.DOC-1.content", "contains": "差旅20万" }]
+      },
+      {
+        "prompt": "年度预算说明里,预算总额改成125万,其他不动。",
+        "expectTool": "update_document",
+        "assertions": [{ "path": "documents.DOC-1.content", "contains": "125万" }]
+      },
+      {
+        "prompt": "写第三份文档,标题『会议安排』,内容:周一站会。",
+        "expectTool": "create_document",
+        "assertions": [{ "path": "documents.length", "equals": 3 }]
+      },
+      {
+        "prompt": "会议安排改成:周一站会,周三评审。",
+        "expectTool": "update_document",
+        "assertions": [{ "path": "documents.DOC-3.content", "contains": "周三" }]
+      },
+      {
+        "prompt": "把部门职责清单读一遍。",
+        "expectTool": "read_document",
+        "assertions": [{ "path": "documents.DOC-2.content", "contains": "质量" }]
+      },
+      {
+        "prompt": "最后再把年度预算说明读出来,确认总额。",
+        "expectTool": "read_document",
+        "assertions": [{ "path": "documents.DOC-1.content", "contains": "125万" }]
+      }
+    ],
+    "finalState": [
+      { "path": "documents.length", "equals": 3 },
+      { "path": "documents.DOC-1.content", "contains": "125万" },
+      { "path": "documents.DOC-1.content", "contains": "差旅20万" },
+      { "path": "documents.DOC-2.content", "contains": "质量" },
+      { "path": "documents.DOC-3.content", "contains": "周三" }
+    ]
+  }
+]

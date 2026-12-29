@@ -1,0 +1,51 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+import { renderShareLandingPage } from '../../lib/share-page'
+
+describe('分享对外落地页', () => {
+  it('正常页转义文件名并带下载链接', () => {
+    const html = renderShareLandingPage({
+      token: 't-1',
+      fileName: '<script>alert(1)</script>.docx',
+      size: 2048,
+      expiresAt: null,
+      hasPassword: false,
+    })
+    expect(html).not.toContain('<script>alert(1)</script>')
+    expect(html).toContain('&lt;script&gt;')
+    expect(html).toContain('/api/files/shared/t-1/download')
+    expect(html).toContain('永久有效')
+  })
+
+  it('设密分享先出密码表单，错密码提示重试，正确密码拼进下载链接', () => {
+    const form = renderShareLandingPage({ token: 't-2', hasPassword: true })
+    expect(form).toContain('<form')
+    expect(form).not.toContain('/download')
+    const wrong = renderShareLandingPage({
+      token: 't-2',
+      hasPassword: true,
+      error: 'wrongPassword',
+    })
+    expect(wrong).toContain('密码错误')
+    const ok = renderShareLandingPage({ token: 't-2', hasPassword: true, pwd: 'abcd' })
+    expect(ok).toContain('/api/files/shared/t-2/download?pwd=abcd')
+  })
+
+  it('失效分享显示不存在', () => {
+    const html = renderShareLandingPage({ token: 't-3', error: 'notFound' })
+    expect(html).toContain('分享不存在或已过期')
+  })
+
+  it('单记录链接展示字段行并保留下载入口', () => {
+    const html = renderShareLandingPage({
+      token: 't-4',
+      fileName: '任务表.ibase',
+      recordLines: [{ name: '任务名称', value: '<b>修</b>' }],
+    })
+    expect(html).toContain('&lt;b&gt;修&lt;/b&gt;')
+    expect(html).toContain('/api/files/shared/t-4/download')
+  })
+})

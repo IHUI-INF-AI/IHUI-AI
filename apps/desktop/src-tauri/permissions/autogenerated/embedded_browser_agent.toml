@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-embedded-browser-agent"
+description = "Enables the embedded_browser_agent command without any pre-configured scope."
+commands.allow = ["embedded_browser_agent"]
+
+[[permission]]
+identifier = "deny-embedded-browser-agent"
+description = "Denies the embedded_browser_agent command without any pre-configured scope."
+commands.deny = ["embedded_browser_agent"]

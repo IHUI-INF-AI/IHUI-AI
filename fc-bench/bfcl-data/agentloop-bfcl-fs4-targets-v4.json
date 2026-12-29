@@ -1,0 +1,453 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop",
+  "model": "stepfun-ai/step-5-preview",
+  "provider": "nvidia",
+  "scope": "生产 AgentLoopV2 跑 BFCL 纯 GorillaFileSystem 题；回合通过 = cwd/目录/文件内容与官方 ground_truth 状态完全相等且本回合至少一次工具调用；整题通过 = 全部回合通过",
+  "ids": [
+    "multi_turn_base_9",
+    "multi_turn_base_16",
+    "multi_turn_base_25",
+    "multi_turn_base_38"
+  ],
+  "startedAt": "2026-12-12T20:42:36+0800",
+  "elapsedMs": 331172,
+  "items": 4,
+  "totalTurns": 12,
+  "passedTurns": 8,
+  "turnAccuracy": 0.6667,
+  "fullItemPass": 2,
+  "itemAccuracy": 0.5,
+  "results": [
+    {
+      "id": "multi_turn_base_9",
+      "turns": 3,
+      "passed": 3,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "path": "/alex",
+                "name": "FinalReport.txt"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Documentation"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "path": ".",
+                "name": "None"
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "FinalReport.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Documentation"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "FinalReport.txt",
+                "destination": "Archives/ArchivedFinalReport2024.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "FinalReport.txt",
+                "destination": "Archives"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Archives"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "FinalReport.txt",
+                "destination": "ArchivedFinalReport2024.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Archives"
+              }
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "ArchivedFinalReport2024.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "ArchivedFinalReport2024.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_16",
+      "turns": 3,
+      "passed": 3,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "research"
+              }
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "research_notes.txt",
+                "destination": "archives/2024_research_backup.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "research"
+              }
+            },
+            {
+              "name": "cp",
+              "args": {
+                "source": "research_notes.txt",
+                "destination": "archives"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "archives"
+              }
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "research_notes.txt",
+                "destination": "2024_research_backup.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "archives"
+              }
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "2024_research_backup.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "2024_research_backup.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "2024_research_backup.txt",
+                "mode": "l"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "2024_research_backup.txt",
+                "mode": "l"
+              }
+            }
+          ],
+          "stopReason": "error",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_25",
+      "turns": 4,
+      "passed": 2,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": false
+              }
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "summary.txt",
+                "destination": "Research2023"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "summary.txt",
+                "destination": "Research2023"
+              }
+            }
+          ],
+          "stopReason": "error",
+          "error": ""
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Research2023"
+              }
+            },
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "stopReason": "completed",
+          "error": ""
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": true,
+          "calls": [],
+          "truth": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "l"
+              }
+            }
+          ],
+          "stopReason": "error",
+          "error": ""
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_38",
+      "turns": 2,
+      "passed": 0,
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "calls": [],
+          "truth": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "SuperResearch"
+              }
+            },
+            {
+              "name": "rm",
+              "args": {
+                "file_name": "findings_report"
+              }
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": ".."
+              }
+            },
+            {
+              "name": "rmdir",
+              "args": {
+                "dir_name": "SuperResearch"
+              }
+            }
+          ],
+          "stopReason": "error",
+          "error": ""
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "truth": [
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              }
+            }
+          ],
+          "stopReason": "error",
+          "error": ""
+        }
+      ]
+    }
+  ]
+}

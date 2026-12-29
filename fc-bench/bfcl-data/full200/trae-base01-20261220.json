@@ -1,0 +1,257 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/Doubao-Seed-2.1-Pro",
+  "provider": "custom",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-20T03:31:34+0800",
+  "elapsedMs": 507626,
+  "items": 2,
+  "totalTurns": 8,
+  "passedTurns": 2,
+  "turnAccuracy": 0.25,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 6,
+  "effectiveTurns": 2,
+  "effectivePassedTurns": 0,
+  "effectiveTurnAccuracy": 0.0,
+  "effectiveItems": 0,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "classes": [
+        "TwitterAPI",
+        "GorillaFileSystem"
+      ],
+      "turns": 4,
+      "passed": 1,
+      "full": false,
+      "infraTurns": 3,
+      "effective": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": "TimeoutError: ",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"document\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "document"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"cd: 'document': No such file or directory\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "temp"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "final_report.pdf",
+                "destination": "temp"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "cd(folder='document')",
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ],
+          "truth": [
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ],
+          "finalText": "全部动作已完成，无未完成项：\n\n1. 已在 `document` 目录下创建 `temp` 目录（`mkdir` 成功）。\n2. 已将 `final_report.pdf` 移动至该目录，工具回执确认：`'final_report.pdf' moved to 'temp/final_report.pdf'`，即文件现位于 `document/temp/final_report.pdf`。\n\n补充说明：中途第二次 `cd document` 报错是因为当时已处于 `document` 目录内（不存在嵌套的同名目录），并未影响后续操作；`mv` 成功也印证了源文件和 `temp` 目录均在当前目录中存在且名称正确。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cd(folder='temp')",
+            "grep(file_name='final_report.pdf',pattern='budget analysis')"
+          ],
+          "finalText": "",
+          "error": "TimeoutError: ",
+          "infra": true,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 1",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    [
+                      "{\"current_working_directory\": \"document\"}",
+                      "{\"error\": \"cd: 'document': No such file or directory\"}",
+                      "None",
+                      "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"current_working_directory\": \"document\"}",
+                    "None",
+                    "{\"result\": \"'final_report.pdf' moved to 'temp/final_report.pdf'\"}"
+                  ]
+                },
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"current_working_directory\": \"temp\"}",
+                    "{\"matching_lines\": [\"Year2024 This is the final report content including budget analysis and other sections.\"]}"
+                  ]
+                }
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_1",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 4,
+      "passed": 1,
+      "full": false,
+      "infraTurns": 3,
+      "effective": false,
+      "stopReason": "multi_turn:empty_turn_model_response",
+      "error": "TimeoutError: ",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"/alex\"}"
+              },
+              "error": null
+            },
+            {
+              "name": "ls",
+              "args": {
+                "a": true
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_directory_content\": [\"workspace\"]}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "pwd()",
+            "ls(a=True)"
+          ],
+          "truth": [
+            "ls(a=True)"
+          ],
+          "finalText": "The requested checks were already executed successfully in the previous turn, so no further tool calls are needed. Here are the results:\n\n- **Current directory:** `/alex` — yes, it is under your name (alex).\n- **Contents (visible and hidden, via `ls -a`):** the directory contains a single entry: `workspace`. No hidden files or directories (such as dotfiles) were reported.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [],
+          "callStrings": [],
+          "truth": [
+            "cd(folder='workspace')",
+            "mv(source='log.txt',destination='archive')"
+          ],
+          "finalText": "",
+          "error": "TimeoutError: ",
+          "infra": true,
+          "checker": {
+            "valid": false,
+            "error_message": "Model response list is empty for turn 1",
+            "error_type": "multi_turn:empty_turn_model_response",
+            "details": {
+              "execution_result": [
+                {
+                  "model": [
+                    [
+                      "{\"current_working_directory\": \"/alex\"}",
+                      "{\"current_directory_content\": [\"workspace\"]}"
+                    ]
+                  ],
+                  "ground_truth": [
+                    "{\"current_directory_content\": [\"workspace\"]}"
+                  ]
+                },
+                {
+                  "model": [
+                    []
+                  ],
+                  "ground_truth": [
+                    "{\"current_working_directory\": \"workspace\"}",
+                    "{\"result\": \"'log.txt' moved to 'archive/log.txt'\"}"
+                  ]
+                }
+              ]
+            }
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

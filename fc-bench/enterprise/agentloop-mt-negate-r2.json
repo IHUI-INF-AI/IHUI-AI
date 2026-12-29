@@ -1,0 +1,146 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen3.5:4b",
+  "guard": "on",
+  "repeat": 2,
+  "cases": 1,
+  "turns": 4,
+  "fullPass": 2,
+  "fullPassRate": 1.0,
+  "passedTurns": 4,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 2,
+  "perCase": {
+    "mt-hard-negate-01": {
+      "runs": 2,
+      "fullPass": 2,
+      "turns": 4,
+      "passedTurns": 4,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-hard-negate-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "临时评审会",
+                "start_time": "2026-12-10T09:00:00",
+                "duration_minutes": 30,
+                "location": "1 楼小会议室"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 3,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 12526
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": [
+            "update_schedule"
+          ],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-10T15:00:00",
+                "location": "3 楼大会议室"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 4,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 18728
+        }
+      ],
+      "turnsPassed": 2,
+      "run": 0
+    },
+    {
+      "id": "mt-hard-negate-01",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "schedule_event",
+          "called": [
+            "schedule_event"
+          ],
+          "calls": [
+            {
+              "name": "schedule_event",
+              "args": {
+                "event_title": "临时评审会",
+                "start_time": "2026-12-10T09:00:00",
+                "duration_minutes": 30,
+                "location": "1 楼小会议室",
+                "attendees": [
+                  "张三",
+                  "李四"
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 8949
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_schedule",
+          "called": [
+            "update_schedule"
+          ],
+          "calls": [
+            {
+              "name": "update_schedule",
+              "args": {
+                "event_id": "EVT-1",
+                "start_time": "2026-12-10T15:00:00",
+                "location": "3 楼大会议室"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 5,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 18084
+        }
+      ],
+      "turnsPassed": 2,
+      "run": 1
+    }
+  ]
+}

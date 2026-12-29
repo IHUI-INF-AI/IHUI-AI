@@ -1,0 +1,2591 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+"""实时语音回合的桌面看屏与快判执行桥(2026-12-25 第十九批)。
+
+只做四件事:
+  ① 判断一句话像不像桌面操作指令,或是否需要参考当前窗口;
+  ② 通过既有 MCP 桌面观察读取前台窗口标题、应用名与可见控件,折成有界文字摘要;
+  ③ 对桌面指令直接调用既有 `desktop_act(goal=...)` 流式快判与安全门,把结果折成口语回复;
+  ④ 对“看看所有屏幕/同时看两块屏”这类明确多屏口令,复用既有 `desktop_observe(allDisplays)`
+     与 `vision_analyze` 逐屏概括,只把口语摘要交给文本语音模型。
+
+刻意不新建动作、不新开桌面通道、不把截图 base64 送进文本语音模型:
+`desktop_act(goal)` 本来就负责快判、逐条过安全门、本机确认与错误分类;本模块只把
+语音回合接进这条现有链路,并在没有桌面端点 / 不是桌面指令时安静回落普通聊天。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+import inspect
+import io
+import logging
+import math
+import os
+import re
+import time
+from collections import OrderedDict
+from typing import Any, Awaitable, Callable
+
+logger = logging.getLogger(__name__)
+
+MAX_SCREEN_CONTEXT_CHARS = 700
+MAX_VISIBLE_CONTROLS = 12
+MAX_GOAL_CHARS = 500
+SCREEN_CONTEXT_TTL_S = 4.0
+SCREEN_WATCH_INTERVAL_S = 2.0
+SCREEN_VIEW_OBSERVE_TIMEOUT_S = 20.0
+SCREEN_VIEW_VISION_TIMEOUT_S = 35.0
+SCREEN_VIEW_SUMMARY_MAX_CHARS = 80
+SCREEN_CHANGE_TTL_S = 12.0
+MAX_SCREEN_CHANGE_CHARS = 120
+# 连续看屏摘要的跨重连续接:仅内存保存文字摘要(不存图),短时有效且有界。
+SCREEN_CONTINUITY_TTL_S = 20.0
+SCREEN_CONTINUITY_MAX_ENTRIES = 64
+# 第八十批:后台看屏主动动作调度(默认关闭、手动开启;按新摘要节流,单次只做一个安全动作)。
+BACKGROUND_ACTION_GOAL_MAX_CHARS = 200
+BACKGROUND_ACTION_COOLDOWN_S = 6.0
+BACKGROUND_ACTION_POLL_S = 0.4
+BACKGROUND_ACTION_MAX_STEPS = 8
+BACKGROUND_ACTION_TIMEOUT_S = 20.0
+_SCREEN_CONTINUITY_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+_MULTI_SCREEN_SCOPE_RE = re.compile(
+    r"(?:所有|全部|每个|每块|多块|几块|两块|三块|四块|双屏|多屏|分屏|两屏|三屏|四屏|[234二三四]块)"
+)
+_MULTI_SCREEN_NOUNS = ("屏幕", "显示器", "屏")
+_MULTI_SCREEN_VIEW_HINTS = (
+    "看看",
+    "看一下",
+    "看一遍",
+    "看一看",
+    "看下",
+    "看一眼",
+    "查看",
+    "瞅瞅",
+    "瞧瞧",
+)
+# 回看/过去式问句走连续看屏摘要，不再重新截屏；“重新/刷新/现在”视为明确重新查看。
+_MULTI_SCREEN_RECALL_HINTS = (
+    "刚才",
+    "刚刚",
+    "之前",
+    "前面",
+    "上面收到",
+    "已经收到",
+    "已收到",
+    "收到的",
+    "后台收到",
+    "历史",
+)
+_MULTI_SCREEN_REFRESH_HINTS = ("重新", "刷新", "现在")
+_MULTI_SCREEN_IMPERATIVE_RE = re.compile(
+    r"(?:^|[，,。；;]|请|帮我|帮忙|给我|你|同时|现在|再|先)"
+    r"(?:看看|看一下|看一遍|看一看|看下|看一眼|查看|瞅瞅|瞧瞧|看)"
+    r"(?=一下|这|两|三|四|多|所有|全部|每|双|分|屏幕|显示器|屏|我|当前|现在|电脑)"
+)
+_SCREEN_VIEW_VISION_TASK = (
+    "这是一张 Windows 电脑屏幕截图。请用不超过 70 个字的中文口语,直接说这块屏幕上"
+    "最主要打开的是什么应用或窗口、当前显示的大致内容;只描述看得见的内容,不要猜"
+    "屏幕外的信息,不要分点,不要用 Markdown。"
+)
+_SCREEN_MOSAIC_VISION_TASK = (
+    "这是一张把多块 Windows 显示器画面按顺序拼在一起的图:从左到右、从上到下依次是"
+    "第 1 块、第 2 块……每块左上角有数字编号。请用不超过 140 个字的中文口语,严格按图上"
+    "实际存在的数字编号逐块说清每块屏幕最主要打开的应用或内容,一块屏只说一条,格式像"
+    "“第1块屏……;第2块屏……”。说到图上最后一个编号就结束,绝不要编造不存在的屏幕编号,"
+    "不要把同一块屏上的多个窗口或标签页拆成额外的第3块屏、第4块屏。只描述看得见的内容,"
+    "不要分点,不要用 Markdown。"
+)
+_SCREEN_MOSAIC_MAX_WIDTH = 1600
+_SCREEN_MOSAIC_MAX_HEIGHT = 1000
+_SCREEN_MOSAIC_GAP = 12
+_SCREEN_MOSAIC_BG = (18, 24, 38)
+_SCREEN_MOSAIC_FG = (245, 248, 255)
+_SCREEN_MOSAIC_MAX_INPUT_BYTES = 6 * 1024 * 1024
+_SCREEN_FRAME_MAX_CHARS = 5_000_000
+_SCREEN_FRAME_SUMMARY_MAX_CHARS = 120
+_SCREEN_FRAME_VISION_TASK = (
+    "这是一帧来自连续看屏的最新 Windows 屏幕画面。请用不超过 100 个字的中文口语,"
+    "说清当前屏幕最主要发生了什么变化或当前正在显示什么;只描述看得见的内容,"
+    "不要猜屏幕外的信息,不要分点,不要用 Markdown。"
+)
+# 最新帧视觉分析失败/空摘要时,静态屏不会再来变化帧;按这两个间隔自动重试两次后停止
+LIVE_SCREEN_RETRY_DELAYS_S: tuple[float, ...] = (3.0, 10.0)
+_READ_WINDOW_TIMEOUT_S = 2.6
+_CONTROL_STATUS_TIMEOUT_S = 1.2
+_CONTROL_STOP_TIMEOUT_S = 3.0
+_CONTROL_RESUME_TIMEOUT_S = 35.0
+_CANCEL_STOP_TIMEOUT_S = 2.0
+# 用户改口时当前在途动作最多等这么久收尾;超时仍未结束就回退急停 + 本机确认恢复
+_TAKEOVER_DRAIN_TIMEOUT_S = 12.0
+_TAKEOVER_DRAIN_TIMEOUT_ENV = "VOICE_TAKEOVER_DRAIN_TIMEOUT_S"
+_TAKEOVER_DRAIN_TIMEOUT_MIN_S = 1.0
+_TAKEOVER_DRAIN_TIMEOUT_MAX_S = 60.0
+
+
+def _takeover_drain_timeout_s() -> float:
+    """读取改口接管等待上限;环境变量可调,非法值回落默认,有效值限制在 1-60 秒。"""
+    raw = os.environ.get(_TAKEOVER_DRAIN_TIMEOUT_ENV)
+    if raw is None or not raw.strip():
+        return _TAKEOVER_DRAIN_TIMEOUT_S
+    try:
+        value = float(raw)
+    except ValueError:
+        return _TAKEOVER_DRAIN_TIMEOUT_S
+    if not math.isfinite(value):
+        return _TAKEOVER_DRAIN_TIMEOUT_S
+    return min(max(value, _TAKEOVER_DRAIN_TIMEOUT_MIN_S), _TAKEOVER_DRAIN_TIMEOUT_MAX_S)
+_STOP_CONTROL_PHRASES = frozenset(
+    {
+        "停",
+        "停下",
+        "停一下",
+        "停吧",
+        "停止",
+        "停止操作",
+        "停止操控",
+        "停手",
+        "别动",
+        "别动了",
+        "不要动了",
+        "停下别动",
+        "急停",
+        "快速停止",
+        "暂停",
+        "暂停操作",
+        "stop",
+        "pause",
+    }
+)
+_RESUME_CONTROL_PHRASES = frozenset(
+    {
+        "继续",
+        "继续吧",
+        "继续操作",
+        "继续操控",
+        "继续执行",
+        "恢复",
+        "恢复吧",
+        "恢复操作",
+        "恢复操控",
+        "恢复桌面",
+        "恢复桌面操控",
+        "接着来",
+        "resume",
+        "continue",
+    }
+)
+
+_WATCH_START_PHRASES = frozenset(
+    {
+        "看着屏幕",
+        "看着我的屏幕",
+        "开始看屏",
+        "开始看屏幕",
+        "持续看屏",
+        "持续看屏幕",
+        "盯着屏幕",
+        "盯着我的屏幕",
+        "一直看着屏幕",
+        "实时看屏",
+        "实时看屏幕",
+        "看住屏幕",
+        "watch screen",
+        "keep watching",
+    }
+)
+_WATCH_STOP_PHRASES = frozenset(
+    {
+        "别看了",
+        "不用看了",
+        "不要看了",
+        "停止看屏",
+        "停止看屏幕",
+        "不要看屏",
+        "不要看屏幕",
+        "别看屏幕",
+        "别看我的屏幕",
+        "不用看屏了",
+        "别再看屏幕",
+        "别盯着了",
+        "不用盯着了",
+        "不要盯着了",
+        "关掉看屏",
+        "关掉看屏幕",
+        "stop watching",
+    }
+)
+
+# 明确在问知识/方法,不是让 AI 动手。带“吗”的客气祈使句("能帮我打开吗")不在此列。
+_QUESTION_HINTS = (
+    "怎么",
+    "如何",
+    "为什么",
+    "为啥",
+    "是什么",
+    "什么意思",
+    "教我",
+    "教程",
+    "原理",
+    "区别",
+    "步骤是什么",
+    "怎么回事",
+)
+_POLITE_PREFIXES = ("请", "麻烦", "帮我", "帮忙", "你给我", "给我", "你")
+_DESKTOP_VERBS = (
+    "打开",
+    "启动",
+    "开一下",
+    "关掉",
+    "关闭",
+    "最小化",
+    "最大化",
+    "还原窗口",
+    "切换",
+    "切到",
+    "切回",
+    "点击",
+    "点一下",
+    "点开",
+    "按一下",
+    "输入",
+    "打字",
+    "填上",
+    "填一下",
+    "滚动",
+    "滚一下",
+    "拖动",
+    "拖一下",
+    "显示桌面",
+    "截图",
+    "截屏",
+    "复制",
+    "粘贴",
+    "保存",
+    "后退",
+    "前进",
+    "全屏",
+    "放大",
+    "缩小",
+)
+_CLICK_COMMAND_RE = re.compile(r"^(?:点击|点一下|点|按一下|按|选|选择)(?:一下)?\s*(.+)$")
+_COMMON_BUTTON_LABELS = (
+    "确定",
+    "确认",
+    "取消",
+    "关闭",
+    "打开",
+    "保存",
+    "提交",
+    "发送",
+    "搜索",
+    "登录",
+    "注册",
+    "下一步",
+    "上一步",
+    "返回",
+    "刷新",
+    "继续",
+    "完成",
+    "是",
+    "否",
+    "好",
+    "同意",
+    "拒绝",
+    "允许",
+    "跳过",
+    "下载",
+    "上传",
+    "新建",
+    "删除",
+    "编辑",
+    "复制",
+    "粘贴",
+    "全屏",
+    "退出全屏",
+    "最小化",
+    "最大化",
+    "还原",
+    "播放",
+    "暂停",
+    "停止",
+    "开始",
+    "结束",
+    "重试",
+    "知道了",
+    "好的",
+)
+_PRONOUN_TARGETS = ("它", "这个", "那个", "这里", "那里")
+_ORDINAL_TARGET_RE = re.compile(r"^第?[一二三四五六七八九十两0-9]+(?:个|项|条|按钮)?$")
+_ACTION_CONNECTORS = ("然后", "接着", "最后", "再", "先")
+_SCREEN_HINTS = (
+    "屏幕",
+    "桌面",
+    "窗口",
+    "界面",
+    "按钮",
+    "控件",
+    "当前",
+    "现在看到",
+    "看到什么",
+    "帮我看看",
+    "这里怎么",
+    "这里填",
+    "这个窗口",
+    "这个界面",
+)
+
+_FAILURE_REPLIES = {
+    "AWAITING_USER": "这一步需要你在电脑上确认一下，确认后跟我说继续。",
+    "USER_TAKEOVER": "你刚接管了鼠标或键盘，我先停手；弄完说“继续”。",
+    "USER_DECLINED": "好，你没确认，这一步我就不做了。",
+    "USER_TIMEOUT": "等了一会儿没等到确认，我先停手了。",
+    "CONFIRM_TIMEOUT": "等了一会儿没等到确认，我先停手了。",
+    "GUIDE_ONLY": "现在是只教你操作的档位，我不直接动手，你看屏幕提示。",
+    "DRY_RUN": "现在是演练模式，我没有真的动手。",
+    "COMPUTER_CONTROL_REQUIRED": "电脑控制还没打开，先在桌面端打开后再让我做。",
+    "TARGET_NOT_CONNECTED": "桌面端现在没连上，没法操作电脑。",
+    "TIMEOUT": "桌面端没及时回应，我先停手了。",
+    "PRIVACY_SHIELDED": "当前窗口有隐私保护，我不能看也不能动。",
+    "PLAN_MODEL_ERROR": "刚才没听清怎么操作，我没动你的电脑，再说一遍试试。",
+    "PLAN_FAILED": "刚才没规划明白怎么操作，我没动你的电脑，再说一遍试试。",
+    "PLAN_FORMAT_INVALID": "刚才没规划明白怎么操作，我没动你的电脑，再说一遍试试。",
+    "PLAN_TOO_MANY_STEPS": "步骤有点多，我没动手；可以分成几小步跟我说。",
+    "PLAN_ACTION_BLOCKED": "这个动作得你自己来，我不能代劳。",
+    "PLAN_ACTION_UNSUPPORTED": "这个动作我这边不支持，没动你的电脑。",
+}
+
+
+def _normalize_text(raw: Any) -> str:
+    if not isinstance(raw, str):
+        return ""
+    return re.sub(r"\s+", " ", raw).strip()
+
+
+def _clip(raw: Any, limit: int) -> str:
+    text = re.sub(r"\s+", " ", str(raw or "")).strip()
+    if len(text) <= limit:
+        return text
+    return text[: max(1, limit - 1)].rstrip() + "…"
+
+
+def normalize_screen_continuity_id(value: Any) -> str:
+    """看屏续接令牌只接受客户端生成的短随机标识,非法值直接忽略(不回落共享键)。"""
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    return text if _SCREEN_CONTINUITY_ID_RE.fullmatch(text) else ""
+
+
+def _strip_polite_prefixes(clean: str) -> str:
+    stripped = clean
+    changed = True
+    while changed and stripped:
+        changed = False
+        for prefix in _POLITE_PREFIXES:
+            if stripped.startswith(prefix) and len(stripped) > len(prefix):
+                stripped = stripped[len(prefix) :].strip()
+                changed = True
+    return stripped
+
+
+def _strip_action_connectors(stripped: str) -> str:
+    action = stripped
+    changed = True
+    while changed and action:
+        changed = False
+        for prefix in _ACTION_CONNECTORS:
+            if action.startswith(prefix) and len(action) > len(prefix):
+                action = action[len(prefix) :].strip()
+                changed = True
+    return action
+
+
+def _extract_click_target(stripped: str) -> str:
+    """拆出“点/按/选 + 目标”的口语目标;不是这类句式返回空串。"""
+    match = _CLICK_COMMAND_RE.match(stripped)
+    if not match:
+        return ""
+    target = match.group(1).strip().strip("吧呀啊了的")
+    if not target or len(target) > 24:
+        return ""
+    return target
+
+
+def _target_in_visible_controls(target: str, screen_context: str) -> bool:
+    """只看“可见控件”段,不在窗口标题里找词,避免把“点外卖”误当点按钮。"""
+    if not target or "可见控件" not in screen_context:
+        return False
+    controls_part = screen_context.split("可见控件", 1)[1]
+    return f"「{target}" in controls_part
+
+
+def looks_like_desktop_command(text: str, screen_context: str = "") -> bool:
+    """保守判断一句话是否像在让 AI 操作桌面,避免每句闲聊都去调快判模型。"""
+    clean = _normalize_text(text)
+    if not clean or len(clean) > MAX_GOAL_CHARS:
+        return False
+    if "?" in clean or "？" in clean:
+        return False
+    if any(hint in clean for hint in _QUESTION_HINTS):
+        return False
+    stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
+    if any(stripped.startswith(verb) for verb in _DESKTOP_VERBS):
+        return True
+    if stripped.startswith(("把", "在")) and any(verb in stripped for verb in _DESKTOP_VERBS):
+        return True
+    if any(word in clean for word in ("帮我", "帮忙", "请")) and any(
+        verb in clean for verb in _DESKTOP_VERBS
+    ):
+        return True
+    if re.search(r"(?:在|往|对).{0,16}(?:输入|打字|填|粘贴|点击|点一下|滚动|拖)", clean):
+        return True
+    target = _extract_click_target(stripped)
+    if target:
+        if target in _PRONOUN_TARGETS or _ORDINAL_TARGET_RE.match(target):
+            return bool(screen_context)
+        if target in _COMMON_BUTTON_LABELS:
+            return True
+        return _target_in_visible_controls(target, screen_context)
+    return False
+
+
+def needs_screen_context(text: str) -> bool:
+    """桌面指令与问当前界面的句子才读一次前台窗口,普通闲聊不多付延迟。"""
+    clean = _normalize_text(text)
+    if not clean:
+        return False
+    if looks_like_desktop_command(clean):
+        return True
+    stripped = _strip_action_connectors(_strip_polite_prefixes(clean))
+    target = _extract_click_target(stripped)
+    if target and (
+        target in _COMMON_BUTTON_LABELS
+        or target in _PRONOUN_TARGETS
+        or _ORDINAL_TARGET_RE.match(target)
+    ):
+        return True
+    return any(hint in clean for hint in _SCREEN_HINTS)
+
+
+def _privacy_shielded(reason: str) -> bool:
+    return any(word in reason for word in ("隐私", "拦截", "密码"))
+
+
+def _unwrap_active_window(window: dict[str, Any]) -> dict[str, Any]:
+    """把桌面桥的嵌套载荷 {window:{title,appName,...}, controls,...} 摊平。
+
+    桌面端 `active_window` 原生返回 `{ window: {...}, controls: [...], controlsError? }`；
+    旧测试/直接调用方也传扁平对象。两种形态都在这里收敛成一层，看屏摘要只说一种形状。
+    """
+    inner = window.get("window")
+    if not isinstance(inner, dict):
+        return window
+    merged = dict(inner)
+    for key in ("controls", "controlsCount", "controlsError", "windows"):
+        if key in window and key not in merged:
+            merged[key] = window[key]
+    return merged
+
+
+def summarize_active_window(window: Any) -> str:
+    """把 active_window 结果折成有界看屏摘要;隐私屏蔽时不回传标题与控件。"""
+    if not isinstance(window, dict):
+        return ""
+    window = _unwrap_active_window(window)
+    controls_error = _normalize_text(window.get("controlsError"))
+    if controls_error and _privacy_shielded(controls_error):
+        return "当前窗口受隐私保护，不能读取窗口内容和控件。"
+    title = _normalize_text(window.get("title"))
+    app_name = _normalize_text(window.get("appName"))
+    if not title and not app_name:
+        return ""
+    head = "前台窗口："
+    if title:
+        head += f"「{_clip(title, 80)}」"
+    if app_name:
+        head += f"（应用：{_clip(app_name, 40)}）"
+    lines = [head]
+    if controls_error:
+        lines.append(f"可见控件：暂时读不到（{_clip(controls_error, 40)}）")
+    else:
+        controls = window.get("controls")
+        labels: list[str] = []
+        seen: set[tuple[Any, str]] = set()
+        if isinstance(controls, list):
+            for control in controls:
+                if not isinstance(control, dict):
+                    continue
+                name = _normalize_text(control.get("name"))
+                if not name:
+                    continue
+                index = control.get("index")
+                key = (index, name)
+                if key in seen:
+                    continue
+                seen.add(key)
+                shown_index = index if isinstance(index, int) and index > 0 else len(labels) + 1
+                ctype = _normalize_text(control.get("type"))
+                label = f"{shown_index}「{_clip(name, 24)}」"
+                if ctype:
+                    label = f"{shown_index}:{ctype}「{_clip(name, 24)}」"
+                labels.append(label)
+                if len(labels) >= MAX_VISIBLE_CONTROLS:
+                    break
+        if labels:
+            lines.append("可见控件（序号对应 click_index）：" + "；".join(labels))
+        else:
+            lines.append("可见控件：未读到可点名控件")
+    return _clip("\n".join(lines), MAX_SCREEN_CONTEXT_CHARS)
+
+
+async def read_screen_context(user_id: str) -> str:
+    """读一次当前前台窗口与可见控件;桌面端离线/超时/未授权一律安静返回空串。"""
+    if not str(user_id or "").strip():
+        return ""
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    helper = getattr(mcp_server, "_tool_desktop_active_window_snapshot", None)
+    if helper is None:
+        return ""
+    try:
+        with security_principal_scope(user_id):
+            window, error = await asyncio.wait_for(
+                helper(include_controls=True, timeout=2200),
+                timeout=_READ_WINDOW_TIMEOUT_S,
+            )
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 看屏是增强项,失败不影响普通语音回复
+        logger.info("[voice-desktop] 读取前台窗口失败,按无看屏上下文继续: %s", exc)
+        return ""
+    if error or not isinstance(window, dict):
+        return ""
+    return summarize_active_window(window)
+
+
+_WINDOW_TITLE_RE = re.compile(r"前台窗口：「([^」]+)」")
+_WINDOW_APP_RE = re.compile(r"（应用：([^）]+)）")
+_CONTROL_LABEL_RE = re.compile(r"「([^」]+)」")
+
+
+def _screen_window_ref(summary: str) -> tuple[str, str]:
+    title_match = _WINDOW_TITLE_RE.search(summary or "")
+    app_match = _WINDOW_APP_RE.search(summary or "")
+    return (
+        _clip(title_match.group(1), 80) if title_match else "",
+        _clip(app_match.group(1), 40) if app_match else "",
+    )
+
+
+def _screen_control_labels(summary: str) -> list[str]:
+    if "可见控件" not in (summary or ""):
+        return []
+    controls_part = summary.split("可见控件", 1)[1]
+    labels: list[str] = []
+    seen: set[str] = set()
+    for name in _CONTROL_LABEL_RE.findall(controls_part):
+        clean = _clip(name, 24)
+        if clean and clean not in seen:
+            seen.add(clean)
+            labels.append(clean)
+    return labels
+
+
+def _quote_screen_labels(items: list[str]) -> str:
+    shown = "」「".join(items[:3])
+    suffix = f"等{len(items)}项" if len(items) > 3 else ""
+    return f"「{shown}」{suffix}"
+
+
+def describe_screen_change(previous: str, current: str) -> str:
+    """把相邻两次只读看屏摘要折成一句有界变化说明,不扩散摘要外内容。"""
+    previous = str(previous or "").strip()
+    current = str(current or "").strip()
+    if not previous or not current or previous == current:
+        return ""
+    old_title, old_app = _screen_window_ref(previous)
+    new_title, new_app = _screen_window_ref(current)
+    if (old_title, old_app) != (new_title, new_app):
+        if old_title and new_title:
+            old_ref = f"「{old_title}」" + (f"（{old_app}）" if old_app else "")
+            new_ref = f"「{new_title}」" + (f"（{new_app}）" if new_app else "")
+            return _clip(f"前台窗口从{old_ref}切到{new_ref}", MAX_SCREEN_CHANGE_CHARS)
+        return "前台窗口发生了变化"
+    old_labels = _screen_control_labels(previous)
+    new_labels = _screen_control_labels(current)
+    if old_labels != new_labels:
+        added = [name for name in new_labels if name not in old_labels]
+        removed = [name for name in old_labels if name not in new_labels]
+        parts: list[str] = []
+        if added:
+            parts.append(f"新增控件{_quote_screen_labels(added)}")
+        if removed:
+            parts.append(f"少了控件{_quote_screen_labels(removed)}")
+        if parts:
+            return _clip("同一窗口里" + "，".join(parts), MAX_SCREEN_CHANGE_CHARS)
+    return "屏幕里的内容有更新"
+
+
+class ScreenContextCache:
+    """同一场实时语音会话内复用最近一次前台窗口摘要(短 TTL,动作后清空)。
+
+    持续看屏时顺带记录上一次摘要到这一次摘要的变化(窗口切换/控件增删),
+    12 秒内可通过 `get_with_change()` 带给下一轮语音对话;`get()` 仍是纯摘要。
+    """
+
+    def __init__(
+        self,
+        ttl_s: float = SCREEN_CONTEXT_TTL_S,
+        clock: Callable[[], float] | None = None,
+        change_ttl_s: float = SCREEN_CHANGE_TTL_S,
+    ) -> None:
+        self._ttl_s = max(0.0, float(ttl_s))
+        self._change_ttl_s = max(0.0, float(change_ttl_s))
+        self._clock = clock or time.monotonic
+        self._context = ""
+        self._observed_at = 0.0
+        self._change_note = ""
+        self._change_at = 0.0
+
+    def get(self) -> str:
+        if not self._context:
+            return ""
+        if self._clock() - self._observed_at > self._ttl_s:
+            return ""
+        return self._context
+
+    def get_change(self) -> str:
+        if not self._change_note:
+            return ""
+        if self._clock() - self._change_at > self._change_ttl_s:
+            return ""
+        return self._change_note
+
+    def get_with_change(self) -> str:
+        context = self.get()
+        if not context:
+            return ""
+        note = self.get_change()
+        if not note:
+            return context
+        return f"{context}\n最近变化：{note}"
+
+    def set(self, context: str) -> None:
+        clean = str(context or "").strip()
+        if not clean:
+            self.clear()
+            return
+        now = self._clock()
+        previous = self._context
+        bounded = clean[:MAX_SCREEN_CONTEXT_CHARS]
+        self._context = bounded
+        self._observed_at = now
+        if previous and previous != bounded:
+            note = describe_screen_change(previous, bounded)
+            if note:
+                self._change_note = note[:MAX_SCREEN_CHANGE_CHARS]
+                self._change_at = now
+
+    def clear(self) -> None:
+        self._context = ""
+        self._observed_at = 0.0
+        self._change_note = ""
+        self._change_at = 0.0
+
+
+class ScreenWatcher:
+    """语音会话内按用户口令开启的持续看屏:固定节拍轮询前台窗口只读摘要。
+
+    只复用 `read_screen_context`(既有隐私屏蔽/UIA 读取/超时兜底)与 `ScreenContextCache`,
+    不截屏、不录像、不读取键鼠;连接关闭、显式“别看了”或“停”时立刻停表并清缓存。
+    可选 `on_state(enabled, focus_window)` 在开始/前台窗口变化/停止时通知 HUD 等外显层,
+    回调失败只记日志,不打断看屏或语音会话。
+    """
+
+    def __init__(
+        self,
+        cache: ScreenContextCache,
+        *,
+        user_id: str,
+        interval_s: float = SCREEN_WATCH_INTERVAL_S,
+        reader: Callable[[str], Any] | None = None,
+        on_state: Callable[[bool, str], Any] | None = None,
+    ) -> None:
+        self._cache = cache
+        self._user_id = user_id
+        self._interval_s = max(0.05, float(interval_s))
+        self._reader = reader or read_screen_context
+        self._on_state = on_state
+        self._enabled = False
+        self._task: asyncio.Task[None] | None = None
+        self._wake = asyncio.Event()
+        self._focus_window = ""
+        self._announced = False
+
+    @property
+    def enabled(self) -> bool:
+        return self._enabled
+
+    @property
+    def focus_window(self) -> str:
+        return self._focus_window if self._enabled else ""
+
+    async def _notify_state(self, enabled: bool, focus_window: str) -> None:
+        if self._on_state is None:
+            return
+        try:
+            result = self._on_state(enabled, focus_window)
+            if inspect.isawaitable(result):
+                await result
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - HUD 通知失败不能影响看屏/语音主链路
+            logger.info("[voice-desktop] 持续看屏状态通知失败: %s", exc)
+
+    async def poll_once(self) -> str:
+        """读取一次并写入/清空缓存;读取异常按空摘要处理,不打断语音会话。"""
+        if not self._enabled:
+            return ""
+        try:
+            context = await self._reader(self._user_id)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 持续看屏失败不能炸语音回合
+            logger.info("[voice-desktop] 持续看屏读取失败,清空旧摘要: %s", exc)
+            context = ""
+        if not self._enabled:
+            return ""
+        clean = str(context or "").strip()
+        if clean:
+            focus_window = _screen_window_ref(clean)[0]
+            changed = (not self._announced) or focus_window != self._focus_window
+            self._focus_window = focus_window
+            self._announced = True
+            if changed:
+                await self._notify_state(True, focus_window)
+            self._cache.set(clean)
+        else:
+            self._cache.clear()
+            if self._focus_window:
+                self._focus_window = ""
+                await self._notify_state(True, "")
+        return clean
+
+    async def start(self) -> str:
+        """开启并同步完成首次读取,返回首次摘要(空串=当前读不到)。"""
+        if self._enabled:
+            return self._cache.get()
+        self._enabled = True
+        try:
+            first = await self.poll_once()
+        except asyncio.CancelledError:
+            self._enabled = False
+            self._cache.clear()
+            raise
+        self._task = asyncio.create_task(self._loop())
+        return first
+
+    def enable_standalone(self) -> None:
+        """独立看屏侧车模式:不启动前台窗口轮询任务,只置收帧开关。
+
+        独立侧车(主程序退出后仍在用户态运行的看屏进程)没有主进程桌面桥可读前台窗口,
+        由 watch_start 的 standalone 标记进入本模式;隐私屏蔽仍由侧车采集侧实时判断。
+        """
+        if self._enabled:
+            return
+        self._enabled = True
+
+    def wake(self) -> None:
+        """桌面动作后缓存被清空时通知轮询任务立刻重读,不等下一拍。"""
+        if self._enabled and self._task is not None and not self._task.done():
+            self._wake.set()
+
+    async def _loop(self) -> None:
+        try:
+            while self._enabled:
+                try:
+                    await asyncio.wait_for(self._wake.wait(), timeout=self._interval_s)
+                    self._wake.clear()
+                except TimeoutError:
+                    pass
+                if not self._enabled:
+                    break
+                try:
+                    await self.poll_once()
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - 单拍异常后继续下一拍
+                    logger.info("[voice-desktop] 持续看屏单拍异常: %s", exc)
+                    self._cache.clear()
+                    # 异常拍后本地缓存已空,外显焦点与连续看屏摘要也必须同步清掉,别留旧画面。
+                    if self._focus_window:
+                        self._focus_window = ""
+                        await self._notify_state(True, "")
+        except asyncio.CancelledError:
+            raise
+
+    async def stop(self) -> None:
+        """停表、取消后台任务并清空摘要缓存,可重复调用。"""
+        was_announced = self._announced
+        self._enabled = False
+        self._wake.clear()
+        self._cache.clear()
+        self._focus_window = ""
+        self._announced = False
+        task = self._task
+        self._task = None
+        if task is not None and not task.done():
+            task.cancel()
+        if task is not None:
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
+        if was_announced:
+            await self._notify_state(False, "")
+
+
+async def resolve_screen_context(
+    text: str,
+    user_id: str,
+    cache: ScreenContextCache | None = None,
+    *,
+    force: bool = False,
+) -> str:
+    """按需读屏并复用短缓存:短时间内的连续追问/连续口令不重复读 UIA。"""
+    if not needs_screen_context(text):
+        return ""
+    if cache is not None and not force:
+        cached = cache.get()
+        if cached:
+            return cached
+    context = await read_screen_context(user_id)
+    if cache is not None:
+        cache.set(context)
+    return context
+
+
+def desktop_control_command(text: str) -> str | None:
+    """只认短句式急停/恢复口令,不抢“点停止”按钮或“继续写文章”等普通句子。"""
+    clean = _normalize_text(text).strip("。！!，,；;~～ ")
+    if not clean or len(clean) > 24:
+        return None
+    stripped = _strip_polite_prefixes(clean).strip("。！!，,；;~～ ")
+    folded = stripped.casefold()
+    if folded in _STOP_CONTROL_PHRASES:
+        return "stop"
+    if folded in _RESUME_CONTROL_PHRASES:
+        return "resume"
+    return None
+
+
+def desktop_watch_command(text: str) -> str | None:
+    """只认明确的持续看屏/停止看屏短句,不抢“帮我看看屏幕”等一次性问屏。"""
+    clean = _normalize_text(text).strip("。！!，,；;~～ ")
+    if not clean or len(clean) > 24:
+        return None
+    stripped = _strip_polite_prefixes(clean).strip("。！!，,；;~～ ")
+    folded = stripped.casefold()
+    if folded in _WATCH_START_PHRASES:
+        return "start"
+    if folded in _WATCH_STOP_PHRASES:
+        return "stop"
+    return None
+
+
+def desktop_screen_view_command(text: str) -> str | None:
+    """只认“看看所有屏幕/同时看两块屏”这类明确多屏查看口令,单屏问句仍走原流程。"""
+    clean = _normalize_text(text)
+    if not clean or len(clean) > MAX_GOAL_CHARS:
+        return None
+    compact = clean.replace(" ", "").rstrip("。！!，,；;~～?？")
+    stripped = _strip_polite_prefixes(compact).rstrip("。！!，,；;~～?？")
+    if not stripped:
+        return None
+    if any(verb in stripped for verb in _DESKTOP_VERBS):
+        return None
+    if any(hint in stripped for hint in _MULTI_SCREEN_RECALL_HINTS) and not any(
+        hint in stripped for hint in _MULTI_SCREEN_REFRESH_HINTS
+    ):
+        return None
+    if not any(noun in stripped for noun in _MULTI_SCREEN_NOUNS):
+        return None
+    if not _MULTI_SCREEN_SCOPE_RE.search(stripped):
+        return None
+    if not (
+        any(hint in stripped for hint in _MULTI_SCREEN_VIEW_HINTS)
+        or _MULTI_SCREEN_IMPERATIVE_RE.search(stripped)
+    ):
+        return None
+    return "all"
+
+
+def _screen_view_number(entry: dict[str, Any], order: int) -> int:
+    raw = entry.get("displayIndex")
+    if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 0:
+        return raw + 1
+    return order
+
+
+def _decode_screen_data_url(data_url: str) -> Any | None:
+    """把 data:image/...;base64 解成 PIL 图片;格式不对/数据坏了返回 None 走逐屏回落。"""
+    if not isinstance(data_url, str) or not data_url.startswith("data:image/"):
+        return None
+    head, sep, payload = data_url.partition(";base64,")
+    if not sep or not payload:
+        return None
+    try:
+        raw = base64.b64decode(payload, validate=True)
+    except Exception:  # noqa: BLE001 - 假图/截断数据一律回落
+        return None
+    if not raw or len(raw) > _SCREEN_MOSAIC_MAX_INPUT_BYTES:
+        return None
+    try:
+        from PIL import Image
+
+        image = Image.open(io.BytesIO(raw))
+        image.load()
+        return image.convert("RGB")
+    except Exception:  # noqa: BLE001 - 非图片字节一律回落
+        return None
+
+
+def build_screen_mosaic(labelled_images: list[tuple[str, str]]) -> str | None:
+    """把多块屏幕截图按编号从左到右、从上到下拼成一张图(返回 PNG data URL)。
+
+    复用 Pillow 做纯 CPU 缩放与拼接,不依赖本机显示器布局;任意一张解不出来就返回
+    None,由调用方回落到原有的逐屏分析,避免因为拼图失败把整轮看屏拖死。
+    """
+    if len(labelled_images) < 2:
+        return None
+    decoded: list[tuple[str, Any]] = []
+    for label, data_url in labelled_images:
+        image = _decode_screen_data_url(data_url)
+        if image is None:
+            return None
+        decoded.append((str(label), image))
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+
+        cols = 2
+        rows = (len(decoded) + cols - 1) // cols
+        cell_w = max(1, (_SCREEN_MOSAIC_MAX_WIDTH - _SCREEN_MOSAIC_GAP * (cols + 1)) // cols)
+        cell_h = max(1, (_SCREEN_MOSAIC_MAX_HEIGHT - _SCREEN_MOSAIC_GAP * (rows + 1)) // rows)
+        resized: list[tuple[str, Any]] = []
+        for label, image in decoded:
+            scale = min(cell_w / image.width, cell_h / image.height, 1.0)
+            width = max(1, int(image.width * scale))
+            height = max(1, int(image.height * scale))
+            resized.append((label, image.resize((width, height), Image.Resampling.LANCZOS)))
+        grid_w = cols * cell_w + _SCREEN_MOSAIC_GAP * (cols + 1)
+        grid_h = rows * cell_h + _SCREEN_MOSAIC_GAP * (rows + 1)
+        canvas = Image.new("RGB", (grid_w, grid_h), _SCREEN_MOSAIC_BG)
+        draw = ImageDraw.Draw(canvas)
+        try:
+            font = ImageFont.truetype("C:/Windows/Fonts/msyhbd.ttc", 28)
+        except Exception:  # noqa: BLE001 - 非 Windows/缺字体时用内置字体
+            font = ImageFont.load_default()
+        for index, (label, image) in enumerate(resized):
+            row, col = divmod(index, cols)
+            x = _SCREEN_MOSAIC_GAP + col * (cell_w + _SCREEN_MOSAIC_GAP)
+            y = _SCREEN_MOSAIC_GAP + row * (cell_h + _SCREEN_MOSAIC_GAP)
+            off_x = x + max(0, (cell_w - image.width) // 2)
+            off_y = y + max(0, (cell_h - image.height) // 2)
+            canvas.paste(image, (off_x, off_y))
+            badge_x = off_x + 10
+            badge_y = off_y + 8
+            text_w = max(30, 14 * len(label) + 16)
+            draw.rounded_rectangle(
+                (badge_x, badge_y, badge_x + text_w, badge_y + 38),
+                radius=8,
+                fill=(0, 0, 0),
+            )
+            draw.text((badge_x + 8, badge_y + 2), label, fill=_SCREEN_MOSAIC_FG, font=font)
+        buf = io.BytesIO()
+        canvas.save(buf, format="PNG", optimize=True)
+        encoded = base64.b64encode(buf.getvalue()).decode("ascii")
+        return f"data:image/png;base64,{encoded}"
+    except Exception:  # noqa: BLE001 - 拼图失败一律回落逐屏
+        return None
+
+
+LIVE_SCREEN_MAX_DISPLAYS = 4
+# 同一块屏最多允许两帧在途看图(有界并发多帧):新帧不再干等上一帧,慢看图时吞吐翻倍,但仍合并更新帧并保证摘要单调向新帧前进。
+LIVE_SCREEN_MAX_ANALYSIS_PER_DISPLAY = 2
+
+
+class LiveScreenFrameContext:
+    """会话内连续看屏帧的接收槽:按显示器保留最新一帧,后台轮询做视觉摘要,下一轮语音当上下文。
+
+    帧由桌面端变化帧门控后才上送,这里再限长/校验图片头,避免异常客户端灌爆内存;
+    每块屏只保留最新一帧和最近一次摘要(最多前 4 块屏),不落盘、不进日志,连接结束即释放。
+    """
+
+    def __init__(self, user_id: str) -> None:
+        self._user_id = user_id
+        self._latest_images: dict[int, str] = {}
+        self._summaries: dict[int, str] = {}
+        self._summary_generations: dict[int, int] = {}
+        self._generations: dict[int, int] = {}
+        self._epoch = 0
+        self._failures: dict[int, int] = {}
+        self._retry_at: dict[int, float] = {}
+        self._pending: set[int] = set()
+        self._wake = asyncio.Event()
+        self._last_display: int | None = None
+        self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
+        self._task: asyncio.Task[Any] | None = None
+        self._inflight: dict[int, set[asyncio.Task[Any]]] = {}
+        self._closed = False
+        self._foreground_blocked = False
+        self._accepted = 0
+        self._analyzed = 0
+        self._summary_revision = 0
+
+    @staticmethod
+    def valid_image(value: Any) -> bool:
+        if not isinstance(value, str):
+            return False
+        if len(value) > _SCREEN_FRAME_MAX_CHARS:
+            return False
+        return value.startswith("data:image/png;base64,") or value.startswith(
+            "data:image/jpeg;base64,"
+        )
+
+    @staticmethod
+    def normalize_display_index(value: Any) -> int:
+        if (
+            isinstance(value, int)
+            and not isinstance(value, bool)
+            and 0 <= value < LIVE_SCREEN_MAX_DISPLAYS
+        ):
+            return value
+        return 0
+
+    @staticmethod
+    def normalize_display_count(value: Any) -> int | None:
+        if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+            return min(value, LIVE_SCREEN_MAX_DISPLAYS)
+        return None
+
+    def _apply_display_limit(self, limit: int) -> None:
+        """按桌面壳回执的当前显示器总数裁掉已拔掉/已移出布局的旧屏摘要与待分析帧。"""
+        if limit < self._display_limit:
+            for bucket in (
+                self._latest_images,
+                self._summaries,
+                self._summary_generations,
+                self._generations,
+                self._failures,
+                self._retry_at,
+            ):
+                for stale in [index for index in bucket if index >= limit]:
+                    bucket.pop(stale, None)
+            self._summary_revision += 1
+            self._pending = {index for index in self._pending if index < limit}
+            for stale in [index for index in self._inflight if index >= limit]:
+                for task in self._inflight.pop(stale):
+                    if not task.done():
+                        task.cancel()
+            self._wake.set()
+        self._display_limit = limit
+
+    async def submit(
+        self, image: Any, display_index: Any = None, display_count: Any = None
+    ) -> bool:
+        if self._closed or not self.valid_image(image):
+            return False
+        if self._foreground_blocked:
+            # 隐私屏蔽/前台读不到窗口期间晚到的旧帧:静默丢弃,恢复可读前绝不重新生成摘要。
+            return True
+        limit = self.normalize_display_count(display_count)
+        if limit is not None:
+            self._apply_display_limit(limit)
+        index = self.normalize_display_index(display_index)
+        if index >= self._display_limit:
+            # 旧布局的屏帧晚到:静默丢弃,别把已经裁掉的旧屏摘要又写回来。
+            return True
+        self._latest_images[index] = str(image)
+        self._generations[index] = self._generations.get(index, 0) + 1
+        # 新帧是全新的画面证据:重置该屏失败计数与待重试时间,按首轮重新分析。
+        self._failures.pop(index, None)
+        self._retry_at.pop(index, None)
+        self._pending.add(index)
+        self._wake.set()
+        self._accepted += 1
+        if self._task is None or self._task.done():
+            self._task = asyncio.create_task(self._analyze())
+        return True
+
+    def _has_capacity(self, index: int) -> bool:
+        return (
+            len(self._inflight.get(index, ()))
+            < LIVE_SCREEN_MAX_ANALYSIS_PER_DISPLAY
+        )
+
+    def _next_pending_display(self, now: float) -> int | None:
+        ready = {
+            index
+            for index in self._pending
+            if self._has_capacity(index)
+        }
+        ready.update(
+            index
+            for index, ready_at in self._retry_at.items()
+            if ready_at <= now and self._has_capacity(index)
+        )
+        return min(ready) if ready else None
+
+    def _on_analyze_done(
+        self, index: int, task: asyncio.Task[Any], done: asyncio.Task[Any]
+    ) -> None:
+        """单屏看图任务结束(成功/失败/被取消)时摘掉在途标记并唤醒调度循环。"""
+        tasks = self._inflight.get(index)
+        if tasks is not None and task in tasks:
+            tasks.discard(task)
+            if not tasks:
+                self._inflight.pop(index, None)
+        try:
+            done.exception()
+        except (asyncio.CancelledError, Exception):
+            pass
+        self._wake.set()
+
+    async def _analyze(self) -> None:
+        """按屏并发看图调度:同一块屏同时只跑一帧(新帧合并到下一轮),不同屏互不阻塞。"""
+        from . import mcp_server
+
+        vision_tool = getattr(mcp_server, "_tool_vision_analyze", None)
+        if not callable(vision_tool):
+            return
+        while not self._closed:
+            now = time.monotonic()
+            index = self._next_pending_display(now)
+            if index is None:
+                if not self._pending and not self._retry_at and not self._inflight:
+                    return
+                wait_s: float | None = None
+                if self._retry_at:
+                    wait_s = max(0.0, min(self._retry_at.values()) - now)
+                self._wake.clear()
+                try:
+                    if wait_s is None:
+                        await self._wake.wait()
+                    else:
+                        await asyncio.wait_for(self._wake.wait(), timeout=wait_s)
+                except asyncio.TimeoutError:
+                    pass
+                continue
+            self._pending.discard(index)
+            self._retry_at.pop(index, None)
+            if index >= self._display_limit:
+                continue
+            current = self._latest_images.get(index, "")
+            if not current:
+                continue
+            epoch = self._epoch
+            generation = self._generations.get(index, 0)
+            task = asyncio.create_task(
+                self._analyze_one(vision_tool, index, current, generation, epoch)
+            )
+            self._inflight.setdefault(index, set()).add(task)
+            task.add_done_callback(
+                lambda done, display=index, expected=task: self._on_analyze_done(
+                    display, expected, done
+                )
+            )
+
+    async def _analyze_one(
+        self,
+        vision_tool: Any,
+        index: int,
+        current: str,
+        generation: int,
+        epoch: int,
+    ) -> None:
+        from .agent_security_prefs import security_principal_scope
+
+        if self._closed:
+            return
+        try:
+            with security_principal_scope(self._user_id):
+                vision = await asyncio.wait_for(
+                    vision_tool(
+                        {"image_url": current, "task": _SCREEN_FRAME_VISION_TASK}
+                    ),
+                    timeout=SCREEN_VIEW_VISION_TIMEOUT_S,
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 后台看图失败不打断语音主链路
+            logger.info("[voice-desktop] 连续看屏帧分析失败: %s", exc)
+            vision = None
+        if self._closed or index >= self._display_limit:
+            return
+        if self._epoch != epoch:
+            # 看图期间发生过隐私屏蔽/停止看屏清空:旧画面结果直接作废,绝不写回。
+            return
+        self._last_display = index
+        summary = ""
+        if isinstance(vision, dict) and vision.get("ok"):
+            summary = _clip(
+                vision.get("analysis"), _SCREEN_FRAME_SUMMARY_MAX_CHARS
+            ).rstrip("。！？!?；;，, ")
+        if self._generations.get(index, 0) != generation:
+            # 看图期间又来了更新帧:旧帧结果只有比当前已发布摘要更新、且更新帧仍在排队/在途时才先补位,
+# 避免画面持续变化时摘要永远空白;更新帧已失败清旧后旧帧不得把过期画面又写回。
+            newer_active = index in self._pending or any(
+                other is not asyncio.current_task() and not other.done()
+                for other in self._inflight.get(index, ())
+            )
+            if (
+                summary
+                and newer_active
+                and generation > self._summary_generations.get(index, -1)
+            ):
+                self._summaries[index] = summary
+                self._summary_generations[index] = generation
+                self._summary_revision += 1
+                self._analyzed += 1
+            return
+        if summary:
+            self._summaries[index] = summary
+            self._summary_generations[index] = generation
+            self._summary_revision += 1
+            self._analyzed += 1
+            self._failures.pop(index, None)
+            self._retry_at.pop(index, None)
+            return
+        # 最新一帧没看清/返回空摘要:清掉这块屏的旧摘要,避免下一轮把旧画面当当前画面。
+        if self._summaries.pop(index, None) is not None:
+            self._summary_revision += 1
+        self._summary_generations.pop(index, None)
+        attempts = self._failures.get(index, 0) + 1
+        self._failures[index] = attempts
+        if attempts <= len(LIVE_SCREEN_RETRY_DELAYS_S):
+            # 静态屏不会再来变化帧:保留这张最新图,按退避间隔自动重试,避免一次抖动永久失明。
+            delay = max(0.0, float(LIVE_SCREEN_RETRY_DELAYS_S[attempts - 1]))
+            self._retry_at[index] = time.monotonic() + delay
+            self._wake.set()
+
+    def export_continuity(self) -> tuple[dict[int, str], int]:
+        """导出当前可续接的文字摘要与显示器上限;不导出任何画面 base64。"""
+        if self._closed or self._foreground_blocked:
+            return {}, self._display_limit
+        return (
+            {
+                index: text
+                for index, text in self._summaries.items()
+                if index < self._display_limit and isinstance(text, str) and text
+            },
+            self._display_limit,
+        )
+
+    def restore_continuity(
+        self, summaries: dict[int, str], display_limit: int
+    ) -> int:
+        """把同一续接令牌带来的文字摘要灌入新连接;隐私屏蔽/已关闭时拒绝恢复。"""
+        if self._closed or self._foreground_blocked:
+            return 0
+        limit = self.normalize_display_count(display_limit)
+        if limit is not None:
+            self._apply_display_limit(limit)
+        restored = 0
+        for index, text in summaries.items():
+            if (
+                not isinstance(index, int)
+                or isinstance(index, bool)
+                or index < 0
+                or index >= self._display_limit
+                or not isinstance(text, str)
+            ):
+                continue
+            clean = _clip(text, _SCREEN_FRAME_SUMMARY_MAX_CHARS).rstrip(
+                "。！？!?；;，, "
+            )
+            if not clean:
+                continue
+            self._summaries[index] = clean
+            self._summary_generations[index] = self._generations.get(index, 0)
+            restored += 1
+        if restored:
+            self._summary_revision += 1
+        return restored
+
+    def clear(self) -> None:
+        """清空所有屏幕画面与摘要(前台进入隐私屏蔽/读不到当前窗口时),并让在途旧帧结果失效。"""
+        self._epoch += 1
+        for index in list(self._generations):
+            self._generations[index] = self._generations.get(index, 0) + 1
+        self._latest_images.clear()
+        self._summaries.clear()
+        self._summary_generations.clear()
+        self._failures.clear()
+        self._retry_at.clear()
+        self._pending.clear()
+        for task in [
+            item for tasks in self._inflight.values() for item in tasks
+        ]:
+            if not task.done():
+                task.cancel()
+        self._inflight.clear()
+        self._last_display = None
+        self._summary_revision += 1
+        self._wake.set()
+
+    def set_foreground_available(self, available: bool) -> None:
+        """前台窗口可读性门控:不可读(隐私屏蔽/读取失败)时清空并拒绝晚到帧,恢复后放行。"""
+        if available:
+            self._foreground_blocked = False
+            return
+        self._foreground_blocked = True
+        self.clear()
+
+    def summary(self) -> str:
+        if not self._summaries:
+            return ""
+        if list(self._summaries) == [0]:
+            return self._summaries[0]
+        parts = [
+            f"第{index + 1}块屏：{self._summaries[index]}"
+            for index in sorted(self._summaries)
+            if self._summaries[index]
+        ]
+        return "；".join(parts)
+
+    def summary_snapshot(self) -> tuple[int, str]:
+        """返回摘要版本号与当前文字摘要;版本变化代表有新画面摘要可供后台动作调度判断。"""
+        return self._summary_revision, self.summary()
+
+    @property
+    def stats(self) -> tuple[int, int]:
+        return self._accepted, self._analyzed
+
+    async def close(self) -> None:
+        self._closed = True
+        if self._task is not None and not self._task.done():
+            self._task.cancel()
+            try:
+                await self._task
+            except (asyncio.CancelledError, Exception):
+                pass
+        self._task = None
+        inflight = [
+            item for tasks in self._inflight.values() for item in tasks
+        ]
+        for task in inflight:
+            if not task.done():
+                task.cancel()
+        if inflight:
+            await asyncio.gather(*inflight, return_exceptions=True)
+        self._inflight.clear()
+        self._epoch += 1
+        self._latest_images.clear()
+        self._summaries.clear()
+        self._summary_generations.clear()
+        self._generations.clear()
+        self._failures.clear()
+        self._retry_at.clear()
+        self._pending.clear()
+        self._last_display = None
+        self._display_limit = LIVE_SCREEN_MAX_DISPLAYS
+        self._foreground_blocked = False
+
+
+class LiveScreenContinuityStore:
+    """跨重连看屏摘要的短时有界内存暂存:只存文字摘要,不存图片/不落盘/不进日志。
+
+    键为 (user_id, continuity_id),其中 continuity_id 是客户端为同一场看屏会话生成的
+    随机令牌;取出即消费(一次性交接给新连接),过期/容量挤出/显式关闭/隐私屏蔽立即释放。
+    每个令牌同一时刻只认一个当前连接(session_id)为所有者:新连接重新 claim 后,旧连接
+    迟到的暂存/恢复/清理全部无效,避免僵尸连接覆盖或清掉新连接的续接摘要;owner_of
+    供语音流在新连接接管时通知旧连接停表并拒收其画面帧。
+    """
+
+    def __init__(
+        self,
+        ttl_s: float = SCREEN_CONTINUITY_TTL_S,
+        max_entries: int = SCREEN_CONTINUITY_MAX_ENTRIES,
+        clock: Callable[[], float] | None = None,
+    ) -> None:
+        self._ttl_s = max(1.0, float(ttl_s))
+        self._max_entries = max(1, int(max_entries))
+        self._clock = clock or time.monotonic
+        self._entries: OrderedDict[
+            tuple[str, str], tuple[float, dict[int, str], int]
+        ] = OrderedDict()
+        self._max_owners = max(4, self._max_entries * 4)
+        self._owners: OrderedDict[tuple[str, str], str] = OrderedDict()
+
+    def __len__(self) -> int:
+        return len(self._entries)
+
+    def _prune(self, now: float) -> None:
+        expired = [
+            key
+            for key, (remembered_at, _summaries, _limit) in self._entries.items()
+            if now - remembered_at >= self._ttl_s
+        ]
+        for key in expired:
+            self._entries.pop(key, None)
+        while len(self._entries) > self._max_entries:
+            self._entries.popitem(last=False)
+
+    def claim(self, user_id: str, continuity_id: str, owner_id: str) -> bool:
+        """把令牌的当前所有权交给指定连接;新连接覆盖旧连接,同连接重复认领不改变归属。"""
+        uid = str(user_id or "")
+        cid = normalize_screen_continuity_id(continuity_id)
+        owner = str(owner_id or "").strip()
+        if not uid or not cid or not owner:
+            return False
+        key = (uid, cid)
+        self._owners.pop(key, None)
+        self._owners[key] = owner
+        while len(self._owners) > self._max_owners:
+            self._owners.popitem(last=False)
+        return True
+
+    def owner_of(self, user_id: str, continuity_id: str) -> str:
+        """返回令牌当前所有者连接 ID;未认领或参数无效时返回空串。"""
+        uid = str(user_id or "")
+        cid = normalize_screen_continuity_id(continuity_id)
+        if not uid or not cid:
+            return ""
+        return self._owners.get((uid, cid), "")
+
+    def remember(
+        self,
+        user_id: str,
+        continuity_id: str,
+        summaries: dict[int, str] | None,
+        display_limit: int,
+        owner_id: str = "",
+    ) -> bool:
+        uid = str(user_id or "")
+        cid = normalize_screen_continuity_id(continuity_id)
+        if not uid or not cid:
+            return False
+        key = (uid, cid)
+        owner = str(owner_id or "").strip()
+        if owner:
+            if self._owners.get(key) != owner:
+                return False
+            # 暂存成功或空摘要都终结本连接的持有;旧连接随后再写/清都会被拒。
+            self._owners.pop(key, None)
+        clean: dict[int, str] = {}
+        for index, text in (summaries or {}).items():
+            if (
+                not isinstance(index, int)
+                or isinstance(index, bool)
+                or index < 0
+                or index >= LIVE_SCREEN_MAX_DISPLAYS
+                or not isinstance(text, str)
+            ):
+                continue
+            clipped = _clip(text, _SCREEN_FRAME_SUMMARY_MAX_CHARS).rstrip(
+                "。！？!?；;，, "
+            )
+            if clipped:
+                clean[index] = clipped
+        if not clean:
+            self._entries.pop(key, None)
+            return False
+        limit = (
+            LiveScreenFrameContext.normalize_display_count(display_limit)
+            or LIVE_SCREEN_MAX_DISPLAYS
+        )
+        now = self._clock()
+        self._entries.pop(key, None)
+        self._entries[key] = (now, clean, limit)
+        self._prune(now)
+        return True
+
+    def restore(
+        self, user_id: str, continuity_id: str, owner_id: str = ""
+    ) -> tuple[dict[int, str], int] | None:
+        uid = str(user_id or "")
+        cid = normalize_screen_continuity_id(continuity_id)
+        if not uid or not cid:
+            return None
+        key = (uid, cid)
+        owner = str(owner_id or "").strip()
+        if owner and self._owners.get(key) != owner:
+            return None
+        now = self._clock()
+        self._prune(now)
+        entry = self._entries.pop(key, None)
+        if entry is None:
+            return None
+        _remembered_at, summaries, limit = entry
+        return dict(summaries), limit
+
+    def forget(
+        self, user_id: str, continuity_id: str = "", owner_id: str = ""
+    ) -> None:
+        uid = str(user_id or "")
+        if not uid:
+            return
+        cid = normalize_screen_continuity_id(continuity_id)
+        owner = str(owner_id or "").strip()
+        if cid:
+            key = (uid, cid)
+            if owner:
+                if self._owners.get(key) != owner:
+                    return
+                self._owners.pop(key, None)
+                self._entries.pop(key, None)
+                return
+            self._entries.pop(key, None)
+            self._owners.pop(key, None)
+            return
+        if owner:
+            for key in [
+                item for item, holder in self._owners.items()
+                if item[0] == uid and holder == owner
+            ]:
+                self._owners.pop(key, None)
+            return
+        for key in [item for item in self._entries if item[0] == uid]:
+            self._entries.pop(key, None)
+        for key in [item for item in self._owners if item[0] == uid]:
+            self._owners.pop(key, None)
+
+    def clear(self) -> None:
+        self._entries.clear()
+        self._owners.clear()
+
+
+_LIVE_SCREEN_CONTINUITY = LiveScreenContinuityStore()
+
+
+def live_screen_continuity_owner_id(user_id: str, continuity_id: str) -> str:
+    """查询续接令牌当前所有者连接 ID;仅用于同进程看屏连接接管判定。"""
+    cid = normalize_screen_continuity_id(continuity_id)
+    if not cid:
+        return ""
+    return _LIVE_SCREEN_CONTINUITY.owner_of(user_id, cid)
+
+
+def claim_live_screen_continuity_owner(
+    user_id: str, continuity_id: str, owner_id: str
+) -> bool:
+    """绑定令牌当前连接所有者;新连接 claim 后旧连接不再能写/清该令牌。"""
+    cid = normalize_screen_continuity_id(continuity_id)
+    if not cid:
+        return False
+    return _LIVE_SCREEN_CONTINUITY.claim(user_id, cid, owner_id)
+
+
+def remember_live_screen_continuity(
+    user_id: str,
+    continuity_id: str,
+    live_screen: LiveScreenFrameContext,
+    owner_id: str = "",
+) -> bool:
+    """异常断线前暂存文字摘要;没有合法续接令牌或没有摘要时不保存。"""
+    cid = normalize_screen_continuity_id(continuity_id)
+    if not cid:
+        return False
+    summaries, limit = live_screen.export_continuity()
+    return _LIVE_SCREEN_CONTINUITY.remember(
+        user_id, cid, summaries, limit, owner_id=owner_id
+    )
+
+
+def restore_live_screen_continuity(
+    user_id: str,
+    continuity_id: str,
+    live_screen: LiveScreenFrameContext,
+    owner_id: str = "",
+) -> int:
+    """新连接显式 watch_start 且令牌匹配时恢复文字摘要(一次性消费)。"""
+    cid = normalize_screen_continuity_id(continuity_id)
+    if not cid:
+        return 0
+    entry = _LIVE_SCREEN_CONTINUITY.restore(user_id, cid, owner_id=owner_id)
+    if entry is None:
+        return 0
+    summaries, limit = entry
+    return live_screen.restore_continuity(summaries, limit)
+
+
+def forget_live_screen_continuity(
+    user_id: str, continuity_id: str, owner_id: str = ""
+) -> None:
+    """显式停止看屏/隐私屏蔽/正常关闭时清掉本令牌暂存;空令牌不误删其他会话。"""
+    cid = normalize_screen_continuity_id(continuity_id)
+    if not cid:
+        return
+    _LIVE_SCREEN_CONTINUITY.forget(user_id, cid, owner_id=owner_id)
+
+
+
+
+# ===== 第八十批:后台主动动作调度(默认关闭,只有用户显式手动开启才工作) =====
+def normalize_background_action_goal(raw: Any) -> str:
+    """规整后台守候目标(唤醒指令):去控制字符、压缩空白、截断 200 字。"""
+    if not isinstance(raw, str):
+        return ""
+    cleaned = "".join(ch if ch.isprintable() else " " for ch in raw)
+    return " ".join(cleaned.split())[:BACKGROUND_ACTION_GOAL_MAX_CHARS].strip()
+
+
+async def _background_plan_step(
+    goal: str,
+    observation: str,
+    history: list[dict[str, Any]],
+    *,
+    user_id: str = "",
+) -> dict[str, Any]:
+    from .desktop_fast_plan import plan_background_step
+
+    # 后台守候任务在独立异步上下文里运行，拿不到语音主回合临时设置的档位上下文；
+    # 这里按用户现读总管快档模型，保证用户给快档指定的模型在守候动作里同样生效。
+    model: str | None = None
+    if user_id:
+        try:
+            from .master_model_tier import resolve_master_model
+            from .master_persona_prefs import get_master_persona
+
+            persona = await get_master_persona(user_id)
+            model = resolve_master_model("fast", tier_models=persona.tier_models())
+        except Exception:  # noqa: BLE001 - 偏好读取失败时回落到默认快档模型
+            model = None
+    return await plan_background_step(goal, observation, history=history, model=model)
+
+
+async def _background_execute_action(
+    user_id: str, action: str, args: dict[str, Any]
+) -> dict[str, Any]:
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    with security_principal_scope(user_id):
+        result = await asyncio.wait_for(
+            mcp_server._tool_desktop_act({"action": action, **args}),
+            timeout=BACKGROUND_ACTION_TIMEOUT_S,
+        )
+    if isinstance(result, dict):
+        return result
+    return {"ok": False, "error": "桌面动作没有返回结果", "errorCode": "EXECUTION_FAILED"}
+
+
+class BackgroundActionScheduler:
+    """后台看屏守候调度器:默认关闭;只有显式开启且给了条件才在屏幕摘要变化时判断下一步。
+
+    安全边界:一次只执行一个白名单安全动作;两次动作至少间隔冷却时间;连续失败/急停/
+    隐私屏蔽/条件完成即停;触发条件和动作全部复用现有 `desktop_act` 与快档模型。
+    """
+
+    def __init__(
+        self,
+        user_id: str,
+        live_screen: LiveScreenFrameContext,
+        *,
+        is_active: Callable[[], bool] | None = None,
+        notify: Callable[[dict[str, Any]], Awaitable[None] | None] | None = None,
+        plan_step: Callable[[str, str, list[dict[str, Any]]], Awaitable[dict[str, Any]]] | None = None,
+        act: Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]] | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        cooldown_s: float = BACKGROUND_ACTION_COOLDOWN_S,
+        poll_s: float = BACKGROUND_ACTION_POLL_S,
+    ) -> None:
+        self._user_id = user_id
+        self._live_screen = live_screen
+        self._is_active = is_active or (lambda: True)
+        self._notify = notify
+        self._plan_step = plan_step or (
+            lambda goal, observation, history: _background_plan_step(
+                goal, observation, history, user_id=self._user_id
+            )
+        )
+        self._act = act or (
+            lambda action, args: _background_execute_action(self._user_id, action, args)
+        )
+        self._clock = clock
+        self._cooldown_s = max(0.0, float(cooldown_s))
+        self._poll_s = max(0.05, float(poll_s))
+        self._enabled = False
+        self._goal = ""
+        self._task: asyncio.Task[Any] | None = None
+        self._history: list[dict[str, Any]] = []
+        self._last_revision = -1
+        self._last_acted_at = 0.0
+        self._error_count = 0
+        self._config_seq = 0
+        self._closed = False
+
+    @property
+    def enabled(self) -> bool:
+        return self._enabled and bool(self._goal)
+
+    async def configure(self, enabled: bool, goal: Any) -> None:
+        clean = normalize_background_action_goal(goal)
+        if not enabled or not clean:
+            await self.stop()
+            return
+        if self._enabled and self._goal == clean and self._task is not None and not self._task.done():
+            return
+        if self._goal != clean:
+            self._history.clear()
+            self._last_revision = -1
+            self._last_acted_at = 0.0
+        # 第九十一批:每次实际重配/重臂递增代次;在途规划或执行返回后发现代次变了,
+        # 必须作废旧条件的决策,不能把旧条件算出的动作落到新条件或新授权上。
+        self._config_seq += 1
+        self._goal = clean
+        self._enabled = True
+        self._error_count = 0
+        if self._closed:
+            return
+        if self._task is None or self._task.done():
+            self._task = asyncio.create_task(self._run())
+        await self._emit(
+            {"enabled": True, "state": "armed", "message": "后台主动动作已开启，等待画面满足条件"}
+        )
+
+    async def stop(self) -> None:
+        # 已进入 done/paused/failed 终态时调度器已外显关闭,不能因守候任务尚未退出再补发一次 off。
+        was_active = self._enabled or bool(self._goal)
+        self._config_seq += 1
+        self._enabled = False
+        self._goal = ""
+        self._history.clear()
+        self._last_revision = -1
+        self._last_acted_at = 0.0
+        self._error_count = 0
+        task = self._task
+        self._task = None
+        if task is not None and not task.done():
+            task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
+        if was_active:
+            await self._emit({"enabled": False, "state": "off", "message": "后台主动动作已关闭"})
+
+    async def close(self) -> None:
+        self._closed = True
+        await self.stop()
+
+    async def _emit(self, payload: dict[str, Any]) -> None:
+        if not callable(self._notify):
+            return
+        try:
+            outcome = self._notify(dict(payload))
+            if inspect.isawaitable(outcome):
+                await outcome
+        except Exception as exc:  # noqa: BLE001 - 状态外显失败不能打断看屏
+            logger.info("[voice-desktop] 后台主动动作状态外显失败: %s", exc)
+
+    async def _run(self) -> None:
+        try:
+            while not self._closed and self._enabled:
+                await asyncio.sleep(self._poll_s)
+                if self._closed or not self._enabled:
+                    return
+                await self.run_once()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 守候任务自身异常只记录并暂停,不拖垮语音会话
+            logger.info("[voice-desktop] 后台主动动作守候循环异常: %s", exc)
+            self._enabled = False
+            self._goal = ""
+            await self._emit(
+                {
+                    "enabled": False,
+                    "state": "paused",
+                    "message": "后台主动动作遇到异常，已自动暂停",
+                }
+            )
+
+    async def run_once(self, *, honor_cooldown: bool = True) -> dict[str, Any]:
+        """处理一次最新摘要变化;测试可直接调用,无需等待轮询定时器。"""
+        if not self.enabled:
+            return {"state": "off"}
+        config_seq = self._config_seq
+        if not self._is_active():
+            return {"state": "paused"}
+        revision, summary = self._live_screen.summary_snapshot()
+        if not isinstance(summary, str) or not summary.strip():
+            return {"state": "empty"}
+        if revision == self._last_revision:
+            return {"state": "unchanged"}
+        if len(self._history) >= BACKGROUND_ACTION_MAX_STEPS:
+            self._enabled = False
+            # 第八十七批:终态清空目标,避免用户用同一条件重新授权时沿用旧 8 步历史直接再次判满。
+            self._goal = ""
+            await self._emit(
+                {
+                    "enabled": False,
+                    "state": "done",
+                    "message": "本条件已完成上限次数的后台动作，已自动暂停",
+                }
+            )
+            return {"state": "done"}
+        now = self._clock()
+        if honor_cooldown and self._last_acted_at and now - self._last_acted_at < self._cooldown_s:
+            return {"state": "cooldown"}
+        try:
+            decision = await self._plan_step(self._goal, summary, list(self._history))
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 模型/格式失败要给用户明确状态并限次暂停
+            if config_seq != self._config_seq:
+                return {"state": "paused"}
+            self._error_count += 1
+            message = f"后台主动动作判断失败: {str(exc)[:160]}"
+            await self._emit({"enabled": True, "state": "failed", "message": message})
+            if self._error_count >= 2:
+                self._enabled = False
+                self._goal = ""
+                await self._emit(
+                    {
+                        "enabled": False,
+                        "state": "paused",
+                        "message": "后台主动动作连续判断失败，已自动暂停",
+                    }
+                )
+            return {"state": "failed", "message": message}
+        # 第九十批:模型规划已成功返回就应清零连续失败计数,即使决策因画面变化被作废;
+        # 否则“失败 → 成功但画面变化作废 → 失败”会被误判连续失败而提前暂停。
+        self._error_count = 0
+        # 第八十九批:只有规划成功且画面仍是规划时那一帧才消费修订号;规划是异步慢操作,
+        # 期间屏幕可能已变化,旧画面算出的动作/完成结论必须作废,下一拍按最新画面重新规划。
+        latest_revision, _latest_summary = self._live_screen.summary_snapshot()
+        if latest_revision != revision:
+            return {"state": "stale"}
+        # 规划期间条件被改写/重新授权或停止过:旧条件的决策直接作废,且不能覆盖新条件
+        # 刚重置的 _last_revision;新条件下一拍会按当前画面自行规划。
+        if config_seq != self._config_seq:
+            return {"state": "paused"}
+        # 规划期间授权可能被收回、看屏失效或连接被新连接接管(如 superseded),
+        # 规划结果必须作废,绝不能拿过期授权继续执行桌面动作。
+        if not self.enabled or not self._is_active():
+            return {"state": "paused"}
+        self._last_revision = revision
+        if not isinstance(decision, dict) or decision.get("wait") is True:
+            return {"state": "wait"}
+        if decision.get("done") is True:
+            self._enabled = False
+            self._goal = ""
+            await self._emit(
+                {
+                    "enabled": False,
+                    "state": "done",
+                    "message": str(decision.get("reason") or "后台条件已完成，已自动暂停"),
+                }
+            )
+            return {"state": "done"}
+        from .desktop_fast_plan import validate_background_step
+
+        allowed, reason = validate_background_step(decision)
+        if not allowed:
+            self._enabled = False
+            self._goal = ""
+            message = f"后台主动动作被安全白名单拦截: {reason}"
+            await self._emit({"enabled": False, "state": "failed", "message": message})
+            return {"state": "failed", "message": message}
+        action = str(decision.get("action") or "").strip()
+        args = {k: v for k, v in decision.items() if k not in {"action", "wait", "done"}}
+        # 冷却从真正执行动作的时刻起算;规划模型耗时不能抵扣两次动作之间的冷却间隔。
+        self._last_acted_at = self._clock()
+        try:
+            result = await self._act(action, args)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            result = {
+                "ok": False,
+                "error": str(exc)[:160],
+                "errorCode": "EXECUTION_FAILED",
+            }
+        # 动作执行是异步慢操作;期间用户换了条件/重新授权时,旧动作结果不能记账到新条件,
+        # 也不能外显成新条件的 acted/failed 事件。
+        if config_seq != self._config_seq:
+            return {"state": "paused"}
+        ok = bool(isinstance(result, dict) and result.get("ok"))
+        entry: dict[str, Any] = {
+            "index": len(self._history) + 1,
+            "action": action,
+            "ok": ok,
+        }
+        self._history.append(entry)
+        if ok:
+            await self._emit(
+                {
+                    "enabled": True,
+                    "state": "acted",
+                    "action": action,
+                    "message": f"后台主动动作已执行: {action}",
+                }
+            )
+            return {"state": "acted", "action": action}
+        code = str(result.get("errorCode") or "") if isinstance(result, dict) else ""
+        message = str(result.get("error") or "桌面动作执行失败")[:160] if isinstance(result, dict) else "桌面动作执行失败"
+        await self._emit({"enabled": True, "state": "failed", "action": action, "message": message})
+        if code in {"USER_TAKEOVER", "PRIVACY_SHIELDED", "COMPUTER_CONTROL_REQUIRED", "USER_DECLINED"}:
+            self._enabled = False
+            self._goal = ""
+            await self._emit(
+                {
+                    "enabled": False,
+                    "state": "paused",
+                    "action": action,
+                    "message": "本机已接管/停止电脑控制，后台主动动作自动暂停",
+                }
+            )
+        return {"state": "failed", "action": action, "message": message, "errorCode": code}
+
+def _compose_screen_view_reply(
+    entries: list[dict[str, Any]],
+    results: list[dict[str, Any]],
+    *,
+    single_fallback: bool,
+) -> str:
+    total = len(entries)
+    successes = [item for item in results if item.get("ok")]
+    if not successes:
+        codes = {str(item.get("errorCode") or "") for item in results}
+        if "PRIVACY_SHIELDED" in codes:
+            return _FAILURE_REPLIES["PRIVACY_SHIELDED"]
+        if "TARGET_NOT_CONNECTED" in codes:
+            return _FAILURE_REPLIES["TARGET_NOT_CONNECTED"]
+        if "COMPUTER_CONTROL_REQUIRED" in codes:
+            return _FAILURE_REPLIES["COMPUTER_CONTROL_REQUIRED"]
+        if total == 1:
+            code = str(entries[0].get("errorCode") or "")
+            if code in _FAILURE_REPLIES:
+                return _FAILURE_REPLIES[code]
+        return "这次没看清屏幕里的内容，再说一次“看看所有屏幕”，我重试。"
+    if total == 1:
+        summary = str(successes[0].get("summary") or "")
+        if single_fallback:
+            return f"现在只能看到当前这一块屏幕：{summary}。"
+        return f"现在看到 1 块屏：{summary}。"
+    parts: list[str] = []
+    for order, entry in enumerate(entries, start=1):
+        result = results[order - 1]
+        number = _screen_view_number(entry, order)
+        if result.get("ok"):
+            parts.append(f"第{number}块屏：{result.get('summary')}")
+            continue
+        if str(result.get("errorCode") or "") == "PRIVACY_SHIELDED":
+            parts.append(f"第{number}块屏有隐私保护，没看")
+        else:
+            parts.append(f"第{number}块屏没看清")
+    prefix = (
+        f"现在看到 {total} 块屏。"
+        if len(successes) == total
+        else f"一共 {total} 块屏，看清了 {len(successes)} 块。"
+    )
+    return prefix + "；".join(parts) + "。"
+
+
+async def run_desktop_screen_view(user_id: str) -> str | None:
+    """语音里一次看清多块屏并逐块概括;复用 desktop_observe(allDisplays) 与 vision_analyze。"""
+    if not str(user_id or "").strip():
+        return None
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+    from .tool_image_delivery import take_images_with_report
+
+    observe = getattr(mcp_server, "_tool_desktop_observe", None)
+    vision_tool = getattr(mcp_server, "_tool_vision_analyze", None)
+    if not callable(observe) or not callable(vision_tool):
+        return "现在这个环境没法同时看多块屏幕，先只问当前屏幕吧。"
+    try:
+        with security_principal_scope(user_id):
+            result = await asyncio.wait_for(
+                observe(
+                    {
+                        "allDisplays": True,
+                        "includeWindow": False,
+                        "maxWidth": 1280,
+                        "timeout": 4000,
+                    }
+                ),
+                timeout=SCREEN_VIEW_OBSERVE_TIMEOUT_S,
+            )
+    except asyncio.CancelledError:
+        raise
+    except asyncio.TimeoutError:
+        return "看多块屏幕等太久了，这次没看完，再说一次“看看所有屏幕”，我重试。"
+    except Exception as exc:  # noqa: BLE001 - 看屏失败要给用户可重试的人话
+        logger.info("[voice-desktop] 多屏看屏调用失败: %s", exc)
+        return "看多块屏幕出了点问题，这次没看到，再说一次“看看所有屏幕”，我重试。"
+    if not isinstance(result, dict):
+        return "看多块屏幕没拿到画面，再说一次“看看所有屏幕”，我重试。"
+    raw_screens = result.get("screens")
+    if isinstance(raw_screens, list) and raw_screens:
+        entries = [dict(item) for item in raw_screens if isinstance(item, dict)]
+        single_fallback = False
+    else:
+        single_image = result.get("image")
+        entries = [
+            {
+                "displayIndex": result.get("displayIndex")
+                if isinstance(result.get("displayIndex"), int)
+                else 0,
+                "ok": bool(result.get("ok")),
+                "errorCode": result.get("errorCode"),
+                "error": result.get("error"),
+                "image": single_image if isinstance(single_image, dict) else None,
+            }
+        ]
+        single_fallback = True
+    if not entries:
+        return "这次没等到屏幕画面，再说一次“看看所有屏幕”，我重试。"
+
+    taken: dict[str, dict[str, Any]] = {}
+    seen_ids: set[str] = set()
+    for entry in entries:
+        image = entry.get("image")
+        content_id = image.get("content_id") if isinstance(image, dict) else None
+        if not isinstance(content_id, str) or not content_id or content_id in seen_ids:
+            continue
+        seen_ids.add(content_id)
+        items, _missing = take_images_with_report([content_id])
+        if items:
+            taken[content_id] = items[0]
+
+    def resolve_data_url(entry: dict[str, Any]) -> str:
+        if not entry.get("ok"):
+            return ""
+        image = entry.get("image")
+        data_url = ""
+        if isinstance(image, dict):
+            direct = image.get("data_url")
+            if isinstance(direct, str) and direct.startswith("data:"):
+                data_url = direct
+            content_id = image.get("content_id")
+            item = taken.get(content_id) if isinstance(content_id, str) else None
+            if not data_url and isinstance(item, dict):
+                stashed = item.get("data_url")
+                if isinstance(stashed, str) and stashed.startswith("data:"):
+                    data_url = stashed
+        return data_url
+
+    data_urls = [resolve_data_url(entry) for entry in entries]
+
+    async def analyze(entry: dict[str, Any], data_url: str) -> dict[str, Any]:
+        if not entry.get("ok"):
+            return {
+                "ok": False,
+                "errorCode": entry.get("errorCode") or "SCREENSHOT_FAILED",
+            }
+        if not data_url:
+            return {"ok": False, "errorCode": "IMAGE_MISSING"}
+        try:
+            with security_principal_scope(user_id):
+                vision = await asyncio.wait_for(
+                    vision_tool(
+                        {"image_url": data_url, "task": _SCREEN_VIEW_VISION_TASK}
+                    ),
+                    timeout=SCREEN_VIEW_VISION_TIMEOUT_S,
+                )
+        except asyncio.CancelledError:
+            raise
+        except asyncio.TimeoutError:
+            return {"ok": False, "errorCode": "VISION_TIMEOUT"}
+        except Exception as exc:  # noqa: BLE001 - 单块屏失败不拖垮整轮口语回复
+            logger.info("[voice-desktop] 多屏看图调用失败: %s", exc)
+            return {"ok": False, "errorCode": "VISION_FAILED"}
+        if not isinstance(vision, dict) or not vision.get("ok"):
+            code = vision.get("errorCode") if isinstance(vision, dict) else ""
+            return {"ok": False, "errorCode": str(code or "VISION_FAILED")}
+        summary = _clip(vision.get("analysis"), SCREEN_VIEW_SUMMARY_MAX_CHARS)
+        summary = summary.rstrip("。！？!?；;，, ")
+        if not summary:
+            return {"ok": False, "errorCode": "VISION_EMPTY"}
+        return {"ok": True, "summary": summary}
+
+    # 多块屏优先拼成一张带编号的拼图,只调用一次视觉模型,让模型能同时看全所有屏;
+    # 任意一张解不出来、拼图失败或视觉失败时,回落到原有的逐屏分析(行为不变)。
+    if len(entries) >= 2:
+        labelled: list[tuple[str, str]] = []
+        for index, entry in enumerate(entries):
+            if entry.get("ok") and data_urls[index]:
+                labelled.append((str(_screen_view_number(entry, index + 1)), data_urls[index]))
+        if len(labelled) >= 2:
+            mosaic = build_screen_mosaic(labelled)
+            if mosaic:
+                try:
+                    with security_principal_scope(user_id):
+                        mosaic_vision = await asyncio.wait_for(
+                            vision_tool(
+                                {"image_url": mosaic, "task": _SCREEN_MOSAIC_VISION_TASK}
+                            ),
+                            timeout=SCREEN_VIEW_VISION_TIMEOUT_S,
+                        )
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - 拼图失败回落逐屏
+                    logger.info("[voice-desktop] 多屏拼图看图失败,回落逐屏: %s", exc)
+                    mosaic_vision = None
+                if isinstance(mosaic_vision, dict) and mosaic_vision.get("ok"):
+                    mosaic_summary = _clip(
+                        mosaic_vision.get("analysis"), SCREEN_VIEW_SUMMARY_MAX_CHARS * 2
+                    ).rstrip("。！？!?；;，, ")
+                    if mosaic_summary:
+                        if len(labelled) == len(entries):
+                            return (
+                                f"现在看到 {len(entries)} 块屏，拼成一张图一起看的："
+                                f"{mosaic_summary}。"
+                            )
+                        return (
+                            f"一共 {len(entries)} 块屏，看清了 {len(labelled)} 块，"
+                            f"拼成一张图一起看的：{mosaic_summary}。"
+                        )
+
+    results = await asyncio.gather(
+        *(
+            analyze(entry, data_urls[index])
+            for index, entry in enumerate(entries)
+        )
+    )
+    return _compose_screen_view_reply(
+        entries, list(results), single_fallback=single_fallback
+    )
+
+
+async def run_desktop_watch(command: str, *, watcher: ScreenWatcher | None) -> str | None:
+    """语音短口令开启/停止会话级持续看屏;未开启时说“别看了”原样回落普通聊天。"""
+    if command not in ("start", "stop") or watcher is None:
+        return None
+    if command == "start":
+        if watcher.enabled:
+            return "我正盯着屏幕呢；不想让我看就说“别看了”。"
+        first = await watcher.start()
+        if not first:
+            await watcher.stop()
+            return "现在读不到你的屏幕，先不看了；确认桌面端连着、电脑控制开着再跟我说“开始看屏”。"
+        return "好，我盯着屏幕了；不想让我看就说“别看了”。"
+    if not watcher.enabled:
+        return None
+    await watcher.stop()
+    return "好，不看了。"
+
+
+def _extract_detail(step: dict[str, Any]) -> str:
+    payload = step.get("result")
+    inner = payload.get("data") if isinstance(payload, dict) else None
+    for holder in (payload, inner):
+        if not isinstance(holder, dict):
+            continue
+        for key in ("launched", "clicked", "hovered", "activated", "dragged", "window", "name"):
+            value = holder.get(key)
+            if isinstance(value, str) and value.strip():
+                return _clip(value, 24)
+    return ""
+
+
+def _speak_step(step: dict[str, Any]) -> str:
+    action = str(step.get("action") or "").strip()
+    detail = _extract_detail(step)
+    if action == "launch_app":
+        return f"打开了「{detail}」" if detail else "打开了应用"
+    if action == "activate_window":
+        return f"切到了「{detail}」" if detail else "切到了目标窗口"
+    if action == "click_label":
+        return f"点了「{detail}」" if detail else "点了界面按钮"
+    if action == "hover_label":
+        return f"把鼠标移到「{detail}」上" if detail else "把鼠标移到控件上"
+    if action == "keyboard_type":
+        return "输入了文字"
+    if action in ("keyboard_press", "keyboard_hotkey"):
+        return "按了快捷键"
+    if action in ("mouse_drag", "drag_label"):
+        return "拖动了内容"
+    if action == "mouse_move":
+        return "移动了鼠标"
+    if action == "mouse_click":
+        return "点了一下鼠标"
+    if action == "mouse_scroll":
+        return "滚动了一下"
+    if action == "screenshot_screen":
+        return "截了屏"
+    if action == "move_window":
+        return "调整了窗口位置"
+    if action == "close_window":
+        return "关掉了当前窗口"
+    if action == "minimize_window":
+        return "最小化了当前窗口"
+    if action == "maximize_window":
+        return "最大化了当前窗口"
+    if action == "restore_window":
+        return "还原了窗口"
+    if action == "show_desktop":
+        return "显示了桌面"
+    if action == "overlay_annotate":
+        return "做了屏幕标注"
+    if action == "overlay_clear":
+        return "清掉了屏幕标注"
+    if action == "clipboard_set":
+        return "写好了剪贴板"
+    if action == "clipboard_get":
+        return "读了剪贴板"
+    return "做了一步操作"
+
+
+def speak_desktop_result(result: dict[str, Any]) -> str:
+    """把执行成功结果折成口语播报,不朗读输入文本/敏感内容。"""
+    raw_steps = result.get("steps")
+    steps = raw_steps if isinstance(raw_steps, list) else []
+    phrases = [
+        _speak_step(step)
+        for step in steps
+        if isinstance(step, dict) and step.get("ok")
+    ]
+    if not phrases:
+        return "好了，做完了。"
+    if len(phrases) > 3:
+        phrases = [*phrases[:3], f"等共 {len(phrases)} 步"]
+    return "好了，" + "，".join(phrases) + "。"
+
+
+def desktop_failure_reply(result: dict[str, Any]) -> str:
+    code = str(result.get("errorCode") or "").strip()
+    known = _FAILURE_REPLIES.get(code)
+    if known:
+        return known
+    return "这一步没做成，我先停手了。"
+
+
+def _has_executed_desktop_steps(result: dict[str, Any]) -> bool:
+    """确认失败前是否已有动作成功落地;失败占位条目不算已执行,避免重复点击/输入。"""
+    holders: list[Any] = [result]
+    inner = result.get("result")
+    if isinstance(inner, dict):
+        holders.append(inner)
+        if isinstance(inner.get("data"), dict):
+            holders.append(inner["data"])
+    data = result.get("data")
+    if isinstance(data, dict):
+        holders.append(data)
+    for holder in holders:
+        if not isinstance(holder, dict):
+            continue
+        completed = holder.get("completedSteps")
+        if isinstance(completed, int) and not isinstance(completed, bool) and completed > 0:
+            return True
+        if holder.get("partial") is True:
+            return True
+        steps = holder.get("steps")
+        if isinstance(steps, list) and any(
+            isinstance(step, dict) and step.get("ok") is True for step in steps
+        ):
+            return True
+    return False
+
+
+class DesktopGoalInterrupted(asyncio.CancelledError):
+    """语音回合在桌面目标执行中被新话打断;未动手或两步之间可直接被新口令接管。"""
+
+    def __init__(self, *, stop_needed: bool = True) -> None:
+        super().__init__()
+        self.desktop_stop_needed = bool(stop_needed)
+
+
+async def _retry_desktop_goal_after_resume(
+    payload: dict[str, Any], user_id: str, activity: Any
+) -> str | None:
+    """急停/接管后收到明确新桌面口令:走既有 session_resume 本机确认,确认后只重试一次。"""
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    try:
+        status_result = await asyncio.wait_for(
+            _call_desktop_session("session_status", user_id),
+            timeout=_CONTROL_STATUS_TIMEOUT_S,
+        )
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 状态读不到就不自动弹恢复确认
+        logger.info("[voice-desktop] 新口令前读取会话状态失败: %s", exc)
+        return None
+    if not isinstance(status_result, dict) or not status_result.get("ok"):
+        return None
+    status = _session_payload(status_result)
+    if not (bool(status.get("stopped")) or bool(status.get("userTaken"))):
+        return None
+    try:
+        resume_result = await asyncio.wait_for(
+            _call_desktop_session("session_resume", user_id),
+            timeout=_CONTROL_RESUME_TIMEOUT_S,
+        )
+    except asyncio.CancelledError:
+        raise
+    except TimeoutError:
+        return _FAILURE_REPLIES["CONFIRM_TIMEOUT"]
+    except Exception:  # noqa: BLE001
+        return _FAILURE_REPLIES["TIMEOUT"]
+    if not (isinstance(resume_result, dict) and resume_result.get("ok")):
+        return desktop_failure_reply(resume_result if isinstance(resume_result, dict) else {})
+    try:
+        with security_principal_scope(user_id):
+            retry_work = asyncio.create_task(mcp_server._tool_desktop_act(payload))
+            try:
+                retry = await asyncio.shield(retry_work)
+            except asyncio.CancelledError:
+                # 恢复确认后的重试同样允许当前一步动作先自然收尾,再让新口令接管;超时/二次打断才急停。
+                stop_needed = await _drain_in_flight_desktop_goal(retry_work, activity)
+                raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+    except DesktopGoalInterrupted:
+        raise
+    except asyncio.CancelledError:
+        raise DesktopGoalInterrupted(stop_needed=bool(activity.cancelled_in_flight)) from None
+    except Exception as exc:  # noqa: BLE001 - 恢复确认后重试异常要如实播报
+        logger.warning("[voice-desktop] 恢复后重试桌面目标异常: %s", exc)
+        return _FAILURE_REPLIES["PLAN_FAILED"]
+    if not isinstance(retry, dict):
+        return _FAILURE_REPLIES["PLAN_FAILED"]
+    if retry.get("ok"):
+        return speak_desktop_result(retry)
+    if str(retry.get("errorCode") or "").strip() == "NOT_DESKTOP_GOAL":
+        return None
+    return desktop_failure_reply(retry)
+
+
+async def _drain_in_flight_desktop_goal(
+    work: asyncio.Task[dict[str, Any]], activity: Any
+) -> bool:
+    """用户改口时处理旧目标:未动手立即取消规划;有动作在途则等当前动作收尾后接管。
+
+    返回 True 表示未能确认当前动作收尾(超时或二次打断),调用方需补发既有急停并走本机确认恢复;
+    返回 False 表示旧目标已停稳且端侧无动作在途,新口令可直接接管同一会话。
+    """
+    activity.stop_requested = True
+    if work.done():
+        try:
+            work.result()
+        except (asyncio.CancelledError, Exception):
+            pass
+        return bool(activity.cancelled_in_flight)
+    if activity.in_flight <= 0:
+        work.cancel()
+        try:
+            await work
+        except (asyncio.CancelledError, Exception):
+            pass
+        return bool(activity.cancelled_in_flight)
+    try:
+        await asyncio.wait_for(
+            asyncio.shield(work), timeout=_takeover_drain_timeout_s()
+        )
+        return False
+    except TimeoutError:
+        work.cancel()
+        try:
+            await work
+        except (asyncio.CancelledError, Exception):
+            pass
+        return True
+    except asyncio.CancelledError:
+        work.cancel()
+        try:
+            await work
+        except (asyncio.CancelledError, Exception):
+            pass
+        return True
+    except Exception:
+        return False
+
+
+async def run_desktop_goal(
+    goal: str,
+    *,
+    user_id: str,
+    observation: str = "",
+    incremental: bool = False,
+    step_observer: Callable[[], Awaitable[str]] | None = None,
+) -> str | None:
+    """把语音指令交给既有 desktop_act(goal) 快判并执行。
+
+    返回 None 表示快判认为这不是桌面操作,调用方回落普通语音聊天;
+    返回字符串则是可直接播报的口语结果或人话失败原因。
+    显式看屏中由调用方开启 incremental 并传入 step_observer:每步成功后重读最新观察再规划下一步。
+    """
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    payload: dict[str, Any] = {"goal": goal}
+    if observation:
+        payload["observation"] = observation
+    if incremental:
+        payload["incremental"] = True
+        if step_observer is not None:
+            payload["_step_observer"] = step_observer
+    activity = mcp_server._DesktopGoalActivity()
+    token = mcp_server._DESKTOP_GOAL_ACTIVITY.set(activity)
+    try:
+        try:
+            with security_principal_scope(user_id):
+                work = asyncio.create_task(mcp_server._tool_desktop_act(payload))
+                try:
+                    result = await asyncio.shield(work)
+                except asyncio.CancelledError:
+                    stop_needed = await _drain_in_flight_desktop_goal(work, activity)
+                    raise DesktopGoalInterrupted(stop_needed=stop_needed) from None
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 规划异常必须如实播报,不能假装做过
+            logger.warning("[voice-desktop] 桌面快判调用异常: %s", exc)
+            return _FAILURE_REPLIES["PLAN_FAILED"]
+        if not isinstance(result, dict):
+            return _FAILURE_REPLIES["PLAN_FAILED"]
+        if result.get("ok"):
+            return speak_desktop_result(result)
+        code = str(result.get("errorCode") or "").strip()
+        if code == "USER_TAKEOVER" and not _has_executed_desktop_steps(result):
+            try:
+                resumed = await _retry_desktop_goal_after_resume(payload, user_id, activity)
+            except DesktopGoalInterrupted:
+                raise
+            except asyncio.CancelledError:
+                raise DesktopGoalInterrupted(
+                    stop_needed=bool(activity.cancelled_in_flight)
+                ) from None
+            if resumed is not None:
+                return resumed
+        if code == "NOT_DESKTOP_GOAL":
+            return None
+        return desktop_failure_reply(result)
+    finally:
+        mcp_server._DESKTOP_GOAL_ACTIVITY.reset(token)
+
+
+def _session_payload(result: dict[str, Any]) -> dict[str, Any]:
+    """拆出桌面会话工具回执里的状态/结果对象,兼容端侧包一层 data 的形状。"""
+    inner = result.get("result")
+    if isinstance(inner, dict):
+        data = inner.get("data")
+        if isinstance(data, dict):
+            return data
+        return inner
+    data = result.get("data")
+    return data if isinstance(data, dict) else {}
+
+
+async def _call_desktop_session(action: str, user_id: str) -> dict[str, Any]:
+    """调用既有 session_status/stop/resume 工具处理器,不新建工具或动作通道。"""
+    from . import mcp_server
+    from .agent_security_prefs import security_principal_scope
+
+    handlers = getattr(mcp_server, "_TOOL_HANDLERS", None)
+    handler = handlers.get(action) if isinstance(handlers, dict) else None
+    if not callable(handler):
+        return {"tool": action, "ok": False, "errorCode": "TARGET_NOT_CONNECTED"}
+    try:
+        with security_principal_scope(user_id):
+            result = await handler({})
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 会话控制失败要落成人话,不能让语音回合炸掉
+        logger.warning("[voice-desktop] 桌面会话控制调用异常(%s): %s", action, exc)
+        return {"tool": action, "ok": False, "errorCode": "TIMEOUT"}
+    if isinstance(result, dict):
+        return result
+    return {"tool": action, "ok": False, "errorCode": "TIMEOUT"}
+
+
+async def run_desktop_control(
+    command: str, *, user_id: str, watcher: ScreenWatcher | None = None
+) -> str | None:
+    """语音短口令“停/继续”走既有 session_stop/session_resume,不抢普通闲聊。"""
+    if command not in ("stop", "resume"):
+        return None
+    watching_stopped = False
+    if command == "stop" and watcher is not None and watcher.enabled:
+        await watcher.stop()
+        watching_stopped = True
+    try:
+        status_result = await asyncio.wait_for(
+            _call_desktop_session("session_status", user_id),
+            timeout=_CONTROL_STATUS_TIMEOUT_S,
+        )
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 状态都读不到就别打断普通聊天
+        logger.info("[voice-desktop] 读取桌面会话状态失败: %s", exc)
+        return "看屏已经停了。" if watching_stopped else None
+    if not isinstance(status_result, dict):
+        return "看屏已经停了。" if watching_stopped else None
+    if not status_result.get("ok"):
+        if status_result.get("errorCode"):
+            reply = desktop_failure_reply(status_result)
+            return f"{reply}看屏也停了。" if watching_stopped else reply
+        return "看屏已经停了。" if watching_stopped else None
+    status = _session_payload(status_result)
+    stopped = bool(status.get("stopped"))
+    user_taken = bool(status.get("userTaken"))
+    active = bool(status.get("active") or status.get("inFlight") or status.get("awaiting"))
+    if command == "stop":
+        if stopped or user_taken:
+            return "已经停手了，看屏也停了。" if watching_stopped else "已经停手了。"
+        if not active:
+            return (
+                "现在没有在操作电脑，不用停；看屏也停了。"
+                if watching_stopped
+                else "现在没有在操作电脑，不用停。"
+            )
+        try:
+            result = await asyncio.wait_for(
+                _call_desktop_session("session_stop", user_id),
+                timeout=_CONTROL_STOP_TIMEOUT_S,
+            )
+        except asyncio.CancelledError:
+            raise
+        except TimeoutError:
+            reply = _FAILURE_REPLIES["TIMEOUT"]
+            return f"{reply}看屏也停了。" if watching_stopped else reply
+        except Exception:  # noqa: BLE001
+            reply = _FAILURE_REPLIES["TIMEOUT"]
+            return f"{reply}看屏也停了。" if watching_stopped else reply
+        if isinstance(result, dict) and result.get("ok"):
+            return (
+                "好了，已经停手了，也不看屏了；弄完说“继续”。"
+                if watching_stopped
+                else "好了，已经停手了；弄完说“继续”。"
+            )
+        reply = desktop_failure_reply(result if isinstance(result, dict) else {})
+        return f"{reply}看屏也停了。" if watching_stopped else reply
+    if not (stopped or user_taken):
+        return None
+    try:
+        result = await asyncio.wait_for(
+            _call_desktop_session("session_resume", user_id),
+            timeout=_CONTROL_RESUME_TIMEOUT_S,
+        )
+    except asyncio.CancelledError:
+        raise
+    except TimeoutError:
+        return _FAILURE_REPLIES["CONFIRM_TIMEOUT"]
+    except Exception:  # noqa: BLE001
+        return _FAILURE_REPLIES["TIMEOUT"]
+    if isinstance(result, dict) and result.get("ok"):
+        return "好了，继续操作电脑。"
+    return desktop_failure_reply(result if isinstance(result, dict) else {})
+
+
+async def stop_desktop_session_after_interrupt(user_id: str) -> bool:
+    """语音回合在桌面目标执行中被新话/打字打断时,补一次既有急停,避免残留动作继续跑。"""
+    try:
+        result = await asyncio.wait_for(
+            asyncio.shield(_call_desktop_session("session_stop", user_id)),
+            timeout=_CANCEL_STOP_TIMEOUT_S,
+        )
+    except asyncio.CancelledError:
+        return False
+    except Exception as exc:  # noqa: BLE001 - 清理失败不能盖住原来的取消信号
+        logger.info("[voice-desktop] 中断后补发急停失败(不阻塞新回合): %s", exc)
+        return False
+    ok = isinstance(result, dict) and bool(result.get("ok"))
+    if ok:
+        logger.info("[voice-desktop] 语音回合中断,已急停桌面操控")
+    return ok

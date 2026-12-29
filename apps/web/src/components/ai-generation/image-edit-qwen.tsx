@@ -1,0 +1,109 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { unwrapApiResult } from '@/lib/api-result'
+import * as React from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { toast } from '@/components/common'
+
+import { Input, Label } from '@ihui/ui-react'
+import { fetchApi } from '@/lib/api'
+import { extractMediaUrls } from '@/lib/ai-media'
+import { AiGenerateButton, AiGenerationCard, AiPromptField, ImageGenGallery } from './generation-ui'
+import {
+  AdvancedParamsPanel,
+  parseParamValues,
+  type ParamFieldSpec,
+  type ParamValues,
+} from './vendor-models'
+
+// DashScope 图片编辑官方参数(model/negative_prompt/seed/watermark/n)
+const QWEN_EDIT_FIELDS: ReadonlyArray<ParamFieldSpec> = [
+  {
+    key: 'model',
+    label: 'model',
+    type: 'select',
+    options: [
+      { value: 'wan2.6-image', label: 'wan2.6-image' },
+      { value: 'wanx-x-paintlava', label: 'wanx-x-paintlava' },
+    ],
+  },
+  { key: 'negative_prompt', label: 'negativePrompt', type: 'text', placeholder: '-' },
+  { key: 'seed', label: 'seed', type: 'number', step: 1, placeholder: '-' },
+  { key: 'watermark', label: 'watermark', type: 'boolean', placeholder: '-' },
+  { key: 'n', label: 'numImages', type: 'number', min: 1, max: 4, step: 1, placeholder: '1' },
+]
+
+export const ImageEditQwen = React.memo(function ImageEditQwen() {
+  const t = useTranslations('aiGeneration')
+  const [prompt, setPrompt] = React.useState('')
+  const [imageUrl, setImageUrl] = React.useState('')
+  const [maskUrl, setMaskUrl] = React.useState('')
+  const [advanced, setAdvanced] = React.useState<ParamValues>({})
+
+  const mutation = useMutation({
+    mutationFn: async (payload: Record<string, unknown>) => {
+      const res = await fetchApi<unknown>('/api/ai/dashscope/image-edit', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      return unwrapApiResult(res)
+    },
+    onSuccess: () => toast.success(t('generateSuccess')),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
+  })
+
+  const images = mutation.data ? extractMediaUrls(mutation.data) : []
+
+  const onSubmit = () => {
+    if (!prompt.trim() || !imageUrl.trim()) {
+      toast.error(t('promptRequired'))
+      return
+    }
+    const payload: Record<string, unknown> = {
+      prompt: prompt.trim(),
+      imageUrl: imageUrl.trim(),
+      ...parseParamValues(advanced, QWEN_EDIT_FIELDS),
+    }
+    if (maskUrl.trim()) payload.maskUrl = maskUrl.trim()
+    mutation.mutate(payload)
+  }
+
+  return (
+    <AiGenerationCard title={t('qwenImageEditTitle')} subtitle={t('qwenImageEditSubtitle')}>
+      <AiPromptField id="qwen-edit-prompt" value={prompt} onChange={setPrompt} />
+      <div className="space-y-2">
+        <Label htmlFor="qwen-edit-url">{t('imageUrl')}</Label>
+        <Input
+          id="qwen-edit-url"
+          value={imageUrl}
+          onChange={(e) => setImageUrl(e.target.value)}
+          placeholder={t('imageUrlPlaceholder')}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="qwen-edit-mask">{t('maskUrl')}</Label>
+        <Input
+          id="qwen-edit-mask"
+          value={maskUrl}
+          onChange={(e) => setMaskUrl(e.target.value)}
+          placeholder={t('imageUrlPlaceholder')}
+        />
+      </div>
+      <AdvancedParamsPanel fields={QWEN_EDIT_FIELDS} values={advanced} onChange={setAdvanced} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+
+      {mutation.isPending ? <div className="h-64 animate-pulse rounded-md bg-muted" /> : null}
+
+      <ImageGenGallery images={images} prompt={prompt} />
+    </AiGenerationCard>
+  )
+})
+
+export default ImageEditQwen
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

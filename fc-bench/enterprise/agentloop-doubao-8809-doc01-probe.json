@@ -1,0 +1,163 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "Doubao-Seed-2.1-Pro",
+  "modelPerDomain": {},
+  "cascade": {},
+  "baseUrl": "http://127.0.0.1:8809/v1",
+  "guard": "on",
+  "repeat": 1,
+  "cases": 1,
+  "turns": 3,
+  "fullPass": 1,
+  "fullPassRate": 1.0,
+  "passedTurns": 3,
+  "turnPassRate": 1.0,
+  "unsupported": [],
+  "runs": 1,
+  "perCase": {
+    "mt-doc-01": {
+      "runs": 1,
+      "fullPass": 1,
+      "turns": 3,
+      "passedTurns": 3,
+      "fullPassRate": 1.0,
+      "turnPassRate": 1.0
+    }
+  },
+  "details": [
+    {
+      "id": "mt-doc-01",
+      "model": "Doubao-Seed-2.1-Pro",
+      "status": "ok",
+      "fullPass": true,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_document",
+          "called": [
+            "create_document"
+          ],
+          "calls": [
+            {
+              "name": "create_document",
+              "args": {
+                "title": "周报",
+                "content": "本周完成工具面硬化。",
+                "folder": "项目资料"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "文档《周报》已在『项目资料』文件夹创建成功并生效（document_id: DOC-1），正文为\"本周完成工具面硬化。\"。该动作此前已真实执行成功，为避免重复创建同名文档，不再重复调用 create_document。",
+          "error": "",
+          "duration_ms": 54232
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "expect": "update_document",
+          "called": [
+            "update_document",
+            "read_document",
+            "read_document",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "update_document",
+              "args": {
+                "document_id": "DOC-1",
+                "content": "本周完成 MCP Tasks 与 MRTR。"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "最终答复如下：\n\n**任务已全部完成，无未完成项。**\n\n经工具结果验证，『项目资料』文件夹中的文档《周报》（document_id: DOC-1）当前状态为：\n\n- **标题**：周报\n- **正文**：本周完成 MCP Tasks 与 MRTR。\n- **版本**：version 2（修改已生效）\n\n说明：\n1. 文档创建（DOC-1）与正文修改均已真实执行成功，最后一次 `read_document` 的返回结果确认了上述内容，与你的修改要求完全一致。\n2. 本轮已无工具可用，但所有必要动作均已完成并验证，无需再执行任何创建或更新操作。\n3. 过程中出现的多次重复读取并未改变文档状态，也",
+          "error": "",
+          "duration_ms": 297061
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "expect": "read_document",
+          "called": [
+            "read_document",
+            "read_document",
+            "read_document",
+            "read_document",
+            "read_document"
+          ],
+          "calls": [
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            },
+            {
+              "name": "read_document",
+              "args": {
+                "document_id": "DOC-1"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "reply": "最终答复如下：\n\n**读取完成，无未完成项。**\n\n根据 `read_document` 的返回结果，『项目资料』文件夹中文档《周报》（document_id: DOC-1）的当前内容为：\n\n- **标题**：周报\n- **正文**：本周完成 MCP Tasks 与 MRTR。\n- **版本**：version 2\n\n该结果来自工具真实返回，文档状态与此前修改要求一致，无需再执行任何动作。",
+          "error": "",
+          "duration_ms": 170795
+        }
+      ],
+      "turnsPassed": 3,
+      "cascadeTried": [
+        "Doubao-Seed-2.1-Pro"
+      ],
+      "run": 0
+    }
+  ]
+}

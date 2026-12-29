@@ -1,0 +1,42 @@
+{
+  "model": "workbuddy/hy4flash",
+  "passed": 0,
+  "total": 1,
+  "graded": 1,
+  "partial_count": 1,
+  "skipped_count": 0,
+  "via_agent": true,
+  "aborted_due_to_supply": false,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-036",
+      "ok": false,
+      "mode": "multi_round",
+      "called": [],
+      "answer_polluted": false,
+      "succeeded": [],
+      "called_by_round": [],
+      "missing": [],
+      "violated": [],
+      "forbidden_calls": [],
+      "over_call_limit": false,
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 105,
+      "calls": [],
+      "reasons": [
+        "[error] WorkBuddy 上游不可用: 号池 3 个可用账号都在冷却/额度用尽中,最近恢复时间 2026/12/17 17:07:54\n\n如需继续处理，请补充具体的文件名、路径或操作范围，我再接着办。"
+      ],
+      "content_head": "[error] WorkBuddy 上游不可用: 号池 3 个可用账号都在冷却/额度用尽中,最近恢复时间 2026/12/17 17:07:54\n\n如需继续处理，请补充具体的文件名、路径或操作范围，我再接着办。",
+      "elapsed_ms": 33652,
+      "partial": true,
+      "untested_dims": [
+        "must_include_any:file_search"
+      ]
+    }
+  ]
+}

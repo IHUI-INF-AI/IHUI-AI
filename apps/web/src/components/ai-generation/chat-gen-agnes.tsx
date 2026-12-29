@@ -1,0 +1,100 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import * as React from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { toast } from '@/components/common'
+
+import { fetchApi } from '@/lib/api'
+import { AiGenerateButton, AiGenerationCard, AiPromptField, AiTextResult } from './generation-ui'
+import {
+  ChatAdvancedParams,
+  CHAT_ADVANCED_DEFAULTS,
+  ModelSelect,
+  parseChatAdvanced,
+  useVendorModels,
+  type ChatAdvancedValues,
+} from './vendor-models'
+
+// Agnes 文本模型 fallback(/v1/models 拉取失败时使用,2026-10-10 实测 5 个,2.0 已下架)
+const MODELS = [
+  'agnes-2.5-flash',
+  'agnes-2.5-pro',
+  'agnes-2.5-pro-alpha',
+  'agnes-2.5-pro-beta',
+  'agnes-3.0-flash',
+] as const
+
+// OpenAI 原生响应 { choices: [{ message: { content } }] },extractText 不覆盖此顶层结构,需自行提取
+function extractChatText(data: unknown): string {
+  if (typeof data === 'object' && data !== null) {
+    const choices = (data as { choices?: Array<{ message?: { content?: unknown } }> }).choices
+    const content = choices?.[0]?.message?.content
+    if (typeof content === 'string' && content.trim()) return content
+  }
+  return ''
+}
+
+export const ChatGenAgnes = React.memo(function ChatGenAgnes() {
+  const t = useTranslations('aiGeneration')
+  const [prompt, setPrompt] = React.useState('')
+  const [model, setModel] = React.useState<string>(MODELS[0])
+  const [advanced, setAdvanced] = React.useState<ChatAdvancedValues>(CHAT_ADVANCED_DEFAULTS)
+  const [answer, setAnswer] = React.useState('')
+  const { models, isDynamic, isLoading } = useVendorModels('agnes', MODELS)
+
+  const mutation = useMutation({
+    mutationFn: async (payload: {
+      messages: Array<{ role: string; content: string }>
+      model: string
+    }) => {
+      const res = await fetchApi<unknown>('/api/ai/agnes/chat', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      if (!res.success) throw new Error(res.error)
+      const text = extractChatText(res.data)
+      if (!text) throw new Error(t('noResult'))
+      return text
+    },
+    onSuccess: (text) => setAnswer(text),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
+  })
+
+  const onSubmit = () => {
+    if (!prompt.trim()) {
+      toast.error(t('promptRequired'))
+      return
+    }
+    mutation.mutate({
+      messages: [{ role: 'user', content: prompt.trim() }],
+      model,
+      ...parseChatAdvanced(advanced),
+    })
+  }
+
+  return (
+    <AiGenerationCard title={t('agnesChatTitle')} subtitle={t('agnesChatSubtitle')}>
+      <AiPromptField id="agnes-chat-prompt" value={prompt} onChange={setPrompt} rows={4} />
+      <ModelSelect
+        models={models}
+        value={model}
+        onChange={setModel}
+        isDynamic={isDynamic}
+        isLoading={isLoading}
+      />
+      <ChatAdvancedParams values={advanced} onChange={setAdvanced} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} label={t('generateText')} />
+
+      <AiTextResult answer={answer} />
+    </AiGenerationCard>
+  )
+})
+
+export default ChatGenAgnes
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

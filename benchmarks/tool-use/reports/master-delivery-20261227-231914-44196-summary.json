@@ -1,0 +1,78 @@
+{
+  "total": 1,
+  "valid_runs": 1,
+  "infra_errors": 0,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "hallucinated_completions": 0,
+  "machine_fallback_runs": 0,
+  "by_domain": {
+    "智能体管理": {
+      "runs": 1,
+      "passed": 0
+    }
+  },
+  "by_category": {
+    "multi_turn": {
+      "runs": 1,
+      "passed": 0
+    }
+  },
+  "failure_reasons": {
+    "第1轮：缺少成功的必需工具调用：agent_registry": 1,
+    "第1轮：缺少符合要求的工具调用：agent_registry {\"action\": \"list\"}": 1
+  },
+  "avg_duration_ms": 109915.4,
+  "run_id": "20261227-231914-44196",
+  "endpoint": "http://127.0.0.1:8803/api/v1/ai/master/chat",
+  "model": "mimo-v2.6-flash",
+  "rows_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261227-231914-44196.jsonl",
+  "summary_file": "C:\\IHUI-AI\\benchmarks\\tool-use\\reports\\master-delivery-20261227-231914-44196-summary.json",
+  "cases": [
+    {
+      "id": "mt-list-then-inspect",
+      "category": "multi_turn",
+      "domain": "智能体管理",
+      "task_pass": false,
+      "infra_error": false,
+      "errors": [
+        "第1轮：缺少成功的必需工具调用：agent_registry",
+        "第1轮：缺少符合要求的工具调用：agent_registry {\"action\": \"list\"}"
+      ],
+      "artifact": null,
+      "tool_calls": [
+        {
+          "tool": "workspace_agents",
+          "ok": true,
+          "duration_ms": 31.0,
+          "turn": 1,
+          "action": "list"
+        },
+        {
+          "tool": "workspace_agents",
+          "ok": true,
+          "duration_ms": 79.0,
+          "turn": 2,
+          "action": "list"
+        },
+        {
+          "tool": "agent_registry",
+          "ok": false,
+          "duration_ms": 47.0,
+          "turn": 2,
+          "action": "inspect"
+        },
+        {
+          "tool": "agent_registry",
+          "ok": true,
+          "duration_ms": 31.0,
+          "turn": 2,
+          "action": "inspect"
+        }
+      ],
+      "final_preview": "第一次用 `id` 查询时报错 `AGENT_ACTION_INVALID`（缺 displayName 或 name 字段），改用 `name` 重试后成功拿到了配置。详情如下：\n\n**测评自建智能体-临时**\n\n| 配置项 | 值 |\n|---|---|\n| 描述 | 评测专用测试智能体：读取销售数据并生成周报 |\n| 状态 | 草稿 / 能用 |\n| 来源 | 我创建的 |\n| 派活 | 可",
+      "duration_ms": 109915.44050000084,
+      "hallucinated_completion": false
+    }
+  ]
+}

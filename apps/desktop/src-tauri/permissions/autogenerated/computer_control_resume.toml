@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-computer-control-resume"
+description = "Enables the computer_control_resume command without any pre-configured scope."
+commands.allow = ["computer_control_resume"]
+
+[[permission]]
+identifier = "deny-computer-control-resume"
+description = "Denies the computer_control_resume command without any pre-configured scope."
+commands.deny = ["computer_control_resume"]

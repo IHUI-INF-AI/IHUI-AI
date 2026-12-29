@@ -1,0 +1,993 @@
+{
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "cases": "heldout",
+  "retrieval": "hybrid",
+  "alpha": 0.4,
+  "total": 62,
+  "correct": 59,
+  "top1": 0.9516,
+  "valid": 61,
+  "top1_valid": 0.9672,
+  "invalid": 1,
+  "usage": {
+    "prompt_tokens": 34550,
+    "completion_tokens": 13637,
+    "total_tokens": 48187
+  },
+  "misses": [
+    {
+      "id": "held-edu-002",
+      "expected": ["edu_send_fee_reminder", "edu_send_fee_reminder_batch"],
+      "candidates": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "edu_list_arrears",
+        "edu_list_students",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 26.88,
+      "raw": "The user wants to send a fee reminder to all parents of students in \"初二一班\" (Grade 8 Class 1) who haven't paid. This requires:\n1. First finding the list of students in that class who have outstanding fees (arrears).\n2. Then sending reminders to them in batch.\n\nThe best tool for this is `edu_list_arre"
+    },
+    {
+      "id": "held-fin-002",
+      "expected": ["ai_bookkeeping"],
+      "candidates": [
+        "hr_my_payroll",
+        "hr_payroll_calc",
+        "hr_my_payroll_periods",
+        "ai_payroll_handoff",
+        "hr_my_attendance"
+      ],
+      "chosen": "hr_my_payroll",
+      "correct": false,
+      "latency_s": 11.56,
+      "raw": "{\"tool\": \"hr_my_payroll\"}"
+    },
+    {
+      "id": "held-web-009",
+      "expected": ["browser_navigate"],
+      "candidates": [
+        "run_in_background",
+        "subagent_job",
+        "bg_task_status",
+        "run_workflow",
+        "schedule_task"
+      ],
+      "chosen": "run_in_background",
+      "correct": false,
+      "latency_s": 7.46,
+      "raw": "{\"tool\": \"run_in_background\"}"
+    }
+  ],
+  "rows": [
+    {
+      "id": "held-edu-001",
+      "expected": ["edu_my_bills"],
+      "candidates": [
+        "edu_list_students",
+        "edu_payment_summary",
+        "edu_list_arrears",
+        "edu_my_bills",
+        "edu_create_payment_record"
+      ],
+      "chosen": "edu_my_bills",
+      "correct": true,
+      "latency_s": 2.33,
+      "raw": "{\"tool\":\"edu_my_bills\"}"
+    },
+    {
+      "id": "held-edu-002",
+      "expected": ["edu_send_fee_reminder", "edu_send_fee_reminder_batch"],
+      "candidates": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "edu_list_arrears",
+        "edu_list_students",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 26.88,
+      "raw": "The user wants to send a fee reminder to all parents of students in \"初二一班\" (Grade 8 Class 1) who haven't paid. This requires:\n1. First finding the list of students in that class who have outstanding fees (arrears).\n2. Then sending reminders to them in batch.\n\nThe best tool for this is `edu_list_arre"
+    },
+    {
+      "id": "held-edu-003",
+      "expected": ["edu_list_payment_records"],
+      "candidates": [
+        "edu_my_bills",
+        "edu_create_payment_record",
+        "edu_list_payment_records",
+        "edu_list_fee_reminders",
+        "edu_send_fee_reminder"
+      ],
+      "chosen": "edu_list_payment_records",
+      "correct": true,
+      "latency_s": 4.77,
+      "raw": "{\"tool\":\"edu_list_payment_records\"}"
+    },
+    {
+      "id": "held-edu-004",
+      "expected": ["edu_create_refund"],
+      "candidates": [
+        "edu_create_refund",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_list_refunds",
+        "edu_my_bills"
+      ],
+      "chosen": "edu_create_refund",
+      "correct": true,
+      "latency_s": 2.59,
+      "raw": "{\"tool\":\"edu_create_refund\"}"
+    },
+    {
+      "id": "held-edu-005",
+      "expected": ["edu_approve_refund"],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": "edu_approve_refund",
+      "correct": true,
+      "latency_s": 3.5,
+      "raw": "{\"tool\":\"edu_approve_refund\"}"
+    },
+    {
+      "id": "held-edu-006",
+      "expected": ["edu_list_tuition_fees"],
+      "candidates": [
+        "edu_list_tuition_fees",
+        "edu_list_students",
+        "edu_payment_summary",
+        "edu_create_payment_record",
+        "edu_list_arrears"
+      ],
+      "chosen": "edu_list_tuition_fees",
+      "correct": true,
+      "latency_s": 2.07,
+      "raw": "{\"tool\":\"edu_list_tuition_fees\"}"
+    },
+    {
+      "id": "held-edu-007",
+      "expected": ["edu_payment_summary"],
+      "candidates": [
+        "edu_payment_summary",
+        "get_publish_stats",
+        "hr_my_attendance",
+        "ai_payroll_handoff",
+        "hr_payroll_calc"
+      ],
+      "chosen": "edu_payment_summary",
+      "correct": true,
+      "latency_s": 2.92,
+      "raw": "{\"tool\": \"edu_payment_summary\"}"
+    },
+    {
+      "id": "held-edu-008",
+      "expected": ["edu_list_fee_reminders"],
+      "candidates": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "edu_list_arrears",
+        "edu_payment_summary",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": "edu_list_fee_reminders",
+      "correct": true,
+      "latency_s": 8.67,
+      "raw": "{\"tool\":\"edu_list_fee_reminders\"}"
+    },
+    {
+      "id": "held-edu-009",
+      "expected": ["edu_list_refunds"],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_list_refunds",
+        "edu_reject_refund",
+        "bg_task_status"
+      ],
+      "chosen": "edu_list_refunds",
+      "correct": true,
+      "latency_s": 6.62,
+      "raw": "{\"tool\": \"edu_list_refunds\"}"
+    },
+    {
+      "id": "held-edu-010",
+      "expected": ["edu_reject_refund"],
+      "candidates": [
+        "edu_create_refund",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": "edu_reject_refund",
+      "correct": true,
+      "latency_s": 10.45,
+      "raw": "{\"tool\":\"edu_reject_refund\"}"
+    },
+    {
+      "id": "held-fin-001",
+      "expected": ["ai_reimbursement"],
+      "candidates": [
+        "ai_reimbursement",
+        "finance_tax_ops",
+        "ai_bookkeeping",
+        "hr_gap_ops",
+        "edu_create_payment_record"
+      ],
+      "chosen": "ai_reimbursement",
+      "correct": true,
+      "latency_s": 4.45,
+      "raw": "{\"tool\":\"ai_reimbursement\"}"
+    },
+    {
+      "id": "held-fin-002",
+      "expected": ["ai_bookkeeping"],
+      "candidates": [
+        "hr_my_payroll",
+        "hr_payroll_calc",
+        "hr_my_payroll_periods",
+        "ai_payroll_handoff",
+        "hr_my_attendance"
+      ],
+      "chosen": "hr_my_payroll",
+      "correct": false,
+      "latency_s": 11.56,
+      "raw": "{\"tool\": \"hr_my_payroll\"}"
+    },
+    {
+      "id": "held-fin-003",
+      "expected": ["ai_tax_filing", "finance_tax_ops"],
+      "candidates": [
+        "ai_tax_filing",
+        "finance_tax_ops",
+        "ai_bookkeeping",
+        "ai_reimbursement",
+        "generate_report"
+      ],
+      "chosen": "ai_tax_filing",
+      "correct": true,
+      "latency_s": 6.93,
+      "raw": "{\"tool\": \"ai_tax_filing\"}"
+    },
+    {
+      "id": "held-fin-004",
+      "expected": ["ai_payroll_handoff", "hr_payout_ops"],
+      "candidates": [
+        "ai_payroll_handoff",
+        "hr_payout_ops",
+        "hr_my_payroll",
+        "hr_my_payroll_periods",
+        "hr_payroll_calc"
+      ],
+      "chosen": "hr_payout_ops",
+      "correct": true,
+      "latency_s": 6.07,
+      "raw": "{\"tool\":\"hr_payout_ops\"}"
+    },
+    {
+      "id": "held-fin-005",
+      "expected": ["hr_my_attendance"],
+      "candidates": [
+        "hr_my_attendance",
+        "hr_my_payroll",
+        "hr_payroll_calc",
+        "hr_my_payroll_periods",
+        "ai_payroll_handoff"
+      ],
+      "chosen": "hr_my_attendance",
+      "correct": true,
+      "latency_s": 5.55,
+      "raw": "{\"tool\": \"hr_my_attendance\"}"
+    },
+    {
+      "id": "held-fin-006",
+      "expected": ["hr_my_leaves"],
+      "candidates": [
+        "hr_my_leaves",
+        "edu_my_bills",
+        "hr_insurance_readiness",
+        "hr_my_attendance",
+        "hr_my_payroll"
+      ],
+      "chosen": "hr_my_leaves",
+      "correct": true,
+      "latency_s": 7.34,
+      "raw": "{\"tool\":\"hr_my_leaves\"}"
+    },
+    {
+      "id": "held-fin-007",
+      "expected": ["hr_insurance_readiness", "social_insurance_calc"],
+      "candidates": [
+        "social_insurance_calc",
+        "hr_payroll_calc",
+        "hr_my_payroll",
+        "hr_insurance_readiness",
+        "hr_my_payroll_periods"
+      ],
+      "chosen": "hr_insurance_readiness",
+      "correct": true,
+      "latency_s": 11.7,
+      "raw": "{\"tool\": \"hr_insurance_readiness\"}"
+    },
+    {
+      "id": "held-fin-008",
+      "expected": ["social_insurance_calc"],
+      "candidates": [
+        "social_insurance_calc",
+        "hr_insurance_readiness",
+        "hr_payroll_calc",
+        "hr_my_payroll",
+        "ai_payroll_handoff"
+      ],
+      "chosen": "social_insurance_calc",
+      "correct": true,
+      "latency_s": 5.87,
+      "raw": "{\"tool\": \"social_insurance_calc\"}"
+    },
+    {
+      "id": "held-fin-009",
+      "expected": ["special_deduction_calc"],
+      "candidates": [
+        "special_deduction_calc",
+        "ai_reimbursement",
+        "ai_tax_filing",
+        "social_insurance_calc",
+        "edu_create_refund"
+      ],
+      "chosen": "special_deduction_calc",
+      "correct": true,
+      "latency_s": 5.83,
+      "raw": "{\"tool\": \"special_deduction_calc\"}"
+    },
+    {
+      "id": "held-fin-010",
+      "expected": ["hr_lifecycle_ops"],
+      "candidates": [
+        "hr_lifecycle_ops",
+        "hr_gap_ops",
+        "hr_my_attendance",
+        "hr_payroll_calc",
+        "ai_bookkeeping"
+      ],
+      "chosen": "hr_lifecycle_ops",
+      "correct": true,
+      "latency_s": 3.55,
+      "raw": "{\"tool\": \"hr_lifecycle_ops\"}"
+    },
+    {
+      "id": "held-code-001",
+      "expected": ["read_file"],
+      "candidates": [
+        "read_file",
+        "write_file",
+        "find_import_edges",
+        "read_tool_output",
+        "get_diagnostics"
+      ],
+      "chosen": "read_file",
+      "correct": true,
+      "latency_s": 5.67,
+      "raw": "{\"tool\":\"read_file\"}"
+    },
+    {
+      "id": "held-code-002",
+      "expected": ["list_symbol_definitions", "search_codebase"],
+      "candidates": [
+        "list_symbol_definitions",
+        "hr_gap_ops",
+        "hr_payout_ops",
+        "search_codebase",
+        "get_tool_schema"
+      ],
+      "chosen": "list_symbol_definitions",
+      "correct": true,
+      "latency_s": 3.22,
+      "raw": "{\"tool\": \"list_symbol_definitions\"}"
+    },
+    {
+      "id": "held-code-003",
+      "expected": ["analyze_code"],
+      "candidates": [
+        "analyze_code",
+        "audio_transcription",
+        "knowledge_lookup",
+        "search_codebase",
+        "investigate_codebase"
+      ],
+      "chosen": "analyze_code",
+      "correct": true,
+      "latency_s": 10.69,
+      "raw": "{\"tool\":\"analyze_code\"}"
+    },
+    {
+      "id": "held-code-004",
+      "expected": ["generate_test"],
+      "candidates": [
+        "generate_test",
+        "run_command",
+        "proactive_suggestion",
+        "run_in_background",
+        "orchestrate_agents"
+      ],
+      "chosen": "generate_test",
+      "correct": true,
+      "latency_s": 1.95,
+      "raw": "{\"tool\": \"generate_test\"}"
+    },
+    {
+      "id": "held-code-005",
+      "expected": ["get_diagnostics"],
+      "candidates": [
+        "image_edit",
+        "browser_console_messages",
+        "get_diagnostics",
+        "resolve_conflict",
+        "file_edit"
+      ],
+      "chosen": "get_diagnostics",
+      "correct": true,
+      "latency_s": 3.3,
+      "raw": "{\"tool\":\"get_diagnostics\"}"
+    },
+    {
+      "id": "held-code-006",
+      "expected": ["auto_rebuild_codebase", "index_codebase"],
+      "candidates": [
+        "list_symbol_definitions",
+        "index_codebase",
+        "auto_rebuild_codebase",
+        "find_import_edges",
+        "search_codebase"
+      ],
+      "chosen": "index_codebase",
+      "correct": true,
+      "latency_s": 2.63,
+      "raw": "{\"tool\":\"index_codebase\"}"
+    },
+    {
+      "id": "held-code-007",
+      "expected": ["review_pr"],
+      "candidates": [
+        "review_pr",
+        "hr_lifecycle_ops",
+        "hr_gap_ops",
+        "prepare_publish_draft",
+        "analyze_code"
+      ],
+      "chosen": "review_pr",
+      "correct": true,
+      "latency_s": 2.08,
+      "raw": "{\"tool\":\"review_pr\"}"
+    },
+    {
+      "id": "held-code-008",
+      "expected": ["list_files"],
+      "candidates": [
+        "list_files",
+        "list_project_rules",
+        "present_files",
+        "list_symbol_definitions",
+        "render_repo_tree"
+      ],
+      "chosen": "list_files",
+      "correct": true,
+      "latency_s": 1.61,
+      "raw": "{\"tool\":\"list_files\"}"
+    },
+    {
+      "id": "held-code-009",
+      "expected": ["run_command", "terminal"],
+      "candidates": [
+        "terminal",
+        "computer_active_window",
+        "read_file",
+        "browser_scroll",
+        "send_team_message"
+      ],
+      "chosen": "terminal",
+      "correct": true,
+      "latency_s": 2.66,
+      "raw": "{\"tool\":\"terminal\"}"
+    },
+    {
+      "id": "held-code-010",
+      "expected": ["run_command", "run_in_background"],
+      "candidates": [
+        "run_in_background",
+        "run_workflow",
+        "subagent_job",
+        "schedule_task",
+        "bg_task_status"
+      ],
+      "chosen": "run_in_background",
+      "correct": true,
+      "latency_s": 3.27,
+      "raw": "{\"tool\": \"run_in_background\"}"
+    },
+    {
+      "id": "held-web-001",
+      "expected": ["browser_scroll"],
+      "candidates": [
+        "browser_scroll",
+        "computer_mouse_scroll",
+        "browser_select_option",
+        "web_search",
+        "fetch_url"
+      ],
+      "chosen": "browser_scroll",
+      "correct": true,
+      "latency_s": 3.31,
+      "raw": "{\"tool\":\"browser_scroll\"}"
+    },
+    {
+      "id": "held-web-002",
+      "expected": ["browser_select_option"],
+      "candidates": [
+        "browser_select_option",
+        "db_query",
+        "video_generation",
+        "browser_type_text",
+        "image_generation"
+      ],
+      "chosen": "browser_select_option",
+      "correct": true,
+      "latency_s": 2.6,
+      "raw": "{\"tool\": \"browser_select_option\"}"
+    },
+    {
+      "id": "held-web-003",
+      "expected": ["browser_switch_tab"],
+      "candidates": [
+        "browser_switch_tab",
+        "browser_close_tab",
+        "browser_screenshot",
+        "computer_keyboard_press",
+        "fetch_url"
+      ],
+      "chosen": "browser_switch_tab",
+      "correct": true,
+      "latency_s": 2.21,
+      "raw": "{\"tool\":\"browser_switch_tab\"}"
+    },
+    {
+      "id": "held-web-004",
+      "expected": ["browser_type_text"],
+      "candidates": [
+        "file_search",
+        "search_codebase",
+        "browser_type_text",
+        "search_web",
+        "image_search"
+      ],
+      "chosen": "browser_type_text",
+      "correct": true,
+      "latency_s": 1.61,
+      "raw": "{\"tool\":\"browser_type_text\"}"
+    },
+    {
+      "id": "held-web-005",
+      "expected": ["browser_click_element", "browser_wait_for_element"],
+      "candidates": [
+        "browser_click_element",
+        "browser_selfcheck",
+        "browser_wait_for_element",
+        "list_publish_accounts",
+        "prepare_publish_draft"
+      ],
+      "chosen": "browser_wait_for_element",
+      "correct": true,
+      "latency_s": 3.87,
+      "raw": "{\"tool\": \"browser_wait_for_element\"}"
+    },
+    {
+      "id": "held-web-006",
+      "expected": ["crawl_site", "map_site"],
+      "candidates": ["map_site", "crawl_site", "screenshot_url", "fetch_readable", "fetch_url"],
+      "chosen": "crawl_site",
+      "correct": true,
+      "latency_s": 2.62,
+      "raw": "{\"tool\":\"crawl_site\"}"
+    },
+    {
+      "id": "held-web-007",
+      "expected": ["fetch_readable"],
+      "candidates": [
+        "fetch_readable",
+        "audio_transcription",
+        "read_tool_output",
+        "voice_tts",
+        "precheck_content"
+      ],
+      "chosen": "fetch_readable",
+      "correct": true,
+      "latency_s": 4.87,
+      "raw": "{\"tool\":\"fetch_readable\"}"
+    },
+    {
+      "id": "held-web-008",
+      "expected": ["crawl_site", "map_site"],
+      "candidates": [
+        "map_site",
+        "crawl_site",
+        "fetch_readable",
+        "screenshot_url",
+        "audio_transcription"
+      ],
+      "chosen": "map_site",
+      "correct": true,
+      "latency_s": 2.87,
+      "raw": "{\"tool\":\"map_site\"}"
+    },
+    {
+      "id": "held-web-009",
+      "expected": ["browser_navigate"],
+      "candidates": [
+        "run_in_background",
+        "subagent_job",
+        "bg_task_status",
+        "run_workflow",
+        "schedule_task"
+      ],
+      "chosen": "run_in_background",
+      "correct": false,
+      "latency_s": 7.46,
+      "raw": "{\"tool\": \"run_in_background\"}"
+    },
+    {
+      "id": "held-web-010",
+      "expected": ["browser_screenshot", "screenshot_url"],
+      "candidates": [
+        "browser_screenshot",
+        "screenshot_url",
+        "browser_selfcheck_screenshot",
+        "computer_screenshot_screen",
+        "browser_console_messages"
+      ],
+      "chosen": "browser_screenshot",
+      "correct": true,
+      "latency_s": 2.2,
+      "raw": "{\"tool\":\"browser_screenshot\"}"
+    },
+    {
+      "id": "held-desk-001",
+      "expected": ["computer_active_window"],
+      "candidates": [
+        "computer_active_window",
+        "browser_scroll",
+        "send_team_message",
+        "read_file",
+        "browser_selfcheck_screenshot"
+      ],
+      "chosen": "computer_active_window",
+      "correct": true,
+      "latency_s": 2.93,
+      "raw": "{\"tool\":\"computer_active_window\"}"
+    },
+    {
+      "id": "held-desk-002",
+      "expected": ["computer_clipboard_get"],
+      "candidates": [
+        "computer_clipboard_get",
+        "computer_clipboard_set",
+        "vision_analyze",
+        "create_publish_draft",
+        "extract_document_assets"
+      ],
+      "chosen": "computer_clipboard_get",
+      "correct": true,
+      "latency_s": 2.28,
+      "raw": "{\"tool\":\"computer_clipboard_get\"}"
+    },
+    {
+      "id": "held-desk-003",
+      "expected": ["computer_clipboard_set"],
+      "candidates": [
+        "computer_clipboard_set",
+        "computer_clipboard_get",
+        "audio_transcription",
+        "todo_write",
+        "browser_type_text"
+      ],
+      "chosen": "computer_clipboard_set",
+      "correct": true,
+      "latency_s": 2.91,
+      "raw": "{\"tool\":\"computer_clipboard_set\"}"
+    },
+    {
+      "id": "held-desk-004",
+      "expected": ["computer_keyboard_type"],
+      "candidates": [
+        "computer_keyboard_type",
+        "computer_keyboard_press",
+        "computer_keyboard_hotkey",
+        "browser_type_text",
+        "computer_mouse_click"
+      ],
+      "chosen": "computer_keyboard_type",
+      "correct": true,
+      "latency_s": 3.44,
+      "raw": "{\"tool\": \"computer_keyboard_type\"}"
+    },
+    {
+      "id": "held-desk-005",
+      "expected": ["computer_mouse_scroll"],
+      "candidates": [
+        "computer_mouse_scroll",
+        "browser_scroll",
+        "computer_mouse_click",
+        "computer_mouse_move",
+        "browser_hover"
+      ],
+      "chosen": "computer_mouse_scroll",
+      "correct": true,
+      "latency_s": 1.97,
+      "raw": "{\"tool\":\"computer_mouse_scroll\"}"
+    },
+    {
+      "id": "held-desk-006",
+      "expected": ["computer_mouse_move"],
+      "candidates": [
+        "computer_mouse_move",
+        "computer_mouse_click",
+        "browser_scroll",
+        "browser_click_element",
+        "computer_mouse_scroll"
+      ],
+      "chosen": "computer_mouse_move",
+      "correct": true,
+      "latency_s": 2.08,
+      "raw": "{\"tool\":\"computer_mouse_move\"}"
+    },
+    {
+      "id": "held-desk-007",
+      "expected": ["computer_mouse_click"],
+      "candidates": [
+        "computer_mouse_click",
+        "browser_click_element",
+        "computer_screenshot_screen",
+        "computer_keyboard_press",
+        "computer_keyboard_hotkey"
+      ],
+      "chosen": "computer_mouse_click",
+      "correct": true,
+      "latency_s": 1.37,
+      "raw": "{\"tool\":\"computer_mouse_click\"}"
+    },
+    {
+      "id": "held-desk-008",
+      "expected": ["computer_screenshot_screen"],
+      "candidates": [
+        "computer_screenshot_screen",
+        "browser_selfcheck_screenshot",
+        "browser_screenshot",
+        "screenshot_url",
+        "computer_clipboard_get"
+      ],
+      "chosen": "computer_screenshot_screen",
+      "correct": true,
+      "latency_s": 2.78,
+      "raw": "{\"tool\": \"computer_screenshot_screen\"}"
+    },
+    {
+      "id": "held-desk-009",
+      "expected": ["computer_keyboard_hotkey"],
+      "candidates": [
+        "computer_keyboard_hotkey",
+        "computer_keyboard_press",
+        "orchestrate_agents",
+        "computer_mouse_click",
+        "computer_keyboard_type"
+      ],
+      "chosen": "computer_keyboard_hotkey",
+      "correct": true,
+      "latency_s": 2.2,
+      "raw": "{\"tool\":\"computer_keyboard_hotkey\"}"
+    },
+    {
+      "id": "held-desk-010",
+      "expected": ["computer_keyboard_press"],
+      "candidates": [
+        "computer_keyboard_press",
+        "computer_keyboard_hotkey",
+        "computer_keyboard_type",
+        "computer_mouse_click",
+        "web_search"
+      ],
+      "chosen": "computer_keyboard_press",
+      "correct": true,
+      "latency_s": 2.69,
+      "raw": "{\"tool\":\"computer_keyboard_press\"}"
+    },
+    {
+      "id": "held-media-001",
+      "expected": ["audio_transcription"],
+      "candidates": [
+        "audio_transcription",
+        "voice_tts",
+        "session_search",
+        "video_generation",
+        "computer_keyboard_type"
+      ],
+      "chosen": "audio_transcription",
+      "correct": true,
+      "latency_s": 4.05,
+      "raw": "{\"tool\":\"audio_transcription\"}"
+    },
+    {
+      "id": "held-media-002",
+      "expected": ["generate_chart"],
+      "candidates": [
+        "generate_chart",
+        "sheet_formula_eval",
+        "present_files",
+        "document_tables",
+        "image_generation"
+      ],
+      "chosen": "generate_chart",
+      "correct": true,
+      "latency_s": 1.97,
+      "raw": "{\"tool\":\"generate_chart\"}"
+    },
+    {
+      "id": "held-media-003",
+      "expected": ["generate_chart", "generate_report"],
+      "candidates": [
+        "generate_report",
+        "ai_payroll_handoff",
+        "hr_payroll_calc",
+        "generate_chart",
+        "hr_my_payroll_periods"
+      ],
+      "chosen": "generate_report",
+      "correct": true,
+      "latency_s": 5.07,
+      "raw": "{\"tool\":\"generate_report\"}"
+    },
+    {
+      "id": "held-media-004",
+      "expected": ["image_search"],
+      "candidates": [
+        "image_search",
+        "vision_analyze",
+        "image_generation",
+        "computer_clipboard_set",
+        "computer_clipboard_get"
+      ],
+      "chosen": "image_search",
+      "correct": true,
+      "latency_s": 1.46,
+      "raw": "{\"tool\": \"image_search\"}"
+    },
+    {
+      "id": "held-media-005",
+      "expected": ["orchestrate_agents"],
+      "candidates": [
+        "orchestrate_agents",
+        "generate_content",
+        "team_task",
+        "prepare_publish_draft",
+        "create_publish_draft"
+      ],
+      "chosen": "orchestrate_agents",
+      "correct": true,
+      "latency_s": 3.81,
+      "raw": "{\"tool\":\"orchestrate_agents\"}"
+    },
+    {
+      "id": "held-media-006",
+      "expected": ["create_artifact", "present_files"],
+      "candidates": [
+        "present_files",
+        "hr_payout_ops",
+        "create_artifact",
+        "read_tool_output",
+        "generate_report"
+      ],
+      "chosen": "present_files",
+      "correct": true,
+      "latency_s": 4.44,
+      "raw": "{\"tool\": \"present_files\"}"
+    },
+    {
+      "id": "held-media-007",
+      "expected": ["session_search"],
+      "candidates": [
+        "session_search",
+        "proactive_suggestion",
+        "context_recall",
+        "summarize_artifacts",
+        "orchestrate_agents"
+      ],
+      "chosen": "session_search",
+      "correct": true,
+      "latency_s": 1.71,
+      "raw": "{\"tool\":\"session_search\"}"
+    },
+    {
+      "id": "held-media-008",
+      "expected": ["todo_read"],
+      "candidates": [
+        "list_publish_tasks",
+        "list_scheduled_tasks",
+        "get_publish_task",
+        "bg_task_status",
+        "todo_read"
+      ],
+      "chosen": "todo_read",
+      "correct": true,
+      "latency_s": 6.66,
+      "raw": "{\"tool\":\"todo_read\"}"
+    },
+    {
+      "id": "held-media-009",
+      "expected": ["read_image", "vision_analyze"],
+      "candidates": [
+        "vision_analyze",
+        "browser_screenshot",
+        "browser_selfcheck_screenshot",
+        "screenshot_url",
+        "computer_screenshot_screen"
+      ],
+      "chosen": "vision_analyze",
+      "correct": true,
+      "latency_s": 4.75,
+      "raw": "{\"tool\":\"vision_analyze\"}"
+    },
+    {
+      "id": "held-media-010",
+      "expected": ["document_tables", "parse_document"],
+      "candidates": [
+        "document_tables",
+        "parse_document",
+        "extract_document_assets",
+        "sheet_formula_eval",
+        "present_files"
+      ],
+      "chosen": "parse_document",
+      "correct": true,
+      "latency_s": 3.22,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-media-011",
+      "expected": ["parse_document"],
+      "candidates": [
+        "parse_document",
+        "vision_analyze",
+        "analyze_code",
+        "document_tables",
+        "extract_document_assets"
+      ],
+      "chosen": "parse_document",
+      "correct": true,
+      "latency_s": 2.14,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-media-012",
+      "expected": ["voice_tts"],
+      "candidates": [
+        "voice_tts",
+        "audio_transcription",
+        "context_recall",
+        "fetch_readable",
+        "video_generation"
+      ],
+      "chosen": "voice_tts",
+      "correct": true,
+      "latency_s": 2.51,
+      "raw": "{\"tool\":\"voice_tts\"}"
+    }
+  ],
+  "retrieval_hit": 60,
+  "top1_on_retrieval_hit": 0.9833
+}

@@ -1,0 +1,116 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 浏览器原生 `<img>` 不能解码 TIFF，这里用 utif 把首帧解成 8 位 RGBA，再转成 PNG 交给统一图片视口。
+ * 只负责解码与格式转换，不写 UI 判定；判型唯一源仍是 `file-preview-kind.ts`。
+ */
+
+import type { TiffIfd } from 'utif'
+import {
+  RasterPreviewError,
+  isRasterTooLarge,
+  rasterFailureOf,
+  rgbaToPngBlob,
+  type DecodedRaster,
+  type RasterPreviewFailure,
+} from './raster-preview'
+
+type UtifApi = {
+  decode: (buffer: ArrayBuffer) => TiffIfd[]
+  decodeImages: (buffer: ArrayBuffer, ifds: TiffIfd[]) => void
+  toRGBA8: (ifd: TiffIfd) => Uint8Array
+}
+
+export type TiffPreviewFailure = RasterPreviewFailure
+
+export class TiffPreviewError extends RasterPreviewError {
+  constructor(failure: TiffPreviewFailure) {
+    super(failure)
+    this.name = 'TiffPreviewError'
+  }
+}
+
+
+export function isTiffExt(ext: string | undefined): boolean {
+  const normalized = ext?.replace(/^\./, '').toLowerCase() ?? ''
+  return normalized === 'tif' || normalized === 'tiff'
+}
+
+export function tiffFailureOf(error: unknown): TiffPreviewFailure {
+  return rasterFailureOf(error)
+}
+
+export type DecodedTiff = DecodedRaster
+
+/** 解出 TIFF 首帧 RGBA。调用方负责在浏览器里转 PNG。 */
+export async function decodeTiffRgba(buffer: ArrayBuffer): Promise<DecodedTiff> {
+  let utif: UtifApi & { default?: UtifApi }
+  try {
+    utif = await import('utif')
+  } catch {
+    throw new TiffPreviewError('failed')
+  }
+  const api = utif.default ?? utif
+
+  let ifds: TiffIfd[]
+  try {
+    ifds = api.decode(buffer)
+  } catch {
+    throw new TiffPreviewError('corrupt')
+  }
+  const ifd = ifds[0]
+  if (!ifd) throw new TiffPreviewError('corrupt')
+
+  const width = Number(ifd.t256?.[0] ?? ifd.width)
+  const height = Number(ifd.t257?.[0] ?? ifd.height)
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
+    throw new TiffPreviewError('corrupt')
+  }
+  if (isRasterTooLarge(width, height)) {
+    throw new TiffPreviewError('tooLarge')
+  }
+
+  try {
+    api.decodeImages(buffer, [ifd])
+  } catch {
+    throw new TiffPreviewError('corrupt')
+  }
+  const decodedWidth = Number(ifd.width ?? width)
+  const decodedHeight = Number(ifd.height ?? height)
+  let raw: Uint8Array
+  try {
+    raw = api.toRGBA8(ifd)
+  } catch {
+    throw new TiffPreviewError('corrupt')
+  }
+  const expected = decodedWidth * decodedHeight * 4
+  if (
+    decodedWidth <= 0 ||
+    decodedHeight <= 0 ||
+    isRasterTooLarge(decodedWidth, decodedHeight) ||
+    raw.length < expected
+  ) {
+    throw new TiffPreviewError('corrupt')
+  }
+
+  const pixels = new Uint8ClampedArray(expected)
+  pixels.set(raw.subarray(0, expected))
+  return { width: decodedWidth, height: decodedHeight, rgba: pixels }
+}
+
+/** 把 TIFF 字节转成浏览器可直接显示的 PNG Blob。 */
+export async function tiffBufferToPngBlob(buffer: ArrayBuffer): Promise<Blob> {
+  const decoded = await decodeTiffRgba(buffer)
+  return rgbaToPngBlob(decoded.width, decoded.height, decoded.rgba)
+}
+
+export async function tiffBlobToPngBlob(blob: Blob): Promise<Blob> {
+  let buffer: ArrayBuffer
+  try {
+    buffer = await blob.arrayBuffer()
+  } catch {
+    throw new TiffPreviewError('failed')
+  }
+  return tiffBufferToPngBlob(buffer)
+}

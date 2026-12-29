@@ -1,0 +1,4033 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""IHUI 远程控制 · Windows 被控端。
+
+把本机屏幕编码成 H.264 推到 /ws/remote?role=host，同时把控制端回传的
+鼠标键盘事件用 SendInput 注回本机桌面。
+
+和 Android 被控端、web 控制端共用同一套线上协议：
+  - 帧：9 字节头（byte0 bit0=关键帧；byte1..8 小端 uint64 毫秒时间戳）+ AVCC 负载
+  - ready 里带 avcC（base64），控制端 WebCodecs 用它 configure 解码器
+  - 输入事件：mouse_move / mouse_button / mouse_wheel / key / text
+
+用法（需要先有同账号的 access token）：
+  python host.py --token <accessToken>
+  python host.py --token <accessToken> --fps 60 --bitrate 20 --name 办公主机
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import base64
+import ctypes
+import faulthandler
+import hashlib
+import io
+import json
+import os
+import queue
+import re
+import secrets
+import socket
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import urllib.error
+import urllib.request
+import uuid
+from ctypes import wintypes
+import power as power_mod
+import cred_store
+from fractions import Fraction
+
+# 待机常驻期间不加载视频/图像大库（numpy、PyAV、DXCam、aiortc、soundcard 合计约 75MB），
+# 只在控制端真正发起观看/打洞/声音回采时按需导入，保持后台被控端待机内存尽量低。
+np = None
+av = None
+dxcam = None
+_MEDIA_LOADED = False
+# 2026-12-29 生产实修：采集线程导入 av/dxcam 的同时，主事件循环线程在 p2p_offer 里
+# 同步导入 aiortc（aiortc 也会导入 av），两条线程互相等 Python 模块导入锁，事件循环
+# 与采集线程一起永久卡死（表现为设备在线但永远「等待被控端/等待画面」）。所有重库
+# 首次导入统一串行，p2p 的首次导入改到工作线程，主循环绝不再同步撞导入锁。
+_HEAVY_IMPORT_LOCK = threading.Lock()
+_MEDIA_PREHEAT_STARTED = False
+
+
+def load_media_modules() -> bool:
+    """按需加载屏幕采集与编码依赖（只加载一次）。"""
+    global np, av, dxcam, _MEDIA_LOADED
+    if _MEDIA_LOADED:
+        return True
+    with _HEAVY_IMPORT_LOCK:
+        if _MEDIA_LOADED:
+            return True
+        import av as _av
+        import dxcam as _dxcam
+        import numpy as _np
+
+        # 2026-12-29：cv2 原来在采集线程首帧时才 import，满负载下导入可卡 20 秒+
+        # 并拖住首次出帧；这里一并加载（首次仍可能较慢，但不再另起后台预热线程抢 GIL）。
+        try:
+            import cv2 as _cv2  # noqa: F401
+        except Exception:  # noqa: BLE001
+            pass
+        av, dxcam, np = _av, _dxcam, _np
+        _MEDIA_LOADED = True
+    return True
+
+
+# 系统声音回采（WASAPI loopback）：缺库或非 Windows 时音频能力静默降级，不阻断远控。
+_soundcard = None
+_SOUNDCARD_LOADED = False
+
+
+def load_soundcard() -> bool:
+    global _soundcard, _SOUNDCARD_LOADED
+    if _SOUNDCARD_LOADED:
+        return _soundcard is not None
+    _SOUNDCARD_LOADED = True
+    try:
+        import soundcard as _mod
+
+        _soundcard = _mod
+    except Exception:  # noqa: BLE001 - 没有 soundcard 只是没有声音
+        _soundcard = None
+    return _soundcard is not None
+
+def trim_working_set() -> None:
+    """远控结束后把空闲页还给系统，避免一次观看后大库占用的物理内存长期驻留。"""
+    try:
+        kernel32 = ctypes.windll.kernel32
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+        psapi = ctypes.windll.psapi
+        psapi.EmptyWorkingSet.argtypes = [ctypes.c_void_p]
+        psapi.EmptyWorkingSet.restype = ctypes.c_bool
+        psapi.EmptyWorkingSet(kernel32.GetCurrentProcess())
+    except Exception:  # noqa: BLE001 - 回收失败不影响远控功能
+        pass
+
+
+# ────────────────────────── 输入注入（SendInput） ──────────────────────────
+
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+
+INPUT_MOUSE = 0
+INPUT_KEYBOARD = 1
+
+MOUSEEVENTF_MOVE = 0x0001
+MOUSEEVENTF_LEFTDOWN = 0x0002
+MOUSEEVENTF_LEFTUP = 0x0004
+MOUSEEVENTF_RIGHTDOWN = 0x0008
+MOUSEEVENTF_RIGHTUP = 0x0010
+MOUSEEVENTF_MIDDLEDOWN = 0x0020
+MOUSEEVENTF_MIDDLEUP = 0x0040
+MOUSEEVENTF_WHEEL = 0x0800
+MOUSEEVENTF_HWHEEL = 0x01000
+MOUSEEVENTF_ABSOLUTE = 0x8000
+MOUSEEVENTF_VIRTUALDESK = 0x4000
+
+KEYEVENTF_KEYUP = 0x0002
+KEYEVENTF_UNICODE = 0x0004
+KEYEVENTF_SCANCODE = 0x0008
+
+SM_CXVIRTUALSCREEN = 78
+SM_CYVIRTUALSCREEN = 79
+SM_XVIRTUALSCREEN = 76
+SM_YVIRTUALSCREEN = 77
+
+
+class MOUSEINPUT(ctypes.Structure):
+    _fields_ = [
+        ("dx", wintypes.LONG),
+        ("dy", wintypes.LONG),
+        ("mouseData", wintypes.DWORD),
+        ("dwFlags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", ctypes.POINTER(wintypes.ULONG)),
+    ]
+
+
+class KEYBDINPUT(ctypes.Structure):
+    _fields_ = [
+        ("wVk", wintypes.WORD),
+        ("wScan", wintypes.WORD),
+        ("dwFlags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
+        ("dwExtraInfo", ctypes.POINTER(wintypes.ULONG)),
+    ]
+
+
+class HARDWAREINPUT(ctypes.Structure):
+    _fields_ = [("uMsg", wintypes.DWORD), ("wParamL", wintypes.WORD), ("wParamH", wintypes.WORD)]
+
+
+class INPUT(ctypes.Structure):
+    class _U(ctypes.Union):
+        _fields_ = [("mi", MOUSEINPUT), ("ki", KEYBDINPUT), ("hi", HARDWAREINPUT)]
+
+    _anonymous_ = ("u",)
+    _fields_ = [("type", wintypes.DWORD), ("u", _U)]
+
+
+def _send(inp: INPUT) -> None:
+    user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(INPUT))
+
+
+def _mouse(flags: int, dx: int = 0, dy: int = 0, data: int = 0) -> None:
+    inp = INPUT(type=INPUT_MOUSE)
+    inp.mi = MOUSEINPUT(dx, dy, data & 0xFFFFFFFF, flags, 0, None)
+    _send(inp)
+
+
+def _key(vk: int, down: bool) -> None:
+    inp = INPUT(type=INPUT_KEYBOARD)
+    inp.ki = KEYBDINPUT(vk, 0, 0 if down else KEYEVENTF_KEYUP, 0, None)
+    _send(inp)
+
+
+def _unicode_char(ch: str) -> None:
+    data = ch.encode("utf-16-le")
+    for i in range(0, len(data), 2):
+        code = int.from_bytes(data[i : i + 2], "little")
+        for flags in (KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP):
+            inp = INPUT(type=INPUT_KEYBOARD)
+            inp.ki = KEYBDINPUT(0, code, flags, 0, None)
+            _send(inp)
+
+
+def enable_dpi_awareness() -> None:
+    """让本进程按物理像素工作，必须在任何取屏幕尺寸/发 SendInput 之前调用。
+
+    为什么必须有（2026-12-05 真机实测）：本机显示器 2560×1440 @225% 缩放。
+    不声明 DPI 感知时 GetSystemMetrics 只返回逻辑尺寸 1138×640，而 SendInput
+    的绝对坐标是 0..65535 映射到物理屏幕，于是「点画面 75%,60%」鼠标只走到
+    853,384（正好是 1920/2.25、864/2.25）——手机上表现为「点哪儿都偏」。
+    """
+    try:
+        # 必须先声明 argtypes：64 位下不声明时 c_void_p(-4) 会被截成 32 位
+        # 0xFFFFFFFC，SetProcessDpiAwarenessContext 静默返回假，DPI 感知其实没设上。
+        user32.SetProcessDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+        user32.SetProcessDpiAwarenessContext.restype = ctypes.c_bool
+        # PER_MONITOR_AWARE_V2 = -4；失败再退到旧的两档
+        if user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
+            return
+    except Exception:  # noqa: BLE001 - 老系统没有这个入口
+        pass
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        return
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        user32.SetProcessDPIAware()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def virtual_desktop() -> tuple[int, int, int, int]:
+    """整个虚拟桌面的 (宽, 高, 原点 x, 原点 y)，多显示器时是并集。"""
+    w = user32.GetSystemMetrics(SM_CXVIRTUALSCREEN)
+    h = user32.GetSystemMetrics(SM_CYVIRTUALSCREEN)
+    x = user32.GetSystemMetrics(SM_XVIRTUALSCREEN)
+    y = user32.GetSystemMetrics(SM_YVIRTUALSCREEN)
+    return w, h, x, y
+
+
+def move_pointer(nx: float, ny: float) -> None:
+    """控制端给 0..1 归一化坐标，换算成屏幕物理像素并直接落点。
+
+    为什么不用 SendInput 的 MOUSEEVENTF_ABSOLUTE（2026-12-05 真机实测）：
+    本机 2560×1440 @225% 缩放下，ABSOLUTE 的 0..65535 归一化会被系统按一套
+    额外的缩放折算，实测点 (0.75, 0.6) 光标只到 (569, 320)，等于手感「点哪儿
+    都偏」。命中率优先，改用 SetCursorPos 直接给物理像素；进程已声明 DPI 感知，
+    这里的坐标就是真实的屏幕像素。
+    """
+    w, h, ox, oy = virtual_desktop()
+    if w <= 0 or h <= 0:
+        return
+    x = int(round(ox + max(0.0, min(1.0, nx)) * w))
+    y = int(round(oy + max(0.0, min(1.0, ny)) * h))
+    x = max(ox, min(ox + w - 1, x))
+    y = max(oy, min(oy + h - 1, y))
+    if os.environ.get("IHUI_DEBUG_INPUT") == "1":
+        print(f"[dbg] move {nx:.3f},{ny:.3f} -> {x},{y} (屏幕 {w}x{h})", flush=True)
+    ok = user32.SetCursorPos(x, y)
+    if os.environ.get("IHUI_DEBUG_INPUT") == "1":
+        pt = wintypes.POINT()
+        user32.GetCursorPos(ctypes.byref(pt))
+        print(f"[dbg] SetCursorPos ret={ok} 实际光标 {pt.x},{pt.y}", flush=True)
+
+
+# https://developer.mozilla.org/docs/Web/API/KeyboardEvent/code
+CODE_TO_VK = {
+    "KeyA": 0x41, "KeyB": 0x42, "KeyC": 0x43, "KeyD": 0x44, "KeyE": 0x45, "KeyF": 0x46,
+    "KeyG": 0x47, "KeyH": 0x48, "KeyI": 0x49, "KeyJ": 0x4A, "KeyK": 0x4B, "KeyL": 0x4C,
+    "KeyM": 0x4D, "KeyN": 0x4E, "KeyO": 0x4F, "KeyP": 0x50, "KeyQ": 0x51, "KeyR": 0x52,
+    "KeyS": 0x53, "KeyT": 0x54, "KeyU": 0x55, "KeyV": 0x56, "KeyW": 0x57, "KeyX": 0x58,
+    "KeyY": 0x59, "KeyZ": 0x5A,
+    "Digit0": 0x30, "Digit1": 0x31, "Digit2": 0x32, "Digit3": 0x33, "Digit4": 0x34,
+    "Digit5": 0x35, "Digit6": 0x36, "Digit7": 0x37, "Digit8": 0x38, "Digit9": 0x39,
+    "Numpad0": 0x60, "Numpad1": 0x61, "Numpad2": 0x62, "Numpad3": 0x63, "Numpad4": 0x64,
+    "Numpad5": 0x65, "Numpad6": 0x66, "Numpad7": 0x67, "Numpad8": 0x68, "Numpad9": 0x69,
+    "NumpadAdd": 0x6B, "NumpadSubtract": 0x6D, "NumpadMultiply": 0x6A, "NumpadDivide": 0x6F,
+    "NumpadDecimal": 0x6E, "NumpadEnter": 0x0D,
+    "F1": 0x70, "F2": 0x71, "F3": 0x72, "F4": 0x73, "F5": 0x74, "F6": 0x75,
+    "F7": 0x76, "F8": 0x77, "F9": 0x78, "F10": 0x79, "F11": 0x7A, "F12": 0x7B,
+    "Enter": 0x0D, "Escape": 0x1B, "Tab": 0x09, "Backspace": 0x08, "Delete": 0x2E,
+    "Insert": 0x2D, "Home": 0x24, "End": 0x23, "PageUp": 0x21, "PageDown": 0x22,
+    "ArrowLeft": 0x25, "ArrowUp": 0x26, "ArrowRight": 0x27, "ArrowDown": 0x28,
+    "Space": 0x20, "CapsLock": 0x14, "NumLock": 0x90, "ScrollLock": 0x91,
+    "ShiftLeft": 0xA0, "ShiftRight": 0xA1, "ControlLeft": 0xA2, "ControlRight": 0xA3,
+    "AltLeft": 0xA4, "AltRight": 0xA5, "MetaLeft": 0x5B, "MetaRight": 0x5C,
+    "ContextMenu": 0x5D, "PrintScreen": 0x2C, "Pause": 0x13,
+    "Semicolon": 0xBA, "Equal": 0xBB, "Comma": 0xBC, "Minus": 0xBD, "Period": 0xBE,
+    "Slash": 0xBF, "Backquote": 0xC0, "BracketLeft": 0xDB, "Backslash": 0xDC,
+    "BracketRight": 0xDD, "Quote": 0xDE, "AudioVolumeUp": 0xAF, "AudioVolumeDown": 0xAE, "AudioVolumeMute": 0xAD,
+}
+
+BUTTON_FLAGS = {
+    ("left", True): MOUSEEVENTF_LEFTDOWN,
+    ("left", False): MOUSEEVENTF_LEFTUP,
+    ("right", True): MOUSEEVENTF_RIGHTDOWN,
+    ("right", False): MOUSEEVENTF_RIGHTUP,
+    ("middle", True): MOUSEEVENTF_MIDDLEDOWN,
+    ("middle", False): MOUSEEVENTF_MIDDLEUP,
+}
+
+
+def apply_input(event: dict) -> None:
+    kind = event.get("type")
+    if os.environ.get("IHUI_DEBUG_INPUT") == "1":
+        print(f"[dbg] input {json.dumps(event, ensure_ascii=False)}", flush=True)
+    if kind == "mouse_move":
+        move_pointer(float(event.get("x", 0)), float(event.get("y", 0)))
+    elif kind == "mouse_button":
+        flags = BUTTON_FLAGS.get((str(event.get("button")), bool(event.get("down"))))
+        if flags:
+            _mouse(flags)
+    elif kind == "mouse_rel":
+        # 虚拟鼠标/Touchpad 的相对位移：落点用 SetCursorPos 的绝对坐标累加，
+        # 不走 SendInput 的 MOUSEEVENTF_MOVE —— 后者会被 Windows「提高指针精确度」
+        # 的指针加速曲线非线性放大，实测 Y 轴只走应走路程的 1/4（2026-12-10 李总实报
+        # 「虚拟鼠标控制还是不对」）。这里先读真实光标位置，再叠加比例增量，位移严格线性。
+        _vw, _vh, _ox, _oy = virtual_desktop()
+        if _vw > 0 and _vh > 0:
+            pt = wintypes.POINT()
+            user32.GetCursorPos(ctypes.byref(pt))
+            nx = (pt.x - _ox) / _vw + float(event.get("dx", 0))
+            ny = (pt.y - _oy) / _vh + float(event.get("dy", 0))
+            move_pointer(min(1.0, max(0.0, nx)), min(1.0, max(0.0, ny)))
+    elif kind == "mouse_wheel":
+        # 控制端一格 = 1，Windows 一格 = 120
+        _mouse(MOUSEEVENTF_WHEEL, data=int(event.get("delta", 0)) * 120)
+    elif kind == "key":
+        vk = CODE_TO_VK.get(str(event.get("code")))
+        if vk:
+            _key(vk, bool(event.get("down")))
+    elif kind == "text":
+        for ch in str(event.get("text", "")):
+            _unicode_char(ch)
+
+
+# ────────────────────────── 屏幕采集 + H.264 编码 ──────────────────────────
+
+
+
+
+PRIVACY_SCRIPT = """
+import tkinter as tk
+r = tk.Tk()
+r.attributes('-fullscreen', True)
+r.attributes('-topmost', True)
+r.overrideredirect(True)
+r.configure(bg='black')
+tk.Label(r, text='屏幕已隐藏', fg='#2a2a2a', bg='black', font=('Microsoft YaHei', 28)).pack(expand=True)
+r.mainloop()
+"""
+
+_privacy_proc = None
+
+
+def set_privacy(on: bool) -> None:
+    """控制端开关隐私屏幕：在被控端盖一层全屏黑窗，防止旁人看到画面。"""
+    global _privacy_proc
+    if on:
+        if _privacy_proc is not None and _privacy_proc.poll() is None:
+            return
+        try:
+            _privacy_proc = subprocess.Popen(
+                [sys.executable, "-c", PRIVACY_SCRIPT],
+                creationflags=0x08000000,
+            )
+            print("[host] 隐私屏幕已开启", flush=True)
+        except Exception as exc:
+            print(f"[host] 隐私屏幕开启失败：{exc}", flush=True)
+    else:
+        if _privacy_proc is not None:
+            try:
+                _privacy_proc.terminate()
+                _privacy_proc.wait(timeout=3)
+            except Exception:
+                try:
+                    _privacy_proc.kill()
+                except Exception:
+                    pass
+            _privacy_proc = None
+            print("[host] 隐私屏幕已关闭", flush=True)
+
+
+# ─────────────────── 剪贴板 / 多屏 / 文件传输（2026-12-08） ───────────────────
+
+REMOTE_FILE_DIR = os.path.join(os.path.expanduser("~"), "Downloads", "IHUI-Remote")
+FILE_MAX_BYTES = 200 * 1024 * 1024
+# 跨连接断点续传：按客户端 resume_key 暂存未完成上传（仅同进程内，10 分钟无活动清理）。
+RESUMABLE_UPLOADS: dict[str, dict] = {}
+RESUMABLE_TTL_SECONDS = 600
+# 与 packages/shared/src/constants/remote-clipboard.ts 的 REMOTE_CLIPBOARD_MAX_CHARS 保持一致。
+CLIP_TEXT_LIMIT = 256 * 1024
+
+_CF_UNICODETEXT = 13
+_GMEM_MOVEABLE = 0x0002
+_kernel32 = ctypes.windll.kernel32
+
+
+def read_clipboard_text() -> str:
+    """读 Windows 剪贴板文本；非文本内容或剪贴板被占用时返回空串。"""
+    if not user32.OpenClipboard(None):
+        return ""
+    try:
+        handle = user32.GetClipboardData(_CF_UNICODETEXT)
+        if not handle:
+            return ""
+        ptr = _kernel32.GlobalLock(handle)
+        if not ptr:
+            return ""
+        try:
+            return ctypes.wstring_at(ptr)[:CLIP_TEXT_LIMIT]
+        finally:
+            _kernel32.GlobalUnlock(handle)
+    finally:
+        user32.CloseClipboard()
+
+
+def clipboard_text_allowed(text: str) -> bool:
+    """纯文本剪贴板上限：空文本与超过上限的内容都拒绝，不截断后静默写入半截内容。"""
+    return isinstance(text, str) and 0 < len(text) <= CLIP_TEXT_LIMIT
+
+
+def unique_remote_upload_path(directory: str, raw_name: str) -> str:
+    """生成不覆盖已有文件的安全上传路径：去路径分隔符/控制字符，重名追加 (1)(2)。"""
+    cleaned = "".join(ch for ch in str(raw_name or "") if ch >= " " and ch not in '/\\:*?"<>|')
+    base = os.path.basename(cleaned).strip().strip(".") or "upload.bin"
+    os.makedirs(directory, exist_ok=True)
+    candidate = os.path.join(directory, base)
+    if not os.path.exists(candidate):
+        return candidate
+    stem, ext = os.path.splitext(base)
+    for index in range(1, 10001):
+        candidate = os.path.join(directory, f"{stem} ({index}){ext}")
+        if not os.path.exists(candidate):
+            return candidate
+    return os.path.join(directory, f"{stem}-{int(time.time() * 1000)}{ext}")
+
+
+def write_clipboard_text(text: str) -> bool:
+    """把控制端剪贴板写进 Windows 剪贴板；失败返回 False，不抛异常。"""
+    if not clipboard_text_allowed(text):
+        return False
+    if not user32.OpenClipboard(None):
+        return False
+    try:
+        user32.EmptyClipboard()
+        size = (len(text) + 1) * 2
+        handle = _kernel32.GlobalAlloc(_GMEM_MOVEABLE, size)
+        if not handle:
+            return False
+        ptr = _kernel32.GlobalLock(handle)
+        if not ptr:
+            _kernel32.GlobalFree(handle)
+            return False
+        try:
+            ctypes.memmove(ptr, ctypes.create_unicode_buffer(text), size)
+        finally:
+            _kernel32.GlobalUnlock(handle)
+        # SetClipboardData 成功后内存所有权归系统，不能再 GlobalFree
+        return bool(user32.SetClipboardData(_CF_UNICODETEXT, handle))
+    finally:
+        user32.CloseClipboard()
+
+
+def _enum_monitors_win32() -> list[dict]:
+    """用 Win32 API 枚举物理显示器，不依赖 mss（生产 venv 未装 mss 也能切屏）。"""
+    class RECT(ctypes.Structure):
+        _fields_ = [
+            ("left", wintypes.LONG),
+            ("top", wintypes.LONG),
+            ("right", wintypes.LONG),
+            ("bottom", wintypes.LONG),
+        ]
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [
+            ("cbSize", wintypes.DWORD),
+            ("rcMonitor", RECT),
+            ("rcWork", RECT),
+            ("dwFlags", wintypes.DWORD),
+        ]
+
+    user32 = ctypes.windll.user32
+    found: list[dict] = []
+    enum_proc = ctypes.WINFUNCTYPE(
+        wintypes.BOOL, wintypes.HANDLE, wintypes.HDC, ctypes.POINTER(RECT), wintypes.LPARAM
+    )
+
+    def _collect(hmon, _hdc, _rect, _lparam):
+        info = MONITORINFO()
+        info.cbSize = ctypes.sizeof(MONITORINFO)
+        if user32.GetMonitorInfoW(hmon, ctypes.byref(info)):
+            r = info.rcMonitor
+            found.append(
+                {
+                    "width": int(r.right - r.left),
+                    "height": int(r.bottom - r.top),
+                    "left": int(r.left),
+                    "top": int(r.top),
+                    "primary": bool(info.dwFlags & 1),
+                }
+            )
+        return True
+
+    callback = enum_proc(_collect)
+    user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+    user32.GetMonitorInfoW.restype = wintypes.BOOL
+    user32.EnumDisplayMonitors.argtypes = [wintypes.HDC, ctypes.c_void_p, enum_proc, wintypes.LPARAM]
+    user32.EnumDisplayMonitors.restype = wintypes.BOOL
+    if not user32.EnumDisplayMonitors(0, 0, callback, 0):
+        return []
+    found.sort(key=lambda m: (not m["primary"], m["left"], m["top"]))
+    return [
+        {
+            "index": index,
+            "width": m["width"],
+            "height": m["height"],
+            "left": m["left"],
+            "top": m["top"],
+        }
+        for index, m in enumerate(found)
+    ]
+
+
+def current_monitor_size(index: int = 0) -> tuple[int, int]:
+    """显示器当前的实际像素尺寸。
+
+    2026-12-10 实报「连上后画面全黑、帧率却有三四十」：推流中途分辨率被改
+    （RDP 断开/缩放切换会把桌面从 2560×1440 变成 1280×720），采集线程还按旧尺寸
+    建好的编码器硬编新尺寸的帧，编出来就是一整片黑。开始推流时按现值校验一次，
+    尺寸对不上就重建管线，别让用户对着黑屏。
+    """
+    monitors = list_monitors()
+    if not monitors:
+        return (0, 0)
+    idx = max(0, int(index))
+    if idx >= len(monitors):
+        idx = 0
+    mon = monitors[idx]
+    return int(mon["width"]), int(mon["height"])
+
+
+def pipeline_screen_ok(pipe: object, monitor: int) -> bool:
+    """复用已有采集管线前，确认它抓的尺寸还是当前屏幕尺寸。"""
+    width = int(getattr(pipe, "width", 0) or 0)
+    height = int(getattr(pipe, "height", 0) or 0)
+    if not width or not height:
+        return True
+    cur_w, cur_h = current_monitor_size(monitor)
+    if not cur_w or not cur_h:
+        return True
+    return (cur_w, cur_h) == (width, height)
+
+
+def list_monitors() -> list[dict]:
+    """枚举显示器：Win32 API 优先（零依赖），失败时回退 mss。"""
+    if sys.platform == "win32":
+        try:
+            monitors = _enum_monitors_win32()
+            if monitors:
+                return monitors
+        except Exception as exc:  # noqa: BLE001 - 继续尝试 mss 回退
+            print(f"[host] Win32 枚举显示器失败：{exc}", flush=True)
+    try:
+        import mss
+
+        with mss.mss() as sct:
+            out = []
+            for index, mon in enumerate(sct.monitors[1:]):
+                out.append(
+                    {
+                        "index": index,
+                        "width": int(mon["width"]),
+                        "height": int(mon["height"]),
+                        "left": int(mon["left"]),
+                        "top": int(mon["top"]),
+                    }
+                )
+            return out
+    except Exception:  # noqa: BLE001 - 枚举失败不该断会话
+        return []
+
+
+_LOOP_HEARTBEAT = {"armed": False, "last": 0.0}
+_LOOP_WATCHDOG_STARTED = False
+_HEARTBEAT_FILE = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host.heartbeat")
+
+
+def touch_loop_heartbeat() -> None:
+    """主事件循环每秒写一次心跳文件（daemon 独立看护：文件停更就硬杀重启）。"""
+    try:
+        os.makedirs(os.path.dirname(_HEARTBEAT_FILE), exist_ok=True)
+        with open(_HEARTBEAT_FILE, "w", encoding="utf-8") as fh:
+            fh.write(str(time.time()))
+    except OSError:
+        pass
+
+
+def start_loop_watchdog() -> None:
+    """2026-12-29 实修：进程内第二道保险。主事件循环被任何同步阻塞卡住超过 15 秒时，
+    立即退出等待 daemon 拉起；同时用单调时钟避免系统时间跳变误判。"""
+    global _LOOP_WATCHDOG_STARTED
+    if _LOOP_WATCHDOG_STARTED:
+        return
+    _LOOP_WATCHDOG_STARTED = True
+
+    def _watch() -> None:
+        while True:
+            time.sleep(1.0)
+            if not _LOOP_HEARTBEAT["armed"]:
+                continue
+            if time.monotonic() - float(_LOOP_HEARTBEAT["last"]) <= 15.0:
+                continue
+            try:
+                print("[host] 主循环超过 15 秒无心跳，判定事件循环卡死：立即退出等待守护重启", flush=True)
+                sys.stdout.flush()
+            except Exception:  # noqa: BLE001
+                pass
+            # 2026-12-29 根因修复：卡死路径绝不调 faulthandler.dump_traceback，也不做
+            # traceback.format_stack 遍历（实测两者都会和卡在 C 扩展里的采集线程互锁，
+            # 把 GIL 攥住十几秒到上百秒，os._exit 都被拖住）。直接退出，越干净越可靠。
+            os._exit(75)
+
+    threading.Thread(target=_watch, name="ihui-loop-watchdog", daemon=True).start()
+
+
+def split_annexb(data: bytes):
+    """把 Annex-B 字节流拆成 NALU 列表。"""
+    out = []
+    start = -1
+    i = 0
+    n = len(data)
+    while i + 2 < n:
+        if data[i] == 0 and data[i + 1] == 0 and data[i + 2] == 1:
+            if start >= 0:
+                out.append(data[start:i])
+            start = i + 3
+            i = start
+            continue
+        i += 1
+    if start >= 0 and start < n:
+        out.append(data[start:])
+    if not out and data:
+        out.append(data)
+    return out
+
+
+def build_avcc(sps: bytes, pps: bytes) -> bytes:
+    """AVCDecoderConfigurationRecord：WebCodecs 的 description 就吃这一串。"""
+    return (
+        bytes([1, sps[1], sps[2], sps[3], 0xFF, 0xE1])
+        + len(sps).to_bytes(2, "big")
+        + sps
+        + bytes([1])
+        + len(pps).to_bytes(2, "big")
+        + pps
+    )
+
+
+def to_avcc(nalus) -> bytes:
+    """每段 NALU 前补 4 字节大端长度。"""
+    parts = []
+    for nal in nalus:
+        parts.append(len(nal).to_bytes(4, "big"))
+        parts.append(nal)
+    return b"".join(parts)
+
+
+def make_encoder(width: int, height: int, fps: int, bitrate_mbps: float):
+    """优先 NVENC（RTX 上延迟最低），不行退回 libx264。"""
+    load_media_modules()
+    bitrate = int(bitrate_mbps * 1_000_000)
+    for name, options in (
+        (
+            "h264_nvenc",
+            {
+                "preset": "p1",
+                "tune": "ull",
+                "rc": "cbr",
+                "delay": "0",
+                "zerolatency": "1",
+                "surfaces": "4",
+                "g": str(max(1, fps)),
+            },
+        ),
+        (
+            "libx264",
+            {
+                "preset": "ultrafast",
+                "tune": "zerolatency",
+                "x264-params": f"repeat-headers=1:rc-lookahead=0:sync-lookahead=0:keyint={max(1, fps)}",
+            },
+        ),
+    ):
+        try:
+            ctx = av.CodecContext.create(name, "w")
+            ctx.width = width
+            ctx.height = height
+            ctx.pix_fmt = "yuv420p"
+            ctx.time_base = Fraction(1, fps)
+            ctx.framerate = Fraction(fps, 1)
+            ctx.bit_rate = bitrate
+            ctx.gop_size = max(1, fps)
+            ctx.max_b_frames = 0
+            ctx.options = options
+            ctx.open()
+            print(f"[host] 编码器 {name} {width}x{height}@{fps} {bitrate_mbps}Mbps", flush=True)
+            return ctx, name
+        except Exception as exc:  # noqa: BLE001 - 逐个尝试，最后才报错
+            print(f"[host] {name} 不可用：{exc}", flush=True)
+    raise RuntimeError("没有可用的 H.264 编码器")
+
+
+# ────────────────────────── 光标叠加（让控制端看得见指针） ──────────────────────────
+# 2026-12-06 机主实报「没有鼠标指针，我都没法控制」。DXGI Desktop Duplication 与
+# GDI BitBlt 拿到的桌面位图都不含硬件光标（光标是独立叠加层，不在桌面表面上），
+# 所以推过去的分辨率再高也没有指针。这里每帧读一次 GetCursorInfo，把光标图标按
+# alpha 混合进帧里再编码；光标句柄不变就复用已解析的 RGBA，不重复解析也不重复缩放。
+
+_CURSOR_SHOWING = 0x0001
+
+
+_PAIR_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # 去掉 I/O/0/1 等易混字符
+
+
+def _new_pair_code(length: int = 8) -> str:
+    """免密协助连接码：8 位大写字母数字，控制端输这组码就能找到本机。"""
+    return "".join(secrets.choice(_PAIR_CODE_ALPHABET) for _ in range(length))
+
+
+def _record_pair_code(code: str) -> None:
+    """把当前协助码落到固定小文件，供远程被控端 -Status 与用户随时查看（不含任何凭据）。"""
+    try:
+        path = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host-pair-code.txt")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(f"{code}\n{int(time.time())}\n")
+        os.replace(tmp, path)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _load_last_pair_code(max_age_sec: int = 86400) -> str | None:
+    """重启后沿用上一枚协助码，控制端旧页面断线重连无需重新输码。
+
+    2026-12-29 实修：长时间观看时刷新登记不会再写文件，mtime 会超过 24 小时；
+    若重启按 mtime 丢弃旧码，正在重连的控制端会报 4003。这里只要文件里是
+    合法协助码就一直沿用，真正轮换由空闲时的 pair_code_loop 负责。"""
+    try:
+        path = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host-pair-code.txt")
+        if not os.path.isfile(path):
+            return None
+        with open(path, encoding="utf-8") as fh:
+            code = (fh.readline() or "").strip().upper()
+        return code if re.fullmatch(r"[A-Z0-9]{6,10}", code) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+# ────────────────────────── 远程开机（WOL） ──────────────────────────
+# 网卡探测/魔术包发送已统一迁到 power.py（单一实现），这里仅保留协议入口。
+
+# ────────────────────────── 远程终端（对齐 UU 远程「远程终端」） ──────────────────────────
+# 单条命令执行，不启交互式 PTY：Windows 管道下的交互式 shell 会改走非交互输出、
+# 阻塞读取和编码都不可靠。默认关闭 —— 只有被控端自己允许，控制端才能在本机执行命令。
+TERM_TIMEOUT_SEC = 30
+TERM_MAX_CHARS = 6000
+ALLOW_TERMINAL = os.environ.get("IHUI_REMOTE_ALLOW_TERMINAL", "0").strip() == "1"
+# 远程电源统一开关（RP-61/62）：默认 off；IHUI_REMOTE_NO_POWER=1 仍最高优先强制关闭。
+POWER_MODE = power_mod.resolve_power_mode()
+NO_POWER = POWER_MODE == "off"
+ANTI_SLEEP_POLICY = os.environ.get("IHUI_REMOTE_ANTI_SLEEP_POLICY", "during_remote").strip().lower()
+KEEP_DISPLAY_AWAKE = os.environ.get("IHUI_REMOTE_KEEP_DISPLAY", "0").strip() == "1"
+
+
+def apply_anti_sleep(watching: bool) -> None:
+    """按李总确认的默认策略仅远控会话期间保持系统在线；显示器默认允许关闭（可用显式开关保留）。"""
+    if sys.platform != "win32" or POWER_MODE == "off" or ANTI_SLEEP_POLICY == "off":
+        return
+    try:
+        ES_CONTINUOUS = 0x80000000
+        ES_SYSTEM_REQUIRED = 0x00000001
+        ES_DISPLAY_REQUIRED = 0x00000002
+        if watching:
+            flags = ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+            if KEEP_DISPLAY_AWAKE:
+                flags |= ES_DISPLAY_REQUIRED
+        elif ANTI_SLEEP_POLICY == "always":
+            flags = ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+            if KEEP_DISPLAY_AWAKE:
+                flags |= ES_DISPLAY_REQUIRED
+        else:
+            flags = ES_CONTINUOUS
+        ctypes.windll.kernel32.SetThreadExecutionState(flags)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _decode_console(raw: bytes) -> str:
+    """PowerShell 在中文系统上按 GBK 写管道，这里两种编码都试一遍。"""
+    if not raw:
+        return ""
+    for enc in ("utf-8", "gbk"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", "replace")
+
+
+def run_terminal_command(command: str) -> dict:
+    text = (command or "").strip()
+    if not text:
+        return {"ok": False, "message": "命令为空"}
+    started = time.time()
+    ps = _powershell_exe()
+    argv = [
+        ps,
+        "-NoLogo",
+        "-NoProfile",
+        "-Command",
+        text,
+    ]
+    sysroot = os.environ.get("SystemRoot", r"C:\Windows")
+    env = dict(os.environ)
+    env["PATH"] = os.pathsep.join(
+        [
+            os.path.join(sysroot, "System32"),
+            os.path.join(sysroot, "System32", "WindowsPowerShell", "v1.0"),
+            env.get("PATH", ""),
+        ]
+    )
+    try:
+        proc = subprocess.run(
+            argv,
+            env=env,
+            capture_output=True,
+            timeout=TERM_TIMEOUT_SEC,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "message": f"命令超过 {TERM_TIMEOUT_SEC} 秒未结束，已终止"}
+    except Exception as exc:  # noqa: BLE001 - 执行失败原样告诉控制端
+        return {"ok": False, "message": f"命令执行失败：{exc}"}
+    return {
+        "ok": True,
+        "code": int(proc.returncode),
+        "stdout": _decode_console(proc.stdout)[-TERM_MAX_CHARS:],
+        "stderr": _decode_console(proc.stderr)[-TERM_MAX_CHARS:],
+        "ms": int((time.time() - started) * 1000),
+    }
+
+
+AUDIO_OUT_RATE = 24000
+AUDIO_BLOCK_IN = 960  # 48kHz 下 20ms
+AUDIO_OUT_BLOCK = 480  # 降采样到 24kHz 后 20ms
+
+
+class AudioStreamer:
+    """系统声音回采（WASAPI loopback）。
+
+    以 48kHz 采集，2:1 抽样降到 24kHz 单声道 s16le，每 20ms 一包交给回调推送。
+    采集线程与 asyncio 主循环通过队列解耦，采集异常只丢声音、不掐远控画面。
+    """
+
+    def __init__(self, push) -> None:
+        self._push = push
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        load_soundcard()
+        if _soundcard is None or sys.platform != "win32":
+            return
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run, name="ihui-audio", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        thread = self._thread
+        if thread is not None:
+            thread.join(timeout=2)
+        self._thread = None
+
+    def _run(self) -> None:
+        load_media_modules()
+        try:
+            # soundcard 走 MediaFoundation，后台线程必须先初始化 COM，否则 0x800401f0
+            ctypes.windll.ole32.CoInitialize(None)
+            speaker = _soundcard.default_speaker()
+            loop = _soundcard.get_microphone(id=str(speaker.id), include_loopback=True)
+            with loop.recorder(samplerate=48000, channels=1, blocksize=AUDIO_BLOCK_IN) as rec:
+                while not self._stop.is_set():
+                    chunk = rec.record(numframes=AUDIO_BLOCK_IN)
+                    mono = np.asarray(chunk, dtype=np.float32).reshape(-1)[::2]
+                    pcm = (np.clip(mono, -1.0, 1.0) * 32767).astype(np.int16).tobytes()
+                    self._push(pcm)
+        except Exception as exc:  # noqa: BLE001 - 采集失败只丢声音
+            print(f"[host] 音频采集失败：{exc}", flush=True)
+        finally:
+            ctypes.windll.ole32.CoUninitialize()
+
+
+class _CursorInfo(ctypes.Structure):
+    _fields_ = [
+        ("cbSize", wintypes.DWORD),
+        ("flags", wintypes.DWORD),
+        ("hCursor", wintypes.HANDLE),
+        ("ptScreenPos", wintypes.POINT),
+    ]
+
+
+class _IconInfo(ctypes.Structure):
+    _fields_ = [
+        ("fIcon", wintypes.BOOL),
+        ("xHotspot", wintypes.DWORD),
+        ("yHotspot", wintypes.DWORD),
+        ("hbmMask", wintypes.HBITMAP),
+        ("hbmColor", wintypes.HBITMAP),
+    ]
+
+
+class _BitmapHeader(ctypes.Structure):
+    _fields_ = [
+        ("bmType", wintypes.LONG),
+        ("bmWidth", wintypes.LONG),
+        ("bmHeight", wintypes.LONG),
+        ("bmWidthBytes", wintypes.LONG),
+        ("bmPlanes", wintypes.WORD),
+        ("bmBitsPixel", wintypes.WORD),
+        ("bmBits", ctypes.c_void_p),
+    ]
+
+
+class _BitmapInfoHeader(ctypes.Structure):
+    _fields_ = [
+        ("biSize", wintypes.DWORD),
+        ("biWidth", wintypes.LONG),
+        ("biHeight", wintypes.LONG),
+        ("biPlanes", wintypes.WORD),
+        ("biBitCount", wintypes.WORD),
+        ("biCompression", wintypes.DWORD),
+        ("biSizeImage", wintypes.DWORD),
+        ("biXPelsPerMeter", wintypes.LONG),
+        ("biYPelsPerMeter", wintypes.LONG),
+        ("biClrUsed", wintypes.DWORD),
+        ("biClrImportant", wintypes.DWORD),
+    ]
+
+
+class CursorOverlay:
+    """把系统光标画进采集帧。
+
+    前提：进程必须是 DPI 感知（main 里已设 PER_MONITOR_AWARE_V2），否则
+    GetCursorPos 返回逻辑坐标，和 DXGI 的物理像素对不上，指针会画偏。
+    多显示器场景下光标坐标是虚拟桌面坐标，这里按主屏原点裁剪，越界部分不画。
+    """
+
+    def __init__(self) -> None:
+        self.user32 = ctypes.WinDLL("user32", use_last_error=True)
+        self.gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
+        self.user32.GetCursorInfo.argtypes = [ctypes.POINTER(_CursorInfo)]
+        self.user32.GetCursorInfo.restype = wintypes.BOOL
+        self.user32.GetIconInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(_IconInfo)]
+        self.user32.GetIconInfo.restype = wintypes.BOOL
+        self.gdi32.GetObjectW.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p]
+        self.gdi32.GetObjectW.restype = ctypes.c_int
+        self.gdi32.GetDIBits.argtypes = [
+            wintypes.HDC,
+            wintypes.HBITMAP,
+            wintypes.UINT,
+            wintypes.UINT,
+            ctypes.c_void_p,
+            ctypes.POINTER(_BitmapInfoHeader),
+            wintypes.UINT,
+        ]
+        self.gdi32.GetDIBits.restype = ctypes.c_int
+        self.gdi32.DeleteObject.argtypes = [wintypes.HANDLE]
+        self.gdi32.DeleteObject.restype = wintypes.BOOL
+        self._h_cursor = None
+        self._rgba = None
+        self._hot = (0, 0)
+        self._scaled_key = None
+        self._scaled = None
+        self._scaled_hot = (0, 0)
+        self._logged_shapes: set[tuple[tuple[int, ...], tuple[int, int]]] = set()
+
+    def _dib(self, hbm, w: int, h: int, bpp: int):
+        # GetDIBits 对设备相关位图（光标给的是 DDB）必须带一个有效的 DC，
+        # 传 NULL 会直接返回 0（2026-12-06 实测 err=87 无效参数）。
+        gdi32 = self.gdi32
+        gdi32.CreateCompatibleDC.argtypes = [wintypes.HDC]
+        gdi32.CreateCompatibleDC.restype = wintypes.HDC
+        gdi32.DeleteDC.argtypes = [wintypes.HDC]
+        gdi32.DeleteDC.restype = wintypes.BOOL
+        hdc = gdi32.CreateCompatibleDC(None)
+        bi = _BitmapInfoHeader()
+        bi.biSize = ctypes.sizeof(_BitmapInfoHeader)
+        bi.biWidth = w
+        bi.biHeight = -h  # 负数 = 自上而下，省一次垂直翻转
+        bi.biPlanes = 1
+        bi.biBitCount = bpp
+        bi.biCompression = 0
+        stride = ((w * bpp + 31) // 32) * 4
+        buf = (ctypes.c_ubyte * (stride * h))()
+        try:
+            n = gdi32.GetDIBits(hdc, hbm, 0, h, buf, ctypes.byref(bi), 0)
+        finally:
+            if hdc:
+                gdi32.DeleteDC(hdc)
+        if n == 0:
+            return None
+        return np.frombuffer(buf, dtype=np.uint8).reshape((h, stride))
+
+    def _extract(self, h_cursor):
+        """把光标句柄解析成 (RGBA ndarray, (hotspot_x, hotspot_y))。"""
+        ii = _IconInfo()
+        if not self.user32.GetIconInfo(h_cursor, ctypes.byref(ii)):
+            return None
+        try:
+            bm = _BitmapHeader()
+            if ii.hbmColor and self.gdi32.GetObjectW(
+                ii.hbmColor, ctypes.sizeof(_BitmapHeader), ctypes.byref(bm)
+            ):
+                w, h = int(bm.bmWidth), abs(int(bm.bmHeight))
+                if w <= 0 or h <= 0:
+                    return None
+                raw = self._dib(ii.hbmColor, w, h, 32)
+                if raw is None:
+                    return None
+                bgra = raw[:, : w * 4].reshape((h, w, 4))
+                alpha = bgra[..., 3].copy()
+                if int(alpha.max(initial=0)) == 0:
+                    # 少数老式彩色光标 alpha 通道全 0，按「非纯黑即不透明」兜底
+                    alpha = np.where(bgra[..., :3].max(axis=2) > 0, 255, 0).astype(np.uint8)
+                rgb = bgra[..., 2::-1]  # BGRA → RGB
+                return np.dstack([rgb, alpha]), (int(ii.xHotspot), int(ii.yHotspot))
+            # 单色光标：hbmMask 上半是 AND 掩码、下半是 XOR 掩码
+            if not self.gdi32.GetObjectW(
+                ii.hbmMask, ctypes.sizeof(_BitmapHeader), ctypes.byref(bm)
+            ):
+                return None
+            w, h2 = int(bm.bmWidth), abs(int(bm.bmHeight))
+            h = h2 // 2
+            if w <= 0 or h <= 0:
+                return None
+            raw = self._dib(ii.hbmMask, w, h2, 1)
+            if raw is None:
+                return None
+            bits = np.unpackbits(raw, axis=1)[:, :w]
+            and_mask = bits[:h] == 1
+            xor_mask = bits[h:] == 1
+            alpha = np.where(and_mask, 0, 255).astype(np.uint8)
+            color = np.where(xor_mask[..., None], 255, 0).astype(np.uint8).repeat(3, axis=2)
+            return np.dstack([color, alpha]), (int(ii.xHotspot), int(ii.yHotspot))
+        finally:
+            for hbm in (ii.hbmMask, ii.hbmColor):
+                if hbm:
+                    self.gdi32.DeleteObject(hbm)
+
+    def _prepare(self, scale: float):
+        """按画面缩放比缓存一份光标位图，避免每帧 resize。"""
+        if self._rgba is None:
+            return None
+        key = (self._h_cursor, round(scale, 4))
+        if key == self._scaled_key and self._scaled is not None:
+            return self._scaled
+        if abs(scale - 1.0) < 0.005:
+            self._scaled = self._rgba
+            self._scaled_hot = self._hot
+        else:
+            import cv2
+
+            h, w = self._rgba.shape[:2]
+            nw = max(1, int(round(w * scale)))
+            nh = max(1, int(round(h * scale)))
+            self._scaled = cv2.resize(self._rgba, (nw, nh), interpolation=cv2.INTER_AREA)
+            self._scaled_hot = (
+                int(round(self._hot[0] * scale)),
+                int(round(self._hot[1] * scale)),
+            )
+        self._scaled_key = key
+        return self._scaled
+
+    def draw(self, frame: np.ndarray, scale: float = 1.0, inplace: bool = False) -> np.ndarray:
+        """把光标画到帧上。光标不可见时原样返回（零拷贝）。
+
+        inplace=True 只在 frame 确定是自己的数组时用（例如 cv2.resize 的产物）；
+        dxcam 的帧是复用缓存，必须让本函数复制一份再画，否则会留残影。
+        """
+        ci = _CursorInfo()
+        ci.cbSize = ctypes.sizeof(_CursorInfo)
+        if not self.user32.GetCursorInfo(ctypes.byref(ci)):
+            return frame
+        if not (ci.flags & _CURSOR_SHOWING) or not ci.hCursor:
+            return frame
+        if ci.hCursor != self._h_cursor:
+            parsed = self._extract(ci.hCursor)
+            self._h_cursor = ci.hCursor
+            self._rgba = parsed[0] if parsed else None
+            self._hot = parsed[1] if parsed else (0, 0)
+            self._scaled_key = None
+            self._scaled = None
+            if self._rgba is not None:
+                shape_key = (tuple(self._rgba.shape), self._hot)
+                if shape_key not in self._logged_shapes:
+                    self._logged_shapes.add(shape_key)
+                    print(
+                        f"[host] 光标叠加已启用 {self._rgba.shape[1]}x{self._rgba.shape[0]}"
+                        f" hotspot={self._hot}",
+                        flush=True,
+                    )
+        cur = self._prepare(scale)
+        if cur is None:
+            return frame
+        h, w = cur.shape[:2]
+        px = int(round(ci.ptScreenPos.x * scale)) - self._scaled_hot[0]
+        py = int(round(ci.ptScreenPos.y * scale)) - self._scaled_hot[1]
+        fh, fw = frame.shape[:2]
+        x0, y0 = max(0, px), max(0, py)
+        x1, y1 = min(fw, px + w), min(fh, py + h)
+        if x1 <= x0 or y1 <= y0:
+            return frame
+        sub = cur[y0 - py : y1 - py, x0 - px : x1 - px]
+        a = sub[..., 3:4].astype(np.uint16)
+        if int(a.max(initial=0)) == 0:
+            return frame
+        # dxcam 的帧是复用缓存，原地写会留残影；只有调用方自证是新数组时才允许多省这一份
+        out = frame if inplace else np.array(frame, copy=True)
+        roi = out[y0:y1, x0:x1]
+        blended = (
+            sub[..., :3].astype(np.uint16) * a
+            + roi.astype(np.uint16) * (255 - a)
+            + 127
+        ) // 255
+        roi[:] = blended.astype(np.uint8)
+        return out
+
+
+_cursor_overlay = None
+
+
+def draw_cursor(frame: np.ndarray, scale: float = 1.0, inplace: bool = False) -> np.ndarray:
+    """全局出口：懒建叠加器；任何异常都吞掉，画不出光标不能把推流搞挂。"""
+    global _cursor_overlay
+    if os.environ.get("IHUI_HIDE_CURSOR") == "1":
+        return frame
+    try:
+        if _cursor_overlay is None:
+            _cursor_overlay = CursorOverlay()
+        return _cursor_overlay.draw(frame, scale, inplace)
+    except Exception as exc:  # noqa: BLE001
+        if os.environ.get("IHUI_CURSOR_DEBUG") == "1":
+            print(f"[host] 光标叠加失败：{exc!r}", flush=True)
+        return frame
+
+
+_CAPTURE_CAM_LOCK = threading.Lock()
+_CAPTURE_CAMS: dict[int, object] = {}
+
+
+def _get_dxcam_camera(monitor: int):
+    """进程内只创建一次 DXCam 相机并复用；禁止并发/反复 create 抢 DXGI 复制会话。
+
+    2026-12-29 生产实修：旧逻辑每次 start/抓屏异常都新建管线并再调 dxcam.create，
+    多线程同时卡进 IDXGIOutput5.DuplicateOutput1（原生 COM 调用持 GIL），事件循环
+    连同看门狗一起冻死；且旧线程永不退出。现在全进程按显示器缓存唯一相机。
+    """
+    with _CAPTURE_CAM_LOCK:
+        cam = _CAPTURE_CAMS.get(monitor)
+        if cam is not None and not getattr(cam, "is_released", False):
+            return cam
+        try:
+            cam = dxcam.create(output_color="RGB", output_idx=monitor)
+        except Exception:  # noqa: BLE001 - 显示器序号越界时退回主屏
+            cam = dxcam.create(output_color="RGB")
+        if cam is not None:
+            _CAPTURE_CAMS[monitor] = cam
+        return cam
+
+
+class _BITMAPINFOHEADER(ctypes.Structure):
+    _fields_ = [
+        ("biSize", wintypes.DWORD),
+        ("biWidth", wintypes.LONG),
+        ("biHeight", wintypes.LONG),
+        ("biPlanes", wintypes.WORD),
+        ("biBitCount", wintypes.WORD),
+        ("biCompression", wintypes.DWORD),
+        ("biSizeImage", wintypes.DWORD),
+        ("biXPelsPerMeter", wintypes.LONG),
+        ("biYPelsPerMeter", wintypes.LONG),
+        ("biClrUsed", wintypes.DWORD),
+        ("biClrImportant", wintypes.DWORD),
+    ]
+
+
+class _BITMAPINFO(ctypes.Structure):
+    _fields_ = [("bmiHeader", _BITMAPINFOHEADER), ("bmiColors", wintypes.DWORD * 3)]
+
+
+class GdiCapturer:
+    """纯 Win32 GDI BitBlt 抓屏兜底：不依赖 DXGI 复制会话与第三方库，必能拿到画面。"""
+
+    def __init__(self, monitor: int = 0):
+        self._user32 = ctypes.windll.user32
+        self._gdi32 = ctypes.windll.gdi32
+        mons = list_monitors()
+        if mons:
+            chosen = mons[monitor] if monitor < len(mons) else mons[0]
+            self.left = int(chosen.get("left") or 0)
+            self.top = int(chosen.get("top") or 0)
+            self.width = int(chosen.get("width") or 0)
+            self.height = int(chosen.get("height") or 0)
+        else:
+            self.left = 0
+            self.top = 0
+            self.width = int(self._user32.GetSystemMetrics(0))
+            self.height = int(self._user32.GetSystemMetrics(1))
+        if self.width <= 0 or self.height <= 0:
+            raise RuntimeError("GDI 抓屏尺寸无效")
+        self._user32.GetDC.restype = wintypes.HDC
+        self._user32.GetDC.argtypes = [wintypes.HWND]
+        self._user32.ReleaseDC.restype = ctypes.c_int
+        self._user32.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
+        self._gdi32.CreateCompatibleDC.restype = wintypes.HDC
+        self._gdi32.CreateCompatibleDC.argtypes = [wintypes.HDC]
+        self._gdi32.CreateDIBSection.restype = wintypes.HANDLE
+        self._gdi32.CreateDIBSection.argtypes = [
+            wintypes.HDC,
+            ctypes.c_void_p,
+            wintypes.UINT,
+            ctypes.POINTER(ctypes.c_void_p),
+            wintypes.HANDLE,
+            wintypes.DWORD,
+        ]
+        self._gdi32.SelectObject.restype = wintypes.HGDIOBJ
+        self._gdi32.SelectObject.argtypes = [wintypes.HDC, wintypes.HGDIOBJ]
+        self._gdi32.BitBlt.restype = wintypes.BOOL
+        self._gdi32.BitBlt.argtypes = [
+            wintypes.HDC,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            wintypes.HDC,
+            ctypes.c_int,
+            ctypes.c_int,
+            wintypes.DWORD,
+        ]
+        self._gdi32.DeleteObject.argtypes = [wintypes.HGDIOBJ]
+        self._gdi32.DeleteDC.argtypes = [wintypes.HDC]
+        self._screen_dc = self._user32.GetDC(None)
+        self._mem_dc = self._gdi32.CreateCompatibleDC(self._screen_dc)
+        self._bmi = _BITMAPINFO()
+        self._bmi.bmiHeader.biSize = ctypes.sizeof(_BITMAPINFOHEADER)
+        self._bmi.bmiHeader.biWidth = self.width
+        self._bmi.bmiHeader.biHeight = -self.height
+        self._bmi.bmiHeader.biPlanes = 1
+        self._bmi.bmiHeader.biBitCount = 32
+        self._bmi.bmiHeader.biCompression = 0
+        bits = ctypes.c_void_p()
+        self._bitmap = self._gdi32.CreateDIBSection(
+            self._screen_dc, ctypes.byref(self._bmi), 0, ctypes.byref(bits), None, 0
+        )
+        if not self._screen_dc or not self._mem_dc or not self._bitmap or not bits.value:
+            self.close()
+            raise RuntimeError("GDI 抓屏资源初始化失败")
+        self._bits = int(bits.value)
+        self._old = self._gdi32.SelectObject(self._mem_dc, self._bitmap)
+
+    def grab(self):
+        if not self.running_ok():
+            return None
+        if not self._gdi32.BitBlt(
+            self._mem_dc,
+            0,
+            0,
+            self.width,
+            self.height,
+            self._screen_dc,
+            self.left,
+            self.top,
+            0x00CC0020,
+        ):
+            return None
+        arr = np.ctypeslib.as_array(
+            (ctypes.c_ubyte * (self.width * self.height * 4)).from_address(self._bits)
+        ).reshape((self.height, self.width, 4))
+        return arr[:, :, 2::-1].copy()
+
+    def running_ok(self) -> bool:
+        return bool(self._mem_dc and self._screen_dc and self._bits)
+
+    def close(self) -> None:
+        try:
+            if getattr(self, "_mem_dc", None) and getattr(self, "_old", None):
+                self._gdi32.SelectObject(self._mem_dc, self._old)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            if getattr(self, "_bitmap", None):
+                self._gdi32.DeleteObject(self._bitmap)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            if getattr(self, "_mem_dc", None):
+                self._gdi32.DeleteDC(self._mem_dc)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            if getattr(self, "_screen_dc", None):
+                self._user32.ReleaseDC(None, self._screen_dc)
+        except Exception:  # noqa: BLE001
+            pass
+        self._mem_dc = None
+        self._screen_dc = None
+        self._bitmap = None
+        self._bits = 0
+
+
+class CapturePipeline:
+    """采集线程：DXGI 抓屏（失败自动切 GDI）→ 编码 → 帧进队列，由 asyncio 主循环发出。"""
+
+    def __init__(self, fps: int, bitrate_mbps: float, encode_width: int | None = None, monitor: int = 0):
+        self.fps = max(1, int(fps))
+        self.bitrate_mbps = float(bitrate_mbps)
+        self.monitor = max(0, int(monitor))
+        self.frames: queue.Queue = queue.Queue(maxsize=8)
+        self.ready_info: queue.Queue = queue.Queue(maxsize=1)
+        self.running = False
+        self.thread: threading.Thread | None = None
+        self.phase = "init"
+        self.sent_ready = False
+        self.width = 0
+        self.height = 0
+        # 帧事件唤醒：主循环不再靠 20ms 定时轮询取帧（轮询会把 60fps 拆成 50 次/秒的成簇突发，
+        # 手机端队列忽高忽低、帧率忽 110 忽 3）。采集线程每产出 1 帧就唤醒 asyncio 等帧协程。
+        self.last_frame_at = time.time()
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._wake: asyncio.Event | None = None
+        # AVCC 路径的编码缩放（2026-12-06 补）：此前只有 fMP4 路径按
+        # IHUI_ENCODE_WIDTH 缩放，AVCC 把 2560x1440 全量推，线上经 Cloudflare
+        # 代理实测只剩 1.5fps；手机屏宽 1080，推 1440p 本来就是浪费带宽。
+        # 与 Fmp4Pipeline 同口径：IHUI_ENCODE_WIDTH 环境变量，默认 1920，设 0 关闭。
+        # 控制端画质档位传下来的 width 优先于环境变量。
+        self.encode_width = (
+            int(encode_width)
+            if encode_width is not None
+            else int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
+        )
+
+    def start(self, loop: asyncio.AbstractEventLoop | None = None, wake: asyncio.Event | None = None) -> None:
+        if self.running:
+            return
+        self.running = True
+        self.last_frame_at = time.time()
+        if loop is not None and wake is not None:
+            # 调用方在事件循环线程里预先建好 loop/Event，再把这个方法放到工作线程执行：
+            # Python 的 Thread.start() 会等新线程完成引导拿到 GIL，满负载冷启动导入大库时
+            # 这一步可能阻塞事件循环十几秒，被主循环看门狗误判卡死强杀。
+            self._loop = loop
+            self._wake = wake
+        else:
+            try:
+                self._loop = asyncio.get_running_loop()
+                self._wake = asyncio.Event()
+            except RuntimeError:
+                self._loop = None
+                self._wake = None
+        self.thread = threading.Thread(target=self._run, name="ihui-capture", daemon=True)
+        self.thread.start()
+
+    def _notify_frame(self) -> None:
+        """采集线程产出新帧后线程安全唤醒主循环。"""
+        self.last_frame_at = time.time()
+        loop, wake = self._loop, self._wake
+        if loop is not None and wake is not None:
+            try:
+                loop.call_soon_threadsafe(wake.set)
+            except RuntimeError:
+                pass
+
+    def clear_wakeup(self) -> None:
+        if self._wake is not None:
+            self._wake.clear()
+
+    async def wait_frame(self, timeout: float) -> None:
+        wake = self._wake
+        if wake is None:
+            await asyncio.sleep(min(timeout, 0.02))
+            return
+        try:
+            await asyncio.wait_for(wake.wait(), timeout=timeout)
+        except asyncio.TimeoutError:
+            pass
+
+    def stop(self) -> bool:
+        """停止采集线程；返回线程是否已真正退出（False=卡在原生调用里，禁止并行新建）。"""
+        self.running = False
+        thread = self.thread
+        if thread is not None:
+            # 满负载下 GDI 抓帧/单次 libx264 编码都可能尖峰超过数秒，4 秒仍会把
+            # 正常线程误判成“卡死”进而触发整进程退出重启；给足 12 秒，且调用方
+            # 用 asyncio.to_thread 放到工作线程，主循环心跳不停。
+            thread.join(timeout=12.0)
+            if thread.is_alive():
+                return False
+            self.thread = None
+        return True
+
+    def _run(self) -> None:
+        # 2026-12-29：采集线程任何异常都不能静默死亡还留着 running=True
+        #（那会让主循环永远等不到 ready，且自愈判定误以为管线仍在跑）。统一兜底并打日志。
+        try:
+            self._run_inner()
+        except Exception as exc:  # noqa: BLE001
+            print(f"[host] 采集线程异常退出：{type(exc).__name__}: {exc}", flush=True)
+            traceback.print_exc(file=sys.stderr)
+        finally:
+            self.running = False
+
+    def _run_inner(self) -> None:
+        # 停在导入锁等待期间被停掉的旧管线，拿到锁后不要再白做一轮抓屏和编码初始化，否则
+        # 会往旧队列里塞 ready/帧，让控制端先收到一份马上作废的解码参数。
+        if not self.running:
+            return
+        self.phase = "import"
+        load_media_modules()
+        if not self.running:
+            return
+        self.phase = "capture"
+        cam = None
+        gdi = None
+        grab = None
+        using = "gdi"
+        first = None
+        # 2026-12-29 实修（最终方案）：默认直接用 Win32 GDI BitBlt 抓屏。
+        # dxcam 的 DXGI DuplicateOutput1 / AcquireNextFrame 是原生 COM 调用，
+        # 在多控制端切换、锁屏、切桌面时会无预警卡死并拖住整个 Python 进程；
+        # GDI BitBlt 每次调用毫秒级返回、不存在复制会话重建问题。只有 GDI 不可用时才退回 DXGI。
+        try:
+            print("[host] GDI 抓屏初始化中", flush=True)
+            gdi = GdiCapturer(self.monitor)
+            grab = gdi.grab
+            print(f"[host] GDI 抓屏已初始化 {gdi.width}x{gdi.height}，抓取第一帧", flush=True)
+            deadline = time.monotonic() + 2.0
+            while first is None and time.monotonic() < deadline:
+                first = grab()
+                if first is None:
+                    time.sleep(0.05)
+            if first is None:
+                print("[host] GDI 两秒内没有拿到画面，尝试 DXGI 兜底", flush=True)
+            else:
+                print(f"[host] GDI 第一帧已拿到 {first.shape[1]}x{first.shape[0]}", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[host] GDI 抓屏初始化失败，尝试 DXGI 兜底：{type(exc).__name__}: {exc}", flush=True)
+            first = None
+        if first is None:
+            if gdi is not None:
+                try:
+                    gdi.close()
+                except Exception:  # noqa: BLE001
+                    pass
+                gdi = None
+            using = "dxgi"
+            grab = None
+            try:
+                cam = _get_dxcam_camera(self.monitor)
+                if cam is not None:
+                    grab = lambda: cam.grab(new_frame_only=False)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] DXGI 初始化失败：{type(exc).__name__}: {exc}", flush=True)
+            deadline = time.monotonic() + 2.0
+            while grab is not None and first is None and time.monotonic() < deadline:
+                try:
+                    first = grab()
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[host] DXGI 抓屏异常：{type(exc).__name__}: {exc}", flush=True)
+                    break
+                if first is None:
+                    time.sleep(0.05)
+        if first is None:
+            print("[host] GDI 与 DXGI 都无法拿到画面，等待下次连接重建", flush=True)
+            if gdi is not None:
+                gdi.close()
+            self.running = False
+            return
+
+        def switch_to_gdi(reason: str) -> bool:
+            nonlocal gdi, grab, using
+            if using == "gdi":
+                return False
+            print(f"[host] {reason}，切换 Win32 GDI 抓屏（不再重建 DXGI 相机）", flush=True)
+            try:
+                gdi = GdiCapturer(self.monitor)
+                grab = gdi.grab
+                using = "gdi"
+                return True
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] GDI 抓屏初始化失败：{type(exc).__name__}: {exc}", flush=True)
+                return False
+
+        h, w = first.shape[:2]
+        self.width, self.height = w, h
+        out_w, out_h = w, h
+        if self.encode_width and w > self.encode_width:
+            out_w = self.encode_width
+            out_h = max(2, int(round(h * (out_w / w))) & ~1)
+        need_scale = (out_w, out_h) != (w, h)
+        if need_scale:
+            print(f"[host] 编码缩放 {w}x{h} → {out_w}x{out_h}", flush=True)
+        print(f"[host] 抓屏后端：{'DXGI' if using == 'dxgi' else 'GDI'} {w}x{h}", flush=True)
+        ctx, _name = make_encoder(out_w, out_h, self.fps, self.bitrate_mbps)
+        interval = 1.0 / self.fps
+        pts = 0
+        last_frame = first
+        last_sent = 0.0
+        scale = out_w / w if w else 1.0
+        # 2026-12-21 实测 2560x1440 → 640x360：dxcam 取帧 ~5ms + 拷贝 3.6ms + PyAV swscale 9ms
+        # 只能到 47fps；改走 cv2 缩放 + I420 + 光标直接画在小图上（~5.7ms/帧含编码），
+        # 预览/远控都能稳定贴住 60fps。cv2 不可用时回落 PyAV reformat。
+        try:
+            import cv2  # noqa: F401
+            _has_cv2 = True
+        except Exception:  # noqa: BLE001
+            _has_cv2 = False
+
+        def encode(frame):
+            nonlocal pts, last_sent
+            if _has_cv2:
+                if need_scale:
+                    small = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_AREA)
+                    small = draw_cursor(small, scale=scale, inplace=True)
+                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                    vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
+                else:
+                    small = np.array(frame, copy=True)
+                    small = draw_cursor(small, inplace=True)
+                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                    vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
+            else:
+                # dxcam 给的是复用缓存帧，先落一份新数组；光标在这份新数组上原地叠加，
+                # 省掉光标段每帧再整帧拷贝一份（约 11MB）的开销。
+                frame = np.array(frame, copy=True)
+                frame = draw_cursor(frame, inplace=True)
+                vf = av.VideoFrame.from_ndarray(frame, format="rgb24")
+                if need_scale:
+                    # PyAV 走 sws_scale 直接缩放并转 yuv420p，比 numpy 切片再转更省
+                    vf = vf.reformat(width=out_w, height=out_h, format="yuv420p")
+            vf.pts = pts
+            pts += 1
+            for packet in ctx.encode(vf):
+                data = bytes(packet)
+                nalus = split_annexb(data)
+                if not self.sent_ready:
+                    sps = next((x for x in nalus if x and (x[0] & 0x1F) == 7), None)
+                    pps = next((x for x in nalus if x and (x[0] & 0x1F) == 8), None)
+                    if sps and pps:
+                        avcc = base64.b64encode(build_avcc(sps, pps)).decode()
+                        profile = f"avc1.{sps[1]:02X}{sps[2]:02X}{sps[3]:02X}"
+                        self.ready_info.put(
+                            {
+                                "type": "ready",
+                                "codec": profile,
+                                "description": avcc,
+                                # 手机端原生预览解码器需要编码后的真实宽高来建 MediaCodec
+                                "width": out_w,
+                                "height": out_h,
+                            }
+                        )
+                        self.sent_ready = True
+                if not self.sent_ready:
+                    continue
+                payload = to_avcc([x for x in nalus if x and (x[0] & 0x1F) not in (7, 8, 9)])
+                if not payload:
+                    continue
+                key = bool(packet.is_keyframe)
+                header = bytes([1 if key else 0]) + int(time.time() * 1000).to_bytes(8, "little")
+                item = header + payload
+                try:
+                    self.frames.put_nowait(item)
+                except queue.Full:
+                    try:
+                        self.frames.get_nowait()
+                    except queue.Empty:
+                        pass
+                    try:
+                        self.frames.put_nowait(item)
+                    except queue.Full:
+                        pass
+                last_sent = time.time()
+                self._notify_frame()
+        encode(first)
+
+        # 绝对时钟排程：Windows 上 time.sleep 每次会多睡约 0.8ms，
+        # 若按「每轮重新算 interval」会把多睡累计进去（实测 57fps），
+        # 用固定 deadline 推进可把平均周期拉回 16.67ms 真 60fps。
+        next_tick = time.perf_counter()
+        empty_grabs = 0
+        try:
+            while self.running:
+                # DXGI 只在桌面有变化时返回新帧；静屏时必须继续用上一帧按 60fps 节拍补发，
+                # 否则控制端会饿帧，帧率掉到 17–40 且角标来回跳（2026-12-22 真机实测）。
+                frame = None
+                try:
+                    frame = grab()
+                except Exception as exc:  # noqa: BLE001 - 锁屏/切桌面会触发 DXGI access loss
+                    if not switch_to_gdi(f"抓屏异常（{type(exc).__name__}: {exc}）"):
+                        time.sleep(0.2)
+                    continue
+                if frame is None:
+                    empty_grabs += 1
+                    if using == "dxgi" and empty_grabs >= max(30, self.fps * 2):
+                        empty_grabs = 0
+                        switch_to_gdi("DXGI 连续 2 秒没有新画面")
+                else:
+                    empty_grabs = 0
+                    last_frame = frame
+                if last_frame is not None:
+                    try:
+                        encode(last_frame)
+                    except Exception as exc:  # noqa: BLE001 - 单帧失败不该整条流崩掉
+                        print(f"[host] 编码异常：{exc}", flush=True)
+                next_tick += interval
+                now = time.perf_counter()
+                rest = next_tick - now
+                if rest > 0:
+                    time.sleep(rest)
+                elif now - next_tick > interval * 2:
+                    # 严重落后（例如系统卡顿超过两帧）时重新对齐，避免连追造成雪崩
+                    next_tick = now
+        finally:
+            try:
+                ctx.close()
+            except Exception:  # noqa: BLE001
+                pass
+            if gdi is not None:
+                gdi.close()
+
+    def _run_fallback(self) -> None:
+        try:
+            import mss
+        except Exception as exc:  # noqa: BLE001 - 缺回退库也要把原因打出来并交回主循环重建
+            print(f"[host] 回退抓屏不可用：{type(exc).__name__}: {exc}", flush=True)
+            self.running = False
+            return
+
+        with mss.mss() as sct:
+            idx = self.monitor + 1
+            mon = sct.monitors[idx] if idx < len(sct.monitors) else sct.monitors[0]
+            w, h = mon["width"], mon["height"]
+            self.width, self.height = w, h
+            out_w, out_h = w, h
+            if self.encode_width and w > self.encode_width:
+                out_w = self.encode_width
+                out_h = max(2, int(round(h * (out_w / w))) & ~1)
+            need_scale = (out_w, out_h) != (w, h)
+            ctx, _name = make_encoder(out_w, out_h, self.fps, self.bitrate_mbps)
+            interval = 1.0 / self.fps
+            scale = out_w / w if w else 1.0
+            try:
+                import cv2  # noqa: F401
+                _has_cv2 = True
+            except Exception:  # noqa: BLE001
+                _has_cv2 = False
+            pts = 0
+            next_tick = time.perf_counter()
+            while self.running:
+                raw = sct.grab(mon)
+                arr = np.frombuffer(raw.rgb, dtype=np.uint8).reshape((h, w, 3))
+                if _has_cv2:
+                    small = (
+                        cv2.resize(arr, (out_w, out_h), interpolation=cv2.INTER_AREA)
+                        if need_scale
+                        else np.array(arr, copy=True)
+                    )
+                    small = draw_cursor(small, scale=scale, inplace=True)
+                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                    vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
+                else:
+                    arr = draw_cursor(arr)
+                    vf = av.VideoFrame.from_ndarray(arr, format="rgb24")
+                    if need_scale:
+                        vf = vf.reformat(width=out_w, height=out_h, format="yuv420p")
+                vf.pts = pts
+                pts += 1
+                try:
+                    for packet in ctx.encode(vf):
+                        nalus = split_annexb(bytes(packet))
+                        if not self.sent_ready:
+                            sps = next((x for x in nalus if x and (x[0] & 0x1F) == 7), None)
+                            pps = next((x for x in nalus if x and (x[0] & 0x1F) == 8), None)
+                            if sps and pps:
+                                avcc = base64.b64encode(build_avcc(sps, pps)).decode()
+                                self.ready_info.put(
+                                    {
+                                        "type": "ready",
+                                        "codec": f"avc1.{sps[1]:02X}{sps[2]:02X}{sps[3]:02X}",
+                                        "description": avcc,
+                                        "width": out_w,
+                                        "height": out_h,
+                                    }
+                                )
+                                self.sent_ready = True
+                        if not self.sent_ready:
+                            continue
+                        payload = to_avcc([x for x in nalus if x and (x[0] & 0x1F) not in (7, 8, 9)])
+                        if not payload:
+                            continue
+                        key = bool(packet.is_keyframe)
+                        header = bytes([1 if key else 0]) + int(time.time() * 1000).to_bytes(8, "little")
+                        try:
+                            self.frames.put_nowait(header + payload)
+                            self._notify_frame()
+                        except queue.Full:
+                            pass
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[host] 编码异常：{exc}", flush=True)
+                next_tick += interval
+                now = time.perf_counter()
+                rest = next_tick - now
+                if rest > 0:
+                    time.sleep(rest)
+                elif now - next_tick > interval * 2:
+                    next_tick = now
+            try:
+                ctx.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+class Fmp4Sink(io.RawIOBase):
+    """把 mp4 muxer 写出的字节收集起来，按帧增量取走。"""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._buf = bytearray()
+
+    def writable(self) -> bool:
+        return True
+
+    def write(self, b) -> int:  # type: ignore[override]
+        self._buf.extend(b)
+        return len(b)
+
+    def drain(self) -> bytes:
+        out = bytes(self._buf)
+        self._buf.clear()
+        return out
+
+
+NVENC_FMP4_OPTS = {
+    "preset": "p1",
+    "tune": "ull",
+    "rc": "cbr",
+    "zerolatency": "1",
+    "delay": "0",
+}
+
+
+class Fmp4Splitter:
+    """把 muxer 吐出的字节流按 mp4 box 切开，再按 ISO-BMFF 语义整段抛出。
+
+    必须这么做的原因：ffmpeg 的 AVIO 缓冲会让“一次 drain”只拿到半个分片，
+    而 MSE 的 appendBuffer 只接受完整分片（moof+mdat）或完整初始化段
+    （ftyp+moov），切一半喂进去就是 CHUNK_DEMUXER_ERROR。
+    """
+
+    def __init__(self) -> None:
+        self.buf = bytearray()
+        self.init_sent = False
+        self.pending = bytearray()
+
+    def feed(self, data: bytes) -> list[bytes]:
+        self.buf.extend(data)
+        out: list[bytes] = []
+        while True:
+            if len(self.buf) < 8:
+                break
+            size = int.from_bytes(self.buf[0:4], "big")
+            header = 8
+            if size == 1:
+                if len(self.buf) < 16:
+                    break
+                size = int.from_bytes(self.buf[8:16], "big")
+                header = 16
+            if size < header:
+                # 流错位（极少见）：丢一字节重新对齐，避免整条流卡死
+                del self.buf[:1]
+                continue
+            if len(self.buf) < size:
+                break
+            box = bytes(self.buf[:size])
+            del self.buf[:size]
+            out.extend(self._absorb(box))
+        return out
+
+    def _absorb(self, box: bytes) -> list[bytes]:
+        typ = box[4:8]
+        out: list[bytes] = []
+        if typ in (b"ftyp", b"moov", b"free", b"skip"):
+            self.pending.extend(box)
+            if typ == b"moov":
+                out.append(bytes(self.pending))
+                self.pending.clear()
+                self.init_sent = True
+        elif typ in (b"styp", b"sidx"):
+            self.pending.extend(box)
+        elif typ == b"moof":
+            if self.pending:
+                out.append(bytes(self.pending))
+                self.pending.clear()
+            self.pending.extend(box)
+        elif typ == b"mdat":
+            self.pending.extend(box)
+            out.append(bytes(self.pending))
+            self.pending.clear()
+        else:
+            self.pending.extend(box)
+        return out
+
+
+class Fmp4Pipeline:
+    """fMP4 推流管道：给没有 WebCodecs 的控制端（Android Chrome）用。
+
+    抓屏与编码和 CapturePipeline 一样（DXGI 优先、失败退 mss，NVENC 优先、
+    失败退 libx264），区别只在封装：编码出来的 packet 交给 PyAV 的 mp4
+    muxer 打成 fMP4 分片（moof+mdat）后整块发出，控制端用 MediaSource
+    直接 append 播放。首块自带 ftyp+moov，SourceBuffer 一拿到就能解码。
+    """
+
+    def __init__(self, fps: int, bitrate_mbps: float, encode_width: int | None = None, monitor: int = 0) -> None:
+        self.fps = max(1, int(fps))
+        self.bitrate_mbps = float(bitrate_mbps)
+        self.monitor = max(0, int(monitor))
+        self.frames: queue.Queue = queue.Queue(maxsize=240)
+        self.ready_info: queue.Queue = queue.Queue(maxsize=1)
+        self.splitter = Fmp4Splitter()
+        self.dump_n = 0
+        self.ready_sent = False
+        self.running = False
+        self.thread: threading.Thread | None = None
+        self.phase = "init"
+        self.width = 0
+        self.height = 0
+        self._fps_tick = 0
+        self._fps_since = time.time()
+        self.last_frame_at = time.time()
+        self.src_format = "rgb24"
+        self._prof_from = 0.0
+        self._prof_enc = 0.0
+        self._prof_mux = 0.0
+        self._prof_n = 0
+        # 编码分辨率上限：控制端多为手机，2560x1440 解码压力大（2026-12-05 实测
+        # 页面端 33% 丢帧、实际只跑 27fps）。按宽度等比缩放，设 0 关闭。
+        self.encode_width = (
+            int(encode_width)
+            if encode_width is not None
+            else int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
+        )
+        self._out_w = 0
+        self._out_h = 0
+        self._need_scale = False
+
+    def start(self, loop: asyncio.AbstractEventLoop | None = None, wake: asyncio.Event | None = None) -> None:
+        if self.running:
+            return
+        self.running = True
+        self.thread = threading.Thread(target=self._run, name="ihui-capture-fmp4", daemon=True)
+        self.thread.start()
+
+    def stop(self) -> bool:
+        self.running = False
+        thread = self.thread
+        if thread is not None:
+            # 同 CapturePipeline.stop：满负载尖峰下给足 12 秒，避免误杀正常采集线程。
+            thread.join(timeout=12.0)
+            if thread.is_alive():
+                return False
+            self.thread = None
+        return True
+
+    def _make_writer(self, w: int, h: int):
+        out_w, out_h = w, h
+        if self.encode_width and w > self.encode_width:
+            out_w = self.encode_width
+            out_h = max(2, int(round(h * (out_w / w))) & ~1)
+        self._out_w, self._out_h = out_w, out_h
+        self._need_scale = (out_w, out_h) != (w, h)
+        if self._need_scale:
+            print(f"[host] fMP4 编码缩放 {w}x{h} → {out_w}x{out_h}", flush=True)
+        sink = Fmp4Sink()
+        container = av.open(
+            sink,
+            mode="w",
+            format="mp4",
+            options={
+                "movflags": "frag_keyframe+empty_moov+default_base_moof",
+                "frag_duration": "33333",
+            },
+        )
+        encoder = None
+        last_exc = None
+        for name, options in (
+            ("h264_nvenc", dict(NVENC_FMP4_OPTS)),
+            ("libx264", {"preset": "ultrafast", "tune": "zerolatency", "bf": "0", "g": str(max(1, self.fps))}),
+        ):
+            try:
+                stream = container.add_stream(name, rate=self.fps)
+                stream.width = out_w
+                stream.height = out_h
+                # NVENC 能直接吃 bgr0（GPU 内转 YUV），省掉 CPU 上的 sws_scale。
+                # 2026-12-05 实测：yuv420p 时 2560x1440 只有 13-18 fps，瓶颈就是
+                # 每帧 11MB RGB->YUV 的软件转换；bgr0 + dxcam 的 BGRA 输出是零转换路径。
+                # 2026-12-05 实测（本机 2560x1440 @225%）：
+                #   RGB 输出 + yuv420p  → 16 fps
+                #   BGRA 输出 + bgr0    → 2.8 fps（dxcam 的 BGRA 采集路径反而更慢）
+                # 所以保留 RGB + yuv420p 这条；bgr0 只作为以后换采集器时的备选。
+                stream.pix_fmt = "yuv420p"
+                self.src_format = "rgb24"
+                stream.bit_rate = int(self.bitrate_mbps * 1_000_000)
+                stream.options = options
+                stream.max_b_frames = 0
+                encoder = stream
+                print(f"[host] fMP4 编码器 {name} {w}x{h}@{self.fps}", flush=True)
+                break
+            except Exception as exc:  # noqa: BLE001 - 逐个尝试
+                last_exc = exc
+                print(f"[host] fMP4 {name} 不可用：{exc}", flush=True)
+        if encoder is None:
+            raise RuntimeError(f"fMP4 没有可用的 H.264 编码器：{last_exc}")
+        return sink, container, encoder
+
+    def _run(self) -> None:
+        self.phase = "import"
+        load_media_modules()
+        self.phase = "capture"
+        # 2026-12-05 二轮实测：dxcam 0.3.0 的 grab(new_frame_only=False) 在静态
+        # 桌面下会复用上一帧，2560x1440 只要 3.0ms；mss 的 BitBlt 要 35-50ms。
+        # 之前「DXGI 只有 2.7fps」是 new_frame_only=True 造成的：静态时它永远
+        # 返回 None，主循环空转。IHUI_CAPTURE=mss 可强制回退老路径。
+        if os.environ.get("IHUI_CAPTURE") == "mss":
+            self._run_mss()
+            return
+        self._run_dxgi()
+
+    def _run_dxgi(self) -> None:
+        """DXGI 采集主路径：new_frame_only=False 静态复用缓存帧，3ms/帧。"""
+        cam = None
+        try:
+            cam = _get_dxcam_camera(self.monitor)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[host] fMP4 DXGI 初始化失败：{exc}，改用 GDI", flush=True)
+        first = None
+        if cam is not None:
+            deadline = time.monotonic() + 2
+            try:
+                first = cam.grab(new_frame_only=False)
+                while first is None and time.monotonic() < deadline and self.running:
+                    time.sleep(0.05)
+                    first = cam.grab(new_frame_only=False)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] fMP4 DXGI 抓屏异常：{exc}，改用 GDI", flush=True)
+                first = None
+        if first is None:
+            print("[host] fMP4：DXGI 没拿到画面，改用 GDI 抓屏", flush=True)
+            self._run_mss()
+            return
+        h, w = first.shape[:2]
+        try:
+            sink, container, stream = self._make_writer(w, h)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[host] fMP4 编码器初始化失败：{exc}", flush=True)
+            return
+        self.width, self.height = w, h
+        self.src_format = "rgb24"
+        interval = 1.0 / self.fps
+        pts = 0
+        self._fps_tick = 0
+        self._fps_since = time.time()
+        try:
+            while self.running:
+                tick = time.time()
+                frame = cam.grab(new_frame_only=False)
+                if frame is not None:
+                    pts = self._encode_one(stream, container, sink, frame, pts)
+                    self._fps_tick += 1
+                    if self._fps_tick % 60 == 0:
+                        now = time.time()
+                        span = now - self._fps_since
+                        if span > 0:
+                            print(f"[host] 实测编码 {60 / span:.1f} fps（{span:.2f}s / 60 帧）", flush=True)
+                        self._fps_since = now
+                rest = interval - (time.time() - tick)
+                if rest > 0:
+                    time.sleep(rest)
+        finally:
+            self._close(container, stream)
+            try:
+                cam.release()
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _run_mss(self) -> None:
+        import mss
+
+        with mss.mss() as sct:
+            idx = self.monitor + 1
+            mon = sct.monitors[idx] if idx < len(sct.monitors) else sct.monitors[0]
+            w, h = mon["width"], mon["height"]
+            try:
+                sink, container, stream = self._make_writer(w, h)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] fMP4 编码器初始化失败：{exc}", flush=True)
+                return
+            self.width, self.height = w, h
+            # mss 给的是 RGB，和 DXGI 的 BGRA 不同，这里必须改回来
+            self.src_format = "rgb24"
+            interval = 1.0 / self.fps
+            pts = 0
+            self._fps_tick = 0
+            self._fps_since = time.time()
+            try:
+                while self.running:
+                    tick = time.time()
+                    raw = sct.grab(mon)
+                    arr = np.frombuffer(raw.rgb, dtype=np.uint8).reshape((h, w, 3))
+                    pts = self._encode_one(stream, container, sink, arr, pts)
+                    self._fps_tick += 1
+                    if self._fps_tick % 60 == 0:
+                        now = time.time()
+                        span = now - self._fps_since
+                        if span > 0:
+                            print(f"[host] 实测编码 {60 / span:.1f} fps（{span:.2f}s / 60 帧）", flush=True)
+                        self._fps_since = now
+                    rest = interval - (time.time() - tick)
+                    if rest > 0:
+                        time.sleep(rest)
+            finally:
+                self._close(container, stream)
+
+    def _encode_one(self, stream, container, sink: Fmp4Sink, frame, pts: int) -> int:
+        t0 = time.perf_counter()
+        scale = 1.0
+        inplace = False
+        if self._need_scale:
+            import cv2
+
+            frame = cv2.resize(frame, (self._out_w, self._out_h), interpolation=cv2.INTER_AREA)
+            scale = self._out_w / max(1, self.width)
+            inplace = True  # resize 出来是新数组，可以直接画
+        # 光标是硬件叠加层，采集拿不到，必须画进画面，否则控制端看不见指针（机主实报）
+        frame = draw_cursor(frame, scale, inplace)
+        vf = av.VideoFrame.from_ndarray(frame, format=self.src_format)
+        t1 = time.perf_counter()
+        vf.pts = pts
+        pts += 1
+        try:
+            for packet in stream.encode(vf):
+                t_enc = time.perf_counter()
+                container.mux(packet)
+                self._prof_mux += time.perf_counter() - t_enc
+        except Exception as exc:  # noqa: BLE001 - 单帧失败不该断流
+            print(f"[host] fMP4 编码异常：{exc}", flush=True)
+            return pts
+        t2 = time.perf_counter()
+        if os.environ.get("IHUI_PROFILE_ENCODE") == "1":
+            self._prof_from += t1 - t0
+            self._prof_enc += t2 - t1
+            self._prof_n += 1
+            if self._prof_n % 60 == 0:
+                n = 60
+                print(
+                    f"[prof] from_ndarray {self._prof_from / n * 1000:.1f}ms "
+                    f"encode {self._prof_enc / n * 1000:.1f}ms "
+                    f"（其中 mux {self._prof_mux / n * 1000:.1f}ms）",
+                    flush=True,
+                )
+                self._prof_from = 0.0
+                self._prof_enc = 0.0
+                self._prof_mux = 0.0
+        for data in self.splitter.feed(sink.drain()):
+            # ready 只发一次：ready_info 被 pump 取走后队列就空了，如果只看
+            # “队列空不空”来判定，每一帧都会补发一个 ready，控制端会不停重建
+            # MediaSource 把已经排队的初始化段丢掉，画面永远出不来。
+            if not self.ready_sent:
+                extra = bytes(stream.codec_context.extradata or b"")
+                # extradata 有两种形态：Annex-B（00 00 00 01 67 <profile><compat><level>…）
+                # 或 AVCC（01 <profile><compat><level> …）。codec 串必须与真实 SPS 一致，
+                # 否则 MSE 的 isTypeSupported 与 appendBuffer 都会失败。
+                codec = "avc1.42E01E"
+                if extra[:4] == b"\x00\x00\x00\x01" and len(extra) >= 8:
+                    codec = f"avc1.{extra[5]:02X}{extra[6]:02X}{extra[7]:02X}"
+                elif extra[:1] == b"\x01" and len(extra) >= 4:
+                    codec = f"avc1.{extra[1]:02X}{extra[2]:02X}{extra[3]:02X}"
+                print(f"[host] fMP4 codec={codec} extradata[{len(extra)}]={extra[:12].hex()}", flush=True)
+                self.ready_info.put({"type": "ready", "codec": codec, "description": "", "transport": "fmp4"})
+                self.ready_sent = True
+            self._push(data)
+        return pts
+
+    def _push(self, data: bytes) -> None:
+        if os.environ.get("IHUI_FMP4_DUMP") == "1" and self.dump_n < 4:
+            try:
+                path = os.path.join(
+                    os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))),
+                    ".ihui-agent",
+                    "tmp",
+                    f"fmp4-live-{self.dump_n}.bin",
+                )
+                with open(path, "wb") as fh:
+                    fh.write(data)
+                print(f"[host] dump #{self.dump_n} {len(data)}B -> {path}", flush=True)
+                self.dump_n += 1
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] dump 失败：{exc}", flush=True)
+        try:
+            self.frames.put_nowait(data)
+        except queue.Full:
+            try:
+                self.frames.get_nowait()
+            except queue.Empty:
+                pass
+            try:
+                self.frames.put_nowait(data)
+            except queue.Full:
+                pass
+        self.last_frame_at = time.time()
+
+    def _close(self, container, stream) -> None:
+        try:
+            for packet in stream.encode():
+                container.mux(packet)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            container.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+# ────────────────────────── 换票 + 主循环 ──────────────────────────
+
+
+def _csrf_headers(api_base: str) -> dict[str, str]:
+    """取一枚 CSRF 双提交票据（token + cookie）。
+
+    2026-12-13 生产实测：POST /ws/ticket 未带 CSRF 时被 403「CSRF 令牌缺失或无效」挡死，
+    而桌面 host 没有浏览器会话、天然拿不到 CSRF cookie。这里先 GET /api/csrf-token
+    领票，再把 token 放头和 cookie 一起带回；服务端若已对该路由豁免 CSRF，多带也无害。
+    领票失败一律返回空 dict，让原请求照常发出、由服务端给出真实错误。
+    """
+    req = urllib.request.Request(
+        api_base.rstrip("/") + "/api/csrf-token",
+        method="GET",
+        headers={"User-Agent": "IHUI-RemoteHost/1.0 (+https://aizhs.top)"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            payload = json.loads(resp.read().decode())
+            token = ((payload.get("data") or {}).get("csrfToken") or "").strip()
+            cookies = []
+            for raw in resp.headers.get_all("Set-Cookie") or []:
+                pair = raw.split(";", 1)[0].strip()
+                if pair:
+                    cookies.append(pair)
+            if not token:
+                return {}
+            headers = {"X-CSRF-Token": token, "X-Requested-With": "XMLHttpRequest"}
+            if cookies:
+                headers["Cookie"] = "; ".join(cookies)
+            return headers
+    except Exception:  # noqa: BLE001 - 领票失败不阻断，交给服务端判真实原因
+        return {}
+
+
+def fetch_ws_ticket(api_base: str, access_token: str) -> str:
+    req = urllib.request.Request(
+        api_base.rstrip("/") + "/ws/ticket",
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "X-Requested-With": "XMLHttpRequest",
+            "Content-Type": "application/json",
+            # Cloudflare WAF 按 UA 拦截扫描器：Python-urllib 默认 UA 会被 /ws/ticket
+            # 直接 403（2026-12-06 实测：curl/PowerShell 同 URL 均 200，仅 Python 403）。
+            "User-Agent": "IHUI-RemoteHost/1.0 (+https://aizhs.top)",
+            **_csrf_headers(api_base),
+        },
+        data=b"{}",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        payload = json.loads(resp.read().decode())
+    token = (payload.get("data") or {}).get("wsToken")
+    if not token:
+        raise RuntimeError(f"换票失败：{payload}")
+    return token
+
+
+def login_for_token(api_base: str, account: str, password: str) -> str:
+    """账号密码换一枚新的 access token（票据过期时自愈，免人工重启）。"""
+    req = urllib.request.Request(
+        api_base.rstrip("/") + "/api/auth/login",
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            # 同上：Cloudflare WAF 拦 Python 默认 UA，换票失效后的自动重登也会 403。
+            "User-Agent": "IHUI-RemoteHost/1.0 (+https://aizhs.top)",
+        },
+        data=json.dumps({"account": account, "password": password}).encode(),
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        payload = json.loads(resp.read().decode())
+    token = (payload.get("data") or {}).get("accessToken") or ""
+    if not token:
+        raise RuntimeError(f"登录失败：{str(payload)[:200]}")
+    return token
+
+
+def login_any(api_bases: list[str], account: str, password: str) -> tuple[str, str]:
+    """依次尝试各 API 入口登录；直连 IPv6 入口失效时自动落到备用入口。
+
+    返回 (access_token, 登录成功的入口)，调用方把成功入口排到连接顺序最前，
+    避免每次启动都先在失效直连入口上白等一轮超时。
+    """
+    last_err: Exception | None = None
+    for base in api_bases:
+        try:
+            return login_for_token(base, account, password), base
+        except Exception as exc:  # noqa: BLE001
+            last_err = exc
+            print(f"[host] 入口 {base} 登录失败（{type(exc).__name__}: {exc}）", flush=True)
+    raise RuntimeError(f"全部 API 入口登录失败：{last_err}")
+
+
+class HostTokenInvalid(RuntimeError):
+    """长效被控端票据被服务端拒绝；主进程退出，由守护进程刷新票据后重启。"""
+
+
+class TokenSource:
+    """access token 供给：持有的那枚失效(401/403)时，用账号密码换新的。
+
+    api_base 支持逗号分隔的多个入口（如 直连 IPv6 入口,Cloudflare 备用入口），
+    换票时可显式指定本次使用的入口。
+    """
+
+    def __init__(
+        self,
+        api_base: str,
+        token: str,
+        account: str = "",
+        password: str = "",
+        host_token_file: str = "",
+    ):
+        bases = [part.strip().rstrip("/") for part in str(api_base).split(",") if part.strip()]
+        self.api_bases = bases or [api_base.rstrip("/")]
+        self.api_base = self.api_bases[0]
+        self.token = token
+        self.account = account
+        self.password = password
+        self.host_token_file = host_token_file
+        self.uses_host_token = bool(host_token_file)
+
+    def _host_token(self) -> str:
+        try:
+            cred = cred_store.load_cred(self.host_token_file) or {}
+            token = str(cred.get("hostToken") or "").strip()
+            if token:
+                return token
+        except Exception:  # noqa: BLE001
+            pass
+        raise RuntimeError(f"长效主机凭据缺失或格式错误：{self.host_token_file}")
+
+    def ticket(self, api_base: str | None = None) -> str:
+        if self.uses_host_token:
+            # 长效主机票（type=host）可直接作为 /ws/remote?role=host 的连接票，
+            # 不需要走 5 分钟 ws ticket 换票；文件由守护进程按需刷新。
+            return self._host_token()
+        base = (api_base or self.api_base).rstrip("/")
+        try:
+            return fetch_ws_ticket(base, self.token)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (401, 403) or not (self.account and self.password):
+                raise
+            print(f"[host] 票据失效({exc.code})，用账号重新登录换 token", flush=True)
+            self.token = login_for_token(base, self.account, self.password)
+            return fetch_ws_ticket(base, self.token)
+
+
+# ────────────────────── P2P 打洞（WebRTC DataChannel，2026-12-07） ──────────────────────
+# 打洞优先、中继兜底：控制端经原有 WS 通道发 p2p_offer，这里建 PeerConnection，
+# 打通后视频帧和输入事件都走 DataChannel（UDP 直连），WS 只留控制消息。
+# 依赖 aiortc；装不上就整体禁用 P2P，原 WS 路径逐字节不变。首次收到打洞请求时才导入。
+_AIORTC = None
+
+
+def load_aiortc():
+    global _AIORTC
+    if _AIORTC is not None:
+        return _AIORTC or None
+    with _HEAVY_IMPORT_LOCK:
+        if _AIORTC is not None:
+            return _AIORTC or None
+        try:
+            from aiortc import (
+                RTCConfiguration,
+                RTCIceServer,
+                RTCPeerConnection,
+                RTCSessionDescription,
+            )
+
+            _AIORTC = (RTCConfiguration, RTCIceServer, RTCPeerConnection, RTCSessionDescription)
+        except Exception:  # noqa: BLE001 - 缺依赖只关 P2P，不拖垮被控端
+            _AIORTC = False
+    return _AIORTC or None
+
+# 单段负载 32KB：SCTP 单条消息上限 64KB 量级，留足余量；大帧切成多段并发发。
+P2P_SEG = 32 * 1024
+
+
+class P2PSession:
+    """一路 WebRTC 会话：video 通道发视频，input 通道收控制事件。"""
+
+    def __init__(self, on_input) -> None:
+        self.on_input = on_input
+        self.pc = None
+        self.video = None
+        self.input = None
+        self.frame_id = 0
+
+    @property
+    def active(self) -> bool:
+        v = self.video
+        return v is not None and v.readyState == "open"
+
+    async def close(self) -> None:
+        v, i, pc = self.video, self.input, self.pc
+        self.video = None
+        self.input = None
+        self.pc = None
+        for ch in (v, i):
+            try:
+                if ch is not None:
+                    ch.close()
+            except Exception:  # noqa: BLE001
+                pass
+        if pc is not None:
+            try:
+                await pc.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _bind(self, ch) -> None:
+        if ch.label == "video":
+            self.video = ch
+            print("[host] P2P 视频通道已建立", flush=True)
+        elif ch.label == "input":
+            self.input = ch
+
+            @ch.on("message")
+            def _on_input(message):  # noqa: ANN001
+                try:
+                    event = json.loads(message)
+                except Exception:  # noqa: BLE001
+                    return
+                try:
+                    self.on_input(event)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[host] P2P 输入注入失败：{exc}", flush=True)
+
+            print("[host] P2P 控制通道已建立", flush=True)
+
+    async def handle_offer(self, event: dict, reply) -> None:
+        """收到控制端 offer：建 PC、回 answer（非 trickle，一次带全 SDP）。"""
+        mods = load_aiortc()
+        if not mods:
+            return
+        RTCConfiguration, RTCIceServer, RTCPeerConnection, RTCSessionDescription = mods
+        sdp = str(event.get("sdp") or "")
+        nonce = str(event.get("nonce") or "")
+        if not sdp:
+            return
+        await self.close()
+        cfg = RTCConfiguration(
+            iceServers=[
+                RTCIceServer(
+                    urls=[
+                        "stun:stun.cloudflare.com:3478",
+                        "stun:stun.l.google.com:19302",
+                    ]
+                )
+            ]
+        )
+        pc = RTCPeerConnection(cfg)
+        self.pc = pc
+        pc.on("datachannel", self._bind)
+
+        @pc.on("connectionstatechange")
+        def _on_state():  # noqa: ANN202
+            state = pc.connectionState
+            print(f"[host] P2P 状态 {state}", flush=True)
+            if state in ("failed", "closed"):
+                asyncio.ensure_future(self.close())
+
+        try:
+            await pc.setRemoteDescription(RTCSessionDescription(sdp=sdp, type="offer"))
+            answer = await pc.createAnswer()
+            await pc.setLocalDescription(answer)
+            # 非 trickle：等候选收集完（最多 4 秒）再一次性回，少一半信令状态
+            for _ in range(40):
+                if pc.iceGatheringState == "complete":
+                    break
+                await asyncio.sleep(0.1)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[host] P2P 协商失败：{exc}", flush=True)
+            await self.close()
+            return
+        print(f"[host] P2P answer 已生成（{pc.iceGatheringState}）", flush=True)
+        await reply(
+            {
+                "type": "p2p_answer",
+                "sdp": pc.localDescription.sdp,
+                "nonce": nonce,
+            }
+        )
+
+    def send_unit(self, data: bytes) -> bool:
+        """把一个完整单元（AVCC 帧或 fMP4 分片）切成段发到 video 通道。"""
+        ch = self.video
+        if ch is None or ch.readyState != "open":
+            return False
+        try:
+            # 拥塞背压：通道里压了超过 3MB 就丢这一帧，让下一帧追上（与 WS 队列满同策略）
+            if ch.bufferedAmount > 3 * 1024 * 1024:
+                return False
+        except Exception:  # noqa: BLE001
+            return False
+        self.frame_id = self.frame_id + 1 if self.frame_id < 0xFFFFFFFF else 1
+        fid = self.frame_id
+        total = len(data)
+        segs = max(1, (total + P2P_SEG - 1) // P2P_SEG)
+        try:
+            for idx in range(segs):
+                part = data[idx * P2P_SEG : (idx + 1) * P2P_SEG]
+                ch.send(
+                    fid.to_bytes(4, "little")
+                    + idx.to_bytes(2, "little")
+                    + segs.to_bytes(2, "little")
+                    + part
+                )
+        except Exception:  # noqa: BLE001
+            return False
+        return True
+
+
+async def _connect_host_lane(url: str, timeout: float = 6.0):
+    """建立一条被控端 WS 连接；超时后由调用方硬掐底层 TCP。"""
+    import websockets
+
+    # 心跳放宽（2026-12-05 真机实测）：原来 10s/20s 在推流忙时会被误判死连接。
+    # open_timeout 收到 4 秒：直连入口不可达时尽快判失败并切到备用入口，
+    # 不再让默认 10 秒握手把一次故障转移拖到十几秒。
+    return await asyncio.wait_for(
+        websockets.connect(
+            url, max_size=None, ping_interval=20, ping_timeout=45, open_timeout=4
+        ),
+        timeout=timeout,
+    )
+
+
+def _hard_abort_ws(ws) -> None:
+    """立即销毁底层 TCP，不等关闭握手。
+
+    ws.close() 在服务端/中间层无响应时会一直等对端回 Close 帧；只用 wait_for
+    取消 close() 并不会关掉 transport（实测被控端遗留 ESTABLISHED 幽灵连接，
+    服务端 remoteSockets 累加、连接配额 12 被吃满后新连接全被踢）。
+    """
+    transport = getattr(ws, "transport", None)
+    if transport is not None:
+        try:
+            transport.abort()
+            return
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        abort = getattr(ws, "abort", None)
+        if callable(abort):
+            abort()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+async def wait_host_ready(ws, timeout: float = 6.0) -> None:
+    """等主连接拿到服务端 host_ready 再开分流 lane。
+
+    服务端要先完成异步 wsAuth 并建房才会登记 deviceId；旧实现一拿到 TCP 101 就
+    立刻并发连 lane 1/2，早到的分流连接会撞「主连接尚未就绪」被拒，整轮连接又
+    因一条 lane 失败被全部拆掉重来——表现为设备反复掉线、控制端永远等不到画面。
+    """
+    deadline = time.monotonic() + timeout
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise asyncio.TimeoutError("等待 host_ready 超时")
+        raw = await asyncio.wait_for(ws.recv(), timeout=remaining)
+        if isinstance(raw, str) and raw.startswith("{"):
+            try:
+                msg = json.loads(raw)
+            except Exception:
+                continue
+            if msg.get("type") == "host_ready":
+                return
+
+
+async def serve_forever(
+    build_urls,
+    tokens: TokenSource,
+    fps: int,
+    bitrate_mbps: float,
+    lanes: int,
+    endpoints: list[tuple[str, str]] | None = None,
+    power_caps: dict | None = None,
+    power_network=None,
+) -> None:
+    """外层重连环：WS 断开不退出进程，按退避重连（被控端必须在无人值守时自愈）。
+
+    endpoints 为 [(api_base, ws_base), ...]：某个入口连不上（如家宽 IPv6 直连掉线/前缀变更）
+    就自动轮到下一个入口（Cloudflare 备用入口），连稳后不再频繁切换；秒断才切入口，
+    避免正常的长连接被短暂抖动打断。
+    """
+    backoff = [2, 3, 5, 8, 12]
+    if not endpoints:
+        endpoints = [(tokens.api_base, "")]
+    attempt = 0
+    index = 0
+    # 连不上的入口冷却 120 秒不再反复试：避免一个失效的直连入口每次都浪费
+    # 4 秒握手超时、把真正可用的备用入口的重连节奏拖长；冷却到期会重新探测。
+    skip_until: dict[int, float] = {}
+    while True:
+        # 2026-12-29 底层修复：断线重连/入口冷却等待期间也要续写心跳文件，
+        # 否则外层退避超过 25 秒会被守护误判“主循环卡死”而强杀，制造不必要的重连抖动。
+        touch_loop_heartbeat()
+        now = time.monotonic()
+        if len(endpoints) > 1 and skip_until.get(index, 0.0) > now:
+            # 当前入口在冷却中：优先换一个没冷却的入口；全在冷却就换冷却最早到期的那一个。
+            next_index: int | None = None
+            for step in range(1, len(endpoints)):
+                candidate = (index + step) % len(endpoints)
+                if skip_until.get(candidate, 0.0) <= now:
+                    next_index = candidate
+                    break
+            if next_index is None:
+                next_index = min(
+                    range(len(endpoints)), key=lambda i: skip_until.get(i, 0.0)
+                )
+            index = next_index
+        api_base, ws_base = endpoints[index % len(endpoints)]
+        started = time.monotonic()
+        try:
+            urls = build_urls(ws_base, tokens.ticket(api_base))
+            await run(urls, fps, bitrate_mbps, lanes, power_caps, power_network)
+            print("[host] 服务端正常关闭连接，2 秒后重连", flush=True)
+            attempt = 0
+            skip_until.pop(index, None)
+            await asyncio.sleep(2)
+        except HostTokenInvalid as exc:
+            print(f"[host] 主机凭据被拒绝（{exc}），退出等待守护进程刷新凭据", flush=True)
+            raise SystemExit(3)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - 任何异常都不该让被控端死掉
+            # 连接稳定跑过 15 秒后断开视为网络抖动：重置退避并留在原入口重试；
+            # 连不上/秒断才冷却该入口并轮到下一个可用入口。
+            elapsed = time.monotonic() - started
+            stable = elapsed >= 15.0
+            if stable:
+                attempt = 0
+                skip_until.pop(index, None)
+            elif len(endpoints) > 1:
+                skip_until[index] = time.monotonic() + 120.0
+            wait = backoff[min(attempt, len(backoff) - 1)]
+            attempt += 1
+            print(
+                f"[host] 连接断开（{type(exc).__name__}: {exc}）"
+                f" via {ws_base or tokens.api_base}（{elapsed:.1f}s），{wait} 秒后第 {attempt} 次重连",
+                flush=True,
+            )
+            await asyncio.sleep(wait)
+
+
+async def run(
+    conn_urls: list[str],
+    fps: int,
+    bitrate_mbps: float,
+    lanes: int,
+    power_caps: dict | None = None,
+    power_network=None,
+) -> None:
+    pipeline: CapturePipeline | None = None
+    # 最近一次控制端 start 的参数：管线缺失/意外停止时看门狗据此自动重建，
+    # 不再出现「有人观看、pong 正常、但已经 0 帧」的永久冻屏状态。
+    last_start_spec: dict | None = None
+    last_input_at = 0.0
+    # P2P 打洞会话：一条视频通道 + 一条控制通道；WS 永远是信令与兜底，
+    # 打洞通了帧和输入都切到 UDP，断了 send_unit 自然失败、回到 WS 老路。
+    p2p = P2PSession(apply_input)
+    print("[host] P2P 打洞：按需启用（首次协商时加载）", flush=True)
+
+    # 多连接（2026-12-06）：一条 WS 经 Cloudflare 实测只有约 600kbps（带宽时延积
+    # 卡死单条 TCP），三路并发实测总吞吐 5.2 倍。这里按 --lanes 建 N 条独立连接，
+    # 视频帧整帧轮转到「队列最短」的那条发，慢连接自然少分帧、不拖累其他 lane。
+    # 2026-12-29 加固：主连接先拿到 host_ready 建房；分流 lane 尽力而为，单条分流
+    # 握手失败绝不再拆掉已经可用的主连接（否则设备在线上会反复掉线、控制端连不上）。
+    conns: list = []
+    try:
+        main_ws = await _connect_host_lane(conn_urls[0])
+        conns.append(main_ws)
+        print(f"[host] lane 0/{len(conn_urls) - 1} 已连上", flush=True)
+        await wait_host_ready(main_ws)
+        if len(conn_urls) > 1:
+            async def _open_extra(index: int, url: str):
+                try:
+                    ws = await _connect_host_lane(url, timeout=4.5)
+                    return index, ws
+                except Exception as exc:  # noqa: BLE001
+                    print(
+                        f"[host] lane {index}/{len(conn_urls) - 1} 握手失败"
+                        f"（{type(exc).__name__}），忽略该分流连接，主连接继续",
+                        flush=True,
+                    )
+                    return index, None
+
+            extra_results = await asyncio.gather(
+                *(_open_extra(i, url) for i, url in enumerate(conn_urls) if i > 0)
+            )
+            for index, ws in sorted(extra_results, key=lambda item: item[0]):
+                if ws is None:
+                    continue
+                conns.append(ws)
+                print(f"[host] lane {index}/{len(conn_urls) - 1} 已连上", flush=True)
+        if len(conns) < lanes:
+            print(f"[host] 当前以 {len(conns)}/{lanes} 路在线（其余分流稍后整体重连再补）", flush=True)
+    except Exception:  # noqa: BLE001 - 主连接建不起来才整轮重试
+        for ws in conns:
+            _hard_abort_ws(ws)
+        raise
+
+    main_ws = conns[0]
+    # 每条 lane 的发送串行锁：视频帧、控制消息、音频可能并发写同一条 ws，
+    # 串行后帧序稳定，也避免控制消息被某次大帧写入打断。
+    send_locks = [asyncio.Lock() for _ in conns]
+
+    # 免密协助（2026-12-08）：生成连接码登记到服务端，未登录的控制端输码即可连本机。
+    # 2026-12-29 稳定性修复：服务端兑换协助码时会删除登记（一次性）；原来被控端只每 4
+    # 分钟换新码、从不重新登记当前码，导致控制端 WS 一断，重连必报 4003。现在：
+    #  - 有控制端连着或刚离开 30 分钟宽限期：每 15 秒用**同一枚码**重新登记续期，
+    #    控制端断线自动重连仍用原码，不再报失效；
+    #  - 空闲无人观看：沿用 4 分钟轮换防止长期静态码；
+    #  - 重启后沿用 24 小时内的上一枚码，页面刷新/守护重启也能直接连回。
+    saved_pair_code = _load_last_pair_code()
+    pair_code_holder = {"code": saved_pair_code or _new_pair_code()}
+    pair_state = {
+        "last_viewer_at": 0.0,
+        "last_rotate": time.monotonic(),
+        "started_with_saved": bool(saved_pair_code),
+    }
+    # 专用保活码：不出示给任何人，只用来让服务端每 15 秒回一条 pair_code_ack，
+    # 保证空闲待命时「服务端→被控端」方向也有真实文本帧。
+    keepalive_pair_code = _new_pair_code()
+    keepalive_ack_logged = False
+
+    async def send_pair_code(rotate: bool = False, announce: bool = False) -> bool:
+        if rotate:
+            pair_code_holder["code"] = _new_pair_code()
+            pair_state["last_rotate"] = time.monotonic()
+            pair_state["last_viewer_at"] = 0.0
+            _record_pair_code(pair_code_holder["code"])
+        try:
+            async with send_locks[0]:
+                await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
+            if announce or rotate:
+                _record_pair_code(pair_code_holder["code"])
+                if announce:
+                    print(f"[host] 协助连接码：{pair_code_holder['code']}（控制端断线会自动重连）", flush=True)
+                else:
+                    print(f"[host] 协助连接码已刷新：{pair_code_holder['code']}", flush=True)
+            return True
+        except Exception:  # noqa: BLE001
+            return False
+
+    async def announce_pair_code() -> None:
+        if not await send_pair_code(False, announce=True):
+            return
+
+    async def pair_code_loop() -> None:
+        PAIR_REFRESH_SEC = 15.0
+        PAIR_IDLE_ROTATE_SEC = 240.0
+        PAIR_BOOT_SAVED_GRACE_SEC = 1800.0
+        PAIR_RECENT_KEEP_SEC = 1800.0
+        while True:
+            await asyncio.sleep(PAIR_REFRESH_SEC)
+            now = time.monotonic()
+            if viewer_watching:
+                pair_state["last_viewer_at"] = now
+                if not await send_pair_code(False):
+                    return
+                continue
+            if pair_state["last_viewer_at"] > 0 and now - pair_state["last_viewer_at"] < PAIR_RECENT_KEEP_SEC:
+                # 控制端刚断开：保留同一枚码继续登记，等它自动重连回来
+                if not await send_pair_code(False):
+                    return
+                continue
+            # 2026-12-29：刚重启沿用旧协助码时，给 30 分钟重连窗口再进入 4 分钟空闲轮换；
+            # 否则机器无人值守重启后，用户还没看到新码旧链接就失效，远程端无法自连。
+            idle_grace = (
+                PAIR_BOOT_SAVED_GRACE_SEC if pair_state.get("started_with_saved") else PAIR_IDLE_ROTATE_SEC
+            )
+            if pair_state["last_viewer_at"] == 0 and now - pair_state["last_rotate"] < idle_grace:
+                continue
+            if not await send_pair_code(True):
+                return
+            pair_state["started_with_saved"] = False
+
+    await announce_pair_code()
+    asyncio.create_task(pair_code_loop())
+
+    send_queues: list[asyncio.Queue] = [asyncio.Queue(maxsize=8) for _ in conns]
+    frame_id = 0
+    sent = {"frames": 0, "bytes": 0}
+    # 最近一次下发的解码参数：新控制端挂到已在推流的房间时（重复 start 被忽略）
+    # 必须补发一份，否则它永远等不到 ready（2026-12-21 手机预览小窗补）。
+    last_ready_payload: dict | None = None
+    # 控制面文本（ready / host_ping / 保活探测）走独立队列由单独协程发送：
+    # 2026-12-22 实测主连接拥塞时 pump 里直接 await main_ws.send 会被背压卡死，
+    # 整条帧泵停摆 -> 被控端发送 0.0fps、手机画面冻结，而 WS 还活着看起来像“在线”。
+    control_queue: asyncio.Queue[str] = asyncio.Queue(maxsize=32)
+
+    def queue_control(text: str) -> None:
+        try:
+            control_queue.put_nowait(text)
+        except asyncio.QueueFull:
+            # 清掉最旧的非关键保活，给 ready 让路
+            try:
+                control_queue.get_nowait()
+                control_queue.task_done()
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                control_queue.put_nowait(text)
+            except Exception:  # noqa: BLE001
+                pass
+
+    async def control_writer() -> None:
+        while True:
+            text = await control_queue.get()
+            try:
+                async with send_locks[0]:
+                    await main_ws.send(text)
+            except Exception:  # noqa: BLE001 - 连接坏了交给外层整体重连
+                print("[host] 控制消息发送失败，等待外层重连", flush=True)
+            finally:
+                control_queue.task_done()
+
+    control_task = asyncio.create_task(control_writer())
+
+    # 远程电源命令层（RP-61）：协议无关状态机；真实系统动作默认关闭，由 POWER_MODE 控制。
+    power_loop = asyncio.get_running_loop()
+    power_executor = power_mod.WindowsPowerExecutor(POWER_MODE)
+    power_layer = power_mod.PowerCommandLayer(POWER_MODE, power_caps or {}, power_executor)
+
+    def emit_power(payload: dict) -> None:
+        try:
+            text = power_mod.dumps(payload)
+            power_loop.call_soon_threadsafe(queue_control, text)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def send_initial_caps() -> None:
+        if power_caps:
+            queue_control(power_mod.dumps(power_caps))
+
+    # wait_host_ready 在开分流 lane 前已经消费掉主连接唯一一条 host_ready；事件循环里不会再收到它。
+    # 若只在事件循环收到 host_ready 时才上报能力，生产设备会永远停在 powerMode=off（UI 显示未开启远程电源）。
+    send_initial_caps()
+
+    async def lane_writer(index: int) -> None:
+        """每条 lane 一个独立发送协程：慢连接只积压自己的队列。"""
+        ws = conns[index]
+        q = send_queues[index]
+        lock = send_locks[index]
+        while True:
+            payload = await q.get()
+            try:
+                async with lock:
+                    await ws.send(payload)
+                sent["frames"] += 1
+                sent["bytes"] += len(payload)
+            except Exception:  # noqa: BLE001 - 连接坏了交给外层整体重连
+                return
+            finally:
+                q.task_done()
+
+    writers = [asyncio.create_task(lane_writer(i)) for i in range(len(conns))]
+
+    async def stats_loop() -> None:
+        last_frames = 0
+        last_bytes = 0
+        while True:
+            await asyncio.sleep(10)
+            df = sent["frames"] - last_frames
+            db = sent["bytes"] - last_bytes
+            last_frames, last_bytes = sent["frames"], sent["bytes"]
+            print(f"[host] 发送 {df / 10:.1f} fps {db * 8 / 10000:.0f} kbps lanes={len(conns)}", flush=True)
+
+    stats_task = asyncio.create_task(stats_loop())
+
+    async def send_watchdog() -> None:
+        """发送通道卡死自愈：采集还在出帧但 8 秒内所有 lane 一帧都没发出去，
+        说明代理/边缘背压把 WS 写堵死了——主动断开让外层换新连接重连。
+
+        跳过 P2P 协商中/已直连：直连帧走 DataChannel、不累加 WS 的 sent 计数；
+        旧逻辑只判 p2p.active，协商阶段 pc 已建但 video 还没 open，会被误判成
+        「发送通道卡死」而每轮打洞都硬断开重连一次（手机端表现为反复掉线/等待）。"""
+        last_count = sent["frames"]
+        stall_since = 0.0
+        while True:
+            await asyncio.sleep(2.0)
+            now = time.monotonic()
+            count = sent["frames"]
+            if count != last_count:
+                last_count = count
+                stall_since = 0.0
+                continue
+            cur = pipeline
+            producing = (
+                isinstance(cur, (CapturePipeline, Fmp4Pipeline))
+                and cur.running
+                and time.time() - cur.last_frame_at < 2.0
+            )
+            p2p_busy = p2p.pc is not None
+            if viewer_watching and not p2p_busy and producing:
+                if stall_since == 0.0:
+                    stall_since = now
+                elif now - stall_since >= 8.0:
+                    print("[host] 画面已产出但发送通道 8 秒无进展，主动断开重连自愈", flush=True)
+                    for ws in conns:
+                        try:
+                            ws.transport.abort()
+                        except Exception:  # noqa: BLE001
+                            pass
+                    return
+            else:
+                stall_since = 0.0
+
+    send_watchdog_task = asyncio.create_task(send_watchdog())
+
+    viewer_watching = False
+    viewer_stop_task: asyncio.Task | None = None
+    # 所有“停旧管线/建新管线”的路径共用一把异步锁：彻底消除
+    # start 事件与延迟停流线程之间的竞态（start 刚被忽略、后台又把管线停掉导致永久 0 帧）。
+    pipeline_lock = asyncio.Lock()
+    restart_state = {"last": 0.0, "count": 0}
+
+    def force_exit_for_restart(reason: str) -> None:
+        # 2026-12-29 根因修复：此处原来同步调用 faulthandler.dump_traceback 会把事件循环
+        # 永久卡死（实测主线程停在 dump_traceback、采集线程停在 ctx.encode、看门狗线程
+        # 停在 Thread.start，进程僵死 100 多秒只能等守护硬杀）。直接 os._exit 干净退出，
+        # 由守护 1 秒内拉起；协助码沿用，控制端可自动重连。
+        print(f"[host] {reason}，立即退出进程等待守护重启", flush=True)
+        try:
+            sys.stdout.flush()
+            sys.stderr.flush()
+        except Exception:  # noqa: BLE001
+            pass
+        os._exit(75)
+
+    async def stop_pipeline_after_grace(pipe: CapturePipeline | Fmp4Pipeline) -> None:
+        """控制端断开后延迟 15 秒再停采集管线：覆盖 API 蓝绿切流/控制端自动重连所需时间，
+        避免短暂断线就拆管线；宽限后停线程与 start 事件共用 pipeline_lock，避免竞态。"""
+        nonlocal pipeline, last_ready_payload
+        try:
+            await asyncio.sleep(15.0)
+        except asyncio.CancelledError:
+            return
+        async with pipeline_lock:
+            if viewer_watching or pipeline is not pipe:
+                return
+            # 同步先置停：保证随后到达的 start 事件一定把这条管线视作“已停”，会重建而不是被忽略
+            pipe.running = False
+            try:
+                exited = await asyncio.to_thread(pipe.stop)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] 停止采集管线异常：{exc}", flush=True)
+                exited = False
+            if not exited:
+                old_thread = getattr(pipe, "thread", None)
+                if (
+                    getattr(pipe, "phase", "") == "import"
+                    and old_thread is not None
+                    and old_thread.is_alive()
+                ):
+                    print("[host] 采集线程仍在导入媒体模块，停止后自行退出，不重启进程", flush=True)
+                    if pipeline is pipe:
+                        pipeline = None
+                        last_ready_payload = None
+                    return
+                # 停止期间控制端可能已经重新连回：绝不能在有人看的时候退出进程。
+                if viewer_watching or pipeline is not pipe:
+                    print("[host] 控制端已重新连入，保留进程等待旧采集线程退出", flush=True)
+                    return
+                print("[host] 控制端断开后采集线程超过 12 秒未退出，立即退出等待守护重启", flush=True)
+                try:
+                    sys.stdout.flush()
+                except Exception:  # noqa: BLE001
+                    pass
+                os._exit(75)
+            if viewer_watching or pipeline is not pipe:
+                return
+            pipeline = None
+            last_ready_payload = None
+        trim_working_set()
+        print("[host] 控制端断开，暂停推流", flush=True)
+
+    async def restart_stalled_pipeline(
+        old: CapturePipeline | Fmp4Pipeline | None, reason: str = "推流管线超过 12 秒没有产出新帧"
+    ) -> None:
+        """采集/编码线程卡死、静默退出或管线缺失时自动重建，避免「在线但画面冻结」。
+
+        2026-12-29 实修：旧采集线程若卡在 DXGI 原生调用里未退出，绝不能再建新管线
+        （多个 DuplicateOutput1 并发会把整个进程拖死），直接退出交给 daemon 重启；
+        连续重建超过 3 次同样退出，避免无限重建刷屏。
+        """
+        nonlocal pipeline, last_ready_payload
+        async with pipeline_lock:
+            if old is not None and pipeline is not old:
+                return
+            if old is None and pipeline is not None and getattr(pipeline, "running", False):
+                return
+            if not viewer_watching:
+                return
+            spec = last_start_spec
+            if not isinstance(spec, dict):
+                return
+            restart_state["count"] = int(restart_state.get("count", 0)) + 1
+            if restart_state["count"] > 3:
+                force_exit_for_restart(f"采集管线连续 {restart_state['count']} 次重建仍无画面")
+                return
+            print(f"[host] {reason}，自动重建采集管线", flush=True)
+            cur = pipeline
+            if cur is not None:
+                cur.running = False
+                phase = getattr(cur, "phase", "")
+                thread = getattr(cur, "thread", None)
+                if phase == "import" and thread is not None and thread.is_alive():
+                    # 旧线程还堵在媒体模块导入锁上，不是在原生抓屏调用里卡死：
+                    # 不能等 12 秒后强杀整个进程（预热会从头再来，变成重启循环）。
+                    # 它拿到锁后看到 running=False 会立刻退出，这里直接交给新管线。
+                    pipeline = None
+                else:
+                    exited = False
+                    try:
+                        exited = await asyncio.to_thread(cur.stop)
+                    except Exception as exc:  # noqa: BLE001
+                        print(f"[host] 停止旧管线失败：{exc}", flush=True)
+                    if not exited:
+                        force_exit_for_restart("旧采集线程卡在原生抓屏调用未能退出")
+                        return
+                    if pipeline is not cur:
+                        # 停旧管线期间 start 事件已建好新管线，不能把新管线覆盖掉
+                        return
+                    pipeline = None
+            last_ready_payload = None
+            if not viewer_watching:
+                return
+            try:
+                req_fps = int(spec.get("fps") or fps)
+                req_bitrate = float(spec.get("bitrate") or bitrate_mbps)
+                req_width = spec.get("width")
+                req_width = int(req_width) if req_width is not None else None
+                req_monitor = max(0, int(spec.get("monitor") or 0))
+                newp = (
+                    Fmp4Pipeline(req_fps, req_bitrate, req_width, req_monitor)
+                    if bool(spec.get("want_fmp4"))
+                    else CapturePipeline(req_fps, req_bitrate, req_width, req_monitor)
+                )
+                pipeline = newp
+                await asyncio.to_thread(newp.start, asyncio.get_running_loop(), asyncio.Event())
+                print("[host] 推流管线已重建", flush=True)
+            except Exception as exc:  # noqa: BLE001
+                pipeline = None
+                print(f"[host] 重建采集管线失败：{exc}", flush=True)
+
+    async def pump_frames():
+        nonlocal pipeline, frame_id, last_ready_payload
+        last_idle_ping = time.monotonic()
+        last_stall_check = time.monotonic()
+        viewer_missing_since = 0.0
+        while True:
+            try:
+                ready = None
+                frames = []
+                pipe = pipeline
+                if isinstance(pipe, CapturePipeline):
+                    # 先清唤醒再取帧，避免「取完刚好来新帧」到等待之间丢唤醒
+                    pipe.clear_wakeup()
+                if pipe is not None:
+                    try:
+                        ready = pipe.ready_info.get_nowait()
+                    except queue.Empty:
+                        ready = None
+                    while True:
+                        try:
+                            frames.append(pipe.frames.get_nowait())
+                        except queue.Empty:
+                            break
+                if ready is not None:
+                    last_ready_payload = ready
+                    queue_control(json.dumps(ready))
+                    print(f"[host] 已下发解码参数 {ready['codec']}", flush=True)
+                for item in frames:
+                    # P2P 直连优先（2026-12-07）：打洞通了帧走 DataChannel（UDP），
+                    # 只有通道拥塞/未就绪才回落到 WS 老路。
+                    if p2p.active and p2p.send_unit(item):
+                        continue
+                    if isinstance(pipe, Fmp4Pipeline):
+                        # fMP4 是连续字节流，P2P 在线时宁可丢片也不能回 WS ——
+                        # 一半 DC 一半 WS 会交错，MSE 解析直接坏掉。
+                        if p2p.active:
+                            continue
+                        # fMP4 有初始化段顺序要求，多连接只用于 AVCC；fMP4 固定走主连接直通
+                        q = send_queues[0]
+                        if q.full():
+                            try:
+                                q.get_nowait()
+                                q.task_done()
+                            except Exception:  # noqa: BLE001
+                                pass
+                        try:
+                            q.put_nowait(item)
+                        except Exception:  # noqa: BLE001
+                            pass
+                        continue
+                    # AVCC：整帧轮转，首字节 bit7 标分片 + frameId；服务端按 frameId 重排后
+                    # 用原协议转发，控制端完全无感
+                    frame_id = frame_id + 1 if frame_id < 0xFFFFFFFF else 1
+                    packet = (
+                        bytes([item[0] | 0x80])
+                        + bytes(item[1:9])
+                        + frame_id.to_bytes(4, "little")
+                        + bytes(item[9:])
+                    )
+                    q = min(send_queues, key=lambda x: x.qsize())
+                    if q.full():
+                        try:
+                            q.get_nowait()
+                            q.task_done()
+                        except Exception:  # noqa: BLE001
+                            pass
+                    try:
+                        q.put_nowait(packet)
+                    except Exception:  # noqa: BLE001
+                        pass
+                if frames:
+                    # 确实有帧产出，清零“连续重建无画面”计数
+                    restart_state["count"] = 0
+                # 无论有没有控制端在观看都必须每 15 秒发一条文本心跳：实测反代/边缘节点按
+                # 「客户端→服务端」方向判空闲，推流时被控端只收帧和回协议 pong，约 80–100 秒必断。
+                # 空闲与推流共用同一节拍，保证文字帧在两个方向都不间断。
+                if time.monotonic() - last_idle_ping >= 15.0:
+                    queue_control(json.dumps({"type": "host_ping", "ts": int(time.time() * 1000)}))
+                    # 兼容生产环境：边缘节点对「服务端→被控端」方向无数据帧同样会断开
+                    # （纯协议 pong / 4 位 PING 探测可能被服务端直接忽略不回执）。每 15 秒
+                    # 重报一次当前真实协助码，服务端必回 pair_code_ack 且顺手续期 5 分钟，
+                    # 两个方向都有真实文本帧，空闲待命时也不会被中间层掐线。
+                    queue_control(json.dumps({"type": "pair_code", "code": keepalive_pair_code}))
+                    last_idle_ping = time.monotonic()
+                now_mono = time.monotonic()
+                if now_mono - last_stall_check >= 1.0:
+                    last_stall_check = now_mono
+                    cur = pipeline
+                    if viewer_watching:
+                        if (
+                            isinstance(cur, (CapturePipeline, Fmp4Pipeline))
+                            and cur.running
+                        ):
+                            viewer_missing_since = 0.0
+                            # 首帧前给足 35 秒冷启动（满负载下媒体大库导入实测 15~31 秒），
+                            # 已出过解码参数后 12 秒无新帧才判定卡死。导入阶段线程在等模块锁，
+                            # 此时判卡死只会反复重建、把正常预热拖成重启循环。
+                            thread = getattr(cur, "thread", None)
+                            importing = (
+                                getattr(cur, "phase", "") == "import"
+                                and thread is not None
+                                and thread.is_alive()
+                            )
+                            cold = not (
+                                getattr(cur, "sent_ready", False)
+                                or getattr(cur, "ready_sent", False)
+                            )
+                            stall_limit = 35.0 if cold else 12.0
+                            if (
+                                not importing
+                                and time.time() - cur.last_frame_at > stall_limit
+                                and now_mono - restart_state["last"] > 4.0
+                            ):
+                                restart_state["last"] = now_mono
+                                asyncio.create_task(
+                                    restart_stalled_pipeline(
+                                        cur, f"推流管线超过 {int(stall_limit)} 秒没有产出新帧"
+                                    )
+                                )
+                        elif last_start_spec is not None:
+                            # 有控制端观看但管线是 None / 已停：同样要自愈（原逻辑只查 running=True，
+                            # 抓屏初始化失败或竞态停掉后会永远停在“在线 0 帧”）。
+                            thread = getattr(cur, "thread", None) if cur is not None else None
+                            importing = (
+                                cur is not None
+                                and getattr(cur, "phase", "") == "import"
+                                and thread is not None
+                                and thread.is_alive()
+                            )
+                            if importing:
+                                viewer_missing_since = 0.0
+                            elif viewer_missing_since == 0.0:
+                                viewer_missing_since = now_mono
+                            elif (
+                                now_mono - viewer_missing_since > 4.0
+                                and now_mono - restart_state["last"] > 4.0
+                            ):
+                                viewer_missing_since = 0.0
+                                restart_state["last"] = now_mono
+                                asyncio.create_task(
+                                    restart_stalled_pipeline(
+                                        None, "有控制端观看但推流管线缺失/已停止超过 4 秒"
+                                    )
+                                )
+                        else:
+                            viewer_missing_since = 0.0
+                    else:
+                        viewer_missing_since = 0.0
+                # 有帧时立即继续取；队列空时等待采集线程唤醒（最长 50ms 兜底），
+                # 不再用固定 20ms 轮询把 60fps 拆成成簇突发。
+                if not frames:
+                    if isinstance(pipe, CapturePipeline):
+                        await pipe.wait_frame(0.05)
+                    else:
+                        await asyncio.sleep(0.02)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - 帧泵绝不能因单次异常静默死亡
+                print(f"[host] 帧泵异常（已恢复）：{type(exc).__name__}: {exc}", flush=True)
+                await asyncio.sleep(0.05)
+
+    pump = asyncio.create_task(pump_frames())
+
+    def _pump_done(task: asyncio.Task) -> None:
+        if task.cancelled():
+            return
+        exc = task.exception()
+        if exc is not None:
+            print(f"[host] 帧泵意外退出：{type(exc).__name__}: {exc}", flush=True)
+
+    pump.add_done_callback(_pump_done)
+
+    clipboard_state = {"watch": False, "last": ""}
+    uploads: dict[str, dict] = {}
+    download_cancels: dict[str, asyncio.Event] = {}
+    download_pauses: dict[str, asyncio.Event] = {}
+    upload_idle_seconds = 120
+
+    def drop_upload(file_id: str) -> None:
+        item = uploads.pop(file_id, None)
+        if not item:
+            return
+        resume_key = str(item.get("resume_key") or "")
+        if resume_key:
+            RESUMABLE_UPLOADS.pop(resume_key, None)
+        try:
+            item["fh"].close()
+        except Exception:  # noqa: BLE001
+            pass
+        part = item.get("part")
+        if part:
+            try:
+                os.remove(part)
+            except OSError:
+                pass
+
+    def sweep_stale_uploads() -> None:
+        now = time.time()
+        for stale_id, item in list(uploads.items()):
+            if item.get("paused"):
+                continue
+            if now - float(item.get("updated", now)) > upload_idle_seconds:
+                drop_upload(stale_id)
+                print(f"[host] 上传超时未完成，已清理临时文件 {os.path.basename(str(item.get('path') or ''))}", flush=True)
+
+    async def clipboard_loop() -> None:
+        """被控端剪贴板变化推给控制端；只在 clipboard_watch 打开时工作。"""
+        while True:
+            await asyncio.sleep(1.0)
+            if not clipboard_state["watch"]:
+                continue
+            text = read_clipboard_text()
+            if not clipboard_text_allowed(text) or text == clipboard_state["last"]:
+                continue
+            clipboard_state["last"] = text
+            try:
+                await main_ws.send(json.dumps({"type": "clipboard", "text": text}))
+            except Exception:  # noqa: BLE001 - 连接坏了交给外层重连
+                return
+
+    async def send_file(path: str, file_id: str) -> None:
+        """把被控端文件分块回传给控制端；限制 200MB，块间让路给视频。"""
+        cancel = asyncio.Event()
+        pause = asyncio.Event()
+        download_cancels[file_id] = cancel
+        download_pauses[file_id] = pause
+        try:
+            full = os.path.abspath(os.path.expanduser(path))
+            if not os.path.isfile(full):
+                await main_ws.send(json.dumps({"type": "file_error", "id": file_id, "message": "文件不存在"}))
+                return
+            size = os.path.getsize(full)
+            if size > FILE_MAX_BYTES:
+                await main_ws.send(json.dumps({"type": "file_error", "id": file_id, "message": "文件超过 200MB 上限"}))
+                return
+            await main_ws.send(
+                json.dumps({"type": "file_begin", "id": file_id, "name": os.path.basename(full), "size": size})
+            )
+            hasher = hashlib.sha256()
+            with open(full, "rb") as fh:
+                while True:
+                    while pause.is_set() and not cancel.is_set():
+                        await asyncio.sleep(0.1)
+                    if cancel.is_set():
+                        return
+                    chunk = fh.read(256 * 1024)
+                    if not chunk:
+                        break
+                    hasher.update(chunk)
+                    await main_ws.send(
+                        json.dumps({"type": "file_chunk", "id": file_id, "data": base64.b64encode(chunk).decode()})
+                    )
+                    if cancel.is_set():
+                        return
+                    await asyncio.sleep(0.005)
+            while pause.is_set() and not cancel.is_set():
+                await asyncio.sleep(0.1)
+            if cancel.is_set():
+                return
+            await main_ws.send(json.dumps({"type": "file_end", "id": file_id, "sha256": hasher.hexdigest()}))
+        except Exception as exc:  # noqa: BLE001 - 单文件失败不该断流
+            try:
+                await main_ws.send(json.dumps({"type": "file_error", "id": file_id, "message": str(exc)}))
+            except Exception:  # noqa: BLE001
+                pass
+        finally:
+            download_cancels.pop(file_id, None)
+            download_pauses.pop(file_id, None)
+
+    audio_queue: queue.Queue = queue.Queue(maxsize=48)
+    audio_state = {"on": False, "streamer": None}
+
+    async def audio_loop() -> None:
+        """把采集线程塞进来的 20ms PCM 包转成 JSON 推给控制端。"""
+        seq = 0
+        while True:
+            try:
+                pcm = audio_queue.get_nowait()
+            except queue.Empty:
+                await asyncio.sleep(0.01)
+                continue
+            seq += 1
+            try:
+                await main_ws.send(
+                    json.dumps(
+                        {
+                            "type": "audio",
+                            "seq": seq,
+                            "ts": int(time.time() * 1000),
+                            "data": base64.b64encode(pcm).decode(),
+                        },
+                        separators=(",", ":"),
+                    )
+                )
+            except Exception:  # noqa: BLE001 - 连接坏了交给外层重连
+                return
+
+    audio_task = asyncio.create_task(audio_loop())
+
+    clipboard_task = asyncio.create_task(clipboard_loop())
+
+    async def loop_heartbeat() -> None:
+        while True:
+            _LOOP_HEARTBEAT["last"] = time.monotonic()
+            _LOOP_HEARTBEAT["armed"] = True
+            touch_loop_heartbeat()
+            await asyncio.sleep(1.0)
+
+    heartbeat_task = asyncio.create_task(loop_heartbeat())
+    # 2026-12-29 生产实修：媒体库预热改到主连接已上线、心跳已开始之后的后台线程。
+    # 原先在 main() 里同步预热，在满负载生产机上实测 av/dxcam/numpy/cv2 导入耗时
+    # 82 秒，期间被控端根本没连上 WS 也没有心跳，守护 120 秒宽限一到就会误杀重启，
+    # 控制端页面只能看到连接异常。现在先秒级上线并写心跳，预热慢只影响首帧等待。
+    global _MEDIA_PREHEAT_STARTED
+    # 2026-12-29：取消主连接建立后的“后台预热线程”。生产实测预热在线程里导入 av/dxcam/cv2
+    # 时会长时间占住 GIL，主事件循环心跳任务停摆超过 15 秒，被进程内看门狗/守护误判卡死
+    # 反复强杀（连空闲无人都被杀）。改为首次收到 start 时由采集线程按需加载，预热不再抢跑。
+    _MEDIA_PREHEAT_STARTED = True
+
+    try:
+        async for message in main_ws:
+            if isinstance(message, (bytes, bytearray)):
+                continue
+            try:
+                event = json.loads(message)
+            except Exception:  # noqa: BLE001
+                continue
+            kind = event.get("type")
+            if kind == "pair_code_ack" and event.get("code") == keepalive_pair_code:
+                if not keepalive_ack_logged:
+                    keepalive_ack_logged = True
+                    print("[host] 空闲保活通道已确认（服务端回执正常）", flush=True)
+            # 保活探测的回执每 15 秒一条，不刷日志（真协助码注册仍由下方正常回执）。
+            if not (
+                kind == "pair_code_ack"
+                and (
+                    event.get("code") in ("PING", keepalive_pair_code)
+                    or event.get("code") == pair_code_holder["code"]
+                )
+            ):
+                print(f"[host] ← {kind}", flush=True)
+            if kind == "host_ready":
+                print(f"[host] 设备已上线 deviceId={event.get('deviceId')}", flush=True)
+                send_initial_caps()
+            elif kind == "viewer_joined":
+                viewer_watching = True
+                pair_state["last_viewer_at"] = time.monotonic()
+                apply_anti_sleep(True)
+                if viewer_stop_task is not None and not viewer_stop_task.done():
+                    viewer_stop_task.cancel()
+                viewer_stop_task = None
+                # 服务端兑换协助码后会删除登记；立刻重新登记当前码，保证控制端哪怕
+                # 下一秒就断线重连，原码仍然有效，不会 4003。
+                queue_control(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
+            elif kind == "ping":
+                # 控制端每 2 秒一次，原样回 t 让它算往返延迟
+                await main_ws.send(json.dumps({"type": "pong", "t": event.get("t")}))
+            elif kind == "monitors_get":
+                await main_ws.send(json.dumps({"type": "monitors", "list": list_monitors()}))
+            elif kind == "clipboard_watch":
+                clipboard_state["watch"] = bool(event.get("on"))
+                if not clipboard_state["watch"]:
+                    clipboard_state["last"] = ""
+                print(f"[host] 剪贴板同步 {'开启' if clipboard_state['watch'] else '关闭'}", flush=True)
+            elif kind == "clipboard_set":
+                text = str(event.get("text") or "")
+                if len(text) > CLIP_TEXT_LIMIT:
+                    await main_ws.send(
+                        json.dumps({"type": "clipboard_ack", "ok": False, "error": "too_large"})
+                    )
+                    continue
+                if not text:
+                    await main_ws.send(
+                        json.dumps({"type": "clipboard_ack", "ok": False, "error": "empty"})
+                    )
+                    continue
+                ok = write_clipboard_text(text)
+                if ok and clipboard_state["watch"]:
+                    # 记住自己刚写入的内容：下一轮轮询读回同一文本时不再回推，避免控制端/被控端回声循环。
+                    clipboard_state["last"] = text
+                await main_ws.send(
+                    json.dumps(
+                        {
+                            "type": "clipboard_ack",
+                            "ok": ok,
+                            "error": "" if ok else "write_failed",
+                        }
+                    )
+                )
+            elif kind == "file_begin":
+                sweep_stale_uploads()
+                now_resume = time.time()
+                for stale_key, stale_item in list(RESUMABLE_UPLOADS.items()):
+                    if now_resume - float(stale_item.get("updated", now_resume)) > RESUMABLE_TTL_SECONDS:
+                        RESUMABLE_UPLOADS.pop(stale_key, None)
+                        try:
+                            os.remove(stale_item.get("part", ""))
+                        except OSError:
+                            pass
+                file_id = str(event.get("id") or "")
+                name = os.path.basename(str(event.get("name") or "upload.bin")) or "upload.bin"
+                size = int(event.get("size") or 0)
+                resume_key = str(event.get("resume_key") or "").strip()[:128]
+                if size > FILE_MAX_BYTES:
+                    await main_ws.send(
+                        json.dumps({"type": "file_error", "id": file_id, "message": "文件超过 200MB 上限"})
+                    )
+                    continue
+                try:
+                    existing = RESUMABLE_UPLOADS.pop(resume_key, None) if resume_key else None
+                    if (
+                        existing
+                        and int(existing.get("expected", -1)) == size
+                        and os.path.isfile(str(existing.get("part") or ""))
+                        and int(existing.get("bytes", 0)) <= size
+                    ):
+                        part = str(existing["part"])
+                        target = str(existing["path"])
+                        offset = int(existing.get("bytes", 0))
+                        uploads[file_id] = {
+                            "fh": open(part, "ab"),
+                            "path": target,
+                            "part": part,
+                            "bytes": offset,
+                            "expected": size,
+                            "hasher": existing.get("hasher") or hashlib.sha256(),
+                            "updated": time.time(),
+                            "paused": False,
+                            "last_ack": offset,
+                            "resume_key": resume_key,
+                        }
+                        await main_ws.send(
+                            json.dumps({"type": "file_begin_ack", "id": file_id, "offset": offset})
+                        )
+                        print(f"[host] 断点续传 {os.path.basename(target)} 从 {offset} 字节继续", flush=True)
+                        continue
+                    if existing:
+                        try:
+                            os.remove(str(existing.get("part") or ""))
+                        except OSError:
+                            pass
+                    target = unique_remote_upload_path(REMOTE_FILE_DIR, name)
+                    part = target + ".part"
+                    uploads[file_id] = {
+                        "fh": open(part, "wb"),
+                        "path": target,
+                        "part": part,
+                        "bytes": 0,
+                        "expected": size,
+                        "hasher": hashlib.sha256(),
+                        "updated": time.time(),
+                        "paused": False,
+                        "last_ack": 0,
+                        "resume_key": resume_key,
+                    }
+                    await main_ws.send(json.dumps({"type": "file_begin_ack", "id": file_id, "offset": 0}))
+                    print(f"[host] 接收文件 {os.path.basename(target)}", flush=True)
+                except Exception as exc:  # noqa: BLE001
+                    await main_ws.send(json.dumps({"type": "file_error", "id": file_id, "message": str(exc)}))
+            elif kind == "file_chunk":
+                sweep_stale_uploads()
+                file_id = str(event.get("id") or "")
+                item = uploads.get(file_id)
+                if item:
+                    item["updated"] = time.time()
+                    item["paused"] = False
+                    try:
+                        data = base64.b64decode(str(event.get("data") or ""), validate=True)
+                    except Exception:  # noqa: BLE001
+                        item["fh"].close()
+                        try:
+                            os.remove(item["part"])
+                        except OSError:
+                            pass
+                        uploads.pop(file_id, None)
+                        await main_ws.send(
+                            json.dumps({"type": "file_error", "id": file_id, "message": "分块数据不合法"})
+                        )
+                        continue
+                    if item["bytes"] + len(data) > FILE_MAX_BYTES:
+                        item["fh"].close()
+                        try:
+                            os.remove(item["part"])
+                        except OSError:
+                            pass
+                        uploads.pop(file_id, None)
+                        await main_ws.send(
+                            json.dumps({"type": "file_error", "id": file_id, "message": "文件超过 200MB 上限"})
+                        )
+                        continue
+                    item["fh"].write(data)
+                    item["hasher"].update(data)
+                    item["bytes"] += len(data)
+                    if item["bytes"] - int(item.get("last_ack", 0)) >= 256 * 1024:
+                        item["last_ack"] = item["bytes"]
+                        await main_ws.send(
+                            json.dumps({"type": "file_progress", "id": file_id, "bytes": item["bytes"]})
+                        )
+            elif kind == "file_pause":
+                pause_id = str(event.get("id") or "")
+                paused_flag = bool(event.get("paused", True))
+                item = uploads.get(pause_id)
+                if item:
+                    item["paused"] = paused_flag
+                    item["updated"] = time.time()
+                pause_event = download_pauses.get(pause_id)
+                if pause_event:
+                    if paused_flag:
+                        pause_event.set()
+                    else:
+                        pause_event.clear()
+            elif kind == "file_cancel":
+                cancel_id = str(event.get("id") or "")
+                drop_upload(cancel_id)
+                cancel_event = download_cancels.get(cancel_id)
+                if cancel_event:
+                    cancel_event.set()
+            elif kind == "file_end":
+                file_id = str(event.get("id") or "")
+                item = uploads.pop(file_id, None)
+                if item:
+                    item["fh"].close()
+                    if item.get("expected") and item["bytes"] != item["expected"]:
+                        try:
+                            os.remove(item["part"])
+                        except OSError:
+                            pass
+                        await main_ws.send(
+                            json.dumps(
+                                {
+                                    "type": "file_error",
+                                    "id": file_id,
+                                    "message": "文件接收不完整，请重试",
+                                }
+                            )
+                        )
+                        continue
+                    expected_sha = str(event.get("sha256") or "").strip().lower()
+                    if expected_sha and item["hasher"].hexdigest() != expected_sha:
+                        try:
+                            os.remove(item["part"])
+                        except OSError:
+                            pass
+                        await main_ws.send(
+                            json.dumps(
+                                {
+                                    "type": "file_error",
+                                    "id": file_id,
+                                    "message": "文件校验失败，请重试",
+                                }
+                            )
+                        )
+                        continue
+                    try:
+                        os.replace(item["part"], item["path"])
+                        rk = str(item.get("resume_key") or "")
+                        if rk:
+                            RESUMABLE_UPLOADS.pop(rk, None)
+                    except OSError as exc:
+                        try:
+                            os.remove(item["part"])
+                        except OSError:
+                            pass
+                        await main_ws.send(
+                            json.dumps({"type": "file_error", "id": file_id, "message": str(exc)})
+                        )
+                        continue
+                    await main_ws.send(
+                        json.dumps(
+                            {
+                                "type": "file_ack",
+                                "id": file_id,
+                                "ok": True,
+                                "path": item["path"],
+                                "size": item["bytes"],
+                            }
+                        )
+                    )
+                    print(f"[host] 文件已落盘 {item['path']}", flush=True)
+            elif kind == "file_get":
+                file_id = str(event.get("id") or "")
+                asyncio.ensure_future(send_file(str(event.get("path") or ""), file_id))
+            elif kind == "start":
+                viewer_watching = True
+                pair_state["last_viewer_at"] = time.monotonic()
+                if viewer_stop_task is not None and not viewer_stop_task.done():
+                    viewer_stop_task.cancel()
+                viewer_stop_task = None
+                apply_anti_sleep(True)
+                req_fps = int(event.get("fps") or fps)
+                req_bitrate = float(event.get("bitrateMbps") or bitrate_mbps)
+                want_fmp4 = str(event.get("transport") or "") == "fmp4"
+                req_width = event.get("width")
+                req_width = int(req_width) if req_width is not None else None
+                req_monitor = max(0, int(event.get("monitor") or 0))
+                width_effective = (
+                    req_width if req_width is not None else int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
+                )
+                last_start_spec = {
+                    "fps": req_fps,
+                    "bitrate": req_bitrate,
+                    "width": req_width,
+                    "monitor": req_monitor,
+                    "want_fmp4": want_fmp4,
+                }
+                # 2026-12-29 生产实修：只要现有管线还在正常推流且屏幕尺寸没变，就沿用
+                # 现有管线，不因 fps/bitrate/width/transport 请求值有差异而重建——
+                # 控制端在 onopen / paired / viewer_joined 会发多次 start，重连也可能
+                # 带来不同默认宽度；旧逻辑一 stop 超时就整进程退出，导致守护冷启动
+                # 很久、控制端直接断线。参数差异留到无人观看停流后下次 start 再生效。
+                # 与延迟停流/看门狗重建共用 pipeline_lock，避免停流线程在 start 被忽略后把管线杀掉。
+                async with pipeline_lock:
+                    cur_pipe = pipeline
+                    if (
+                        cur_pipe is not None
+                        and getattr(cur_pipe, "running", False)
+                        and pipeline_screen_ok(cur_pipe, req_monitor)
+                    ):
+                        same_params = (
+                            cur_pipe.fps == req_fps
+                            and abs(cur_pipe.bitrate_mbps - req_bitrate) < 0.01
+                            and isinstance(cur_pipe, Fmp4Pipeline) == want_fmp4
+                            and getattr(cur_pipe, "monitor", 0) == req_monitor
+                            and getattr(cur_pipe, "encode_width", None) == width_effective
+                        )
+                        if same_params:
+                            print("[host] 已在推流，忽略重复 start", flush=True)
+                        else:
+                            print(
+                                f"[host] 已在推流，忽略参数变化 start（保持 {cur_pipe.fps}fps/"
+                                f"{cur_pipe.bitrate_mbps}Mbps，画面连续优先）",
+                                flush=True,
+                            )
+                        if last_ready_payload is not None:
+                            queue_control(json.dumps(last_ready_payload))
+                            print("[host] 补发解码参数给新控制端", flush=True)
+                        continue
+                    if cur_pipe is not None:
+                        # 同步先置停，避免 await 停线程期间仍被当成“正在推流”
+                        cur_pipe.running = False
+                        old_thread = getattr(cur_pipe, "thread", None)
+                        old_importing = (
+                            getattr(cur_pipe, "phase", "") == "import"
+                            and old_thread is not None
+                            and old_thread.is_alive()
+                        )
+                        # 旧线程只是堵在媒体模块导入锁上时不用等它：新管线会排在锁后面，
+                        # 旧线程拿到锁看到 running=False 就退出，避免 12 秒等待和误杀。
+                        if not old_importing and not await asyncio.to_thread(cur_pipe.stop):
+                            # 有人正在看时不能退出整进程（冷启动期间控制端会失去连接）；
+                            # 保留进程和旧管线，等旧线程退出后的下一次 start 再重建。
+                            print("[host] 切换推流参数时旧采集线程 12 秒未退出，保留进程等待重试", flush=True)
+                            continue
+                    restart_state["count"] = 0
+                    last_ready_payload = None
+                    new_pipe = (
+                        Fmp4Pipeline(req_fps, req_bitrate, req_width, req_monitor)
+                        if want_fmp4
+                        else CapturePipeline(req_fps, req_bitrate, req_width, req_monitor)
+                    )
+                    pipeline = new_pipe
+                    await asyncio.to_thread(new_pipe.start, asyncio.get_running_loop(), asyncio.Event())
+                    print(
+                        f"[host] 开始推流 {req_fps}fps {req_bitrate}Mbps {'fMP4' if want_fmp4 else 'AVCC'} lanes={lanes}",
+                        flush=True,
+                    )
+            elif kind == "stop":
+                async with pipeline_lock:
+                    if pipeline is not None:
+                        pipeline.running = False
+                        old_thread = getattr(pipeline, "thread", None)
+                        old_importing = (
+                            getattr(pipeline, "phase", "") == "import"
+                            and old_thread is not None
+                            and old_thread.is_alive()
+                        )
+                        if old_importing:
+                            # 还在等媒体库导入锁：它拿到锁后看到 running=False 会自行退出，不杀进程。
+                            pipeline = None
+                        elif not await asyncio.to_thread(pipeline.stop):
+                            force_exit_for_restart("停止推流时采集线程卡死未能退出")
+                            continue
+                        else:
+                            pipeline = None
+                    last_ready_payload = None
+                trim_working_set()
+                print("[host] 停止推流", flush=True)
+            elif kind == "audio_start":
+                load_soundcard()
+                if _soundcard is None:
+                    await main_ws.send(
+                        json.dumps({"type": "audio_error", "message": "被控端缺少 soundcard，声音不可用"})
+                    )
+                else:
+                    if audio_state["streamer"] is None:
+                        audio_state["streamer"] = AudioStreamer(
+                            lambda pcm: audio_queue.put_nowait(pcm) if not audio_queue.full() else None
+                        )
+                    # 丢弃开启前的陈旧积压，避免一开声先放一段过期音频
+                    while not audio_queue.empty():
+                        try:
+                            audio_queue.get_nowait()
+                        except queue.Empty:
+                            break
+                    audio_state["streamer"].start()
+                    audio_state["on"] = True
+                    print("[host] 声音回传已开启", flush=True)
+            elif kind == "audio_stop":
+                if audio_state["streamer"] is not None:
+                    audio_state["streamer"].stop()
+                audio_state["on"] = False
+                print("[host] 声音回传已关闭", flush=True)
+            elif kind == "privacy":
+                set_privacy(bool(event.get("on")))
+            elif kind == "term_run":
+                if not ALLOW_TERMINAL:
+                    await main_ws.send(
+                        json.dumps(
+                            {
+                                "type": "term_error",
+                                "message": "被控端未开启远程终端：在被控电脑设环境变量 IHUI_REMOTE_ALLOW_TERMINAL=1 后重启被控端即可",
+                            }
+                        )
+                    )
+                else:
+                    result = await asyncio.to_thread(
+                        run_terminal_command, str(event.get("command") or "")
+                    )
+                    await main_ws.send(json.dumps({"type": "term_output", **result}))
+            elif kind == "wol_send":
+                # 远程开机：替同局域网关机电脑广播魔术包；仅同 LAN 的授权中继会收到。
+                if NO_POWER:
+                    await main_ws.send(
+                        json.dumps(
+                            {
+                                "type": "wol_ack",
+                                "requestId": str(event.get("requestId") or ""),
+                                "ok": False,
+                                "mac": str(event.get("mac") or ""),
+                                "error": "power_disabled",
+                            }
+                        )
+                    )
+                else:
+                    ack_payload = await asyncio.to_thread(
+                        power_mod.send_magic_packets,
+                        str(event.get("mac") or ""),
+                        str(event.get("broadcast") or ""),
+                        POWER_MODE,
+                        power_network,
+                    )
+                    await main_ws.send(
+                        json.dumps(
+                            {
+                                "type": "wol_ack",
+                                "requestId": str(event.get("requestId") or ""),
+                                "mac": ack_payload.get("mac") or str(event.get("mac") or ""),
+                                "ok": bool(ack_payload.get("ok")),
+                                "sentInterfaces": ack_payload.get("sentInterfaces") or [],
+                                "error": ack_payload.get("error") or "",
+                            }
+                        )
+                    )
+            elif kind == "power_cmd":
+                print(f"[host] 收到电源指令 action={event.get('action')}", flush=True)
+                power_layer.handle_message(event, emit_power)
+            elif kind == "power_cancel":
+                power_layer.handle_message(event, emit_power)
+            elif kind == "viewer_left":
+                viewer_watching = False
+                apply_anti_sleep(False)
+                if viewer_stop_task is not None and not viewer_stop_task.done():
+                    viewer_stop_task.cancel()
+                if pipeline is not None:
+                    viewer_stop_task = asyncio.create_task(stop_pipeline_after_grace(pipeline))
+                else:
+                    viewer_stop_task = None
+                    last_ready_payload = None
+            elif kind == "p2p_offer":
+                if os.environ.get("IHUI_REMOTE_P2P", "0").strip() != "1":
+                    print("[host] 收到 P2P offer：稳定优先，P2P 已禁用，继续走中继通道", flush=True)
+                    continue
+                # 打洞协商在后台跑（等 ICE 收集最多 4 秒），不阻塞主循环收 start/input。
+                # 2026-12-29 实修：aiortc 首次导入和采集线程的 av 导入都 import av，
+                # 两条线程并发导入会互等模块锁把整个事件循环卡死；这里放工作线程，
+                # 由 load_aiortc 内部的重库导入锁与采集线程严格串行。
+                offer_event = dict(event)
+                reply_ws = main_ws
+
+                async def _start_p2p(ev=offer_event, ws=reply_ws):
+                    mods = await asyncio.to_thread(load_aiortc)
+                    if not mods:
+                        return
+
+                    async def _reply(payload):
+                        await ws.send(json.dumps(payload))
+
+                    await p2p.handle_offer(ev, _reply)
+
+                asyncio.ensure_future(_start_p2p())
+            elif kind == "input":
+                payload = event.get("event") or {}
+                now = time.time()
+                last_input_at = now
+                try:
+                    apply_input(payload)
+                except Exception as exc:  # noqa: BLE001 - 单个事件失败不该断流
+                    print(f"[host] 输入注入失败：{exc}", flush=True)
+    finally:
+        _LOOP_HEARTBEAT["armed"] = False
+        auth_close = getattr(main_ws, "close_code", None)
+        heartbeat_task.cancel()
+        pump.cancel()
+        control_task.cancel()
+        send_watchdog_task.cancel()
+        stats_task.cancel()
+        clipboard_task.cancel()
+        audio_task.cancel()
+        if audio_state["streamer"] is not None:
+            audio_state["streamer"].stop()
+        for item in uploads.values():
+            try:
+                item["fh"].close()
+            except Exception:  # noqa: BLE001
+                pass
+            item["fh"] = None
+            resume_key = str(item.get("resume_key") or "")
+            if resume_key and os.path.isfile(str(item.get("part") or "")):
+                item["updated"] = time.time()
+                RESUMABLE_UPLOADS[resume_key] = item
+                continue
+            part = item.get("part")
+            if part:
+                try:
+                    os.remove(part)
+                except OSError:
+                    pass
+        uploads.clear()
+        await p2p.close()
+        power_layer.close()
+        apply_anti_sleep(False)
+        for w in writers:
+            w.cancel()
+        for ws in conns:
+            try:
+                await asyncio.wait_for(ws.close(), timeout=0.5)
+            except Exception:  # noqa: BLE001
+                pass
+            # 关闭握手成功或超时都再硬掐一次底层 TCP：wait_for 取消 close()
+            # 不会释放 transport，幽灵连接会吃满服务端每用户 12 条连接配额。
+            _hard_abort_ws(ws)
+        if pipeline:
+            try:
+                await asyncio.to_thread(pipeline.stop)
+            except Exception:  # noqa: BLE001
+                pass
+        if auth_close in (4001, 4003, 4004):
+            raise HostTokenInvalid(f"close={auth_close}")
+
+
+FIREWALL_RULE = "IHUI-Remote-P2P-UDP"
+
+
+def ensure_p2p_firewall() -> None:
+    """Windows 默认拦入站 UDP：没有放行规则时 P2P 打洞必败（对端回包被丢弃）。
+
+    只检测与提示，不自动提权修改（改防火墙属系统动作，交给管理员/安装器更可控）。
+    """
+    if sys.platform != "win32" or os.environ.get("IHUI_SKIP_FIREWALL_CHECK"):
+        return
+    try:
+        # 绝对路径：被控端可能由 PATH 被裁剪的宿主进程拉起，裸 "netsh" 会 NotFound
+        netsh = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "netsh.exe")
+        out = subprocess.run(
+            [netsh, "advfirewall", "firewall", "show", "rule", f"name={FIREWALL_RULE}"],
+            capture_output=True,
+            timeout=10,
+            creationflags=0x08000000,  # CREATE_NO_WINDOW：后台静默，不弹控制台
+        )
+        if FIREWALL_RULE in _decode_console(out.stdout or b""):
+            return
+    except (OSError, subprocess.SubprocessError):
+        return
+    print(
+        "[host] 未检测到防火墙放行规则 "
+        + FIREWALL_RULE
+        + "，Windows 会丢弃打洞回包（P2P 必失败，只能走中继）。\n"
+        "       管理员 PowerShell 执行一次即可：\n"
+        f'       netsh advfirewall firewall add rule name="{FIREWALL_RULE}" dir=in action=allow '
+        f'program="{sys.executable}" protocol=udp enable=yes profile=any',
+        flush=True,
+    )
+
+
+def main() -> int:
+    enable_dpi_awareness()
+    _vw, _vh, _vx, _vy = virtual_desktop()
+    print(f"[host] 虚拟桌面 {_vw}x{_vh} 原点 {_vx},{_vy}（DPI 感知后应为物理分辨率）", flush=True)
+    parser = argparse.ArgumentParser(description="IHUI 远程控制 Windows 被控端")
+    parser.add_argument("--token", help="access token（不填则读环境变量 IHUI_ACCESS_TOKEN）")
+    parser.add_argument(
+        "--host-token-file",
+        default="",
+        help="长效主机凭据 JSON 文件（含 hostToken 字段；守护进程按需刷新）",
+    )
+    parser.add_argument(
+        "--api",
+        default="http://127.0.0.1:8802",
+        help="API 地址；可用逗号分隔多个入口按顺序故障转移（直连入口,备用入口）",
+    )
+    parser.add_argument(
+        "--ws",
+        default="ws://127.0.0.1:8802",
+        help="WS 地址；可用逗号分隔多个入口，与 --api 一一对应",
+    )
+    parser.add_argument("--fps", type=int, default=30)
+    # 默认档位（2026-12-06 实测后下调）：原默认 60fps/20Mbps 是局域网理想值。
+    # 线上单条 WS 经 Cloudflare 实测吞吐约 600kbps，60fps/20Mbps 只会让编码器和
+    # 发送队列空转、每帧更大反而更慢；30fps/8Mbps 在本地直连能吃满（实测 23fps），
+    # 在线上不浪费。要更高可用 --fps/--bitrate 显式覆盖。
+    parser.add_argument("--bitrate", type=float, default=8)
+    parser.add_argument(
+        "--lanes",
+        type=int,
+        default=1,
+        help="多连接分片条数（1=单连接；线上建议 3，三路并发实测总吞吐约 5.2 倍）",
+    )
+    parser.add_argument("--name", default="Windows 桌面")
+    parser.add_argument("--device-id", default="windows-desktop")
+    args = parser.parse_args()
+    ensure_p2p_firewall()
+    start_loop_watchdog()
+    # 2026-12-29：媒体库预热已移到 run() 中主连接上线之后的后台线程执行，
+    # 避免启动阶段同步阻塞 82 秒导致被控端迟迟不上线/被守护误杀。
+    # P2P 默认已禁用（走三路中继更稳），不再后台预热 aiortc；
+    # 满负载下后台导入重型 aiortc 会抢 CPU/GIL，连主循环心跳都会被拖慢触发看门狗。
+    if os.environ.get("IHUI_REMOTE_P2P", "0").strip() == "1":
+        try:
+            threading.Thread(target=load_aiortc, name="ihui-preload-aiortc", daemon=True).start()
+        except Exception:  # noqa: BLE001
+            pass
+
+    account = os.environ.get("IHUI_REMOTE_ACCOUNT", "")
+    password = os.environ.get("IHUI_REMOTE_PASSWORD", "")
+    token = args.token or os.environ.get("IHUI_ACCESS_TOKEN", "")
+    host_token_file = args.host_token_file or os.environ.get("IHUI_HOST_TOKEN_FILE", "")
+    if host_token_file and not os.path.isfile(host_token_file):
+        print(f"找不到长效主机凭据文件：{host_token_file}", file=sys.stderr)
+        return 2
+    if not token and not host_token_file and not (account and password):
+        print(
+            "缺少凭据：--token 或 IHUI_ACCESS_TOKEN、--host-token-file，或 IHUI_REMOTE_ACCOUNT + IHUI_REMOTE_PASSWORD",
+            file=sys.stderr,
+        )
+        return 2
+
+    tokens = TokenSource(args.api, token, account, password, host_token_file)
+    login_base = ""
+    if not token and not host_token_file:
+        try:
+            tokens.token, login_base = login_any(tokens.api_bases, account, password)
+            print("[host] 已用账号密码换到 access token", flush=True)
+        except (urllib.error.URLError, RuntimeError) as exc:
+            print(f"登录失败：{exc}", file=sys.stderr)
+            return 1
+
+    w, h, _ox, _oy = virtual_desktop()
+    from urllib.parse import quote
+
+    # 远程电源能力（RP-61/62/63）：默认关闭，不探测、不上报、不执行；由安装脚本显式启用。
+    power_network = power_mod.probe_network()
+    power_system = power_mod.probe_system_power()
+    power_caps = power_mod.build_host_caps(POWER_MODE, power_network, power_system)
+    mac_addr = str(power_caps.get("wol", {}).get("mac") or "")
+    bcast_addr = str(power_caps.get("wol", {}).get("broadcast") or "")
+    if POWER_MODE == "off":
+        print("[host] 电源能力已关闭（默认；不阻止休眠、不上报唤醒地址、不代发唤醒包）", flush=True)
+    else:
+        mode_label = "模拟模式（只做流程与回执，不执行真实电源动作）" if POWER_MODE == "simulate" else "真实模式"
+        print(
+            f"[host] 电源能力{mode_label}：动作={','.join(power_caps.get('actions') or []) or '无'}；"
+            f"休眠={'可用' if power_system.hibernation_enabled else '未启用'}；"
+            f"唤醒网卡={mac_addr or '未探测到'} 广播={bcast_addr or '未探测到'}；"
+            f"防休眠策略={ANTI_SLEEP_POLICY}；保持显示器亮={KEEP_DISPLAY_AWAKE}",
+            flush=True,
+        )
+
+    lanes = max(1, min(7, args.lanes))
+
+    # 入口列表：--api 与 --ws 支持逗号分隔多个，二者按位置一一对应。
+    api_bases = tokens.api_bases
+    ws_bases = [part.strip().rstrip("/") for part in str(args.ws).split(",") if part.strip()]
+    endpoints: list[tuple[str, str]] = []
+    for idx, api_base in enumerate(api_bases):
+        ws_base = ws_bases[idx] if idx < len(ws_bases) else ws_bases[-1] if ws_bases else ""
+        endpoints.append((api_base, ws_base))
+    if login_base:
+        # 登录成功的入口排最前（稳定排序），启动即连可用入口，不再先撞失效直连
+        endpoints.sort(key=lambda item: 0 if item[0].rstrip("/") == login_base.rstrip("/") else 1)
+
+    def build_urls(ws_base: str, ws_token: str) -> list[str]:
+        base = (
+            f"{ws_base.rstrip('/')}/ws/remote?role=host&token={ws_token}"
+            f"&deviceId={quote(args.device_id)}&name={quote(args.name)}"
+            f"&platform=windows&width={w}&height={h}&lanes={lanes}"
+            f"&mac={quote(mac_addr)}&broadcast={quote(bcast_addr)}"
+        )
+        return [f"{base}&lane={i}" for i in range(lanes)]
+
+    try:
+        # RP-62：防休眠默认「仅远控中保持在线」，仅进程级 SetThreadExecutionState，不改系统电源计划；
+        # 显示器默认允许关闭（如 DXCam 抓屏变黑，显式设 IHUI_REMOTE_KEEP_DISPLAY=1 可保持亮屏）。
+        if ANTI_SLEEP_POLICY == "always":
+            apply_anti_sleep(False)
+        asyncio.run(
+            serve_forever(
+                build_urls,
+                tokens,
+                args.fps,
+                args.bitrate,
+                lanes,
+                endpoints,
+                power_caps=power_caps,
+                power_network=power_network,
+            )
+        )
+        apply_anti_sleep(False)
+    except KeyboardInterrupt:
+        print("\n[host] 已退出", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

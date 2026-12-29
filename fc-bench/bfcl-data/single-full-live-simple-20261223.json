@@ -1,0 +1,5276 @@
+{
+  "summary": {
+    "model": "doubao/person-glm-5-4",
+    "categories": [
+      "live_simple"
+    ],
+    "repeat": 1,
+    "runs": [
+      {
+        "macroScore": 0.8915,
+        "elapsedMs": 358908.9,
+        "byCategory": {
+          "live_simple": {
+            "total": 258,
+            "valid": 230,
+            "infra": 0,
+            "score": 0.8915,
+            "effectiveScore": 0.8915
+          }
+        }
+      }
+    ]
+  },
+  "runs": [
+    {
+      "model": "doubao/person-glm-5-4",
+      "categories": [
+        "live_simple"
+      ],
+      "limitPerCategory": 0,
+      "elapsedMs": 358908.9,
+      "macroScore": 0.8915,
+      "byCategory": {
+        "live_simple": {
+          "total": 258,
+          "valid": 230,
+          "infra": 0,
+          "score": 0.8915,
+          "effectiveScore": 0.8915
+        }
+      },
+      "results": [
+        {
+          "id": "live_simple_0-0-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.9,
+          "calls": [
+            {
+              "get_user_info": {
+                "user_id": 7890,
+                "special": "black"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_1-1-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "github_star": {
+                "repos": "ShishirPatil/gorilla,gorilla-llm/gorilla-cli",
+                "aligned": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_2-2-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "uber.ride": {
+                "loc": "2020 Addison Street, Berkeley, CA, USA",
+                "type": "comfort",
+                "time": 600
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_3-2-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "uber.ride": {
+                "loc": "221B Baker Street, Berkeley, CA, USA",
+                "type": "plus",
+                "time": 600
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_4-3-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Tel Aviv, Israel",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_5-3-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.7,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Divinópolis, MG",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_6-3-2",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.7,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "San Francisco, CA",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_7-3-3",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Riga, Latvia"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_8-3-4",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "London, UK",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_9-3-5",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Hyderabad, India",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_10-3-6",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Mariposa, CA",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_11-3-7",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Naples, FL"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_12-3-8",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "New York, NY",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_13-3-9",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Shanghai, CN",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'location': 'Shanghai, CN'. Expected one of ['Shanghai, China', '\\\\u4e0a\\\\u6d77,\\\\u4e2d\\\\u56fd']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_14-3-10",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Bangkok, Thailand",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_15-3-11",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Chennai, Tamil Nadu",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_16-3-12",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Lang Son, Vietnam",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_17-3-13",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_18-3-14",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Moscow, Russia",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_19-3-15",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Quintana Roo, Mexico",
+                "unit": "celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_20-4-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.7,
+          "calls": [
+            {
+              "change_food": {
+                "food_item": "burger",
+                "modification_request": "no onions,extra cheese"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_21-4-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.7,
+          "calls": [
+            {
+              "change_food": {
+                "food_item": "chicken dish",
+                "modification_request": "extra spicy"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_22-5-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.7,
+          "calls": [
+            {
+              "ChaFod": {
+                "TheFod": "BURGER"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_23-5-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "ChaFod": {
+                "TheFod": "PIZZA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_24-5-2",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "ChaFod": {
+                "TheFod": "BURGER"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_25-5-3",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "ChaFod": {
+                "TheFod": "SALAD"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_26-6-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.7,
+          "calls": [],
+          "finalText": "Xin lỗi, tôi vẫn đang học hỏi. Bạn có thể hỏi tôi bằng tiếng Trung hoặc tiếng Anh.",
+          "errorType": "simple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_27-7-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "uber.eat.order": {
+                "restaurant": "uber pitada",
+                "items": [
+                  "burgers",
+                  "chicken wings"
+                ],
+                "quantities": [
+                  5,
+                  6
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_28-7-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "uber.eat.order": {
+                "restaurant": "肯德基",
+                "items": [
+                  "麦辣鸡腿堡",
+                  "可口可乐",
+                  "油炸鸡翅",
+                  "薯条"
+                ],
+                "quantities": [
+                  10,
+                  50,
+                  30,
+                  90
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_29-7-2",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "uber.eat.order": {
+                "restaurant": "McDonald's",
+                "items": [
+                  "pizza"
+                ],
+                "quantities": [
+                  1
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_30-8-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "aws.lexv2_models.list_exports": {
+                "botId": "my-bot-id",
+                "botVersion": "v2",
+                "sortBy": "ASC",
+                "maxResults": 50
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_31-8-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "aws.lexv2_models.list_exports": {
+                "botId": "B12345",
+                "botVersion": "v1",
+                "sortBy": "DESC"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_32-9-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "answer.string": {
+                "answer": "Logistic regression is not present in the text, therefore I cannot answer this question."
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_33-10-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "answer.string": {
+                "answer": "Logistic regression is not present in the text, therefore I cannot answer this question."
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_34-11-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "answer.string": {
+                "answer": "Logistic regression is not present in the text, therefore I cannot answer this question."
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_35-12-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "answer.string": {
+                "answer": "Logistic regression is not present in the text, therefore I cannot answer this question."
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_36-13-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "parseAnswer": {
+                "answer": "The text does not define logistic regression, therefore I cannot answer this question."
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_37-14-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "parseAnswer": {
+                "answer": "The text does not define logistic regression, therefore I cannot answer this question."
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_38-15-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Yosemite National Park, CA",
+                "unit": "fahrenheit"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'location': 'Yosemite National Park, CA'. Expected one of ['Mariposa, CA']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_39-16-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "fetch_weather_data": {
+                "latitude": 37.8651,
+                "longitude": -119.5383,
+                "units": "metric",
+                "language": "en"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_40-17-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "ThinQ_Connect": {
+                "body": {
+                  "airConJobMode": "AIR_CLEAN",
+                  "windStrength": "HIGH",
+                  "monitoringEnabled": true,
+                  "airCleanOperationMode": "POWER_ON"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_41-17-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "ThinQ_Connect": {
+                "body": {
+                  "airConJobMode": "AIR_DRY",
+                  "windStrength": "MID"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_42-17-2",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "ThinQ_Connect": {
+                "body": {
+                  "airConJobMode": "AIR_DRY",
+                  "windStrength": "MID",
+                  "targetTemperature": 22
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:dict_key",
+          "error": [
+            "Invalid value for parameter 'airConJobMode': 'AIR_DRY'. Expected one of ['', 'cool'].",
+            "Missing dict key parameter: 'coolTargetTemperature'."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_43-17-3",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "ThinQ_Connect": {
+                "body": {
+                  "airConJobMode": "COOL",
+                  "windStrength": "HIGH",
+                  "coolTargetTemperature": 24
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_44-18-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "ThinQ_Connect": {
+                "body": {
+                  "currentJobMode": "COOL",
+                  "airConOperationMode": "POWER_ON"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_45-18-1",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "ThinQ_Connect": {
+                "body": {
+                  "currentJobMode": "COOL",
+                  "windStrength": "MID",
+                  "monitoringEnabled": false,
+                  "airCleanOperationMode": "START",
+                  "airConOperationMode": "POWER_ON",
+                  "powerSaveEnabled": false,
+                  "coolTargetTemperature": 20,
+                  "targetTemperature": 20
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:dict_value",
+          "error": [
+            "Invalid value for parameter 'targetTemperature': 20. Expected one of ['', 22]."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_46-19-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "ThinQ_Connect": {
+                "airConJobMode": "COOL",
+                "windStrength": "MID",
+                "monitoringEnabled": true,
+                "airCleanOperationMode": "START",
+                "airConOperationMode": "POWER_ON",
+                "powerSaveEnabled": false,
+                "targetTemperature": 24
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_47-20-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "multiply": {
+                "a": 3,
+                "b": 2
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_48-21-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "find_beer": {
+                "brewery": "Sierra Nevada",
+                "taste": "bitter",
+                "aroma": "hoppy",
+                "color": "pale",
+                "style": "lager"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_49-21-1",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "find_beer": {
+                "brewery": "Creek brewery",
+                "taste": "slightly bitter",
+                "aroma": "rich, chocolatey",
+                "color": "dark",
+                "style": "porter"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'aroma': 'rich, chocolatey'. Expected one of ['chocolatey']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_50-22-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_latest_carbon_intensity": {
+                "zone": "Great Britain"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_51-23-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "ThinQ_Connect": {
+                "body": {
+                  "airConJobMode": "COOL",
+                  "targetTemperature": 22,
+                  "powerSaveEnabled": true,
+                  "windStrength": "HIGH",
+                  "relativeHourToStart": 1,
+                  "relativeMinuteToStart": 30,
+                  "airConOperationMode": "POWER_ON"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_52-23-1",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "ThinQ_Connect": {
+                "body": {
+                  "airConJobMode": "COOL",
+                  "windStrength": "MID",
+                  "airConOperationMode": "POWER_ON",
+                  "targetTemperature": 20,
+                  "relativeHourToStop": 1,
+                  "relativeMinuteToStop": 0
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:dict_key",
+          "error": [
+            "Unexpected dict key parameter: 'relativeMinuteToStop'."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_53-24-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "todo_add": {
+                "content": "go for shopping at 9 pm"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_54-25-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "todo": {
+                "type": "delete",
+                "content": "todo random"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_55-25-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "todo": {
+                "type": "add",
+                "content": "go for shopping at 9 pm"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_56-26-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "todo_manager.handle_action": {
+                "type": "delete",
+                "content": "go to gym"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_57-26-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "todo_manager.handle_action": {
+                "type": "add",
+                "content": "go to sleep at 9 pm"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_58-27-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_movies": {
+                "city": "Mumbai"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_59-28-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "get_movies": {
+                "city": "Mumbai"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_60-29-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.8,
+          "calls": [
+            {
+              "todo": {
+                "type": "complete",
+                "content": "Submit monthly financial report"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_61-29-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "todo": {
+                "type": "add",
+                "content": "go to gym tomorrow."
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_62-29-2",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "todo": {
+                "type": "delete",
+                "content": "ravi"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_63-29-3",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "todo": {
+                "type": "add",
+                "content": "go to sleep at 9 pm"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_64-29-4",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "todo": {
+                "type": "add",
+                "content": "go to Goa"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_65-29-5",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "todo": {
+                "type": "add",
+                "content": "Hi charlie"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_66-30-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "inventory.restock_check": {
+                "item_ids": [
+                  102,
+                  103
+                ],
+                "threshold": 20
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_67-31-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [],
+          "finalText": "Lo siento, todavía estoy aprendiendo. Puedes hacerme preguntas en chino o en inglés.",
+          "errorType": "simple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_68-32-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "sum": {
+                "a": 5,
+                "b": 3
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_69-33-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "analysis_api.AnalysisApi.retrieve_analysis": {
+                "project": "SUPERFANCY",
+                "component": "AB1010CD",
+                "vulnerability": "ef903ac-893-f00"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_70-34-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "get_sensor_alerts": {
+                "perPage": 10,
+                "sensorSerial": "Q3CC-CRT3-SZ2G"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_71-35-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "extract_parameters_v1": {
+                "demographics": [
+                  "millennials"
+                ],
+                "targets": [
+                  "brand:Apple"
+                ],
+                "metrics": [
+                  "view"
+                ],
+                "min_date": "2022-07-01"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_72-36-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "detect_beats_and_filter": {
+                "capture_percentage": 50,
+                "confidence_window_size": 0.5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_73-36-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "detect_beats_and_filter": {
+                "capture_percentage": 90,
+                "confidence_window_size": 0.25
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_74-36-2",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "detect_beats_and_filter": {
+                "capture_percentage": 70,
+                "confidence_window_size": 0.8
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_75-36-3",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "detect_beats_and_filter": {
+                "capture_percentage": 93,
+                "confidence_window_size": 0.5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_76-37-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "language_translator.translate": {
+                "source_language": "en",
+                "target_language": "fr",
+                "text": "What is your name?"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_77-38-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "weather.get": {
+                "city": "London",
+                "country": "GB"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_78-39-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "send_email": {
+                "to_address": "andy@gorilla.ai",
+                "subject": "Sales Forecast Request",
+                "body": "where is the latest sales forecast spreadsheet?"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_79-40-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "search_hotels": {
+                "location": "San Diego, CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_80-41-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.7,
+          "calls": [
+            {
+              "sitefinity_create_contentitem": {
+                "Title": "Breakthrough in Artificial Intelligence",
+                "Content": "This article covers the recent breakthroughs in machine learning algorithms.",
+                "MetaTitle": "AI Breakthrough Latest Developments in Machine Learning",
+                "MetaDescription": "An overview of the recent significant advancements in artificial intelligence and machine learning technology",
+                "UrlName": "ai-breakthrough-latest-developments"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'Content': 'This article covers the recent breakthroughs in machine learning algorithms.'. Expected one of ['The recent breakthroughs in machine learning algorithms.']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_81-42-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.7,
+          "calls": [
+            {
+              "sitefinity_create_contentitem": {
+                "ContentItem": "NewsItem",
+                "Title": "Julian is testing12"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_82-43-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "sitefinity_create_contentitem": {
+                "ContentItem": "News",
+                "Title": "Julian is testing"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_83-44-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "sitefinity_create_contentitem": {
+                "ContentItem": "news",
+                "Title": "Julian is Testing",
+                "Content": "a detailed analysis on the impact of sleep patterns on productivity",
+                "MetaTitle": "Productivity and Sleep Patterns",
+                "MetaDescription": "Exploring how sleep affects work efficiency",
+                "UrlName": "julian-testing-productivity"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_84-45-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "get_coordinates_from_city": {
+                "city_name": "Seattle"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_85-46-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "open_meteo_api.fetch_weather_data": {
+                "coordinates": [
+                  37.8715,
+                  -122.273
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_86-47-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "sort_array": {
+                "array": [
+                  1,
+                  54,
+                  3,
+                  1,
+                  76,
+                  2343,
+                  21
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_87-48-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "get_current_loc": {
+                "coordinate_format": "DMS",
+                "include_altitude": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_88-49-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "log_food": {
+                "food_name": "chai tea",
+                "portion_amount": 16,
+                "portion_unit": "ounces",
+                "meal_name": "snack"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_89-50-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "interior_design_analysis.generate_report": {
+                "user_preferences": "{\"style\": \"modern\", \"color_scheme\": \"warm\", \"budget\": \"mid-range\"}",
+                "data_source": "internal_database",
+                "output_format": "DOCX",
+                "include_visuals": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_90-51-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "temperature": {
+                "location": "Paris, France"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_91-52-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "fetchPerson": {
+                "id": 4
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_92-53-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "play_artist": {
+                "artist_name": "Käärijä"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_93-54-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "play_artist": {
+                "artist_name": "Käärijä"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_94-55-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "play_song": {
+                "artist_name": "Käärijä",
+                "song_name": "Cha Cha Cha"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_95-56-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "process_data": {
+                "data": [
+                  2.5,
+                  3.6,
+                  4.1,
+                  5.2
+                ],
+                "normalize": true,
+                "categories": [
+                  "red",
+                  "blue",
+                  "green"
+                ],
+                "encoding_type": "one-hot"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_96-57-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "Boston, MA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_97-57-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_current_weather": {
+                "location": "El Gastor, Andalusia"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_98-58-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "get_weather_by_coordinates": {
+                "city": "Chennai",
+                "lat": 13.0827,
+                "lon": 80.2707
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_99-59-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "connectBluetooth": {
+                "device_name": "ue boom"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_100-59-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.6,
+          "calls": [
+            {
+              "connectBluetooth": {
+                "device_name": "JBL Flip 4"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_101-60-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "askForSSID": {
+                "prompt_message": "Please enter the Wi-Fi network name you wish to connect to:"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_102-61-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "calculate_tax": {
+                "purchase_amount": 59.99,
+                "state": "CA",
+                "county": "San Francisco",
+                "city": "San Francisco"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_103-61-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "calculate_tax": {
+                "purchase_amount": 999,
+                "state": "CA"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_104-61-2",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "calculate_tax": {
+                "purchase_amount": 250,
+                "state": "NY"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_105-62-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "classify": {
+                "clean_hello": [
+                  "hello"
+                ],
+                "faq_link_accounts_start": [
+                  "link my account",
+                  "connect my accounts"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_106-63-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "record": {
+                "acc_routing_start": [
+                  "Please provide the routing number for my account.",
+                  "Which account number should I use for setting up eStatements?",
+                  "Please give me the account number for my business checking account."
+                ],
+                "activate_card_start": [
+                  "Activate my new card for loyalty program enrollment",
+                  "Can you walk me through the activation process for my new bank card?"
+                ],
+                "atm_finder_start": [
+                  "Looking for the closest ATM for cash withdrawal, can you assist me in finding one?",
+                  "Locate ATM for immediate cash needs",
+                  "I urgently need to find an ATM for cash withdrawal, can you help me locate the nearest one?",
+                  "Searching for ATM for money withdrawal",
+                  "Find ATM for urgent cash needs",
+                  "Need to find ATM for quick cash emergency"
+                ],
+                "auto_loan_payment_start": [],
+                "bank_hours_start": [],
+                "cancel_card_start": [
+                  "I want to cancel my card and ensure the safety of my account."
+                ],
+                "card_rewards_start": [
+                  "What rewards are offered for my card?",
+                  "What rewards are available on my card?",
+                  "What are the benefits of using my rewards points for entertainment?"
+                ],
+                "cashier_check_start": [
+                  "Can I purchase a cashier's check through this chat service?",
+                  "I need a cashier's check, how can I get one?"
+                ],
+                "clean_goodbye_start": [
+                  "I'm done here. Goodbye!",
+                  "Thanks for your assistance. Goodbye!",
+                  "You're amazing. Goodbye!"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "type_error:simple",
+          "error": [
+            "Nested type checking failed for parameter 'auto_loan_payment_start'. Expected outer type array with inner type <class 'str'>. Parameter value: [].",
+            "Incorrect type for parameter 'auto_loan_payment_start'. Expected type array, got list. Parameter value: []."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_107-64-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "record": {
+                "faq_describe_telephone_banking_start": [
+                  "How do I sign up for tele-banking services through the mobile app?",
+                  "Can I sign up for telephone banking services?",
+                  "Where can I find the application for telephone banking services?"
+                ],
+                "bank_hours_start": [
+                  "Are any banks open in Sri Lanka right now?"
+                ],
+                "faq_describe_accounts_start": [
+                  "I'm interested in opening a long term savings account. What options do you have?",
+                  "Do you offer any special accounts for children or minors?",
+                  "Do you offer any special accounts for individuals looking to save for a home purchase or renovation?"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:list/tuple",
+          "error": [
+            "Invalid value for parameter 'faq_describe_accounts_start': [\"I'm interested in opening a long term savings account. What options do you have?\", 'Do you offer any special accounts for children or minors?', 'Do you offer any special accounts for individuals looking to save for a home purchase or renovation?']. Expected one of [[\"I'm interested in opening a long term savings account. What options do you have?\", 'Do you offer any special accounts for individuals looking to save for a home purchase or renovation?', 'Do you offer any special accounts for children or minors?']]."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_108-65-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "record": {
+                "money_movement_start": [],
+                "get_transactions_start": [
+                  "Can you show me all outgoing wire transfers?",
+                  "I need to view all transactions labeled as \"checks\" on my account.",
+                  "Can you show me my recent Google Pay transactions?",
+                  "I would like to see the details of my most recent ATM withdrawal.",
+                  "Can you give me a summary of my recent debit card transactions?"
+                ],
+                "credit_limit_increase_start": [
+                  "I need my credit card limit raised.",
+                  "Can you assist me in getting a higher credit card limit?"
+                ],
+                "faq_link_accounts_start": [
+                  "Can you assist me in combining my personal and savings accounts?",
+                  "Please assist me in combining my accounts for a streamlined experience.",
+                  "How can I link my auto loan and savings accounts?"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:list/tuple",
+          "error": [
+            "Invalid value for parameter 'money_movement_start': []. Expected one of [['Can you show me all outgoing wire transfers?']]."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_109-66-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.4,
+          "calls": [
+            {
+              "record": {
+                "pma_income_requirements_start": [
+                  "Can I use bonuses or commissions as part of my income for a loan application?",
+                  "Will my income be verified during the loan application process?",
+                  "Is there a minimum income threshold for loan approval?"
+                ],
+                "faq_auto_withdraw_start": [
+                  "Can I schedule automatic withdrawals for different dates?"
+                ],
+                "payment_information_start": [
+                  "How much do I owe on my home equity loan?"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_110-67-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 0.5,
+          "calls": [
+            {
+              "record": {
+                "atm_finder_start": [
+                  "Need ATM location"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_111-67-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 3349.9,
+          "calls": [
+            {
+              "record": {
+                "get_balance_start": [
+                  "What is my balance?",
+                  "Tell me my available balance, please",
+                  "What is my current available balance?",
+                  "Please provide my current account balance",
+                  "Show me my balance information.",
+                  "What is the balance in my account at this moment?",
+                  "How much money is in my account?",
+                  "Tell me my available balance"
+                ],
+                "atm_finder_start": [
+                  "Where is the closest ATM to my current location?",
+                  "Find ATM for immediate cash needs"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_112-68-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 2210.9,
+          "calls": [
+            {
+              "record": {
+                "acc_routing_start": [],
+                "atm_finder_start": [],
+                "faq_link_accounts_start": [],
+                "get_balance_start": [],
+                "get_transactions_start": [],
+                "outofscope": [
+                  "what is the weather like"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "type_error:simple",
+          "error": [
+            "Nested type checking failed for parameter 'acc_routing_start'. Expected outer type array with inner type <class 'str'>. Parameter value: [].",
+            "Incorrect type for parameter 'acc_routing_start'. Expected type array, got list. Parameter value: []."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_113-69-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 2272.8,
+          "calls": [
+            {
+              "calculate_dynamic_pricing": {
+                "geolocation": "34.0522, -118.2437",
+                "base_price": 100,
+                "minimum_price": 90
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_114-70-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 4454.9,
+          "calls": [
+            {
+              "update_user_profile": {
+                "user_id": 12345,
+                "profile_data": {
+                  "email": "john.doe@example.com",
+                  "age": 30
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_115-71-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 4369.5,
+          "calls": [
+            {
+              "calculate_sum": {
+                "number1": 133,
+                "number2": 34
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_116-72-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 5692.3,
+          "calls": [
+            {
+              "sum_numbers": {
+                "numbers_list": [
+                  133,
+                  34
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "type_error:nested",
+          "error": [
+            "Nested type checking failed for parameter 'numbers_list'. Expected outer type array with inner type <class 'float'>. Parameter value: [133, 34]."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_117-73-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 6400.1,
+          "calls": [
+            {
+              "reverse_input": {
+                "input_value": "say hi"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_118-74-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 15354.6,
+          "calls": [
+            {
+              "get_temperature": {
+                "units": "Celsius",
+                "location": "Hyderabad, India"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_119-75-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 17273.0,
+          "calls": [
+            {
+              "GetPrimeMinisters": {
+                "countries": [
+                  "Australia",
+                  "Canada",
+                  "India"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_120-76-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 19320.0,
+          "calls": [
+            {
+              "weather.forecast": {
+                "location": "Paris, France",
+                "start_date": "2023-04-03",
+                "end_date": "2023-04-05",
+                "temperature_unit": "Celsius"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_121-77-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 18415.8,
+          "calls": [
+            {
+              "generate_chart": {
+                "data_labels": [
+                  "Software Engineer",
+                  "Graphic Designer",
+                  "Data Analyst",
+                  "Sales Manager",
+                  "Nurse"
+                ],
+                "data_values": [
+                  90000,
+                  50000,
+                  70000,
+                  60000,
+                  80000
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_122-78-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 19869.8,
+          "calls": [
+            {
+              "process_data": {
+                "image_path": "image.png",
+                "question": "generate with technically complex attention to detail a description of what you see",
+                "model": "vikhyatk/moondream2"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_123-79-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 22531.2,
+          "calls": [
+            {
+              "pipeline": {
+                "image_path": "http://www.thewowstyle.com/wp-content/uploads/2015/01/Home-Interior-Design-Hd-Wallpaper-Hd-Background-With-Simple-Staircase-And-Plasma-TV-Also-Nice-Laminate-Flooring-Ideas-With-Modern-Furniture-Interior-Minimalist-Design.jpg",
+                "question": "How does the arrangement of furniture contribute to the minimalist design of the interior?"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_124-80-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 21467.5,
+          "calls": [
+            {
+              "get_tickets": {
+                "customer": "红星科技",
+                "status": "open",
+                "limit": 10
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_125-81-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 22541.8,
+          "calls": [
+            {
+              "concat_strings": {
+                "strings": [
+                  "John",
+                  "Doe"
+                ],
+                "separator": " "
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_126-82-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 34643.6,
+          "calls": [
+            {
+              "telemetry.flowrules.interfaceInfo.get": {
+                "fabricName": "Global-Fabric",
+                "nodeId": 1200,
+                "podId": 3,
+                "interfaceType": "ethernet",
+                "infoType": "status"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_127-82-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 34504.4,
+          "calls": [
+            {
+              "telemetry.flowrules.interfaceInfo.get": {
+                "fabricName": "test-de",
+                "nodeId": 5,
+                "podId": 1,
+                "interfaceType": "ethernet",
+                "infoType": "status"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_128-83-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 25439.8,
+          "calls": [
+            {
+              "requests.get": {
+                "url": "https://192.168.11.33/sedgeapi/v1/cisco-nir/api/api/telemetry/flowrules/nodes?fabricName=PEK-ACI",
+                "fabricName": "PEK-ACI"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_129-83-1",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 28347.6,
+          "calls": [
+            {
+              "requests.get": {
+                "url": "https://3.321.3232.2/sedgeapi/v1/cisco-nir/api/api/telemetry/flowrules/nodes?fabricName={fabricName}",
+                "fabricName": "fab-ed"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'url': 'https://3.321.3232.2/sedgeapi/v1/cisco-nir/api/api/telemetry/flowrules/nodes?fabricName={fabricName}'. Expected one of ['https://3.321.3232.2/sedgeapi/v1/cisco-nir/api/api/telemetry/flowrules/nodes?fabricName=fab-ed']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_130-84-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 31051.4,
+          "calls": [
+            {
+              "requests.get": {
+                "url": "https://192.120.45.67/sedgeapi/v1/cisco-nir/api/api/telemetry/flowrules/interfaceInfo",
+                "params": {
+                  "fabricName": "Network1",
+                  "nodeId": 12,
+                  "podId": 10,
+                  "interfaceType": "ethernet",
+                  "infoType": "statistics"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_131-84-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 34111.2,
+          "calls": [
+            {
+              "requests.get": {
+                "url": "https://192.120.45.67/sedgeapi/v1/cisco-nir/api/api/telemetry/flowrules/interfaceInfo",
+                "params": {
+                  "fabricName": "Network1",
+                  "nodeId": 12,
+                  "podId": 10,
+                  "interfaceType": "ethernet",
+                  "infoType": "Speed"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_132-85-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 39514.4,
+          "calls": [
+            {
+              "requests.get": {
+                "url": "https://example.com/device-connector-versions.json?"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'url': 'https://example.com/device-connector-versions.json?'. Expected one of ['https://example.com/device-connector-versions.json']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_133-86-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 37988.4,
+          "calls": [
+            {
+              "requests.get": {
+                "url": "https://api.example.com/recommendations",
+                "params": {
+                  "advisoryId": "dac"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_134-87-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 39429.5,
+          "calls": [
+            {
+              "requests.get": {
+                "url": "https://api.insights.com/groups",
+                "params": {
+                  "limit": 20,
+                  "sort": "desc"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_135-88-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 45088.3,
+          "calls": [
+            {
+              "requests.get": {
+                "url": "https://api.example.com/v1/data",
+                "params": {
+                  "limit": 50
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_136-89-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 44713.1,
+          "calls": [
+            {
+              "requests.get": {
+                "url": "https://192.168.1.1/api/v1/applications/topologies",
+                "params": {
+                  "filter": "accountName:AcmeCorp AND applicationName:SalesApp"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_137-90-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 42003.2,
+          "calls": [
+            {
+              "reschedule": {
+                "identifier": "Alice-One-one-One",
+                "dateOrTime": "2023-11-01T20:00:00",
+                "timezone": "Europe/London"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_138-91-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 45157.1,
+          "calls": [
+            {
+              "reschedule": {
+                "identifier": "Bob-123",
+                "dateOrTime": "2023-11-01T16:00:00",
+                "timezone": "Europe/London"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_139-92-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 47271.5,
+          "calls": [
+            {
+              "requests.get": {
+                "url": "https://192.168.1.1/sedgeapi/v1/cisco-nir/api/api/v1/anomalies/summary",
+                "params": {
+                  "fabric": "network222"
+                }
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_140-93-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 47800.8,
+          "calls": [
+            {
+              "greet_partner": {
+                "user_name": "Emily",
+                "partner_name": "Jeff",
+                "relationship": "husband"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_141-94-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 56717.4,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "docker --version"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_142-94-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 58852.5,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "dir Desktop"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_143-95-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 50196.0,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "docker ps"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_144-95-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 52240.9,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "taskkill /im firefox.exe /f"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_145-95-2",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 54166.5,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "dir C:\\"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_146-95-3",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 56041.6,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "start https://huggingface.co"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_147-95-4",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 58048.8,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "taskkill /f /im timer.exe"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_148-95-5",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 69337.4,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "dir C:\\"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_149-95-6",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 60602.0,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "echo hi"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_150-95-7",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 60800.0,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "shutdown /s /t 0"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_151-95-8",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 62407.7,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "netsh wlan disconnect"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_152-95-9",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 63084.9,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "dir D:\\ && echo testing.txt"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'command': 'dir D:\\\\ && echo testing.txt'. Expected one of ['dir D:\\\\\\\\ && echo testing.txt']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_153-95-10",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 64505.7,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "del \"%userprofile%\\Desktop\\putty.lnk\""
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_154-95-11",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 66752.0,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "start https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_155-95-12",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 66445.4,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "date /t"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_156-95-13",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 68685.1,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "dir C:\\"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_157-95-14",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 68914.5,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "echo %time%"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_158-95-15",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 70822.2,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "taskkill /IM code.exe /F"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_159-95-16",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 70870.7,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "timeout 10"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_160-95-17",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 71231.6,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "start microsoft.windows.camera:"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_161-96-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 73520.2,
+          "calls": [
+            {
+              "get_items": {
+                "items": [
+                  "Superman logo",
+                  "Iron Man logo",
+                  "Hulk logo",
+                  "Batman logo"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:list/tuple",
+          "error": [
+            "Invalid value for parameter 'items': ['Superman logo', 'Iron Man logo', 'Hulk logo', 'Batman logo']. Expected one of [['Blue square', 'Red square', 'Green square', 'Yellow square', 'Superman logo', 'Iron Man logo', 'Hulk logo', 'Batman logo', 'Fist', 'Bat', 'Face mask', 'Outline']]."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_162-96-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 73452.5,
+          "calls": [
+            {
+              "get_items": {
+                "items": [
+                  "Red and blue circle logo",
+                  "Red and yellow circle logo",
+                  "Green circle logo",
+                  "Black circle logo"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_163-96-2",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 73548.6,
+          "calls": [
+            {
+              "get_items": {
+                "items": [
+                  "red logo",
+                  "yellow rectangle",
+                  "white text",
+                  "Lego characters",
+                  "movie title",
+                  "release date",
+                  "actor names"
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_164-97-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 75435.8,
+          "calls": [
+            {
+              "get_copyright_info": {
+                "copyright_content": "Coca-Cola logo",
+                "copyright_holder": "The Coca-Cola Company",
+                "confidence_score": 100
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_165-98-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 75656.9,
+          "calls": [
+            {
+              "extractor.extract_information": {
+                "data": [
+                  {
+                    "name": "李雷",
+                    "age": 18
+                  },
+                  {
+                    "name": "李丽",
+                    "age": 21
+                  }
+                ],
+                "schema": "personal_info"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_166-99-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 75505.1,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "echo %time%"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_167-99-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 87380.5,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "tasklist /FI \"IMAGENAME eq Code.exe\""
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_168-99-2",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 81399.2,
+          "calls": [],
+          "finalText": "`docker start` starts a stopped container, not the Docker service / Docker Desktop itself.\n\nIf you want to start a container:\n```cmd\ndocker start <container-name-or-id>\n```\n\nIf you want to start Docker Desktop (Windows):\n```cmd\ndocker desktop start\n```\n\nIf you are on Windows Server / native Docker service:\n```powershell\nStart-Service docker\n```\n\nDo you want me to run the command to start a specific container or start Docker Desktop?",
+          "errorType": "simple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_169-99-3",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 77889.5,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "d:/playground/pc_contoller/env/Scripts/python.exe d:/playground/pc_contoller/test.py"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_170-99-4",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 89110.2,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "dir C:\\"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_171-99-5",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 83375.7,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "echo %date%"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_172-99-6",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 97506.8,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "docker ps"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_173-99-7",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 91246.7,
+          "calls": [
+            {
+              "cmd_controller.execute": {
+                "command": "start calc"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_174-100-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 91206.6,
+          "calls": [
+            {
+              "get_service_id": {
+                "service_id": 2
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_175-101-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 103807.7,
+          "calls": [
+            {
+              "get_service_id": {
+                "service_id": 2
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_176-102-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 103577.0,
+          "calls": [
+            {
+              "get_service_id": {
+                "service_id": 2
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_177-103-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 108333.3,
+          "calls": [
+            {
+              "get_service_id": {
+                "service_id": 1
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_178-103-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 116703.5,
+          "calls": [
+            {
+              "get_service_id": {
+                "service_id": 2
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_179-104-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 115001.8,
+          "calls": [
+            {
+              "get_service_id": {
+                "service_id": 2,
+                "province_id": 2
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_180-105-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 120566.1,
+          "calls": [
+            {
+              "get_service_id": {
+                "service_id": 2,
+                "province_id": 1,
+                "rating": 4
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_181-106-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 127393.1,
+          "calls": [
+            {
+              "get_service_id": {
+                "service_id": 2,
+                "province_id": 1,
+                "district_name": "Chatuchak",
+                "rating": 4.5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_182-107-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 129003.1,
+          "calls": [
+            {
+              "get_service_providers": {
+                "service_id": 2,
+                "province_id": 1,
+                "district_name": "Khlong Sam Wa",
+                "sub_district_name": "Sai Kong",
+                "rating": 4.5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_183-108-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 131735.0,
+          "calls": [
+            {
+              "getDataForProfessional": {
+                "province_id": 1,
+                "avg_rating": 2,
+                "service_id": 1
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_184-109-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 139668.1,
+          "calls": [
+            {
+              "getDataForProfessional": {
+                "service_id": 1,
+                "province_id": 1,
+                "rating": 4
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_185-110-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 141283.0,
+          "calls": [
+            {
+              "get_service_providers": {
+                "service_id": 2,
+                "province_id": 3,
+                "rating": 4.5,
+                "start_available_date": "2023-09-30"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_186-111-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 146102.9,
+          "calls": [
+            {
+              "get_service_providers": {
+                "service_id": 2,
+                "province_id": 3,
+                "rating": 4.5,
+                "start_available_date": "2024-12-03 16:00:00",
+                "end_available_date": "2024-12-03 18:00:00"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'start_available_date': '2024-12-03 16:00:00'. Expected one of ['2024-03-12 16:00:00']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_187-112-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 152952.5,
+          "calls": [
+            {
+              "get_service_providers": {
+                "service_id": 2,
+                "province_id": 3,
+                "rating": 4.5,
+                "start_available_date": "2024-12-03",
+                "end_available_date": "2024-12-03",
+                "has_late_check_in": false
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_188-113-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 153200.9,
+          "calls": [
+            {
+              "getDataForProfessional": {
+                "service_id": 2,
+                "province_id": 2,
+                "district_name": "Sankampang",
+                "sub_district_name": "Ton Pao",
+                "rating": 4.5
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_189-114-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 148501.6,
+          "calls": [
+            {
+              "extractor.extract_information": {
+                "data": [
+                  {
+                    "name": "Chester",
+                    "age": 42
+                  },
+                  {
+                    "name": "Jane",
+                    "age": 43
+                  }
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_190-115-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 159813.7,
+          "calls": [
+            {
+              "raptor.mpn.specs": {
+                "identifier": "ACHD",
+                "search_type": "MPN",
+                "include_images": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_191-115-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 164285.0,
+          "calls": [
+            {
+              "raptor.mpn.specs": {
+                "identifier": "3pak7",
+                "search_type": "MPN",
+                "include_images": false
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_192-116-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 164781.6,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Pacifica",
+                "date": "2023-04-11"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_193-116-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 171531.7,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "New York",
+                "date": "2023-03-08"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_194-116-2",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 175481.0,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Martinez",
+                "date": "2023-04-25"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_195-116-3",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 176989.2,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Palo Alto",
+                "date": "2023-04-25"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_196-116-4",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 184668.2,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Alameda",
+                "date": "2023-04-27"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_197-116-5",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 187284.7,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Stinson Beach",
+                "date": "2023-04-05"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_198-116-6",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 188921.3,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Healdsburg",
+                "date": "2023-03-02"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_199-116-7",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 196597.5,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Marshall, MN",
+                "date": "2023-03-05"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'city': 'Marshall, MN'. Expected one of ['Marshall']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_200-116-8",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 198439.8,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Fremont",
+                "date": "2023-03-01"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_201-116-9",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 200859.3,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Campbell",
+                "date": "2023-03-04"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_202-116-10",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 208116.6,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Foster City",
+                "date": "2023-04-25"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_203-116-11",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 209555.5,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Washington, DC",
+                "date": "2023-03-01"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'city': 'Washington, DC'. Expected one of ['Washington']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_204-116-12",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 214556.7,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Rutherford, NJ",
+                "date": "2023-04-22"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'city': 'Rutherford, NJ'. Expected one of ['Rutherford']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_205-116-13",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 221642.9,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Berkeley",
+                "date": "2023-04-29"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_206-116-14",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 221656.0,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "London",
+                "date": "2023-03-05"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_207-116-15",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 226294.5,
+          "calls": [
+            {
+              "Weather_1_GetWeather": {
+                "city": "Sacramento",
+                "date": "2023-04-22"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_208-117-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 233574.7,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "Quentin Tarantino",
+                "genre": "dontcare",
+                "cast": "Duane Whitaker"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_209-117-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 233586.7,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "David Leitch",
+                "genre": "dontcare",
+                "cast": "Lori Pelenise Tuisano"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_210-117-2",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 238340.6,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "dontcare",
+                "genre": "Drama",
+                "cast": "dontcare"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_211-117-3",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 245157.0,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "genre": "Comedy",
+                "cast": "James Corden",
+                "directed_by": "dontcare"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_212-117-4",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 245216.1,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "Edgar Wright",
+                "genre": "Comedy",
+                "cast": "dontcare"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_213-117-5",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 249566.7,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "Tim Burton",
+                "genre": "Offbeat",
+                "cast": "dontcare"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_214-117-6",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 256809.4,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "Nitesh Tiwari",
+                "genre": "Comedy",
+                "cast": "dontcare"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_215-117-7",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 256834.4,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "genre": "Fantasy",
+                "directed_by": "dontcare",
+                "cast": "dontcare"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_216-117-8",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 261618.8,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "David Leitch",
+                "genre": "Action",
+                "cast": "Alex King"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_217-117-9",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 271134.6,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "Nitesh Tiwari",
+                "genre": "dontcare",
+                "cast": "dontcare"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_218-117-10",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 271923.2,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "Paul Downs Colaizzo",
+                "genre": "dontcare",
+                "cast": "Michaela Watkins"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_219-117-11",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 273564.3,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "Simon Curtis",
+                "genre": "Drama",
+                "cast": "McKinley Belcher III"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_220-117-12",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 282922.4,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "Alexander Mackendrick",
+                "genre": "Thriller",
+                "cast": "dontcare"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_221-117-13",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 283489.1,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "James Gray",
+                "genre": "dontcare",
+                "cast": "dontcare"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_222-117-14",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 285194.3,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "Thurop Van Orman",
+                "genre": "dontcare",
+                "cast": "Sterling K. Brown"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_223-117-15",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 295445.6,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "genre": "Fantasy",
+                "directed_by": "dontcare",
+                "cast": "dontcare"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_224-117-16",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 294629.5,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "Tim Burton",
+                "genre": "Offbeat",
+                "cast": "Johnny Depp"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_225-117-17",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 297086.4,
+          "calls": [
+            {
+              "Movies_3_FindMovies": {
+                "directed_by": "Kirill Mikhanovsky",
+                "genre": "Comedy-drama",
+                "cast": "dontcare"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_226-118-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 296482.5,
+          "calls": [
+            {
+              "text_to_speech.convert": {
+                "text": "I am a pretty girl",
+                "language": "es-ES",
+                "gender": "female"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_227-118-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 297357.0,
+          "calls": [
+            {
+              "text_to_speech.convert": {
+                "text": "我爱学习",
+                "language": "zh-CN",
+                "gender": "male",
+                "format": "wav"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_228-119-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 298302.9,
+          "calls": [
+            {
+              "text_to_speech.convert": {
+                "text": "I am a pretty girl"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_229-120-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 308767.0,
+          "calls": [
+            {
+              "requests.get": {
+                "anchor": "user"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_230-121-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 301592.7,
+          "calls": [
+            {
+              "play_song": {
+                "song_id": "wjeiruhuq_roar",
+                "artist": "Katy Perry",
+                "quality": "high"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_231-122-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 300679.0,
+          "calls": [
+            {
+              "reschedule_event": {
+                "event_identifier": "456123",
+                "new_datetime": "2022-10-27T16:30:00Z"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'new_datetime': '2022-10-27T16:30:00Z'. Expected one of ['2022-10-30T16:30:00Z']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_232-122-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 302804.6,
+          "calls": [
+            {
+              "reschedule_event": {
+                "event_identifier": "med123",
+                "new_datetime": "2021-04-15T13:45:00Z"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_233-123-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 303696.4,
+          "calls": [
+            {
+              "book_flight": {
+                "departure_location": "Paris, France",
+                "departure_time": "12/03/2023 15:00"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_234-123-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 304574.5,
+          "calls": [
+            {
+              "book_flight": {
+                "departure_location": "New York, NY",
+                "departure_time": "20/06/2022 17:00"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_235-124-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 315446.8,
+          "calls": [
+            {
+              "play_spotify_song": {
+                "query": "track:Friends artist:Marshmello"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_236-124-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 317692.6,
+          "calls": [
+            {
+              "play_spotify_song": {
+                "query": "track:Dil Nu artist:Maninder Buttar"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_237-125-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 320498.2,
+          "calls": [
+            {
+              "play_spotify_song": {
+                "query": "track:Wrecking Ball artist:Miley Cyrus"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_238-125-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 326897.8,
+          "calls": [
+            {
+              "play_spotify_song": {
+                "query": "track:Dil Nu artist:Maninder Buttar"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_239-125-2",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 329229.9,
+          "calls": [
+            {
+              "play_spotify_song": {
+                "query": "track:Shape of You artist:Ed Sheeran"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_240-125-3",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 331055.1,
+          "calls": [
+            {
+              "play_spotify_song": {
+                "query": "Baby Shark"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_241-125-4",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 338615.6,
+          "calls": [
+            {
+              "play_spotify_song": {
+                "query": "Johnny Johnny Yes papa"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_242-126-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 331213.8,
+          "calls": [
+            {
+              "set_volume": {
+                "volume": 20
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_243-126-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 333530.5,
+          "calls": [
+            {
+              "set_volume": {
+                "volume": 30
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_244-126-2",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 333148.1,
+          "calls": [
+            {
+              "set_volume": {
+                "volume": 70
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_245-127-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 335548.1,
+          "calls": [
+            {
+              "book_flight": {
+                "departure_location": "JFK",
+                "departure_date": "16/03/2024",
+                "departure_time": "14:00"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_246-128-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 335634.4,
+          "calls": [],
+          "finalText": "The departure time 15/03/2024 is not after 14/03/2024 as required by the tool, so the flight cannot be booked. Please select a later departure date.",
+          "errorType": "simple_function_checker:wrong_count",
+          "error": [
+            "Wrong number of functions."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_247-129-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 337258.8,
+          "calls": [
+            {
+              "version_api.VersionApi.get_version": {}
+            }
+          ],
+          "finalText": "",
+          "errorType": "simple_function_checker:unclear",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_248-130-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 347088.3,
+          "calls": [
+            {
+              "acl_api.AclApi.retrieve_projects": {
+                "uuid": "12",
+                "excludeInactive": true,
+                "onlyRoot": true
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_249-131-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 339263.9,
+          "calls": [
+            {
+              "chat_with_friend": {
+                "user_message": "Hey bunny, How are you doing"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_250-132-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 340916.9,
+          "calls": [
+            {
+              "uber.eat.order": {
+                "restaurants": "McDonald's",
+                "items": [
+                  "Big Mac",
+                  "McFlurry"
+                ],
+                "quantities": [
+                  2,
+                  1
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_251-133-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 341091.7,
+          "calls": [
+            {
+              "flight.status.check": {
+                "flight_id": "6E123",
+                "passenger_name": "Karan",
+                "ticket_number": "IND4567"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_252-134-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 342633.5,
+          "calls": [
+            {
+              "flight.status.check": {
+                "airlines": "Indigo",
+                "person_name": "Karan LNU",
+                "ticket_number": "IND4567"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'person_name': 'Karan LNU'. Expected one of ['Karan']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_253-135-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 352822.6,
+          "calls": [
+            {
+              "uber.eat.order": {
+                "restaurants": "McDonald's",
+                "items": [
+                  "burger",
+                  "chicken wings"
+                ],
+                "quantities": [
+                  5,
+                  6
+                ]
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:list/tuple",
+          "error": [
+            "Invalid value for parameter 'items': ['burger', 'chicken wings']. Expected one of [['burgers', 'chicken wings'], ['burger', 'chicken wing']]."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_254-136-0",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 353936.5,
+          "calls": [
+            {
+              "user.mandates": {
+                "user_id": "U123",
+                "status": "pending"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_255-136-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 358672.5,
+          "calls": [
+            {
+              "user.mandates": {
+                "user_id": "U123456",
+                "status": "active"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_256-137-0",
+          "category": "live_simple",
+          "valid": false,
+          "infra": false,
+          "elapsedMs": 354990.2,
+          "calls": [
+            {
+              "answer_question": {
+                "statement": "I have submitted a complaint and would like to check its status",
+                "urgency": "medium",
+                "language": "en"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "value_error:string",
+          "error": [
+            "Invalid value for parameter 'statement': 'I have submitted a complaint and would like to check its status'. Expected one of ['I have had submit a compaint and I like to check its status']. Case insensitive."
+          ],
+          "errorText": ""
+        },
+        {
+          "id": "live_simple_257-137-1",
+          "category": "live_simple",
+          "valid": true,
+          "infra": false,
+          "elapsedMs": 357561.4,
+          "calls": [
+            {
+              "answer_question": {
+                "statement": "Can you tell me what is the minimum package arrival time?",
+                "urgency": "medium",
+                "language": "en"
+              }
+            }
+          ],
+          "finalText": "",
+          "errorType": "",
+          "error": [],
+          "errorText": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1395 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 远程控制台：浏览器端收流 + 键鼠回传。
+// 列表/提示条按钮统一走 @ihui/ui-react 的 Button（本页无手写原生按钮）。
+// 视频走 WebCodecs 硬解（H.264 AVCC），输入走同一条 WebSocket 回传给被控端。
+
+'use client'
+
+import * as React from 'react'
+import { useTranslations } from 'next-intl'
+import { Button } from '@ihui/ui-react'
+
+import { isTauri } from '@/lib/tauri-bridge'
+import { enqueueRemoteInput } from '@ihui/shared/constants/remote-connection'
+import {
+  isValidRemotePairCode,
+  normalizeRemotePairCode,
+} from '@ihui/shared/constants/remote-pairing'
+import {
+  createRemoteQualityState,
+  evaluateRemoteQuality,
+  lockRemoteQuality,
+  type RemoteQualityTier,
+} from '@ihui/shared/constants/remote-quality-controller'
+import {
+  REMOTE_UI_PREFS_STORAGE_KEY,
+  mergeRemoteUiPreferences,
+  parseRemoteUiPreferences,
+  serializeRemoteUiPreferences,
+  type RemoteUiPreferences,
+} from '@ihui/shared/constants/remote-preferences'
+import {
+  QUALITY_PRESETS,
+  base64ToBytes,
+  type MonitorInfo,
+  type Phase,
+  type QualityKey,
+  type RemoteDownloadSink,
+  type RemoteStats,
+  type RemoteUploadAckState,
+  type TouchMode,
+} from './remote-shared'
+import { useIsCoarsePointer } from './use-is-coarse-pointer'
+import { useRemoteGestures } from './use-remote-gestures'
+import { useRemoteMiniWindow } from './use-remote-mini-window'
+import { useRemoteControlHandler } from './use-remote-control-handler'
+import { useRemoteHostDevices } from './use-remote-host-devices'
+import { useRemoteConnection } from './use-remote-connection'
+import { useRemoteGamepad } from './use-remote-gamepad'
+import { useRemoteMseDecoder } from './use-remote-mse-decoder'
+import { useRemoteActions } from './use-remote-actions'
+import { useRemoteVideoReceiver } from './use-remote-video-receiver'
+import type { SessionMenu } from './components/remote-session-panel'
+import { RemoteHeaderSection } from './components/remote-header-section'
+import { RemoteDeviceSections } from './components/remote-device-sections'
+import { RemoteHostStandbyPanel, RemoteMessageBanner } from './components/remote-host-panels'
+import { RemoteConnectGuide } from './components/remote-connect-guide'
+import { RemoteAssistCodeCard } from './components/remote-assist-code-card'
+import { RemoteConnectionStatusBar } from './components/remote-connection-status-bar'
+import { RemoteStage } from './components/remote-stage'
+import { RemoteStageControls } from './components/remote-stage-controls'
+import { RemoteOverlays } from './components/remote-overlays'
+
+export default function RemotePage() {
+  const tr = useTranslations('remoteUi')
+  const [phase, setPhase] = React.useState<Phase>('idle')
+  const [message, setMessage] = React.useState('')
+  const [stats, setStats] = React.useState<RemoteStats>({ fps: 0, kbps: 0, width: 0, height: 0 })
+  const [latency, setLatency] = React.useState<number | null>(null)
+  // 画质 / 多屏 / 剪贴板 / 文件传输：入口在会话工具条与悬浮球面板
+  const [quality, setQuality] = React.useState<QualityKey>('smooth')
+  // 自动画质默认从流畅档开始、上限高清档；用户手动选档后锁定为手动，不再自动覆盖。
+  const qualityAutoRef = React.useRef(createRemoteQualityState('smooth', 'hd'))
+  const persistUiPrefs = React.useCallback((patch: RemoteUiPreferences) => {
+    try {
+      const current = parseRemoteUiPreferences(
+        window.localStorage.getItem(REMOTE_UI_PREFS_STORAGE_KEY),
+      )
+      const next = mergeRemoteUiPreferences(current, patch)
+      window.localStorage.setItem(REMOTE_UI_PREFS_STORAGE_KEY, serializeRemoteUiPreferences(next))
+    } catch {
+      // 隐私模式/禁用存储时静默降级，不影响远程控制
+    }
+  }, [])
+  const [monitor, setMonitor] = React.useState(0)
+  const [monitors, setMonitors] = React.useState<MonitorInfo[]>([])
+  // 被控端自报的能力表（ready.caps）。空数组 = 旧版被控端没报，按"全都试"处理，不藏按钮。
+  const [caps, setCaps] = React.useState<string[]>([])
+  const [clipboardOn, setClipboardOn] = React.useState(false)
+  const [audioOn, setAudioOn] = React.useState(false)
+  const [transfer, setTransfer] = React.useState<{
+    name: string
+    pct: number
+    note: string
+  } | null>(null)
+  const [downloading, setDownloading] = React.useState(false)
+  const [sessionMenu, setSessionMenu] = React.useState<SessionMenu>('')
+  const [downloadPath, setDownloadPath] = React.useState('')
+  // 桌面端专属：把本机挂成被控端
+  const [desktop, setDesktop] = React.useState(false)
+  const [pairCode, setPairCode] = React.useState('')
+  const [privacyOn, setPrivacyOn] = React.useState(false)
+  // 远程终端：对齐 UU 远程的「远程终端」，在被控电脑上逐条执行命令
+  const [termOpen, setTermOpen] = React.useState(false)
+  const [termLines, setTermLines] = React.useState<
+    { id: number; kind: 'cmd' | 'out' | 'err'; text: string }[]
+  >([])
+  const [termInput, setTermInput] = React.useState('')
+  const termSeqRef = React.useRef(1)
+  // 小窗模式：对齐 UU 远程「小窗」；优先用文档画中画挂成系统级置顶小窗，
+  // 浏览器不支持或用户不授权时回退到页面内右下角小窗。
+  const [miniOn, setMiniOn] = React.useState(false)
+  const [pipOn, setPipOn] = React.useState(false)
+  const miniRef = React.useRef<HTMLCanvasElement>(null)
+  const pipWinRef = React.useRef<Window | null>(null)
+  const pipCanvasRef = React.useRef<HTMLCanvasElement | null>(null)
+  // 游戏模式：手柄映射 + 游戏键位（对齐 UU 远程的游戏键位/手柄）
+  const [padOn, setPadOn] = React.useState(false)
+  const [padInfo, setPadInfo] = React.useState('')
+  const [gameKeys, setGameKeys] = React.useState(false)
+  const [padPanel, setPadPanel] = React.useState(false)
+  // 竖屏锁定兜底：浏览器不给方向锁（iOS/部分 WebView）或锁了不生效时，
+  // 把整个控制台旋转 90 度铺满竖屏，手机横过来拿就是正常横屏布局。
+  const [cssRotate, setCssRotate] = React.useState(false)
+  const cssRotateRef = React.useRef(false)
+  React.useEffect(() => {
+    cssRotateRef.current = cssRotate
+  }, [cssRotate])
+  React.useEffect(() => {
+    audioOnRef.current = audioOn
+  }, [audioOn])
+
+  const canvasRef = React.useRef<HTMLCanvasElement>(null)
+  // start 的 fps/码率/宽度、当前显示器、延迟心跳：都是事件回调里要读的最新值
+  const qualityRef = React.useRef({ fps: 30, bitrateMbps: 1.2, width: 960 })
+  const monitorRef = React.useRef(0)
+  const pingTimerRef = React.useRef(0)
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const downloadRef = React.useRef<{
+    id: string
+    name: string
+    size: number
+    received: number
+    parts: Uint8Array[]
+  } | null>(null)
+  const downloadSinkRef = React.useRef<RemoteDownloadSink | null>(null)
+  const uploadAckRef = React.useRef<RemoteUploadAckState | null>(null)
+  // 声音回传：AudioContext 按 24kHz 建（被控端采样后就是 24kHz 单声道），游标记录下一包播放时刻
+  const audioCtxRef = React.useRef<AudioContext | null>(null)
+  const audioCursorRef = React.useRef(0)
+  const audioOnRef = React.useRef(false)
+  const videoRef = React.useRef<HTMLVideoElement>(null)
+  // 触摸/鼠标坐标统一相对外层画面容器算：canvas 与 video 两种渲染面共用一套手势
+  const surfaceRef = React.useRef<HTMLDivElement>(null)
+  // 手机上手指按下去看不到指针在哪，等于闭着眼点；这里在画面里画一枚本地光标，
+  // 手指/触控板推到哪它就出现在哪，被控端那层系统光标由被控端自己合成。
+  const cursorRef = React.useRef<HTMLDivElement>(null)
+  // 手机浏览器里「全屏」必须由用户手势发起，脚本不能自己调，所以挂在触摸落下那一刻。
+  // 布局本身已经按 immersive 铺满整屏，全屏 API 只是额外把地址栏也收掉；
+  // 拿不到权限时画面照样满屏，不会退回半屏。
+  const rootRef = React.useRef<HTMLDivElement>(null)
+  // 旋转兜底态的根节点是 fixed：工作区卡片已是封闭画框(isolate+translateZ(0))，卡内 fixed 的包含块
+  // 变成卡片而非视口 —— 写死 100vh/100vw 会让旋转后的画面按卡片原点伸出右下角、被 overflow-hidden 裁掉。
+  // 量卡片自身尺寸：未旋转宽 = 卡片高、未旋转高 = 卡片宽，绕左上角顺时针转 90° 后正好铺满工作区卡片。
+  const [rotateBox, setRotateBox] = React.useState<{ width: number; height: number } | null>(null)
+  React.useEffect(() => {
+    if (!cssRotate) {
+      setRotateBox(null)
+      return
+    }
+    const host = rootRef.current?.closest<HTMLElement>('[data-workspace-card]')
+    if (!host) return
+    const measure = () => {
+      const r = host.getBoundingClientRect()
+      if (r.width <= 0 || r.height <= 0) return
+      const width = Math.round(r.width)
+      const height = Math.round(r.height)
+      setRotateBox((prev) =>
+        prev && prev.width === width && prev.height === height ? prev : { width, height },
+      )
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(host)
+    return () => ro.disconnect()
+  }, [cssRotate])
+  const [fullscreen, setFullscreen] = React.useState(false)
+  // 桌面 16:9、手机竖握 9:19.5，等比缩放必然上下留黑；锁横屏是不裁画面又能铺满的唯一办法。
+  // Chrome 安卓只允许在全屏态里锁方向，所以必须排在 requestFullscreen 成功之后。
+  const lockLandscape = React.useCallback((dbg: (m: string) => void) => {
+    // Chrome 安卓的 ScreenOrientation.lock 属实验能力,TS lib.dom 尚未收录,这里显式补形状
+    const so = (typeof screen !== 'undefined' ? screen.orientation : undefined) as
+      (ScreenOrientation & { lock?: (orientation: string) => Promise<void> }) | undefined
+    // 只有触摸设备才走 CSS 旋转兜底：桌面浏览器全屏本来就不缺横屏，误转反而毁了布局
+    const touchLike = (() => {
+      try {
+        return window.matchMedia('(pointer: coarse)').matches
+      } catch {
+        return false
+      }
+    })()
+    const fallback = () => {
+      if (touchLike) setCssRotate(true)
+    }
+    // 拿不到方向锁能力（iOS Safari / 部分 WebView）⇒ 直接 CSS 旋转兜底
+    if (!so || typeof so.lock !== 'function') {
+      dbg('no-orient')
+      fallback()
+      return
+    }
+    try {
+      const r = so.lock!('landscape')
+      if (r && typeof r.then === 'function') {
+        r.then(() => {
+          dbg('land')
+          // 锁成功不等于真的转了：部分 WebView 静默忽略，600ms 后仍是竖屏就转 CSS 兜底
+          window.setTimeout(() => {
+            try {
+              if (window.matchMedia('(orientation: portrait)').matches) {
+                dbg('land-still-portrait')
+                fallback()
+              }
+            } catch {
+              // 忽略
+            }
+          }, 600)
+        }).catch((err: unknown) => {
+          dbg('land-err:' + String(err))
+          fallback()
+        })
+      }
+    } catch (err) {
+      dbg('land-throw:' + String(err))
+      fallback()
+    }
+  }, [])
+  const unlockOrientation = React.useCallback(() => {
+    // 退出全屏必须解锁，否则用户会一直卡在横屏
+    try {
+      const so = typeof screen !== 'undefined' ? screen.orientation : undefined
+      if (so && typeof so.unlock === 'function') so.unlock()
+    } catch {
+      // 忽略
+    }
+    // CSS 旋转同样要归位，否则留在旋转态回不到正常界面
+    setCssRotate(false)
+  }, [])
+  React.useEffect(() => {
+    const onChange = () => {
+      const fs = Boolean(document.fullscreenElement)
+      setFullscreen(fs)
+      if (!fs) unlockOrientation()
+    }
+    document.addEventListener('fullscreenchange', onChange)
+    onChange()
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [unlockOrientation])
+  const enterFullscreen = React.useCallback(() => {
+    if (typeof document === 'undefined') return
+    // 失败原因留在 dataset 上，真机排查时能从调试器一眼看到
+    const dbg = (m: string) => {
+      try {
+        document.documentElement.dataset.fsLast = m
+      } catch {
+        // 忽略
+      }
+    }
+    if (document.fullscreenElement) return
+    const el = rootRef.current
+    if (!el) {
+      dbg('no-el')
+      return
+    }
+    if (!document.fullscreenEnabled) {
+      dbg('disabled')
+      return
+    }
+    try {
+      const p = el.requestFullscreen()
+      dbg('called')
+      if (p && typeof p.then === 'function') {
+        p.then(() => lockLandscape(dbg)).catch((err: unknown) => dbg('reject:' + String(err)))
+      }
+    } catch (err) {
+      // 某些 WebView 里没有这个入口，忽略：布局本身已经是满屏
+      dbg('throw:' + String(err))
+    }
+  }, [lockLandscape])
+  const toggleFullscreen = React.useCallback(() => {
+    if (typeof document === 'undefined') return
+    if (document.fullscreenElement) {
+      unlockOrientation()
+      void document.exitFullscreen().catch(() => {})
+      return
+    }
+    enterFullscreen()
+  }, [enterFullscreen, unlockOrientation])
+  const wsRef = React.useRef<WebSocket | null>(null)
+  const decoderRef = React.useRef<VideoDecoder | null>(null)
+  // 安卓 Chrome 至今没有 WebCodecs（VideoDecoder 为 undefined），只能走 MSE 播 fMP4；
+  // 桌面 Chrome 有 WebCodecs，走原来的 AVCC 直解，延迟更低。
+  const [transport, setTransport] = React.useState<'avcc' | 'fmp4'>('avcc')
+  const transportRef = React.useRef<'avcc' | 'fmp4'>('avcc')
+  const msRef = React.useRef<MediaSource | null>(null)
+  const sourceBufferRef = React.useRef<SourceBuffer | null>(null)
+  const sbCodecRef = React.useRef('')
+  const mseQueueRef = React.useRef<ArrayBuffer[]>([])
+  const framesRef = React.useRef(0)
+  const bytesRef = React.useRef(0)
+  // 帧率/码率按最近 3 秒滑动平均显示：单秒帧计数受采集、编码、网络抖动影响，
+  // 会在 30↔60 之间来回窜；平均后读数贴着真实稳定水平，不再秒级跳变。
+  const fpsWindowRef = React.useRef<number[]>([])
+  const bytesWindowRef = React.useRef<number[]>([])
+  const phaseRef = React.useRef<Phase>('idle')
+  // 同一条连接 1.5 秒内只发一次 start：paired 与 host_online 会相邻到达，
+  // 重复发会让被控端重建一次会话，画面上看就是闪一下。
+  const startSentAt = React.useRef(0)
+  // 断线期间暂存的输入事件（最多 REMOTE_INPUT_QUEUE_MAX 条），连接恢复后由连接 hook 按序冲刷。
+  const inputQueueRef = React.useRef<unknown[]>([])
+
+  // ── 断流/冻屏自愈（2026-12-10 李总实报「连上后画面不刷新、帧率 0」）──
+  // 症状：UI 挂着「画面传输中」，但一帧都不再进来；Cloudflare 会偶发「连接活着却不传数据」
+  // 的假死，页面既收不到 close 也收不到帧，只能靠自己数帧发现。这里用两级自愈：
+  // 4 秒无帧先让被控端重发 start（重启推流）；8 秒还没帧就整条重连。
+  // Last time a frame was actually decoded.
+  const lastFrameAtRef = React.useRef(0)
+  // 最近一次收到 pong 的时刻：静屏时被控端只在画面变化才出帧，帧率会自然降到 0，
+  // 但每 2 秒一次的 ping/pong 仍在；判「连接假死」必须同时看通道心跳，不能只数帧。
+  const lastPongAtRef = React.useRef(0)
+  // Set on manual disconnect to block auto-reconnect.
+  const manualCloseRef = React.useRef(false)
+  const connectModeRef = React.useRef<'ticket' | 'pair'>('ticket')
+  const reconnectTimerRef = React.useRef(0)
+  // 断线自愈：记住这次连的是哪台设备、重试了几轮，避免重连后连到同账号下另一台机器。
+  const targetDeviceIdRef = React.useRef('')
+  const retryCountRef = React.useRef(0)
+  const lastAttemptAtRef = React.useRef(0)
+  const sendStartRef = React.useRef<(force?: boolean) => void>(() => {})
+  const connectRef = React.useRef<(targetDeviceId?: string) => Promise<void>>(async () => {})
+
+  // ── P2P 打洞（2026-12-07）──
+  // 浏览器原生 WebRTC：信令走现有 WS 通道，视频帧与控制事件走 DataChannel（UDP 直连）。
+  // 打洞失败或断开自动回落 WS 中继；只有真连通才把画面/输入的通道切过去。
+  const p2pRef = React.useRef<{
+    pc: RTCPeerConnection
+    video: RTCDataChannel
+    input: RTCDataChannel
+    nonce: string
+    segs: Map<number, { parts: Array<Uint8Array | null>; got: number; at: number }>
+  } | null>(null)
+  const linkRef = React.useRef<'relay' | 'trying' | 'p2p'>('relay')
+  const [link, setLink] = React.useState<'relay' | 'trying' | 'p2p'>('relay')
+  // 最近一次从 DataChannel 收到帧的时刻，供假死看门狗判断
+  const lastDcAtRef = React.useRef(0)
+  const setLinkState = React.useCallback((next: 'relay' | 'trying' | 'p2p') => {
+    linkRef.current = next
+    setLink(next)
+  }, [])
+
+  // P2P 假死看门狗：链路显示连着却 3.5 秒收不到一帧（编码器在持续出帧），
+  // 判定直连已死并回落中继——否则会出现「状态 connected、画面永久冻住」。
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (linkRef.current !== 'p2p') return
+      if (Date.now() - lastDcAtRef.current < 3500) return
+      const p2p = p2pRef.current
+      p2pRef.current = null
+      setLinkState('relay')
+      try {
+        p2p?.video.close()
+        p2p?.input.close()
+        p2p?.pc.close()
+      } catch {
+        // 已经关了
+      }
+      // 2026-12-09：P2P 真断且中继也不在了（服务端可能先关了中继 WS）⇒
+      // 必须显式告诉人，别静默冻屏让用户对着最后一帧猜。
+      if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+        setPhase('error')
+        setMessage(tr('p2pDeadRetry'))
+      }
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [setLinkState])
+
+  React.useEffect(() => {
+    phaseRef.current = phase
+  }, [phase])
+
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      const fpsWin = fpsWindowRef.current
+      const bpsWin = bytesWindowRef.current
+      fpsWin.push(framesRef.current)
+      bpsWin.push(bytesRef.current)
+      if (fpsWin.length > 3) fpsWin.shift()
+      if (bpsWin.length > 3) bpsWin.shift()
+      const secs = fpsWin.length
+      const avgFps = fpsWin.reduce((a, b) => a + b, 0) / secs
+      const avgKbps = (bpsWin.reduce((a, b) => a + b, 0) * 8) / 1000 / secs
+      setStats((prev) => ({
+        ...prev,
+        fps: Math.round(avgFps),
+        kbps: Math.round(avgKbps),
+      }))
+      framesRef.current = 0
+      bytesRef.current = 0
+      // 断流/冻屏自愈（2026-12-10 李总实报「连上后画面不刷新、帧率 0」）：状态还挂着
+      // 「传输中」但连续收不到新帧 —— 先让被控端重发 start 重建推流，8 秒仍无帧就整条
+      // 重连（票据与连接码两种模式都自动按当前模式重连）。
+      if (phaseRef.current === 'streaming') {
+        const now = Date.now()
+        const silent = now - lastFrameAtRef.current
+        // 被控端静屏时也会按帧率补发上一帧，所以「还在 pong 但连续 8 秒没有新帧」
+        // 是推流管线停了/解码卡死，不是静屏健康状态；页面可见时不能因为心跳正常就放着冻屏不管。
+        const visible = document.visibilityState !== 'hidden'
+        if (visible && linkRef.current === 'relay' && silent > 4000) sendStartRef.current(true)
+        if (visible && silent > 8000) {
+          if (!reconnectTimerRef.current) {
+            setMessage(tr('frozenReconnect'))
+            reconnectTimerRef.current = window.setTimeout(() => {
+              reconnectTimerRef.current = 0
+              void connectRef.current(targetDeviceIdRef.current || undefined)
+            }, 120)
+          }
+        }
+      }
+      // 断线自愈兜底（2026-12-10 李总实报「对面刷新不动」的余波）：只要不是
+      // 手动断开，通道真的死了就自己重连——别把用户停在一个再也不动的「连接异常」上。
+      // 被控端重启属于「通道还活着、对面不在」，那条走服务端等待队列，不在这里重连。
+      if (manualCloseRef.current) return
+      if (phaseRef.current === 'idle' || phaseRef.current === 'connecting') return
+      const cur = wsRef.current
+      const wsAlive =
+        Boolean(cur) &&
+        (cur!.readyState === WebSocket.OPEN || cur!.readyState === WebSocket.CONNECTING)
+      if (wsAlive) {
+        // 票据模式通道活着但一直等不到被控端：12 秒还没画面就换一条新票据重挂一次
+        // （服务端等待队列万一没把我们挂回去，这条腿兜住，最多 12 秒一次，不刷屏）。
+        // 连接码模式在等待队列里由服务端配对通知唤醒，不能主动换码重复消费协助码。
+        if (
+          String(connectModeRef.current) === 'ticket' &&
+          phaseRef.current === 'waiting' &&
+          Date.now() - lastFrameAtRef.current > 12000 &&
+          Date.now() - lastAttemptAtRef.current > 12000
+        ) {
+          lastAttemptAtRef.current = Date.now()
+          retryCountRef.current += 1
+          void connectRef.current(targetDeviceIdRef.current || undefined)
+        }
+        return
+      }
+      if (String(connectModeRef.current) === 'pair') {
+        // 连接码模式最后一道兜底：onclose 没排上定时器或握手超时也按 4 秒节拍重连；
+        // 已判定过期（phase=error）时不再打扰用户。
+        if (reconnectTimerRef.current || phaseRef.current === 'error') return
+        if (Date.now() - lastAttemptAtRef.current < 4000) return
+        lastAttemptAtRef.current = Date.now()
+        setPhase('waiting')
+        setMessage(tr('reconnectInProgress'))
+        void connectRef.current(targetDeviceIdRef.current || undefined)
+        return
+      }
+      if (Date.now() - lastAttemptAtRef.current < 4000) return
+      lastAttemptAtRef.current = Date.now()
+      retryCountRef.current += 1
+      setPhase('waiting')
+      setMessage(tr('reconnectInProgress'))
+      void connectRef.current(targetDeviceIdRef.current || undefined)
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  // 回前台/网络恢复时立刻自愈：WebView 在后台会暂停或节流定时器，回到前台若
+  // 此时连接已断或画面已静默，不等下一个定时器节拍，马上换票重连。
+  const trRef = React.useRef(tr)
+  trRef.current = tr
+  React.useEffect(() => {
+    const wake = () => {
+      if (document.visibilityState === 'hidden') return
+      if (manualCloseRef.current) return
+      if (phaseRef.current === 'idle' || phaseRef.current === 'connecting') return
+      const cur = wsRef.current
+      const wsDead =
+        !cur || cur.readyState === WebSocket.CLOSED || cur.readyState === WebSocket.CLOSING
+      const wakeNow = Date.now()
+      const silentlyFrozen =
+        phaseRef.current === 'streaming' &&
+        linkRef.current !== 'p2p' &&
+        wakeNow - lastFrameAtRef.current > 8000
+      // 回到前台/网络恢复时若画面已超过 8 秒没更新就立刻重建连接（切后台期间帧断流同理）；
+      // 不再要求 pong 同时静默：pong 正常但推流管线停了时画面同样是冻的。
+      if (!wsDead && !silentlyFrozen) return
+      if (reconnectTimerRef.current) {
+        window.clearTimeout(reconnectTimerRef.current)
+        reconnectTimerRef.current = 0
+      }
+      lastAttemptAtRef.current = Date.now()
+      setPhase('waiting')
+      setMessage(trRef.current('reconnectInProgress'))
+      void connectRef.current(targetDeviceIdRef.current || undefined)
+    }
+    window.addEventListener('online', wake)
+    window.addEventListener('focus', wake)
+    document.addEventListener('visibilitychange', wake)
+    return () => {
+      window.removeEventListener('online', wake)
+      window.removeEventListener('focus', wake)
+      document.removeEventListener('visibilitychange', wake)
+    }
+  }, [])
+
+  const teardown = React.useCallback(() => {
+    // 主动拆连接：置位后 onclose 不再触发自动重连（connect/openViewer 内部会重置回 false）
+    manualCloseRef.current = true
+    if (reconnectTimerRef.current) {
+      window.clearTimeout(reconnectTimerRef.current)
+      reconnectTimerRef.current = 0
+    }
+    if (pingTimerRef.current) {
+      window.clearInterval(pingTimerRef.current)
+      pingTimerRef.current = 0
+    }
+    setLatency(null)
+    setTransfer(null)
+    downloadRef.current = null
+    if (downloadSinkRef.current) {
+      void downloadSinkRef.current.writable.abort().catch(() => {})
+      downloadSinkRef.current = null
+    }
+    uploadAckRef.current = null
+    setDownloading(false)
+    fpsWindowRef.current = []
+    bytesWindowRef.current = []
+    framesRef.current = 0
+    bytesRef.current = 0
+    const audio = audioCtxRef.current
+    audioCtxRef.current = null
+    audioCursorRef.current = 0
+    if (audio) void audio.close().catch(() => undefined)
+    const p2p = p2pRef.current
+    p2pRef.current = null
+    if (p2p) {
+      try {
+        p2p.video.close()
+        p2p.input.close()
+        p2p.pc.close()
+      } catch {
+        // 通道已经关掉就忽略
+      }
+    }
+    setLinkState('relay')
+    if (wsRef.current) {
+      wsRef.current.onclose = null
+      wsRef.current.close()
+      wsRef.current = null
+    }
+    if (decoderRef.current && decoderRef.current.state !== 'closed') {
+      decoderRef.current.close()
+    }
+    decoderRef.current = null
+    const ms = msRef.current
+    if (ms) {
+      try {
+        if (sourceBufferRef.current && ms.readyState === 'open')
+          ms.removeSourceBuffer(sourceBufferRef.current)
+      } catch {
+        // 已经 detached 就什么都不用做
+      }
+      msRef.current = null
+      sourceBufferRef.current = null
+      sbCodecRef.current = ''
+      mseQueueRef.current = []
+    }
+  }, [setLinkState])
+
+  React.useEffect(() => () => teardown(), [teardown])
+
+  // 一进页面就把传输面定下来：有 WebCodecs 用 AVCC 直解，没有就用 fMP4+MSE 播放。
+  // 安卓 Chrome 全系没有 VideoDecoder，判定必须在建连之前完成。
+  React.useEffect(() => {
+    const can = typeof window !== 'undefined' && 'VideoDecoder' in window
+    const pick = can ? 'avcc' : 'fmp4'
+    transportRef.current = pick
+    setTransport(pick)
+  }, [])
+
+  const { flushMse, setupMse, onFrame } = useRemoteMseDecoder({
+    canvasRef,
+    videoRef,
+    framesRef,
+    lastFrameAtRef,
+    msRef,
+    mseQueueRef,
+    sbCodecRef,
+    sourceBufferRef,
+    setMessage,
+    setPhase,
+    setStats,
+    tr,
+  })
+
+  const { handleVideoBinary, startP2P, sendStart } = useRemoteVideoReceiver({
+    bytesRef,
+    decoderRef,
+    framesRef,
+    lastDcAtRef,
+    lastFrameAtRef,
+    linkRef,
+    monitorRef,
+    mseQueueRef,
+    p2pRef,
+    qualityRef,
+    sendStartRef,
+    startSentAt,
+    transportRef,
+    wsRef,
+    flushMse,
+    setLinkState,
+  })
+
+  const playAudioChunk = React.useCallback((b64: string) => {
+    if (!audioOnRef.current) return
+    let ctx = audioCtxRef.current
+    if (!ctx) {
+      ctx = new AudioContext({ sampleRate: 24000 })
+      audioCtxRef.current = ctx
+      audioCursorRef.current = 0
+    }
+    if (ctx.state === 'suspended') void ctx.resume()
+    const bytes = base64ToBytes(b64)
+    const count = Math.floor(bytes.length / 2)
+    if (count <= 0) return
+    const buffer = ctx.createBuffer(1, count, 24000)
+    const out = buffer.getChannelData(0)
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+    for (let i = 0; i < count; i += 1) out[i] = view.getInt16(i * 2, true) / 32768
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    source.connect(ctx.destination)
+    const now = ctx.currentTime
+    // 正常按游标续播；落后太多（切后台回来）或积压超过 0.9 秒就跳回近实时
+    let at = audioCursorRef.current
+    if (at < now + 0.02 || at > now + 0.9) at = now + 0.06
+    source.start(at)
+    audioCursorRef.current = at + buffer.duration
+  }, [])
+
+  const handleControl = useRemoteControlHandler({
+    audioOnRef,
+    decoderRef,
+    downloadRef,
+    downloadSinkRef,
+    uploadAckRef,
+    lastFrameAtRef,
+    monitorRef,
+    p2pRef,
+    retryCountRef,
+    termSeqRef,
+    transportRef,
+    onFrame,
+    playAudioChunk,
+    sendStart,
+    setLinkState,
+    setupMse,
+    startP2P,
+    tr,
+    setAudioOn,
+    setCaps,
+    setLatency,
+    setMessage,
+    setMonitor,
+    setMonitors,
+    setPhase,
+    setTermLines,
+    setTransfer,
+    setDownloading,
+  })
+
+  const { connect, connectWithCode, disconnect } = useRemoteConnection({
+    connectModeRef,
+    inputQueueRef,
+    connectRef,
+    lastFrameAtRef,
+    lastPongAtRef,
+    linkRef,
+    manualCloseRef,
+    phaseRef,
+    pingTimerRef,
+    reconnectTimerRef,
+    retryCountRef,
+    startSentAt,
+    targetDeviceIdRef,
+    wsRef,
+    handleControl,
+    handleVideoBinary,
+    sendStart,
+    teardown,
+    tr,
+    setCssRotate,
+    setLatency,
+    setMessage,
+    setPhase,
+  })
+
+  const sendInput = React.useCallback((event: unknown) => {
+    // P2P 通了输入走 UDP 直连（延迟从几百毫秒降到几十毫秒），断了自动回落中继
+    const p2p = p2pRef.current
+    if (p2p && p2p.input.readyState === 'open') {
+      try {
+        p2p.input.send(JSON.stringify(event))
+        return
+      } catch {
+        // 发送失败照旧走中继
+      }
+    }
+    const ws = wsRef.current
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'input', event }))
+      return
+    }
+    // 断线重连期间暂存输入（有界队列丢最旧），连上后由连接 hook 一次按序冲刷。
+    if (!manualCloseRef.current) enqueueRemoteInput(inputQueueRef.current, event)
+  }, [])
+
+  const sendJson = React.useCallback((payload: unknown) => {
+    const ws = wsRef.current
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload))
+  }, [])
+
+  const applyPreset = React.useCallback(
+    (key: Exclude<QualityKey, 'custom'>, markManual: boolean) => {
+      const preset = QUALITY_PRESETS[key]
+      if (!preset) return
+      qualityRef.current = {
+        fps: preset.fps,
+        bitrateMbps: preset.bitrateMbps,
+        width: preset.width,
+      }
+      if (markManual) {
+        qualityAutoRef.current = lockRemoteQuality(qualityAutoRef.current, key as RemoteQualityTier)
+        persistUiPrefs({ quality: key as RemoteQualityTier })
+      }
+      setQuality(key)
+      // 档位变了必须重建管线：force=true 跳过 1.5 秒去重
+      sendStart(true)
+    },
+    [persistUiPrefs, sendStart],
+  )
+
+  const applyQuality = React.useCallback(
+    (key: QualityKey) => {
+      if (key === 'custom') return
+      applyPreset(key, true)
+    },
+    [applyPreset],
+  )
+
+  // 自适应画质：每秒用最新 fps / RTT 采样评估一次，连续低质量降档、连续健康升档，
+  // 切换后 8 秒冷却防抖；用户手动选择后 manual=true，自动评估全部跳过。
+  React.useEffect(() => {
+    if (phase !== 'streaming' || document.hidden) return
+    if (qualityAutoRef.current.manual) return
+    const now = Date.now()
+    const evaluated = evaluateRemoteQuality(
+      qualityAutoRef.current,
+      { fps: stats.fps, kbps: stats.kbps, rttMs: latency },
+      now,
+    )
+    qualityAutoRef.current = evaluated.state
+    if (evaluated.action === 'none') return
+    applyPreset(evaluated.key, false)
+  }, [applyPreset, latency, phase, stats])
+
+  const applyMonitor = React.useCallback(
+    (index: number) => {
+      monitorRef.current = index
+      setMonitor(index)
+      sendStart(true)
+    },
+    [sendStart],
+  )
+
+  // 小窗开关：优先系统级画中画（切到别的应用仍置顶可见），不支持则退回页面内小窗
+  const toggleMini = useRemoteMiniWindow({
+    miniOn,
+    pipWinRef,
+    pipCanvasRef,
+    sendInput,
+    setMiniOn,
+    setPipOn,
+    tr,
+  })
+
+  // 小窗镜像：每帧把主画面（WebCodecs 的 canvas 或 MSE 的 video）画进小窗
+  React.useEffect(() => {
+    if (!miniOn) return
+    let raf = 0
+    const tick = () => {
+      const mc = pipCanvasRef.current ?? miniRef.current
+      const ctx = mc ? mc.getContext('2d') : null
+      if (mc && ctx) {
+        const src = canvasRef.current
+        const video = videoRef.current
+        if (src && src.width > 0) ctx.drawImage(src, 0, 0, mc.width, mc.height)
+        else if (video && video.videoWidth > 0) ctx.drawImage(video, 0, 0, mc.width, mc.height)
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    tick()
+    return () => cancelAnimationFrame(raf)
+  }, [miniOn])
+
+  // 手柄映射：左摇杆控光标，A/B/X 对应左/右/中键，LB/RB 滚轮，Start 退格，十字键方向键
+  useRemoteGamepad({ padOn, sendInput, tr, setPadInfo })
+
+  const {
+    toggleAudio,
+    toggleClipboard,
+    runTerm,
+    pushClipboard,
+    uploadFile,
+    downloadFile,
+    cancelDownload,
+    downloadPaused,
+    pauseDownload,
+    resumeDownload,
+    uploading,
+    uploadPaused,
+    pauseUpload,
+    resumeUpload,
+    cancelUpload,
+  } = useRemoteActions({
+    audioOn,
+    clipboardOn,
+    termInput,
+    downloadPath,
+    audioCtxRef,
+    audioOnRef,
+    wsRef,
+    downloadSinkRef,
+    downloadRef,
+    uploadAckRef,
+    termSeqRef,
+    sendJson,
+    setMessage,
+    setTermInput,
+    setTermLines,
+    setTransfer,
+    setDownloading,
+    setAudioOn,
+    setClipboardOn,
+    tr,
+  })
+
+  const [touchMode, setTouchMode] = React.useState<TouchMode>('direct')
+  const touchModeRef = React.useRef<TouchMode>('direct')
+  // 桌面指针「虚拟鼠标」模式：用事件增量推光标（对齐 UU 触控板语义），
+  // 而不是把指针位置当绝对落点（那样等于「鼠标指针」模式，一滑就跳）。
+  const lastMouseRef = React.useRef<{ x: number; y: number } | null>(null)
+  const [zoom, setZoom] = React.useState(1)
+  const zoomRef = React.useRef(1)
+  React.useEffect(() => {
+    zoomRef.current = zoom
+  }, [zoom])
+  const [pan, setPan] = React.useState({ x: 0, y: 0 })
+  const [keyboardOpen, setKeyboardOpen] = React.useState(false)
+  const [compose, setCompose] = React.useState('')
+  // 手机横屏操作台：右侧常驻工具栏 + 控制中心面板，点画面时自动收起面板。
+  const [panelOpen, setPanelOpen] = React.useState(false)
+  React.useEffect(() => {
+    touchModeRef.current = touchMode
+  }, [touchMode])
+  // 恢复上次手动选定的画质与触控模式；只读白名单字段，不涉及登录凭据。
+  React.useEffect(() => {
+    try {
+      const saved = parseRemoteUiPreferences(
+        window.localStorage.getItem(REMOTE_UI_PREFS_STORAGE_KEY),
+      )
+      if (saved.quality) {
+        const preset = QUALITY_PRESETS[saved.quality]
+        if (preset) {
+          qualityRef.current = {
+            fps: preset.fps,
+            bitrateMbps: preset.bitrateMbps,
+            width: preset.width,
+          }
+          qualityAutoRef.current = lockRemoteQuality(
+            createRemoteQualityState(saved.quality, saved.quality),
+            saved.quality as RemoteQualityTier,
+          )
+          setQuality(saved.quality)
+        }
+      }
+      if (saved.touchMode) setTouchMode(saved.touchMode)
+    } catch {
+      // 存储不可用按默认值
+    }
+  }, [])
+  const changeTouchMode = React.useCallback(
+    (mode: TouchMode) => {
+      setTouchMode(mode)
+      persistUiPrefs({ touchMode: mode })
+    },
+    [persistUiPrefs],
+  )
+  useRemoteGestures({
+    canvasRef,
+    videoRef,
+    surfaceRef,
+    cursorRef,
+    cssRotateRef,
+    touchModeRef,
+    transportRef,
+    zoomRef,
+    sendInput,
+    enterFullscreen,
+    setKeyboardOpen,
+    setZoom,
+    setPan,
+    setPanelOpen,
+  })
+
+  // Win 组合键：手机上没有 Win 键，显示桌面/切换窗口只能给按钮。
+  // 按下 Win 再按目标键，最后倒序松开，和真实键盘顺序一致。
+  const sendCombo = React.useCallback(
+    (code: string) => {
+      sendInput({ type: 'key', code: 'MetaLeft', down: true })
+      sendInput({ type: 'key', code, down: true })
+      sendInput({ type: 'key', code, down: false })
+      sendInput({ type: 'key', code: 'MetaLeft', down: false })
+    },
+    [sendInput],
+  )
+
+  // 音量键是单键，不需要 Win 前缀
+  const sendKey = React.useCallback(
+    (code: string) => {
+      sendInput({ type: 'key', code, down: true })
+      sendInput({ type: 'key', code, down: false })
+    },
+    [sendInput],
+  )
+
+  const sendCompose = React.useCallback(() => {
+    const text = compose
+    if (!text) return
+    sendInput({ type: 'text', text })
+    setCompose('')
+  }, [compose, sendInput])
+
+  // wheel 必须用非 passive 监听才能在 React 里拦住浏览器默认滚动
+  React.useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const handler = (e: WheelEvent) => {
+      e.preventDefault()
+      sendInput({ type: 'mouse_wheel', delta: e.deltaY > 0 ? -1 : 1 })
+    }
+    canvas.addEventListener('wheel', handler, { passive: false })
+    return () => canvas.removeEventListener('wheel', handler)
+  }, [sendInput])
+
+  // 桌面端专属：检测 Tauri 注入（webview 加载后约 100-500ms 到位）
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => setDesktop(isTauri()), 400)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  const {
+    hostState,
+    hostInfo,
+    hostOnline,
+    hostOffline,
+    devices,
+    setDevices,
+    devicesKnown,
+    setDevicesKnown,
+    devicesError,
+    refreshDevices,
+    offlineKnown,
+    wakeDevice,
+    wakeMsg,
+    wakingId,
+    powerMsg,
+    powerBusyId,
+    cancellingId,
+    submitPower,
+    cancelPower,
+  } = useRemoteHostDevices({ tr, setMessage })
+  // 手机扫码后进入 /remote?pairCode=XXXX：自动填充并连接一次，用户无需再手输。
+  const autoPairRef = React.useRef('')
+  React.useEffect(() => {
+    if (autoPairRef.current || typeof window === 'undefined') return
+    const normalized = normalizeRemotePairCode(
+      new URLSearchParams(window.location.search).get('pairCode'),
+    )
+    if (!isValidRemotePairCode(normalized)) return
+    autoPairRef.current = normalized
+    setPairCode(normalized)
+    void connectWithCode(normalized)
+  }, [connectWithCode])
+
+  const autoDeviceRef = React.useRef('')
+  React.useEffect(() => {
+    if (autoDeviceRef.current || typeof window === 'undefined') return
+    const wanted = new URLSearchParams(window.location.search).get('device')
+    if (!wanted) return
+    if (!devices.some((d) => d.deviceId === wanted)) return
+    autoDeviceRef.current = wanted
+    void connect(wanted)
+  }, [devices, connect])
+
+  // 自动横屏（2026-12-09 李总实报）：竖屏手机连横屏电脑时，进画面就把控制台
+  // 顺时针转 90° 铺满整屏，不用再手动点"横屏"。只自动转一次；用户手动切回
+  // 竖屏后不再强转，避免"想竖着看却被按回横屏"。断开重连会重新判定。
+  // 判据不用 stats：stats 的 width/height 只在 WebCodecs/canvas 路径更新，
+  // 手机走 MSE（video）永远是 0，拿它判断等于永不触发（本次实测踩到）。
+  // 直接用 video 的真实解码尺寸 videoWidth/videoHeight。
+  const autoLandscapeRef = React.useRef(false)
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return
+    if (phase !== 'streaming' && phase !== 'waiting') {
+      autoLandscapeRef.current = false
+      return
+    }
+    // 永久强制横屏（2026-12-09 李总定档）：
+    //  · 进远控会话（waiting 连接中 / streaming 出画面）即锁 90° 铺满；
+    //  · 不再等 video 首帧尺寸——MSE 首帧要 1-3s 才就绪，等它会先露一段竖屏黑边，
+    //    真机上表现就是"根本没强制横屏"（2026-12-09 生产版实拍）；
+    //  · 系统真横屏（用户把手机横过来）时撤掉 90°，避免双重旋转；
+    //  · 转回竖屏自动恢复 90°，怎么拿手机都是横屏画面。
+    // 不用 stats（MSE 路径 width/height 恒 0），也不再依赖 video 尺寸。
+    const syncOrientation = () => {
+      const portrait = window.innerHeight > window.innerWidth
+      if (!portrait) {
+        autoLandscapeRef.current = false
+        if (cssRotateRef.current) setCssRotate(false)
+        return
+      }
+      if (autoLandscapeRef.current) return
+      autoLandscapeRef.current = true
+      setCssRotate(true)
+    }
+    syncOrientation()
+    // 600ms 轮询兜住"视频头两帧尺寸还没就绪"；15s 后停轮询，
+    // 但 resize/orientationchange 监听保留，用户后来怎么转手机都能随时纠正。
+    const timer = window.setInterval(syncOrientation, 600)
+    const stop = window.setTimeout(() => window.clearInterval(timer), 15000)
+    window.addEventListener('resize', syncOrientation)
+    window.addEventListener('orientationchange', syncOrientation)
+    return () => {
+      window.clearInterval(timer)
+      window.clearTimeout(stop)
+      window.removeEventListener('resize', syncOrientation)
+      window.removeEventListener('orientationchange', syncOrientation)
+    }
+  }, [phase])
+
+  const busy = phase === 'connecting' || phase === 'waiting'
+  const showDevicePicker = (phase === 'idle' || phase === 'error') && devices.length > 0
+  const immersive = phase === 'streaming' || phase === 'waiting'
+  const isPhoneUi = useIsCoarsePointer()
+
+  return (
+    // 层级取 z-sticky(990)：工作区([data-workspace-card])已是封闭画框(isolate+translateZ(0))，
+    // 卡片内层级只在卡片内比较，不再需要靠 1005 去压 AI 面板；且 1005 会压过工作区文件预览
+    // (z-overlay 1000)与弹窗(z-modal 2000)。取 990 使预览/登录弹窗/确认框都能正常盖在页面上。
+    // cssRotate 时：宽取卡片高、高取卡片宽(量不到卡片才退回视口高/宽)，绕左上角顺时针转 90 度后正好铺满工作区卡片。
+    <div
+      ref={rootRef}
+      data-remote-build="uu-5"
+      style={
+        cssRotate
+          ? {
+              position: 'fixed',
+              left: 0,
+              top: 0,
+              right: 'auto',
+              bottom: 'auto',
+              width: rotateBox ? rotateBox.height : '100vh',
+              height: rotateBox ? rotateBox.width : '100vw',
+              transform: 'rotate(90deg) translateY(-100%)',
+              transformOrigin: 'top left',
+              zIndex: 990,
+              background: '#000',
+            }
+          : undefined
+      }
+      className={
+        'mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 ' +
+        'max-md:fixed max-md:inset-0 max-md:z-sticky max-md:mx-0 max-md:max-w-none ' +
+        (immersive
+          ? 'max-xl:fixed max-xl:inset-0 max-xl:z-sticky max-xl:mx-0 max-xl:max-w-none max-xl:gap-0 max-xl:overflow-hidden max-xl:bg-black max-xl:p-0 '
+          : 'max-md:overflow-y-auto max-md:bg-background')
+      }
+    >
+      <RemoteHeaderSection
+        bar={{
+          immersive,
+          isPhoneUi,
+          phase,
+          busy,
+          link,
+          stats,
+          latency,
+          fullscreen,
+          privacyOn,
+          cssRotate,
+          sessionMenu,
+          clipboardOn,
+          audioOn,
+          termOpen,
+          miniOn,
+          padPanel,
+          // 不带 deviceId 时服务端按「第一台在线设备」配对；多设备时要求用户显式选择，避免画面跑到别的电脑上
+          onConnect: () => {
+            const only = devices.length === 1 ? devices[0] : undefined
+            if (only) return void connect(only.deviceId)
+            if (devices.length > 1) return setMessage(tr('multiDevicePick'))
+            void connect()
+          },
+          onDisconnect: disconnect,
+          onToggleFullscreen: toggleFullscreen,
+          onSendCombo: sendCombo,
+          onSendKey: sendKey,
+          onTogglePrivacy: () => {
+            const next = !privacyOn
+            setPrivacyOn(next)
+            sendInput({ type: 'privacy', on: next })
+          },
+          onToggleRotate: () => setCssRotate((v) => !v),
+          onToggleSessionMenu: (menu) => setSessionMenu(sessionMenu === menu ? '' : menu),
+          onToggleClipboard: toggleClipboard,
+          onToggleAudio: toggleAudio,
+          onToggleTerm: () => setTermOpen((v) => !v),
+          onToggleMini: () => void toggleMini(),
+          onTogglePad: () => setPadPanel((v) => !v),
+        }}
+        terminal={
+          termOpen && immersive && phase === 'streaming'
+            ? {
+                lines: termLines,
+                input: termInput,
+                onInputChange: setTermInput,
+                onSubmit: runTerm,
+                onClose: () => setTermOpen(false),
+              }
+            : null
+        }
+        session={
+          sessionMenu && immersive && phase === 'streaming'
+            ? {
+                menu: sessionMenu,
+                quality,
+                latency,
+                monitors,
+                monitor,
+                caps,
+                privacyOn,
+                transfer,
+                downloadPath,
+                fileInputRef,
+                onApplyQuality: applyQuality,
+                onApplyMonitor: applyMonitor,
+                onTogglePrivacy: () => {
+                  const next = !privacyOn
+                  setPrivacyOn(next)
+                  sendInput({ type: 'privacy', on: next })
+                },
+                onPushClipboard: () => void pushClipboard(),
+                onDownloadPathChange: setDownloadPath,
+                onDownloadFile: downloadFile,
+              }
+            : null
+        }
+        fileInputRef={fileInputRef}
+        onPickFile={(file) => void uploadFile(file)}
+      />
+
+      {(phase === 'idle' || phase === 'error') && !devicesKnown && devicesError && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-3 py-2 text-body text-amber-800 dark:bg-amber-500/10 dark:text-amber-200"
+        >
+          <span>{tr('devicesListStale')}</span>
+          <Button
+            variant="bare"
+            size="auto"
+            type="button"
+            onClick={refreshDevices}
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-container-strong px-3 py-1 text-inherit text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
+          >
+            {tr('refreshDevicesLabel')}
+          </Button>
+        </div>
+      )}
+
+      <RemoteDeviceSections
+        showDevicePicker={showDevicePicker}
+        devices={devices}
+        devicesKnown={devicesKnown}
+        devicesError={devicesError}
+        offlineKnown={offlineKnown}
+        phase={phase}
+        pairCode={pairCode}
+        setPairCode={setPairCode}
+        connect={connect}
+        connectWithCode={connectWithCode}
+        wakeDevice={wakeDevice}
+        wakeMsg={wakeMsg}
+        wakingId={wakingId}
+        powerMsg={powerMsg}
+        powerBusyId={powerBusyId}
+        cancellingId={cancellingId}
+        submitPower={submitPower}
+        cancelPower={cancelPower}
+        tr={tr}
+      />
+
+      <RemoteConnectGuide
+        show={(phase === 'idle' || phase === 'error') && devices.length === 0}
+        onRefresh={refreshDevices}
+        tr={tr}
+      />
+
+      <RemoteAssistCodeCard show={desktop} tr={tr} />
+
+      {desktop && (
+        <RemoteHostStandbyPanel
+          hostState={hostState}
+          hostInfo={hostInfo}
+          hostOnline={hostOnline}
+          hostOffline={hostOffline}
+          tr={tr}
+        />
+      )}
+
+      <RemoteMessageBanner
+        message={message}
+        phase={phase}
+        floating={immersive && isPhoneUi}
+        connect={connect}
+        setDevices={setDevices}
+        setDevicesKnown={setDevicesKnown}
+        tr={tr}
+      />
+
+      {!immersive && (
+        <RemoteConnectionStatusBar
+          phase={phase}
+          link={link}
+          latency={latency}
+          quality={quality}
+          transfer={transfer}
+          uploading={uploading}
+          downloading={downloading}
+          downloadPaused={downloadPaused}
+          uploadPaused={uploadPaused}
+          onPauseUpload={pauseUpload}
+          onResumeUpload={resumeUpload}
+          onCancelUpload={cancelUpload}
+          onPauseDownload={pauseDownload}
+          onResumeDownload={resumeDownload}
+          onCancelDownload={cancelDownload}
+          tr={tr}
+        />
+      )}
+
+      <RemoteStage
+        immersive={immersive}
+        pan={pan}
+        zoom={zoom}
+        transport={transport}
+        stats={stats}
+        phase={phase}
+        gameKeys={gameKeys}
+        surfaceRef={surfaceRef}
+        canvasRef={canvasRef}
+        videoRef={videoRef}
+        touchModeRef={touchModeRef}
+        lastMouseRef={lastMouseRef}
+        sendInput={sendInput}
+        tr={tr}
+      />
+
+      <RemoteStageControls
+        phase={phase}
+        immersive={immersive}
+        isPhoneUi={isPhoneUi}
+        touchMode={touchMode}
+        setTouchMode={changeTouchMode}
+        zoom={zoom}
+        setZoom={setZoom}
+        setPan={setPan}
+        keyboardOpen={keyboardOpen}
+        setKeyboardOpen={setKeyboardOpen}
+        compose={compose}
+        setCompose={setCompose}
+        sendCompose={sendCompose}
+        sendInput={sendInput}
+        tr={tr}
+      />
+
+      <p
+        className={
+          immersive
+            ? 'hidden'
+            : 'font-[weight:inherit] text-label text-black/50 dark:text-white/50 max-md:hidden'
+        }
+      >
+        {tr('gestureHelp')}
+      </p>
+
+      <RemoteOverlays
+        cursorRef={cursorRef}
+        game={
+          padPanel && immersive
+            ? {
+                padOn,
+                padInfo,
+                gameKeys,
+                onTogglePad: () => setPadOn((v) => !v),
+                onToggleGameKeys: () => setGameKeys((v) => !v),
+                onClose: () => setPadPanel(false),
+              }
+            : null
+        }
+        mini={
+          miniOn && !pipOn && immersive && phase === 'streaming'
+            ? { canvasRef: miniRef, onInput: sendInput, onClose: () => setMiniOn(false) }
+            : null
+        }
+        floating={{
+          visible: immersive && isPhoneUi,
+          panelOpen,
+          onPanelOpenChange: setPanelOpen,
+          phase,
+          link,
+          stats,
+          touchMode,
+          onTouchModeChange: changeTouchMode,
+          zoom,
+          onZoomChange: setZoom,
+          onResetView: () => {
+            setZoom(1)
+            setPan({ x: 0, y: 0 })
+          },
+          keyboardOpen,
+          onToggleKeyboard: () => setKeyboardOpen((v) => !v),
+          fullscreen,
+          onToggleFullscreen: toggleFullscreen,
+          onSendCombo: sendCombo,
+          onSendKey: sendKey,
+          cssRotate,
+          onToggleRotate: () => setCssRotate((v) => !v),
+          privacyOn,
+          onTogglePrivacy: () => {
+            const next = !privacyOn
+            setPrivacyOn(next)
+            sendInput({ type: 'privacy', on: next })
+          },
+          quality,
+          onApplyQuality: applyQuality,
+          clipboardOn,
+          onToggleClipboard: toggleClipboard,
+          audioOn,
+          onToggleAudio: toggleAudio,
+          padPanel,
+          onTogglePad: () => setPadPanel((v) => !v),
+          termOpen,
+          onToggleTerm: () => setTermOpen((v) => !v),
+          fileInputRef,
+          miniOn,
+          onToggleMini: () => void toggleMini(),
+          downloadPath,
+          onDownloadPathChange: setDownloadPath,
+          onDownloadFile: downloadFile,
+          monitors,
+          monitor,
+          onApplyMonitor: applyMonitor,
+          transfer,
+          latency,
+          onPushClipboard: () => void pushClipboard(),
+          onDisconnect: disconnect,
+        }}
+      />
+    </div>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

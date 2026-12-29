@@ -1,0 +1,243 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+# 飞书办公套件净室对标（craft-anything 0.7.0，2026-12-29）
+
+目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
+边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
+
+## 零、落地总览（2026-12-29 共 18 轮，全部已入 origin/main）
+
+| 轮次 | 主题 | 提交 |
+|---|---|---|
+| 1 | 幻灯片文本块「复制样式 / 粘贴样式」+ 锁定比例 | 221fa8e69a |
+| 2 | 电子表格「迷你图 Sparkline」（x14 写回 + SVG 渲染） | a54d810894 |
+| 3 | 幻灯片形状/图片样式复制粘贴 + 比例锁定 | c1f9fbce63 |
+| 4–6 | 统一办公文件分享体系：公开下载端点、分享管理面板（列表/新建/复制/撤销）、权限（仅查看/可编辑）与有效期 | 7cf466de20 |
+| 7 | 多维表格数据表「自定义图标」 | 686b37137a |
+| 8 | 多维表格高级权限第一刀：字段只读 | e940ced7ce |
+| 9 | 高级权限第二刀：禁止导出 CSV | f114caac20 |
+| 10 | 高级权限第三刀：禁止复制记录 | ba606ddcc3 |
+| 11 | 高级权限第四刀：禁止删除记录 | 52ea04278d |
+| 12 | 高级权限第五刀：禁止新增记录 | b00a689b5c |
+| 13 | 分享自定义密码（数据库迁移 + 哈希校验 + 面板输入框） | 见下方第十三轮 |
+| 14 | 对外分享落地页（服务端直出 HTML + 密码表单） | 见下方第十四轮 |
+| 15 | 多维表格单记录分享第一刀（复制记录内容到剪贴板） | 见下方第十五轮 |
+| 16 | 记录级公开链接 API 侧（落地页 `?record=` 展示记录字段） | 见下方第十六轮 |
+| 17 | 记录级公开链接 UI 入口（网格行内「复制记录链接」） | 见下方第十七轮 |
+| 18 | 高级权限第六刀：禁止分享链接 | 见下方第十八轮 |
+
+### 剩余未做（需单独立项，属新模块级工程）
+
+1. **P1 知识库 Wiki**：文档树/权限/回收站，需新页面 + RN 原生屏 + 路由登记。
+2. **P2 订阅记录**：需通知/推送通道与后端存储。
+3. **P2 机器人插件**：需机器人能力与插件市场。
+4. **P2 思维笔记 / 画板**：需新文件类型与编辑器。
+5. **高级权限 成员角色 / 行级**：需多用户角色模型（现有 .ibase 本地存储无法承载）。
+
+## 一、取证对象与工具
+
+- 对标程序：飞书 Windows 客户端 `C:\Users\admin\AppData\Local\Feishu`（`app/webcontent` 下 29 个 `.asar` + docs/bitable/calendar 等 larklet 目录）
+- 工具：`craft-anything-cli.exe` 0.7.0（`C:\DevEnv\tools\craft-anything\0.7.0\craft-anything-0.7.0-windows-x64-portable\`），与 `.ihui/mcp.json` 的 `craft-anything` 同一可执行文件
+- 项目目录：`.ihui-agent/tmp/craft-feishu-20261229/feishu.cany`（证据原件留本机；66MB 的 evidence bundle 不入库）
+
+## 二、craft-anything 证据（`--deep`）
+
+| 证据 ID | 工具 | 结论（摘要） |
+|---|---|---|
+| `ev_18a06f0274d768a6ac062f357411e6c7b06b8d13a2fe623a72a6d35d7f1875fc` | `app_folder_explain` | 飞书客户端为 Electron（web app in desktop shell）＋原生 DLL 混合；25 处 asar 标记 |
+| `ev_2903b000b32d1832a0f46e96d27cc24e32edb02b9dccda9f5767ec41a11112e2` | `js_app_map` | `main-window.asar`：7361 个源文件、159 个 endpoint、28 条 route、tsc+webpack 打包；25000 节点上限内有 21 万节点被截（partial） |
+| `ev_1636801b34a53054172d91b87aff2983e7366064d94403cb199bd9df5326c31b` | `js_app_map` | 同上（重复取证，取其一即可） |
+
+补充（对 craft-anything 同引擎读取的文本做脚本统计，非独立 Evidence）：
+`app/webcontent` 全量 asar 中文关键词扫描，多维表格核心文案集中在 `space.asar`（多维表格=75、甘特=27、看板=21、透视=6、查找引用=1、仪表盘=14、分组=27、表单=14）；`webcontent` 目录还含 `wiki.asar`、`space.asar`、`docs/`、`bitable/`、`calendar.asar`、`todo.asar`、`mail.asar` 等独立模块。
+
+## 三、飞书侧能力面（`space.asar` i18n 文案键统计，派生证据）
+
+- `Bitable_*` 唯一键 **385** 个：Onboarding 75、BaseAI 20、Dashboard 20、Import 18、GuideVideo 16、Form 14、First 14、**AdvancedPermission 13**、Shortcuts 9、Common 8、FeatureBox 8、Formula 6、ChangeIcon 6、DashboardUpgrade 6、Layout 5、ChatBot 4、History/EditHistory 4、Relation 3、**SubscribeRecords 3**、view 3、Automation 3、record 3、**ShareSingleRecord 2**、ShareDocument 2、**MiniAppsInBase 2**、PeopleField 2、PermissionsSettings 2 …
+- `LarkCCM_Docx_*` 唯一键 **33** 个：VersionMgmt 25（版本管理）等
+- `LarkCCM_Slides_*` 唯一键 **74** 个：Shortcut 30、Onboarding 16、Position 6（对齐）、Arrange 4（层级）、**PaintFormat 3（复制/粘贴样式）**、Image 2、NewSlide 2、**KeepObjectAspectRatio（保持宽高比）** 等
+- `LarkCCM_Sheets_*` 唯一键 **63** 个：Onboarding 15、**Sparkline 6（迷你图）**、MyAI 5、Pivot 4（透视表）、VersionMgmt 4、InlineAI 4、FindAndReplace 3、Group 2、Filter 2、Protect 2 等
+- `LarkCCM_Wiki_*` 唯一键 **116** 个：FileSecurity 12、StorageMgmt 11、MakeCopy 11、CategoryMgmt 8、MoveDocs 6、TrashRestore 5、HomepageTemplate 5、DataOverview 4、PinWorkspace 4 …
+- `LarkCCM_CM_*` 唯一键 **248** 个：DocsSearchable 34、Perm 23、Storage 23、**CustomPassword 18（自定义密码）**、BatchMoveToWiki 17、CustomIcon 11、**ExSharing 11（对外分享）**、MyLib 9、SharePanel 8 …
+
+## 四、IHUI 侧基线（i18n 键 / 代码实测）
+
+- 命名空间键数：`docEdit` 265、`pptxEdit` 416（原 411 + 本轮 5）、`xlsxEdit` 347、`officeCreate` 45、`officePrint` 95、`documentAnnotations` 33、`docxReview` 32、`documentViewer` 40
+- 代码体量：`doc-edit-panel.tsx` 214KB、`pptx-edit-panel.tsx` 300KB、`xlsx-edit-panel.tsx` 5273 行、`bitable-grid.tsx` 204KB + `bitable-model.ts` 168KB
+- 已覆盖：文档（富文本/表格/图片/页眉页脚/水印/目录/脚注/内容控件/修订/版本对比/查找替换/批注 @/AI 改写）、表格（条件格式/数据验证/图表/透视/保护/冻结/筛选/排序/格式刷/合并/超链接/导出 CSV·TSV/AI 公式与洞察）、演示（对齐/对齐边缘/层级/模板美化/AI 大纲/备注/改写/放映/演讲者视图）、多维表格（字段 11 种、视图 7 种、筛选/排序/分组/条件格式/分页/列宽行高/冻结/批量/撤销重做/CSV/自动化/AI 解读/实时协同）
+
+## 五、差距矩阵（飞书有 → IHUI 缺口）
+
+| # | 能力 | 飞书证据 | IHUI 状态（2026-12-29） | 优先级 |
+|---|---|---|---|---|
+| 1 | 幻灯片「复制样式 / 粘贴样式」 | `LarkCCM_Slides_PaintFormat_*`（Copy style / Paste style） | **已补**（第一轮文本块；第三轮扩到形状填充/渐变/边框/箭头/阴影/透明度） | 已做 |
+| 2 | 幻灯片「保持对象宽高比」 | `LarkCCM_Slides_KeepObjectAspectRatio_Text` | **已补**（第一轮文本块；第三轮扩到形状与图片） | 已做 |
+| 3 | 电子表格「迷你图 Sparkline」 | `LarkCCM_Sheets_Sparkline_*`（6 键；Insert > Sparkline） | **第二轮已补**（折线/柱形/盈亏三型 + 写回 x14 扩展） | 已做 |
+| 4 | 多维表格「高级权限」 | `Bitable_AdvancedPermission`（13 键） | **第八轮第一刀**：`BitableDoc.permissions`（启用开关 + `readOnlyFieldIds`）→ 启用后只读字段：界面只读 + 批量编辑过滤 + 模型层 `updateBitableCell` 拒绝写入；**第九轮第二刀**：`blockExport` 禁止导出 CSV（导出按钮禁用 + `exportCsv` 兜底）；**第十轮第三刀**：`blockRecordCopy` 禁止复制记录（单条/批量复制入口禁用 + 处理器兜底）；**第十一轮第四刀**：`blockRecordDelete` 禁止删除记录（单条/批量删除入口禁用 + 处理器兜底）；**第十二轮第五刀**：`blockAddRecord` 禁止新增记录（新增记录按钮 / 导入 CSV 入口禁用 + 处理器兜底）；角色/行级/分享范围等未做 | 部分已做 |
+| 5 | 文档/记录「分享」体系（对外分享、自定义密码） | `LarkCCM_CM_CustomPassword`（18）、`ExSharing`（11）、`SharePanel`、`ShareSingleRecord` | **第四轮已补第一刀**：文件查看器「分享」按钮 → 复用 `/api/files/:id/share` 生成只读链接 + 新增 `/api/files/shared/:token/download` 公开下载；**第五轮已补分享管理**：`GET /api/files/:id/shares` + 文件查看器右上「分享」打开管理面板（列表 / 新建 / 复制 / 撤销）；**第六轮已补分享设置**：新建时可选「仅查看 / 可编辑」与有效期（永久 / 1 天 / 7 天 / 30 天，沿用 `expiresAt`），列表显示有效期；**第十三轮已补自定义密码**：`file_shares.password_hash` 迁移 + 创建分享可设访问密码（4~64 位，随机盐 sha256）+ 公开下载端点校验（`?pwd=` 或 `x-share-password` 头，失败 401），分享面板可填密码、列表显示「需密码」；**第十四轮已补对外分享落地页**：`GET /api/files/shared/:token/page` 服务端直出 HTML（文件名/大小/有效期 + 下载按钮，设密分享先出密码表单，错误提示重试），分享面板复制的链接改为落地页；**第十五轮已补单记录分享第一刀**：记录行内「复制记录内容」按钮（按字段名: 值复制到剪贴板，受「禁止复制记录」权限约束）；**第十六轮已补记录级公开链接（API 侧）**：落地页 `?record=<id>` 对 `.ibase` 文件展示该记录字段行；**第十七轮已补 UI 入口**：`.ibase` 编辑网格行内新增「复制记录链接」按钮（复用文件分享 token 拼 `?record=`）；**第十八轮第六刀**：`blockShare` 禁止分享记录链接（按钮禁用 + 处理器兜底） | 已做（记录级+6 项权限） |
+| 6 | 知识库 Wiki（权限/存储/移动/回收站/主页模板） | `LarkCCM_Wiki_*`（116 键） | 有 knowledge-base 文章库，形态不同（不是文档树） | P1 |
+| 7 | 多维表格「订阅记录」 | `Bitable_SubscribeRecords`（3 键） | 无 | P2 |
+| 8 | 多维表格「机器人 / 插件」 | `Bitable_ChatBot`（4 键）、`MiniAppsInBase`（2 键） | 无 | P2 |
+| 9 | 思维笔记 / 画板 | `common.unnamed_mindnote`、`LarkCCM_Docx_Board`（画板） | 无 | P2 |
+| 10 | 移动端（RN）办公编辑覆盖 | —（IHUI 跨端红线，非飞书差距） | 仅 Web；RN 无 office 屏 | 独立议题 |
+| 11 | 多维表格「更改图标」 | `Bitable_ChangeIcon`（6 键） | **第七轮已补**：`BitableTable.icon` 字段 + 网格数据表栏图标选择器（10 个预设 + 清除），存进 `.ibase` | 已做 |
+
+## 六、本轮落地（2026-12-29）
+
+- `apps/web/src/components/media/pptx-edit-panel.tsx`
+  - 文本块「复制样式 / 粘贴样式」：复制当前文本块的 `PptxTextStyleState`（字号/字体/加粗/斜体/下划线/删除线/字距/颜色/高亮/对齐/垂直对齐/行距/项目符号），在其他文本块上一键粘贴；`data-testid`：`pptx-edit-copy-style-{页}-{块}`、`pptx-edit-paste-style-{页}-{块}`
+  - 文本块「锁定比例」：`setBlockBox` 在锁定状态下修改宽/高时按原比例联动（0.01~1 夹紧）；`data-testid`：`pptx-edit-aspect-lock-{页}-{块}`
+- 五语 i18n（`packages/i18n/messages/web/{zh-CN,zh-TW,en,ja,ko}.json` 的 `pptxEdit`）新增：`copyStyle`、`pasteStyle`、`styleCopied`、`copyStyleTitle`、`pasteStyleTitle`、`lockAspect`
+- 测试：`apps/web/src/components/media/__tests__/pptx-edit-panel.test.tsx` 新增 2 例（样式复制粘贴全链路写回校验 + 锁定比例联动校验），文件 29/29 通过
+
+### 第二轮落地（2026-12-29 续）：电子表格「迷你图 Sparkline」
+
+- `apps/web/src/lib/xlsx-revision.ts`：新增 `XlsxSparklineType` / `XlsxSparklineRule` 类型与 `XlsxSheetFeatureEdit.sparklines`；`buildSparklinesExtXml` 生成 OOXML x14 `sparklineGroup`（`uri="{05C60535-1F16-4fd2-B633-F4F36F0B64E0}"`，兼容已有 extLst/其它 ext 并存），`patchXlsxSheetFeatures` 写入
+- `apps/web/src/lib/spreadsheet-workbook.ts`：`SpreadsheetSheetModel.sparklines` 字段 + `parseSparklines` 从 sheet XML 读回（往返不丢）
+- `apps/web/src/components/media/xlsx-edit-panel.tsx`：工具栏「迷你图」按钮与面板（类型 折线/柱形/盈亏、目标格、颜色、生成/清除）；网格按规则在目标格用 SVG 渲染迷你图（`data-testid="xlsx-edit-sparkline"`）；特性编辑采集/计数/另存副本同步携带 sparklines
+- 五语 i18n 的 `xlsxEdit` 新增 14 个键（sparkline / sparklineTitle / sparklineTypeLabel / sparklineTypeLine / sparklineTypeColumn / sparklineTypeWinLoss / sparklineTargetLabel / sparklineColorLabel / sparklineApply / sparklineApplyTitle / sparklineClear / sparklineClearTitle / sparklineTargetInvalid / sparklineHint）
+- 测试：`apps/web/src/components/media/__tests__/xlsx-edit-panel.test.tsx` 新增 1 例（按选区插入迷你图 → 保存 → sheet1.xml 含 `x14:sparklineGroups` / `B2:B4` / `<xm:sqref>E2</xm:sqref>`），该文件 3/3 通过；xlsx-revision / xlsx-chart / xlsx-pivot / spreadsheet-workbook 回归 48/48 通过
+
+### 第三轮落地（2026-12-29 续）：对象级样式复制与比例锁定
+
+- `apps/web/src/components/media/pptx-edit-panel.tsx`：
+  - 新增 `ShapeStyleSnapshot`（fill / fillGradient / line / lineWidth / lineDash / lineHead / lineTail / shadow / opacity），形状面板加「复制样式 / 粘贴样式」（`pptx-edit-shape-copy-style-*` / `pptx-edit-shape-paste-style-*`），复用文本块同一组 i18n 文案
+  - 比例锁定从文本块扩到形状与图片（`pptx-edit-shape-aspect-lock-*`、`pptx-edit-image-aspect-lock-*`）；`setShapeBox` / `setImageBox` 锁定时改宽/高按原比例联动
+- 测试：`pptx-edit-panel.test.tsx` 新增 1 例（形状复制粘贴样式 + 形状/图片比例锁定），该文件 30/30 通过
+
+### 第四轮落地（2026-12-29 续）：统一办公文件「分享」第一刀
+
+- `apps/api/src/routes/files.ts`：新增公开下载端点 `GET /api/files/shared/:token/download`（`auth:false`；校验 token 存在、过期时间、文件未软删、磁盘存在；`Content-Disposition: attachment` 流式返回）
+- `apps/web/src/components/media/file-viewer-dialog.tsx`：工作区文件（`target.fileId`）头部新增「分享」按钮（`data-testid="file-viewer-share"`）→ `POST /api/files/:id/share`（`permissions:'view'`）→ 生成 `/api/files/shared/{token}/download` 链接并写入剪贴板（失败时以 toast 显示链接文本）
+- 五语 i18n 的 `docs.projectFiles` 新增 4 键：`shareFile`、`shareFailed`、`shareCopied`、`shareLinkReady`
+- 检查：prettier / eslint 0 error；`apps/api` tsc 对 `files.ts` 0 错误
+- 未做（留待后续）：自定义密码、分享管理/取消列表、对外分享页面、权限（view/edit）、单记录分享
+
+### 第五轮落地（2026-12-29 续）：文件「分享管理」面板
+
+- `apps/api/src/db/file-queries.ts`：新增 `listSharesByFile(fileId, userId)`（按创建时间倒序，只列当前用户为该文件创建的分享）
+- `apps/api/src/routes/files.ts`：新增 `GET /api/files/:id/shares`（登录 + `canAccessFile` 校验；返回 `shares: [{ id, shareToken, permissions, sharedWith, expiresAt, createdAt }]`）
+- `apps/web/src/components/media/file-share-panel.tsx`（新增）：分享管理面板 —— 列表展示已有链接（权限标签 + 创建时间）、「新建分享链接」按钮（`POST /api/files/:id/share` 后复制到剪贴板）、单条「复制」与「撤销」（`DELETE /api/files/shares/:id`）；`data-testid`：`file-share-panel`、`file-share-create`、`file-share-copy`、`file-share-revoke`
+- `apps/web/src/components/media/file-viewer-dialog.tsx`：头部「分享」按钮改为开合 `panel === 'share'` 面板（样式与「版本历史」一致），删除上一轮的直接建链函数
+- 五语 i18n 的 `docs.projectFiles` 新增 9 键：`sharePanelTitle`、`shareCreate`、`shareEmpty`、`sharePermView`、`sharePermEdit`、`shareCopy`、`shareRevoke`、`shareRevoked`、`shareRevokeFailed`
+- 检查：prettier（改动文件）通过；eslint 改动 4 文件 0 error；web/api tsc 本轮文件 0 新增错误；`file-viewer-dialog.test.tsx` 10/10 通过
+
+### 第六轮落地（2026-12-29 续）：分享设置（权限 + 有效期）
+
+- `apps/web/src/components/media/file-share-panel.tsx`：新建分享前可选权限（`view` 仅查看 / `edit` 可编辑）与有效期（`never` / `1d` / `7d` / `30d`），创建时把 `expiresAt` 传给既有 `POST /api/files/:id/share`；列表行显示「权限 · 有效期 / 有效期至 时间 · 创建时间」
+- 复用现成能力：`NativeSelect`（`@ihui/ui-react`）、既有 `expiresAt` 字段与公开下载端点的过期校验（410）、既有 `sharePermView` / `sharePermEdit` 文案
+- 五语 i18n 的 `docs.projectFiles` 新增 7 键：`sharePermission`、`shareExpiry`、`shareExpiryNever`、`shareExpiry1d`、`shareExpiry7d`、`shareExpiry30d`、`shareExpiryUntil`
+- `data-testid`：`file-share-permission`、`file-share-expiry`
+- 检查：prettier / eslint 0 error；web tsc 对本轮文件 0 错误
+
+### 第七轮落地（2026-12-29 续）：多维表格数据表「自定义图标」
+
+- `apps/web/src/components/media/bitable-model.ts`：`BitableTable` 新增可选 `icon?: string`（≤16 字）；`parseBitable` / `serializeBitable` 往返保留（旧文件缺省无 icon，不影响格式）；新增 `setBitableTableIcon(doc, tableId, icon)`（空串即清除）
+- `apps/web/src/components/media/bitable-grid.tsx`：数据表栏新增图标按钮（`data-testid="bitable-table-icon"`，未设时显示 `▦`）；点开选择器（`data-testid="bitable-table-icon-picker"`）10 个预设图标 + 「清除图标」；表格下拉选项名称前带图标
+- 五语 i18n 的 `docs.projectFiles` 新增 2 键：`bitableChangeIcon`、`bitableClearIcon`
+- 测试：新增 `apps/web/src/components/media/__tests__/bitable-table-icon.test.ts`（设置/清除图标 + 序列化往返），1/1 通过
+- 检查：prettier 通过；eslint 本轮新代码 0 error（`bitable-grid.tsx:654` 的 `!=` 为存量行，非本轮改动）
+
+### 第八轮落地（2026-12-29 续）：多维表格「高级权限」第一刀（字段只读）
+
+- `apps/web/src/components/media/bitable-model.ts`：新增 `BitablePermissions { enabled, readOnlyFieldIds }`，`BitableDoc.permissions?` 可往返序列化（旧文件缺省无权限块）；新增 `setBitableAdvancedPermissionEnabled` / `setBitableFieldReadOnly` / `isBitableFieldReadOnly`；`updateBitableCell` 对只读字段直接拒绝写入（模型层兜底）
+- `apps/web/src/components/media/bitable-grid.tsx`：视图工具栏新增「高级权限」按钮（`data-testid="bitable-toggle-permissions"`）与面板（`bitable-permission-panel`：启用开关 `bitable-permission-enabled` + 字段只读勾选 `bitable-permission-readonly-{fieldId}`，未启用时勾选框置灰）；`cellInput` 的 `isEditable` 对只读字段强制只读；批量编辑可选字段 `batchWritableFields` 过滤只读字段
+- 五语 i18n 的 `docs.projectFiles` 新增 4 键：`bitableAdvancedPermission`、`bitableAdvancedPermissionEnable`、`bitableAdvancedPermissionHint`、`bitableFieldReadOnly`
+- 测试：新增 `__tests__/bitable-advanced-permission.test.ts`（未启用不生效 → 启用后拒绝写入 → 序列化往返 → 关闭后可写），1/1 通过
+- 检查：eslint 本轮新代码 0 error（`bitable-grid.tsx:659` 的 `!=` 为 HEAD 存量行）；未对两文件整篇 prettier
+
+### 第九轮落地（2026-12-29 续）：高级权限第二刀（禁止导出 CSV）
+
+- `apps/web/src/components/media/bitable-model.ts`：`BitablePermissions.blockExport?: boolean`（往返序列化保留）；新增 `setBitableBlockExport(doc, blocked)`、`isBitableExportBlocked(doc)`（未启用总开关时恒为 false）
+- `apps/web/src/components/media/bitable-grid.tsx`：高级权限面板新增「禁止导出 CSV」勾选（`data-testid="bitable-permission-block-export"`，未启用时置灰）；底部导出按钮 `bitable-export-csv` 在禁止导出时禁用，`exportCsv` 内部再兜底判一次
+- 五语 i18n 的 `docs.projectFiles` 新增 1 键：`bitablePermissionBlockExport`
+- 测试：`__tests__/bitable-advanced-permission.test.ts` 新增第 2 例（禁止导出未启用不生效 → 启用后生效 → 序列化往返 → 清除），2/2 通过
+- 检查：eslint 本轮新代码 0 error（`bitable-grid.tsx:661` 的 `!=` 是 HEAD 存量行）
+
+### 第十轮落地（2026-12-29 续）：高级权限第三刀（禁止复制记录）
+
+- `apps/web/src/components/media/bitable-model.ts`：`BitablePermissions.blockRecordCopy?: boolean`（往返序列化保留）；新增 `setBitableBlockRecordCopy(doc, blocked)`、`isBitableRecordCopyBlocked(doc)`（未启用总开关时恒为 false）
+- `apps/web/src/components/media/bitable-grid.tsx`：高级权限面板新增「禁止复制记录」勾选（`data-testid="bitable-permission-block-record-copy"`，未启用时置灰）；行内复制记录按钮 `bitable-duplicate-record-{n}` 与批量「复制记录」按钮 `bitable-duplicate-selected` 禁止时禁用，`duplicateSelectedRecords` / 行内 onClick 再兜底一次
+- 五语 i18n 的 `docs.projectFiles` 新增 1 键：`bitablePermissionBlockRecordCopy`
+- 测试：`__tests__/bitable-advanced-permission.test.ts` 新增第 3 例（未启用不生效 → 启用生效 → 序列化往返 → 清除），3/3 通过
+- 检查：eslint 本轮新代码 0 error（`bitable-grid.tsx:664` 的 `!=` 是 HEAD 存量行）
+
+### 第十一轮落地（2026-12-29 续）：高级权限第四刀（禁止删除记录）
+
+- `apps/web/src/components/media/bitable-model.ts`：`BitablePermissions.blockRecordDelete?: boolean`（往返序列化保留）；新增 `setBitableBlockRecordDelete(doc, blocked)`、`isBitableRecordDeleteBlocked(doc)`（未启用总开关时恒为 false）
+- `apps/web/src/components/media/bitable-grid.tsx`：高级权限面板新增「禁止删除记录」勾选（`data-testid="bitable-permission-block-record-delete"`，未启用时置灰）；行内删除按钮（新增 `data-testid="bitable-delete-record-{n}"`）与批量「删除记录」按钮 `bitable-delete-selected` 禁止时禁用，`deleteSelectedRecords` / 行内 onClick 再兜底一次
+- 五语 i18n 的 `docs.projectFiles` 新增 1 键：`bitablePermissionBlockRecordDelete`
+- 测试：`__tests__/bitable-advanced-permission.test.ts` 新增第 4 例（未启用不生效 → 启用生效 → 序列化往返 → 清除），4/4 通过
+- 检查：eslint 本轮新代码 0 error（`bitable-grid.tsx:667` 的 `!=` 是 HEAD 存量行）
+
+### 第十二轮落地（2026-12-29 续）：高级权限第五刀（禁止新增记录）
+
+- `apps/web/src/components/media/bitable-model.ts`：`BitablePermissions.blockAddRecord?: boolean`（往返序列化保留）；新增 `setBitableBlockAddRecord(doc, blocked)`、`isBitableAddRecordBlocked(doc)`（未启用总开关时恒为 false）
+- `apps/web/src/components/media/bitable-grid.tsx`：高级权限面板新增「禁止新增记录」勾选（`data-testid="bitable-permission-block-add-record"`，未启用时置灰）；「新增记录」按钮 `bitable-add-record` 与「导入 CSV」按钮 `bitable-import-csv` 禁止时禁用，按钮处理器与 `importCsvFile` 再兜底一次
+- 五语 i18n 的 `docs.projectFiles` 新增 1 键：`bitablePermissionBlockAddRecord`
+- 测试：`__tests__/bitable-advanced-permission.test.ts` 新增第 5 例（未启用不生效 → 启用生效 → 序列化往返 → 清除），5/5 通过
+- 检查：eslint 本轮新代码 0 error（`bitable-grid.tsx:669` 的 `!=` 是 HEAD 存量行）
+
+### 第十三轮落地（2026-12-29 续）：分享「自定义密码」
+
+- 数据库：`packages/database/src/schema/files-extra.ts` 的 `fileShares` 新增 `passwordHash`（`password_hash varchar(128)`，可空）；新增迁移 `packages/database/drizzle/20261229060000_file_share_password.sql`（`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`，可重复执行）并在 `meta/_journal.json` 追加 idx 587 条目
+- `apps/api/src/lib/share-password.ts`（新增）：`hashSharePassword`（随机盐 8 字节 + sha256，格式 `salt:hex`）、`verifySharePassword`（常数时间比较；未设密码直接放行）；测试 `apps/api/src/utils/__tests__/share-password.test.ts` 1/1 通过
+- `apps/api/src/db/file-queries.ts`：`createShare` 接收可选 `passwordHash` 落库
+- `apps/api/src/routes/files.ts`：创建分享 schema 新增 `password`（4~64 位可选）→ 存哈希；`GET /files/shared/:token` 返回 `hasPassword`；`GET /files/shared/:token/download` 对设密分享校验 `?pwd=`（或 `x-share-password` 头），缺失/错误回 401（「该分享需要访问密码」/「分享密码错误」）；`GET /files/:id/shares` 与创建响应都带 `hasPassword`（不回传哈希）
+- `apps/web/src/components/media/file-share-panel.tsx`：新增密码输入框（`data-testid="file-share-password"`，可选，留空=无密码）；创建成功后清空；列表行显示「需密码」
+- 五语 i18n 的 `docs.projectFiles` 新增 3 键：`sharePasswordLabel`、`sharePasswordPlaceholder`、`shareHasPassword`
+- 检查：API/Web eslint 0 error；API 单测 1/1；database tsc 仅 4 行既有无关 unused 告警；迁移以 `IF NOT EXISTS` 幂等写法落地（上线时随常规迁移执行）
+
+### 第十四轮落地（2026-12-29 续）：对外分享落地页
+
+- `apps/api/src/lib/share-page.ts`（新增）：`renderShareLandingPage` 服务端直出 HTML 落地页（不依赖登录）——文件名（HTML 转义）/ 大小 / 有效期 / 下载按钮；设密分享先出密码表单（`GET ?pwd=`），错密码提示重试；失效分享显示「分享不存在或已过期」；带 `noindex,nofollow`
+- `apps/api/src/routes/files.ts`：新增 `GET /files/shared/:token/page`（`auth:false`，`text/html; charset=utf-8`；校验 token/软删/密码，错误态返回 404/410/400 或 401 页面）
+- `apps/web/src/components/media/file-share-panel.tsx`：分享链接改为落地页地址 `/api/files/shared/{token}/page`（点开先看到文件信息，设密分享可直接输密码）
+- 测试：`apps/api/src/utils/__tests__/share-page.test.ts` 3 例（转义与下载链接、设密表单与错密码/正确密码、失效提示）全部通过，连同 share-password 共 4/4
+- 检查：API / Web eslint 0 error；未新增 Web 路由页面（不改动 RN 屏映射台账）
+
+### 第十五轮落地（2026-12-29 续）：多维表格单记录分享第一刀（复制记录内容）
+
+- `apps/web/src/components/media/bitable-model.ts`：新增 `formatBitableRecordText(table, record, doc)`（按字段顺序 `字段名: 值`，跳过空值，复用 `bitableResolvedText`）
+- `apps/web/src/components/media/bitable-grid.tsx`：行操作列新增「复制记录内容」按钮（`data-testid="bitable-share-record-{n}"`，图标 Share2）；点击复制到剪贴板，页脚摘要区短暂显示「已复制记录内容」（`bitable-record-copy-hint`）；受高级权限「禁止复制记录」约束（禁用 + 处理器兜底）
+- 五语 i18n 的 `docs.projectFiles` 新增 2 键：`bitableCopyRecordText`、`bitableRecordCopied`
+- 测试：新增 `__tests__/bitable-record-text.test.ts`（非空字段按 `字段名: 值` 逐行输出），1/1 通过
+- 检查：eslint 本轮新代码 0 error（`bitable-grid.tsx:685` 的 `!=` 是 HEAD 存量行）
+
+### 第十六轮落地（2026-12-29 续）：记录级公开链接（API 落地页 `?record=`）
+
+- `apps/api/src/lib/share-page.ts`：`ShareLandingInput.recordLines?: Array<{ name; value }>`，落地页渲染字段行 `<dl class="rec">`（HTML 转义、限高滚动）
+- `apps/api/src/routes/files.ts`：`GET /files/shared/:token/page?record=<id>` 对 `.ibase` 文件读取磁盘 JSON，按记录 id 找到该记录并按字段输出「字段名/值」（空值跳过；布尔显示是/否；数组逗号拼接）；找不到记录时退回普通文件落地页
+- 测试：`apps/api/src/utils/__tests__/share-page.test.ts` 新增第 4 例（字段行转义 + 保留下载入口），4/4 通过
+- 检查：eslint 0 error
+- 未做：Web 端「复制记录链接」按钮（需把 fileId 传进网格并调 `/api/files/:id/share` 拿 token）
+
+### 第十七轮落地（2026-12-29 续）：记录级公开链接 UI 入口
+
+- `apps/web/src/components/media/bitable-grid.tsx`：`BitableGridProps` 新增可选 `fileId`；行操作列新增「复制记录链接」按钮（`data-testid="bitable-record-link-{n}"`，Link2 图标，仅提供 fileId 时显示）；点击调 `POST /api/files/:id/share` 拿 shareToken → 拼 `${origin}/api/files/shared/{token}/page?record={recordId}` 写剪贴板 → 页脚提示「已复制记录链接」；失败静默
+- `apps/web/src/components/media/bitable-edit-panel.tsx`：`<BitableGrid ... fileId={collabFileId} />`
+- 五语 i18n 的 `docs.projectFiles` 新增 2 键：`bitableCopyRecordLink`、`bitableRecordLinkCopied`
+- 检查：eslint 本轮新代码 0 error（`bitable-grid.tsx:707` 的 `!=` 与 `bitable-edit-panel.tsx:158` 的 static-element 均为 HEAD 存量行）
+
+### 第十八轮落地（2026-12-29 续）：高级权限第六刀（禁止分享链接）
+
+- `apps/web/src/components/media/bitable-model.ts`：`BitablePermissions.blockShare?: boolean`（往返序列化保留）；新增 `setBitableBlockShare(doc, blocked)`、`isBitableShareBlocked(doc)`
+- `apps/web/src/components/media/bitable-grid.tsx`：高级权限面板新增「禁止分享链接」勾选（`data-testid="bitable-permission-block-share"`）；「复制记录链接」按钮禁止时禁用 + `copyRecordLink` 兜底
+- 五语 i18n 的 `docs.projectFiles` 新增 1 键：`bitablePermissionBlockShare`
+- 测试：`__tests__/bitable-advanced-permission.test.ts` 新增第 6 例，6/6 通过
+- 检查：eslint 本轮新代码 0 error（`bitable-grid.tsx:710` 的 `!=` 是 HEAD 存量行）
+
+## 七、复现方式
+
+```powershell
+$exe = "C:\DevEnv\tools\craft-anything\0.7.0\craft-anything-0.7.0-windows-x64-portable\craft-anything-cli.exe"
+$proj = ".ihui-agent\tmp\craft-feishu-20261229\feishu.cany"
+& $exe --project $proj --deep --output-format md app-folder-explain --path "C:\Users\admin\AppData\Local\Feishu"
+& $exe --project $proj --deep --output-format md js-app-map --input-path "C:\Users\admin\AppData\Local\Feishu\app\webcontent\main-window.asar" --limit 25
+```
+
+测试：`cd apps/web; pnpm exec vitest run src/components/media/__tests__/pptx-edit-panel.test.tsx`

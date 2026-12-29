@@ -1,0 +1,86 @@
+{
+  "task_id": "task-e2e-toolsearch-publish-001",
+  "session_id": "e2e-toolsearch-publish-001",
+  "status": "completed",
+  "iterations": 3,
+  "steps": [
+    {
+      "iteration": 1,
+      "type": "tool",
+      "tool_name": "tool_search",
+      "tool_args": null,
+      "content": {
+        "ok": true,
+        "query": "查看发布任务队列，列出任务ID、状态和平台",
+        "count": 1,
+        "tools": [
+          {
+            "name": "list_publish_tasks",
+            "description": "列出当前用户的发布任务队列:taskId、标题、格式、状态、目标账号、正文前 200 字、错误摘要与时间。可按 status/days/limit 过滤;只读,不返回完整正文/凭据,不触发发布。草稿仍需人工确认。",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "draft",
+                    "scheduled",
+                    "running",
+                    "success",
+                    "failed",
+                    "partial",
+                    "cancelled"
+                  ],
+                  "description": "只看一种状态,不传返回全部"
+                },
+                "days": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365,
+                  "description": "最近多少天,默认 30"
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 200,
+                  "description": "最多返回多少条,默认 50"
+                }
+              },
+              "additionalProperties": false
+            },
+            "score": 86.2907
+          }
+        ],
+        "hint": "用 invoke_tool 调用；高危工具必须直接调用，不能经 invoke_tool。"
+      },
+      "status": "completed"
+    },
+    {
+      "iteration": 2,
+      "type": "tool",
+      "tool_name": "invoke_tool",
+      "tool_args": null,
+      "content": {
+        "tool": "list_publish_tasks",
+        "ok": true,
+        "days": 30,
+        "status": null,
+        "items": [],
+        "count": 0,
+        "hint": "没有匹配的发布任务"
+      },
+      "status": "completed"
+    },
+    {
+      "iteration": 3,
+      "type": "assistant",
+      "tool_name": null,
+      "tool_args": null,
+      "content": "你当前的发布任务队列里没有任务（最近 30 天，任何状态均为 0 条）。",
+      "status": "completed"
+    }
+  ],
+  "result": "你当前的发布任务队列里没有任务（最近 30 天，任何状态均为 0 条）。",
+  "error": null
+}

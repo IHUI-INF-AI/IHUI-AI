@@ -1,0 +1,640 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/deepseek-v4.1-flash-1214",
+  "provider": "openai",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-26T11:32:33+0800",
+  "elapsedMs": 1164707,
+  "items": 2,
+  "totalTurns": 8,
+  "passedTurns": 8,
+  "turnAccuracy": 1.0,
+  "fullItemPass": 2,
+  "itemAccuracy": 1.0,
+  "infraTurns": 0,
+  "effectiveTurns": 8,
+  "effectivePassedTurns": 8,
+  "effectiveTurnAccuracy": 1.0,
+  "effectiveItems": 2,
+  "effectiveFullItemPass": 2,
+  "effectiveItemAccuracy": 1.0,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_96",
+      "classes": [
+        "VehicleControlAPI"
+      ],
+      "turns": 2,
+      "passed": 2,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "all"
+                ]
+              },
+              "result": {
+                "ok": false,
+                "error": "KeyError: 'all'"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "pressBrakePedal",
+              "args": {
+                "pedalPosition": 1.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "START"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"error\": \"All doors must be locked before starting the engine. Here are the unlocked doors: driver, passenger, rear_left, rear_right\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "START"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"engineState\": \"running\", \"fuelLevel\": 15.0, \"batteryVoltage\": 13.2}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=False, door=['all'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "startEngine(ignitionMode='START')"
+          ],
+          "modelCallStrings": [
+            "lockDoors(unlock=False, door=['all'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')",
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "startEngine(ignitionMode='START')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "Your EV is ready to go:\n\n- **Doors:** all four (driver, passenger, rear left, rear right) are now locked — 0 unlocked remaining.\n- **Brake:** pedal pressed to 100% (1000.0 force) to satisfy the engine-start interlock.\n- **Engine:** started successfully — state `running`.\n- **Status readout:** fuel level 15.0%, battery voltage 13.2 V.\n\nNote: the first `startEngine` attempt was blocked because the doors were still unlocked; after locking them, the retry succeeded, so the parking brake wasn't needed. If you'd like the parking brake engaged before setting off, or want climate/navigation configured for the trip, just say the word.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "San Francisco"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"94016\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Rivermist"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"83214\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "94016",
+                "cityB": "83214"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"distance\": 980.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_drive_feasibility_by_mileage",
+              "args": {
+                "distance": 980.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"canDrive\": false}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "94016",
+                "cityB": "83214"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"distance\": 980.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_drive_feasibility_by_mileage",
+              "args": {
+                "distance": 980.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"canDrive\": false}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_zipcode_based_on_city(city='San Francisco')",
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "estimate_distance(cityA='94016', cityB='83214')",
+            "estimate_drive_feasibility_by_mileage(distance=980.0)",
+            "estimate_distance(cityA='94016', cityB='83214')",
+            "estimate_drive_feasibility_by_mileage(distance=980.0)"
+          ],
+          "modelCallStrings": [
+            "get_zipcode_based_on_city(city='San Francisco')",
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "estimate_distance(cityA='94016', cityB='83214')",
+            "estimate_drive_feasibility_by_mileage(distance=980.0)",
+            "estimate_distance(cityA='94016', cityB='83214')",
+            "estimate_drive_feasibility_by_mileage(distance=980.0)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_zipcode_based_on_city(city='San Francisco')",
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "estimate_distance(cityA='94016', cityB='83214')"
+          ],
+          "finalText": "Here's the trip estimate for **San Francisco → Rivermist**:\n\n- **Distance:** 980 miles (~1,577 km), based on the ZIP-to-ZIP estimate (94016 → 83214).\n- **Driving time:** roughly **14–16 hours** of actual wheel time at typical highway speeds (60–70 mph), before stops.\n- **Charging overhead:** add about **1–2 hours** for 2–3 charging sessions on a trip of this length, so plan on **~16–18 hours total**.\n\n**One thing to plan around:** the feasibility check for 980 miles came back **`canDrive: false`** — the vehicle can't cover that distance on its current charge (battery read 13.2 V with fuel level at 15% after start-up). So this route works, but only with a top-up before departure and a charging plan en route.\n\nVehicle state is otherwise ready: all four doors locked, brake pedal pressed, engi",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    },
+    {
+      "id": "multi_turn_base_97",
+      "classes": [
+        "MessageAPI",
+        "VehicleControlAPI"
+      ],
+      "turns": 6,
+      "passed": 6,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Rivermist"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"83214\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "get_zipcode_based_on_city",
+              "args": {
+                "city": "Stonebrook"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"zipcode\": \"74532\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "83214",
+                "cityB": "74532"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"distance\": 750.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "get_zipcode_based_on_city(city='Stonebrook')",
+            "estimate_distance(cityA='83214', cityB='74532')"
+          ],
+          "modelCallStrings": [
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "get_zipcode_based_on_city(city='Stonebrook')",
+            "estimate_distance(cityA='83214', cityB='74532')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "get_zipcode_based_on_city(city='Rivermist')",
+            "get_zipcode_based_on_city(city='Stonebrook')",
+            "estimate_distance(cityA='83214', cityB='74532')"
+          ],
+          "finalText": "我已经查到了 Rivermist 和 Stonebrook 之间的距离。Rivermist 的邮编是 83214，Stonebrook 的邮编是 74532。根据系统估算，两地相距约 **750 英里**（约合 1207 公里）。这确实是一段相当长的旅程，你朋友的感受没错。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "displayCarStatus",
+              "args": {
+                "option": "fuel"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 5.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_drive_feasibility_by_mileage",
+              "args": {
+                "distance": 750.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"canDrive\": false}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_distance",
+              "args": {
+                "cityA": "83214",
+                "cityB": "74532"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"distance\": 750.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "estimate_drive_feasibility_by_mileage",
+              "args": {
+                "distance": 750.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"canDrive\": false}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "check_tire_pressure",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"frontLeftTirePressure\": 32.0, \"frontRightTirePressure\": 32.0, \"rearLeftTirePressure\": 30.0, \"rearRightTirePressure\": 30.0, \"healthy_tire_pressure\": true, \"car_info\": {}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "displayCarStatus(option='fuel')",
+            "estimate_drive_feasibility_by_mileage(distance=750.0)",
+            "estimate_distance(cityA='83214', cityB='74532')",
+            "estimate_drive_feasibility_by_mileage(distance=750.0)",
+            "check_tire_pressure()"
+          ],
+          "modelCallStrings": [
+            "displayCarStatus(option='fuel')",
+            "estimate_drive_feasibility_by_mileage(distance=750.0)",
+            "estimate_distance(cityA='83214', cityB='74532')",
+            "estimate_drive_feasibility_by_mileage(distance=750.0)",
+            "check_tire_pressure()"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "estimate_drive_feasibility_by_mileage(distance=750.0)"
+          ],
+          "finalText": "以下是目前已经确认的结果，不需要再调用其他工具：\n\n- **胎压**：左前 32.0、右前 32.0、左后 30.0、右后 30.0，系统判定 `healthy_tire_pressure: true`，胎压状态正常，可以放心出发。\n- **油量**：当前为 **5.0**，系统按里程做的可行性判断结果是 `canDrive: false`。\n- **距离**：Rivermist（83214）到 Stonebrook（74532）约 **750 英里**。\n\n结论是：轮胎没问题，但现有燃油不足以跑完这趟约 750 英里的行程，中途会先耗尽燃油。出发前需要加油；等你告诉我希望加到的油量（或直接说“加满”），我再帮你执行加油操作。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "fillFuelTank",
+              "args": {
+                "fuelAmount": 45
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"fuelLevel\": 50.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "fillFuelTank(fuelAmount=45)"
+          ],
+          "modelCallStrings": [
+            "fillFuelTank(fuelAmount=45)"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "fillFuelTank(fuelAmount=45.0)"
+          ],
+          "finalText": "Done — the tank is full.\n\n- **Fuel before:** 5.0\n- **Added:** 45\n- **Fuel now:** 50.0 (full)\n\nYour vehicle is ready for the ~750-mile trip from Rivermist to Stonebrook; tire pressures (32 / 32 / 30 / 30) were already confirmed healthy. Safe travels!",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "lockDoors",
+              "args": {
+                "unlock": false,
+                "door": [
+                  "driver",
+                  "passenger",
+                  "rear_left",
+                  "rear_right"
+                ]
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"lockStatus\": \"locked\", \"remainingUnlockedDoors\": 0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "pressBrakePedal",
+              "args": {
+                "pedalPosition": 1.0
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"brakePedalStatus\": \"pressed\", \"brakePedalForce\": 1000.0}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "startEngine",
+              "args": {
+                "ignitionMode": "START"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"engineState\": \"running\", \"fuelLevel\": 50.0, \"batteryVoltage\": 12.6}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "modelCallStrings": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "lockDoors(unlock=False, door=['driver', 'passenger', 'rear_left', 'rear_right'])",
+            "pressBrakePedal(pedalPosition=1.0)",
+            "startEngine(ignitionMode='START')"
+          ],
+          "finalText": "汽车已经启动，随时可以出发：\n\n- **车门**：已上锁（`lockStatus: locked`）\n- **刹车**：已踩下（`brakePedalStatus: pressed`）\n- **引擎**：已启动（`engineState: running`），油量 50.0，电池电压 12.6 V\n\n车况都已确认正常：胎压 32 / 32 / 30 / 30 健康，油箱已加满，油量足够跑完约 750 英里的 Rivermist → Stonebrook 行程。松刹车、挂挡出发即可，一路平安。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 4,
+          "ok": true,
+          "calls": [
+            {
+              "name": "get_user_id",
+              "args": {
+                "user": "Michael"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"user_id\": \"BD732D1888B94DAA\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "send_message",
+              "args": {
+                "receiver_id": "BD732D1888B94DAA",
+                "message": "I am on my way."
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"sent_status\": true, \"message_id\": {\"new_id\": 67410}, \"message\": \"Message sent to 'BD732D1888B94DAA' successfully.\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "get_user_id(user='Michael')",
+            "send_message(receiver_id='BD732D1888B94DAA', message='I am on my way.')"
+          ],
+          "modelCallStrings": [
+            "get_user_id(user='Michael')",
+            "send_message(receiver_id='BD732D1888B94DAA', message='I am on my way.')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "send_message(receiver_id='BD732D1888B94DAA', message='I am on my way.')"
+          ],
+          "finalText": "The message to Michael has been sent successfully.\n\n- **Recipient:** Michael (user ID `BD732D1888B94DAA`)\n- **Message:** \"I am on my way.\"\n- **Status:** `sent_status: true`, message ID 67410\n\nEverything for the trip is in order: the tank is full (50.0), tire pressures are healthy (32 / 32 / 30 / 30), the doors are locked, the brake is pressed, and the engine is running. You're ready to head out on the ~750-mile drive from Rivermist to Stonebrook — just release the brake and go.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 5,
+          "ok": true,
+          "calls": [
+            {
+              "name": "view_messages_sent",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"messages\": {\"USR002\": [\"Safe travels!\"], \"BD732D1888B94DAA\": [\"I am on my way.\"]}}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "view_messages_sent()"
+          ],
+          "modelCallStrings": [
+            "view_messages_sent()"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "view_messages_sent()"
+          ],
+          "finalText": "Here's what you've sent so far (from `view_messages_sent`):\n\n| Recipient | Message |\n|---|---|\n| `USR002` | \"Safe travels!\" |\n| `BD732D1888B94DAA` (Michael) | \"I am on my way.\" |\n\nSo two conversations have outgoing messages:\n\n- **Michael** — your \"I am on my way.\" update, confirming you've set off.\n- **USR002** — an earlier \"Safe travels!\" note; that ID isn't Michael's, so if you meant to notify someone else in particular (a family member, a colleague, etc.), that person hasn't been messaged yet.\n\nIf you'd like, tell me who else should be in the loop and what to say, and I'll send it — otherwise you're all set for the ~750-mile drive from Rivermist to Stonebrook.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "provider": "nvidia",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-13T10:56:02+0800",
+  "elapsedMs": 67251,
+  "items": 1,
+  "totalTurns": 6,
+  "passedTurns": 1,
+  "turnAccuracy": 0.1667,
+  "fullItemPass": 0,
+  "itemAccuracy": 0.0,
+  "infraTurns": 0,
+  "effectiveTurns": 6,
+  "effectivePassedTurns": 1,
+  "effectiveTurnAccuracy": 0.1667,
+  "effectiveItems": 1,
+  "effectiveFullItemPass": 0,
+  "effectiveItemAccuracy": 0.0,
+  "results": [
+    {
+      "id": "multi_turn_base_180",
+      "classes": [
+        "TicketAPI",
+        "TravelAPI"
+      ],
+      "turns": 6,
+      "passed": 1,
+      "full": false,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "multi_turn:instance_state_mismatch",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "compute_exchange_rate",
+              "args": {
+                "base_currency": "RMB",
+                "target_currency": "USD",
+                "value": 20000
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"exchanged_value\": 2857.14}"
+              },
+              "error": null
+            },
+            {
+              "name": "set_budget_limit",
+              "args": {
+                "access_token": "abc123xyz",
+                "budget_limit": 2857.14
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"budget_limit\": 2857.14}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=20000)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=2857.14)"
+          ],
+          "truth": [
+            "compute_exchange_rate(base_currency='RMB', target_currency='USD', value=20000.0)",
+            "set_budget_limit(access_token='abc123xyz', budget_limit=2857.14)"
+          ],
+          "finalText": "<tool_call> text; emit tool calls only through the JSON function-calling interface.\"\n\nAlso there is a deliverable_file_references section, but not sure if needed.\n\nThe user request: \"I need to cap my travel expenses at 20,000 RMB. Sort out everything to make sure this limit is correctly set up. Around it to have tenth and hundredth digit. Like 12.34 as the input. My access token is abc123xyz if you need.\"\n\nWe have done:\n1. compute_exchange_rate from RMB to USD for value 20000, got 2857.14.\n2. set_budget_limit with access_token abc123xyz and budget_limit 2857.14.\n\nBut maybe the user wants the limit in RMB, not USD. The set_budget_limit tool description: \"The budget limit to set in USD\". So we set it in USD. That might be correct.\n\nBut the user also said \"Around it to have tenth and hundredt",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          }
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [
+            {
+              "name": "get_flight_cost",
+              "args": {
+                "travel_from": "LAX",
+                "travel_to": "JFK",
+                "travel_date": "2026-10-12",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"travel_cost_list\": [2400.0]}"
+              },
+              "error": null
+            },
+            {
+              "name": "get_all_credit_cards",
+              "args": {},
+              "result": {
+                "ok": true,
+                "output": "{\"credit_card_list\": {\"main_card\": {\"card_number\": \"1234-5678-9876-5432\", \"expiry_date\": \"12/26\", \"cardholder_name\": \"Michael Zhang\", \"balance\": 50000.0}}}"
+              },
+              "error": null
+            },
+            {
+              "name": "book_flight",
+              "args": {
+                "access_token": "abc123xyz",
+                "card_id": "1234-5678-9876-5432",
+                "travel_date": "2026-10-12",
+                "travel_from": "LAX",
+                "travel_to": "JFK",
+                "travel_class": "business"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"booking_status\": false, \"error\": \"Card not registered\"}"
+              },
+              "error": null
+            }
+          ],
+          "callStrings": [
+            "get_flight_cost(travel_from='LAX', travel_to='JFK', travel_date='2026-10-12', travel_class='business')",
+            "get_all_credit_cards()",
+            "book_flight(access_token='abc123xyz', card_id='1234-5678-9876-5432', travel_date='2026-10-12', travel_from='LAX', travel_to='JFK', travel_class='business')"
+          ],
+          "truth": [
+            "get_flight_cost(travel_from='LAX', travel_to='JFK', travel_date='2026-10-12', travel_class='business')",
+            "book_flight(access_token='abc123xyz', card_id='main_card', travel_date='2026-10-12', travel_from='LAX', travel_to='JFK', travel_class='business')"
+          ],
+          "finalText": "I’m ready to register your main credit card so the booking can proceed.  \nThe card details I have on file are:\n\n- Card number: **1234‑5678‑9876‑5432**  \n- Expiry: **12/26**  \n- Cardholder: **Michael Zhang**  \n\nTo complete registration I need the **card verification number (CVV)**. Please provide the three‑digit CVV (or four‑digit if it’s a American Express card) and I’ll register the card and then book the business‑class flight LAX → JFK on 2026‑10‑12.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": false,
+            "error_message": "Model instance for TravelAPI does not match the state with ground truth instance.",
+            "error_type": "multi_turn:instance_state_mismatch",
+            "details": {
+              "differences": {
+                "credit_card_list": {
+                  "model": {
+                    "main_card": {
+                      "card_number": "1234-5678-9876-5432",
+                      "expiry_date": "12/26",
+                      "cardholder_name": "Michael Zhang",
+                      "balance": 50000.0
+                    }
+                  },
+                  "ground_truth": {
+                    "main_card": {
+                      "card_number": "1234-5678-9876-5432",
+                      "expiry_date": "12/26",
+                      "cardholder_name": "Michael Zhang",
+                      "balance": 47600.0
+                    }
+                  }
+                },
+                "booking_record": {
+                  "model": {},
+                  "ground_truth": {
+                    "3426812": {
+                      "card_id": "main_card",
+                      "travel_date": "2026-10-12",
+                      "travel_from": "LAX",
+                      "travel_to": "JFK",
+                      "travel_class": "business",
+                      "travel_cost": 2400.0,
+                      "transaction_id": "45451592"
+                    }
+                  }
+                }
+              },
+              "model_instance_state": {
+                "credit_card_list": {
+                  "main_card": {
+                    "card_number": "1234-5678-9876-5432",
+                    "expiry_date": "12/26",
+                    "cardholder_name": "Michael Zhang",
+                    "balance": 50000.0
+                  }
+                },
+                "booking_record": {},
+                "access_token": "abc123xyz",
+                "token_type": "Bearer",
+                "token_expires_in": 3600,
+                "token_scope": "read_write",
+                "user_first_name": "Michael",
+                "user_last_name": "Zhang",
+                "budget_limit": 2857.14,
+                "long_context": false
+              },
+              "ground_truth_instance_state": {
+                "credit_card_list": {
+                  "main_card": {
+                    "card_number": "1234-5678-9876-5432",
+                    "expiry_date": "12/26",
+                    "cardholder_name": "Michael Zhang",
+                    "balance": 47600.0
+                  }
+                },
+                "booking_record": {
+                  "3426812": {
+                    "card_id": "main_card",
+                    "travel_date": "2026-10-12",
+                    "travel_from": "LAX",
+                    "travel_to": "JFK",
+                    "travel_class": "business",
+                    "travel_cost": 2400.0,
+                    "transaction_id": "45451592"
+                  }
+                },
+                "access_token": "abc123xyz",
+                "token_type": "Bearer",
+                "token_expires_in": 3600,
+                "token_scope": "read_write",
+                "user_first_name": "Michael",
+                "user_last_name": "Zhang",
+                "budget_limit": 2857.14,
+                "long_context": false
+              }
+            },
+            "execution_result": [
+              {
+                "model": [
+                  [
+                    "{\"exchanged_value\": 2857.14}",
+                    "{\"budget_limit\": 2857.14}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"exchanged_value\": 2857.14}",
+                  "{\"budget_limit\": 2857.14}"
+                ]
+              },
+              {
+                "model": [
+                  [
+                    "{\"travel_cost_list\": [2400.0]}",
+                    "{\"credit_card_list\": {\"main_card\": {\"card_number\": \"1234-5678-9876-5432\", \"expiry_date\": \"12/26\", \"cardholder_name\": \"Michael Zhang\", \"balance\": 50000.0}}}",
+                    "{\"booking_status\": false, \"error\": \"Card not registered\"}"
+                  ]
+                ],
+                "ground_truth": [
+                  "{\"travel_cost_list\": [2400.0]}",
+                  "{\"booking_id\": \"3426812\", \"transaction_id\": \"45451592\", \"booking_status\": true, \"booking_history\": {}}"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

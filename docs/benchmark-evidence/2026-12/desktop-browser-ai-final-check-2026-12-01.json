@@ -1,0 +1,40 @@
+{
+  "checkedAt": "2026-12-01T03:23:45.4377131+08:00",
+  "status": {
+    "desktopBrowserActions": [
+      15,
+      15
+    ],
+    "lastSeen": [
+      "2026-11-30T19:22:26.058Z",
+      "2026-11-30T19:23:27.331Z"
+    ]
+  },
+  "origin": "https://api.aizhs.top",
+  "execute": {
+    "code": 0,
+    "message": "success",
+    "data": {
+      "requestId": "final-state-1796066623329",
+      "success": true,
+      "data": {
+        "ok": true,
+        "page": null,
+        "window": {
+          "active": null,
+          "degraded": false,
+          "open": false,
+          "pip": false,
+          "tabs": [],
+          "url": null
+        }
+      },
+      "durationMs": 98,
+      "executedBy": "desktop",
+      "responded": {
+        "instanceId": "desktop-0d7bb0d5-4408-4169-90bb-1229fe0a83a6",
+        "assignmentToken": "***"
+      }
+    }
+  }
+}

@@ -1,0 +1,129 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { useAiTask } from '@/lib/ai-task-query'
+import * as React from 'react'
+import { Loading } from '@ihui/ui-react'
+import { useMutation } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { toast } from '@/components/common'
+
+import { fetchApi } from '@/lib/api'
+import { extractMediaUrls } from '@/lib/ai-media'
+import {
+  AiGenerateButton,
+  AiGenerationCard,
+  AiPromptField,
+  AiSelectField,
+  ImageGenGallery,
+} from './generation-ui'
+
+const MODELS = ['mystic', 'classic', 'realism'] as const
+
+interface FreepikSubmitResult {
+  data?: { task_id?: string }
+  poll_model?: string
+}
+
+interface FreepikTaskResult {
+  data?: { status?: string }
+}
+
+export function ImageGenFreepik() {
+  const t = useTranslations('aiGeneration')
+  const [prompt, setPrompt] = React.useState('')
+  const [model, setModel] = React.useState<string>(MODELS[0])
+  const [poll, setPoll] = React.useState<{ taskId: string; model: string } | null>(null)
+
+  const mutation = useMutation({
+    mutationFn: async (payload: { prompt: string; model: string }) => {
+      const res = await fetchApi<FreepikSubmitResult>('/api/ai/freepik/generate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+      if (!res.success) throw new Error(res.error)
+      const taskId = res.data?.data?.task_id
+      if (!taskId) throw new Error(t('noResult'))
+      return { taskId, model: res.data?.poll_model ?? payload.model }
+    },
+    onSuccess: ({ taskId, model: pollModel }) => {
+      setPoll({ taskId, model: pollModel })
+      toast.success(t('taskSubmitted'))
+    },
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
+  })
+
+  const { data: task } = useAiTask<FreepikTaskResult>(poll?.taskId ?? null, {
+    key: 'freepik-task',
+    extraKey: poll?.model,
+    path: () =>
+      `/api/ai/freepik/tasks/${poll?.taskId}?model=${encodeURIComponent(poll?.model ?? '')}`,
+    intervalMs: 5000,
+    isTerminal: (result) => {
+      const status = result.data?.status
+      return status === 'COMPLETED' || status === 'FAILED'
+    },
+  })
+
+  const status = task?.data?.status
+  const images = status === 'COMPLETED' && task ? extractMediaUrls(task) : []
+
+  const statusLabel = (s?: string): string => {
+    switch (s) {
+      case 'COMPLETED':
+        return t('statusSucceeded')
+      case 'FAILED':
+        return t('statusFailed')
+      case 'CREATED':
+      case 'IN_PROGRESS':
+        return t('statusRunning')
+      default:
+        return t('polling')
+    }
+  }
+
+  const onSubmit = () => {
+    if (!prompt.trim()) {
+      toast.error(t('promptRequired'))
+      return
+    }
+    setPoll(null)
+    mutation.mutate({ prompt: prompt.trim(), model })
+  }
+
+  return (
+    <AiGenerationCard title={t('freepikImageTitle')} subtitle={t('freepikImageSubtitle')}>
+      <AiPromptField id="freepik-img-prompt" value={prompt} onChange={setPrompt} />
+      <AiSelectField label={t('model')} value={model} onValueChange={setModel} options={MODELS} />
+      <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
+
+      {poll && (
+        <div className="space-y-3">
+          <div className="text-body text-muted-foreground">
+            {t('taskId')}: {poll.taskId} · {t('status')}: {statusLabel(status)}
+          </div>
+          {status !== 'COMPLETED' && status !== 'FAILED' ? (
+            <div className="flex items-center gap-2 text-body text-muted-foreground">
+              <Loading iconOnly size="md" className="h-4 w-4" />
+              {t('polling')}
+            </div>
+          ) : null}
+          {status === 'FAILED' ? (
+            <p className="text-body text-destructive">{t('statusFailed')}</p>
+          ) : null}
+          {status === 'COMPLETED' && images.length === 0 ? (
+            <p className="text-body text-muted-foreground">{t('noResult')}</p>
+          ) : null}
+          <ImageGenGallery images={images} prompt={prompt} />
+        </div>
+      )}
+    </AiGenerationCard>
+  )
+}
+
+export default ImageGenFreepik
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

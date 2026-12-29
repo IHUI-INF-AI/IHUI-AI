@@ -1,0 +1,66 @@
+{
+  "model": "glm-5.4",
+  "passed": 0,
+  "total": 1,
+  "regressions": [],
+  "improvements": [],
+  "results": [
+    {
+      "id": "fc-golden-032",
+      "ok": false,
+      "mode": "first_round",
+      "called": [
+        "list_files"
+      ],
+      "succeeded": [
+        "list_files",
+        "read_file",
+        "terminal_open"
+      ],
+      "called_by_round": [
+        [
+          "list_files"
+        ],
+        [
+          "read_file"
+        ],
+        [
+          "terminal_open"
+        ]
+      ],
+      "missing": [],
+      "violated": [],
+      "answer_hit": true,
+      "missing_answer": [],
+      "action_hit": true,
+      "violated_args": [],
+      "final_text_len": 0,
+      "calls": [
+        {
+          "name": "list_files",
+          "args": "{\"path\":\".\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "read_file",
+          "args": "{\"path\":\"package.json\"}",
+          "ok": true,
+          "error": ""
+        },
+        {
+          "name": "terminal_open",
+          "args": "{\"command\":\"python -m http.server 8000\"}",
+          "ok": true,
+          "error": ""
+        }
+      ],
+      "reasons": [
+        "HTTPError: HTTP Error 429: Too Many Requests",
+        "any 未命中:terminal_open,terminal,run_command"
+      ],
+      "content_head": "",
+      "elapsed_ms": 14705
+    }
+  ]
+}

@@ -1,0 +1,336 @@
+{
+  "bench": "bfcl-multi-turn-base-agentloop-full",
+  "model": "trae/deepseek-v4.1-flash-1214",
+  "provider": "openai",
+  "scope": "生产 AgentLoopV2 跑 BFCL Multi Turn Base 全量；工具执行用官方 func_source_code 类，判分用官方 multi_turn_checker；整题通过 = 官方 checker 每回合均 valid",
+  "startedAt": "2026-12-25T17:00:41+0800",
+  "elapsedMs": 163300,
+  "items": 1,
+  "totalTurns": 5,
+  "passedTurns": 5,
+  "turnAccuracy": 1.0,
+  "fullItemPass": 1,
+  "itemAccuracy": 1.0,
+  "infraTurns": 0,
+  "effectiveTurns": 5,
+  "effectivePassedTurns": 5,
+  "effectiveTurnAccuracy": 1.0,
+  "effectiveItems": 1,
+  "effectiveFullItemPass": 1,
+  "effectiveItemAccuracy": 1.0,
+  "actualModelCounts": {},
+  "fallbackRounds": 0,
+  "results": [
+    {
+      "id": "multi_turn_base_10",
+      "classes": [
+        "GorillaFileSystem"
+      ],
+      "turns": 5,
+      "passed": 5,
+      "full": true,
+      "infraTurns": 0,
+      "effective": true,
+      "stopReason": "",
+      "error": null,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"workspace\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "Projects"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "cd(folder='workspace')",
+            "mkdir(dir_name='Projects')"
+          ],
+          "modelCallStrings": [
+            "cd(folder='workspace')",
+            "mkdir(dir_name='Projects')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "cd(folder='workspace')",
+            "mkdir(dir_name='Projects')"
+          ],
+          "finalText": "Done — I created the `Projects` directory in the workspace folder.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "calls": [
+            {
+              "name": "mv",
+              "args": {
+                "source": "proposal.docx",
+                "destination": "Projects"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'proposal.docx' moved to 'Projects/proposal.docx'\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Projects"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"current_working_directory\": \"Projects\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "mv",
+              "args": {
+                "source": "proposal.docx",
+                "destination": "final_proposal_2024"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"result\": \"'proposal.docx' moved to 'final_proposal_2024'\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "mv(source='proposal.docx', destination='Projects')",
+            "cd(folder='Projects')",
+            "mv(source='proposal.docx', destination='final_proposal_2024')"
+          ],
+          "modelCallStrings": [
+            "mv(source='proposal.docx', destination='Projects')",
+            "cd(folder='Projects')",
+            "mv(source='proposal.docx', destination='final_proposal_2024')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "mv(source='proposal.docx',destination='Projects')",
+            "cd(folder='Projects')",
+            "mv(source='proposal.docx',destination='final_proposal_2024')"
+          ],
+          "finalText": "Done — `proposal.docx` was moved into `Projects` and renamed to `final_proposal_2024`, so it now lives at `Projects/final_proposal_2024`.\n\nOne note: the rename replaced the full filename, so the file no longer has the `.docx` extension. If you want to keep the extension, say the word and I'll rename it to `final_proposal_2024.docx`.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "calls": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "notes.md"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "touch(file_name='notes.md')"
+          ],
+          "modelCallStrings": [
+            "touch(file_name='notes.md')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "touch(file_name='notes.md')"
+          ],
+          "finalText": "Done — `notes.md` has been created inside the `Projects` directory, so it now lives at `Projects/notes.md`.\n\nWant me to start filling it in with the meeting highlights, or leave it empty for now?",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "calls": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "summary.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "echo",
+              "args": {
+                "content": "Hello",
+                "file_name": "summary.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "null"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "diff",
+              "args": {
+                "file_name1": "notes.md",
+                "file_name2": "summary.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"diff_lines\": \"\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "notes.md"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"file_content\": \"\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            },
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "summary.txt"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"file_content\": \"Hello\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "touch(file_name='summary.txt')",
+            "echo(content='Hello', file_name='summary.txt')",
+            "diff(file_name1='notes.md', file_name2='summary.txt')",
+            "cat(file_name='notes.md')",
+            "cat(file_name='summary.txt')"
+          ],
+          "modelCallStrings": [
+            "touch(file_name='summary.txt')",
+            "echo(content='Hello', file_name='summary.txt')",
+            "diff(file_name1='notes.md', file_name2='summary.txt')",
+            "cat(file_name='notes.md')",
+            "cat(file_name='summary.txt')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "touch(file_name='summary.txt')",
+            "echo(content='Hello',file_name='summary.txt')",
+            "diff(file_name1='notes.md',file_name2='summary.txt')"
+          ],
+          "finalText": "Done — `summary.txt` is created in `Projects` with `Hello` written into it.\n\nComparison with `notes.md`:\n- `notes.md` is empty (0 content).\n- `summary.txt` contains `Hello`.\n- So the disparity is that `summary.txt` has text while `notes.md` has none — there's no overlapping information between the two files.",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        },
+        {
+          "turn": 4,
+          "ok": true,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "c"
+              },
+              "result": {
+                "ok": true,
+                "output": "{\"count\": 5, \"type\": \"characters\"}"
+              },
+              "error": null,
+              "errorType": null,
+              "skipped": false
+            }
+          ],
+          "callStrings": [
+            "wc(file_name='summary.txt', mode='c')"
+          ],
+          "modelCallStrings": [
+            "wc(file_name='summary.txt', mode='c')"
+          ],
+          "skippedCallCount": 0,
+          "truth": [
+            "wc(file_name='summary.txt',mode='c')"
+          ],
+          "finalText": "`summary.txt` 中一共有 **5 个字符**，也就是 `Hello` 这 5 个字母，没有额外换行或空白。",
+          "error": "",
+          "infra": false,
+          "checker": {
+            "valid": true
+          },
+          "models": []
+        }
+      ],
+      "modelsSeen": []
+    }
+  ]
+}

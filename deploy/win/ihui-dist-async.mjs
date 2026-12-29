@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+// 2026-12-20:补齐缺失的后台助手。ihui-deploy.ps1 原本把 @ihui/shared/@ihui/auth/@ihui/ui-react
+// 的 dist 重建交给本文件后台执行(与 next build / tsc 并行),但仓库里一直没有这个文件 ⇒ 每轮都
+// 静默回退到同步重建,实测白占 44s 关键路径(04:52:47→04:53:31)。语义与 deploy 脚本的同步回退逐条对齐:
+//   stamp 命中 ∧ 主仓 dist 在位 ⇒ 直接镜像复用(免重建)
+//   否则 pnpm --filter <pkg> run build ⇒ 成功后在净面 dist 落 stamp
+// 退出码:0 全部完成;1 任一包失败(调用方据此拒绝交换);2 用法/配置错误。
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const STAMP_NAME = '.ihui-dist-stamp';
+const args = process.argv.slice(2);
+const ci = args.indexOf('--config');
+if (ci < 0 || !args[ci + 1]) {
+  console.error('用法: node ihui-dist-async.mjs --config <json>');
+  process.exit(2);
+}
+const cfgPath = args[ci + 1].replace(/^"+|"+$/g, '');
+let cfg;
+try {
+  cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8').replace(/^\uFEFF/, ''));
+} catch (e) {
+  console.error(`配置读取失败(${cfgPath}):${e?.message || e}`);
+  process.exit(2);
+}
+if (!cfg?.root || !cfg?.wt || !cfg?.pnpm || !Array.isArray(cfg?.packages)) {
+  console.error('配置缺字段(root/wt/pnpm/packages 必填)');
+  process.exit(2);
+}
+
+const logFile = cfg.outLog || '';
+function log(msg) {
+  const line = `[${new Date().toISOString()}] [dist-async] ${msg}`;
+  console.log(line);
+  if (logFile) {
+    try { fs.appendFileSync(logFile, line + '\n'); } catch { /* 日志落盘失败不影响构建结论 */ }
+  }
+}
+function readStamp(dir) {
+  try { return fs.readFileSync(path.join(dir, STAMP_NAME), 'utf8').replace(/\r/g, '').trim(); } catch { return ''; }
+}
+function writeStamp(dir, stamp) {
+  if (!stamp || !fs.existsSync(dir)) return;
+  try { fs.writeFileSync(path.join(dir, STAMP_NAME), String(stamp)); } catch (e) { log(`WARN stamp 未落盘(${dir}):${e?.message || e}`); }
+}
+function mirrorDist(from, to) {
+  if (!fs.existsSync(from)) return false;
+  try {
+    fs.rmSync(to, { recursive: true, force: true });
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.cpSync(from, to, { recursive: true });
+    return true;
+  } catch (e) {
+    log(`WARN 镜像复用失败(${from} → ${to}):${e?.message || e}`);
+    return false;
+  }
+}
+
+for (const item of cfg.packages) {
+  const pkg = String(item?.pkg || '');
+  const rel = String(item?.rel || '');
+  const stamp = item?.stamp ? String(item.stamp) : '';
+  if (!pkg || !rel) { log(`配置项非法:${JSON.stringify(item)}`); process.exit(2); }
+  const mainDist = path.join(cfg.root, rel, 'dist');
+  const cleanDist = path.join(cfg.wt, rel, 'dist');
+  if (stamp && fs.existsSync(mainDist) && readStamp(mainDist) === stamp && mirrorDist(mainDist, cleanDist)) {
+    log(`复用主仓 dist:${pkg}(免重建)`);
+    continue;
+  }
+  log(`重建 dist:${pkg}`);
+  const r = spawnSync(`"${cfg.pnpm}" --filter "${pkg}" run build`, {
+    cwd: cfg.wt,
+    shell: true,
+    encoding: 'utf8',
+    windowsHide: true,
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  if (r.error || r.status !== 0) {
+    const tail = `${r.stdout || ''}\n${r.stderr || ''}`.trim().split(/\r?\n/).slice(-8).join(' | ');
+    log(`重建失败:${pkg}(exit=${r.status ?? 'error'} ${r.error?.message || ''}) ${tail}`);
+    process.exit(1);
+  }
+  if (!fs.existsSync(cleanDist)) {
+    log(`重建后 dist 不在位:${pkg}(${cleanDist})`);
+    process.exit(1);
+  }
+  writeStamp(cleanDist, stamp);
+  log(`完成 dist:${pkg}`);
+}
+log(`全部完成(${cfg.packages.length} 个包)`);
+process.exit(0);
