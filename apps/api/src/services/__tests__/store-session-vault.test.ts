@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { STORE_PLATFORMS, storePlatformOf } from '@ihui/shared/constants/store-platforms'
 import {
   buildStoreCookieHeader,
+  classifyApkpureProbeBody,
   classifyStoreProbeResponse,
   normalizeStoreSnapshot,
   probeStoreSnapshot,
@@ -290,6 +291,34 @@ describe('华为令牌服务端刷新', () => {
   it('非华为平台不额外刷新', async () => {
     const r = await renewStoreSnapshotTokens(yyb, { cookies: [{ name: 'a', value: '1' }] }, { nowSec: 1_000 })
     expect(r).toMatchObject({ ok: true, changed: false })
+  })
+})
+
+describe('APKPure 人机墙后就地取到的业务响应判定', () => {
+  it('is_user_login=true 判 alive、false 判 expired', () => {
+    const alive = JSON.stringify({
+      commands: { statusCode: 'SUCCESS' },
+      payload: { userInfoResponse: { is_user_login: true, is_developer: true } },
+    })
+    const expired = JSON.stringify({
+      commands: { statusCode: 'SUCCESS' },
+      payload: { userInfoResponse: { is_user_login: false } },
+    })
+    expect(classifyApkpureProbeBody(200, alive)).toBe('alive')
+    expect(classifyApkpureProbeBody(200, expired)).toBe('expired')
+  })
+
+  it('挑战页、非 JSON、缺用户字段都判 transient，不能误报掉线也不能误报健康', () => {
+    expect(classifyApkpureProbeBody(403, '<title>Just a moment...</title>challenge-platform')).toBe(
+      'transient',
+    )
+    expect(classifyApkpureProbeBody(200, '<html>hello</html>')).toBe('transient')
+    expect(classifyApkpureProbeBody(200, JSON.stringify({ payload: {} }))).toBe('transient')
+    expect(classifyApkpureProbeBody(503, '')).toBe('transient')
+  })
+
+  it('未登录 401/403 且不是挑战页时判 expired', () => {
+    expect(classifyApkpureProbeBody(401, '{"error":"unauthorized"}')).toBe('expired')
   })
 })
 

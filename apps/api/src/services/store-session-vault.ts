@@ -32,6 +32,7 @@ import { db } from '../db/index.js'
 import { decryptField, encryptField } from '../utils/crypto.js'
 import { createStoreAccount } from './relay-store-accounts.js'
 import { mergeSetCookieHeaders, type TaxCookie } from './tax-session-renewal.js'
+import { fetchViaHeadlessChrome } from './store-session-chrome-probe.js'
 
 /** 店铺会话 Cookie：字段与桌面端 `store-sessions.json` 对齐，可原样复用税局 Cookie 合并器。 */
 export interface StoreCookie extends TaxCookie {
@@ -404,6 +405,67 @@ export function classifyStoreProbeResponse(input: {
   return 'transient'
 }
 
+const APKPURE_PROBE_WARMUP_URL = 'https://developer.apkpure.com/'
+const APKPURE_PROBE_API_URL = 'https://developer.apkpure.com/api/v1/user/info?hl=en'
+
+/**
+ * APKPure 开发者后台在 Cloudflare 托管人机校验后面：纯 HTTP 探针只能拿到 403 挑战页，
+ * 真伪登录态由页面内同源 fetch 的 `/api/v1/user/info` 业务体判定（is_user_login）。
+ */
+export function classifyApkpureProbeBody(status: number, body: string): StoreProbeState {
+  if (BOT_CHALLENGE_BODY_MARKERS.some((marker) => body.includes(marker))) return 'transient'
+  if (status === 401 || status === 403) return 'expired'
+  if (status < 200 || status >= 300) return 'transient'
+  try {
+    const parsed = JSON.parse(body) as {
+      payload?: { userInfoResponse?: { is_user_login?: unknown } }
+    }
+    const info = parsed.payload?.userInfoResponse
+    if (!info || typeof info !== 'object') return 'transient'
+    if (info.is_user_login === true) return 'alive'
+    if (info.is_user_login === false) return 'expired'
+    return 'transient'
+  } catch {
+    return 'transient'
+  }
+}
+
+/**
+ * 只有 APKPure 走「服务端无头 Chrome 过墙后页内取登录态」；其它平台与注入了 fetchImpl 的
+ * 单测一律返回 null，走原有纯 HTTP 探针。
+ */
+async function probeStoreViaHeadlessChrome(
+  platform: StorePlatform,
+  snapshot: StoreSessionSnapshot,
+  deps: StoreProbeDeps,
+): Promise<StoreProbeResult | null> {
+  if (platform.providerCode !== 'apkpure' || deps.fetchImpl) return null
+  const cookies = snapshot.cookies ?? []
+  if (cookies.length === 0) return null
+  const fetched = await fetchViaHeadlessChrome({
+    warmupUrl: APKPURE_PROBE_WARMUP_URL,
+    apiUrl: APKPURE_PROBE_API_URL,
+    cookies,
+  })
+  if (!fetched) return null
+  const state = classifyApkpureProbeBody(fetched.status, fetched.body)
+  const message =
+    state === 'alive'
+      ? `HTTP ${fetched.status}`
+      : state === 'expired'
+        ? `会话已失效（HTTP ${fetched.status}）`
+        : `保活接口暂时不可用（HTTP ${fetched.status}）`
+  return {
+    state,
+    status: fetched.status,
+    url: APKPURE_PROBE_API_URL,
+    host: 'developer.apkpure.com',
+    message,
+    cookiesChanged: false,
+    cookies,
+  }
+}
+
 function readSetCookieHeaders(headers: Headers): string[] {
   const withGetSetCookie = headers as Headers & { getSetCookie?: () => string[] }
   if (typeof withGetSetCookie.getSetCookie === 'function') {
@@ -506,6 +568,9 @@ export async function probeStoreSnapshot(
   snapshot: StoreSessionSnapshot,
   deps: StoreProbeDeps = {},
 ): Promise<StoreProbeResult> {
+  // APKPure 前面是 Cloudflare 人机墙：纯 HTTP 必吃 403 挑战页，改由服务端无头 Chrome 过墙后页内现取登录态
+  const viaChrome = await probeStoreViaHeadlessChrome(platform, snapshot, deps)
+  if (viaChrome) return viaChrome
   const target = resolveStoreKeepaliveTarget(platform, snapshot)
   if (!target) {
     return {
