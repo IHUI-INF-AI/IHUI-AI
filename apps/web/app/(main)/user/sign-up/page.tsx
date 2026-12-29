@@ -98,7 +98,7 @@ export default function UserSignUpPage() {
                   </div>
                   <div className="mt-1 flex items-center gap-3 text-label text-muted-foreground">
                     {s.targetType ? (
-                      <span className="rounded-md bg-muted px-2 py-0.5">{s.targetType}</span>
+                      <StatusPill toneClassName="bg-muted font-normal whitespace-normal">{s.targetType}</StatusPill>
                     ) : null}
                     {s.createdAt ? (
                       <span>{formatShortDateWithYear(s.createdAt, locale)}</span>

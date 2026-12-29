@@ -16,7 +16,7 @@ import { MASTER_FOCUS_RING } from './master-form-fields'
 import { masterRoleLabelKey } from './master-role-label-keys'
 import type { RegistryConsoleData } from './registry-console-data'
 import { MasterButton } from '@/components/master/master-button'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, StatusPill } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 
 export function RegistryDefinitionList({
@@ -137,9 +137,9 @@ export function RegistryDefinitionList({
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-subtle">
-                  <span className="rounded-md bg-master-soft-3 px-2 py-0.5">
+                  <StatusPill toneClassName="bg-master-soft-3 font-normal whitespace-normal">
                     {tForm(masterRoleLabelKey(item.role))}
-                  </span>
+                  </StatusPill>
                   <span>{item.scope === 'team' ? t('scopeTeam') : t('scopePersonal')}</span>
                   {item.isBuiltin && <span>{t('builtin')}</span>}
                 </div>

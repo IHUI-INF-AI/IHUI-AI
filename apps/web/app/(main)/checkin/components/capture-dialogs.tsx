@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  StatusPill,
 } from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
 import type {
@@ -366,9 +367,9 @@ export function WorkbuddyCaptureDialog({
                         : ''}
                     </span>
                     {item.encrypted && (
-                      <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-600">
+                      <StatusPill toneClassName="bg-amber-500/10 text-size-badge text-amber-600 whitespace-normal">
                         {t('captureWbEncrypted')}
-                      </span>
+                      </StatusPill>
                     )}
                   </label>
                   {item.encrypted && selected.has(key) && (

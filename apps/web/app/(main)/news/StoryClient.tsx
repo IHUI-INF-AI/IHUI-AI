@@ -10,7 +10,7 @@ import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Check, Clock3, Copy, FileText, Newspaper, Radio, Sparkles } from 'lucide-react'
 import { ArrowUpDown, ArrowUpRight, ExternalLink, Flame } from '@/components/icons/lucide-safe'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import {
   buildNewsStoryBrief,
@@ -177,10 +177,10 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
           <div className="min-w-0 space-y-4">
             <header className="rounded-2xl bg-card p-5 shadow-elevation-sm">
               <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
-                <span className="inline-flex items-center gap-1 rounded-md bg-orange-500/12 px-2 py-0.5 font-semibold text-orange-600 dark:text-orange-400">
+                <StatusPill toneClassName="bg-orange-500/12 font-semibold text-orange-600 dark:text-orange-400 whitespace-normal">
                   <Flame className="h-3.5 w-3.5" aria-hidden />
                   热点事件
-                </span>
+                </StatusPill>
                 {story.status && (
                   <span className="rounded-md bg-muted px-1.5 py-0.5 font-medium text-foreground/75">
                     {story.status === 'active'
@@ -222,9 +222,9 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
                     </span>
                   ))}
                   {story.sourceNames.length > 6 && (
-                    <span className="rounded-md bg-muted px-2 py-0.5 text-caption text-muted-foreground">
+                    <StatusPill toneClassName="bg-muted text-caption text-muted-foreground font-normal whitespace-normal">
                       +{story.sourceNames.length - 6} 家来源
-                    </span>
+                    </StatusPill>
                   )}
                 </div>
               )}

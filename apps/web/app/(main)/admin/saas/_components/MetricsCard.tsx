@@ -12,7 +12,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import { Activity, Cpu, Database as DatabaseIcon, Info, Network } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, StatusPill } from '@ihui/ui-react'
 import { formatBytes } from '@/lib/format'
 
 import { Skeleton } from '@/components/common'
@@ -72,16 +72,16 @@ export function MetricsCard({ slug }: MetricsCardProps) {
           <span className="min-w-0 truncate">{t('cardTitle')}</span>
           {!available ? (
             <Tooltip content={t('degraded')}>
-              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-700 dark:text-amber-400">
+              <StatusPill toneClassName="shrink-0 bg-amber-500/10 text-size-badge text-amber-700 dark:text-amber-400">
                 <Info className="h-3 w-3 shrink-0" />
                 {t('degraded')}
-              </span>
+              </StatusPill>
             </Tooltip>
           ) : (
-            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-emerald-500/10 px-2 py-0.5 text-size-badge font-medium text-emerald-700 dark:text-emerald-400">
+            <StatusPill toneClassName="shrink-0 bg-emerald-500/10 text-size-badge text-emerald-700 dark:text-emerald-400">
               <Activity className="h-3 w-3 shrink-0" />
               {t('live')}
-            </span>
+            </StatusPill>
           )}
         </CardTitle>
       </CardHeader>

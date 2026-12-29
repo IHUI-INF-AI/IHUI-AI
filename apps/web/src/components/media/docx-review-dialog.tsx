@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { CheckCheck, FileDiff, RotateCcw, Upload, X } from 'lucide-react'
-import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input } from '@ihui/ui-react'
+import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input, StatusPill } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
 import {
@@ -188,15 +188,15 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
                 <p className="text-muted-foreground">{t('existingHint')}</p>
               </div>
               {hasRevisions ? (
-                <span
-                  className="rounded-md bg-primary/10 px-2 py-0.5 text-size-badge text-foreground"
+                <StatusPill
+                  toneClassName="bg-primary/10 text-size-badge text-foreground font-normal whitespace-normal"
                   data-testid="docx-review-count"
                 >
                   {t('revisionsCount', {
                     inserts: summary?.insertCount ?? 0,
                     deletes: summary?.deleteCount ?? 0,
                   })}
-                </span>
+                </StatusPill>
               ) : null}
             </div>
 

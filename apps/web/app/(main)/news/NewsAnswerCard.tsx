@@ -9,7 +9,7 @@ import { RefreshCw, Search, Sparkles } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useNewsAsk } from '@ihui/shared/hooks/use-news-ask'
 import { createDateFormatter } from '@/lib/date-format'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 
 function formatSourceDate(iso: string | null): string {
   if (!iso) return ''
@@ -45,9 +45,9 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
           <Sparkles className="h-4 w-4" aria-hidden />
         </span>
         <h2 className="section-title-sm text-foreground">情报直答</h2>
-        <span className="rounded-md bg-muted px-2 py-0.5 text-caption text-muted-foreground">
+        <StatusPill toneClassName="bg-muted text-caption text-muted-foreground font-normal whitespace-normal">
           基于站内资讯自动汇总 · 附原文来源
-        </span>
+        </StatusPill>
         {data && data.searchedCount > 0 && (
           <span className="ml-auto text-caption text-muted-foreground">
             已检索 {data.searchedCount} 条
@@ -84,12 +84,12 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-body-sm font-semibold text-foreground">{data.headline}</h3>
             {data.matchedTopics.map((topic) => (
-              <span
+              <StatusPill
                 key={topic.slug}
-                className="rounded-md bg-muted px-2 py-0.5 text-caption text-muted-foreground"
+                toneClassName="bg-muted text-caption text-muted-foreground font-normal whitespace-normal"
               >
                 #{topic.label}
-              </span>
+              </StatusPill>
             ))}
           </div>
 
@@ -97,23 +97,23 @@ export function NewsAnswerCard({ query, onOpen, onAsk }: Props) {
 
           {data.bullets.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-caption text-muted-foreground">
-              <span className="rounded-md bg-muted px-2 py-0.5">
+              <StatusPill toneClassName="bg-muted font-normal whitespace-normal">
                 覆盖 {data.stats.sourceCount} 个信源
-              </span>
+              </StatusPill>
               {data.stats.topicCount > 0 && (
-                <span className="rounded-md bg-muted px-2 py-0.5">
+                <StatusPill toneClassName="bg-muted font-normal whitespace-normal">
                   {data.stats.topicCount} 个主题
-                </span>
+                </StatusPill>
               )}
               {data.stats.latestAt && (
-                <span className="rounded-md bg-muted px-2 py-0.5">
+                <StatusPill toneClassName="bg-muted font-normal whitespace-normal">
                   最新 {formatSourceDate(data.stats.latestAt)}
-                </span>
+                </StatusPill>
               )}
               {data.stats.avgScore !== null && (
-                <span className="rounded-md bg-muted px-2 py-0.5 tabular-nums">
+                <StatusPill toneClassName="bg-muted tabular-nums font-normal whitespace-normal">
                   平均 AI 评分 {data.stats.avgScore}
-                </span>
+                </StatusPill>
               )}
             </div>
           )}

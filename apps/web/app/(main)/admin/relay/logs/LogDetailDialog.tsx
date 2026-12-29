@@ -20,6 +20,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  StatusPill,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { createNumberFormatter } from '@/lib/format'
@@ -279,9 +280,9 @@ export function LogDetailDialog({
               <div className="flex flex-wrap items-center gap-2 text-label font-medium">
                 metadata
                 {data.metadataState === 'unjudged' && (
-                  <span className="whitespace-nowrap rounded-md bg-red-500/10 px-2 py-0.5 text-size-badge text-red-600 dark:text-red-400">
+                  <StatusPill toneClassName="bg-red-500/10 text-size-badge text-red-600 dark:text-red-400 font-normal">
                     {t('rawUnjudged')}
-                  </span>
+                  </StatusPill>
                 )}
                 <span className="whitespace-nowrap text-size-badge text-muted-foreground">
                   {t('credentialsStripped')}

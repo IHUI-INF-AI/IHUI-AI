@@ -394,6 +394,24 @@ export function masterToolDisplayName(tool?: string | null): string {
   return MASTER_TOOL_ACTION_LABELS[name] ?? '调用工具'
 }
 
+/** tool → shared 词库 `master.chatFeed` 下的相对词条键（与 MASTER_TOOL_ACTION_LABELS 同名一组）。 */
+export const MASTER_TOOL_ACTION_KEYS: Record<string, string> = {
+  agent_ops: 'toolAgentOps',
+  agent_registry: 'toolAgentRegistry',
+  master_memory: 'toolMasterMemory',
+  create_artifact: 'toolCreateArtifact',
+  tool_pack: 'toolToolPack',
+}
+
+/** 多语言工具动作名：key 为完整词条路径 `master.chatFeed.tool*`，三端共用一份。 */
+export function getMasterToolDisplayName(
+  tool: string | null | undefined,
+  translate: (key: string, values?: Record<string, string | number>) => string,
+): string {
+  const key = MASTER_TOOL_ACTION_KEYS[String(tool ?? '').trim()]
+  return translate(`master.chatFeed.${key ?? 'toolCallFallback'}`)
+}
+
 /**
  * tool → shared 词库 `master.chatFeed` 下的相对词条键（2026-12-29 跨端统一）。
  * Web 与 RN/小程序都走这一张表，不再各写一份映射；五语言词条在

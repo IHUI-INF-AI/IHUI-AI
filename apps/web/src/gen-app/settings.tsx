@@ -59,7 +59,7 @@ import {
 } from './client'
 import { cn } from '@/lib/utils'
 import { formatDateTimeWithSeconds } from '@/lib/format'
-import { Button, Loading, TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Button, Loading, TapTarget, Textarea, NativeSelect, Input, StatusPill } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
@@ -510,9 +510,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     <div>
                       <div className="flex items-center gap-2 text-body font-medium text-slate-800">
                         {page.title}
-                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-caption text-slate-500">
+                        <StatusPill toneClassName="bg-slate-100 text-caption text-slate-500 font-normal whitespace-normal">
                           {page.kind}
-                        </span>
+                        </StatusPill>
                       </div>
                       <div className="font-[weight:inherit] mt-1 font-mono text-label text-slate-400">
                         /{page.path}
@@ -780,9 +780,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       <span className="font-[weight:inherit] font-mono text-label text-slate-700">
                         {item.userId}
                       </span>
-                      <span className="ml-2 rounded-md bg-slate-100 px-2 py-0.5 text-caption text-slate-500">
+                      <StatusPill toneClassName="ml-2 bg-slate-100 text-caption text-slate-500 font-normal whitespace-normal">
                         {item.role === 'data_manager' ? '数据协作者' : item.role}
-                      </span>
+                      </StatusPill>
                     </div>
                     {item.role !== 'owner' && (
                       <IconDeleteButton
@@ -1071,9 +1071,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     <div>
                       <span className="font-medium text-slate-800">v{version.version}</span>
                       {version.version === app.publishedVersion && (
-                        <span className="ml-2 rounded-md bg-emerald-50 px-2 py-0.5 text-caption text-emerald-700">
+                        <StatusPill toneClassName="ml-2 bg-emerald-50 text-caption text-emerald-700 font-normal whitespace-normal">
                           当前线上
-                        </span>
+                        </StatusPill>
                       )}
                       <div className="font-[weight:inherit] mt-1 text-label text-slate-400">
                         {formatDateTimeWithSeconds(version.createdAt, { locale: 'zh-CN' })}
@@ -1212,9 +1212,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           <span className="font-[weight:inherit] font-mono text-label text-slate-700">
                             {block.blockId}
                           </span>
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-caption text-slate-500">
+                          <StatusPill toneClassName="bg-slate-100 text-caption text-slate-500 font-normal whitespace-normal">
                             {block.kind === 'html' ? 'HTML' : 'React'}
-                          </span>
+                          </StatusPill>
                           <span
                             className={cn(
                               'rounded-md px-2 py-0.5 text-caption',

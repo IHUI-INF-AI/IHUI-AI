@@ -14,7 +14,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import { Activity, Database as DatabaseIcon, Gauge, Info } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, StatusPill } from '@ihui/ui-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { formatBytes, formatNumber } from '@/lib/format'
 
@@ -69,10 +69,10 @@ export function QuotaCard({ slug }: QuotaCardProps) {
           <span className="min-w-0 truncate">{t('title')}</span>
           {data.placeholder ? (
             <Tooltip content={data.expectedFrom}>
-              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-amber-500/10 px-2 py-0.5 text-size-badge font-medium text-amber-700 dark:text-amber-400">
+              <StatusPill toneClassName="shrink-0 bg-amber-500/10 text-size-badge text-amber-700 dark:text-amber-400">
                 <Info className="h-3 w-3 shrink-0" />
                 {t('placeholder')}
-              </span>
+              </StatusPill>
             </Tooltip>
           ) : null}
         </CardTitle>

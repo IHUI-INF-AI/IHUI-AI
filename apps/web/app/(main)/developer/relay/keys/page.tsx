@@ -351,12 +351,12 @@ export default function RelayKeysPage() {
             <div className="flex flex-wrap items-center gap-1.5 text-label">
               <span className="text-muted-foreground">{t('probeFailReasons')}</span>
               {probeStats.failReasons.map((f) => (
-                <span
+                <StatusPill
                   key={f.name}
-                  className="rounded-md bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-400"
+                  toneClassName="bg-amber-500/10 text-amber-700 dark:text-amber-400 font-normal whitespace-normal"
                 >
                   {f.name} ×{f.count}
-                </span>
+                </StatusPill>
               ))}
             </div>
           )}

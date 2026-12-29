@@ -8213,7 +8213,13 @@
       "stageToolPack": "도구를 실행하는 중",
       "stageCalling": "{name} 호출 중",
       "stageSlow": ", 몇 분 걸릴 수 있습니다",
-      "stageJoin": ", "
+      "stageJoin": ", ",
+      "toolAgentOps": "하위 에이전트에 작업 배분",
+      "toolAgentRegistry": "에이전트 레지스트리 확인",
+      "toolMasterMemory": "기억 검색",
+      "toolCreateArtifact": "파일 생성",
+      "toolToolPack": "도구 사용",
+      "toolCallFallback": "도구 호출"
     },
     "approvals": {
       "expired": "만료됨",

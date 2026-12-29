@@ -8213,7 +8213,13 @@
       "stageToolPack": "ツールを使って実行中",
       "stageCalling": "{name} を呼び出し中",
       "stageSlow": "、数分かかる場合があります",
-      "stageJoin": "、"
+      "stageJoin": "、",
+      "toolAgentOps": "サブエージェントに作業を割り当て",
+      "toolAgentRegistry": "エージェント登録簿を確認",
+      "toolMasterMemory": "記憶を検索",
+      "toolCreateArtifact": "ファイルを作成",
+      "toolToolPack": "ツールを使う",
+      "toolCallFallback": "ツールを呼び出し"
     },
     "approvals": {
       "expired": "期限切れ",

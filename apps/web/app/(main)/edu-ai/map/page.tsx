@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, StatusPill } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { ListPager, PageShell } from '@/components/common'
 import { formatCny } from '@/lib/display-currency'
@@ -353,10 +353,10 @@ export default function EduAiLearnMapPage() {
                     <Layers className="h-10 w-10 text-primary/40" />
                   )}
                   {topic.price && Number(topic.price) > 0 && (
-                    <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 text-size-badge font-medium text-amber-700 shadow-elevation-sm dark:text-amber-300">
+                    <StatusPill toneClassName="absolute right-2 top-2 bg-amber-500/15 text-size-badge text-amber-700 shadow-elevation-sm dark:text-amber-300 whitespace-normal">
                       <Sparkles className="h-3 w-3" />
                       {formatCny(Number(topic.price))}
-                    </span>
+                    </StatusPill>
                   )}
                 </div>
                 <CardHeader className="p-3 pb-2">

@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { X } from 'lucide-react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, NativeSelect, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { PlanVersionSnapshot } from '@/lib/plan-version-history'
 import { diffPlanVersions } from '@/lib/plan-version-history'
@@ -117,18 +117,18 @@ export function PlanVersionDiff({
       ) : (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2 text-label">
-            <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-700">
+            <StatusPill toneClassName="bg-emerald-100 text-emerald-700 font-normal whitespace-normal">
               Added {diff.summary.added}
-            </span>
-            <span className="rounded-md bg-rose-100 px-2 py-0.5 text-rose-700">
+            </StatusPill>
+            <StatusPill toneClassName="bg-rose-100 text-rose-700 font-normal whitespace-normal">
               Removed {diff.summary.removed}
-            </span>
-            <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-700">
+            </StatusPill>
+            <StatusPill toneClassName="bg-amber-100 text-amber-700 font-normal whitespace-normal">
               Modified {diff.summary.modified}
-            </span>
-            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-500">
+            </StatusPill>
+            <StatusPill toneClassName="bg-slate-100 text-slate-500 font-normal whitespace-normal">
               Unchanged {diff.summary.unchanged}
-            </span>
+            </StatusPill>
           </div>
           {(diff.goalChanged || diff.scopeChanged) && (
             <p className="text-label text-muted-foreground">
