@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 48 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 49 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -58,6 +58,7 @@
 | 46 | 成员角色第四刀：「可管理成员」角色（manager）+ 成员管理权限收紧 | 见下方第四十六轮 |
 | 47 | 文档中心文件筛选接入思维笔记（.imind）与画板（.iboard）分类 | 见下方第四十七轮 |
 | 48 | 新类型接入上传校验白名单 / MIME 映射 / 文档能力表 | 见下方第四十八轮 |
+| 49 | RN 办公查看器立项第一步：思维笔记 / 画板模型迁入 @ihui/shared 单一真相源 | 见下方第四十九轮 |
 
 ### 剩余未做（需单独立项，属新模块级工程）
 
@@ -478,6 +479,13 @@
 - `packages/shared/src/utils/file-mime.ts`：上传别名表与 canonical MIME 表补 `imind` / `iboard`（application/json）
 - `packages/shared/src/utils/document-capabilities.ts`：可提取正文/分析扩展名补 `imind` / `iboard`
 - 检查：api `office-file-name` 测试 5/5 通过；shared `file-mime` 测试 3/4（失败项 `psd` 为存量无关）；ESLint 0 error
+
+### 第四十九轮落地（2026-12-29 续）：RN 文件查看器基础设施第一步（模型上移共享层）
+
+- 新建立项：RN 端无文件预览底座，按「RN 文件查看器基础设施」推进
+- `packages/shared/src/utils/mindnote-model.ts`、`board-model.ts`：思维笔记与画板模型迁入共享层作为唯一实现；`apps/web/src/components/media/{mindnote-model,board-model}.ts` 改为薄 re-export（保留原导入路径，不写第二份）
+- 检查：web 对话框测试 5/5 通过（经 re-export 解析两模型）；相关文件 ESLint 0 error
+- 下一步：RN `OfficeFilePreviewScreen`（拉取文件字节 → 判型 → 只读渲染 `.imind`/`.iboard`）+ 路由登记 + 工作区文件列表入口
 
 ## 七、复现方式
 
