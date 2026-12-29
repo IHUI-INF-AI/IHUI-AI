@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { Plus, Save, Trash2, X } from 'lucide-react'
+import { ChevronRight, Plus, Save, Trash2, X } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { Button } from '@ihui/ui-react'
 import {
   addMindNoteChild,
@@ -116,18 +117,30 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
         {items.map(({ node, depth, hasChildren }) => (
-          <div key={node.id} className="flex items-center gap-1" style={{ paddingLeft: depth * 18 }}>
+          <div
+            key={node.id}
+            className="flex items-center gap-1"
+            style={{ paddingLeft: depth * 18 }}
+          >
             {hasChildren ? (
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 className="w-4 text-label text-muted-foreground"
                 aria-label={node.collapsed ? '展开' : '折叠'}
                 onClick={() => apply((current) => toggleMindNoteCollapsed(current, node.id))}
               >
-                {node.collapsed ? '▸' : '▾'}
-              </button>
+                {node.collapsed ? (
+                  <ChevronRight className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+              </Button>
             ) : (
-              <span className="w-4 text-center text-label text-muted-foreground">•</span>
+              <span className="flex w-4 items-center justify-center text-muted-foreground">
+                <span aria-hidden="true" className="inline-block h-1.5 w-1.5 bg-muted-foreground" />
+              </span>
             )}
             <input
               type="text"
@@ -148,20 +161,24 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
             </Button>
             {depth > 0 ? (
               <>
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   className="px-1 text-label text-muted-foreground"
                   onClick={() => apply((current) => indentMindNoteNode(current, node.id))}
                 >
                   缩进
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   className="px-1 text-label text-muted-foreground"
                   onClick={() => apply((current) => outdentMindNoteNode(current, node.id))}
                 >
                   反缩进
-                </button>
+                </Button>
                 <Button
                   variant="ghost"
                   size="icon-sm"

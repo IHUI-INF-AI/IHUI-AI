@@ -128,7 +128,7 @@ export function UserMessageBody({ content, testId, secretMaskLabels }: UserMessa
           type="button"
           data-testid="user-message-image-button"
           onClick={() => openImageSource(im.url, 'user-attachment-image')}
-          className="block max-w-full overflow-hidden rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+          className="block max-w-full overflow-hidden rounded-md focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- 用户附件图是任意来源 URL(点开走 openImageSource 看原图),next/image 需要逐 host 配远程域名白名单,不属本处范围 */}
           <img
