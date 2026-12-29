@@ -6,7 +6,6 @@ import * as React from 'react'
 import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
 import {
-  ICON_BUTTON_SIZE,
   ICON_BUTTON_SIZES,
   SHARED_BUTTON_BASE_CLASS,
   SHARED_BUTTON_SIZE_CLASSES,
@@ -129,7 +128,7 @@ const buttonVariants = cva(
         // 图标随档缩到 14px(58% 填充率),比 32px 档的 50% 略大 —— 小按钮里图标要更醒目。
         // 2026-12-30 高度收编:全站图标按钮只保留四档 28/32/36/40(icon-xs/icon/icon-lg/icon-xl)。
         'icon-xs': `${ICON_BUTTON_SIZES.xs.box} ${ICON_BUTTON_SIZES.xs.svg}`,
-        icon: ICON_BUTTON_SIZE,
+        icon: ICON_BUTTON_SIZES.sm.box,
         'icon-lg': ICON_BUTTON_SIZES.lg.box,
         'icon-xl': `${ICON_BUTTON_SIZES.xl.box} ${ICON_BUTTON_SIZES.xl.svg}`,
       },
