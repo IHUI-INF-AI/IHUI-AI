@@ -324,7 +324,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
 
   return (
     <section
-      className={cn('rounded-xl bg-card p-4', !embedded && 'mb-8')}
+      className={cn('rounded-lg bg-card p-4', !embedded && 'mb-8')}
       data-testid="free-token-radar"
     >
       <header className="flex flex-wrap items-center justify-between gap-3">

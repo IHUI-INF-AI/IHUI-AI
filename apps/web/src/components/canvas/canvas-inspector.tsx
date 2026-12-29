@@ -199,7 +199,7 @@ export function CanvasInspector({
           </div>
         </div>
 
-        <div className="rounded-lg bg-muted-soft/50 px-2.5 py-2 text-size-badge leading-relaxed text-muted-foreground">
+        <div className="rounded-md bg-muted-soft/50 px-2.5 py-2 text-size-badge leading-relaxed text-muted-foreground">
           <div className="mb-1 text-size-caption font-medium text-foreground">{t('ports')}</div>
           <div>
             {t('inputPorts')}{' '}

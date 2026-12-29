@@ -320,7 +320,7 @@ export function CanvasToolbar({
     return (
       <div
         ref={rootRef}
-        className="flex shrink-0 flex-col gap-1 rounded-xl border border-line-container bg-card px-1.5 py-1 shadow-elevation-sm"
+        className="flex shrink-0 flex-col gap-1 rounded-lg border border-line-container bg-card px-1.5 py-1 shadow-elevation-sm"
       >
         <div className="flex items-center gap-1">
           {sidebarToggle}
