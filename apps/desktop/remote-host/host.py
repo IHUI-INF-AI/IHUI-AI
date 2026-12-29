@@ -3075,25 +3075,58 @@ async def run(
     # 若只在事件循环收到 host_ready 时才上报能力，生产设备会永远停在 powerMode=off（UI 显示未开启远程电源）。
     send_initial_caps()
 
+    # 任一分流 lane 写失败/发送超时：不能只让该协程静默退出（其余 lane 照常计数，
+    # 看门狗永远看不到单 lane 死亡，AVCC 会把帧继续派给死 lane 造成帧号永久空洞）。
+    # 置位后立即 abort 主连接，让外层连接环把 3 条 lane 一起重建。
+    lane_failed = asyncio.Event()
+
     async def lane_writer(index: int) -> None:
         """每条 lane 一个独立发送协程：慢连接只积压自己的队列。"""
         ws = conns[index]
         q = send_queues[index]
         lock = send_locks[index]
         while True:
-            payload = await q.get()
+            payload = None
             try:
+                try:
+                    payload = await asyncio.wait_for(q.get(), timeout=12.0)
+                except asyncio.TimeoutError:
+                    # 空闲分流 lane 每 12 秒上行一条文本保活，防止边缘回收静默连接。
+                    if index > 0:
+                        async with lock:
+                            await asyncio.wait_for(ws.send('{"type":"lane_keepalive"}'), timeout=5.0)
+                    continue
                 async with lock:
-                    await ws.send(payload)
+                    await asyncio.wait_for(ws.send(payload), timeout=8.0)
                 sent["frames"] += 1
                 sent["bytes"] += len(payload)
                 sent_by_lane[index] += 1
-            except Exception:  # noqa: BLE001 - 连接坏了交给外层整体重连
+            except Exception as exc:  # noqa: BLE001 - 连接坏了/卡死交给外层整体重连
+                print(f"[host] lane {index} 发送失败或超时，触发整体重连：{exc}", flush=True)
+                while not q.empty():
+                    try:
+                        q.get_nowait()
+                        q.task_done()
+                        send_pending[index] = max(0, send_pending[index] - 1)
+                    except Exception:  # noqa: BLE001
+                        break
+                lane_failed.set()
                 return
             finally:
-                q.task_done()
-                send_pending[index] = max(0, send_pending[index] - 1)
+                if payload is not None:
+                    q.task_done()
+                    send_pending[index] = max(0, send_pending[index] - 1)
 
+    async def lane_failure_watch() -> None:
+        await lane_failed.wait()
+        print("[host] 检测到 lane 失效或发送卡死，主动断开全部连接以重建", flush=True)
+        for ws in conns:
+            try:
+                ws.transport.abort()
+            except Exception:  # noqa: BLE001
+                pass
+
+    lane_watch_task = asyncio.create_task(lane_failure_watch())
     writers = [asyncio.create_task(lane_writer(i)) for i in range(len(conns))]
 
     async def stats_loop() -> None:
