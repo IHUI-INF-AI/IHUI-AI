@@ -38,7 +38,6 @@ export function SidebarQuickActions({
 }) {
   const t = useTranslations('nav')
   const tchat = useTranslations('aiChat')
-  const tdesktop = useTranslations('chat')
   const { isDesktop } = useDesktop()
   const [wakeShortcut, setWakeShortcut] = React.useState('Ctrl+Alt+H')
   React.useEffect(() => {
@@ -91,13 +90,13 @@ export function SidebarQuickActions({
       {isDesktop && (
         <div className={cn('mb-1', collapsed && 'flex justify-center')}>
           {collapsed ? (
-            <Tooltip content={`${tdesktop('desktopSkydiveWake')} · ${wakeShortcut}`} side="right">
+            <Tooltip content={`${t('desktopSkydiveWake')} · ${wakeShortcut}`} side="right">
               <Button
                 variant="bare"
                 size="icon-lg"
                 type="button"
                 onClick={() => void wakeDesktopVoice()}
-                aria-label={tdesktop('desktopSkydiveWake')}
+                aria-label={t('desktopSkydiveWake')}
                 data-testid="quick-desktop-voice-wake"
                 className={SIDEBAR_QUICK_ICON_CLASS}
               >
@@ -113,7 +112,7 @@ export function SidebarQuickActions({
             >
               <AudioLines className="h-5 w-5 shrink-0" />
               <span className="min-w-0 whitespace-nowrap text-left">
-                {tdesktop('desktopSkydiveWake')}
+                {t('desktopSkydiveWake')}
               </span>
               <kbd
                 data-sidebar-expanded-only
