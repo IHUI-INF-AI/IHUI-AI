@@ -470,11 +470,15 @@ namespace IHUIWallpaper
             "try{localStorage.setItem('ihui-auth',JSON.stringify({\"state\":{\"isAuthenticated\":true,\"user\":{\"id\":\"30763d9f-a4c4-4f0c-84c3-16d6b8a67c35\",\"username\":\"admin\",\"nickname\":\"系统管理员\",\"phone\":\"18643389808\",\"avatar\":\"https://www.aizhs.top/uploads/e27376d8-33eb-4f9c-8a45-7c2059d4f88f.jpeg\",\"roleId\":1,\"status\":1}},\"version\":0}));}catch(e){}";
 
         // 壁纸模式标记与布局偏好（仅 admin 大屏）：新文档创建即给 html 写 data-wallpaper='1'（壳层适配样式
-        // 统一住在 web 端 globals.css，宿主不再注入任何布局 CSS）；再加首屏防闪 class；同时把左侧导航设为折叠态。
+        // 统一住在 web 端 globals.css，宿主不再注入任何布局 CSS；样式规则只在两个大屏容器实际渲染时生效，
+        // 所以这里无需判断路径，避开 document-created 阶段 location 尚为中间地址/重定向源的时序问题）；
+        // 再加首屏防闪 class；同时把左侧导航设为折叠态。
         private const string WallpaperLayoutScript =
-            "try{if(location.pathname==='/admin/monitor/panels'&&/[?&]wallpaper=1(&|$)/.test(location.search)){" +
-            "document.documentElement.setAttribute('data-wallpaper','1');" +
-            "document.documentElement.classList.add('ihui-wallpaper-boot');}}catch(e){}" +
+            "(function(){function mark(){if(!document.documentElement)return false;" +
+            "try{document.documentElement.setAttribute('data-wallpaper','1');" +
+            "document.documentElement.classList.add('ihui-wallpaper-boot');}catch(e){}return true;}" +
+            "if(!mark()&&typeof MutationObserver!=='undefined'){var o=new MutationObserver(function(){" +
+            "if(mark())o.disconnect();});o.observe(document,{childList:true,subtree:true});}})();" +
             "try{localStorage.setItem('sidebar-collapsed','true');}catch(e){}";
 
         // 记住上次选的大屏视图（数据大屏 wallboard / 模型成本利润大屏 pnl）：页面脚本执行前，
