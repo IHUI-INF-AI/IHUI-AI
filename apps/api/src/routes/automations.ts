@@ -211,9 +211,8 @@ export const repairAdminRoutes: FastifyPluginAsync<RepairAdminRoutesOptions> = a
 
   // GET /repair/tasks/:key — 单任务详情(含迁移审计流水)
   server.get('/repair/tasks/:key', async (request, reply) => {
-    const service = await resolveService()
-    if (!service)
-      return reply.status(503).send(error(503, '无人值守修复闭环未启用或装配失败(fail-closed)'))
+    // 输入校验先于后端可用性:任务键形态不合法一律 400,与修复闭环是否启停无关
+    // (否则形如 "list" 的占位参数会先撞 503,把「参数错」误报成「服务不可用」)。
     const parsed = repairKeyParamSchema.safeParse(request.params)
     if (!parsed.success)
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
@@ -221,6 +220,9 @@ export const repairAdminRoutes: FastifyPluginAsync<RepairAdminRoutesOptions> = a
     // 未知前缀 / 序号非数字 分开说,调用方才知道是换前缀还是改序号。
     const keyIssue = describeScanItemKeyIssue(parsed.data.key)
     if (keyIssue !== null) return reply.status(400).send(error(400, keyIssue))
+    const service = await resolveService()
+    if (!service)
+      return reply.status(503).send(error(503, '无人值守修复闭环未启用或装配失败(fail-closed)'))
     const task = service.getTask(parsed.data.key)
     if (!task) return reply.status(404).send(error(404, '修复任务不存在'))
     return reply.send(success(task))

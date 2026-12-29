@@ -90,6 +90,9 @@ describe('repairAdminRoutes', () => {
     }
     const c = await app.inject({ method: 'POST', url: '/repair/cycle' })
     expect(c.statusCode).toBe(503)
+    // 输入校验先于服务可用性:非法任务键(如占位 "list")是 400 而非 503
+    const badKey = await app.inject({ method: 'GET', url: '/repair/tasks/list' })
+    expect(badKey.statusCode).toBe(400)
     await app.close()
   })
 
