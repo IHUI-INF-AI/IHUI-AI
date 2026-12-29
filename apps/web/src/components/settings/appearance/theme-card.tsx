@@ -13,7 +13,7 @@
  * 细调仍走下方「自定义主题」。
  */
 
-import { Button, useTheme } from 'next-themes'
+import { useTheme } from 'next-themes'
 import { useTranslations } from 'next-intl'
 import { Monitor, Palette } from 'lucide-react'
 
@@ -22,7 +22,7 @@ import { useMounted } from '@/hooks/use-mounted'
 import { applySkinChoice, resolveSkinChoice } from '@/lib/theme-skins'
 
 import { OptionGrid } from './controls'
-import { SettingsSectionCard } from '@ihui/ui-react'
+import { Button, SettingsSectionCard } from '@ihui/ui-react'
 
 /** 选中/未选中按钮的同一套外观(与设置页其他单选组一致) */
 const BTN = {
