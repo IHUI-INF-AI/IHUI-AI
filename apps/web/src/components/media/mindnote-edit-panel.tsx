@@ -12,6 +12,7 @@ import {
   addMindNoteChild,
   flattenMindNoteOutline,
   indentMindNoteNode,
+  mindNoteToMarkdown,
   outdentMindNoteNode,
   parseMindNote,
   removeMindNoteNode,
@@ -76,6 +77,18 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
     onSaved?.(blob, name)
   }
 
+  const exportMarkdown = (): void => {
+    if (!doc) return
+    const markdown = mindNoteToMarkdown(doc)
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${(doc.title || name || '思维笔记').replace(/\.imind$/i, '')}.md`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   if (error) {
     return (
       <div data-testid="mindnote-edit-error" className="p-6 text-body text-muted-foreground">
@@ -100,11 +113,17 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{doc.title || name}</span>
         {dirty ? (
-          <StatusPill className="bg-secondary text-muted-foreground">
-            未保存
-          </StatusPill>
+          <StatusPill className="bg-secondary text-muted-foreground">未保存</StatusPill>
         ) : null}
         <div className="ml-auto flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            data-testid="mindnote-export-md"
+            onClick={exportMarkdown}
+          >
+            导出 Markdown
+          </Button>
           <Button variant="ghost" size="sm" onClick={onClose}>
             <X className="mr-1 h-3.5 w-3.5" />
             取消

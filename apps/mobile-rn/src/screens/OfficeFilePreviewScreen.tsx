@@ -17,6 +17,7 @@ import {
   addMindNoteChild,
   flattenMindNoteOutline,
   indentMindNoteNode,
+  mindNoteToMarkdown,
   outdentMindNoteNode,
   parseMindNote,
   removeMindNoteNode,
@@ -221,6 +222,18 @@ export function OfficeFilePreviewScreen() {
     if (mindnote) void saveSerialized(serializeMindNote(mindnote), '.imind')
   }, [mindnote, saveSerialized])
 
+  const exportMindnoteMarkdown = useCallback(async () => {
+    if (!mindnote) return
+    try {
+      const markdown = mindNoteToMarkdown(mindnote)
+      const fileName = `${(mindnote.title || '思维笔记').replace(/[\\/:*?"<>|]/g, '_')}.md`
+      const outcome = await share({ title: fileName, text: markdown }, { channel: 'system' })
+      if (outcome === 'failed') setSaveError('导出失败')
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : '导出失败')
+    }
+  }, [mindnote, share])
+
   const saveBoard = useCallback(() => {
     if (board) void saveSerialized(serializeBoard(board), '.iboard')
   }, [board, saveSerialized])
@@ -409,6 +422,9 @@ export function OfficeFilePreviewScreen() {
             <Text className="flex-1 text-xs text-muted-foreground">
               {saveError || saveHint || (dirty ? '有未保存修改' : '思维笔记')}
             </Text>
+            <Button variant="bare" size="auto" onPress={() => void exportMindnoteMarkdown()}>
+              <Text className="text-sm text-primary">导出 MD</Text>
+            </Button>
             <Button
               variant="bare"
               size="auto"

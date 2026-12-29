@@ -1,11 +1,10 @@
-
-
 import { describe, expect, it } from 'vitest'
 import {
   addMindNoteChild,
   createMindNoteDoc,
   flattenMindNoteOutline,
   indentMindNoteNode,
+  mindNoteToMarkdown,
   outdentMindNoteNode,
   parseMindNote,
   removeMindNoteNode,
@@ -46,5 +45,16 @@ describe('思维笔记模型', () => {
     const removed = removeMindNoteNode(round, a.id)
     expect(removed.root.children.map((n) => n.id)).toEqual([b.id])
     expect(removeMindNoteNode(removed, removed.root.id)).toBe(removed)
+  })
+
+  it('mindNoteToMarkdown 导出标题与层级无序列表，折叠不影响导出', () => {
+    let doc = createMindNoteDoc('周会纪要')
+    const rootId = doc.root.id
+    doc = addMindNoteChild(doc, rootId, '议题一')
+    const a = doc.root.children[0]!
+    doc = addMindNoteChild(doc, a.id, '子项')
+    doc = addMindNoteChild(doc, rootId, '议题二')
+    doc = toggleMindNoteCollapsed(doc, a.id)
+    expect(mindNoteToMarkdown(doc)).toBe('# 周会纪要\n- 议题一\n  - 子项\n- 议题二\n')
   })
 })

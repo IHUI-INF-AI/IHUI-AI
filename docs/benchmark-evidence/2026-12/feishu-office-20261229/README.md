@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 91 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 92 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -125,6 +125,7 @@
 | 15 | 多维表格「视图分享」 | `Bitable_view_share`（3 键）、`Bitable_Share_ShareView`（2 键） | **第八十九轮已补**：`buildShareViewTable` 按视图筛选/排序取最多 200 条记录（隐藏字段不展示），分享落地页 `?view=<viewId>` 直出视图记录表（`main.wide` + `table.vt`）；网格工具栏新增「复制视图链接」按钮（`bitable-copy-view-link`，受禁止分享权限约束） | 已做 |
 | 16 | 多维表格「仪表盘分享」 | `Bitable_dashboard_share`（3 键） | **第九十轮已补**：`buildShareDashboard` 复用 `buildBitableDashboard` 输出指标卡/条形/饼图/文本块摘要；分享落地页 `?view=<仪表盘视图 ID>` 渲染仪表盘卡片（`.dash`/`.dash-card`，含分组切片与文本块）；「复制视图链接」按钮在仪表盘视图同样可用 | 已做 |
 | 17 | 知识库「数据概览」 | `LarkCCM_Wiki_DataOverview`（4 键） | **第九十一轮已补**：`summarizeWikiSpace` 统计页面总数/根页面数/最大层级（成环保护）/正文总字数；`GET /api/wiki/spaces/:spaceId/overview`；`getWikiSpaceOverview` 共用客户端；Web 知识库侧栏与 RN 知识库屏同批新增「数据概览」开关与统计块 | 已做 |
+| 18 | 思维笔记「导出 Markdown」 | 思维笔记导出能力（飞书大纲笔记支持导出为文档/Markdown 等文本格式） | **第九十二轮已补**：`mindNoteToMarkdown` 纯函数（根节点一级标题 + 层级无序列表，折叠不影响导出，落在共享模型单一真相源）；Web 编辑面板「导出 Markdown」按钮（`mindnote-export-md`）直接下载 `.md`；RN 预览屏「导出 MD」经系统分享导出文本 | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -747,6 +748,14 @@
 - Web `apps/web/app/(main)/wiki/page.tsx` 与 RN `apps/mobile-rn/src/screens/WikiScreen.tsx` 同批新增「数据概览」开关与统计块（Web `data-testid="wiki-toggle-overview"` / `wiki-overview`），切换知识库自动收起
 - 测试：`wiki-service.test.ts` 新增第 7 例（含孤儿/成环/空集），7/7 通过
 - 检查：改动文件 ESLint 0 error、Prettier 通过
+
+### 第九十二轮落地（2026-12-29 追加）：思维笔记「导出 Markdown」
+
+- `packages/shared/src/utils/mindnote-model.ts`：新增 `mindNoteToMarkdown(doc)` 纯函数——根节点作 `#` 一级标题，其后每层输出两格缩进的 `- ` 无序列表，折叠状态不影响导出（导出完整子树）
+- Web `apps/web/src/components/media/mindnote-edit-panel.tsx`：头部新增「导出 Markdown」按钮（`data-testid="mindnote-export-md"`），用 Blob + 临时链接触发下载 `<标题>.md`
+- RN `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：思维笔记头部新增「导出 MD」按钮，经统一 `share({ title, text })` 系统分享导出 Markdown 文本
+- 测试：`mindnote-model.test.ts` 新增第 2 例（标题 + 两层列表 + 折叠不截断），2/2 通过
+- 检查：shared/Web 改动文件 ESLint 0 error、Prettier 通过；RN 文件仅有 HEAD 存量 jsx-key 报错
 
 ## 七、复现方式
 

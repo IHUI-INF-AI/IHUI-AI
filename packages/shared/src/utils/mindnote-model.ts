@@ -47,7 +47,11 @@ export function createMindNoteDoc(title = '未命名思维笔记'): MindNoteDoc 
   }
 }
 
-function sanitizeNode(raw: unknown, depth: number, counter: { count: number }): MindNoteNode | null {
+function sanitizeNode(
+  raw: unknown,
+  depth: number,
+  counter: { count: number },
+): MindNoteNode | null {
   if (!raw || typeof raw !== 'object' || counter.count >= MINDNOTE_MAX_NODES) return null
   if (depth > MINDNOTE_MAX_DEPTH) return null
   const src = raw as Record<string, unknown>
@@ -277,4 +281,19 @@ export function flattenMindNoteOutline(doc: MindNoteDoc): MindNoteOutlineItem[] 
   }
   visit(doc.root, 0)
   return items
+}
+
+/**
+ * 导出为 Markdown 大纲：根节点作一级标题，其后每个节点一行无序列表（按层级缩进两格）。
+ * 折叠状态不影响导出，导出始终包含完整子树。
+ */
+export function mindNoteToMarkdown(doc: MindNoteDoc): string {
+  const title = doc.root.text.trim() || doc.title.trim() || '未命名思维笔记'
+  const lines: string[] = [`# ${title}`]
+  const walk = (node: MindNoteNode, depth: number): void => {
+    if (depth > 0) lines.push(`${'  '.repeat(depth - 1)}- ${node.text.trim()}`)
+    for (const child of node.children) walk(child, depth + 1)
+  }
+  walk(doc.root, 0)
+  return `${lines.join('\n')}\n`
 }
