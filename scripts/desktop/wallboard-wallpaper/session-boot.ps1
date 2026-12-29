@@ -24,6 +24,26 @@ function BLog([string]$m) {
         Out-File -LiteralPath $BootLog -Append -Encoding UTF8
 }
 
+# 清理残留的本壁纸 WebView2 进程并等它们真正退出（释放 wv2\EBWebView 用户数据目录锁）：
+# 宿主退出后子进程可能还要几秒到几十秒才彻底退出，不等就拉起新宿主会 0x800700AA「请求的资源在使用中」反复重试。
+function Clear-StaleWebView2([int]$WaitSeconds = 12) {
+    $maxCount = 0
+    $deadline = (Get-Date).AddSeconds($WaitSeconds)
+    while ($true) {
+        try {
+            $stale = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue |
+                Where-Object { $_.CommandLine -and $_.CommandLine -match 'IHUIWallpaper\\wv2\\EBWebView' } |
+                Where-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue })
+            if ($stale.Count -eq 0) { break }
+            if ($stale.Count -gt $maxCount) { $maxCount = $stale.Count }
+            foreach ($sp in $stale) { try { Stop-Process -Id $sp.ProcessId -Force -ErrorAction SilentlyContinue } catch { } }
+        } catch { break }
+        if ((Get-Date) -ge $deadline) { break }
+        Start-Sleep -Milliseconds 500
+    }
+    return $maxCount
+}
+
 # 内嵌默认令牌：admin / 李总（10 年有效，2036 年到期）
 $DefaultToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzMDc2M2Q5Zi1hNGM0LTRmMGMtODRjMy0xNmQ2YjhhNjdjMzUiLCJ1c2VySWQiOiIzMDc2M2Q5Zi1hNGM0LTRmMGMtODRjMy0xNmQ2YjhhNjdjMzUiLCJwaG9uZSI6IjE4NjQzMzg5ODA4IiwiZmFtaWx5SWQiOiI0YzZiZTcwMi03YWZlLTRiNjMtYmM2OS05Y2U2MjE5OWFmOTgiLCJyb2xlSWQiOjEsImlzcyI6ImlodWktYWkiLCJhdWQiOiJpaHVpLWFpLXVzZXJzIiwiaWF0IjoxNzk4NTIzNjc2LCJleHAiOjIxMTM4ODM2NzZ9.rkadCLtypsp7k9xTZNt4F7zx3QSnklITsBNT7O3V4B8'
 
@@ -142,28 +162,23 @@ try {
         }
     }
     if (-not $running) {
-        # 清掉上次宿主退出后可能残留的本壁纸 WebView2 进程：它们若还占着用户数据目录(wv2\EBWebView)，
+        # 清掉上次宿主退出后可能残留的本壁纸 WebView2 进程并等目录锁释放：它们若还占着用户数据目录(wv2\EBWebView)，
         # 新宿主初始化会报 0x800700AA「请求的资源在使用中」并反复重试几十秒。
         try {
-            $stale = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue |
-                Where-Object { $_.CommandLine -and $_.CommandLine -match 'IHUIWallpaper\\wv2\\EBWebView' })
-            if ($stale.Count -gt 0) {
-                $stale | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } catch { } }
-                BLog ('cleaned stale webview2 procs=' + $stale.Count)
-                Start-Sleep -Milliseconds 500
-            }
+            $cleaned = Clear-StaleWebView2 12
+            if ($cleaned -gt 0) { BLog ('cleaned stale webview2 procs=' + $cleaned) }
         } catch { }
         $hostLog = Join-Path $LogDir 'host.log'
         $logMark = 0
         if (Test-Path -LiteralPath $hostLog) { try { $logMark = (Get-Item -LiteralPath $hostLog).Length } catch { } }
         Start-Process -FilePath $Exe -WorkingDirectory $Dir | Out-Null
         BLog 'wallpaper started'
-        # 健康检查：最多等 30 秒，每秒检查本次启动后追加的 host.log——见到 cookie injected / nav done
-        # 立即算健康并结束。计划任务(提权上下文)里 WebView2 冷启动实测要 13 秒上下，旧版固定 10 秒会把
+        # 健康检查：最多等 45 秒，每秒检查本次启动后追加的 host.log——见到 cookie injected / nav done
+        # 立即算健康并结束。计划任务(提权上下文)里 WebView2 冷启动实测要 13~17 秒，旧版固定 10 秒会把
         # 还在初始化的宿主误杀并多跑一轮重试；到点仍未见才杀掉重试一次。
         # 只认本次启动之后新追加的日志：旧实现 Tail 8 会把上一次会话的 cookie injected/nav done 误判成本次健康。
         $healthy = $false
-        for ($sec = 0; $sec -lt 30; $sec++) {
+        for ($sec = 0; $sec -lt 45; $sec++) {
             Start-Sleep -Seconds 1
             if (-not (Test-Path -LiteralPath $hostLog)) { continue }
             try {
@@ -185,9 +200,8 @@ try {
             Get-Process WallWebViewer -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Kill() } catch { } }
             Start-Sleep -Seconds 3
             try {
-                Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue |
-                    Where-Object { $_.CommandLine -and $_.CommandLine -match 'IHUIWallpaper\\wv2\\EBWebView' } |
-                    ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } catch { } }
+                $cleaned = Clear-StaleWebView2 12
+                if ($cleaned -gt 0) { BLog ('cleaned stale webview2 procs=' + $cleaned) }
             } catch { }
             Start-Process -FilePath $Exe -WorkingDirectory $Dir | Out-Null
             BLog 'wallpaper restarted'
