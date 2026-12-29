@@ -39,6 +39,8 @@ class DouyinWebAdapter(BasePlatformAdapter):
     supported_formats = ["video"]
     requires_credentials: list[str] = []
     needs_browser = True
+    # verify 走 verify_cookie_session(已回写轮换 cookie)，session_keeper 不再重复开浏览器刷新。
+    verify_refreshes_cookies = True
 
     upload_url = "https://creator.douyin.com/creator-micro/content/upload"
     manage_url = "https://creator.douyin.com/creator-micro/content/manage"

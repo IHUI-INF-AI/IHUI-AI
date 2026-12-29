@@ -76,6 +76,8 @@ class WebArticleAdapter(PlaywrightBaseAdapter):
     """用网页后台发布文章;verify 走 verify_cookie_session,不认 API token。"""
 
     needs_browser = True
+    # verify 走 verify_cookie_session(已回写轮换 cookie)，session_keeper 不再重复开浏览器刷新。
+    verify_refreshes_cookies = True
     requires_credentials: list[str] = []
     max_tags = 0
     verify_url_only = True

@@ -191,11 +191,11 @@ describe('提现回调 rawBody 与失败重投(F-16/F-17)', () => {
       failedBy: null,
     })
     expect(flowUpdate?.values.failedAt).toBeInstanceOf(Date)
-    const margin = updates.find((u) => u.table === 'user_margins')
+    const margin = updates.find((u) => u.table === 'zhihui_value_accounts')
     expect(margin).toBeDefined()
     const dialect = new PgDialect()
-    const token = dialect.sqlToQuery(margin!.values.tokenQuantity as never)
-    const frozen = dialect.sqlToQuery(margin!.values.frozenQuantity as never)
+    const token = dialect.sqlToQuery(margin!.values.balanceCents as never)
+    const frozen = dialect.sqlToQuery(margin!.values.frozenCents as never)
     // 申请扣 1000、冻结 980；失败必须退 1000，而不是只退净额 980
     expect(token.params).toContain(1000)
     expect(frozen.params).toContain(980)
