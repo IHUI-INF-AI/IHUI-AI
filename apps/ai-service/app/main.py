@@ -377,14 +377,6 @@ async def lifespan(app: FastAPI) -> Any:
             _provider_health_warm_task = asyncio.create_task(warm_provider_health_cache())
         except Exception as e:  # noqa: BLE001 - 预热失败不得阻断启动
             logger.warning("[llm] provider 健康预检预热启动失败(忽略): %s", e)
-        # 2026-12-30:LangGraph 默认图后台预热(首次 build_agent_graph 冷导入实测 12.6s,
-        # 旧实现直接卡在首个 /state 请求上并把事件循环一起阻塞;这里放线程池启动后预热)。
-        try:
-            from app.routers.langgraph import warm_default_graph
-
-            _langgraph_graph_warm_task = asyncio.create_task(asyncio.to_thread(warm_default_graph))
-        except Exception as e:  # noqa: BLE001 - 预热失败不得阻断启动
-            logger.warning("[langgraph] 默认图预热启动失败(忽略): %s", e)
 
     try:
         result = await check_schema()
@@ -858,6 +850,12 @@ async def lifespan(app: FastAPI) -> Any:
     from app.services.ab_test_scheduler import ab_test_scheduler
     await ab_test_scheduler.start()
 
+    # 总管 100 条评测定期自动回归（2026-12-30 立）
+    # 由 MASTER_EVAL_CRON_ENABLED 环境变量控制开关(默认 false,避免默认消耗模型额度与令牌)
+    # 失败不阻塞主服务(子进程异常/超时只记状态,下个周期自动恢复)
+    from app.services.master_eval_scheduler import master_eval_scheduler
+    await master_eval_scheduler.start()
+
     # P1 修复:federated_learner 改为按需懒加载(首次 list_federated_lessons/
     # build_system_prompt_snippet 时触发 _ensure_loaded()),不再启动时全量 hydrate
     # 所有 federated_lessons(原 load_all_lessons() 导致启动慢 + 内存峰值高)
@@ -1215,6 +1213,11 @@ async def lifespan(app: FastAPI) -> Any:
 
         await ab_test_scheduler.stop()
 
+    async def _s_master_eval() -> None:
+        from app.services.master_eval_scheduler import master_eval_scheduler
+
+        await master_eval_scheduler.stop()
+
     async def _s_media_maintenance() -> None:
         from app.services.media_maintenance import media_maintenance
 
@@ -1362,6 +1365,7 @@ async def lifespan(app: FastAPI) -> Any:
         ("meta_learner_scheduler", _s_meta_learner),
         # L5 关闭 A/B 测试调度器(等待进行中的显著性检验任务完成)
         ("ab_test_scheduler", _s_ab_test),
+        ("master_eval_scheduler", _s_master_eval),
         ("publish_scheduler", lambda: publish_scheduler.stop()),
         ("self_media_scheduler", lambda: self_media_scheduler.stop()),
         ("media_maintenance", _s_media_maintenance),
