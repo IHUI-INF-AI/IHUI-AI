@@ -84,6 +84,21 @@
 - **测试**：新增 `apps/web/src/app-tests/remote-p2p-direct-latency-wiring.test.ts`（2 项）与既有 `remote-connection-wiring.test.ts`（5 项）全部通过；4 个改动 Web 文件 ESLint 0 error；Web typecheck 仅剩仓库既有无关存量错误，本次改动文件无错误；`host.py` 语法与运行验证通过，被控端已重启加载最新 DXGI + P2P + RTT 探针版本，当前协助码 `BXBWJ5MW`，新二维码已生成并解码校验一致。
 - **实测结果**：被控端日志已确认 `抓屏后端：DXGI 3440x1440`、`编码器 h264_nvenc 960x402@30 1.2Mbps`，P2P 协商在 2 秒 ICE 等待后 `complete` 并 `connected`；端到端探针最新读数 `p2p rtt ms=1.35`、`p2p units/s=30.0`、视频帧延迟平均 2.2ms。最终手机手感由李总重新扫码后反馈验收；生产 Web 页面部署前需先推广本次 Web 延迟显示修复。
 
+## 个人安卓手机远控 60 帧 + 单一准确虚拟光标修复（2026-12-29 补充）
+
+- **30 帧根因**：Web 端四档画质预设（`QUALITY_PRESETS`）原本全是 30fps，被控端 `--fps` 默认 30，且旧推流管线收到参数变化时会忽略 `fps`，导致单改前端也切不到 60。修复：四档统一 `fps: 60`；`host.py` CLI 默认 60；`Fmp4Pipeline` 分片周期按 60fps 排程；前端 `sendStart(force, true)` 在配对成功、主机重新上线、切换画质/显示器时携带 `rebuild: true`，被控端只在 `rebuild` 时停旧管线重建，并允许原地切换 `clientCursor`。
+- **两个鼠标 / 点偏根因**：被控端每帧把系统光标画进视频，同时前端触控又叠了一个本地大光标；旧虚拟鼠标模式发相对位移 `mouse_rel`，且指针起点固定 0.5/0.5 不与真实光标同步；双屏环境下 `move_pointer`/`mouse_rel` 按 6000×1440 虚拟桌面并集换算，主屏中心会被算到 x=3000（正确应为 1720）。
+  - 坐标修复：新增 `monitor_bounds(index)`/`monitor_point(nx, ny, monitor)`，`move_pointer`、`mouse_rel`、`apply_input` 全部按当前显示器坐标换算；`CursorOverlay.draw`/`draw_cursor` 支持显示器原点偏移。
+  - 单光标修复：`CapturePipeline` 新增 `client_cursor` 参数，触屏设备（`isCoarsePointerDevice()` 统一判据）连入时被控端不在视频里画系统光标；GDI 主路径、mss 回退路径与 `Fmp4Pipeline` 三条抓屏路径均加 `if not self.client_cursor` 守卫，并新增三条路径单测锁住。
+  - 输入修复：触控长按、轻点、虚拟鼠标/触控板移动均先以本地大光标位置发绝对 `mouse_move`，再发按下/抬起，不再发 `mouse_rel`；轻点抬手前先 `placeCursor` + 绝对移动再点击，保证大光标、被控端光标和点击落点同一坐标。
+- **验证证据**：
+  - `test_remote_input.py` 5/5 通过（主屏中心 (1720,720)、副屏中心 (4720,720)、`apply_input monitor=1` 落到 (4720,720)、P2P 默认开启、三条抓屏路径 `client_cursor` 守卫）。
+  - `remote-60fps-cursor-wiring.test.ts` 4/4 通过；P2P 端到端探针实测 `60.0 units/s`、RTT `1.32ms`、帧延迟均值 `1.8ms`。
+  - 带 DPI 感知的输入探针：P2P 发 `mouse_move x=0.25,y=0.5`，1.2 秒后物理光标实测 `[860,720]` 与预期完全一致。
+  - 生产部署：2026-12-29 14:31:34 完成，`HEAD=58dbfa0ed3`，Web 活跃 green `:8852`、API 活跃 green `:8843`；新分片 `/next/static/chunks/00e53d0z6huv9.js` 含 `clientCursor=1`、`rebuild=1`、`fps:60`，公网 `https://fast.aizhs.top:8443` 返回 200。
+  - 回退抓屏守卫补丁与单测已提交并同步双远端：本地 `origin/main == gitee/main == a2aa0c3ccee8d4c58d5c175f068df17c8ff0f55f`。
+  - 本机被控端进程 PID 38740 已加载本轮 60fps/`clientCursor`/显示器坐标版本；个人安卓手机需退出并重新进入远控页（必要时杀掉 App 重开）加载新 Web 分片后由李总肉眼验收单光标与 60 帧。
+
 ## 未完成的外部依赖项（未伪造通过）
 
 1. **O51 国内安卓厂商推送凭据与真机到达**：本机、生产环境与 APK 内均没有华为/个推等服务端凭据（仅有 FCM 配置），无法完成真实厂商通道到达验收；需补充服务端凭据或确认只需 FCM。
