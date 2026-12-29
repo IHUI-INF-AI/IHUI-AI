@@ -40,13 +40,16 @@ const BOARD_COLORS = ['#fde68a', '#bfdbfe', '#bbf7d0', '#fecaca', '#ddd6fe']
 import {
   addBitableField,
   addBitableRecord,
+  addBitableTable,
   addBitableView,
   isBitableComputedField,
   isBitableSystemField,
   parseBitable,
   queryBitableRecords,
   removeBitableField,
+  renameBitableTable,
   removeBitableRecord,
+  removeBitableTable,
   removeBitableView,
   serializeBitable,
   updateBitableCell,
@@ -695,24 +698,74 @@ export function OfficeFilePreviewScreen() {
               {saving ? '保存中…' : '保存'}
             </Text>
           </View>
-          {bitable.tables.length > 1 ? (
-            <View className="mb-2 flex-row flex-wrap gap-2">
-              {bitable.tables.map((table, index) => (
+          <View className="mb-2 flex-row flex-wrap items-center gap-2">
+            {bitable.tables.length > 1
+              ? bitable.tables.map((table, index) => (
+                  <Text
+                    key={table.id}
+                    className={
+                      index === tableIndex
+                        ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
+                        : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
+                    }
+                    onPress={() => {
+                      setTableIndex(index)
+                      setViewIndex(0)
+                    }}
+                  >
+                    {table.name}
+                  </Text>
+                ))
+              : null}
+            <Text
+              className="text-xs text-primary"
+              onPress={() => {
+                setDirty(true)
+                setSaveHint('')
+                setSaveError('')
+                const nextIndex = bitable.tables.length
+                setBitable((current) =>
+                  current ? addBitableTable(current, `表${nextIndex + 1}`) : current,
+                )
+                setTableIndex(nextIndex)
+                setViewIndex(0)
+              }}
+            >
+              ＋ 新建数据表
+            </Text>
+          </View>
+          {bitable && activeTable ? (
+            <View className="mb-2 flex-row items-center gap-2">
+              <TextInput
+                className="flex-1 rounded border border-border px-1 py-0.5 text-xs text-foreground"
+                value={activeTable.name}
+                placeholder="数据表名称"
+                onChangeText={(text) => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  setBitable((current) =>
+                    current ? renameBitableTable(current, activeTable.id, text) : current,
+                  )
+                }}
+              />
+              {bitable.tables.length > 1 ? (
                 <Text
-                  key={table.id}
-                  className={
-                    index === tableIndex
-                      ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
-                      : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
-                  }
+                  className="text-xs text-red-500"
                   onPress={() => {
-                    setTableIndex(index)
+                    setDirty(true)
+                    setSaveHint('')
+                    setSaveError('')
+                    setBitable((current) =>
+                      current ? removeBitableTable(current, activeTable.id) : current,
+                    )
+                    setTableIndex(0)
                     setViewIndex(0)
                   }}
                 >
-                  {table.name}
+                  删除数据表
                 </Text>
-              ))}
+              ) : null}
             </View>
           ) : null}
           {activeTable ? (

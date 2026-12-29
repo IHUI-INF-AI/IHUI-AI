@@ -51,7 +51,7 @@ vi.mock('../src/db/index.js', async () => {
     const re = /"([a-z_]+)"\s*=\s*\$(\d+)/gi
     let m: RegExpExecArray | null
     while ((m = re.exec(q.sql))) {
-      const key = camel(m[1])
+      const key = camel(m[1]!)
       if (row[key] !== q.params[Number(m[2]) - 1]) return false
     }
     return true
@@ -65,7 +65,7 @@ vi.mock('../src/db/index.js', async () => {
       let m: RegExpExecArray | null
       const sqlText = renderSql(expr)
       while ((m = re.exec(sqlText))) {
-        terms.push({ col: camel(m[1]), dir: m[2]!.toLowerCase() as 'asc' | 'desc' })
+        terms.push({ col: camel(m[1]!), dir: m[2]!.toLowerCase() as 'asc' | 'desc' })
       }
     }
     const norm = (v: unknown): unknown => (v instanceof Date ? v.getTime() : v)

@@ -187,14 +187,14 @@ describe('F-307:并行 tool_calls 各占独立 content block', () => {
 
     const starts = toolStarts(events)
     expect(starts).toHaveLength(1)
-    const toolStart = starts[0]!
+    const toolStart = starts[0]! as unknown as ToolStartEvent & { index: number }
     expect(toolStart.content_block.id).toBe('call_legacy')
     expect(toolStart.content_block.name).toBe('get_weather')
 
     // 文本块与工具块不能共用 index
     const textStart = events.find(
       (e) => e.type === 'content_block_start' && e.content_block.type === 'text',
-    )
+    ) as unknown as (AnthropicSSEEvent & { index: number }) | undefined
     expect(textStart).toBeDefined()
     expect(toolStart.index).not.toBe(textStart!.index)
 

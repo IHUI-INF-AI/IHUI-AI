@@ -90,7 +90,7 @@ describe('F-306 Workspace agent/run 不再伪成功', () => {
       }),
     )
 
-    const task = await agentLoop.run({ goal: '修复登录页', tools: ['read_file'] })
+    const task = await agentLoop.run({ goal: '修复登录页', userId: 'test-user', tools: ['read_file'] })
 
     expect(mockAiServiceSystemFetch).toHaveBeenCalledWith('/api/llm/complete', expect.anything())
     expect(task.status).toBe('failed')
@@ -113,7 +113,7 @@ describe('F-306 Workspace agent/run 不再伪成功', () => {
       }),
     )
 
-    const task = await agentLoop.run({ goal: '修复登录页' })
+    const task = await agentLoop.run({ goal: '修复登录页', userId: 'test-user' })
 
     expect(task.status).toBe('completed')
     expect(task.result).toBe('先复现问题,再定位空指针')

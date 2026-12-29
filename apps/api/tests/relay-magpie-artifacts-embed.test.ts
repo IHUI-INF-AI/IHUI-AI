@@ -19,6 +19,7 @@ class FakeNode {
   parentNode: FakeNode | null = null;
   removed = false;
   inert = false;
+  host: FakeNode | null = null;
   referrerPolicy = "";
   title = "";
   src = "";
@@ -49,7 +50,7 @@ class FakeNode {
     this.children = [];
   }
 
-  get child() {
+  get child(): FakeNode | null {
     return this.children[0] ?? null;
   }
 
