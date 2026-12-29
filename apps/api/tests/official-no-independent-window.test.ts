@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -31,23 +32,22 @@ describe('官方网厅不得再创建独立浏览器窗口', () => {
     expect(src).toMatch(/browser_args_for_keepalive/)
   })
 
-  it('税局保活窗使用独立 profile、无调试口并强制隐藏成工具窗', () => {
+  it('税局保活窗固定落停靠浏览器共享容器、无调试口并强制隐藏成工具窗', () => {
     const keepalive = read('apps/desktop/src-tauri/src/tax_session_keepalive.rs')
-    expect(keepalive).toContain('"builtin-browser-profile/tax-keeper-profile"')
-    expect(keepalive).toMatch(/browser_args_for_keepalive\(\)/)
-    expect(keepalive).toMatch(/WS_EX_TOOLWINDOW/)
-    expect(keepalive).toMatch(/WS_EX_NOACTIVATE/)
-    expect(keepalive).toMatch(/SW_HIDE/)
+    expect(keepalive).toContain('const DOCK_PROFILE_DIR: &str = "builtin-browser-profile/dock-profile"')
+    expect(keepalive).toContain('new_background_tab_in_default_container')
+    expect(keepalive).toContain('close_tab')
+    expect(keepalive).not.toContain('WebviewWindowBuilder')
   })
 
-  it('税局隐藏保活窗用官方单点登录桥接入口做顶层回访，避开页面 CSP 且由官方校验 state', () => {
+  it('税局隐藏保活窗走官方登录入口与统一容器补种，不保留旧单点登录桥接窗口', () => {
     const keepalive = read('apps/desktop/src-tauri/src/tax_session_keepalive.rs')
-    expect(keepalive).toContain('TAX_SSO_BRIDGE_URL')
-    expect(keepalive).toContain('https://etax.jilin.chinatax.gov.cn:8443/mhzx/api/mh/tpass/ssoLogin')
-    expect(keepalive).toContain('tax_sso_bounce_url')
-    expect(keepalive).toContain('TAX_SSO_BOUNCE_TICKS')
-    expect(keepalive).toContain('TAX_RESUME_GAP')
-    expect(keepalive).toContain('ticks_since_sso_bounce')
+    expect(keepalive).toContain('TAX_LOGIN_URL')
+    expect(keepalive).toContain('https://etax.jilin.chinatax.gov.cn:8443/loginb/')
+    expect(keepalive).toContain('TAX_AUTH_PROBE_SCRIPT')
+    expect(keepalive).toContain('TAX_KEEPALIVE_SCRIPT')
+    expect(keepalive).toContain('seed_tax_session')
     expect(keepalive).not.toContain('ihui-tax-sso-keepalive')
   })
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

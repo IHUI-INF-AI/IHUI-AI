@@ -78,7 +78,7 @@ export function buildDoubaoFace(valid, meta = {}) {
     accountDigests: [
       ...new Set(valid.map((e) => extract.summarizeEntry(e).valueFingerprint)),
     ].sort(),
-    sessionIds: ids.map(fp12),
+    sessionIds: ids.map((id) => fp12(id)),
     skipped: meta.skipped ?? 0,
   }
 }

@@ -1456,7 +1456,9 @@ async function forwardToChannelInner(
           method: "POST",
           headers: applyUpstreamHeaderPlugins(plugins, {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${channel.apiKey}`,
+            ...(channel.apiKey && channel.apiKey !== "no-key-required"
+              ? { Authorization: `Bearer ${channel.apiKey}` }
+              : {}),
             Accept: req.stream ? "text/event-stream" : "application/json",
           }),
           body:

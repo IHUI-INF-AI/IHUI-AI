@@ -31,6 +31,14 @@ vi.mock('../src/plugins/auth.js', () => ({
   checkAuth: mocks.checkAuth,
   authenticate: vi.fn(),
 }))
+vi.mock('../src/services/ai-paid-channel-policy.js', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    isPaidChannelRequestAllowed: vi.fn(async () => true),
+    assertPaidChannelRequestAllowed: vi.fn(async () => undefined),
+  }
+})
 vi.mock('../src/routes/ai-vendors/proxy-llm.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>
   return {

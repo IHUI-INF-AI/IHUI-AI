@@ -119,8 +119,8 @@ describe('F-371 退款回收已发放权益', () => {
   it('API 订阅退款:按发放量扣回 Key 配额、取消订阅、写冲减流水与审计', async () => {
     const { tx, updates, inserts } = createFakeTx(
       [
-        [], // 无冲减流水
-        [{ quantity: 1000 }], // 发放流水
+        [], // 无回收台账
+        [{ amount: 1000 }], // 发放台账
         [{ id: 'key-1', tokenBalance: 500 }], // 活跃 Key
       ],
       [[{ id: 'sub-1' }], [{ tokenBalance: 0 }]],
@@ -131,15 +131,14 @@ describe('F-371 退款回收已发放权益', () => {
     expect(result.apiSubscription).toBe(true)
     expect(result.quotaRevoked).toBe(500)
     expect(updates[0]?.values.status).toBe('cancelled')
-    const flow = inserts.find((c) => c.values.relatedOrderNo === 'refund:ORD-1')
-    expect(flow?.values.opType).toBe(6)
-    expect(flow?.values.quantity).toBe(-500)
-    expect(flow?.values.balanceAfter).toBe(0)
+    const revoke = inserts.find((c) => c.values.kind === 'revoke')
+    expect(revoke?.values.amount).toBe(-500)
+    expect(revoke?.values.balanceAfter).toBe(0)
     expect(inserts.some((c) => c.values.action === 'order.refund.revoke')).toBe(true)
   })
 
   it('重复退款幂等:已有 refund: 冲减流水时不再二次回收', async () => {
-    const { tx, updates, inserts } = createFakeTx([[{ id: 'flow-exists' }]], [])
+    const { tx, updates, inserts } = createFakeTx([[{ id: 'revoke-exists' }]], [])
 
     const result = await revokeOrderEntitlements(makeOrder({ orderType: 6 }), tx)
 
@@ -151,7 +150,7 @@ describe('F-371 退款回收已发放权益', () => {
 
   it('已消耗(余额<发放量)不把余额改负:扣回量钳到当前余额', async () => {
     const { tx, updates, inserts } = createFakeTx(
-      [[], [{ quantity: 1000 }], [{ id: 'key-1', tokenBalance: 200 }]],
+      [[], [{ amount: 1000 }], [{ id: 'key-1', tokenBalance: 200 }]],
       [[{ id: 'sub-1' }], [{ tokenBalance: 0 }]],
     )
 
@@ -159,18 +158,17 @@ describe('F-371 退款回收已发放权益', () => {
 
     // 只扣当前还有的 200,不会扣到负数
     expect(result.quotaRevoked).toBe(200)
-    const keyUpdate = updates.find((c) => c.values.tokenBalance !== undefined)
-    expect(keyUpdate).toBeDefined()
-    const flow = inserts.find((c) => c.values.relatedOrderNo === 'refund:ORD-1')
-    expect(flow?.values.quantity).toBe(-200)
-    expect(flow?.values.balanceAfter).toBe(0)
+    expect(updates[0]?.values.status).toBe('cancelled')
+    const revoke = inserts.find((c) => c.values.kind === 'revoke')
+    expect(revoke?.values.amount).toBe(-200)
+    expect(revoke?.values.balanceAfter).toBe(0)
   })
 
   it('无限额度(发放 -1)且无其它生效订阅:收回到 0', async () => {
     const { tx, updates, inserts } = createFakeTx(
       [
-        [], // 无冲减流水
-        [{ quantity: -1 }], // 发放的是无限额度
+        [], // 无回收台账
+        [{ amount: -1 }], // 发放的是无限额度
         [{ id: 'key-1', tokenBalance: -1 }], // 当前无限
         [], // 无其它生效订阅
       ],
@@ -183,9 +181,9 @@ describe('F-371 退款回收已发放权益', () => {
     expect(result.quotaRevoked).toBe(-1)
     const keyUpdate = updates.find((c) => c.values.tokenBalance === 0)
     expect(keyUpdate).toBeDefined()
-    const flow = inserts.find((c) => c.values.relatedOrderNo === 'refund:ORD-1')
-    expect(flow?.values.quantity).toBe(-1)
-    expect(flow?.values.balanceAfter).toBe(0)
+    const revoke = inserts.find((c) => c.values.kind === 'revoke')
+    expect(revoke?.values.amount).toBe(-1)
+    expect(revoke?.values.balanceAfter).toBe(0)
   })
 
   it('VIP 退款:取消该订单的卡,用户无其它有效卡时降级并复位免费档配额', async () => {

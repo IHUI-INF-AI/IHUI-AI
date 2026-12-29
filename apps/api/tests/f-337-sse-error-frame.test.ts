@@ -46,6 +46,27 @@ vi.mock('../src/plugins/business-metrics.js', () => ({
 vi.mock('../src/services/relay-pool-stats-service.js', () => ({
   getRelayPoolLiveSnapshot: vi.fn(async () => ({})),
 }))
+vi.mock('../src/services/relay-plugin-middleware.js', () => ({
+  isRelayPluginMiddlewareEnabled: vi.fn(() => false),
+  runRequestMiddleware: vi.fn(async (body: unknown) => body),
+  runProviderMiddleware: vi.fn(async (body: unknown) => ({ ok: true, body, headers: {} })),
+  runAccountMiddleware: vi.fn(async (body: unknown) => ({ ok: true, body, headers: {} })),
+  getActiveMiddlewarePlugins: vi.fn(async () => []),
+  MiddlewareRejectError: class extends Error {},
+}))
+vi.mock('../src/services/ai-paid-channel-policy.js', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  loadPaidChannelPolicy: vi.fn(async () => ({ allowPaidChannels: true, allowedModels: [] })),
+  isPaidChannelCandidateAllowed: vi.fn(() => true),
+  assertPaidChannelRequestAllowed: vi.fn(async () => undefined),
+  isPaidChannelRequestAllowed: vi.fn(async () => true),
+}))
+vi.mock('../src/services/relay-pi-provider-forward.js', () => ({
+  forwardToPiProvider: vi.fn(async () => null),
+}))
+vi.mock('../src/services/ai-paid-channel-consent-token.js', () => ({
+  verifyPaidChannelConsentToken: vi.fn(async () => ({ ok: true })),
+}))
 vi.mock('../src/services/relay-plugins-service.js', () => ({
   getEnabledPlugins: vi.fn(async () => []),
   applyUpstreamHeaderPlugins: vi.fn((_p: unknown, h: unknown) => h),
@@ -163,7 +184,11 @@ function makeHarness(): {
     }),
     end: vi.fn(),
   })
-  const request = { ip: '127.0.0.1', raw: new EventEmitter() } as unknown as FastifyRequest
+  const request = {
+    ip: '127.0.0.1',
+    raw: new EventEmitter(),
+    headers: {},
+  } as unknown as FastifyRequest
   const reply = { hijack: vi.fn(), raw } as unknown as FastifyReply
   return { request, reply, frames: () => frames.join('') }
 }

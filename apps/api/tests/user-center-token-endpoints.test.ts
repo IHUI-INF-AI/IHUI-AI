@@ -87,14 +87,14 @@ describe('GET /api/user/token-balance 与 /api/statistics/user-center', () => {
     authState.userId = undefined
   })
 
-  it('未登录 ⇒ 两条都是 401,不得 fail-open', async () => {
+  it('旧 token-balance 路由已下线直接 404，user-center 未登录仍 401', async () => {
     const { userExtraRoutes } = await import('../src/routes/user-extras.js')
     const { statisticsRoutes } = await import('../src/routes/statistics.js')
     const a = await withRoute(async (app) => {
       void app.register(userExtraRoutes, { prefix: '/api/user' })
     })
     const r1 = await a.inject({ method: 'GET', url: '/api/user/token-balance' })
-    expect(r1.statusCode).toBe(401)
+    expect(r1.statusCode).toBe(404)
 
     const b = await withRoute(async (app) => {
       void app.register(statisticsRoutes, { prefix: '/api' })
@@ -103,22 +103,14 @@ describe('GET /api/user/token-balance 与 /api/statistics/user-center', () => {
     expect(r2.statusCode).toBe(401)
   })
 
-  it('登录后:token-balance 的字段与 TokenBalance 契约逐一对齐', async () => {
+  it('旧 token-balance 路由登录后仍保持 404，不冒充余额接口', async () => {
     authState.userId = USER_ID
     const { userExtraRoutes } = await import('../src/routes/user-extras.js')
     const app = await withRoute(async (a) => {
       void a.register(userExtraRoutes, { prefix: '/api/user' })
     })
     const res = await app.inject({ method: 'GET', url: '/api/user/token-balance' })
-    expect(res.statusCode).toBe(200)
-    const body = res.json()
-    // 本仓统一信封的"成功"是 code: 0(不是 HTTP 200)—— 见 apps/api/src/utils/response.ts:22
-    expect(body.code).toBe(0)
-    // 前端读的是 data.balance(AgentScreen 失败保持 0 就是这里缺字段造成的静默失真)
-    expect(body.data).toMatchObject({ balance: 1234, totalEarned: 9000, totalUsed: 7766 })
-    expect(typeof body.data.balance).toBe('number')
-    // VIP 三项是可选字段:不填必须**根本没有**,不能填 0 冒充"已算过"
-    expect(Object.keys(body.data).sort()).toEqual(['balance', 'totalEarned', 'totalUsed'])
+    expect(res.statusCode).toBe(404)
   })
 
   it('登录后:user-center 六项齐全,且口径只认令牌主体', async () => {

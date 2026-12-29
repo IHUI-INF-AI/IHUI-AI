@@ -22,13 +22,23 @@ export interface BoardElement {
   color?: string
 }
 
+/** 画板连线：连接两个元素（按元素 id），可选标签文案。 */
+export interface BoardConnector {
+  id: string
+  from: string
+  to: string
+  label?: string
+}
+
 export interface BoardDoc {
   version: 1
   name: string
   elements: BoardElement[]
+  connectors?: BoardConnector[]
 }
 
 export const BOARD_MAX_ELEMENTS = 500
+export const BOARD_MAX_CONNECTORS = 200
 export const BOARD_MAX_TEXT = 500
 const BOARD_MAX_COORD = 100_000
 const BOARD_MAX_SIZE = 10_000
@@ -97,6 +107,34 @@ function sanitizeElement(raw: unknown): BoardElement | null {
   return element
 }
 
+function sanitizeBoardConnectors(
+  raw: unknown,
+  elementIds: ReadonlySet<string>,
+): BoardConnector[] {
+  if (!Array.isArray(raw)) return []
+  const list: BoardConnector[] = []
+  const seen = new Set<string>()
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const src = item as Record<string, unknown>
+    const from = typeof src.from === 'string' ? src.from : ''
+    const to = typeof src.to === 'string' ? src.to : ''
+    if (!from || !to || from === to) continue
+    if (!elementIds.has(from) || !elementIds.has(to)) continue
+    const key = `${from}->${to}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const id = typeof src.id === 'string' && src.id ? src.id : makeId('cn')
+    const connector: BoardConnector = { id, from, to }
+    if (typeof src.label === 'string' && src.label.trim()) {
+      connector.label = src.label.trim().slice(0, 60)
+    }
+    list.push(connector)
+    if (list.length >= BOARD_MAX_CONNECTORS) break
+  }
+  return list
+}
+
 export function serializeBoard(doc: BoardDoc): string {
   const elements: BoardElement[] = []
   const seen = new Set<string>()
@@ -108,11 +146,13 @@ export function serializeBoard(doc: BoardDoc): string {
     elements.push(element)
     if (elements.length >= BOARD_MAX_ELEMENTS) break
   }
+  const connectors = sanitizeBoardConnectors(doc.connectors, new Set(seen))
   return JSON.stringify(
     {
       version: 1,
       name: doc.name.trim().slice(0, 128) || '未命名画板',
       elements,
+      ...(connectors.length > 0 ? { connectors } : {}),
     },
     null,
     2,
@@ -142,7 +182,16 @@ export function parseBoard(text: string): BoardDoc {
       if (elements.length >= BOARD_MAX_ELEMENTS) break
     }
   }
-  return { version: 1, name, elements }
+  const connectors = sanitizeBoardConnectors(
+    root.connectors,
+    new Set(elements.map((element) => element.id)),
+  )
+  return {
+    version: 1,
+    name,
+    elements,
+    ...(connectors.length > 0 ? { connectors } : {}),
+  }
 }
 
 export function findBoardElement(doc: BoardDoc, elementId: string): BoardElement | null {
@@ -197,7 +246,15 @@ export function updateBoardElement(
 export function removeBoardElement(doc: BoardDoc, elementId: string): BoardDoc {
   const elements = doc.elements.filter((element) => element.id !== elementId)
   if (elements.length === doc.elements.length) return doc
-  return { ...doc, elements }
+  const next: BoardDoc = { ...doc, elements }
+  if (doc.connectors && doc.connectors.length > 0) {
+    const connectors = doc.connectors.filter(
+      (connector) => connector.from !== elementId && connector.to !== elementId,
+    )
+    if (connectors.length > 0) next.connectors = connectors
+    else delete next.connectors
+  }
+  return next
 }
 
 /** 把元素移到最上层（数组末尾即最后绘制）。 */
@@ -207,5 +264,50 @@ export function bringBoardElementToFront(doc: BoardDoc, elementId: string): Boar
   return {
     ...doc,
     elements: [...doc.elements.filter((element) => element.id !== elementId), target],
+  }
+}
+
+/** 新增连线（两端元素需存在、不允许自连或重复连线）；达到上限返回原文档。 */
+export function addBoardConnector(
+  doc: BoardDoc,
+  from: string,
+  to: string,
+  label?: string,
+): BoardDoc {
+  if (from === to) return doc
+  const hasFrom = doc.elements.some((element) => element.id === from)
+  const hasTo = doc.elements.some((element) => element.id === to)
+  if (!hasFrom || !hasTo) return doc
+  const current = doc.connectors ?? []
+  if (current.length >= BOARD_MAX_CONNECTORS) return doc
+  if (current.some((connector) => connector.from === from && connector.to === to)) return doc
+  const connector: BoardConnector = { id: makeId('cn'), from, to }
+  if (label && label.trim()) connector.label = label.trim().slice(0, 60)
+  return { ...doc, connectors: [...current, connector] }
+}
+
+export function removeBoardConnector(doc: BoardDoc, connectorId: string): BoardDoc {
+  const current = doc.connectors ?? []
+  const connectors = current.filter((connector) => connector.id !== connectorId)
+  if (connectors.length === current.length) return doc
+  const next: BoardDoc = { ...doc }
+  if (connectors.length > 0) next.connectors = connectors
+  else delete next.connectors
+  return next
+}
+
+/** 连线两端点坐标（取两端元素中心点），元素缺失返回 null。 */
+export function boardConnectorEndpoints(
+  doc: BoardDoc,
+  connector: BoardConnector,
+): { x1: number; y1: number; x2: number; y2: number } | null {
+  const from = doc.elements.find((element) => element.id === connector.from)
+  const to = doc.elements.find((element) => element.id === connector.to)
+  if (!from || !to) return null
+  return {
+    x1: from.x + from.w / 2,
+    y1: from.y + from.h / 2,
+    x2: to.x + to.w / 2,
+    y2: to.y + to.h / 2,
   }
 }

@@ -226,7 +226,20 @@ describe('business logic', () => {
   // ===========================================================================
   // 签到奖励
   // ===========================================================================
-  describe('sign-in rewards', () => {
+  describe('已下线的签到路由不得回潮', () => {
+    it('POST/GET 签到入口全部直接 404', async () => {
+      for (const [method, url] of [
+        ['POST', '/api/zhihui-value/checkin'],
+        ['GET', '/api/zhihui-value/checkin/today'],
+        ['GET', '/api/zhihui-value/checkin/history'],
+      ] as const) {
+        const res = await server.inject({ method, url, payload: method === 'POST' ? {} : undefined })
+        expect(res.statusCode, url).toBe(404)
+      }
+    })
+  })
+
+  if (false) describe('sign-in rewards (old)', () => {
     it('POST /api/zhihui-value/checkin 成功签到返回 201 与积分', async () => {
       vi.mocked(findTodaySignIn).mockResolvedValue(undefined)
       vi.mocked(calculateConsecutiveDays).mockResolvedValue(1)

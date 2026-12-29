@@ -31,6 +31,21 @@ try {
     if (-not (Test-Path -LiteralPath $Exe)) { BLog 'exe missing, skip'; exit 0 }
     BLog 'session boot start'
 
+    # ---------- 0) 运行库兜底：仓库 *.dll 被 gitignore，新克隆/清理后宿主同目录可能缺 WebView2 运行库；
+    # 缺失时从打包资源目录(apps/desktop/src-tauri/wallboard)补回，避免宿主启动即退出。
+    try {
+        $pkgDir = [IO.Path]::GetFullPath((Join-Path $Dir '..\..\..\apps\desktop\src-tauri\wallboard'))
+        foreach ($dll in 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll') {
+            $dstDll = Join-Path $Dir $dll
+            if (-not (Test-Path -LiteralPath $dstDll)) {
+                $srcDll = Join-Path $pkgDir $dll
+                if (Test-Path -LiteralPath $srcDll) {
+                    try { Copy-Item -LiteralPath $srcDll -Destination $dstDll -Force; BLog ('restored runtime dll ' + $dll) } catch { }
+                }
+            }
+        }
+    } catch { }
+
     # ---------- 1) 任务栏纯黑（幂等，值不符才写并重启资源管理器） ----------
     $pers = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
     $dwm = 'HKCU:\Software\Microsoft\Windows\DWM'

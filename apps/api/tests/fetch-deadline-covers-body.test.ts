@@ -21,6 +21,15 @@ import Fastify from 'fastify'
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify'
 import { fetchWithinDeadline, withBody } from '../src/utils/fetch-deadline.js'
 
+vi.mock('../src/services/ai-paid-channel-policy.js', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  return {
+    ...actual,
+    isPaidChannelRequestAllowed: vi.fn(async () => true),
+    assertPaidChannelRequestAllowed: vi.fn(async () => undefined),
+  }
+})
+
 /** fake body 停滞的响应:json()/text() 返回「只在 abort 时拒绝、否则永不 resolve」的 Promise(逐字模拟 undici)。 */
 function makeStallingResponse(signal: AbortSignal | undefined): Response {
   const stall = (): Promise<never> =>
@@ -213,6 +222,7 @@ vi.mock('@ihui/auth', () => ({
 vi.mock('../src/services/media-billing.js', () => ({
   ensureMediaPointsBalance: vi.fn(async () => true),
   chargeMediaPoints: vi.fn(async () => ({ deducted: 1, shortfall: 0 })),
+  releaseMediaPointsHold: vi.fn(async () => undefined),
 }))
 
 import { aiAudioRoutes } from '../src/routes/ai-audio.js'

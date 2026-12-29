@@ -390,6 +390,7 @@ describe('forwardToAccountPool', () => {
       fakeAdapter({
         providerCode: 'trae',
         refreshToken,
+        checkHealth: async () => ({ ok: false }),
         buildChatRequest: (ctx: AdapterAccountContext) => ({
           url: 'https://upstream.test/v',
           method: 'POST',
@@ -425,6 +426,36 @@ describe('forwardToAccountPool', () => {
     const q = new PgDialect().sqlToQuery(where as never)
     expect(q.sql.toLowerCase()).toContain('cred_version')
     expect((q.params as unknown[]).map(String)).toContain('1')
+  })
+
+  it('单模型 401 但只读判活仍有效:不换票、不写拒绝留痕,直接判本次失败', async () => {
+    providerRows = [{ providerCode: 'trae', configId: 7 }]
+    accountRows = [
+      accountRow('acct-model-401', {
+        id: 'acct-model-401',
+        refreshTokenEnc: 'enc:rt-model-401',
+      }),
+    ]
+    const refreshToken = vi.fn(async () => ({ token: 'should-not-refresh', expiresAt: FUTURE }))
+    const checkHealth = vi.fn(async () => ({ ok: true as const }))
+    registerRelayAdapter(
+      fakeAdapter({
+        providerCode: 'trae',
+        refreshToken,
+        checkHealth,
+      }),
+    )
+    const fetchMock = vi.fn(async () => new Response('model forbidden', { status: 401 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await forwardToAccountPool(
+      { ...baseReq('model-level-401-probe'), stream: false },
+      'model-level-401-probe',
+    )
+    expect(res && res.ok).toBe(false)
+    expect(checkHealth).toHaveBeenCalledTimes(1)
+    expect(refreshToken).not.toHaveBeenCalled()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(updateCalls.some((s) => 'tokenEnc' in s || 'accessTokenRejectedAt' in s)).toBe(false)
   })
 
   it('credit 分类:失败透传 + 只进临时冷却,不永久摘号(tempUnschedulable 不得落库)', async () => {
@@ -492,8 +523,8 @@ describe('forwardToAccountPool', () => {
     })
 
     creditFail = false
-    const freeReq = { ...baseReq('workbuddy/hy4flash-free'), stream: false }
-    const freeRes = await forwardToAccountPool(freeReq, 'workbuddy/hy4flash-free')
+    const freeReq = { ...baseReq('workbuddy/glm-4.5-air-free'), stream: false }
+    const freeRes = await forwardToAccountPool(freeReq, 'workbuddy/glm-4.5-air-free')
     expect(freeRes && freeRes.ok).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(2)
     // 免费成功只清通用冷却，付费额度冷却仍在，付费模型继续被挡住。
@@ -648,6 +679,7 @@ describe('forwardToAccountPool', () => {
       fakeAdapter({
         providerCode: 'trae',
         refreshToken: vi.fn(async () => ({ token: 'jwt-fresh', expiresAt: FUTURE })),
+        checkHealth: async () => ({ ok: false }),
         buildChatRequest: (_c: AdapterAccountContext, norm) => {
           seen.push(norm.messages)
           return { url: 'https://upstream.test/v', method: 'POST', headers: {}, body: {} }
@@ -1135,6 +1167,7 @@ describe('forwardToAccountPool', () => {
       fakeAdapter({
         providerCode: 'trae',
         refreshToken,
+        checkHealth: async () => ({ ok: false }),
         buildChatRequest: () => ({
           url: 'https://upstream.test/v',
           method: 'POST',
@@ -1745,7 +1778,13 @@ describe('DeepSeek V4.1 Flash 优先豆包(2026-12-22)', () => {
       'deepseek-v41-flash-1017',
       'sn-deepseek-v4-1-flash-1017',
     ]) {
-      expect(poolProviderPreferenceForModel(id)?.providerOrder).toEqual(['doubao', 'workbuddy'])
+      expect(poolProviderPreferenceForModel(id)?.providerOrder).toEqual([
+        'doubao',
+        'workbuddy',
+        'trae',
+        'loomy',
+        'raccoon',
+      ])
     }
     expect(poolProviderPreferenceForModel('deepseek-v4-pro')).toBeNull()
     expect(poolProviderPreferenceForModel('glm-5.4')).toBeNull()
@@ -1755,14 +1794,27 @@ describe('DeepSeek V4.1 Flash 优先豆包(2026-12-22)', () => {
     const wbOnly = applyPoolProviderPreference('deepseek-v4.1-flash', [
       { providerCode: 'workbuddy', configId: 7 },
     ])
-    expect(wbOnly.map((p) => p.providerCode)).toEqual(['doubao', 'workbuddy'])
+    expect(wbOnly.map((p) => p.providerCode)).toEqual([
+      'doubao',
+      'workbuddy',
+      'trae',
+      'loomy',
+      'raccoon',
+    ])
     expect(wbOnly[0]?.upstreamModel).toBe('person-deepseek-v4-1-flash-261017')
     expect(wbOnly[1]?.upstreamModel).toBe('deepseek-v4.1-flash')
+    expect(wbOnly[2]?.upstreamModel).toBe('DeepSeek-V4.1-Flash')
 
     const doubaoOnly = applyPoolProviderPreference('person-deepseek-v4-1-flash-261017', [
       { providerCode: 'doubao', configId: 8, upstreamModel: 'person-deepseek-v4-1-flash-261017' },
     ])
-    expect(doubaoOnly.map((p) => p.providerCode)).toEqual(['doubao', 'workbuddy'])
+    expect(doubaoOnly.map((p) => p.providerCode)).toEqual([
+      'doubao',
+      'workbuddy',
+      'trae',
+      'loomy',
+      'raccoon',
+    ])
     expect(doubaoOnly[1]?.upstreamModel).toBe('deepseek-v4.1-flash')
 
     const untouched = [{ providerCode: 'workbuddy' as const, configId: 7 }]
