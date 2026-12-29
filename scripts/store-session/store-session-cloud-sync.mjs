@@ -196,6 +196,7 @@ async function pushSnapshot(apiBase, token, payload) {
 export async function syncOnce(opts = {}) {
   const argv = opts.argv || process.argv.slice(2)
   const dryRun = argv.includes('--dry-run')
+  const forceHuawei = argv.includes('--force-huawei')
   const seedFile = resolveSeedPath(argv)
   if (!seedFile || !fs.existsSync(seedFile))
     throw new Error('未找到本机 store-sessions.json 种子文件')
@@ -234,6 +235,12 @@ export async function syncOnce(opts = {}) {
     const cloudSavedAt = secondsOf(cloud.savedAt)
     const hash = snapshotHash(providerCode, slot)
     const last = state.platforms[providerCode]
+    // 华为的 authInfo 是一次性轮换令牌：云端每 10 分钟自己刷新一次，本机再拿旧值倒灌就会把
+    // 云端刚刷新的会话顶掉。所以云端健康时华为一律以云端为准，只有云端掉线才允许本机补推。
+    if (providerCode === 'huawei-agc' && !forceHuawei && cloud.healthStatus === 'healthy') {
+      skipped.push(`${providerCode}(云端自持)`)
+      continue
+    }
     // 云端已有更新的快照（桌面端刚回写过）时，禁止用旧本机种子倒灌。
     if (cloudSavedAt !== null && localSavedAt !== null && cloudSavedAt > localSavedAt) {
       skipped.push(providerCode)
