@@ -32,7 +32,14 @@ import {
 } from '@ihui/shared/utils/board-model'
 
 const BOARD_COLORS = ['#fde68a', '#bfdbfe', '#bbf7d0', '#fecaca', '#ddd6fe']
-import { parseBitable, type BitableDoc } from '@ihui/shared/utils/bitable-model'
+import {
+  isBitableComputedField,
+  isBitableSystemField,
+  parseBitable,
+  serializeBitable,
+  updateBitableCell,
+  type BitableDoc,
+} from '@ihui/shared/utils/bitable-model'
 
 function formatBitableCell(value: unknown): string {
   if (value === null || value === undefined) return ''
@@ -52,7 +59,7 @@ type OfficeFilePreviewParams = {
 }
 
 /**
- * 办公文件预览/编辑屏（RN 文件查看器基础设施，2026-12-29 新增；.imind 与 .iboard 支持编辑写回新版本）。
+ * 办公文件预览/编辑屏（RN 文件查看器基础设施，2026-12-29 新增；.imind/.iboard/.ibase 均支持编辑写回新版本）。
  *
  * 取数：GET /api/workspace/files/:id（Bearer 令牌）→ 按扩展名判型 → 复用
  * @ihui/shared 的解析器只读渲染 `.imind`（大纲）与 `.iboard`（画板）。
@@ -161,6 +168,10 @@ export function OfficeFilePreviewScreen() {
   const saveBoard = useCallback(() => {
     if (board) void saveSerialized(serializeBoard(board), '.iboard')
   }, [board, saveSerialized])
+
+  const saveBitable = useCallback(() => {
+    if (bitable) void saveSerialized(serializeBitable(bitable), '.ibase')
+  }, [bitable, saveSerialized])
 
   useEffect(() => {
     void load()
@@ -437,6 +448,19 @@ export function OfficeFilePreviewScreen() {
         </ScrollView>
       ) : bitable ? (
         <ScrollView className="flex-1" contentContainerStyle={{ padding: 12 }}>
+          <View className="mb-2 flex-row items-center justify-between">
+            <Text className="flex-1 text-xs text-muted-foreground">
+              {saveError || saveHint || (dirty ? '有未保存修改' : '多维表格')}
+            </Text>
+            <Text
+              className={dirty && !saving ? 'text-sm font-medium text-primary' : 'text-sm text-muted-foreground'}
+              onPress={() => {
+                if (dirty && !saving) saveBitable()
+              }}
+            >
+              {saving ? '保存中…' : '保存'}
+            </Text>
+          </View>
           {bitable.tables.length > 1 ? (
             <View className="mb-2 flex-row flex-wrap gap-2">
               {bitable.tables.map((table, index) => (
@@ -471,15 +495,86 @@ export function OfficeFilePreviewScreen() {
                   </View>
                   {activeTable.records.slice(0, 100).map((record) => (
                     <View key={record.id} className="flex-row border-b border-border py-1">
-                      {activeTable.fields.map((field) => (
-                        <Text
-                          key={field.id}
-                          className="w-28 text-xs text-foreground"
-                          numberOfLines={1}
-                        >
-                          {formatBitableCell(record.cells[field.id])}
-                        </Text>
-                      ))}
+                      {activeTable.fields.map((field) => {
+                        const value = record.cells[field.id]
+                        if (isBitableComputedField(field) || isBitableSystemField(field)) {
+                          return (
+                            <Text
+                              key={field.id}
+                              className="w-28 text-xs text-muted-foreground"
+                              numberOfLines={1}
+                            >
+                              {formatBitableCell(value)}
+                            </Text>
+                          )
+                        }
+                        if (field.type === 'checkbox') {
+                          return (
+                            <Text
+                              key={field.id}
+                              className="w-28 text-xs text-foreground"
+                              onPress={() => {
+                                setDirty(true)
+                                setSaveHint('')
+                                setSaveError('')
+                                setBitable((current) =>
+                                  current
+                                    ? updateBitableCell(
+                                        current,
+                                        activeTable.id,
+                                        record.id,
+                                        field.id,
+                                        !(value === true),
+                                      )
+                                    : current,
+                                )
+                              }}
+                            >
+                              {value === true ? '✓' : '☐'}
+                            </Text>
+                          )
+                        }
+                        if (Array.isArray(value)) {
+                          return (
+                            <Text
+                              key={field.id}
+                              className="w-28 text-xs text-foreground"
+                              numberOfLines={1}
+                            >
+                              {formatBitableCell(value)}
+                            </Text>
+                          )
+                        }
+                        return (
+                          <TextInput
+                            key={field.id}
+                            className="w-28 rounded border border-border px-1 text-xs text-foreground"
+                            value={
+                              typeof value === 'string'
+                                ? value
+                                : value === null || value === undefined
+                                  ? ''
+                                  : String(value)
+                            }
+                            onChangeText={(text) => {
+                              setDirty(true)
+                              setSaveHint('')
+                              setSaveError('')
+                              setBitable((current) =>
+                                current
+                                  ? updateBitableCell(
+                                      current,
+                                      activeTable.id,
+                                      record.id,
+                                      field.id,
+                                      text,
+                                    )
+                                  : current,
+                              )
+                            }}
+                          />
+                        )
+                      })}
                     </View>
                   ))}
                 </>
