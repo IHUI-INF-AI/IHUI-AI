@@ -40,9 +40,11 @@ import {
   isBitableComputedField,
   isBitableSystemField,
   parseBitable,
+  removeBitableField,
   removeBitableRecord,
   serializeBitable,
   updateBitableCell,
+  updateBitableField,
   type BitableDoc,
 } from '@ihui/shared/utils/bitable-model'
 
@@ -515,13 +517,50 @@ export function OfficeFilePreviewScreen() {
                 <>
                   <View className="flex-row border-b border-border pb-1">
                     {activeTable.fields.map((field) => (
-                      <Text
-                        key={field.id}
-                        className="w-28 text-xs font-semibold text-foreground"
-                        numberOfLines={1}
-                      >
-                        {field.name}
-                      </Text>
+                      <View key={field.id} className="w-28 flex-row items-center">
+                        {isBitableSystemField(field) || isBitableComputedField(field) ? (
+                          <Text
+                            className="text-xs font-semibold text-foreground"
+                            numberOfLines={1}
+                          >
+                            {field.name}
+                          </Text>
+                        ) : (
+                          <>
+                            <TextInput
+                              className="flex-1 rounded border border-border px-1 text-xs font-semibold text-foreground"
+                              value={field.name}
+                              onChangeText={(text) => {
+                                setDirty(true)
+                                setSaveHint('')
+                                setSaveError('')
+                                setBitable((current) =>
+                                  current
+                                    ? updateBitableField(current, activeTable.id, field.id, {
+                                        name: text,
+                                      })
+                                    : current,
+                                )
+                              }}
+                            />
+                            <Text
+                              className="ml-1 text-xs text-red-500"
+                              onPress={() => {
+                                setDirty(true)
+                                setSaveHint('')
+                                setSaveError('')
+                                setBitable((current) =>
+                                  current
+                                    ? removeBitableField(current, activeTable.id, field.id)
+                                    : current,
+                                )
+                              }}
+                            >
+                              ×
+                            </Text>
+                          </>
+                        )}
+                      </View>
                     ))}
                   </View>
                   {activeTable.records.slice(0, 100).map((record) => (
