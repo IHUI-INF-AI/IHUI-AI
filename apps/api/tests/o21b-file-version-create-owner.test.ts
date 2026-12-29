@@ -45,7 +45,16 @@ const CREATED_VERSION_ID = 'created-version-uuid'
 /** 与 routes/file-version.ts 的 VERSIONS_DIR 同式推导,用于断言落盘位置与"响应不含路径"。 */
 const VERSIONS_DIR = join(process.cwd(), 'uploads', 'private', 'versions')
 
-const { db, dbState, fsState, fsMocks, mockCanAccessFile, mockFindFileById, uploadCounter } =
+const {
+    db,
+    dbState,
+    fsState,
+    fsMocks,
+    mockCanAccessFile,
+    mockCanEditFile,
+    mockFindFileById,
+    uploadCounter,
+  } =
   vi.hoisted(() => {
     const dbState = {
       /** db.select() 的返回行:本端点只有一次 `max(version)` 查询。 */
@@ -157,13 +166,16 @@ const { db, dbState, fsState, fsMocks, mockCanAccessFile, mockFindFileById, uplo
       }),
     }
 
+    const mockCanAccessFile = vi.fn<(userId: string, file: unknown) => Promise<boolean>>()
+    const mockCanEditFile = mockCanAccessFile
     return {
       db,
       dbState,
       fsState,
       fsMocks,
       uploadCounter,
-      mockCanAccessFile: vi.fn<(userId: string, file: unknown) => Promise<boolean>>(),
+      mockCanAccessFile,
+      mockCanEditFile,
       mockFindFileById: vi.fn<(id: string) => Promise<unknown>>(),
     }
   })
@@ -192,6 +204,7 @@ vi.mock('../src/plugins/auth.js', () => ({
 
 vi.mock('../src/db/file-queries.js', () => ({
   canAccessFile: mockCanAccessFile,
+  canEditFile: mockCanEditFile,
   searchFiles: vi.fn(),
   createShare: vi.fn(),
   findShareByToken: vi.fn(),
@@ -373,7 +386,7 @@ describe('O21b POST /file-versions/create 属主闸门(行为级)', () => {
       const res = await postCreate(server, attackerBody)
 
       expect(res.statusCode).toBe(403)
-      expect(res.json()).toEqual({ code: 403, message: '无权访问该文件' })
+      expect(res.json()).toEqual({ code: 403, message: '无权编辑该文件' })
       expect(res.body).not.toContain(CREATED_VERSION_ID)
       expect(res.body).not.toContain(VERSIONS_DIR)
       expect(res.body).not.toContain('uploads')
@@ -422,7 +435,7 @@ describe('O21b POST /file-versions/create 属主闸门(行为级)', () => {
       const res = await postCreate(server, attackerBody)
 
       expect(res.statusCode).toBe(403)
-      expect(res.json()).toEqual({ code: 403, message: '无权访问该文件' })
+      expect(res.json()).toEqual({ code: 403, message: '无权编辑该文件' })
       expectNoSideEffects()
     })
   })

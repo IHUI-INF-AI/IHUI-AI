@@ -763,8 +763,11 @@ describe('GET /parent/children/:childId/attendance 的 status 枚举闸(与单�
 
 describe('status 取值表的同源锁(§0.6 + §22c:判据只有一份)', () => {
   it('全文件的 status 取值表只声明一次(第二份必然漂移)', () => {
-    const tables = ROUTES_SOURCE.match(/z\.enum\(\s*\['present'/g) ?? []
+    // 2026-12-29 收口后取值表本身来自 @ihui/types 的 EDU_ATTENDANCE_STATUS_CODES,
+    // 路由文件只允许保留一枚 z.enum(...) 引用它,禁止再内联第二份字面量清单。
+    const tables = ROUTES_SOURCE.match(/z\.enum\(\s*EDU_ATTENDANCE_STATUS_CODES/g) ?? []
     expect(tables.length, `考勤 status 取值表声明数应为 1,现读 ${tables.length} 处`).toBe(1)
+    expect(ROUTES_SOURCE).not.toMatch(/z\.enum\(\s*\['present'/)
   })
 
   it('两条家长端点引用的是同一枚 schema 实例(源码切片法)', () => {

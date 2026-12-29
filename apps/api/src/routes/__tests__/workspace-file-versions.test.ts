@@ -16,6 +16,7 @@ const q = vi.hoisted(() => ({
   createFileVersion: vi.fn(),
   updateFileStorage: vi.fn(),
   canAccessFile: vi.fn(),
+  canEditFile: vi.fn(),
 }))
 
 vi.mock('../../plugins/auth.js', () => ({
@@ -52,7 +53,10 @@ vi.mock('../../db/workspace-queries.js', () => ({
 }))
 // P16: workspace.ts 新增 updateFileName 导入，mock 必须同步导出
 
-vi.mock('../../db/file-queries.js', () => ({ canAccessFile: q.canAccessFile }))
+vi.mock('../../db/file-queries.js', () => ({
+  canAccessFile: q.canAccessFile,
+  canEditFile: q.canEditFile,
+}))
 
 vi.mock('../../plugins/resilience-extended.js', () => ({
   getBulkhead: () => ({ execute: <T>(fn: () => Promise<T>) => fn() }),
@@ -98,6 +102,7 @@ describe('POST /files/:id/versions(版本链写路径)', () => {
     vi.clearAllMocks()
     q.findFileById.mockResolvedValue(FILE_ROW)
     q.canAccessFile.mockResolvedValue(true)
+    q.canEditFile.mockResolvedValue(true)
     q.getLatestVersion.mockResolvedValue(0)
     q.findFileVersions.mockResolvedValue([])
     q.createFileVersion.mockImplementation(async (data: { version: number }) => ({

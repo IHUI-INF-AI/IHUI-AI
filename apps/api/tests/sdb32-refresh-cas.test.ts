@@ -33,6 +33,8 @@ const updateWheres: unknown[] = []
 let updateReturnRows: Array<Array<{ id: string }>> = []
 /** dbRead.select 的返回行(「已被他人刷新」时回读到的权威值) */
 let selectRows: unknown[] = []
+/** 可选按次出队;空时回落到 selectRows,用于「锁内回读 → 换票 → CAS 失败回读」多段场景 */
+let selectRowsQueue: unknown[][] = []
 
 vi.mock('../src/db/index.js', () => {
   const withSettlers = (step: Record<string, unknown>, resolver: () => unknown[]) => {
@@ -47,7 +49,9 @@ vi.mock('../src/db/index.js', () => {
     for (const m of ['from', 'where', 'limit', 'offset', 'orderBy', 'groupBy']) {
       step[m] = vi.fn(() => step)
     }
-    return withSettlers(step, () => selectRows)
+    return withSettlers(step, () =>
+      selectRowsQueue.length > 0 ? selectRowsQueue.shift()! : selectRows,
+    )
   }
   const chainWrite = () => {
     const step: Record<string, unknown> = {}
@@ -200,6 +204,7 @@ beforeEach(async () => {
   updateWheres.length = 0
   updateReturnRows = []
   selectRows = []
+  selectRowsQueue = []
   await sharedState.reset()
 })
 
@@ -234,9 +239,15 @@ describe('SDB-32 换票回写:只写真实返回字段 + cred_version CAS + 已�
   it('② 转发链路 CAS 命中 0 行 ⇒ 回读库里当前值返回(不是错误/null)', async () => {
     registerRefreshToken(async () => ({ token: 'tok-late', refreshToken: 'rt-late', expiresAt: FUTURE }))
     updateReturnRows = [[]]
-    selectRows = [
-      poolRow({ credVersion: 12, tokenEnc: 'enc:tok-winner', refreshTokenEnc: 'enc:rt-winner' }),
-    ]
+    const winner = poolRow({
+      credVersion: 12,
+      tokenEnc: 'enc:tok-winner',
+      refreshTokenEnc: 'enc:rt-winner',
+    })
+    selectRows = [winner]
+    // 第一次 select 是持锁后回读(仍是旧快照,不触发「已被更新直接返回」);
+    // 第二次 select 是 CAS 命中 0 行后的权威回读(并发赢家)。
+    selectRowsQueue = [[poolRow({ credVersion: 3 })], [winner]]
     const adapter = getRelayAdapter('qoder')!
 
     const out = await F.refreshRowInPlace(poolRow({ credVersion: 3 }), adapter)

@@ -39,7 +39,7 @@ const VERSION_ID = '7b6e5d4c-3a2b-4c1d-9e8f-0a1b2c3d4e5f'
 /** 只在 mock 的行数据里出现:任何一次响应命中它即视为磁盘路径外泄。 */
 const DISK_PATH = '/srv/ihui/uploads/private/versions/leak-canary'
 
-const { mockCanAccessFile, mockFindFileById, mockFindFileVersions, dbState, db } = vi.hoisted(
+const { mockCanAccessFile, mockCanEditFile, mockFindFileById, mockFindFileVersions, dbState, db } = vi.hoisted(
   () => {
     const state = {
       rows: [] as unknown[],
@@ -69,6 +69,7 @@ const { mockCanAccessFile, mockFindFileById, mockFindFileVersions, dbState, db }
       }
       return node
     }
+    const mockCanAccessFile = vi.fn<(userId: string, file: unknown) => Promise<boolean>>()
     return {
       dbState: state,
       db: {
@@ -86,7 +87,8 @@ const { mockCanAccessFile, mockFindFileById, mockFindFileVersions, dbState, db }
           return chain(() => [])
         }),
       },
-      mockCanAccessFile: vi.fn<(userId: string, file: unknown) => Promise<boolean>>(),
+      mockCanAccessFile,
+      mockCanEditFile: mockCanAccessFile,
       mockFindFileById: vi.fn(),
       mockFindFileVersions: vi.fn(),
     }
@@ -118,6 +120,7 @@ vi.mock('../src/plugins/auth.js', () => ({
 // 用什么参数调用",故 mock 掉它对 db 的读写,避免 mock 查询构造器与真实 SQL 纠缠。
 vi.mock('../src/db/file-queries.js', () => ({
   canAccessFile: mockCanAccessFile,
+  canEditFile: mockCanEditFile,
   searchFiles: vi.fn(),
   createShare: vi.fn(),
   findShareByToken: vi.fn(),
@@ -220,7 +223,7 @@ describe('O21② 文件版本面属主谓词', () => {
     },
   ]
 
-  describe.each(guarded)('$name:跨属主不得读到别人的版本', ({ method, url }) => {
+  describe.each(guarded)('$name:跨属主不得读到别人的版本', ({ name, method, url }) => {
     it('非成员访问 → 403,响应体不含版本数据', async () => {
       setMockUser(ATTACKER)
       allowUsers(OWNER)
@@ -228,7 +231,10 @@ describe('O21② 文件版本面属主谓词', () => {
       const res = await server.inject({ method, url })
 
       expect(res.statusCode).toBe(403)
-      expect(res.json()).toEqual({ code: 403, message: '无权访问该文件' })
+      expect(res.json()).toEqual({
+        code: 403,
+        message: ['rollback', 'delete'].includes(name) ? '无权编辑该文件' : '无权访问该文件',
+      })
       expect(res.body).not.toContain(VERSION_ID)
       expect(res.body).not.toContain(DISK_PATH)
       expect(mockCanAccessFile).toHaveBeenCalledWith(ATTACKER, FILE_ROW)
@@ -333,12 +339,12 @@ describe('O21② 结构钉(防"改了又漂回去")', () => {
   it('file-version.ts 7 个端点各自调用 checkFileAccess,且 userId 取自已鉴权的 request.userId', () => {
     // 6 → 7:第 7 处是 O21b 补的 POST /file-versions/create。此前它只判"文件存在",
     // 任意登录用户可向他人 fileId 写版本行并落盘 —— O21 ② 的实测清单漏了这条路由。
-    expect(fileVersionSrc.match(/checkFileAccess\(request\.userId!/g)).toHaveLength(7)
+    expect(fileVersionSrc.match(/\bcheckFile(?:Edit)?Access\(request\.userId!/g)).toHaveLength(7)
   })
 
   it('create 的属主闸门必须排在读 multipart buffer 之前(越权者不得先付磁盘代价)', () => {
     const gate = fileVersionSrc.indexOf(
-      'const access = await checkFileAccess(request.userId!, fileId)',
+      'const access = await checkFileEditAccess(request.userId!, fileId)',
     )
     const readBuffer = fileVersionSrc.indexOf('await data.toBuffer()')
     expect(gate).toBeGreaterThan(-1)

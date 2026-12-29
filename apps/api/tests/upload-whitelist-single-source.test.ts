@@ -162,6 +162,82 @@ const MAGIC_FIXTURES: Record<string, Buffer> = {
   otf: Buffer.from('OTTO\x00\x0c\x00\x80', 'latin1'),
   woff: Buffer.from('wOFF\x00\x01\x00\x00', 'latin1'),
   woff2: Buffer.from('wOF2\x00\x01\x00\x00', 'latin1'),
+  // 第十档新格式(与 src/utils/__tests__/tier10-upload-formats.test.ts 同源样本)
+  pages: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]),
+  numbers: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]),
+  key: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]),
+  xps: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]),
+  oxps: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]),
+  ofd: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]),
+  xlsb: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00]),
+  '7z': Buffer.from([0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c, 0x00, 0x04]),
+  rar: Buffer.from([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00]),
+  cab: Buffer.from('MSCF\0\0\0\0', 'latin1'),
+  xz: Buffer.from([0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00, 0x00]),
+  txz: Buffer.from([0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00, 0x00]),
+  bz2: Buffer.from('BZh91AY&SY', 'latin1'),
+  tbz: Buffer.from('BZh91AY&SY', 'latin1'),
+  tbz2: Buffer.from('BZh91AY&SY', 'latin1'),
+  zst: Buffer.from([0x28, 0xb5, 0x2f, 0xfd, 0x00]),
+  tzst: Buffer.from([0x28, 0xb5, 0x2f, 0xfd, 0x00]),
+  cpio: Buffer.from('07070100000000', 'latin1'),
+  ar: Buffer.from('!<arch>\ndebian-binary', 'latin1'),
+  deb: Buffer.from('!<arch>\ndebian-binary', 'latin1'),
+  rpm: Buffer.from([0xed, 0xab, 0xee, 0xdb, 0x03, 0x00]),
+  wpd: Buffer.from([0xff, 0x57, 0x50, 0x43, 0x0e]),
+  chm: Buffer.from('ITSF\0\0\0\0', 'latin1'),
+  djvu: Buffer.from('AT&TFORM\0\0\0\0', 'latin1'),
+  djv: Buffer.from('AT&TFORM\0\0\0\0', 'latin1'),
+  hwp: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0x00]),
+  hwt: Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0x00]),
+  mid: Buffer.from('MThd\0\0\0\x06', 'latin1'),
+  midi: Buffer.from('MThd\0\0\0\x06', 'latin1'),
+  kar: Buffer.from('MThd\0\0\0\x06', 'latin1'),
+  rmi: Buffer.from('RIFF\0\0\0\0RMID', 'latin1'),
+  ics: Buffer.from('BEGIN:VCALENDAR\r\nEND:VCALENDAR', 'utf8'),
+  ical: Buffer.from('BEGIN:VCALENDAR\r\nEND:VCALENDAR', 'utf8'),
+  torrent: Buffer.from('d8:announce4:infod4:name4:testee', 'latin1'),
+  tif: Buffer.from([0x49, 0x49, 0x2a, 0x00, 0x08, 0x00]),
+  tiff: Buffer.from([0x49, 0x49, 0x2a, 0x00, 0x08, 0x00]),
+  psd: Buffer.from('8BPS\0\x01\0\0', 'latin1'),
+  psb: Buffer.from('8BPS\0\x01\0\0', 'latin1'),
+  heic: Buffer.from('\0\0\0\x18ftypheic\0\0\0\0', 'latin1'),
+  heif: Buffer.from('\0\0\0\x18ftypheic\0\0\0\0', 'latin1'),
+  jp2: Buffer.from([0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20, 0x0d, 0x0a, 0x87, 0x0a]),
+  j2k: Buffer.from([0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20, 0x0d, 0x0a, 0x87, 0x0a]),
+  jpf: Buffer.from([0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20, 0x0d, 0x0a, 0x87, 0x0a]),
+  jpx: Buffer.from([0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20, 0x0d, 0x0a, 0x87, 0x0a]),
+  jpm: Buffer.from([0x00, 0x00, 0x00, 0x0c, 0x6a, 0x50, 0x20, 0x20, 0x0d, 0x0a, 0x87, 0x0a]),
+  jxl: Buffer.from([0xff, 0x0a, 0x00, 0x00]),
+  exr: Buffer.from([0x76, 0x2f, 0x31, 0x01, 0x02, 0x00, 0x00, 0x00]),
+  sqlite: Buffer.from('SQLite format 3\0', 'latin1'),
+  sqlite3: Buffer.from('SQLite format 3\0', 'latin1'),
+  db: Buffer.from('SQLite format 3\0', 'latin1'),
+  parquet: Buffer.from('PAR1\0\0\0\0', 'latin1'),
+  avro: Buffer.from([0x4f, 0x62, 0x6a, 0x01, 0x02]),
+  orc: Buffer.from('ORC\0', 'latin1'),
+  ttc: Buffer.from('ttcf\0\x01\0\0', 'latin1'),
+  otc: Buffer.from('ttcf\0\x01\0\0', 'latin1'),
+  eot: (() => {
+    const b = Buffer.alloc(36, 0)
+    b[34] = 0x4c
+    b[35] = 0x50
+    return b
+  })(),
+  amr: Buffer.from('#!AMR\n\0\0', 'latin1'),
+  wv: Buffer.from('wvpk\0\0\0\0', 'latin1'),
+  mpc: Buffer.from('MPCK\0\0\0\0', 'latin1'),
+  tta: Buffer.from('TTA1\0\0\0\0', 'latin1'),
+  qoa: Buffer.from('qoaf\0\0\0\0', 'latin1'),
+  dsf: Buffer.from('DSD \0\0\0\0', 'latin1'),
+  dff: Buffer.from('FRM8\0\0\0\0', 'latin1'),
+  gsm: Buffer.alloc(33, 0x01),
+  mka: Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x00]),
+  wma: Buffer.from([
+    0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11, 0xa6, 0xd9, 0x00, 0xaa, 0x00, 0x62, 0xce,
+    0x6c,
+  ]),
+  ape: Buffer.from('MAC \0\0\0\0', 'latin1'),
 }
 
 /** 任意二进制垃圾:除豁免类型外,任何扩展名都不许让它通过魔数闸。 */
@@ -231,12 +307,19 @@ describe('每个扩展名都有 MIME 与魔数判据', () => {
     },
   )
 
-  it.each(ALLOWED_EXTENSIONS.filter((ext) => !MAGIC_EXEMPT.includes(ext)))(
+  it.each(ALLOWED_EXTENSIONS.filter(
+      (ext) => !MAGIC_EXEMPT.includes(ext) && !['ics', 'ical', 'gsm'].includes(ext),
+    ))(
     '%s 的垃圾内容被魔数闸拒绝(防改名绕过)',
     (ext) => {
       expect(checkMagicNumber(ext, JUNK)).toBe(false)
     },
   )
+
+  it('无固定文件头格式的边界:ics 纯文本放行,gsm 过短内容拒绝', () => {
+    expect(checkMagicNumber('ics', JUNK)).toBe(true)
+    expect(checkMagicNumber('gsm', Buffer.from('too short', 'utf8'))).toBe(false)
+  })
 
   it.each(MAGIC_EXEMPT)('%s 是显式豁免的纯文本类型(无需魔数)', (ext) => {
     expect(ALLOWED_EXTENSIONS).toContain(ext)

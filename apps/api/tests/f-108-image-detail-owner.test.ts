@@ -90,6 +90,7 @@ function makeReply(): ReplyMock {
 type Handler = (request: unknown, reply: unknown) => unknown
 const handlers = new Map<string, Handler>()
 const fakeServer = {
+  addHook: vi.fn(),
   get: (path: string, ...args: unknown[]) => handlers.set(`GET ${path}`, args[args.length - 1] as Handler),
   post: (path: string, ...args: unknown[]) =>
     handlers.set(`POST ${path}`, args[args.length - 1] as Handler),

@@ -92,6 +92,43 @@ vi.mock('../src/db/index.js', () => {
   }
 })
 
+// 2026-12-18 起 rls-context 从独立租约池(postgres(...).reserve())借上下文连接,
+// 不再走 db.$client.reserve();这里桩掉 postgres 包把租约语句仍录进同一 capture。
+vi.mock('postgres', () => {
+  const makeLease = (): {
+    options: { parsers: Record<string, unknown>; serializers: Record<string, unknown> }
+    statements: Array<{ sql: string; params: unknown[] }>
+    released: boolean
+    unsafe: (sqlText: string, params?: unknown[]) => Promise<unknown[]>
+    release: () => void
+  } => {
+    const statements: Array<{ sql: string; params: unknown[] }> = []
+    const lease = {
+      options: { parsers: {}, serializers: {} },
+      statements,
+      released: false,
+      unsafe(sqlText: string, params: unknown[] = []): Promise<unknown[]> {
+        statements.push({ sql: sqlText, params })
+        capture.contextQueries.push({ sql: sqlText, params })
+        const rows: unknown[] = []
+        const promise = Promise.resolve(rows) as Promise<unknown[]> & {
+          values: () => Promise<unknown[]>
+        }
+        promise.values = (): Promise<unknown[]> => Promise.resolve(rows)
+        return promise
+      },
+      release(): void {
+        lease.released = true
+      },
+    }
+    capture.leases.push(lease)
+    return lease
+  }
+  return {
+    default: vi.fn(() => ({ reserve: async () => makeLease() })),
+  }
+})
+
 import principalPlugin, { runWithPrincipal, type Principal } from '../src/plugins/principal.js'
 import rlsContextPlugin from '../src/plugins/rls-context.js'
 import {

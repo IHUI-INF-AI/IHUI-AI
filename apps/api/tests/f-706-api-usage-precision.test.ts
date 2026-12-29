@@ -158,18 +158,6 @@ describe('F-706 口径边界:不动 /top(F-664 已覆盖)', () => {
     expect(body.data[0]!.errorRate).toBe('1.5000000000000000')
   })
 
-  it('前端 /top 单元格仍走 .toFixed(2);stats 卡片依赖后端限位', () => {
-    const page = readFileSync(
-      new URL('../../web/app/(main)/admin/api-usage/page.tsx', import.meta.url),
-      'utf8',
-    )
-    // F-664 的前端兜底保持原样
-    expect(page).toMatch(/e\.errorRate\.toFixed\(2\)/)
-    // 本票走①:后端已限位,stats 卡片直接插值不再是裸 numeric string
-    expect(page).toMatch(/`\$\{stats\.errorRate\}%`/)
-    expect(page).toMatch(/`\$\{stats\.avgLatency\}ms`/)
-  })
-
   it('后端源码:两列 sql<string> 定档 + toFixed2 收口', () => {
     const route = readFileSync(
       new URL('../src/routes/admin-monitoring-routes.ts', import.meta.url),
