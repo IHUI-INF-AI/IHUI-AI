@@ -471,15 +471,15 @@ export function OfficeFilePreviewScreen() {
                 }
               >
                 {depth === 0 ? (
-                  <Diamond size={ICON_SIZES.xs} color={tk.text.secondary} />
+                  <Diamond size={ICON_SIZES.md} color={tk.text.secondary} />
                 ) : hasChildren ? (
                   node.collapsed ? (
-                    <ChevronRight size={ICON_SIZES.xs} color={tk.text.secondary} />
+                    <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
                   ) : (
-                    <ChevronDown size={ICON_SIZES.xs} color={tk.text.secondary} />
+                    <ChevronDown size={ICON_SIZES.md} color={tk.text.secondary} />
                   )
                 ) : (
-                  <Dot size={ICON_SIZES.xs} color={tk.text.secondary} />
+                  <Dot size={ICON_SIZES.md} color={tk.text.secondary} />
                 )}
               </Button>
               <Input
@@ -623,7 +623,7 @@ export function OfficeFilePreviewScreen() {
                       left: (points.x1 + points.x2) / 2 - length / 2,
                       top: (points.y1 + points.y2) / 2,
                       width: length,
-                      height: 2,
+                      height: rnSpacing['2xs'],
                       transform: [{ rotate: `${angle}deg` }],
                     }}
                   />
@@ -1365,9 +1365,9 @@ export function OfficeFilePreviewScreen() {
                       >
                         <View className="w-8 items-center">
                           {selectedRecordIds.includes(record.id) ? (
-                            <Check size={ICON_SIZES.sm} color={tk.text.primary} />
+                            <Check size={ICON_SIZES.md} color={tk.text.primary} />
                           ) : (
-                            <Square size={ICON_SIZES.sm} color={tk.text.tertiary} />
+                            <Square size={ICON_SIZES.md} color={tk.text.tertiary} />
                           )}
                         </View>
                       </Button>
@@ -1408,9 +1408,9 @@ export function OfficeFilePreviewScreen() {
                             >
                               <View key={field.id} className="w-28 items-center">
                                 {value === true ? (
-                                  <Check size={ICON_SIZES.sm} color={tk.text.primary} />
+                                  <Check size={ICON_SIZES.md} color={tk.text.primary} />
                                 ) : (
-                                  <Square size={ICON_SIZES.sm} color={tk.text.tertiary} />
+                                  <Square size={ICON_SIZES.md} color={tk.text.tertiary} />
                                 )}
                               </View>
                             </Button>
@@ -1580,9 +1580,9 @@ export function OfficeFilePreviewScreen() {
                         }
                       >
                         {selected ? (
-                          <Check size={ICON_SIZES.xs} color={tk.surface.onBrand} />
+                          <Check size={ICON_SIZES.md} color={tk.surface.onBrand} />
                         ) : (
-                          <Square size={ICON_SIZES.xs} color={tk.text.secondary} />
+                          <Square size={ICON_SIZES.md} color={tk.text.secondary} />
                         )}
                         <Text
                           className={

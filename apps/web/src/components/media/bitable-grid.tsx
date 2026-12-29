@@ -1586,7 +1586,7 @@ export function BitableGrid({
               </Button>
               {iconPickerOpen ? (
                 <div
-                  className="absolute left-0 top-full z-30 mt-1 flex w-56 max-w-[calc(100cqw-1rem)] flex-wrap gap-1 rounded-md border border-line-container bg-popover p-2 shadow-md"
+                  className="absolute left-0 top-full z-30 mt-1 flex w-56 max-w-[calc(100cqw-1rem)] flex-wrap gap-1 rounded-md border border-line-container bg-popover p-2 shadow-elevation-md"
                   data-testid="bitable-table-icon-picker"
                 >
                   {BITABLE_TABLE_ICON_PRESETS.map((icon) => (
