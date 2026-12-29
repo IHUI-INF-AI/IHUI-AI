@@ -54,6 +54,10 @@ const SESSION_INTERVAL_MS = 10 * 60 * 1000
 const POOL_SYNC_INTERVAL_MS = 2 * 60 * 1000
 const STORE_SYNC_INTERVAL_MS = 5 * 60 * 1000
 const STORE_COLLECT_TIMEOUT_MS = 60 * 1000
+// 华为 AGC 会话约 1 小时过期，由本机发起服务端 refreshAccessToken 滑动续期；
+// 15 分钟一次远早于过期窗口，且与页面自身刷新节奏一致，不会造成额外风控压力。
+const HUAWEI_REFRESH_INTERVAL_MS = 15 * 60 * 1000
+const HUAWEI_REFRESH_TIMEOUT_MS = 45 * 1000
 const REEXTRACT_TIME = { hour: 9, minute: 10 }
 const SESSION_TIMEOUT_MS = 15 * 60 * 1000
 const POOL_SYNC_TIMEOUT_MS = 180 * 1000
@@ -408,8 +412,13 @@ export function pickDueTask(params) {
   return null
 }
 
-function localDateKey(date) {
-  const y = date.getFullYear()
+// 华为续期是否到期该跑：首轮必跑，之后按间隔节流；失败不留时间戳，下一轮立即重试。
+function shouldRefreshHuawei(state, nowMs) {
+  const last = state?.lastHuaweiRefreshAtMs
+  return !last || nowMs - last >= HUAWEI_REFRESH_INTERVAL_MS
+}
+
+function localDateKey(date) {  const y = date.getFullYear()
   const m = String(date.getMonth() + 1).padStart(2, '0')
   const d = String(date.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
@@ -545,6 +554,32 @@ async function runLeg(leg, state) {
         ` durationMs=${collect.durationMs}` +
         (collect.stderr ? ` err=${collect.stderr.replace(/\s+/g, ' ').slice(0, 160)}` : ''),
     )
+    // 采集完立刻做华为服务端续期，再上云：让云端拿到的是续期后的 Cookie，
+    // 而不是等 1 小时过期后才发现掉线。
+    if (shouldRefreshHuawei(state, now.getTime())) {
+      const hw = await runScript(
+        'store-session/huawei-session-refresh.mjs',
+        ['--json'],
+        HUAWEI_REFRESH_TIMEOUT_MS,
+      )
+      const hwSummary = hw.summary ?? {}
+      // 只有真正调用成功才记时间，失败下一轮会重试，不会白白空等 15 分钟。
+      if (hw.code === 0) {
+        state.lastHuaweiRefreshAt = now.toISOString()
+        state.lastHuaweiRefreshAtMs = now.getTime()
+      }
+      appendLog(
+        `leg=${leg}-huawei-refresh status=${hw.code === 0 ? 'ok' : 'fail'}` +
+          ` expire=${hwSummary.cookieExpireTime ?? '-'}` +
+          ` changed=${hwSummary.cookieChanged ? 'yes' : 'no'}` +
+          (hw.code === 0 ? '' : ` err=${String(hwSummary.error ?? hw.stderr ?? '').slice(0, 160)}`),
+      )
+      if (hw.code !== 0) {
+        state.lastHuaweiRefreshError = String(hwSummary.error ?? hw.stderr ?? '').slice(0, 200)
+      } else {
+        delete state.lastHuaweiRefreshError
+      }
+    }
     const result = await runScript(
       'store-session/store-session-cloud-sync.mjs',
       ['--json'],
