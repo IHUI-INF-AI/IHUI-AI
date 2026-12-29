@@ -10,7 +10,7 @@
  */
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { Button, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Pencil } from 'lucide-react'
 
@@ -151,10 +151,12 @@ export function MasterRoleEditDialog({
 
   return (
     <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         aria-label={t('roleCloseAria')}
-        className="absolute inset-0 bg-black/35"
+        className="absolute inset-0 rounded-none bg-black/35"
         onClick={() => {
           if (!saving) onClose()
         }}

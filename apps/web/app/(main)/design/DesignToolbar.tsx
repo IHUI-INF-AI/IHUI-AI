@@ -117,7 +117,9 @@ export function DesignToolbar({
         }}
       >
         <Tooltip content={t('design.templates.title')}>
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={onOpenTemplates}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
@@ -140,7 +142,7 @@ export function DesignToolbar({
               <rect x="3" y="16" width="7" height="5" rx={rnRadius.xs} />
             </svg>
             <span>{t('design.templates.title')}</span>
-          </button>
+          </Button>
         </Tooltip>
         <input
           value={aiPrompt}
@@ -153,9 +155,15 @@ export function DesignToolbar({
           style={{ width: 240, fontSize: 'var(--text-label)' }}
           aria-label={t('design.aiGenerate.button')}
         />
-        <button type="button" onClick={onAiGenerate} disabled={aiGenerating || !aiPrompt.trim()}>
+        <Button
+          variant="bare"
+          size="auto"
+          type="button"
+          onClick={onAiGenerate}
+          disabled={aiGenerating || !aiPrompt.trim()}
+        >
           {aiGenerating ? t('common.loading') : t('design.aiGenerate.button')}
-        </button>
+        </Button>
         <input
           value={previewName}
           onChange={(e) => onPreviewNameChange(e.target.value)}
@@ -163,11 +171,13 @@ export function DesignToolbar({
           style={{ width: 140, fontSize: 'var(--text-label)' }}
           aria-label={t('design.previewName')}
         />
-        <button type="button" onClick={onSavePreview} disabled={saving}>
+        <Button variant="bare" size="auto" type="button" onClick={onSavePreview} disabled={saving}>
           {saving ? t('common.loading') : t('design.savePreview')}
-        </button>
+        </Button>
         <div ref={exportRef} style={{ position: 'relative' }}>
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={() => setExportMenuOpen((v) => !v)}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
@@ -189,7 +199,7 @@ export function DesignToolbar({
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
             <span>{t('design.export.exportButton')}</span>
-          </button>
+          </Button>
           {exportMenuOpen && (
             <div
               style={{
@@ -206,7 +216,9 @@ export function DesignToolbar({
                 overflow: 'hidden',
               }}
             >
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => onExport('react')}
                 style={{
@@ -222,8 +234,10 @@ export function DesignToolbar({
                 }}
               >
                 {t('design.export.exportReact')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => onExport('vue')}
                 style={{
@@ -239,8 +253,10 @@ export function DesignToolbar({
                 }}
               >
                 {t('design.export.exportVue')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => onExport('html')}
                 style={{
@@ -256,7 +272,7 @@ export function DesignToolbar({
                 }}
               >
                 {t('design.export.exportHtml')}
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -317,7 +333,9 @@ export function DesignToolbar({
                 style={{ width: 80, fontSize: 'var(--text-label)' }}
                 aria-label={t('design.responsive.customWidth')}
               />
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={onApplyCustomWidth}
                 style={{
@@ -331,11 +349,13 @@ export function DesignToolbar({
                 }}
               >
                 {t('design.responsive.apply')}
-              </button>
+              </Button>
             </div>
           )}
           <Tooltip content={t('design.responsive.deviceFrame')}>
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={() => setShowDeviceFrame((v) => !v)}
               aria-label={t('design.responsive.deviceFrame')}
@@ -357,13 +377,15 @@ export function DesignToolbar({
               }}
             >
               {t('design.responsive.deviceFrame')}
-            </button>
+            </Button>
           </Tooltip>
         </div>
         <Tooltip
           content={guidesEnabled ? t('design.layout.hideGuides') : t('design.layout.showGuides')}
         >
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             onClick={() => setGuidesEnabled((v) => !v)}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
@@ -389,7 +411,7 @@ export function DesignToolbar({
             <span>
               {guidesEnabled ? t('design.layout.hideGuides') : t('design.layout.showGuides')}
             </span>
-          </button>
+          </Button>
         </Tooltip>
       </div>
     </header>

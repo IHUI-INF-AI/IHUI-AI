@@ -4,7 +4,7 @@
 
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { Button, useTranslations } from 'next-intl'
 import { Textarea } from '@ihui/ui-react'
 
 import { Tooltip } from '@/components/feedback'
@@ -56,18 +56,32 @@ export function HtmlSourceEditor({
       />
       <div style={{ display: 'flex', gap: 8 }}>
         <Tooltip content={t('design.undo')}>
-          <button type="button" onClick={onUndo} disabled={!canUndo} style={{ flex: 1 }}>
+          <Button
+            variant="bare"
+            size="auto"
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            style={{ flex: 1 }}
+          >
             {t('design.undo')}
-          </button>
+          </Button>
         </Tooltip>
         <Tooltip content={t('design.redo')}>
-          <button type="button" onClick={onRedo} disabled={!canRedo} style={{ flex: 1 }}>
+          <Button
+            variant="bare"
+            size="auto"
+            type="button"
+            onClick={onRedo}
+            disabled={!canRedo}
+            style={{ flex: 1 }}
+          >
             {t('design.redo')}
-          </button>
+          </Button>
         </Tooltip>
-        <button type="button" onClick={onRender} style={{ flex: 1 }}>
+        <Button variant="bare" size="auto" type="button" onClick={onRender} style={{ flex: 1 }}>
           {t('design.render')}
-        </button>
+        </Button>
       </div>
     </section>
   )

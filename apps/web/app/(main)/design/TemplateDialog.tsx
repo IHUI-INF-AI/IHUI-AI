@@ -89,7 +89,9 @@ export function TemplateDialog({ open, onClose, onApplyTemplate }: TemplateDialo
           }}
         >
           {DESIGN_TEMPLATES.map((tpl) => (
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               key={tpl.id}
               type="button"
               onClick={() => onApplyTemplate(tpl.html)}
@@ -125,7 +127,7 @@ export function TemplateDialog({ open, onClose, onApplyTemplate }: TemplateDialo
               <span style={{ fontSize: 'var(--text-badge)', color: 'var(--muted)', marginTop: 2 }}>
                 {t(TEMPLATE_CATEGORY_KEY[tpl.category] ?? 'design.templates.categories.unknown')}
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       </div>

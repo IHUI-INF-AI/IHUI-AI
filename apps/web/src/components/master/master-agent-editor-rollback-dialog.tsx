@@ -50,10 +50,12 @@ function AgentEditorRollbackDialogBody({
   if (!rollbackTarget) return null
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center px-4">
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         aria-label={t('closeRollbackAria')}
-        className="absolute inset-0 bg-black/35"
+        className="absolute inset-0 rounded-none bg-black/35"
         onClick={close}
       />
       <div

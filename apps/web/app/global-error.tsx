@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { AlertCircle } from '@/components/icons/lucide-safe'
 import { useEffect } from 'react'
 import { RefreshCw } from 'lucide-react'
@@ -60,7 +61,9 @@ export default function GlobalError({
               请刷新页面或联系管理员
             </p>
           </div>
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             onClick={reset}
             style={{
               display: 'inline-flex',
@@ -76,7 +79,7 @@ export default function GlobalError({
           >
             <RefreshCw size={16} />
             重试
-          </button>
+          </Button>
         </div>
       </body>
     </html>

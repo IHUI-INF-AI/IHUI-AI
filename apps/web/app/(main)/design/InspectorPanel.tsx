@@ -4,7 +4,7 @@
 
 'use client'
 
-import { rnRadius } from '@ihui/design-tokens'
+import { Button, rnRadius } from '@ihui/design-tokens'
 import { Textarea } from '@ihui/ui-react'
 
 import { useTranslations } from 'next-intl'
@@ -68,7 +68,9 @@ export function InspectorPanel({
       }}
     >
       <div style={{ display: 'flex', gap: 4 }}>
-        <button
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => onTabChange('css')}
           style={{
@@ -83,8 +85,10 @@ export function InspectorPanel({
           }}
         >
           {t('design.cssPanel')}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="bare"
+          size="auto"
           type="button"
           onClick={() => onTabChange('comments')}
           style={{
@@ -101,7 +105,7 @@ export function InspectorPanel({
           }}
         >
           {t('design.comments.title')}({comments.length})
-        </button>
+        </Button>
       </div>
 
       {rightTab === 'css' ? (
@@ -131,7 +135,9 @@ export function InspectorPanel({
                   {selected.tagName}
                   {selected.elementId ? `#${selected.elementId}` : ''}
                 </span>
-                <button
+                <Button
+                  variant="bare"
+                  size="auto"
                   type="button"
                   onClick={onResetStyles}
                   style={{
@@ -145,7 +151,7 @@ export function InspectorPanel({
                   }}
                 >
                   {t('design.css.reset')}
-                </button>
+                </Button>
               </div>
               {CSS_GROUPS.map((group) => (
                 <CssGroupSection
@@ -156,13 +162,15 @@ export function InspectorPanel({
                   t={t as TranslationFn}
                 />
               ))}
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => setCommentOpen((v) => !v)}
                 style={{ marginTop: 8 }}
               >
                 {t('design.commentToChat')}
-              </button>
+              </Button>
               {commentOpen && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <Textarea
@@ -172,12 +180,23 @@ export function InspectorPanel({
                     style={{ resize: 'none', fontSize: 'var(--text-label)', minHeight: 60 }}
                   />
                   <div style={{ display: 'flex', gap: 8 }}>
-                    <button type="button" onClick={onSubmitComment} disabled={commentPosting}>
+                    <Button
+                      variant="bare"
+                      size="auto"
+                      type="button"
+                      onClick={onSubmitComment}
+                      disabled={commentPosting}
+                    >
                       {commentPosting ? t('common.loading') : t('design.comments.send')}
-                    </button>
-                    <button type="button" onClick={() => setCommentOpen(false)}>
+                    </Button>
+                    <Button
+                      variant="bare"
+                      size="auto"
+                      type="button"
+                      onClick={() => setCommentOpen(false)}
+                    >
                       {t('common.cancel')}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}

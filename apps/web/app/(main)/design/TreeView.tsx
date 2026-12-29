@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { rnRadius } from '@ihui/design-tokens'
 
@@ -32,7 +33,9 @@ export function TreeView({
     (node.className ? `.${node.className.split(/\s+/)[0]}` : '')
   return (
     <div>
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         onClick={() => {
           onSelect(node)
@@ -65,7 +68,7 @@ export function TreeView({
           )}
         </span>
         <span style={{ fontFamily: 'var(--font-mono)' }}>{label}</span>
-      </button>
+      </Button>
       {!collapsed && hasChildren && (
         <div style={{ paddingLeft: 12 }}>
           {node.children.map((child, i) => (

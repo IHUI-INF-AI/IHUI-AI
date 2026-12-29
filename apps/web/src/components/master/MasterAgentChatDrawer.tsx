@@ -8,6 +8,7 @@
  * 子智能体单聊抽屉（含「历史对话」面板）。
  * 2026-12-19 拆分：历史对话面板进 AgentChatHistoryPanel，本文件只留会话状态与抽屉骨架。
  */
+import { Button } from '@ihui/ui-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
@@ -155,10 +156,12 @@ export function MasterAgentChatDrawer({
 
   return (
     <div className="fixed inset-0 z-modal flex justify-end">
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         aria-label={t('closeChatAria')}
-        className="absolute inset-0 bg-black/35"
+        className="absolute inset-0 rounded-none bg-black/35"
         onClick={() => {
           abortRef.current?.abort()
           onClose()

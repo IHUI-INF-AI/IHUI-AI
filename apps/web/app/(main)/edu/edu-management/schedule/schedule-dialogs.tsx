@@ -225,7 +225,9 @@ export function ScheduleEditDialog({
             <div className="flex flex-wrap gap-2">
               {COLOR_OPTIONS.map((c) => (
                 <Tooltip key={c.value} content={t(c.labelKey)}>
-                  <button
+                  <Button
+                    variant="bare"
+                    size="auto"
                     type="button"
                     className={cn(
                       'h-7 w-7 rounded-md transition-all',

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { rnRadius } from '@ihui/design-tokens'
 import { formatDateTimeWithSeconds } from '@/lib/format'
@@ -58,9 +59,15 @@ export default function ContextCompactionPanel({ sessionId }: { sessionId: strin
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <strong>{t('title')}</strong>
-        <button type="button" onClick={() => void load()} disabled={loading}>
+        <Button
+          variant="bare"
+          size="auto"
+          type="button"
+          onClick={() => void load()}
+          disabled={loading}
+        >
           {loading ? t('loading') : t('refresh')}
-        </button>
+        </Button>
         <span>
           {t('totalCompactions')}: {total} {t('countTimes')}
         </span>

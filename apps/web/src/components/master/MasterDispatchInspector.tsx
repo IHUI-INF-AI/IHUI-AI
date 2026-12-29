@@ -79,10 +79,12 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
 
   return (
     <div className="fixed inset-0 z-modal flex justify-end" data-testid="master-dispatch-inspector">
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         aria-label={t('closeAria')}
-        className="absolute inset-0 bg-black/30"
+        className="absolute inset-0 rounded-none bg-black/30"
         onClick={onClose}
       />
       <div

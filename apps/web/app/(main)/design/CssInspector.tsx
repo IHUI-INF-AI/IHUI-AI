@@ -4,7 +4,7 @@
 
 'use client'
 
-import { ChevronDown } from '@/components/icons/lucide-safe'
+import { Button, ChevronDown } from '@/components/icons/lucide-safe'
 import { rnRadius } from '@ihui/design-tokens'
 import { NativeSelect } from '@ihui/ui-react'
 
@@ -51,7 +51,8 @@ function CssPropRow({
     const hex = normalizeColorHex(value)
     inputEl = (
       <div style={{ display: 'flex', gap: 4, flex: 1, minWidth: 0 }}>
-        <input className="focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+        <input
+          className="focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           type="color"
           value={hex || '#000000'}
           onChange={(e) => onChange(e.target.value)}
@@ -115,7 +116,9 @@ export function CssGroupSection({
   const [collapsed, setCollapsed] = useState(false)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         onClick={() => setCollapsed((v) => !v)}
         style={{
@@ -138,7 +141,7 @@ export function CssGroupSection({
           {collapsed ? <ChevronRight size={10} /> : <ChevronDown size={10} />}
         </span>
         <span>{t(group.label)}</span>
-      </button>
+      </Button>
       {!collapsed && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingLeft: 8 }}>
           {group.props.map((prop) => (

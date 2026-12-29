@@ -181,7 +181,9 @@ export function ModelDetailDrawer({
 
   return (
     <div className="fixed inset-0 z-overlay flex justify-end">
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         aria-label={t('close')}
         onClick={onClose}

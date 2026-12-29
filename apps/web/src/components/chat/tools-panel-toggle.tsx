@@ -3,6 +3,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Check, ListChecks } from 'lucide-react'
 import { usePaneAiToolsPanelStore } from '@/stores/ai-tools-panel'
@@ -35,7 +36,9 @@ export function TaskCenterToggle({ disabled = false }: { disabled?: boolean }) {
   const isTaskCenter = toolsPanelStore((s) => s.open && s.activeTab === 'unified')
 
   return (
-    <button
+    <Button
+      variant="bare"
+      size="auto"
       type="button"
       disabled={disabled}
       data-testid="menu-task-center"
@@ -56,7 +59,7 @@ export function TaskCenterToggle({ disabled = false }: { disabled?: boolean }) {
       <span className="min-w-0 flex-1 truncate">{tCenter('panelTitle')}</span>
       <span className={COMPOSER_MENU_ROW_VALUE_CLASS}>{tCenter('menuSubtitle')}</span>
       {isTaskCenter && <Check className="h-3.5 w-3.5 shrink-0" />}
-    </button>
+    </Button>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

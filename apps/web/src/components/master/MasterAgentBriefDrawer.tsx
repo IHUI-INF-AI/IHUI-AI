@@ -122,10 +122,12 @@ export function MasterAgentBriefDrawer({
 
   return (
     <div className="fixed inset-0 z-modal flex justify-end">
-      <button
+      <Button
+        variant="bare"
+        size="auto"
         type="button"
         aria-label={t('closeAria')}
-        className="absolute inset-0 bg-black/35"
+        className="absolute inset-0 rounded-none bg-black/35"
         onClick={onClose}
       />
       <section

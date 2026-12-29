@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { rnRadius } from '@ihui/design-tokens'
 
 import { useTranslations } from 'next-intl'
@@ -85,7 +86,9 @@ export function DesignLeftPanel({
         )}
         {previews.map((p) => (
           <Tooltip key={p.id} content={t('design.loadPreview')}>
-            <button
+            <Button
+              variant="bare"
+              size="auto"
               type="button"
               onClick={() => onLoadPreview(p)}
               style={{
@@ -111,7 +114,7 @@ export function DesignLeftPanel({
               <span style={{ fontSize: 'var(--text-caption)', color: 'var(--muted)' }}>
                 {dateFormatter.format(new Date(p.createdAt))}
               </span>
-            </button>
+            </Button>
           </Tooltip>
         ))}
       </div>

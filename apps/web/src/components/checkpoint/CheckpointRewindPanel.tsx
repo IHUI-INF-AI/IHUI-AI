@@ -4,6 +4,7 @@
 
 'use client'
 
+import { Button } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
@@ -143,9 +144,15 @@ export default function CheckpointRewindPanel({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <button type="button" onClick={() => void load()} disabled={loading}>
+        <Button
+          variant="bare"
+          size="auto"
+          type="button"
+          onClick={() => void load()}
+          disabled={loading}
+        >
           {loading ? t('checkpoint.loading') : t('checkpoint.refresh')}
-        </button>
+        </Button>
         <span>{message}</span>
       </div>
       {error && <span style={{ color: '#d33' }}>{error}</span>}
@@ -161,13 +168,15 @@ export default function CheckpointRewindPanel({
                   count: cp.message_count,
                 })}
               </span>
-              <button
+              <Button
+                variant="bare"
+                size="auto"
                 type="button"
                 onClick={() => void onRestore(cp.checkpoint_id)}
                 disabled={restoring}
               >
                 {restoring ? t('checkpoint.undoPreparing') : t('checkpoint.rollback')}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

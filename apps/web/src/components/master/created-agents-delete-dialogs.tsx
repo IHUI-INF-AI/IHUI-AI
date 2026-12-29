@@ -8,7 +8,7 @@
  */
 'use client'
 
-import { useRef } from 'react'
+import { Button, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { Trash2 } from 'lucide-react'
 import { Loading } from '@ihui/ui-react'
@@ -55,10 +55,12 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
     <>
       {ctx.deleteTarget && (
         <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             aria-label={t('closeDelete')}
-            className="absolute inset-0 bg-black/35"
+            className="absolute inset-0 rounded-none bg-black/35"
             onClick={() => {
               if (!ctx.deleteBusy) ctx.setDeleteTarget(null)
             }}
@@ -80,7 +82,9 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
                   id="delete-agent-title"
                   className="text-size-title font-semibold text-master-ink"
                 >
-                  {t('deleteTitle', { name: ctx.deleteTarget.displayName?.trim() || t('untitled') })}
+                  {t('deleteTitle', {
+                    name: ctx.deleteTarget.displayName?.trim() || t('untitled'),
+                  })}
                 </h3>
                 <p className="mt-1 text-size-label leading-5 text-master-ink-muted">
                   {t('deleteBody')}
@@ -117,10 +121,12 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
       )}
       {ctx.roleDeleteTarget && (
         <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             aria-label={t('closeRoleDelete')}
-            className="absolute inset-0 bg-black/35"
+            className="absolute inset-0 rounded-none bg-black/35"
             onClick={() => {
               if (!ctx.roleDeleteBusy) ctx.setRoleDeleteTarget(null)
             }}
@@ -184,10 +190,12 @@ export function CreatedAgentsDeleteDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
       )}
       {ctx.workspaceDeleteTarget && (
         <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
-          <button
+          <Button
+            variant="bare"
+            size="auto"
             type="button"
             aria-label={t('closeWorkspaceDelete')}
-            className="absolute inset-0 bg-black/35"
+            className="absolute inset-0 rounded-none bg-black/35"
             onClick={() => {
               if (!ctx.workspaceDeleteBusy) ctx.setWorkspaceDeleteTarget(null)
             }}
