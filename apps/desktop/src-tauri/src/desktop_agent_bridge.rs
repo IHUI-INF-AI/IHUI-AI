@@ -209,13 +209,51 @@ fn token_cache() -> &'static Mutex<Option<String>> {
 }
 
 fn cached_token() -> Option<String> {
-    token_cache().lock().ok().and_then(|g| g.clone())
+    let token = token_cache().lock().ok().and_then(|g| g.clone())?;
+    if token_expired(&token, unix_secs()) {
+        // 2026-12-29:过期缓存绝不再当登录态用 —— 线上实测 capability/ws 拿着过期
+        // access token 连续 401 三小时+(5 分钟一枪),主窗 Cookie 换新后该桥也看不见。
+        // 过期即丢,让 agent_token 回到读主窗 Cookie 的路径。
+        forget_cached_token();
+        return None;
+    }
+    Some(token)
 }
 
 fn remember_token(token: &str) {
     if let Ok(mut g) = token_cache().lock() {
         *g = Some(token.to_string());
     }
+}
+
+/// 被服务端 401 否定后清缓存:下一轮强制重新读主窗 Cookie,不拿旧缓存死磕。
+fn forget_cached_token() {
+    if let Ok(mut g) = token_cache().lock() {
+        *g = None;
+    }
+}
+
+fn unix_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// 从 JWT 的 payload 段读 `exp`(秒)。不是 JWT / 无 exp 返回 None —— 不凭猜测判过期
+/// (环境变量里的非 JWT 令牌照旧原样可用)。
+fn jwt_exp_secs(token: &str) -> Option<u64> {
+    use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    use base64::Engine as _;
+    let payload = token.split('.').nth(1)?;
+    let bytes = URL_SAFE_NO_PAD.decode(payload).ok()?;
+    let v: Value = serde_json::from_slice(&bytes).ok()?;
+    v.get("exp").and_then(Value::as_u64)
+}
+
+/// 令牌是否已过期(提前 30s 视为过期:临界点发出去必 401)。
+fn token_expired(token: &str, now_secs: u64) -> bool {
+    matches!(jwt_exp_secs(token), Some(exp) if exp <= now_secs.saturating_add(30))
 }
 
 /// 登录态取值序的唯一实现:环境变量 → 主窗 cookie → 首次成功缓存。
@@ -229,9 +267,14 @@ pub(crate) fn agent_token(app: &AppHandle) -> Option<String> {
             return Some(v);
         }
     }
+    let now = unix_secs();
     #[cfg(target_os = "macos")]
     {
         if let Some(v) = macos_cookie_store::auth_token() {
+            if token_expired(&v, now) {
+                forget_cached_token();
+                return None;
+            }
             remember_token(&v);
             return Some(v);
         }
@@ -242,6 +285,12 @@ pub(crate) fn agent_token(app: &AppHandle) -> Option<String> {
             if let Some(c) = cookies.iter().find(|c| c.name() == "auth_token") {
                 let v = c.value().trim().to_string();
                 if !v.is_empty() {
+                    // Cookie 本身就是过期令牌(主窗尚未刷新):不返回旧值去空打 401,
+                    // 调用方按「暂无可用登录态」短周期重试,主窗刷新 Cookie 后自然接回。
+                    if token_expired(&v, now) {
+                        forget_cached_token();
+                        return None;
+                    }
                     remember_token(&v);
                     return Some(v);
                 }
@@ -721,6 +770,9 @@ pub fn spawn(app: AppHandle) {
                         // 只会在用户机器上刷日志、空转网络。鉴权类失败拉长到 5 分钟一枪,日志只在
                         // 首次与每 10 次各记一条;令牌换新后下一枪(最迟 5 分钟)自动恢复。
                         if e.contains("HTTP 401") || e.contains("Invalid or expired token") {
+                            // 2026-12-29:401 后清缓存,下一轮强制重读主窗 Cookie ——
+                            // 旧实现在这里一直拿过期缓存死磕三小时+,主窗已换新 token 也接不回。
+                            forget_cached_token();
                             auth_fail_streak += 1;
                             if auth_fail_streak == 1 || auth_fail_streak % 10 == 0 {
                                 log::warn!(
@@ -773,6 +825,10 @@ pub fn spawn(app: AppHandle) {
                         || e.contains("HTTP 404")
                         || e.contains("没有登录态");
                     if pre_connect_fail {
+                        // 401 是令牌被否:清缓存让下一轮重读主窗 Cookie(2026-12-29)。
+                        if e.contains("HTTP 401") {
+                            forget_cached_token();
+                        }
                         delay = MAX_RECONNECT;
                     }
                     if e == last_fail {
@@ -849,6 +905,27 @@ mod tests {
         );
         // 其它协议拒绝
         assert!(ws_target_from_location("wss://a/ws", "file:///etc/passwd").is_err());
+    }
+
+    #[test]
+    fn token_expiry_rejects_expired_jwt_but_keeps_opaque_tokens() {
+        use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+        use base64::Engine as _;
+        let enc = |s: &str| URL_SAFE_NO_PAD.encode(s.as_bytes());
+        let jwt = format!(
+            "{}.{}.sig",
+            enc(r#"{"alg":"HS256"}"#),
+            enc(r#"{"sub":"u","exp":1000}"#)
+        );
+        // 过期(含提前 30s 临界档)
+        assert!(token_expired(&jwt, 1000));
+        assert!(token_expired(&jwt, 969));
+        assert!(token_expired(&jwt, 2000));
+        // 未过期
+        assert!(!token_expired(&jwt, 900));
+        assert!(!token_expired(&jwt, 968));
+        // 非 JWT(环境变量里的不透明令牌)不凭猜测判过期
+        assert!(!token_expired("opaque-token", u64::MAX));
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

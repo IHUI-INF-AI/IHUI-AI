@@ -1686,6 +1686,12 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       const cookieToken = (request as unknown as { cookies?: Record<string, string> }).cookies
         ?.refresh_token
       const token = bodyToken || cookieToken
+      // 2026-12-29:凭据是否来自 httpOnly Cookie。来自 Cookie 的旧令牌被否时要把 Cookie
+      // 一并摘掉 —— 否则浏览器库里那枚陈旧 refresh_token 会一直被带着重放(线上实测同一枚
+      // 旧令牌一天重放 44 次/11 次),每次都可能触发整族吊销并持续刷安全告警。
+      // body 令牌被否时绝不能摘 Cookie:桌面旧 vault 副本先发 body 时,Cookie 里可能正是
+      // 刚轮转出来的新令牌,摘了等于把好会话也踢掉。
+      const tokenFromCookie = !bodyToken && Boolean(cookieToken)
       if (!token) {
         return reply.status(400).send(error(400, 'refreshToken 必填(header/cookie 均缺失)'))
       }
@@ -1695,12 +1701,14 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       try {
         payload = await verifyRefreshToken(token)
       } catch {
+        if (tokenFromCookie) clearAuthCookies(reply)
         return reply.status(401).send(error(401, 'Invalid refresh token'))
       }
 
       // 2. 查库确认未被吊销
       const record = await findRefreshToken(token)
       if (!record) {
+        if (tokenFromCookie) clearAuthCookies(reply)
         return reply.status(401).send(error(401, 'Invalid refresh token'))
       }
       if (record.revokedAt) {
@@ -1734,6 +1742,9 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
               request.log.error({ err: e }, '[security] family revocation failed')
             }
           }
+          // 2026-12-29:若本次旧令牌来自 Cookie,顺带摘掉这枚死 Cookie,阻止浏览器无限重放
+          // 同一条已吊销族(只摘 cookie 来源;body 来源不清,Cookie 可能还是有效的新令牌)。
+          if (tokenFromCookie) clearAuthCookies(reply)
           // 2026-12-08 机器可读分型:reuse 是"这条链被别的上下文抢先轮转/被判泄漏",
           // **不等于**该用户的 access token 也失效 —— 客户端据此判断"access 仍有效时
           // 不结束会话,只把本次请求按未授权返回"(App 端 RootNavigator 的 401 出口消费)。

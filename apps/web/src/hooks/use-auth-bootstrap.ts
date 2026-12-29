@@ -108,7 +108,10 @@ async function hasUsableRefreshCredential(): Promise<boolean> {
  *  refreshAccessToken 内部 setToken 接回会话并翻 ready;两轮仍失败才真正躺平等人重登。
  *  节拍走模块级单例,多实例共享同一枚定时器(避免 6 处调用方各排一条重试风暴)。
  */
-const TRANSIENT_RECOVERY_DELAYS_MS = [5_000, 15_000] as const
+// 2026-12-29:补到 30s / 60s 两档 —— 蓝绿部署切流/后端重启窗口实测可达数十秒
+// (17:16 切流 200s 排空),只刷 5s/15s 两轮时更新窗口内刷新会直接躺平,用户感受就是
+// "一更新/部署就掉线"。四档总覆盖 ~110s,覆盖常见发布窗口又不无限敲门。
+const TRANSIENT_RECOVERY_DELAYS_MS = [5_000, 15_000, 30_000, 60_000] as const
 /** 测试可覆盖的节拍(只换常量,不改逻辑):真跑 5s/15s 会让用例突破 5s 默认超时。 */
 let transientRecoveryDelaysMs: readonly number[] = TRANSIENT_RECOVERY_DELAYS_MS
 let transientRecoveryTimer: ReturnType<typeof setTimeout> | null = null

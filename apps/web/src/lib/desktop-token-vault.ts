@@ -25,7 +25,23 @@
  */
 
 import { openVaultText, readVaultEntry, sealVaultText, writeVaultEntry } from './local-vault'
-import { isDesktopAuthVaultEnabled } from './api-base-url'
+import { isDesktopAuthVaultEnabled, isRemoteWindow } from './api-base-url'
+
+/**
+ * 当前窗口是否真的需要桌面 vault 兜底(2026-12-29 根治「刷新后掉登录」)。
+ *
+ * 生产桌面壳从 2026-10-13 起直接加载 https://www.aizhs.top/,REST 与页面同源,
+ * httpOnly refresh cookie 就是第一方凭据。此时若仍读写 auth.json 里的 refresh_token,
+ * 同一份登录会同时存在**两份副本**(httpOnly cookie + vault body);任意一份陈旧,下次刷新
+ * 先用 body 发出旧 token → 服务端判重放 → 吊销整个 family(稍后 cookie 补发已来不及)。
+ * 线上日志实测:同源桌面壳下旧 body 副本与 cookie 互相踩踏,一天出现数百次整族吊销。
+ *
+ * 所以 vault 只在「窗口是本地壳(tauri.localhost 等)、cookie 跨源带不过去」时才启用;
+ * 远端同源窗口一律不读不写 —— 只留 httpOnly cookie 一份凭据。
+ */
+function shouldUseDesktopVault(): boolean {
+  return isDesktopAuthVaultEnabled() && !isRemoteWindow()
+}
 
 /** Tauri v2 运行时探测 —— 定义已收敛到 lib/local-vault.ts(单一事实源),此处保持原导出路径不变 */
 export { isDesktopEnv } from './local-vault'
@@ -60,7 +76,7 @@ function enqueueVaultWrite(run: () => Promise<void>): Promise<void> {
 export async function getDesktopRefreshToken(): Promise<string | null> {
   // dev 壳(窗口由本机 Next dev server 承载)不碰这颗跨壳共享键:REST 已同源,
   // httpOnly cookie 才是它的凭据;读同一份 auth.json 会把本机库凭据送到线上接口。
-  if (!isDesktopAuthVaultEnabled()) return null
+  if (!shouldUseDesktopVault()) return null
   // 2026-12-13:读之前先等所有在途写盘落定。否则一次刚轮转的新 token 可能还在队列里,
   // 这里读到上一代,下一次刷新又变成重放。
   await vaultWriteChain.catch(() => undefined)
@@ -92,7 +108,7 @@ export async function getDesktopRefreshToken(): Promise<string | null> {
 /** 写入(null = 删除)refreshToken;非 Tauri 为空操作;值以信封形态落盘 */
 export function setDesktopRefreshToken(token: string | null): Promise<void> {
   // 与读侧同判据:dev 壳写/清这颗键都会波及生产壳的登录态(刷新被否时 api.ts 会清库)。
-  if (!isDesktopAuthVaultEnabled()) return Promise.resolve()
+  if (!shouldUseDesktopVault()) return Promise.resolve()
   return enqueueVaultWrite(async () => {
     if (token === null) {
       await writeVaultEntry(STORE_FILE, REFRESH_TOKEN_KEY, null)
