@@ -45,9 +45,12 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
   const frameDimsRef = React.useRef({ sw: 0, sh: 0 })
   // 最新帧只保留一枚，由 requestAnimationFrame 统一上屏：主线程偶发卡顿（React 重渲染、
   // HUD 更新、输入事件）时不会把旧帧一帧帧排队画完，避免画面越播越落后；缓存 2D 上下文
-  // 省掉每帧 getContext 查找。rAF 暂停（后台标签页）时也只压住 1 帧，不会泄漏解码帧。
+  // 省掉每帧 getContext 查找。rAF 暂停（后台标签页/被遮挡窗口）时也只压住 1 帧，不会泄漏解码帧。
+  // 2026-12-30 生产实修：内嵌浏览器窗口被遮挡时 rAF 可能完全暂停（实测 visibilityState=visible
+  // 但 1.2 秒无回调），只靠 rAF 会导致 HUD 显示 60 帧但画布永远 300×150 黑屏；增加 32ms 定时器兜底。
   const pendingFrameRef = React.useRef<VideoFrame | null>(null)
   const rafRef = React.useRef(0)
+  const drawTimerRef = React.useRef(0)
   const canvasCtxRef = React.useRef<CanvasRenderingContext2D | null>(null)
   const flushMse = React.useCallback(() => {
     const sb = sourceBufferRef.current
@@ -153,31 +156,19 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
     [flushMse, onMseUpdate],
   )
 
-  const onFrame = React.useCallback((frame: VideoFrame) => {
-    const sw = frame.displayWidth
-    const sh = frame.displayHeight
-    if (sw !== frameDimsRef.current.sw || sh !== frameDimsRef.current.sh) {
-      frameDimsRef.current = { sw, sh }
-      setStats((prev) => ({ ...prev, width: sw, height: sh }))
-    }
-    // 解码统计按真实解码帧计数；显示则合并到下一帧刷新，始终画最新一帧。
-    framesRef.current += 1
-    lastFrameAtRef.current = Date.now()
-    const previous = pendingFrameRef.current
-    if (previous) {
-      try {
-        previous.close()
-      } catch {
-        // 已被关闭
-      }
-    }
-    pendingFrameRef.current = frame
-    if (rafRef.current) return
-    rafRef.current = window.requestAnimationFrame(() => {
+  const drawPending = React.useCallback(() => {
+    if (rafRef.current) {
+      window.cancelAnimationFrame(rafRef.current)
       rafRef.current = 0
-      const next = pendingFrameRef.current
-      pendingFrameRef.current = null
-      if (!next) return
+    }
+    if (drawTimerRef.current) {
+      window.clearTimeout(drawTimerRef.current)
+      drawTimerRef.current = 0
+    }
+    const next = pendingFrameRef.current
+    pendingFrameRef.current = null
+    if (!next) return
+    try {
       const canvas = canvasRef.current
       const nw = next.displayWidth
       const nh = next.displayHeight
@@ -192,19 +183,60 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
           canvas.height = dh
           canvasCtxRef.current = null
         }
-        const ctx = canvasCtxRef.current ?? canvas.getContext('2d', { alpha: false, desynchronized: true })
+        const ctx =
+          canvasCtxRef.current ?? canvas.getContext('2d', { alpha: false, desynchronized: true })
         canvasCtxRef.current = ctx
         ctx?.drawImage(next, 0, 0, dw, dh)
       }
-      next.close()
-    })
-  }, [])
+    } finally {
+      try {
+        next.close()
+      } catch {
+        // 已被关闭
+      }
+    }
+  }, [canvasRef])
+
+  const onFrame = React.useCallback(
+    (frame: VideoFrame) => {
+      const sw = frame.displayWidth
+      const sh = frame.displayHeight
+      if (sw !== frameDimsRef.current.sw || sh !== frameDimsRef.current.sh) {
+        frameDimsRef.current = { sw, sh }
+        setStats((prev) => ({ ...prev, width: sw, height: sh }))
+      }
+      // 解码统计按真实解码帧计数；显示则合并到下一帧刷新，始终画最新一帧。
+      framesRef.current += 1
+      lastFrameAtRef.current = Date.now()
+      const previous = pendingFrameRef.current
+      if (previous) {
+        try {
+          previous.close()
+        } catch {
+          // 已被关闭
+        }
+      }
+      pendingFrameRef.current = frame
+      if (rafRef.current || drawTimerRef.current) return
+      rafRef.current = window.requestAnimationFrame(drawPending)
+      // rAF 被后台/遮挡暂停时，32ms 定时器兜底把最新帧画上屏（不影响正常 rAF 的 60 帧对齐）。
+      drawTimerRef.current = window.setTimeout(() => {
+        drawTimerRef.current = 0
+        drawPending()
+      }, 32)
+    },
+    [drawPending],
+  )
 
   React.useEffect(
     () => () => {
       if (rafRef.current) {
         window.cancelAnimationFrame(rafRef.current)
         rafRef.current = 0
+      }
+      if (drawTimerRef.current) {
+        window.clearTimeout(drawTimerRef.current)
+        drawTimerRef.current = 0
       }
       const pending = pendingFrameRef.current
       pendingFrameRef.current = null
