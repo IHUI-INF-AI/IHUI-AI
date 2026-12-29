@@ -1092,6 +1092,13 @@ function sanitizeBitableSubscriptionNotices(raw: unknown): BitableSubscriptionNo
   return list.slice(-MAX_SUBSCRIPTION_NOTICES)
 }
 
+/** 重命名多维表格（trim + 最长 128 字，空名回落「未命名多维表格」）。 */
+export function renameBitableDoc(doc: BitableDoc, name: string): BitableDoc {
+  const safe = name.trim().slice(0, 128) || '未命名多维表格'
+  if (safe === doc.name) return doc
+  return { ...doc, name: safe }
+}
+
 export function serializeBitable(doc: BitableDoc): string {
   const permissions = sanitizeBitablePermissions(doc.permissions)
   const subscriptions = sanitizeBitableSubscriptions(doc.subscriptions)

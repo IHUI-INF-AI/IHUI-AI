@@ -14,6 +14,7 @@ import {
   outdentMindNoteNode,
   parseMindNote,
   removeMindNoteNode,
+  renameMindNoteDoc,
   serializeMindNote,
   toggleMindNoteCollapsed,
   updateMindNoteText,
@@ -50,6 +51,7 @@ import {
   parseBitable,
   queryBitableRecords,
   removeBitableField,
+  renameBitableDoc,
   renameBitableTable,
   removeBitableRecord,
   removeBitableRecords,
@@ -229,7 +231,8 @@ export function OfficeFilePreviewScreen() {
   const exportBitableCsv = async (): Promise<void> => {
     if (!activeTable) return
     try {
-      const csv = bitableTableToCsv(activeTable, visibleBitableRecords, bitable ?? undefined)
+      const exportRows = queryBitableRecords(activeTable, activeView, '', bitable ?? undefined)
+      const csv = bitableTableToCsv(activeTable, exportRows, bitable ?? undefined)
       await Share.share({ title: `${activeTable.name}.csv`, message: csv })
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : '导出失败')
@@ -286,6 +289,17 @@ export function OfficeFilePreviewScreen() {
               {saving ? '保存中…' : '保存'}
             </Text>
           </View>
+          <TextInput
+            className="rounded border border-border px-2 py-1 text-sm text-foreground"
+            value={mindnote.title}
+            placeholder="思维笔记标题"
+            onChangeText={(text) => {
+              setDirty(true)
+              setSaveHint('')
+              setSaveError('')
+              setMindnote((current) => (current ? renameMindNoteDoc(current, text) : current))
+            }}
+          />
           {flattenMindNoteOutline(mindnote).map(({ node, depth, hasChildren }) => (
             <View
               key={node.id}
@@ -785,6 +799,17 @@ export function OfficeFilePreviewScreen() {
               </Text>
             </View>
           </View>
+          <TextInput
+            className="mb-2 rounded border border-border px-2 py-1 text-sm text-foreground"
+            value={bitable.name}
+            placeholder="多维表格名称"
+            onChangeText={(text) => {
+              setDirty(true)
+              setSaveHint('')
+              setSaveError('')
+              setBitable((current) => (current ? renameBitableDoc(current, text) : current))
+            }}
+          />
           <View className="mb-2 flex-row flex-wrap items-center gap-2">
             {bitable.tables.length > 1
               ? bitable.tables.map((table, index) => (

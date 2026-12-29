@@ -66,6 +66,13 @@ function sanitizeNode(raw: unknown, depth: number, counter: { count: number }): 
   return node
 }
 
+/** 重命名思维笔记标题（trim + 最长 128 字，空名回落「未命名思维笔记」）。 */
+export function renameMindNoteDoc(doc: MindNoteDoc, title: string): MindNoteDoc {
+  const safe = title.trim().slice(0, 128) || '未命名思维笔记'
+  if (safe === doc.title) return doc
+  return { ...doc, title: safe }
+}
+
 export function serializeMindNote(doc: MindNoteDoc): string {
   const counter = { count: 0 }
   const root = sanitizeNode(doc.root, 0, counter) ?? {
