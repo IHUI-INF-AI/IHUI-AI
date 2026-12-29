@@ -132,7 +132,14 @@ namespace IHUIWallpaper
             bool createdNew;
             using (var mutex = new Mutex(true, Cfg.MutexName, out createdNew))
             {
-                if (!createdNew) { Log("another " + Cfg.ModeName + " host is running; exit"); return; }
+                if (!createdNew)
+                {
+                    // 单实例互斥：进程自重启或登录时计划任务+启动项同时拉起会有短暂交接，
+                    // 最多等 5 秒接管（旧进程退出即获锁继续跑），等不到才认为已有实例在跑。
+                    bool acquired = false;
+                    for (int i = 0; i < 20 && !acquired; i++) acquired = mutex.WaitOne(250);
+                    if (!acquired) { Log("another " + Cfg.ModeName + " host is running; exit"); return; }
+                }
                 RunHost();
             }
         }
@@ -229,6 +236,29 @@ namespace IHUIWallpaper
                     File.ReadAllText(ModeFile).Trim() == Cfg.ModeName) File.Delete(ModeFile);
             }
             catch (Exception) { }
+        }
+
+        /// <summary>浏览器主进程不可恢复退出时拉起一个新宿主（参数原样带入，模式不变）。</summary>
+        internal static void RestartSelf()
+        {
+            try
+            {
+                string exe = Application.ExecutablePath;
+                string[] rawArgs = Environment.GetCommandLineArgs();
+                var sb = new StringBuilder();
+                for (int i = 1; i < rawArgs.Length; i++)
+                {
+                    string a = rawArgs[i] ?? "";
+                    if (a.Length == 0) continue;
+                    sb.Append('"').Append(a.Replace("\"", "\\\"")).Append("\" ");
+                }
+                var psi = new ProcessStartInfo(exe, sb.ToString().Trim());
+                psi.WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory;
+                psi.UseShellExecute = false;
+                Process.Start(psi);
+                Log("restart host spawned");
+            }
+            catch (Exception ex) { Log("restart host error: " + ex.Message); }
         }
 
         internal static void Log(string msg)
@@ -372,12 +402,13 @@ namespace IHUIWallpaper
         private int _origEx;
         private bool _mounted;
         private bool _interactive;
-        private bool _inited;
         private DateTime _lastAuthRecover = DateTime.MinValue;
         private DateTime _lastAutoReload = DateTime.Now;
         private DateTime _lastContentCheck = DateTime.Now;
         private int _contentMisses;
         private bool _contentCheckInFlight;
+        private bool _recoveryAttempted;
+        private DateTime _recoveryAt = DateTime.MinValue;
 
         // admin 模式注入登录态与侧边栏折叠 cookie（初始化与「落到统一登录页」自愈共用这一处）
         private void InjectAuthState(CoreWebView2 core)
@@ -480,6 +511,13 @@ namespace IHUIWallpaper
             _webView.Dock = DockStyle.Fill;
             Controls.Add(_webView);
             Load += OnFormLoad;
+            FormClosing += delegate(object s, FormClosingEventArgs e)
+            {
+                // 壁纸模式下（已挂进桌面层）拒绝被关闭（例如误按 Alt+F4），保持桌面大屏常驻；
+                // 交互窗口模式（未挂载）正常关闭时清掉运行标记。
+                if (_mounted) { e.Cancel = true; Program.Log("close ignored (wallpaper mounted)"); return; }
+                Program.ClearModeMark();
+            };
             _timer.Interval = 3000;
             _timer.Tick += OnTick;
         }
@@ -536,6 +574,7 @@ namespace IHUIWallpaper
                         _lastContentCheck = DateTime.Now;
                         _contentMisses = 0;
                         _contentCheckInFlight = false;
+                        _recoveryAttempted = false;
                         try
                         {
                             // 登录态被清/失效时会 307 到 /sso/login：补种 cookie 并回大屏（5 分钟最多一次，防死循环）
@@ -560,14 +599,28 @@ namespace IHUIWallpaper
                 core.ProcessFailed += delegate(object s3, CoreWebView2ProcessFailedEventArgs e3)
                 {
                     Program.Log("webview process failed: " + e3.ProcessFailedKind);
-                    if (e3.ProcessFailedKind != CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                    if (e3.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
                     {
-                        try { core.Reload(); }
-                        catch (Exception ex) { Program.Log("reload after fail error: " + ex.Message); }
+                        // 浏览器主进程没了，当前 WebView2 实例无法复用：恢复桌面图标后拉起新宿主接替（等旧进程释放互斥锁）
+                        Program.Log("browser process exited -> restart host");
+                        try
+                        {
+                            if (Native.IsWindow(_defView))
+                            {
+                                IntPtr lv = Native.IconList(_defView);
+                                if (Native.IsWindow(lv)) Native.ShowWindow(lv, Native.SW_SHOW);
+                            }
+                        }
+                        catch (Exception) { }
+                        Program.ClearModeMark();
+                        Program.RestartSelf();
+                        Environment.Exit(3);
+                        return;
                     }
+                    try { core.Reload(); }
+                    catch (Exception ex) { Program.Log("reload after fail error: " + ex.Message); }
                 };
                 core.Navigate(Cfg.Url);
-                _inited = true;
                 Program.WriteModeMark();
                 Program.Log("ready, navigating (mode=" + Cfg.ModeName + ")");
             }
@@ -709,7 +762,8 @@ namespace IHUIWallpaper
                 if (Native.IsWindow(_iconList) && Native.IsWindowVisible(_iconList))
                     Native.ShowWindow(_iconList, (int)0);
                 // 内容看门狗：每 60 秒确认页面确实渲染出了大屏正文（两个大屏的标题锚点任一在场）；
-                // 连续 3 次都没有（卡在管理员权限校验、白屏等）就自动整页重载恢复。
+                // 连续 3 次都没有（卡在管理员权限校验、白屏等）就自动整页重载/导航回大屏恢复；
+                // 恢复后 45 秒仍无内容（WebView2 实例失效）则重启宿主进程接替，避免黑屏壁纸一直挂着。
                 if (Cfg.InjectToken && !_contentCheckInFlight && (DateTime.Now - _lastContentCheck).TotalSeconds >= 60)
                 {
                     _lastContentCheck = DateTime.Now;
@@ -726,12 +780,19 @@ namespace IHUIWallpaper
                                     try
                                     {
                                         string res = (t.Status == TaskStatus.RanToCompletion && t.Result != null) ? t.Result : "";
-                                        if (res.IndexOf("\"ok\"", StringComparison.Ordinal) >= 0) { _contentMisses = 0; return; }
-                                        _contentMisses++;
-                                        Program.Log("content watchdog miss=" + _contentMisses);
-                                        if (_contentMisses >= 3)
+                                        if (res.IndexOf("\"ok\"", StringComparison.Ordinal) >= 0)
                                         {
                                             _contentMisses = 0;
+                                            _recoveryAttempted = false;
+                                            return;
+                                        }
+                                        _contentMisses++;
+                                        Program.Log("content watchdog miss=" + _contentMisses);
+                                        if (!_recoveryAttempted && _contentMisses >= 3)
+                                        {
+                                            _contentMisses = 0;
+                                            _recoveryAttempted = true;
+                                            _recoveryAt = DateTime.Now;
                                             try
                                             {
                                                 if (!IsDisposed && IsHandleCreated)
@@ -758,6 +819,25 @@ namespace IHUIWallpaper
                                                 }
                                             }
                                             catch (Exception ex3) { Program.Log("content watchdog invoke error: " + ex3.Message); }
+                                        }
+                                        else if (_recoveryAttempted && (DateTime.Now - _recoveryAt).TotalSeconds >= 45)
+                                        {
+                                            // 重载/导航发出 45 秒后仍没有大屏内容（WebView2 实例已失效：浏览器进程被静默带走/无响应/控件已释放）：
+                                            // 当前进程里的 WebView2 已救不回来，恢复桌面图标并拉起新宿主接替（新宿主会等旧进程释放互斥锁）
+                                            _contentMisses = 0;
+                                            Program.Log("content watchdog -> recovery failed, restart host");
+                                            try
+                                            {
+                                                if (Native.IsWindow(_defView))
+                                                {
+                                                    IntPtr lv = Native.IconList(_defView);
+                                                    if (Native.IsWindow(lv)) Native.ShowWindow(lv, Native.SW_SHOW);
+                                                }
+                                            }
+                                            catch (Exception) { }
+                                            Program.ClearModeMark();
+                                            Program.RestartSelf();
+                                            Environment.Exit(3);
                                         }
                                     }
                                     catch (Exception ex2) { Program.Log("content watchdog callback error: " + ex2.Message); }
