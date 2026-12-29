@@ -188,7 +188,7 @@ describe('F-629 退款回收充值赠送 token', () => {
   it('充 ¥100 赠 6000:退款扣回本金 10000 + 赠送 6000,两笔幂等键互不冲突', async () => {
     const order = paidOrder()
     stage(order)
-    mocks.bonusFlowRows = [{ quantity: 6000 }]
+    mocks.bonusFlowRows = [{ amountCents: 6000 }]
 
     const result = await refundOrder(ORDER_NO)
 
@@ -224,7 +224,7 @@ describe('F-629 退款回收充值赠送 token', () => {
   it('赠送流水量为 0(发放失败/未入账):同样跳过,只扣回本金', async () => {
     const order = paidOrder()
     stage(order)
-    mocks.bonusFlowRows = [{ quantity: 0 }]
+    mocks.bonusFlowRows = [{ amountCents: 0 }]
 
     const result = await refundOrder(ORDER_NO)
 
@@ -235,7 +235,7 @@ describe('F-629 退款回收充值赠送 token', () => {
   it('重复退款(重试/alreadyClaimed 重放)按幂等键拦截,不产生二次扣减', async () => {
     const order = paidOrder()
     stage(order)
-    mocks.bonusFlowRows = [{ quantity: 6000 }]
+    mocks.bonusFlowRows = [{ amountCents: 6000 }]
 
     await refundOrder(ORDER_NO)
     // 重试:订单已是 refunded,走 alreadyClaimed 分支重放退款副作用
@@ -255,7 +255,7 @@ describe('F-629 退款回收充值赠送 token', () => {
   it('活动订单(orderType=3)与 VIP 订单(有 productId)不回收赠送', async () => {
     const activity = paidOrder({ orderNo: 'ORD-F629-ACT-1', orderType: 3 })
     stage(activity)
-    mocks.bonusFlowRows = [{ quantity: 6000 }]
+    mocks.bonusFlowRows = [{ amountCents: 6000 }]
 
     await refundOrder(activity.orderNo)
 
