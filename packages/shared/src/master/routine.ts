@@ -19,6 +19,8 @@
  * 只生成请求体，不替老板发请求：开不开启由人决定，开启后可在「待办」里暂停或撤销。
  */
 
+import { masterText, type MasterTextFn } from './i18n'
+
 /** 后端 `everyMinutes` 允许的最小值：作为 7×24 常驻接班的节奏（约每 5 分钟一轮）。 */
 export const ALWAYS_ON_INTERVAL_MINUTES = 5
 /** 常驻任务标题前缀：列表与回报文案据此识别 7×24 常驻值班。 */
@@ -30,6 +32,21 @@ const MAX_TASK = 500
 const MAX_NOTE = 500
 const MAX_AGENT_GOAL = 4000
 const SAFETY_TAIL = '涉及对外发送、付款、上架或改账号只给方案，不直接执行。'
+const ALWAYS_ON_PREFIX = 'master.alwaysOn.'
+const ALWAYS_ON_TITLE_FALLBACK = '{prefix}运转 · {teamName}'
+const ALWAYS_ON_NOTE_FALLBACK =
+  '已开启 7×24 常驻运转：全天候不分时段，约每 {minutes} 分钟自动接一轮，干完接着下一轮；结果回报总管对话，可在「待办」暂停或撤销。涉及对外发送、付款、上架或改账号只给方案，交老板在页面上确认。'
+const ALWAYS_ON_DUTY_FALLBACK =
+  '7×24 常驻值班：你的岗位职责是「{duty}」。围绕「{goal}」主动推进：每轮先接续上一轮没做完的事，再挑一件最值得做的推进；有结果就交付可直接使用的内容和下一步动作，没新进展就直说，不要凑数。'
+const ALWAYS_ON_DEFAULT_DUTY_FALLBACK =
+  '负责「{name}」岗位的日常工作：直接给结论、给可用产出、给下一步。'
+const ALWAYS_ON_TEAM_TASK_FALLBACK =
+  '7×24 常驻值班：围绕「{goal}」各人按岗位职责主动推进。每轮先看上一轮汇总，接续别人没做完或交接给你的事，再挑一件最值得做的推进；两轮研讨内彼此补位、质疑与交接，别重复劳动。有产出交可直接使用的结果和下一步，没新进展就直说，不要凑数。'
+
+/** 7×24 常驻标题前缀：按当前语言取词，缺词条回落简中规范值。 */
+export function buildAlwaysOnTitlePrefix(t?: MasterTextFn | null): string {
+  return masterText(t, ALWAYS_ON_PREFIX, 'titlePrefix', ALWAYS_ON_TITLE_PREFIX)
+}
 
 export interface AlwaysOnMember {
   name: string
@@ -64,19 +81,35 @@ function cleanText(value: unknown, max: number): string {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : ''
 }
 
-function withSafetyTail(body: string, max: number): string {
+function withSafetyTail(body: string, max: number, t?: MasterTextFn | null): string {
   const cleaned = cleanText(body, max)
-  if (!cleaned) return SAFETY_TAIL
-  if (cleaned.includes(SAFETY_TAIL) || cleaned.includes('交老板在页面上确认')) return cleaned
-  const room = Math.max(0, max - SAFETY_TAIL.length)
-  return `${cleaned.slice(0, room)}${SAFETY_TAIL}`
+  const tail = masterText(t, ALWAYS_ON_PREFIX, 'safetyTail', SAFETY_TAIL)
+  if (!cleaned) return tail
+  if (
+    cleaned.includes(tail) ||
+    cleaned.includes(SAFETY_TAIL) ||
+    cleaned.includes('交老板在页面上确认')
+  ) {
+    return cleaned
+  }
+  // 拉丁/韩文句尾直接拼中文标点会粘连，补一个空格；中日文不需要。
+  const joiner = /^[A-Za-z0-9\uac00-\ud7af]/.test(tail) ? ' ' : ''
+  const suffix = `${joiner}${tail}`
+  const room = Math.max(0, max - suffix.length)
+  return `${cleaned.slice(0, room)}${suffix}`
 }
 
 /** 每个岗位每一轮都要知道自己是 7×24 常驻值班：接续上一轮、推进最值得做的事、不凑数。 */
-function alwaysOnDutyBrief(duty: string, goal: string, max: number): string {
+function alwaysOnDutyBrief(
+  duty: string,
+  goal: string,
+  max: number,
+  t?: MasterTextFn | null,
+): string {
   return withSafetyTail(
-    `7×24 常驻值班：你的岗位职责是「${duty}」。围绕「${goal}」主动推进：每轮先接续上一轮没做完的事，再挑一件最值得做的推进；有结果就交付可直接使用的内容和下一步动作，没新进展就直说，不要凑数。`,
+    masterText(t, ALWAYS_ON_PREFIX, 'dutyBrief', ALWAYS_ON_DUTY_FALLBACK, { duty, goal }),
     max,
+    t,
   )
 }
 
@@ -85,6 +118,7 @@ function alwaysOnDutyBrief(duty: string, goal: string, max: number): string {
  */
 export function buildAlwaysOnSchedule(
   input: AlwaysOnScheduleInput,
+  t?: MasterTextFn | null,
 ): AlwaysOnSchedulePayload | null {
   const seen = new Set<string>()
   const members: AlwaysOnMember[] = []
@@ -94,17 +128,29 @@ export function buildAlwaysOnSchedule(
     seen.add(name)
     const duty =
       cleanText(item?.duty, 4000) ||
-      `负责「${name}」岗位的日常工作：直接给结论、给可用产出、给下一步。`
+      masterText(t, ALWAYS_ON_PREFIX, 'defaultDuty', ALWAYS_ON_DEFAULT_DUTY_FALLBACK, { name })
     members.push({ name, duty })
     if (members.length >= ALWAYS_ON_MAX_MEMBERS) break
   }
   if (members.length === 0) return null
 
-  const teamName = cleanText(input.teamName, 40) || '新班子'
-  const goal = cleanText(input.goal, 300) || `${teamName}的日常经营`
-  const title = cleanText(`${ALWAYS_ON_TITLE_PREFIX}运转 · ${teamName}`, MAX_TITLE)
+  const teamName =
+    cleanText(input.teamName, 40) || masterText(t, ALWAYS_ON_PREFIX, 'defaultTeamName', '新班子')
+  const goal =
+    cleanText(input.goal, 300) ||
+    masterText(t, ALWAYS_ON_PREFIX, 'defaultGoal', '{teamName}的日常经营', { teamName })
+  const prefix = buildAlwaysOnTitlePrefix(t)
+  const title = cleanText(
+    masterText(t, ALWAYS_ON_PREFIX, 'titlePattern', ALWAYS_ON_TITLE_FALLBACK, {
+      prefix,
+      teamName,
+    }),
+    MAX_TITLE,
+  )
   const text = cleanText(
-    `已开启 7×24 常驻运转：全天候不分时段，约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟自动接一轮，干完接着下一轮；结果回报总管对话，可在「待办」暂停或撤销。涉及对外发送、付款、上架或改账号只给方案，交老板在页面上确认。`,
+    masterText(t, ALWAYS_ON_PREFIX, 'note', ALWAYS_ON_NOTE_FALLBACK, {
+      minutes: ALWAYS_ON_INTERVAL_MINUTES,
+    }),
     MAX_NOTE,
   )
 
@@ -117,7 +163,7 @@ export function buildAlwaysOnSchedule(
       everyMinutes: ALWAYS_ON_INTERVAL_MINUTES,
       startNow: true,
       dispatchTo: only.name,
-      task: alwaysOnDutyBrief(only.duty, goal, MAX_TASK),
+      task: alwaysOnDutyBrief(only.duty, goal, MAX_TASK, t),
     }
   }
 
@@ -129,12 +175,13 @@ export function buildAlwaysOnSchedule(
     mode: 'team',
     maxRounds: 2,
     task: withSafetyTail(
-      `7×24 常驻值班：围绕「${goal}」各人按岗位职责主动推进。每轮先看上一轮汇总，接续别人没做完或交接给你的事，再挑一件最值得做的推进；两轮研讨内彼此补位、质疑与交接，别重复劳动。有产出交可直接使用的结果和下一步，没新进展就直说，不要凑数。`,
+      masterText(t, ALWAYS_ON_PREFIX, 'teamTask', ALWAYS_ON_TEAM_TASK_FALLBACK, { goal }),
       MAX_TASK,
+      t,
     ),
     agents: members.map((member) => ({
       name: member.name,
-      goal: alwaysOnDutyBrief(member.duty, goal, MAX_AGENT_GOAL),
+      goal: alwaysOnDutyBrief(member.duty, goal, MAX_AGENT_GOAL, t),
     })),
   }
 }

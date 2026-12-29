@@ -195,11 +195,14 @@ export function useExpandBoard() {
   // 给刚建好的一批岗位一键开启 7×24 常驻运转：不排钟点，约每 5 分钟接一轮并立刻先跑第一轮。
   const startAlwaysOn = React.useCallback(async () => {
     if (!lastBatch || alwaysOnState.status === 'saving' || alwaysOnState.status === 'ok') return
-    const payload = buildAlwaysOnSchedule({
-      teamName: lastBatch.teamName,
-      goal: lastBatch.goal,
-      members: lastBatch.members,
-    })
+    const payload = buildAlwaysOnSchedule(
+      {
+        teamName: lastBatch.teamName,
+        goal: lastBatch.goal,
+        members: lastBatch.members,
+      },
+      rootT,
+    )
     if (!payload) {
       setAlwaysOnState({ status: 'error', message: t('alwaysOnMissing') })
       return
@@ -223,7 +226,7 @@ export function useExpandBoard() {
       setAlwaysOnState({ status: 'error', message })
       toast.error(t('alwaysOnFailTitle'), { description: message })
     }
-  }, [lastBatch, alwaysOnState.status, t])
+  }, [lastBatch, alwaysOnState.status, rootT, t])
 
   const teamBusy = proposing || hiringTeam
 

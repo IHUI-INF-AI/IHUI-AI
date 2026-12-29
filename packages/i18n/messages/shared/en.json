@@ -7389,6 +7389,21 @@
     "aiDisclaimer": "Health suggestions are for reference only and cannot replace a doctor diagnosis."
   },
   "master": {
+    "onboarding": {
+        "demoTitle": "Run the one-person company demo",
+        "demoPrompt": "Walk me through the \"one-person company\" demo using \"writing short-video scripts for a neighborhood shop\" as the example, and actually do four steps in order:\n① First take stock of the agents I have now;\n② Break this goal into 2–3 roles and explain what each owns; confirm with me before creating any roles;\n③ Assign one role a small task it can deliver right away, and have it produce a sellable deliverable;\n④ Based on that deliverable, give me a draft listing (name, selling points, price range, launch copy, deliverables list).\nAfter each step, tell me the result and what comes next; for external actions like publishing, sending, or collecting payment, only tell me which page to go to and what to click—don't press it for me."
+    },
+    "alwaysOn": {
+        "titlePrefix": "24/7 always-on",
+        "safetyTail": "For external sends, payments, listings, or account changes, provide only a plan and do not execute them directly.",
+        "dutyBrief": "24/7 always-on duty: your role is \"{duty}\". Around \"{goal}\", move proactively: each round, pick up unfinished work from the last round, then choose the single most worthwhile thing to advance; if there is a result, deliver directly usable content and the next step; if there is no new progress, say so plainly and don't pad.",
+        "defaultDuty": "Own the day-to-day work of the \"{name}\" role: give conclusions, usable outputs, and next steps directly.",
+        "defaultTeamName": "New team",
+        "defaultGoal": "Daily operations for {teamName}",
+        "titlePattern": "{prefix} shift · {teamName}",
+        "note": "24/7 always-on shift started: around the clock, roughly every {minutes} minutes it picks up another round as soon as the last one finishes; results are reported back to the Master chat, and can be paused or canceled in To-dos. For external sends, payments, listings, or account changes, provide only a plan for the boss to confirm on the page.",
+        "teamTask": "24/7 always-on duty: around \"{goal}\", each person moves proactively according to their role. Each round, review the last round's summary, pick up what others left unfinished or handed to you, then choose the single most worthwhile thing to advance; within two rounds of discussion, cover for each other, challenge, and hand off—don't duplicate work. If there is output, deliver directly usable results and next steps; if there is no new progress, say so plainly and don't pad."
+    },
     "expandKit": {
         "common": {
           "expandPrompt": "Help me expand my digital employee team: first take stock of the agents and custom roles I can assign work to, then ask me what direction I want to pursue, break down which roles are missing for that goal, create what is missing (permanent ones as agents, temporary cover as custom roles), and ask whether I want to schedule recurring tasks for these roles.",

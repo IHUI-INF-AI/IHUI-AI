@@ -9,6 +9,10 @@
  * 用一个具体的小例子把整条链路走通一遍，每一步都让总管先报结果再走下一步，
  * 涉及建岗/上架/收款等对外动作仍由用户确认 —— 不替用户按下去。
  */
+import { masterText, type MasterTextFn } from './i18n'
+
+const ONBOARDING_PREFIX = 'master.onboarding.'
+
 export const ONBOARDING_DEMO_TITLE = '跑一遍一人公司样板'
 
 export const ONBOARDING_DEMO_PROMPT = [
@@ -19,3 +23,13 @@ export const ONBOARDING_DEMO_PROMPT = [
   '④ 基于这份交付物，给我一版上架草案（名称、卖点、定价区间、发布文案、交付清单）。',
   '每做完一步先告诉我结果和下一步做什么；上架、发送、收款这些对外动作只告诉我该去哪个页面点什么，不要替我按。',
 ].join('\n')
+
+/** 首次上手样板标题：按当前语言取词，缺词条/未传翻译器回落简中原文。 */
+export function buildOnboardingDemoTitle(t?: MasterTextFn | null): string {
+  return masterText(t, ONBOARDING_PREFIX, 'demoTitle', ONBOARDING_DEMO_TITLE)
+}
+
+/** 首次上手样板任务：按当前语言取整段提示词，缺词条/未传翻译器回落简中原文。 */
+export function buildOnboardingDemoPrompt(t?: MasterTextFn | null): string {
+  return masterText(t, ONBOARDING_PREFIX, 'demoPrompt', ONBOARDING_DEMO_PROMPT)
+}
