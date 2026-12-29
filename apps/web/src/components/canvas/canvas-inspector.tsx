@@ -3,9 +3,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { Copy, Layers, Lock, Play, Palette, SlidersHorizontal, Unlock, X } from 'lucide-react'
+import { Copy, Layers, Lock, Play, Palette, SlidersHorizontal, Unlock } from 'lucide-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, CloseButton, Input } from '@ihui/ui-react'
 import { callCanvasSiteCapabilityTool } from '@ihui/api-client'
 import {
   canvasInputPortsOf,
@@ -83,16 +83,7 @@ export function CanvasInspector({
           </span>
           {t('nodeProps')}
         </span>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="icon-muted"
-          className="h-7 w-7"
-          aria-label={t('closeAria')}
-          onClick={onClose}
-        >
-          <X className="h-4 w-4" />
-        </Button>
+        <CloseButton size="2xs" aria-label={t('closeAria')} onClick={onClose} />
       </div>
       <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-3.5">
         <div className="flex items-start gap-2.5">
@@ -232,7 +223,7 @@ export function CanvasInspector({
               data-testid="canvas-inspector-run"
               data-run-status={runStatus || 'idle'}
               disabled={runStatus === 'running'}
-              className="h-8 w-full"
+              className="w-full"
               onClick={() =>
                 void store.runNodeChainWithCapabilities([node.id], callCanvasSiteCapabilityTool)
               }
@@ -261,7 +252,7 @@ export function CanvasInspector({
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 bg-card hover:border-line-container-strong"
+            className="bg-card hover:border-line-container-strong"
             aria-pressed={locked}
             onClick={() => store.updateNode(node.id, { locked: !locked }, { history: true })}
           >
@@ -272,7 +263,7 @@ export function CanvasInspector({
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 bg-card hover:border-line-container-strong"
+            className="bg-card hover:border-line-container-strong"
             onClick={onDuplicate}
           >
             <Copy className="h-3.5 w-3.5" />
@@ -282,7 +273,7 @@ export function CanvasInspector({
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 bg-card hover:border-line-container-strong"
+            className="bg-card hover:border-line-container-strong"
             onClick={onBringToFront}
           >
             <Layers className="h-3.5 w-3.5" />
@@ -292,7 +283,7 @@ export function CanvasInspector({
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 bg-card text-destructive hover:border-line-container-strong"
+            className="bg-card text-destructive hover:border-line-container-strong"
             onClick={onDelete}
             tone="default"
             iconClassName="h-3.5 w-3.5"

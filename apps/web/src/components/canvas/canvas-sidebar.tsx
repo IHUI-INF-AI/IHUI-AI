@@ -5,8 +5,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Boxes, ChevronDown, Layers, Plus, Sparkles, Workflow, X } from 'lucide-react'
-import { Button, TapTarget } from '@ihui/ui-react'
+import { Boxes, ChevronDown, Layers, Plus, Sparkles, Workflow } from 'lucide-react'
+import { Button, CloseButton, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
   CANVAS_CAPABILITY_KIND_LABELS,
@@ -90,23 +90,14 @@ export function CanvasSidebar({
           </span>
           <span className="truncate">{t('sidebarTitle')}</span>
         </span>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="icon-muted"
-          className="h-7 w-7 shrink-0"
-          aria-label={t('collapseSidebar')}
-          onClick={onClose}
-        >
-          <X className="h-4 w-4" />
-        </Button>
+        <CloseButton size="2xs" className="shrink-0" aria-label={t('collapseSidebar')} onClick={onClose} />
       </div>
 
       <div className="shrink-0 space-y-2 border-b border-line-divider px-3 py-2.5">
         <Button
           type="button"
           size="sm"
-          className="h-8 w-full justify-center gap-1.5 text-size-caption shadow-elevation-sm"
+          className="w-full justify-center gap-1.5 text-size-caption shadow-elevation-sm"
           onClick={onCreateStarter}
         >
           <Plus className="h-3.5 w-3.5" />
@@ -117,7 +108,7 @@ export function CanvasSidebar({
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 justify-center gap-1.5 bg-card px-2 text-size-caption hover:border-line-container-strong"
+            className="justify-center gap-1.5 bg-card px-2 text-size-caption hover:border-line-container-strong"
             onClick={onCreateWorkflow}
           >
             <Workflow className="h-3.5 w-3.5 shrink-0" />
@@ -127,7 +118,7 @@ export function CanvasSidebar({
             type="button"
             size="sm"
             variant="outline"
-            className="h-8 justify-center gap-1.5 bg-card px-2 text-size-caption hover:border-line-container-strong"
+            className="justify-center gap-1.5 bg-card px-2 text-size-caption hover:border-line-container-strong"
             onClick={onCreateAiBoard}
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -276,7 +267,7 @@ export function CanvasSidebar({
                       type="button"
                       size="2xs"
                       variant="outline"
-                      className="h-6 shrink-0 bg-card px-2 text-size-badge hover:border-line-container-strong"
+                      className="shrink-0 bg-card px-2 text-size-badge hover:border-line-container-strong"
                       onClick={onImportAiPanels}
                     >
                       {t('importAll')}
@@ -289,12 +280,12 @@ export function CanvasSidebar({
                       <Button
                         key={spec.type}
                         type="button"
-                        size="2xs"
+                        size="sm"
                         variant="outline"
                         data-testid={`canvas-add-${spec.type}`}
                         aria-label={`${spec.label}：${spec.description}`}
                         onClick={() => onAddNode(spec.type)}
-                        className="group/tile h-8 w-full justify-start gap-2 overflow-hidden rounded-md border-transparent bg-transparent px-2 text-left text-size-caption font-normal hover:border-line-container hover:bg-muted-soft"
+                        className="group/tile w-full justify-start gap-2 overflow-hidden rounded-md border-transparent bg-transparent px-2 text-left text-size-caption font-normal hover:border-line-container hover:bg-muted-soft"
                       >
                         <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-muted-soft text-muted-foreground">
                           <CanvasNodeTypeIcon type={spec.type} className="h-3 w-3" />

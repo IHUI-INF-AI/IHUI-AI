@@ -7,7 +7,8 @@ import { ScrollView, Text, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 import { getBaseUrl, getToken } from '@ihui/api-client'
-import { Button, Input, Loading, shareContent } from '@ihui/ui-native'
+import { Button, Input, Loading } from '@ihui/ui-native'
+import { useShare } from '../share/share-service'
 import {
   addMindNoteChild,
   flattenMindNoteOutline,
@@ -92,6 +93,7 @@ type OfficeFilePreviewParams = {
 export function OfficeFilePreviewScreen() {
   const route = useRoute<RouteProp<OfficeFilePreviewParams, 'OfficeFilePreview'>>()
   const { fileId, name } = route.params
+  const share = useShare()
   const [status, setStatus] = useState<'loading' | 'error' | 'done'>('loading')
   const [error, setError] = useState('')
   const [showMembers, setShowMembers] = useState(false)
@@ -235,7 +237,7 @@ export function OfficeFilePreviewScreen() {
     try {
       const exportRows = queryBitableRecords(activeTable, activeView, '', bitable ?? undefined)
       const csv = bitableTableToCsv(activeTable, exportRows, bitable ?? undefined)
-      const outcome = await shareContent({ title: `${activeTable.name}.csv`, message: csv })
+      const outcome = await share({ title: `${activeTable.name}.csv`, text: csv }, { channel: 'system' })
       if (outcome === 'failed') setSaveError('导出失败')
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : '导出失败')

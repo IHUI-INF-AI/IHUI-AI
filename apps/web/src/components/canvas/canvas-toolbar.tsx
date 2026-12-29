@@ -139,15 +139,15 @@ export function CanvasToolbar({
     return () => observer.disconnect()
   }, [compact])
   const stacked = compact && narrow
-  const controlSize = compact ? 'h-7 w-7' : 'h-8 w-8'
+  const controlSize = compact ? 'icon-2xs' : 'icon-sm'
   const groupClass = 'flex shrink-0 items-center gap-0 rounded-md bg-muted-soft/70 p-0.5'
 
   const sidebarToggle = (
     <Button
       type="button"
-      size="icon-sm"
+      size={controlSize}
       variant={paletteOpen ? 'secondary' : 'icon-muted'}
-      className={`${controlSize} shrink-0`}
+      className="shrink-0"
       aria-label={paletteOpen ? t('collapseSidebar') : t('expandSidebar')}
       onClick={onTogglePalette}
     >
@@ -186,9 +186,8 @@ export function CanvasToolbar({
     <div className={groupClass}>
       <Button
         type="button"
-        size="icon-sm"
+        size={controlSize}
         variant="icon-muted"
-        className={controlSize}
         aria-label={t('undo')}
         disabled={!canUndo}
         onClick={onUndo}
@@ -197,9 +196,8 @@ export function CanvasToolbar({
       </Button>
       <Button
         type="button"
-        size="icon-sm"
+        size={controlSize}
         variant="icon-muted"
-        className={controlSize}
         aria-label={t('redo')}
         disabled={!canRedo}
         onClick={onRedo}
@@ -212,9 +210,8 @@ export function CanvasToolbar({
     <div className={groupClass}>
       <Button
         type="button"
-        size="icon-sm"
+        size={controlSize}
         variant="icon-muted"
-        className={controlSize}
         aria-label={t('zoomOut')}
         onClick={onZoomOut}
       >
@@ -229,9 +226,8 @@ export function CanvasToolbar({
       </span>
       <Button
         type="button"
-        size="icon-sm"
+        size={controlSize}
         variant="icon-muted"
-        className={controlSize}
         aria-label={t('zoomIn')}
         onClick={onZoomIn}
       >
@@ -243,9 +239,8 @@ export function CanvasToolbar({
     <div className={groupClass}>
       <Button
         type="button"
-        size="icon-sm"
+        size={controlSize}
         variant="icon-muted"
-        className={controlSize}
         aria-label={t('fitAll')}
         onClick={onFitView}
       >
@@ -253,9 +248,8 @@ export function CanvasToolbar({
       </Button>
       <Button
         type="button"
-        size="icon-sm"
+        size={controlSize}
         variant="icon-muted"
-        className={controlSize}
         aria-label={tu('toolbarGridAria')}
         onClick={onAutoLayout}
       >
@@ -267,10 +261,10 @@ export function CanvasToolbar({
     <Tooltip content={t('importPanels')}>
       <Button
         type="button"
-        size="icon-sm"
+        size={controlSize}
         variant="outline"
         aria-label={t('importPanels')}
-        className={`${controlSize} bg-card px-0`}
+        className="bg-card px-0"
         onClick={onImportAiPanels}
       >
         <Sparkles className="h-3.5 w-3.5" />
@@ -281,7 +275,7 @@ export function CanvasToolbar({
       type="button"
       size="sm"
       variant="outline"
-      className="h-8 gap-1.5 bg-card px-2.5 text-size-caption"
+      className="gap-1.5 bg-card px-2.5 text-size-caption"
       onClick={onImportAiPanels}
     >
       <Sparkles className="h-3.5 w-3.5" />
@@ -298,9 +292,9 @@ export function CanvasToolbar({
       <Tooltip content={t('save')}>
         <Button
           type="button"
-          size="icon-sm"
+          size={controlSize}
           aria-label={t('save')}
-          className={`${controlSize} px-0 shadow-elevation-sm`}
+          className="px-0 shadow-elevation-sm"
           onClick={onSave}
           disabled={sync.saving}
         >
@@ -310,8 +304,8 @@ export function CanvasToolbar({
     ) : (
       <Button
         type="button"
-        size="sm"
-        className={`${stacked ? 'h-7 gap-1 px-2 text-size-caption' : 'h-8 gap-1.5 px-3 text-size-caption'} shadow-elevation-sm`}
+        size={stacked ? 'xs' : 'sm'}
+        className={`${stacked ? 'gap-1 px-2' : 'gap-1.5 px-3'} text-size-caption shadow-elevation-sm`}
         onClick={onSave}
         disabled={sync.saving}
       >
