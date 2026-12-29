@@ -129,9 +129,8 @@ export function HeroCarousel({
             key={idx}
             onClick={() => setCurrent(idx)}
             aria-label={t('switchTo', { index: idx + 1 })}
-            className={`group relative flex items-center transition-all ${
-              idx === current ? 'h-10 w-2.5' : 'h-2.5 w-2.5'
-            }`}
+            style={{ width: 10, height: idx === current ? 40 : 10 }}
+            className="group relative flex items-center transition-all"
           >
             <span
               className={`block h-full w-full rounded-md transition-all ${

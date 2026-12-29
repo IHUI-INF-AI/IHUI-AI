@@ -136,11 +136,11 @@ function ApprovalConfirmDialogBody({
           {/* button-exempt: 总管页刻意不引组件库，避免把整套组件图拖进首屏编译（文件头注已登记该决定） */}
           <Button
             variant="bare"
-            size="auto"
+            size="xs"
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="h-7 rounded-md bg-destructive px-3 text-label font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className="rounded-md bg-destructive px-3 text-label font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             {deciding === 'approve' ? t('deleting') : t('confirmDelete')}
           </Button>

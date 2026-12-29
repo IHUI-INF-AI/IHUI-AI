@@ -227,10 +227,10 @@ export function ScheduleEditDialog({
                 <Tooltip key={c.value} content={t(c.labelKey)}>
                   <Button
                     variant="bare"
-                    size="auto"
+                    size="icon-2xs"
                     type="button"
                     className={cn(
-                      'h-7 w-7 rounded-md transition-all',
+                      'rounded-md transition-all',
                       c.value,
                       form.color === c.value && 'ring-2 ring-offset-2 ring-line-focus',
                     )}
