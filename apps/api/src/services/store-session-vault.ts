@@ -142,15 +142,22 @@ export function buildStoreCookieHeader(
   host: string,
   path = '/',
   nowSec = Math.floor(Date.now() / 1000),
+  /**
+   * 应用宝实测：它的 open 平台票据（ovb_open_access_token、xy-flow-id 等）到期后服务端仍认，
+   * 而按 RFC 剔除过期项后反而回 `code:-7 request auth fail`。这一家探活必须照浏览器原样把
+   * 种子里的 Cookie 全部带上，所以给它一个显式的"不过滤过期"开关，别的地域维持 RFC 语义。
+   */
+  includeExpired = false,
 ): string {
   const h = host.trim().toLowerCase()
   const reqPath = path || '/'
   const matched = (cookies ?? [])
     .filter((c) => {
       if (!c || !c.name || typeof c.value !== 'string') return false
-      // fetch 的 Header 只接受 Latin-1；浏览器 Cookie 库里可能混入解密残留/损坏字节，跳过坏项而不是让整次探活抛错
-      if (!/^[\x20-\x7e]+$/.test(c.name) || !/^[\x20-\x7e]*$/.test(c.value)) return false
-      if (typeof c.expires === 'number' && c.expires > 0 && c.expires <= nowSec) return false
+      // fetch 的 Header 只接受 Latin-1：允许 0x20-0xFF（浏览器 Cookie 里的 UTF-8 字节就落在这段），
+      // 只跳过真正的控制字符/损坏残留，避免把合法票据整条丢掉。
+      if (!/^[\x20-\xff]+$/.test(c.name) || !/^[\x20-\xff]*$/.test(c.value)) return false
+      if (!includeExpired && typeof c.expires === 'number' && c.expires > 0 && c.expires <= nowSec) return false
       const d = normalizeDomain(c.domain)
       if (!d) return false
       const domainOk =
@@ -506,6 +513,8 @@ export async function probeStoreSnapshot(
     host,
     parsedUrl.pathname,
     nowSec,
+    // 应用宝：票据到期后服务端仍认，按 RFC 剔除过期项反而判未登录，照浏览器原样全带上
+    platform.providerCode === 'yyb-store',
   )
   const headers: Record<string, string> = { ...target.headers }
   if (cookieHeader) headers.Cookie = cookieHeader
