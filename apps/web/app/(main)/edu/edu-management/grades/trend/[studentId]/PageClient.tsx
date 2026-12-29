@@ -38,7 +38,7 @@ import { ChartTip } from '@/components/charts/ChartTip'
 import { FeaturePageShell } from '@/components/layout'
 import {
   Loading,
-  Badge,
+  StatusPill,
   Button,
   Card,
   CardContent,
@@ -383,9 +383,9 @@ export default function TrendPage() {
                     <div className="flex items-center gap-3">
                       <span className="font-medium">{w.subject}</span>
                       {w.isWeak && (
-                        <Badge variant="destructive" className="text-size-badge">
+                        <StatusPill tone="danger" className="text-size-badge">
                           {t('weakBadge')}
-                        </Badge>
+                        </StatusPill>
                       )}
                     </div>
                     <div className="flex items-center gap-4 text-body text-muted-foreground">

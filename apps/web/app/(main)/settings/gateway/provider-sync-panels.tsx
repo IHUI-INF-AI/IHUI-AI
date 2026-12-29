@@ -24,6 +24,7 @@ import {
   Card,
   CardContent,
   Badge,
+  StatusPill,
   Button,
   Dialog,
   DialogContent,
@@ -92,9 +93,9 @@ export function SyncHealthPanel() {
                   </span>
                   <div className="ml-auto flex shrink-0 items-center gap-1">
                     {isDisabled && (
-                      <Badge className="border-transparent bg-muted text-size-badge text-muted-foreground">
+                      <StatusPill className="text-size-badge">
                         {tm('disabled')}
-                      </Badge>
+                      </StatusPill>
                     )}
                     {isDisabled && <ResetProviderButton provider={code} disabled={isSyncing} />}
                   </div>
@@ -105,9 +106,9 @@ export function SyncHealthPanel() {
               <div key={`d-${code}`} className="flex items-center gap-2 text-size-caption">
                 <span className="font-medium">{code}</span>
                 <div className="ml-auto flex items-center gap-1">
-                  <Badge className="border-transparent bg-muted text-size-badge text-muted-foreground">
+                  <StatusPill className="text-size-badge">
                     {tm('disabled')}
-                  </Badge>
+                  </StatusPill>
                   <ResetProviderButton provider={code} disabled={isSyncing} />
                 </div>
               </div>
@@ -199,13 +200,13 @@ function SyncHistoryItem({
         </span>
         <span className="font-medium">{rec.provider_code}</span>
         {rec.success ? (
-          <Badge className="border-transparent bg-emerald-500/15 text-size-badge text-emerald-600 dark:text-emerald-500">
+          <StatusPill tone="success" className="text-size-badge">
             {tm('success')}
-          </Badge>
+          </StatusPill>
         ) : (
-          <Badge className="border-transparent bg-red-500/15 text-size-badge text-red-600 dark:text-red-500">
+          <StatusPill tone="danger" className="text-size-badge">
             {tm('failed')}
-          </Badge>
+          </StatusPill>
         )}
         <Badge variant="outline" className="text-size-badge">
           {rec.sync_type}

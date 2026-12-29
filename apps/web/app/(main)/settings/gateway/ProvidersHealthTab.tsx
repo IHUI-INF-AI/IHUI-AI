@@ -16,6 +16,7 @@ import {
   Card,
   CardContent,
   Badge,
+  StatusPill,
   Button,
   Dialog,
   DialogContent,
@@ -412,21 +413,21 @@ function SyncDiffDetail({ result }: { result: ModelSyncResult }) {
               {result.total_models} {tm('totalModels')}
             </Badge>
             {result.new_models > 0 && (
-              <Badge className="border-transparent bg-emerald-500/15 text-size-badge text-emerald-600 dark:text-emerald-500">
+              <StatusPill tone="success" className="text-size-badge">
                 +{result.new_models} {tm('newModels')}
-              </Badge>
+              </StatusPill>
             )}
             {result.removed_models > 0 && (
-              <Badge className="border-transparent bg-red-500/15 text-size-badge text-red-600 dark:text-red-500">
+              <StatusPill tone="danger" className="text-size-badge">
                 -{result.removed_models} {tm('removedModels')}
-              </Badge>
+              </StatusPill>
             )}
             <span className="text-muted-foreground">{result.latency_ms}ms</span>
           </>
         ) : (
-          <Badge className="border-transparent bg-red-500/15 text-size-badge text-red-600 dark:text-red-500">
+          <StatusPill tone="danger" className="text-size-badge">
             {tm('failed')}: {result.error}
-          </Badge>
+          </StatusPill>
         )}
       </TapTarget>
       {open && (
@@ -613,15 +614,12 @@ function SyncDiffCard({ preview }: { preview: DryRunPreview }) {
               key={`${it.type}-${it.provider}-${it.id}`}
               className="flex items-center gap-2 text-size-caption"
             >
-              <Badge
-                className={
-                  it.type === 'new'
-                    ? 'border-transparent bg-emerald-500/15 text-size-badge text-emerald-600 dark:text-emerald-500'
-                    : 'border-transparent bg-red-500/15 text-size-badge text-red-600 dark:text-red-500'
-                }
+              <StatusPill
+                tone={it.type === 'new' ? 'success' : 'danger'}
+                className="text-size-badge"
               >
                 {it.type === 'new' ? tm('newModels') : tm('removedModels')}
-              </Badge>
+              </StatusPill>
               <span className="font-mono">{it.id}</span>
               <Badge variant="outline" className="ml-auto text-size-badge">
                 {it.provider}
