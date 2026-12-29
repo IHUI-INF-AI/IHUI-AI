@@ -1,0 +1,183 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import { Plus, Save, Trash2, X } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import {
+  addMindNoteChild,
+  flattenMindNoteOutline,
+  indentMindNoteNode,
+  outdentMindNoteNode,
+  parseMindNote,
+  removeMindNoteNode,
+  serializeMindNote,
+  toggleMindNoteCollapsed,
+  updateMindNoteText,
+  type MindNoteDoc,
+} from './mindnote-model'
+
+interface MindNoteEditPanelProps {
+  readonly file: Blob
+  readonly name: string
+  readonly onClose: () => void
+  /** 保存成功后把编辑稿交给查看器刷新预览并写入版本链。 */
+  readonly onSaved?: (blob: Blob, name: string) => void
+}
+
+/** 思维笔记编辑面板：加载 .imind → 大纲编辑（改文案/加子项/缩进反缩进/折叠/删除）→ 保存为新版本。 */
+export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEditPanelProps) {
+  const [doc, setDoc] = React.useState<MindNoteDoc | null>(null)
+  const [error, setError] = React.useState<'invalid' | 'load' | null>(null)
+  const [dirty, setDirty] = React.useState(false)
+  const docRef = React.useRef<MindNoteDoc | null>(null)
+
+  React.useEffect(() => {
+    let cancelled = false
+    docRef.current = null
+    setDoc(null)
+    setError(null)
+    setDirty(false)
+    void file
+      .text()
+      .then((text) => {
+        if (cancelled) return
+        const parsed = parseMindNote(text)
+        docRef.current = parsed
+        setDoc(parsed)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setError('invalid')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [file])
+
+  const apply = (updater: (current: MindNoteDoc) => MindNoteDoc): void => {
+    const current = docRef.current
+    if (!current) return
+    const next = updater(current)
+    if (next === current) return
+    docRef.current = next
+    setDoc(next)
+    setDirty(true)
+  }
+
+  const save = (): void => {
+    if (!doc) return
+    const blob = new Blob([serializeMindNote(doc)], { type: 'application/json' })
+    setDirty(false)
+    onSaved?.(blob, name)
+  }
+
+  if (error) {
+    return (
+      <div data-testid="mindnote-edit-error" className="p-6 text-body text-muted-foreground">
+        思维笔记文件格式无效，无法编辑。
+      </div>
+    )
+  }
+  if (!doc) {
+    return (
+      <div data-testid="mindnote-edit-loading" className="p-6 text-body text-muted-foreground">
+        加载中…
+      </div>
+    )
+  }
+
+  const items = flattenMindNoteOutline(doc)
+  return (
+    <div
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-4"
+      data-testid="mindnote-edit-panel"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-body font-medium">{doc.title || name}</span>
+        {dirty ? (
+          <span className="rounded-md bg-secondary px-2 py-0.5 text-label text-muted-foreground">
+            未保存
+          </span>
+        ) : null}
+        <div className="ml-auto flex items-center gap-2">
+          <Button variant="ghost" size="sm" onClick={onClose}>
+            <X className="mr-1 h-3.5 w-3.5" />
+            取消
+          </Button>
+          <Button size="sm" data-testid="mindnote-save" disabled={!dirty} onClick={save}>
+            <Save className="mr-1 h-3.5 w-3.5" />
+            保存
+          </Button>
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+        {items.map(({ node, depth, hasChildren }) => (
+          <div key={node.id} className="flex items-center gap-1" style={{ paddingLeft: depth * 18 }}>
+            {hasChildren ? (
+              <button
+                type="button"
+                className="w-4 text-label text-muted-foreground"
+                aria-label={node.collapsed ? '展开' : '折叠'}
+                onClick={() => apply((current) => toggleMindNoteCollapsed(current, node.id))}
+              >
+                {node.collapsed ? '▸' : '▾'}
+              </button>
+            ) : (
+              <span className="w-4 text-center text-label text-muted-foreground">•</span>
+            )}
+            <input
+              type="text"
+              aria-label="节点文案"
+              value={node.text}
+              onChange={(event) =>
+                apply((current) => updateMindNoteText(current, node.id, event.target.value))
+              }
+              className="h-8 min-w-0 flex-1 rounded-md border border-line-container bg-background px-2 text-body"
+            />
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="添加子项"
+              onClick={() => apply((current) => addMindNoteChild(current, node.id, '新节点'))}
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </Button>
+            {depth > 0 ? (
+              <>
+                <button
+                  type="button"
+                  className="px-1 text-label text-muted-foreground"
+                  onClick={() => apply((current) => indentMindNoteNode(current, node.id))}
+                >
+                  缩进
+                </button>
+                <button
+                  type="button"
+                  className="px-1 text-label text-muted-foreground"
+                  onClick={() => apply((current) => outdentMindNoteNode(current, node.id))}
+                >
+                  反缩进
+                </button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="删除节点"
+                  onClick={() => apply((current) => removeMindNoteNode(current, node.id))}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <p className="text-label text-muted-foreground">
+        根节点文案即笔记标题；点 + 给当前节点添加子项。
+      </p>
+    </div>
+  )
+}

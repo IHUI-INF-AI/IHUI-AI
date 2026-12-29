@@ -14,11 +14,12 @@ import {
   MessageSquare,
   Pencil,
   Printer,
+  Share2,
   Sparkles,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import dynamic from 'next/dynamic'
-import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle, ShareGlyph } from '@ihui/ui-react'
+import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { cn } from '@/lib/utils'
 import {
@@ -57,6 +58,10 @@ const PptxEditPanel = dynamic(() => import('./pptx-edit-panel').then((m) => m.Pp
 })
 const BitableEditPanel = dynamic(
   () => import('./bitable-edit-panel').then((m) => m.BitableEditPanel),
+  { ssr: false },
+)
+const MindNoteEditPanel = dynamic(
+  () => import('./mindnote-edit-panel').then((m) => m.MindNoteEditPanel),
   { ssr: false },
 )
 const MeetingMinutesPanel = dynamic(
@@ -302,17 +307,21 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     editableExt === 'docx' ||
     editableExt === 'pptx' ||
     editableExt === 'ibase' ||
+    editableExt === 'imind' ||
     isSpreadsheetEditExt(editableExt)
   const isSpreadsheetEdit = isSpreadsheetEditExt(editableExt)
   const isPptxEdit = editableExt === 'pptx'
   const isBitableEdit = editableExt === 'ibase'
-  const editLabel = isBitableEdit
-    ? t('editBitable')
-    : isSpreadsheetEdit
-      ? t('editSpreadsheet')
-      : isPptxEdit
-        ? t('editPresentation')
-        : t('editDocument')
+  const isMindNoteEdit = editableExt === 'imind'
+  const editLabel = isMindNoteEdit
+    ? '编辑思维笔记'
+    : isBitableEdit
+      ? t('editBitable')
+      : isSpreadsheetEdit
+        ? t('editSpreadsheet')
+        : isPptxEdit
+          ? t('editPresentation')
+          : t('editDocument')
 
   const openPrint = async () => {
     if (!blob || !target) return
@@ -562,7 +571,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         data-testid="file-viewer-share"
                         className="gap-1.5"
                       >
-                        <ShareGlyph className="h-4 w-4" />
+                        <Share2 className="h-4 w-4" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
                           {t('shareFile')}
                         </span>
@@ -669,6 +678,13 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                 file={blob}
                 name={target.name}
                 collabFileId={target.fileId}
+                onClose={() => setPanel(null)}
+                onSaved={handleEditedSaved}
+              />
+            ) : isMindNoteEdit ? (
+              <MindNoteEditPanel
+                file={blob}
+                name={target.name}
                 onClose={() => setPanel(null)}
                 onSaved={handleEditedSaved}
               />
