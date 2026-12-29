@@ -34,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { AdminPageContainer } from '@/components/common'
@@ -151,7 +152,7 @@ export default function AdminRelayKeyPoolPage() {
       key: 'isEnabled',
       title: t('colEnabled'),
       render: (k) => (
-        <span
+        <StatusPill
           className={`rounded-md px-2 py-0.5 text-label ${
             k.isEnabled
               ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
@@ -159,20 +160,20 @@ export default function AdminRelayKeyPoolPage() {
           }`}
         >
           {k.isEnabled ? t('enabledText') : t('disabledText')}
-        </span>
+        </StatusPill>
       ),
     },
     {
       key: 'health',
       title: t('colHealth'),
       render: (k) => (
-        <span
+        <StatusPill
           className={`rounded-md px-2 py-0.5 text-label ${
             HEALTH_CLASS[k.healthStatus ?? 'unknown'] ?? 'bg-muted text-muted-foreground'
           }`}
         >
           {k.healthStatus ?? 'unknown'}
-        </span>
+        </StatusPill>
       ),
     },
     {

@@ -27,6 +27,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  StatusPill,
 } from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -229,10 +230,10 @@ export default function AuthorizationsPage() {
                         </TableCell>
                         <TableCell>
                           {isCurrent ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+                            <StatusPill className="inline-flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
                               <ShieldCheck className="h-3 w-3" />
                               {t('sessionCurrent')}
-                            </span>
+                            </StatusPill>
                           ) : (
                             <span className="inline-flex items-center text-label text-muted-foreground">
                               <span className="inline-block h-2 w-2 rounded-full bg-green-500" />

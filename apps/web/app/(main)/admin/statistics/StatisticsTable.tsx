@@ -12,6 +12,7 @@ import { api } from './helpers'
 import type { Snapshot } from './types'
 import { formatDate } from '@/lib/date-utils'
 import { DataTable, type Column } from '@/components/data/DataTable'
+import { StatusPill } from '@ihui/ui-react'
 
 interface Props {
   list: Snapshot[]
@@ -32,9 +33,9 @@ export function StatisticsTable({ list }: Props) {
       key: 'type',
       title: t('snapshotType'),
       render: (s) => (
-        <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
+        <StatusPill className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
           {s.type}
-        </span>
+        </StatusPill>
       ),
     },
     {

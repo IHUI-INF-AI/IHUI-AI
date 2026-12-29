@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 
 const PERMISSIONS = [
@@ -72,7 +72,7 @@ export default function AppPermissionPageClient() {
             <CardContent className="space-y-2 p-4 min-[640px]:p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-title font-semibold">{item.name}</h2>
-                <span
+                <StatusPill
                   className={
                     item.required
                       ? 'rounded-md bg-destructive/10 px-2 py-0.5 text-label text-destructive'
@@ -80,7 +80,7 @@ export default function AppPermissionPageClient() {
                   }
                 >
                   {item.required ? '必须' : '可选'}
-                </span>
+                </StatusPill>
               </div>
               <p className="text-body leading-relaxed text-muted-foreground">{item.desc}</p>
             </CardContent>

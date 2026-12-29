@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, StatusPill } from '@ihui/ui-react'
 
 interface PhysicalItem {
   title: string
@@ -43,9 +43,9 @@ export function ArchitectureSection() {
         <Card>
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+              <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
                 LAYER 01
-              </span>
+              </StatusPill>
               <h3 className="text-base font-semibold">{t('architecture.physicalTitle')}</h3>
             </div>
             <div className="space-y-3">
@@ -70,9 +70,9 @@ export function ArchitectureSection() {
         <Card>
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+              <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
                 LAYER 02
-              </span>
+              </StatusPill>
               <h3 className="text-base font-semibold">{t('architecture.infoTitle')}</h3>
             </div>
             <div className="space-y-3">
@@ -113,9 +113,9 @@ export function ArchitectureSection() {
         <Card className="border-line-selected">
           <CardContent className="min-[640px]:p-3 space-y-3 p-3">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+              <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
                 LAYER 03
-              </span>
+              </StatusPill>
               <h3 className="text-base font-semibold">{t('architecture.effectTitle')}</h3>
             </div>
             <div className="flex items-center justify-between gap-1">
@@ -138,9 +138,9 @@ export function ArchitectureSection() {
             </div>
             <div className="flex flex-wrap gap-1.5 pt-1">
               {effectMetrics.map((m) => (
-                <span key={m} className="rounded-md bg-muted px-2 py-0.5 text-label">
+                <StatusPill key={m} className="rounded-md bg-muted px-2 py-0.5 text-label">
                   {m}
-                </span>
+                </StatusPill>
               ))}
             </div>
           </CardContent>

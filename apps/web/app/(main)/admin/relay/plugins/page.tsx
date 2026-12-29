@@ -15,7 +15,7 @@ import { ToneBadge } from '@/components/common/tone-badge'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Blocks, RefreshCw } from 'lucide-react'
 
-import { Loading, Button, Input, Textarea, NativeSelect } from '@ihui/ui-react'
+import { Loading, Button, Input, Textarea, NativeSelect, StatusPill } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -160,7 +160,12 @@ export default function RelayPluginsPage() {
         </div>
         <Textarea
           className="min-h-[72px] w-full rounded-md border border-line-container bg-background px-3 py-2 font-mono text-label focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-          placeholder={t('configPlaceholder', { example: form.pluginType === 'upstream_header_inject' ? t('exampleUpstreamHeader') : t('exampleRequestBlock') })}
+          placeholder={t('configPlaceholder', {
+            example:
+              form.pluginType === 'upstream_header_inject'
+                ? t('exampleUpstreamHeader')
+                : t('exampleRequestBlock'),
+          })}
           value={form.config}
           onChange={(e) => setForm({ ...form, config: e.target.value })}
           aria-label={t('configAria')}
@@ -185,10 +190,12 @@ export default function RelayPluginsPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-body font-medium">{p.name}</p>
                 <ToneBadge status={p.status} tone={BADGE} />
-                <span className="rounded-md bg-muted px-2 py-0.5 text-label">
+                <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label">
                   {TYPE_LABEL_KEYS[p.pluginType] ? t(TYPE_LABEL_KEYS[p.pluginType]!) : p.pluginType}
+                </StatusPill>
+                <span className="text-label text-muted-foreground">
+                  {t('priority', { priority: p.priority })}
                 </span>
-                <span className="text-label text-muted-foreground">{t('priority', { priority: p.priority })}</span>
               </div>
               <p className="text-label text-muted-foreground">
                 {p.pluginKey}

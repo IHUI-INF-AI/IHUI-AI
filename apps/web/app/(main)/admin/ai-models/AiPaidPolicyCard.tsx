@@ -12,7 +12,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck, ShieldAlert } from 'lucide-react'
 import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import { toast } from '@/components/common/Toaster'
-import { Card, CardContent, CardHeader, CardTitle, Button } from '@ihui/ui-react'
+import { Card, CardContent, CardHeader, CardTitle, Button, StatusPill } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { api } from './helpers'
@@ -136,7 +136,7 @@ export function AiPaidPolicyCard() {
               <ShieldAlert className="h-4 w-4 text-amber-600" />
             )}
             {t('title')}
-            <span
+            <StatusPill
               className={cn(
                 'inline-flex items-center rounded-md px-2 py-0.5 text-size-caption font-normal',
                 isEnabled
@@ -145,7 +145,7 @@ export function AiPaidPolicyCard() {
               )}
             >
               {isEnabled ? t('authorized', { count: selectedCount }) : t('notAuthorized')}
-            </span>
+            </StatusPill>
           </CardTitle>
           <Button
             variant="bare"

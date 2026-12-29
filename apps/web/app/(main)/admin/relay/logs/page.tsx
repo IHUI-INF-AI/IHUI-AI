@@ -26,6 +26,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -251,7 +252,7 @@ export default function AdminRelayLogsPage() {
       key: 'status',
       title: t('colStatus'),
       render: (l) => (
-        <span
+        <StatusPill
           className={`rounded-md px-2 py-0.5 text-label ${
             l.status === 'success'
               ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
@@ -259,7 +260,7 @@ export default function AdminRelayLogsPage() {
           }`}
         >
           {l.status === 'success' ? t('statusSuccess') : t('statusError')}
-        </span>
+        </StatusPill>
       ),
     },
     {

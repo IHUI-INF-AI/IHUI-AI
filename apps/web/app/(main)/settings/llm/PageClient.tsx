@@ -26,7 +26,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 
-import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { Container } from '@/components/layout'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { AuthGatePrompt } from '@/components/common'
@@ -476,9 +476,9 @@ export default function UserLlmConfigsPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="section-title-sm text-foreground">{tV2('byok.welcomeTitle')}</p>
-                    <span className="inline-flex shrink-0 items-center rounded-md bg-muted px-2 py-0.5 text-size-caption font-medium text-foreground">
+                    <StatusPill className="inline-flex shrink-0 items-center rounded-md bg-muted px-2 py-0.5 text-size-caption font-medium text-foreground">
                       {tV2('byok.zeroFeeBadge')}
-                    </span>
+                    </StatusPill>
                   </div>
                   <p className="mt-1 text-size-caption leading-relaxed text-muted-foreground">
                     <span className="font-medium text-foreground">{tV2('byok.modeLabel')}</span>

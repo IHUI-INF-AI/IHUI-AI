@@ -12,6 +12,7 @@ import {
   CardContent,
   CardFooter,
   Button,
+  StatusPill,
 } from '@ihui/ui-react'
 import type { SpecTemplate } from '@ihui/shared/spec/index'
 import { useTranslations } from 'next-intl'
@@ -36,12 +37,12 @@ export function TemplateCard({ template, onUse, used }: TemplateCardProps) {
       <CardContent className="flex-1 min-w-0">
         <div className="flex flex-wrap gap-1.5">
           {template.sections.map((s) => (
-            <span
+            <StatusPill
               key={s}
               className="font-[weight:inherit] rounded-md bg-muted px-2 py-0.5 text-label text-foreground"
             >
               {s}
-            </span>
+            </StatusPill>
           ))}
         </div>
       </CardContent>

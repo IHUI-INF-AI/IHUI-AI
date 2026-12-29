@@ -7,7 +7,21 @@
 import { Eye } from '@/components/icons/lucide-safe'
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
-import { Clock, Play, CheckCircle2, XCircle, History, Settings2, Power, Video, Bell, BarChart3, Mail, Sparkles, LucideIcon } from 'lucide-react'
+import {
+  Clock,
+  Play,
+  CheckCircle2,
+  XCircle,
+  History,
+  Settings2,
+  Power,
+  Video,
+  Bell,
+  BarChart3,
+  Mail,
+  Sparkles,
+  LucideIcon,
+} from 'lucide-react'
 
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
 import { fetchApi } from '@/lib/api'
@@ -22,6 +36,7 @@ import {
   Input,
   Label,
   Switch,
+  StatusPill,
 } from '@ihui/ui-react'
 import { useToast } from '@/hooks/use-toast'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -378,10 +393,10 @@ export default function SelfMediaAutomationPanel() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     {task.running && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-label font-medium text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                      <StatusPill className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-label font-medium text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
                         <Loading iconOnly size="md" className="h-3 w-3" />
                         {t('running')}
-                      </span>
+                      </StatusPill>
                     )}
                     <Switch
                       checked={task.config.enabled}
@@ -529,7 +544,9 @@ export default function SelfMediaAutomationPanel() {
                         disabled={saving !== null}
                         className="text-label"
                       >
-                        {saving === 'saving' ? <Loading iconOnly size="md" className="h-3 w-3" /> : null}
+                        {saving === 'saving' ? (
+                          <Loading iconOnly size="md" className="h-3 w-3" />
+                        ) : null}
                         {t('save')}
                       </Button>
                     </div>

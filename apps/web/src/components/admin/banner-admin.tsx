@@ -22,6 +22,7 @@ import {
   Input,
   Label,
   Switch,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -305,7 +306,7 @@ export function BannerAdminPage({
       title: copy.colStatus,
       render: (item) => (
         <>
-          <span
+          <StatusPill
             className={
               item.status === 1
                 ? 'inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600'
@@ -313,7 +314,7 @@ export function BannerAdminPage({
             }
           >
             {item.status === 1 ? copy.enabled : copy.disabled}
-          </span>
+          </StatusPill>
         </>
       ),
     },

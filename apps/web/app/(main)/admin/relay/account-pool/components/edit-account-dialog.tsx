@@ -23,6 +23,7 @@ import {
   Loading,
   ShieldCheck,
   Switch,
+  StatusPill,
 } from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
 import { fetchApi } from '@/lib/api'
@@ -175,12 +176,10 @@ export function EditAccountDialog({
                 <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 <div className="min-w-0">
                   <div className="text-body font-medium leading-none">{t('proxyTitle')}</div>
-                  <p className="mt-1 text-size-caption text-muted-foreground">
-                    {t('proxyHint')}
-                  </p>
+                  <p className="mt-1 text-size-caption text-muted-foreground">{t('proxyHint')}</p>
                 </div>
               </div>
-              <span
+              <StatusPill
                 className={
                   account?.hasProxy
                     ? 'shrink-0 rounded-md bg-emerald-500/10 px-2 py-0.5 text-size-caption text-emerald-600 dark:text-emerald-400'
@@ -188,7 +187,7 @@ export function EditAccountDialog({
                 }
               >
                 {account?.hasProxy ? t('configured') : t('direct')}
-              </span>
+              </StatusPill>
             </div>
 
             {account?.hasProxy && proxyMode === 'keep' ? (
@@ -249,9 +248,7 @@ export function EditAccountDialog({
                   spellCheck={false}
                   className="font-mono text-label"
                 />
-                <p className="text-size-caption text-muted-foreground">
-                  {t('proxySupport')}
-                </p>
+                <p className="text-size-caption text-muted-foreground">{t('proxySupport')}</p>
                 {account?.hasProxy ? (
                   <p className="text-size-caption text-muted-foreground">
                     {t('current', { proxy: account.proxyUrlMasked ?? t('masked') })}

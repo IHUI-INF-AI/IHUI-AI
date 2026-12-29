@@ -8,7 +8,15 @@ import { useTranslations } from 'next-intl'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import {
+  Loading,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  StatusPill,
+} from '@ihui/ui-react'
 import { LogPager, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { apiOrThrow } from '@/lib/api'
@@ -46,7 +54,10 @@ function formatTime(value: string) {
  * 线索躺在库里没人看等于没收到——这个页面就是销售每天开工要打开的排队板。
  */
 export default function AdminVipEnterpriseLeadsPage() {
-  const t = useTranslations('admin.vipEnterpriseLeads') as unknown as (key: string, values?: Record<string, string | number>) => string
+  const t = useTranslations('admin.vipEnterpriseLeads') as unknown as (
+    key: string,
+    values?: Record<string, string | number>,
+  ) => string
   const statusLabel = (status: number) => {
     const key = STATUS_KEYS[status]
     return key ? t(key) : t('statusUnknown', { status })
@@ -103,9 +114,9 @@ export default function AdminVipEnterpriseLeadsPage() {
               <div key={lead.id} className="space-y-2 rounded-lg p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">{lead.companyName}</span>
-                  <span className="font-[weight:inherit] rounded-md bg-muted px-2 py-0.5 text-label text-text-secondary">
+                  <StatusPill className="font-[weight:inherit] rounded-md bg-muted px-2 py-0.5 text-label text-text-secondary">
                     {statusLabel(lead.status)}
-                  </span>
+                  </StatusPill>
                 </div>
                 <div className="font-[weight:inherit] text-body text-text-secondary">
                   {lead.contactName} · {lead.contactWay}

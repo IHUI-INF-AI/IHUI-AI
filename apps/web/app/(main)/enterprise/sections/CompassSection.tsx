@@ -5,7 +5,7 @@
 import { Zap, Brain, Layers, TrendingUp, Compass } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, StatusPill } from '@ihui/ui-react'
 
 interface Quadrant {
   tag: string
@@ -43,9 +43,9 @@ export function CompassSection() {
               <CardContent className="min-[640px]:p-3 space-y-3 p-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-primary/10 px-2 py-0.5 text-label font-bold text-primary">
+                    <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label font-bold text-primary">
                       {q.tag}
-                    </span>
+                    </StatusPill>
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted">
                       <Icon className="h-4 w-4" />
                     </div>
@@ -57,9 +57,9 @@ export function CompassSection() {
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {q.examples.map((ex) => (
-                    <span key={ex} className="rounded-md bg-muted px-2 py-0.5 text-label">
+                    <StatusPill key={ex} className="rounded-md bg-muted px-2 py-0.5 text-label">
                       {ex}
-                    </span>
+                    </StatusPill>
                   ))}
                 </div>
                 <div className="space-y-1">

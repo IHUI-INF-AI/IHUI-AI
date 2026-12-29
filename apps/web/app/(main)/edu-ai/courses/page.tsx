@@ -30,6 +30,7 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 type Tab = 'k12' | 'university'
@@ -192,9 +193,9 @@ export default function EduAICoursesPage() {
               </Badge>
               <h3 className="flex-1 text-body font-medium">{k.courseName}</h3>
               {k.courseType && (
-                <span className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
+                <StatusPill className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
                   {k.courseType}
-                </span>
+                </StatusPill>
               )}
             </div>
             <p className="text-label text-muted-foreground">

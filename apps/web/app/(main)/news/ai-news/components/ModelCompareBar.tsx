@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { X, GitCompare } from 'lucide-react'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 
 interface Props {
   entries: LeaderboardEntry[]
@@ -29,7 +29,7 @@ export function ModelCompareBar({ entries, onRemove, onClear, onCompare }: Props
       </span>
       <div className="flex flex-1 flex-wrap items-center gap-1.5">
         {entries.map((e) => (
-          <span
+          <StatusPill
             key={e.id}
             className="inline-flex items-center gap-1 ui-chip rounded-md bg-card px-2 py-0.5 text-label shadow-elevation-sm"
           >
@@ -44,7 +44,7 @@ export function ModelCompareBar({ entries, onRemove, onClear, onCompare }: Props
             >
               <X className="h-3 w-3" />
             </Button>
-          </span>
+          </StatusPill>
         ))}
       </div>
       <RowDeleteButton

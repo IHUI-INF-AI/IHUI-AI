@@ -12,7 +12,7 @@ import { UserPlus, UserMinus, MessageCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
-import { Loading, Button } from '@ihui/ui-react'
+import { Loading, Button, StatusPill } from '@ihui/ui-react'
 import { Avatar } from '@/components/data'
 import { PageShell } from '@/components/common'
 
@@ -126,9 +126,9 @@ export default function PublicUserProfilePage() {
           <div className="flex items-center gap-2">
             <h1 className="break-words page-heading">{user.nickname || 'User'}</h1>
             {isSelf && (
-              <span className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
+              <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
                 {t('isYou')}
-              </span>
+              </StatusPill>
             )}
           </div>
           {user.bio ? <p className="text-body text-muted-foreground">{user.bio}</p> : null}

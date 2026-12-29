@@ -29,6 +29,7 @@ import {
   DialogDescription,
   TapTarget,
   Textarea,
+  StatusPill,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { Empty, AuthGatePrompt, PageShell } from '@/components/common'
@@ -346,9 +347,9 @@ export default function StockAnalysePage() {
                     onClick={() => openDetail(item)}
                     className="flex w-full items-center gap-3 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-accent"
                   >
-                    <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 font-mono text-label">
+                    <StatusPill className="shrink-0 rounded-md bg-muted px-2 py-0.5 font-mono text-label">
                       {item.symbol}
-                    </span>
+                    </StatusPill>
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-1 block text-body">
                         {item.analysis || t('empty')}

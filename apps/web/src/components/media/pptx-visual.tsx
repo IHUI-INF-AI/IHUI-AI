@@ -21,7 +21,7 @@ import {
 } from '@/lib/document-annotations'
 import { AnnotationAnchorCapture } from '@/components/chat/annotation-anchor'
 import { toast } from '@/components/common'
-import { Loading, Button, TapTarget, useWorkspacePortalContainer } from '@ihui/ui-react'
+import { Loading, Button, TapTarget, useWorkspacePortalContainer, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import {
@@ -1479,14 +1479,14 @@ export function PptxPreview({
                           total: playableSlides.length,
                         })}
                       </span>
-                      <span
+                      <StatusPill
                         data-testid="pptx-presenter-timer"
                         className="rounded-md bg-white/10 px-2 py-0.5 text-label tabular-nums"
                       >
                         {t('pptxPresenterElapsed', {
                           time: formatPresenterElapsed(presenterElapsed),
                         })}
-                      </span>
+                      </StatusPill>
                     </div>
                     <div className="flex-1">
                       <h2 className="mb-2 text-label font-medium text-white/80">

@@ -28,6 +28,7 @@ import { CreatedAgentsEmptyStart } from './created-agents-empty-starters'
 import { matchesUnifiedKeyword } from './created-agents-unified-label'
 import { masterRoleLabelKey } from './master-role-label-keys'
 import { MasterButton } from './master-button'
+import { StatusPill } from '@ihui/ui-react'
 
 interface MasterCreatedAgentsPanelProps {
   className?: string
@@ -130,14 +131,14 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                   <h3 className="text-size-strong font-semibold text-master-ink">
                     {view === 'deleted' ? t('deletedSectionTitle') : t('createdSectionTitle')}
                   </h3>
-                  <span className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
+                  <StatusPill className="rounded-md bg-master-soft-3 px-2 py-0.5 text-size-caption text-master-ink-subtle">
                     {keywordLc
                       ? allT('hitCount', {
                           shown: shownDefinitions.length,
                           total: visibleDefinitions.length,
                         })
                       : visibleDefinitions.length}
-                  </span>
+                  </StatusPill>
                   <span className="text-size-caption text-master-ink-faint">
                     {t('ownershipHint')}
                   </span>

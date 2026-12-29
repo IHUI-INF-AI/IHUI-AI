@@ -17,6 +17,7 @@ import {
   timeText,
   type ConversationArtifact,
 } from './conversation-artifacts-meta'
+import { StatusPill } from '@ihui/ui-react'
 
 export function ArtifactCard({
   item,
@@ -44,11 +45,11 @@ export function ArtifactCard({
             </Tooltip>
           </TooltipProvider>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <span
+            <StatusPill
               className={`rounded-md px-2 py-0.5 text-size-caption ${KIND_CLASSES[item.kind] ?? 'bg-master-soft-3 text-master-ink-muted'}`}
             >
               {KIND_LABEL_KEYS[item.kind] ? t(KIND_LABEL_KEYS[item.kind]) : item.kind}
-            </span>
+            </StatusPill>
             <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-caption tabular-nums text-master-ink-muted">
               v{item.version}
             </span>
@@ -93,7 +94,9 @@ export function ArtifactCard({
             </Tooltip>
           </TooltipProvider>
         ) : (
-          <span className="ml-auto truncate text-size-badge text-master-ink-faint">{t('direct')}</span>
+          <span className="ml-auto truncate text-size-badge text-master-ink-faint">
+            {t('direct')}
+          </span>
         )}
       </div>
     </li>

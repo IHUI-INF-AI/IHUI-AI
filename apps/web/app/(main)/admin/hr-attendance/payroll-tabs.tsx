@@ -22,7 +22,7 @@ import { toast } from '@/components/common/Toaster'
 import { BookOpen, Calculator, Download, RotateCcw, Play, TriangleAlert } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, StatusPill } from '@ihui/ui-react'
 import { apiOrThrow as api, fetchRaw } from '@/lib/api'
 import { PERM } from './helpers'
 import { DataTable } from '@/components/data/DataTable'
@@ -388,7 +388,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
           </Button>
         </HasPermi>
         {readyQuery.data && (
-          <span
+          <StatusPill
             className={`ml-2 rounded-md px-2 py-0.5 text-label ${
               readyQuery.data.ready
                 ? 'bg-success/10 text-success'
@@ -398,10 +398,10 @@ export function PayrollTab({ t }: { t: TFunc }) {
             {readyQuery.data.ready
               ? t('insuranceReadyChip')
               : t('insuranceNotReadyChip', { count: readyQuery.data.issues.length })}
-          </span>
+          </StatusPill>
         )}
         {status && (
-          <span
+          <StatusPill
             className={`font-[weight:inherit] ml-2 rounded-md px-2 py-0.5 text-label ${
               status === 'paid'
                 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
@@ -411,7 +411,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
             }`}
           >
             {status}
-          </span>
+          </StatusPill>
         )}
       </div>
 
@@ -444,7 +444,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
           <div className="flex items-center gap-2 section-title-sm">
             <BookOpen className="h-4 w-4 text-primary" />
             {t('handoffTitle', { month })}
-            <span
+            <StatusPill
               className={`font-[weight:inherit] rounded-md px-2 py-0.5 text-label ${
                 handoff.balanced
                   ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
@@ -452,7 +452,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
               }`}
             >
               {handoff.balanced ? t('handoffBalanced') : t('handoffUnbalanced')}
-            </span>
+            </StatusPill>
             <Button
               size="sm"
               variant="outline"
@@ -581,7 +581,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
           <h3 className="text-body font-medium text-muted-foreground">{t('payrollPeriods')}</h3>
           <div className="flex flex-wrap gap-2">
             {(periodsQuery.data ?? []).map((p) => (
-              <span
+              <StatusPill
                 key={p.id}
                 className={`font-[weight:inherit] rounded-md px-2 py-0.5 text-label ${
                   p.status === 'paid'
@@ -592,7 +592,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
                 }`}
               >
                 {p.periodMonth} · {p.status}
-              </span>
+              </StatusPill>
             ))}
           </div>
         </div>

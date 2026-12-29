@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Edit, CheckCircle2 } from 'lucide-react'
-import { Badge, Button, DataTable, type DataTableColumn } from '@ihui/ui-react'
+import { Badge, Button, DataTable, type DataTableColumn, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { TruncatedText } from '@/components/common'
@@ -223,12 +223,12 @@ export function AsksTable({
               <div className="text-label font-medium text-muted-foreground">{t('tableTags')}</div>
               <div className="mt-1 flex flex-wrap gap-1">
                 {row.original.tags.map((tag) => (
-                  <span
+                  <StatusPill
                     key={tag}
                     className="rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground"
                   >
                     {tag}
-                  </span>
+                  </StatusPill>
                 ))}
               </div>
             </div>

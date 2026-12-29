@@ -33,7 +33,7 @@ import {
   QrCode,
   type LucideIcon,
 } from 'lucide-react'
-import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import {
   listPublishPools,
@@ -335,7 +335,7 @@ export default function AccountPoolPage() {
                           <span className="font-[weight:inherit] text-label text-muted-foreground">
                             {pool.name}
                           </span>
-                          <span
+                          <StatusPill
                             className={cn(
                               'inline-flex items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-caption',
                               meta.className,
@@ -343,7 +343,7 @@ export default function AccountPoolPage() {
                           >
                             <Icon className="h-3 w-3" />
                             {t(meta.labelKey)}
-                          </span>
+                          </StatusPill>
                         </div>
                         <div className="font-[weight:inherit] mt-1 flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground">
                           <span>{t('healthyRatio', { ok: pool.healthy, total: pool.total })}</span>
@@ -401,18 +401,18 @@ export default function AccountPoolPage() {
                                 <span className="truncate text-body font-medium">
                                   {member.displayName}
                                 </span>
-                                <span
+                                <StatusPill
                                   className={cn(
                                     'rounded-md px-2 py-0.5 text-size-caption',
                                     s.className,
                                   )}
                                 >
                                   {t(s.labelKey)}
-                                </span>
+                                </StatusPill>
                                 {member.accountStatus !== 'active' ? (
-                                  <span className="rounded-md bg-muted px-2 py-0.5 text-size-caption text-muted-foreground">
+                                  <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-size-caption text-muted-foreground">
                                     {t('accountDisabled')}
-                                  </span>
+                                  </StatusPill>
                                 ) : null}
                               </div>
                               <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-size-caption text-muted-foreground">

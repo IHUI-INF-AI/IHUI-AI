@@ -34,6 +34,7 @@ import {
   type PaperSchedulerRuntime,
   type PaperUsdCnyRate,
 } from './types'
+import { StatusPill } from '@ihui/ui-react'
 
 type LogTone = 'cyan' | 'emerald' | 'rose' | 'amber' | 'slate'
 
@@ -585,13 +586,13 @@ export function LiveTradingFloor({
                 <CyberSparkIcon className="h-4 w-4 text-cyan-300" />
                 <span className="text-label font-semibold text-slate-100">AI 多智能体决策中枢</span>
               </div>
-              <span
+              <StatusPill
                 className={`rounded-md px-2 py-0.5 text-label ${
                   autoOn ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-300'
                 }`}
               >
                 {autoOn ? '自动托管中' : '已停止'}
-              </span>
+              </StatusPill>
             </div>
             <div className="relative mt-2 flex h-[196px] items-center justify-center">
               <svg viewBox="0 0 240 240" className="h-[196px] w-[196px]" aria-hidden="true">

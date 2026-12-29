@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { ChevronRight, Plus, Save, Trash2, X } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, StatusPill } from '@ihui/ui-react'
 import {
   addMindNoteChild,
   flattenMindNoteOutline,
@@ -100,9 +100,9 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{doc.title || name}</span>
         {dirty ? (
-          <span className="rounded-md bg-secondary px-2 py-0.5 text-label text-muted-foreground">
+          <StatusPill className="rounded-md bg-secondary px-2 py-0.5 text-label text-muted-foreground">
             未保存
-          </span>
+          </StatusPill>
         ) : null}
         <div className="ml-auto flex items-center gap-2">
           <Button variant="ghost" size="sm" onClick={onClose}>

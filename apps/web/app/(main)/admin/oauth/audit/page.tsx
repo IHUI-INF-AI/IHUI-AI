@@ -11,7 +11,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ShieldAlert } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  StatusPill,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
@@ -30,7 +37,10 @@ interface AuthRecord {
   expiresAt: string | null
 }
 
-const STATUS_LABEL_KEY: Record<AuthRecord['status'], 'statusSuccess' | 'statusDenied' | 'statusRevoked'> = {
+const STATUS_LABEL_KEY: Record<
+  AuthRecord['status'],
+  'statusSuccess' | 'statusDenied' | 'statusRevoked'
+> = {
   success: 'statusSuccess',
   denied: 'statusDenied',
   revoked: 'statusRevoked',
@@ -60,7 +70,11 @@ export default function AdminOAuthAuditPage() {
   })
 
   const columns: Column<AuthRecord>[] = [
-    { key: 'user', title: t('colUser'), render: (r) => <span className="font-medium">{r.user}</span> },
+    {
+      key: 'user',
+      title: t('colUser'),
+      render: (r) => <span className="font-medium">{r.user}</span>,
+    },
     {
       key: 'appName',
       title: t('colApp'),
@@ -93,7 +107,7 @@ export default function AdminOAuthAuditPage() {
       key: 'status',
       title: t('colStatus'),
       render: (r) => (
-        <span
+        <StatusPill
           className={cn(
             'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
             STATUS_STYLE[r.status],
@@ -101,7 +115,7 @@ export default function AdminOAuthAuditPage() {
         >
           <span className="h-1.5 w-1.5 rounded-full bg-current" />
           {t(STATUS_LABEL_KEY[r.status])}
-        </span>
+        </StatusPill>
       ),
     },
     {

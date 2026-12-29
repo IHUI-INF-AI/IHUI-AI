@@ -9,14 +9,14 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 import type { TenantState } from '../types'
+import { StatusPill } from '@ihui/ui-react'
 
 const STATE_MAP: Record<
   TenantState,
   { className: string; dotClassName: string; labelKey: string }
 > = {
   active: {
-    className:
-      'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+    className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
     dotClassName: 'bg-emerald-500',
     labelKey: 'stateActive',
   },
@@ -51,7 +51,7 @@ export function StateBadge({ state, className }: StateBadgeProps) {
   const t = useTranslations('admin.saas')
   const cfg = STATE_MAP[state as TenantState] ?? STATE_MAP['not-found']
   return (
-    <span
+    <StatusPill
       className={cn(
         'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2 py-0.5 text-label font-medium',
         cfg.className,
@@ -60,7 +60,7 @@ export function StateBadge({ state, className }: StateBadgeProps) {
     >
       <span className={cn('h-1.5 w-1.5 rounded-full', cfg.dotClassName)} />
       {t(cfg.labelKey)}
-    </span>
+    </StatusPill>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

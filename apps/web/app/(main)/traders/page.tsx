@@ -37,6 +37,7 @@ import {
   Input,
   Label,
   Textarea,
+  StatusPill,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -96,12 +97,12 @@ function specialtyChips(specialties: string[] | undefined, className?: string) {
   return (
     <div className={cn('flex flex-wrap items-center gap-1.5', className)}>
       {items.map((s, i) => (
-        <span
+        <StatusPill
           key={`${i}-${s}`}
           className={cn('rounded-md px-2 py-0.5 text-label', CHIP_COLORS[i % CHIP_COLORS.length])}
         >
           {s}
-        </span>
+        </StatusPill>
       ))}
     </div>
   )
@@ -265,7 +266,9 @@ export default function TradersPage() {
 
             <div className="flex items-center gap-2">
               <Button type="submit" disabled={applyMutation.isPending}>
-                {applyMutation.isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
+                {applyMutation.isPending && (
+                  <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />
+                )}
                 {applyMutation.isPending ? t('submitting') : t('submit')}
               </Button>
               {applyMutation.isSuccess && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
@@ -306,10 +309,10 @@ export default function TradersPage() {
               >
                 <CardContent className="min-[640px]:p-3 flex min-w-0 flex-1 flex-col gap-2 p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex shrink-0 items-center gap-1.5 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+                    <StatusPill className="flex shrink-0 items-center gap-1.5 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
                       <Percent className="h-3.5 w-3.5" />
                       {t('commission')}: {trader.commissionRate}%
-                    </span>
+                    </StatusPill>
                     <span className="flex shrink-0 items-center gap-1 text-label text-muted-foreground">
                       <CalendarDays className="h-3.5 w-3.5" />
                       {formatDateOnly(trader.createdAt, locale)}
@@ -347,10 +350,10 @@ export default function TradersPage() {
             <DialogDescription>
               {detail ? (
                 <span className="flex flex-wrap items-center gap-1.5">
-                  <span className="flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+                  <StatusPill className="flex shrink-0 items-center gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
                     <Percent className="h-3.5 w-3.5" />
                     {t('commission')}: {detail.commissionRate}%
-                  </span>
+                  </StatusPill>
                   <span className="flex shrink-0 items-center gap-1 text-label text-muted-foreground">
                     <CalendarDays className="h-3.5 w-3.5" />
                     {t('joinedAt')}: {formatDateOnly(detail.createdAt, locale)}

@@ -13,14 +13,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
-import {
-  Users,
-  Plus,
-  Pencil,
-  UserPlus,
-  Shield,
-  UsersRound,
-} from 'lucide-react'
+import { Users, Plus, Pencil, UserPlus, Shield, UsersRound } from 'lucide-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 
 import { apiOrThrow } from '@/lib/api'
@@ -44,6 +37,7 @@ import {
   DialogTitle,
   Input,
   Label,
+  StatusPill,
 } from '@ihui/ui-react'
 
 // =============================================================================
@@ -375,14 +369,14 @@ function GroupCard({
       <CardHeader className="gap-1.5 p-3 pb-2">
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="line-clamp-1 text-base">{group.name}</CardTitle>
-          <span
+          <StatusPill
             className={cn(
               'shrink-0 rounded-md px-2 py-0.5 text-label',
               isCustomType ? 'bg-muted text-muted-foreground' : 'bg-primary/10 text-primary',
             )}
           >
             {isCustomType ? t('custom') : group.type}
-          </span>
+          </StatusPill>
         </div>
         {group.description && (
           <CardDescription className="line-clamp-2 text-label">{group.description}</CardDescription>

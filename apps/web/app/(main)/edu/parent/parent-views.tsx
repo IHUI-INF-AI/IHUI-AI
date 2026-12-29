@@ -38,6 +38,7 @@ import {
   TabsContent,
   TapTarget,
   Button,
+  StatusPill,
 } from '@ihui/ui-react'
 import { ParentErrorState, ParentLoadingCard } from './parent-view-state'
 
@@ -452,7 +453,7 @@ function BillsView({ childId }: { childId: string }) {
             <CardHeader>
               <CardTitle className="flex items-center justify-between text-body">
                 <span>{`${b.className} · ${b.termName}`}</span>
-                <span
+                <StatusPill
                   className={
                     ledger && ledger.arrears > 0
                       ? 'rounded-md bg-destructive/10 px-2 py-0.5 text-label font-medium text-destructive'
@@ -464,7 +465,7 @@ function BillsView({ childId }: { childId: string }) {
                       ? `${t('arrearsLabel')} ${formatCny(ledger.arrears)}`
                       : t('allPaid')
                     : t('ledgerNotReady')}
-                </span>
+                </StatusPill>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">

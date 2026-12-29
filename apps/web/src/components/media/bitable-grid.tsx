@@ -24,7 +24,15 @@ import {
   X,
   Zap,
 } from 'lucide-react'
-import { Button, Input, NativeSelect, SearchInput, ShareGlyph, Textarea } from '@ihui/ui-react'
+import {
+  Button,
+  Input,
+  NativeSelect,
+  SearchInput,
+  ShareGlyph,
+  Textarea,
+  StatusPill,
+} from '@ihui/ui-react'
 import { CHART_PALETTE } from '@ihui/design-tokens'
 import { ChevronDown, Eye } from '@/components/icons/lucide-safe'
 import { Tooltip } from '@/components/feedback'
@@ -1301,7 +1309,9 @@ export function BitableGrid({
         )
       }
       return value ? (
-        <span className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">{value}</span>
+        <StatusPill className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
+          {value}
+        </StatusPill>
       ) : (
         <span className="text-muted-foreground">—</span>
       )
@@ -1365,9 +1375,12 @@ export function BitableGrid({
       return selected.length > 0 ? (
         <div className="flex flex-wrap gap-1">
           {selected.map((item) => (
-            <span key={item} className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
+            <StatusPill
+              key={item}
+              className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label"
+            >
               {item}
-            </span>
+            </StatusPill>
           ))}
         </div>
       ) : (
@@ -1466,9 +1479,9 @@ export function BitableGrid({
         }
         const labelText = bitableLinkLabel(doc, field, ids)
         return labelText ? (
-          <span className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
+          <StatusPill className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
             {labelText}
-          </span>
+          </StatusPill>
         ) : (
           <span className="text-muted-foreground">—</span>
         )
@@ -1496,9 +1509,9 @@ export function BitableGrid({
       }
       const labelText = bitableLinkLabel(doc, field, value)
       return labelText ? (
-        <span className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
+        <StatusPill className="inline-flex rounded-md bg-secondary px-2 py-0.5 text-label">
           {labelText}
-        </span>
+        </StatusPill>
       ) : (
         <span className="text-muted-foreground">—</span>
       )

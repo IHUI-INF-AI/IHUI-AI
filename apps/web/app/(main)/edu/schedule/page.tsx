@@ -11,7 +11,7 @@ import { useTranslations } from 'next-intl'
 import { CalendarDays, Clock } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
@@ -103,9 +103,9 @@ export default function EduSchedulePage() {
                 <CardTitle className="flex items-center justify-between gap-2 text-body">
                   <span className="min-w-0 truncate">{day}</span>
                   {idx === todayIdx && (
-                    <span className="shrink-0 whitespace-nowrap rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
+                    <StatusPill className="shrink-0 whitespace-nowrap rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary">
                       {t('today')}
-                    </span>
+                    </StatusPill>
                   )}
                 </CardTitle>
               </CardHeader>

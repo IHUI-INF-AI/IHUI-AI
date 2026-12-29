@@ -17,7 +17,7 @@ import { Eye } from '@/components/icons/lucide-safe'
 import { getKnowledgeBase, getKnowledgeBaseCategories } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { extractToc } from '@/lib/content'
-import { Loading, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
 /** 正文 Markdown 渲染栈直接按需取单文件，避免经媒体组件总入口把其它查看器一并带入。 */
@@ -148,12 +148,12 @@ export default function KBDetailPage() {
         {article.tags && article.tags.length > 0 && (
           <div className="flex flex-wrap gap-1.5 pt-1">
             {article.tags.map((tag: string) => (
-              <span
+              <StatusPill
                 key={tag}
                 className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary"
               >
                 {tag}
-              </span>
+              </StatusPill>
             ))}
           </div>
         )}

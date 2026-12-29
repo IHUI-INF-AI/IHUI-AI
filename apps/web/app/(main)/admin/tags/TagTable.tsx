@@ -9,7 +9,7 @@ import { Tag, Hash, Edit } from 'lucide-react'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 
-import { Loading, Button } from '@ihui/ui-react'
+import { Loading, Button, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { Tag as TagChip } from '@/components/data/Tag'
@@ -82,9 +82,9 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
       key: 'usageCount',
       title: t('usageCount'),
       render: (tag) => (
-        <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-label font-medium">
+        <StatusPill className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-label font-medium">
           {tag.usageCount}
-        </span>
+        </StatusPill>
       ),
     },
     {

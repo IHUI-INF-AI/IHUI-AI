@@ -6,7 +6,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Redo2, Save, Undo2, X } from 'lucide-react'
-import { Loading, Button } from '@ihui/ui-react'
+import { Loading, Button, StatusPill } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useOfficeCollabDocument } from '@/hooks/use-office-collab-document'
 import { OfficeCollabPresence } from './office-collab-presence'
@@ -163,9 +163,9 @@ export function BitableEditPanel({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-body font-medium">{doc?.name || name}</span>
         {dirty ? (
-          <span className="rounded-md bg-secondary px-2 py-0.5 text-label text-muted-foreground">
+          <StatusPill className="rounded-md bg-secondary px-2 py-0.5 text-label text-muted-foreground">
             {t('bitableUnsaved')}
-          </span>
+          </StatusPill>
         ) : null}
         <div className="ml-auto flex items-center gap-2">
           <OfficeCollabPresence

@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { CheckCircle2, Check, X } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { monitorAlertSeverityMeta, monitorAlertStatusMeta } from './helpers'
@@ -78,7 +78,7 @@ export function AlertTable({
         const st = monitorAlertStatusMeta(a.status)
         return (
           <>
-            <span
+            <StatusPill
               className={cn(
                 'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
                 st.bg,
@@ -87,7 +87,7 @@ export function AlertTable({
             >
               <span className="h-1.5 w-1.5 rounded-full bg-current" />
               {st.label}
-            </span>
+            </StatusPill>
           </>
         )
       },

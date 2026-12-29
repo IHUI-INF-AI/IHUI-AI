@@ -8,7 +8,7 @@ import { useQuery } from '@tanstack/react-query'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 import { ClipboardList } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Loading, StatusPill } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -86,14 +86,14 @@ export default function UserSignUpPage() {
                   <div className="flex items-center gap-2">
                     <h3 className="truncate section-title-sm">{s.targetTitle}</h3>
                     {s.status ? (
-                      <span
+                      <StatusPill
                         className={cn(
                           'shrink-0 rounded-md px-2 py-0.5 text-label',
                           STATUS_STYLE[s.status] ?? STATUS_STYLE.draft,
                         )}
                       >
                         {STATUS_LABEL[s.status] ?? s.status}
-                      </span>
+                      </StatusPill>
                     ) : null}
                   </div>
                   <div className="mt-1 flex items-center gap-3 text-label text-muted-foreground">

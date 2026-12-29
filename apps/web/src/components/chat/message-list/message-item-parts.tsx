@@ -20,6 +20,7 @@ import { streamKindForTool } from '@/components/ai/progress-sections/tool-catego
 import { computeMessageCostCny, formatCompactTokens, useModelPriceCny } from './use-model-price'
 import { formatCny, formatUsd } from '@/lib/display-currency'
 import { formatDateTimeFields, formatMonthDayDash } from '@/lib/format'
+import { StatusPill } from '@ihui/ui-react'
 
 /**
  * next-intl locale → 等待池 locale;未知回退 zh-CN(不抛错)。
@@ -386,7 +387,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
   )
   return (
     <Tooltip content={detail}>
-      <span
+      <StatusPill
         className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-md bg-primary/5 px-2 py-0.5 text-label text-muted-foreground/90"
         data-testid="message-live-usage"
         aria-label={t('messageUsage.ariaLabel')}
@@ -424,7 +425,7 @@ export function LiveUsageChip({ usage, model }: { usage: unknown; model?: string
         <span className="tabular-nums opacity-70" suppressHydrationWarning>
           ≈ {totalCost === null ? '—' : formatEstimatedCny(totalCost)}
         </span>
-      </span>
+      </StatusPill>
     </Tooltip>
   )
 }

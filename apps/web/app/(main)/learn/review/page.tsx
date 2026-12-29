@@ -9,7 +9,14 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { CheckCircle2, Brain, Calendar, Gauge } from 'lucide-react'
-import { Loading, Card, CardContent, Button, StatCard as UiStatCard } from '@ihui/ui-react'
+import {
+  Loading,
+  Card,
+  CardContent,
+  Button,
+  StatCard as UiStatCard,
+  StatusPill,
+} from '@ihui/ui-react'
 import { FeaturePageShell } from '@/components/layout'
 import { ErrorState } from '@/components/common/ErrorState'
 import {
@@ -184,9 +191,9 @@ export default function ReviewPage() {
             <div className="flex items-center justify-between text-label text-muted-foreground">
               <span>{t('questionProgress', { current: index + 1, total: reviews.length })}</span>
               {current.subject && (
-                <span className="rounded-md bg-muted px-2 py-0.5 text-label">
+                <StatusPill className="rounded-md bg-muted px-2 py-0.5 text-label">
                   {current.subject}
-                </span>
+                </StatusPill>
               )}
             </div>
 

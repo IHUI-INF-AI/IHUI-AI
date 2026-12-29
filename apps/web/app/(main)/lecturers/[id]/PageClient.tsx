@@ -13,7 +13,15 @@ import { Eye } from '@/components/icons/lucide-safe'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import {
+  Loading,
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  StatusPill,
+} from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 
 interface Lecturer {
@@ -170,10 +178,10 @@ export default function LecturerDetailPageClient() {
                   <div className="relative flex h-32 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
                     <PlayCircle className="h-10 w-10 text-primary/40" />
                     {channel.isLive && (
-                      <span className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-red-500 px-2 py-0.5 text-label font-medium text-white">
+                      <StatusPill className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-red-500 px-2 py-0.5 text-label font-medium text-white">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
                         {tl('liveNow')}
-                      </span>
+                      </StatusPill>
                     )}
                   </div>
                   <CardHeader className="p-3 pb-2">

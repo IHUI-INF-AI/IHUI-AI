@@ -17,6 +17,7 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
+  StatusPill,
 } from '@ihui/ui-react'
 import { imChannelsApi } from './im-channels-api'
 import type {
@@ -35,7 +36,10 @@ interface MessageHistoryProps {
 const PAGE_SIZE = 20
 const TIME_FMT = createDateFormatter('zh-CN', 'yearMonthDayTimeSeconds24')
 
-const DIRECTION_BADGE: Record<ImMessageDirection, { labelKey: 'inbound' | 'outbound'; className: string }> = {
+const DIRECTION_BADGE: Record<
+  ImMessageDirection,
+  { labelKey: 'inbound' | 'outbound'; className: string }
+> = {
   inbound: {
     labelKey: 'inbound',
     className: 'bg-sky-500/10 text-sky-700 dark:text-sky-400',
@@ -117,11 +121,11 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
       render: (m) => {
         const dir = DIRECTION_BADGE[m.direction]
         return (
-          <span
+          <StatusPill
             className={`inline-flex items-center rounded-md px-2 py-0.5 text-label ${dir.className}`}
           >
             {t(dir.labelKey)}
-          </span>
+          </StatusPill>
         )
       },
     },
@@ -133,7 +137,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
           m.direction === 'outbound' ? extractOutboundStatus(m.rawPayload) : undefined
         if (!outStatus) return <span className="text-label text-muted-foreground">—</span>
         return (
-          <span
+          <StatusPill
             className={`inline-flex items-center rounded-md px-2 py-0.5 text-label ${
               outStatus === 'sent'
                 ? 'bg-green-500/10 text-green-700 dark:text-green-400'
@@ -141,7 +145,7 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
             }`}
           >
             {outStatus === 'sent' ? t('sent') : t('failed')}
-          </span>
+          </StatusPill>
         )
       },
     },
@@ -191,7 +195,9 @@ export default function MessageHistory({ platforms }: MessageHistoryProps) {
               </SelectContent>
             </Select>
           </div>
-          <div className="ml-auto text-label text-muted-foreground">{t('total', { count: total })}</div>
+          <div className="ml-auto text-label text-muted-foreground">
+            {t('total', { count: total })}
+          </div>
         </div>
 
         {/* 表格(统一 DataTable 引擎：描边、骨架、空态、分页均内置) */}

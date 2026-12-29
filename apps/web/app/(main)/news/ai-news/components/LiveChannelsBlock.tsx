@@ -10,7 +10,7 @@ import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { Radio, User } from 'lucide-react'
 import { Eye } from '@/components/icons/lucide-safe'
-import { Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { Badge } from '@/components/data'
 import { ViewMoreLink } from '@/components/common/view-more-link'
 import { getFormatters } from '@/lib/date-utils'
@@ -90,10 +90,10 @@ export function LiveChannelsBlock({ channels }: Props) {
                 ) : null}
                 {c.isLive ? (
                   <div className="absolute left-2 top-2">
-                    <span className="inline-flex items-center gap-1 rounded-md bg-red-500/95 px-2 py-0.5 text-label font-medium text-white">
+                    <StatusPill className="inline-flex items-center gap-1 rounded-md bg-red-500/95 px-2 py-0.5 text-label font-medium text-white">
                       <span className="h-2 w-2 rounded-md bg-white" />
                       {t('live.liveBadge')}
-                    </span>
+                    </StatusPill>
                   </div>
                 ) : null}
                 <div className="absolute right-2 top-2">

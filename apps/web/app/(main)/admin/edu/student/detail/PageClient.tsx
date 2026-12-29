@@ -24,7 +24,7 @@ import {
 import { fetchRaw } from '@/lib/api'
 import { eduApi } from '@/lib/edu'
 import { cn } from '@/lib/utils'
-import { Loading, Card, CardContent, Button } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Avatar } from '@/components/data/Avatar'
 import {
@@ -230,7 +230,7 @@ export default function EduStudentDetailPage() {
             <AdminPageTitle>{data.nickname}</AdminPageTitle>
             <p className="page-subtitle">
               {data.phone ?? t('noPhone')} · {data.email ?? t('noEmail')} ·{' '}
-              <span
+              <StatusPill
                 className={cn(
                   'rounded-md px-2 py-0.5 text-label',
                   data.status === 1
@@ -239,7 +239,7 @@ export default function EduStudentDetailPage() {
                 )}
               >
                 {studentT(STATUS_KEY[data.status] ?? 'statusDisabled')}
-              </span>
+              </StatusPill>
             </p>
             <p className="mt-1 text-label text-muted-foreground">
               {t('levelLabel', { level: levelLabel })} ·{' '}

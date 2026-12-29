@@ -9,15 +9,8 @@
  */
 'use client'
 
-import {
-  Copy,
-  MessageCircle,
-  PauseCircle,
-  Pencil,
-  PlayCircle,
-  RotateCcw,
-} from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Copy, MessageCircle, PauseCircle, Pencil, PlayCircle, RotateCcw } from 'lucide-react'
+import { Loading, StatusPill } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { Tooltip, TooltipProvider } from '@/components/feedback'
@@ -119,16 +112,16 @@ export function AgentDefinitionCard({
             {health && (
               <TooltipProvider>
                 <Tooltip content={health.hint}>
-                  <span
+                  <StatusPill
                     aria-label={health.hint}
                     className={`rounded-md px-2 py-0.5 text-size-caption ${health.badgeClass}`}
                   >
                     {health.label}
-                  </span>
+                  </StatusPill>
                 </Tooltip>
               </TooltipProvider>
             )}
-            <span
+            <StatusPill
               className={`rounded-md px-2 py-0.5 text-size-caption ${
                 STATUS_STYLES[item.status] ?? 'bg-master-soft text-master-ink-muted'
               }`}
@@ -138,7 +131,7 @@ export function AgentDefinitionCard({
                 : item.status === 'disabled'
                   ? t('statusDisabled')
                   : t('statusUnavailable')}
-            </span>
+            </StatusPill>
           </div>
           {item.description && (
             <p className="mt-1.5 line-clamp-2 text-size-label leading-5 text-master-ink-muted">

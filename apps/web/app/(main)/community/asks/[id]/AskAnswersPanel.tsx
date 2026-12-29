@@ -6,7 +6,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { CheckCircle2, MessageSquare, Trash2 } from 'lucide-react'
-import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -80,10 +80,10 @@ export function AskAnswersPanel({
                   <CardContent className="p-3 min-[640px]:p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {a.isAccepted ? (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600">
+                        <StatusPill className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600">
                           <CheckCircle2 className="h-3 w-3" />
                           {t('accepted')}
-                        </span>
+                        </StatusPill>
                       ) : (
                         <span />
                       )}
@@ -96,9 +96,7 @@ export function AskAnswersPanel({
                             disabled={acceptPending}
                           >
                             {acceptPending && acceptVariables === a.id ? (
-                              <Loading iconOnly size="md"
-                                className="mr-1 h-3.5 w-3.5"
-                              />
+                              <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
                             ) : (
                               <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
                             )}

@@ -9,7 +9,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Gift, Ticket, TrendingUp } from 'lucide-react'
-import { Loading, Card, CardContent, Button, Input } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button, Input, StatusPill } from '@ihui/ui-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
@@ -278,7 +278,7 @@ export default function RelayBenefitsPage() {
                       <p className="truncate text-body font-medium">{ct.name}</p>
                       <p className="mt-0.5 text-label text-muted-foreground">{desc}</p>
                     </div>
-                    <span
+                    <StatusPill
                       className={
                         c.status === 'unused'
                           ? 'shrink-0 rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600 dark:text-emerald-400'
@@ -286,7 +286,7 @@ export default function RelayBenefitsPage() {
                       }
                     >
                       {statusLabel}
-                    </span>
+                    </StatusPill>
                   </li>
                 )
               })}

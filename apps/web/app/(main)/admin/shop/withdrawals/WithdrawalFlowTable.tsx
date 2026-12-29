@@ -21,6 +21,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
@@ -76,14 +77,14 @@ export function WithdrawalFlowTable(props: Props) {
       key: 'status',
       title: t('withdrawals.flow.table.status'),
       render: (w) => (
-        <span
+        <StatusPill
           className={cn(
             'inline-flex items-center rounded-md px-2 py-0.5 text-label',
             FLOW_STATUS_STYLE[w.status] ?? 'bg-muted text-muted-foreground',
           )}
         >
           {t(FLOW_STATUS[w.status] ?? '')}
-        </span>
+        </StatusPill>
       ),
     },
     {
@@ -116,7 +117,12 @@ export function WithdrawalFlowTable(props: Props) {
       render: (w) => (
         <div className="flex justify-end gap-1">
           <HasPermi code="ai:withdrawal_flow:edit">
-            <Button size="icon-sm" variant="ghost" aria-label={tc('edit')} onClick={() => openEditFlow(w)}>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={tc('edit')}
+              onClick={() => openEditFlow(w)}
+            >
               <Edit className="h-4 w-4" />
             </Button>
           </HasPermi>

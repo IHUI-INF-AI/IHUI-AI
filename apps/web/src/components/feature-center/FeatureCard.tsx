@@ -6,7 +6,14 @@
 
 import * as React from 'react'
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  StatusPill,
+} from '@ihui/ui-react'
 
 interface FeatureCardProps {
   title: string
@@ -29,9 +36,9 @@ export function FeatureCard({ title, description, badge, footer, onClick }: Feat
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="text-base">{title}</CardTitle>
           {badge && (
-            <span className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
+            <StatusPill className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary">
               {badge}
-            </span>
+            </StatusPill>
           )}
         </div>
         <CardDescription className="break-words">{description}</CardDescription>

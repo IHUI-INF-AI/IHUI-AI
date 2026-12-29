@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Bell } from 'lucide-react'
-import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardContent, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { AlertRule } from './types'
 
@@ -35,10 +35,13 @@ export function AlertRules({ rules }: Props) {
               <div>
                 <span className="font-medium">{r.name}</span>
                 <span className="ml-2 text-label text-muted-foreground">
-                  {t('ruleSource', { source: r.matchSource ?? t('allSources'), minutes: r.suppressMinutes })}
+                  {t('ruleSource', {
+                    source: r.matchSource ?? t('allSources'),
+                    minutes: r.suppressMinutes,
+                  })}
                 </span>
               </div>
-              <span
+              <StatusPill
                 className={cn(
                   'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
                   r.isActive
@@ -53,7 +56,7 @@ export function AlertRules({ rules }: Props) {
                   )}
                 />
                 {r.isActive ? t('enabled') : t('disabled')}
-              </span>
+              </StatusPill>
             </div>
           ))}
         </div>

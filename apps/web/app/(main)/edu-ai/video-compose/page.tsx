@@ -34,6 +34,7 @@ import {
   Label,
   TapTarget,
   Textarea,
+  StatusPill,
 } from '@ihui/ui-react'
 
 import { Empty, PageShell } from '@/components/common'
@@ -387,14 +388,14 @@ export default function EduAiVideoComposePage() {
           <CardContent className="min-[640px]:p-3 p-3">
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <p className="min-w-0 flex-1 truncate text-body font-medium">{viewTask.prompt}</p>
-              <span
+              <StatusPill
                 className={cn(
                   'inline-flex items-center rounded-md px-2 py-0.5 text-label',
                   STATUS_BADGE[viewTask.status],
                 )}
               >
                 {t(STATUS_LABEL_KEY[viewTask.status])}
-              </span>
+              </StatusPill>
             </div>
             <p className="mb-3 break-all text-label text-muted-foreground">
               {t('taskId')}: {viewTask.id}
@@ -435,14 +436,14 @@ export default function EduAiVideoComposePage() {
                           <StepIcon className="h-4 w-4 text-muted-foreground" />
                           {t(`step${stepKey.charAt(0).toUpperCase()}${stepKey.slice(1)}`)}
                         </span>
-                        <span
+                        <StatusPill
                           className={cn(
                             'inline-flex items-center rounded-md px-2 py-0.5 text-label',
                             STATUS_BADGE[step.status],
                           )}
                         >
                           {t(STATUS_LABEL_KEY[step.status])}
-                        </span>
+                        </StatusPill>
                         {elapsed !== null && (
                           <span className="flex items-center gap-1 text-label text-muted-foreground">
                             <Clock className="h-3 w-3" />
@@ -569,14 +570,14 @@ export default function EduAiVideoComposePage() {
                           {t('taskId')}: {task.id}
                         </span>
                       </span>
-                      <span
+                      <StatusPill
                         className={cn(
                           'shrink-0 rounded-md px-2 py-0.5 text-label',
                           STATUS_BADGE[task.status],
                         )}
                       >
                         {t(STATUS_LABEL_KEY[task.status])}
-                      </span>
+                      </StatusPill>
                     </TapTarget>
                   </li>
                 )

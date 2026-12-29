@@ -13,7 +13,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { ArrowLeft, Check, X, Award } from 'lucide-react'
 
 import { getMyRecords } from '@ihui/api-client'
-import { Loading, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -192,7 +192,7 @@ export default function ExamResultPage() {
                     {index + 1}. {d.title}
                   </h3>
                   <div className="flex items-center gap-2">
-                    <span
+                    <StatusPill
                       className={cn(
                         'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
                         d.isCorrect
@@ -206,7 +206,7 @@ export default function ExamResultPage() {
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
                       {d.isCorrect ? t('result.reviewCorrect') : t('result.reviewWrong')}
-                    </span>
+                    </StatusPill>
                     <span className="text-label text-muted-foreground">
                       {t('result.points', { n: d.score })}
                     </span>

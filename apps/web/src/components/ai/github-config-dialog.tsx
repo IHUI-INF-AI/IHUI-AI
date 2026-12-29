@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Loading, Button } from '@ihui/ui-react'
+import { Loading, Button, StatusPill } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { Copy } from 'lucide-react'
 import { toast } from '@/components/common'
@@ -258,19 +258,19 @@ export function GithubConfigDialog() {
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             {hasToken ? (
-              <span
+              <StatusPill
                 className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-size-caption font-medium text-emerald-600 dark:text-emerald-400"
                 data-testid="github-status-connected"
               >
                 {t('githubConnectedAs')}
-              </span>
+              </StatusPill>
             ) : (
-              <span
+              <StatusPill
                 className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-size-caption text-muted-foreground"
                 data-testid="github-status-not-connected"
               >
                 {t('notConnected')}
-              </span>
+              </StatusPill>
             )}
             {repoLabel && (
               <span

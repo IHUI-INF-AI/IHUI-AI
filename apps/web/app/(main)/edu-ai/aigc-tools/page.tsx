@@ -12,7 +12,18 @@ import { useTranslations } from 'next-intl'
 import { Wrench, ChevronRight, Sparkles, Users } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Button, Card, CardContent, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
+import {
+  Loading,
+  Button,
+  Card,
+  CardContent,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  StatusPill,
+} from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { makeDetailOpener } from '@/lib/ui-handlers'
@@ -244,14 +255,14 @@ export default function EduAiAigcToolsPage() {
                       <p className="line-clamp-1 text-label text-muted-foreground">{tool.nameCn}</p>
                     )}
                   </div>
-                  <span
+                  <StatusPill
                     className={cn(
                       'shrink-0 rounded-md px-2 py-0.5 text-label',
                       CATEGORY_STYLE[tool.category] ?? 'bg-muted text-muted-foreground',
                     )}
                   >
                     {t(CATEGORY_KEY[tool.category] ?? 'all')}
-                  </span>
+                  </StatusPill>
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
@@ -271,14 +282,14 @@ export default function EduAiAigcToolsPage() {
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {isFreeTool(tool) && (
-                      <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-500">
+                      <StatusPill className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-label text-emerald-600 dark:text-emerald-500">
                         {t('free')}
-                      </span>
+                      </StatusPill>
                     )}
                     {tool.apiAvailable && (
-                      <span className="rounded-md bg-sky-500/10 px-2 py-0.5 text-label text-sky-600">
+                      <StatusPill className="rounded-md bg-sky-500/10 px-2 py-0.5 text-label text-sky-600">
                         {t('api')}
-                      </span>
+                      </StatusPill>
                     )}
                   </div>
                   <span className="flex shrink-0 items-center gap-1 text-label text-primary">
@@ -315,14 +326,14 @@ export default function EduAiAigcToolsPage() {
             <DialogDescription className="flex flex-wrap items-center gap-2">
               {detail ? (
                 <>
-                  <span
+                  <StatusPill
                     className={cn(
                       'rounded-md px-2 py-0.5 text-label',
                       CATEGORY_STYLE[detail.category] ?? 'bg-muted text-muted-foreground',
                     )}
                   >
                     {t(CATEGORY_KEY[detail.category] ?? 'all')}
-                  </span>
+                  </StatusPill>
                   {detail.provider && (
                     <span>
                       {t('provider')}: {detail.provider}

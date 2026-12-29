@@ -7,7 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { Power, ShieldCheck } from 'lucide-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { STATUS_LABEL_KEY, STATUS_STYLE } from './helpers'
@@ -77,7 +77,7 @@ export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDele
       title: t('colStatus'),
       render: (a) => (
         <>
-          <span
+          <StatusPill
             className={cn(
               'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-label',
               STATUS_STYLE[a.status],
@@ -85,7 +85,7 @@ export function OauthAppTable({ list, isLoading, togglePending, onToggle, onDele
           >
             <ShieldCheck className="h-3 w-3" />
             {t(STATUS_LABEL_KEY[a.status])}
-          </span>
+          </StatusPill>
         </>
       ),
     },

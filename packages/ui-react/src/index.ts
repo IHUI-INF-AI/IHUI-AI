@@ -132,6 +132,9 @@ export type { UnreadCountBadgeProps } from './components/unread-badge'
 // 数字/短状态计数徽章全站唯一组件(2026-12-29):CategoryBar 与各业务面计数胶囊共用。
 export { CountBadge } from './components/count-badge'
 export type { CountBadgeProps, CountBadgeTone } from './components/count-badge'
+// 紧凑状态胶囊全站唯一组件(2026-12-29):业务状态标签统一走 StatusPill。
+export { StatusPill } from './components/status-pill'
+export type { StatusPillProps, StatusPillTone } from './components/status-pill'
 export { Upload } from './components/Upload'
 // `UploadLabels` 是**对外契约**的一部分:`apps/web/src/hooks/use-upload-labels.ts` 按
 // `import type { UploadLabels } from '@ihui/ui-react'` 取它来钉住"标签必须由调用方注入"
