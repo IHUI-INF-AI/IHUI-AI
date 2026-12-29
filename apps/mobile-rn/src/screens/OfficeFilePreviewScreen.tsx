@@ -10,6 +10,8 @@ import { getBaseUrl, getToken } from '@ihui/api-client'
 import {
   addMindNoteChild,
   flattenMindNoteOutline,
+  indentMindNoteNode,
+  outdentMindNoteNode,
   parseMindNote,
   removeMindNoteNode,
   serializeMindNote,
@@ -254,6 +256,32 @@ export function OfficeFilePreviewScreen() {
                 }}
               >
                 ＋
+              </Text>
+              <Text
+                className="text-xs text-primary"
+                onPress={() => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  setMindnote((current) =>
+                    current ? indentMindNoteNode(current, node.id) : current,
+                  )
+                }}
+              >
+                ⇥
+              </Text>
+              <Text
+                className="text-xs text-primary"
+                onPress={() => {
+                  setDirty(true)
+                  setSaveHint('')
+                  setSaveError('')
+                  setMindnote((current) =>
+                    current ? outdentMindNoteNode(current, node.id) : current,
+                  )
+                }}
+              >
+                ⇤
               </Text>
               {depth > 0 ? (
                 <Text

@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 59 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 60 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -552,6 +552,11 @@
 ### 第五十九轮落地（2026-12-29 续）：新建后直达编辑
 
 - `apps/mobile-rn/src/screens/AiWorkspaceProjectScreen.tsx`：`onCreateOfficeFile` 拿到 `uploadAsset` 返回的 `fileId` 后调用 `navigate("OfficeFilePreview", { fileId, name })`，新建即进入对应格式的编辑屏；依赖数组补 `navigation`
+- 检查：RN ESLint 0 error
+
+### 第六十轮落地（2026-12-29 续）：RN `.imind` 节点缩进/反缩进
+
+- `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：思维笔记每行在「＋」后新增「⇥」缩进与「⇤」反缩进，复用 shared `indentMindNoteNode` / `outdentMindNoteNode`；改动标脏、保存仍走 `saveSerialized`
 - 检查：RN ESLint 0 error
 
 ## 七、复现方式
