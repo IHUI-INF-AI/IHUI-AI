@@ -30,6 +30,7 @@ vi.mock('@/lib/desktop-token-vault', () => ({
   isDesktopEnv: mocks.isDesktopEnv,
   getDesktopRefreshToken: mocks.vaultGet,
   setDesktopRefreshToken: mocks.vaultSet,
+  clearDesktopRecoveryCredential: vi.fn(async () => {}),
 }))
 
 // 按真模块展开再覆盖:本包新增导出(setTokenProvider / setBaseUrl …)时不会再出现

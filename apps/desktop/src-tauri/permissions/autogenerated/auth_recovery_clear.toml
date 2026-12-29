@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-auth-recovery-clear"
+description = "Enables the auth_recovery_clear command without any pre-configured scope."
+commands.allow = ["auth_recovery_clear"]
+
+[[permission]]
+identifier = "deny-auth-recovery-clear"
+description = "Denies the auth_recovery_clear command without any pre-configured scope."
+commands.deny = ["auth_recovery_clear"]

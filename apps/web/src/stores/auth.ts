@@ -20,6 +20,7 @@ import {
   isDesktopEnv,
   getDesktopRefreshToken,
   setDesktopRefreshToken,
+  clearDesktopRecoveryCredential,
 } from '@/lib/desktop-token-vault'
 import {
   clearSessionEstablished,
@@ -251,6 +252,9 @@ function buildAuthStore() {
         },
         expireSession: () => {
           setNoticeLogAuthEnabled(false)
+          // 服务端明确否定凭据 ⇒ 跨重装恢复凭据一并作废,避免下次冷启动拿死令牌反复失败
+          // (该调用只在生产桌面同源窗口生效,其他端空操作)。
+          void clearDesktopRecoveryCredential()
           // 被动失效:不写标记、不调 /auth/logout(凭据已被服务端否定,再吊销一次没有意义),
           // 也不清此前的标记 —— 若用户此前显式登出过,那份抑制必须继续有效。
           const knownRefresh = get().refreshToken

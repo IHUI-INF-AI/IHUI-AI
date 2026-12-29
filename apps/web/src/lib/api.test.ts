@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/desktop-token-vault', () => ({
   getDesktopRefreshToken: mocks.vaultGet,
   setDesktopRefreshToken: mocks.vaultSet,
+  clearDesktopRecoveryCredential: vi.fn(async () => {}),
 }))
 
 vi.mock('@ihui/api-client', async () => {

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-auth-recovery-read"
+description = "Enables the auth_recovery_read command without any pre-configured scope."
+commands.allow = ["auth_recovery_read"]
+
+[[permission]]
+identifier = "deny-auth-recovery-read"
+description = "Denies the auth_recovery_read command without any pre-configured scope."
+commands.deny = ["auth_recovery_read"]

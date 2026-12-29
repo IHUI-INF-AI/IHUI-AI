@@ -26,6 +26,64 @@
 
 import { openVaultText, readVaultEntry, sealVaultText, writeVaultEntry } from './local-vault'
 import { isDesktopAuthVaultEnabled, isRemoteWindow } from './api-base-url'
+import { getSessionHintCookie } from './cookie-utils'
+
+/**
+ * 跨重装恢复凭据 IPC(2026-12-29 立,见 desktop Rust auth_recovery_store.rs)。
+ *
+ * 远端同源窗口把每次登录/轮转后的 refreshToken 用 Windows DPAPI 加密写到
+ * `%APPDATA%\IHUI-AI\auth-recovery.dat`(不在卸载会删的 com.ihui.desktop 目录下)。
+ * 重装清空 WebView2 数据后,session hint cookie 缺席时取回它走 body 模式静默换回会话;
+ * 有提示 cookie 时只认 cookie,不把恢复令牌塞进请求体(服务端本就有 Cookie 优先裁决)。
+ * 旧版桌面壳没有这三条命令(ACL/未知命令拒绝)时静默返回空,不影响既有登录链路。
+ */
+let recoveryIpcUnavailable = false
+
+async function invokeRecovery<T>(
+  command: 'auth_recovery_read' | 'auth_recovery_write' | 'auth_recovery_clear',
+  args?: Record<string, unknown>,
+): Promise<T | null> {
+  if (recoveryIpcUnavailable) return null
+  try {
+    const { invoke } = await import('@tauri-apps/api/core')
+    return await invoke<T>(command, args)
+  } catch (err) {
+    const msg = String((err as { message?: string } | null)?.message ?? err ?? '')
+    if (/not found|not allowed|not permitted|unknown command/i.test(msg)) {
+      recoveryIpcUnavailable = true
+    }
+    return null
+  }
+}
+
+async function readRecoveryToken(): Promise<string | null> {
+  const value = await invokeRecovery<string>('auth_recovery_read')
+  return typeof value === 'string' && value.length > 0 ? value : null
+}
+
+async function writeRecoveryToken(token: string | null): Promise<void> {
+  if (token === null) {
+    await invokeRecovery('auth_recovery_clear')
+    return
+  }
+  await invokeRecovery('auth_recovery_write', { token })
+}
+
+/** 仅生产桌面薄壳(同源远端窗口)启用跨重装恢复凭据。 */
+function shouldUseRecoveryCredential(): boolean {
+  return isDesktopAuthVaultEnabled() && isRemoteWindow()
+}
+
+/** 清除跨重装恢复凭据(显式登出/会话被服务端否定时调用;其他端为空操作)。 */
+export function clearDesktopRecoveryCredential(): Promise<void> {
+  if (!shouldUseRecoveryCredential()) return Promise.resolve()
+  return writeRecoveryToken(null)
+}
+
+/** 测试用:重置「旧壳无此命令」的进程内缓存。 */
+export function __resetRecoveryIpcAvailabilityForTest(): void {
+  recoveryIpcUnavailable = false
+}
 
 /**
  * 当前窗口是否真的需要桌面 vault 兜底(2026-12-29 根治「刷新后掉登录」)。
@@ -76,7 +134,14 @@ function enqueueVaultWrite(run: () => Promise<void>): Promise<void> {
 export async function getDesktopRefreshToken(): Promise<string | null> {
   // dev 壳(窗口由本机 Next dev server 承载)不碰这颗跨壳共享键:REST 已同源,
   // httpOnly cookie 才是它的凭据;读同一份 auth.json 会把本机库凭据送到线上接口。
-  if (!shouldUseDesktopVault()) return null
+  if (!shouldUseDesktopVault()) {
+    // 远端同源窗口:正常持有会话提示 Cookie ⇒ 主凭据是 httpOnly cookie,不发 body;
+    // 提示 Cookie 缺席(删数据重装/清 Cookie 后)才读跨重装恢复凭据接回会话。
+    if (shouldUseRecoveryCredential() && !getSessionHintCookie()) {
+      return readRecoveryToken()
+    }
+    return null
+  }
   // 2026-12-13:读之前先等所有在途写盘落定。否则一次刚轮转的新 token 可能还在队列里,
   // 这里读到上一代,下一次刷新又变成重放。
   await vaultWriteChain.catch(() => undefined)
@@ -108,7 +173,12 @@ export async function getDesktopRefreshToken(): Promise<string | null> {
 /** 写入(null = 删除)refreshToken;非 Tauri 为空操作;值以信封形态落盘 */
 export function setDesktopRefreshToken(token: string | null): Promise<void> {
   // 与读侧同判据:dev 壳写/清这颗键都会波及生产壳的登录态(刷新被否时 api.ts 会清库)。
-  if (!shouldUseDesktopVault()) return Promise.resolve()
+  if (!shouldUseDesktopVault()) {
+    // 远端同源窗口:不写 auth.json 双副本;改同步跨重装恢复凭据(每次登录/轮转都覆盖,
+    // null = 显式登出/会话失效清除),让删数据重装后仍能自动接回会话。
+    if (shouldUseRecoveryCredential()) return writeRecoveryToken(token)
+    return Promise.resolve()
+  }
   return enqueueVaultWrite(async () => {
     if (token === null) {
       await writeVaultEntry(STORE_FILE, REFRESH_TOKEN_KEY, null)

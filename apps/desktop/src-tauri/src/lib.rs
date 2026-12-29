@@ -142,6 +142,8 @@ pub mod remote;
 // plugin-store 路径越权修复:远程面只保留 store_read_entry/store_write_entry,
 // 路径经 resolve_store_path 拒绝对路径/`..` 并 canonicalize 断言落在 app_data_dir(见模块文档)。
 mod store_path;
+// 2026-12-29 立:跨重装自动登录凭据持久层(DPAPI 加密,落 %APPDATA%\IHUI-AI,不随卸载删)。
+mod auth_recovery_store;
 
 // G4(2026-11-26):跨设备执行器的本机托管 —— 桌面端一键开关本机常驻执行器。
 // 执行逻辑仍在 CLI(`ihui device start`),这里只读状态/拉起/停止。
@@ -10642,6 +10644,10 @@ pub fn run() {
     // 文件/key 白名单 + 路径守卫,替代此前的 store:default 全局授权。
     store_path::store_read_entry,
     store_path::store_write_entry,
+    // 2026-12-29 立:跨重装恢复登录的窄口(只读写/清一份 DPAPI 加密的 refresh 凭据,不暴露任意文件)。
+    auth_recovery_store::auth_recovery_read,
+    auth_recovery_store::auth_recovery_write,
+    auth_recovery_store::auth_recovery_clear,
     // 2026-11-15 立(终端执行层,T3§A/T4§A):跨平台 PTY 会话 + 环形缓冲 + 进程树清理。
     // 执行层 terminal_session.rs(纯 std 可单测),命令胶水 terminal_ipc.rs。
     terminal_ipc::terminal_start,
