@@ -55,9 +55,9 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
         // fMP4 分片：整块 append 给 SourceBuffer，由 MSE 解码播放
         bytesRef.current += buffer.byteLength
         mseQueueRef.current.push(buffer)
-        // 最多压 120 片（约 2 秒），再多丢最旧的，防止内存被拖爆
-        if (mseQueueRef.current.length > 120)
-          mseQueueRef.current.splice(0, mseQueueRef.current.length - 120)
+        // 最多压 24 片（约 0.4 秒），再多丢最旧的，防止内存被拖爆与延迟累积
+        if (mseQueueRef.current.length > 24)
+          mseQueueRef.current.splice(0, mseQueueRef.current.length - 24)
         flushMse()
         framesRef.current += 1
         lastFrameAtRef.current = Date.now()

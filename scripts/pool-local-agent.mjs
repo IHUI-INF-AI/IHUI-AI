@@ -54,10 +54,10 @@ const SESSION_INTERVAL_MS = 10 * 60 * 1000
 const POOL_SYNC_INTERVAL_MS = 2 * 60 * 1000
 const STORE_SYNC_INTERVAL_MS = 5 * 60 * 1000
 const STORE_COLLECT_TIMEOUT_MS = 60 * 1000
-// 华为 AGC 会话约 1 小时过期，由本机发起服务端 refreshAccessToken 滑动续期；
-// 15 分钟一次远早于过期窗口，且与页面自身刷新节奏一致，不会造成额外风控压力。
-const HUAWEI_REFRESH_INTERVAL_MS = 15 * 60 * 1000
-const HUAWEI_REFRESH_TIMEOUT_MS = 45 * 1000
+// 华为 AGC 访问令牌约 1 小时，荣耀/应用宝靠页面接口维持会话；统一 15 分钟续期一次，
+// 远早于任何一家的过期窗口，也不会造成额外风控压力。
+const STORE_RENEW_INTERVAL_MS = 15 * 60 * 1000
+const STORE_RENEW_TIMEOUT_MS = 60 * 1000
 const REEXTRACT_TIME = { hour: 9, minute: 10 }
 const SESSION_TIMEOUT_MS = 15 * 60 * 1000
 const POOL_SYNC_TIMEOUT_MS = 180 * 1000
@@ -412,10 +412,10 @@ export function pickDueTask(params) {
   return null
 }
 
-// 华为续期是否到期该跑：首轮必跑，之后按间隔节流；失败不留时间戳，下一轮立即重试。
-function shouldRefreshHuawei(state, nowMs) {
-  const last = state?.lastHuaweiRefreshAtMs
-  return !last || nowMs - last >= HUAWEI_REFRESH_INTERVAL_MS
+// 商店续期是否到期该跑：首轮必跑，之后按间隔节流；全失败不留时间戳，下一轮立即重试。
+function shouldRenewStore(state, nowMs) {
+  const last = state?.lastStoreRenewAtMs
+  return !last || nowMs - last >= STORE_RENEW_INTERVAL_MS
 }
 
 function localDateKey(date) {  const y = date.getFullYear()
@@ -554,30 +554,31 @@ async function runLeg(leg, state) {
         ` durationMs=${collect.durationMs}` +
         (collect.stderr ? ` err=${collect.stderr.replace(/\s+/g, ' ').slice(0, 160)}` : ''),
     )
-    // 采集完立刻做华为服务端续期，再上云：让云端拿到的是续期后的 Cookie，
-    // 而不是等 1 小时过期后才发现掉线。
-    if (shouldRefreshHuawei(state, now.getTime())) {
-      const hw = await runScript(
-        'store-session/huawei-session-refresh.mjs',
+    // 采集完立刻做各平台服务端续期，再上云：让云端拿到的是续期后的 Cookie，
+    // 而不是等令牌过期后才发现掉线。华为/荣耀/应用宝三家走纯 HTTP，OPPO 与微信不在此列。
+    if (shouldRenewStore(state, now.getTime())) {
+      const rn = await runScript(
+        'store-session/store-session-renew.mjs',
         ['--json'],
-        HUAWEI_REFRESH_TIMEOUT_MS,
+        STORE_RENEW_TIMEOUT_MS,
       )
-      const hwSummary = hw.summary ?? {}
-      // 只有真正调用成功才记时间，失败下一轮会重试，不会白白空等 15 分钟。
-      if (hw.code === 0) {
-        state.lastHuaweiRefreshAt = now.toISOString()
-        state.lastHuaweiRefreshAtMs = now.getTime()
+      const providers = Array.isArray(rn.summary?.providers) ? rn.summary.providers : []
+      // 只要有平台成功就记时间；全失败下一轮立即重试，不空等。
+      if (providers.some((p) => p.ok)) {
+        state.lastStoreRenewAt = now.toISOString()
+        state.lastStoreRenewAtMs = now.getTime()
       }
       appendLog(
-        `leg=${leg}-huawei-refresh status=${hw.code === 0 ? 'ok' : 'fail'}` +
-          ` expire=${hwSummary.cookieExpireTime ?? '-'}` +
-          ` changed=${hwSummary.cookieChanged ? 'yes' : 'no'}` +
-          (hw.code === 0 ? '' : ` err=${String(hwSummary.error ?? hw.stderr ?? '').slice(0, 160)}`),
+        `leg=${leg}-renew ` +
+          (providers.length
+            ? providers.map((p) => `${p.provider}:${p.ok ? 'ok' : 'fail'}${p.cookieChanged ? '*' : ''}`).join(' ')
+            : `status=fail err=${String(rn.summary?.error ?? rn.stderr ?? '').slice(0, 120)}`),
       )
-      if (hw.code !== 0) {
-        state.lastHuaweiRefreshError = String(hwSummary.error ?? hw.stderr ?? '').slice(0, 200)
+      const failed = providers.filter((p) => !p.ok)
+      if (failed.length) {
+        state.lastStoreRenewError = failed.map((p) => `${p.provider}:${p.detail ?? ''}`).join(' | ').slice(0, 240)
       } else {
-        delete state.lastHuaweiRefreshError
+        delete state.lastStoreRenewError
       }
     }
     const result = await runScript(

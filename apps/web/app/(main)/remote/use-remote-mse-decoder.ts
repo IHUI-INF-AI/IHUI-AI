@@ -74,8 +74,8 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
     const sb = sourceBufferRef.current
     if (video && video.buffered.length > 0) {
       const end = video.buffered.end(video.buffered.length - 1)
-      // fMP4 分片只进不出会把延迟越拖越大，超过 0.4 秒就追到最新
-      if (end - video.currentTime > 0.4) video.currentTime = end - 0.15
+      // fMP4 分片只进不出会把延迟越拖越大，超过 0.25 秒就追到最新
+      if (end - video.currentTime > 0.25) video.currentTime = end - 0.15
       // 2026-12-05 实测：手机 Chrome 的 SourceBuffer 配额约 20-30MB，播过的
       // 分片不清理，30 秒左右就 QuotaExceeded —— append 全部失败、画面冻结而
       // WebSocket 还活着（表现为「连接在、画面不动」）。这里只留最近 3 秒。
