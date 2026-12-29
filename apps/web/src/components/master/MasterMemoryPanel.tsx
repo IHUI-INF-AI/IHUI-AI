@@ -19,7 +19,7 @@
 import { Brain, LogIn, RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Loading, Button, TapTarget } from '@ihui/ui-react'
+import { CountBadge, Loading, Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -45,9 +45,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
           <Brain className="h-4 w-4 text-master-ink-muted" aria-hidden />
           <span className="text-body font-medium text-master-ink">{t('title')}</span>
           {m.total > 0 ? (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-soft px-1 text-size-badge font-semibold leading-none tabular-nums text-master-ink-muted">
-              {m.total}
-            </span>
+            <CountBadge count={m.total} toneClassName="bg-master-soft text-master-ink-muted" />
           ) : null}
         </div>
         {m.guest ? null : (

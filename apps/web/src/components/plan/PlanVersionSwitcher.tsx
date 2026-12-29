@@ -5,7 +5,7 @@
 'use client'
 
 import { ArrowLeftRight, History, RotateCcw } from 'lucide-react'
-import { Button, NativeSelect } from '@ihui/ui-react'
+import { Button, CountBadge, NativeSelect } from '@ihui/ui-react'
 import type { PlanVersionSnapshot } from '@/lib/plan-version-history'
 
 interface PlanVersionSwitcherProps {
@@ -36,11 +36,7 @@ export function PlanVersionSwitcher({
         <div className="flex items-center gap-1.5">
           <History className="h-4 w-4 text-muted-foreground" />
           <span className="text-body font-medium">Versions</span>
-          {versions.length > 0 && (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground">
-              {versions.length}
-            </span>
-          )}
+          {versions.length > 0 && <CountBadge tone="muted" count={versions.length} />}
         </div>
         <Button
           size="sm"

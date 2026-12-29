@@ -21,6 +21,7 @@ import { useTranslations } from 'next-intl'
 import { AlertTriangle, Ban, CircleDashed, Gauge, HelpCircle } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
+import { CountBadge } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import type { GoalVerificationView } from './model'
@@ -119,12 +120,9 @@ export function AgentVerificationSection({ view }: AgentVerificationSectionProps
           {t(`agentPane.${KIND_KEY[view.kind]}`)}
         </span>
         {view.totalCount !== null && view.metCount !== null && (
-          <span
-            data-testid="agent-goal-met-count"
-            className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-muted px-1 text-size-badge font-semibold leading-none tabular-nums text-muted-foreground"
-          >
+          <CountBadge data-testid="agent-goal-met-count" tone="muted">
             {t('agentPane.goalCriteriaCount', { met: view.metCount, total: view.totalCount })}
-          </span>
+          </CountBadge>
         )}
       </div>
 

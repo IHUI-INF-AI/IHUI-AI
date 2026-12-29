@@ -129,6 +129,9 @@ export { VipBadge } from './components/vip-badge'
 // 文案与封顶走 @ihui/shared/ui/unread-badge-spec,任务栏 overlay 同数字同封顶。
 export { UnreadCountBadge } from './components/unread-badge'
 export type { UnreadCountBadgeProps } from './components/unread-badge'
+// 数字/短状态计数徽章全站唯一组件(2026-12-29):CategoryBar 与各业务面计数胶囊共用。
+export { CountBadge } from './components/count-badge'
+export type { CountBadgeProps, CountBadgeTone } from './components/count-badge'
 export { Upload } from './components/Upload'
 // `UploadLabels` 是**对外契约**的一部分:`apps/web/src/hooks/use-upload-labels.ts` 按
 // `import type { UploadLabels } from '@ihui/ui-react'` 取它来钉住"标签必须由调用方注入"

@@ -26,7 +26,7 @@ import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { hydrateAiPanelStore, useAiPanelStore } from '@/stores/ai-panel'
 import { useMasterLayerEscape } from '@/components/master/use-master-layer-escape'
-import { Button } from '@ihui/ui-react'
+import { Button, CountBadge } from '@ihui/ui-react'
 
 const MOBILE_MORE_OVERLAY_ID = 'master-mobile-more-menu'
 
@@ -274,12 +274,11 @@ export default function MobileMasterPage() {
                 <Icon className="h-3.5 w-3.5" />
                 {link.label}
                 {link.badge !== null && link.badge > 0 && (
-                  <span
+                  <CountBadge
                     data-testid={link.badgeTestId}
-                    className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge tabular-nums ${link.badgeClassName ?? ''}`}
-                  >
-                    {link.badge}
-                  </span>
+                    count={link.badge}
+                    toneClassName={link.badgeClassName}
+                  />
                 )}
               </Link>
             )

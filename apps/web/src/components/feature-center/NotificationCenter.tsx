@@ -8,7 +8,7 @@ import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 import { Bell, X, CheckCheck, ListTodo } from 'lucide-react'
 
-import { Button, UnreadCountBadge } from '@ihui/ui-react'
+import { Button, CountBadge, UnreadCountBadge } from '@ihui/ui-react'
 import { formatDate } from '@/lib/date-utils'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { NOTICE_TYPE_META } from './notice-type-meta'
@@ -116,9 +116,7 @@ export function NotificationCenter({
               {t('myPendingDecisions')}
             </span>
             {pendingDecisions.length > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-primary/10 px-1.5 text-size-badge font-semibold leading-none tabular-nums text-primary">
-                {pendingDecisions.length}
-              </span>
+              <CountBadge tone="primary" className="px-1.5" count={pendingDecisions.length} />
             )}
           </div>
           {pendingDecisions.length === 0 ? (

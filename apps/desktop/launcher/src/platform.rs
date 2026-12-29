@@ -129,25 +129,6 @@ pub fn fast_handoff_running(root: &Path) -> bool {
         .to_ascii_lowercase();
     let versions_prefix = format!("{root_norm}\\versions\\");
 
-    unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
-        let list = &mut *(lparam as *mut Vec<HWND>);
-        list.push(hwnd);
-        TRUE
-    }
-
-    fn window_text(hwnd: HWND) -> (String, String) {
-        let mut class_buf = [0u16; 256];
-        let mut title_buf = [0u16; 256];
-        let class_len =
-            unsafe { GetClassNameW(hwnd, class_buf.as_mut_ptr(), class_buf.len() as i32) };
-        let title_len = unsafe {
-            GetWindowTextW(hwnd, title_buf.as_mut_ptr(), title_buf.len() as i32)
-        };
-        let class = String::from_utf16_lossy(&class_buf[..class_len.max(0) as usize]);
-        let title = String::from_utf16_lossy(&title_buf[..title_len.max(0) as usize]);
-        (class, title)
-    }
-
     fn belongs_to_app(hwnd: HWND, versions_prefix: &str) -> bool {
         let mut pid = 0u32;
         unsafe {
@@ -177,48 +158,80 @@ pub fn fast_handoff_running(root: &Path) -> bool {
         path.starts_with(&versions_prefix) && path.ends_with("\\ihui-app.exe")
     }
 
-    let mut windows: Vec<HWND> = Vec::new();
-    unsafe {
-        EnumWindows(Some(collect), &mut windows as *mut _ as LPARAM);
+    struct HandoffCtx<'a> {
+        versions_prefix: &'a str,
+        payload: &'a [u8],
+        delivered: bool,
     }
+
+    unsafe extern "system" fn try_handoff(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let ctx = &mut *(lparam as *mut HandoffCtx<'_>);
+        let mut class_buf = [0u16; 256];
+        let mut title_buf = [0u16; 256];
+        let class_len = GetClassNameW(hwnd, class_buf.as_mut_ptr(), class_buf.len() as i32);
+        if class_len <= 4 {
+            return TRUE;
+        }
+        let clen = class_len as usize;
+        // 先只读类名并核验 "-sic" 后缀，普通顶层窗直接跳过，不再对每个窗口取标题/建字符串。
+        if class_buf[clen - 4] != b'-' as u16
+            || class_buf[clen - 3] != b's' as u16
+            || class_buf[clen - 2] != b'i' as u16
+            || class_buf[clen - 1] != b'c' as u16
+        {
+            return TRUE;
+        }
+        let title_len = GetWindowTextW(hwnd, title_buf.as_mut_ptr(), title_buf.len() as i32);
+        if title_len != class_len {
+            return TRUE;
+        }
+        let tlen = title_len as usize;
+        if class_buf[..clen - 4] != title_buf[..tlen - 4]
+            || title_buf[tlen - 4] != b'-' as u16
+            || title_buf[tlen - 3] != b's' as u16
+            || title_buf[tlen - 2] != b'i' as u16
+            || title_buf[tlen - 1] != b'w' as u16
+        {
+            return TRUE;
+        }
+        if !belongs_to_app(hwnd, ctx.versions_prefix) {
+            return TRUE;
+        }
+        let cds = COPYDATASTRUCT {
+            dwData: 1542,
+            cbData: ctx.payload.len() as u32,
+            lpData: ctx.payload.as_ptr() as *mut _,
+        };
+        let mut result: usize = 0;
+        if SendMessageTimeoutW(
+            hwnd,
+            WM_COPYDATA,
+            0,
+            &cds as *const _ as LPARAM,
+            SMTO_ABORTIFHUNG | SMTO_BLOCK,
+            3000,
+            &mut result as *mut usize,
+        ) != 0
+        {
+            ctx.delivered = true;
+            return 0;
+        }
+        TRUE
+    }
+
     let cwd = std::env::current_dir().unwrap_or_default();
     let cwd = cwd.to_str().unwrap_or_default();
     let args = std::env::args().collect::<Vec<String>>().join("|");
     let data = format!("{cwd}|{args}\0");
-    let bytes = data.as_bytes();
-    for hwnd in windows {
-        let (class, title) = window_text(hwnd);
-        let Some(prefix) = class.strip_suffix("-sic") else {
-            continue;
-        };
-        if prefix.is_empty() || title != format!("{prefix}-siw") {
-            continue;
-        }
-        if !belongs_to_app(hwnd, &versions_prefix) {
-            continue;
-        }
-        let cds = COPYDATASTRUCT {
-            dwData: 1542,
-            cbData: bytes.len() as u32,
-            lpData: bytes.as_ptr() as *mut _,
-        };
-        let mut result: usize = 0;
-        let delivered = unsafe {
-            SendMessageTimeoutW(
-                hwnd,
-                WM_COPYDATA,
-                0,
-                &cds as *const _ as LPARAM,
-                SMTO_ABORTIFHUNG | SMTO_BLOCK,
-                3000,
-                &mut result as *mut usize,
-            )
-        };
-        if delivered != 0 {
-            return true;
-        }
+    let mut ctx = HandoffCtx {
+        versions_prefix: &versions_prefix,
+        payload: data.as_bytes(),
+        delivered: false,
+    };
+    unsafe {
+        EnumWindows(Some(try_handoff), &mut ctx as *mut _ as LPARAM);
     }
-    false
+    ctx.delivered
 }
 
 #[cfg(not(windows))]

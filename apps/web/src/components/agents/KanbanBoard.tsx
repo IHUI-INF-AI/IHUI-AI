@@ -22,6 +22,7 @@ import {
   SelectItem,
   SelectValue,
   cn,
+  CountBadge,
 } from '@ihui/ui-react'
 import {
   Dialog,
@@ -395,12 +396,11 @@ export function KanbanBoard() {
         >
           {/* 数字计数徽章按 AGENTS §4 的确定性居中模板(inline-flex + justify-center +
               leading-none + min-w + tabular-nums),否则位数一变就在色块里偏位 */}
-          <span
-            className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-background px-1 text-size-badge font-semibold leading-none tabular-nums"
+          <CountBadge
+            toneClassName="bg-background"
             data-testid="kanban-unrecognized-count"
-          >
-            {unrecognizedCount}
-          </span>
+            count={unrecognizedCount}
+          />
           <span>{tk(UNRECOGNIZED_LABEL_LEAF)}</span>
         </div>
       )}

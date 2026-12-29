@@ -1057,14 +1057,18 @@ class LiveScreenFrameContext:
         )
 
     @staticmethod
-    def normalize_display_index(value: Any) -> int:
+    def normalize_display_index(value: Any) -> int | None:
+        if value is None:
+            # 旧客户端单屏帧可能不带 displayIndex,按 0 号屏兼容。
+            return 0
         if (
             isinstance(value, int)
             and not isinstance(value, bool)
             and 0 <= value < LIVE_SCREEN_MAX_DISPLAYS
         ):
             return value
-        return 0
+        # 越界/非法索引不能回落成 0 号屏,否则第 5 块屏或坏帧会污染主屏摘要。
+        return None
 
     @staticmethod
     def normalize_display_count(value: Any) -> int | None:
@@ -1106,8 +1110,8 @@ class LiveScreenFrameContext:
         if limit is not None:
             self._apply_display_limit(limit)
         index = self.normalize_display_index(display_index)
-        if index >= self._display_limit:
-            # 旧布局的屏帧晚到:静默丢弃,别把已经裁掉的旧屏摘要又写回来。
+        if index is None or index >= self._display_limit:
+            # 非法/越界或旧布局的屏帧晚到:静默丢弃,别把已裁掉的旧屏摘要又写回来。
             return True
         self._latest_images[index] = str(image)
         self._generations[index] = self._generations.get(index, 0) + 1

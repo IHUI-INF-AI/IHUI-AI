@@ -19,24 +19,8 @@ import { Tooltip } from '@/components/feedback'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
-import { Button } from '@ihui/ui-react'
+import { Button, CountBadge } from '@ihui/ui-react'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
-
-/** 待确认角标：与悬浮窗状态条、托盘徽章同一口径（useMasterPendingCount）。 */
-function MasterPendingBadge({ count, className }: { count: number; className?: string }) {
-  const t = useTranslations('nav')
-  return (
-    <span
-      aria-label={t('pendingCountAria', { count })}
-      className={cn(
-        'inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-red-soft px-1 text-badge font-semibold leading-none tabular-nums text-master-red',
-        className,
-      )}
-    >
-      {formatUnreadBadgeText(count)}
-    </span>
-  )
-}
 
 /**
  * 侧边栏顶部快捷操作区:新建任务 / 插件市场 / 自动化任务 / 产物中心 四个按钮(展开态显示文字,折叠态只显图标)。
@@ -142,7 +126,13 @@ export function SidebarQuickActions({
               Ctrl+U
             </kbd>
             {masterPending !== null && masterPending > 0 && (
-              <MasterPendingBadge count={masterPending} className="ml-1 shrink-0" />
+              <CountBadge
+                aria-label={t('pendingCountAria', { count: masterPending })}
+                toneClassName="bg-master-red-soft text-master-red"
+                className="ml-1 shrink-0"
+              >
+                {formatUnreadBadgeText(masterPending)}
+              </CountBadge>
             )}
           </Button>
         )}

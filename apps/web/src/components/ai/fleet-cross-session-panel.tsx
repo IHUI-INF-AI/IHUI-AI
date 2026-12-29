@@ -8,7 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RefreshCw, UsersRound } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, CountBadge } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import {
@@ -85,20 +85,6 @@ interface FleetCrossSessionPanelProps {
   onCancel?: (agentId: string) => void
 }
 
-/** 计数徽章:仓内数字计数徽章模板(h-4/min-w-4/tabular-nums),禁止手搓 */
-function CountBadge({ count, tone }: { count: number; tone: 'muted' | 'active' }) {
-  return (
-    <span
-      className={cn(
-        'inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums',
-        tone === 'active' ? 'bg-amber-500/10 text-amber-600' : 'bg-muted text-muted-foreground',
-      )}
-    >
-      {count}
-    </span>
-  )
-}
-
 export function FleetCrossSessionPanel({ onCancel }: FleetCrossSessionPanelProps) {
   const t = useTranslations('agentTeams')
   const [dispatches, setDispatches] = React.useState<SubagentDispatch[]>([])
@@ -153,8 +139,10 @@ export function FleetCrossSessionPanel({ onCancel }: FleetCrossSessionPanelProps
         <div className="flex items-center gap-2">
           <UsersRound className="h-4 w-4 text-muted-foreground" />
           <span className="text-body font-medium">{t('title')}</span>
-          <CountBadge count={dispatches.length} tone="muted" />
-          {activeCount > 0 && <CountBadge count={activeCount} tone="active" />}
+          <CountBadge count={dispatches.length} />
+          {activeCount > 0 && (
+            <CountBadge count={activeCount} toneClassName="bg-amber-500/10 text-amber-600" />
+          )}
         </div>
         <div className="flex items-center gap-2">
           {statsError && (
@@ -191,7 +179,7 @@ export function FleetCrossSessionPanel({ onCancel }: FleetCrossSessionPanelProps
                 <span className="text-label text-muted-foreground">{t(b.labelKey)}</span>
                 <CountBadge
                   count={b.agents.length}
-                  tone={b.key === 'running' ? 'active' : 'muted'}
+                  toneClassName={b.key === 'running' ? 'bg-amber-500/10 text-amber-600' : undefined}
                 />
               </div>
               <BackgroundAgentsPanel

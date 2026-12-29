@@ -19,6 +19,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
+import { spawnSync } from 'node:child_process'
 
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -231,10 +232,29 @@ function writeSeed(seedPath, rootObj) {
   }
 }
 
+function resolvePython() {
+  const cands = [
+    process.env.IHUI_PYTHON,
+    'C:/IHUI-AI/apps/ai-service/.venv/Scripts/python.exe',
+    'python',
+  ].filter(Boolean)
+  for (const c of cands) {
+    try {
+      if (c === 'python' || fs.existsSync(c)) return c
+    } catch {
+      /* 忽略探测异常 */
+    }
+  }
+  return 'python'
+}
+
+// 采集会把豆包浏览器里的 Cookie 覆盖进种子；如果浏览器那份已经半死，覆盖后会把
+// 云端原本还能用的会话一起带坏。所以采集前先留一份内存快照，续期失败就回滚重试一次。
 async function main() {
   const argv = process.argv.slice(2)
   const asJson = argv.includes('--json')
   const dryRun = argv.includes('--dry-run')
+  const withCollect = argv.includes('--collect')
   const seedArgIdx = argv.indexOf('--seed')
   const seedPath = resolveSeed(seedArgIdx >= 0 ? argv[seedArgIdx + 1] : undefined)
   const onlyIdx = argv.indexOf('--provider')
@@ -243,57 +263,108 @@ async function main() {
   const out = { ok: false, seedPath, providers: [] }
   if (!fs.existsSync(seedPath)) {
     out.error = '本机种子不存在'
-  } else {
-    let rootObj
-    try {
-      rootObj = JSON.parse(fs.readFileSync(seedPath, 'utf8'))
-    } catch (e) {
-      out.error = `种子解析失败：${String(e).slice(0, 100)}`
-    }
-    const systems = rootObj?.systems && typeof rootObj.systems === 'object' ? rootObj.systems : {}
-    const targets = (only ? [only] : Object.keys(HANDLERS)).filter((code) => HANDLERS[code])
-    for (const code of targets) {
-      const slot = systems[code]
-      const entry = { provider: code, ok: false }
-      if (!slot || !Array.isArray(slot.cookies) || !slot.cookies.length) {
-        entry.detail = '种子内无该平台 Cookie'
-        out.providers.push(entry)
-        continue
-      }
-      const jar = buildJar(slot.cookies)
-      try {
-        const r = await HANDLERS[code](jar)
-        entry.ok = r.ok
-        entry.detail = r.detail
-        entry.cookieChanged = r.changed > 0
-        if (r.ok && r.changed > 0 && !dryRun) {
-          const byKey = new Map(jar.map((c) => [`${c.name}@${c.domain}`, c.value]))
-          for (const c of slot.cookies) {
-            const key = `${c.name}@${normDomain(c.domain)}`
-            if (byKey.has(key)) c.value = byKey.get(key)
-          }
-          slot.savedAt = Math.floor(Date.now() / 1000)
-          writeSeed(seedPath, rootObj)
-          entry.seedWritten = true
-        }
-      } catch (e) {
-        entry.detail = `异常：${String(e).slice(0, 140)}`
-      }
-      out.providers.push(entry)
-    }
-    // 只要有平台成功就算脚本成功；全失败才判失败，避免一家掉线掩盖其它家已续期。
-    out.ok = out.providers.some((p) => p.ok)
-    if (!out.ok && out.providers.length) out.error = '所有平台续期均失败'
+    emit(out, asJson)
+    return
   }
 
+  let beforeText = null
+  if (withCollect) {
+    try {
+      beforeText = fs.readFileSync(seedPath, 'utf8')
+    } catch {
+      beforeText = null
+    }
+    const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\//, '')), '..', '..')
+    const scriptPath = path.join(repoRoot, 'scripts', 'store-session', 'sync-doubao-store-session.py')
+    const py = spawnSync(resolvePython(), [scriptPath], { cwd: repoRoot, encoding: 'utf8', windowsHide: true, timeout: 90_000 })
+    out.collect = { ok: py.status === 0, exit: py.status ?? '-', err: String(py.stderr || '').replace(/\s+/g, ' ').slice(0, 200) }
+  }
+
+  let rootObj
+  try {
+    rootObj = JSON.parse(fs.readFileSync(seedPath, 'utf8'))
+  } catch (e) {
+    out.error = `种子解析失败：${String(e).slice(0, 100)}`
+    emit(out, asJson)
+    return
+  }
+  let prevSystems = {}
+  if (beforeText) {
+    try {
+      prevSystems = JSON.parse(beforeText)?.systems ?? {}
+    } catch {
+      prevSystems = {}
+    }
+  }
+
+  const systems = rootObj?.systems && typeof rootObj.systems === 'object' ? rootObj.systems : {}
+  const targets = (only ? [only] : Object.keys(HANDLERS)).filter((code) => HANDLERS[code])
+  for (const code of targets) {
+    const slot = systems[code]
+    const entry = { provider: code, ok: false }
+    if (!slot || !Array.isArray(slot.cookies) || !slot.cookies.length) {
+      entry.detail = '种子内无该平台 Cookie'
+      out.providers.push(entry)
+      continue
+    }
+    const jar = buildJar(slot.cookies)
+    try {
+      let r = await HANDLERS[code](jar)
+      entry.ok = r.ok
+      entry.detail = r.detail
+      entry.cookieChanged = r.changed > 0
+      // 采集后首次续期失败，且种子上一版是另一组值 → 回滚重试，避免被半死 Cookie 覆盖。
+      const prev = prevSystems[code]
+      if (!r.ok && prev && Array.isArray(prev.cookies) && prev.cookies.length) {
+        const prevValues = new Map(prev.cookies.map((c) => [`${c.name}@${normDomain(c.domain)}`, c.value]))
+        const differs = slot.cookies.some((c) => prevValues.get(`${c.name}@${normDomain(c.domain)}`) !== c.value)
+        if (differs) {
+          const prevJar = buildJar(prev.cookies)
+          const r2 = await HANDLERS[code](prevJar)
+          if (r2.ok) {
+            entry.ok = true
+            entry.detail = `${r2.detail}（已回滚到采集前的 Cookie）`
+            entry.restored = true
+            entry.cookieChanged = true
+            r = { ...r2, changed: 1 }
+            slot.cookies = prev.cookies
+            slot.cookieDomain = prev.cookieDomain ?? slot.cookieDomain
+            prevJar.length = 0
+          }
+        }
+      }
+      if (entry.ok && (r.changed > 0 || entry.restored) && !dryRun) {
+        const byKey = new Map(jar.map((c) => [`${c.name}@${c.domain}`, c.value]))
+        for (const c of slot.cookies) {
+          const key = `${c.name}@${normDomain(c.domain)}`
+          if (byKey.has(key)) c.value = byKey.get(key)
+        }
+        slot.savedAt = Math.floor(Date.now() / 1000)
+        writeSeed(seedPath, rootObj)
+        entry.seedWritten = true
+      }
+    } catch (e) {
+      entry.detail = `异常：${String(e).slice(0, 140)}`
+    }
+    out.providers.push(entry)
+  }
+  out.ok = out.providers.some((p) => p.ok)
+  if (!out.ok && out.providers.length) out.error = '所有平台续期均失败'
+  emit(out, asJson)
+}
+
+function emit(out, asJson) {
   if (asJson) {
     process.stdout.write(JSON.stringify(out) + '\n')
   } else {
+    if (out.collect) process.stdout.write(`collect\t${out.collect.ok ? 'ok' : 'fail'}\texit=${out.collect.exit}\n`)
     for (const p of out.providers) {
       process.stdout.write(`${p.provider}\t${p.ok ? 'ok' : 'fail'}\t${p.detail ?? ''}${p.seedWritten ? '\t(已回写种子)' : ''}\n`)
     }
+    if (out.error) process.stdout.write(`error\t${out.error}\n`)
   }
   process.exitCode = out.ok ? 0 : 1
 }
 
 main()
+

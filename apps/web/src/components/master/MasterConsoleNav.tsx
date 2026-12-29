@@ -20,7 +20,7 @@ import {
   type ComponentType,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { TapTarget, Button } from '@ihui/ui-react'
+import { CountBadge, TapTarget, Button } from '@ihui/ui-react'
 
 export interface MasterConsoleNavItem<K extends string> {
   key: K
@@ -132,15 +132,14 @@ export function MasterConsoleNav<K extends string>({
               >
                 {item.label}
                 {item.count ? (
-                  <span
-                    className={`inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 pt-[calc(var(--spacing-2xs)_-_1px)] text-size-badge leading-none tabular-nums ${
+                  <CountBadge
+                    count={item.count}
+                    toneClassName={
                       active
                         ? 'bg-master-soft-4 text-master-ink'
                         : 'bg-master-gold-soft text-master-gold'
-                    }`}
-                  >
-                    {item.count}
-                  </span>
+                    }
+                  />
                 ) : null}
               </Button>
             </Fragment>

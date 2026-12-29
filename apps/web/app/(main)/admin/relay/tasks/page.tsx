@@ -34,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
   Switch,
+  CountBadge,
 } from '@ihui/ui-react'
 import {
   WORKBUDDY_TASK_KINDS,
@@ -78,7 +79,10 @@ const CARRIER_LABEL_KEY: Record<RelayTask['carrier'], string> = {
 }
 
 export default function RelayTasksPage() {
-  const tr = useTranslations('admin.relayTasks') as unknown as (key: string, values?: Record<string, string | number | null>) => string
+  const tr = useTranslations('admin.relayTasks') as unknown as (
+    key: string,
+    values?: Record<string, string | number | null>,
+  ) => string
   const qc = useQueryClient()
   const query = useQuery({
     queryKey: ['relay-task-center'],
@@ -98,7 +102,8 @@ export default function RelayTasksPage() {
       )
     },
     onSuccess: (r) => toast.success(tr('pageTriggered', { detail: r.detail })),
-    onError: (e: Error) => toast.error(tr('pageTriggerFailed', { message: toUserFriendlyMessage(e) })),
+    onError: (e: Error) =>
+      toast.error(tr('pageTriggerFailed', { message: toUserFriendlyMessage(e) })),
     onSettled: () => void qc.invalidateQueries({ queryKey: ['relay-task-center'] }),
   })
 
@@ -118,12 +123,18 @@ export default function RelayTasksPage() {
             </div>
           )}
           {t.disabledReason && !t.indeterminateReason && (
-            <div className="mt-1 text-label text-red-600">{tr('pageDisabled', { reason: t.disabledReason })}</div>
+            <div className="mt-1 text-label text-red-600">
+              {tr('pageDisabled', { reason: t.disabledReason })}
+            </div>
           )}
           {!t.indeterminateReason && !t.disabledReason && t.lastRunDetail && (
             <div className="mt-1 text-label text-muted-foreground">{t.lastRunDetail}</div>
           )}
-          {t.note && <div className="mt-1 text-label text-muted-foreground">{tr('pageNote', { note: t.note })}</div>}
+          {t.note && (
+            <div className="mt-1 text-label text-muted-foreground">
+              {tr('pageNote', { note: t.note })}
+            </div>
+          )}
         </div>
       ),
     },
@@ -148,7 +159,9 @@ export default function RelayTasksPage() {
         <div>
           <div>{fmtTime(t.lastRunAt)}</div>
           {t.lastRunOk === false && (
-            <div className="text-label text-red-600">{tr('pageFailed', { detail: t.lastRunDetail })}</div>
+            <div className="text-label text-red-600">
+              {tr('pageFailed', { detail: t.lastRunDetail })}
+            </div>
           )}
           {t.lastRunOk === true && !t.indeterminateReason && (
             <div className="text-label text-emerald-600">{tr('pageNormal')}</div>
@@ -200,9 +213,7 @@ export default function RelayTasksPage() {
       <div className="flex items-center justify-between">
         <AdminPageHeading
           title={<>{tr('pageTitle')}</>}
-          subtitle={
-            tr('pageSubtitle')
-          }
+          subtitle={tr('pageSubtitle')}
           subtitleClassName="text-muted-foreground mt-1 text-body"
         />
         <div className="flex items-center gap-2">
@@ -397,9 +408,7 @@ function WorkbuddyAutomation() {
           </p>
         ) : view?.unjudged ? (
           <div className="flex items-center gap-2">
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-amber-500/15 px-1 text-size-badge font-semibold leading-none text-amber-600 tabular-nums">
-              {t('wbUnjudged')}
-            </span>
+            <CountBadge tone="warning">{t('wbUnjudged')}</CountBadge>
             <span className="text-muted-foreground text-label">{view.reason ?? ''}</span>
           </div>
         ) : taskRows.length === 0 ? (
@@ -434,17 +443,11 @@ function WorkbuddyAutomation() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-muted-foreground">{kindLabel(lastRun.kind)}:</span>
               {lastRun.unjudged ? (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-amber-500/15 px-1 text-size-badge font-semibold leading-none text-amber-600 tabular-nums">
-                  {t('wbUnjudged')}
-                </span>
+                <CountBadge tone="warning">{t('wbUnjudged')}</CountBadge>
               ) : lastRun.ok ? (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-emerald-500/15 px-1 text-size-badge font-semibold leading-none text-emerald-600 tabular-nums">
-                  {t('wbRunOk')}
-                </span>
+                <CountBadge tone="success">{t('wbRunOk')}</CountBadge>
               ) : (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500/15 px-1 text-size-badge font-semibold leading-none text-red-600 tabular-nums">
-                  {t('wbRunFailed')}
-                </span>
+                <CountBadge tone="danger">{t('wbRunFailed')}</CountBadge>
               )}
               <span className="text-muted-foreground text-label">
                 {t('wbAccepted')} {lastRun.accepted.length} · {t('wbClaimed')}{' '}

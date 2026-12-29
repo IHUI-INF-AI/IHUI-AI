@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { CountBadge } from './count-badge'
 import { cn } from '../lib/utils'
 
 /** 统一分类项:文案与计数一律由调用方注入,组件内零文案 */
@@ -29,10 +30,6 @@ const ITEM =
   'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line-container px-3 text-size-body-sm leading-[18px] whitespace-nowrap transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 const ITEM_IDLE = 'border-line-container bg-card text-muted-foreground hover:bg-muted'
 const ITEM_ACTIVE = 'border-line-selected bg-cta text-cta-foreground font-semibold'
-/** §4 数字计数徽章确定性居中模板(任意位数不偏移,等宽数字不抖) */
-const BADGE =
-  'inline-flex h-4 min-w-4 items-center justify-center rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums'
-
 /**
  * 横滑分类条 — RN 侧 CategoryInlineBar 的 web 同形实现。
  * 只滚不折行:选项再多也不撑破布局;选中项变化时才滚入视野(避免父层重渲染把用户滚动位置拽回)。
@@ -89,14 +86,12 @@ export function CategoryBar({
             {Icon ? <Icon className="h-4 w-4 shrink-0" /> : null}
             <span className="truncate">{item.label}</span>
             {typeof item.count === 'number' ? (
-              <span
-                className={cn(
-                  BADGE,
-                  active ? 'bg-primary-foreground text-primary' : 'bg-muted text-muted-foreground',
-                )}
-              >
-                {item.count}
-              </span>
+              <CountBadge
+                count={item.count}
+                toneClassName={
+                  active ? 'bg-primary-foreground text-primary' : 'bg-muted text-muted-foreground'
+                }
+              />
             ) : null}
           </button>
         )

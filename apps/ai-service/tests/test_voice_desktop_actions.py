@@ -2608,6 +2608,42 @@ def test_live_screen_frame_context_combines_displays(monkeypatch) -> None:
     assert stats == (2, 2)
 
 
+def test_live_screen_frame_context_accepts_four_displays_and_drops_out_of_range(monkeypatch) -> None:
+    from app.services import mcp_server
+
+    async def fake_vision(arguments: dict) -> dict:
+        tag = str(arguments.get("image_url", ""))[-4:]
+        await asyncio.sleep(0.01)
+        return {"ok": True, "analysis": f"画面{tag}"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def run() -> tuple[list[bool], str, bool, str, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        accepted = []
+        for index in range(4):
+            accepted.append(
+                await ctx.submit(f"data:image/png;base64,AAA{index}", index, 4)
+            )
+        await asyncio.sleep(0.12)
+        before = ctx.summary()
+        # 非法/越界索引(第 5 块屏)必须静默丢弃,不能回落成 0 号屏覆盖第 1 块屏。
+        invalid = await ctx.submit("data:image/png;base64,ZZZ9", 4, 4)
+        malformed = await ctx.submit("data:image/png;base64,ZZZ8", "bad", 4)
+        await asyncio.sleep(0.08)
+        after = ctx.summary()
+        stats = ctx.stats
+        await ctx.close()
+        return accepted, before, invalid, after, stats
+
+    accepted, before, invalid, after, stats = asyncio.run(run())
+    assert accepted == [True, True, True, True]
+    assert before == "第1块屏：画面AAA0；第2块屏：画面AAA1；第3块屏：画面AAA2；第4块屏：画面AAA3"
+    assert invalid is True
+    assert after == before
+    assert stats == (4, 4)
+
+
 def test_live_screen_frame_context_analyzes_displays_concurrently(monkeypatch) -> None:
     from app.services import mcp_server
 

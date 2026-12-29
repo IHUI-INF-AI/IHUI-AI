@@ -217,7 +217,7 @@ export interface StoreKeepaliveTarget {
 
 function headerValueOf(headers: Record<string, string>, lowerName: string): string {
   const key = Object.keys(headers).find((k) => k.toLowerCase() === lowerName)
-  return key ? headers[key] : ''
+  return key ? (headers[key] ?? '') : ''
 }
 
 /** 华为 AGC 网页的写请求校验头：csrf 来自登录 Cookie，团队 ID 来自会话上下文。 */
@@ -393,6 +393,58 @@ function mergeStoreCookies(
     nowSec,
   })
   return { cookies: merged.cookies as StoreCookie[], changed: merged.changed }
+}
+
+/** 华为 AGC 的访问令牌只有约 1 小时寿命，必须主动 POST 刷新；探活 GET 不会延长它。 */
+export async function renewStoreSnapshotTokens(
+  platform: StorePlatform,
+  snapshot: StoreSessionSnapshot,
+  deps: StoreProbeDeps = {},
+): Promise<{ ok: boolean; changed: boolean; cookies: StoreCookie[]; detail: string }> {
+  const unchanged = { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
+  if (platform.providerCode !== 'huawei-agc') return unchanged
+  const url = 'https://svc-drcn.developer.huawei.com/codeserver/oauth2/v1/refreshAccessToken'
+  const csrf = deriveHuaweiCsrf(snapshot.cookies ?? [])
+  if (!csrf) return { ...unchanged, ok: false, detail: '缺少 csrfToken，无法刷新华为令牌' }
+  const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
+  const cookieHeader = buildStoreCookieHeader(snapshot.cookies ?? [], 'svc-drcn.developer.huawei.com', '/', nowSec)
+  const hdDate = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
+  try {
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      headers: {
+        Cookie: cookieHeader,
+        'User-Agent': BROWSER_UA,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'x-hd-date': hdDate,
+        'x-hd-csrf': csrf,
+      },
+      body: '{}',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    const text = await res.text()
+    let body: Record<string, unknown> = {}
+    try {
+      body = JSON.parse(text) as Record<string, unknown>
+    } catch {
+      body = { returnCode: '-', description: text.slice(0, 100) }
+    }
+    const merged = mergeStoreCookies(snapshot.cookies ?? [], readSetCookieHeaders(res.headers), 'svc-drcn.developer.huawei.com', '/', nowSec)
+    const ok = res.status === 200 && String(body.returnCode ?? '') === '0'
+    return {
+      ok,
+      changed: merged.changed,
+      cookies: merged.cookies,
+      detail: ok
+        ? `expire=${String(body.expireTime ?? '-')} cookieExpire=${String(body.cookieExpireTime ?? '-')}`
+        : `${String(body.returnCode ?? res.status)} ${String(body.description ?? '')}`.trim(),
+    }
+  } catch (error) {
+    return { ...unchanged, ok: false, detail: `刷新失败：${(error as Error).message.slice(0, 120)}` }
+  }
 }
 
 /** 执行一次纯 HTTP 探活；不依赖浏览器/WebView，可在任意服务端进程跑。 */
@@ -806,6 +858,9 @@ export interface KeepaliveRunResult {
   expired: number
   transient: number
   skipped: number
+  refreshed: number
+  refreshFailed: number
+  renewError: string | null
 }
 
 /** 巡检到期店铺会话；每行先用条件 UPDATE 抢占 `healthCheckedAt`，多实例不会重复请求。 */
@@ -840,6 +895,9 @@ export async function runStoreSessionKeepaliveOnce(
   let expired = 0
   let transient = 0
   let skipped = 0
+  let refreshed = 0
+  let refreshFailed = 0
+  let renewError: string | null = null
   for (const row of due) {
     const platform = storePlatformOf(row.providerCode)
     if (!platform) continue
@@ -862,18 +920,34 @@ export async function runStoreSessionKeepaliveOnce(
       skipped += 1
       continue
     }
-    const result = await probeStoreSnapshot(platform, snapshot, {
+    // 华为令牌约 1 小时到期，只探活不刷新等于必然掉线；先刷新再探活，云端就能自己养活会话。
+    let effective = snapshot
+    const renewed = await renewStoreSnapshotTokens(platform, snapshot, {
       fetchImpl: opts.fetchImpl,
       timeoutMs: opts.timeoutMs,
       nowSec: Math.floor(now.getTime() / 1000),
     })
+    if (renewed.ok && renewed.changed) {
+      effective = { ...snapshot, cookies: renewed.cookies, renewedAt: Math.floor(now.getTime() / 1000) }
+      refreshed += 1
+    } else if (!renewed.ok) {
+      refreshFailed += 1
+      renewError = `${platform.providerCode}:${renewed.detail}`.slice(0, 240)
+    }
+    const result = await probeStoreSnapshot(platform, effective, {
+      fetchImpl: opts.fetchImpl,
+      timeoutMs: opts.timeoutMs,
+      nowSec: Math.floor(now.getTime() / 1000),
+    })
+    // 刷新来的新 Cookie 也要落库，否则下一轮又拿旧令牌去换。
+    const persistResult = renewed.changed ? { ...result, cookiesChanged: true } : result
     checked += 1
     if (result.state === 'alive') alive += 1
     else if (result.state === 'expired') expired += 1
     else transient += 1
-    await persistProbeResult(row, snapshot, result, now)
+    await persistProbeResult(row, snapshot, persistResult, now)
   }
-  return { checked, alive, expired, transient, skipped }
+  return { checked, alive, expired, transient, skipped, refreshed, refreshFailed, renewError }
 }
 
 export async function probeStoreSessionNow(
@@ -921,3 +995,4 @@ export async function probeStoreSessionNow(
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

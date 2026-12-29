@@ -399,6 +399,8 @@ export function readGeometry(src, side, tiers = {}, cssVars = null) {
         })
         continue
       }
+      // 已知 0 档(none):合法但 0 不进比对数集,否则会造"两侧同值"假账(C4)
+      if (!(px > 0) || px > MAX_GEO_PX) continue
       const rawKey = keyBefore(m.index)
       const k = rawKey ? rawKey.replace(/-([a-z])/g, (_, c) => c.toUpperCase()) : null
       // 有几何键语境 ⇒ 按该键归维;没有(或该键分不进五维)⇒ 保持旧口径 spacing(不静默丢读数)
