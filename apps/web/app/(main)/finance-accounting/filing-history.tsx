@@ -10,6 +10,7 @@
  */
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { NativeSelect, Button } from '@ihui/ui-react'
 import { RefreshCw } from 'lucide-react'
 
@@ -31,21 +32,19 @@ interface FilingHistoryRow {
   declaredTax: string | null
 }
 
-const TAX_LABELS: Record<string, string> = {
-  VAT: '增值税',
-  CIT: '企业所得税',
-  IIT: '个人所得税',
-  SURTAX: '附加税费',
-  STAMP: '印花税',
-  CONSUMPTION: '消费税',
-  PROPERTY: '房产税',
-  LAND_USE: '城镇土地使用税',
-  VEHICLE_VESSEL: '车船税',
-  CULTURE: '文化事业建设费',
-  OTHER: '其他 / 非税收入',
+const TAX_LABEL_KEYS: Record<string, string> = {
+  VAT: 'taxVAT',
+  CIT: 'taxCIT',
+  IIT: 'taxIIT',
+  SURTAX: 'taxSURTAX',
+  STAMP: 'taxSTAMP',
+  CONSUMPTION: 'taxCONSUMPTION',
+  PROPERTY: 'taxPROPERTY',
+  LAND_USE: 'taxLANDUSE',
+  VEHICLE_VESSEL: 'taxVEHICLEVESSEL',
+  CULTURE: 'taxCULTURE',
+  OTHER: 'taxOTHER',
 }
-
-const taxLabel = (code: string) => TAX_LABELS[code] ?? code
 
 /** 申报历史:按客户/税种筛选的只读清单 */
 export function FilingHistory({
@@ -55,8 +54,13 @@ export function FilingHistory({
   clients: FinClient[]
   initialClientId?: string
 }) {
+  const t = useTranslations('finAccounting')
   const [clientId, setClientId] = React.useState(initialClientId ?? '')
   const [taxType, setTaxType] = React.useState('')
+  const taxLabel = (code: string) => {
+    const key = TAX_LABEL_KEYS[code]
+    return key ? t(key) : code
+  }
 
   const qs = new URLSearchParams()
   if (clientId) qs.set('clientId', clientId)
@@ -79,15 +83,15 @@ export function FilingHistory({
 
   return (
     <Card
-      title="税局申报历史（自动取数）"
+      title={t('fhTitle')}
       actions={
         <div className="flex items-center gap-2">
           <span className="text-size-caption text-muted-foreground tabular-nums">
-            共 {total} 条
+            {t('fhTotal', { total })}
           </span>
           <Button size="sm" variant="outline" onClick={() => q.refetch()}>
             <RefreshCw className="h-3.5 w-3.5" />
-            刷新
+            {t('fhRefresh')}
           </Button>
         </div>
       }
@@ -99,7 +103,7 @@ export function FilingHistory({
             value={clientId}
             onChange={(e) => setClientId(e.target.value)}
           >
-            <option value="">全部客户</option>
+            <option value="">{t('fhAllClients')}</option>
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -111,20 +115,20 @@ export function FilingHistory({
             value={taxType}
             onChange={(e) => setTaxType(e.target.value)}
           >
-            <option value="">全部税种</option>
-            {Object.entries(TAX_LABELS).map(([code, label]) => (
+            <option value="">{t('fhAllTaxTypes')}</option>
+            {Object.keys(TAX_LABEL_KEYS).map((code) => (
               <option key={code} value={code}>
-                {label}
+                {t(TAX_LABEL_KEYS[code])}
               </option>
             ))}
           </NativeSelect>
         </div>
 
         {q.isLoading ? (
-          <Empty text="加载中…" />
+          <Empty text={t('fhLoading')} />
         ) : rows.length === 0 ? (
           <div className="flex flex-col items-start gap-2">
-            <Empty text="暂无申报历史：在智汇AI内置浏览器登录电子税务局后，系统会自动拉取已申报清单" />
+            <Empty text={t('fhEmpty')} />
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'fin.filing_history_empty' }} />
           </div>
         ) : (
@@ -132,12 +136,12 @@ export function FilingHistory({
             <table className="w-full text-size-caption">
               <thead>
                 <tr className="text-left text-muted-foreground">
-                  <th className="py-1 pr-3 font-medium">客户</th>
-                  <th className="py-1 pr-3 font-medium">税种</th>
-                  <th className="py-1 pr-3 font-medium">所属期</th>
-                  <th className="py-1 pr-3 font-medium">申报日期</th>
-                  <th className="py-1 pr-3 font-medium">申报表</th>
-                  <th className="py-1 pr-3 text-right font-medium">应纳税额</th>
+                  <th className="py-1 pr-3 font-medium">{t('fhColClient')}</th>
+                  <th className="py-1 pr-3 font-medium">{t('fhColTaxType')}</th>
+                  <th className="py-1 pr-3 font-medium">{t('fhColPeriod')}</th>
+                  <th className="py-1 pr-3 font-medium">{t('fhColDeclaredAt')}</th>
+                  <th className="py-1 pr-3 font-medium">{t('fhColForm')}</th>
+                  <th className="py-1 pr-3 text-right font-medium">{t('fhColDeclaredTax')}</th>
                 </tr>
               </thead>
               <tbody>
