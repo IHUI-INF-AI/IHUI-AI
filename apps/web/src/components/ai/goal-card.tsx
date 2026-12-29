@@ -17,7 +17,7 @@ import { MyQuestsBoard } from '@/components/quests/my-quests-board'
 import { resumeSessionGoal, controlGoalState } from '@ihui/api-client'
 import { useChatStore } from '@/stores/chat'
 import { useGoalStore, type GoalStatus } from '@/stores/goal'
-import { Button, Input } from '@ihui/ui-react'
+import { Button, Input, StatusPill } from '@ihui/ui-react'
 import { formatGoalDuration } from '@ihui/shared/utils/format'
 
 /**
@@ -236,15 +236,15 @@ export function GoalCard() {
         ) : (
           <p className="min-w-0 flex-1 break-words font-medium">{goal.text}</p>
         )}
-        <span
+        <StatusPill
           data-testid="goal-status-badge"
           className={cn(
-            'shrink-0 rounded-md px-2 py-0.5 text-size-badge font-medium',
+            'shrink-0    text-size-badge ',
             STATUS_BADGE[goal.status],
           )}
         >
           {statusLabel(goal.status)}
-        </span>
+        </StatusPill>
         {editing ? (
           <>
             <Button

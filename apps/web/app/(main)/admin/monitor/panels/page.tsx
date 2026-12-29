@@ -36,7 +36,7 @@ import {
   writeSavedWallpaperView,
 } from '@/lib/wallpaper-mode'
 import { requestSidebarCollapsed, writeSidebarCollapsed } from '@/lib/sidebar-preference'
-import { useAiPanelStore } from '@/stores/ai-panel'
+import { hydrateAiPanelStore, useAiPanelStore } from '@/stores/ai-panel'
 import type { NativeDashboard } from './dashboard-config.generated'
 import { rkey, materializeExpr, stepFor, DashboardGrid } from './panel-render'
 import { localizeMonitorLabel } from './monitor-label'
@@ -130,29 +130,24 @@ function WallpaperModeBridge({ active }: { active: boolean }) {
     if (!active) return
     writeSidebarCollapsed(true)
     requestSidebarCollapsed(true)
-    let done = false
-    let hardTimer = 0
-    let unsubscribe = () => {}
+    let cancelled = false
     const finish = () => {
-      if (done) return
-      done = true
-      window.clearTimeout(hardTimer)
-      unsubscribe()
+      if (cancelled) return
       clearWallpaperBoot()
     }
-    const tryClose = () => {
-      const state = useAiPanelStore.getState()
-      if (!state.open) return
-      state.closePanel()
-      finish()
-    }
-    unsubscribe = useAiPanelStore.subscribe(tryClose)
-    hardTimer = window.setTimeout(finish, 1500)
-    tryClose()
+    // 等 AI 面板持久化状态恢复完成后再收一次：避开 skipHydration 异步回灌把刚关掉的面板又置回展开
+    void hydrateAiPanelStore()
+      .then(() => {
+        if (cancelled) return
+        const state = useAiPanelStore.getState()
+        if (state.open) state.closePanel()
+        finish()
+      })
+      .catch(finish)
+    const fallback = window.setTimeout(finish, 5000)
     return () => {
-      done = true
-      window.clearTimeout(hardTimer)
-      unsubscribe()
+      cancelled = true
+      window.clearTimeout(fallback)
     }
   }, [active])
   return null

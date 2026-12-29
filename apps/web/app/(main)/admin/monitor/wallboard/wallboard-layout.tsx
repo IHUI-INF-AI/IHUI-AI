@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { WALLBOARD_CSS } from './wallboard-css'
 import { Dot, LiveClock, fmtPct, sourceTone } from './wallboard-primitives'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { useWallboardModelContext } from './wallboard-context'
 import { WallboardGridPrimary } from './wallboard-grid-primary'
@@ -96,9 +96,9 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
           </div>
 
           <div className="wb-hdr-status ml-auto flex shrink-0 items-center gap-2">
-            <span
+            <StatusPill
               className={cn(
-                'flex items-center gap-1.5 rounded-md border border-line-container px-2 py-0.5 text-size-badge',
+                'flex  gap-1.5  border border-line-container   text-size-badge',
                 overallTone === 'ok'
                   ? 'bg-success/10 text-success-text'
                   : overallTone === 'warn'
@@ -112,10 +112,10 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
                 : overallTone === 'warn'
                   ? t('statusWarn')
                   : t('statusUnknown')}
-            </span>
-            <span
+            </StatusPill>
+            <StatusPill
               className={cn(
-                'flex items-center gap-1.5 rounded-md border border-line-container px-2 py-0.5 text-size-badge',
+                'flex  gap-1.5  border border-line-container   text-size-badge',
                 alertCount === null
                   ? 'border-line-container bg-muted/60 text-muted-foreground'
                   : alertCount > 0
@@ -127,7 +127,7 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
               {alertCount === null
                 ? t('alertCountUnknown')
                 : t('alertCount', { count: alertCount })}
-            </span>
+            </StatusPill>
             <div className="text-right">
               <LiveClock />
               <div

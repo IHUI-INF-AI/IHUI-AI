@@ -11,7 +11,7 @@ import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
 import { NEWS_TREND_RANGES, type NewsTrendRange } from '@ihui/shared/news'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 
 interface Props {
   /** 点击升温主题后直接筛选下方资讯流（与工具栏主题筛选同一状态） */
@@ -114,9 +114,9 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
               })
             : t('summary', { days, total: data.total, sources: data.activeSources })}
         </span>
-        <span
+        <StatusPill
           className={cn(
-            'ml-auto inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-caption font-medium tabular-nums',
+            'ml-auto       text-caption  tabular-nums',
             change !== null && change > 0
               ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
               : change !== null && change < 0
@@ -126,7 +126,7 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
         >
           <ChangeIcon className="h-3.5 w-3.5" aria-hidden />
           {changeText}
-        </span>
+        </StatusPill>
       </div>
 
       <div className={cn('mt-3 flex flex-wrap gap-4', compact && 'gap-2.5')}>

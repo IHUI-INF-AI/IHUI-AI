@@ -54,9 +54,9 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
               {topic.heat != null ? `热度 ${formatNewsHeat(topic.heat)}` : '热度暂无数据'}
             </StatusPill>
             {trend && (
-              <span
+              <StatusPill
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold',
+                  '      font-semibold',
                   trend.tone === 'up'
                     ? 'bg-orange-500/12 text-orange-700 dark:text-orange-300'
                     : trend.tone === 'down'
@@ -71,7 +71,7 @@ export function StoryHeatPanel({ story }: { story: NewsStoryDetail }) {
                 ) : null}
                 {trend.label}
                 {trend.pctText ? ` ${trend.pctText}` : ''}
-              </span>
+              </StatusPill>
             )}
             <StatusPill toneClassName="bg-muted text-muted-foreground font-normal whitespace-normal">
               48h 榜第 {topic.rank} 位

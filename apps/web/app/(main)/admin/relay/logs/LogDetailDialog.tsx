@@ -112,11 +112,11 @@ function RawTextBlock({ title, readout }: { title: string; readout: RawTextReado
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-label font-medium">{title}</span>
-        <span
-          className={`whitespace-nowrap rounded-md px-2 py-0.5 text-size-badge ${RAW_STATE_CLASS[readout.state]}`}
+        <StatusPill
+          className={`    text-size-badge ${RAW_STATE_CLASS[readout.state]}`}
         >
           {t(RAW_STATE_KEYS[readout.state] as 'rawPresent')}
-        </span>
+        </StatusPill>
         {readout.storedChars !== null && (
           <span className="whitespace-nowrap text-size-badge text-muted-foreground tabular-nums">
             {readout.returnedChars !== null

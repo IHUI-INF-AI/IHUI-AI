@@ -209,9 +209,9 @@ export function GatewayContextBreakdownPanel({
                           <span className="font-medium text-foreground">
                             {fmtTokens(e.totalTokens)} token
                           </span>
-                          <span className={`rounded-md px-2 py-0.5 ${scoreClass(e.score)}`}>
+                          <StatusPill className={`   ${scoreClass(e.score)}`}>
                             {t('points', { score: e.score })}
-                          </span>
+                          </StatusPill>
                         </span>
                       </div>
                       <div
