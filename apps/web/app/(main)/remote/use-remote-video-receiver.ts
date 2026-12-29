@@ -24,6 +24,7 @@ interface RemoteVideoReceiverContext {
   transportRef: { current: 'avcc' | 'fmp4' }
   wsRef: { current: WebSocket | null }
   flushMse: () => void
+  setLatency: (value: number | null) => void
   setLinkState: (next: 'relay' | 'trying' | 'p2p') => void
 }
 
@@ -44,6 +45,7 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
     transportRef,
     wsRef,
     flushMse,
+    setLatency,
     setLinkState,
   } = ctx
 
@@ -143,6 +145,7 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
     transportRef,
     wsRef,
     onDcUnit,
+    setLatency,
     setLinkState,
   })
 

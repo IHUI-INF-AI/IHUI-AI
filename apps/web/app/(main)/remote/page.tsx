@@ -619,6 +619,7 @@ export default function RemotePage() {
     transportRef,
     wsRef,
     flushMse,
+    setLatency,
     setLinkState,
   })
 
@@ -656,6 +657,7 @@ export default function RemotePage() {
     downloadSinkRef,
     uploadAckRef,
     lastFrameAtRef,
+    linkRef,
     monitorRef,
     p2pRef,
     retryCountRef,

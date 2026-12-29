@@ -60,6 +60,7 @@ interface RemoteControlHandlerContext {
   uploadAckRef: { current: RemoteUploadAckState | null }
   setDownloading: SetStateLike<boolean>
   lastFrameAtRef: { current: number }
+  linkRef: { current: 'relay' | 'trying' | 'p2p' }
   monitorRef: { current: number }
   p2pRef: { current: RemoteP2PState | null }
   retryCountRef: { current: number }
@@ -91,6 +92,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
     downloadSinkRef,
     uploadAckRef,
     lastFrameAtRef,
+    linkRef,
     monitorRef,
     p2pRef,
     retryCountRef,
@@ -121,6 +123,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
     const p2p = p2pRef.current
     p2pRef.current = null
     setLinkState('relay')
+    setLatency(null)
     if (p2p) {
       try {
         p2p.video.close()
@@ -130,7 +133,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         // 已经关了
       }
     }
-  }, [p2pRef, setLinkState])
+  }, [p2pRef, setLatency, setLinkState])
   return React.useCallback(
     (msg: Record<string, unknown>) => {
       const kind = String(msg.type ?? '')
@@ -221,6 +224,9 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         return
       }
       if (kind === 'pong') {
+        // 直连已接管时延迟由 DataChannel 探针回报，中继 WS 的往返时延
+        //（经云端中转常达几百毫秒）不能再覆盖真实直连读数。
+        if (linkRef.current === 'p2p') return
         const t = Number(msg.t ?? 0)
         if (t > 0) setLatency(Math.max(0, Math.round(performance.now() - t)))
         return
