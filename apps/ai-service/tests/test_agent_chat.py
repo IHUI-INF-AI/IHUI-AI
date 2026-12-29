@@ -21,6 +21,7 @@ from app.api.v1.agent_chat import (
     AgentChatRequest,
     _build_agent_system_prompt,
     _finalize_agent_data,
+    _resolve_agent_model,
     agent_session_id,
 )
 
@@ -76,6 +77,45 @@ def test_agent_system_prompt_appends_custom_instructions() -> None:
     assert with_instructions.endswith(directive)
     assert with_instructions.startswith(without)
     assert _build_agent_system_prompt(definition, "   ") == without
+
+
+def test_agent_chat_request_accepts_optional_model_speed() -> None:
+    plain = AgentChatRequest(message="你好")
+    assert plain.model_speed is None
+    fastest = AgentChatRequest(message="你好", model_speed="fastest")
+    assert fastest.model_speed == "fastest"
+
+
+@pytest.mark.asyncio
+async def test_resolve_agent_model_speed_precedence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[tuple[str | None, str | None, str | None]] = []
+
+    async def fake_master_for(
+        user_id: str | None, explicit: str | None, model_speed: str | None = None
+    ) -> str:
+        calls.append((user_id, explicit, model_speed))
+        return "master-fast-model"
+
+    monkeypatch.setattr(agent_chat_module, "_master_model_for", fake_master_for)
+    monkeypatch.setattr(agent_chat_module, "deployment_master_model", lambda: "deploy-model")
+
+    fastest_req = AgentChatRequest(message="你好", model_speed="fastest")
+    assert await _resolve_agent_model({"model": "pinned-agent-model"}, fastest_req, "u1") == (
+        "pinned-agent-model"
+    )
+    assert calls == []
+
+    picked_req = AgentChatRequest(message="你好", model="user-picked", model_speed="fastest")
+    assert await _resolve_agent_model({}, picked_req, "u1") == "user-picked"
+    assert calls == []
+
+    assert await _resolve_agent_model({}, fastest_req, "u1") == "master-fast-model"
+    assert calls == [("u1", None, "fastest")]
+
+    default_req = AgentChatRequest(message="你好")
+    assert await _resolve_agent_model({}, default_req, "u1") == "deploy-model"
 
 
 def test_session_prefix_separates_agent_conversations() -> None:

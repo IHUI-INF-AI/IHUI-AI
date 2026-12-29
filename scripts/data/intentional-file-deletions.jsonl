@@ -18308,3 +18308,4 @@
 {"path":"deploy/win/lib/__tests__/remote-session-guard.test.mjs","reason":"并发合并清理：旧 remote-session-guard 已由远控会话新实现替代，随主线同步删除"}
 {"path":"deploy/win/lib/remote-session-guard.mjs","reason":"并发合并清理：旧 remote-session-guard 已由远控会话新实现替代，随主线同步删除"}
 {"path":"apps/web/src/components/canvas/canvas-appearance.ts","reason":"画布外观命名调色板收编时移除不再引用的旧配色外观模块，物理删除不再恢复"}
+{"path":"apps/api/tests/wallet-routes.real.test.ts","reason":"该测试引用的/api/wallet路由与userMargins/tokenFlows旧表已删除迁移，文件无法加载，属于历史废弃死测试"}

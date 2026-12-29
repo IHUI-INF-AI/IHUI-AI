@@ -42,7 +42,11 @@ from ...services.conversation import SessionOwnershipError, conversation_service
 from ...services.master_model_tier import deployment_master_model
 from ...services.memory import memory_store
 from ...services.prompt_supplement import append_system_prompt
-from .master_chat import _history_timestamp, _humanize_llm_failure
+from .master_chat import (
+    _history_timestamp,
+    _humanize_llm_failure,
+    _master_model_for,
+)
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -78,6 +82,11 @@ class AgentChatRequest(BaseModel):
         None,
         max_length=4000,
         description="桌面端自定义长期指令补充段（用户本机设置，由服务端拼进系统提示词末尾）",
+    )
+    model_speed: str | None = Field(
+        None,
+        max_length=16,
+        description="桌面端模型速度档：fastest 且定义未固定模型/未显式指定 model 时走既有免费快档模型",
     )
 
 
@@ -157,6 +166,21 @@ def _build_agent_system_prompt(
     return append_system_prompt(base, custom_instructions)
 
 
+async def _resolve_agent_model(
+    definition: dict[str, Any], req: AgentChatRequest, user_id: str | None
+) -> str:
+    """单聊模型：定义固定模型 > 请求显式 model > 桌面最快档 > 部署默认。
+
+    最快档复用总管 `_master_model_for(..., "fastest")` 的免费快档口径，不另建模型表。
+    """
+    pinned = str(definition.get("model") or "").strip() or str(req.model or "").strip()
+    if pinned:
+        return pinned
+    if str(req.model_speed or "").strip().lower() == "fastest":
+        return await _master_model_for(user_id, None, "fastest")
+    return deployment_master_model() or default_chat_model()
+
+
 def _finalize_agent_data(data: dict[str, Any], definition: dict[str, Any]) -> dict[str, Any]:
     """出口后处理：与总管同一条安全链，但不冒充总管。"""
     data = _humanize_llm_failure(data)
@@ -208,10 +232,7 @@ async def agent_chat(definition_id: str, req: AgentChatRequest, request: Request
         result = await conversation_service.chat(
             user_input=_compose_user_input(req),
             session_id=agent_session_id(definition_id, req.session_id),
-            model=str(definition.get("model") or "").strip()
-            or req.model
-            or deployment_master_model()
-            or default_chat_model(),
+            model=await _resolve_agent_model(definition, req, user_id),
             allowed_tools=list(SUBAGENT_TOOL_NAMES),
             max_iterations=req.max_iterations,
             user_id=user_id,
@@ -254,10 +275,7 @@ async def agent_chat_stream(
                 result = await conversation_service.chat(
                     user_input=_compose_user_input(req),
                     session_id=agent_session_id(definition_id, req.session_id),
-                    model=str(definition.get("model") or "").strip()
-                    or req.model
-                    or deployment_master_model()
-                    or default_chat_model(),
+                    model=await _resolve_agent_model(definition, req, user_id),
                     allowed_tools=list(SUBAGENT_TOOL_NAMES),
                     max_iterations=req.max_iterations,
                     user_id=user_id,

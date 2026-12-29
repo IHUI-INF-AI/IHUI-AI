@@ -39,4 +39,11 @@ describe('Web 远程自适应画质接线锁', () => {
     expect(read('use-remote-control-handler.ts')).toContain("hardwareAcceleration: 'prefer-hardware'")
     expect(read('use-remote-mse-decoder.ts')).toContain('desynchronized: true')
   })
+
+  it('沉浸式黑色顶栏上的帧率/状态读数必须用浅色字，不能被浅色主题黑字吞掉', () => {
+    const header = read('components/remote-header-bar.tsx')
+    expect(header).toContain('bg-black/60 px-3 py-2 text-white')
+    expect(header).toContain("? 'text-white/75 max-md:hidden'")
+    expect(header).toContain("? 'text-white/75 font-[weight:inherit]")
+  })
 })

@@ -110,7 +110,7 @@ export function RemoteHeaderBar({
         (immersive
           ? isPhoneUi
             ? 'hidden'
-            : 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 bg-black/60 px-3 py-2'
+            : 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 bg-black/60 px-3 py-2 text-white'
           : 'relative')
       }
     >
@@ -359,10 +359,10 @@ export function RemoteHeaderBar({
       )}
       <span
         className={
-          'font-[weight:inherit] inline-flex items-center gap-1.5 text-body text-black/60 dark:text-white/60 ' +
+          'font-[weight:inherit] inline-flex items-center gap-1.5 text-body ' +
           (immersive
-            ? 'font-[weight:inherit] max-md:ml-auto max-md:whitespace-nowrap max-md:text-label max-md:text-white/75'
-            : '')
+            ? 'text-white/75 font-[weight:inherit] max-md:ml-auto max-md:whitespace-nowrap max-md:text-label max-md:text-white/75'
+            : 'text-black/60 dark:text-white/60')
         }
       >
         {busy ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Radio className="h-4 w-4" />}
@@ -376,8 +376,8 @@ export function RemoteHeaderBar({
       {stats.width > 0 && (
         <span
           className={
-            'font-[weight:inherit] text-body tabular-nums text-black/60 dark:text-white/60 ' +
-            (immersive ? 'max-md:hidden' : '')
+            'font-[weight:inherit] text-body tabular-nums ' +
+            (immersive ? 'text-white/75 max-md:hidden' : 'text-black/60 dark:text-white/60')
           }
         >
           {t('statsLine', {

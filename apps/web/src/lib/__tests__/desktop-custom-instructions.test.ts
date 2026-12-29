@@ -157,5 +157,23 @@ describe('desktop custom instructions directive', () => {
     expect(agentChat).toContain('return append_system_prompt(base, custom_instructions)')
     expect(agentChat).toContain('_build_agent_system_prompt(definition, req.custom_instructions)')
   })
+
+  it('总管单聊携带桌面模型速度最快档，定义固定模型与显式模型优先', () => {
+    const agentModel = readFileSync(
+      resolve(process.cwd(), 'src/components/master/agent-chat-model.ts'),
+      'utf8',
+    )
+    expect(agentModel).toContain('loadDesktopModelSpeed')
+    expect(agentModel).toContain("modelSpeed === 'fastest' ? { model_speed: 'fastest' }")
+
+    const agentChat = readFileSync(
+      resolve(process.cwd(), '../../apps/ai-service/app/api/v1/agent_chat.py'),
+      'utf8',
+    )
+    expect(agentChat).toContain('model_speed: str | None = Field')
+    expect(agentChat).toContain('async def _resolve_agent_model(')
+    expect(agentChat).toContain('await _master_model_for(user_id, None, "fastest")')
+    expect(agentChat).toContain('model=await _resolve_agent_model(definition, req, user_id)')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

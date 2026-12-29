@@ -266,6 +266,11 @@ const OUT_OF_SCOPE = [
     re: /^deploy\/win\/public-edge\//,
     why: '边缘节点静态构建产物(js-bundles/css-bundles),由前端构建生成并随部署覆盖,不是 UI 源码;角色档判据只审源码,构建产物圆角随源码重生成即收敛',
   },
+  {
+    re: /^apps\/desktop\/src-tauri\/shell\/[^/]+\.js$/,
+    why: 'Tauri 桌面端壳内联注入脚本(屏幕标注辅助层):desktop-annotation.js 里 borderRadius = 50% 是椭圆标注图形的形状,不是端内 UI 圆角档位;不加载端内 tokens.css。登记于 2026-12-29(判据 C 实报 1 处 border-radius 50% 椭圆图形)',
+    bExempt: true,
+  },
 ]
 
 /** 角色词元表 ↔ 档位表 的对账(名单类判据必须能被自己发现腐烂)。 */

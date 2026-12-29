@@ -373,6 +373,11 @@ const OUT_OF_SCOPE = [
     why: '桌面端内置浏览器 WebView2 注入脚本(AI 定位与页面动作辅助层):只生成临时高亮框/标签的注入 DOM,不加载端内 tokens.css、不属于 8 端应用界面。登记于 2026-12-25(判据 C 实报 2 处内联边框半径)',
     bExempt: true,
   },
+  {
+    re: /^apps\/desktop\/src-tauri\/shell\/[^/]+\.js$/,
+    why: 'Tauri 桌面端壳内联注入脚本(屏幕标注辅助层):desktop-annotation.js 里 borderRadius = 50% 是椭圆标注图形的形状,不是端内 UI 圆角档位;不加载端内 tokens.css。登记于 2026-12-29(判据 C 实报 1 处 border-radius 50% 椭圆图形)',
+    bExempt: true,
+  },
 ]
 
 const RADIUS_TOKEN_RE =
