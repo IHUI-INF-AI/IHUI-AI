@@ -52,4 +52,3 @@
 - [ ] RP-19 远程体验P3｜大文件与文件传输链路重构（2026-12-27 登记，待排期）
 - [ ] RP-20 远程体验P4｜剪贴板同步补全与安全边界（2026-12-27 登记，待排期）
 
-- [ ] O74 [deploy-feedback] [deploy_outcome/alert_firing] swap-fail /deploy/swap-fail 部署异常 ⇒ 排查链路并修复（登记@2026-12-30/deploy-feedback;来源:deploy_outcome;证据:dims=(none) action=swap-fail 窗口=1440min count=1 first=2026-12-29T03:55:26.180Z last=2026-12-29T03:55:26.180Z route=/deploy/swap-fail cause="灰度对照判据超时未判定(闸 rc=10)⇒ 未切流,保持当前在线版本"）
