@@ -25,6 +25,7 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -432,7 +433,7 @@ namespace IHUIWallpaper
         // 巡检不得把图标再藏回去；Ctrl+Alt+B / --toggle 回到大屏壁纸。
         private bool _desktopMode;
         private Form _returnForm;
-        private Button _returnButton;
+        private ReturnPill _returnButton;
         private DateTime _lastAuthRecover = DateTime.MinValue;
         private DateTime _lastAutoReload = DateTime.Now;
         private DateTime _lastContentCheck = DateTime.Now;
@@ -685,7 +686,99 @@ namespace IHUIWallpaper
             Program.Log("toggle interactive=" + _interactive);
         }
 
-        // 正常桌面模式下在桌面右上角浮一个可见的「返回监控大屏」按钮，不靠记快捷键也能点回大屏
+        // 正常桌面模式下在桌面顶部居中浮一个圆角胶囊按钮「返回监控大屏」，不靠记快捷键也能点回大屏
+        private static GraphicsPath RoundRectPath(RectangleF r, float radius)
+        {
+            var p = new GraphicsPath();
+            float d = Math.Min(radius * 2f, Math.Min(r.Width, r.Height));
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        private sealed class ReturnPill : Control
+        {
+            private const string LabelText = "返回监控大屏";
+            private bool _hover;
+            public event EventHandler Activated;
+            public ReturnPill()
+            {
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint
+                    | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+                BackColor = Color.FromArgb(16, 16, 19);
+                Cursor = Cursors.Hand;
+                TabStop = false;
+            }
+            private static Font CreateFont()
+            {
+                return new Font("Microsoft YaHei UI", 10.5f, FontStyle.Bold, GraphicsUnit.Point);
+            }
+            // 按实际屏幕 DPI 量出文字宽度再决定胶囊尺寸，避免右缘裁字
+            public Size PreferredPillSize()
+            {
+                using (var g = CreateGraphics())
+                using (var font = CreateFont())
+                {
+                    var sz = g.MeasureString(LabelText, font);
+                    int w = (int)Math.Ceiling(sz.Width) + 12 + 9 + 26 + 26;
+                    int h = Math.Max(46, (int)Math.Ceiling(sz.Height) + 20);
+                    return new Size(w, h);
+                }
+            }
+            protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+            protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+            protected override void OnMouseDown(MouseEventArgs e)
+            {
+                base.OnMouseDown(e);
+                if (e.Button == MouseButtons.Left && Activated != null) Activated(this, EventArgs.Empty);
+            }
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                g.Clear(BackColor);
+                var rect = new RectangleF(1.5f, 1.5f, Width - 3f, Height - 3f);
+                using (var path = RoundRectPath(rect, rect.Height / 2f))
+                using (var fill = new SolidBrush(_hover ? Color.FromArgb(40, 40, 46) : Color.FromArgb(22, 22, 26)))
+                using (var edge = new Pen(_hover ? Color.FromArgb(150, 255, 255, 255) : Color.FromArgb(70, 255, 255, 255), 1.2f))
+                {
+                    g.FillPath(fill, path);
+                    g.DrawPath(edge, path);
+                }
+                using (var font = CreateFont())
+                {
+                    var sz = g.MeasureString(LabelText, font);
+                    const float arrowW = 12f;
+                    const float gap = 9f;
+                    float contentW = arrowW + gap + sz.Width;
+                    float startX = Math.Max(18f, (Width - contentW) / 2f);
+                    float cy = Height / 2f;
+                    using (var arrow = new Pen(Color.FromArgb(240, 240, 245), 1.7f))
+                    {
+                        arrow.StartCap = LineCap.Round;
+                        arrow.EndCap = LineCap.Round;
+                        arrow.LineJoin = LineJoin.Round;
+                        g.DrawLine(arrow, startX + arrowW, cy, startX, cy);
+                        g.DrawLines(arrow, new PointF[] {
+                            new PointF(startX + 6f, cy - 5.5f), new PointF(startX, cy), new PointF(startX + 6f, cy + 5.5f)
+                        });
+                    }
+                    using (var textBrush = new SolidBrush(Color.FromArgb(246, 246, 250)))
+                    using (var sf = new StringFormat())
+                    {
+                        sf.Alignment = StringAlignment.Near;
+                        sf.LineAlignment = StringAlignment.Center;
+                        sf.FormatFlags = StringFormatFlags.NoWrap;
+                        g.DrawString(LabelText, font, textBrush, new RectangleF(startX + arrowW + gap, 0f, sz.Width + 6f, Height), sf);
+                    }
+                }
+            }
+        }
+
         private void EnsureReturnButton()
         {
             if (_returnForm != null && !_returnForm.IsDisposed) return;
@@ -695,27 +788,23 @@ namespace IHUIWallpaper
             f.StartPosition = FormStartPosition.Manual;
             f.TopMost = true;
             f.Text = "返回监控大屏";
-            f.BackColor = Color.FromArgb(18, 18, 20);
-            f.Size = new Size(200, 52);
-            f.Padding = new Padding(2);
-            var btn = new Button();
-            btn.Text = "← 返回监控大屏";
-            btn.Dock = DockStyle.Fill;
-            btn.FlatStyle = FlatStyle.Flat;
-            btn.FlatAppearance.BorderSize = 1;
-            btn.FlatAppearance.BorderColor = Color.FromArgb(110, 110, 118);
-            btn.BackColor = Color.FromArgb(24, 24, 28);
-            btn.ForeColor = Color.White;
-            btn.Font = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold);
-            btn.Cursor = Cursors.Hand;
-            btn.TabStop = false;
-            btn.Click += delegate
+            f.BackColor = Color.FromArgb(16, 16, 19);
+            var pill = new ReturnPill();
+            var pillSize = pill.PreferredPillSize();
+            f.Size = pillSize;
+            pill.Dock = DockStyle.Fill;
+            pill.Activated += delegate
             {
                 try { BeginInvoke(new MethodInvoker(ExitDesktopMode)); } catch (Exception) { }
             };
-            f.Controls.Add(btn);
+            f.Controls.Add(pill);
+            using (var regionPath = RoundRectPath(new RectangleF(0, 0, f.Width, f.Height), f.Height / 2f))
+            {
+                f.Region = new Region(regionPath);
+            }
+            Program.Log("return pill size=" + pillSize.Width + "x" + pillSize.Height);
             _returnForm = f;
-            _returnButton = btn;
+            _returnButton = pill;
         }
 
         private void ShowReturnButton()
@@ -724,7 +813,7 @@ namespace IHUIWallpaper
             {
                 EnsureReturnButton();
                 var wa = Screen.PrimaryScreen.WorkingArea;
-                _returnForm.Location = new Point(wa.Right - _returnForm.Width - 24, wa.Top + 24);
+                _returnForm.Location = new Point(wa.Left + (wa.Width - _returnForm.Width) / 2, wa.Top + 16);
                 if (!_returnForm.Visible) _returnForm.Show();
                 _returnForm.TopMost = true;
                 _returnForm.BringToFront();
