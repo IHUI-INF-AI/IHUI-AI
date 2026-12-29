@@ -57,7 +57,7 @@ const STORE_COLLECT_TIMEOUT_MS = 60 * 1000
 // 华为 AGC 访问令牌约 1 小时，荣耀/应用宝靠页面接口维持会话；统一 15 分钟续期一次，
 // 远早于任何一家的过期窗口，也不会造成额外风控压力。
 const STORE_RENEW_INTERVAL_MS = 15 * 60 * 1000
-const STORE_RENEW_TIMEOUT_MS = 60 * 1000
+const STORE_RENEW_TIMEOUT_MS = 150 * 1000
 const REEXTRACT_TIME = { hour: 9, minute: 10 }
 const SESSION_TIMEOUT_MS = 15 * 60 * 1000
 const POOL_SYNC_TIMEOUT_MS = 180 * 1000
@@ -544,24 +544,16 @@ async function runLeg(leg, state) {
     state.lastPoolSyncAtMs = now.getTime()
     entry = persistLegResult(leg, result)
   } else if (leg === TASK_STORE) {
-    const collect = await runPythonScript(
-      'store-session/sync-doubao-store-session.py',
-      [],
-      STORE_COLLECT_TIMEOUT_MS,
-    )
-    appendLog(
-      `leg=${leg}-collect status=${collect.code === 0 ? 'ok' : 'fail'} exit=${collect.exitCode ?? '-'}` +
-        ` durationMs=${collect.durationMs}` +
-        (collect.stderr ? ` err=${collect.stderr.replace(/\s+/g, ' ').slice(0, 160)}` : ''),
-    )
-    // 采集完立刻做各平台服务端续期，再上云：让云端拿到的是续期后的 Cookie，
-    // 而不是等令牌过期后才发现掉线。华为/荣耀/应用宝三家走纯 HTTP，OPPO 与微信不在此列。
-    if (shouldRenewStore(state, now.getTime())) {
-      const rn = await runScript(
-        'store-session/store-session-renew.mjs',
-        ['--json'],
-        STORE_RENEW_TIMEOUT_MS,
-      )
+    // 采集与四家续期合并成一次调用：脚本内部先留种子快照、再采集、再续期，
+    // 续期失败时能回滚到"采集前那版 Cookie"重试，避免被半死的浏览器 Cookie 覆盖。
+    const rn = shouldRenewStore(state, now.getTime())
+      ? await runScript('store-session/store-session-renew.mjs', ['--json', '--collect'], STORE_RENEW_TIMEOUT_MS)
+      : null
+    const collect = rn
+      ? { code: rn.summary?.collect?.ok ? 0 : 1, exitCode: rn.summary?.collect?.exit ?? '-', stderr: rn.summary?.collect?.err ?? '' }
+      : await runPythonScript('store-session/sync-doubao-store-session.py', [], STORE_COLLECT_TIMEOUT_MS)
+    appendLog(`leg=${leg}-collect status=${collect.code === 0 ? 'ok' : 'fail'} exit=${collect.exitCode ?? '-'}`)
+    if (rn) {
       const providers = Array.isArray(rn.summary?.providers) ? rn.summary.providers : []
       // 只要有平台成功就记时间；全失败下一轮立即重试，不空等。
       if (providers.some((p) => p.ok)) {
@@ -571,7 +563,9 @@ async function runLeg(leg, state) {
       appendLog(
         `leg=${leg}-renew ` +
           (providers.length
-            ? providers.map((p) => `${p.provider}:${p.ok ? 'ok' : 'fail'}${p.cookieChanged ? '*' : ''}`).join(' ')
+            ? providers
+                .map((p) => `${p.provider}:${p.ok ? 'ok' : 'fail'}${p.cookieChanged ? '*' : ''}${p.restored ? '(回滚)' : ''}`)
+                .join(' ')
             : `status=fail err=${String(rn.summary?.error ?? rn.stderr ?? '').slice(0, 120)}`),
       )
       const failed = providers.filter((p) => !p.ok)
@@ -800,3 +794,4 @@ if (isMain) {
     })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
