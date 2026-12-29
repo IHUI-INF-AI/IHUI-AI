@@ -130,8 +130,18 @@ try {
     }
     $running = Get-Process WallWebViewer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -ne 0 }
     if ($running) {
-        BLog ('already running pid=' + ($running | Select-Object -First 1).Id)
-    } else {
+        $responsive = $running | Where-Object { $_.Responding }
+        if ($responsive) {
+            BLog ('already running pid=' + ($responsive | Select-Object -First 1).Id)
+        } else {
+            # 宿主进程在但窗口无响应（卡死）→ 杀掉重走启动流程
+            BLog 'running host not responding, restart'
+            $running | ForEach-Object { try { $_.Kill() } catch { } }
+            Start-Sleep -Seconds 2
+            $running = $null
+        }
+    }
+    if (-not $running) {
         # 清掉上次宿主退出后可能残留的本壁纸 WebView2 进程：它们若还占着用户数据目录(wv2\EBWebView)，
         # 新宿主初始化会报 0x800700AA「请求的资源在使用中」并反复重试几十秒。
         try {

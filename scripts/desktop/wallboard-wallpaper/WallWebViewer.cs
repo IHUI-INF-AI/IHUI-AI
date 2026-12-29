@@ -469,12 +469,15 @@ namespace IHUIWallpaper
             "o.observe(document,{childList:true});}})();";
 
         // 记住上次选的大屏视图（数据大屏 wallboard / 模型成本利润大屏 pnl）：页面脚本执行前，
-        // 若 localStorage 有上次选择就在地址栏把 view 改回它，宿主重启/重载后不用重新点切换。
+        // 若已有上次选择就经 history.replaceState 把地址栏 view 改回它，宿主重启/重载后不用重新点切换。
+        // 选择同时写入 localStorage 与 .aizhs.top 域 cookie（www / fast 两个源共享），只改写带 view 的地址，
+        // 交互模式下点「监控面板」等不带 view 的地址不会被劫持。
         private const string WallpaperViewMemoryScript =
             "(function(){try{if(location.pathname!=='/admin/monitor/panels')return;" +
             "var m=location.search.match(/[?&]view=([a-z0-9_-]+)/i);var cur=m?m[1]:'';" +
-            "var saved=localStorage.getItem('ihui-wallpaper-view');" +
-            "if((saved==='wallboard'||saved==='pnl')&&saved!==cur){var u=new URL(location.href);" +
+            "var ck=document.cookie.match(/(?:^|;\\s*)ihui_wallpaper_view=(wallboard|pnl)/);" +
+            "var saved=ck?ck[1]:localStorage.getItem('ihui-wallpaper-view');" +
+            "if((saved==='wallboard'||saved==='pnl')&&cur&&saved!==cur){var u=new URL(location.href);" +
             "u.searchParams.set('view',saved);history.replaceState(null,'',u.toString());}" +
             "}catch(e){}})();";
 
@@ -488,8 +491,9 @@ namespace IHUIWallpaper
             "var remember=function(ev){var t=ev.target;while(t&&t!==document){" +
             "if(t.tagName==='BUTTON'&&t.getAttribute&&t.getAttribute('role')==='tab'){" +
             "var x=(t.innerText||'').trim();" +
-            "if(x==='数据大屏'){try{localStorage.setItem('ihui-wallpaper-view','wallboard');}catch(e){}}" +
-            "else if(x==='成本利润'){try{localStorage.setItem('ihui-wallpaper-view','pnl');}catch(e){}}break;}" +
+            "var v=x==='数据大屏'?'wallboard':(x==='成本利润'?'pnl':'');" +
+            "if(v){try{localStorage.setItem('ihui-wallpaper-view',v);}catch(e){}" +
+            "try{document.cookie='ihui_wallpaper_view='+v+'; domain=.aizhs.top; path=/; max-age=31536000; secure; samesite=lax';}catch(e){}}break;}" +
             "t=t.parentNode;}};" +
             "document.addEventListener('pointerdown',remember,true);" +
             "document.addEventListener('click',remember,true);}}catch(e){}" +
@@ -802,9 +806,12 @@ namespace IHUIWallpaper
                                                         try
                                                         {
                                                             string src = core2.Source ?? "";
-                                                            if (src.IndexOf("/admin/monitor/panels", StringComparison.OrdinalIgnoreCase) < 0)
+                                                            bool onBigScreen = src.IndexOf("/admin/monitor/panels", StringComparison.OrdinalIgnoreCase) >= 0
+                                                                && (src.IndexOf("view=wallboard", StringComparison.OrdinalIgnoreCase) >= 0
+                                                                    || src.IndexOf("view=pnl", StringComparison.OrdinalIgnoreCase) >= 0);
+                                                            if (!onBigScreen)
                                                             {
-                                                                // 被带到别的页面（交互模式误点导航等）→ 回大屏；视图记忆脚本会还原上次选的大屏
+                                                                // 被带到别的页面或回落到「监控面板」默认页（交互模式误点导航等）→ 回大屏；视图记忆脚本会还原上次选的大屏
                                                                 Program.Log("content watchdog -> navigate back to wallboard from " + src);
                                                                 core2.Navigate(Cfg.Url);
                                                             }
