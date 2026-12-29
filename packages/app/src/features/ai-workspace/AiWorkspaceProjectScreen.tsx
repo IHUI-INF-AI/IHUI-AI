@@ -79,6 +79,7 @@ export function AiWorkspaceProjectScreen({
   onUpload,
   onRemove,
   onConvert,
+  onPreviewOfficeFile,
   onCloseConvertResult,
   colorScheme = 'light',
 }: AiWorkspaceProjectScreenProps) {
@@ -297,6 +298,17 @@ export function AiWorkspaceProjectScreen({
                     {formatSize(file.size)} · {formatDateYmd(file.createdAt)}
                   </Text>
                   <View style={styles.fileActions}>
+                    {onPreviewOfficeFile && /\.(imind|iboard)$/i.test(file.name) ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        style={[styles.actionBtn, busy ? styles.btnDisabled : null]}
+                        onPress={() => onPreviewOfficeFile(file)}
+                        disabled={busy}
+                      >
+                        <Text style={styles.actionBtnText}>预览</Text>
+                      </Button>
+                    ) : null}
                     {onConvert ? (
                       <Button
                         variant="outline"

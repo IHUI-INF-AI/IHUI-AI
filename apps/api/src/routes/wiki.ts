@@ -137,7 +137,7 @@ export const wikiRoutes: FastifyPluginAsync = async (app) => {
         visibility: body.visibility ?? 'private',
       })
       .returning()
-    const space = inserted[0]
+    const space = inserted[0]!
     const templateKey =
       body.template && body.template !== 'blank' ? body.template : null
     if (templateKey) {

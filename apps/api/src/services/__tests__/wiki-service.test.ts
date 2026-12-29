@@ -71,7 +71,7 @@ describe('知识库 Wiki 页面树', () => {
   it('主页模板均有主页与子页且标题非空', () => {
     for (const template of Object.values(WIKI_HOME_TEMPLATES)) {
       expect(template.pages.length).toBeGreaterThan(0)
-      const home = template.pages[0]
+      const home = template.pages[0]!
       expect(home.title.trim().length).toBeGreaterThan(0)
       expect((home.children ?? []).length).toBeGreaterThan(0)
       expect(home.content.trim().length).toBeGreaterThan(0)
