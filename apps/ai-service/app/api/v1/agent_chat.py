@@ -41,6 +41,7 @@ from ...middleware.output_safety import annotate_ai_generated, apply_disclaimers
 from ...services.conversation import SessionOwnershipError, conversation_service
 from ...services.master_model_tier import deployment_master_model
 from ...services.memory import memory_store
+from ...services.prompt_supplement import append_system_prompt
 from .master_chat import _history_timestamp, _humanize_llm_failure
 
 router = APIRouter()
@@ -72,6 +73,11 @@ class AgentChatRequest(BaseModel):
         None,
         max_length=200_000,
         description="附件正文块（与总管同一条通道，前端解析后整块上送）",
+    )
+    custom_instructions: str | None = Field(
+        None,
+        max_length=4000,
+        description="桌面端自定义长期指令补充段（用户本机设置，由服务端拼进系统提示词末尾）",
     )
 
 
@@ -138,14 +144,17 @@ async def _fetch_definition(user_id: str | None, definition_id: str) -> dict[str
     return definition
 
 
-def _build_agent_system_prompt(definition: dict[str, Any]) -> str:
-    """定义的人格 + 单聊边界。定义没写提示词时用名字和描述兜底，不编造专长。"""
+def _build_agent_system_prompt(
+    definition: dict[str, Any], custom_instructions: object = ""
+) -> str:
+    """定义的人格 + 单聊边界 + 可选的桌面端自定义长期指令补充。"""
     name = str(definition.get("displayName") or definition.get("name") or "这个智能体").strip()
     prompt = str(definition.get("systemPrompt") or "").strip()
     if not prompt:
         description = str(definition.get("description") or "").strip()
         prompt = f"你是「{name}」。" + (f"{description}" if description else "")
-    return f"{prompt}\n\n——\n{_BOUNDARY_NOTE.format(name=name)}"
+    base = f"{prompt}\n\n——\n{_BOUNDARY_NOTE.format(name=name)}"
+    return append_system_prompt(base, custom_instructions)
 
 
 def _finalize_agent_data(data: dict[str, Any], definition: dict[str, Any]) -> dict[str, Any]:
@@ -207,7 +216,7 @@ async def agent_chat(definition_id: str, req: AgentChatRequest, request: Request
             max_iterations=req.max_iterations,
             user_id=user_id,
             user_role=resolve_request_role_id(request),
-            system_prompt=_build_agent_system_prompt(definition),
+            system_prompt=_build_agent_system_prompt(definition, req.custom_instructions),
             skip_intent=True,
         )
         data = _finalize_agent_data(conversation_service.result_to_dict(result), definition)
@@ -253,7 +262,7 @@ async def agent_chat_stream(
                     max_iterations=req.max_iterations,
                     user_id=user_id,
                     user_role=resolve_request_role_id(request),
-                    system_prompt=_build_agent_system_prompt(definition),
+                    system_prompt=_build_agent_system_prompt(definition, req.custom_instructions),
                     skip_intent=True,
                     on_event=on_event,
                     on_token=on_token,
