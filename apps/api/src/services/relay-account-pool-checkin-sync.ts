@@ -78,6 +78,39 @@ export function checkinPlatformFor(providerCode: string): CheckinPlatform | null
   return PROVIDER_TO_CHECKIN[providerCode]
 }
 
+/**
+ * MiniMax 签到引擎只认 MiniMax Code OAuth 票(mmoat_)。
+ * sk-api-/sk-cp- 是开放平台 API Secret Key,只适合模型转发,打签到端点必 401;
+ * 把它塞进签到池会被判 SessionDead 并永久冷却,必须从签到面排除。
+ */
+export function isMinimaxOAuthToken(token: string): boolean {
+  return token.trim().startsWith('mmoat_')
+}
+
+/** 读 extraMetadata(对象或 JSON 字符串)里的 checkinUnsupported 标记 */
+function hasCheckinUnsupportedFlag(extraMetadata: unknown): boolean {
+  let meta = extraMetadata
+  if (typeof meta === 'string') {
+    try {
+      meta = JSON.parse(meta)
+    } catch {
+      return false
+    }
+  }
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return false
+  return (meta as Record<string, unknown>).checkinUnsupported === true
+}
+
+/**
+ * 号池行是否应参与签到同步(唯一资格判据)。
+ * 无签到引擎、或明示凭证形态不支持签到(如 MiniMax API Key)→ false。
+ * 调用方推送/对账/重推前统一走这一判断,避免只挡一条通道、其它通道又把坏凭据推回去。
+ */
+export function isCheckinEligiblePoolRow(providerCode: string, extraMetadata?: unknown): boolean {
+  if (!checkinPlatformFor(providerCode)) return false
+  return !hasCheckinUnsupportedFlag(extraMetadata)
+}
+
 // =============================================================================
 // 推送载荷
 // =============================================================================
@@ -782,7 +815,7 @@ export async function retryPendingCheckinSyncs(
   const out: RetryPendingResult = { retried: 0, cleared: 0, stillPending: 0, droppedNoEngine: 0 }
   for (const row of rows) {
     const platform = checkinPlatformFor(row.providerCode)
-    if (!platform) {
+    if (!platform || !isCheckinEligiblePoolRow(row.providerCode, row.extraMetadata)) {
       await clearCheckinSyncPending([row.id])
       out.droppedNoEngine++
       continue
@@ -1240,7 +1273,7 @@ export function planCheckinEnabledReconcile(
   const quota = Math.max(1, limit)
   for (const row of poolRows) {
     const platform = checkinPlatformFor(row.providerCode)
-    if (!platform) {
+    if (!platform || !isCheckinEligiblePoolRow(row.providerCode, row.extraMetadata)) {
       out.outOfScope++
       continue
     }

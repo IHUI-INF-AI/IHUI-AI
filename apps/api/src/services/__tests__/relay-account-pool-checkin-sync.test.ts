@@ -96,6 +96,8 @@ vi.mock('../alert-notification-service.js', () => ({
 import {
   buildPoolSyncAccount,
   checkinPlatformFor,
+  isCheckinEligiblePoolRow,
+  isMinimaxOAuthToken,
   clearCheckinSyncPending,
   extractCosy,
   listCheckinSyncPending,
@@ -199,6 +201,26 @@ describe('checkinPlatformFor(平台映射单一真相源)', () => {
     expect(checkinPlatformFor('')).toBeNull()
     expect(checkinPlatformFor('unknown-provider')).toBeNull()
     expect(checkinPlatformFor('codex')).toBeNull()
+  })
+})
+
+describe('签到资格判据(凭证形态)', () => {
+  it('MiniMax 只认 mcode OAuth(mmoat_);API Key(sk-api-/sk-cp-)不算 OAuth', () => {
+    expect(isMinimaxOAuthToken('mmoat_abc')).toBe(true)
+    expect(isMinimaxOAuthToken('  mmoat_abc  ')).toBe(true)
+    expect(isMinimaxOAuthToken('sk-api-xxx')).toBe(false)
+    expect(isMinimaxOAuthToken('sk-cp-xxx')).toBe(false)
+    expect(isMinimaxOAuthToken('')).toBe(false)
+  })
+
+  it('checkinUnsupported 标记(true/JSON 字符串)排除签到资格;未标记/其它平台照常', () => {
+    expect(isCheckinEligiblePoolRow('minimax', { checkinUnsupported: true })).toBe(false)
+    expect(isCheckinEligiblePoolRow('minimax', '{"checkinUnsupported":true}')).toBe(false)
+    expect(isCheckinEligiblePoolRow('minimax', { checkinUnsupported: false })).toBe(true)
+    expect(isCheckinEligiblePoolRow('minimax', {})).toBe(true)
+    expect(isCheckinEligiblePoolRow('minimax', null)).toBe(true)
+    expect(isCheckinEligiblePoolRow('trae', { checkinUnsupported: true })).toBe(false)
+    expect(isCheckinEligiblePoolRow('codearts', {})).toBe(false)
   })
 })
 

@@ -647,4 +647,28 @@ describe('reconcileCheckinSync', () => {
     expect(r).toMatchObject({ ok: true, pushed: 0, disabled: 0, stateCalibrated: 0, flushed: 0 })
     expect(hoisted.updateCalls).toHaveLength(0)
   })
+
+  it('凭证不支持签到(minimax API Key 标记) → 不补建;已有启用签到行则推 disabled 关闭', async () => {
+    const ineligible = poolRow({
+      providerCode: 'minimax',
+      extraMetadata: { checkinUnsupported: true },
+    })
+    const absent = planReconciliation([ineligible], [])
+    expect(absent.actions).toHaveLength(0)
+    expect(absent.outOfScope).toBe(1)
+    expect(absent.outOfScopeByProvider).toEqual({ minimax: 1 })
+
+    const enabled = planReconciliation(
+      [ineligible],
+      [checkinRow({ platform: 'minimax', poolAccountId: 'pool-1', enabled: true })],
+    )
+    expect(enabled.actions).toEqual([{ kind: 'state', pool: ineligible, state: 'disabled' }])
+    expect(enabled.outOfScope).toBe(1)
+
+    const alreadyDisabled = planReconciliation(
+      [ineligible],
+      [checkinRow({ platform: 'minimax', poolAccountId: 'pool-1', enabled: false })],
+    )
+    expect(alreadyDisabled.actions).toHaveLength(0)
+  })
 })

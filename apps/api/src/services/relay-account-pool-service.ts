@@ -80,6 +80,8 @@ import {
   checkinPlatformFor,
   clearCheckinSyncPending,
   extractCosy,
+  isCheckinEligiblePoolRow,
+  isMinimaxOAuthToken,
   markCheckinSyncPending,
   pemFromSecrets,
   pushPoolSync,
@@ -955,6 +957,7 @@ export async function importAccounts(
   const seenInBatch = new Set<string>()
   // O64:签到推送载荷收集(明文凭证仅本进程内传递,循环结束后一次性推送)
   const checkinPush: PoolSyncAccount[] = []
+  let checkinUnsupportedCount = 0
   // O72:本批落库行的设备材料收集(uid 是 (providerCode,uid) 去重键,可直接当行标识)
   const writtenDeviceRows: Array<{ uid: string; deviceId: string | null }> = []
 
@@ -1224,6 +1227,12 @@ export async function importAccounts(
       // NUL 消毒(2026-10-27 实弹:MiniMax recordKey 内嵌 leveldb 键分隔符 \u0000,
       // PG text/jsonb 拒收 NUL ⇒ 透传值里所有字符串统一剥除,不改语义只去非法字节)。
       Object.assign(extra, stripNulDeep(foreignPassthroughMetadata(acc)))
+      // MiniMax Open API Key(sk-api-/sk-cp-)不能走签到引擎(只认 mcode OAuth mmoat_);
+      // 显式打上资格标记,推送/对账/重推三腿统一按此跳过,避免 401 判死后永久冷却。
+      // 放在透传之后赋值,防止外来载荷伪造/覆盖资格标记。
+      if (providerCode === 'minimax' && !isMinimaxOAuthToken(token)) {
+        extra.checkinUnsupported = true
+      }
       // 掩码待补全标记(2026-10-28 立):Trae 会话协议只下发脱敏号(前3后2),导入后
       // 统一名可能仍是掩码形态 ⇒ 落 extraMetadata.phoneMask 供管理面识别"待补全"、
       // complete-phone 归位校验与 match-phone 批量匹配。补全成功后该键被折成
@@ -1461,27 +1470,31 @@ export async function importAccounts(
         })
       }
       writtenDeviceRows.push({ uid, deviceId: values.deviceId })
-      checkinPush.push(
-        buildPoolSyncAccount({
-          id: writtenId,
-          ownerUserId,
-          uid,
-          name: displayName.slice(0, 128),
-          token,
-          refreshToken,
-          credVersion: writtenCredVersion,
-          enabled: values.isEnabled,
-          proxyUrl: proxyUrlPlain,
-          deviceId: values.deviceId,
-          machineId: values.machineId,
-          cosy: cosyPayload,
-          tokenExpiresAt,
-          // ZCode plan 票不过桥 ⇒ 签到引擎永远领不到(plan 端点只认 zcodejwttoken);
-          // 本批带的凭证图优先,覆盖导入时本批不带则回退既有行合并底
-          planToken:
-            zcodePlanJwtFromSecrets(incomingSecrets) ?? zcodePlanJwtFromSecrets(existingSecrets),
-        }),
-      )
+      if (!isCheckinEligiblePoolRow(providerCode, extra)) {
+        checkinUnsupportedCount++
+      } else {
+        checkinPush.push(
+          buildPoolSyncAccount({
+            id: writtenId,
+            ownerUserId,
+            uid,
+            name: displayName.slice(0, 128),
+            token,
+            refreshToken,
+            credVersion: writtenCredVersion,
+            enabled: values.isEnabled,
+            proxyUrl: proxyUrlPlain,
+            deviceId: values.deviceId,
+            machineId: values.machineId,
+            cosy: cosyPayload,
+            tokenExpiresAt,
+            // ZCode plan 票不过桥 ⇒ 签到引擎永远领不到(plan 端点只认 zcodejwttoken);
+            // 本批带的凭证图优先,覆盖导入时本批不带则回退既有行合并底
+            planToken:
+              zcodePlanJwtFromSecrets(incomingSecrets) ?? zcodePlanJwtFromSecrets(existingSecrets),
+          }),
+        )
+      }
     } catch (e) {
       result.failed++
       pushItem(naming, {
@@ -1526,16 +1539,26 @@ export async function importAccounts(
   }
   const checkinPlatform = checkinPlatformFor(providerCode)
   if (checkinPush.length === 0) {
-    result.checkinSync = { pushed: 0, skipped: 0, pending: 0, error: null }
+    result.checkinSync = {
+      pushed: 0,
+      skipped: checkinUnsupportedCount,
+      pending: 0,
+      error: null,
+    }
   } else if (!checkinPlatform) {
     // 平台无签到引擎(如 codearts):如实计 skipped,不推送、不落 pending、也不写徽章
-    result.checkinSync = { pushed: 0, skipped: checkinPush.length, pending: 0, error: null }
+    result.checkinSync = {
+      pushed: 0,
+      skipped: checkinPush.length + checkinUnsupportedCount,
+      pending: 0,
+      error: null,
+    }
   } else {
     const push = await pushPoolSync(checkinPlatform, checkinPush)
     if (push.ok) {
       result.checkinSync = {
         pushed: push.pushed,
-        skipped: push.skipped,
+        skipped: push.skipped + checkinUnsupportedCount,
         pending: 0,
         error: push.error,
       }
@@ -1717,7 +1740,7 @@ async function applyPhoneCompletion(
   // 签到传播(旁路,失败不阻塞改名):凭证未动,载荷 = 主库回写值解密重建 + 新名 + 新版本。
   const checkinSync: CheckinSyncOutcome = { pushed: 0, pending: false, error: null }
   const platform = checkinPlatformFor(synced.providerCode)
-  if (platform) {
+  if (platform && isCheckinEligiblePoolRow(synced.providerCode, synced.extraMetadata)) {
     try {
       const credentials = decryptAccountCredentials(synced)
       const acc = buildPoolSyncAccount({
@@ -1916,7 +1939,7 @@ export async function setAccountShared(
   // 签到传播(旁路,失败不阻塞):凭证未动,载荷 = 主库回写值解密重建 + 新版本。
   const checkinSync: CheckinSyncOutcome = { pushed: 0, pending: false, error: null }
   const platform = checkinPlatformFor(synced.providerCode)
-  if (platform) {
+  if (platform && isCheckinEligiblePoolRow(synced.providerCode, synced.extraMetadata)) {
     try {
       const credentials = decryptAccountCredentials(synced)
       const acc = buildPoolSyncAccount({

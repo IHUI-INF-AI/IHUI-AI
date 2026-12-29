@@ -30,6 +30,7 @@ import {
   checkinPlatformFor,
   clearCheckinSyncPending,
   extractCosy,
+  isCheckinEligiblePoolRow,
   markCheckinSyncPending,
   pemFromSecrets,
   pushPoolState,
@@ -55,6 +56,8 @@ export interface PoolSideRow {
   name: string
   isEnabled: boolean
   credVersion: number
+  /** checkinUnsupported 资格标记等(凭证列仍不入选) */
+  extraMetadata?: unknown
 }
 
 /** 最近一条签到记录的脱敏投影(与 ai-service pool_status.lastRecord 同构) */
@@ -175,12 +178,26 @@ export function planReconciliation(
   // ── 号池侧遍历:missing / version_behind → push;enabled 不一致 → state;
   //    pending 回写且无版本落后 → flush(版本落后时 push 优先,flush 下轮自然消失) ──
   for (const p of poolSide) {
-    if (!checkinPlatformFor(p.providerCode)) {
+    const platform = checkinPlatformFor(p.providerCode)
+    if (!platform) {
       outOfScope++
       outOfScopeByProvider.set(p.providerCode, (outOfScopeByProvider.get(p.providerCode) ?? 0) + 1)
       continue
     }
     const c = checkinByPoolAccountId.get(p.id)
+    // 凭证形态不支持签到的号池行(如 MiniMax API Key):不推送、不补建;若签到侧
+    // 历史上已被误建且仍启用,则推一次 disabled 把误入池的账号关掉。
+    if (!isCheckinEligiblePoolRow(p.providerCode, p.extraMetadata)) {
+      outOfScope++
+      outOfScopeByProvider.set(p.providerCode, (outOfScopeByProvider.get(p.providerCode) ?? 0) + 1)
+      if (c && c.enabled) {
+        if (canTake('state')) {
+          actions.push({ kind: 'state', pool: p, state: 'disabled' })
+          taken.state++
+        } else truncated++
+      }
+      continue
+    }
     if (!c) {
       // 停用行不补 missing 链(见 ReconcilePlan.skippedDisabledMissing 注释):
       // 只挡"签到侧无引用"这一格;有引用的停用行继续走 state 校准,停用态照同步。
@@ -381,6 +398,7 @@ async function loadPoolSide(): Promise<PoolSideRow[]> {
       name: aiRelayAccountPool.name,
       isEnabled: aiRelayAccountPool.isEnabled,
       credVersion: aiRelayAccountPool.credVersion,
+      extraMetadata: aiRelayAccountPool.extraMetadata,
     })
     .from(aiRelayAccountPool)
   return rows.map(
@@ -392,6 +410,7 @@ async function loadPoolSide(): Promise<PoolSideRow[]> {
       name: string | null
       isEnabled: boolean
       credVersion: number
+      extraMetadata: unknown
     }) => ({
       id: r.id,
       ownerUserId: r.ownerUserId,
@@ -400,6 +419,7 @@ async function loadPoolSide(): Promise<PoolSideRow[]> {
       name: r.name ?? '',
       isEnabled: r.isEnabled,
       credVersion: r.credVersion,
+      extraMetadata: r.extraMetadata,
     }),
   )
 }
