@@ -23,6 +23,7 @@ import { BookOpen, Calculator, Download, RotateCcw, Play, TriangleAlert } from '
 
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Input, StatusPill } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { apiOrThrow as api, fetchRaw } from '@/lib/api'
 import { PERM } from './helpers'
 import { DataTable } from '@/components/data/DataTable'
@@ -89,14 +90,11 @@ export function MonthlyTab({ t }: { t: TFunc }) {
             onChange={(e) => setMonth(e.target.value)}
           />
         </label>
-        <label className="flex items-center gap-1 text-body">
-          <input
-            type="checkbox"
-            checked={overwriteSigned}
-            onChange={(e) => setOverwriteSigned(e.target.checked)}
-          />
-          {t('overwriteSigned')}
-        </label>
+        <Checkbox
+          checked={overwriteSigned}
+          onChange={setOverwriteSigned}
+          label={t('overwriteSigned')}
+        />
         <HasPermi code={`${PERM}:manage`}>
           <Button size="sm" disabled={buildMut.isPending} onClick={() => buildMut.mutate()}>
             {t('generateMonthly')}

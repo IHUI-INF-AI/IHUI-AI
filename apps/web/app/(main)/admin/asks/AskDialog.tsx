@@ -21,6 +21,7 @@ import {
   SelectItem,
   SelectValue,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { selectClass } from './helpers'
 import { useZodForm } from '@/hooks/use-zod-form'
 import { askSchema, type AskFormValues } from '@/lib/form-schemas/ask'
@@ -96,17 +97,13 @@ export function AskDialog({ open, editing, defaultValues, savePending, onValid, 
               </Select>
             </div>
             <div className="flex items-end gap-2 pb-1">
-              <label className="flex cursor-pointer items-center gap-2 text-body">
-                <input
-                  type="checkbox"
-                  checked={form.watch('isResolved')}
-                  onChange={(e) =>
-                    form.setValue('isResolved', e.target.checked, { shouldDirty: true })
-                  }
-                  className="h-4 w-4 accent-primary"
-                />
-                {t('fieldResolved')}
-              </label>
+              <Checkbox
+                checked={form.watch('isResolved')}
+                onChange={(checked) =>
+                  form.setValue('isResolved', checked, { shouldDirty: true })
+                }
+                label={t('fieldResolved')}
+              />
             </div>
           </div>
           <FormDialogFooter

@@ -17,6 +17,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Library, Play, RefreshCw, Undo2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Loading, Button, Card, CardContent } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { useConfirm } from '@/hooks/use-confirm'
 import { AgentLibraryInstructions } from './agent-library-instructions'
 import { AgentLibraryKeys } from './agent-library-keys'
@@ -143,18 +144,19 @@ export function AgentLibraryPanel() {
               </div>
               <div className="flex flex-wrap gap-3">
                 {status.targets.map((target) => (
-                  <label key={target.id} className="inline-flex items-center gap-1.5 text-label">
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(target.id)}
-                      onChange={() => toggleAgent(target.id)}
-                      className="h-3.5 w-3.5"
-                    />
-                    <span>{target.label}</span>
-                    <span className="text-muted-foreground">
-                      {t('targetSummary', { mcp: target.applied.mcpServers.length, skills: target.applied.skills.length, subagents: Object.keys(target.applied.subagents ?? {}).length })}
-                    </span>
-                  </label>
+                  <Checkbox
+                    key={target.id}
+                    checked={selected.includes(target.id)}
+                    onChange={() => toggleAgent(target.id)}
+                    label={
+                      <>
+                        <span>{target.label}</span>
+                        <span className="ml-1.5 text-muted-foreground">
+                          {t('targetSummary', { mcp: target.applied.mcpServers.length, skills: target.applied.skills.length, subagents: Object.keys(target.applied.subagents ?? {}).length })}
+                        </span>
+                      </>
+                    }
+                  />
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-2">

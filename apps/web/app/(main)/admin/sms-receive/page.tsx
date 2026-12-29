@@ -30,6 +30,7 @@ import {
   Search,
 } from 'lucide-react'
 import { Loading, Button } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { Input } from '@ihui/ui-react'
 import { Label } from '@ihui/ui-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -606,20 +607,16 @@ export default function SmsReceivePage() {
                   disabled={autoMode}
                 />
               </div>
-              <label className="flex cursor-pointer items-center gap-2 text-body">
-                <input
-                  type="checkbox"
-                  checked={autoMode}
-                  onChange={(e) => {
-                    setAutoMode(e.target.checked)
-                    autoModeRef.current = e.target.checked
-                    if (e.target.checked) setForm((f) => ({ ...f, phone: '' }))
-                  }}
-                  className="h-4 w-4"
-                  disabled={phase === 'polling' || phase === 'waiting'}
-                />
-                {t('autoModeLabel', { max: MAX_AUTO_ROUNDS })}
-              </label>
+              <Checkbox
+                checked={autoMode}
+                onChange={(checked) => {
+                  setAutoMode(checked)
+                  autoModeRef.current = checked
+                  if (checked) setForm((f) => ({ ...f, phone: '' }))
+                }}
+                disabled={phase === 'polling' || phase === 'waiting'}
+                label={t('autoModeLabel', { max: MAX_AUTO_ROUNDS })}
+              />
               <Button type="submit" className="w-full" disabled={getting || phase === 'polling'}>
                 {getting && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {t('getPhone')}

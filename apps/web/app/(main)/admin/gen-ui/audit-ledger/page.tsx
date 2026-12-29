@@ -9,6 +9,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import { Loading, Button } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   AlertTriangle,
@@ -393,15 +394,11 @@ export default function GenUiAuditLedgerPage() {
                   {t('detailMeta', { time: formatTime(query.data.generatedAt), count: query.data.total })}
                 </p>
               </div>
-              <label className="font-[weight:inherit] inline-flex cursor-pointer items-center gap-2 text-label text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={issuesOnly}
-                  onChange={(event) => setIssuesOnly(event.target.checked)}
-                  className="h-3.5 w-3.5"
-                />
-                {t('issuesOnly')}
-              </label>
+              <Checkbox
+                checked={issuesOnly}
+                onChange={setIssuesOnly}
+                label={t('issuesOnly')}
+              />
             </div>
 
             <DataTable<LedgerOverviewItem>

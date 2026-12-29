@@ -21,6 +21,7 @@ import {
   Input,
   Label,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { sendMaintenanceNoticeEmail } from '@ihui/api-client'
 import type { MaintenanceNoticeEmailResult } from '@ihui/api-client'
 
@@ -161,15 +162,11 @@ export function MaintenanceNoticeDialog({ open, onClose }: Props) {
               />
             </div>
           </div>
-          <label className="flex cursor-pointer items-center gap-2 text-body">
-            <input
-              type="checkbox"
-              checked={form.dryRun}
-              onChange={(e) => setForm({ ...form, dryRun: e.target.checked })}
-              className="h-4 w-4 accent-primary"
-            />
-            {t('dryRun')}
-          </label>
+          <Checkbox
+            checked={form.dryRun}
+            onChange={(checked) => setForm({ ...form, dryRun: checked })}
+            label={t('dryRun')}
+          />
           <DialogFooter>
             <Button type="button" variant="tertiary" onClick={close} disabled={sendMut.isPending}>
               {tc('cancel')}
