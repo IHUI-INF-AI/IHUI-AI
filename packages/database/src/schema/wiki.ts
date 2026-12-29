@@ -41,6 +41,7 @@ export const wikiPages = pgTable(
     title: varchar('title', { length: 255 }).notNull(),
     content: text('content').default('').notNull(),
     sortOrder: integer('sort_order').default(0).notNull(),
+    visibility: varchar('visibility', { length: 16 }).default('inherit').notNull(),
     createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
     updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

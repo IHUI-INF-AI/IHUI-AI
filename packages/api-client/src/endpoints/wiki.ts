@@ -10,6 +10,7 @@
 import { fetchApi } from '../client.js'
 
 export type WikiVisibility = 'private' | 'public'
+export type WikiPageVisibility = 'inherit' | 'private' | 'public'
 
 export interface WikiSpaceDTO {
   id: string
@@ -33,6 +34,7 @@ export interface WikiPageSummaryDTO {
 export interface WikiPageDTO extends WikiPageSummaryDTO {
   spaceId: string
   content: string
+  visibility: WikiPageVisibility
   createdBy: string | null
   updatedBy: string | null
   deletedAt: string | null
@@ -85,6 +87,7 @@ export interface UpdateWikiPageInput {
   title?: string
   content?: string
   parentId?: string | null
+  visibility?: WikiPageVisibility
 }
 
 export interface MoveWikiPageInput {

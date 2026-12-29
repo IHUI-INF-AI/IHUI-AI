@@ -128,45 +128,13 @@ describe('O13b 第二批:集中 requireAdmin 收敛后行为契约', () => {
     await developer?.close()
   })
 
-  describe('finance/margin/deduct(原 roleId<1 → 403 裸比较)', () => {
-    it('无 JWT → 401 且不进入资金操作', async () => {
-      setNoAuth()
-      const res = await finance.inject({
-        method: 'POST',
-        url: '/finance/margin/deduct?quantity=10',
-      })
-      expect(res.statusCode).toBe(401)
-      expect(res.json().code).toBe(401)
-    })
-
-    it('roleId=0 → 403 + 消息与迁移前一致', async () => {
-      setUser()
-      const res = await finance.inject({
-        method: 'POST',
-        url: '/finance/margin/deduct?quantity=10',
-      })
-      expect(res.statusCode).toBe(403)
-      expect(res.json()).toEqual({ code: 403, message: '需要管理员权限' })
-    })
-
-    it('roleId>=1 → 放行(资金操作执行并返回 code=0)', async () => {
+  describe('已下线的旧保证金路由不得回潮', () => {
+    it('finance/margin/deduct 与 refund 均直接 404', async () => {
       setAdmin()
-      const res = await finance.inject({
-        method: 'POST',
-        url: '/finance/margin/deduct?quantity=10',
-      })
-      expect(res.statusCode).toBe(200)
-      expect(res.json().code).toBe(0)
-      expect(res.json().data).toEqual({ balance: 80 })
-    })
-  })
-
-  describe('finance/margin/refund(同族第 6 处闸门)', () => {
-    it('roleId=0 → 403', async () => {
-      setUser()
-      const res = await finance.inject({ method: 'POST', url: '/finance/margin/refund?quantity=5' })
-      expect(res.statusCode).toBe(403)
-      expect(res.json().message).toContain('管理员')
+      for (const url of ['/finance/margin/deduct?quantity=10', '/finance/margin/refund?quantity=5']) {
+        const res = await finance.inject({ method: 'POST', url })
+        expect(res.statusCode).toBe(404)
+      }
     })
   })
 

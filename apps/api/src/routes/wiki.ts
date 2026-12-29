@@ -29,8 +29,10 @@ import {
   buildWikiTree,
   collectWikiDescendantIds,
   isWikiDescendant,
+  canReadWikiPage,
   WIKI_HOME_TEMPLATE_KEYS,
   WIKI_HOME_TEMPLATES,
+  WIKI_PAGE_VISIBILITIES,
   type WikiHomeTemplatePage,
 } from '../services/wiki-service.js'
 
@@ -68,6 +70,7 @@ const updatePageSchema = z.object({
   title: z.string().trim().min(1, '页面标题不能为空').max(255).optional(),
   content: z.string().max(200_000).optional(),
   parentId: z.uuid({ error: '无效的父页面 ID' }).nullish(),
+  visibility: z.enum(WIKI_PAGE_VISIBILITIES).optional(),
 })
 
 const updateSpaceSchema = z.object({
@@ -273,15 +276,22 @@ export const wikiRoutes: FastifyPluginAsync = async (app) => {
     return reply.status(201).send(success({ page: inserted[0] }))
   })
 
-  // GET /pages/:pageId — 页面详情
+  // GET /pages/:pageId — 页面详情（页面级权限：private 仅创建者，public 登录可见，inherit 随知识库）
   app.get('/pages/:pageId', { preHandler: requireLogin }, async (request, reply) => {
     const userId = request.userId
     if (!userId) return reply.status(401).send(error(401, '请先登录'))
     const { pageId } = parseOrThrow(pageIdParamSchema, request.params)
     const page = await findActivePage(pageId)
     if (!page) return reply.status(404).send(error(404, '页面不存在'))
-    const space = await findVisibleSpace(page.spaceId, userId)
-    if (!space) return reply.status(404).send(error(404, '页面不存在'))
+    const spaceRows = await db
+      .select()
+      .from(wikiSpaces)
+      .where(and(eq(wikiSpaces.id, page.spaceId), isNull(wikiSpaces.deletedAt)))
+      .limit(1)
+    const space = spaceRows[0]
+    if (!space || !canReadWikiPage(page, space, userId)) {
+      return reply.status(404).send(error(404, '页面不存在'))
+    }
     return reply.send(success({ page, space }))
   })
 

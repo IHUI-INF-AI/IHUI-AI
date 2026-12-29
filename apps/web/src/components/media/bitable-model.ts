@@ -442,6 +442,24 @@ export interface BitablePermissions {
   blockAddRecord?: boolean
   /** 禁止分享记录链接 */
   blockShare?: boolean
+  /** 行级保护：锁定的记录禁止编辑与删除 */
+  lockedRecordIds?: string[]
+}
+
+/** 订阅记录：关注某条记录，其字段变更时写入一条订阅提醒。 */
+export interface BitableRecordSubscription {
+  id: string
+  tableId: string
+  recordId: string
+  createdAt: string
+}
+
+export interface BitableSubscriptionNotice {
+  id: string
+  tableId: string
+  recordId: string
+  fieldId: string
+  createdAt: string
 }
 
 export interface BitableDoc {
@@ -449,6 +467,8 @@ export interface BitableDoc {
   name: string
   tables: BitableTable[]
   permissions?: BitablePermissions
+  subscriptions?: BitableRecordSubscription[]
+  subscriptionNotices?: BitableSubscriptionNotice[]
 }
 
 export class BitableFormatError extends Error {
@@ -468,6 +488,8 @@ const MAX_AUTOMATION_NAME = 80
 export const BITABLE_AUTOMATION_MAX_CONDITIONS = 5
 export const BITABLE_AUTOMATION_MAX_ACTIONS = 5
 export const BITABLE_AUTOMATION_MAX_LOGS = 50
+const MAX_SUBSCRIPTIONS = 200
+const MAX_SUBSCRIPTION_NOTICES = 50
 const MAX_FORM_TITLE = 80
 const MAX_FORM_DESCRIPTION = 500
 const MAX_FORM_BUTTON = 30
@@ -994,6 +1016,15 @@ function sanitizeBitablePermissions(raw: unknown): BitablePermissions | undefine
   const blockRecordDelete = source.blockRecordDelete === true
   const blockAddRecord = source.blockAddRecord === true
   const blockShare = source.blockShare === true
+  const rawLocked = Array.isArray(source.lockedRecordIds) ? source.lockedRecordIds : []
+  const lockedIds: string[] = []
+  const lockedSeen = new Set<string>()
+  for (const item of rawLocked) {
+    if (typeof item !== 'string' || !item || lockedSeen.has(item)) continue
+    lockedSeen.add(item)
+    lockedIds.push(item)
+    if (lockedIds.length >= MAX_RECORDS * MAX_TABLES) break
+  }
   if (
     !enabled &&
     ids.length === 0 &&
@@ -1001,7 +1032,8 @@ function sanitizeBitablePermissions(raw: unknown): BitablePermissions | undefine
     !blockRecordCopy &&
     !blockRecordDelete &&
     !blockAddRecord &&
-    !blockShare
+    !blockShare &&
+    lockedIds.length === 0
   ) {
     return undefined
   }
@@ -1013,15 +1045,58 @@ function sanitizeBitablePermissions(raw: unknown): BitablePermissions | undefine
     ...(blockRecordDelete ? { blockRecordDelete: true } : {}),
     ...(blockAddRecord ? { blockAddRecord: true } : {}),
     ...(blockShare ? { blockShare: true } : {}),
+    ...(lockedIds.length > 0 ? { lockedRecordIds: lockedIds } : {}),
   }
+}
+
+function sanitizeBitableSubscriptions(raw: unknown): BitableRecordSubscription[] {
+  if (!Array.isArray(raw)) return []
+  const list: BitableRecordSubscription[] = []
+  const seen = new Set<string>()
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const src = item as Record<string, unknown>
+    const id = typeof src.id === 'string' ? src.id : ''
+    const tableId = typeof src.tableId === 'string' ? src.tableId : ''
+    const recordId = typeof src.recordId === 'string' ? src.recordId : ''
+    const createdAt = typeof src.createdAt === 'string' ? src.createdAt : ''
+    if (!id || !tableId || !recordId || !createdAt) continue
+    const key = `${tableId}:${recordId}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    list.push({ id, tableId, recordId, createdAt })
+    if (list.length >= MAX_SUBSCRIPTIONS) break
+  }
+  return list
+}
+
+function sanitizeBitableSubscriptionNotices(raw: unknown): BitableSubscriptionNotice[] {
+  if (!Array.isArray(raw)) return []
+  const list: BitableSubscriptionNotice[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const src = item as Record<string, unknown>
+    const id = typeof src.id === 'string' ? src.id : ''
+    const tableId = typeof src.tableId === 'string' ? src.tableId : ''
+    const recordId = typeof src.recordId === 'string' ? src.recordId : ''
+    const fieldId = typeof src.fieldId === 'string' ? src.fieldId : ''
+    const createdAt = typeof src.createdAt === 'string' ? src.createdAt : ''
+    if (!id || !tableId || !recordId || !fieldId || !createdAt) continue
+    list.push({ id, tableId, recordId, fieldId, createdAt })
+  }
+  return list.slice(-MAX_SUBSCRIPTION_NOTICES)
 }
 
 export function serializeBitable(doc: BitableDoc): string {
   const permissions = sanitizeBitablePermissions(doc.permissions)
+  const subscriptions = sanitizeBitableSubscriptions(doc.subscriptions)
+  const subscriptionNotices = sanitizeBitableSubscriptionNotices(doc.subscriptionNotices)
   const clean: BitableDoc = {
     version: 1,
     name: doc.name.trim() || '未命名多维表格',
     ...(permissions ? { permissions } : {}),
+    ...(subscriptions.length > 0 ? { subscriptions } : {}),
+    ...(subscriptionNotices.length > 0 ? { subscriptionNotices } : {}),
     tables: doc.tables.map((table, index) => {
       const automations = sanitizeBitableAutomations(table.automations, table.fields)
       const automationLogs = sanitizeBitableAutomationLogs(table.automationLogs)
@@ -1120,7 +1195,16 @@ export function parseBitable(text: string): BitableDoc {
     typeof root.name === 'string' && root.name.trim() ? root.name.trim() : '未命名多维表格'
   const tables = root.tables.map((item, tableIndex) => parseTable(item, tableIndex))
   const permissions = sanitizeBitablePermissions(root.permissions)
-  return { version: 1, name, tables, ...(permissions ? { permissions } : {}) }
+  const subscriptions = sanitizeBitableSubscriptions(root.subscriptions)
+  const subscriptionNotices = sanitizeBitableSubscriptionNotices(root.subscriptionNotices)
+  return {
+    version: 1,
+    name,
+    tables,
+    ...(permissions ? { permissions } : {}),
+    ...(subscriptions.length > 0 ? { subscriptions } : {}),
+    ...(subscriptionNotices.length > 0 ? { subscriptionNotices } : {}),
+  }
 }
 
 function parseTable(raw: unknown, tableIndex: number): BitableTable {
@@ -2353,6 +2437,91 @@ export function isBitableShareBlocked(doc: BitableDoc): boolean {
   return doc.permissions?.enabled === true && doc.permissions.blockShare === true
 }
 
+/** 设置「高级权限」下行级保护：锁定/解锁某条记录。 */
+export function setBitableRecordLocked(
+  doc: BitableDoc,
+  recordId: string,
+  locked: boolean,
+): BitableDoc {
+  const current = sanitizeBitablePermissions(doc.permissions) ?? {
+    enabled: false,
+    readOnlyFieldIds: [],
+  }
+  const currentIds = current.lockedRecordIds ?? []
+  const has = currentIds.includes(recordId)
+  const nextIds = locked
+    ? has
+      ? currentIds
+      : [...currentIds, recordId]
+    : currentIds.filter((id) => id !== recordId)
+  const nextPermissions: BitablePermissions = { ...current }
+  if (nextIds.length > 0) nextPermissions.lockedRecordIds = nextIds
+  else delete nextPermissions.lockedRecordIds
+  return { ...doc, permissions: nextPermissions }
+}
+
+/** 记录是否被行级保护锁定（未启用总开关时恒为 false）。 */
+export function isBitableRecordLocked(doc: BitableDoc, recordId: string): boolean {
+  return (
+    doc.permissions?.enabled === true &&
+    (doc.permissions.lockedRecordIds?.includes(recordId) ?? false)
+  )
+}
+
+/** 是否已订阅某条记录的变更提醒。 */
+export function isBitableRecordSubscribed(
+  doc: BitableDoc,
+  tableId: string,
+  recordId: string,
+): boolean {
+  return (doc.subscriptions ?? []).some(
+    (item) => item.tableId === tableId && item.recordId === recordId,
+  )
+}
+
+/** 订阅某条记录：字段变更时自动写入一条订阅提醒。 */
+export function subscribeBitableRecord(
+  doc: BitableDoc,
+  tableId: string,
+  recordId: string,
+  now = new Date(),
+): BitableDoc {
+  if (isBitableRecordSubscribed(doc, tableId, recordId)) return doc
+  const list = sanitizeBitableSubscriptions(doc.subscriptions)
+  if (list.length >= MAX_SUBSCRIPTIONS) return doc
+  return {
+    ...doc,
+    subscriptions: [
+      ...list,
+      { id: makeId('sub'), tableId, recordId, createdAt: now.toISOString() },
+    ],
+  }
+}
+
+/** 取消订阅某条记录。 */
+export function unsubscribeBitableRecord(
+  doc: BitableDoc,
+  tableId: string,
+  recordId: string,
+): BitableDoc {
+  if (!isBitableRecordSubscribed(doc, tableId, recordId)) return doc
+  const list = (doc.subscriptions ?? []).filter(
+    (item) => !(item.tableId === tableId && item.recordId === recordId),
+  )
+  const next: BitableDoc = { ...doc }
+  if (list.length > 0) next.subscriptions = list
+  else delete next.subscriptions
+  return next
+}
+
+/** 清空订阅提醒（保留订阅关系）。 */
+export function clearBitableSubscriptionNotices(doc: BitableDoc): BitableDoc {
+  if (!doc.subscriptionNotices || doc.subscriptionNotices.length === 0) return doc
+  const next: BitableDoc = { ...doc }
+  delete next.subscriptionNotices
+  return next
+}
+
 export function removeBitableTable(doc: BitableDoc, tableId: string): BitableDoc {
   if (doc.tables.length <= 1) return doc
   const tables = doc.tables
@@ -2850,7 +3019,8 @@ export function updateBitableCell(
   const recordBefore = sourceTableBefore?.records.find((record) => record.id === recordId)
   if (fieldBefore && isBitableSystemField(fieldBefore)) return doc
   if (fieldBefore && isBitableFieldReadOnly(doc, fieldId)) return doc
-  const updated = mapTable(doc, tableId, (table, currentDoc) => {
+  if (recordBefore && isBitableRecordLocked(doc, recordId)) return doc
+  let updated = mapTable(doc, tableId, (table, currentDoc) => {
     const targetField = table.fields.find((field) => field.id === fieldId)
     const normalized = targetField ? normalizeCellForField(targetField, value) : value
     let newLogs: BitableAutomationLogEntry[] = []
@@ -2875,6 +3045,29 @@ export function updateBitableCell(
       ...(automationLogs && automationLogs.length > 0 ? { automationLogs } : {}),
     }
   })
+  const updatedRecord = updated.tables
+    .find((table) => table.id === tableId)
+    ?.records.find((record) => record.id === recordId)
+  const beforeValue = recordBefore?.cells[fieldId]
+  const afterValue = updatedRecord?.cells[fieldId]
+  if (
+    JSON.stringify(beforeValue ?? '') !== JSON.stringify(afterValue ?? '') &&
+    isBitableRecordSubscribed(updated, tableId, recordId)
+  ) {
+    const notice: BitableSubscriptionNotice = {
+      id: makeId('note'),
+      tableId,
+      recordId,
+      fieldId,
+      createdAt: now.toISOString(),
+    }
+    updated = {
+      ...updated,
+      subscriptionNotices: [...(updated.subscriptionNotices ?? []), notice].slice(
+        -MAX_SUBSCRIPTION_NOTICES,
+      ),
+    }
+  }
   if (
     !fieldBefore ||
     fieldBefore.type !== 'link' ||
@@ -2989,6 +3182,7 @@ export function removeBitableRecord(
   tableId: string,
   recordId: string,
 ): BitableDoc {
+  if (isBitableRecordLocked(doc, recordId)) return doc
   const next = mapTable(doc, tableId, (table) => ({
     ...table,
     records: table.records.filter((record) => record.id !== recordId),
@@ -3002,7 +3196,7 @@ export function removeBitableRecords(
   tableId: string,
   recordIds: readonly string[],
 ): BitableDoc {
-  const targets = new Set(recordIds)
+  const targets = new Set(recordIds.filter((id) => !isBitableRecordLocked(doc, id)))
   if (targets.size === 0) return doc
   const next = mapTable(doc, tableId, (table) => {
     const records = table.records.filter((record) => !targets.has(record.id))

@@ -87,6 +87,7 @@ export default function WikiPage() {
   const [activePage, setActivePage] = React.useState<WikiPageDTO | null>(null)
   const [title, setTitle] = React.useState('')
   const [content, setContent] = React.useState('')
+  const [visibility, setVisibility] = React.useState<'inherit' | 'private' | 'public'>('inherit')
   const [newSpaceName, setNewSpaceName] = React.useState('')
   const [newSpaceTemplate, setNewSpaceTemplate] = React.useState<'blank' | 'team' | 'project'>('blank')
   const [newPageTitle, setNewPageTitle] = React.useState('')
@@ -127,6 +128,9 @@ export default function WikiPage() {
       setActivePage(data.page)
       setTitle(data.page.title)
       setContent(data.page.content ?? '')
+      setVisibility(data.page.visibility ?? 'inherit')
+      setVersions(null)
+      setVersionPreview(null)
     } catch (e) {
       setError(toUserFriendlyMessage(e))
     }
@@ -492,6 +496,18 @@ export default function WikiPage() {
                   下移
                 </Button>
               </div>
+              <NativeSelect
+                aria-label="页面权限"
+                className="h-8 rounded-md border border-border bg-background px-2 text-sm"
+                value={visibility}
+                onChange={(e) =>
+                  setVisibility(e.target.value as 'inherit' | 'private' | 'public')
+                }
+              >
+                <option value="inherit">权限随知识库</option>
+                <option value="private">仅创建者可见</option>
+                <option value="public">登录用户可见</option>
+              </NativeSelect>
               <Textarea
                 value={content}
                 onChange={(e) => setContent(e.target.value)}

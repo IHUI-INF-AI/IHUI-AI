@@ -8,6 +8,7 @@ import {
   collectWikiDescendantIds,
   isWikiDescendant,
   WIKI_HOME_TEMPLATES,
+  canReadWikiPage,
 } from '../wiki-service'
 
 describe('知识库 Wiki 页面树', () => {
@@ -75,5 +76,15 @@ describe('知识库 Wiki 页面树', () => {
       expect((home.children ?? []).length).toBeGreaterThan(0)
       expect(home.content.trim().length).toBeGreaterThan(0)
     }
+  })
+
+  it('canReadWikiPage 按空间可见性与页面权限判定', () => {
+    const privateSpace = { ownerId: 'u1', visibility: 'private' }
+    const publicSpace = { ownerId: 'u1', visibility: 'public' }
+    expect(canReadWikiPage({ visibility: 'inherit' }, privateSpace, 'u1')).toBe(true)
+    expect(canReadWikiPage({ visibility: 'inherit' }, privateSpace, 'u2')).toBe(false)
+    expect(canReadWikiPage({ visibility: 'private' }, publicSpace, 'u2')).toBe(false)
+    expect(canReadWikiPage({ visibility: 'public' }, privateSpace, 'u2')).toBe(true)
+    expect(canReadWikiPage({ visibility: 'inherit' }, publicSpace, 'u2')).toBe(true)
   })
 })
