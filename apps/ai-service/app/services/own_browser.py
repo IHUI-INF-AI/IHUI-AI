@@ -354,22 +354,38 @@ class OwnBrowserSyncContext:
                 pass
 
 
-async def connect_async(playwright_instance: Any, label: str = "") -> tuple[None, OwnBrowserAsyncContext]:
+async def connect_async(playwright_instance: Any, label: str = "") -> tuple[Any, OwnBrowserAsyncContext]:
     target = ensure_reachable()
     browser = await playwright_instance.chromium.connect_over_cdp(target)
     contexts = getattr(browser, "contexts", None) or []
     if not contexts:
         raise OwnBrowserUnavailable("项目内置浏览器没有可用页面上下文")
-    return None, OwnBrowserAsyncContext(contexts[0], label)
+    return browser, OwnBrowserAsyncContext(contexts[0], label)
 
 
-def connect_sync(playwright_instance: Any, label: str = "") -> tuple[None, OwnBrowserSyncContext]:
+def connect_sync(playwright_instance: Any, label: str = "") -> tuple[Any, OwnBrowserSyncContext]:
     target = ensure_reachable()
     browser = playwright_instance.chromium.connect_over_cdp(target)
     contexts = getattr(browser, "contexts", None) or []
     if not contexts:
         raise OwnBrowserUnavailable("项目内置浏览器没有可用页面上下文")
-    return None, OwnBrowserSyncContext(contexts[0], label)
+    return browser, OwnBrowserSyncContext(contexts[0], label)
+
+
+def _shared_context_alive(shared: Any) -> bool:
+    """共享上下文是否还挂在活着的 CDP 连接上(桌面端重启后旧 Browser 句柄会断开)。"""
+    if shared is None:
+        return False
+    browser = getattr(shared, "browser", None)
+    if browser is None:
+        return True
+    probe = getattr(browser, "is_connected", None)
+    if probe is None:
+        return True
+    try:
+        return bool(probe())
+    except Exception:  # noqa: BLE001 — 探活本身失败按断开处理
+        return False
 
 
 class OwnBrowserSyncBrowser:
@@ -378,13 +394,17 @@ class OwnBrowserSyncBrowser:
     def __init__(self, playwright_instance: Any) -> None:
         self._pw = playwright_instance
         self._shared: Any = None
+        self._cdp_browser: Any = None
 
     def is_connected(self) -> bool:
-        return self._shared is not None
+        return _shared_context_alive(self._shared)
 
     def new_context(self, **kwargs: Any) -> OwnBrowserSyncContext:
-        if self._shared is None:
-            _, ctx = connect_sync(self._pw, label="facade")
+        if not _shared_context_alive(self._shared):
+            self._shared = None
+            self._cdp_browser = None
+            cdp_browser, ctx = connect_sync(self._pw, label="facade")
+            self._cdp_browser = cdp_browser
             self._shared = ctx._shared
         viewport = kwargs.get("viewport") if isinstance(kwargs.get("viewport"), dict) else None
         raw_scope = kwargs.get("cookie_domains")
@@ -394,8 +414,15 @@ class OwnBrowserSyncBrowser:
         )
 
     def close(self) -> None:
-        # 只断开自有浏览器连接，不关闭桌面端内置浏览器。
+        # 只断开自有浏览器 CDP 连接，不关闭桌面端内置浏览器。
+        cdp_browser = self._cdp_browser
         self._shared = None
+        self._cdp_browser = None
+        if cdp_browser is not None:
+            try:
+                cdp_browser.close()
+            except Exception:  # noqa: BLE001 — 停机清理失败不阻断关闭流程
+                pass
 
 
 class OwnBrowserAsyncBrowser:
@@ -404,19 +431,30 @@ class OwnBrowserAsyncBrowser:
     def __init__(self, playwright_instance: Any) -> None:
         self._pw = playwright_instance
         self._shared: Any = None
+        self._cdp_browser: Any = None
 
     def is_connected(self) -> bool:
-        return self._shared is not None
+        return _shared_context_alive(self._shared)
 
     async def new_context(self, **kwargs: Any) -> OwnBrowserAsyncContext:
-        if self._shared is None:
-            _, ctx = await connect_async(self._pw, label="facade")
+        if not _shared_context_alive(self._shared):
+            self._shared = None
+            self._cdp_browser = None
+            cdp_browser, ctx = await connect_async(self._pw, label="facade")
+            self._cdp_browser = cdp_browser
             self._shared = ctx._shared
         viewport = kwargs.get("viewport") if isinstance(kwargs.get("viewport"), dict) else None
         return OwnBrowserAsyncContext(self._shared, label="facade", viewport=viewport)
 
     async def close(self) -> None:
+        cdp_browser = self._cdp_browser
         self._shared = None
+        self._cdp_browser = None
+        if cdp_browser is not None:
+            try:
+                await cdp_browser.close()
+            except Exception:  # noqa: BLE001 — 停机清理失败不阻断关闭流程
+                pass
 
 
 __all__ = [
