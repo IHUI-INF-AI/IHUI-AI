@@ -43,7 +43,7 @@ const CODE_EXT = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', 
 
 /** 收集仓库内全部代码文件(跳过隐藏目录、依赖与构建产物) */
 function collectCodeFiles(dir: string, out: string[] = []): string[] {
-  let entries: ReturnType<typeof readdirSync>
+  let entries: import('node:fs').Dirent[]
   try {
     entries = readdirSync(dir, { withFileTypes: true })
   } catch (e) {

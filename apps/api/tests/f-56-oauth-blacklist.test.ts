@@ -90,7 +90,7 @@ const APP = {
 
 const AUTHORIZE_QUERY = {
   client_id: APP.clientId,
-  redirect_uri: APP.redirectUris[0],
+  redirect_uri: APP.redirectUris[0]!,
   response_type: 'code',
   state: 'state-f56',
   scope: 'read',

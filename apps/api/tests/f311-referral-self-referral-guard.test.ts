@@ -82,7 +82,6 @@ let couponState: Record<string, unknown>
 let referrerCouponRow: Record<string, unknown> | undefined
 /** rewardReferrerTx credit 路径是否被触发(抓 developerApiKeys 的 update set)。 */
 let creditUpdateCalled: boolean
-let _creditUpdateAmount: number | null
 
 function buildSelectChain(returnValue: unknown): any {
   const promise: any = Promise.resolve(returnValue)
@@ -98,8 +97,7 @@ describe('F-311 裂变券自荐防护', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     creditUpdateCalled = false
-    _creditUpdateAmount = null
-
+    
     couponState = {
       id: COUPON_ID,
       code: 'IHUI-REF-311',
@@ -164,11 +162,9 @@ describe('F-311 裂变券自荐防护', () => {
             const param = Array.isArray(v?.values)
               ? v.values.find((x: unknown) => typeof x === 'number')
               : undefined
-            if (typeof param === 'number') _creditUpdateAmount = param
-            else {
+                        else {
               const m = String(v).match(/\+\s*(\d+)/)
-              _creditUpdateAmount = m ? Number(m[1]) : null
-            }
+                          }
           }
           return origSet(obj)
         })
