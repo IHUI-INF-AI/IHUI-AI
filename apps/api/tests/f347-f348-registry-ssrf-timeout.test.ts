@@ -45,7 +45,7 @@ describe('F-347 自定义 registry SSRF', () => {
 
   it('302 到内网地址被拦截(只请求第一跳且 redirect=manual)', async () => {
     const fetchMock = vi.fn(
-      async () =>
+      async (..._args: any[]) =>
         new Response(null, {
           status: 302,
           headers: { location: 'http://169.254.169.254/latest/meta-data' },
