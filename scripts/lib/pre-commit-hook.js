@@ -536,6 +536,24 @@ try {
   process.exit(1)
 }
 
+// 0e1e. 无限画布 / AI 面板预览视觉语言红线(2026-12-29 李总定规)───────────
+// 立因:画布总览预览占位把紫色示意块换成 bg-foreground/text-foreground 纯黑填充,
+// 出现黑横条/黑实心圆/黑块,被李总当场否决「都有全局 token 为啥还要自己瞎搞」。
+// 预览占位只许中性灰弱对比语义令牌;foreground/primary 只用于正文、图标、主按钮和选中态。
+// 判据单源 scripts/check-canvas-visual-language.mjs(--staged,不设放行变量)。
+try {
+  execSync('node scripts/check-canvas-visual-language.mjs --staged', {
+    stdio: 'inherit',
+    cwd: process.cwd(),
+    windowsHide: true,
+  })
+} catch {
+  console.error(
+    '❌ Pre-commit 无限画布预览视觉语言守门失败:画布总览占位禁用 foreground/primary 纯黑填充或黑描边,请改用 muted/muted-foreground 低对比灰阶语义令牌。',
+  )
+  process.exit(1)
+}
+
 // 0e2. RN 图标尺寸统一 token(2026-12-17 李总定案)─────────────────────
 // 立因(李总原话):「纳闷了 图标为啥不一样大呢?为啥不是统一token」——顶栏、
 // 列表、空态、按钮各自拿裸数字/rnType 字号/rnGeometry.glyph*/本地 ICON 常量当图标边长。
