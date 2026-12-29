@@ -1003,6 +1003,18 @@ export function OfficeFilePreviewScreen() {
                             </Text>
                           )
                         }
+                        if (field.type === 'single_select') {
+                          return (
+                            <Text
+                              key={field.id}
+                              className="w-28 text-xs text-foreground"
+                              numberOfLines={1}
+                              onPress={() => setMultiPicker({ recordId: record.id, fieldId: field.id })}
+                            >
+                              {typeof value === 'string' && value ? value : '（点选）'}
+                            </Text>
+                          )
+                        }
                         if (field.type === 'multi_select') {
                           return (
                             <Text
@@ -1094,7 +1106,7 @@ export function OfficeFilePreviewScreen() {
               )}
             </View>
           </ScrollView>
-          {activeTable && multiPicker && multiPickerField ? (
+          {activeTable && multiPicker && multiPickerField && multiPickerField.type === 'multi_select' ? (
             <View className="mt-2 gap-1 rounded border border-border p-2">
               <Text className="text-xs font-medium text-muted-foreground">
                 选择「{multiPickerField.name}」的选项
@@ -1131,6 +1143,50 @@ export function OfficeFilePreviewScreen() {
                       }}
                     >
                       {selected ? '☑ ' : '☐ '}
+                      {option}
+                    </Text>
+                  )
+                })}
+              </View>
+              <Text className="text-xs text-primary" onPress={() => setMultiPicker(null)}>
+                关闭选择
+              </Text>
+            </View>
+          ) : null}
+          {activeTable && multiPicker && multiPickerField && multiPickerField.type === 'single_select' ? (
+            <View className="mt-2 gap-1 rounded border border-border p-2">
+              <Text className="text-xs font-medium text-muted-foreground">
+                选择「{multiPickerField.name}」
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
+                {(multiPickerField.options ?? []).map((option) => {
+                  const selected = multiPickerValues.includes(option)
+                  return (
+                    <Text
+                      key={option}
+                      className={
+                        selected
+                          ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
+                          : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
+                      }
+                      onPress={() => {
+                        setDirty(true)
+                        setSaveHint('')
+                        setSaveError('')
+                        setBitable((current) =>
+                          current
+                            ? updateBitableCell(
+                                current,
+                                activeTable.id,
+                                multiPicker.recordId,
+                                multiPicker.fieldId,
+                                option,
+                              )
+                            : current,
+                        )
+                        setMultiPicker(null)
+                      }}
+                    >
                       {option}
                     </Text>
                   )

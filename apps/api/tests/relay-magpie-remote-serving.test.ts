@@ -16,7 +16,6 @@ import {
   parseRoutingGroupMembersInput,
   parseRoutingGroupWriteBody,
   buildQuotaEntries,
-  filterProvidersForQuotaScope,
   modelAllowed,
   normalizeQuotaWindows,
   QUOTA_REFRESH_COOLDOWN_MS,

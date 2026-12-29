@@ -154,7 +154,7 @@ describe("F-616 上游响应头业务超时(非流式也有 deadline)", () => {
       reason: "upstream headers timeout (50ms)",
       lastHttpStatus: undefined,
     })
-    expect(res?.lastHttpStatus).toBeUndefined();
+    expect((res as { lastHttpStatus?: number } | undefined)?.lastHttpStatus).toBeUndefined();
     // 两个候选各超时一次,各记一次渠道失败
     expect(mockRecordChannelResult).toHaveBeenCalledTimes(2);
     expect(mockRecordChannelResult).toHaveBeenNthCalledWith(
@@ -203,7 +203,7 @@ describe("F-617 只有 5xx/429/网络错误计渠道熔断", () => {
       reason: "upstream 400 (client error)",
       lastHttpStatus: 400,
     })
-    expect(res?.lastHttpStatus).toBe(400);
+    expect((res as { lastHttpStatus?: number } | undefined)?.lastHttpStatus).toBe(400);
     expect(mockRecordChannelResult).not.toHaveBeenCalled();
     expect(mockUndiciFetch).toHaveBeenCalledTimes(1);
     // F-618:非 2xx body 必须 cancel

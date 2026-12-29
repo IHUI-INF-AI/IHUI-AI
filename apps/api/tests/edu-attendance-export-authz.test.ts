@@ -457,7 +457,7 @@ describe('权限成对:匿名 401 ↔ edu:view 200 ↔ 无权限点 403 ↔ 管�
     expect(res.text.startsWith('\uFEFF')).toBe(true)
     const lines = res.text.replace(/^\uFEFF/, '').split('\r\n')
     const header = ['学生ID', '日期', '状态', '签到时间', '签退时间', '签到方式', '备注']
-      .map(toCsvCell)
+      .map((value) => toCsvCell(value))
       .join(',')
     expect(lines[0]).toBe(header)
     const row = H.attendance[0]!
@@ -470,7 +470,7 @@ describe('权限成对:匿名 401 ↔ edu:view 200 ↔ 无权限点 403 ↔ 管�
       row.checkInMethod,
       row.remark ?? '',
     ]
-      .map(toCsvCell)
+      .map((value) => toCsvCell(value))
       .join(',')
     expect(lines.slice(1).filter((l) => l.length > 0)).toEqual([expectedLine])
     expect(exportLogLines().length, '成功导出落一条 debug 日志').toBe(1)

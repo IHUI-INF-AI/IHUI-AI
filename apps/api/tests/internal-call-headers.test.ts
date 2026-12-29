@@ -67,7 +67,7 @@ describe('buildInternalCallHeaders', () => {
     const headers = await buildInternalCallHeaders({ scope: 'checkin-pool', legacySecret: LEGACY })
     expect(headers).not.toBeNull()
     expect(headers![INTERNAL_SECRET_HEADER]).toBe(LEGACY)
-    const payload = payloadOf(headers![INTERNAL_TICKET_HEADER])
+    const payload = payloadOf(headers![INTERNAL_TICKET_HEADER]!)
     expect(payload.sub).toBe(SERVICE_PRINCIPAL_API)
     expect(payload.scope).toBe('checkin-pool')
     expect(payload.aud).toBe(INTERNAL_TICKET_AUDIENCE)
@@ -82,9 +82,9 @@ describe('buildInternalCallHeaders', () => {
       subject: USER_ID,
       extra: { 'Content-Type': 'application/json', [INTERNAL_TICKET_HEADER]: 'forged' },
     })
-    expect(headers![INTERNAL_TICKET_HEADER]).not.toBe('forged')
+    expect(headers![INTERNAL_TICKET_HEADER]!).not.toBe('forged')
     expect(headers!['Content-Type']).toBe('application/json')
-    expect(payloadOf(headers![INTERNAL_TICKET_HEADER]).sub).toBe(USER_ID)
+    expect(payloadOf(headers![INTERNAL_TICKET_HEADER]!).sub).toBe(USER_ID)
   })
 
   it('人为故障:JWT_SECRET 缺失 ⇒ 返回 null(fail-closed)', async () => {
