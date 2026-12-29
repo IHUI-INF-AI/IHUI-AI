@@ -182,7 +182,7 @@
       "ctrl5": "質問モードへ切替",
       "ctrlAltV": "音声:録音開始/停止",
       "ctrlAltB": "音声:自動再生オン/オフ",
-      "ctrlAltH": "Skydive：デスクトップ操作の表示／収納"
+      "ctrlAltH": "音声：デスクトップ音声アシスタントの起動／収納"
     }
   },
   "teamMemory": {
@@ -30953,9 +30953,7 @@
     "inviteFriends": "友達を招待",
     "moreAppearanceSettings": "外観設定をもっと見る",
     "desktopSkydiveShow": "協作バーを表示",
-    "desktopSkydiveOpen": "Skydive を開く",
-    "desktopSkydiveHide": "Skydive を隠す",
-    "desktopSkydiveLauncherStop": "Skydive を停止",
+    "desktopSkydiveWake": "音声を起動",
     "desktopSkydiveSettings": "デスクトップ操作設定",
     "desktopSkydiveStop": "デスクトップ操作を停止",
     "desktopSkydiveResume": "デスクトップ操作を再開",
@@ -44007,7 +44005,7 @@
     "guideStep2Desc": "スーパーバイザーが手順に分解し、エージェントを選んで順番を決めます。",
     "guideStep3Title": "動的とタスクで結果を確認",
     "guideStep3Desc": "各ステップの進捗と成果物の場所は、すべてここに残ります。",
-    "guideStart": "スーパーバイザーに一緒に進めてもらう",
+    "guideStart": "体験",
     "guideDismiss": "今後表示しない",
     "guideCloseAria": "初回ガイドを閉じる",
     "guidePrompt": "スーパーバイザーの流れを一緒に進めてください。最近最も進める価値のある一件を3ステップに分解し、各ステップで割り当てる予定のエージェントと検収方法を教えてから、計画どおりに実行を始めてください。",
@@ -44284,14 +44282,14 @@
     "menuCollapseAria": "パネルを閉じる",
     "menuExpandAria": "パネルを開く",
     "interruptAndSend": "中断して送信",
-    "welcomeTryLabel": "まず小さな仕事を頼む",
-    "welcomeAgentsLabel": "自分のエージェントを見る",
-    "welcomeWriterLabel": "ライターを作る",
-    "welcomeTodayLabel": "今日の実行",
-    "welcomeReviewLabel": "直近7日を振り返る",
-    "welcomeHealthLabel": "全員健診",
-    "welcomeExpandLabel": "チームを増やす",
-    "welcomeMonetizeLabel": "収益化ルートを見る",
+    "welcomeTryLabel": "試す",
+    "welcomeAgentsLabel": "一覧",
+    "welcomeWriterLabel": "書き手",
+    "welcomeTodayLabel": "実績",
+    "welcomeReviewLabel": "週報",
+    "welcomeHealthLabel": "健診",
+    "welcomeExpandLabel": "増員",
+    "welcomeMonetizeLabel": "収益化",
     "welcomeTryPrompt": "まず小さな仕事をひとつ任せてみます。今日いちばん急ぎのことを3ステップに分け、適した担当にそのまま割り振ってください",
     "welcomeAgentsPrompt": "いまいるエージェントを稼働状況つきで一覧にして、誰が何に向いているか教えてください",
     "welcomeWriterPrompt": "小紅書（Xiaohongshu）向けの投稿文を専門に書くエージェントを作ってください",
@@ -44299,7 +44297,8 @@
     "welcomeReviewPrompt": "直近7日の実行を振り返り、いちばん改善すべき点をひとつ挙げ、今日できるアクションを教えてください",
     "welcomeHealthPrompt": "全員の健康診断をして、正常に動いている人、対応が必要な人、まだ仕事を割り振っていない人を教えてください",
     "welcomeExpandPrompt": "今の事業に合わせてチームを増やしてください。まず役割と担当範囲を出して、私が確認してから作ってください",
-    "welcomeMonetizePrompt": "収益化のルートを見せてください。既存の成果物と出品記録を確認し、実際のデータから次の一手を提案してください"
+    "welcomeMonetizePrompt": "収益化のルートを見せてください。既存の成果物と出品記録を確認し、実際のデータから次の一手を提案してください",
+    "welcomeOnboardingLabel": "デモ"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常時稼働",

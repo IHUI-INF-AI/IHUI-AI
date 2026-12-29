@@ -86,10 +86,15 @@ _EXTRACT_IMAGES_JS = r"""
   };
   const bgPng = toPng(bg);
   const piecePng = toPng(piece);
-  if (!bgPng || !piecePng) return null;
+  const srcOf = (el) => {
+    try { return el.currentSrc || el.src || ''; } catch (e) { return ''; }
+  };
+  if (!bgPng && !srcOf(bg)) return null;
+  if (!piecePng && !srcOf(piece)) return null;
   const title = (document.body && document.body.innerText || '').slice(0, 400);
   return {
     bgPng, piecePng,
+    bgSrc: srcOf(bg), pieceSrc: srcOf(piece),
     bgRect: rect(bg), pieceRect: rect(piece), btnRect: rect(btn),
     bgNatural: { width: bg.naturalWidth || bg.width, height: bg.naturalHeight || bg.height },
     pieceNatural: { width: piece.naturalWidth || piece.width, height: piece.naturalHeight || piece.height },
@@ -130,6 +135,28 @@ def _load_rgba(src: bytes | str) -> np.ndarray:
     return np.array(
         Image.open(__import__("io").BytesIO(_decode_image_bytes(src))).convert("RGBA")
     )
+
+
+def _resolve_captcha_png(page: Any, data: dict[str, Any], key: str) -> bytes | None:
+    """优先用页面 canvas 导出的 PNG；跨域图片画布被污染时回落到页面请求上下文抓原图。"""
+    png = data.get(f"{key}Png")
+    if isinstance(png, str) and png:
+        try:
+            return _decode_image_bytes(png)
+        except Exception:  # noqa: BLE001
+            pass
+    src = data.get(f"{key}Src")
+    if not isinstance(src, str) or not src:
+        return None
+    try:
+        resp = page.request.get(src, timeout=10_000)
+        if resp.ok:
+            body = resp.body()
+            if body:
+                return body
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[doubao_captcha] 抓取验证码图片失败(%s): %s", key, exc)
+    return None
 
 
 def locate_slider_target(
@@ -296,6 +323,38 @@ def coerce_verify_data(raw: str | dict[str, Any] | None) -> str | None:
     return text
 
 
+_SDK_VERIFY_CODES = {10000, 20000, 30000, 40000}
+
+
+def _sdk_verify_data(raw: str | None) -> tuple[str | None, int | None]:
+    """提取 autoRender 真正能渲染的 verify_data。
+
+    字节验证中心 SDK 只认带 `code`(10000 滑块/20000 二次验证/30000 身份/40000 活体)的 JSON;
+    `x-vc-bdturing-parameters` 解出来往往只有 fp/detail，没有 code，直接丢给 autoRender
+    会被 SDK 静默忽略。这种参数不硬塞 SDK，改走页面自然弹窗兜底。
+    """
+    if not raw:
+        return None, None
+    text = coerce_verify_data(raw)
+    if not text:
+        return None, None
+    try:
+        parsed = json.loads(text)
+    except Exception:  # noqa: BLE001
+        return None, None
+    if not isinstance(parsed, dict):
+        return None, None
+    if "code" not in parsed and isinstance(parsed.get("verify_data"), dict):
+        parsed = parsed["verify_data"]
+    try:
+        code = int(parsed.get("code"))
+    except Exception:  # noqa: BLE001
+        return None, None
+    if code not in _SDK_VERIFY_CODES:
+        return None, code
+    return json.dumps(parsed, ensure_ascii=False), code
+
+
 def _frame_has_visible_captcha(frame: Any) -> bool:
     """轻量判断某个 frame 是否出现可见验证码;不用 query_selector 以免吃满默认超时。"""
     try:
@@ -377,6 +436,17 @@ def solve_slider_captcha(
             if bg_rect["width"] <= 0 or bg_rect["height"] <= 0 or bg_nat["width"] <= 0:
                 page.wait_for_timeout(400)
                 continue
+            bg_bytes = _resolve_captcha_png(page, data, "bg")
+            piece_bytes = _resolve_captcha_png(page, data, "piece")
+            if not bg_bytes or not piece_bytes:
+                last = {
+                    "ok": False,
+                    "status": "image_unavailable",
+                    "detail": "验证码图片无法读取(canvas 跨域且原图抓取失败)",
+                    "attempts": attempt,
+                }
+                page.wait_for_timeout(300)
+                continue
             # 滑块渲染尺寸换算成背景自然像素尺寸
             scale_x = bg_nat["width"] / bg_rect["width"]
             scale_y = bg_nat["height"] / bg_rect["height"]
@@ -384,8 +454,8 @@ def solve_slider_captcha(
             target_ph = max(8, int(round(piece_rect["height"] * scale_y)))
             top_hint = int(round((piece_rect["top"] - bg_rect["top"]) * scale_y))
             target = locate_slider_target(
-                data["bgPng"],
-                data["piecePng"],
+                bg_bytes,
+                piece_bytes,
                 piece_size=(target_pw, target_ph),
                 top_hint=top_hint,
             )
@@ -730,58 +800,58 @@ def _do_verify_on_browser(
 
         # 先看页面自己是否已经弹验证码
         frame = _find_captcha_frame(page, 1.5)
-        if frame is None and verify_data:
+        sdk_vd, sdk_code = _sdk_verify_data(verify_data)
+        if verify_data and not sdk_vd:
+            logger.info(
+                "[doubao_captcha] 头参数不是 SDK 渲染格式(code=%s),跳过 autoRender 改走页面触发", sdk_code
+            )
+        if frame is None and sdk_vd:
             installed = page.evaluate(_INSTALL_VERIFY_SDK_JS)
             if not installed:
-                return {
-                    "ok": False,
-                    "status": "sdk_unavailable",
-                    "detail": "字节验证中心 SDK 未加载",
-                    "attempts": 0,
-                }
-            rendered = page.evaluate(
-                r"""
-                (vd) => {
-                  window.__doubaoVerifyResult = { status: 'pending' };
-                  try {
-                    const commonOptions = { aid: 497858, app_name: 'doubao', lang: 'zh', scene_level: 'p2' };
-                    if (window.verifySDK.initVerifyOptions) window.verifySDK.initVerifyOptions({ commonOptions, captchaOptions: {} });
-                    window.verifySDK.autoRender({
-                      verify_data: vd,
-                      commonOptions,
-                      captchaOptions: {
-                        successCb: (headers) => { window.__doubaoVerifyResult = { status: 'success', headers: headers || null }; },
-                        closeCb: () => { window.__doubaoVerifyResult = { status: 'closed' }; },
-                        errorCb: (e) => { window.__doubaoVerifyResult = { status: 'error', message: String((e && e.message) || e) }; }
+                logger.warning("[doubao_captcha] 字节验证中心 SDK 未加载,尝试页面自然触发")
+            else:
+                rendered = page.evaluate(
+                    r"""
+                    (vd) => {
+                      window.__doubaoVerifyResult = { status: 'pending' };
+                      try {
+                        const commonOptions = { aid: 497858, app_name: 'doubao', lang: 'zh', scene_level: 'p2' };
+                        if (window.verifySDK.initVerifyOptions) window.verifySDK.initVerifyOptions({ commonOptions, captchaOptions: {} });
+                        window.verifySDK.autoRender({
+                          verify_data: vd,
+                          commonOptions,
+                          captchaOptions: {
+                            successCb: (headers) => { window.__doubaoVerifyResult = { status: 'success', headers: headers || null }; },
+                            closeCb: () => { window.__doubaoVerifyResult = { status: 'closed' }; },
+                            errorCb: (e) => { window.__doubaoVerifyResult = { status: 'error', message: String((e && e.message) || e) }; }
+                          }
+                        });
+                        return true;
+                      } catch (e) {
+                        window.__doubaoVerifyResult = { status: 'error', message: String((e && e.message) || e) };
+                        return false;
                       }
-                    });
-                    return true;
-                  } catch (e) {
-                    window.__doubaoVerifyResult = { status: 'error', message: String((e && e.message) || e) };
-                    return false;
-                  }
-                }
-                """,
-                verify_data,
-            )
-            if not rendered:
-                result = page.evaluate("() => window.__doubaoVerifyResult || null")
-                return {
-                    "ok": False,
-                    "status": "render_error",
-                    "detail": f"验证码渲染失败: {result}",
-                    "attempts": 0,
-                }
-            frame = _find_captcha_frame(page, 10.0)
-        # 只有调用方明确要求探测消息时才发消息(无头参数但只是例行巡检时不能白打扰账号)
-        if frame is None and trigger_message:
+                    }
+                    """,
+                    sdk_vd,
+                )
+                if rendered:
+                    frame = _find_captcha_frame(page, 10.0)
+                else:
+                    result = page.evaluate("() => window.__doubaoVerifyResult || null")
+                    logger.warning("[doubao_captcha] verifySDK.autoRender 渲染失败: %s", result)
+        # 页面自然弹窗兜底:调用方要求探测消息,或收到风控头但 SDK 参数渲染不出验证码时,
+        # 发一条探测消息把真实风控弹窗引出来;例行巡检(无头参数且未要求触发)不打扰账号。
+        if frame is None and (trigger_message or verify_data):
             if _trigger_chat_message(page):
                 frame = _find_captcha_frame(page, 15.0)
             if frame is None:
                 return {
                     "ok": False,
                     "status": "no_captcha",
-                    "detail": "未出现滑块验证码(可能当前无需验证或页面未登录)",
+                    "detail": (
+                        f"未出现滑块验证码(可能当前无需验证、页面未登录或验证类型不是滑块 code={sdk_code})"
+                    ),
                     "attempts": 0,
                 }
         if frame is None:

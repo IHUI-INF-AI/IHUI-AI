@@ -17,6 +17,9 @@ import { QuickActionButton } from '@ihui/ui-react'
  * 2026-12-15：按钮上挂的是一整句 20+ 字的提示词，380px 宽的右栏里折成五行，
  * 看上去像一堵文字墙，扫读成本比读说明还高。改成分开两件事：
  * 按钮只写短标签（一行两三个，两行放下五句），点下去仍把完整那句话填进输入框。
+ *
+ * 2026-12-30：短标签此前仍有 6-8 字（「先派件小事试试」），统一收到 2-3 字
+ * （「派一单」「体检」「变现」）；完整提示词放悬停提示与无障碍名称，仍一键预填。
  */
 const PROMPTS = [
   { onboarding: true },
@@ -50,10 +53,17 @@ export function MasterChatWelcome({ masterName, onPrompt }: MasterChatWelcomePro
         <p className="text-size-label font-medium text-master-ink">{t('welcomeTry')}</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {PROMPTS.map((item) => {
-            const label = 'onboarding' in item ? onboardingTitle : t(item.labelKey)
-            const prompt = 'onboarding' in item ? onboardingPrompt : t(item.promptKey)
+            const onboarding = 'onboarding' in item
+            const label = onboarding ? t('welcomeOnboardingLabel') : t(item.labelKey)
+            const prompt = onboarding ? onboardingPrompt : t(item.promptKey)
+            const tooltip = onboarding ? onboardingTitle : prompt
             return (
-              <QuickActionButton key={prompt} onClick={() => onPrompt(prompt)}>
+              <QuickActionButton
+                key={prompt}
+                data-tooltip={tooltip}
+                aria-label={prompt}
+                onClick={() => onPrompt(prompt)}
+              >
                 {label}
               </QuickActionButton>
             )

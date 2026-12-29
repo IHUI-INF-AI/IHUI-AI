@@ -332,6 +332,8 @@ export function viewerSendBufferLimits(
 const viewerTransports = new WeakMap<WebSocket, 'avcc' | 'fmp4'>()
 /** 控制端 start 消息声明的码率（Mbps），用于按码率计算发送缓冲预算。 */
 const viewerBitrates = new WeakMap<WebSocket, number>()
+/** 控制端最近一次 start 原始消息：被控端重连接管时原样补发，避免旧控制端不发 start 导致永久等待画面。 */
+const viewerStartPayloads = new WeakMap<WebSocket, string>()
 /** AVCC 因发送缓冲超限进入「等下一个关键帧」状态的控制端。 */
 const viewerCongestedUntilKey = new WeakSet<WebSocket>()
 
@@ -607,6 +609,17 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           if (viewer.readyState === 1) sendJson(viewer, { type: 'host_online', deviceId })
         }
         if (room.viewers.size > 0) sendJson(socket, { type: 'viewer_joined' })
+        // 被控端断线重连时，原控制端仍挂在房间里；它不会因为被控端换连接而重新发 start。
+        // 这里把每个在房控制端最近一次 start 原样补发给新被控端，避免双方互相等（画面冻结直到控制端手动重连）。
+        for (const viewer of room.viewers) {
+          const startPayload = viewerStartPayloads.get(viewer)
+          if (!startPayload) continue
+          try {
+            socket.send(startPayload, { binary: false })
+          } catch {
+            // 新被控端正在断开，close 事件会负责清理
+          }
+        }
         const hostKeepalive = setInterval(() => {
           if (socket.readyState === 1) {
             try {
@@ -747,6 +760,7 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
             }
             if (msg.type === 'start') {
               viewerTransports.set(socket, msg.transport === 'fmp4' ? 'fmp4' : 'avcc')
+              viewerStartPayloads.set(socket, data.toString())
               if (
                 typeof msg.bitrateMbps === 'number' &&
                 Number.isFinite(msg.bitrateMbps) &&
@@ -754,6 +768,10 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
               ) {
                 viewerBitrates.set(socket, msg.bitrateMbps)
               }
+            }
+            if (msg.type === 'stop') {
+              // 控制端主动停流后不再需要补发：被控端重连不该把已停的流重新拉起。
+              viewerStartPayloads.delete(socket)
             }
             if (msg.type === 'viewer_keepalive') {
               sendJson(socket, { type: 'viewer_keepalive_ack', t: msg.t ?? Date.now() })

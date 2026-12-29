@@ -182,7 +182,7 @@
       "ctrl5": "切换到问答模式",
       "ctrlAltV": "语音:开始/停止录音",
       "ctrlAltB": "语音:自动朗读开关",
-      "ctrlAltH": "Skydive：打开 / 收起桌面操控"
+      "ctrlAltH": "语音：唤醒 / 收起桌面语音助手"
     }
   },
   "teamMemory": {
@@ -30963,9 +30963,7 @@
     "inviteFriends": "邀请好友",
     "moreAppearanceSettings": "更多外观设置",
     "desktopSkydiveShow": "打开协作条",
-    "desktopSkydiveOpen": "打开 Skydive",
-    "desktopSkydiveHide": "隐藏 Skydive",
-    "desktopSkydiveLauncherStop": "停止 Skydive",
+    "desktopSkydiveWake": "唤醒语音",
     "desktopSkydiveSettings": "桌面操控设置",
     "desktopSkydiveStop": "停止桌面操控",
     "desktopSkydiveResume": "恢复桌面操控",
@@ -44017,7 +44015,7 @@
     "guideStep2Desc": "总管拆步骤、挑智能体、安排先后顺序。",
     "guideStep3Title": "在动态和任务里看结果",
     "guideStep3Desc": "每一步跑到哪、交付物在哪，都留在这里。",
-    "guideStart": "让总管带我跑一遍",
+    "guideStart": "跑流程",
     "guideDismiss": "不再提示",
     "guideCloseAria": "关闭新手引导",
     "guidePrompt": "请带我跑一遍总管流程：把我最近最值得推进的一件事拆成 3 步，告诉我你准备派给哪些智能体、每一步怎么验收，然后按计划开始执行。",
@@ -44294,14 +44292,14 @@
     "menuCollapseAria": "收起面板",
     "menuExpandAria": "展开面板",
     "interruptAndSend": "打断并发送",
-    "welcomeTryLabel": "先派件小事试试",
-    "welcomeAgentsLabel": "看看我的智能体",
-    "welcomeWriterLabel": "建一个写手",
-    "welcomeTodayLabel": "今天跑了哪些",
-    "welcomeReviewLabel": "复盘最近七天",
-    "welcomeHealthLabel": "全员体检",
-    "welcomeExpandLabel": "扩编一套班子",
-    "welcomeMonetizeLabel": "看看变现路径",
+    "welcomeTryLabel": "派一单",
+    "welcomeAgentsLabel": "智能体",
+    "welcomeWriterLabel": "建写手",
+    "welcomeTodayLabel": "看动态",
+    "welcomeReviewLabel": "周复盘",
+    "welcomeHealthLabel": "体检",
+    "welcomeExpandLabel": "扩编",
+    "welcomeMonetizeLabel": "变现",
     "welcomeTryPrompt": "先派一件小事试试：把我今天手头最紧的事拆成三步，并直接派给合适的人去做",
     "welcomeAgentsPrompt": "看看我现在有哪些智能体，按在岗状态列给我，并说说谁最适合接什么",
     "welcomeWriterPrompt": "建一个专写小红书文案的智能体",
@@ -44309,7 +44307,8 @@
     "welcomeReviewPrompt": "帮我复盘最近七天的运行，指出最值得改的一处并给出今天就能做的动作",
     "welcomeHealthPrompt": "给全员做一次体检，告诉我谁在正常跑、谁需要处置、谁还没派过活",
     "welcomeExpandPrompt": "按我现在的业务给我扩编一套班子，先列岗位和职责，等我确认再建",
-    "welcomeMonetizePrompt": "看看我的变现路径：盘点现有产物和上架记录，按真实数据给我下一步建议"
+    "welcomeMonetizePrompt": "看看我的变现路径：盘点现有产物和上架记录，按真实数据给我下一步建议",
+    "welcomeOnboardingLabel": "跑样板"
   },
   "masterSchedule": {
     "kindAlways": "7×24 常驻",

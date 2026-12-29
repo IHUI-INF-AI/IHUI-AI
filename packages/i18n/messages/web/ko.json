@@ -182,7 +182,7 @@
       "ctrl5": "질문 모드로 전환",
       "ctrlAltV": "음성: 녹음 시작/ 중지",
       "ctrlAltB": "음성: 자동 재생 토글",
-      "ctrlAltH": "Skydive: 데스크톱 조작 열기/숨기기"
+      "ctrlAltH": "음성: 데스크톱 음성 도우미 깨우기/숨기기"
     }
   },
   "teamMemory": {
@@ -30953,9 +30953,7 @@
     "inviteFriends": "친구 초대",
     "moreAppearanceSettings": "모양 설정 더 보기",
     "desktopSkydiveShow": "협업 바 열기",
-    "desktopSkydiveOpen": "Skydive 열기",
-    "desktopSkydiveHide": "Skydive 숨기기",
-    "desktopSkydiveLauncherStop": "Skydive 중지",
+    "desktopSkydiveWake": "음성 깨우기",
     "desktopSkydiveSettings": "데스크톱 조작 설정",
     "desktopSkydiveStop": "데스크톱 조작 중지",
     "desktopSkydiveResume": "데스크톱 조작 재개",
@@ -44007,7 +44005,7 @@
     "guideStep2Desc": "슈퍼바이저가 단계를 나누고 에이전트를 선택하며 순서를 정합니다.",
     "guideStep3Title": "동적과 작업에서 결과 확인",
     "guideStep3Desc": "각 단계의 진행 상황과 결과물 위치가 모두 여기에 남습니다.",
-    "guideStart": "슈퍼바이저가 함께 진행하게 하기",
+    "guideStart": "체험",
     "guideDismiss": "다시 보지 않기",
     "guideCloseAria": "초보자 안내 닫기",
     "guidePrompt": "슈퍼바이저 흐름을 함께 진행해 주세요. 최근 가장 추진할 가치가 있는 일 하나를 3단계로 나누고, 각 단계에 배정할 에이전트와 검수 방법을 알려 준 뒤 계획대로 실행을 시작해 주세요.",
@@ -44284,14 +44282,14 @@
     "menuCollapseAria": "패널 접기",
     "menuExpandAria": "패널 펼치기",
     "interruptAndSend": "중단하고 보내기",
-    "welcomeTryLabel": "먼저 작은 일 맡겨 보기",
-    "welcomeAgentsLabel": "내 에이전트 보기",
-    "welcomeWriterLabel": "라이터 만들기",
-    "welcomeTodayLabel": "오늘 실행한 일",
-    "welcomeReviewLabel": "최근 7일 되돌아보기",
-    "welcomeHealthLabel": "전원 건강검진",
-    "welcomeExpandLabel": "팀 확장하기",
-    "welcomeMonetizeLabel": "수익화 경로 보기",
+    "welcomeTryLabel": "맡기기",
+    "welcomeAgentsLabel": "목록",
+    "welcomeWriterLabel": "작성자",
+    "welcomeTodayLabel": "활동",
+    "welcomeReviewLabel": "회고",
+    "welcomeHealthLabel": "검진",
+    "welcomeExpandLabel": "확장",
+    "welcomeMonetizeLabel": "수익화",
     "welcomeTryPrompt": "작은 일 하나를 맡겨 보세요. 오늘 가장 급한 일을 세 단계로 나누고 알맞은 담당에게 바로 배정해 주세요",
     "welcomeAgentsPrompt": "지금 있는 에이전트를 상태별로 보여 주고, 누가 어떤 일에 가장 잘 맞는지 알려 주세요",
     "welcomeWriterPrompt": "샤오홍슈 문안을 전문으로 쓰는 에이전트를 만들어 주세요",
@@ -44299,7 +44297,8 @@
     "welcomeReviewPrompt": "최근 7일 실행을 돌아보고 가장 고칠 가치가 큰 한 가지와 오늘 바로 할 수 있는 행동을 알려 주세요",
     "welcomeHealthPrompt": "전원 건강검진을 해 주고, 정상 가동 중인 사람, 조치가 필요한 사람, 아직 일을 맡기지 않은 사람을 알려 주세요",
     "welcomeExpandPrompt": "지금 사업에 맞게 팀을 확장해 주세요. 먼저 직무와 역할을 보여 주고 제가 확인한 뒤에 만들어 주세요",
-    "welcomeMonetizePrompt": "수익화 경로를 보여 주세요. 기존 산출물과 상품 등록 기록을 점검하고 실제 데이터로 다음 단계를 제안해 주세요"
+    "welcomeMonetizePrompt": "수익화 경로를 보여 주세요. 기존 산출물과 상품 등록 기록을 점검하고 실제 데이터로 다음 단계를 제안해 주세요",
+    "welcomeOnboardingLabel": "데모"
   },
   "masterSchedule": {
     "kindAlways": "7×24 상시 가동",
