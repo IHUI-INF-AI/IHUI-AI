@@ -225,6 +225,22 @@ export function modelConfigInputBoxStyle<U extends string | number>(
 }
 
 /**
+ * 采样数字输入框样式:在通用参数输入框上把高度收到采样专用档(32,与 Web / 小程序同源)。
+ * 单独收口而不是让 RN 调用方在 TextField 上覆写 height —— 单行输入高度统一由共享样式出口给,
+ * 符合 R49「输入框外壳样式归共享层」的单一出口约束。
+ */
+export function modelConfigSamplingInputBoxStyle<U extends string | number>(
+  padX: number,
+  heightPx: number,
+  toUnit: GeometryUnit<U>,
+): { height: U; paddingLeft: U; paddingRight: U } {
+  return {
+    ...modelConfigInputBoxStyle(padX, toUnit),
+    height: toUnit(heightPx),
+  }
+}
+
+/**
  * 系统提示词**多行**输入框样式:最小高 + 左右内衬成对给出。
  *
  * 与 `modelConfigInputBoxStyle` 同族但**刻意不给 `height`** —— 多行框的高度必须由内容撑开,
