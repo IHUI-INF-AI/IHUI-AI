@@ -299,15 +299,15 @@ function forgetDevice(userId: string, room: DeviceRoom): void {
 }
 
 /**
- * 控制端发送背压预算：AVCC 按当前码率 0.5 秒的字节数动态计算（下限 64KB、上限 512KB）。
- * 旧值固定 64KB 在 8Mbps 超清档只够 64ms，公网一次百毫秒级抖动就会误判拥塞，
- * 随后按整段 GOP 跳到下一个关键帧（最多 1 秒），控制端看起来就是偶发掉到 40~50 帧。
- * 0.5 秒预算能覆盖瞬断/突发；真正持续拥塞时仍最多缓冲 0.5 秒后丢弃整段等关键帧恢复。
- * 进入拥塞用 enter 阈值，恢复用 resume 半水位回差，避免刚恢复又被同一批缓冲顶回拥塞。
+ * 控制端发送背压预算：AVCC 按当前码率 1.5 秒的字节数动态计算（下限 64KB、上限 6MB）。
+ * 旧值固定 64KB、后来 0.5 秒在 8Mbps 超清档只够 0.5 秒，服务端偶发 GC/调度停顿就把
+ * 正常流误判为拥塞，随后按整段 GOP 跳到下一个关键帧（最多再等 1 秒），控制端表现为
+ * 1 秒级停住再猛出上百帧。1.5 秒预算覆盖一次瞬时卡顿；真正持续拥塞仍会在 1.5 秒后
+ * 丢弃整段等关键帧恢复。进入拥塞用 enter 阈值，恢复用 resume 半水位回差，避免反复横跳。
  */
 const VIEWER_SEND_BUFFER_MIN = 64 * 1024
-const VIEWER_SEND_BUFFER_MAX = 512 * 1024
-const VIEWER_SEND_BUFFER_SECONDS = 0.5
+const VIEWER_SEND_BUFFER_MAX = 6 * 1024 * 1024
+const VIEWER_SEND_BUFFER_SECONDS = 1.5
 const VIEWER_SEND_BUFFER_DEFAULT_BITRATE_MBPS = 8
 /** fMP4 分片保持原逐片 64KB 背压约定，避免改变移动端 MSE 行为。 */
 const VIEWER_FMP4_SEND_BUFFER_LIMIT = 64 * 1024
