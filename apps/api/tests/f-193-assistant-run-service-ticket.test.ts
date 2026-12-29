@@ -82,6 +82,7 @@ function fakeKey(): AuthenticatedApiKey {
     rateLimit: 100,
     expiresAt: null,
     allowedIps: null,
+    egressRegion: null,
     allowedModels: null,
     maxTokensPerReq: null,
     blockedIps: null,
@@ -175,7 +176,6 @@ function post(url: string, payload: unknown) {
       'x-test-tenant-id': TENANT_ID,
     },
     payload: payload as Record<string, unknown>,
-    egressRegion: null,
   })
 }
 
