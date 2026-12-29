@@ -20,10 +20,10 @@ import Fastify, { type FastifyInstance } from 'fastify'
 
 const { mockAuthenticate, mockUpsert, mockDelete, mockFind, mockRecordAudit } = vi.hoisted(() => ({
   mockAuthenticate: vi.fn(async (request: unknown) => request),
-  mockUpsert: vi.fn(async () => undefined),
+  mockUpsert: vi.fn(async (..._args: any[]) => undefined),
   mockDelete: vi.fn(async () => true),
   mockFind: vi.fn(async () => ({ list: [], total: 0 })),
-  mockRecordAudit: vi.fn(async () => 'audit-1'),
+  mockRecordAudit: vi.fn(async (..._args: any[]) => 'audit-1'),
 }))
 
 vi.mock('../src/plugins/auth.js', async () => {
@@ -179,7 +179,7 @@ describe('F-442 GitHub 令牌读写:管理员闸 + 按用户加密落库 + 审�
     expect(group).toBe('workspace_github')
     expect(key).toBe('token')
     expect(stored).not.toContain(SECRET_TOKEN)
-    expect(decryptField(stored)).toBe(SECRET_TOKEN)
+    expect(decryptField(stored!)).toBe(SECRET_TOKEN)
 
     expect(mockRecordAudit).toHaveBeenCalledTimes(1)
     const audit = mockRecordAudit.mock.calls[0]?.[0] as unknown as {

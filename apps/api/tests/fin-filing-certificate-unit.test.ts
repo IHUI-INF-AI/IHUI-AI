@@ -353,9 +353,9 @@ describe('完税凭证扫描指导', () => {
     title: '税收完税证明',
     text: '税收完税证明',
     buttons: [
-      { text: '查询', disabled: false },
-      { text: '缴款', disabled: false },
-      { text: '作废申报', disabled: false },
+      { text: '查询', tag: 'button', disabled: false },
+      { text: '缴款', tag: 'button', disabled: false },
+      { text: '作废申报', tag: 'button', disabled: false },
     ],
     inputs: [],
     selects: [],
