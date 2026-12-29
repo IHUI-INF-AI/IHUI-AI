@@ -6,7 +6,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { AGENT_TEMPLATES, seedAgentDraft } from './master-agent-draft'
+import { getAgentTemplates, seedAgentDraft } from './master-agent-draft'
 import { inputClass } from './master-form-fields'
 import { MasterButton } from '@/components/master/master-button'
 import { Button, Input } from '@ihui/ui-react'
@@ -23,6 +23,8 @@ export function AgentCreateSeedPanel({
   draftNote: string
 }) {
   const t = useTranslations('masterAgentForm')
+  const draftT = useTranslations()
+  const templates = getAgentTemplates(draftT)
   return (
     <div className="mt-3 rounded-xl bg-master-surface p-2.5">
       <label
@@ -43,20 +45,20 @@ export function AgentCreateSeedPanel({
         <MasterButton
           tone="inkSolid"
           size="compact"
-          onClick={() => applySeed(seedAgentDraft(oneLiner))}
+          onClick={() => applySeed(seedAgentDraft(oneLiner, draftT))}
         >
           {t('seedGenerate')}
         </MasterButton>
       </div>
       <div className="mt-2 flex flex-wrap gap-1">
-        {AGENT_TEMPLATES.map((template) => (
+        {templates.map((template) => (
           <Button
             variant="bare"
             key={template.id}
             type="button"
             onClick={() => {
               setOneLiner(template.oneLiner)
-              applySeed(seedAgentDraft(template.oneLiner))
+              applySeed(seedAgentDraft(template.oneLiner, draftT))
             }}
             className="h-auto rounded-md border border-line-container bg-master-canvas px-2 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
           >

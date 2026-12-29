@@ -19,12 +19,236 @@ export interface AgentDraftSeed {
   note: string
 }
 
-interface AgentTemplate {
+export interface AgentTemplate {
   id: string
   label: string
   oneLiner: string
   keywords: string[]
   seed: Omit<AgentDraftSeed, 'description' | 'note'>
+}
+
+/** 与 shared 词库同形的翻译函数：key 为完整路径（如 `master.agentDraft.weeklyReportLabel`）。 */
+export type AgentDraftTranslate = (key: string, values?: Record<string, string | number>) => string
+
+interface AgentTemplateDefinition {
+  id: string
+  keyPrefix: string
+  role: string
+  keywords: string[]
+}
+
+/**
+ * 模板的结构化定义（角色 + 跨语言命中词），文案全部住共享词库 `master.agentDraft.*`。
+ * 命中词覆盖简繁中文、英文、日文、韩文，用户用什么语言说都能套到对应模板。
+ */
+const AGENT_TEMPLATE_DEFS: AgentTemplateDefinition[] = [
+  {
+    id: 'weekly-report',
+    keyPrefix: 'weeklyReport',
+    role: 'custom',
+    keywords: [
+      '周报',
+      '周報',
+      '日报',
+      '日報',
+      '汇报',
+      '匯報',
+      '总结',
+      '總結',
+      'weekly report',
+      'weekly',
+      'summary',
+      '週報',
+      'レポート',
+      '주간 보고서',
+      '주간보고',
+      '보고서',
+      '요약',
+    ],
+  },
+  {
+    id: 'research',
+    keyPrefix: 'research',
+    role: 'researcher',
+    keywords: [
+      '调研',
+      '調研',
+      '查资料',
+      '查資料',
+      '研究',
+      '竞品',
+      '競品',
+      '对比',
+      '對比',
+      'research',
+      'investigate',
+      'competitor',
+      'compare',
+      'survey',
+      'リサーチ',
+      '調査',
+      '競合',
+      '조사',
+      '리서치',
+      '경쟁사',
+      '비교',
+    ],
+  },
+  {
+    id: 'code-review',
+    keyPrefix: 'codeReview',
+    role: 'reviewer',
+    keywords: [
+      '代码',
+      '代碼',
+      '程式碼',
+      '审查',
+      '審查',
+      'review',
+      '改动',
+      '改動',
+      'bug',
+      'code review',
+      'pull request',
+      'コードレビュー',
+      'レビュー',
+      'コード',
+      'バグ',
+      '코드 리뷰',
+      '리뷰',
+      '코드',
+      '버그',
+    ],
+  },
+  {
+    id: 'support',
+    keyPrefix: 'support',
+    role: 'custom',
+    keywords: [
+      '客服',
+      '问答',
+      '問答',
+      '答疑',
+      '接待',
+      'support',
+      'faq',
+      'customer service',
+      'help desk',
+      'q&a',
+      'サポート',
+      '問い合わせ',
+      'カスタマー',
+      '고객 지원',
+      '고객지원',
+      '상담',
+      '문의',
+    ],
+  },
+  {
+    id: 'data-clean',
+    keyPrefix: 'dataClean',
+    role: 'custom',
+    keywords: [
+      '数据',
+      '數據',
+      '資料',
+      '表格',
+      '清洗',
+      '对账',
+      '對賬',
+      'excel',
+      'data clean',
+      'clean data',
+      'spreadsheet',
+      'csv',
+      'dedupe',
+      'データ',
+      '表計算',
+      'クリーニング',
+      '스프레드시트',
+      '데이터',
+      '엑셀',
+    ],
+  },
+  {
+    id: 'rewrite',
+    keyPrefix: 'rewrite',
+    role: 'custom',
+    keywords: [
+      '改写',
+      '改寫',
+      '文案',
+      '口播',
+      '润色',
+      '潤色',
+      '标题',
+      '標題',
+      'rewrite',
+      'copywriting',
+      'script',
+      'podcast',
+      'polish',
+      'content edit',
+      'リライト',
+      '口語',
+      '台本',
+      '校正',
+      '리라이트',
+      '대본',
+      '카피',
+      '문구',
+      '윤문',
+    ],
+  },
+]
+
+function localizedPromptOf(
+  name: string,
+  duty: string,
+  extra: string[],
+  translate: AgentDraftTranslate,
+): string {
+  return [
+    translate('master.agentDraft.promptIntro', { name, duty }),
+    '',
+    translate('master.agentDraft.promptRulesTitle'),
+    translate('master.agentDraft.promptRule1'),
+    translate('master.agentDraft.promptRule2'),
+    translate('master.agentDraft.promptRule3'),
+    ...extra.map((line, index) => `${index + 4}. ${line}`),
+  ].join('\n')
+}
+
+/**
+ * 按当前语言构造六个模板：标签、一句话示例、默认名称、职责、技能与提示词都来自共享词库。
+ * 若宿主只挂了局部词库（如单测 mock 缺这些键），逐个回落到旧中文模板，绝不把词条键渲染给用户。
+ */
+export function getAgentTemplates(translate: AgentDraftTranslate): AgentTemplate[] {
+  return AGENT_TEMPLATE_DEFS.map((def) => {
+    const base = `master.agentDraft.${def.keyPrefix}`
+    const labelKey = `${base}Label`
+    const label = translate(labelKey)
+    const legacy = AGENT_TEMPLATES.find((template) => template.id === def.id)
+    if (label === labelKey && legacy) return legacy
+    const name = translate(`${base}Name`)
+    const duty = translate(`${base}Duty`)
+    const extra = translate(`${base}Extra`)
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+    return {
+      id: def.id,
+      label,
+      oneLiner: translate(`${base}OneLiner`),
+      keywords: def.keywords,
+      seed: {
+        displayName: name,
+        role: def.role,
+        skills: [translate(`${base}Skill`)],
+        systemPrompt: localizedPromptOf(name, duty, extra, translate),
+      },
+    }
+  })
 }
 
 function promptOf(name: string, duty: string, extra: string[] = []): string {
@@ -144,29 +368,51 @@ export const AGENT_TEMPLATES: AgentTemplate[] = [
   },
 ]
 
-/** 一句话起草：命中模板就按模板落字段，但描述保留用户原话。 */
-export function seedAgentDraft(oneLiner: string): AgentDraftSeed {
+/** 一句话起草：命中模板就按模板落字段，但描述保留用户原话。传翻译器则按当前语言产出草稿。 */
+export function seedAgentDraft(oneLiner: string, translate?: AgentDraftTranslate): AgentDraftSeed {
   const text = oneLiner.trim()
-  const matched = AGENT_TEMPLATES.find((template) =>
-    template.keywords.some((keyword) => text.includes(keyword)),
+  const usableTranslate =
+    translate &&
+    translate('master.agentDraft.promptRulesTitle') !== 'master.agentDraft.promptRulesTitle'
+      ? translate
+      : undefined
+  const templates = usableTranslate ? getAgentTemplates(usableTranslate) : AGENT_TEMPLATES
+  const haystack = text.toLowerCase()
+  const matched = templates.find((template) =>
+    template.keywords.some((keyword) => haystack.includes(keyword.toLowerCase())),
   )
 
   if (matched) {
     return {
       ...matched.seed,
       description: text || matched.oneLiner,
-      note: `按「${matched.label}」模板起草：字段都可以改，描述保留了你刚才那句话。`,
+      note: usableTranslate
+        ? usableTranslate('master.agentDraft.matchedNote', { label: matched.label })
+        : `按「${matched.label}」模板起草：字段都可以改，描述保留了你刚才那句话。`,
     }
   }
 
-  const name = text ? `${text.replace(/[，。,.!?！？\s]/g, '').slice(0, 10)}助手` : '新助手'
-  const duty = text || '按用户交代的目标做事，做完把结果和依据交回来。'
+  const suffix = usableTranslate ? usableTranslate('master.agentDraft.assistantSuffix') : '助手'
+  const name = text
+    ? `${text.replace(/[，。,.!?！？\s]/g, '').slice(0, 10)}${suffix}`
+    : usableTranslate
+      ? usableTranslate('master.agentDraft.newAssistant')
+      : '新助手'
+  const duty =
+    text ||
+    (usableTranslate
+      ? usableTranslate('master.agentDraft.defaultDuty')
+      : '按用户交代的目标做事，做完把结果和依据一起交回来。')
   return {
     displayName: name,
     role: 'custom',
     description: text,
     skills: [],
-    systemPrompt: promptOf(name, duty),
-    note: '没有命中现成模板，先按通用助手起草；把职责写清楚，总管才好派活。',
+    systemPrompt: usableTranslate
+      ? localizedPromptOf(name, duty, [], usableTranslate)
+      : promptOf(name, duty),
+    note: usableTranslate
+      ? usableTranslate('master.agentDraft.genericNote')
+      : '没有命中现成模板，先按通用助手起草；把职责写清楚，总管才好派活。',
   }
 }

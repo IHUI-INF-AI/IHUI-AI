@@ -8,7 +8,7 @@
  * 字段行、聚焦反馈与角色芯片复用 master-agent-form-parts，宿主只负责滚动容器与底部按钮。
  */
 import { Text, View } from 'react-native'
-import { AGENT_TEMPLATES, seedAgentDraft, type AgentDraftSeed } from '@ihui/shared'
+import { getAgentTemplates, seedAgentDraft, type AgentDraftSeed } from '@ihui/shared'
 import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { CreateForm } from './master-agent-create-form-model'
@@ -48,6 +48,7 @@ export function MasterAgentCreateFields({
   fieldError: string
 }) {
   const t = useMasterT()
+  const templates = getAgentTemplates(t)
   const chipPalette = masterAgentChipPalette(tk)
   const colorScheme = useAppColorScheme()
   return (
@@ -56,32 +57,31 @@ export function MasterAgentCreateFields({
         <Text style={styles.editorLabel}>{t('master.agentForm.oneLinerLabel')}</Text>
         <View style={styles.seedRow}>
           <Input
-           
             value={oneLiner}
             onChangeText={setOneLiner}
             placeholder={t('master.agentForm.oneLinerPlaceholder')}
-           
+
             maxLength={120}
             accessibilityLabel={t('master.agentForm.oneLinerLabel')}
-        style={styles.seedInput}
-      />
+            style={styles.seedInput}
+          />
           <Button
             variant="default"
             size="mini"
-            onPress={() => applySeed(seedAgentDraft(oneLiner))}
+            onPress={() => applySeed(seedAgentDraft(oneLiner, t))}
             accessibilityLabel={t('master.agentForm.generateDraft')}
           >
             {t('master.agentForm.generateDraft')}
           </Button>
         </View>
         <View style={styles.editorChipRow}>
-          {AGENT_TEMPLATES.map((template) => (
+          {templates.map((template) => (
             <OptionChip
               key={template.id}
               role="button"
               onPress={() => {
                 setOneLiner(template.oneLiner)
-                applySeed(seedAgentDraft(template.oneLiner))
+                applySeed(seedAgentDraft(template.oneLiner, t))
               }}
               accessibilityLabel={t('master.agentForm.templateA11y', { label: template.label })}
               label={template.label}
