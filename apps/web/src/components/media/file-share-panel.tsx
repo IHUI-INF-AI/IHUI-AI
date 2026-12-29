@@ -35,6 +35,141 @@ const SHARE_EXPIRY_DAYS: Record<Exclude<ShareExpiry, 'never'>, number> = {
   '30d': 30,
 }
 
+interface MemberRow {
+  id: string
+  userId: string | null
+  username: string
+  nickname: string
+  role: 'viewer' | 'editor'
+  createdAt: string
+}
+
+/** 协作成员区：按用户名加成员并指定 viewer/editor 角色，可移除（复用 /api/files/:id/members）。 */
+function FileMembersSection({ fileId }: { fileId: string }) {
+  const [members, setMembers] = React.useState<MemberRow[] | null>(null)
+  const [username, setUsername] = React.useState('')
+  const [role, setRole] = React.useState<'viewer' | 'editor'>('viewer')
+  const [busy, setBusy] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+
+  const load = React.useCallback(async (): Promise<void> => {
+    try {
+      const res = await fetchApi<{ members?: MemberRow[] }>(
+        `/api/files/${encodeURIComponent(fileId)}/members`,
+      )
+      if (!res.success) throw new Error(res.error || 'MEMBERS_FAILED')
+      setMembers(res.data?.members ?? [])
+    } catch (e) {
+      setMembers([])
+      setError(e instanceof Error ? e.message : '加载协作成员失败')
+    }
+  }, [fileId])
+
+  React.useEffect(() => {
+    void load()
+  }, [load])
+
+  const addMember = async (): Promise<void> => {
+    const name = username.trim()
+    if (!name || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await fetchApi<{ member?: MemberRow }>(
+        `/api/files/${encodeURIComponent(fileId)}/members`,
+        { method: 'POST', body: JSON.stringify({ username: name, role }) },
+      )
+      if (!res.success) throw new Error(res.error || '添加成员失败')
+      setUsername('')
+      await load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '添加成员失败')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const removeMember = async (memberId: string): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await fetchApi<{ deleted?: boolean }>(
+        `/api/files/${encodeURIComponent(fileId)}/members/${encodeURIComponent(memberId)}`,
+        { method: 'DELETE' },
+      )
+      if (!res.success) throw new Error(res.error || '移除成员失败')
+      await load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '移除成员失败')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mt-4 flex flex-col gap-2 border-t border-line-container pt-4" data-testid="file-members-section">
+      <div className="text-label font-medium text-foreground">协作成员</div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          aria-label="成员用户名"
+          data-testid="file-members-username"
+          placeholder="输入用户名"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          className="h-8 w-40 text-body"
+        />
+        <NativeSelect
+          aria-label="成员角色"
+          data-testid="file-members-role"
+          className="w-auto"
+          value={role}
+          onChange={(e) => setRole(e.target.value === 'editor' ? 'editor' : 'viewer')}
+        >
+          <option value="viewer">只读</option>
+          <option value="editor">可编辑</option>
+        </NativeSelect>
+        <Button size="sm" data-testid="file-members-add" disabled={busy || !username.trim()} onClick={() => void addMember()}>
+          添加成员
+        </Button>
+      </div>
+      {error ? <div className="text-label text-destructive">{error}</div> : null}
+      {members === null ? (
+        <div className="flex items-center justify-center py-3">
+          <Loading iconOnly size="md" className="h-4 w-4" />
+        </div>
+      ) : members.length === 0 ? (
+        <div className="py-2 text-label text-muted-foreground">还没有协作成员</div>
+      ) : (
+        <ul className="space-y-1">
+          {members.map((member) => (
+            <li
+              key={member.id}
+              className="flex items-center justify-between gap-2 rounded-md border border-line-container bg-background px-3 py-1.5"
+            >
+              <span className="truncate text-label text-foreground">
+                {member.nickname || member.username}
+                <span className="ml-2 text-muted-foreground">
+                  {member.role === 'editor' ? '可编辑' : '只读'}
+                </span>
+              </span>
+              <Button
+                variant="ghost"
+                size="icon-2xs"
+                aria-label="移除成员"
+                disabled={busy}
+                onClick={() => void removeMember(member.id)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <FileMembersSection fileId={fileId} />
+    </div>
+  )
+}
+
 /**
  * 文件分享管理面板：列出当前用户为工作区文件创建的分享链接，可新建、复制、撤销。
  * 只消费 /api/files/:id/shares 与既有 create/delete 端点，不另起分享体系。
