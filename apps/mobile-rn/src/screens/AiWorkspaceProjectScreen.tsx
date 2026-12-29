@@ -7,6 +7,10 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import * as DocumentPicker from '@/platform/document-picker'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
+import * as FileSystem from 'expo-file-system/legacy'
+import { createBoardDoc, serializeBoard } from '@ihui/shared/utils/board-model'
+import { createBitableDoc, serializeBitable } from '@ihui/shared/utils/bitable-model'
+import { createMindNoteDoc, serializeMindNote } from '@ihui/shared/utils/mindnote-model'
 import type { AiAssistPlan } from '@ihui/types/ai-assist'
 import {
   AiPlanCard,
@@ -360,6 +364,46 @@ export function AiWorkspaceProjectScreen() {
     [id, loadFiles, loadProject, t, uploadAsset],
   )
 
+  /** 新建自有办公文件：写临时模板 → 复用 uploadAsset 走既有项目文件上传链路 */
+  const onCreateOfficeFile = useCallback(
+    (kind: 'mindnote' | 'board' | 'ibase') => {
+      if (uploading) return
+      const dir = FileSystem.cacheDirectory
+      const ext = kind === 'mindnote' ? 'imind' : kind === 'board' ? 'iboard' : 'ibase'
+      const baseName =
+        kind === 'mindnote' ? '未命名思维笔记' : kind === 'board' ? '未命名画板' : '未命名多维表格'
+      const title = `${baseName} ${files.length + 1}`
+      const serialized =
+        kind === 'mindnote'
+          ? serializeMindNote(createMindNoteDoc(title))
+          : kind === 'board'
+            ? serializeBoard(createBoardDoc(title))
+            : serializeBitable(createBitableDoc(title))
+      if (!dir) {
+        setUploadError(t('aiWorkspace.uploadFailed'))
+        return
+      }
+      const uri = `${dir}office-new-${Date.now()}.${ext}`
+      void (async () => {
+        try {
+          await FileSystem.writeAsStringAsync(uri, serialized, {
+            encoding: FileSystem.EncodingType.UTF8,
+          })
+          await uploadAsset({ uri, name: `${title}.${ext}`, mimeType: 'application/json' })
+        } catch {
+          setUploadError(t('aiWorkspace.uploadFailed'))
+        } finally {
+          try {
+            await FileSystem.deleteAsync(uri, { idempotent: true })
+          } catch {
+            // 临时模板清理失败不影响创建
+          }
+        }
+      })()
+    },
+    [files.length, t, uploadAsset, uploading],
+  )
+
   /** 选文件 → multipart POST 直接落到本项目（不经通用 /files/upload/form） */
   const onUpload = useCallback(() => {
     if (uploading) return
@@ -511,6 +555,7 @@ export function AiWorkspaceProjectScreen() {
       onRetry={() => void loadProject()}
       onRetryFiles={() => void loadFiles()}
       onUpload={onUpload}
+      onCreateOfficeFile={onCreateOfficeFile}
       onRemove={onRemove}
       onConvert={onConvert}
       onPreviewOfficeFile={(file) =>

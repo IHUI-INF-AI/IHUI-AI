@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-29 共 57 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-29 共 58 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -541,6 +541,13 @@
 - `apps/mobile-rn/src/screens/OfficeFilePreviewScreen.tsx`：`.ibase` 底部「＋ 添加记录」「＋ 添加字段」（新增文本字段，自动命名 `字段N`）；每行末尾「删」移除记录；改动复用 shared `addBitableRecord` / `removeBitableRecord` / `addBitableField`
 - 顶部「保存」沿用 `saveSerialized` 写回新版本
 - 检查：RN ESLint 0 error
+
+### 第五十八轮落地（2026-12-29 续）：RN 工作区新建办公文件入口
+
+- `packages/types/src/ai-workspace.ts`：`AiWorkspaceProjectScreenProps` 新增可选 `onCreateOfficeFile(kind)` 与 `OfficeCreateKind = "mindnote" | "board" | "ibase"`
+- `packages/app/src/features/ai-workspace/AiWorkspaceProjectScreen.tsx`：上传键下方渲染「＋ 思维笔记」「＋ 画板」「＋ 多维表格」三个按钮（宿主接线才显示）
+- `apps/mobile-rn/src/screens/AiWorkspaceProjectScreen.tsx`：新建回调复用 `createMindNoteDoc/createBoardDoc/createBitableDoc` 写临时模板 → 复用 `uploadAsset` 走既有项目文件上传链路并刷新列表；文件名 `未命名思维笔记/画板/多维表格 N`
+- 检查：两文件 ESLint 0 error
 
 ## 七、复现方式
 
