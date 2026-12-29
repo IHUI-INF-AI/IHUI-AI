@@ -254,13 +254,15 @@ export function CanvasSidebar({
             return (
               <div key={group} className="mb-1.5 last:mb-0">
                 <div className="flex items-center gap-1 px-1">
-                  <button
+                  <Button
                     type="button"
+                    variant="bare"
+                    size="auto"
                     aria-expanded={expanded}
                     onClick={() =>
                       setExpandedGroups((current) => ({ ...current, [group]: !expanded }))
                     }
-                    className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-1.5 text-left text-size-caption font-medium text-muted-foreground transition-colors hover:bg-muted-soft hover:text-foreground"
+                    className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-1.5 text-left text-size-caption font-medium text-muted-foreground transition-colors hover:bg-muted-soft hover:text-foreground [&_svg]:size-3"
                   >
                     <ChevronDown
                       aria-hidden="true"
@@ -268,7 +270,7 @@ export function CanvasSidebar({
                     />
                     <span className="truncate">{group}</span>
                     <span className="tabular-nums text-size-badge opacity-70">{specs.length}</span>
-                  </button>
+                  </Button>
                   {group === '对话' && (
                     <Button
                       type="button"
