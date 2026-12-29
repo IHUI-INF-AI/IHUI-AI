@@ -58,7 +58,8 @@ export function specTiers(sources) {
    * 键形态 = 消费方成员(`rnSpacing.md`/`rnSpacingFor.gap`),与 `geometry.<k>` 同构。
    * 口径 = **dp 逻辑值**;`taroSpacing.*`(已×2 的 rpx 面)刻意**不入表** —— 单位口径没算清就把
    * 双倍数值混进比对集,正是 C5 那格"给最坏的单位错发合格证"的形态。
-   * `none: 0` 不入档(0 值引用=造同值假账 —— C4 纪律)。
+   * `none: 0` 入表但标成已知 0 档(消费侧 `px > 0` 闸拦住,不把 0 写进比对数集 —— C4 纪律),
+   * 否则合法的 `rnSpacing.none` 会被读成"档表读不到该成员"刷一堆假未判定。
    */
   for (const [rel, srcSp] of Object.entries(sources)) {
     if (!/[\\/]spacing\.[jt]s$/.test(rel)) continue
@@ -78,7 +79,7 @@ export function specTiers(sources) {
       /(?:'([^']{1,16})'|([A-Za-z_$][\w$]*))\s*:\s*(\d+(?:\.\d+)?)/g,
     ))
       spSteps.push([m[1] || m[2], Number(m[3])])
-    for (const [k, v] of spSteps) if (v > 0) tiers[`rnSpacing.${k}`] = v
+    for (const [k, v] of spSteps) if (v >= 0) tiers[`rnSpacing.${k}`] = v
     const spRoles = codeSp.match(/SPACING_ROLES\s*=\s*\{([\s\S]*?)\}\s*as const/)
     if (spRoles)
       for (const m of spRoles[1].matchAll(/([A-Za-z_$][\w$]*)\s*:\s*'([^']+)'/g)) {
