@@ -3107,20 +3107,43 @@ let prewarmEpoch = 0
 // 预热工人看到访客正在等冷回源就让出并发，避免把十几发 SSR 排在前面把首访拖成秒级；
 // 平时全速预热，不再被健康探针/正常浏览的命中请求长期压成单路。
 let lastUserRequestAt = 0
-// 远程控制 WS（/ws/remote）活跃连接数：视频/输入对尾延迟极敏感，活跃期间让后台预热
+// 远程控制 WS（/ws/remote）活跃视频流连接数：视频/输入对尾延迟极敏感，活跃期间让后台预热
 // 全部让路（原先只认 HTTP 冷页面回源，远控页面加载 800ms 后预热又全速开跑，压垮事件循环）。
+// 2026-12-29：不能把“页面开着但没在看”的 viewer 也算活跃——手机忘关远控页会让部署切流
+// 无限等待。只有最近 2 秒内服务端→viewer 方向收到过真实视频数据（≥256 字节；空闲时只有
+// 15 秒一条的文本保活约 50 字节）才算正在观看。
 let activeRemoteWsSockets = 0
-// 2026-12-29：把本边缘实例的活跃 viewer 数写进 deploy/run/remote-sessions/<key>.json，
+const remoteViewerStreams = new Set()
+const REMOTE_VIEWER_STREAM_MIN_BYTES = 256
+function recomputeActiveRemoteViewers() {
+  let active = 0
+  for (const st of remoteViewerStreams) {
+    if (st.streaming) active += 1
+  }
+  activeRemoteWsSockets = active
+  return active
+}
+// 把本边缘实例的真实活跃 viewer 数写进 deploy/run/remote-sessions/<key>.json，
 // 供部署切流/边缘重启前守卫让路（远程控制房间在 API 进程内存里，切 API 必断流）。
 const remoteSessionPresenceKey = isMainThread ? `edge-${process.pid}-${process.env.IHUI_EDGE_ROLE || 'local'}` : ''
 function syncRemoteSessionPresence() {
   if (!remoteSessionPresenceKey) return
   writeRemoteSessionPresence(remoteSessionPresenceKey, activeRemoteWsSockets)
 }
+function tickRemoteSessionPresence() {
+  for (const st of remoteViewerStreams) {
+    const bytes = st.prevBytes + st.curBytes
+    st.prevBytes = st.curBytes
+    st.curBytes = 0
+    st.streaming = bytes >= REMOTE_VIEWER_STREAM_MIN_BYTES
+  }
+  recomputeActiveRemoteViewers()
+  syncRemoteSessionPresence()
+}
 let remoteSessionPresenceTimer = null
 if (remoteSessionPresenceKey) {
   syncRemoteSessionPresence()
-  remoteSessionPresenceTimer = setInterval(syncRemoteSessionPresence, 1000)
+  remoteSessionPresenceTimer = setInterval(tickRemoteSessionPresence, 1000)
   remoteSessionPresenceTimer.unref?.()
   process.once('exit', () => {
     try { clearInterval(remoteSessionPresenceTimer) } catch { /* 已清理 */ }
@@ -10487,15 +10510,19 @@ function attachUpgradeHandler(server) {
     const reqUrlForRemote = String(req.url || '')
     // 只认控制端 viewer：被控端 host 的 3 条 lane 是 7×24 常驻长连接，不能把它算成正在远控。
     const isRemoteWs = /^\/ws\/remote(?:\?|$)/.test(reqUrlForRemote) && /[?&]role=viewer(?:&|$)/.test(reqUrlForRemote)
-    let remoteCounted = isRemoteWs
+    let viewerState = null
     const releaseRemoteWs = () => {
-      if (!remoteCounted) return
-      remoteCounted = false
-      activeRemoteWsSockets = Math.max(0, activeRemoteWsSockets - 1)
+      if (!viewerState) return
+      const st = viewerState
+      viewerState = null
+      remoteViewerStreams.delete(st)
+      recomputeActiveRemoteViewers()
       syncRemoteSessionPresence()
     }
     if (isRemoteWs) {
-      activeRemoteWsSockets += 1
+      viewerState = { streaming: false, curBytes: 0, prevBytes: 0 }
+      remoteViewerStreams.add(viewerState)
+      // 刚连上先不记活跃，等 tickRemoteSessionPresence 按真实视频流量判定
       syncRemoteSessionPresence()
     }
     socket.once('close', releaseRemoteWs)
@@ -10514,6 +10541,10 @@ function attachUpgradeHandler(server) {
       raw += '\r\n'
       socket.write(raw)
       if (upHead && upHead.length) socket.write(upHead)
+      if (viewerState) {
+        const st = viewerState
+        upSocket.on('data', (chunk) => { st.curBytes += chunk.length })
+      }
       upSocket.pipe(socket)
       socket.pipe(upSocket)
       upSocket.on('error', () => socket.destroy())
