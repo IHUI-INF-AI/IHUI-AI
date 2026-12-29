@@ -17,6 +17,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import {
+  Input,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -318,11 +319,11 @@ export function NewsEnginePipelineDialog({
                     <span className="text-muted-foreground">
                       {t('stepModel', { step: t(STEP_LABEL_KEYS[step]) })}
                     </span>
-                    <input
+                    <Input
                       value={config.models[step]}
                       onChange={(e) => patchModel(step, e.target.value)}
                       placeholder={t('modelPlaceholder')}
-                      className="h-8 w-full rounded-md bg-background px-2.5 text-caption outline-none focus:ring-2 focus:ring-line-focus"
+                      className="h-8 w-full rounded-md border-0 bg-background px-2.5 text-caption shadow-none outline-none focus:ring-2 focus:ring-line-focus"
                     />
                   </label>
                 ))}
@@ -531,13 +532,13 @@ export function NewsEnginePipelineDialog({
                         <option value="true">{t('forceSelect')}</option>
                         <option value="false">{t('forceReject')}</option>
                       </NativeSelect>
-                      <input
+                      <Input
                         value={notes[article.id] ?? ''}
                         onChange={(e) =>
                           setNotes((prev) => ({ ...prev, [article.id]: e.target.value }))
                         }
                         placeholder={t('notePlaceholder')}
-                        className="h-7 min-w-0 flex-1 rounded-md bg-muted px-2 outline-none focus:ring-2 focus:ring-line-focus"
+                        className="h-7 min-w-0 flex-1 rounded-md border-0 bg-muted px-2 shadow-none outline-none focus:ring-2 focus:ring-line-focus"
                       />
                       <Button
                         size="xs"

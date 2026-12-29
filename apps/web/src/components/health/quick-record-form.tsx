@@ -13,7 +13,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Plus } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
-import { Loading, Button, NativeSelect } from '@ihui/ui-react'
+import { Input, Loading, Button, NativeSelect } from '@ihui/ui-react'
 import { createHealthRecord } from '@ihui/api-client'
 import { HEALTH_METRICS, HEALTH_METRIC_BY_KEY, type HealthMetricKey } from '@ihui/shared/health'
 
@@ -26,7 +26,7 @@ function nowLocalInput(): string {
 }
 
 const FIELD_CLASS =
-  'h-8 w-full rounded-md border border-line-container bg-background px-2 text-xs text-foreground outline-none focus:border-line-focus'
+  'h-8 w-full rounded-md border border-line-container bg-background px-2 text-xs text-foreground shadow-none outline-none focus:border-line-focus focus-visible:outline-none'
 
 export function QuickRecordForm({ onCreated }: QuickRecordFormProps) {
   const t = useTranslations('healthPage')
@@ -92,7 +92,7 @@ export function QuickRecordForm({ onCreated }: QuickRecordFormProps) {
           ))}
         </NativeSelect>
         {def.text ? (
-          <input
+          <Input
             aria-label={t('valueLabel')}
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -121,7 +121,7 @@ export function QuickRecordForm({ onCreated }: QuickRecordFormProps) {
               onChange={(e) => setMeasuredAt(e.target.value)}
               className={FIELD_CLASS}
             />
-            <input
+            <Input
               aria-label={t('noteLabel')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -140,7 +140,7 @@ export function QuickRecordForm({ onCreated }: QuickRecordFormProps) {
             onChange={(e) => setMeasuredAt(e.target.value)}
             className={FIELD_CLASS}
           />
-          <input
+          <Input
             aria-label={t('noteLabel')}
             value={note}
             onChange={(e) => setNote(e.target.value)}

@@ -15,7 +15,7 @@ import {
 } from '@ihui/shared/news'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
+import { Input, Button } from '@ihui/ui-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
 function pct(value: number | null): string {
@@ -216,12 +216,12 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <input
+          <Input
             value={modelInput}
             onChange={(event) => setModelInput(event.target.value)}
             placeholder="输入模型名，用逗号或空格分隔，最多 4 个"
             aria-label="待对比的模型列表"
-            className="h-8 min-w-0 flex-1 rounded-md bg-background px-2.5 text-caption outline-none focus:ring-2 focus:ring-line-focus"
+            className="h-8 min-w-0 flex-1 rounded-md border-0 bg-background px-2.5 text-caption shadow-none outline-none focus:ring-2 focus:ring-line-focus"
           />
           <Button
             size="sm"
