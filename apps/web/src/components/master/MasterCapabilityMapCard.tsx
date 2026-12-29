@@ -17,8 +17,13 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, Compass } from 'lucide-react'
 
-import { MASTER_CAPABILITY_KEYS } from '@ihui/shared/master/capability-map'
+import { MASTER_CAPABILITY_KEYS, type MasterCapabilityKey } from '@ihui/shared/master/capability-map'
 
+/**
+ * 能力名称 / 说明 / 示例的**字面量键表**（2026-12-30）。
+ * 守门 check-i18n-placeholder-arity 明令禁模板拼接键（`${key}.name` 这类运行时才知候选域的键）：
+ * 改成字面量键表后，缺键/参数不一致能被 data-keys 与 placeholder-arity 两道门静态核对。
+ */
 const CAPABILITY_TEXT_KEYS = {
   deliver: { name: 'deliver.name', desc: 'deliver.desc', example: 'deliver.example' },
   delegate: { name: 'delegate.name', desc: 'delegate.desc', example: 'delegate.example' },
@@ -26,7 +31,7 @@ const CAPABILITY_TEXT_KEYS = {
   schedule: { name: 'schedule.name', desc: 'schedule.desc', example: 'schedule.example' },
   memory: { name: 'memory.name', desc: 'memory.desc', example: 'memory.example' },
   trace: { name: 'trace.name', desc: 'trace.desc', example: 'trace.example' },
-} as const
+} as const satisfies Record<MasterCapabilityKey, { name: string; desc: string; example: string }>
 
 export function MasterCapabilityMapCard({ onPrompt }: { onPrompt: (prompt: string) => void }) {
   const t = useTranslations('masterCapability')
