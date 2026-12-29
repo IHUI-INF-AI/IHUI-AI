@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // 公网直连「IPv4 + IPv6 双栈」快速 DNS 自愈（零成本）：每 5 秒感知本机公网 IPv6/IPv4 变化，
 // 用 Cloudflare API 把 fast.aizhs.top 的 AAAA / A 同步到当前地址（系统任务每 2 分钟继续兜底）。
 // 分工：本脚本只更新 DNS，不重启任何服务；边缘监听 IPv6 通配 ::、IPv4 绑定 192.168.1.37，
@@ -28,13 +32,14 @@ const DRY_RUN = process.argv.includes('--dry-run') || process.env.IHUI_IPV6_FAST
 const ONCE = process.argv.includes('--once')
 
 // IPv4 发现优先走轻量 STUN（UDP，一次往返、无 HTTP 限流），全部超时才退到公网回显 HTTPS。
+// 只用境内直连 STUN：cloudflare/google STUN 在本机会被 Cloudflare WARP 出口接走，返回 WARP 的 104.28.x 出口地址，
+// 写进 fast.aizhs.top 的 A 记录后会把全国 IPv4 用户带到 Cloudflare 边缘，导致 8443 连不上/延迟暴涨。
 const STUN_SERVERS = [
   ['stun.miwifi.com', 3478],
-  ['stun.cloudflare.com', 3478],
-  ['stun.l.google.com', 19302],
   ['stun.qq.com', 3478],
+  ['stun.chat.bilibili.com', 3478],
 ]
-const IPV4_ECHO_URLS = ['https://ipv4.icanhazip.com', 'https://v4.ident.me', 'https://api.ipify.org']
+const IPV4_ECHO_URLS = ['https://ip.3322.net', 'https://myip.ipip.net']
 
 function log(message) {
   try {
@@ -86,6 +91,38 @@ function normalizeV4(value) {
 }
 
 /** 只有公网单播 IPv4 才允许写进 DNS；CGNAT(100.64/10)、私网、回环等一律拒绝。 */
+function ipv4ToInt(ip) {
+  return ip.split('.').reduce((acc, part) => ((acc << 8) | Number(part)) >>> 0, 0)
+}
+
+// Cloudflare/WARP 出口段：本机开着 Cloudflare WARP 时，境外回显/STUN 会拿到这些地址，
+// 它们是 WARP 出口而不是本机公网入口，绝不能写进 fast.aizhs.top 的 A 记录。
+const CLOUDFLARE_V4_CIDRS = [
+  '104.16.0.0/12',
+  '162.158.0.0/15',
+  '172.64.0.0/13',
+  '173.245.48.0/20',
+  '103.21.244.0/22',
+  '103.22.200.0/22',
+  '103.31.4.0/22',
+  '141.101.64.0/18',
+  '108.162.192.0/18',
+  '190.93.240.0/20',
+  '188.114.96.0/20',
+  '197.234.240.0/22',
+  '198.41.128.0/17',
+  '131.0.72.0/22',
+].map((cidr) => {
+  const [base, bits] = cidr.split('/')
+  const mask = bits === '0' ? 0 : (0xffffffff << (32 - Number(bits))) >>> 0
+  return { base: ipv4ToInt(base) & mask, mask }
+})
+
+function isCloudflareOrWarpV4(ip) {
+  const value = ipv4ToInt(ip)
+  return CLOUDFLARE_V4_CIDRS.some(({ base, mask }) => (value & mask) === base)
+}
+
 function classifyV4(address) {
   const ip = normalizeV4(address)
   if (!ip) return 'invalid'
@@ -103,7 +140,13 @@ function classifyV4(address) {
   ) {
     return 'nonpublic'
   }
+  if (isCloudflareOrWarpV4(ip)) return 'warp-egress'
   return 'public'
+}
+
+function extractV4(text) {
+  const m = String(text || '').match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/)
+  return m ? normalizeV4(m[0]) : ''
 }
 
 function localV6Candidates() {
@@ -217,13 +260,18 @@ let preferredEchoIdx = 0
 
 async function discoverV4() {
   const n = STUN_SERVERS.length
+  let sawWarp = false
   for (let offset = 0; offset < n; offset++) {
     const idx = (preferredStunIdx + offset) % n
     const [host, port] = STUN_SERVERS[idx]
     const res = await stunProbe(host, port)
     if (res.ip) {
-      preferredStunIdx = idx
-      return { ip: res.ip, source: `stun:${host}`, kind: classifyV4(res.ip) }
+      const kind = classifyV4(res.ip)
+      if (kind === 'public') {
+        preferredStunIdx = idx
+        return { ip: res.ip, source: `stun:${host}`, kind }
+      }
+      if (kind === 'warp-egress') sawWarp = true
     }
   }
   const m = IPV4_ECHO_URLS.length
@@ -232,15 +280,20 @@ async function discoverV4() {
     try {
       const res = await fetch(IPV4_ECHO_URLS[idx], { signal: AbortSignal.timeout(5000) })
       if (!res.ok) continue
-      const ip = normalizeV4((await res.text()).trim().split(/\s+/)[0])
+      const ip = extractV4(await res.text())
       if (!ip) continue
+      const kind = classifyV4(ip)
+      if (kind !== 'public') {
+        if (kind === 'warp-egress') sawWarp = true
+        continue
+      }
       preferredEchoIdx = idx
-      return { ip, source: IPV4_ECHO_URLS[idx], kind: classifyV4(ip) }
+      return { ip, source: IPV4_ECHO_URLS[idx], kind }
     } catch {
       /* 尝试下一个回显源 */
     }
   }
-  return { ip: '', source: '', kind: 'unknown' }
+  return { ip: '', source: '', kind: sawWarp ? 'warp-egress' : 'unknown' }
 }
 
 let token = ''
@@ -358,6 +411,9 @@ function emitState(state) {
 }
 
 async function syncFamily(type, address, now) {
+  if (type === 'A' && classifyV4(address) !== 'public') {
+    throw new Error(`refuse non-public/warp IPv4 ${address} (${classifyV4(address)})`)
+  }
   const recState = records[type]
   if (now >= recState.nextReconcileAt) {
     await fetchRecord(type)
@@ -417,7 +473,14 @@ async function tick() {
     address: v4.ip,
     source: v4.source,
     kind: v4.kind,
-    result: v4.kind === 'public' ? 'pending' : v4.kind === 'nonpublic' ? 'no-public-ipv4' : 'ipv4-undetermined',
+    result:
+      v4.kind === 'public'
+        ? 'pending'
+        : v4.kind === 'nonpublic'
+          ? 'no-public-ipv4'
+          : v4.kind === 'warp-egress'
+            ? 'warp-egress-rejected'
+            : 'ipv4-undetermined',
   }
   if (v4.kind === 'public' && v4.ip) {
     nonPublicSince = 0
@@ -489,3 +552,4 @@ while (!stopping) {
   if (ONCE) break
   await sleep(CHECK_MS)
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

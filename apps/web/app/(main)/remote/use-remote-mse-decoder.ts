@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -39,6 +39,10 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
     tr,
   } = ctx
 
+  // AVCC 画布显示尺寸缓存：手机解码 3440×1440 时若把 canvas 后备缓冲也设成
+  // 3440×1440 并每帧整幅 drawImage，主线程会被 2D 画布合成拖到 10fps。画布按
+  // 移动端视口需要的宽度封顶（1600），由 GPU 缩放上屏，解码帧本身不丢。
+  const frameDimsRef = React.useRef({ sw: 0, sh: 0 })
   const flushMse = React.useCallback(() => {
     const sb = sourceBufferRef.current
     const ms = msRef.current
@@ -145,18 +149,22 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
 
   const onFrame = React.useCallback((frame: VideoFrame) => {
     const canvas = canvasRef.current
-    if (canvas) {
-      if (canvas.width !== frame.displayWidth || canvas.height !== frame.displayHeight) {
-        canvas.width = frame.displayWidth
-        canvas.height = frame.displayHeight
-        setStats((prev) => ({
-          ...prev,
-          width: frame.displayWidth,
-          height: frame.displayHeight,
-        }))
+    const sw = frame.displayWidth
+    const sh = frame.displayHeight
+    if (canvas && sw > 0 && sh > 0) {
+      const MAX_AVCC_CANVAS_WIDTH = 1600
+      const dw = Math.min(sw, MAX_AVCC_CANVAS_WIDTH)
+      const dh = Math.max(1, Math.round((sh * dw) / sw))
+      if (canvas.width !== dw || canvas.height !== dh) {
+        canvas.width = dw
+        canvas.height = dh
       }
-      const ctx = canvas.getContext('2d')
-      ctx?.drawImage(frame, 0, 0)
+      const ctx = canvas.getContext('2d', { alpha: false })
+      ctx?.drawImage(frame, 0, 0, dw, dh)
+    }
+    if (sw !== frameDimsRef.current.sw || sh !== frameDimsRef.current.sh) {
+      frameDimsRef.current = { sw, sh }
+      setStats((prev) => ({ ...prev, width: sw, height: sh }))
     }
     frame.close()
     framesRef.current += 1
@@ -167,3 +175,4 @@ export function useRemoteMseDecoder(ctx: RemoteMseDecoderContext) {
 
   return { flushMse, setupMse, onFrame }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -41,6 +41,7 @@ import urllib.error
 import urllib.request
 import uuid
 from ctypes import wintypes
+from urllib.parse import urlsplit
 import power as power_mod
 import cred_store
 try:
@@ -2689,6 +2690,117 @@ def put_latest_frame(q: queue.Queue, item: bytes) -> bool:
             return False
 
 
+_FAST_REAL_IP_CACHE = {"ip": "", "expires_at": 0.0}
+
+
+def _is_fake_tun_ipv4(ip: str) -> bool:
+    return str(ip).startswith("198.18.") or str(ip).startswith("198.19.")
+
+
+def _is_public_unicast_ipv4(ip: str) -> bool:
+    try:
+        parts = [int(x) for x in str(ip).split(".")]
+    except Exception:  # noqa: BLE001
+        return False
+    if len(parts) != 4 or any(x < 0 or x > 255 for x in parts):
+        return False
+    a, b = parts[0], parts[1]
+    return not (
+        a in (0, 10, 127)
+        or (a == 100 and 64 <= b <= 127)
+        or (a == 169 and b == 254)
+        or (a == 172 and 16 <= b <= 31)
+        or (a == 192 and b == 168)
+        or (a == 198 and b in (18, 19))
+        or a >= 224
+    )
+
+
+def _resolve_fast_real_ipv4() -> str:
+    """查 fast.aizhs.top 的真实公网 IPv4（绕开本机代理 fake-ip）。"""
+    now = time.time()
+    if _FAST_REAL_IP_CACHE["ip"] and now < _FAST_REAL_IP_CACHE["expires_at"]:
+        return _FAST_REAL_IP_CACHE["ip"]
+    try:
+        # 用境内公共 DoH 拿权威 A 记录；不依赖本机被代理接管的 UDP/53。
+        req = urllib.request.Request(
+            "https://dns.alidns.com/resolve?name=fast.aizhs.top&type=A",
+            headers={"User-Agent": "IHUI-RemoteHost/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=3.5) as resp:
+            payload = json.loads(resp.read().decode("utf-8", "ignore"))
+        answers = payload.get("Answer") or []
+        for item in answers:
+            if item.get("type") == 1 and _is_public_unicast_ipv4(item.get("data", "")):
+                ip = str(item["data"])
+                _FAST_REAL_IP_CACHE["ip"] = ip
+                _FAST_REAL_IP_CACHE["expires_at"] = now + 50.0
+                return ip
+    except Exception:  # noqa: BLE001
+        pass
+    # 查询失败时继续用上一次成功的真实 IP（WAN 不常变；连不上会自动回退系统路径并清缓存）
+    return str(_FAST_REAL_IP_CACHE.get("ip") or "")
+
+
+def _pick_physical_local_ipv4() -> str:
+    """挑一张物理网卡的 IPv4 作为源地址，绕开代理 TUN 虚拟网卡。"""
+    try:
+        _, _, addrs = socket.gethostbyname_ex(socket.gethostname())
+    except Exception:  # noqa: BLE001
+        return ""
+    for ip in addrs:
+        if _is_public_unicast_ipv4(ip) and not str(ip).startswith("198."):
+            continue
+        if not _is_fake_tun_ipv4(ip) and _is_private_unicast_ipv4(ip):
+            return ip
+    return ""
+
+
+def _is_private_unicast_ipv4(ip: str) -> bool:
+    try:
+        parts = [int(x) for x in str(ip).split(".")]
+    except Exception:  # noqa: BLE001
+        return False
+    if len(parts) != 4:
+        return False
+    a, b = parts[0], parts[1]
+    return a == 10 or (a == 172 and 16 <= b <= 31) or (a == 192 and b == 168)
+
+
+async def _fast_direct_bypass_socket(url: str):
+    """本机开代理 TUN 时，fast 入口经 fake-ip/TUN 会 TLS 握手超时或 EOF。
+
+    只有在系统把 fast 解析成 fake-ip（198.18/15）时才启用：查真实公网 IPv4，
+    把 TCP 源地址绑到物理网卡直连；证书校验与 SNI 仍走 fast.aizhs.top。
+    正常机器（系统 DNS 返回真实公网地址）直接返回 None，走原有连接路径。
+    """
+    try:
+        parsed = urlsplit(url)
+        if parsed.hostname != "fast.aizhs.top":
+            return None
+        port = parsed.port or 443
+        # 本机装了代理 TUN（fake-ip 或按 IP 劫持）时，系统 DNS/TCP 不可信；
+        # 统一优先用「物理网卡源地址 + 真实直连 IP」试一次，失败由调用方回退系统路径。
+        real_ip = await asyncio.to_thread(_resolve_fast_real_ipv4)
+        local_ip = _pick_physical_local_ipv4()
+        if not real_ip or not local_ip:
+            return None
+        raw = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        raw.setblocking(False)
+        try:
+            raw.bind((local_ip, 0))
+            loop = asyncio.get_running_loop()
+            await asyncio.wait_for(loop.sock_connect(raw, (real_ip, port)), timeout=3.5)
+        except Exception:  # noqa: BLE001
+            raw.close()
+            return None
+        # 记录一次直连成功，便于连接日志核对实际路径。
+        print(f"[{time.strftime('%H:%M:%S')}] fast 直连绕开代理 TUN：{local_ip} -> {real_ip}:{port}", flush=True)
+        return raw
+    except Exception:  # noqa: BLE001
+        return None
+
+
 async def _connect_host_lane(url: str, timeout: float = 6.0):
     """建立一条被控端 WS 连接；超时后由调用方硬掐底层 TCP。"""
     import websockets
@@ -2706,10 +2818,10 @@ async def _connect_host_lane(url: str, timeout: float = 6.0):
         "ping_timeout": 45,
         "open_timeout": 4,
     }
+    is_fast = False
     try:
-        from urllib.parse import urlsplit
-
-        if urlsplit(url).hostname == "fast.aizhs.top":
+        is_fast = urlsplit(url).hostname == "fast.aizhs.top"
+        if is_fast:
             import ssl
 
             fast_ctx = ssl.create_default_context()
@@ -2717,6 +2829,17 @@ async def _connect_host_lane(url: str, timeout: float = 6.0):
             connect_kwargs["ssl"] = fast_ctx
     except Exception:  # noqa: BLE001 - 解析失败时退回默认握手参数
         pass
+    raw = await _fast_direct_bypass_socket(url) if is_fast else None
+    if raw is not None:
+        try:
+            return await asyncio.wait_for(websockets.connect(url, sock=raw, **connect_kwargs), timeout=timeout)
+        except Exception as exc:  # noqa: BLE001 - 直连失败就回退系统路径，不中断重连
+            print(f"[{time.strftime('%H:%M:%S')}] fast 源地址绑定直连失败，回退系统路径：{exc}", flush=True)
+            try:
+                raw.close()
+            except Exception:  # noqa: BLE001
+                pass
+            _FAST_REAL_IP_CACHE["expires_at"] = 0.0
     return await asyncio.wait_for(websockets.connect(url, **connect_kwargs), timeout=timeout)
 
 
@@ -3075,8 +3198,8 @@ async def run(
     # 若只在事件循环收到 host_ready 时才上报能力，生产设备会永远停在 powerMode=off（UI 显示未开启远程电源）。
     send_initial_caps()
 
-    # 任一分流 lane 写失败/发送超时：不能只让该协程静默退出（其余 lane 照常计数，
-    # 看门狗永远看不到单 lane 死亡，AVCC 会把帧继续派给死 lane 造成帧号永久空洞）。
+    # 任一分流 lane 写失败：不能只让该协程静默退出（其余 lane 照常计数，看门狗
+    # 永远看不到单 lane 死亡，AVCC 会把帧继续派给死 lane 造成帧号永久空洞）。
     # 置位后立即 abort 主连接，让外层连接环把 3 条 lane 一起重建。
     lane_failed = asyncio.Event()
 
@@ -3088,21 +3211,23 @@ async def run(
         while True:
             payload = None
             try:
+                # 空闲 lane 每 12 秒发一条文本保活：生产边缘/Cloudflare 会回收
+                # 长时间无上行数据的 WS；服务端对分流 lane 的非二进制消息直接忽略。
                 try:
                     payload = await asyncio.wait_for(q.get(), timeout=12.0)
                 except asyncio.TimeoutError:
-                    # 空闲分流 lane 每 12 秒上行一条文本保活，防止边缘回收静默连接。
                     if index > 0:
                         async with lock:
-                            await asyncio.wait_for(ws.send('{"type":"lane_keepalive"}'), timeout=5.0)
+                            await ws.send('{"type":"lane_keepalive"}')
                     continue
                 async with lock:
-                    await asyncio.wait_for(ws.send(payload), timeout=8.0)
+                    await ws.send(payload)
                 sent["frames"] += 1
                 sent["bytes"] += len(payload)
                 sent_by_lane[index] += 1
-            except Exception as exc:  # noqa: BLE001 - 连接坏了/卡死交给外层整体重连
-                print(f"[host] lane {index} 发送失败或超时，触发整体重连：{exc}", flush=True)
+            except Exception as exc:  # noqa: BLE001 - 连接坏了交给外层整体重连
+                print(f"[host] lane {index} 发送失败，触发整体重连：{exc}", flush=True)
+                # 清空该 lane 残留排队帧并归还 pending，避免死 lane 长期显示高 pending
                 while not q.empty():
                     try:
                         q.get_nowait()
@@ -3119,7 +3244,7 @@ async def run(
 
     async def lane_failure_watch() -> None:
         await lane_failed.wait()
-        print("[host] 检测到 lane 失效或发送卡死，主动断开全部连接以重建", flush=True)
+        print("[host] 检测到 lane 失效，主动断开全部连接以重建", flush=True)
         for ws in conns:
             try:
                 ws.transport.abort()

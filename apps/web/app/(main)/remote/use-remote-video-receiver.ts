@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -49,6 +49,8 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
     setLinkState,
   } = ctx
 
+  const dropUntilKeyRef = React.useRef(false)
+
   const handleVideoBinary = React.useCallback(
     (buffer: ArrayBuffer) => {
       if (transportRef.current === 'fmp4') {
@@ -69,12 +71,22 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
       if (!decoder || decoder.state !== 'configured') return
       const view = new DataView(buffer)
       const flags = view.getUint8(0)
+      const isKey = (flags & 1) !== 0
+      // 手机硬解 3440×1440 跟不上 60 帧时 decodeQueueSize 会无限涨，表现为画面
+      // 延迟数秒。队列深了先丢到下一个关键帧再恢复（主机 GOP=1 秒），把延迟钉在百毫秒级。
+      if (dropUntilKeyRef.current) {
+        if (!isKey || decoder.decodeQueueSize > 4) return
+        dropUntilKeyRef.current = false
+      } else if (decoder.decodeQueueSize > 8) {
+        dropUntilKeyRef.current = true
+        return
+      }
       const ptsMs = Number(view.getBigUint64(1, true))
       const data = new Uint8Array(buffer, 9)
       try {
         decoder.decode(
           new EncodedVideoChunk({
-            type: (flags & 1) !== 0 ? 'key' : 'delta',
+            type: isKey ? 'key' : 'delta',
             timestamp: ptsMs * 1000,
             duration: 16_666,
             data,
@@ -82,6 +94,7 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
         )
       } catch {
         // 个别坏帧不打断整条流，等下一个关键帧
+        dropUntilKeyRef.current = true
       }
     },
     [flushMse],
@@ -151,3 +164,4 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
 
   return { handleVideoBinary, startP2P, sendStart }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

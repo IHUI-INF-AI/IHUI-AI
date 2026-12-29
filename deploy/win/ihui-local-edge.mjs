@@ -10490,6 +10490,48 @@ function attachUpgradeHandler(server) {
   })
 }
 
+// 2026-12-29 远程控制高帧链路止血：边缘进程原先把 dynamicHtmlCache 最多 8000 条
+// 每条约 200KB 的整页 HTML 常驻堆里（叠加公开页/flight/i18n 缓存实测 RSS 3GB），
+// V8 大堆老年代 GC 一次就停顿数秒，直通 WS 的视频/心跳被整段阻塞，手机端表现为
+// 延迟 2000ms+、10fps。按堆水位做 LRU 缩容，把常驻堆压在软上限附近，GC 停顿回到毫秒级。
+const EDGE_HEAP_SOFT_LIMIT_MB = Number(process.env.IHUI_LOCAL_EDGE_HEAP_SOFT_LIMIT_MB || 900)
+const EDGE_HEAP_HARD_LIMIT_MB = Number(process.env.IHUI_LOCAL_EDGE_HEAP_HARD_LIMIT_MB || 1400)
+let edgeLastHeapPruneAt = 0
+function trimMapOldest(map, dropRatio, minKeep) {
+  if (!map || map.size <= minKeep) return 0
+  const target = Math.max(minKeep, Math.floor(map.size * (1 - dropRatio)))
+  let removed = 0
+  while (map.size > target) {
+    const oldest = map.keys().next().value
+    if (oldest === undefined) break
+    map.delete(oldest)
+    removed += 1
+  }
+  return removed
+}
+function pruneEdgeCachesForHeap(forceHard = false) {
+  const now = Date.now()
+  if (!forceHard && now - edgeLastHeapPruneAt < 5000) return
+  const m = process.memoryUsage()
+  const heapMb = m.heapUsed / 1048576
+  if (heapMb < EDGE_HEAP_SOFT_LIMIT_MB) return
+  edgeLastHeapPruneAt = now
+  const hard = forceHard || heapMb >= EDGE_HEAP_HARD_LIMIT_MB
+  const ratio = hard ? 0.5 : 0.35
+  const removed =
+    trimMapOldest(dynamicHtmlCache, ratio, 400) +
+    trimMapOldest(loginCache, ratio, 800) +
+    trimMapOldest(flightCache, ratio, 300) +
+    trimMapOldest(flightLiveCache, ratio, 300) +
+    trimMapOldest(flightI18nAssetCache, ratio, 500) +
+    trimMapOldest(i18nCache, ratio, 60)
+  if (removed > 0) {
+    console.warn(`[edge] heap=${Math.round(heapMb)}MB 超过软限 ${EDGE_HEAP_SOFT_LIMIT_MB}MB，LRU 腾出 ${removed} 条缓存`)
+  }
+}
+const edgeHeapPruneTimer = setInterval(() => pruneEdgeCachesForHeap(false), 5000)
+edgeHeapPruneTimer.unref?.()
+
 // 2026-12-23 根治:边缘重启(edge-bundle-watch 自动部署/看门狗)不能把用户正在下载的 APK 掐断。
 // 以前收到停止信号直接退出,在飞连接立刻 RST,客户端只能重试或掉进 Gitee 慢腿;这里改成
 // 停止接收新连接 → 等在飞响应写完(最长 IHUI_LOCAL_EDGE_DRAIN_MS,默认 30s)→ 再退出。

@@ -152,6 +152,9 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
           return
         }
         const description = base64ToBytes(String(msg.description ?? ''))
+        // 重复 ready（主机重建管线/重连）时先关掉旧解码器，避免残留硬解实例吃显存与解码队列
+        try { decoderRef.current?.close() } catch { /* 已关闭 */ }
+        decoderRef.current = null
         const decoder = new VideoDecoder({
           output: onFrame,
           error: (e) => {
