@@ -47,10 +47,10 @@ use tokio_tungstenite::{connect_async, tungstenite::Message};
 
 /// 未显式给会话标识时的默认看屏会话名。
 const DEFAULT_SESSION: &str = "watch_daemon";
-/// 与 30fps 视频流引擎一致的取帧节拍(33ms 一拍)。
-const VIDEO_TICK_MS: u64 = 33;
-/// 单次等待服务端下行消息的时间片,保证 33ms 取帧不被阻塞。
-const READ_SLICE_MS: u64 = 12;
+/// 取帧轮询节拍(8ms 一拍):引擎每 30ms 生成一帧,及时取走帧槽里的最新帧。
+const VIDEO_TICK_MS: u64 = 8;
+/// 单次等待服务端下行消息的时间片,保证 8ms 取帧轮询不被阻塞。
+const READ_SLICE_MS: u64 = 4;
 /// 连接心跳周期:与网页语音客户端一致,10 秒一次 ping。
 const PING_INTERVAL_MS: u64 = 10_000;
 /// 服务端 `unavailable`(桌面桥未上线)时的 `watch_start` 重发周期。
@@ -633,11 +633,28 @@ fn spawn_sidecar(app: &AppHandle, session: &str, continuity: &str) -> Result<(),
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
-        command.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
+        const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
+        // 主进程由 orphan_guard 挂进 kill-on-close 作业对象(带 BREAKAWAY_OK);
+        // 侧车必须显式脱离该作业,否则主程序退出/被强杀时内核会连侧车一起终止,
+        // "退出后继续看屏"永远不成立。旧系统/外部作业不允许脱离时退回原标志,不阻断启动。
+        command.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB);
     }
-    let child = command
-        .spawn()
-        .map_err(|e| format!("启动独立看屏进程失败: {e}"))?;
+    let child = match command.spawn() {
+        Ok(child) => child,
+        Err(first) => {
+            #[cfg(target_os = "windows")]
+            {
+                use std::os::windows::process::CommandExt;
+                const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+                const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+                log::warn!("[watch-daemon] 脱离作业对象拉起侧车失败,回退普通拉起: {first}");
+                command.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
+            }
+            command
+                .spawn()
+                .map_err(|e| format!("启动独立看屏进程失败: {e}"))?
+        }
+    };
     std::fs::write(&paths.pid_file, child.id().to_string())
         .map_err(|e| format!("写看屏进程号失败: {e}"))?;
     Ok(())

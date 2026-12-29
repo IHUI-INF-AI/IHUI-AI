@@ -3197,6 +3197,13 @@ fn monitor_index_for_window(
         .or_else(|| (!monitors.is_empty()).then_some(0))
 }
 
+/// 30fps 连续视频流选屏:沿用按需截屏的默认口径,跟随前台窗口所在显示器,
+/// 拿不到前台窗口时回落主屏/第一块,避免多屏串行采集把单屏帧率拖到十几帧。
+pub(crate) fn foreground_display_index(monitors: &[MonitorDescriptor]) -> Option<usize> {
+    let rect = foreground_window_rect().unwrap_or((0, 0, 1, 1));
+    monitor_index_for_window(monitors, rect)
+}
+
 fn monitor_work_area_for_window(
     monitors: &[MonitorDescriptor],
     current: (i32, i32, i32, i32),
@@ -4615,6 +4622,8 @@ struct ReadbackScratch {
     width: u32,
     height: u32,
     rgba: Vec<u8>,
+    /// 30fps 视频流专用的预降采样 RGB 缓冲(800 宽量级,不保留整屏 RGBA)。
+    video_rgb: Vec<u8>,
 }
 
 /// 把 WGC 纹理读回为 RGBA 像素;纹理尺寸变化时重建 staging 纹理与读回缓冲。
@@ -4644,7 +4653,10 @@ fn read_texture_rgba(
         scratch.staging = Some(staging.ok_or_else(|| ComputerError::execution("读回纹理为空"))?);
         scratch.width = desc.Width;
         scratch.height = desc.Height;
-        scratch.rgba = vec![0u8; (desc.Width as usize) * (desc.Height as usize) * 4];
+    }
+    let rgba_len = (desc.Width as usize) * (desc.Height as usize) * 4;
+    if scratch.rgba.len() != rgba_len {
+        scratch.rgba = vec![0u8; rgba_len];
     }
     let staging = scratch
         .staging
@@ -4662,25 +4674,183 @@ fn read_texture_rgba(
     }
     let width = desc.Width as usize;
     let height = desc.Height as usize;
-    let row_bytes = width * 4;
     let rgba = &mut scratch.rgba;
     unsafe {
         let src = mapped.pData as *const u8;
-        for y in 0..height {
-            let src_row = std::slice::from_raw_parts(src.add(y * mapped.RowPitch as usize), row_bytes);
-            let dst_start = y * row_bytes;
-            for x in 0..width {
-                let si = x * 4;
-                let di = dst_start + x * 4;
-                rgba[di] = src_row[si + 2];
-                rgba[di + 1] = src_row[si + 1];
-                rgba[di + 2] = src_row[si];
-                rgba[di + 3] = 255;
+        copy_bgra_to_rgba(src, mapped.RowPitch as usize, rgba, width, height);
+        capture.context().Unmap(staging, 0);
+    }
+    Ok((desc.Width, desc.Height))
+}
+
+/// 30fps 视频流读回快路径:Map 后在 BGRA 映射内存上直接做两件事——
+/// ① 256×160 变化签名 ② 最近邻预降采样成 out_w×out_h 的 RGB 写入 `scratch.video_rgb`。
+/// 不再把整屏 20MB 转成 RGBA 再二次采样,省掉一次全屏写内存和一遍读取。
+fn read_video_frame_sampled(
+    capture: &ScreenCapture,
+    texture: &ID3D11Texture2D,
+    scratch: &mut ReadbackScratch,
+    max_width: u32,
+) -> Result<(u32, u32, u32, u32, Vec<u8>), ComputerError> {
+    let mut desc = D3D11_TEXTURE2D_DESC::default();
+    unsafe { texture.GetDesc(&mut desc) };
+    if desc.Width == 0 || desc.Height == 0 {
+        return Err(ComputerError::execution("采集纹理尺寸为 0"));
+    }
+    if scratch.staging.is_none() || scratch.width != desc.Width || scratch.height != desc.Height {
+        let mut staging_desc = desc;
+        staging_desc.Usage = D3D11_USAGE_STAGING;
+        staging_desc.BindFlags = 0;
+        staging_desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ.0 as u32;
+        staging_desc.MiscFlags = 0;
+        let mut staging: Option<ID3D11Texture2D> = None;
+        unsafe {
+            capture
+                .device()
+                .CreateTexture2D(&staging_desc, None, Some(&mut staging))
+                .map_err(|e| ComputerError::execution(format!("创建读回纹理失败: {e}")))?;
+        }
+        scratch.staging = Some(staging.ok_or_else(|| ComputerError::execution("读回纹理为空"))?);
+        scratch.width = desc.Width;
+        scratch.height = desc.Height;
+    }
+    let staging = scratch
+        .staging
+        .as_ref()
+        .ok_or_else(|| ComputerError::execution("读回纹理为空"))?;
+    unsafe {
+        capture.context().CopyResource(staging, texture);
+    }
+    let mut mapped = windows::Win32::Graphics::Direct3D11::D3D11_MAPPED_SUBRESOURCE::default();
+    unsafe {
+        capture
+            .context()
+            .Map(staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
+            .map_err(|e| ComputerError::execution(format!("映射读回纹理失败: {e}")))?;
+    }
+    let src_w = desc.Width as usize;
+    let src_h = desc.Height as usize;
+    let (out_w, out_h) = if desc.Width > max_width {
+        let new_h = ((desc.Height as f64) * (max_width as f64) / (desc.Width as f64))
+            .round()
+            .max(1.0) as u32;
+        (max_width, new_h)
+    } else {
+        (desc.Width, desc.Height)
+    };
+    let dst_w = out_w as usize;
+    let dst_h = out_h as usize;
+    let rgb_len = dst_w * dst_h * 3;
+    if scratch.video_rgb.len() != rgb_len {
+        scratch.video_rgb.resize(rgb_len, 0);
+    }
+    let mut signature = vec![0u8; FRAME_SIG_W * FRAME_SIG_H];
+    let video_rgb = &mut scratch.video_rgb;
+    unsafe {
+        let src = mapped.pData as *const u8;
+        let pitch = mapped.RowPitch as usize;
+        // 降采样到 RGB(最近邻):RGB 顺序为 R=BGRA 第 3 字节、G 第 2 字节、B 第 1 字节。
+        let x_offsets: Vec<usize> = (0..dst_w)
+            .map(|ox| (ox * src_w / dst_w).min(src_w - 1) * 4)
+            .collect();
+        for oy in 0..dst_h {
+            let sy = (oy * src_h / dst_h).min(src_h - 1);
+            let src_row = std::slice::from_raw_parts(src.add(sy * pitch), src_w * 4);
+            let dst_row = &mut video_rgb[oy * dst_w * 3..(oy + 1) * dst_w * 3];
+            for (ox, &p) in x_offsets.iter().enumerate() {
+                let di = ox * 3;
+                dst_row[di] = src_row[p + 2];
+                dst_row[di + 1] = src_row[p + 1];
+                dst_row[di + 2] = src_row[p];
+            }
+        }
+        // 变化签名与旧路径同一采样坐标/灰度公式,直接读映射内存。
+        let sig_x_offsets: Vec<usize> = (0..FRAME_SIG_W)
+            .map(|tx| ((tx as u64 * desc.Width as u64) / FRAME_SIG_W as u64) as usize * 4)
+            .collect();
+        for ty in 0..FRAME_SIG_H {
+            let sy = ((ty as u64 * desc.Height as u64) / FRAME_SIG_H as u64) as usize;
+            let row = src.add(sy * pitch);
+            let sig_row = ty * FRAME_SIG_W;
+            for (tx, &x_off) in sig_x_offsets.iter().enumerate() {
+                let p = row.add(x_off);
+                let r = *p.add(2) as u32;
+                let g = *p.add(1) as u32;
+                let b = *p as u32;
+                signature[sig_row + tx] = ((r * 77 + g * 150 + b * 29) >> 8) as u8;
             }
         }
         capture.context().Unmap(staging, 0);
     }
-    Ok((desc.Width, desc.Height))
+    Ok((desc.Width, desc.Height, out_w, out_h, signature))
+}
+
+/// 把 WGC 读回的 BGRA 行数据转为 RGBA(alpha 固定 255)。
+/// 30fps 视频流每帧要处理 2560×1440≈370 万像素,逐像素标量写法在 opt-level=1 下
+/// 单帧就要几十毫秒;这里走 SSSE3 `pshufb` 一次换 4 个像素,其余平台退回逐像素。
+fn copy_bgra_to_rgba(
+    src: *const u8,
+    row_pitch: usize,
+    dst: &mut [u8],
+    width: usize,
+    height: usize,
+) {
+    let row_bytes = width * 4;
+    #[cfg(target_arch = "x86_64")]
+    {
+        if std::is_x86_feature_detected!("ssse3") {
+            unsafe { copy_bgra_to_rgba_ssse3(src, row_pitch, dst, width, height) };
+            return;
+        }
+    }
+    unsafe {
+        for y in 0..height {
+            let src_row = std::slice::from_raw_parts(src.add(y * row_pitch), row_bytes);
+            let dst_row = &mut dst[y * row_bytes..(y + 1) * row_bytes];
+            for (s, d) in src_row.chunks_exact(4).zip(dst_row.chunks_exact_mut(4)) {
+                d[0] = s[2];
+                d[1] = s[1];
+                d[2] = s[0];
+                d[3] = 255;
+            }
+        }
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "ssse3")]
+unsafe fn copy_bgra_to_rgba_ssse3(
+    src: *const u8,
+    row_pitch: usize,
+    dst: &mut [u8],
+    width: usize,
+    height: usize,
+) {
+    use std::arch::x86_64::*;
+    let row_bytes = width * 4;
+    let mask = _mm_setr_epi8(
+        2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15,
+    );
+    let alpha = _mm_set1_epi32(0xFF00_0000u32 as i32);
+    for y in 0..height {
+        let src_row = src.add(y * row_pitch);
+        let dst_row = dst.as_mut_ptr().add(y * row_bytes);
+        let mut x = 0usize;
+        while x + 16 <= row_bytes {
+            let v = _mm_loadu_si128(src_row.add(x) as *const __m128i);
+            let shuffled = _mm_shuffle_epi8(v, mask);
+            let out = _mm_or_si128(shuffled, alpha);
+            _mm_storeu_si128(dst_row.add(x) as *mut __m128i, out);
+            x += 16;
+        }
+        while x + 4 <= row_bytes {
+            *dst_row.add(x) = *src_row.add(x + 2);
+            *dst_row.add(x + 1) = *src_row.add(x + 1);
+            *dst_row.add(x + 2) = *src_row.add(x);
+            *dst_row.add(x + 3) = 255;
+            x += 4;
+        }
+    }
 }
 
 fn capture_frame(
@@ -4776,13 +4946,18 @@ fn frame_signature_from_rgba(rgba: &[u8], width: u32, height: u32) -> Vec<u8> {
         return vec![0u8; FRAME_SIG_W * FRAME_SIG_H];
     }
     let mut sig = vec![0u8; FRAME_SIG_W * FRAME_SIG_H];
+    let x_offsets: Vec<usize> = (0..FRAME_SIG_W)
+        .map(|tx| ((tx as u64 * width as u64) / FRAME_SIG_W as u64) as usize * 4)
+        .collect();
+    let row_bytes = width as usize * 4;
     for ty in 0..FRAME_SIG_H {
         let sy = ((ty as u64 * height as u64) / FRAME_SIG_H as u64) as usize;
-        for tx in 0..FRAME_SIG_W {
-            let sx = ((tx as u64 * width as u64) / FRAME_SIG_W as u64) as usize;
-            let si = (sy * width as usize + sx) * 4;
+        let row_base = sy * row_bytes;
+        let sig_row = ty * FRAME_SIG_W;
+        for (tx, &x_off) in x_offsets.iter().enumerate() {
+            let si = row_base + x_off;
             let (r, g, b) = (rgba[si] as u32, rgba[si + 1] as u32, rgba[si + 2] as u32);
-            sig[ty * FRAME_SIG_W + tx] = ((r * 77 + g * 150 + b * 29) >> 8) as u8;
+            sig[sig_row + tx] = ((r * 77 + g * 150 + b * 29) >> 8) as u8;
         }
     }
     sig
@@ -4905,31 +5080,86 @@ fn encode_rgba_jpeg(
     max_width: Option<u32>,
     quality: u8,
 ) -> Result<(String, u32, u32), ComputerError> {
-    let img = image::RgbaImage::from_raw(width, height, rgba.to_vec())
-        .ok_or_else(|| ComputerError::execution("构造截图图像失败"))?;
-    let (out_img, out_w, out_h) = match max_width {
+    let (out_w, out_h) = match max_width {
         Some(limit) if width > limit => {
             let new_h = ((height as f64) * (limit as f64) / (width as f64))
                 .round()
                 .max(1.0) as u32;
-            (
-                image::imageops::thumbnail(&img, limit, new_h),
-                limit,
-                new_h,
-            )
+            (limit, new_h)
         }
-        _ => (img, width, height),
+        _ => (width, height),
     };
-    let rgb = image::DynamicImage::ImageRgba8(out_img).to_rgb8();
+    let expected = width as usize * height as usize * 4;
+    if rgba.len() < expected || out_w == 0 || out_h == 0 {
+        return Err(ComputerError::execution("构造截图图像失败"));
+    }
+    let mut rgb = vec![0u8; out_w as usize * out_h as usize * 3];
+    if out_w == width && out_h == height {
+        for (s, d) in rgba[..expected].chunks_exact(4).zip(rgb.chunks_exact_mut(3)) {
+            d[0] = s[0];
+            d[1] = s[1];
+            d[2] = s[2];
+        }
+    } else {
+        // 直接在 RGBA 读回缓冲上点采样写进 RGB(最近邻):源屏 2560 宽缩到 800 宽时
+        // 已经过 4 倍抽点,再叠 2×2 平均在 opt-level=1 的本包下实测每帧要十几毫秒;
+        // 采样坐标表提到循环外,内层只做一次查表 + 3 字节拷贝,30fps 才跑得动。
+        let src_w = width as usize;
+        let src_h = height as usize;
+        let dst_w = out_w as usize;
+        let dst_h = out_h as usize;
+        let row_bytes = src_w * 4;
+        let x_offsets: Vec<usize> = (0..dst_w)
+            .map(|ox| (ox * src_w / dst_w).min(src_w - 1) * 4)
+            .collect();
+        for oy in 0..dst_h {
+            let sy = (oy * src_h / dst_h).min(src_h - 1);
+            let src_row = &rgba[sy * row_bytes..(sy + 1) * row_bytes];
+            let dst_row = &mut rgb[oy * dst_w * 3..(oy + 1) * dst_w * 3];
+            for (ox, &p) in x_offsets.iter().enumerate() {
+                let di = ox * 3;
+                dst_row[di] = src_row[p];
+                dst_row[di + 1] = src_row[p + 1];
+                dst_row[di + 2] = src_row[p + 2];
+            }
+        }
+    }
+    let img = image::RgbImage::from_raw(out_w, out_h, rgb)
+        .ok_or_else(|| ComputerError::execution("构造截图图像失败"))?;
     let mut buf = Vec::new();
     let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, quality);
     encoder
-        .encode_image(&rgb)
+        .encode_image(&img)
         .map_err(|e| ComputerError::execution(format!("编码 JPEG 失败: {e}")))?;
     Ok((
         base64::engine::general_purpose::STANDARD.encode(buf),
         out_w,
         out_h,
+    ))
+}
+
+/// 30fps 视频流:对已预降采样的 RGB 缓冲直接 JPEG 编码,不再二次缩放。
+fn encode_rgb_jpeg(
+    rgb: &[u8],
+    width: u32,
+    height: u32,
+    quality: u8,
+) -> Result<(String, u32, u32), ComputerError> {
+    let expected = width as usize * height as usize * 3;
+    if rgb.len() < expected || width == 0 || height == 0 {
+        return Err(ComputerError::execution("构造截图图像失败"));
+    }
+    let img = image::RgbImage::from_raw(width, height, rgb[..expected].to_vec())
+        .ok_or_else(|| ComputerError::execution("构造截图图像失败"))?;
+    let mut buf = Vec::new();
+    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, quality);
+    encoder
+        .encode_image(&img)
+        .map_err(|e| ComputerError::execution(format!("编码 JPEG 失败: {e}")))?;
+    Ok((
+        base64::engine::general_purpose::STANDARD.encode(buf),
+        width,
+        height,
     ))
 }
 
@@ -5044,9 +5274,10 @@ const WATCH_STREAM_MAX_WIDTH: u32 = 960;
 /// 变化画面发布上限:单屏最高 5 帧/秒;签名采样仍按原生线程 10 帧/秒运行。
 const WATCH_STREAM_PUBLISH_INTERVAL_MS: u64 = 200;
 /// 30fps 连续视频流模式:签名采样与变化画面发布都按 30 帧/秒(33ms 一拍)。
-const WATCH_VIDEO_INTERVAL_MS: u64 = 33;
-/// 视频流帧宽度上限与变化帧一致,控制在 960 像素,避免 30 帧/秒上送时带宽爆掉。
-const WATCH_VIDEO_MAX_WIDTH: u32 = 960;
+const WATCH_VIDEO_INTERVAL_MS: u64 = 30;
+/// 视频流帧宽度上限 800 像素(2560 宽源屏 3.2 倍抽点),比 960 宽 JPEG 再省约 4ms/帧,
+/// 给 30fps 节拍留出调度余量,又足够模型看清界面文字与控件。
+const WATCH_VIDEO_MAX_WIDTH: u32 = 800;
 /// 视频流 JPEG 质量:画面理解用途 60 已足够清晰,体积约为 PNG 的十分之一。
 const WATCH_VIDEO_JPEG_QUALITY: u8 = 60;
 /// 单次采样最多排空的 WGC 帧数,避免高刷新画面下无限追旧帧。
@@ -5070,7 +5301,7 @@ pub(crate) struct WatchCaptureStream {
     previous_signature: Option<Vec<u8>>,
     frame_key: String,
     last_publish: Option<Instant>,
-    /// 变化帧发布最小间隔;变化帧流 200ms,30fps 视频流 33ms。
+    /// 变化帧发布最小间隔;变化帧流 200ms,30fps 视频流 30ms。
     publish_interval_ms: u64,
     /// 是否为 30fps 连续视频流模式(帧用 JPEG 编码并带 `mime` 字段)。
     video: bool,
@@ -5101,7 +5332,7 @@ impl WatchCaptureStream {
     }
 
     /// 30fps 连续视频流模式:复用同一条持久 WGC 会话、隐私屏蔽与变化检测,
-    /// 只是把采样/发布间隔压到 33ms 并改用 JPEG 编码。
+    /// 只是把采样/发布间隔压到 30ms 并改用 JPEG 编码。
     pub(crate) fn open_video(display_index: usize) -> Result<Self, ComputerError> {
         let mut stream = Self::open(display_index)?;
         stream.video = true;
@@ -5111,6 +5342,7 @@ impl WatchCaptureStream {
 
     /// 排空 WGC 帧池只处理最新一帧;返回 None 表示这一拍 WGC 尚未送出帧。
     pub(crate) fn poll_latest(&mut self) -> Result<Option<WatchStreamFrame>, ComputerError> {
+        let poll_started = Instant::now();
         if !crate::computer_control_enabled() {
             return Err(ComputerError::new(
                 "COMPUTER_CONTROL_REQUIRED",
@@ -5134,9 +5366,22 @@ impl WatchCaptureStream {
         let Some(frame) = latest else {
             return Ok(None);
         };
-        let (width, height) = read_texture_rgba(&self.capture, frame.texture(), &mut self.scratch)?;
-        drop(frame);
-        let signature = frame_signature_from_rgba(&self.scratch.rgba, width, height);
+        let (width, height, signature, video_dims) = if self.video {
+            let (src_w, src_h, out_w, out_h, signature) = read_video_frame_sampled(
+                &self.capture,
+                frame.texture(),
+                &mut self.scratch,
+                WATCH_VIDEO_MAX_WIDTH,
+            )?;
+            drop(frame);
+            (src_w, src_h, signature, Some((out_w, out_h)))
+        } else {
+            let (src_w, src_h) =
+                read_texture_rgba(&self.capture, frame.texture(), &mut self.scratch)?;
+            drop(frame);
+            let signature = frame_signature_from_rgba(&self.scratch.rgba, src_w, src_h);
+            (src_w, src_h, signature, None)
+        };
         // 持久会话首帧偶发全黑/未就绪:不发布也不写入变化基线,等下一帧有效画面。
         if self.previous_signature.is_none() && signature.iter().all(|byte| *byte <= 2) {
             return Ok(Some(WatchStreamFrame {
@@ -5164,7 +5409,12 @@ impl WatchCaptureStream {
         }
         let publish_due = self
             .last_publish
-            .map(|last| last.elapsed() >= Duration::from_millis(self.publish_interval_ms))
+            .map(|last| {
+                // 留 2ms 边界容差:采样起点比 poll_latest 略早,严格 >=33ms 会把下一拍
+                // 刚好 32.99ms 的合法采样误判为节流未到,帧率直接腰斩。
+                last.elapsed()
+                    >= Duration::from_millis(self.publish_interval_ms.saturating_sub(2))
+            })
             .unwrap_or(true);
         if !publish_due {
             // 节流期间保留旧签名基线,下一拍仍会与旧基线比较,避免漏掉尚未发布的新画面。
@@ -5176,11 +5426,11 @@ impl WatchCaptureStream {
             }));
         }
         let (payload, out_w, out_h, mime) = if self.video {
-            let (jpeg, w, h) = encode_rgba_jpeg(
-                &self.scratch.rgba,
-                width,
-                height,
-                Some(WATCH_VIDEO_MAX_WIDTH),
+            let (out_w, out_h) = video_dims.unwrap_or((width, height));
+            let (jpeg, w, h) = encode_rgb_jpeg(
+                &self.scratch.video_rgb,
+                out_w,
+                out_h,
                 WATCH_VIDEO_JPEG_QUALITY,
             )?;
             (jpeg, w, h, "image/jpeg")
@@ -5201,7 +5451,9 @@ impl WatchCaptureStream {
             "frameKey": self.frame_key,
         });
         self.previous_signature = Some(signature);
-        self.last_publish = Some(Instant::now());
+        // 以本次采样起点作为发布节拍基准:编码本身有耗时,若用编码结束时刻,
+        // 下一拍会因"距上次发布不足 33ms"被误判跳过,30fps 会掉成约 10fps。
+        self.last_publish = Some(poll_started);
         Ok(Some(WatchStreamFrame {
             value,
             changed: true,
