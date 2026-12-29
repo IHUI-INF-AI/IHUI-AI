@@ -21,7 +21,7 @@ describe('CanvasAiCursor · 单一几何源', () => {
     expect(svg.querySelector('text')?.textContent).toBe('AI')
     expect(svg.querySelector('text')?.getAttribute('x')).toBe('40')
     expect(svg.querySelector('text')?.getAttribute('y')).toBe('53.6')
-    expect(svg.querySelector('text')?.getAttribute('font-size')).toBe('21.2')
+    expect(svg.querySelector('text')?.style.fontSize).toBe('var(--text-heading)')
     expect(svg.querySelectorAll('rect[rx]')).toHaveLength(0)
     const shapeId = svg.querySelector('path')?.getAttribute('id')
     expect(shapeId).toMatch(/^canvas-ai-cursor-shape-/)
@@ -48,7 +48,7 @@ describe('CanvasAiCursor · 单一几何源', () => {
       expect(svg.querySelector('text')?.textContent).toBe('AI')
       expect(svg.querySelector('text')?.getAttribute('x')).toBe('40')
       expect(svg.querySelector('text')?.getAttribute('y')).toBe('53.6')
-      expect(svg.querySelector('text')?.getAttribute('font-size')).toBe('21.2')
+      expect(svg.querySelector('text')?.style.fontSize).toBe('var(--text-heading)')
       expect(svg.querySelectorAll('rect[rx]')).toHaveLength(0)
       const shapeId = svg.querySelector('path')?.getAttribute('id')
       svg.querySelectorAll('use').forEach((use) => {

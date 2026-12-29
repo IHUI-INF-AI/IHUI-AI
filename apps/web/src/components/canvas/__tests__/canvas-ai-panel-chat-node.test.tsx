@@ -12,6 +12,35 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('next-intl', async () => {
+  const mod = (await import('@ihui/i18n/messages/web/zh-CN.json')) as unknown as Record<
+    string,
+    unknown
+  > & { default?: Record<string, unknown> }
+  const root = mod.default ?? mod
+  const lookup = (ns: string, key: string): string => {
+    let cur: unknown = root[ns]
+    for (const seg of key.split('.')) {
+      if (cur && typeof cur === 'object' && seg in (cur as Record<string, unknown>)) {
+        cur = (cur as Record<string, unknown>)[seg]
+      } else {
+        return key
+      }
+    }
+    return typeof cur === 'string' ? cur : key
+  }
+  return {
+    useTranslations: (ns?: string) => (key: string, values?: Record<string, string | number>) => {
+      let text = lookup(ns ?? '', key)
+      if (values)
+        for (const [k, v] of Object.entries(values)) text = text.replaceAll(`{${k}}`, String(v))
+      return text
+    },
+    useLocale: () => 'zh-CN',
+    NextIntlClientProvider: (props: { children?: unknown }) => props.children,
+  }
+})
+
 const h = vi.hoisted(() => ({
   state: {
     messages: [
@@ -85,7 +114,12 @@ describe('CanvasAiPanelNodeBody · AI 对话活画布', () => {
     const input = screen.getByPlaceholderText('在画布里给 AI 下达指令…')
     fireEvent.change(input, { target: { value: '帮我写个脚本' } })
     fireEvent.click(screen.getByRole('button', { name: '发送' }))
-    await waitFor(() => expect(h.sendMessage).toHaveBeenCalledWith('帮我写个脚本'))
+    await waitFor(() =>
+      expect(h.sendMessage).toHaveBeenCalledWith('帮我写个脚本', {
+        extraTools: ['canvas_ops'],
+        stayOnPage: true,
+      }),
+    )
     expect((input as HTMLInputElement).value).toBe('')
     expect(h.openLogin).not.toHaveBeenCalled()
   })
