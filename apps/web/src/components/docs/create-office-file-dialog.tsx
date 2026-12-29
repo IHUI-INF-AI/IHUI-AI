@@ -5,7 +5,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { FileText, LayoutGrid, ListTree, Loader2, Presentation, Table2 } from 'lucide-react'
+import { FileText, LayoutGrid, Loader2, Presentation, Table2 } from 'lucide-react'
+import { ListTree } from '@/components/icons/lucide-safe'
 import {
   Button,
   Dialog,
@@ -125,8 +126,7 @@ export function CreateOfficeFileDialog({
   ]
 
   const selected = options.find((option) => option.kind === kind) ?? options[0]!
-  const kindTemplates =
-    kind === 'ibase' || kind === 'mindnote' ? [] : officeTemplatesForKind(kind)
+  const kindTemplates = kind === 'ibase' || kind === 'mindnote' ? [] : officeTemplatesForKind(kind)
   const activeTemplate = kindTemplates.find((item) => item.id === templateId)
   const targetProjectId = fixedProjectId ?? projectId
 
