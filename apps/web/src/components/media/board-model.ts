@@ -257,6 +257,20 @@ export function removeBoardElement(doc: BoardDoc, elementId: string): BoardDoc {
   return next
 }
 
+/** 复制元素（新 id、右下偏移 20，追加到末尾，不改连线）；达到上限或元素不存在返回原文档。 */
+export function duplicateBoardElement(doc: BoardDoc, elementId: string): BoardDoc {
+  if (doc.elements.length >= BOARD_MAX_ELEMENTS) return doc
+  const source = doc.elements.find((element) => element.id === elementId)
+  if (!source) return doc
+  const copy: BoardElement = {
+    ...source,
+    id: makeId('el'),
+    x: clampNumber(source.x + 20, source.x, -BOARD_MAX_COORD, BOARD_MAX_COORD),
+    y: clampNumber(source.y + 20, source.y, -BOARD_MAX_COORD, BOARD_MAX_COORD),
+  }
+  return { ...doc, elements: [...doc.elements, copy] }
+}
+
 /** 把元素移到最下层（数组首项即最先绘制）。 */
 export function sendBoardElementToBack(doc: BoardDoc, elementId: string): BoardDoc {
   const target = doc.elements.find((element) => element.id === elementId)

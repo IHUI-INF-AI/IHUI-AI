@@ -13,6 +13,7 @@ import {
   boardConnectorEndpoints,
   bringBoardElementToFront,
   createBoardElement,
+  duplicateBoardElement,
   parseBoard,
   removeBoardConnector,
   removeBoardElement,
@@ -454,6 +455,14 @@ export function BoardEditPanel({ file, name, onClose, onSaved }: BoardEditPanelP
                   onClick={() => apply((current) => sendBoardElementToBack(current, selected.id))}
                 >
                   置底
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  data-testid="board-duplicate"
+                  onClick={() => apply((current) => duplicateBoardElement(current, selected.id))}
+                >
+                  复制元素
                 </Button>
                 <Button
                   variant="ghost"
