@@ -17,7 +17,6 @@ import { availableZhihuiCents } from '@ihui/api-client'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import {
   Loading,
-  Badge,
   Button,
   Input,
   Label,
@@ -27,6 +26,7 @@ import {
   DialogTitle,
   DialogFooter,
   SelectableChip,
+  StatusPill,
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { cn } from '@/lib/utils'
@@ -392,8 +392,7 @@ export default function RelayKeysPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-body font-medium">{k.name}</p>
-                        <Badge
-                          variant="outline"
+                        <StatusPill
                           className={cn(
                             'h-auto border-transparent hover:bg-transparent',
                             cn(
@@ -407,7 +406,7 @@ export default function RelayKeysPage() {
                           {k.status === 'active'
                             ? t('statusActive')
                             : td('capabilities.keyRevoked')}
-                        </Badge>
+                        </StatusPill>
                         <span className="rounded-md bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
                           {k.rateLimit}/min
                         </span>

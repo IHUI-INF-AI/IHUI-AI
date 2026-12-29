@@ -8,7 +8,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Badge, Card, CardHeader, CardTitle, CardContent, CardFooter, Button } from '@ihui/ui-react'
+import { Card, CardHeader, CardTitle, CardContent, CardFooter, Button, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import type { PlanDocument } from '@ihui/shared/plan/index'
@@ -42,8 +42,7 @@ export function PlanCard({ plan }: PlanCardProps) {
       <CardHeader className="space-y-2">
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="line-clamp-1 text-base">{plan.title}</CardTitle>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -53,7 +52,7 @@ export function PlanCard({ plan }: PlanCardProps) {
             )}
           >
             {statusLabel}
-          </Badge>
+          </StatusPill>
         </div>
         <p className="line-clamp-2 min-h-[2.5rem] text-body text-muted-foreground">
           {plan.goal || t('goalEmpty')}

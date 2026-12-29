@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { MessageSquare, FileText, CheckCircle2, XCircle } from 'lucide-react'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Avatar } from '@/components/data/Avatar'
 import { cn } from '@/lib/utils'
@@ -118,8 +118,7 @@ export function DynamicsTable({
       title: t('colStatus'),
       render: (item) => (
         <>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -130,7 +129,7 @@ export function DynamicsTable({
           >
             <span className={cn('h-1.5 w-1.5 rounded-md', STATUS_DOT[item.status])} />
             {t(STATUS_LABEL[item.status])}
-          </Badge>
+          </StatusPill>
         </>
       ),
     },

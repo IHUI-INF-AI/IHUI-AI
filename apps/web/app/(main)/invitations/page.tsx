@@ -15,7 +15,7 @@ import { ExternalLink } from '@/components/icons/lucide-safe'
 
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data/Avatar'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -193,8 +193,7 @@ export default function InvitationsPage() {
                       <code className="rounded bg-muted/50 px-2 py-0.5 font-mono text-body">
                         {c.code}
                       </code>
-                      <Badge
-                        variant="outline"
+                      <StatusPill
                         className={cn(
                           'h-auto border-transparent hover:bg-transparent',
                           cn(
@@ -204,7 +203,7 @@ export default function InvitationsPage() {
                         )}
                       >
                         {t(INVITATION_STATUS_KEYS[c.status]!)}
-                      </Badge>
+                      </StatusPill>
                     </div>
                     <div className="flex items-center gap-1 text-label text-muted-foreground">
                       <Gift className="h-3.5 w-3.5" />

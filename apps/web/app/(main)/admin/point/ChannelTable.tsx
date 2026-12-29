@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, Coins } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -37,15 +37,14 @@ export function ChannelTable({ list, isLoading, error, deletePending, onEdit, on
       render: (channel) => (
         <>
           {channel.code ? (
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 'inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-label font-medium text-sky-600 dark:text-sky-400',
               )}
             >
               {channel.code}
-            </Badge>
+            </StatusPill>
           ) : (
             '—'
           )}
@@ -69,8 +68,7 @@ export function ChannelTable({ list, isLoading, error, deletePending, onEdit, on
         const enabled = channel.status === 1
         return (
           <>
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -88,7 +86,7 @@ export function ChannelTable({ list, isLoading, error, deletePending, onEdit, on
                 )}
               />
               {enabled ? t('enabled') : t('disabled')}
-            </Badge>
+            </StatusPill>
           </>
         )
       },

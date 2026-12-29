@@ -14,7 +14,7 @@ import { Megaphone, Pin } from 'lucide-react'
 import { FeaturePageShell } from '@/components/layout'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { Loading, Badge, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Badge, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { api, type Announcement, ANN_TYPE_BADGE, ANN_TYPE_KEY } from '@/lib/content'
 import { cn } from '@/lib/utils'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
@@ -66,8 +66,7 @@ export default function AnnouncementsPage() {
               <Card className="transition-colors hover:bg-accent/40">
                 <CardContent className="space-y-2 p-4 min-[640px]:p-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge
-                      variant="outline"
+                    <StatusPill
                       className={cn(
                         'h-auto border-transparent hover:bg-transparent',
                         cn(
@@ -77,7 +76,7 @@ export default function AnnouncementsPage() {
                       )}
                     >
                       {tA((ANN_TYPE_KEY[a.type] ?? 'types.unknown') as AnnTypeKey)}
-                    </Badge>
+                    </StatusPill>
                     {a.isPinned ? (
                       <Badge variant="secondary" className="gap-1">
                         <Pin className="h-3 w-3" aria-hidden="true" />

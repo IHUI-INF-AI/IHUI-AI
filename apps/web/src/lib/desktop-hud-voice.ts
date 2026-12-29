@@ -1,6 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍‌​​‌​​‌​‌‍‍​​‌‌‌​‌‍‍‌​‌​​​​​‌‍‍​‌​‌​​​‌​‍‌​‌‌​‌‌‌‍‌‌​‌​‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍​‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍​​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍‌​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌​​‌‌‍‍​​‌​‌‌‌​‍​​‌‌‌​​​‍‍​‌‌​‌​​​‍​‌‌​‌‌‌‌‍‍​‌​​​​​‍‌​‌‌​‌‌‌‍‌​‌​​​​‍‍​‌​‌​​‌​‍‍‌​‌‌‌‌​‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‌​​​‌‌‌​‍‍‌​​​​​‌‍‍​​‌​‌‌‌​‍‍‌​‌​​‌​​‍‍​​‌‌​‌‍‍‌​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 
 /**
  * 实时语音 → 桌面协作条 HUD 的窄桥(仅桌面壳生效,普通浏览器 no-op)。
@@ -170,6 +171,10 @@ export interface DesktopWatchFrame {
   displayCount?: number
   /** 原生引擎是否仍活跃;`false` 表示已因无人取帧自动停采,网页层据此限流重启。 */
   engineActive?: boolean
+  /** 视频流编码格式:优先 NVENC 硬件 H.264,硬件不可用时回落逐帧 JPEG。 */
+  codec?: 'h264'
+  /** H.264 帧是否为带 SPS/PPS 的关键帧,供服务端重置解码器。 */
+  keyframe?: boolean
 }
 
 /** 原生后台看屏引擎状态(第七十六批,第七十七批增加持续帧流诊断字段):只用于诊断/单测,不落任何画面内容。 */
@@ -245,8 +250,16 @@ function parseDesktopWatchFrame(raw: unknown): DesktopWatchFrame | null {
   const screenshot = typeof record.screenshot === 'string' ? record.screenshot : ''
   if (!screenshot || screenshot.length > 5_000_000) return { changed: true, ...meta }
   const ratio = typeof record.changedRatio === 'number' ? record.changedRatio : 0
-  // 30fps 视频流帧用 JPEG 编码(原生回执 mime 字段),旧壳/变化帧流固定 PNG。
-  const mime = record.mime === 'image/jpeg' ? 'image/jpeg' : 'image/png'
+  // 30fps 视频流帧优先 NVENC 硬件 H.264,硬件不可用时回落 JPEG;旧壳/变化帧流固定 PNG。
+  const mime =
+    record.mime === 'video/h264'
+      ? 'video/h264'
+      : record.mime === 'image/jpeg'
+        ? 'image/jpeg'
+        : 'image/png'
+  const codec =
+    mime === 'video/h264' && record.codec === 'h264' ? ('h264' as const) : undefined
+  const keyframe = typeof record.keyframe === 'boolean' ? record.keyframe : undefined
   return {
     changed: true,
     image: `data:${mime};base64,${screenshot}`,
@@ -254,6 +267,8 @@ function parseDesktopWatchFrame(raw: unknown): DesktopWatchFrame | null {
     changedRatio: ratio,
     ...(displayCount !== undefined ? { displayCount } : {}),
     ...(engineActive !== undefined ? { engineActive } : {}),
+    ...(codec !== undefined ? { codec } : {}),
+    ...(keyframe !== undefined ? { keyframe } : {}),
   }
 }
 
@@ -357,3 +372,4 @@ export async function closeDesktopHudVoice(): Promise<void> {
     /* 同上:旧壳降级 */
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -8,7 +8,7 @@ import { EyeOff } from '@/components/icons/lucide-safe'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 import { Edit, Users } from 'lucide-react'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -94,8 +94,7 @@ export function CirclesTable({
       title: t('colStatus'),
       render: (item) => (
         <>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -113,7 +112,7 @@ export function CirclesTable({
               )}
             />
             {item.isPublished ? t('published') : t('draft')}
-          </Badge>
+          </StatusPill>
         </>
       ),
     },

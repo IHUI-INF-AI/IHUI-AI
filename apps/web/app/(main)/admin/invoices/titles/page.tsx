@@ -16,7 +16,7 @@ import { toast } from '@/components/common/Toaster'
 import { Plus, Edit, FileText } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
 import { TitleDialog } from './TitleDialog'
@@ -136,8 +136,7 @@ export default function AdminInvoiceTitlesPage() {
       key: 'titleType',
       title: t('colType'),
       render: (row) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -149,7 +148,7 @@ export default function AdminInvoiceTitlesPage() {
           )}
         >
           {row.titleType === 'company' ? t('company') : t('individual')}
-        </Badge>
+        </StatusPill>
       ),
     },
     {
@@ -164,15 +163,14 @@ export default function AdminInvoiceTitlesPage() {
       title: t('colDefault'),
       render: (row) =>
         row.isDefault ? (
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               'inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-label font-medium text-emerald-600',
             )}
           >
             {t('isDefault')}
-          </Badge>
+          </StatusPill>
         ) : (
           <span className="text-label text-muted-foreground">—</span>
         ),

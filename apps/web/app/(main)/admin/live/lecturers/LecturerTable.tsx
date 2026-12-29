@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Avatar } from '@/components/data/Avatar'
 import { cn } from '@/lib/utils'
@@ -56,8 +56,7 @@ export function LecturerTable({ list, isLoading, error, onEdit, onDelete, delete
         const enabled = l.status === 1
         return (
           <>
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -75,7 +74,7 @@ export function LecturerTable({ list, isLoading, error, onEdit, onDelete, delete
                 )}
               />
               {enabled ? t('enabled') : t('disabled')}
-            </Badge>
+            </StatusPill>
           </>
         )
       },

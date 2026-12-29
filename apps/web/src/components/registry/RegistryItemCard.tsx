@@ -6,7 +6,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 
-import { Card, CardContent, CardFooter, CardHeader, Button, Badge } from '@ihui/ui-react'
+import { Card, CardContent, CardFooter, CardHeader, Button, Badge, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { formatCompact } from '@ihui/shared/utils/number-format'
@@ -104,15 +104,14 @@ export function RegistryItemCard({
               </p>
             )}
           </div>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn('shrink-0 rounded-md px-2 py-0.5 text-label font-medium', st.cls),
             )}
           >
             {t(st.labelKey)}
-          </Badge>
+          </StatusPill>
         </div>
       </CardHeader>
 

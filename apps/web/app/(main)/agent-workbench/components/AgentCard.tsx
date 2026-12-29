@@ -8,7 +8,7 @@ import { createDateFormatter, makeDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Play, Square, Pause, Copy } from 'lucide-react'
-import { Badge, Card, CardContent, cn, TapTarget } from '@ihui/ui-react'
+import { Card, CardContent, cn, TapTarget, StatusPill } from '@ihui/ui-react'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
 type AgentStatus = 'running' | 'paused' | 'stopped' | 'error'
@@ -131,8 +131,7 @@ export function AgentCard({ agent, selected, onSelect, onAction }: CardProps) {
               {roleLabel} · {agent.model}
             </p>
           </div>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -142,7 +141,7 @@ export function AgentCard({ agent, selected, onSelect, onAction }: CardProps) {
             )}
           >
             {t(badge.labelKey)}
-          </Badge>
+          </StatusPill>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-label text-muted-foreground">

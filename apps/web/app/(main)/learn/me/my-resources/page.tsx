@@ -14,7 +14,7 @@ import { FileText, Download } from 'lucide-react'
 import { Eye } from '@/components/icons/lucide-safe'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Badge, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { formatDateOnly as fmtDate } from '@/lib/date-utils'
 import { formatFileSizeOrDash } from '@/lib/file-size'
 import { AuthGatePrompt, Empty, ListPager, PageShell } from '@/components/common'
@@ -153,8 +153,7 @@ export default function MyResourcesPage() {
                       )}
                       <span>{fmtDate(resource.createdAt)}</span>
                     </div>
-                    <Badge
-                      variant="outline"
+                    <StatusPill
                       className={cn(
                         'h-auto border-transparent hover:bg-transparent',
                         `inline-flex rounded-md px-2 py-0.5 text-label font-medium ${
@@ -163,7 +162,7 @@ export default function MyResourcesPage() {
                       )}
                     >
                       {tr(statusKey)}
-                    </Badge>
+                    </StatusPill>
                   </CardContent>
                 </Card>
               )

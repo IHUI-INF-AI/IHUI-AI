@@ -14,7 +14,6 @@ import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import {
   Loading,
-  Badge,
   Button,
   Card,
   CardContent,
@@ -169,8 +168,7 @@ export default function FundDataPage() {
                         )}
                       </td>
                       <td className="py-2.5 pr-4">
-                        <Badge
-                          variant="outline"
+                        <StatusPill
                           className={cn(
                             'h-auto border-transparent hover:bg-transparent',
                             cn(
@@ -182,7 +180,7 @@ export default function FundDataPage() {
                           )}
                         >
                           {fund.status === 1 ? t('active') : t('inactive')}
-                        </Badge>
+                        </StatusPill>
                       </td>
                       <td className="py-2.5 text-right">
                         <Button

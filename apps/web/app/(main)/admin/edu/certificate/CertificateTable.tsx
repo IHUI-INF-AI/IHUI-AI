@@ -7,12 +7,12 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Award } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
-  Badge,
   Select,
   SelectTrigger,
   SelectContent,
   SelectItem,
   SelectValue,
+  StatusPill,
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -89,8 +89,7 @@ export function CertificateTable({
         const valid = c.status === 1
         return (
           <>
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -105,7 +104,7 @@ export function CertificateTable({
                 className={cn('h-1.5 w-1.5 rounded-full', valid ? 'bg-emerald-500' : 'bg-rose-500')}
               />
               {valid ? t('statusValid') : t('statusRevoked')}
-            </Badge>
+            </StatusPill>
           </>
         )
       },

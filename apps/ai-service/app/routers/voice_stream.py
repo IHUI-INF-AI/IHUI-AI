@@ -2763,6 +2763,7 @@ async def voice_stream_ws(ws: WebSocket) -> None:
                     payload_obj.get("image"),
                     payload_obj.get("displayIndex"),
                     payload_obj.get("displayCount"),
+                    payload_obj.get("keyframe"),
                 )
                 if not accepted:
                     await conn.text(

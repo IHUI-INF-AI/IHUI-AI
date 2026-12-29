@@ -13,7 +13,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { ClipboardList, CalendarClock, Lock } from 'lucide-react'
 
 import { getMySignUps, cancelSignUp, submitSignUp } from '@ihui/api-client'
-import { Loading, Badge, Button } from '@ihui/ui-react'
+import { Loading, Button, StatusPill } from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -220,8 +220,7 @@ export default function MemberExamSignUpPage() {
                         )}
                       </td>
                       <td className="px-3 py-2">
-                        <Badge
-                          variant="outline"
+                        <StatusPill
                           className={cn(
                             'h-auto border-transparent hover:bg-transparent',
                             cn(
@@ -231,7 +230,7 @@ export default function MemberExamSignUpPage() {
                           )}
                         >
                           {statusLabel(r.status)}
-                        </Badge>
+                        </StatusPill>
                       </td>
                       <td className="px-3 py-2 text-right">
                         {canCancel ? (

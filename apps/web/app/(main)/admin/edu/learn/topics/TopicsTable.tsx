@@ -9,7 +9,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -83,8 +83,7 @@ export function TopicsTable({
       title: t('colShowIndex'),
       render: (tp) => (
         <>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -96,7 +95,7 @@ export function TopicsTable({
             )}
           >
             {tp.isShowIndex ? t('showIndexYes') : t('showIndexNo')}
-          </Badge>
+          </StatusPill>
         </>
       ),
     },
@@ -122,8 +121,7 @@ export function TopicsTable({
 
         return (
           <>
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -133,7 +131,7 @@ export function TopicsTable({
               )}
             >
               {t(st.label)}
-            </Badge>
+            </StatusPill>
           </>
         )
       },

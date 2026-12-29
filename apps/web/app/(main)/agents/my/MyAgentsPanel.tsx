@@ -14,7 +14,7 @@ import { ArrowLeft, Sparkles, Plus } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { formatYuan } from '@/lib/display-currency'
-import { Loading, Badge, Button, Card, CardContent, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, TapTarget, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -157,8 +157,7 @@ export function MyAgentsPanel({ embedded = false }: { embedded?: boolean }) {
                     />
                     <div className="min-w-0 flex-1 space-y-1">
                       <h3 className="line-clamp-2 text-body font-medium">{agent.name}</h3>
-                      <Badge
-                        variant="outline"
+                      <StatusPill
                         className={cn(
                           'h-auto border-transparent hover:bg-transparent',
                           cn(
@@ -170,7 +169,7 @@ export function MyAgentsPanel({ embedded = false }: { embedded?: boolean }) {
                         {STATUS_FILTERS.some((f) => f.value === agent.status)
                           ? t(STATUS_FILTER_KEY[agent.status] ?? 'statusFilters.unknown')
                           : agent.status}
-                      </Badge>
+                      </StatusPill>
                     </div>
                   </div>
                   <p className="line-clamp-2 text-label text-muted-foreground">

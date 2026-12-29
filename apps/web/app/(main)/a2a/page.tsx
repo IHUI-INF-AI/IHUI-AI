@@ -12,7 +12,6 @@ import { useTranslations } from 'next-intl'
 import { Activity, Bot, CheckCircle2, Network, Plus, RefreshCw, Send, XCircle } from 'lucide-react'
 import {
   Loading,
-  Badge,
   Button,
   Card,
   CardContent,
@@ -597,8 +596,7 @@ export default function A2APage() {
               <CardContent className="space-y-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-body font-medium">{currentTask.name ?? '-'}</span>
-                  <Badge
-                    variant="outline"
+                  <StatusPill
                     className={cn(
                       'h-auto border-transparent hover:bg-transparent',
                       cn(
@@ -615,7 +613,7 @@ export default function A2APage() {
                       <Loading iconOnly size="md" className={cn('h-3.5 w-3.5', 'animate-spin')} />
                     )}
                     {t(STATUS_LABEL_KEYS[currentTask.status])}
-                  </Badge>
+                  </StatusPill>
                 </div>
 
                 {currentTask.assigned_agent_id && (

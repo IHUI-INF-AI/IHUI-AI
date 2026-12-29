@@ -13,7 +13,7 @@ import { Gift, Users, TrendingUp, Clock, Copy, Check, Crown } from 'lucide-react
 
 import { getOverview, getCommissionRates } from '@ihui/api-client'
 import { buildInviteRegisterUrl } from '@ihui/shared'
-import { Loading, Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, Input, StatusPill } from '@ihui/ui-react'
 import { Avatar, StatCard } from '@/components/data'
 import { AuthGatePrompt } from '@/components/common'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
@@ -157,9 +157,9 @@ export default function CommissionPlanPage() {
                   {t('inviteTitle')}
                 </h2>
                 {inviteCode && (
-                  <span className="rounded-md bg-cta/10 px-2.5 py-0.5 text-label font-medium text-primary">
+                  <StatusPill className="rounded-md bg-cta/10 px-2.5 py-0.5 text-label font-medium text-primary">
                     {t('inviteCode')}: {inviteCode}
-                  </span>
+                  </StatusPill>
                 )}
               </div>
               <div className="flex items-center gap-2">

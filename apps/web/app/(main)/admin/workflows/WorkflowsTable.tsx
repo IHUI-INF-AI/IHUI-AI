@@ -11,7 +11,7 @@ import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { cn } from '@/lib/utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { STATUS_BADGE, TRIGGER_BADGE, TRIGGER_KEY, STATUS_KEY } from './helpers'
 import type { WorkflowItem, WfStatus } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -84,8 +84,7 @@ export function WorkflowsTable({
         const status: WfStatus = w.isActive ? 'active' : 'draft'
         const sc = STATUS_BADGE[status] ?? STATUS_BADGE.draft
         return (
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -96,7 +95,7 @@ export function WorkflowsTable({
           >
             <span className={cn('h-1.5 w-1.5 rounded-full', sc.dot)} />
             {t(STATUS_KEY[status] ?? 'status_unknown')}
-          </Badge>
+          </StatusPill>
         )
       },
     },

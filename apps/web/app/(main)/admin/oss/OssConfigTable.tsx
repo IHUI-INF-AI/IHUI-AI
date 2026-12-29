@@ -6,7 +6,7 @@
 
 import { Edit, Star } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { OssDriver } from './types'
 import { DataTable, type Column } from '@/components/data/DataTable'
@@ -37,23 +37,21 @@ export function OssConfigTable({ list, isLoading, deletePending, onEdit, onDelet
       key: 'driver',
       title: t('colDriver'),
       render: (c) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             'inline-flex rounded-md bg-muted px-2 py-0.5 text-label font-medium',
           )}
         >
           {c.driver}
-        </Badge>
+        </StatusPill>
       ),
     },
     {
       key: 'isEnabled',
       title: t('colEnabled'),
       render: (c) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -71,7 +69,7 @@ export function OssConfigTable({ list, isLoading, deletePending, onEdit, onDelet
             )}
           />
           {c.isEnabled ? t('enabled') : t('disabled')}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

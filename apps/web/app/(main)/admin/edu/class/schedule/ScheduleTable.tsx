@@ -5,7 +5,7 @@
 'use client'
 import { Edit, CalendarDays } from 'lucide-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
@@ -76,15 +76,14 @@ export function ScheduleTable({
       key: 'c6',
       title: t('colStatus'),
       render: (s) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'inline-flex h-auto items-center rounded-md border-transparent px-2 py-0.5 text-label font-medium hover:bg-transparent',
             STATUS_TONE[s.status] ?? 'bg-muted text-muted-foreground',
           )}
         >
           {STATUS_LABEL_KEY[s.status] ? t(STATUS_LABEL_KEY[s.status]) : s.status}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

@@ -15,7 +15,7 @@ import { TYPE_ICON, TYPE_BADGE, STATUS_BADGE, STATUS_KEY, TYPE_KEY } from '@/lib
 import type { FeedbackItem } from './types'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { Loading, Badge } from '@ihui/ui-react'
+import { Loading, StatusPill } from '@ihui/ui-react'
 
 interface Props {
   list: FeedbackItem[]
@@ -70,8 +70,7 @@ export function FeedbackList({ list, isLoading, error, onRetry }: Props) {
                 {formatLocalDateTime(fb.createdAt, locale)}
               </p>
             </div>
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -81,9 +80,8 @@ export function FeedbackList({ list, isLoading, error, onRetry }: Props) {
               )}
             >
               {t(TYPE_KEY[fb.type] ?? 'typeUnknown')}
-            </Badge>
-            <Badge
-              variant="outline"
+            </StatusPill>
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -93,7 +91,7 @@ export function FeedbackList({ list, isLoading, error, onRetry }: Props) {
               )}
             >
               {t(STATUS_KEY[fb.status] ?? 'statusUnknown')}
-            </Badge>
+            </StatusPill>
           </Link>
         )
       })}

@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl'
 import { HelpCircle, MessageSquare, Plus } from 'lucide-react'
 
 import { deleteAsk, getMyAsks } from '@ihui/api-client'
-import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { formatDateOnly as fmtDate } from '@/lib/date-utils'
 import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -171,8 +171,7 @@ export default function MyAsksPage() {
                         </span>
                         <span>{fmtDate(ask.createdAt)}</span>
                       </div>
-                      <Badge
-                        variant="outline"
+                      <StatusPill
                         className={cn(
                           'h-auto border-transparent hover:bg-transparent',
                           `inline-flex rounded-md px-2 py-0.5 text-label font-medium ${
@@ -181,7 +180,7 @@ export default function MyAsksPage() {
                         )}
                       >
                         {ta(statusKey)}
-                      </Badge>
+                      </StatusPill>
                     </div>
                   </CardContent>
                 </Card>

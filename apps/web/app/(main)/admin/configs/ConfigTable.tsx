@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Edit } from 'lucide-react'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { TruncatedText } from '@/components/common'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
@@ -50,15 +50,14 @@ export function ConfigTable({ list, isLoading, isError, delPending, onEdit, onDe
       key: 'type',
       title: t('colType'),
       render: (c) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             'inline-flex rounded-md bg-muted px-2 py-0.5 text-label font-medium',
           )}
         >
           {c.type}
-        </Badge>
+        </StatusPill>
       ),
     },
     {
@@ -74,8 +73,7 @@ export function ConfigTable({ list, isLoading, isError, delPending, onEdit, onDe
       key: 'public',
       title: t('colPublic'),
       render: (c) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -93,7 +91,7 @@ export function ConfigTable({ list, isLoading, isError, delPending, onEdit, onDe
             )}
           />
           {c.isPublic ? t('public') : t('private')}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

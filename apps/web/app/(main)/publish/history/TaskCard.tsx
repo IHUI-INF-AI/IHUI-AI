@@ -16,7 +16,7 @@ import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 
-import { Button, Badge, Card, CardContent } from '@ihui/ui-react'
+import { Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatScheduledDistance } from './schedule-helpers'
 import { createDateFormatter } from '@/lib/date-format'
@@ -53,8 +53,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="truncate text-body font-medium">{task.title}</span>
-              <Badge
-                variant="outline"
+              <StatusPill
                 className={cn(
                   'h-auto border-transparent hover:bg-transparent',
                   cn(
@@ -64,7 +63,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
                 )}
               >
                 {STATUS_LABEL[task.status] ?? task.status}
-              </Badge>
+              </StatusPill>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-label text-muted-foreground">
               <span>

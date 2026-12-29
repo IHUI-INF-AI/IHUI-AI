@@ -7,7 +7,7 @@ import { Edit, CalendarClock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -88,8 +88,7 @@ export function ArrangementsTable({
         }
         return (
           <>
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 'inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium',
@@ -97,7 +96,7 @@ export function ArrangementsTable({
               )}
             >
               {st.labelKey ? t(st.labelKey) : a.status}
-            </Badge>
+            </StatusPill>
           </>
         )
       },

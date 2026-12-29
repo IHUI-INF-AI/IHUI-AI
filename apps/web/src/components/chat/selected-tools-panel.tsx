@@ -9,7 +9,7 @@ import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
-import { Button, Badge } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 
 export interface SelectedToolItem {
   id: string
@@ -72,8 +72,7 @@ function ToolChip({ tool, onRemove }: { tool: SelectedToolItem; onRemove?: (id: 
             : t('promptOnlyTooltip')
       }
     >
-      <Badge
-        variant="outline"
+      <StatusPill
         className={cn(
           'h-auto border-transparent hover:bg-transparent',
           cn(
@@ -99,7 +98,7 @@ function ToolChip({ tool, onRemove }: { tool: SelectedToolItem; onRemove?: (id: 
             <X className="h-3 w-3" />
           </Button>
         )}
-      </Badge>
+      </StatusPill>
     </Tooltip>
   )
 }

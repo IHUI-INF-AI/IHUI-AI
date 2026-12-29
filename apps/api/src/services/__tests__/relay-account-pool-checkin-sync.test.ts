@@ -110,7 +110,9 @@ import {
   postPoolRun,
   pushPoolSync,
   retryPendingCheckinSyncs,
+  shouldAutoRecheckWorkbuddyAuthFailure,
   type PoolSyncAccount,
+  type PoolStatusView,
   zcodePlanJwtFromSecrets,
 } from '../relay-account-pool-checkin-sync.js'
 
@@ -470,6 +472,172 @@ describe('pushPoolSync', () => {
     const r = await pushPoolSync('trae', [], fetchMock)
     expect(r.ok).toBe(true)
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+// =============================================================================
+// WorkBuddy 新凭据同步后自动补签(2026-12-29 立)
+// =============================================================================
+
+function makePoolStatus(over: Partial<PoolStatusView> = {}): PoolStatusView {
+  return {
+    ok: true,
+    found: true,
+    accountId: 3654,
+    name: '15754320340',
+    enabled: true,
+    poolAccountId: 'pool-1',
+    poolCredVersion: 47,
+    poolSyncedAt: '2026-12-29T09:30:03.000Z',
+    poolDeletedAt: null,
+    pendingCred: false,
+    cooldownUntil: null,
+    lastRecord: {
+      ok: false,
+      action: 'checkin',
+      credits: null,
+      message: 'HTTP 401: token 已过期或无权限',
+      code: null,
+      httpStatus: 401,
+      classifiedErrorType: 'SessionDead',
+      createdAt: '2026-12-29T06:15:14.055Z',
+    },
+    error: null,
+    ...over,
+  }
+}
+
+describe('shouldAutoRecheckWorkbuddyAuthFailure(自动补签判据)', () => {
+  it('新凭据同步前的 401 失败 → 补签一次', () => {
+    expect(shouldAutoRecheckWorkbuddyAuthFailure(makePoolStatus(), 47)).toEqual({
+      retry: true,
+      reason: 'auth_failed_before_new_credentials',
+    })
+  })
+
+  it('当天已成功/今日已签 → 不补签', () => {
+    const status = makePoolStatus()
+    status.lastRecord = { ...status.lastRecord!, ok: true, httpStatus: 200, action: 'skip_already' }
+    expect(shouldAutoRecheckWorkbuddyAuthFailure(status, 47).retry).toBe(false)
+  })
+
+  it('同步之后又失败过 → 不重复补签', () => {
+    const status = makePoolStatus()
+    status.lastRecord = { ...status.lastRecord!, createdAt: '2026-12-29T09:31:00.000Z' }
+    expect(shouldAutoRecheckWorkbuddyAuthFailure(status, 47)).toEqual({
+      retry: false,
+      reason: 'failure_not_before_sync',
+    })
+  })
+
+  it('业务失败(非 401/403/SessionDead)→ 不补签', () => {
+    const status = makePoolStatus()
+    status.lastRecord = {
+      ...status.lastRecord!,
+      httpStatus: 429,
+      classifiedErrorType: 'BusinessError',
+      message: '额度已用尽',
+    }
+    expect(shouldAutoRecheckWorkbuddyAuthFailure(status, 47)).toEqual({
+      retry: false,
+      reason: 'not_auth_failure',
+    })
+  })
+
+  it('签到侧凭证版本落后/账号停用/无记录 → 不补签', () => {
+    expect(shouldAutoRecheckWorkbuddyAuthFailure(makePoolStatus({ poolCredVersion: 46 }), 47).retry).toBe(false)
+    expect(shouldAutoRecheckWorkbuddyAuthFailure(makePoolStatus({ enabled: false }), 47).retry).toBe(false)
+    expect(shouldAutoRecheckWorkbuddyAuthFailure(makePoolStatus({ lastRecord: null }), 47).retry).toBe(false)
+  })
+})
+
+describe('pushPoolSync WorkBuddy 自动补签闭环', () => {
+  it('同步成功且当天旧票 401 → 自动调 pool-run 补签', async () => {
+    const calls: string[] = []
+    const fetchMock = vi.fn(async (input: unknown, init?: { body?: unknown }) => {
+      const url = String(input)
+      calls.push(url)
+      if (url.endsWith('/internal/checkin/pool-sync')) {
+        return jsonResponse({
+          results: [{ poolAccountId: 'pool-1', status: 'synced', checkinAccountId: 'ca-1' }],
+        })
+      }
+      if (url.includes('/internal/checkin/pool-status?')) {
+        return jsonResponse({
+          found: true,
+          accountId: 3654,
+          name: '15754320340',
+          enabled: true,
+          poolAccountId: 'pool-1',
+          poolCredVersion: 7,
+          poolSyncedAt: '2026-12-29T09:30:03.000Z',
+          pendingCred: false,
+          cooldownUntil: null,
+          lastRecord: {
+            ok: false,
+            action: 'checkin',
+            httpStatus: 401,
+            classifiedErrorType: 'SessionDead',
+            createdAt: '2026-12-29T06:15:14.055Z',
+          },
+        })
+      }
+      if (url.endsWith('/internal/checkin/pool-run')) {
+        expect(JSON.parse(String(init?.body))).toMatchObject({
+          platform: 'workbuddy',
+          poolAccountId: 'pool-1',
+          uid: 'uid-1',
+        })
+        return jsonResponse({ ok: true, action: 'checkin', code: '0', credits: 100 })
+      }
+      return jsonResponse({ error: 'unexpected url' }, 404)
+    })
+    const r = await pushPoolSync('workbuddy', [makeAccount()], fetchMock)
+    expect(r).toEqual({ ok: true, pushed: 1, skipped: 0, failed: 0, failedIds: [], error: null })
+    expect(calls.some((u) => u.includes('/internal/checkin/pool-status?'))).toBe(true)
+    expect(calls.some((u) => u.endsWith('/internal/checkin/pool-run'))).toBe(true)
+  })
+
+  it('补签被限流/失败不影响同步结果', async () => {
+    const fetchMock = vi.fn(async (input: unknown) => {
+      const url = String(input)
+      if (url.endsWith('/internal/checkin/pool-sync')) {
+        return jsonResponse({
+          results: [{ poolAccountId: 'pool-1', status: 'synced', checkinAccountId: 'ca-1' }],
+        })
+      }
+      if (url.includes('/internal/checkin/pool-status?')) {
+        return jsonResponse({
+          found: true,
+          enabled: true,
+          poolCredVersion: 7,
+          poolSyncedAt: '2026-12-29T09:30:03.000Z',
+          pendingCred: false,
+          cooldownUntil: null,
+          lastRecord: {
+            ok: false,
+            httpStatus: 401,
+            classifiedErrorType: 'SessionDead',
+            createdAt: '2026-12-29T06:15:14.055Z',
+          },
+        })
+      }
+      if (url.endsWith('/internal/checkin/pool-run')) {
+        return jsonResponse({ detail: '签到接口限流冷却中' }, 429)
+      }
+      return jsonResponse({ error: 'unexpected url' }, 404)
+    })
+    const r = await pushPoolSync('workbuddy', [makeAccount()], fetchMock)
+    expect(r.ok).toBe(true)
+    expect(r.pushed).toBe(1)
+  })
+
+  it('非 WorkBuddy 平台不触发自动补签(零额外请求)', async () => {
+    const fetchMock = makeFetchMock({
+      sync: () => jsonResponse({ results: [{ poolAccountId: 'pool-1', status: 'synced' }] }),
+    })
+    await pushPoolSync('trae', [makeAccount()], fetchMock)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
 

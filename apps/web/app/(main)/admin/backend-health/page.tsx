@@ -23,7 +23,7 @@ import {
 
 import { fetchApi } from '@/lib/api'
 import { getHealth } from '@ihui/api-client'
-import { Loading, Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer, Empty } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -93,8 +93,7 @@ export default function BackendHealthPage() {
       key: 'level',
       title: t('backendHealth.colLevel'),
       render: (e) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -108,7 +107,7 @@ export default function BackendHealthPage() {
           )}
         >
           {e.level}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

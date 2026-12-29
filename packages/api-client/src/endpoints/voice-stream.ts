@@ -427,16 +427,20 @@ export class VoiceStreamClient {
     return true
   }
 
-  /** 发一帧持续看屏变化画面(PNG/JPEG data URL);桌面帧门控后低频调用,空/超限/非图片返回 false */
+  /** 发一帧持续看屏变化画面(PNG/JPEG/H.264 data URL);桌面帧门控后低频调用,空/超限/非图片返回 false */
   sendScreenFrame(input: {
     image: string
     displayIndex?: number
     changedRatio?: number
     /** 桌面壳回执的活动显示器总数;仅正整数时随帧上送,供服务端裁剪已拔掉的旧屏摘要 */
     displayCount?: number
+    /** H.264 硬件视频帧的关键帧标记,服务端据此重置单屏解码器 */
+    keyframe?: boolean
   }): boolean {
     const image = typeof input.image === 'string' ? input.image : ''
+    const isH264 = image.startsWith('data:video/h264;base64,')
     if (
+      !isH264 &&
       !image.startsWith('data:image/png;base64,') &&
       !image.startsWith('data:image/jpeg;base64,')
     ) {
@@ -464,6 +468,9 @@ export class VoiceStreamClient {
       displayIndex: Math.max(0, Math.min(displayIndex, 15)),
       changedRatio: Math.max(0, Math.min(ratio, 1)),
       ...(displayCount !== undefined ? { displayCount } : {}),
+      ...(isH264 && typeof input.keyframe === 'boolean'
+        ? { keyframe: input.keyframe }
+        : {}),
     })
     return true
   }

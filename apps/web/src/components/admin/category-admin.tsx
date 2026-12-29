@@ -21,7 +21,6 @@ import { useTranslations } from 'next-intl'
 import { ChevronLeft, Edit, FolderTree, Plus } from 'lucide-react'
 import {
   Loading,
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -32,6 +31,7 @@ import {
   Label,
   Switch,
   TreeSelect,
+  StatusPill,
 } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import type { TreeNode } from '@ihui/ui-react'
@@ -134,8 +134,7 @@ export function AdminCategoryTable<T extends AdminCategory>({
         const enabled = cat.status === 1
         return (
           <>
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -153,7 +152,7 @@ export function AdminCategoryTable<T extends AdminCategory>({
                 )}
               />
               {enabled ? labels.enabled : labels.disabled}
-            </Badge>
+            </StatusPill>
           </>
         )
       },

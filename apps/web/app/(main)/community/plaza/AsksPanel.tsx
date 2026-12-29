@@ -10,7 +10,7 @@ import { MessageSquare, CheckCircle2, HelpCircle, ArrowRight } from 'lucide-reac
 import { Eye } from '@/components/icons/lucide-safe'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { Loading, Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { AskItem } from './types'
 import { Empty } from '@/components/common'
@@ -55,8 +55,7 @@ export function AsksPanel({ isLoading, error, asks, onRetry, emptyTitle }: Props
                   <CardHeader className="p-3 pb-2">
                     <div className="flex items-start justify-between gap-3">
                       <CardTitle className="text-base">{a.title}</CardTitle>
-                      <Badge
-                        variant="outline"
+                      <StatusPill
                         className={cn(
                           'h-auto border-transparent hover:bg-transparent',
                           cn(
@@ -69,7 +68,7 @@ export function AsksPanel({ isLoading, error, asks, onRetry, emptyTitle }: Props
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {a.isResolved ? ta('resolved') : ta('unresolved')}
-                      </Badge>
+                      </StatusPill>
                     </div>
                     {a.tags && a.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1">
