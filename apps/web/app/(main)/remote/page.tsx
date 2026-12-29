@@ -1307,6 +1307,7 @@ export default function RemotePage() {
 
       <RemoteStage
         immersive={immersive}
+        isPhoneUi={isPhoneUi}
         pan={pan}
         zoom={zoom}
         transport={transport}
