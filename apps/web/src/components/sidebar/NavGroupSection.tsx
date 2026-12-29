@@ -178,6 +178,7 @@ const NavGroupSection = React.memo(function NavGroupSection({
           onCloseMobile={onCloseMobile}
           registerRef={registerRef}
           t={t}
+          onBeforeNav={onBeforeNav}
           scope={scope}
         />
       )

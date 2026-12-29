@@ -70,7 +70,12 @@ import {
   sortPinnedFirst,
 } from '@ihui/shared'
 // 2026-11-05:日期分桶下沉到共享层(小程序历史页同源消费),语义改动只改那一份。
-import { filterConversationsByKeyword, groupByDate } from '@/components/sidebar-chat-history-model'
+import {
+  buildConversationsListUrl,
+  filterConversationsByKeyword,
+  groupByDate,
+  mergeSearchConversationSources,
+} from '@/components/sidebar-chat-history-model'
 export { filterConversationsByKeyword, groupByDate } from '@/components/sidebar-chat-history-model'
 import { useChatStore } from '@/stores/chat'
 import { useConversationOrgMap, useConversationOrgStore } from '@/stores/conversation-org'
@@ -181,8 +186,10 @@ interface ConversationsResponse {
   pageSize: number
 }
 
-async function fetchConversations(page = 1): Promise<ConversationsResponse> {
-  const res = await fetchApi<ConversationsResponse>(`/api/chat/conversations?page=${page}`)
+async function fetchConversations(page = 1, search = ''): Promise<ConversationsResponse> {
+  // 后端 GET /api/chat/conversations 已支持 search（按标题 + 备注，跨全量历史分页），
+  // 关键词非空时交给服务端过滤，不再只筛当前已加载的首页。
+  const res = await fetchApi<ConversationsResponse>(buildConversationsListUrl(page, search))
   return unwrapApiResult(res)
 }
 
@@ -262,7 +269,6 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
     handleCompress,
   } = useConversationListActions(setBusyId)
   const renameInputRef = React.useRef<HTMLInputElement>(null)
-  const isNavigatingRef = React.useRef(false)
 
   // D20 会话组织(G-11):文件夹/标签客户端元数据 store(v1,localStorage 按 userId 分桶)
   const userId = useAuthStore((s) => s.user?.id ?? null)
@@ -294,9 +300,22 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
   // D179:「绑定 Issue」对话框宿主行(绑定/换绑/解绑都在对话框内完成)
   const [issueDialogFor, setIssueDialogFor] = React.useState<ConversationItem | null>(null)
 
-  // V3 #62:侧栏会话搜索(收起态=放大镜按钮,展开态=SearchInput;纯本地过滤,无后端接口)
+  // V3 #62:侧栏会话搜索(收起态=放大镜按钮,展开态=SearchInput)。
+  // 本地过滤用于即时反馈(标题/备注/文件夹/标签);关键词稳定 250ms 后再叠加服务端搜索
+  // （按标题+备注跨全量历史分页,不再只筛已加载的首页 20 条）。
   const [searchOpen, setSearchOpen] = React.useState(false)
   const [searchQuery, setSearchQuery] = React.useState('')
+  const trimmedSearchQuery = searchQuery.trim()
+  const searching = trimmedSearchQuery.length > 0
+  const [serverSearchKeyword, setServerSearchKeyword] = React.useState('')
+  React.useEffect(() => {
+    if (!trimmedSearchQuery) {
+      setServerSearchKeyword('')
+      return
+    }
+    const timer = window.setTimeout(() => setServerSearchKeyword(trimmedSearchQuery), 250)
+    return () => window.clearTimeout(timer)
+  }, [trimmedSearchQuery])
   const searchInputRef = React.useRef<HTMLInputElement>(null)
   // 展开时自动聚焦(对齐旧孤儿件 ChatSearchBar 的 show→focus 交互;该文件仍在库内
   // 未接线、D149 处置保留 —— 此前注释误称"已删除",按磁盘现状更正)
@@ -319,13 +338,17 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
     }
   }, [pendingRenameId])
 
+  // 2026-10-15:本行原本只看 isAuthenticated —— 冷启动时它可能是 localStorage 残留的
+  // true 而 bootstrap 还没跑完,侧栏照样抢跑一发注定 401 的请求(L252-254 已取 ready
+  // 却没进 enabled,即本模式原始缺陷)。补 ready 后所有会话冷启动的抢跑一并止血。
+  const listEnabled = ready && isAuthenticated && !collapsed
   const {
     data,
-    isLoading,
-    error: queryError,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
+    isLoading: isBaseLoading,
+    error: baseQueryError,
+    fetchNextPage: fetchNextBasePage,
+    hasNextPage: baseHasNextPage,
+    isFetchingNextPage: isFetchingNextBasePage,
   } = useInfiniteQuery({
     queryKey: ['chat', 'conversations', 'infinite'],
     queryFn: ({ pageParam = 1 }) => fetchConversations(pageParam),
@@ -334,10 +357,29 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
       const totalPages = Math.ceil(last.total / last.pageSize)
       return last.page < totalPages ? last.page + 1 : undefined
     },
-    // 2026-10-15:本行原本只看 isAuthenticated —— 冷启动时它可能是 localStorage 残留的
-    // true 而 bootstrap 还没跑完,侧栏照样抢跑一发注定 401 的请求(L252-254 已取 ready
-    // 却没进 enabled,即本模式原始缺陷)。补 ready 后所有会话冷启动的抢跑一并止血。
-    enabled: ready && isAuthenticated && !collapsed,
+    enabled: listEnabled,
+    staleTime: 30 * 1000,
+  })
+
+  // 关键词服务端搜索(2026-12-30 修复):仅关键词稳定(防抖 250ms)后启用,
+  // 走同一列表接口的 search 参数按标题+备注跨全量历史搜索,分页语义与基础列表一致。
+  const serverSearchReady = searching && serverSearchKeyword === trimmedSearchQuery
+  const {
+    data: searchData,
+    isLoading: isSearchLoading,
+    error: searchQueryError,
+    fetchNextPage: fetchNextSearchPage,
+    hasNextPage: searchHasNextPage,
+    isFetchingNextPage: isFetchingNextSearchPage,
+  } = useInfiniteQuery({
+    queryKey: ['chat', 'conversations', 'infinite', 'search', serverSearchKeyword],
+    queryFn: ({ pageParam = 1 }) => fetchConversations(pageParam, serverSearchKeyword),
+    initialPageParam: 1,
+    getNextPageParam: (last) => {
+      const totalPages = Math.ceil(last.total / last.pageSize)
+      return last.page < totalPages ? last.page + 1 : undefined
+    },
+    enabled: listEnabled && serverSearchReady,
     staleTime: 30 * 1000,
   })
 
@@ -392,23 +434,55 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
   // V3 #62:搜索/筛选管道必须提到条件早退之前算完 —— useConversationSelection 是
   // hook,摆在 `if (collapsed) return null` / 未登录 return 之后就违反 Rules of Hooks
   // (折叠与展开两条路径的 hook 数量不同)。管道本身与移动前逐字同形,只是换了位置。
-  const rawItems = React.useMemo(
-    // items: flatten 所有已加载页的 conversations(infinite scroll 累积)
+  // 基础列表(不带关键词):本地即时过滤与文件夹/标签元数据匹配的取样面
+  const baseItems = React.useMemo(
+    // flatten 所有已加载页的 conversations(infinite scroll 累积)
     () => data?.pages.flatMap((p) => p.conversations) ?? [],
     [data],
   )
-  // D20(G-11) + V3 #62 + D189:管道 = 文件夹筛选 → 关键词过滤(标题/文件夹名/标签名)
-  // → 排序(D189 切换器:置顶优先=既有稳定排序;按时间=保持后端返回序,不再重排)
+  // 服务端搜索结果(关键词稳定后按标题+备注跨全量历史分页)
+  const serverSearchItems = React.useMemo(
+    () => searchData?.pages.flatMap((p) => p.conversations) ?? [],
+    [searchData],
+  )
+  // 本地关键词匹配:输入瞬间的即时反馈;文件夹/标签是客户端元数据,服务端搜不到,需本地补
+  const localSearchItems = React.useMemo(
+    () => (searching ? filterConversationsByKeyword(baseItems, searchQuery, orgMap) : baseItems),
+    [searching, baseItems, searchQuery, orgMap],
+  )
+  // D20(G-11) + V3 #62 + D189:管道 = 关键词结果(服务端+本地并集) → 文件夹筛选 → 排序
+  // (D189 切换器:置顶优先=既有稳定排序;按时间=保持后端返回序,不再重排)
   const items = React.useMemo(() => {
-    const filtered = filterConversationsByKeyword(
-      filterByFolder(rawItems, orgMap, folderFilter),
-      searchQuery,
-      orgMap,
-    )
+    let source: ConversationItem[]
+    if (!searching) {
+      source = baseItems
+    } else if (serverSearchReady) {
+      // 服务端结果覆盖全量历史的标题/备注匹配;本地再补上已加载基础列表里命中关键词的
+      // 文件夹/标签/备注项,按 id 去重 —— 既跨页又不在搜索时丢掉客户端元数据匹配。
+      source = mergeSearchConversationSources(serverSearchItems, localSearchItems)
+    } else {
+      // 防抖窗口内先展示本地即时结果,不阻塞输入
+      source = localSearchItems
+    }
+    const filtered = filterByFolder(source, orgMap, folderFilter)
     return sortMode === 'pinnedFirst' ? sortPinnedFirst(filtered) : filtered
-  }, [rawItems, orgMap, folderFilter, searchQuery, sortMode])
-  /** 当前**可见**会话 id:全选/反选的取值面(不得拿未筛的全量 rawItems,否则会勾上用户看不见的项) */
+  }, [
+    searching,
+    serverSearchReady,
+    serverSearchItems,
+    localSearchItems,
+    baseItems,
+    orgMap,
+    folderFilter,
+    sortMode,
+  ])
+  /** 当前**可见**会话 id:全选/反选的取值面(不得拿未筛的全量列表,否则会勾上用户看不见的项) */
   const visibleIds = React.useMemo(() => items.map((item) => item.id), [items])
+  // 非搜索态的时间分组只随可见列表变化重算（搜索态平铺不分组，不白算）
+  const groupedItems = React.useMemo(
+    () => (searching ? [] : groupByDate(items)),
+    [searching, items],
+  )
   // V3 #62:选中集的唯一持有者。行内复选框与批量动作条都只读这一份,不分叉。
   const selection = useConversationSelection(visibleIds)
   const [batchBusy, setBatchBusy] = React.useState(false)
@@ -496,29 +570,39 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
   }
 
   // total: 后端真实总数(首页返回,所有页一致)
-  // items / rawItems / 管道已上移到条件早退之前(V3 #62,Rules of Hooks)
+  // items / baseItems / 管道已上移到条件早退之前(V3 #62,Rules of Hooks)
   const total = data?.pages[0]?.total ?? 0
-  // V3 #62:搜索关键词(小写包含匹配);searching 标记搜索态,渲染层据此降级为平铺
-  const searchKeyword = searchQuery.trim().toLowerCase()
-  const searching = searchKeyword.length > 0
-  const filteredOut = rawItems.length > 0 && items.length === 0
+  // 搜索态:防抖窗口内或服务端首屏尚未返回时视为加载中,避免把“还在搜”误显示成“无匹配”
+  const searchPending =
+    searching && (!serverSearchReady || (isSearchLoading && serverSearchItems.length === 0))
+  const isLoading = searching ? searchPending && items.length === 0 : isBaseLoading
+  const queryError = searching ? searchQueryError : baseQueryError
+  const hasNextPage = searching
+    ? serverSearchReady && (searchHasNextPage ?? false)
+    : baseHasNextPage
+  const isFetchingNextPage = searching
+    ? serverSearchReady && isFetchingNextSearchPage
+    : isFetchingNextBasePage
+  const fetchNextPage = () => {
+    if (searching) {
+      if (serverSearchReady) void fetchNextSearchPage()
+    } else {
+      void fetchNextBasePage()
+    }
+  }
+  const filteredOut = items.length === 0 && (searching || baseItems.length > 0)
 
   const handleSelect = (item: ConversationItem) => {
     // D187:打开会话 = 已读,清掉「标记为未读」标记
     if (userId) clearUnreadMark(userId, item.id)
-    if (currentConversationId === item.id) {
+    // 以 store 的实时会话 id 为准(同一行连点只触发一次切换);不同行的快速切换
+    // 不再被旧实现的 400ms 全局锁吞掉(点了另一条会话没反应)。
+    if (useChatStore.getState().conversationId === item.id) {
       openPanel()
       return
     }
-    if (isNavigatingRef.current) return
-
-    isNavigatingRef.current = true
     useChatStore.getState().setConversationId(item.id)
     openPanel()
-
-    setTimeout(() => {
-      isNavigatingRef.current = false
-    }, 400)
   }
 
   const handleDeleteClick = (e: React.MouseEvent, id: string) => {
@@ -1383,7 +1467,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
             <Loading iconOnly size="md" className="h-3.5 w-3.5" />
             <span>{t('loading')}</span>
           </div>
-        ) : queryError && rawItems.length === 0 ? (
+        ) : queryError && items.length === 0 ? (
           // D190:仅首屏失败(无任何已加载数据)才整块显示加载失败;
           // 翻页失败时 data 仍在(react-query v5 置 error 但保留 data),列表保持 + 底部重试入口
           <div className="font-[weight:inherit] px-2 py-3 text-label text-muted-foreground">
@@ -1426,7 +1510,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
               {searching ? (
                 <ul>{items.map(renderItem)}</ul>
               ) : (
-                groupByDate(items).map((group) => (
+                groupedItems.map((group) => (
                   <div key={group.key} className="mb-0.5 last:mb-0">
                     <div className="px-2 py-1 text-label font-medium uppercase tracking-wide text-muted-foreground/60">
                       {tc(group.key)}

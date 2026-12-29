@@ -12,6 +12,8 @@ import { Dropdown } from '@/components/feedback'
 import { Button, UnreadCountBadge } from '@ihui/ui-react'
 import { useNavigateWithProgress, useOptimisticNavStore } from '@/stores/navigation'
 import { useNotificationStore } from '@/stores/notification'
+import { isPlainNavClick } from './nav-click'
+import { useFullPrefetch } from './use-nav-prefetch'
 import type { NavItem, RegisterRef } from './types'
 
 interface ExpandableNavItemProps {
@@ -21,6 +23,8 @@ interface ExpandableNavItemProps {
   onCloseMobile: () => void
   registerRef: RegisterRef
   t: (key: string) => string
+  /** 点击子项时立即更新乐观高亮/进度条（与 NavLink 同一出口） */
+  onBeforeNav?: (href: string) => void
   /**
    * 桌面 / 移动 aside 各自独立 ID 空间,避免 DOM 重复 id。
    * 派生 listId 必须含 scope 才能保证 HTML5 id 唯一性 + SSR/CSR 完全一致(不依赖 useId)。
@@ -35,9 +39,12 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
   onCloseMobile,
   registerRef,
   t,
+  onBeforeNav,
   scope,
 }: ExpandableNavItemProps) {
   const navigate = useNavigateWithProgress()
+  // 子项预取与 NavLink/快捷入口同一口径：首屏不自动预取、悬停/聚焦显式 full 预取。
+  const prefetch = useFullPrefetch()
   const children = item.children ?? []
   // 性能修复:使用预计算的 activeHref 替代 pathname，避免 isHrefActive 遍历 ALL_NAV_HREFS。
   const realParentActive = activeHref ? children.some((child) => child.href === activeHref) : false
@@ -159,16 +166,21 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
         const childLabel = child.dynamicLabel ?? t(child.labelKey)
         const badgeCount = getBadgeCount(child.badge)
         const refCb = (el: HTMLElement | null) => registerRef(child.href, el)
-        const childHandleClick = () => {
-          onCloseMobile()
-        }
         return (
           <Link
             key={child.href}
             data-testid={`nav-${child.labelKey}`}
             href={child.href}
             ref={refCb}
-            onClick={childHandleClick}
+            prefetch={false}
+            onPointerEnter={() => prefetch(child.href)}
+            onFocus={() => prefetch(child.href)}
+            onClick={(e) => {
+              // 修饰键/中键交给浏览器开新标签，当前页不导航：不点乐观高亮、不关抽屉
+              if (!isPlainNavClick(e)) return
+              onBeforeNav?.(child.href)
+              onCloseMobile()
+            }}
             aria-current={active ? 'page' : undefined}
             className={childClassName(active)}
           >
@@ -191,6 +203,7 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
           label: child.dynamicLabel ?? t(child.labelKey),
           icon: child.icon,
           onSelect: () => {
+            onBeforeNav?.(child.href)
             navigate(child.href)
             onCloseMobile()
           },

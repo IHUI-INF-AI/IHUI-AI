@@ -21,6 +21,7 @@ import { useChatStore } from '@/stores/chat'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { Button, CountBadge } from '@ihui/ui-react'
 import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
+import { useFullPrefetch } from './use-nav-prefetch'
 
 /**
  * 侧边栏顶部快捷操作区:新建任务 / 插件市场 / 自动化任务 / 产物中心 四个按钮(展开态显示文字,折叠态只显图标)。
@@ -58,10 +59,9 @@ export function SidebarQuickActions({
   }
 
   // 2026-12-20 首屏减负:快捷入口默认 <Link> 视口预取同样会在首屏水合后并发发 RSC 请求,
-  // 改为悬停/聚焦显式 full 预取(与 NavLink 同口径):点击仍命中缓存,首屏不再抢带宽。
-  const prefetchFull = (href: string) => () => {
-    router.prefetch(href, { kind: 'full' } as Parameters<typeof router.prefetch>[1])
-  }
+  // 改为悬停/聚焦显式 full 预取(与 NavLink 同口径,单一实现 useFullPrefetch):
+  // 折叠态与展开态都要 prefetch={false} + onPointerEnter/onFocus,点击仍命中缓存,首屏不再抢带宽。
+  const prefetch = useFullPrefetch()
 
   return (
     <>
@@ -214,8 +214,8 @@ export function SidebarQuickActions({
               <Link
                 href="/plugins"
                 prefetch={false}
-                onPointerEnter={prefetchFull('/plugins')}
-                onFocus={prefetchFull('/plugins')}
+                onPointerEnter={() => prefetch('/plugins')}
+                onFocus={() => prefetch('/plugins')}
                 onClick={onCloseMobile}
                 aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
               >
@@ -227,6 +227,9 @@ export function SidebarQuickActions({
           <Button asChild variant="bare" size="auto">
             <Link
               href="/plugins"
+              prefetch={false}
+              onPointerEnter={() => prefetch('/plugins')}
+              onFocus={() => prefetch('/plugins')}
               onClick={onCloseMobile}
               aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
               className={cn(
@@ -259,8 +262,8 @@ export function SidebarQuickActions({
               <Link
                 href="/automations"
                 prefetch={false}
-                onPointerEnter={prefetchFull('/automations')}
-                onFocus={prefetchFull('/automations')}
+                onPointerEnter={() => prefetch('/automations')}
+                onFocus={() => prefetch('/automations')}
                 onClick={onCloseMobile}
                 aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
               >
@@ -272,6 +275,9 @@ export function SidebarQuickActions({
           <Button asChild variant="bare" size="auto">
             <Link
               href="/automations"
+              prefetch={false}
+              onPointerEnter={() => prefetch('/automations')}
+              onFocus={() => prefetch('/automations')}
               onClick={onCloseMobile}
               aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
               className={cn(
@@ -306,8 +312,8 @@ export function SidebarQuickActions({
               <Link
                 href="/artifacts"
                 prefetch={false}
-                onPointerEnter={prefetchFull('/artifacts')}
-                onFocus={prefetchFull('/artifacts')}
+                onPointerEnter={() => prefetch('/artifacts')}
+                onFocus={() => prefetch('/artifacts')}
                 onClick={onCloseMobile}
                 aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}
               >
@@ -319,6 +325,9 @@ export function SidebarQuickActions({
           <Button asChild variant="bare" size="auto">
             <Link
               href="/artifacts"
+              prefetch={false}
+              onPointerEnter={() => prefetch('/artifacts')}
+              onFocus={() => prefetch('/artifacts')}
               onClick={onCloseMobile}
               aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}
               className={cn(

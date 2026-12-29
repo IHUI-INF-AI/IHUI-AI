@@ -48,6 +48,21 @@ import {
   SIDEBAR_WIDTH_STORAGE_KEY,
 } from '../sidebar'
 import { Loading, TapTarget } from '@ihui/ui-react'
+import { resolveMoreExpanded, toggleSidebarMoreState } from './sidebar-more-state'
+
+/** 侧栏宽度夹紧到几何档范围（拖拽与键盘调节共用同一判据）。 */
+function clampSidebarWidth(value: number): number {
+  return Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, Math.round(value)))
+}
+
+/** 宽度偏好写入本地：隐私模式/配额满时静默失败，本次调节仍然生效。 */
+function persistSidebarWidth(value: number): void {
+  try {
+    window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(value))
+  } catch {
+    // localStorage 不可用：仅不记忆，不影响本次宽度调节
+  }
+}
 
 // 2026-09-13 性能重构:侧栏"与路由无关"的子组件统一包 memo。
 // Sidebar 自身订阅 pathname,每次导航落地都会重渲染(这是乐观/真实 active 高亮所必需),
@@ -209,6 +224,9 @@ const Sidebar = React.memo(function Sidebar({
   const t = useTranslations('nav')
   const tc = useTranslations('common')
   const pathname = usePathname()
+  // pathname 的镜像 ref：handleBeforeNav 保持稳定引用，不会随每次导航重建导致所有分组 memo 失效
+  const pathnameRef = React.useRef(pathname)
+  pathnameRef.current = pathname
 
   // 乐观路由高亮(2026-08-05 立,2026-09-13 性能重构为 store 订阅):
   // 根因:usePathname() 在 Next.js 16 中不随点击立即更新,而是等导航完成(新页面 RSC 数据返回)后才变。
@@ -250,24 +268,31 @@ const Sidebar = React.memo(function Sidebar({
   // 定时器(原 10s),骨架屏遮住真实内容整整 10 秒。
   const handleBeforeNav = React.useCallback(
     (href: string) => {
-      if (href === pathname) return
+      if (href === pathnameRef.current) return
       setOptimisticHref(href)
       startNav()
     },
-    [startNav, setOptimisticHref, pathname],
+    [startNav, setOptimisticHref],
   )
 
   // 稳定引用 registerRef(2026-08-05 深度修复):
   // 原定义在 navContent 内部 → 每次 Sidebar 渲染创建新函数引用 →
   // 传递给 NavGroupSection(React.memo) 时引用变化导致 memo 失效,所有分组重渲染。
-  // 使用 useCallback + 空依赖确保引用稳定,让 NavGroupSection 的 memo 比较生效。
-  const registerRef = React.useCallback<RegisterRef>((href, el) => {
-    if (el) itemRefs.current.set(href, el)
-    else itemRefs.current.delete(href)
+  // 桌面 / 移动两套导航各用一张元素表（2026-12-30 根因修复）：此前共用一张 Map，
+  // 移动抽屉首次挂载后移动端节点会把桌面节点覆盖掉，当前项自动滚动拿到的其实是被隐藏的
+  // 移动端节点（滚动落空）；两棵 nav 也要各自用稳定的 ref 回调，避免 memo 失效。
+  const desktopItemRefs = React.useRef<Map<string, HTMLElement>>(new Map())
+  const mobileItemRefs = React.useRef<Map<string, HTMLElement>>(new Map())
+  const registerDesktopRef = React.useCallback<RegisterRef>((href, el) => {
+    if (el) desktopItemRefs.current.set(href, el)
+    else desktopItemRefs.current.delete(href)
+  }, [])
+  const registerMobileRef = React.useCallback<RegisterRef>((href, el) => {
+    if (el) mobileItemRefs.current.set(href, el)
+    else mobileItemRefs.current.delete(href)
   }, [])
   const navRef = React.useRef<HTMLElement>(null)
   const mobileNavRef = React.useRef<HTMLElement>(null)
-  const itemRefs = React.useRef<Map<string, HTMLElement>>(new Map())
 
   // 移动抽屉懒挂载(2026-09-02 P2 首屏 HTML 体积优化):
   // 原实现:移动抽屉 <aside> 常驻 DOM,仅靠 -translate-x-full 移出屏幕。
@@ -369,6 +394,8 @@ const Sidebar = React.memo(function Sidebar({
 
   const handleResizeStart = React.useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      // 仅响应主键（触摸/笔的 button 为 0）；右键菜单不进入拖拽
+      if (e.pointerType === 'mouse' && e.button !== 0) return
       e.preventDefault()
       // 折叠态下拖拽手柄:先展开再开始 resize,实现"拖拽即展开"
       // (平板视口 640-1023px CSS 强制 60px,toggle 无视觉变化,拖拽宽度也被 CSS 覆盖,无害)
@@ -379,23 +406,67 @@ const Sidebar = React.memo(function Sidebar({
       const startX = e.clientX
       const startWidth = sidebarWidth
       let latest = startWidth
+      let finished = false
       const onMove = (ev: PointerEvent) => {
-        const delta = ev.clientX - startX
-        const next = Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, startWidth + delta))
+        const next = clampSidebarWidth(startWidth + (ev.clientX - startX))
+        if (next === latest) return
         latest = next
         setSidebarWidth(next)
       }
-      const onUp = () => {
+      // pointerup / pointercancel 共用同一收尾：触屏被系统打断（pointercancel）时
+      // 也必须退出拖拽态并摘掉全局监听，不能把 isResizing 与监听器留在窗口上。
+      const finish = () => {
+        if (finished) return
+        finished = true
         setIsResizing(false)
-        window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(latest))
+        persistSidebarWidth(latest)
         window.removeEventListener('pointermove', onMove)
-        window.removeEventListener('pointerup', onUp)
+        window.removeEventListener('pointerup', finish)
+        window.removeEventListener('pointercancel', finish)
+      }
+      try {
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+      } catch {
+        // 指针捕获不可用（旧内核/合成事件）时仍靠 window 监听兜底
       }
       window.addEventListener('pointermove', onMove)
-      window.addEventListener('pointerup', onUp)
+      window.addEventListener('pointerup', finish)
+      window.addEventListener('pointercancel', finish)
     },
     [sidebarWidth, effectiveCollapsed, onToggleCollapse],
   )
+
+  // 键盘可达（a11y）：宽度拖拽手柄可聚焦，← / → 逐档调节（Shift 大步长），
+  // 折叠态首次按键先展开，与指针拖拽的"拖拽即展开"语义一致。
+  const handleSeparatorKeyDown = (
+    e: React.KeyboardEvent<HTMLDivElement>,
+    collapsedView: boolean,
+  ) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    e.preventDefault()
+    if (collapsedView) {
+      onToggleCollapse()
+      return
+    }
+    const step = e.shiftKey ? 24 : 8
+    const next = clampSidebarWidth(sidebarWidth + (e.key === 'ArrowRight' ? step : -step))
+    if (next === sidebarWidth) return
+    setSidebarWidth(next)
+    persistSidebarWidth(next)
+  }
+
+  // 宽度跨标签页同步（与折叠偏好一致）：另一标签拖动宽度后本标签跟随
+  React.useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== SIDEBAR_WIDTH_STORAGE_KEY) return
+      const n = Number(e.newValue)
+      if (Number.isFinite(n) && n >= SIDEBAR_MIN_WIDTH && n <= SIDEBAR_MAX_WIDTH) {
+        setSidebarWidth(Math.round(n))
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
 
   // adminOnly 递归过滤(2026-08-30 修复):原逻辑只过滤分组一级 items,不递归过滤 item.children,
   // adminOnly 子项挂在非 adminOnly 父项下时会对普通用户泄漏(此前仅靠 nav-data 配置约定保障)。
@@ -469,7 +540,13 @@ const Sidebar = React.memo(function Sidebar({
     [secondaryGroups, activeHref],
   )
   const [moreOpen, setMoreOpen] = React.useState(false)
-  const moreGroupContentId = React.useId()
+  // 当前路由命中「更多」分组时会自动展开；用户手动收起后记下 autoClosed，
+  // 在路由变化前不再强行展开（2026-12-30 修复：此前 secondaryActive 恒压过 moreOpen，
+  // 在「更多」分组页面里点开关完全没反应，还会默默改写 localStorage）。
+  const [moreAutoClosed, setMoreAutoClosed] = React.useState(false)
+  // 桌面 / 移动两棵 nav 的「更多」内容容器 id 按端派生（useId 只生成一次，两棵 nav 各渲染
+  // 一份同名 id 会造成重复 DOM id / aria-controls 指向不明）。
+  const moreGroupIdBase = React.useId()
   React.useEffect(() => {
     try {
       if (window.localStorage.getItem('sidebar-more-open') === '1') setMoreOpen(true)
@@ -477,28 +554,32 @@ const Sidebar = React.memo(function Sidebar({
       // localStorage 不可用(隐私模式等):保持默认收起
     }
   }, [])
+  // 路由变化 → 解除「用户手动收起」的临时覆盖，新页面若是「更多」里的路由仍自动展开
+  React.useEffect(() => {
+    setMoreAutoClosed(false)
+  }, [activeHref])
+  const moreExpanded = resolveMoreExpanded({ moreOpen, moreAutoClosed }, secondaryActive)
   const toggleMore = React.useCallback(() => {
-    setMoreOpen((open) => {
-      const next = !open
-      try {
-        window.localStorage.setItem('sidebar-more-open', next ? '1' : '0')
-      } catch {
-        // 同上:写不进去不影响本次展开
-      }
-      return next
-    })
-  }, [])
+    const nextState = toggleSidebarMoreState({ moreOpen, moreAutoClosed }, secondaryActive)
+    setMoreOpen(nextState.moreOpen)
+    setMoreAutoClosed(nextState.moreAutoClosed)
+    try {
+      window.localStorage.setItem('sidebar-more-open', nextState.moreOpen ? '1' : '0')
+    } catch {
+      // 写不进去不影响本次展开/收起
+    }
+  }, [moreOpen, moreAutoClosed, secondaryActive])
 
   React.useEffect(() => {
     if (!activeHref) return
-    const el = itemRefs.current.get(activeHref)
-    if (!el) return
-    // 桌面 / 移动两个 nav 选当前 visible 的那个来计算可见区域
+    // 桌面 / 移动两个 nav 选当前 visible 的那个来计算可见区域，并只用它自己的元素表
     const isMobileVisible = mobileNavRef.current
       ? mobileNavRef.current.getBoundingClientRect().width > 0
       : false
     const nav = isMobileVisible ? mobileNavRef.current : navRef.current
     if (!nav) return
+    const el = (isMobileVisible ? mobileItemRefs : desktopItemRefs).current.get(activeHref)
+    if (!el) return
     const navRect = nav.getBoundingClientRect()
     const elRect = el.getBoundingClientRect()
     if (elRect.top < navRect.top || elRect.bottom > navRect.bottom) {
@@ -507,7 +588,8 @@ const Sidebar = React.memo(function Sidebar({
         behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       })
     }
-  }, [activeHref])
+    // effectiveCollapsed/moreExpanded 变化会让当前项位置移动（折叠展开展开「更多」），也要重新定位
+  }, [activeHref, effectiveCollapsed, moreExpanded])
 
   // collapsedState 参数:桌面 nav 传 effectiveCollapsed(视口强制折叠 + 用户偏好);
   // 移动抽屉恒传 false(2026-09-09 修复折叠偏好泄漏:抽屉 160px+ 宽,必须展开布局。
@@ -519,9 +601,12 @@ const Sidebar = React.memo(function Sidebar({
     scope: 'desktop' | 'mobile',
     collapsedState: boolean,
   ) => {
+    // 两棵 nav 的元素登记表、内容容器 id 均按端隔离
+    const registerRef = scope === 'desktop' ? registerDesktopRef : registerMobileRef
+    const moreGroupContentId = `${moreGroupIdBase}-${scope}`
     // 折叠图标条上不渲染「更多」开关(文字无处安放),域图标直接平铺;
-    // 展开态默认收起,命中隐藏组路由时强制展开。
-    const showSecondaryGroups = collapsedState || moreOpen || secondaryActive
+    // 展开态默认收起,命中隐藏组路由时自动展开(允许用户手动收起)。
+    const showSecondaryGroups = collapsedState || moreExpanded
     return (
       <nav
         ref={ref}
@@ -730,6 +815,11 @@ const Sidebar = React.memo(function Sidebar({
             role="separator"
             aria-orientation="vertical"
             aria-label={tc('resize')}
+            aria-valuemin={SIDEBAR_MIN_WIDTH}
+            aria-valuemax={SIDEBAR_MAX_WIDTH}
+            aria-valuenow={effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth}
+            tabIndex={0}
+            onKeyDown={(e) => handleSeparatorKeyDown(e, effectiveCollapsed)}
             className={cn(
               'absolute left-[calc(50%-0.25px)] top-0 bottom-0 w-0.5 -translate-x-1/2 resize-handle-line',
               isResizing && 'is-resizing',
@@ -805,6 +895,11 @@ const Sidebar = React.memo(function Sidebar({
               role="separator"
               aria-orientation="vertical"
               aria-label={tc('resize')}
+              aria-valuemin={SIDEBAR_MIN_WIDTH}
+              aria-valuemax={SIDEBAR_MAX_WIDTH}
+              aria-valuenow={sidebarWidth}
+              tabIndex={0}
+              onKeyDown={(e) => handleSeparatorKeyDown(e, false)}
               className={cn(
                 'absolute left-[calc(50%-0.25px)] top-0 bottom-0 w-0.5 -translate-x-1/2 resize-handle-line',
                 isResizing && 'is-resizing',

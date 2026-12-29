@@ -32,6 +32,11 @@ const INITIAL_STATE: DesktopSkydiveLauncherState = {
   shortcut: 'Ctrl+Alt+H',
 }
 
+/** 状态等价判断：轮询返回同值时不 setState，避免每 2 秒白触发一次重渲染。 */
+function isSameLauncherState(a: DesktopSkydiveLauncherState, b: DesktopSkydiveLauncherState) {
+  return a.visible === b.visible && a.working === b.working && a.shortcut === b.shortcut
+}
+
 export function SidebarSkydiveLauncher({ collapsed = false }: { collapsed?: boolean }) {
   const t = useTranslations('nav')
   const [state, setState] = React.useState<DesktopSkydiveLauncherState>(INITIAL_STATE)
@@ -39,13 +44,18 @@ export function SidebarSkydiveLauncher({ collapsed = false }: { collapsed?: bool
 
   const refresh = React.useCallback(async () => {
     const next = await getDesktopSkydiveLauncherState()
-    if (aliveRef.current && next) setState(next)
+    if (aliveRef.current && next) {
+      setState((prev) => (isSameLauncherState(prev, next) ? prev : next))
+    }
   }, [])
 
   React.useEffect(() => {
     aliveRef.current = true
     void refresh()
-    const timer = window.setInterval(() => void refresh(), 2000)
+    // 页面不可见（切到后台标签/最小化）时跳过轮询；回到前台后的首个周期立即校准
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'hidden') void refresh()
+    }, 2000)
     return () => {
       aliveRef.current = false
       window.clearInterval(timer)
@@ -56,11 +66,15 @@ export function SidebarSkydiveLauncher({ collapsed = false }: { collapsed?: bool
     if (state.working) {
       await runDesktopHudAction('stop')
       const next = await getDesktopSkydiveLauncherState()
-      if (aliveRef.current && next) setState(next)
+      if (aliveRef.current && next) {
+        setState((prev) => (isSameLauncherState(prev, next) ? prev : next))
+      }
       return
     }
     const next = await toggleDesktopSkydiveLauncher()
-    if (aliveRef.current && next) setState(next)
+    if (aliveRef.current && next) {
+      setState((prev) => (isSameLauncherState(prev, next) ? prev : next))
+    }
   }
 
   const label = state.working
@@ -83,7 +97,7 @@ export function SidebarSkydiveLauncher({ collapsed = false }: { collapsed?: bool
         onClick={() => void handleClick()}
         className={cn(
           SIDEBAR_QUICK_ICON_CLASS,
-          'h-9 w-9 shrink-0',
+          'shrink-0',
           state.visible && !state.working && 'text-foreground',
           state.working && 'text-foreground',
         )}

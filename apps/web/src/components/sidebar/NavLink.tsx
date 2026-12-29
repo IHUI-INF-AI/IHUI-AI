@@ -6,12 +6,13 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { NAV_ITEM_BASE_CLASS, NAV_ITEM_EXPANDED_CLASS } from '@/lib/nav-styles'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { useOptimisticNavStore } from '@/stores/navigation'
+import { isPlainNavClick } from './nav-click'
+import { useFullPrefetch } from './use-nav-prefetch'
 import type { NavItem, RegisterRef } from './types'
 
 interface NavLinkProps {
@@ -53,27 +54,19 @@ const NavLink = React.memo(function NavLink({
     collapsed ? undefined : NAV_ITEM_EXPANDED_CLASS,
   )
   const refCb = (el: HTMLElement | null) => registerRef(item.href, el)
-  const router = useRouter()
+  // 预取口径统一走 useFullPrefetch（单一实现）：首屏不自动预取，悬停/聚焦显式 full 预取。
+  const prefetch = useFullPrefetch()
+  const prefetchTarget = React.useCallback(() => prefetch(item.href), [prefetch, item.href])
 
-  const handleClick = React.useCallback(() => {
-    onBeforeNav?.(item.href)
-    onCloseMobile()
-  }, [onBeforeNav, item.href, onCloseMobile])
-
-  // 悬停/聚焦即显式**全量**预取(2026-09-12 路由瞬切终版):
-  // dev 下 Next 默认禁用客户端预取,scripts/unlock-dev-prefetch.mjs 已在启动前解除
-  // 两处硬编码守卫(createPrefetchURL / <Link> hover),本处调用因此真实发出 RSC 请求。
-  // 但默认策略是 PPR(partial):link.js getFetchStrategyFromPrefetchIntent 把 auto 解析为
-  // FetchStrategy.PPR,cache.js upgradeToPendingSegment 只对 Full 置 isPartial=false,
-  // 于是 ppr-navigations.js:729 `doesSegmentNeedDynamicRequest = isCachedRscPartial`
-  // 仍会在点击时放行一次 dynamic 请求(实测点击 420ms + 1 条新 RSC)。
-  // 显式传 kind:'full' → FetchStrategy.Full → 缓存条目 isPartial=false,
-  // 点击时命中完整缓存、零请求、瞬时切换。幂等,Next 内部按 cacheKey 去重。
-  // 注:Next 的 PrefetchKind 是**字符串枚举**(TS 标称类型),字面量 'full' 不能直接赋给
-  // 枚举类型,故断言为 prefetch 第二参类型;运行时值仍是 'full'。
-  const prefetchTarget = React.useCallback(() => {
-    router.prefetch(item.href, { kind: 'full' } as Parameters<typeof router.prefetch>[1])
-  }, [router, item.href])
+  const handleClick = React.useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>) => {
+      // 修饰键/中键由浏览器开新标签，当前页不会导航，不能提前点高亮/起进度条/关抽屉
+      if (!isPlainNavClick(e)) return
+      onBeforeNav?.(item.href)
+      onCloseMobile()
+    },
+    [onBeforeNav, item.href, onCloseMobile],
+  )
 
   if (collapsed) {
     return (
