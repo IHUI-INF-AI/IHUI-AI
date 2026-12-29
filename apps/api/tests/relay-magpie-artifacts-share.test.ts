@@ -841,7 +841,7 @@ describe('self-hosted share site, bundles and import', () => {
         capabilities: {},
         files: [{ path: 'index.html', contentBase64: Buffer.from('<p>ok</p>').toString('base64') }],
       }
-      const fakeFetch = (async (input: RequestInfo | URL) => {
+      const fakeFetch = (async (input: Parameters<typeof fetch>[0]) => {
         const url = String(input)
         calls.push(url)
         if (calls.length === 1) {
@@ -872,7 +872,7 @@ describe('self-hosted share site, bundles and import', () => {
         'http://default.example/api/shares/abcdefghijklmnop/bundle',
       ]) {
         const redirected: string[] = []
-        const crossFetch = (async (input: RequestInfo | URL) => {
+        const crossFetch = (async (input: Parameters<typeof fetch>[0]) => {
           redirected.push(String(input))
           return new Response('', { status: 302, headers: { location } })
         }) as typeof fetch

@@ -63,7 +63,10 @@ function fakeRedis(initial: Record<string, string[]> = {}) {
       ttl.set(key, seconds)
       return 1
     },
-  } as unknown as Redis
+  } as unknown as Redis & {
+    sets: Map<string, Set<string>>
+    ttl: Map<string, number>
+  }
 }
 
 beforeEach(() => {
