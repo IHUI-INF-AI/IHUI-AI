@@ -5197,7 +5197,7 @@ export function BitableGrid({
         </Button>
         {editable ? (
           <>
-            <input
+            <Input
               ref={csvInputRef}
               type="file"
               accept=".csv,text/csv"

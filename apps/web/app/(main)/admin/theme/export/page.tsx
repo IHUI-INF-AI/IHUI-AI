@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { Download, Upload } from 'lucide-react'
 
 import {
+  Input,
   Loading,
   Button,
   Card,
@@ -208,7 +209,7 @@ export default function ExportPage() {
             >
               <Upload className="h-6 w-6" />
               <span>{t('chooseJson')}</span>
-              <input
+              <Input
                 ref={fileRef}
                 type="file"
                 accept=".json,application/json"

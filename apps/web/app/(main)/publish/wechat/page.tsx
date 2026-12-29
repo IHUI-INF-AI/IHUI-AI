@@ -239,7 +239,7 @@ export default function WechatPage() {
               <div className="flex items-center justify-between">
                 <Label htmlFor="mdContent">{t('mdPathLabel')}</Label>
                 <div className="flex gap-1.5">
-                  <input
+                  <Input
                     ref={fileInputRef}
                     type="file"
                     accept=".md,.markdown,text/markdown,text/plain"

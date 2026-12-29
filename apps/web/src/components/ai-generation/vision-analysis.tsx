@@ -142,7 +142,7 @@ export function VisionAnalysis() {
         />
       </div>
       <div className="space-y-2">
-        <input
+        <Input
           ref={fileInputRef}
           type="file"
           accept="image/*"

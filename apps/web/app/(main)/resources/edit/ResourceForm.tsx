@@ -218,7 +218,7 @@ export function ResourceForm({
             <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-line-container px-3 py-6 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-primary">
               <Upload className="h-5 w-5" />
               {uploadPending ? t('fields.file.uploading') : t('fields.file.select')}
-              <input
+              <Input
                 type="file"
                 className="hidden"
                 onChange={onFileChange}

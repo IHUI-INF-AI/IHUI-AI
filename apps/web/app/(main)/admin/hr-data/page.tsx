@@ -231,14 +231,14 @@ function ImportTab({
             ))}
           </NativeSelect>
         </label>
-        <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" />
+        <Input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" />
         <HasPermi code={IMPORT_PERM}>
           <Button size="sm" disabled={uploadMut.isPending} onClick={() => fileRef.current?.click()}>
             <Upload className="h-4 w-4" />
             {t('upload')}
           </Button>
         </HasPermi>
-        <input
+        <Input
           ref={fileRef}
           type="file"
           accept=".xlsx,.xls,.csv"

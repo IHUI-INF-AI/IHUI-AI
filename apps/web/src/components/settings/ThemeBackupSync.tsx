@@ -11,7 +11,7 @@ import { useLanguageStore } from '@/stores/language'
 import { isSupportedLocale } from '@/lib/locale-cookie'
 import { Download, Upload, Sparkles } from 'lucide-react'
 
-import { Loading, Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
+import { Input, Loading, Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
 import { SIDEBAR_KEY } from '@/lib/sidebar-preference'
@@ -119,7 +119,7 @@ export function ThemeBackupSync() {
             <Upload className="mr-1.5 h-3.5 w-3.5" />
             {t('themeBackup.import')}
           </Button>
-          <input
+          <Input
             ref={fileRef}
             type="file"
             accept="application/json"

@@ -13,7 +13,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Upload } from 'lucide-react'
-import { Loading, Button } from '@ihui/ui-react'
+import { Input, Loading, Button } from '@ihui/ui-react'
 import type { WechatImportMessageRow } from '@ihui/types'
 import { useTranslations } from 'next-intl'
 import { wechatHubApi } from './wechat-hub-api'
@@ -74,7 +74,7 @@ export default function HistoryImportButton({ accountId }: { accountId: string }
 
   return (
     <div className="flex items-center gap-2">
-      <input
+      <Input
         ref={inputRef}
         type="file"
         accept=".json,.jsonl,.csv,application/json,text/csv"

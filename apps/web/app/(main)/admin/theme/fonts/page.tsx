@@ -10,7 +10,7 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import { Upload, Type } from 'lucide-react'
 
-import { Loading, Button, Card, CardContent, Switch } from '@ihui/ui-react'
+import { Input, Loading, Button, Card, CardContent, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
@@ -115,7 +115,7 @@ export default function FontsPage() {
           >
             <Upload className="h-6 w-6" />
             <span>{t('pickHint')}</span>
-            <input
+            <Input
               ref={fileRef}
               type="file"
               accept=".woff,.woff2,.ttf,.otf"
@@ -154,7 +154,9 @@ export default function FontsPage() {
                   {t('previewText')}
                 </p>
               </div>
-              {f.isSystem && <span className="text-label text-muted-foreground">{t('system')}</span>}
+              {f.isSystem && (
+                <span className="text-label text-muted-foreground">{t('system')}</span>
+              )}
               <Switch checked={f.isActive} onCheckedChange={() => toggleActive(f)} />
               <RowDeleteButton
                 aria-label={t('deleteAria')}

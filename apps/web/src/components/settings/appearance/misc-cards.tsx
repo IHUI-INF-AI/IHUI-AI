@@ -17,7 +17,7 @@ import { useTranslations } from 'next-intl'
 import { Accessibility, Download, HardDriveDownload, RotateCcw, Upload } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 
-import { Button } from '@ihui/ui-react'
+import { Input, Button } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'
 import { downloadBlob } from '@/lib/download'
 import { useAppearanceStore } from '@/stores/appearance-settings'
@@ -296,7 +296,7 @@ export function DataCard() {
           <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
           {t('resetConfig')}
         </Button>
-        <input
+        <Input
           ref={fileRef}
           type="file"
           accept="application/json,.json"

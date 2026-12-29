@@ -12,6 +12,7 @@ import { toast } from '@/components/common/Toaster'
 import { Avatar } from '@/components/data/Avatar'
 import { Modal, Drawer, ConfirmDialog } from '@/components/feedback'
 import {
+  Input,
   Button,
   Loading,
   Select,
@@ -141,7 +142,7 @@ export function UserDialog({
                     <Camera className="h-4 w-4" />
                   )}
                 </Button>
-                <input
+                <Input
                   ref={fileRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/gif"

@@ -830,7 +830,7 @@ function FileField({
             <FileText className="h-3.5 w-3.5" />
           )}
           {uploading ? '上传中…' : field.type === 'image' ? '选择图片' : '选择文件'}
-          <input
+          <Input
             type="file"
             className="hidden"
             accept={field.type === 'image' ? 'image/*' : undefined}

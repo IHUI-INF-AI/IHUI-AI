@@ -44,7 +44,7 @@ import {
   Upload,
 } from 'lucide-react'
 
-import { Loading, Button, Card, CardContent, SelectableCard } from '@ihui/ui-react'
+import { Input, Loading, Button, Card, CardContent, SelectableCard } from '@ihui/ui-react'
 import { Checkbox } from '@/components/form'
 import {
   addConversationToKnowledge,
@@ -540,7 +540,7 @@ export function ConversationImportPanel() {
             <label className="flex cursor-pointer flex-col items-center gap-2 rounded-md border border-dashed border-line-container p-3 text-center transition-colors hover:bg-accent">
               <FileUp className="h-6 w-6 text-muted-foreground" />
               <span className="text-label text-muted-foreground">{t('dragDrop')}</span>
-              <input
+              <Input
                 type="file"
                 className="hidden"
                 data-testid="import-file-input"

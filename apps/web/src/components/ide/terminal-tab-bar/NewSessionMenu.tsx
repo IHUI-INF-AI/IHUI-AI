@@ -273,7 +273,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
                   <FileText className="h-3 w-3" />
                   <span>{t('terminalTabBar.selectPrivateKeyFile')}</span>
                 </Button>
-                <input
+                <Input
                   ref={privateKeyFileRef}
                   type="file"
                   accept=".pem,.key,.id_rsa,.id_ed25519,.txt"

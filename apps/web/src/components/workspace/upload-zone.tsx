@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { UploadCloud } from 'lucide-react'
-import { Loading } from '@ihui/ui-react'
+import { Input, Loading } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 
 import { toast } from '@/components/common'
@@ -101,7 +101,7 @@ export function UploadZone({
         uploading && 'pointer-events-none opacity-60',
       )}
     >
-      <input
+      <Input
         ref={inputRef}
         type="file"
         multiple

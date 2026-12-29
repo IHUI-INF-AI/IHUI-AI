@@ -7,7 +7,7 @@
 import type { ChangeEvent, RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { ImagePlus, X } from 'lucide-react'
-import { Loading, Button } from '@ihui/ui-react'
+import { Input, Loading, Button } from '@ihui/ui-react'
 
 export interface PostImage {
   key: string
@@ -33,7 +33,7 @@ export function CirclePostImagePicker({
   return (
     <div className="space-y-2">
       <p className="text-label font-medium text-muted-foreground">{t('images')}</p>
-      <input
+      <Input
         ref={fileRef}
         type="file"
         accept="image/*"

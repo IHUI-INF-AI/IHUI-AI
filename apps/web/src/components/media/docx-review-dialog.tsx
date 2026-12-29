@@ -7,7 +7,16 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { CheckCheck, FileDiff, RotateCcw, Upload, X } from 'lucide-react'
-import { Loading, Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input, StatusPill } from '@ihui/ui-react'
+import {
+  Loading,
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  StatusPill,
+} from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
 import {
@@ -303,7 +312,7 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
               />
             </label>
             <div className="flex flex-wrap items-center gap-2">
-              <input
+              <Input
                 ref={fileInputRef}
                 type="file"
                 accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"

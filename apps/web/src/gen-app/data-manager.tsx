@@ -28,7 +28,7 @@ import { useDebounce } from '@/hooks/use-debounce'
 import { cn } from '@/lib/utils'
 import { formatDateTimeWithSeconds } from '@/lib/format'
 import { fieldLabel, statusLabel, statusTone } from './spec'
-import { Loading, Button, NativeSelect } from '@ihui/ui-react'
+import { Input, Loading, Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 function parseCsv(text: string): { headers: string[]; rows: Array<Record<string, string>> } {
   const lines = text
@@ -239,7 +239,7 @@ export function AppDataManager({
               <FileUp className="h-4 w-4" />
             )}
             {t('importCsv')}
-            <input
+            <Input
               type="file"
               accept=".csv,text/csv"
               className="hidden"

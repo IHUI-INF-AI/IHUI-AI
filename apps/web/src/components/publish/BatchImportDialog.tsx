@@ -24,6 +24,7 @@ import * as React from 'react'
 import { Upload, Download, FileText, CheckCircle2, FileDown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
+  Input,
   Loading,
   Button,
   Dialog,
@@ -216,7 +217,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                 <Upload className="h-8 w-8 text-muted-foreground" />
                 <span className="text-body font-medium">{t('batchImport.selectFile')}</span>
                 <span className="text-label text-muted-foreground">{t('csvFormatHint')}</span>
-                <input
+                <Input
                   type="file"
                   accept=".csv,text/csv"
                   className="hidden"
@@ -293,9 +294,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
                       className="flex items-start gap-1.5 py-0.5 text-label text-rose-600 dark:text-rose-400"
                     >
                       <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
-                      <span>
-                        {t('rowError', { row: e.row + 1, error: e.error })}
-                      </span>
+                      <span>{t('rowError', { row: e.row + 1, error: e.error })}</span>
                     </div>
                   ))}
                 </div>

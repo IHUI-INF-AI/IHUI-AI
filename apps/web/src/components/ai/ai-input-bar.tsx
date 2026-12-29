@@ -29,7 +29,7 @@ import {
 import { Camera, Check, ImagePlus, Send, Sparkles, X } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Loading, Button, InputShell, Textarea } from '@ihui/ui-react'
+import { Input, Loading, Button, InputShell, Textarea } from '@ihui/ui-react'
 
 export interface AiInputImage {
   url: string
@@ -154,7 +154,7 @@ export function AiInputBar({
       />
 
       <div className="mt-1 flex items-center gap-1">
-        <input
+        <Input
           ref={cameraRef}
           type="file"
           accept="image/*"
@@ -165,7 +165,7 @@ export function AiInputBar({
             e.currentTarget.value = ''
           }}
         />
-        <input
+        <Input
           ref={albumRef}
           type="file"
           accept="image/*"
