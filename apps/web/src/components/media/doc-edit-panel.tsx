@@ -2315,6 +2315,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
     <div
       data-testid="doc-edit-panel"
       className="flex min-h-0 flex-1 flex-col bg-shell-panel"
+      aria-busy={loading || saving}
       onKeyDownCapture={handleRootKeyDown}
       onKeyDown={handleSaveShortcut}
     >
@@ -2408,31 +2409,39 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             <X className="h-4 w-4" />
             {t('exitEditing')}
           </Button>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => void save()}
-            disabled={loading || saving || !!loadError}
-            className="gap-1.5"
-          >
-            {saving ? (
-              <Loading iconOnly size="md" className="h-4 w-4" />
-            ) : (
-              <Save className="h-4 w-4" />
-            )}
-            {saving ? t('generating') : t('saveAsWord')}
-          </Button>
+          <Tooltip content={`${t('saveAsWord')} · Ctrl+S`}>
+            <span className="inline-flex">
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => void save()}
+                disabled={loading || saving || !!loadError}
+                className="gap-1.5"
+                data-testid="doc-edit-save"
+              >
+                {saving ? (
+                  <Loading iconOnly size="md" className="h-4 w-4" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                {saving ? t('generating') : t('saveAsWord')}
+              </Button>
+            </span>
+          </Tooltip>
         </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {loading ? (
-          <div className="empty-state-center">
+          <div className="empty-state-center" role="status" aria-live="polite">
             <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('preparing')}
           </div>
         ) : loadError ? (
-          <div className="rounded-md bg-destructive/5 px-3 py-3 text-body text-destructive">
+          <div
+            role="alert"
+            className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-3 text-body text-destructive"
+          >
             {loadError}
           </div>
         ) : (
