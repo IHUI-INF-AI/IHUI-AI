@@ -3,27 +3,20 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * WorkBuddy 号池 → wb-switch 明文副本导出腿(2026-11-17 立)。
+ * WorkBuddy 号池 → 成长巡检只读凭据导出腿（2026-11-17 立；2026-12-29 彻底隔离改造）。
  *
- * ## 为什么要有这条腿
+ * 旧实现把号池完整凭据（含 refreshToken）写成 `~/.wb-switch/backups/workbuddy-desktop.pool-<uid>.info`，
+ * 与 WorkBuddy 客户端的切号快照库混放 —— 客户端/一键切号加载后会与号池共用同一枚轮换刷新票，
+ * 一端刷新就把另一端顶成 HTTP 401。成长巡检只用到 accessToken 做任务列表/签到请求，
+ * 根本不需要 refreshToken。
  *
- * `workbuddy-growth-sweep.mjs` / `workbuddy-growth-daily.mjs` 的凭据来源是
- * `~/.wb-switch/backups/workbuddy-desktop.pool-<uid>.info` 明文副本(见
- * `workbuddy-growth-experts.mjs` 的 `listPoolAccounts` / `readPoolCredential`)。
- * 而号池真相源在数据库 `ai_relay_account_pool`。二者之间此前**没有任何自动同步**:
- * 副本目录为空时,整条签到/领奖编排腿 `--dry-run` 直接 exit 2「号池里没有可用账号副本」,
- * 且计划任务从未安装 —— 功能开发了但两条都没落地(2026-11-17 实测)。
- *
- * 本腿把数据库里 enabled 的 workbuddy 行逐行解密,按 wb-switch 快照形状写成 .info:
- *
- *   { account: { uid, nickname, phoneNumber }, auth: { accessToken, refreshToken, domain } }
- *
- * ## 红线
- *
- * · 只读数据库,不写库;
- * · 明文 token 只落 `~/.wb-switch/backups`(该目录本就是 wb-switch 的凭据目录,设计内);
- * · stdout 永不回显 token 全文,只打长度与 sha12;
- * · 取不到 DATABASE_URL / 解密失败 ⇒ 该行跳过并点名,绝不写半残副本。
+ * 新红线：
+ * · 只读数据库，不写库；
+ * · 只导出 `accessToken`（不读取、不写 refreshToken），落点固定为独立目录
+ *   `~/.ihui/workbuddy-growth/`（单一真相源 scripts/lib/workbuddy-growth-paths.mjs），
+ *   绝不写入 `~/.wb-switch/backups` 客户端快照库；
+ * · stdout 永不回显 token 全文，只打长度与 sha12；
+ * · 取不到 DATABASE_URL / 解密失败 ⇒ 该行跳过并点名，绝不写半残文件。
  *
  * ## 用法
  *
@@ -35,8 +28,11 @@
  */
 import { createDecipheriv, createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import os from 'node:os'
-import { join, resolve } from 'node:path'
+import { resolve } from 'node:path'
+import {
+  WORKBUDDY_GROWTH_CREDENTIAL_DIR,
+  workbuddyGrowthCredentialPath,
+} from './lib/workbuddy-growth-paths.mjs'
 
 const DEFAULT_ENV_FILE = 'D:\\DevEnv\\ihui-prod\\apps\\api\\.env'
 
@@ -103,22 +99,20 @@ function accessTokenOf(decrypted) {
   return null
 }
 
-/** 快照文件路径(与 wb-switch 同形:workbuddy-desktop.pool-<uid>.info) */
-function snapshotPath(dir, uid) {
-  return join(dir, `workbuddy-desktop.pool-${uid}.info`)
-}
-
-/** 组装快照树(纯函数):形状对齐 workbuddy-growth-experts 的读取面 */
-function buildSnapshotTree({ uid, name, accessToken, refreshToken, domain, rowId, now }) {
+/**
+ * 组装成长巡检凭据树（仅 accessToken；绝不写 refreshToken）。
+ * 形状只需覆盖 workbuddy-growth-experts / -daily / -oauth 的读取面：
+ *   account.uid / account.nickname / auth.accessToken / auth.domain
+ */
+function buildSnapshotTree({ uid, name, accessToken, domain, rowId, now }) {
   return {
     account: { uid: String(uid), nickname: String(name ?? ''), phoneNumber: String(name ?? '') },
     auth: {
       accessToken: String(accessToken),
-      refreshToken: String(refreshToken ?? ''),
       domain: String(domain || 'copilot.tencent.com'),
     },
     _source: {
-      from: 'ai_relay_account_pool',
+      from: 'ai_relay_account_pool_access_only',
       rowId: String(rowId),
       poolUid: String(uid),
       generatedAt: String(now ?? new Date().toISOString()),
@@ -128,8 +122,9 @@ function buildSnapshotTree({ uid, name, accessToken, refreshToken, domain, rowId
 
 const HELP = `用法:
   node scripts/workbuddy-pool-info-export.mjs [--dry-run] [--env-file <path>]
-    从 ai_relay_account_pool 导出 enabled 的 workbuddy 凭据为 ~/.wb-switch/backups/*.info
-    (workbuddy-growth-sweep / -daily 的凭据来源)
+    从 ai_relay_account_pool 导出 enabled 的 workbuddy 只读访问令牌（仅 accessToken，不含 refreshToken）
+    到独立目录 ~/.ihui/workbuddy-growth/（workbuddy-growth-sweep / -daily / -experts 的凭据来源）
+    绝不写入 ~/.wb-switch/backups 客户端快照库。
 
 环境: DATABASE_URL + CREDENTIALS_ENCRYPTION_KEY(优先进程环境,回落 .env)
 退出码: 0 有导出的份 / 1 全失败 / 2 未判定(无库或目录不可建)
@@ -151,15 +146,15 @@ async function main() {
   }
   const keyBuf = Buffer.from(String(keyRaw).slice(0, 32))
 
-  const poolDir = join(os.homedir(), '.wb-switch', 'backups')
+  const poolDir = WORKBUDDY_GROWTH_CREDENTIAL_DIR
   if (!existsSync(poolDir)) {
     if (opts.dryRun) {
-      console.log(`dry-run: 副本目录尚不存在,将创建 ${poolDir}`)
+      console.log(`dry-run: 成长专用凭据目录尚不存在,将创建 ${poolDir}`)
     } else {
       try {
         mkdirSync(poolDir, { recursive: true })
       } catch {
-        console.log(`未判定: 无法创建副本目录 ${poolDir}`)
+        console.log(`未判定: 无法创建成长专用凭据目录 ${poolDir}`)
         return 2
       }
     }
@@ -177,7 +172,7 @@ async function main() {
   let rows
   try {
     rows = await sql`
-      SELECT id, uid, name, token_enc, refresh_token_enc, secrets_enc
+      SELECT id, uid, name, token_enc, secrets_enc
       FROM ai_relay_account_pool
       WHERE provider_code = 'workbuddy' AND is_enabled = true
       ORDER BY id
@@ -198,7 +193,6 @@ async function main() {
       failed++
       continue
     }
-    const ref = decryptStored(r.refresh_token_enc, keyBuf)
     const sec = decryptStored(r.secrets_enc, keyBuf)
     const domain =
       (sec && typeof sec === 'object' && (sec.domain || sec.domainId)) || 'copilot.tencent.com'
@@ -206,11 +200,10 @@ async function main() {
       uid: r.uid,
       name: r.name,
       accessToken,
-      refreshToken: typeof ref === 'string' ? ref : ref?.refreshToken || '',
       domain,
       rowId: r.id,
     })
-    const file = snapshotPath(poolDir, r.uid)
+    const file = workbuddyGrowthCredentialPath(r.uid)
     const sha12 = createHash('sha256').update(accessToken).digest('hex').slice(0, 12)
     if (opts.dryRun) {
       console.log(`dry-run: 将写 ${file} (uid=${String(r.uid).slice(0, 12)} tokenLen=${accessToken.length} sha12=${sha12})`)

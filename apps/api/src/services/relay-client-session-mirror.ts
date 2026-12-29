@@ -246,7 +246,7 @@ export async function pullClientSession(row: {
   uid: string
   secrets?: Record<string, unknown> | null
 }): Promise<ClientSessionSnapshot | null> {
-  if (!MIRROR_PROVIDERS.has(row.providerCode)) return null
+  if (row.providerCode === 'workbuddy' || !MIRROR_PROVIDERS.has(row.providerCode)) return null
   const secrets = row.secrets ?? {}
   const match = {
     uid: row.uid,

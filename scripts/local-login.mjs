@@ -2273,7 +2273,7 @@ export const ADAPTERS = Object.freeze({
   zcode: applyZcode,
   codearts: applyCodearts,
   qoder: applyQoder,
-  workbuddy: applyWorkbuddy,
+  // workbuddy 已彻底隔离（2026-12-29）：CLI 不再注册该适配器，任何入口都无法把号池票写进本机客户端。
   doubao: applyDoubao,
   loomy: applyLoomy,
   raccoon: applyRaccoon,

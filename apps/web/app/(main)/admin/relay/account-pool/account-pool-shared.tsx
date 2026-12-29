@@ -149,18 +149,17 @@ export const LOCAL_LOGIN_UNSUPPORTED_KEY: Partial<Record<ProviderCode, string>> 
   lingma: 'unsupportedLingma',
   grokbot: 'unsupportedGrokbot',
   cursor: 'unsupportedCursor',
+  workbuddy: 'unsupportedWorkbuddy',
 }
 
 /**
  * 写前「先关客户端、写完自动拉起」的平台(2026-10-28 与 scripts/local-login.mjs 的
  * CLIENT_IMAGES + trae 同口径):落点会被运行中的 GUI 用内存态覆写,不先关就是假绿。
- * workbuddy 由 scripts/workbuddy-login-local.mjs 同形先关后写再拉起(未运行还要先拉起
- * 冷启动,后端 restartClient:true,2026-10-28 补)。
+ * workbuddy 2026-12-29 起彻底隔离：禁止把号池刷新票写回本机客户端，已从本集合移除。
  * codex/opencode 是 CLI,每次启动现读 auth.json,写了即生效,不需要碰进程。
  */
 export const LOCAL_LOGIN_RESTARTS_CLIENT: ReadonlySet<ProviderCode> = new Set<ProviderCode>([
   'trae',
-  'workbuddy',
   'codearts',
   'qoder',
   'minimax',

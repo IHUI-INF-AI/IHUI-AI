@@ -58,11 +58,12 @@ import {
 } from './lib/workbuddy-client-drive.mjs'
 import { buildExpertIndex } from './lib/workbuddy-expert-index.mjs'
 import { isDirectRun as isDirectRunGuard } from './lib/direct-run.mjs'
+import { WORKBUDDY_GROWTH_CREDENTIAL_DIR } from './lib/workbuddy-growth-paths.mjs'
 
 /** 成长任务列表端点(WEB 域 = 18 项成长任务,含全部专家体验项) */
 const TASKS_URL = 'https://www.workbuddy.cn/v2/activity/growth/tasks'
-/** 号池明文备份目录(switch 自己解密后的缓存副本;含真 access/refresh) */
-const POOL_DIR = path.join(os.homedir(), '.wb-switch', 'backups')
+/** 号池只读访问凭据目录（仅 accessToken，独立于客户端切号快照库；2026-12-29 隔离） */
+const POOL_DIR = WORKBUDDY_GROWTH_CREDENTIAL_DIR
 
 /** 专家体验类任务的 task_code 前缀(实测 4 项:maidehao/douyinyin/shangjia_xuanchuan/bowangwang) */
 const EXPERT_TASK_PREFIX = 'expert_use_'
@@ -155,7 +156,6 @@ export function readPoolCredential(uid) {
       uid: String(account.uid ?? uid),
       nickname: String(account.nickname ?? ''),
       accessToken: String(auth.accessToken),
-      refreshToken: String(auth.refreshToken ?? ''),
       domain: String(auth.domain ?? 'copilot.tencent.com'),
     }
   } catch {

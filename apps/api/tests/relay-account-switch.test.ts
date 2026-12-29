@@ -111,6 +111,16 @@ describe('listSwitchTargets', () => {
     expect(targets).toHaveLength(0)
   })
 
+  it('号池 pool-*.info 永久排除出切换候选面，planSwitch 也硬拒绝（号池与客户端隔离）', () => {
+    seedSnapshot('workbuddy-desktop.pool-u-1.info', authBody('号池账号'))
+    seedSnapshot('workbuddy-desktop.20261028T000000Z.info', authBody('本机独立账号'))
+    const { targets } = listSwitchTargets(paths)
+    expect(targets.map((t) => t.name)).toEqual(['workbuddy-desktop.20261028T000000Z.info'])
+    expect(() => planSwitch(paths, 'workbuddy-desktop.pool-u-1.info')).toThrow(
+      /workbuddy-client-isolated/,
+    )
+  })
+
   it('实机形态兼容:epoch 数字 expiresAt + $wbEncrypted 信封对象 token', () => {
     const body = JSON.stringify({
       account: { nickname: '实机形态' },
