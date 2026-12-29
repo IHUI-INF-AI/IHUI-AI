@@ -7394,6 +7394,24 @@
     "failureTriage": "コードアシスタントに今週失敗したタスクを分類させ、共通のボトルネックを教えてください",
     "weeklyReview": "毎週月曜の朝に先週の実行の振り返りを作ってください"
     },
+    "followup": {
+      "defaultAgent": "実行エージェント",
+      "missingGoal": "（元の目標は記録されていません）",
+      "reasonSuffix": "（失敗原因：{reason}）",
+      "retry": "先ほど「{name}」は失敗しました{reason}。同じ目標をもう一度そのまま実行してください：{goal}。完了後、新しい実行番号と結果を教えてください。",
+      "reassign": "「{name}」は失敗しました{reason}。エージェント一覧から能力がより適切で直近の成功率が高いものを選び、同じ目標を再実行してください：{goal}。まず誰に替えるか・なぜかを伝え、次に run_retry の reassignTo で反映してください。今回が複数参加者のオーケストレーションなら、どれを替えるか推測せず、元の手順で再割り当てし、各手順を誰が担うか明記してください。",
+      "takeover": "「{name}」は失敗しました{reason}。私が引き継ぎます：どこまで進んだか、何が足りないか、次に私が何をすべきかを整理してください。直接再ディスパッチしないでください。",
+      "recap": "「{name}」のタスクは終了しました（目標：{goal}；状態：{status}{duration}{artifacts}）。振り返ってください：最終的に何を得たか、どの手順が良かったかを三文で説明し、再利用できるやり方を一つ抽出し、進める価値があれば次の一歩を提案してください。振り返りのみで、再ディスパッチしないでください。",
+      "statusSucceeded": "成功",
+      "statusFailed": "失敗",
+      "statusCanceled": "キャンセル済み",
+      "statusTimeout": "タイムアウト",
+      "statusBlocked": "確認待ち",
+      "statusEnded": "終了",
+      "durationSec": "；所要 {seconds} 秒",
+      "durationMinSec": "；所要 {minutes} 分 {seconds} 秒",
+      "artifacts": "；成果物 {count} 件"
+    },
     "ledger": {
       "title": "経営台帳",
       "refreshA11y": "経営台帳を更新",

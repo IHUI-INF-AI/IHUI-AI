@@ -18,7 +18,6 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { Activity, Network } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import { MasterButton } from './master-button'
 import { MasterInlineNotice } from './master-inline-notice'
@@ -67,6 +66,7 @@ export function SharedMasterTasksView({
   onClearStatusGroup,
 }: SharedMasterTasksViewProps) {
   const t = useTranslations('sharedMasterTasks')
+  const followupTextT = useTranslations()
   // 失败三选一交付给总管后的提示文案（与 RN / 会话任务坞同一套键）。
   const followupT = useTranslations('masterSessionTasks')
   const locale = useLocale()
@@ -112,15 +112,13 @@ export function SharedMasterTasksView({
           <div className="mr-auto inline-flex items-center gap-2 rounded-md bg-master-soft px-2.5 py-1 text-size-caption text-master-ink-muted">
             <span>{t('filterOnly', { label: t(STATUS_GROUP_KEYS[statusGroup]) })}</span>
             {onClearStatusGroup ? (
-              <Button
-                variant="bare"
-                size="auto"
+              <button
                 type="button"
                 onClick={onClearStatusGroup}
                 className="underline underline-offset-2 transition hover:text-master-ink"
               >
                 {t('viewAll')}
-              </Button>
+              </button>
             ) : null}
           </div>
         ) : null}
@@ -191,16 +189,20 @@ export function SharedMasterTasksView({
           onFollowupRun={(run, kind: RunFollowupKind) => {
             // 2026-12-19：失败任务三条恢复路与 RN / 会话任务坞同口径——
             // 把一句人话放进总管队列，打开面板由总管按工具链真去办。
-            const text = buildRunFollowupText(kind, {
-              runId: run.id,
-              definitionName: run.definitionName,
-              goal: run.goal ?? '',
-              errorMessage: run.errorMessage,
-              status: run.status,
-              artifactCount: run.artifactCount,
-              startedAt: run.startedAt,
-              endedAt: run.endedAt,
-            })
+            const text = buildRunFollowupText(
+              kind,
+              {
+                runId: run.id,
+                definitionName: run.definitionName,
+                goal: run.goal ?? '',
+                errorMessage: run.errorMessage,
+                status: run.status,
+                artifactCount: run.artifactCount,
+                startedAt: run.startedAt,
+                endedAt: run.endedAt,
+              },
+              followupTextT,
+            )
             useAiPanelStore.getState().openMaster()
             useMasterFollowupStore.getState().enqueue(text)
             // 复盘没有「按你选的恢复方式接着办」那层意思，只报已交给总管，不配错描述。

@@ -24,7 +24,7 @@ import {
   Rows3,
   Unlock,
 } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { callCanvasSiteCapabilityTool } from '@ihui/api-client'
 import {
   isCanvasRunnableNode,
@@ -71,9 +71,9 @@ export function CanvasSelectionBar({ offsetLeft = 0 }: { offsetLeft?: number }) 
       }}
       className="absolute top-3 z-20 flex -translate-x-1/2 flex-wrap items-center justify-center gap-0.5 rounded-xl border border-line-container bg-card/95 px-2 py-1 shadow-elevation-lg backdrop-blur-sm"
     >
-      <span className="mr-1.5 rounded-md bg-muted-soft px-2 py-0.5 text-size-caption font-medium tabular-nums text-foreground">
+      <StatusPill className="mr-1.5 bg-muted-soft text-size-caption tabular-nums text-foreground">
         {t('selectedCount', { count: selected.length })}
-      </span>
+      </StatusPill>
       <Button
         type="button"
         size="icon-sm"

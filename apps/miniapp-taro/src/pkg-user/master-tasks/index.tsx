@@ -12,9 +12,11 @@
  * 端内不写布局、不写字段映射，源头改一笔这里自动跟随。
  */
 import { useCallback, useEffect, useState } from 'react'
+import Taro from '@tarojs/taro'
 
 import { fetchApi } from '@ihui/api-client'
 import {
+  buildRunFollowupText,
   toMasterRunSteps,
   toMasterRunView,
   type MasterRunView,
@@ -92,6 +94,27 @@ function MasterTasksShell() {
         )
         if (!res.success) throw new Error(res.error)
         await load()
+      }}
+      // 与 Web / RN 对齐：失败任务的三条恢复路与已结束任务的复盘，
+      // 用同一句按当前语言生成的话带回总管页预填，不自动发送。
+      onFollowupRun={(run, kind) => {
+        const text = buildRunFollowupText(
+          kind,
+          {
+            runId: run.id,
+            definitionName: run.definitionName,
+            goal: run.goal ?? '',
+            errorMessage: run.errorMessage,
+            status: run.status,
+            artifactCount: run.artifactCount,
+            startedAt: run.startedAt,
+            endedAt: run.endedAt,
+          },
+          t,
+        )
+        void Taro.navigateTo({ url: '/pages/master/index' }).then(() => {
+          Taro.eventCenter.trigger('master:prefill', { draft: text, token: Date.now() })
+        })
       }}
       testID="master-tasks-screen"
     />

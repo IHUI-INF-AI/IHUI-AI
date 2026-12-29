@@ -113,7 +113,7 @@ try {
         $HostPy,
         '--api', 'https://fast.aizhs.top:8443,https://api.aizhs.top',
         '--ws', 'wss://fast.aizhs.top:8443,wss://api.aizhs.top',
-        '--fps', '30', '--bitrate', '8', '--lanes', '3',
+        '--fps', '60', '--bitrate', '8', '--lanes', '3',
         '--name', ('"' + $name + '"'), '--device-id', $deviceId
       )
       if ($hostTokenMode) { $argList += @('--host-token-file', $CredFile) }

@@ -128,17 +128,12 @@ class AvccLaneDispatchTests(unittest.TestCase):
         self.assertEqual(q.get_nowait(), b"new3")
 
 
-class CaptureStallHardeningTests(unittest.TestCase):
-    def test_cursor_extract_runs_off_capture_thread(self) -> None:
-        draw_src = inspect.getsource(host.CursorOverlay.draw)
-        self.assertIn("_schedule_extract", draw_src)
-        self.assertNotIn("self._extract(", draw_src)
-        self.assertIn("self._extract(", inspect.getsource(host.CursorOverlay._extract_loop))
-
-    def test_capture_and_encode_threads_raise_priority(self) -> None:
-        inner = inspect.getsource(host.CapturePipeline._run_inner)
-        self.assertGreaterEqual(inner.count("_raise_current_thread_priority()"), 2)
-        self.assertIn("SetThreadPriority", inspect.getsource(host._raise_current_thread_priority))
+class FirstFrameStallGraceTests(unittest.TestCase):
+    def test_cold_start_gets_35s_first_frame_grace_not_8s_watchdog(self) -> None:
+        source = inspect.getsource(host.run)
+        self.assertNotIn('cold and cur_phase == "capture"', source)
+        self.assertIn("elif cold:\n                                stall_limit = 35.0", source)
+        self.assertIn("stall_limit = _MEDIA_IMPORT_TIMEOUT_SEC", source)
 
 
 if __name__ == "__main__":

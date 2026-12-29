@@ -235,16 +235,20 @@ export function MasterTasksScreen() {
       // 与 Web 共用 buildRunFollowupText 生成的同一句人话，带进总管对话框预填，
       // 不自动发送（手机上让人看清再点发送，避免误触直接派单）。
       onFollowupRun={(run, kind) => {
-        const text = buildRunFollowupText(kind, {
-          runId: run.id,
-          definitionName: run.definitionName,
-          goal: run.goal ?? '',
-          errorMessage: run.errorMessage,
-          status: run.status,
-          artifactCount: run.artifactCount,
-          startedAt: run.startedAt,
-          endedAt: run.endedAt,
-        })
+        const text = buildRunFollowupText(
+          kind,
+          {
+            runId: run.id,
+            definitionName: run.definitionName,
+            goal: run.goal ?? '',
+            errorMessage: run.errorMessage,
+            status: run.status,
+            artifactCount: run.artifactCount,
+            startedAt: run.startedAt,
+            endedAt: run.endedAt,
+          },
+          t,
+        )
         navigation.navigate('Master', { prefill: text, prefillToken: Date.now() })
       }}
       testID="master-tasks-screen"

@@ -7394,6 +7394,24 @@
     "failureTriage": "Have the code assistant group this week's failed tasks and tell me the common blockers",
     "weeklyReview": "Every Monday morning, give me a review of last week's runs"
     },
+    "followup": {
+      "defaultAgent": "the executing agent",
+      "missingGoal": "(original goal not recorded)",
+      "reasonSuffix": " (failure reason: {reason})",
+      "retry": "\"{name}\" just failed{reason}. Please retry the same goal as-is: {goal}. After retrying, tell me the new run ID and result.",
+      "reassign": "\"{name}\" just failed{reason}. Pick from the agent library an agent with a better fit and a higher recent success rate to rerun the same goal: {goal}. First tell me who to switch to and why, then apply it with run_retry's reassignTo; if this is a multi-participant orchestration, do not guess which one to replace—redispatch with the original steps and state who does each step.",
+      "takeover": "\"{name}\" just failed{reason}. I'll take over: lay out how far it got, what's missing, and what I should do next; do not dispatch directly.",
+      "recap": "\"{name}\" has finished this task (goal: {goal}; status: {status}{duration}{artifacts}). Please review: explain in three sentences what was finally delivered and which step went well; extract one reusable practice; if it is worth pursuing, give one next-step suggestion. Only review; do not dispatch again.",
+      "statusSucceeded": "Succeeded",
+      "statusFailed": "Failed",
+      "statusCanceled": "Canceled",
+      "statusTimeout": "Timed out",
+      "statusBlocked": "Waiting for confirmation",
+      "statusEnded": "Ended",
+      "durationSec": "; took {seconds} s",
+      "durationMinSec": "; took {minutes} min {seconds} s",
+      "artifacts": "; {count} artifact(s)"
+    },
     "ledger": {
       "title": "Operations Ledger",
       "refreshA11y": "Refresh operations ledger",

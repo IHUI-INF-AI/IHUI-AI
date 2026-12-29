@@ -1,9 +1,18 @@
 import * as React from 'react'
+import {
+  STATUS_PILL_DEFAULT_TONE,
+  STATUS_PILL_GAP_PX,
+  STATUS_PILL_PADDING_X_PX,
+  STATUS_PILL_PADDING_Y_PX,
+  STATUS_PILL_RADIUS_TIER,
+  STATUS_PILL_TEXT_TIER,
+  type StatusPillTone,
+} from '@ihui/shared/ui/status-pill-spec'
 import { cn } from '../lib/utils'
 
-/** 紧凑状态胶囊的语义色调（与 CountBadge 同一套语义色）。 */
-export type StatusPillTone = 'muted' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
+export type { StatusPillTone } from '@ihui/shared/ui/status-pill-spec'
 
+/** 紧凑状态胶囊的语义色调（与 CountBadge 同一套语义色）。 */
 const TONE_CLASS: Record<StatusPillTone, string> = {
   muted: 'bg-muted text-muted-foreground',
   primary: 'bg-primary/10 text-primary',
@@ -13,13 +22,18 @@ const TONE_CLASS: Record<StatusPillTone, string> = {
   info: 'bg-info/10 text-info-text',
 }
 
+const RADIUS_CLASS: Record<typeof STATUS_PILL_RADIUS_TIER, string> = { md: 'rounded-md' }
+const PADDING_X_CLASS: Record<number, string> = { 8: 'px-2' }
+const PADDING_Y_CLASS: Record<number, string> = { 2: 'py-0.5' }
+const GAP_CLASS: Record<number, string> = { 4: 'gap-1' }
+const TEXT_CLASS: Record<typeof STATUS_PILL_TEXT_TIER, string> = { label: 'text-label' }
+
 /**
  * 紧凑状态胶囊全站唯一组件（2026-12-29 收口）。
  *
- * 此前大量业务文件各自手写 `rounded-md px-2 py-0.5 text-label font-medium` 的
- * `<span>` 或覆盖 `Badge` 的类串，几何、字重、换行口径各写一份。本组件收口为唯一
- * 基座：调用方只传业务色调（`toneClassName` 或 `className` 里的状态色），不再抄几何。
- * `tone` 优先用语义色；应用专属色板或历史页面已有状态色表走 `toneClassName`/`className` 覆盖。
+ * 几何档位取 @ihui/shared/ui/status-pill-spec（与 RN/小程序 StatusPill 同源），
+ * 本文件只做「规格档 → Web 承载类」映射与语义色调表。调用方只传业务色调
+ * （tone / toneClassName / className 里的状态色），不再抄几何。
  */
 export interface StatusPillProps extends React.HTMLAttributes<HTMLSpanElement> {
   tone?: StatusPillTone
@@ -28,7 +42,7 @@ export interface StatusPillProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 export function StatusPill({
-  tone = 'muted',
+  tone = STATUS_PILL_DEFAULT_TONE,
   toneClassName,
   className,
   children,
@@ -38,7 +52,13 @@ export function StatusPill({
     <span
       {...rest}
       className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-label font-medium',
+        'inline-flex items-center whitespace-nowrap',
+        RADIUS_CLASS[STATUS_PILL_RADIUS_TIER],
+        PADDING_X_CLASS[STATUS_PILL_PADDING_X_PX],
+        PADDING_Y_CLASS[STATUS_PILL_PADDING_Y_PX],
+        GAP_CLASS[STATUS_PILL_GAP_PX],
+        TEXT_CLASS[STATUS_PILL_TEXT_TIER],
+        'font-medium',
         toneClassName ?? TONE_CLASS[tone],
         className,
       )}

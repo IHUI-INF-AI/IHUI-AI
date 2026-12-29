@@ -23,6 +23,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { View, Text } from '@tarojs/components'
+import { StatusPill } from '@ihui/ui-native'
 import { rnRadius } from '@ihui/design-tokens'
 import type { CheckinSchedulerStatusResponse } from '@ihui/types'
 import {
@@ -441,9 +442,7 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
                           +{task.reward_credit}
                         </Text>
                       ) : null}
-                      <Text className="rounded-md bg-muted px-[10rpx] py-[4rpx] text-caption leading-[normal] text-muted-foreground">
-                        {task.status ?? '—'}
-                      </Text>
+                      <StatusPill>{task.status ?? '—'}</StatusPill>
                     </View>
                   </View>
                 ))

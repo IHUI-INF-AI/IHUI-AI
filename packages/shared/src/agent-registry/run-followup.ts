@@ -40,17 +40,74 @@ const RECAP_STATUS_TEXT: Record<string, string> = {
   blocked: '等你确认',
 }
 
-function recapDuration(input: RunFollowupInput): string {
+/** 复盘状态 → 共享词库 `master.followup.status*` 尾缀。 */
+const RECAP_STATUS_KEYS: Record<string, string> = {
+  succeeded: 'statusSucceeded',
+  failed: 'statusFailed',
+  canceled: 'statusCanceled',
+  cancelled: 'statusCanceled',
+  timeout: 'statusTimeout',
+  blocked: 'statusBlocked',
+}
+
+/** 跟进文案翻译器：key 为完整路径 `master.followup.*`，占位符由宿主按当前语言替换。 */
+export type RunFollowupTranslate = (key: string, params?: Record<string, string | number>) => string
+
+function recapDuration(input: RunFollowupInput, translate?: RunFollowupTranslate | null): string {
   if (!input.startedAt || !input.endedAt) return ''
   const ms = new Date(input.endedAt).getTime() - new Date(input.startedAt).getTime()
   if (!Number.isFinite(ms) || ms <= 0) return ''
   const seconds = Math.round(ms / 1000)
+  if (translate) {
+    return seconds < 60
+      ? translate('master.followup.durationSec', { seconds })
+      : translate('master.followup.durationMinSec', {
+          minutes: Math.floor(seconds / 60),
+          seconds: seconds % 60,
+        })
+  }
   if (seconds < 60) return `；用时 ${seconds} 秒`
   return `；用时 ${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`
 }
 
-/** 四种动作各说一句人能听懂的话，真正的派单/换人判断仍由总管按工具链执行。 */
-export function buildRunFollowupText(kind: RunFollowupKind, input: RunFollowupInput): string {
+/**
+ * 四种动作各说一句人能听懂的话，真正的派单/换人判断仍由总管按工具链执行。
+ * 传了 translate 时按当前语言取共享词库 `master.followup.*`；不传保持原中文兜底（旧调用/单测）。
+ */
+export function buildRunFollowupText(
+  kind: RunFollowupKind,
+  input: RunFollowupInput,
+  translate?: RunFollowupTranslate | null,
+): string {
+  if (translate) {
+    const name = input.definitionName || translate('master.followup.defaultAgent')
+    const goal = clip(input.goal, 400) || translate('master.followup.missingGoal')
+    const reason = clip(input.errorMessage)
+    const reasonText = reason ? translate('master.followup.reasonSuffix', { reason }) : ''
+    if (kind === 'retry') {
+      return translate('master.followup.retry', { name, reason: reasonText, goal })
+    }
+    if (kind === 'reassign') {
+      return translate('master.followup.reassign', { name, reason: reasonText, goal })
+    }
+    if (kind === 'takeover') {
+      return translate('master.followup.takeover', { name, reason: reasonText })
+    }
+    const statusKey = RECAP_STATUS_KEYS[String(input.status ?? '').trim()] ?? 'statusEnded'
+    const status = translate(`master.followup.${statusKey}`)
+    const artifactCount =
+      typeof input.artifactCount === 'number' && input.artifactCount > 0
+        ? translate('master.followup.artifacts', { count: input.artifactCount })
+        : ''
+    return translate('master.followup.recap', {
+      name,
+      goal: clip(input.goal, 200) || translate('master.followup.missingGoal'),
+      status,
+      duration: recapDuration(input, translate),
+      artifacts: artifactCount,
+    })
+  }
+
   const name = input.definitionName || '执行智能体'
   const reason = clip(input.errorMessage)
   const goal = clip(input.goal, 400) || '（原目标没记下）'

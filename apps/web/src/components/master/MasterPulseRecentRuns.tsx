@@ -41,18 +41,23 @@ export function MasterPulseRecentRuns({
 }) {
   const t = useTranslations('masterPulse')
   const followT = useTranslations('masterSessionTasks')
+  const followupTextT = useTranslations()
   /**
    * 失败行三选一（2026-12-27 补）：恢复文案与任务页 / 会话任务坞 / 手机端任务屏共用
    * buildRunFollowupText，「问总管」同一条 askMaster 出口（打开总管面板并入队）；
    * 动态栏里不另造派单或重跑逻辑，真去办仍由总管按工具链执行。
    */
   const followup = (kind: 'retry' | 'reassign' | 'takeover', run: (typeof recent)[number]) => {
-    const text = buildRunFollowupText(kind, {
-      runId: run.id,
-      definitionName: run.definitionDisplayName?.trim() || run.definitionName,
-      goal: run.goal ?? '',
-      errorMessage: run.errorMessage,
-    })
+    const text = buildRunFollowupText(
+      kind,
+      {
+        runId: run.id,
+        definitionName: run.definitionDisplayName?.trim() || run.definitionName,
+        goal: run.goal ?? '',
+        errorMessage: run.errorMessage,
+      },
+      followupTextT,
+    )
     if (!askMaster(text)) return
     toast.success(followT('handedTitle'), {
       description:

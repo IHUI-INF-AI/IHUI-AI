@@ -7395,6 +7395,24 @@
     "failureTriage": "让代码助手把这周失败的任务归一下类，说说共同的卡点",
     "weeklyReview": "每周一早上帮我出一份上周的运行复盘"
     },
+    "followup": {
+      "defaultAgent": "执行智能体",
+      "missingGoal": "（原目标没记下）",
+      "reasonSuffix": "（失败原因：{reason}）",
+      "retry": "刚才「{name}」这次失败了{reason}。请原样重试同一目标：{goal}。重试完告诉我新的运行编号和结果。",
+      "reassign": "「{name}」这次失败了{reason}。请从智能体库里挑一个能力更合适、最近成功率更高的重跑同一目标：{goal}。先告诉我换成谁、为什么换，再用 run_retry 的 reassignTo 落地；如果这次是多参与者编排，别猜换哪一个，按原步骤重新派并写明每一步由谁做。",
+      "takeover": "「{name}」这次失败了{reason}。我自己接手：请把它做到哪一步、还差什么、我下一步做什么列清楚，不要直接再派单。",
+      "recap": "「{name}」这单任务已经结束（目标：{goal}；状态：{status}{duration}{artifacts}）。请复盘：用三句话讲清最后拿到了什么、哪一步做得好；提炼一条可复用的做法；值得推进就给一个下一步建议。只做复盘，不重新派单。",
+      "statusSucceeded": "已成功",
+      "statusFailed": "失败",
+      "statusCanceled": "已取消",
+      "statusTimeout": "超时",
+      "statusBlocked": "等你确认",
+      "statusEnded": "已结束",
+      "durationSec": "；用时 {seconds} 秒",
+      "durationMinSec": "；用时 {minutes} 分 {seconds} 秒",
+      "artifacts": "；产物 {count} 件"
+    },
     "ledger": {
       "title": "经营账本",
       "refreshA11y": "刷新经营账本",
