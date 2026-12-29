@@ -3802,6 +3802,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     <div
       data-testid="pptx-edit-panel"
       className="flex min-h-0 flex-1 flex-col bg-shell-panel"
+      aria-busy={loading || saving}
       onKeyDown={handleRootKeyDownWithSave}
     >
       <Input
@@ -3862,33 +3863,40 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
             <X className="h-4 w-4" />
             {t('exitEditing')}
           </Button>
-          <Button
-            variant="default"
-            size="sm"
-            onClick={() => void save()}
-            disabled={loading || saving || !!loadError || changedCount === 0}
-            className="gap-1.5"
-            data-testid="pptx-edit-save"
-          >
-            {saving ? (
-              <Loading iconOnly size="md" className="h-4 w-4" />
-            ) : (
-              <Save className="h-4 w-4" />
-            )}
-            {saving ? t('generating') : t('saveAsPpt')}
-          </Button>
+          <Tooltip content={`${t('saveAsPpt')} · Ctrl+S`}>
+            <span className="inline-flex">
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => void save()}
+                disabled={loading || saving || !!loadError || changedCount === 0}
+                className="gap-1.5"
+                data-testid="pptx-edit-save"
+              >
+                {saving ? (
+                  <Loading iconOnly size="md" className="h-4 w-4" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                {saving ? t('generating') : t('saveAsPpt')}
+              </Button>
+            </span>
+          </Tooltip>
         </div>
       </div>
 
       <div className="flex min-h-0 flex-1">
         {loading ? (
-          <div className="empty-state-center flex-1">
+          <div className="empty-state-center flex-1" role="status" aria-live="polite">
             <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
             {t('preparing')}
           </div>
         ) : loadError ? (
           <div className="flex-1 p-4">
-            <div className="rounded-md bg-destructive/5 px-3 py-3 text-body text-destructive">
+            <div
+              role="alert"
+              className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-3 text-body text-destructive"
+            >
               {loadError}
             </div>
           </div>

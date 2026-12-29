@@ -87,7 +87,7 @@ export function ListPager({
   if (safeTotalPages <= 1) return null
   const prevDisabled = disabled || page <= 1
   const nextDisabled = disabled || page >= safeTotalPages
-  const btnSize = showBounds ? 'mini' : 'regular'
+  const btnSize = showBounds ? 'xs' : 'default'
   return (
     <View style={[styles.row, style]} testID={testID}>
       {showBounds ? (

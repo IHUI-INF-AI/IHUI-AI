@@ -835,7 +835,7 @@ export function InputArea({
                 micHoldToTalk ? (
                   <Button
                     variant="ghost"
-                    size={micIconOnly ? 'icon-sm' : 'sm'}
+                    size={micIconOnly ? 'icon' : 'sm'}
                     onPressIn={() => {
                       if (disabled || voiceTranscribing) return
                       RNKeyboard.dismiss()
@@ -876,7 +876,7 @@ export function InputArea({
                 ) : (
                   <Button
                     variant={micActive ? 'default' : 'ghost'}
-                    size={micIconOnly ? 'icon-sm' : 'sm'}
+                    size={micIconOnly ? 'icon' : 'sm'}
                     onPress={onMicPress}
                     onLongPress={() => {
                       longPressStartedRef.current = true

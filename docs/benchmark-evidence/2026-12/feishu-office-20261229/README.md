@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-30 共 100 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-30 共 101 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -134,6 +134,7 @@
 | 24 | 多维表格「复制字段」 | 飞书多维表格支持复制字段（字段副本含类型配置与同列数据） | **第九十八轮已补**：共享模型 `duplicateBitableField`——副本紧随原字段插入，名称自动去重（`X 副本` / `X 副本 2`），选项数组独立拷贝，逐条复制对应单元格值（数组值独立拷贝），同步维护视图 `fieldOrder`，剥离反向关联映射；网格可编辑表头新增复制字段按钮（`bitable-duplicate-field-{fieldId}`）；五语 1 键 | 已做 |
 | 25 | 编辑器交互：保存快捷键与操作可发现性 | 飞书文档/表格/演示编辑器支持快捷键保存，并在工具提示与效率指南（`guide.shortcuts`）展示撤销/重做/查找等快捷键 | **第九十九轮已补**：文档/表格/幻灯片三编辑器统一新增 Ctrl/Cmd+S 保存快捷键（阻止浏览器默认保存行为）；撤销/重做（表格含查找）按钮提示追加对应快捷键（Ctrl+Z / Ctrl+Y / Ctrl+F）；表格未保存变更计数改为与幻灯片一致的圆角浅底徽标（`bg-primary/10` + 徽标字号）；三端面板测试补齐保存快捷键断言 | 已做 |
 | 26 | 工具条分隔线与查找面板聚焦/Esc 交互 | 飞书编辑器工具条以细分隔线分组按钮，查找面板打开即聚焦输入框、Esc 关闭 | **第一百轮已补**：文档与表格查找/替换输入框支持 Esc 关闭查找面板，文档打开查找自动聚焦查找框、表格查找框挂载即聚焦（`focusOnMount`）；表格 6 处、幻灯片 9 处工具条分隔符由不可见空 span 改为 1px 细分隔线（`w-px shrink-0 bg-line-container` + `aria-hidden`）；测试补齐断言 | 已做 |
+| 27 | 悬停提示与加载/错误态无障碍 | 飞书编辑器工具条按钮悬停有气泡提示（含快捷键）；加载与错误有明确状态语义 | **第 101 轮已补**：表格 52 个工具条按钮通过 `ToolButton` 统一接入项目 `Tooltip`（悬停真正可见气泡，禁用态由 `inline-flex` 包裹仍可悬停），文档/幻灯片/表格保存按钮悬停提示追加 `Ctrl+S` 且文档保存按钮补 `doc-edit-save`；三编辑器根容器补 `aria-busy`，加载态补 `role="status" aria-live="polite"`，错误条补 `role="alert"` 与统一浅红描边卡片 | 已做 |
 
 ## 六、本轮落地（2026-12-29）
 
@@ -824,6 +825,14 @@
 - `apps/web/src/components/media/pptx-edit-panel.tsx`：9 处不可见空 span 分隔符统一改为 `w-px shrink-0 bg-line-container` 并加 `aria-hidden="true"`（与画布工具条既有分隔线写法一致）
 - 测试：`doc-edit-panel.test.tsx` 查找替换用例补自动聚焦与 Esc 关闭断言；`xlsx-edit-panel.test.tsx` 新增「查找面板自动聚焦输入框并支持 Esc 关闭」用例（文件 6/6 通过）
 - 检查：改动文件 Prettier 通过、ESLint 0 error（仅存量 warning）
+
+### 第一百零一轮落地（2026-12-30 追加）：悬停提示补齐与加载/错误态无障碍
+
+- `apps/web/src/components/media/xlsx-edit-panel.tsx`：此前 `ToolButton` 只把 `title` 用作 `aria-label`，悬停看不到任何提示；本轮接入项目统一 `Tooltip`（`@/components/feedback`），52 个表格工具条按钮统一获得气泡提示，禁用按钮经 `inline-flex` 包裹后仍可触发悬停提示
+- `apps/web/src/components/media/doc-edit-panel.tsx`：保存按钮包进 `Tooltip`（`保存为 Word · Ctrl+S`）并补 `data-testid="doc-edit-save"`
+- `apps/web/src/components/media/pptx-edit-panel.tsx`：保存按钮包进 `Tooltip`（`保存为 PPT · Ctrl+S`）
+- 三编辑器根容器补 `aria-busy={loading || saving}`；加载态容器补 `role="status" aria-live="polite"`；错误条补 `role="alert"` 并统一为带 `border-destructive/20` 的浅红卡片
+- 验证：表格面板 6/6、文档撤销重做与查找替换 2 例、幻灯片撤销重做 1 例全部通过；三文件 Prettier 通过、ESLint 0 error（仅存量 warning）
 
 ## 七、复现方式
 

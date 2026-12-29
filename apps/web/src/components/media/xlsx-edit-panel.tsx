@@ -43,6 +43,7 @@ import { Checkbox } from '@/components/form'
 import { TYPE_STEPS } from '@ihui/design-tokens'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { toast } from '@/components/common'
+import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { downloadBlob } from '@/lib/download'
 import {
@@ -3623,7 +3624,11 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
 
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 根容器监听编辑器级快捷键(Ctrl+S 保存)，具体交互由内部控件处理，容器本身无需交互 role。
-    <div className="flex min-h-0 flex-1 flex-col bg-shell-panel" onKeyDown={handleSaveShortcut}>
+    <div
+      className="flex min-h-0 flex-1 flex-col bg-shell-panel"
+      aria-busy={loading || saving}
+      onKeyDown={handleSaveShortcut}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
         <div className="min-w-0 text-label text-muted-foreground">
           <span className="font-medium text-foreground">{t('titleEdit')}</span>
@@ -3671,32 +3676,39 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             <X className="h-4 w-4" />
             {t('exitEdit')}
           </Button>
-          <Button
-            variant="default"
-            size="sm"
-            type="button"
-            data-testid="xlsx-edit-save"
-            onClick={() => void save()}
-            disabled={loading || saving || !!loadError}
-            className="gap-1.5"
-          >
-            {saving ? (
-              <Loading iconOnly size="md" className="h-4 w-4" />
-            ) : (
-              <Save className="h-4 w-4" />
-            )}
-            {saving ? t('generating') : saveLabel(ext, t)}
-          </Button>
+          <Tooltip content={`${saveLabel(ext, t)} · Ctrl+S`}>
+            <span className="inline-flex">
+              <Button
+                variant="default"
+                size="sm"
+                type="button"
+                data-testid="xlsx-edit-save"
+                onClick={() => void save()}
+                disabled={loading || saving || !!loadError}
+                className="gap-1.5"
+              >
+                {saving ? (
+                  <Loading iconOnly size="md" className="h-4 w-4" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                {saving ? t('generating') : saveLabel(ext, t)}
+              </Button>
+            </span>
+          </Tooltip>
         </div>
       </div>
 
       {loading ? (
-        <div className="empty-state-center">
+        <div className="empty-state-center" role="status" aria-live="polite">
           <Loading iconOnly size="md" className="mr-2 h-5 w-5" />
           {t('preparing')}
         </div>
       ) : loadError ? (
-        <div className="m-4 overflow-hidden rounded-md bg-destructive/5 px-3 py-3 text-body text-destructive">
+        <div
+          role="alert"
+          className="m-4 overflow-hidden rounded-md border border-destructive/20 bg-destructive/5 px-3 py-3 text-body text-destructive"
+        >
           {loadError}
         </div>
       ) : (
@@ -5653,25 +5665,29 @@ function ToolButton({
   children,
 }: ToolButtonProps) {
   return (
-    <Button
-      type="button"
-      variant="bare"
-      size="xs"
-      aria-label={ariaLabel ?? title}
-      data-testid={testId}
-      disabled={disabled}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={onClick}
-      className={cn(
-        'min-w-7 items-center justify-center gap-1 rounded-md border px-1.5 text-size-badge transition-colors',
-        active
-          ? 'border-line-selected bg-primary/10 text-foreground'
-          : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
-        disabled ? 'cursor-not-allowed opacity-45' : '',
-      )}
-    >
-      {children}
-    </Button>
+    <Tooltip content={title}>
+      <span className="inline-flex">
+        <Button
+          type="button"
+          variant="bare"
+          size="xs"
+          aria-label={ariaLabel ?? title}
+          data-testid={testId}
+          disabled={disabled}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={onClick}
+          className={cn(
+            'min-w-7 items-center justify-center gap-1 rounded-md border px-1.5 text-size-badge transition-colors',
+            active
+              ? 'border-line-selected bg-primary/10 text-foreground'
+              : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
+            disabled ? 'cursor-not-allowed opacity-45' : '',
+          )}
+        >
+          {children}
+        </Button>
+      </span>
+    </Tooltip>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
