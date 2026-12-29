@@ -20,7 +20,7 @@ import { resolveOrderStatusView } from './helpers'
 import type { OrderRow } from './types'
 import { ErrorState } from '@/components/common/ErrorState'
 import { createCurrencyFormatter } from '@/lib/format'
-import { Badge } from '@ihui/ui-react'
+import { StatusPill } from '@ihui/ui-react'
 
 const TYPE_KEY: Record<string, string> = {
   course: 'type.course',
@@ -81,8 +81,7 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
         const sc = resolveOrderStatusView(o.status)
         const StatusIcon = sc.icon
         return (
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -93,7 +92,7 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
           >
             <StatusIcon className="h-3 w-3 shrink-0" />
             {t(sc.key)}
-          </Badge>
+          </StatusPill>
         )
       },
     },

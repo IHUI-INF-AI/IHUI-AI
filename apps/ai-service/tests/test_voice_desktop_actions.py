@@ -10,8 +10,11 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import io
 import json
 import time
+from fractions import Fraction
 
 import pytest
 from fastapi import FastAPI
@@ -2642,6 +2645,110 @@ def test_live_screen_frame_context_accepts_four_displays_and_drops_out_of_range(
     assert invalid is True
     assert after == before
     assert stats == (4, 4)
+
+
+def test_live_screen_frame_context_decodes_h264_packets_and_resets_on_keyframe(
+    monkeypatch,
+) -> None:
+    av = pytest.importorskip("av")
+    from PIL import Image
+    from app.services import mcp_server
+
+    def make_packets(colors: list[tuple[int, int, int]]) -> list[bytes]:
+        ctx = av.CodecContext.create("libx264", "w")
+        ctx.width = 64
+        ctx.height = 48
+        ctx.pix_fmt = "yuv420p"
+        ctx.time_base = Fraction(1, 30)
+        ctx.framerate = Fraction(30, 1)
+        ctx.options = {"preset": "ultrafast", "tune": "zerolatency", "g": "30", "bf": "0"}
+        ctx.open()
+        packets: list[bytes] = []
+        for index, color in enumerate(colors):
+            image = Image.new("RGB", (64, 48), color)
+            frame = av.VideoFrame.from_image(image).reformat(format="yuv420p")
+            frame.pts = index
+            packets.extend(bytes(packet) for packet in ctx.encode(frame))
+        packets.extend(bytes(packet) for packet in ctx.encode())
+        return packets
+
+    seen_urls: list[str] = []
+    seen_colors: list[str] = []
+
+    async def fake_vision(arguments: dict) -> dict:
+        url = str(arguments.get("image_url", ""))
+        seen_urls.append(url)
+        _, _, payload = url.partition(";base64,")
+        image = Image.open(io.BytesIO(base64.b64decode(payload))).convert("RGB")
+        pixel = image.getpixel((32, 24))
+        color = max(
+            (("红", pixel[0]), ("绿", pixel[1]), ("蓝", pixel[2])),
+            key=lambda item: item[1],
+        )[0]
+        seen_colors.append(color)
+        await asyncio.sleep(0.01)
+        return {"ok": True, "analysis": f"{color}屏"}
+
+    monkeypatch.setattr(mcp_server, "_tool_vision_analyze", fake_vision)
+
+    async def wait_for(ctx: voice_desktop_actions.LiveScreenFrameContext, text: str) -> str:
+        for _ in range(200):
+            if ctx.summary() == text:
+                return ctx.summary()
+            await asyncio.sleep(0.01)
+        return ctx.summary()
+
+    async def run() -> tuple[list[bool], list[str], bool, bool, bool, tuple[int, int]]:
+        ctx = voice_desktop_actions.LiveScreenFrameContext(_USER)
+        results: list[bool] = []
+        # 第一组:关键帧红 + P 帧绿,验证逐包连续解码。
+        red_green_packets = make_packets([(255, 0, 0), (0, 255, 0)])
+        results.append(
+            await ctx.submit(
+                "data:video/h264;base64," + base64.b64encode(red_green_packets[0]).decode(),
+                0,
+                1,
+                voice_desktop_actions._annexb_h264_has_sps(red_green_packets[0]),
+            )
+        )
+        first_ctx = ctx._h264_decoders[0]._ctx
+        red_summary = await wait_for(ctx, "红屏")
+        results.append(
+            await ctx.submit(
+                "data:video/h264;base64," + base64.b64encode(red_green_packets[1]).decode(),
+                0,
+                1,
+                False,
+            )
+        )
+        green_summary = await wait_for(ctx, "绿屏")
+        # 第二组:换成另一路码流的关键帧(蓝)直接覆盖,冲刷缓冲并复用同一解码器(不反复新建线程池)。
+        blue_packets = make_packets([(0, 0, 255)])
+        results.append(
+            await ctx.submit(
+                "data:video/h264;base64," + base64.b64encode(blue_packets[0]).decode(),
+                0,
+                1,
+                True,
+            )
+        )
+        blue_summary = await wait_for(ctx, "蓝屏")
+        bad = await ctx.submit("data:video/h264;base64,***", 0, 1, True)
+        reused = first_ctx is not None and ctx._h264_decoders[0]._ctx is first_ctx
+        stats = ctx.stats
+        await ctx.close()
+        return results, [red_summary, green_summary, blue_summary], bad, all(
+            url.startswith("data:image/jpeg;base64,") for url in seen_urls
+        ), reused, stats
+
+    results, summaries, bad, urls_are_jpeg, reused, stats = asyncio.run(run())
+    assert results == [True, True, True]
+    assert summaries == ["红屏", "绿屏", "蓝屏"]
+    assert bad is False
+    assert urls_are_jpeg is True
+    assert reused is True
+    assert seen_colors == ["红", "绿", "蓝"]
+    assert stats[0] == 3
 
 
 def test_live_screen_frame_context_analyzes_displays_concurrently(monkeypatch) -> None:

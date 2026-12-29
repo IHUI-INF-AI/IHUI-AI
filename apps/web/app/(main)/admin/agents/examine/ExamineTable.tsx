@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { ShieldCheck, Edit, MessageCircle } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
@@ -37,8 +37,7 @@ export function ExamineTable({ list, isLoading, onEdit, onDelete, onChat }: Exam
       title: t('colStatus'),
       render: (item) => (
         <>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -48,7 +47,7 @@ export function ExamineTable({ list, isLoading, onEdit, onDelete, onChat }: Exam
             )}
           >
             {t(STATUS_KEY[item.status] ?? 'statusUnknown')}
-          </Badge>
+          </StatusPill>
         </>
       ),
     },

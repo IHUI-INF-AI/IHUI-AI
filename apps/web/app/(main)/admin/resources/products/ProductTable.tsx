@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, Package } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -62,8 +62,7 @@ export function ProductTable({ list, isLoading, error, deletePending, onEdit, on
         const published = p.isPublished
         return (
           <>
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -81,7 +80,7 @@ export function ProductTable({ list, isLoading, error, deletePending, onEdit, on
                 )}
               />
               {published ? t('published') : t('unpublished')}
-            </Badge>
+            </StatusPill>
           </>
         )
       },

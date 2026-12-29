@@ -7,7 +7,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, ListChecks } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TYPE_BADGE, TYPE_KEY } from './helpers'
@@ -43,8 +43,7 @@ export function QuestionsTable({
       title: t('colType'),
       render: (q) => (
         <>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -54,7 +53,7 @@ export function QuestionsTable({
             )}
           >
             {t(TYPE_KEY[q.type] ?? 'type.unknown')}
-          </Badge>
+          </StatusPill>
         </>
       ),
     },

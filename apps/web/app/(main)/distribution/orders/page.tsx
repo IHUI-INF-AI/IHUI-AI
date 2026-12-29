@@ -13,7 +13,6 @@ import { TrendingUp, ArrowLeft, RefreshCw } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import {
   Loading,
-  Badge,
   Button,
   Card,
   CardContent,
@@ -28,6 +27,7 @@ import {
   SelectContent,
   SelectItem,
   SelectValue,
+  StatusPill,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, ListPager } from '@/components/common'
@@ -197,8 +197,7 @@ export default function CommissionOrdersPage() {
                           +{fmtYuan(it.commission)}
                         </TableCell>
                         <TableCell className="px-4 py-2.5">
-                          <Badge
-                            variant="outline"
+                          <StatusPill
                             className={cn(
                               'h-auto border-transparent hover:bg-transparent',
                               cn(
@@ -209,7 +208,7 @@ export default function CommissionOrdersPage() {
                           >
                             <Icon className="h-3.5 w-3.5" />
                             {to(view.key)}
-                          </Badge>
+                          </StatusPill>
                         </TableCell>
                         <TableCell className="px-4 py-2.5 text-muted-foreground">
                           {fmtDate(it.paidAt ?? it.createdAt)}

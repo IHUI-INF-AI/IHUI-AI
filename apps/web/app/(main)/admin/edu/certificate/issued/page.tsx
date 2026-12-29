@@ -14,7 +14,6 @@ import { Award, ChevronLeft } from 'lucide-react'
 import { eduApi, buildQs, selectClass, type PageData } from '@/lib/edu'
 import { cn } from '@/lib/utils'
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -23,6 +22,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { formatDateOnly } from '@/lib/date-utils'
@@ -112,8 +112,7 @@ export default function EduCertificateIssuedPage() {
       key: 'source',
       title: t('colSource'),
       render: (c) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -133,7 +132,7 @@ export default function EduCertificateIssuedPage() {
               : c.source === 'manual'
                 ? t('sourceManualShort')
                 : (c.source ?? '-')}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

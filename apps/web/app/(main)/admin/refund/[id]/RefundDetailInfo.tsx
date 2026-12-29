@@ -7,7 +7,7 @@
 import { Check, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { REFUND_STATUS_CFG, STATUS_KEY, REFUND_TYPE_KEY, AUDIT_ACTION_KEY } from '../helpers'
 import type { EduRefund, EduOrder, AuditRecord } from '../types'
@@ -69,8 +69,7 @@ export function RefundDetailInfo({
       <div className="rounded-lg p-3">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="section-title">{t('detailTitle')}</h2>
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -83,7 +82,7 @@ export function RefundDetailInfo({
               className={cn('h-1.5 w-1.5 rounded-full', REFUND_STATUS_CFG[refund.status].dot)}
             />
             {t(STATUS_KEY[refund.status] ?? 'status_unknown')}
-          </Badge>
+          </StatusPill>
         </div>
 
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2">
@@ -164,8 +163,7 @@ export function RefundDetailInfo({
                 key={rec.id}
                 className="flex items-start gap-3 rounded-md bg-muted/30 px-3 py-2.5"
               >
-                <Badge
-                  variant="outline"
+                <StatusPill
                   className={cn(
                     'h-auto border-transparent hover:bg-transparent',
                     cn(
@@ -182,7 +180,7 @@ export function RefundDetailInfo({
                     <X className="h-3 w-3" />
                   )}
                   {t(AUDIT_ACTION_KEY[rec.action] ?? rec.action)}
-                </Badge>
+                </StatusPill>
                 <div className="min-w-0 flex-1">
                   <div className="text-label text-muted-foreground">
                     {t('auditor')}: <span className="font-mono">{rec.auditorId}</span> ·{' '}

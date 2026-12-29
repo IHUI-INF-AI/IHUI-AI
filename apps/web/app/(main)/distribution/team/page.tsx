@@ -19,7 +19,6 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { MoneyNumberText } from '@/components/common/MoneyNumberText'
 import {
   Loading,
-  Badge,
   Card,
   CardContent,
   Table,
@@ -28,6 +27,7 @@ import {
   TableHead,
   TableRow,
   TableCell,
+  StatusPill,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatYuanMoneyNumber, formatYuanMoneyNumberCount } from '@/lib/display-currency'
@@ -224,8 +224,7 @@ export default function DistributionTeamPage() {
                           </div>
                         </TableCell>
                         <TableCell className="px-4 py-2.5">
-                          <Badge
-                            variant="outline"
+                          <StatusPill
                             className={cn(
                               'h-auto border-transparent hover:bg-transparent',
                               cn(
@@ -237,7 +236,7 @@ export default function DistributionTeamPage() {
                             )}
                           >
                             {it.isVip >= 1 ? t('levelVip') : t('levelNormal')}
-                          </Badge>
+                          </StatusPill>
                         </TableCell>
                         <TableCell className="px-4 py-2.5 text-muted-foreground">
                           {formatDateTimeYmdHm(it.createdAt, locale)}

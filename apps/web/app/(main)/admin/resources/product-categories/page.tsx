@@ -12,7 +12,7 @@ import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, Package } from 'lucide-react'
-import { Loading, Badge, Button } from '@ihui/ui-react'
+import { Loading, Button, StatusPill } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { AdminPageContainer } from '@/components/common'
@@ -74,8 +74,7 @@ function TreeRow({ node, depth }: { node: ProductTreeNode; depth: number }) {
         <Package className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="flex-1 truncate text-body font-medium">{node.name}</span>
         <span className="text-body tabular-nums text-muted-foreground">¥{Number(node.price)}</span>
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -93,7 +92,7 @@ function TreeRow({ node, depth }: { node: ProductTreeNode; depth: number }) {
             )}
           />
           {node.isPublished ? t('published') : t('unpublished')}
-        </Badge>
+        </StatusPill>
         <span className="w-8 text-right text-label tabular-nums text-muted-foreground">
           {node.sort}
         </span>

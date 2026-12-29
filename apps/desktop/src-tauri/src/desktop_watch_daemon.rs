@@ -502,6 +502,14 @@ pub(crate) fn build_screen_frame_payload(frame: &Value) -> Option<Value> {
             payload["displayCount"] = json!(count);
         }
     }
+    if let Some(keyframe) = frame.get("keyframe").and_then(Value::as_bool) {
+        payload["keyframe"] = json!(keyframe);
+    }
+    if let Some(codec) = frame.get("codec").and_then(Value::as_str) {
+        if !codec.trim().is_empty() {
+            payload["codec"] = json!(codec);
+        }
+    }
     Some(payload)
 }
 
@@ -1387,6 +1395,20 @@ mod tests {
         assert_eq!(payload["displayIndex"], 1);
         assert_eq!(payload["displayCount"], 2);
         assert_eq!(payload["changedRatio"], 0.25);
+
+        let h264_frame = json!({
+            "changed": true,
+            "screenshot": "AAAB",
+            "mime": "video/h264",
+            "codec": "h264",
+            "keyframe": true,
+            "displayIndex": 0,
+            "displayCount": 2,
+        });
+        let h264_payload = build_screen_frame_payload(&h264_frame).expect("h264 frame payload");
+        assert_eq!(h264_payload["image"], "data:video/h264;base64,AAAB");
+        assert_eq!(h264_payload["keyframe"], Value::Bool(true));
+        assert_eq!(h264_payload["codec"], "h264");
 
         let unchanged = json!({ "changed": false, "screenshot": Value::Null });
         assert!(build_screen_frame_payload(&unchanged).is_none());

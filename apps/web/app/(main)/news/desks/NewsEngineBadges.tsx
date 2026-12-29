@@ -7,6 +7,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import type { NewsEngineCluster, NewsEngineSourceTier } from '@ihui/shared/news'
 import { cn } from '@/lib/utils'
+import { StatusPill } from '@ihui/ui-react'
 
 const TIER_STYLE: Record<NewsEngineSourceTier, string> = {
   T1: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
@@ -55,7 +56,7 @@ export function EngineHeatBadge({
 }) {
   const t = useTranslations('aiNews')
   return (
-    <span
+    <StatusPill
       className={cn(
         'inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-badge font-semibold tabular-nums',
         HEAT_STYLE[label],
@@ -71,7 +72,7 @@ export function EngineHeatBadge({
               : t('newsEngine.badgeHeatSteady')}
       </span>
       <span className="opacity-70">{t('newsEngine.badgeHeatValue', { value: hotness })}</span>
-    </span>
+    </StatusPill>
   )
 }
 

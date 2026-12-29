@@ -9,7 +9,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Building2, CalendarDays, Landmark, ScrollText, Users } from 'lucide-react'
 
 import { formatWithDateFormatterOrRaw, createDateFormatter } from '@/lib/date-format'
-import { Badge, Card, CardContent } from '@ihui/ui-react'
+import { Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { EduAiDirectoryPage } from '../_components/EduAiDirectoryPage'
 import { cn } from '@/lib/utils'
 
@@ -101,8 +101,7 @@ export default function EduAiPolicyPage() {
                 <ScrollText className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 {item.policyName}
               </p>
-              <Badge
-                variant="outline"
+              <StatusPill
                 className={cn(
                   'h-auto border-transparent hover:bg-transparent',
                   cn(
@@ -112,7 +111,7 @@ export default function EduAiPolicyPage() {
                 )}
               >
                 {levelLabel(item.policyLevel)}
-              </Badge>
+              </StatusPill>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label text-muted-foreground">
               <span className="flex items-center gap-1">

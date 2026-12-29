@@ -22,7 +22,6 @@ import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data'
 import {
   Loading,
-  Badge,
   Button,
   Label,
   Select,
@@ -36,6 +35,7 @@ import {
   DialogTitle,
   DialogFooter,
   TapTarget,
+  StatusPill,
 } from '@ihui/ui-react'
 
 import { createCurrencyFormatter } from '@/lib/format'
@@ -156,15 +156,14 @@ export default function AdminInvoiceApplicationsPage() {
       render: (a) => {
         const typeLabel = typeLabelOf(a.invoiceType)
         return (
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               'inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium',
             )}
           >
             {typeLabel}
-          </Badge>
+          </StatusPill>
         )
       },
     },
@@ -184,15 +183,14 @@ export default function AdminInvoiceApplicationsPage() {
       render: (a) => {
         const sc = STATUS_CFG[a.status] ?? STATUS_CFG.pending
         return (
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn('inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium', sc.cls),
             )}
           >
             {t(sc.labelKey)}
-          </Badge>
+          </StatusPill>
         )
       },
     },

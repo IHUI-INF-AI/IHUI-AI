@@ -10,7 +10,7 @@ import { DataTable, type Column } from '@/components/data'
 import { PAGE_SIZE, STATUS_CLS, STATUS_KEYS, fmtYuan } from './types'
 import type { Order } from './types'
 import { Tooltip } from '@/components/feedback'
-import { Badge } from '@ihui/ui-react'
+import { StatusPill } from '@ihui/ui-react'
 
 type TFn = (key: string, values?: Record<string, string | number>) => string
 
@@ -81,8 +81,7 @@ export function OrdersTable({ items, isLoading, total, page, fmtDate, onPageChan
       key: 'status',
       title: t('status'),
       render: (it) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -92,7 +91,7 @@ export function OrdersTable({ items, isLoading, total, page, fmtDate, onPageChan
           )}
         >
           {STATUS_KEYS[it.status] ? t(STATUS_KEYS[it.status]!) : it.status}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

@@ -8,7 +8,7 @@ import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowRightCircle } from 'lucide-react'
-import { Loading, Button, Input, Label, cn, TapTarget } from '@ihui/ui-react'
+import { Loading, Button, Input, Label, cn, TapTarget, StatusPill } from '@ihui/ui-react'
 import {
   Badge,
   Dialog,
@@ -272,8 +272,7 @@ export function TaskDetailDialog({
           <div className="space-y-3 text-body">
             {/* 状态 + 优先级 */}
             <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant="outline"
+              <StatusPill
                 className={cn(
                   'h-auto border-transparent hover:bg-transparent',
                   cn(
@@ -283,7 +282,7 @@ export function TaskDetailDialog({
                 )}
               >
                 {t(task.status)}
-              </Badge>
+              </StatusPill>
               <span className="text-label text-muted-foreground">
                 {t('priority')}: {t(level)}
               </span>

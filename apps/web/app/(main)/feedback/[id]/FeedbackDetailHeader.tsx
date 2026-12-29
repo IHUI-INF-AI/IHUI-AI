@@ -21,19 +21,18 @@ import {
   PRIORITY_KEY,
 } from '@/lib/feedback'
 import type { FeedbackItem } from './types'
-import { Badge } from '@ihui/ui-react'
+import { StatusPill } from '@ihui/ui-react'
 
 function FeedbackBadge({ className, children }: { className: string; children: React.ReactNode }) {
   return (
-    <Badge
-      variant="outline"
+    <StatusPill
       className={cn(
         'h-auto border-transparent hover:bg-transparent',
         cn('inline-flex items-center rounded-md px-2 py-0.5 text-label font-medium', className),
       )}
     >
       {children}
-    </Badge>
+    </StatusPill>
   )
 }
 

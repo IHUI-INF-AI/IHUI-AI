@@ -11,7 +11,7 @@ import { Bookmark, Compass, Flag, Heart, Star, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import type { GenAppSquareItem } from './types'
-import { Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 
 export interface SquareAppCardProps {
   item: GenAppSquareItem
@@ -114,12 +114,12 @@ export function SquareAppCard({
         {tags.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1">
             {tags.slice(0, 3).map((tag) => (
-              <span
+              <StatusPill
                 key={tag}
                 className="rounded-md bg-slate-100 px-2 py-0.5 text-badge text-slate-500"
               >
                 {tag}
-              </span>
+              </StatusPill>
             ))}
           </div>
         )}

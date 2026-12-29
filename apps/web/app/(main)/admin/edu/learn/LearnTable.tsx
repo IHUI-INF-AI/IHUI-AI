@@ -8,7 +8,7 @@ import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Edit, BookOpen, ListOrdered } from 'lucide-react'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
@@ -70,8 +70,7 @@ export function LearnTable({
       render: (l) => (
         <>
           <div className="flex flex-col gap-1">
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -89,9 +88,8 @@ export function LearnTable({
                 )}
               />
               {l.isPublished ? t('published') : t('unpublished')}
-            </Badge>
-            <Badge
-              variant="outline"
+            </StatusPill>
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -103,7 +101,7 @@ export function LearnTable({
               )}
             >
               {l.isFree ? t('free') : t('paid')}
-            </Badge>
+            </StatusPill>
           </div>
         </>
       ),

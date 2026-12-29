@@ -18,7 +18,6 @@ import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { DataTable, type Column } from '@/components/data'
 import {
-  Badge,
   Button,
   Label,
   Select,
@@ -26,6 +25,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  StatusPill,
 } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 interface PointRecord {
@@ -102,8 +102,7 @@ export default function AdminPointRecordsPage() {
       key: 'type',
       title: t('colType'),
       render: (rec) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -113,7 +112,7 @@ export default function AdminPointRecordsPage() {
           )}
         >
           {typeLabel(rec.type)}
-        </Badge>
+        </StatusPill>
       ),
     },
     { key: 'point', title: t('colPoint'), render: (rec) => rec.point },

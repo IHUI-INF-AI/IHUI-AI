@@ -25,7 +25,7 @@ import {
   getDayMonthSummary,
   type DayMonthSummary,
 } from '@ihui/api-client'
-import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { Avatar } from '@/components/data'
 import { useAuthStore } from '@/stores/auth'
 import { AuthGatePrompt } from '@/components/common'
@@ -194,8 +194,7 @@ export default function DistributionCompanyPage() {
                 )}
                 <div className="space-y-1">
                   <div className="section-title">{user?.nickname ?? '-'}</div>
-                  <Badge
-                    variant="outline"
+                  <StatusPill
                     className={cn(
                       'h-auto border-transparent hover:bg-transparent',
                       cn(
@@ -206,7 +205,7 @@ export default function DistributionCompanyPage() {
                   >
                     <Crown className="h-3 w-3" />
                     {t('levelLabel')}: {level}
-                  </Badge>
+                  </StatusPill>
                 </div>
               </div>
               <Link href="/assets?tab=fiat">

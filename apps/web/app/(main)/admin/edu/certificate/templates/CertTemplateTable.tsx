@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Edit, FileText } from 'lucide-react'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
@@ -59,8 +59,7 @@ export function CertTemplateTable({
         const enabled = row.status === 1
         return (
           <>
-            <Badge
-              variant="outline"
+            <StatusPill
               className={cn(
                 'h-auto border-transparent hover:bg-transparent',
                 cn(
@@ -78,7 +77,7 @@ export function CertTemplateTable({
                 )}
               />
               {enabled ? t('enabled') : t('disabled')}
-            </Badge>
+            </StatusPill>
           </>
         )
       },

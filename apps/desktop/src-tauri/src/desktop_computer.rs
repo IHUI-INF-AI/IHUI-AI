@@ -5280,6 +5280,10 @@ const WATCH_VIDEO_INTERVAL_MS: u64 = 30;
 const WATCH_VIDEO_MAX_WIDTH: u32 = 800;
 /// 视频流 JPEG 质量:画面理解用途 60 已足够清晰,体积约为 PNG 的十分之一。
 const WATCH_VIDEO_JPEG_QUALITY: u8 = 60;
+/// 看屏 H.264 硬件编码每屏码率(800 宽 30 帧/秒,屏幕文字清晰且远省于逐帧 JPEG)。
+const WATCH_VIDEO_H264_BITRATE_BPS: u32 = 2_000_000;
+/// 每 30 帧(约 1 秒)强制一个带 SPS/PPS 的 IDR 关键帧,接收端中途接入可立即可解码。
+const WATCH_VIDEO_H264_KEYFRAME_INTERVAL: u64 = 30;
 /// 单次采样最多排空的 WGC 帧数,避免高刷新画面下无限追旧帧。
 const WATCH_STREAM_MAX_DRAIN_FRAMES: u32 = 8;
 
@@ -5305,6 +5309,10 @@ pub(crate) struct WatchCaptureStream {
     publish_interval_ms: u64,
     /// 是否为 30fps 连续视频流模式(帧用 JPEG 编码并带 `mime` 字段)。
     video: bool,
+    /// 视频流硬件 H.264 编码器(复用远程控制同一套 NVENC + D3D11 管线)。
+    /// 初始化失败时为 None,自动回落原有逐帧 JPEG 路径,保证无 NVIDIA 显卡也能看屏。
+    video_encoder: Option<crate::remote::encoder::H264TextureEncoder>,
+    video_frame_index: u64,
 }
 
 impl WatchCaptureStream {
@@ -5328,15 +5336,39 @@ impl WatchCaptureStream {
             last_publish: None,
             publish_interval_ms: WATCH_STREAM_PUBLISH_INTERVAL_MS,
             video: false,
+            video_encoder: None,
+            video_frame_index: 0,
         })
     }
 
     /// 30fps 连续视频流模式:复用同一条持久 WGC 会话、隐私屏蔽与变化检测,
-    /// 只是把采样/发布间隔压到 30ms 并改用 JPEG 编码。
+    /// 优先走 NVENC 硬件 H.264 编码(WGC 纹理直接进 GPU 缩放/转 NV12/编码,零 CPU 回读),
+    /// 硬件编码不可用时自动回落逐帧 JPEG,行为与旧版一致。
     pub(crate) fn open_video(display_index: usize) -> Result<Self, ComputerError> {
         let mut stream = Self::open(display_index)?;
         stream.video = true;
         stream.publish_interval_ms = WATCH_VIDEO_INTERVAL_MS;
+        let src_w = stream.capture.width();
+        let src_h = stream.capture.height();
+        let out_w = src_w.min(WATCH_VIDEO_MAX_WIDTH) & !1;
+        let out_h = (((src_h as f64) * (out_w as f64) / (src_w as f64)).round() as u32)
+            .max(2)
+            & !1;
+        match crate::remote::encoder::H264TextureEncoder::new(
+            stream.capture.device(),
+            stream.capture.context(),
+            src_w,
+            src_h,
+            out_w.max(2),
+            out_h.max(2),
+            WATCH_VIDEO_H264_BITRATE_BPS,
+            30,
+        ) {
+            Ok(encoder) => stream.video_encoder = Some(encoder),
+            Err(error) => {
+                log::warn!("[watch-video] NVENC 硬件编码初始化失败,回落逐帧 JPEG: {error}");
+            }
+        }
         Ok(stream)
     }
 
@@ -5373,6 +5405,58 @@ impl WatchCaptureStream {
         let Some(frame) = latest else {
             return Ok(None);
         };
+        if self.video {
+            if let Some(encoder) = self.video_encoder.as_mut() {
+                let force_keyframe = self.video_frame_index > 0
+                    && self.video_frame_index % WATCH_VIDEO_H264_KEYFRAME_INTERVAL == 0;
+                let encoded = encoder.encode_texture(frame.texture(), force_keyframe);
+                let dims = encoder.dimensions();
+                match encoded {
+                    Ok(Some((packet, keyframe))) => {
+                        drop(frame);
+                        let (out_w, out_h) = dims;
+                        self.video_frame_index += 1;
+                        let payload =
+                            base64::engine::general_purpose::STANDARD.encode(packet);
+                        let value = json!({
+                            "screenshot": payload,
+                            "mime": "video/h264",
+                            "codec": "h264",
+                            "keyframe": keyframe,
+                            "changed": true,
+                            "changedRatio": 1.0,
+                            "dirtyRegion": [0, 0, out_w, out_h],
+                            "width": out_w,
+                            "height": out_h,
+                            "displayIndex": self.display_index,
+                            "frameKey": self.frame_key,
+                        });
+                        self.last_publish = Some(poll_started);
+                        return Ok(Some(WatchStreamFrame {
+                            value,
+                            changed: true,
+                            has_image: true,
+                            drained_frames: drained,
+                        }));
+                    }
+                    Ok(None) => {
+                        return Ok(Some(WatchStreamFrame {
+                            value: Value::Null,
+                            changed: false,
+                            has_image: false,
+                            drained_frames: drained,
+                        }));
+                    }
+                    Err(error) => {
+                        log::warn!(
+                            "[watch-video] NVENC 硬件编码帧失败,回落逐帧 JPEG: {error}"
+                        );
+                        self.video_encoder = None;
+                        // 当前帧保留下来,继续走本函数下半段的 CPU JPEG 编码路径。
+                    }
+                }
+            }
+        }
         let (width, height, signature, video_dims) = if self.video {
             let (src_w, src_h, out_w, out_h, signature) = read_video_frame_sampled(
                 &self.capture,
@@ -7593,5 +7677,45 @@ $script:watch.Start()
         assert!((after_rect.1 - anchor_corner_receipt["y"].as_i64().unwrap() as i32).abs() <= 2);
         assert!((after_rect.2 - anchor_corner_receipt["width"].as_i64().unwrap() as i32).abs() <= 2);
         assert!((after_rect.3 - anchor_corner_receipt["height"].as_i64().unwrap() as i32).abs() <= 2);
+    }
+
+    /// 真实 WGC 看屏验收(默认忽略):确认真实屏幕纹理能直接进 D3D11 VideoProcessor + NVENC,
+    /// 产出带关键帧标记的 H.264 码流,而不是悄悄回落到逐帧 JPEG。
+    #[test]
+    #[ignore = "真实看屏硬件编码验收:需要交互桌面、NVIDIA NVENC 与 IHUI_DESKTOP_COMPUTER_CONTROL=1 / IHUI_DESKTOP_BACKGROUND_WATCH_REAL_E2E=1"]
+    fn real_watch_video_uses_nvenc_h264_keyframe() {
+        if std::env::var("IHUI_DESKTOP_BACKGROUND_WATCH_REAL_E2E").as_deref() != Ok("1") {
+            return;
+        }
+        assert!(
+            crate::computer_control_enabled(),
+            "真实看屏验收需要 IHUI_DESKTOP_COMPUTER_CONTROL=1"
+        );
+        let mut stream = WatchCaptureStream::open_video(0).expect("打开真实视频看屏流");
+        let deadline = Instant::now() + Duration::from_secs(15);
+        let mut first_payload: Option<String> = None;
+        while Instant::now() < deadline {
+            match stream.poll_latest().expect("轮询真实看屏帧") {
+                Some(frame) if frame.has_image => {
+                    assert_eq!(frame.value["mime"], "video/h264");
+                    assert_eq!(frame.value["codec"], "h264");
+                    assert_eq!(frame.value["keyframe"].as_bool(), Some(true));
+                    assert_eq!(frame.value["displayIndex"], 0);
+                    let screenshot = frame.value["screenshot"]
+                        .as_str()
+                        .expect("H264 码流 base64");
+                    assert!(!screenshot.is_empty());
+                    first_payload = Some(frame.value.to_string());
+                    break;
+                }
+                _ => std::thread::sleep(Duration::from_millis(10)),
+            }
+        }
+        let payload = first_payload.expect("15 秒内未产出真实 WGC H.264 关键帧");
+        if let Ok(path) = std::env::var("IHUI_WATCH_H264_DUMP_PATH") {
+            if !path.trim().is_empty() {
+                std::fs::write(path, payload).expect("写出真实看屏 H264 帧样本");
+            }
+        }
     }
 }

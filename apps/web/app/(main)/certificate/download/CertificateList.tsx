@@ -7,7 +7,7 @@
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Award, Download, Printer } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Loading, Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
 import { STATUS_STYLE } from './helpers'
@@ -81,8 +81,7 @@ export function CertificateList({
                   </p>
                 </div>
               </div>
-              <Badge
-                variant="outline"
+              <StatusPill
                 className={cn(
                   'h-auto border-transparent hover:bg-transparent',
                   cn(
@@ -92,7 +91,7 @@ export function CertificateList({
                 )}
               >
                 {statusText[cert.status] ?? t('download.statusValid')}
-              </Badge>
+              </StatusPill>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1.5 text-body">

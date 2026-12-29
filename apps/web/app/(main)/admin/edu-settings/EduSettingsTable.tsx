@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Edit } from 'lucide-react'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { TruncatedText } from '@/components/common'
 import { cn } from '@/lib/utils'
 import type { EduSetting } from './types'
@@ -28,15 +28,14 @@ export function EduSettingsTable({ list, isLoading, onEdit, onDelete, deletePend
       key: 'group',
       title: t('colGroup'),
       render: (c) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             'inline-flex rounded-md bg-muted px-2 py-0.5 text-label font-medium',
           )}
         >
           {c.group}
-        </Badge>
+        </StatusPill>
       ),
     },
     {
@@ -62,23 +61,21 @@ export function EduSettingsTable({ list, isLoading, onEdit, onDelete, deletePend
       key: 'type',
       title: t('colType'),
       render: (c) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             'inline-flex rounded-md bg-muted px-2 py-0.5 text-label font-medium',
           )}
         >
           {c.type}
-        </Badge>
+        </StatusPill>
       ),
     },
     {
       key: 'isPublic',
       title: t('colPublic'),
       render: (c) => (
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -96,7 +93,7 @@ export function EduSettingsTable({ list, isLoading, onEdit, onDelete, deletePend
             )}
           />
           {c.isPublic ? t('public') : t('private')}
-        </Badge>
+        </StatusPill>
       ),
     },
     {

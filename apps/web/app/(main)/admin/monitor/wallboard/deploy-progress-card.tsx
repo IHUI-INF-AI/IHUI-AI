@@ -13,7 +13,7 @@ import { AlertTriangle, CheckCircle2, Clock3, Rocket } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { Badge } from '@ihui/ui-react'
+import { StatusPill } from '@ihui/ui-react'
 
 interface DeployWindow {
   runId?: string | null
@@ -87,8 +87,7 @@ export function DeployProgressCard() {
         <h2 className="wb-display text-size-body-sm font-semibold tracking-[0.18em] text-foreground uppercase">
           {t('title')}
         </h2>
-        <Badge
-          variant="outline"
+        <StatusPill
           className={cn(
             'h-auto border-transparent hover:bg-transparent',
             cn(
@@ -102,7 +101,7 @@ export function DeployProgressCard() {
           )}
         >
           {readFailed ? t('unreadable') : d?.active ? t('active') : t('closed')}
-        </Badge>
+        </StatusPill>
       </header>
 
       <div className="font-[weight:inherit] min-h-0 flex-1 overflow-auto p-3 pt-1 text-body">

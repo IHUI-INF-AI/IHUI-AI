@@ -23,7 +23,7 @@ import {
   RefreshCw,
   XCircle,
 } from 'lucide-react'
-import { Loading, Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, CardHeader, CardTitle, StatusPill } from '@ihui/ui-react'
 
 import { fetchAiServiceJson } from '@/lib/api'
 import { formatPercent } from '@/lib/format'
@@ -258,8 +258,7 @@ export default function OrchestrationPage() {
                   )}
                 />
                 <p className="text-label text-muted-foreground">{t('status')}</p>
-                <Badge
-                  variant="outline"
+                <StatusPill
                   className={cn(
                     'h-auto border-transparent hover:bg-transparent',
                     cn(
@@ -271,7 +270,7 @@ export default function OrchestrationPage() {
                   )}
                 >
                   {status.running ? t('running') : t('unknown')}
-                </Badge>
+                </StatusPill>
               </div>
               <div className={statItemClass}>
                 <Radio className="h-5 w-5 text-primary" />
@@ -286,8 +285,7 @@ export default function OrchestrationPage() {
               <div className={statItemClass}>
                 <Database className="h-5 w-5 text-primary" />
                 <p className="text-label text-muted-foreground">{t('module')}</p>
-                <Badge
-                  variant="outline"
+                <StatusPill
                   className={cn(
                     'h-auto border-transparent hover:bg-transparent',
                     cn(
@@ -299,7 +297,7 @@ export default function OrchestrationPage() {
                   )}
                 >
                   {status.redis_mode ? t('healthy') : t('unhealthy')}
-                </Badge>
+                </StatusPill>
               </div>
             </div>
           ) : null}

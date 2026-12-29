@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { Zap, Key, Activity, Coins, TrendingUp, ArrowRight, Bot } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Badge, Card, CardContent, Button, StatCard as UiStatCard } from '@ihui/ui-react'
+import { Loading, Card, CardContent, Button, StatCard as UiStatCard, StatusPill } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
@@ -236,8 +236,7 @@ export default function RelayOverviewPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate text-body font-medium">{k.name}</p>
-                    <Badge
-                      variant="outline"
+                    <StatusPill
                       className={cn(
                         'h-auto border-transparent hover:bg-transparent',
                         cn(
@@ -249,7 +248,7 @@ export default function RelayOverviewPage() {
                       )}
                     >
                       {k.status === 'active' ? t('statusActive') : t('statusRevoked')}
-                    </Badge>
+                    </StatusPill>
                   </div>
                   <p className="mt-0.5 text-label text-muted-foreground">
                     {t('keyLine', {

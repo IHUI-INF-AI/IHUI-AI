@@ -11,7 +11,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { GitBranch, CheckCircle, AlertTriangle, XCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Loading, Badge, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Card, CardContent, StatusPill } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
@@ -130,8 +130,7 @@ export default function VersionsPage() {
                       <span className="rounded-md border border-line-container px-2 py-0.5 font-mono section-title-sm">
                         v{v.version}
                       </span>
-                      <Badge
-                        variant="outline"
+                      <StatusPill
                         className={cn(
                           'h-auto border-transparent hover:bg-transparent',
                           cn(
@@ -142,7 +141,7 @@ export default function VersionsPage() {
                       >
                         <StatusIcon className="h-3 w-3" />
                         {t(API_VERSION_STATUS_KEYS[v.status]!)}
-                      </Badge>
+                      </StatusPill>
                     </div>
                     <span className="ml-auto text-label text-muted-foreground">
                       {t('releasedAt', { date: formatShortDateWithYear(v.releaseDate, locale) })}

@@ -16,7 +16,7 @@ import { useTranslations } from 'next-intl'
 import { Newspaper, Edit } from 'lucide-react'
 
 import { deleteArticle, listMyArticles } from '@ihui/api-client'
-import { Loading, Badge, Button, Card, CardContent } from '@ihui/ui-react'
+import { Loading, Button, Card, CardContent, StatusPill } from '@ihui/ui-react'
 import { formatDateOnly as fmtDate } from '@/lib/date-utils'
 import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -188,8 +188,7 @@ export default function MyArticlesPage() {
                           {article.viewCount}
                         </span>
                         <span>{fmtDate(article.publishedAt ?? article.createdAt)}</span>
-                        <Badge
-                          variant="outline"
+                        <StatusPill
                           className={cn(
                             'h-auto border-transparent hover:bg-transparent',
                             `inline-flex rounded-md px-2 py-0.5 text-label font-medium ${
@@ -198,7 +197,7 @@ export default function MyArticlesPage() {
                           )}
                         >
                           {ta(statusKey)}
-                        </Badge>
+                        </StatusPill>
                       </div>
                     </div>
                   </CardContent>

@@ -23,7 +23,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 import { cn } from '@/lib/utils'
 import { formatDateOnly } from '@/lib/date-utils'
-import { Badge, Button } from '@ihui/ui-react'
+import { Button, StatusPill } from '@ihui/ui-react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export default function AdminMemberCompanyTypesPage() {
@@ -126,8 +126,7 @@ export default function AdminMemberCompanyTypesPage() {
       render: (row) => {
         const enabled = row.status === 1
         return (
-          <Badge
-            variant="outline"
+          <StatusPill
             className={cn(
               'h-auto border-transparent hover:bg-transparent',
               cn(
@@ -145,7 +144,7 @@ export default function AdminMemberCompanyTypesPage() {
               )}
             />
             {enabled ? t('active') : t('disabled')}
-          </Badge>
+          </StatusPill>
         )
       },
     },
