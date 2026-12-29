@@ -41,7 +41,13 @@ describe('远程控制 60 帧 + 单光标接线锁（2026-12-29 李总实报）'
     expect(host).toContain('def monitor_bounds(')
     expect(host).toContain('client_cursor')
     expect(host).toContain('if not self.client_cursor:')
-    expect(host).toMatch(/os\.environ\.get\("IHUI_REMOTE_P2P",\s*"0"\)/)
+    expect(host).toMatch(/os\.environ\.get\("IHUI_REMOTE_P2P",\s*"1"\)/)
+    // P2P 直连打开后网页端要求按当前档位重建高码率管线；回落/直连假死时也要求重建安全档。
+    const signaling = read('apps/web/app/(main)/remote/use-remote-p2p-signaling.ts')
+    expect(signaling).toContain('video.onopen = () =>')
+    expect(signaling).toContain('direct: linkRef.current === \'p2p\'')
+    const page = read('apps/web/app/(main)/remote/page.tsx')
+    expect(page).toContain('sendStartRef.current(true, true)')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
