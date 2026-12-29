@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Check, ChevronDown, ChevronRight, Diamond, Dot, Square } from 'lucide-react-native'
 import { ScrollView, Text, View } from 'react-native'
 import * as FileSystem from 'expo-file-system/legacy'
 import { useRoute, type RouteProp } from '@react-navigation/native'
@@ -10,7 +11,7 @@ import { getBaseUrl, getToken } from '@ihui/api-client'
 import { Button, Input, Loading } from '@ihui/ui-native'
 import { ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { useShare } from '../share/share-service'
-import { EmptyState, SearchInput } from '@ihui/rn-app'
+import { EmptyState, getTokens, SearchInput } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import {
   addMindNoteChild,
@@ -108,6 +109,7 @@ export function OfficeFilePreviewScreen() {
   const dragStartRef = useRef<{ id: string; x: number; y: number } | null>(null)
   const pinchRef = useRef<number | null>(null)
   const { resolvedTheme } = useTheme()
+  const tk = getTokens(resolvedTheme)
   const [status, setStatus] = useState<'loading' | 'error' | 'done'>('loading')
   const [error, setError] = useState('')
   const [boardScale, setBoardScale] = useState(1)
@@ -452,9 +454,17 @@ export function OfficeFilePreviewScreen() {
                   )
                 }
               >
-                <Text className="text-xs text-muted-foreground">
-                  {depth === 0 ? '◆' : hasChildren ? (node.collapsed ? '▸' : '▾') : '•'}
-                </Text>
+                {depth === 0 ? (
+                  <Diamond size={ICON_SIZES.xs} color={tk.text.secondary} />
+                ) : hasChildren ? (
+                  node.collapsed ? (
+                    <ChevronRight size={ICON_SIZES.xs} color={tk.text.secondary} />
+                  ) : (
+                    <ChevronDown size={ICON_SIZES.xs} color={tk.text.secondary} />
+                  )
+                ) : (
+                  <Dot size={ICON_SIZES.xs} color={tk.text.secondary} />
+                )}
               </Button>
               <Input
                 plain
@@ -1337,9 +1347,13 @@ export function OfficeFilePreviewScreen() {
                           )
                         }
                       >
-                        <Text className="w-8 text-xs text-foreground">
-                          {selectedRecordIds.includes(record.id) ? '☑' : '☐'}
-                        </Text>
+                        <View className="w-8 items-center">
+                          {selectedRecordIds.includes(record.id) ? (
+                            <Check size={ICON_SIZES.sm} color={tk.text.primary} />
+                          ) : (
+                            <Square size={ICON_SIZES.sm} color={tk.text.tertiary} />
+                          )}
+                        </View>
                       </Button>
                       {activeTable.fields.map((field) => {
                         const value = record.cells[field.id]
@@ -1376,9 +1390,13 @@ export function OfficeFilePreviewScreen() {
                                 )
                               }}
                             >
-                              <Text key={field.id} className="w-28 text-xs text-foreground">
-                                {value === true ? '✓' : '☐'}
-                              </Text>
+                              <View key={field.id} className="w-28 items-center">
+                                {value === true ? (
+                                  <Check size={ICON_SIZES.sm} color={tk.text.primary} />
+                                ) : (
+                                  <Square size={ICON_SIZES.sm} color={tk.text.tertiary} />
+                                )}
+                              </View>
                             </Button>
                           )
                         }
@@ -1537,17 +1555,29 @@ export function OfficeFilePreviewScreen() {
                         )
                       }}
                     >
-                      <Text
+                      <View
                         key={option}
                         className={
                           selected
-                            ? 'rounded-md bg-primary px-2 py-1 text-xs text-primary-foreground'
-                            : 'rounded-md border border-border px-2 py-1 text-xs text-muted-foreground'
+                            ? 'flex-row items-center gap-1 rounded-md bg-primary px-2 py-1'
+                            : 'flex-row items-center gap-1 rounded-md border border-border px-2 py-1'
                         }
                       >
-                        {selected ? '☑ ' : '☐ '}
-                        {option}
-                      </Text>
+                        {selected ? (
+                          <Check size={ICON_SIZES.xs} color={tk.surface.onBrand} />
+                        ) : (
+                          <Square size={ICON_SIZES.xs} color={tk.text.secondary} />
+                        )}
+                        <Text
+                          className={
+                            selected
+                              ? 'text-xs text-primary-foreground'
+                              : 'text-xs text-muted-foreground'
+                          }
+                        >
+                          {option}
+                        </Text>
+                      </View>
                     </Button>
                   )
                 })}

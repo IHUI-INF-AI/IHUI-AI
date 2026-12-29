@@ -35,7 +35,7 @@ import {
   type WikiTreeNode,
   type WikiTrashItem,
 } from '@ihui/api-client/endpoints/wiki'
-import { ICON_SIZES, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, TextField } from '@ihui/rn-app'
 import { Loading, Tappable } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
@@ -339,7 +339,15 @@ export function WikiScreen() {
       <NavChrome>
         <NavBar title="知识库" />
       </NavChrome>
-      <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{
+          paddingTop: rnSpacingFor.pagePadTop,
+          paddingBottom: rnSpacingFor.pageBottom,
+          paddingHorizontal: rnSpacingFor.pagePadX,
+          gap: rnSpacing.md,
+        }}
+      >
         {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
 
         <View className="flex-row gap-2">
@@ -426,7 +434,7 @@ export function WikiScreen() {
                 className={`rounded-md py-2 pr-2 ${
                   page?.id === node.id ? 'bg-primary/10' : 'bg-muted/30'
                 }`}
-                style={{ paddingLeft: 8 + depth * 14 }}
+                style={{ paddingLeft: rnSpacing.sm + depth * rnSpacing.lg }}
                 onPress={() => void loadPage(node.id)}
               >
                 <Text className="text-sm text-foreground" numberOfLines={1}>
