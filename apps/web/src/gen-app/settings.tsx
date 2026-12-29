@@ -1215,16 +1215,16 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           <StatusPill toneClassName="bg-slate-100 text-caption text-slate-500 font-normal whitespace-normal">
                             {block.kind === 'html' ? 'HTML' : 'React'}
                           </StatusPill>
-                          <span
+                          <StatusPill
                             className={cn(
-                              'rounded-md px-2 py-0.5 text-caption',
+                              '   text-caption',
                               block.checkStatus === 'passed'
                                 ? 'bg-emerald-50 text-emerald-700'
                                 : 'bg-rose-50 text-rose-700',
                             )}
                           >
                             {block.checkStatus === 'passed' ? '检查通过' : '检查未通过'}
-                          </span>
+                          </StatusPill>
                           {!block.signature && (
                             <span className="text-caption text-rose-600">未签名</span>
                           )}
@@ -1280,9 +1280,9 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 {externalRequests.map((item) => (
                   <div key={item.id} className="rounded-xl p-3">
                     <div className="font-[weight:inherit] flex flex-wrap items-center gap-2 text-body">
-                      <span
+                      <StatusPill
                         className={cn(
-                          'rounded-md border border-line-container px-2 py-0.5 text-caption',
+                          ' border border-line-container   text-caption',
                           item.status === 'pending'
                             ? 'bg-amber-50 text-amber-700'
                             : item.status === 'approved'
@@ -1297,7 +1297,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                             : item.status === 'expired'
                               ? '已超时'
                               : '已拒绝'}
-                      </span>
+                      </StatusPill>
                       <span className="font-[weight:inherit] font-mono text-label text-slate-700">
                         {item.method} {item.url}
                       </span>
