@@ -18,13 +18,14 @@ import {
   Minus,
   Pencil,
   Plus,
-  Share2,
+  ChevronDown,
+  Table2,
   Trash2,
   Upload,
   X,
   Zap,
 } from 'lucide-react'
-import { Button, Input, NativeSelect, SearchInput, Textarea } from '@ihui/ui-react'
+import { Button, Input, NativeSelect, SearchInput, ShareGlyph, Textarea } from '@ihui/ui-react'
 import { CHART_PALETTE } from '@ihui/design-tokens'
 import { Eye } from '@/components/icons/lucide-safe'
 import { Tooltip } from '@/components/feedback'
@@ -1538,7 +1539,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                 data-testid="bitable-table-icon"
                 onClick={() => setIconPickerOpen((open) => !open)}
               >
-                <span aria-hidden>{table.icon ?? '▦'}</span>
+                <span aria-hidden>{table.icon ?? <Table2 className="h-4 w-4" />}</span>
               </Button>
               {iconPickerOpen ? (
                 <div
@@ -1549,7 +1550,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                     <button
                       key={icon}
                       type="button"
-                      className="flex h-8 w-8 items-center justify-center rounded hover:bg-muted"
+                      className="flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted"
                       onClick={() => {
                         patch((current) => setBitableTableIcon(current, table.id, icon))
                         setIconPickerOpen(false)
@@ -1560,7 +1561,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                   ))}
                   <button
                     type="button"
-                    className="h-8 rounded px-2 text-label text-muted-foreground hover:bg-muted"
+                    className="h-8 rounded-md px-2 text-label text-muted-foreground hover:bg-muted"
                     onClick={() => {
                       patch((current) => setBitableTableIcon(current, table.id, ''))
                       setIconPickerOpen(false)
@@ -4643,7 +4644,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                             className="flex w-full items-center gap-1.5 text-left text-body font-medium"
                           >
                             <span className="text-label text-muted-foreground">
-                              {collapsed ? '▸' : '▾'}
+                              {collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                             </span>
                             <span>{groupKey || t('bitableUngrouped')}</span>
                             <span
@@ -4736,7 +4737,7 @@ export function BitableGrid({ doc, editable = false, onChange, className, fileId
                                 disabled={isBitableRecordCopyBlocked(doc)}
                                 onClick={() => copyRecordText(record)}
                               >
-                                <Share2 className="h-3.5 w-3.5" />
+                                <ShareGlyph className="h-3.5 w-3.5" />
                               </Button>
                             </Tooltip>
                             {fileId ? (
