@@ -37,6 +37,15 @@ export interface StorePlatform {
    * 相对路径按登录页 origin 解析;跨域接口用绝对 URL。
    */
   keepaliveHint?: string
+  /**
+   * 保活探针应返回 JSON；2xx 却回落 HTML 登录壳判为掉线（华为 AGC 等）。
+   */
+  keepaliveExpectJson?: boolean
+  /**
+   * HTTP 2xx 但响应体携带平台业务失效码/文案时的判定片段（如 OPPO errno=800029）。
+   * 只用于保活探针结果分类，不改任何业务请求。
+   */
+  keepaliveLoggedOutMarkers?: readonly string[]
 }
 
 export const STORE_CATEGORY_LABEL = '程序发布'
@@ -51,6 +60,7 @@ const PLATFORMS = [
     loggedOutHosts: ['login.huawei.com', 'oauth-login.cloud.huawei.com'],
     apiHosts: ['developer.huawei.com', 'svc-drcn.developer.huawei.com'],
     keepaliveHint: '/consumer/cn/consoleIframe/api/credentials/0',
+    keepaliveExpectJson: true,
   },
   {
     providerCode: 'oppo-store',
@@ -59,7 +69,13 @@ const PLATFORMS = [
     defaultName: '智汇AI社区',
     defaultUid: '1267328360',
     apiHosts: ['open.oppomobile.com'],
-    keepaliveHint: '/new/ecological/app',
+    keepaliveHint: '/user/index/check-login.json',
+    keepaliveLoggedOutMarkers: [
+      '"errno":800003',
+      '"errno":800029',
+      '登录状态失效',
+      '登录已经超过有效期',
+    ],
   },
   {
     providerCode: 'vivo-store',
@@ -88,7 +104,8 @@ const PLATFORMS = [
     defaultUid: '李春川',
     note: '企业认证',
     apiHosts: ['developer.honor.com', 'auth-drcn.developer.honor.com', 'apigw.yun.hihonor.com'],
-    keepaliveHint: 'https://auth-drcn.developer.honor.com/certification/portalWeb/auth/user',
+    keepaliveHint: '/portal/app/getAppList',
+    keepaliveLoggedOutMarkers: ['"code":"BE000401"', 'BE000401'],
   },
   {
     providerCode: 'yyb-store',
@@ -99,6 +116,7 @@ const PLATFORMS = [
     loggedOutHosts: ['graph.qq.com', 'ptlogin2.qq.com', 'xui.ptlogin2.qq.com'],
     apiHosts: ['app.open.qq.com'],
     keepaliveHint: '/api/org/user/staffs',
+    keepaliveLoggedOutMarkers: ['"error":"forbidden"', '"error": "forbidden"'],
   },
   {
     providerCode: 'google-play',

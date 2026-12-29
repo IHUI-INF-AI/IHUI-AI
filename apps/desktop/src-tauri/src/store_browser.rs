@@ -3504,7 +3504,7 @@ const STORE_AUTO_OPEN: &[AutoOpenPlatform] = &[
         default_uid: "1267328360",
         label: "OPPO开放平台",
         api_hosts: &["open.oppomobile.com"],
-        keepalive_hint: "/new/ecological/app",
+        keepalive_hint: "/user/index/check-login.json",
     },
     AutoOpenPlatform {
         provider_code: "vivo-store",
@@ -3528,7 +3528,7 @@ const STORE_AUTO_OPEN: &[AutoOpenPlatform] = &[
         default_uid: "李春川",
         label: "荣耀开发者平台",
         api_hosts: &["developer.honor.com", "auth-drcn.developer.honor.com", "apigw.yun.hihonor.com"],
-        keepalive_hint: "https://auth-drcn.developer.honor.com/certification/portalWeb/auth/user",
+        keepalive_hint: "/portal/app/getAppList",
     },
     AutoOpenPlatform {
         provider_code: "yyb-store",

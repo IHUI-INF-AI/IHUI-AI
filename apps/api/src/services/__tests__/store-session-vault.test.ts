@@ -12,6 +12,9 @@ import {
 
 const alipay = storePlatformOf('alipay-open')!
 const huawei = storePlatformOf('huawei-agc')!
+const oppo = storePlatformOf('oppo-store')!
+const honor = storePlatformOf('honor-store')!
+const yyb = storePlatformOf('yyb-store')!
 
 describe('store-session-vault 纯逻辑', () => {
   it('Cookie 头按域/路径/过期过滤并优先更具体路径', () => {
@@ -120,6 +123,49 @@ describe('store-session-vault 纯逻辑', () => {
       expect(target, platform.providerCode).not.toBeNull()
       expect(target?.url.startsWith('https://'), platform.providerCode).toBe(true)
     }
+  })
+
+  it('关键商店保活入口直连会返回登录失效业务码的接口，而不是 SPA 首页', () => {
+    expect(resolveStoreKeepaliveTarget(oppo, { cookies: [] })?.url).toBe(
+      'https://open.oppomobile.com/user/index/check-login.json',
+    )
+    expect(resolveStoreKeepaliveTarget(honor, { cookies: [] })?.url).toBe(
+      'https://developer.honor.com/portal/app/getAppList',
+    )
+    expect(resolveStoreKeepaliveTarget(yyb, { cookies: [] })?.url).toBe(
+      'https://app.open.qq.com/api/org/user/staffs',
+    )
+  })
+
+  it('HTTP 200 但业务码已掉线时必须判 expired，不能误报 healthy', () => {
+    const probe = (
+      platform: typeof alipay,
+      bodySample: string,
+      contentType = 'application/json; charset=utf-8',
+    ) =>
+      classifyStoreProbeResponse({
+        platform,
+        requestUrl: resolveStoreKeepaliveTarget(platform, { cookies: [] })!.url,
+        status: 200,
+        contentType,
+        bodySample,
+      })
+    expect(probe(oppo, '{"errno":800029,"data":{"message":"抱歉，您的登录已经超过有效期"}}')).toBe(
+      'expired',
+    )
+    expect(probe(oppo, '{"errno":0,"data":{"nickName":"ok"}}')).toBe('alive')
+    expect(probe(honor, '{"code":"BE000401","msg":"无权限"}')).toBe('expired')
+    expect(probe(honor, '{"code":"200","data":[]}')).toBe('alive')
+    expect(probe(yyb, '{"error":"forbidden","code":500}')).toBe('expired')
+    expect(probe(yyb, '{"code":0,"data":[]}')).toBe('alive')
+    expect(
+      probe(
+        huawei,
+        '<!DOCTYPE html><html><head><title>HUAWEI Developer</title></head></html>',
+        'text/html;charset=UTF-8',
+      ),
+    ).toBe('expired')
+    expect(probe(huawei, '{"code":0,"data":{"credentials":[]}}')).toBe('alive')
   })
 
   it('上传快照规范化兼容旧 Cookie 数组且拒绝空快照', () => {
