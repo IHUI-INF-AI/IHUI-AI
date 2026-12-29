@@ -110,7 +110,7 @@ import {
   postPoolRun,
   pushPoolSync,
   retryPendingCheckinSyncs,
-  shouldAutoRecheckWorkbuddyAuthFailure,
+  shouldAutoRecheckAfterCredentialSync,
   type PoolSyncAccount,
   type PoolStatusView,
   zcodePlanJwtFromSecrets,
@@ -476,7 +476,7 @@ describe('pushPoolSync', () => {
 })
 
 // =============================================================================
-// WorkBuddy 新凭据同步后自动补签(2026-12-29 立)
+// 新凭据同步后自动补签(2026-12-29 立,全签到平台通用)
 // =============================================================================
 
 function makePoolStatus(over: Partial<PoolStatusView> = {}): PoolStatusView {
@@ -507,9 +507,9 @@ function makePoolStatus(over: Partial<PoolStatusView> = {}): PoolStatusView {
   }
 }
 
-describe('shouldAutoRecheckWorkbuddyAuthFailure(自动补签判据)', () => {
+describe('shouldAutoRecheckAfterCredentialSync(自动补签判据)', () => {
   it('新凭据同步前的 401 失败 → 补签一次', () => {
-    expect(shouldAutoRecheckWorkbuddyAuthFailure(makePoolStatus(), 47)).toEqual({
+    expect(shouldAutoRecheckAfterCredentialSync(makePoolStatus(), 47)).toEqual({
       retry: true,
       reason: 'auth_failed_before_new_credentials',
     })
@@ -518,13 +518,13 @@ describe('shouldAutoRecheckWorkbuddyAuthFailure(自动补签判据)', () => {
   it('当天已成功/今日已签 → 不补签', () => {
     const status = makePoolStatus()
     status.lastRecord = { ...status.lastRecord!, ok: true, httpStatus: 200, action: 'skip_already' }
-    expect(shouldAutoRecheckWorkbuddyAuthFailure(status, 47).retry).toBe(false)
+    expect(shouldAutoRecheckAfterCredentialSync(status, 47).retry).toBe(false)
   })
 
   it('同步之后又失败过 → 不重复补签', () => {
     const status = makePoolStatus()
     status.lastRecord = { ...status.lastRecord!, createdAt: '2026-12-29T09:31:00.000Z' }
-    expect(shouldAutoRecheckWorkbuddyAuthFailure(status, 47)).toEqual({
+    expect(shouldAutoRecheckAfterCredentialSync(status, 47)).toEqual({
       retry: false,
       reason: 'failure_not_before_sync',
     })
@@ -538,20 +538,20 @@ describe('shouldAutoRecheckWorkbuddyAuthFailure(自动补签判据)', () => {
       classifiedErrorType: 'BusinessError',
       message: '额度已用尽',
     }
-    expect(shouldAutoRecheckWorkbuddyAuthFailure(status, 47)).toEqual({
+    expect(shouldAutoRecheckAfterCredentialSync(status, 47)).toEqual({
       retry: false,
       reason: 'not_auth_failure',
     })
   })
 
   it('签到侧凭证版本落后/账号停用/无记录 → 不补签', () => {
-    expect(shouldAutoRecheckWorkbuddyAuthFailure(makePoolStatus({ poolCredVersion: 46 }), 47).retry).toBe(false)
-    expect(shouldAutoRecheckWorkbuddyAuthFailure(makePoolStatus({ enabled: false }), 47).retry).toBe(false)
-    expect(shouldAutoRecheckWorkbuddyAuthFailure(makePoolStatus({ lastRecord: null }), 47).retry).toBe(false)
+    expect(shouldAutoRecheckAfterCredentialSync(makePoolStatus({ poolCredVersion: 46 }), 47).retry).toBe(false)
+    expect(shouldAutoRecheckAfterCredentialSync(makePoolStatus({ enabled: false }), 47).retry).toBe(false)
+    expect(shouldAutoRecheckAfterCredentialSync(makePoolStatus({ lastRecord: null }), 47).retry).toBe(false)
   })
 })
 
-describe('pushPoolSync WorkBuddy 自动补签闭环', () => {
+describe('pushPoolSync 新凭据自动补签闭环', () => {
   it('同步成功且当天旧票 401 → 自动调 pool-run 补签', async () => {
     const calls: string[] = []
     const fetchMock = vi.fn(async (input: unknown, init?: { body?: unknown }) => {
@@ -632,12 +632,48 @@ describe('pushPoolSync WorkBuddy 自动补签闭环', () => {
     expect(r.pushed).toBe(1)
   })
 
-  it('非 WorkBuddy 平台不触发自动补签(零额外请求)', async () => {
-    const fetchMock = makeFetchMock({
-      sync: () => jsonResponse({ results: [{ poolAccountId: 'pool-1', status: 'synced' }] }),
+  it('其他签到平台(Trae)同样触发自动补签', async () => {
+    const calls: string[] = []
+    const fetchMock = vi.fn(async (input: unknown, init?: { body?: unknown }) => {
+      const url = String(input)
+      calls.push(url)
+      if (url.endsWith('/internal/checkin/pool-sync')) {
+        return jsonResponse({
+          results: [{ poolAccountId: 'pool-1', status: 'synced', checkinAccountId: 'ca-1' }],
+        })
+      }
+      if (url.includes('/internal/checkin/pool-status?')) {
+        return jsonResponse({
+          found: true,
+          accountId: 3587,
+          enabled: true,
+          poolAccountId: 'pool-1',
+          poolCredVersion: 7,
+          poolSyncedAt: '2026-12-29T09:30:03.000Z',
+          pendingCred: false,
+          cooldownUntil: null,
+          lastRecord: {
+            ok: false,
+            httpStatus: 401,
+            classifiedErrorType: 'SessionDead',
+            createdAt: '2026-12-29T06:15:14.055Z',
+          },
+        })
+      }
+      if (url.endsWith('/internal/checkin/pool-run')) {
+        expect(JSON.parse(String(init?.body))).toMatchObject({
+          platform: 'trae',
+          poolAccountId: 'pool-1',
+          uid: 'uid-1',
+        })
+        return jsonResponse({ ok: true, action: 'claim', code: '0' })
+      }
+      return jsonResponse({ error: 'unexpected url' }, 404)
     })
-    await pushPoolSync('trae', [makeAccount()], fetchMock)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const r = await pushPoolSync('trae', [makeAccount()], fetchMock)
+    expect(r).toEqual({ ok: true, pushed: 1, skipped: 0, failed: 0, failedIds: [], error: null })
+    expect(calls.some((u) => u.includes('/internal/checkin/pool-status?'))).toBe(true)
+    expect(calls.some((u) => u.endsWith('/internal/checkin/pool-run'))).toBe(true)
   })
 })
 
