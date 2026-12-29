@@ -685,7 +685,7 @@ function decryptTwoFactorSecret(stored: Buffer | null): Buffer | null {
  *
  * 新支路只能接这里，不得再自己写 `if (user.twoFactorEnabled)`。
  */
-async function twoFactorLoginGate(
+export async function twoFactorLoginGate(
   user: {
     id: string
     phone?: string | null

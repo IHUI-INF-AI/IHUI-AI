@@ -48,22 +48,18 @@ function routeBlock(src: string, marker: string, span = 700): string {
 describe('R10-5 平台币余额改写仅管理员', () => {
   const src = read('apps', 'api', 'src', 'routes', 'agents.ts')
 
-  it('PUT 余额路由带 requireAdmin（造币面不得对普通用户开放）', () => {
-    const block = routeBlock(src, "'/agentZhsApi/agents/token/balance/:userUuid'", 400)
-    expect(block).toContain('preHandler: requireAdmin')
+  it('旧平台币余额改写路由已下线，不得回潮', () => {
+    expect(src).not.toContain("'/agentZhsApi/agents/token/balance/:userUuid'")
   })
 
-  it('GET 余额路由有归属闸（读自己恒允许，读他人仅管理员）', () => {
-    const block = routeBlock(src, "'/token/balance/:userUuid'", 900)
-    expect(block).toContain('request.userId')
-    expect(block).toContain('isSystemAdmin')
-    expect(block).toContain('403')
+  it('旧余额读取路由已下线，不得留下无归属闸读面', () => {
+    expect(src).not.toContain("'/token/balance/:userUuid'")
   })
 
   it('admin 判据取自单源 require-permission（不得自己比 roleId 字面量）', () => {
     expect(src).toContain("from '../plugins/require-permission.js'")
-    // 余额路由段内不得出现裸 roleId 比较
-    const block = routeBlock(src, "'/agentZhsApi/agents/token/balance/:userUuid'", 700)
+    expect(src).not.toMatch(/agentZhsApi\/agents\/token\/balance/)
+    const block = routeBlock(src, "server.put('/settlement/:id'", 700)
     expect(block).not.toMatch(/roleId\s*[<>]=?/)
   })
 })
