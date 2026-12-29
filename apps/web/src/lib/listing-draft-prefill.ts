@@ -4,19 +4,10 @@
  */
 import {
   buildListingDraftPrefill,
-  checkListingDraft as checkSharedListingDraft,
   type ListingDraftLike,
   type ListingDraftPrefill,
   type MonetizeDraftTranslate,
 } from '@ihui/shared/master'
-
-/** 检查清单；传根翻译器则按当前语言输出动态文案。 */
-export function checkListingDraft(
-  draft: ListingDraftLike,
-  translate?: MonetizeDraftTranslate,
-): ReturnType<typeof checkSharedListingDraft> {
-  return checkSharedListingDraft(draft, translate)
-}
 
 export const LISTING_DRAFT_STORAGE_KEY = 'ihui.master.listing-draft-prefill'
 

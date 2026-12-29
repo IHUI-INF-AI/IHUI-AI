@@ -52,6 +52,7 @@ export function useMasterReportInbox({
   enabled?: boolean
 }) {
   const t = useTranslations('masterReport')
+  const rootT = useTranslations()
   const queryClient = useQueryClient()
   const [marking, setMarking] = useState(false)
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
@@ -88,12 +89,15 @@ export function useMasterReportInbox({
   const hasMoreReports = reportHasMore(items.length, total, reportLimit)
   const execution = data?.execution ?? null
   const trimmedSearch = search.trim()
-  const fullDigest = useMemo(() => buildReportDigest(items, new Date()), [items])
+  const fullDigest = useMemo(() => buildReportDigest(items, new Date(), rootT), [items, rootT])
   const filteredItems = useMemo(
     () => filterReportItems(items, filter, trimmedSearch),
     [items, filter, trimmedSearch],
   )
-  const digest = useMemo(() => buildReportDigest(filteredItems, new Date()), [filteredItems])
+  const digest = useMemo(
+    () => buildReportDigest(filteredItems, new Date(), rootT),
+    [filteredItems, rootT],
+  )
   const filterCounts = useMemo(
     () => reportFilterCounts(items, trimmedSearch),
     [items, trimmedSearch],

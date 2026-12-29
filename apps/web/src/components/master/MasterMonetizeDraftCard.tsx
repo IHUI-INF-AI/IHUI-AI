@@ -12,8 +12,8 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Check, ChevronRight, Copy, Info } from 'lucide-react'
 
-import { draftPriceRangeText as priceRangeText, type ListingDraft } from '@ihui/shared/master'
-import { checkListingDraft, saveListingDraftPrefill } from '@/lib/listing-draft-prefill'
+import { checkListingDraft, draftPriceRangeText as priceRangeText, type ListingDraft } from '@ihui/shared/master'
+import { saveListingDraftPrefill } from '@/lib/listing-draft-prefill'
 import { Button } from '@ihui/ui-react'
 
 export function MasterMonetizeDraftCard({

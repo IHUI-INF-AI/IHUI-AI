@@ -175,5 +175,15 @@ describe('desktop custom instructions directive', () => {
     expect(agentChat).toContain('await _master_model_for(user_id, None, "fastest")')
     expect(agentChat).toContain('model=await _resolve_agent_model(definition, req, user_id)')
   })
+
+  it('桌面设置页说明模型速度已覆盖实时语音、总管文字对话与总管 Agent 单聊', () => {
+    const settingsHtml = readFileSync(
+      resolve(process.cwd(), '../../apps/desktop/src-tauri/shell/desktop-settings.html'),
+      'utf8',
+    )
+    expect(settingsHtml).toContain('影响实时语音与总管文字/单聊回答速度')
+    expect(settingsHtml).toContain('网页端总管文字对话与总管 Agent 单聊')
+    expect(settingsHtml).not.toContain('不改网页文字对话里已有的总管模型档位')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
