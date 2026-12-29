@@ -49,7 +49,6 @@ vi.mock('@/components/common', () => ({
   AuthGatePrompt: ({ message }: { message: string }) => <div>{message}</div>,
   BackButton: () => <div />,
   PageShell: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
-  TapTarget: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }))
 
 vi.mock('@/components/layout', () => ({
@@ -68,6 +67,9 @@ vi.mock('@ihui/ui-react', () => ({
   CardContent: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   Switch: () => <div />,
   TapTarget: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  SelectableChip: ({ children }: { children?: React.ReactNode }) => (
+    <button type="button">{children}</button>
+  ),
   Button: ({ children }: { children?: React.ReactNode }) => <button>{children}</button>,
 }))
 

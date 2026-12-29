@@ -13,7 +13,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Taro from '@tarojs/taro'
 
 import { fetchApi } from '@ihui/api-client'
-import { countTodaySchedules, getMasterStarterPrompts, type TodayScheduleLite } from '@ihui/shared'
+import {
+  countTodaySchedules,
+  getMasterStarterPromptItems,
+  type TodayScheduleLite,
+} from '@ihui/shared'
 import { MasterScreen as SharedMasterScreen } from '@ihui/rn-app/features/master/MasterScreen'
 import { parseMasterHealthPayload } from '@ihui/rn-app/features/master/master-health-meta'
 import { useMasterChat } from '@ihui/rn-app/features/master/use-master-chat'
@@ -61,7 +65,7 @@ export default function MasterPage() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   // 空态开口示例跟随当前语言（此前硬编码中文，切英日韩仍是中文）。
-  const starterPrompts = useMemo(() => getMasterStarterPrompts(t), [t])
+  const starterPrompts = useMemo(() => getMasterStarterPromptItems(t), [t])
   const chat = useMasterChat({ request, stream: masterStream, storage })
   const agents = useMasterAgents({ request })
   // 页面可见性：与 RN useIsFocused 同口径，失焦/后台时停掉留言条与晨报轮询。

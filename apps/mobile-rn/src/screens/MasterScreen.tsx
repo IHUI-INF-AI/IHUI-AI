@@ -26,7 +26,11 @@ import { resolveContentCoverUrl } from '../lib/api-asset-url'
 
 import { convertFileToMarkdown, fetchApi, fetchChatModels } from '@ihui/api-client'
 import { normalizeMasterTierModelMap } from '@ihui/shared'
-import { countTodaySchedules, getMasterStarterPrompts, type TodayScheduleLite } from '@ihui/shared'
+import {
+  countTodaySchedules,
+  getMasterStarterPromptItems,
+  type TodayScheduleLite,
+} from '@ihui/shared'
 import { readMasterAttachmentContext } from '@ihui/shared/master/attachments'
 import {
   MasterScreen as SharedMasterScreen,
@@ -73,7 +77,7 @@ export function MasterScreen() {
   const { resolvedTheme } = useTheme()
   const { locale, t } = useI18n()
   // 空态开口示例跟随当前语言（此前硬编码中文，切英日韩仍是中文）。
-  const starterPrompts = useMemo(() => getMasterStarterPrompts(t), [t])
+  const starterPrompts = useMemo(() => getMasterStarterPromptItems(t), [t])
   // 总管屏失焦（跳去任务/审批/定时等子屏）时停掉本屏的留言条轮询，回来再重读。
   const isFocused = useIsFocused()
   // 2026-12-16：从「我的任务」失败卡点恢复动作后，带一句预填恢复指令回总管。

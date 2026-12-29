@@ -4,7 +4,12 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { getMasterStarterPrompts, MASTER_STARTER_PROMPT_KEYS } from '../master-starters'
+import {
+  getMasterStarterPromptItems,
+  getMasterStarterPrompts,
+  MASTER_STARTER_PROMPT_KEYS,
+  MASTER_STARTER_SPECS,
+} from '../master-starters'
 
 /**
  * 总管空态三句开口示例的共享词库守卫（2026-12-29 立）。
@@ -22,15 +27,24 @@ function loadLocale(locale: (typeof LOCALES)[number]) {
 }
 
 describe('master-starters 多语言守卫', () => {
-  it('五个语言包都提供三句真文案，不能缺键或把键名当文案', () => {
+  it('五个语言包都提供三句真文案，且每句都有独立短标签', () => {
     for (const locale of LOCALES) {
       const starters = loadLocale(locale).master?.starters ?? {}
-      for (const fullKey of MASTER_STARTER_PROMPT_KEYS) {
-        const key = fullKey.split('.').pop() ?? fullKey
-        const value = starters[key]
-        expect(typeof value, `${locale} ${fullKey}`).toBe('string')
-        expect((value as string).trim().length, `${locale} ${fullKey}`).toBeGreaterThan(0)
-        expect(value, `${locale} ${fullKey}`).not.toBe(fullKey)
+      for (const { promptKey, labelKey } of MASTER_STARTER_SPECS) {
+        const promptName = promptKey.split('.').pop() ?? promptKey
+        const labelName = labelKey.split('.').pop() ?? labelKey
+        const value = starters[promptName]
+        const label = starters[labelName]
+        expect(typeof value, `${locale} ${promptKey}`).toBe('string')
+        expect((value as string).trim().length, `${locale} ${promptKey}`).toBeGreaterThan(0)
+        expect(value, `${locale} ${promptKey}`).not.toBe(promptKey)
+        expect(typeof label, `${locale} ${labelKey}`).toBe('string')
+        expect((label as string).trim().length, `${locale} ${labelKey}`).toBeGreaterThan(0)
+        expect(label, `${locale} ${labelKey}`).not.toBe(labelKey)
+        expect(label, `${locale} ${labelKey}`).not.toBe(value)
+        // 中文简繁与日韩看得见的标签控制在 2-3 个字；英文用单个短词。
+        if (locale !== 'en')
+          expect((label as string).length, `${locale} ${labelKey}`).toBeLessThanOrEqual(3)
       }
     }
   })
@@ -43,5 +57,15 @@ describe('master-starters 多语言守卫', () => {
     })
     expect(seen).toEqual([...MASTER_STARTER_PROMPT_KEYS])
     expect(prompts).toEqual(MASTER_STARTER_PROMPT_KEYS.map((key) => `translated:${key}`))
+  })
+
+  it('短标签与完整示例成对返回，点按钮仍能拿到完整句子', () => {
+    const items = getMasterStarterPromptItems((key) => `translated:${key}`)
+    expect(items).toEqual(
+      MASTER_STARTER_SPECS.map(({ labelKey, promptKey }) => ({
+        label: `translated:${labelKey}`,
+        prompt: `translated:${promptKey}`,
+      })),
+    )
   })
 })

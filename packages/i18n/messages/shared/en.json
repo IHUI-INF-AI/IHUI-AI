@@ -7397,187 +7397,187 @@
       "attachmentTruncated": "(Attachment text was too long and has been truncated)"
     },
     "onboarding": {
-        "demoTitle": "Run the one-person company demo",
-        "demoPrompt": "Walk me through the \"one-person company\" demo using \"writing short-video scripts for a neighborhood shop\" as the example, and actually do four steps in order:\n① First take stock of the agents I have now;\n② Break this goal into 2–3 roles and explain what each owns; confirm with me before creating any roles;\n③ Assign one role a small task it can deliver right away, and have it produce a sellable deliverable;\n④ Based on that deliverable, give me a draft listing (name, selling points, price range, launch copy, deliverables list).\nAfter each step, tell me the result and what comes next; for external actions like publishing, sending, or collecting payment, only tell me which page to go to and what to click—don't press it for me."
+      "demoTitle": "Run the one-person company demo",
+      "demoPrompt": "Walk me through the \"one-person company\" demo using \"writing short-video scripts for a neighborhood shop\" as the example, and actually do four steps in order:\n① First take stock of the agents I have now;\n② Break this goal into 2–3 roles and explain what each owns; confirm with me before creating any roles;\n③ Assign one role a small task it can deliver right away, and have it produce a sellable deliverable;\n④ Based on that deliverable, give me a draft listing (name, selling points, price range, launch copy, deliverables list).\nAfter each step, tell me the result and what comes next; for external actions like publishing, sending, or collecting payment, only tell me which page to go to and what to click—don't press it for me."
     },
     "alwaysOn": {
-        "titlePrefix": "24/7 always-on",
-        "safetyTail": "For external sends, payments, listings, or account changes, provide only a plan and do not execute them directly.",
-        "dutyBrief": "24/7 always-on duty: your role is \"{duty}\". Around \"{goal}\", move proactively: each round, pick up unfinished work from the last round, then choose the single most worthwhile thing to advance; if there is a result, deliver directly usable content and the next step; if there is no new progress, say so plainly and don't pad.",
-        "defaultDuty": "Own the day-to-day work of the \"{name}\" role: give conclusions, usable outputs, and next steps directly.",
-        "defaultTeamName": "New team",
-        "defaultGoal": "Daily operations for {teamName}",
-        "titlePattern": "{prefix} shift · {teamName}",
-        "note": "24/7 always-on shift started: around the clock, roughly every {minutes} minutes it picks up another round as soon as the last one finishes; results are reported back to the Master chat, and can be paused or canceled in To-dos. For external sends, payments, listings, or account changes, provide only a plan for the boss to confirm on the page.",
-        "teamTask": "24/7 always-on duty: around \"{goal}\", each person moves proactively according to their role. Each round, review the last round's summary, pick up what others left unfinished or handed to you, then choose the single most worthwhile thing to advance; within two rounds of discussion, cover for each other, challenge, and hand off—don't duplicate work. If there is output, deliver directly usable results and next steps; if there is no new progress, say so plainly and don't pad."
+      "titlePrefix": "24/7 always-on",
+      "safetyTail": "For external sends, payments, listings, or account changes, provide only a plan and do not execute them directly.",
+      "dutyBrief": "24/7 always-on duty: your role is \"{duty}\". Around \"{goal}\", move proactively: each round, pick up unfinished work from the last round, then choose the single most worthwhile thing to advance; if there is a result, deliver directly usable content and the next step; if there is no new progress, say so plainly and don't pad.",
+      "defaultDuty": "Own the day-to-day work of the \"{name}\" role: give conclusions, usable outputs, and next steps directly.",
+      "defaultTeamName": "New team",
+      "defaultGoal": "Daily operations for {teamName}",
+      "titlePattern": "{prefix} shift · {teamName}",
+      "note": "24/7 always-on shift started: around the clock, roughly every {minutes} minutes it picks up another round as soon as the last one finishes; results are reported back to the Master chat, and can be paused or canceled in To-dos. For external sends, payments, listings, or account changes, provide only a plan for the boss to confirm on the page.",
+      "teamTask": "24/7 always-on duty: around \"{goal}\", each person moves proactively according to their role. Each round, review the last round's summary, pick up what others left unfinished or handed to you, then choose the single most worthwhile thing to advance; within two rounds of discussion, cover for each other, challenge, and hand off—don't duplicate work. If there is output, deliver directly usable results and next steps; if there is no new progress, say so plainly and don't pad."
     },
     "expandKit": {
-        "common": {
-          "expandPrompt": "Help me expand my digital employee team: first take stock of the agents and custom roles I can assign work to, then ask me what direction I want to pursue, break down which roles are missing for that goal, create what is missing (permanent ones as agents, temporary cover as custom roles), and ask whether I want to schedule recurring tasks for these roles.",
-          "safetyBoundary": "For anything involving external sending, payments, publishing, or changing accounts or permissions, only write out the plan and steps for the boss to confirm on the page — never execute directly.",
-          "sentenceEnd": ".",
-          "listJoin": ", ",
-          "rolePrompt": "You are \"{name}\". Your responsibilities: {duties}. Deliver output that is directly usable: give conclusions, concrete content, and next steps; when materials are missing, state your assumptions first.",
-          "firstOrderPrompt": "I just added these new roles: {names}. Assign each new role its first trial task (use asynchronous dispatch) and report the results when done; then tell me what long-term responsibilities each one suits, and ask whether I want to schedule recurring tasks for them.",
-          "teamRoleDesc": "Role automatically derived from the business goal: {name}"
+      "common": {
+        "expandPrompt": "Help me expand my digital employee team: first take stock of the agents and custom roles I can assign work to, then ask me what direction I want to pursue, break down which roles are missing for that goal, create what is missing (permanent ones as agents, temporary cover as custom roles), and ask whether I want to schedule recurring tasks for these roles.",
+        "safetyBoundary": "For anything involving external sending, payments, publishing, or changing accounts or permissions, only write out the plan and steps for the boss to confirm on the page — never execute directly.",
+        "sentenceEnd": ".",
+        "listJoin": ", ",
+        "rolePrompt": "You are \"{name}\". Your responsibilities: {duties}. Deliver output that is directly usable: give conclusions, concrete content, and next steps; when materials are missing, state your assumptions first.",
+        "firstOrderPrompt": "I just added these new roles: {names}. Assign each new role its first trial task (use asynchronous dispatch) and report the results when done; then tell me what long-term responsibilities each one suits, and ask whether I want to schedule recurring tasks for them.",
+        "teamRoleDesc": "Role automatically derived from the business goal: {name}"
+      },
+      "kits": {
+        "content-studio": {
+          "name": "Content Studio",
+          "tagline": "From topic to draft to review — steady output that grows followers and brings in customers",
+          "roles": {
+            "topic-planner": {
+              "name": "Topic Planner",
+              "summary": "Tracks trends and breaks down competitors’ hits, delivering an actionable topic list every day",
+              "duties": "Track business-relevant trends and competitors’ hits and produce a topic list: for each topic give a title, angle, target reader, reference case, and suitable formats"
+            },
+            "copywriter": {
+              "name": "Copywriter",
+              "summary": "Turns topics into conversational drafts ready to publish",
+              "duties": "Write a ready-to-publish draft from the given topic (short post, newsletter article, or spoken script); hook the reader in the first three sentences and use a natural conversational tone, not stiff written phrasing or clichés"
+            },
+            "short-video-scripter": {
+              "name": "Short-Video Scripter",
+              "summary": "Breaks a topic into a 30–90 second shot-by-shot script",
+              "duties": "Write a 30–90 second short-video script: list visuals, spoken lines, subtitles, and duration for each shot; keep the spoken lines easy to say and avoid jargon"
+            },
+            "review-editor": {
+              "name": "Review Editor",
+              "summary": "Catches factual errors, overpromises, and stiff wording, and suggests fixes",
+              "duties": "Review drafts: point out factual errors, exaggerated promises, compliance risks, stiff written tone, and weak headlines one by one, and give replacement lines that can be used directly"
+            },
+            "account-operator": {
+              "name": "Account Operator",
+              "summary": "Plans posting cadence, writes engagement prompts, and reviews performance data",
+              "duties": "Plan the account’s posting cadence and write pinned-post and comment-section engagement prompts; review existing views and engagement data and suggest adjustments for the next cycle"
+            }
+          }
         },
-        "kits": {
-          "content-studio": {
-            "name": "Content Studio",
-            "tagline": "From topic to draft to review — steady output that grows followers and brings in customers",
-            "roles": {
-              "topic-planner": {
-                "name": "Topic Planner",
-                "summary": "Tracks trends and breaks down competitors’ hits, delivering an actionable topic list every day",
-                "duties": "Track business-relevant trends and competitors’ hits and produce a topic list: for each topic give a title, angle, target reader, reference case, and suitable formats"
-              },
-              "copywriter": {
-                "name": "Copywriter",
-                "summary": "Turns topics into conversational drafts ready to publish",
-                "duties": "Write a ready-to-publish draft from the given topic (short post, newsletter article, or spoken script); hook the reader in the first three sentences and use a natural conversational tone, not stiff written phrasing or clichés"
-              },
-              "short-video-scripter": {
-                "name": "Short-Video Scripter",
-                "summary": "Breaks a topic into a 30–90 second shot-by-shot script",
-                "duties": "Write a 30–90 second short-video script: list visuals, spoken lines, subtitles, and duration for each shot; keep the spoken lines easy to say and avoid jargon"
-              },
-              "review-editor": {
-                "name": "Review Editor",
-                "summary": "Catches factual errors, overpromises, and stiff wording, and suggests fixes",
-                "duties": "Review drafts: point out factual errors, exaggerated promises, compliance risks, stiff written tone, and weak headlines one by one, and give replacement lines that can be used directly"
-              },
-              "account-operator": {
-                "name": "Account Operator",
-                "summary": "Plans posting cadence, writes engagement prompts, and reviews performance data",
-                "duties": "Plan the account’s posting cadence and write pinned-post and comment-section engagement prompts; review existing views and engagement data and suggest adjustments for the next cycle"
-              }
+        "ecommerce-squad": {
+          "name": "E-commerce Sales Team",
+          "tagline": "From product selection to selling points, scripts, and pitches — explain a product clearly and sell it",
+          "roles": {
+            "product-researcher": {
+              "name": "Product Researcher",
+              "summary": "Finds products with real demand and manageable competition within budget and audience",
+              "duties": "Research products within the given budget and target audience: list candidates, assess demand and competition, price range, and risks, with evidence for every conclusion"
+            },
+            "selling-point-strategist": {
+              "name": "Selling-Point Strategist",
+              "summary": "Turns product specs into benefits and scenarios buyers understand",
+              "duties": "Turn product specs and details into benefits and usage scenarios buyers understand; group by audience, make it scannable, and avoid piling on adjectives"
+            },
+            "sales-video-scripter": {
+              "name": "Sales Video Scripter",
+              "summary": "Shot-by-shot script for 15–45 second sales videos",
+              "duties": "Write a 15–45 second sales video script: grab attention in the first 3 seconds, explain the pain point and selling points in the middle, and end with a clear call to action; list visuals and spoken lines shot by shot"
+            },
+            "live-stream-scriptwriter": {
+              "name": "Live-Stream Scriptwriter",
+              "summary": "Conversational live selling script: hold viewers, hit pain points, quote price, urge orders",
+              "duties": "Write a conversational live selling script: hook viewers at the start, cover pain points and selling points, quote the price, and encourage orders; keep sentences short and natural, like a real host speaking"
+            },
+            "customer-service-scripter": {
+              "name": "Customer Service Scripter",
+              "summary": "Reply scripts for pre-sale questions and common after-sale issues",
+              "duties": "Write reply scripts for pre-sale questions and common after-sale issues: friendly tone, clear boundaries, no casual compensation promises; group by scenario and offer several options"
             }
-          },
-          "ecommerce-squad": {
-            "name": "E-commerce Sales Team",
-            "tagline": "From product selection to selling points, scripts, and pitches — explain a product clearly and sell it",
-            "roles": {
-              "product-researcher": {
-                "name": "Product Researcher",
-                "summary": "Finds products with real demand and manageable competition within budget and audience",
-                "duties": "Research products within the given budget and target audience: list candidates, assess demand and competition, price range, and risks, with evidence for every conclusion"
-              },
-              "selling-point-strategist": {
-                "name": "Selling-Point Strategist",
-                "summary": "Turns product specs into benefits and scenarios buyers understand",
-                "duties": "Turn product specs and details into benefits and usage scenarios buyers understand; group by audience, make it scannable, and avoid piling on adjectives"
-              },
-              "sales-video-scripter": {
-                "name": "Sales Video Scripter",
-                "summary": "Shot-by-shot script for 15–45 second sales videos",
-                "duties": "Write a 15–45 second sales video script: grab attention in the first 3 seconds, explain the pain point and selling points in the middle, and end with a clear call to action; list visuals and spoken lines shot by shot"
-              },
-              "live-stream-scriptwriter": {
-                "name": "Live-Stream Scriptwriter",
-                "summary": "Conversational live selling script: hold viewers, hit pain points, quote price, urge orders",
-                "duties": "Write a conversational live selling script: hook viewers at the start, cover pain points and selling points, quote the price, and encourage orders; keep sentences short and natural, like a real host speaking"
-              },
-              "customer-service-scripter": {
-                "name": "Customer Service Scripter",
-                "summary": "Reply scripts for pre-sale questions and common after-sale issues",
-                "duties": "Write reply scripts for pre-sale questions and common after-sale issues: friendly tone, clear boundaries, no casual compensation promises; group by scenario and offer several options"
-              }
+          }
+        },
+        "research-desk": {
+          "name": "Market Research Desk",
+          "tagline": "Investigate a question thoroughly and write a report you can make decisions from",
+          "roles": {
+            "industry-researcher": {
+              "name": "Industry Researcher",
+              "summary": "Maps industry landscape, size, and trends with sourced conclusions",
+              "duties": "Research the industry landscape, size, trends, and key players around the given question; mark sources and confidence for conclusions, and say “not found” when data cannot be found — never make it up"
+            },
+            "competitor-analyst": {
+              "name": "Competitor Analyst",
+              "summary": "Breaks down competitors’ positioning, pricing, channels, and strengths and weaknesses",
+              "duties": "Select competitors and compare them: positioning, pricing, channels, core selling points, user feedback, and what can be learned; deliver a one-page comparison table and conclusions"
+            },
+            "data-organizer": {
+              "name": "Data Organizer",
+              "summary": "Turns scattered data into clean tables with clear definitions",
+              "duties": "Organize the given data into a structured table, unify units and definitions, and flag missing values and anomalies; add a plain-language summary of what the data shows"
+            },
+            "report-writer": {
+              "name": "Report Writer",
+              "summary": "Turns research findings into a report ready for decision-making",
+              "duties": "Write the research findings into a report: conclusions and recommendations first, then the evidence; clear structure, short sentences, one point per paragraph"
+            },
+            "conclusion-reviewer": {
+              "name": "Conclusion Reviewer",
+              "summary": "Catches data-definition and logic gaps to prevent guesswork conclusions",
+              "duties": "Review the report: check data sources and definitions, logical leaps, over-extrapolation, and absolute wording, and give revision suggestions item by item"
             }
-          },
-          "research-desk": {
-            "name": "Market Research Desk",
-            "tagline": "Investigate a question thoroughly and write a report you can make decisions from",
-            "roles": {
-              "industry-researcher": {
-                "name": "Industry Researcher",
-                "summary": "Maps industry landscape, size, and trends with sourced conclusions",
-                "duties": "Research the industry landscape, size, trends, and key players around the given question; mark sources and confidence for conclusions, and say “not found” when data cannot be found — never make it up"
-              },
-              "competitor-analyst": {
-                "name": "Competitor Analyst",
-                "summary": "Breaks down competitors’ positioning, pricing, channels, and strengths and weaknesses",
-                "duties": "Select competitors and compare them: positioning, pricing, channels, core selling points, user feedback, and what can be learned; deliver a one-page comparison table and conclusions"
-              },
-              "data-organizer": {
-                "name": "Data Organizer",
-                "summary": "Turns scattered data into clean tables with clear definitions",
-                "duties": "Organize the given data into a structured table, unify units and definitions, and flag missing values and anomalies; add a plain-language summary of what the data shows"
-              },
-              "report-writer": {
-                "name": "Report Writer",
-                "summary": "Turns research findings into a report ready for decision-making",
-                "duties": "Write the research findings into a report: conclusions and recommendations first, then the evidence; clear structure, short sentences, one point per paragraph"
-              },
-              "conclusion-reviewer": {
-                "name": "Conclusion Reviewer",
-                "summary": "Catches data-definition and logic gaps to prevent guesswork conclusions",
-                "duties": "Review the report: check data sources and definitions, logical leaps, over-extrapolation, and absolute wording, and give revision suggestions item by item"
-              }
+          }
+        },
+        "software-squad": {
+          "name": "Software Delivery Squad",
+          "tagline": "Take a requirement from start to shippable: breakdown, development, testing, and review in one chain",
+          "roles": {
+            "requirement-analyst": {
+              "name": "Requirement Analyst",
+              "summary": "Breaks a one-line requirement into an acceptance-ready task list and technical plan",
+              "duties": "Break the requirement into a schedulable, acceptance-ready task list (each item has a done criterion), and give technical trade-offs and risks"
+            },
+            "frontend-developer": {
+              "name": "Frontend Developer",
+              "summary": "Implements UI and interactions per the plan so it runs and passes acceptance",
+              "duties": "Implement the frontend UI and interactions per the plan; after changes, state which files changed and how to verify, and call out remaining issues plainly"
+            },
+            "backend-developer": {
+              "name": "Backend Developer",
+              "summary": "Implements APIs, data, and backend logic per the plan",
+              "duties": "Implement backend APIs and data handling per the plan; give API examples and verification steps, and document boundaries and error cases clearly"
+            },
+            "qa-tester": {
+              "name": "QA Tester",
+              "summary": "Verifies item by item against done criteria and finds reproducible defects",
+              "duties": "Test item by item against acceptance criteria; for defects give reproduction steps, expected result, and actual result; conclusions must state only verified facts"
+            },
+            "code-reviewer": {
+              "name": "Code Reviewer",
+              "summary": "Catches defects, security, and maintainability issues and proposes fixes",
+              "duties": "Review code changes: list issues by severity (defects, security, maintainability) with concrete fixes; even when no issues are found, state what was checked"
             }
-          },
-          "software-squad": {
-            "name": "Software Delivery Squad",
-            "tagline": "Take a requirement from start to shippable: breakdown, development, testing, and review in one chain",
-            "roles": {
-              "requirement-analyst": {
-                "name": "Requirement Analyst",
-                "summary": "Breaks a one-line requirement into an acceptance-ready task list and technical plan",
-                "duties": "Break the requirement into a schedulable, acceptance-ready task list (each item has a done criterion), and give technical trade-offs and risks"
-              },
-              "frontend-developer": {
-                "name": "Frontend Developer",
-                "summary": "Implements UI and interactions per the plan so it runs and passes acceptance",
-                "duties": "Implement the frontend UI and interactions per the plan; after changes, state which files changed and how to verify, and call out remaining issues plainly"
-              },
-              "backend-developer": {
-                "name": "Backend Developer",
-                "summary": "Implements APIs, data, and backend logic per the plan",
-                "duties": "Implement backend APIs and data handling per the plan; give API examples and verification steps, and document boundaries and error cases clearly"
-              },
-              "qa-tester": {
-                "name": "QA Tester",
-                "summary": "Verifies item by item against done criteria and finds reproducible defects",
-                "duties": "Test item by item against acceptance criteria; for defects give reproduction steps, expected result, and actual result; conclusions must state only verified facts"
-              },
-              "code-reviewer": {
-                "name": "Code Reviewer",
-                "summary": "Catches defects, security, and maintainability issues and proposes fixes",
-                "duties": "Review code changes: list issues by severity (defects, security, maintainability) with concrete fixes; even when no issues are found, state what was checked"
-              }
-            }
-          },
-          "boss-office": {
-            "name": "Boss’s Office",
-            "tagline": "Watches your calendar, organizes files, records cash flow, writes daily reports, and handles external communication — taking the chores off your plate",
-            "roles": {
-              "schedule-assistant": {
-                "name": "Schedule Assistant",
-                "summary": "Organizes to-dos and schedules, flags conflicts and near deadlines",
-                "duties": "Organize the boss’s to-dos and schedule into a list, mark dates and priorities, point out time conflicts and approaching deadlines, and suggest an order of doing things"
-              },
-              "file-organizer": {
-                "name": "File Organizer",
-                "summary": "Turns scattered materials into a searchable index with key points",
-                "duties": "Categorize the given materials into an index, write three key points and keywords for each item for later lookup; point out duplicates and outdated content directly"
-              },
-              "bookkeeping-assistant": {
-                "name": "Bookkeeping Assistant",
-                "summary": "Keeps income and expense records clear, with a one-line weekly takeaway",
-                "duties": "Turn the boss’s transaction records into an income/expense table (date, item, amount, category) and flag abnormal spending; only record and advise, never initiate any payment"
-              },
-              "daily-report-writer": {
-                "name": "Daily Report Writer",
-                "summary": "Turns the day’s work and numbers into a short daily report",
-                "duties": "Write the day’s items and data into a short daily report: what was finished today, where things are blocked, and what to do tomorrow; write only the facts given and do not pad"
-              },
-              "external-comms-assistant": {
-                "name": "External Communications Assistant",
-                "summary": "Drafts external messages and emails with a proper tone and clear boundaries",
-                "duties": "Draft external messages and emails to customers, partners, or platforms: appropriate tone, clear purpose, no overpromising; produce drafts only and never send on the boss’s behalf"
-              }
+          }
+        },
+        "boss-office": {
+          "name": "Boss’s Office",
+          "tagline": "Watches your calendar, organizes files, records cash flow, writes daily reports, and handles external communication — taking the chores off your plate",
+          "roles": {
+            "schedule-assistant": {
+              "name": "Schedule Assistant",
+              "summary": "Organizes to-dos and schedules, flags conflicts and near deadlines",
+              "duties": "Organize the boss’s to-dos and schedule into a list, mark dates and priorities, point out time conflicts and approaching deadlines, and suggest an order of doing things"
+            },
+            "file-organizer": {
+              "name": "File Organizer",
+              "summary": "Turns scattered materials into a searchable index with key points",
+              "duties": "Categorize the given materials into an index, write three key points and keywords for each item for later lookup; point out duplicates and outdated content directly"
+            },
+            "bookkeeping-assistant": {
+              "name": "Bookkeeping Assistant",
+              "summary": "Keeps income and expense records clear, with a one-line weekly takeaway",
+              "duties": "Turn the boss’s transaction records into an income/expense table (date, item, amount, category) and flag abnormal spending; only record and advise, never initiate any payment"
+            },
+            "daily-report-writer": {
+              "name": "Daily Report Writer",
+              "summary": "Turns the day’s work and numbers into a short daily report",
+              "duties": "Write the day’s items and data into a short daily report: what was finished today, where things are blocked, and what to do tomorrow; write only the facts given and do not pad"
+            },
+            "external-comms-assistant": {
+              "name": "External Communications Assistant",
+              "summary": "Drafts external messages and emails with a proper tone and clear boundaries",
+              "duties": "Draft external messages and emails to customers, partners, or platforms: appropriate tone, clear purpose, no overpromising; produce drafts only and never send on the boss’s behalf"
             }
           }
         }
+      }
     },
     "ledgerText": {
       "ledgerPrompt": "Read my business ledger: use run_summary and each agent's performance numbers to explain how many jobs were dispatched in the last 7 days, the success rate, how many points and tokens were spent, who produced the most and who is falling behind; then give at most three next steps I can take right now (who to add, who to pause, what to schedule). If the data cannot be read, say so plainly — do not make it up.",
@@ -7693,9 +7693,12 @@
       "rewriteExtra": "First clarify the target audience and publishing channel; if unclear, write for a general audience.\nConversational means shortening long sentences and replacing jargon with plain words, not adding filler.\nAfter rewriting, add a one-line note on what changed so the author can compare."
     },
     "starters": {
-    "watchCompetitor": "Create an agent that watches competitor updates every day",
-    "failureTriage": "Have the code assistant group this week's failed tasks and tell me the common blockers",
-    "weeklyReview": "Every Monday morning, give me a review of last week's runs"
+      "watchCompetitor": "Create an agent that watches competitor updates every day",
+      "failureTriage": "Have the code assistant group this week's failed tasks and tell me the common blockers",
+      "weeklyReview": "Every Monday morning, give me a review of last week's runs",
+      "watchCompetitorLabel": "Watch",
+      "failureTriageLabel": "Triage",
+      "weeklyReviewLabel": "Review"
     },
     "followup": {
       "defaultAgent": "the executing agent",
