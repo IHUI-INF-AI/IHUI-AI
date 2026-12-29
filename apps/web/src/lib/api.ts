@@ -18,7 +18,11 @@ import { useAuthStore } from '@/stores/auth'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { getAuthCookie, getSessionHintCookie } from '@/lib/cookie-utils'
 import { isAuthBootstrapInFlight } from '@/lib/auth-bootstrap-state'
-import { getDesktopRefreshToken, setDesktopRefreshToken } from '@/lib/desktop-token-vault'
+import {
+  getDesktopRefreshToken,
+  getDesktopRecoveryCredential,
+  setDesktopRefreshToken,
+} from '@/lib/desktop-token-vault'
 import { withRefreshLock } from '@/lib/refresh-lock'
 import {
   resolveApiBaseUrl,
@@ -134,6 +138,37 @@ setTokenProvider({
         if (cookieRes.success && cookieRes.data?.accessToken) {
           res = cookieRes
           storedRefresh = null
+        }
+      }
+      // 2026-12-29 晚:正常走 Cookie 模式时,Cookie 可能已被服务端判死(清数据半途/旧
+      // Cookie 残留/整族被吊销),而会话提示 Cookie 或本地标记仍在 ⇒ 首次 401/403 不能
+      // 直接判死 —— 显式取回跨重装恢复凭据再试一次 body 刷新;只有恢复凭据也被明确
+      // 拒绝才清除它,死 Cookie 不能把仍然有效的恢复凭据一起带走。
+      if (!res.success && !storedRefresh && (res.status === 401 || res.status === 403)) {
+        const recovery = await getDesktopRecoveryCredential()
+        if (recovery) {
+          const recoveryRes = await fetchApiShared<{
+            accessToken: string
+            refreshToken?: string | null
+          }>('/auth/refresh', {
+            method: 'POST',
+            body: JSON.stringify({ refreshToken: recovery }),
+            timeoutMs: AUTH_REFRESH_TIMEOUT_MS,
+          })
+          if (recoveryRes.success && recoveryRes.data?.accessToken) {
+            res = recoveryRes
+            storedRefresh = recovery
+          } else {
+            res = recoveryRes
+            const recoveryKind = classifyRefreshFailureStatus(
+              recoveryRes.status,
+              recoveryRes.success ? undefined : recoveryRes.errorCode,
+            )
+            if (recoveryKind === 'rejected') {
+              const current = await getDesktopRecoveryCredential()
+              if (current === recovery) await setDesktopRefreshToken(null)
+            }
+          }
         }
       }
       if (res.success && res.data?.accessToken) {
