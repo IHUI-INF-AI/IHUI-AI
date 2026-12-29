@@ -40,6 +40,7 @@ const BOARD_COLORS = ['#fde68a', '#bfdbfe', '#bbf7d0', '#fecaca', '#ddd6fe']
 import {
   addBitableField,
   addBitableRecord,
+  addBitableTable,
   addBitableView,
   isBitableComputedField,
   isBitableSystemField,
@@ -695,26 +696,42 @@ export function OfficeFilePreviewScreen() {
               {saving ? '保存中…' : '保存'}
             </Text>
           </View>
-          {bitable.tables.length > 1 ? (
-            <View className="mb-2 flex-row flex-wrap gap-2">
-              {bitable.tables.map((table, index) => (
-                <Text
-                  key={table.id}
-                  className={
-                    index === tableIndex
-                      ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
-                      : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
-                  }
-                  onPress={() => {
-                    setTableIndex(index)
-                    setViewIndex(0)
-                  }}
-                >
-                  {table.name}
-                </Text>
-              ))}
-            </View>
-          ) : null}
+          <View className="mb-2 flex-row flex-wrap items-center gap-2">
+            {bitable.tables.length > 1
+              ? bitable.tables.map((table, index) => (
+                  <Text
+                    key={table.id}
+                    className={
+                      index === tableIndex
+                        ? 'rounded bg-primary px-2 py-1 text-xs text-primary-foreground'
+                        : 'rounded border border-border px-2 py-1 text-xs text-muted-foreground'
+                    }
+                    onPress={() => {
+                      setTableIndex(index)
+                      setViewIndex(0)
+                    }}
+                  >
+                    {table.name}
+                  </Text>
+                ))
+              : null}
+            <Text
+              className="text-xs text-primary"
+              onPress={() => {
+                setDirty(true)
+                setSaveHint('')
+                setSaveError('')
+                const nextIndex = bitable.tables.length
+                setBitable((current) =>
+                  current ? addBitableTable(current, `表${nextIndex + 1}`) : current,
+                )
+                setTableIndex(nextIndex)
+                setViewIndex(0)
+              }}
+            >
+              ＋ 新建数据表
+            </Text>
+          </View>
           {activeTable ? (
             <View className="mb-2 flex-row flex-wrap items-center gap-2">
               {activeTable.views.map((view, index) => (
