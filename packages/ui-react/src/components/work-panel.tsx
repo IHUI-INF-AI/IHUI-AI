@@ -942,7 +942,7 @@ const ToolbarButton = React.forwardRef<HTMLButtonElement, ToolbarButtonProps>(
         ref={ref}
         {...props}
         variant="icon-muted"
-        size={size === 'sm' ? 'icon-3xs' : 'icon-2xs'}
+        size="icon-xs"
         aria-label={props['aria-label'] ?? (typeof title === 'string' ? title : undefined)}
         className={className}
       />

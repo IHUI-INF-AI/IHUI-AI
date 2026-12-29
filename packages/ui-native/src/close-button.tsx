@@ -72,7 +72,7 @@ export function CloseButton({
       accessibilityLabel={accessibilityLabel}
     >
       <X
-        size={size === '3xs' ? ICON_SIZES.sm : size === 'xl' ? ICON_SIZES.xl : ICON_SIZES.md}
+        size={size === 'xl' ? ICON_SIZES.xl : ICON_SIZES.md}
         color={color}
         strokeWidth={2}
       />

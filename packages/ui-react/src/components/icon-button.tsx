@@ -23,7 +23,7 @@
  * 需要 cloneElement 把自定义类写进子图标(Button 的 [&_svg]:size-* 父级选择器会压过子元素覆盖)。
  */
 import * as React from 'react'
-import { ICON_BUTTON_SIZE_ALIAS, type IconButtonSize } from '@ihui/design-tokens'
+import type { IconButtonSize } from '@ihui/design-tokens'
 import { Button } from './button'
 
 /**
