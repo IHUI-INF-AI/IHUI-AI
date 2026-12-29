@@ -58,9 +58,10 @@ const PLATFORMS = [
     defaultName: '吉林省爱智汇人工智能科技有限公司',
     defaultUid: '186******08',
     loggedOutHosts: ['login.huawei.com', 'oauth-login.cloud.huawei.com'],
-    apiHosts: ['developer.huawei.com', 'svc-drcn.developer.huawei.com'],
-    keepaliveHint: '/consumer/cn/consoleIframe/api/credentials/0',
+    apiHosts: ['developer.huawei.com', 'svc-drcn.developer.huawei.com', 'agc-drcn.developer.huawei.com'],
+    keepaliveHint: 'https://agc-drcn.developer.huawei.com/agc/edge/sfs/service-management/v1/user/queryMyFavorite',
     keepaliveExpectJson: true,
+    keepaliveLoggedOutMarkers: ['"ret":{"code":401', '无权限'],
   },
   {
     providerCode: 'oppo-store',
@@ -104,8 +105,14 @@ const PLATFORMS = [
     defaultUid: '李春川',
     note: '企业认证',
     apiHosts: ['developer.honor.com', 'auth-drcn.developer.honor.com', 'apigw.yun.hihonor.com'],
-    keepaliveHint: '/portal/app/getAppList',
-    keepaliveLoggedOutMarkers: ['"code":"BE000401"', 'BE000401'],
+    keepaliveHint: '/portal/auth/csrf?withSite=true',
+    keepaliveExpectJson: true,
+    keepaliveLoggedOutMarkers: [
+      '"code":"BE000401"',
+      'BE000401',
+      '"code":"BE000403"',
+      'BE000403',
+    ],
   },
   {
     providerCode: 'yyb-store',
@@ -115,8 +122,15 @@ const PLATFORMS = [
     defaultUid: '7350840021430848512',
     loggedOutHosts: ['graph.qq.com', 'ptlogin2.qq.com', 'xui.ptlogin2.qq.com'],
     apiHosts: ['app.open.qq.com'],
-    keepaliveHint: '/api/org/user/staffs',
-    keepaliveLoggedOutMarkers: ['"error":"forbidden"', '"error": "forbidden"'],
+    keepaliveHint:
+      '/api/xy/runtime/env/prod/manage/datasource/collection/request/open/home/current_user_info/request',
+    keepaliveExpectJson: true,
+    keepaliveLoggedOutMarkers: [
+      '"error":"forbidden"',
+      '"error": "forbidden"',
+      'request auth fail',
+      '"code":-7',
+    ],
   },
   {
     providerCode: 'google-play',
