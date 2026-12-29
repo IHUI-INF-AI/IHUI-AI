@@ -12,6 +12,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, RefreshCw, Table2 } from 'lucide-react'
 import { Loading, Button, NativeSelect, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import { generateFromGenTable } from '@/gen-ui/generator/from-gen-table'
@@ -320,12 +321,11 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           </div>
           <div className="flex flex-wrap items-center gap-3 rounded-md bg-muted/20 px-3 py-2">
             <label className="flex items-center gap-2 text-label font-medium">
-              <input
+              <Checkbox
                 id="gen-ui-table-readonly"
-                type="checkbox"
                 checked={detailQuery.data.readOnly ?? false}
                 disabled={saveReadOnly.isPending}
-                onChange={(event) => saveReadOnly.mutate(event.target.checked)}
+                onChange={(checked) => saveReadOnly.mutate(checked)}
                 className="h-4 w-4"
               />
               {t('readOnlyLabel')}
@@ -415,13 +415,12 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
                 title: flag === 'isList' ? t('colList') : flag === 'isEdit' ? t('colForm') : t('colFilter'),
                 align: 'center' as const,
                 render: (column: GenTableColumnRow) => (
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     aria-label={`${column.columnName} ${flag}`}
                     checked={column[flag] !== '0'}
                     disabled={saveColumn.isPending}
-                    onChange={(event) =>
-                      patchColumn(column, { [flag]: event.target.checked ? '1' : '0' })
+                    onChange={(checked) =>
+                      patchColumn(column, { [flag]: checked ? '1' : '0' })
                     }
                     className="h-4 w-4"
                   />

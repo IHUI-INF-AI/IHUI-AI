@@ -22,6 +22,7 @@ import {
   Input,
   StatusPill,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { PasswordInput } from '@/components/ui/password-input'
 import type {
   CapturedQoderSession,
@@ -76,15 +77,14 @@ export function TraeCaptureDialog({
           <div className="max-h-60 space-y-2 overflow-y-auto">
             {captured.map((item) => (
               <label key={item.user_id} className="flex items-center gap-2 text-body">
-                <input
-                  type="checkbox"
+                <Checkbox
                   aria-label={`captureAccount:${item.user_id}`}
                   checked={selected.has(item.user_id)}
                   disabled={!item.jwt}
-                  onChange={(e) => {
+                  onChange={(checked) => {
                     onSelectedChange((prev) => {
                       const next = new Set(prev)
-                      if (e.target.checked) next.add(item.user_id)
+                      if (checked) next.add(item.user_id)
                       else next.delete(item.user_id)
                       return next
                     })
@@ -163,14 +163,13 @@ export function QoderCaptureDialog({
               const key = qoderKey(item)
               return (
                 <label key={key} className="flex items-center gap-2 text-body">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     aria-label={`captureQoderAccount:${key}`}
                     checked={selected.has(key)}
-                    onChange={(e) => {
+                    onChange={(checked) => {
                       onSelectedChange((prev) => {
                         const next = new Set(prev)
-                        if (e.target.checked) next.add(key)
+                        if (checked) next.add(key)
                         else next.delete(key)
                         return next
                       })
@@ -346,14 +345,13 @@ export function WorkbuddyCaptureDialog({
               return (
                 <div key={key} className="space-y-1">
                   <label className="flex items-center gap-2 text-body">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       aria-label={`captureWbAccount:${key}`}
                       checked={selected.has(key)}
-                      onChange={(e) => {
+                      onChange={(checked) => {
                         onSelectedChange((prev) => {
                           const next = new Set(prev)
-                          if (e.target.checked) next.add(key)
+                          if (checked) next.add(key)
                           else next.delete(key)
                           return next
                         })

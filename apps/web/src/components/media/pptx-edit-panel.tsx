@@ -35,6 +35,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Loading, Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 import { downloadBlob } from '@/lib/download'
@@ -4209,12 +4210,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       className="h-7 w-32 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-line-focus"
                     />
                     <label className="inline-flex cursor-pointer items-center gap-1 text-size-badge text-muted-foreground">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={findMatchCase}
-                        onChange={(event) => setFindMatchCase(event.target.checked)}
+                        onChange={setFindMatchCase}
                         data-testid="pptx-edit-find-match-case"
-                        className="h-3.5 w-3.5 cursor-pointer"
+                        className="h-3.5 w-3.5"
                       />
                       {t('findMatchCase')}
                     </label>
@@ -4466,12 +4466,11 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                   >
                     <div className="flex items-center justify-between gap-2">
                       <label className="inline-flex cursor-pointer items-center gap-2 text-label text-foreground">
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           checked={activeHidden}
-                          onChange={(event) => setHiddenDraft(active.key, event.target.checked)}
+                          onChange={(checked) => setHiddenDraft(active.key, checked)}
                           data-testid={`pptx-edit-hidden-${activeNumber}`}
-                          className="h-4 w-4 cursor-pointer accent-primary"
+                          className="h-4 w-4"
                         />
                         <span>{t('hideSlide')}</span>
                       </label>

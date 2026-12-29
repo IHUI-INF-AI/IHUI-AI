@@ -21,6 +21,7 @@ import {
   Textarea,
   NativeSelect,
 } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { createCheckinAccount } from '@ihui/api-client'
 import {
   checkinCaptureJwts,
@@ -281,13 +282,12 @@ export function AddAccountDialog({
                         </p>
                         {scanTrae.map((item) => (
                           <label key={item.user_id} className="flex items-center gap-2 text-body">
-                            <input
-                              type="checkbox"
+                            <Checkbox
                               aria-label={`smartScanTrae:${item.user_id}`}
                               checked={scanTraeSel.has(item.user_id)}
                               disabled={!item.jwt}
-                              onChange={(e) =>
-                                toggleSmartSel(setScanTraeSel, item.user_id, e.target.checked)
+                              onChange={(checked) =>
+                                toggleSmartSel(setScanTraeSel, item.user_id, checked)
                               }
                             />
                             {renderPlatformBadge('trae')}
@@ -313,12 +313,11 @@ export function AddAccountDialog({
                           const key = item.uid || item.app_dir
                           return (
                             <label key={key} className="flex items-center gap-2 text-body">
-                              <input
-                                type="checkbox"
+                              <Checkbox
                                 aria-label={`smartScanQoder:${key}`}
                                 checked={scanQoderSel.has(key)}
-                                onChange={(e) =>
-                                  toggleSmartSel(setScanQoderSel, key, e.target.checked)
+                                onChange={(checked) =>
+                                  toggleSmartSel(setScanQoderSel, key, checked)
                                 }
                               />
                               {renderPlatformBadge('qoder')}
@@ -339,13 +338,12 @@ export function AddAccountDialog({
                           const key = item.uid || item.auth_file
                           return (
                             <label key={key} className="flex items-center gap-2 text-body">
-                              <input
-                                type="checkbox"
+                              <Checkbox
                                 aria-label={`smartScanMinimax:${key}`}
                                 checked={scanMinimaxSel.has(key)}
                                 disabled={!item.access_token}
-                                onChange={(e) =>
-                                  toggleSmartSel(setScanMinimaxSel, key, e.target.checked)
+                                onChange={(checked) =>
+                                  toggleSmartSel(setScanMinimaxSel, key, checked)
                                 }
                               />
                               {renderPlatformBadge('minimax')}
