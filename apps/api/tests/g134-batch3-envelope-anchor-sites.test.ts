@@ -252,15 +252,15 @@ describe('守门 134 B8 —— 信封兜底站点改真:updated 由库侧 RETURN
   // ⑤ system-extended.ts PUT /category-dictionary/:id(无 404 前置,admin 端)
   describe('PUT /api/admin/category-dictionary/:id', () => {
     it('命中一行 ⇒ updated=true 且返回库侧行', async () => {
-      mocks.dbExecute.mockResolvedValueOnce([{ id: REC_ID, label: '新标签' }])
+      mocks.dbExecute.mockResolvedValueOnce([{ id: REC_ID, name: '新标签' }])
       const res = await app.inject({
         method: 'PUT',
         url: `/api/admin/category-dictionary/${REC_ID}`,
-        payload: { label: '新标签' },
+        payload: { name: '新标签' },
       })
       expect(res.statusCode).toBe(200)
       expect(res.json().data.updated).toBe(true)
-      expect(res.json().data.label).toBe('新标签')
+      expect(res.json().data.name).toBe('新标签')
     })
 
     it('UPDATE 零命中 ⇒ updated=false(不写死 true)', async () => {
@@ -268,7 +268,7 @@ describe('守门 134 B8 —— 信封兜底站点改真:updated 由库侧 RETURN
       const res = await app.inject({
         method: 'PUT',
         url: `/api/admin/category-dictionary/${REC_ID}`,
-        payload: { label: '新标签' },
+        payload: { name: '新标签' },
       })
       expect(res.statusCode).toBe(200)
       expect(res.json().data.updated).toBe(false)
