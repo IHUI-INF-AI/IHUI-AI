@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react'
 import { Loading, Button, NativeSelect, Textarea, Input } from '@ihui/ui-react'
+import { Checkbox } from '@/components/form'
 import { Tooltip } from '@/components/feedback'
 import { toast } from '@/components/common'
 import { fetchApi } from '@/lib/api'
@@ -2358,19 +2359,14 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
             <FileDiff className="h-4 w-4" />
             {t('reviewCompare')}
           </Button>
-          <label
-            className="inline-flex items-center gap-1.5 px-2 text-label text-muted-foreground"
-            data-tooltip={t('trackChangesHint')}
-          >
-            <input
-              type="checkbox"
+          <span className="inline-flex items-center px-2" data-tooltip={t('trackChangesHint')}>
+            <Checkbox
               checked={trackChanges}
-              onChange={(event) => setTrackChanges(event.target.checked)}
+              onChange={setTrackChanges}
               data-testid="doc-edit-track-changes"
-              className="h-3.5 w-3.5 accent-primary"
+              label={t('trackChanges')}
             />
-            {t('trackChanges')}
-          </label>
+          </span>
           <Button
             variant="ghost"
             size="sm"
@@ -2438,15 +2434,12 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 ) : null}
               </div>
               <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md bg-muted/40 px-2 py-2 text-label text-foreground">
-                <label className="inline-flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={insertSectionBreak}
-                    onChange={(event) => setInsertSectionBreak(event.target.checked)}
-                    data-testid="doc-edit-section-break"
-                  />
-                  {t('sectionBreakNextPage')}
-                </label>
+                <Checkbox
+                  checked={insertSectionBreak}
+                  onChange={setInsertSectionBreak}
+                  data-testid="doc-edit-section-break"
+                  label={t('sectionBreakNextPage')}
+                />
                 {insertSectionBreak ? (
                   <label className="flex items-center gap-1">
                     {t('sectionBreakAfterParagraph')}
@@ -2662,31 +2655,27 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 ) : null}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-3 text-size-badge text-muted-foreground">
-                <label className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    checked={pageLayout.pageBorders !== null}
-                    onChange={(event) =>
-                      setPageLayout((prev) => ({
-                        ...prev,
-                        pageBorders: event.target.checked
-                          ? {
-                              top: true,
-                              right: true,
-                              bottom: true,
-                              left: true,
-                              style: 'single',
-                              size: 8,
-                              color: '000000',
-                            }
-                          : null,
-                      }))
-                    }
-                    data-testid="doc-edit-page-border-toggle"
-                    className="h-3.5 w-3.5 rounded border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-                  />
-                  {t('pageBorder')}
-                </label>
+                <Checkbox
+                  checked={pageLayout.pageBorders !== null}
+                  onChange={(checked) =>
+                    setPageLayout((prev) => ({
+                      ...prev,
+                      pageBorders: checked
+                        ? {
+                            top: true,
+                            right: true,
+                            bottom: true,
+                            left: true,
+                            style: 'single',
+                            size: 8,
+                            color: '000000',
+                          }
+                        : null,
+                    }))
+                  }
+                  data-testid="doc-edit-page-border-toggle"
+                  label={t('pageBorder')}
+                />
                 {pageLayout.pageBorders ? (
                   <>
                     <NativeSelect
@@ -2797,17 +2786,15 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     className="h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                   />
                 </label>
-                <label className="inline-flex h-8 items-center gap-1.5 text-label text-foreground">
-                  <input
-                    type="checkbox"
-                    checked={pageLayout.pageNumber}
-                    onChange={(event) =>
-                      setPageLayout((prev) => ({ ...prev, pageNumber: event.target.checked }))
-                    }
-                    data-testid="doc-edit-page-number"
-                  />
-                  {t('footerPageNumber')}
-                </label>
+                <Checkbox
+                  checked={pageLayout.pageNumber}
+                  onChange={(checked) =>
+                    setPageLayout((prev) => ({ ...prev, pageNumber: checked }))
+                  }
+                  data-testid="doc-edit-page-number"
+                  label={t('footerPageNumber')}
+                  className="h-8"
+                />
                 {pageLayout.pageNumber ? (
                   <>
                     <label className="flex items-center gap-1 text-label text-foreground">
@@ -2855,20 +2842,18 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     </label>
                   </>
                 ) : null}
-                <label className="inline-flex h-8 items-center gap-1.5 text-label text-foreground">
-                  <input
-                    type="checkbox"
-                    checked={pageLayout.differentFirstPage}
-                    onChange={(event) =>
-                      setPageLayout((prev) => ({
-                        ...prev,
-                        differentFirstPage: event.target.checked,
-                      }))
-                    }
-                    data-testid="doc-edit-different-first-page"
-                  />
-                  {t('differentFirstPage')}
-                </label>
+                <Checkbox
+                  checked={pageLayout.differentFirstPage}
+                  onChange={(checked) =>
+                    setPageLayout((prev) => ({
+                      ...prev,
+                      differentFirstPage: checked,
+                    }))
+                  }
+                  data-testid="doc-edit-different-first-page"
+                  label={t('differentFirstPage')}
+                  className="h-8"
+                />
               </div>
               {pageLayout.differentFirstPage ? (
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -2897,20 +2882,18 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 </div>
               ) : null}
               <div className="mt-3 flex flex-wrap items-center gap-3 text-label text-foreground">
-                <label className="inline-flex h-8 items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={pageLayout.differentOddEvenPages}
-                    onChange={(event) =>
-                      setPageLayout((prev) => ({
-                        ...prev,
-                        differentOddEvenPages: event.target.checked,
-                      }))
-                    }
-                    data-testid="doc-edit-different-odd-even-page"
-                  />
-                  {t('differentOddEvenPages')}
-                </label>
+                <Checkbox
+                  checked={pageLayout.differentOddEvenPages}
+                  onChange={(checked) =>
+                    setPageLayout((prev) => ({
+                      ...prev,
+                      differentOddEvenPages: checked,
+                    }))
+                  }
+                  data-testid="doc-edit-different-odd-even-page"
+                  label={t('differentOddEvenPages')}
+                  className="h-8"
+                />
               </div>
               {pageLayout.differentOddEvenPages ? (
                 <div className="mt-2 grid gap-3 sm:grid-cols-2">
@@ -2959,36 +2942,30 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     <option value="both">{t('verticalAlignBoth')}</option>
                   </NativeSelect>
                 </label>
-                <label className="inline-flex h-8 items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={pageLayout.mirrorMargins}
-                    onChange={(event) =>
-                      setPageLayout((prev) => ({
-                        ...prev,
-                        mirrorMargins: event.target.checked,
-                      }))
-                    }
-                    data-testid="doc-edit-mirror-margins"
-                  />
-                  {t('mirrorMargins')}
-                </label>
-                <label className="inline-flex h-8 items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={pageLayout.lineNumbering !== null}
-                    onChange={(event) =>
-                      setPageLayout((prev) => ({
-                        ...prev,
-                        lineNumbering: event.target.checked
-                          ? { restart: 'newPage', countBy: 1, start: 1 }
-                          : null,
-                      }))
-                    }
-                    data-testid="doc-edit-line-numbering"
-                  />
-                  {t('lineNumbering')}
-                </label>
+                <Checkbox
+                  checked={pageLayout.mirrorMargins}
+                  onChange={(checked) =>
+                    setPageLayout((prev) => ({
+                      ...prev,
+                      mirrorMargins: checked,
+                    }))
+                  }
+                  data-testid="doc-edit-mirror-margins"
+                  label={t('mirrorMargins')}
+                  className="h-8"
+                />
+                <Checkbox
+                  checked={pageLayout.lineNumbering !== null}
+                  onChange={(checked) =>
+                    setPageLayout((prev) => ({
+                      ...prev,
+                      lineNumbering: checked ? { restart: 'newPage', countBy: 1, start: 1 } : null,
+                    }))
+                  }
+                  data-testid="doc-edit-line-numbering"
+                  label={t('lineNumbering')}
+                  className="h-8"
+                />
                 {pageLayout.lineNumbering ? (
                   <>
                     <label className="flex items-center gap-1">
@@ -3196,18 +3173,12 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               <option value="right">{t('alignRight')}</option>
                             </NativeSelect>
                           </label>
-                          <label className="flex items-center gap-1 text-muted-foreground">
-                            <input
-                              type="checkbox"
-                              checked={repeatHeader}
-                              onChange={(event) =>
-                                setTableRepeatHeader(table, event.target.checked)
-                              }
-                              data-testid={`doc-edit-table-repeat-header-${table.sourceIndex}`}
-                              className="h-3.5 w-3.5 rounded border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-                            />
-                            {t('repeatHeaderRow')}
-                          </label>
+                          <Checkbox
+                            checked={repeatHeader}
+                            onChange={(checked) => setTableRepeatHeader(table, checked)}
+                            data-testid={`doc-edit-table-repeat-header-${table.sourceIndex}`}
+                            label={t('repeatHeaderRow')}
+                          />
                           <label className="flex items-center gap-1 text-muted-foreground">
                             {t('cellPadding')}
                             <Input
@@ -4045,19 +4016,15 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     </label>
                   </div>
                 </div>
-                <label className="flex items-center gap-2 text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={tocEnabled}
-                    onChange={(event) => {
-                      setTocEnabled(event.target.checked)
-                      if (!event.target.checked) setTocUpdateRequested(false)
-                    }}
-                    data-testid="doc-edit-toc-toggle"
-                    className="h-3.5 w-3.5 rounded border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-                  />
-                  {t('tocToggle')}
-                </label>
+                <Checkbox
+                  checked={tocEnabled}
+                  onChange={(checked) => {
+                    setTocEnabled(checked)
+                    if (!checked) setTocUpdateRequested(false)
+                  }}
+                  data-testid="doc-edit-toc-toggle"
+                  label={t('tocToggle')}
+                />
                 {tocEnabled && extras.hasToc ? (
                   <div className="flex items-center gap-2">
                     <Button
@@ -4105,12 +4072,11 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                           {label}
                         </span>
                         {control.kind === 'checkbox' ? (
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={controlCheckedOf(control)}
-                            onChange={(event) => setControlChecked(control, event.target.checked)}
+                            onChange={(checked) => setControlChecked(control, checked)}
                             data-testid={`doc-edit-control-check-${control.index}`}
-                            className="h-3.5 w-3.5 rounded border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                            aria-label={label}
                           />
                         ) : control.kind === 'dropdown' ? (
                           <NativeSelect
@@ -4167,16 +4133,13 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   />
                 </label>
                 {newControlKind === 'checkbox' ? (
-                  <label className="flex h-7 items-center gap-1.5 text-muted-foreground">
-                    <input
-                      type="checkbox"
-                      checked={newControlValue === '1'}
-                      onChange={(event) => setNewControlValue(event.target.checked ? '1' : '0')}
-                      data-testid="doc-edit-control-checked-new"
-                      className="h-3.5 w-3.5 rounded border-line-container focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-                    />
-                    {t('controlDefaultChecked')}
-                  </label>
+                  <Checkbox
+                    checked={newControlValue === '1'}
+                    onChange={(checked) => setNewControlValue(checked ? '1' : '0')}
+                    data-testid="doc-edit-control-checked-new"
+                    label={t('controlDefaultChecked')}
+                    className="h-7"
+                  />
                 ) : null}
                 {newControlKind === 'dropdown' ? (
                   <label className="flex min-w-32 flex-1 flex-col gap-1 text-muted-foreground">
@@ -4632,16 +4595,12 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   data-testid="doc-edit-replace-input"
                   className="h-8 w-40 rounded-md border border-line-container bg-background px-2 text-label text-foreground placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                 />
-                <label className="flex items-center gap-1.5 text-size-badge text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={matchCase}
-                    onChange={(event) => setMatchCase(event.target.checked)}
-                    data-testid="doc-edit-match-case"
-                    className="h-3.5 w-3.5 accent-primary"
-                  />
-                  {t('matchCase')}
-                </label>
+                <Checkbox
+                  checked={matchCase}
+                  onChange={setMatchCase}
+                  data-testid="doc-edit-match-case"
+                  label={t('matchCase')}
+                />
                 <Button size="sm" onClick={replaceAllInDocument} data-testid="doc-edit-replace-all">
                   {t('replaceAll')}
                 </Button>

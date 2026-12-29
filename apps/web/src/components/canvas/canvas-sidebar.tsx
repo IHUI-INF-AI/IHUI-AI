@@ -5,7 +5,8 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { Boxes, ChevronDown, Layers, Plus, Sparkles, Workflow } from 'lucide-react'
+import { Boxes, Layers, Plus, Sparkles, Workflow } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import { Button, CloseButton, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import {
