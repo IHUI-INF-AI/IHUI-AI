@@ -18305,4 +18305,6 @@
 {"path":"apps/web/public/install-macos.sh","reason":"2026-12-29 李总否定终端命令主推，官网恢复双击 DMG 安装引导，终端安装脚本物理删除不再恢复"}
 {"path":"apps/web/src/components/download/InstallCommandBlock.tsx","reason":"2026-12-29 撤下终端命令安装卡片，安装引导恢复双击 DMG 图文，旧命令复制组件物理删除不再恢复"}
 {"path":"apps/web/src/tests/download-macos-install.test.ts","reason":"2026-12-29 终端一键安装方案已撤回，对应脚本回归测试物理删除，恢复双击 DMG 引导测试" }
+{"path":"deploy/win/lib/__tests__/remote-session-guard.test.mjs","reason":"并发合并清理：旧 remote-session-guard 已由远控会话新实现替代，随主线同步删除"}
+{"path":"deploy/win/lib/remote-session-guard.mjs","reason":"并发合并清理：旧 remote-session-guard 已由远控会话新实现替代，随主线同步删除"}
 {"path":"apps/web/src/components/canvas/canvas-appearance.ts","reason":"画布组件命名调色板收编后该旧调色板文件已无引用，随 862c5f4c22 清理删除"}
