@@ -53,6 +53,9 @@ const EXPIRY_GUARD_MS = 60_000
 export const LOCAL_LOGIN_UNSUPPORTED_REASONS: Partial<Record<RelayProviderCode, string>> = {
   lingma: '字段级登录态形状尚未实证(本机未安装),没有可验证的写回配方',
   grokbot: '本机凭证是 sandSealedFile 密封串,没有明文 token 可重建',
+  // 2026-12-29 根治:号池与本机客户端必须彻底隔离 —— 一键写回会把号池同一枚轮换刷新票塞进
+  // 客户端,客户端稍后刷新/退出即把池票顶成 401 判死。号池走服务端独立会话续期。
+  workbuddy: '为防号池与本机客户端共用同一枚轮换刷新票互相顶死,已禁用一键写回;号池独立续期,客户端请独立登录',
 }
 
 /** 由 scripts/local-login.mjs 接管写回的十平台 */
@@ -63,7 +66,6 @@ const LOCAL_SCRIPT_PROVIDERS: ReadonlySet<string> = new Set([
   'zcode',
   'codearts',
   'qoder',
-  'workbuddy',
   'doubao',
   'loomy',
   // 2026-11-11:落点 ~/.office-raccoon/agent/config/auth.json,两键单体 JSON,可直接重建
@@ -81,7 +83,6 @@ const LOCAL_SCRIPT_PROVIDERS: ReadonlySet<string> = new Set([
 const RUN_AS_USER_PROVIDERS: ReadonlySet<string> = new Set([
   'codearts',
   'qoder',
-  'workbuddy',
   'doubao',
   'loomy',
   // 小浣熊落点在 ~/.office-raccoon(LocalSystem 下会指向 systemprofile,写错人)

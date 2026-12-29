@@ -78,15 +78,23 @@ test('④ 编排件不复制判据:只起 tsx 跑落库脚本,并显式接管 st
   )
 })
 
-test('⑤ 客户端新票采纳时彻底清除旧失败计数与判死/拒收台账(重新登录即可恢复)', () => {
-  const start = WORKBUDDY_SYNC_SRC.indexOf('if (clientNewer)')
-  const end = WORKBUDDY_SYNC_SRC.indexOf('if (poolNewer)', start)
-  assert.ok(start >= 0 && end > start, '应存在 clientNewer → poolNewer 采纳段落')
-  const adopted = WORKBUDDY_SYNC_SRC.slice(start, end)
-  assert.match(adopted, /refreshFailureCount:\s*0/)
-  assert.match(adopted, /consecutiveFailures:\s*0/)
-  assert.match(adopted, /extraMetadata:\s*refreshSuccessExtraMetadataPatch\(\)/)
-  assert.match(WORKBUDDY_SYNC_SRC, /refreshSuccessExtraMetadataPatch/)
+test('⑤ 模板腿严禁凭据镜像:不采纳客户端票、不回写池票到客户端(2026-12-29 根治)', () => {
+  assert.doesNotMatch(
+    WORKBUDDY_SYNC_SRC,
+    /adopted-client|pushed-pool-to-client|pushWorkbuddyPoolTokenToClient|refreshSuccessExtraMetadataPatch/,
+    '凭据镜像已彻底禁用:同一枚轮换刷新票两端共用会被上游判冲突 401',
+  )
+  assert.doesNotMatch(
+    WORKBUDDY_SYNC_SRC,
+    /clientNewer\s*=|poolNewer\s*=|clientNewer\)/,
+    '不得恢复客户端/池内双副本凭据仲裁',
+  )
+  assert.doesNotMatch(
+    WORKBUDDY_SYNC_SRC,
+    /tokenEnc:\s*encryptField|refreshTokenEnc:\s*encryptField/,
+    '模板腿只许写 secretsEnc 的模板三键,不得改写池内 token/refreshToken',
+  )
+  assert.match(WORKBUDDY_SYNC_SRC, /templateChanged/, '模板变更判定应保留')
 })
 
 test('⑥ 换票成功清台账补丁同时移除访问票拒收哈希', () => {

@@ -36,7 +36,11 @@ const BRIDGE_TIMEOUT_MS = 60_000
 
 /** 镜像注册面:采自本机客户端副本、且凭据会被客户端自己轮换的平台。
  *  数据驱动 —— 新平台接入只改这里(桥内补 pull 分支即可)。 */
-export const MIRROR_PROVIDERS: ReadonlySet<string> = new Set(['minimax', 'qoder', 'workbuddy'])
+// 2026-12-29 根治:WorkBuddy 已移出镜像桥。号池票与本机客户端票必须彻底隔离 ——
+// 同一枚轮换刷新票被两端同时持有/刷新会被上游判冲突(401)并整条 grant 判死。
+// WorkBuddy 号池只走服务端独立会话续期,不再 pull 客户端票,也不再 push 池票回客户端。
+// (qoder/minimax 仍保留原有客户端副本镜像语义;WorkBuddy 不在此列。)
+export const MIRROR_PROVIDERS: ReadonlySet<string> = new Set(['minimax', 'qoder'])
 
 /**
  * 明确不接入镜像的平台与理由(审计留痕;漏接比错接更危险,这里逐个说清):
@@ -59,6 +63,7 @@ export const MIRROR_EXCLUDED: Readonly<Record<string, string>> = Object.freeze({
   raccoon: '池内无票(面世时按同判据评估)',
   lingma: '池内无票(面世时按同判据评估)',
   grokbot: '池内无票(面世时按同判据评估)',
+  workbuddy: '2026-12-29 根治:号池与客户端彻底隔离,同一枚轮换刷新票两端共用会被上游判冲突 401;池走服务端独立续期',
 })
 
 interface ClientSessionSnapshot {

@@ -118,11 +118,12 @@ describe('buildPushPayload 载荷形状 = local-login normalizePayload 同款', 
 })
 
 describe('注册面不变量', () => {
-  it('minimax/qoder/workbuddy 已注册(有轮换 rt + 本机客户端副本)', () => {
-    expect([...MIRROR_PROVIDERS].sort()).toEqual(['minimax', 'qoder', 'workbuddy'])
+  it('仅 minimax/qoder 镜像;workbuddy 必须排除(禁止与客户端共用轮换票)', () => {
+    expect([...MIRROR_PROVIDERS].sort()).toEqual(['minimax', 'qoder'])
+    expect(MIRROR_PROVIDERS.has('workbuddy')).toBe(false)
   })
   it('每个未注册平台都必须写明排除理由(漏接比错接更危险)', () => {
-    for (const p of ['trae', 'doubao', 'loomy', 'opencode', 'zcode', 'codearts', 'codex', 'raccoon', 'lingma', 'grokbot']) {
+    for (const p of ['trae', 'doubao', 'loomy', 'opencode', 'zcode', 'codearts', 'codex', 'raccoon', 'lingma', 'grokbot', 'workbuddy']) {
       expect(MIRROR_EXCLUDED[p], `${p} 缺排除理由`).toBeTruthy()
     }
   })

@@ -29,11 +29,14 @@ import {
   MODEL_CONFIG_CHIP_GAP_PX,
   MODEL_CONFIG_INPUT_PAD_X_PX,
   MODEL_CONFIG_LABEL_GAP_PX,
+  MODEL_CONFIG_MENU_PAD_PX,
+  MODEL_CONFIG_MENU_ROW_PAD_Y_PX,
   modelConfigChipItemMarginStyle,
   modelConfigInputBoxStyle,
   modelConfigLabelGapStyle,
   modelConfigSysPromptBoxStyle,
 } from '@ihui/shared/ui/model-config-dialog-spec'
+import { SAMPLING_NUMBER_INPUT_HEIGHT_PX } from '@ihui/shared/ui/sampling-params-spec'
 import { TextField } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import { MODEL_CONFIG_ASPECT_RATIOS } from '@ihui/shared'
@@ -392,7 +395,10 @@ function DeveloperSamplingFields({
             keyboardType="numeric"
             onChangeText={(v) => update({ temperature: Number(v) || 0 })}
             className="mr-2 flex-1"
-            style={modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
+            style={{
+              ...modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
+              height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+            }}
           />
           <Text style={{ color: tokens.text.medium }}>0.0 - 2.0</Text>
         </View>
@@ -403,7 +409,10 @@ function DeveloperSamplingFields({
           value={String(config.maxTokens)}
           keyboardType="numeric"
           onChangeText={(v) => update({ maxTokens: Number(v) || 0 })}
-          style={modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
+          style={{
+            ...modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
+            height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+          }}
         />
       </Row>
       <Row label={t('chat.sampling.topP')}>
@@ -412,7 +421,10 @@ function DeveloperSamplingFields({
           value={String(config.topP)}
           keyboardType="numeric"
           onChangeText={(v) => update({ topP: Number(v) || 0 })}
-          style={modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
+          style={{
+            ...modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
+            height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+          }}
         />
       </Row>
       <Row label={t('chat.sampling.topK')}>
@@ -427,7 +439,10 @@ function DeveloperSamplingFields({
             }}
             placeholder="1 - 1000"
             className="mr-2 flex-1"
-            style={modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
+            style={{
+              ...modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
+              height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+            }}
           />
           <Text style={{ color: tokens.text.medium }}>1 - 1000</Text>
         </View>
@@ -555,7 +570,10 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
                     update({ timbre: tb.id })
                     setTimbreOpen(false)
                   }}
-                  className="px-2.5 py-2"
+                  style={{
+                    paddingHorizontal: MODEL_CONFIG_MENU_PAD_PX,
+                    paddingVertical: MODEL_CONFIG_MENU_ROW_PAD_Y_PX,
+                  }}
                 >
                   <Text
                     style={{

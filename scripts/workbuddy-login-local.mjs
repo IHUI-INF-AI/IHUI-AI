@@ -632,6 +632,14 @@ async function main(argv) {
     process.stderr.write(`❌ ${options.error}\n`)
     return 2
   }
+  // 2026-12-29 根治:本脚本默认彻底禁用(会把号池票写进本机客户端,两端共用必被上游判冲突 401)。
+  // 号池与客户端必须各自独立会话;仅保留显式一次性运维开关,默认路径必拒绝。
+  if (process.env.IHUI_WORKBUDDY_ALLOW_LEGACY_CLIENT_WRITE_ONCE !== '1') {
+    process.stderr.write(
+      '❌ [workbuddy-client-isolated] WorkBuddy 已禁用本机客户端凭据写回:号池走服务端独立会话续期,客户端请独立登录,禁止共用同一枚刷新票\n',
+    )
+    return 2
+  }
 
   let payloadText
   try {

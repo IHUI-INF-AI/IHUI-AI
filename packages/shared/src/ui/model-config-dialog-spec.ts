@@ -7,10 +7,10 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 // 跨端模型配置弹窗几何档 —— 值取"两端现档 + 裁决规则",两端组件文件不再各自抄裸数字。
 //
 // 票④ 收编后仍**不同形**的档,按性质分两类(两类都不得读成"已对齐"):
-//  - 机制差异:自绘开关轨道(下面 SWITCH 一族)只有小程序端存在 —— RN 用平台 `<Switch>`,
-//    原生控件不暴露几何档,没有可对齐的数字;录音弹窗一族(RECORD_*)只有 RN 存在 —— 小程序端
-//    的"克隆音色"走 `Taro.chooseMessageFile` 选文件,没有录音界面。把它们的数值也收进本表只为
-//    单源 + "另一端将来出现同族元素必须复用本表",不为制造同形。
+//  - 机制差异:录音弹窗一族(RECORD_*)只有 RN 存在 —— 小程序端的"克隆音色"走
+//    `Taro.chooseMessageFile` 选文件,没有录音界面;模型下拉 `Selecter` 变体也只有 RN 本组件内渲染
+//    (小程序走 `adapters/Selecter.taro` 独立组件)。把它们的数值收进本表只为单源 +
+//    "另一端将来出现同族元素必须复用本表",不为制造同形。
 //  - 未决结构分叉:上传控件外盒(UPLOAD_TILE 37 vs UPLOAD_CARD_WIDTH 80)。小程序是"方形图块 +
 //    标签在块外",RN 是"虚线卡 + 标签在卡内且 numberOfLines=1"。规则 2 取小(37)会截断 RN 卡内
 //    5 字标签,取大(80)会把小程序图块放大 2.2 倍成空白方块 ⇒ 两条出路都破坏观感,按规则 6
@@ -28,13 +28,13 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 //  vs RN `px-2.5 py-1.5`+`mr/mb-1.5`)、LABEL_GAP 6(RN `Row` 标签 `mb-1.5` vs 小程序 `mb-1`)、
 //  INPUT_PAD_X 14(RN `px-3.5` vs 小程序 `px-3`)、MENU_PAD 20(小程序卡 `p-4`=16 vs RN 行 `px-5`=20)、
 //  MENU_ROW_PAD_Y 12(克隆音色行:RN `py-3` vs 小程序 `py-2`)。
-//  仍然**不收敛**的三型(逐条取证见交付报告,不得为凑平给单端补数字):
-//  - 单侧元素:RN `selecter` 变体(`mt-0.5`=2 / `py-8`=32)与录音弹窗(`RECORD_*` 64/24)、
-//    RN 底部取消/保存与音色下拉触发块(`py-2.5`/`px-2.5`=10)—— 小程序端同一文件里**不渲染**这些
-//    元素(模型列表走 `adapters/Selecter.taro` 独立组件;克隆音色走 `Taro.chooseMessageFile`),
-//    补档=造新能力,须用户批准;
-//  - 未决结构分叉:上传控件外盒(见上面 UPLOAD_TILE / UPLOAD_CARD_WIDTH 两条);
-//  - 机制差异:自绘开关轨道一族只有小程序存在(RN 用平台 `<Switch>`)。
+//  仍然**不收敛**的型(逐条取证见交付报告,不得为凑平给单端补数字):
+//  - 单侧元素:RN `selecter` 变体(`mt-0.5`=2 / `py-8`=32)与录音弹窗(`RECORD_*` 64/24)——
+//    小程序端同一文件里**不渲染**这些元素(模型列表走 `adapters/Selecter.taro` 独立组件;
+//    克隆音色走 `Taro.chooseMessageFile`),补档=造新能力,须用户批准;
+//  - 未决结构分叉:上传控件外盒(见上面 UPLOAD_TILE / UPLOAD_CARD_WIDTH 两条)。
+//  两端开关已统一改用共享 `@ihui/ui-native` `Switch`,模板/样式内不再存在第二套自绘开关轨道;
+//  RN 音色下拉内衬也已改回本表 `MODEL_CONFIG_MENU_PAD_PX` / `MODEL_CONFIG_MENU_ROW_PAD_Y_PX`。
 //
 // 单位口径:本表只存**逻辑 px**。小程序侧经 `toUnit`(= `rpx(px * TARO_RPX_PER_PX)`)落位,
 // RN 侧 dp 与逻辑 px 1:1。字形类走组件 `size` 属性,其量纲按各端原语约定:
@@ -43,53 +43,28 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 // 消费方式只能是子路径 `@ihui/shared/ui/model-config-dialog-spec`,**禁止挂根桶**。
 
 /**
- * ── O02 票④(第 ④ 格)收口证据:本族差异档逐条归属(2026-10-28 现读)────────────────
- * 读数(`node scripts/check-cross-end-ui-parity.mjs --json`,face=head,HEAD 977d324b22):
- *   findings[ModelConfigDialog] = diffCount 6(几何仅小程序 37 / 几何仅 RN 2·10·25·32·64)/
- *   radiusCount 0 / elementRadiusCount 0。
- *   SL ModelConfigDialog(4)= 仅小程序引用 MODEL_CONFIG_UPLOAD_TILE_PX
- *   | 仅 RN 引用 MODEL_CONFIG_UPLOAD_MARK_PX、MODEL_CONFIG_RECORD_BUTTON_PX、MODEL_CONFIG_RECORD_GLYPH_PX。
- *   RE 维零判据:两侧无一同名元素(仅小程序具名 mcd-audio-menu / mcd-delete-btn / mcd-upload-btn,
- *   RN 同槽位是 className 圆角、无元素名)⇒ elementRadiusCount 0 是"这一维没判",不是"已一致"。
+ * ── ModelConfigDialog 跨端收敛现状(2026-12-29 现读)──────────────────────────
+ * 读数(`node scripts/check-cross-end-ui-parity.mjs --json`,face=head):
+ *   几何剩余 1 处:仅小程序 37(MODEL_CONFIG_UPLOAD_TILE_PX,方形上传图块;RN 同槽是虚线卡+
+ *   标签在卡内,属未决结构分叉)。采样数字输入高度 32 已由 RN 侧覆盖为
+ *   `SAMPLING_NUMBER_INPUT_HEIGHT_PX` 同档,不再作为差异档。
+ *   圆角剩余 1 处:仅小程序 12(采样参数主面板 `--radius-panel`,RN 同槽在共享 `Sheet` 内,
+ *   门只扫组件本文件故读不到 RN 侧 12;RN 音色下拉已补 `rounded-md` 与小程序 6 对齐)。
  *
- * ⚠️ 本节 A/B/C 是 O02 票④的**差异档归因口径**,与上文常量的【A 两端同档】/【B 单端档】
- * 标记不是同一套字母含义:A = 一端根本没有该元素(往另一端补引用 = 往屏幕上加一个不存在的
- * 节点);B = 同一元素两端各取一档(取任一端会破另一端版,属产品裁决面);C = 同槽位两端各由
- * 自身机制决定。**这三类都不收敛。**
+ * 本轮已真收敛:
+ *   - 两端开关统一改用共享 `@ihui/ui-native` `Switch`,共用 `@ihui/shared/ui/switch-spec` 几何档,
+ *     删除小程序自绘 `.mcd-switch` / `.mcd-switch-thumb` 及专用几何档;
+ *   - RN 音色下拉行内衬改用本表 `MODEL_CONFIG_MENU_PAD_PX`(20)与
+ *     `MODEL_CONFIG_MENU_ROW_PAD_Y_PX`(12),不再各写 `px-2.5 py-3`;
+ *   - `.mcd-audio-menu` 与 RN 同槽下拉统一为控件圆角档 6(`rounded-md` / `--radius-md`);
+ *   - 端内零消费方残迹 `.mcd-upload-btn` / `.mcd-delete-btn` 已删除。
  *
- * 8 条单侧事实(几何 6 档 + 只多出两枚单侧具名档 18/24)逐条归属 —— **A 8 条 / B 0 / C 0**:
- *   仅小程序 37  MODEL_CONFIG_UPLOAD_TILE_PX   方形上传图块(标签在块外);RN 同槽是"虚线卡 + 标签在
- *               卡内",宽 80 由 modelConfigUploadCardStyle 投影 —— 函数内投影的档门读不到(80 不在
- *               RN 值集合里),结构分叉仍按文件头"未决结构分叉"处理,本票不动
- *   仅 RN 2      selecter 变体描述行 `mt-0.5`;小程序本组件无 selecter 变体(纯模型选择走 Selecter.taro)
- *   仅 RN 10     音色下拉触发/下拉行 `px-2.5 py-2.5` 与两枚底部按钮 `py-2.5`;小程序本组件不渲染
- *               这些元素(音色选择是 chip 组、弹窗无底部按钮组)—— chip 与下拉是两枚不同元素,
- *               不是"同一个量的两条写法",故不记 C
- *   仅 RN 25     MODEL_CONFIG_UPLOAD_MARK_PX    上传卡内"状态标记盒";小程序票⑤续后图块内直接落
- *               BLOCK_GLYPH 字形,不再内套盒 ⇒ RN 单侧盒档(上文注释已登记)
- *   仅 RN 32     selecter 变体空态 `py-8`;同上,小程序无该变体
- *   仅 RN 64     MODEL_CONFIG_RECORD_BUTTON_PX  录音按钮;小程序无录音界面(克隆音色走
- *               `Taro.chooseMessageFile`)
- *   仅 RN 24     MODEL_CONFIG_RECORD_GLYPH_PX   录音按钮内字形;同 64,小程序无该界面
- *
- * B 同一元素两端各取一档:**0 枚** —— 两端共用的 9 枚档(输入行内衬 / 胶囊三档 / 标签间距 /
- *   音色弹窗两档 / 行内字形 / 块内字形)已全部由两端**直接引本表且同值**,不存在"同元素取不同值"
- *   可收敛的档;C 同槽位两端各由自身机制决定:**0 枚**。
- *
- * ⇒ 真收敛 **0 处**(没有"两端同值却各写一份"那一型):共用档两端都在引本表,其余档另一端没有该
- *   元素或属未决结构分叉。counts 维持 6 / 0 / 0,**不为消差异给单端补数字或补引用**。
- *
- * 端内残迹(2026-12-29 已清):`ModelConfigDialog.css` 的 `.mcd-upload-btn` 与 `.mcd-delete-btn`
- *   在 HEAD 面**零消费方**,其中 `.mcd-delete-btn` 的 `width/height: 32rpx`(=16)与
- *   MODEL_CONFIG_DELETE_BADGE_PX(20)同槽不同值 —— 这是**同一端**的第二份真相,不是跨端分叉;
- *   已随本轮删除。小程序知识库开关与动态布尔开关均已改用共享 `@ihui/ui-native` `Switch`,
- *   删除自绘 `.mcd-switch` / `.mcd-switch-thumb` 及其专用几何档。
- *   另 `.mcd-audio-menu` 的 `--radius-md`(6)↔ RN 同槽 `rounded-xl`(12)在 RE 维**看不见**
- *   (两侧不同名),属门 128 覆盖面缺口,另票。
- *
- * 逐条归属由 `packages/shared/src/ui/__tests__/model-config-dialog-wiring.test.ts` 机器钉住:
- * 14 枚导出档三分(9 两端直引 / 2 仅小程序 / 3 仅 RN)+ 两端落屏 px 现算 + 端内块级反向锁 +
- * 6 条几何差异档事实表与台账 counts 同批对账 + 幻影档/补引用凑平/出处改值三条变异自证。
+ * 未决结构分叉(不靠改单端数字凑平):
+ *   - 上传控件外盒 37 vs RN 虚线卡 80(标签在块外/块内,需产品裁决);
+ *   - RN `selecter` 变体(2/32)与录音弹窗(RECORD_* 64/24)只有 RN 本组件渲染,
+ *     小程序走 `Selecter.taro` 与 `Taro.chooseMessageFile`,属单侧能力差异;
+ *   - 采样参数主面板圆角 12 在 RN 侧由共享 `Sheet` 承载,门 128 仅扫组件文件故登记未匹配,
+ *     不为此在 RN 组件内重复声明面板圆角。
  */
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */

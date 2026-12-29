@@ -17,7 +17,6 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -56,8 +55,6 @@ function candidateSeedPaths() {
   for (const drive of ['F', 'D', 'E']) {
     out.push(path.join(`${drive}:`, 'BaiduSyncdisk', '密钥', 'store-sessions.json'))
   }
-  const local = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local')
-  out.push(path.join(local, 'com.ihui.desktop', 'store-sessions.json'))
   return out
 }
 
@@ -237,13 +234,18 @@ export async function syncOnce(opts = {}) {
     const cloudSavedAt = secondsOf(cloud.savedAt)
     const hash = snapshotHash(providerCode, slot)
     const last = state.platforms[providerCode]
-    if (last?.hash === hash) {
-      unchanged += 1
-      continue
-    }
     // 云端已有更新的快照（桌面端刚回写过）时，禁止用旧本机种子倒灌。
     if (cloudSavedAt !== null && localSavedAt !== null && cloudSavedAt > localSavedAt) {
       skipped.push(providerCode)
+      continue
+    }
+    // 只有「本机没变 且 云端确实托着同一个 savedAt 的快照」才跳过；云端行丢失/被清空时自愈重推。
+    const cloudHasSnapshot =
+      cloud.canKeepalive === true &&
+      cloudSavedAt !== null &&
+      (localSavedAt === null || cloudSavedAt === localSavedAt)
+    if (last?.hash === hash && cloudHasSnapshot) {
+      unchanged += 1
       continue
     }
     if (dryRun) {
