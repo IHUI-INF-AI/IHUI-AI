@@ -975,10 +975,10 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
   it('㊿ IDE/画布/EPUB 批量收口固定宽度与高度，并清掉残留 z-30/50', () => {
     const read = (rel) => readFileSync(join(REPO_ROOT, 'apps', 'web', rel), 'utf8')
     expect(read('src/components/canvas/canvas-inspector.tsx')).toContain(
-      'w-[min(252px,calc(100%-24px))]',
+      'w-[min(272px,calc(100%-24px))]',
     )
     expect(read('src/components/canvas/canvas-sidebar.tsx')).toContain(
-      'w-[min(252px,calc(100%-24px))]',
+      'w-[min(248px,calc(100%-24px))]',
     )
     expect(read('src/components/ide/terminal-panel/TerminalHistorySearch.tsx')).toContain(
       'top-2 z-popover w-[min(24rem,calc(100%-1rem))]',
