@@ -40,7 +40,7 @@ import { rnGeometry } from '@ihui/design-tokens'
  * - `drawerWidth`           140:展开态默认宽度
  * - `sidebarMinWidth`       120:桌面拖拽下限(可拖窄空间)
  * - `sidebarMaxWidth`       140:桌面拖拽上限(2026-12-31 李总收窄到 140)
- * - `sidebarCollapsedWidth`  60:折叠态宽度(只显图标)
+ * - `sidebarCollapsedWidth`  48:折叠态宽度(只显图标,2026-12-31 李总再收窄 60→48)
  *
  * ⚠️ 仍保留在 barrel 原位置:scripts/check-sidebar-width-consistency.mjs 守门脚本
  * 会解析本文件,校验「四枚常量确实引用 rnGeometry.* 且不含数字字面量」,并拿几何档

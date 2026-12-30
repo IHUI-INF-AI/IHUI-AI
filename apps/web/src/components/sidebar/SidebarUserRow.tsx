@@ -1030,7 +1030,13 @@ export function SidebarUserRow({
   return (
     // 2026-12-30 间距收口:与上方导航列表 4px 节奏一致 —— 顶部留 4px，底部保留 8px 安全边；
     // 不再上下各 8px，避免与 nav 的 pt-1/pb-0 组合叠出 12~16px 的双层空隙。
-    <div className={cn(SIDEBAR_MENU_LIST_CLASS, 'px-2 pt-1 pb-2 bg-background')}>
+    <div
+      className={cn(
+        SIDEBAR_MENU_LIST_CLASS,
+        collapsed ? 'px-1' : 'px-2',
+        'pt-1 pb-2 bg-background',
+      )}
+    >
       {/*
         2026-11-29 折叠条修复:60px 收回态在头像上方补一排 36×36 动作按钮
         (下载；登录后另加设置，外观与消息已收回头像菜单)。此前折叠态底部只剩一个 24px 头像,

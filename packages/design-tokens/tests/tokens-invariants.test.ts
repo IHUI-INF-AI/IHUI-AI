@@ -100,7 +100,7 @@ describe('圆角档位表:档位取值 + 表内派生算术', () => {
 })
 
 describe('几何档投影:dp 与 rpx 必须由同一张表派生', () => {
-  it('取值冻结:全十六档(tapBox 36 / touchTarget 44 / fabBox 56 / glyphMd 20 / controlBox 32 / controlGlyph 14 / glyphSm 16 / textCaption 11 / textLabel 12 / textBody 14 / textStrong 15 / drawerWidth 140(2026-12-31 李总收窄,与 web SIDEBAR_WIDTH 同值)/ sidebarMinWidth 120 / sidebarMaxWidth 140 / sidebarCollapsedWidth 60 / previewShellWidth 430)', () => {
+  it('取值冻结:全十六档(tapBox 36 / touchTarget 44 / fabBox 56 / glyphMd 20 / controlBox 32 / controlGlyph 14 / glyphSm 16 / textCaption 11 / textLabel 12 / textBody 14 / textStrong 15 / drawerWidth 140(2026-12-31 李总收窄,与 web SIDEBAR_WIDTH 同值)/ sidebarMinWidth 120 / sidebarMaxWidth 140 / sidebarCollapsedWidth 48(2026-12-31 李总再收窄 60→48)/ previewShellWidth 430)', () => {
     // 2026-09-27:controlBox/controlGlyph 是几何收敛(a464b7d9c)按"先在本表落一档(带取值依据)"
     // 规程新增的档;2026-09-29 再随 O81 票(ca3f2cff31 补 glyphSm、8f24ec85f7 补 textCaption/
     // textLabel/textBody/textStrong/drawerWidth)钉全**十档**;2026-10-15 补 previewShellWidth
@@ -130,7 +130,7 @@ describe('几何档投影:dp 与 rpx 必须由同一张表派生', () => {
       drawerWidth: 140,
       sidebarMinWidth: 120,
       sidebarMaxWidth: 140,
-      sidebarCollapsedWidth: 60,
+      sidebarCollapsedWidth: 48,
       previewShellWidth: 430,
       // 2026-12-13 摘 runtimePanelScrollMaxHeight 320:该档立的依据是"共享实现
       // packages/app/src/features/agent-runtime/AgentRuntimePanel.tsx 的 ScrollView maxHeight",

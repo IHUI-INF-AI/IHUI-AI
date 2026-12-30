@@ -1120,10 +1120,10 @@ select:-webkit-autofill:focus {
  * 不会静默漂移(2026-09-09 就发生过 54 vs 60 的死值漂移)。 */
 :root {
   --sidebar-width: 140px;
-  /* 折叠态宽度镜像几何档 `sidebarCollapsedWidth`(60)。消费点:globals.css 平板区间
-   * (640-1023px)用 var(--sidebar-collapsed-width) 引用,sidebar.tsx 用常量引用,
-   * 两处都不再写字面量 60px。 */
-  --sidebar-collapsed-width: 60px;
+  /* 折叠态宽度镜像几何档 `sidebarCollapsedWidth`(48,2026-12-31 李总再收窄 60→48)。消费点:
+   * globals.css 平板区间(640-1023px)用 var(--sidebar-collapsed-width) 引用,sidebar.tsx 用常量引用,
+   * 两处都不再写字面量。 */
+  --sidebar-collapsed-width: 48px;
   --sidebar-menu-height: 24px;
   --sidebar-indent-1: 20px;
   --sidebar-indent-2: 40px;

@@ -96,11 +96,12 @@ export const GEOMETRY_PX = {
    */
   sidebarMaxWidth: 140,
   /**
-   * 侧栏/抽屉折叠态宽 60:此前 web 常量、`apps/web/app/globals.css` 平板区间(640-1023px)、
+   * 侧栏/抽屉折叠态宽 48(2026-12-31 李总再收窄 60→48):只显 36×36 图标按钮，
+   * 左右各留 6px 呼吸位;此前 web 常量、`apps/web/app/globals.css` 平板区间(640-1023px)、
    * `tokens.css --sidebar-collapsed-width` 三处各写一遍,2026-09-09 已实测漂成 54。
-   * 立档后三处只许引用本档或 `var(--sidebar-collapsed-width)`,不再出现字面量 60px。
+   * 立档后三处只许引用本档或 `var(--sidebar-collapsed-width)`,不再出现字面量。
    */
-  sidebarCollapsedWidth: 60,
+  sidebarCollapsedWidth: 48,
   /**
    * web 预览手机壳最大宽度 430:mobile-rn 的浏览器预览壳(`apps/mobile-rn/src/lib/web-shell.web.ts`)
    * 把 `#root` 与 RN Modal portal 两处 `max-width` 封顶在同一值,消费端 `useAppFrameWidth()` 实测
