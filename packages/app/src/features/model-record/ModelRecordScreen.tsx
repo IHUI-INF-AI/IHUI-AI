@@ -638,11 +638,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     copyTextDone: { color: tk.success.deepText },
-    sourceBtn: {
-      gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-    },
+    sourceBtn: {},
     sourceText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
@@ -695,10 +691,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     // 下拉弹层:容器交给共享 Dialog,本层只留列表内容样式
     sheetList: { maxHeight: rnSpacing['2xs'] * 160},
-    sheetItem: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-    },
+    sheetItem: {},
     sheetItemText: {
       flexShrink: 1,
       fontSize: rnType.body.size,

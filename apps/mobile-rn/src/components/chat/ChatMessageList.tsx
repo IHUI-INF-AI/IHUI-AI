@@ -241,8 +241,6 @@ const styles = StyleSheet.create({
   codeBlockBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rnSpacing.xs,
-    paddingVertical: rnSpacing['2xs'],
   },
   codeBlockBtnText: {
     fontSize: rnType.caption.size,

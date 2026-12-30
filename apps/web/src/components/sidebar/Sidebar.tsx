@@ -423,10 +423,16 @@ const Sidebar = React.memo(function Sidebar({
   // 依赖 --sidebar-width 的浮层（如 file-viewer-dialog 的 left）读取同一变量做 left 过渡，
   // 折叠/展开时与侧栏 200ms 动画同步，拖拽时立即跟手不滞后。
   useIsoLayoutEffect(() => {
-    document.documentElement.style.setProperty(
+    const root = document.documentElement
+    root.style.setProperty(
       '--sidebar-transition-duration',
       isResizing || prefersReduced ? '0s' : '0.2s',
     )
+    // 拖拽途中侧栏卸载(切轻壳页等)必须还原全局过渡时长：否则变量永久停在 0s，
+    // 文件预览等读取同一变量的浮层会丢失 left 过渡。
+    return () => {
+      root.style.setProperty('--sidebar-transition-duration', prefersReduced ? '0s' : '0.2s')
+    }
   }, [isResizing, prefersReduced])
 
   // 拖拽收尾清理函数存一份：拖拽中组件被卸载（切到轻壳页等）或窗口缩到窄视口（<1024）
@@ -478,9 +484,7 @@ const Sidebar = React.memo(function Sidebar({
       // 窄视口擦到/拖一下（含手机抽屉与手机屏右缘 8px 手柄）就会把桌面端折叠偏好静默翻转并落盘。
       if (surface === 'desktop' && isNarrowViewport) return
       e.preventDefault()
-      // 用户已开始亲手拖宽度：若远端拉取还没回来，标记本地优先，避免旧远端值覆盖正在拖的宽度。
-      markLocalEditedRef.current()
-      // 桌面宽视口 + 用户折叠态：拖拽即展开（只改 collapsed，不改宽度偏好）
+      // 桌面宽视口 + 用户折叠态：拖拽即展开（onToggleCollapse 内部自己标记本地编辑）
       if (surface === 'desktop' && collapsed) {
         onToggleCollapse()
       }
@@ -491,17 +495,29 @@ const Sidebar = React.memo(function Sidebar({
       const startWidth = sidebarWidth
       let latest = startWidth
       let latestClientX = startX
+      const activePointerId = e.pointerId
       let raf = 0
       let finished = false
+      let markedLocalEdited = false
+      // 只有宽度真的变了才声明「本地编辑优先」：单击拿焦点/拖到下限外等未改变布局的操作，
+      // 不能白白丢弃在途的远端布局。
+      const markEditedOnce = () => {
+        if (markedLocalEdited) return
+        markedLocalEdited = true
+        markLocalEditedRef.current()
+      }
       const apply = () => {
         raf = 0
         const next = clampSidebarWidth(startWidth + (latestClientX - startX))
         if (next === latest) return
+        if (next !== startWidth) markEditedOnce()
         latest = next
         setSidebarWidth(next)
       }
       // 拖动期间按帧合并 setState（一帧最多一次重渲染），避免每个 pointermove 都重渲整棵 Sidebar。
       const onMove = (ev: PointerEvent) => {
+        // 多指触摸时忽略非起拖手指的位移，否则第二根手指会把宽度拽到别处
+        if (ev.pointerId !== activePointerId) return
         latestClientX = ev.clientX
         if (raf) return
         raf = requestAnimationFrame(apply)
@@ -510,8 +526,8 @@ const Sidebar = React.memo(function Sidebar({
       // 也必须退出拖拽态并摘掉全局监听，不能把 isResizing 与监听器留在窗口上。
       const removeListeners = () => {
         window.removeEventListener('pointermove', onMove)
-        window.removeEventListener('pointerup', finish)
-        window.removeEventListener('pointercancel', finish)
+        window.removeEventListener('pointerup', finishPointer)
+        window.removeEventListener('pointercancel', finishPointer)
         window.removeEventListener('blur', finish)
         resizeCleanupRef.current = null
       }
@@ -528,9 +544,15 @@ const Sidebar = React.memo(function Sidebar({
             setSidebarWidth(last)
           }
         }
+        if (latest !== startWidth) markEditedOnce()
         setIsResizing(false)
         persistSidebarWidth(latest)
         removeListeners()
+      }
+      const finishPointer = (ev: PointerEvent) => {
+        // 另一根手指抬起/被取消不能结束主手指的拖拽
+        if (ev.pointerId !== activePointerId) return
+        finish()
       }
       // 卸载 / 跨断点打断：不碰副作用；卸载时落盘已拖到的宽度，跨断点打断不写偏好
       // （窄视口下侧栏实际宽度由 CSS 锁 60px，此时落盘用户看不到结果）。
@@ -539,12 +561,18 @@ const Sidebar = React.memo(function Sidebar({
       resizeCleanupRef.current = (persist: boolean) => {
         if (finished) return
         finished = true
+        let widthToPersist = latest
         if (raf) {
           cancelAnimationFrame(raf)
           raf = 0
+          if (persist) {
+            // 卸载瞬间还有一帧没合入：把最后一段位移算进落盘值，避免最后一小段宽度丢失
+            widthToPersist = clampSidebarWidth(startWidth + (latestClientX - startX))
+            latest = widthToPersist
+          }
         }
         if (persist) {
-          persistSidebarWidth(latest)
+          persistSidebarWidth(widthToPersist)
         } else {
           // 取消拖拽要真的还原：否则虽未写 localStorage，内存态仍会留在拖后宽度并在宽视口显形/被云同步上行。
           setSidebarWidth(startWidth)
@@ -559,8 +587,8 @@ const Sidebar = React.memo(function Sidebar({
         // 指针捕获不可用（旧内核/合成事件）时仍靠 window 监听兜底
       }
       window.addEventListener('pointermove', onMove)
-      window.addEventListener('pointerup', finish)
-      window.addEventListener('pointercancel', finish)
+      window.addEventListener('pointerup', finishPointer)
+      window.addEventListener('pointercancel', finishPointer)
       // 捕获不可用/窗口失焦时 pointerup 可能永远不来：blur 时按当前宽度收尾，避免拖拽态与监听器卡死。
       window.addEventListener('blur', finish)
     },

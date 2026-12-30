@@ -81,85 +81,87 @@ export function RunDetailDialog({
     >
       <div
         ref={panelRef}
-        className="max-h-full w-full max-w-lg overflow-y-auto rounded-lg bg-master-surface p-5 shadow-elevation-xl"
+        className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-lg bg-master-surface shadow-elevation-xl"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-size-caption text-master-ink-faint">{t('title')}</p>
-            <h2
-              id="shared-run-detail-title"
-              className="mt-1 break-words text-size-subtitle font-semibold leading-7 text-master-ink"
-            >
-              {stripInternalIds(run.goal || run.definitionName)}
-            </h2>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-subtle">
-              <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge">
-                {statusT(masterStatusLabelKey(run.status))}
-              </span>
-              <span>
-                {agentDisplayName(run.metadata?.leadAgent || run.definitionName, t('executor'))}
-              </span>
-              {modeText ? <span>· {modeText}</span> : null}
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-size-caption text-master-ink-faint">{t('title')}</p>
+              <h2
+                id="shared-run-detail-title"
+                className="mt-1 break-words text-size-subtitle font-semibold leading-7 text-master-ink"
+              >
+                {stripInternalIds(run.goal || run.definitionName)}
+              </h2>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-subtle">
+                <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge">
+                  {statusT(masterStatusLabelKey(run.status))}
+                </span>
+                <span>
+                  {agentDisplayName(run.metadata?.leadAgent || run.definitionName, t('executor'))}
+                </span>
+                {modeText ? <span>· {modeText}</span> : null}
+              </div>
             </div>
+            <Button
+              size="icon-xs"
+              onClick={onClose}
+              className="border border-line-container bg-master-surface text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink-muted"
+              aria-label={t('closeAria')}
+              variant="icon-muted"
+            >
+              <X className="h-4 w-4" />
+            </Button>
           </div>
-          <Button
-            size="icon-xs"
-            onClick={onClose}
-            className="border border-line-container bg-master-surface text-master-ink-muted hover:bg-master-soft-2 hover:text-master-ink-muted"
-            aria-label={t('closeAria')}
-            variant="icon-muted"
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 rounded-md px-3 py-2.5 text-size-caption">
-          {/* 2026-12-15：时间不再印 ISO 原文（2026-12-14T04:44:54.414Z），
+          <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 rounded-md px-3 py-2.5 text-size-caption">
+            {/* 2026-12-15：时间不再印 ISO 原文（2026-12-14T04:44:54.414Z），
               与列表行同一套说法；「任务编号」那行裸 UUID 对用户没用，换成用时。 */}
-          <span className="text-master-ink-faint">{t('created')}</span>
-          <span className="text-right text-master-ink-muted">{whenText(run.createdAt)}</span>
-          <span className="text-master-ink-faint">{t('ended')}</span>
-          <span className="text-right text-master-ink-muted">
-            {run.endedAt ? whenText(run.endedAt) : '—'}
-          </span>
-          <span className="text-master-ink-faint">{t('duration')}</span>
-          <span className="text-right text-master-ink-muted">
-            {durationText({ startedAt: run.startedAt, endedAt: run.endedAt }, t) || '—'}
-          </span>
-          <span className="text-master-ink-faint">{t('artifacts')}</span>
-          <span className="text-right text-master-ink-muted">
-            {t('artifactCount', { count: run.artifactCount })}
-          </span>
+            <span className="text-master-ink-faint">{t('created')}</span>
+            <span className="text-right text-master-ink-muted">{whenText(run.createdAt)}</span>
+            <span className="text-master-ink-faint">{t('ended')}</span>
+            <span className="text-right text-master-ink-muted">
+              {run.endedAt ? whenText(run.endedAt) : '—'}
+            </span>
+            <span className="text-master-ink-faint">{t('duration')}</span>
+            <span className="text-right text-master-ink-muted">
+              {durationText({ startedAt: run.startedAt, endedAt: run.endedAt }, t) || '—'}
+            </span>
+            <span className="text-master-ink-faint">{t('artifacts')}</span>
+            <span className="text-right text-master-ink-muted">
+              {t('artifactCount', { count: run.artifactCount })}
+            </span>
+          </div>
+
+          {run.errorMessage && <MasterRunErrorNotice message={run.errorMessage} className="mt-3" />}
+
+          {/* 与 Web 站内那一份同一出口：报错旁边就地给「让总管查原因」。 */}
+          <MasterReviewFailureButton run={run} onDone={onClose} className="mt-1.5" />
+
+          <div className="mt-4">
+            <p className="text-size-label font-medium text-master-ink-muted">{t('detailsTitle')}</p>
+            {loading ? (
+              <p className="mt-2 flex items-center gap-1.5 text-size-caption text-master-ink-faint">
+                <Loading iconOnly size="md" className="h-3.5 w-3.5" />
+                {t('loading')}
+              </p>
+            ) : error ? (
+              <MasterInlineNotice tone="error" className="mt-2">
+                {error}
+              </MasterInlineNotice>
+            ) : steps.length === 0 ? (
+              <p className="mt-2 text-size-caption text-master-ink-faint">{t('noSteps')}</p>
+            ) : (
+              <MasterRunStepTimeline
+                steps={steps}
+                fallbackAgent={(index) => t('stepFallback', { index: index + 1 })}
+                className="mt-2"
+              />
+            )}
+          </div>
         </div>
 
-        {run.errorMessage && <MasterRunErrorNotice message={run.errorMessage} className="mt-3" />}
-
-        {/* 与 Web 站内那一份同一出口：报错旁边就地给「让总管查原因」。 */}
-        <MasterReviewFailureButton run={run} onDone={onClose} className="mt-1.5" />
-
-        <div className="mt-4">
-          <p className="text-size-label font-medium text-master-ink-muted">{t('detailsTitle')}</p>
-          {loading ? (
-            <p className="mt-2 flex items-center gap-1.5 text-size-caption text-master-ink-faint">
-              <Loading iconOnly size="md" className="h-3.5 w-3.5" />
-              {t('loading')}
-            </p>
-          ) : error ? (
-            <MasterInlineNotice tone="error" className="mt-2">
-              {error}
-            </MasterInlineNotice>
-          ) : steps.length === 0 ? (
-            <p className="mt-2 text-size-caption text-master-ink-faint">{t('noSteps')}</p>
-          ) : (
-            <MasterRunStepTimeline
-              steps={steps}
-              fallbackAgent={(index) => t('stepFallback', { index: index + 1 })}
-              className="mt-2"
-            />
-          )}
-        </div>
-
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line-divider px-5 py-3">
           <MasterButton size="caption" type="button" onClick={onClose} className="h-7 px-3 py-0">
             {t('dismiss')}
           </MasterButton>

@@ -256,8 +256,24 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
       'React.useEffect(() => {\n    resizeCleanupRef.current?.(false)\n  }, [isNarrowViewport])',
     )
     // 跨断点打断时组件仍在，只摘监听不够：还必须还原起拖宽度、退出拖拽态并清读数气泡，否则过渡时长/气泡永久卡在拖拽态。
+    expect(SIDEBAR).toContain('if (persist) {\n          persistSidebarWidth(widthToPersist)')
     expect(SIDEBAR).toContain(
-      'if (persist) {\n          persistSidebarWidth(latest)\n        } else {\n          // 取消拖拽要真的还原：否则虽未写 localStorage，内存态仍会留在拖后宽度并在宽视口显形/被云同步上行。\n          setSidebarWidth(startWidth)\n          setIsResizing(false)\n          clearWidthReadoutFlash()\n        }',
+      '// 取消拖拽要真的还原：否则虽未写 localStorage，内存态仍会留在拖后宽度并在宽视口显形/被云同步上行。\n          setSidebarWidth(startWidth)\n          setIsResizing(false)\n          clearWidthReadoutFlash()',
+    )
+    // 多指触摸：另一根手指的移动/抬起不得篡改或提前结束主手指的拖拽。
+    expect(SIDEBAR).toContain('if (ev.pointerId !== activePointerId) return')
+    expect(SIDEBAR).toContain("window.addEventListener('pointerup', finishPointer)")
+    expect(SIDEBAR).toContain("window.addEventListener('pointercancel', finishPointer)")
+    // 只有宽度真的变化才声明本地编辑优先，单击拿焦点/拖到下限外不能丢弃在途远端布局。
+    expect(SIDEBAR).toContain('if (next !== startWidth) markEditedOnce()')
+    expect(SIDEBAR).toContain('if (latest !== startWidth) markEditedOnce()')
+    // 卸载时若还有一帧没合入，落盘值也要带上最后一段位移。
+    expect(SIDEBAR).toContain(
+      'widthToPersist = clampSidebarWidth(startWidth + (latestClientX - startX))',
+    )
+    // 拖拽中卸载要还原全局过渡时长，不能让 --sidebar-transition-duration 永久停在 0s。
+    expect(SIDEBAR).toContain(
+      "root.style.setProperty('--sidebar-transition-duration', prefersReduced ? '0s' : '0.2s')",
     )
     // 键盘支持 Home / End 并短暂显示读数气泡（指针、键盘、双击复位共用 showWidthReadout）。
     expect(SIDEBAR).toContain("e.key === 'Home'")
