@@ -35,7 +35,7 @@
 
 ### 后端能力是否可被智能体调用
 
-路由 `GET /api/fiat-account/recharge-recommendation`（需登录）返回 recommendation 与 channels（code、name、kind、available），以 API 暴露可被智能体编排调用；能力应用只读工具链新增 `payments.rechargeRecommendation`（只读，不下单）与 `payments.recentOnchainOrders`（只读，返回当前用户最近链上充值订单的状态、交易哈希与区块浏览器链接，不含地址），已通过 `apps/api/tests/capability-app-actions.test.ts` 9/9 验证。
+路由 `GET /api/fiat-account/recharge-recommendation`（需登录）返回 recommendation 与 channels（code、name、kind、available），以 API 暴露可被智能体编排调用；能力应用只读工具链新增 `payments.rechargeRecommendation`（只读，不下单）、`payments.recentOnchainOrders`（只读，返回当前用户最近链上充值订单的状态、交易哈希与区块浏览器链接，不含地址）与 `payments.fiatAccountSummary`（只读，返回真钱账户本金/收益/赠金/智汇值余额与兑换、提现门槛），已通过 `apps/api/tests/capability-app-actions.test.ts` 10/10 验证。
 
 ### 公开收款地址
 

@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   getDailyCreditsUsage: vi.fn(),
   listFiatRechargeChannels: vi.fn(),
   listUserUsdtPayments: vi.fn(),
+  getFiatAccountSummary: vi.fn(),
 }))
 
 vi.mock('../src/db/chat-queries.js', () => ({
@@ -39,6 +40,9 @@ vi.mock('../src/services/payment-channels.js', () => ({
 vi.mock('../src/services/payment-usdt-service.js', () => ({
   listUserUsdtPayments: mocks.listUserUsdtPayments,
 }))
+vi.mock('../src/services/fiat-account-service.js', () => ({
+  getFiatAccountSummary: mocks.getFiatAccountSummary,
+}))
 
 import { coerceCallArgs, invokeCapabilityAppCall } from '../src/services/capability-app-actions.js'
 import type { CapabilityAppCallName } from '@ihui/types'
@@ -49,6 +53,7 @@ const declaration = new Set<CapabilityAppCallName>([
   'usage.daily',
   'payments.rechargeRecommendation',
   'payments.recentOnchainOrders',
+  'payments.fiatAccountSummary',
 ])
 
 beforeEach(() => {
@@ -218,6 +223,55 @@ describe('invokeCapabilityAppCall', () => {
         explorerUrl: 'https://polygonscan.com/tx/0xabc',
       })
       expect(result.items[0]).not.toHaveProperty('address')
+    }
+  })
+
+  it('payments.fiatAccountSummary 返回账户与智汇值摘要（只读，白名单字段）', async () => {
+    mocks.getFiatAccountSummary.mockResolvedValue({
+      account: {
+        availableCents: 1200,
+        frozenCents: 0,
+        principalCents: 1000,
+        profitCents: 100,
+        giftCents: 100,
+        totalRechargedCents: 1000,
+        totalWithdrawnCents: 0,
+        totalExchangedCents: 500,
+        updatedAt: new Date(),
+      },
+      zhihuiValue: { balanceCents: 3100, dailyCents: 100, reservedCents: 0, availableCents: 3000 },
+      exchangeRate: 1,
+      minExchangeCents: 100,
+      minWithdrawCents: 1000,
+      limits: { singleRechargeMaxCents: 50000 },
+      channels: [{ code: 'alipay' }],
+    })
+
+    const outcome = await invokeCapabilityAppCall({
+      userId: 'u1',
+      call: 'payments.fiatAccountSummary',
+      args: {},
+      declaration,
+    })
+
+    expect(outcome.ok, JSON.stringify(outcome)).toBe(true)
+    if (outcome.ok) {
+      const result = outcome.result as Record<string, unknown>
+      expect(result).toMatchObject({
+        account: {
+          availableCents: 1200,
+          principalCents: 1000,
+          profitCents: 100,
+          giftCents: 100,
+        },
+        zhihuiValue: { balanceCents: 3100, dailyCents: 100, availableCents: 3000 },
+        exchangeRate: 1,
+        minExchangeCents: 100,
+        minWithdrawCents: 1000,
+      })
+      expect(result).not.toHaveProperty('channels')
+      expect(result).not.toHaveProperty('limits')
+      expect(result.account).not.toHaveProperty('updatedAt')
     }
   })
 })

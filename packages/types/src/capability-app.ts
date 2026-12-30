@@ -66,6 +66,7 @@ export const CAPABILITY_APP_CALL_NAMES = [
   'usage.daily',
   'payments.rechargeRecommendation',
   'payments.recentOnchainOrders',
+  'payments.fiatAccountSummary',
 ] as const
 export type CapabilityAppCallName = (typeof CAPABILITY_APP_CALL_NAMES)[number]
 
@@ -117,6 +118,11 @@ export const CAPABILITY_APP_CALLS: Record<CapabilityAppCallName, CapabilityAppCa
     name: 'payments.recentOnchainOrders',
     summary: '当前用户最近的链上充值订单(USDT/USDC 金额、状态、交易哈希与浏览器核验链接,只读)',
     params: [{ key: 'limit', kind: 'number', min: 1, max: 20, description: '返回条数,默认 5' }],
+  },
+  'payments.fiatAccountSummary': {
+    name: 'payments.fiatAccountSummary',
+    summary: '当前用户的真钱账户余额摘要(本金/收益/赠金/智汇值/兑换与提现门槛,只读)',
+    params: [],
   },
 }
 
