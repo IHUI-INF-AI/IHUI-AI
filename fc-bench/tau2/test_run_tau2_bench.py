@@ -782,4 +782,115 @@ def test_sitecustomize_retries_each_llm_call_without_restarting_task(
     assert mod_llm_utils.completion("m") == "ok"
     assert len(calls) == 3
     assert mod_llm_utils._ihui_call_retry_patched is True
+
+
+def test_cheapest_economy_rebooking_search_and_adjust(monkeypatch) -> None:
+    import json
+    import types
+
+    monkeypatch.delenv("IHUI_TAU2_RETRY_POLICY", raising=False)
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    M = types.SimpleNamespace
+    details = {
+        "reservation_id": "M05KNL",
+        "origin": "ATL",
+        "destination": "PHL",
+        "cabin": "business",
+        "flights": [{"flight_number": "HAT227", "date": "2024-05-23"}],
+        "payment_history": [{"payment_id": "gift_card_1", "amount": 100}],
+    }
+    pair_a = [
+        {"flight_number": "HAT110", "origin": "ATL", "destination": "LGA",
+         "date": "2024-05-24", "status": "available",
+         "available_seats": {"economy": 2}, "prices": {"economy": 105}},
+        {"flight_number": "HAT172", "origin": "LGA", "destination": "PHL",
+         "date": "2024-05-24", "status": "available",
+         "available_seats": {"economy": 2}, "prices": {"economy": 102}},
+    ]
+    pair_b = [
+        {"flight_number": "HAT227", "origin": "ATL", "destination": "ORD",
+         "date": "2024-05-24", "status": "available",
+         "available_seats": {"economy": 2}, "prices": {"economy": 112}},
+        {"flight_number": "HAT139", "origin": "ORD", "destination": "PHL",
+         "date": "2024-05-24", "status": "available",
+         "available_seats": {"economy": 2}, "prices": {"economy": 104}},
+    ]
+    user_msg = M(
+        role="user",
+        content="Please switch to the cheapest Economy, not Basic Economy, "
+        "for the day after my original booking.",
+    )
+    base_messages = [
+        user_msg,
+        M(role="assistant", content=json.dumps(details)),
+    ]
+    message = M(
+        tool_calls=[
+            {
+                "name": "update_reservation_flights",
+                "arguments": {
+                    "reservation_id": "M05KNL",
+                    "cabin": "economy",
+                    "flights": [{"flight_number": "HAT227", "date": "2024-05-24"},
+                                {"flight_number": "HAT139", "date": "2024-05-24"}],
+                    "payment_id": "gift_card_1",
+                },
+            }
+        ]
+    )
+    state = M(messages=list(base_messages))
+    assert ns["_cheapest_economy_rebooking_adjustment"](state, message) == (
+        "search",
+        {"origin": "ATL", "destination": "PHL", "date": "2024-05-24"},
+    )
+    search_messages = base_messages + [
+        M(
+            role="assistant",
+            tool_calls=[
+                {
+                    "name": "search_onestop_flight",
+                    "arguments": {
+                        "origin": "ATL",
+                        "destination": "PHL",
+                        "date": "2024-05-24",
+                    },
+                }
+            ],
+        ),
+        M(role="tool", content=json.dumps([pair_a, pair_b])),
+    ]
+    state = M(messages=search_messages)
+    kind, adjusted = ns["_cheapest_economy_rebooking_adjustment"](state, message)
+    assert kind == "update"
+    assert [f["flight_number"] for f in adjusted["flights"]] == ["HAT110", "HAT172"]
+    confirm_messages = search_messages + [
+        M(role="assistant", content="Your reservation M05KNL can be changed."),
+        M(role="user", content="I'll go with HAT110 plus HAT172, move forward."),
+    ]
+    state = M(messages=confirm_messages)
+    kind, synthesized = ns["_cheapest_economy_rebooking_adjustment"](
+        state, M(tool_calls=[])
+    )
+    assert kind == "update"
+    assert synthesized["reservation_id"] == "M05KNL"
+    assert [f["flight_number"] for f in synthesized["flights"]] == ["HAT110", "HAT172"]
+    state = M(
+        messages=confirm_messages
+        + [
+            M(
+                role="assistant",
+                tool_calls=[
+                    {
+                        "name": "update_reservation_flights",
+                        "arguments": synthesized,
+                    }
+                ],
+            )
+        ]
+    )
+    assert (
+        ns["_cheapest_economy_rebooking_adjustment"](state, M(tool_calls=[])) is None
+    )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

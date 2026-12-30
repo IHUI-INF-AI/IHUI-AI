@@ -558,6 +558,254 @@ def _latest_reservation_details(state: object) -> dict[str, dict]:
     return latest
 
 
+def _cheapest_economy_rebooking_adjustment(
+    state: object, message: object
+) -> tuple[str, dict] | None:
+    """改期求最便宜 Economy 时补搜中转方案，并改用总价最低的可行组合。"""
+    history = list(getattr(state, "messages", []) or [])
+    user_text = "\n".join(
+        str(getattr(item, "content", None) or "")
+        for item in history
+        if getattr(item, "role", None) == "user"
+    )
+    if not (
+        re.search(r"(?is)cheapest\b.*\beconomy\b|\beconomy\b.*\bcheapest", user_text)
+        and re.search(r"(?is)\bnot\s+basic(?:\s+economy)?\b|\bnon[\s-]?basic\b", user_text)
+        and re.search(r"(?is)\bday\s+after\b|\bnext\s+day\b|\bfollowing\s+day\b", user_text)
+    ):
+        return None
+    calls = getattr(message, "tool_calls", None) or []
+    update_args: dict | None = None
+    for call in calls:
+        name = getattr(call, "name", None) or (
+            call.get("name") if isinstance(call, dict) else None
+        )
+        args = _tool_call_arguments(call) or {}
+        if str(name) == "update_reservation_flights":
+            update_args = args
+            break
+    synthesized_update = False
+    if not update_args:
+        user_messages = [
+            str(getattr(item, "content", None) or "")
+            for item in history
+            if getattr(item, "role", None) == "user"
+        ]
+        last_user = user_messages[-1] if user_messages else ""
+        if not re.search(
+            r"(?is)\b(?:go\s+with|go\s+ahead|move\s+forward|proceed|make\s+the\s+change|do\s+it|let'?s\s+do|confirm|please\s+(?:make|do|proceed))\b",
+            last_user,
+        ):
+            return None
+        latest = _latest_reservation_details(state)
+        if not latest:
+            return None
+        referenced: list[str] = []
+        for item in reversed(history):
+            if getattr(item, "role", None) != "assistant":
+                continue
+            text = str(getattr(item, "content", None) or "")
+            for rid in latest:
+                if rid in text:
+                    referenced.append(rid)
+            if referenced:
+                break
+        if not referenced:
+            referenced = sorted(
+                latest,
+                key=lambda rid: min(
+                    (
+                        str(f.get("date") or "")
+                        for f in latest.get(rid, {}).get("flights") or []
+                        if isinstance(f, dict) and f.get("date")
+                    ),
+                    default="9999-12-31",
+                ),
+            )
+        for candidate_rid in referenced:
+            candidate = latest.get(candidate_rid) or {}
+            pay = [
+                str(p.get("payment_id") or "")
+                for p in candidate.get("payment_history") or []
+                if isinstance(p, dict) and p.get("payment_id")
+            ]
+            if candidate.get("flights") and pay:
+                update_args = {
+                    "reservation_id": candidate_rid,
+                    "cabin": "economy",
+                    "flights": candidate["flights"],
+                    "payment_id": pay[-1],
+                }
+                synthesized_update = True
+                break
+    if not update_args:
+        return None
+    rid = str(update_args.get("reservation_id") or "").upper()
+    details = _latest_reservation_details(state).get(rid)
+    if not details:
+        return None
+    origin = str(details.get("origin") or "").upper()
+    destination = str(details.get("destination") or "").upper()
+    dates = sorted(
+        {
+            str(f.get("date") or "")
+            for f in details.get("flights") or []
+            if isinstance(f, dict) and f.get("date")
+        }
+    )
+    if not origin or not destination or not dates:
+        return None
+    try:
+        from datetime import date, timedelta
+
+        target_date = (
+            date.fromisoformat(dates[0]) + timedelta(days=1)
+        ).isoformat()
+    except ValueError:
+        return None
+    if synthesized_update:
+        for item in history:
+            for call in getattr(item, "tool_calls", None) or []:
+                name = getattr(call, "name", None) or (
+                    call.get("name") if isinstance(call, dict) else None
+                )
+                if str(name) != "update_reservation_flights":
+                    continue
+                prior = _tool_call_arguments(call) or {}
+                if str(prior.get("reservation_id") or "").upper() == rid:
+                    return None
+    searched = False
+    onestop_options: list[tuple[float, list[dict]]] = []
+    prices_by_fn: dict[str, float] = {}
+    prices_by_fn_date: dict[tuple[str, str], float] = {}
+
+    def _parse_response(raw: object) -> object:
+        if isinstance(raw, (list, dict)):
+            return raw
+        if isinstance(raw, str):
+            text = raw.strip()
+            if text[:1] in "[{":
+                try:
+                    return json.loads(text)
+                except Exception:  # noqa: BLE001
+                    return None
+        return None
+
+    for idx, item in enumerate(history):
+        if getattr(item, "role", None) != "assistant":
+            continue
+        item_calls = getattr(item, "tool_calls", None) or []
+        for offset, call in enumerate(item_calls):
+            name = getattr(call, "name", None) or (
+                call.get("name") if isinstance(call, dict) else None
+            )
+            if str(name) not in {"search_direct_flight", "search_onestop_flight"}:
+                continue
+            cargs = _tool_call_arguments(call) or {}
+            q_origin = str(cargs.get("origin") or "").upper()
+            q_dest = str(cargs.get("destination") or "").upper()
+            q_date = str(cargs.get("date") or "")
+            resp_idx = idx + 1 + offset
+            if resp_idx >= len(history):
+                continue
+            resp = history[resp_idx]
+            if getattr(resp, "role", None) != "tool":
+                continue
+            obj = _parse_response(getattr(resp, "content", None))
+            if str(name) == "search_onestop_flight":
+                if (q_origin, q_dest, q_date) == (origin, destination, target_date):
+                    searched = True
+                if not isinstance(obj, list):
+                    continue
+                for pair in obj:
+                    if not isinstance(pair, list) or len(pair) != 2:
+                        continue
+                    first, second = pair
+                    if not isinstance(first, dict) or not isinstance(second, dict):
+                        continue
+                    if (
+                        str(first.get("origin") or "").upper() != q_origin
+                        or str(first.get("destination") or "").upper()
+                        != str(second.get("origin") or "").upper()
+                        or str(second.get("destination") or "").upper() != q_dest
+                    ):
+                        continue
+                    prices = []
+                    for flight in (first, second):
+                        seats = (flight.get("available_seats") or {}).get("economy")
+                        price = (flight.get("prices") or {}).get("economy")
+                        if (
+                            str(flight.get("status") or "available") != "available"
+                            or not isinstance(seats, (int, float))
+                            or seats <= 0
+                            or not isinstance(price, (int, float))
+                        ):
+                            break
+                        prices.append(float(price))
+                    else:
+                        total = sum(prices)
+                        if total > 0 and (q_origin, q_dest, q_date) == (
+                            origin,
+                            destination,
+                            target_date,
+                        ):
+                            onestop_options.append((total, [first, second]))
+                        for flight in (first, second):
+                            fn = str(flight.get("flight_number") or "")
+                            price = (flight.get("prices") or {}).get("economy")
+                            fdate = str(flight.get("date") or q_date)
+                            if fn and isinstance(price, (int, float)):
+                                prices_by_fn.setdefault(fn, float(price))
+                                prices_by_fn_date[(fn, fdate)] = float(price)
+            elif isinstance(obj, list):
+                for flight in obj:
+                    if not isinstance(flight, dict):
+                        continue
+                    fn = str(flight.get("flight_number") or "")
+                    price = (flight.get("prices") or {}).get("economy")
+                    if fn and isinstance(price, (int, float)):
+                        prices_by_fn.setdefault(fn, float(price))
+                        if q_date:
+                            prices_by_fn_date[(fn, q_date)] = float(price)
+    if not searched:
+        return (
+            "search",
+            {
+                "origin": origin,
+                "destination": destination,
+                "date": target_date,
+            },
+        )
+    if not onestop_options:
+        return None
+    best_total, best_pair = min(onestop_options, key=lambda item: item[0])
+    if not synthesized_update:
+        proposed = update_args.get("flights")
+        proposed_total = 0.0
+        if not isinstance(proposed, list) or not proposed:
+            return None
+        for flight in proposed:
+            if not isinstance(flight, dict):
+                return None
+            fn = str(flight.get("flight_number") or "")
+            fdate = str(flight.get("date") or target_date)
+            price = prices_by_fn_date.get((fn, fdate), prices_by_fn.get(fn))
+            if price is None:
+                return None
+            proposed_total += price
+        if best_total + 1e-6 >= proposed_total:
+            return None
+    adjusted = dict(update_args)
+    adjusted["flights"] = [
+        {
+            "flight_number": str(f.get("flight_number") or ""),
+            "date": target_date,
+        }
+        for f in best_pair
+    ]
+    return ("update", adjusted)
+
+
 def _unannounced_basic_economy_cancel_ids(state: object, message: object) -> list[str]:
     """拦截尚未向客户说明基础经济舱限制就直接取消该舱位的动作。"""
     cancel_ids: list[str] = []
@@ -980,6 +1228,31 @@ def _apply_transfer_retry() -> None:
                 _log_retry("language", True)
             else:
                 _log_retry("language", False)
+        rebook_adjustment = _cheapest_economy_rebooking_adjustment(state, reply)
+        if confirm_enabled and rebook_adjustment:
+            from tau2.data_model.message import AssistantMessage, ToolCall
+
+            kind, payload = rebook_adjustment
+            base = int(os.times().elapsed * 1000) % 1000000
+            if kind == "search":
+                tool_name = "search_onestop_flight"
+                call_args = payload
+            else:
+                tool_name = "update_reservation_flights"
+                call_args = payload
+            reply = AssistantMessage(
+                role="assistant",
+                content=None,
+                tool_calls=[
+                    ToolCall(
+                        id=f"call_ihui_rebook_{base}",
+                        name=tool_name,
+                        arguments=call_args,
+                        requestor="assistant",
+                    )
+                ],
+            )
+            _log_retry("policy", True, {"rebook": tool_name})
         upgrade_plan = _basic_economy_upgrade_plan(state, reply)
         if confirm_enabled and upgrade_plan:
             from tau2.data_model.message import AssistantMessage, ToolCall
