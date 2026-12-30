@@ -27,7 +27,11 @@ import {
 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { cn } from '@/lib/utils'
-import { SIDEBAR_MENU_GROUP_GAP_CLASS, SIDEBAR_MENU_LIST_CLASS } from '@/lib/nav-styles'
+import {
+  SIDEBAR_MENU_LIST_CLASS,
+  SIDEBAR_MENU_POPUP_ITEM_CLASS,
+  SIDEBAR_MENU_POPUP_LIST_CLASS,
+} from '@/lib/nav-styles'
 import { useAuthStore } from '@/stores/auth'
 import { useLoginDialogStore } from '@/stores/login-dialog'
 import { useMounted } from '@/hooks/use-mounted'
@@ -465,7 +469,8 @@ export function SidebarUserRow({
     const Icon = Meta.icon
     return {
       key: `notice-${n.id}`,
-      itemClassName: 'items-start rounded-md px-2.5 py-2',
+      // 富内容预览卡保留自然行高，但行间距与主菜单统一走浮层容器 4px 节奏
+      itemClassName: 'h-auto items-start rounded-md px-2.5 py-2 font-[weight:inherit]',
       label: (
         <span className="flex w-full min-w-0 items-start gap-2.5">
           <span
@@ -547,7 +552,7 @@ export function SidebarUserRow({
               key: 'messages-empty',
               // 不设 disabled:空态只是占位文案,禁用态的半透明反而更脏
               itemClassName:
-                'cursor-default justify-center px-2.5 py-6 text-label text-muted-foreground focus:bg-transparent',
+                'h-auto cursor-default justify-center px-2.5 py-6 font-[weight:inherit] text-label text-muted-foreground focus:bg-transparent',
               label: (
                 <span className="flex items-center gap-1.5">
                   <Bell className="h-3.5 w-3.5" />
@@ -558,9 +563,8 @@ export function SidebarUserRow({
           ]),
       {
         key: 'messages-view-all',
-        // 底部入口做成整块分隔式 footer:去掉圆角与左侧内边距,顶部一条细分隔线
-        itemClassName:
-          'mt-1 justify-center rounded-none px-2.5 pt-2 text-label font-medium text-muted-foreground',
+        // 底部入口做成整块分隔式 footer:去掉圆角，行高/字号/间距与其余菜单行同源（36px + 4px）
+        itemClassName: 'justify-center rounded-none text-muted-foreground',
         label: t('messagesViewAll'),
         onSelect: () => {
           setMenuOpen(false)
@@ -571,8 +575,7 @@ export function SidebarUserRow({
         key: 'messages-notification-center',
         // 2026-12-22 李总要求「别丢功能」:顶部标签栏原铃铛直达的是 /notifications 完整通知中心
         // (分类/归档/列表时间线),铃铛去掉后在这里补回直达入口,弹窗入口(查看全部通知)保持不变。
-        itemClassName:
-          'justify-center rounded-none px-2.5 pb-2 text-label font-medium text-muted-foreground',
+        itemClassName: 'justify-center rounded-none text-muted-foreground',
         label: t('notificationCenter'),
         onSelect: () => {
           setMenuOpen(false)
@@ -612,6 +615,8 @@ export function SidebarUserRow({
         key: `download-${dl.platform}`,
         icon: dl.icon,
         disabled: !available,
+        // 两行版本信息保留自然高度，不被统一 36px 行高裁切
+        itemClassName: 'h-auto py-1.5',
         label: (
           <span className="flex min-w-0 flex-col">
             <span className="flex items-center gap-1.5">
@@ -761,7 +766,6 @@ export function SidebarUserRow({
       {
         key: 'appearance-more',
         label: t('moreAppearanceSettings'),
-        itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS,
         onSelect: () => {
           navigate('/settings/preferences')
           onCloseMobile()
@@ -858,6 +862,8 @@ export function SidebarUserRow({
   const userMenuItems: DropdownItem[] = [
     {
       key: 'header',
+      // 账户信息头保留双行自然高度，与其余菜单行仅共享字号与 4px 间距节奏
+      itemClassName: 'h-auto items-start rounded-md px-2.5 py-1.5',
       label: (
         <div className="flex items-center gap-2 px-1 py-1">
           <Avatar src={user?.avatar ?? undefined} name={user?.nickname ?? 'U'} size="sm" />
@@ -917,8 +923,8 @@ export function SidebarUserRow({
         onCloseMobile()
       },
     },
-    { ...appearanceItem, itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS },
-    { ...messagesItem, itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS },
+    appearanceItem,
+    messagesItem,
     currencyItem,
     downloadItem,
     ...(mounted && isTauri() ? [...desktopXiaofangItems, checkUpdateItem] : []),
@@ -928,7 +934,6 @@ export function SidebarUserRow({
       label: tc('logout'),
       icon: LogOut,
       danger: true,
-      itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS,
       onSelect: handleLogout,
     },
   ]
@@ -936,7 +941,7 @@ export function SidebarUserRow({
   // 未登录 = 同一套工具项 + 登录(替代原独立登录按钮的直接打开行为)
   const guestMenuItems: DropdownItem[] = [
     appearanceItem,
-    { ...messagesItem, itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS },
+    messagesItem,
     currencyItem,
     downloadItem,
     ...(mounted && isTauri() ? [...desktopXiaofangItems, checkUpdateItem] : []),
@@ -945,7 +950,6 @@ export function SidebarUserRow({
       key: 'login',
       label: tc('login'),
       icon: LogIn,
-      itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS,
       onSelect: () => {
         useLoginDialogStore.getState().open('login')
         onCloseMobile()
@@ -1072,8 +1076,11 @@ export function SidebarUserRow({
             key={showAuthed ? 'authed' : 'guest'}
             align="start"
             side="top"
-            // 2026-11-27 整理:菜单项带"当前值"尾注,最窄 13.5rem 保证值不被截断
-            className="min-w-[13.5rem]"
+            // 2026-11-27 整理:菜单项带"当前值"尾注,最窄 13.5rem 保证值不被截断；
+            // 2026-12-30 收口:行高/字号/图标与主侧栏同源,所有行及二级子菜单统一 4px 间距
+            className={cn('min-w-[13.5rem]', SIDEBAR_MENU_POPUP_LIST_CLASS)}
+            subMenuClassName={SIDEBAR_MENU_POPUP_LIST_CLASS}
+            itemClassName={SIDEBAR_MENU_POPUP_ITEM_CLASS}
             items={showAuthed ? userMenuItems : guestMenuItems}
             trigger={showAuthed ? userTrigger : loginTrigger}
             open={menuOpen}
