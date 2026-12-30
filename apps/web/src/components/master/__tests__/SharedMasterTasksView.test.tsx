@@ -140,6 +140,22 @@ describe('SharedMasterTasksView（Web 宿主）', () => {
     expect(screen.getByText(/总管派发 · 任务分解/)).toBeTruthy()
     expect(document.body.textContent ?? '').not.toMatch(/masterTasks\.[A-Za-z]/)
   })
+
+  it('状态筛选提示与统计芯片用同一套口径，不再出现两套叫法', async () => {
+    const { rerender } = render(
+      <SharedMasterTasksView statusGroup="running" onClearStatusGroup={() => {}} />,
+    )
+    await waitFor(() => expect(screen.getByText('只看「进行中」的任务')).toBeTruthy())
+
+    rerender(<SharedMasterTasksView statusGroup="blocked" onClearStatusGroup={() => {}} />)
+    expect(screen.getByText('只看「等你确认」的任务')).toBeTruthy()
+
+    rerender(<SharedMasterTasksView statusGroup="endedOther" onClearStatusGroup={() => {}} />)
+    expect(screen.getByText('只看「取消/超时」的任务')).toBeTruthy()
+
+    rerender(<SharedMasterTasksView statusGroup="active" onClearStatusGroup={() => {}} />)
+    expect(screen.getByText('只看「在跑」的任务')).toBeTruthy()
+  })
 })
 
 const CLEAR_PARENT: MasterRunView = {
