@@ -64,6 +64,18 @@ describe('CanvasAiPanelPreview · 画布总览轻量示意', () => {
     expect(preview.textContent).toBe('')
   })
 
+  it('每个 AI 面板 tab 都有独立的内容缩略变体,避免多张卡片共用同一骨架', () => {
+    const htmls = AI_PANEL_TOOL_TABS.map(({ key }) => {
+      const { container, unmount } = render(<CanvasAiPanelPreview tab={key} />)
+      const preview = container.querySelector(`[data-testid="canvas-ai-preview-${key}"]`)
+      expect(preview?.getAttribute('data-preview-variant')).toBe(key)
+      const html = preview?.innerHTML ?? ''
+      unmount()
+      return html
+    })
+    expect(new Set(htmls).size).toBe(AI_PANEL_TOOL_TABS.length)
+  })
+
   it('预览占位只用中性灰弱对比语义令牌,禁止纯黑前景填充回潮', () => {
     const source = readFileSync(
       resolve(process.cwd(), 'src/components/canvas/canvas-ai-panel-preview.tsx'),

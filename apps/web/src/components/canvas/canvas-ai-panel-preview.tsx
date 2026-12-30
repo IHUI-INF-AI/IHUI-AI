@@ -50,7 +50,7 @@ function ChatPreview() {
             <div
               key={index}
               style={{ width: row.bubble }}
-              className="ml-auto flex shrink-0 flex-col gap-1.5 rounded-2xl border border-line-divider bg-muted-soft/60 px-2.5 py-1.5"
+              className="ml-auto flex shrink-0 flex-col gap-1.5 rounded-md border border-line-divider bg-muted-soft/60 px-2.5 py-1.5"
             >
               {row.lines.map((line, lineIndex) => (
                 <span
@@ -514,7 +514,1019 @@ function ProgressPreview() {
   )
 }
 
-function PreviewBody({ kind }: { kind: PreviewKind }) {
+
+type BarTone = 'faint' | 'soft' | 'mid' | 'strong' | 'bold'
+
+const BAR_TONE: Record<BarTone, string> = {
+  faint: 'bg-muted-foreground/22',
+  soft: 'bg-muted-foreground/28',
+  mid: 'bg-muted-foreground/35',
+  strong: 'bg-muted-foreground/42',
+  bold: 'bg-muted-foreground/50',
+}
+
+function Bar({
+  width,
+  tone = 'faint',
+  h = 'h-1.5',
+  className,
+}: {
+  width?: number
+  tone?: BarTone
+  h?: string
+  className?: string
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      style={width === undefined ? undefined : { width: `${width}%` }}
+      className={cn('block shrink-0 rounded-xs', h, BAR_TONE[tone], className)}
+    />
+  )
+}
+
+function FolderGlyph({ active = false }: { active?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'relative block h-2.5 w-3.5 shrink-0 rounded-xs border',
+        active ? 'border-muted-foreground/35 bg-card' : 'border-muted-foreground/25 bg-muted-soft',
+      )}
+    >
+      <span className="absolute -top-1 left-0 h-1 w-1.5 rounded-t-xs border border-b-0 border-muted-foreground/28 bg-muted-soft" />
+    </span>
+  )
+}
+
+function PlanPreview() {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2 px-0.5">
+        <Bar width={22} tone="strong" />
+        <Bar width={13} tone="faint" />
+        <span className="ml-auto h-4 w-9 rounded-md border border-line-divider bg-card" />
+      </div>
+      <div className="relative flex min-h-0 flex-1 flex-col gap-1.5">
+        <span className="absolute bottom-4 left-[13px] top-4 w-px bg-line-divider" />
+        {[0, 1, 2, 3].map((index) => (
+          <div
+            key={index}
+            className={cn(
+              'relative flex min-h-0 flex-1 items-center gap-2 rounded-md border px-1.5',
+              index === 1
+                ? 'border-muted-foreground/22 bg-muted-soft/55'
+                : 'border-line-divider bg-card',
+            )}
+          >
+            <span
+              className={cn(
+                'relative z-10 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border bg-card',
+                index <= 1 ? 'border-muted-foreground/35' : 'border-line-divider',
+              )}
+            >
+              <span
+                className={cn(
+                  'h-1 w-1 rounded-full',
+                  index <= 1 ? 'bg-muted-foreground/42' : 'bg-muted-foreground/22',
+                )}
+              />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <Bar
+                width={index === 1 ? 58 : index === 2 ? 46 : 52}
+                tone={index === 1 ? 'strong' : 'soft'}
+              />
+              <Bar width={index === 1 ? 76 : index === 2 ? 62 : 68} tone="faint" />
+            </div>
+            <span className="h-3 w-5 shrink-0 rounded-xs border border-line-divider bg-card" />
+          </div>
+        ))}
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <span className="h-5 flex-1 rounded-md border border-line-divider bg-card" />
+        <span className="h-5 w-14 rounded-md bg-muted-soft" />
+      </div>
+    </div>
+  )
+}
+
+function UnifiedPreview() {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <Bar width={24} tone="strong" />
+        <span className="ml-auto flex items-center gap-1">
+          <span className="h-4 w-10 rounded-md bg-muted-soft" />
+          <span className="h-4 w-6 rounded-md border border-line-divider bg-card" />
+        </span>
+      </div>
+      <div className="grid min-h-0 flex-1 grid-cols-[1.35fr_1fr] gap-2">
+        <div className="flex min-h-0 flex-col gap-1.5 rounded-md border border-line-divider bg-card p-1.5">
+          {[0, 1, 2].map((index) => (
+            <div
+              key={index}
+              className={cn(
+                'flex min-h-0 flex-1 items-center gap-1.5 rounded-sm px-1',
+                index === 0 && 'bg-muted-soft/60',
+              )}
+            >
+              <span
+                className={cn(
+                  'h-2 w-2 shrink-0 rounded-full border',
+                  index === 0
+                    ? 'border-muted-foreground/35 bg-muted-soft'
+                    : 'border-line-divider bg-card',
+                )}
+              />
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <Bar
+                  width={index === 0 ? 78 : index === 1 ? 62 : 70}
+                  tone={index === 0 ? 'mid' : 'soft'}
+                  h="h-1"
+                />
+                <Bar width={index === 0 ? 52 : 44} tone="faint" h="h-1" />
+              </div>
+              <span className="h-2.5 w-5 rounded-xs bg-muted-soft" />
+            </div>
+          ))}
+        </div>
+        <div className="flex min-h-0 flex-col gap-1.5">
+          {[0, 1, 2].map((index) => (
+            <div
+              key={index}
+              className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 rounded-md border border-line-divider bg-card p-1.5"
+            >
+              <Bar width={30} tone="mid" h="h-1" />
+              <Bar width={index === 1 ? 55 : 72} tone="faint" h="h-1" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SpecPreview() {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex min-h-0 flex-1 flex-col rounded-md border border-line-divider bg-card p-2.5">
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
+            <span className="h-2.5 w-2 rounded-xs border border-muted-foreground/35" />
+          </span>
+          <Bar width={30} tone="strong" />
+          <span className="ml-auto h-3 w-8 rounded-md bg-muted-soft" />
+        </div>
+        <div className="mt-2 flex min-h-0 flex-1 flex-col justify-between">
+          {[0, 1, 2].map((index) => (
+            <div
+              key={index}
+              className={cn(
+                'flex flex-col gap-1.5',
+                index < 2 && 'border-b border-line-divider pb-1.5',
+              )}
+            >
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={cn(
+                    'flex h-3 w-3 shrink-0 items-center justify-center rounded-xs border',
+                    index === 0
+                      ? 'border-muted-foreground/28 bg-muted-soft'
+                      : 'border-line-divider bg-card',
+                  )}
+                >
+                  <span className="h-1 w-1 rounded-full bg-muted-foreground/35" />
+                </span>
+                <Bar
+                  width={index === 0 ? 40 : index === 1 ? 34 : 38}
+                  tone={index === 0 ? 'strong' : 'mid'}
+                  h="h-1"
+                />
+              </div>
+              <div className="flex flex-col gap-1 pl-4">
+                <Bar
+                  width={index === 0 ? 92 : index === 1 ? 86 : 78}
+                  tone="faint"
+                  h="h-1"
+                />
+                <Bar width={index === 0 ? 70 : index === 1 ? 58 : 64} tone="faint" h="h-1" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <span className="h-4 w-12 rounded-md border border-line-divider bg-card" />
+        <span className="h-4 w-9 rounded-md border border-line-divider bg-card" />
+        <span className="ml-auto h-4 w-8 rounded-md bg-muted-soft" />
+      </div>
+    </div>
+  )
+}
+
+function WikiPreview() {
+  return (
+    <div className="grid h-full min-h-0 grid-cols-[84px_1fr] gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex min-h-0 flex-col gap-1.5 rounded-md border border-line-divider bg-card p-1.5">
+        <div className="flex shrink-0 items-center gap-1.5 px-1 py-1">
+          <span className="h-4 w-4 shrink-0 rounded-md border border-line-divider bg-card" />
+          <span className="block h-1 w-8 rounded-xs bg-muted-foreground/28" />
+        </div>
+        {[0, 1, 2, 3, 4].map((index) => (
+          <div
+            key={index}
+            className={cn(
+              'flex items-center gap-1.5 rounded-xs px-1 py-0.5',
+              index === 1 && 'bg-muted-soft/70',
+              index === 2 && 'pl-3',
+              index === 3 && 'pl-3',
+            )}
+          >
+            <span
+              className={cn(
+                'h-1.5 w-1.5 shrink-0 rounded-xs',
+                index === 1 ? 'bg-muted-foreground/42' : 'bg-muted-foreground/22',
+              )}
+            />
+            <Bar
+              width={index === 1 ? 78 : index === 2 ? 60 : index === 3 ? 66 : index === 0 ? 70 : 52}
+              tone={index === 1 ? 'strong' : 'faint'}
+              h="h-1"
+            />
+          </div>
+        ))}
+        <div className="mt-auto border-t border-line-divider pt-1.5">
+          <Bar width={54} tone="faint" h="h-1" />
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-col gap-2 rounded-md border border-line-divider bg-card p-2.5">
+        <div className="flex shrink-0 items-center justify-between gap-2">
+          <Bar width={46} tone="strong" />
+          <span className="h-3 w-8 rounded-md border border-line-divider bg-card" />
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col justify-between">
+          {[94, 88, 82, 90, 72].map((width, index) => (
+            <Bar key={index} width={width} tone="faint" h="h-1" />
+          ))}
+        </div>
+        <div className="flex shrink-0 flex-col gap-1 rounded-sm border-l-2 border-line-divider bg-muted-soft/50 px-2 py-1.5">
+          <Bar width={72} tone="soft" h="h-1" />
+          <Bar width={48} tone="faint" h="h-1" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function HooksPreview() {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <Bar width={22} tone="strong" />
+        <span className="ml-auto h-4 w-12 rounded-md border border-line-divider bg-card" />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+        {[0, 1, 2, 3].map((index) => {
+          const on = index === 0 || index === 2
+          return (
+            <div
+              key={index}
+              className={cn(
+                'flex min-h-0 flex-1 items-center gap-2 rounded-md border px-2',
+                index === 0
+                  ? 'border-muted-foreground/22 bg-muted-soft/50'
+                  : 'border-line-divider bg-card',
+              )}
+            >
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
+                <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35" />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <Bar
+                  width={index === 0 ? 52 : index === 1 ? 44 : index === 2 ? 60 : 38}
+                  tone={index === 0 ? 'mid' : 'soft'}
+                  h="h-1"
+                />
+                <Bar
+                  width={index === 0 ? 74 : index === 1 ? 60 : index === 2 ? 82 : 54}
+                  tone="faint"
+                  h="h-1"
+                />
+              </div>
+              <span
+                className={cn(
+                  'flex h-3 w-6 shrink-0 items-center rounded-full border p-0.5',
+                  on
+                    ? 'justify-end border-muted-foreground/28 bg-muted-soft'
+                    : 'justify-start border-line-divider bg-card',
+                )}
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    on ? 'bg-muted-foreground/42' : 'bg-muted-foreground/22',
+                  )}
+                />
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function IntegrationsPreview() {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <Bar width={20} tone="strong" />
+        <span className="ml-auto h-4 w-7 rounded-md bg-muted-soft" />
+      </div>
+      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-2">
+        {[0, 1, 2, 3, 4, 5].map((index) => (
+          <div
+            key={index}
+            className={cn(
+              'relative flex min-h-0 flex-col items-center justify-center gap-1.5 rounded-md border p-1.5',
+              index === 1
+                ? 'border-muted-foreground/22 bg-muted-soft/45'
+                : 'border-line-divider bg-card',
+            )}
+          >
+            <span className="flex h-6 w-6 items-center justify-center rounded-md border border-line-divider bg-card">
+              <span
+                className={cn(
+                  'h-2 w-2 rounded-xs',
+                  index === 1 ? 'bg-muted-foreground/42' : 'bg-muted-foreground/28',
+                )}
+              />
+            </span>
+            <Bar width={index === 4 ? 42 : 52} tone={index === 1 ? 'mid' : 'soft'} h="h-1" />
+            {(index === 1 || index === 4) && (
+              <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-muted-foreground/42" />
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function WorkspacePreview() {
+  const rows = [
+    { indent: '', folder: true, width: 52, active: true },
+    { indent: 'pl-4', folder: false, width: 64, active: false },
+    { indent: 'pl-4', folder: true, width: 44, active: false },
+    { indent: 'pl-8', folder: false, width: 56, active: false },
+    { indent: 'pl-8', folder: false, width: 48, active: false },
+    { indent: 'pl-4', folder: false, width: 58, active: false },
+  ]
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <span className="flex h-5 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5">
+          <FolderGlyph />
+          <span className="block h-1 w-9 rounded-xs bg-muted-foreground/28" />
+        </span>
+        <span className="h-5 w-5 shrink-0 rounded-md border border-line-divider bg-card" />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-1 rounded-md border border-line-divider bg-card p-1.5">
+        {rows.map((row, index) => (
+          <div
+            key={index}
+            className={cn(
+              'flex min-h-0 flex-1 items-center gap-1.5 rounded-xs px-1',
+              row.indent,
+              row.active && 'bg-muted-soft/70',
+            )}
+          >
+            {row.folder ? (
+              <FolderGlyph active={row.active} />
+            ) : (
+              <span className="block h-3 w-2.5 shrink-0 rounded-xs border border-muted-foreground/25 bg-card" />
+            )}
+            <Bar width={row.width} tone={row.active ? 'strong' : 'faint'} h="h-1" />
+            {row.active && (
+              <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/35" />
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <span className="h-4 w-11 rounded-md bg-muted-soft" />
+        <span className="h-4 w-9 rounded-md border border-line-divider bg-card" />
+        <span className="ml-auto h-4 w-7 rounded-md border border-line-divider bg-card" />
+      </div>
+    </div>
+  )
+}
+
+function AgentPlatformPreview() {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2 rounded-md border border-muted-foreground/22 bg-muted-soft/50 p-2">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line-divider bg-card">
+          <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/42" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <Bar width={42} tone="strong" />
+          <Bar width={64} tone="faint" h="h-1" />
+        </div>
+        <span className="h-4 w-4 shrink-0 rounded-md border border-line-divider bg-card" />
+      </div>
+      <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
+        {[0, 1, 2, 3].map((index) => (
+          <div
+            key={index}
+            className="flex min-h-0 items-center gap-2 rounded-md border border-line-divider bg-card p-1.5"
+          >
+            <span
+              className={cn(
+                'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card',
+                index === 0 && 'bg-muted-soft',
+              )}
+            >
+              <span className="h-1.5 w-1.5 rounded-xs bg-muted-foreground/35" />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <Bar
+                width={index === 0 ? 76 : index === 1 ? 60 : index === 2 ? 68 : 52}
+                tone={index === 0 ? 'mid' : 'soft'}
+                h="h-1"
+              />
+              <Bar width={index === 0 ? 48 : 40} tone="faint" h="h-1" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <span className="h-4 w-12 rounded-md border border-line-divider bg-card" />
+        <span className="h-4 w-8 rounded-md border border-line-divider bg-card" />
+        <span className="ml-auto h-4 w-10 rounded-md bg-muted-soft" />
+      </div>
+    </div>
+  )
+}
+
+function BackgroundPreview() {
+  const rows = [
+    { width: 68, tone: 'strong' as const, progress: 58 },
+    { width: 44, tone: 'mid' as const, progress: 34 },
+    { width: 82, tone: 'strong' as const, progress: 76 },
+  ]
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <Bar width={20} tone="strong" />
+        <span className="ml-auto h-4 w-9 rounded-md border border-line-divider bg-card" />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-2">
+        {rows.map((row, index) => (
+          <div
+            key={index}
+            className="flex min-h-0 flex-1 flex-col justify-center gap-2 rounded-md border border-line-divider bg-card p-2"
+          >
+            <div className="flex items-center gap-2">
+              <span className="relative h-4 w-4 shrink-0 rounded-full border-2 border-line-divider">
+                <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-muted-foreground/42" />
+              </span>
+              <Bar width={row.width} tone={row.tone} />
+              <span className="ml-auto h-3 w-6 shrink-0 rounded-md bg-muted-soft" />
+            </div>
+            <div className="h-1 w-full overflow-hidden rounded-full bg-muted-foreground/22">
+              <span
+                className="block h-full rounded-full bg-muted-foreground/42"
+                style={{ width: `${row.progress}%` }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function SwarmPreview() {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <Bar width={22} tone="strong" />
+        <span className="ml-auto h-4 w-8 rounded-md bg-muted-soft" />
+      </div>
+      <div className="flex min-h-0 flex-1 items-center justify-center rounded-md border border-line-divider bg-card p-2">
+        <svg viewBox="0 0 220 132" className="h-full w-full" aria-hidden="true">
+          <circle
+            cx="110"
+            cy="66"
+            r="48"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeDasharray="2 5"
+            className="text-muted-foreground/28"
+          />
+          <g stroke="currentColor" strokeWidth="1.25" className="text-muted-foreground/28">
+            <path d="M110 66 L110 20 M110 66 L152 39 M110 66 L152 93 M110 66 L110 112 M110 66 L68 93 M110 66 L68 39" />
+          </g>
+          <g
+            fill="currentColor"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            className="text-muted-foreground/42"
+          >
+            <circle cx="110" cy="20" r="6" fillOpacity="0.09" />
+            <circle cx="152" cy="39" r="7" fillOpacity="0.14" />
+            <circle cx="152" cy="93" r="6" fillOpacity="0.09" />
+            <circle cx="110" cy="112" r="7" fillOpacity="0.09" />
+            <circle cx="68" cy="93" r="6" fillOpacity="0.09" />
+            <circle cx="68" cy="39" r="7" fillOpacity="0.14" />
+          </g>
+          <g fill="currentColor" className="text-muted-foreground/52">
+            <circle cx="110" cy="20" r="2" />
+            <circle cx="152" cy="39" r="2.5" />
+            <circle cx="152" cy="93" r="2" />
+            <circle cx="110" cy="112" r="2.5" />
+            <circle cx="68" cy="93" r="2" />
+            <circle cx="68" cy="39" r="2.5" />
+          </g>
+          <circle
+            cx="110"
+            cy="66"
+            r="14"
+            fill="currentColor"
+            fillOpacity="0.12"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="text-muted-foreground/45"
+          />
+          <circle cx="110" cy="66" r="3.5" fill="currentColor" className="text-muted-foreground/55" />
+        </svg>
+      </div>
+      <div className="grid shrink-0 grid-cols-3 gap-2">
+        {[0, 1, 2].map((index) => (
+          <div
+            key={index}
+            className="flex items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5 py-1"
+          >
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/35" />
+            <span
+              className={cn(
+                'block h-1 rounded-xs bg-muted-foreground/28',
+                index === 0 ? 'w-8' : index === 1 ? 'w-6' : 'w-5',
+              )}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function OrchestrationPreview() {
+  const stages = [
+    { cards: 2, active: false },
+    { cards: 3, active: true },
+    { cards: 2, active: false },
+  ]
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <Bar width={26} tone="strong" />
+        <span className="ml-auto h-4 w-9 rounded-md border border-line-divider bg-card" />
+      </div>
+      <div className="flex min-h-0 flex-1 items-stretch gap-1">
+        {stages.map((stage, columnIndex) => (
+          <div key={columnIndex} className="flex min-h-0 flex-1 items-stretch gap-1">
+            <div className="flex min-h-0 flex-1 flex-col gap-1.5 rounded-md border border-line-divider bg-card p-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 shrink-0 rounded-full',
+                    stage.active ? 'bg-muted-foreground/45' : 'bg-muted-foreground/28',
+                  )}
+                />
+                <Bar width={42} tone={stage.active ? 'mid' : 'soft'} h="h-1" />
+              </div>
+              <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+                {Array.from({ length: stage.cards }).map((_, index) => (
+                  <span
+                    key={index}
+                    className={cn(
+                      'flex min-h-0 flex-1 flex-col justify-center gap-1 rounded-sm border px-1.5',
+                      stage.active && index === 0
+                        ? 'border-muted-foreground/22 bg-muted-soft/60'
+                        : 'border-line-divider bg-card',
+                    )}
+                  >
+                    <Bar
+                      width={index === 0 ? 72 : index === 1 ? 58 : 66}
+                      tone={stage.active && index === 0 ? 'mid' : 'faint'}
+                      h="h-1"
+                    />
+                    <Bar width={index === 0 ? 44 : 36} tone="faint" h="h-1" />
+                  </span>
+                ))}
+              </div>
+            </div>
+            {columnIndex < stages.length - 1 && (
+              <div className="flex shrink-0 items-center justify-center">
+                <span className="h-1.5 w-1.5 rotate-45 border-r border-t border-muted-foreground/35" />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function RoutinesPreview() {
+  const active = new Set([2, 5, 9, 13, 17, 22, 24])
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <Bar width={22} tone="strong" />
+        <span className="ml-auto flex items-center gap-1">
+          <span className="h-3.5 w-3.5 rounded-md border border-line-divider bg-card" />
+          <span className="h-4 w-8 rounded-md bg-muted-soft" />
+        </span>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-1.5 rounded-md border border-line-divider bg-card p-2">
+        <div className="grid shrink-0 grid-cols-7 gap-1.5">
+          {Array.from({ length: 7 }).map((_, index) => (
+            <span
+              key={index}
+              className="mx-auto block h-1 w-3 rounded-xs bg-muted-foreground/22"
+            />
+          ))}
+        </div>
+        <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-4 gap-1.5">
+          {Array.from({ length: 28 }).map((_, index) => (
+            <span
+              key={index}
+              className={cn(
+                'flex min-h-0 items-center justify-center rounded-xs border',
+                active.has(index)
+                  ? 'border-muted-foreground/22 bg-muted-soft'
+                  : 'border-line-divider bg-card',
+              )}
+            >
+              {active.has(index) && (
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    index === 13 ? 'bg-muted-foreground/45' : 'bg-muted-foreground/35',
+                  )}
+                />
+              )}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center gap-3">
+        <span className="flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35" />
+          <span className="block h-1 w-8 rounded-xs bg-muted-foreground/28" />
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full border border-line-divider bg-card" />
+          <span className="block h-1 w-5 rounded-xs bg-muted-foreground/22" />
+        </span>
+        <span className="ml-auto h-4 w-9 rounded-md border border-line-divider bg-card" />
+      </div>
+    </div>
+  )
+}
+
+function RuntimePreview() {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <Bar width={24} tone="strong" />
+        <span className="ml-auto flex items-center gap-1.5 rounded-full border border-line-divider bg-card px-1.5 py-1">
+          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/42" />
+          <span className="block h-1 w-6 rounded-xs bg-muted-foreground/28" />
+        </span>
+      </div>
+      <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
+        {[0, 1, 2, 3].map((index) => (
+          <div
+            key={index}
+            className={cn(
+              'flex min-h-0 flex-col justify-between gap-2 rounded-md border p-2',
+              index === 0
+                ? 'border-muted-foreground/22 bg-muted-soft/50'
+                : 'border-line-divider bg-card',
+            )}
+          >
+            <div className="flex items-center gap-1.5">
+              <span
+                className={cn(
+                  'h-2 w-2 shrink-0 rounded-full',
+                  index === 0
+                    ? 'bg-muted-foreground/42'
+                    : 'border border-muted-foreground/28 bg-card',
+                )}
+              />
+              <Bar
+                width={index === 0 ? 54 : index === 1 ? 46 : index === 2 ? 58 : 42}
+                tone={index === 0 ? 'strong' : 'soft'}
+                h="h-1"
+              />
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5">
+              <Bar
+                width={index === 0 ? 86 : index === 1 ? 72 : index === 2 ? 80 : 64}
+                tone="faint"
+                h="h-1"
+              />
+              <Bar
+                width={index === 0 ? 58 : index === 1 ? 44 : index === 2 ? 50 : 38}
+                tone="faint"
+                h="h-1"
+              />
+            </div>
+            <div className="h-1 w-full overflow-hidden rounded-full bg-muted-foreground/22">
+              <span
+                className="block h-full rounded-full bg-muted-foreground/42"
+                style={{ width: `${index === 0 ? 72 : index === 1 ? 44 : index === 2 ? 58 : 32}%` }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex shrink-0 items-center gap-2 rounded-md border border-line-divider bg-card p-1.5">
+        <span className="flex h-4 w-4 items-center justify-center rounded-xs border border-line-divider bg-card">
+          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35" />
+        </span>
+        <Bar width={36} tone="soft" h="h-1" />
+        <span className="ml-auto h-4 w-10 rounded-md bg-muted-soft" />
+      </div>
+    </div>
+  )
+}
+
+function InspectorPreview() {
+  const rows = [
+    { indent: 'pl-0', width: 84, tone: 'soft' as const },
+    { indent: 'pl-3', width: 62, tone: 'faint' as const },
+    { indent: 'pl-3', width: 74, tone: 'faint' as const },
+    { indent: 'pl-6', width: 52, tone: 'faint' as const },
+    { indent: 'pl-0', width: 70, tone: 'soft' as const },
+    { indent: 'pl-3', width: 58, tone: 'faint' as const },
+  ]
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <Bar width={22} tone="strong" />
+        <span className="ml-auto flex items-center gap-1">
+          <span className="h-4 w-8 rounded-md bg-muted-soft" />
+          <span className="h-4 w-8 rounded-md border border-line-divider bg-card" />
+        </span>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col justify-between rounded-md border border-line-divider bg-card p-2">
+        {rows.map((row, index) => (
+          <div key={index} className={cn('flex min-h-0 flex-1 items-center gap-2', row.indent)}>
+            <span className="block h-1 w-4 shrink-0 rounded-xs bg-muted-foreground/22" />
+            <Bar width={row.width} tone={row.tone} h="h-1" />
+            {index === 4 && (
+              <span className="ml-auto block h-2 w-1 shrink-0 rounded-xs bg-muted-foreground/35" />
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <span className="h-4 w-10 rounded-md border border-line-divider bg-card" />
+        <span className="h-4 w-7 rounded-md border border-line-divider bg-card" />
+        <span className="h-4 w-12 rounded-md bg-muted-soft" />
+      </div>
+    </div>
+  )
+}
+
+function AtomicRollbackPreview() {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <Bar width={28} tone="strong" />
+        <span className="ml-auto h-4 w-10 rounded-md border border-line-divider bg-card" />
+      </div>
+      <div className="flex min-h-0 flex-1 items-stretch gap-2">
+        <div className="flex w-4 shrink-0 flex-col items-center py-2">
+          <svg
+            viewBox="0 0 16 16"
+            className="h-4 w-4 text-muted-foreground/42"
+            aria-hidden="true"
+          >
+            <path
+              d="M8 13 V4 M4.5 7.5 L8 4 L11.5 7.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span className="mt-1.5 w-px flex-1 bg-muted-foreground/22" />
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+          {[0, 1, 2].map((index) => (
+            <div
+              key={index}
+              className={cn(
+                'flex min-h-0 flex-1 items-center gap-2 rounded-md border px-2',
+                index === 0
+                  ? 'border-muted-foreground/22 bg-muted-soft/60'
+                  : 'border-line-divider bg-card',
+              )}
+            >
+              <span
+                className={cn(
+                  'flex h-4 w-4 shrink-0 items-center justify-center rounded-md border bg-card',
+                  index === 0 ? 'border-muted-foreground/28' : 'border-line-divider',
+                )}
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-xs',
+                    index === 0 ? 'bg-muted-foreground/42' : 'bg-muted-foreground/22',
+                  )}
+                />
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <Bar
+                  width={index === 0 ? 48 : index === 1 ? 38 : 44}
+                  tone={index === 0 ? 'strong' : 'soft'}
+                  h="h-1"
+                />
+                <Bar
+                  width={index === 0 ? 70 : index === 1 ? 58 : 64}
+                  tone="faint"
+                  h="h-1"
+                />
+              </div>
+              <span className="h-3 w-5 shrink-0 rounded-xs border border-line-divider bg-card" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function WorldsPreview() {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <Bar width={24} tone="strong" />
+        <span className="ml-auto h-4 w-8 rounded-md bg-muted-soft" />
+      </div>
+      <div className="relative flex min-h-0 flex-1 flex-col justify-between rounded-md border border-line-divider bg-card p-2 pl-8">
+        <svg
+          viewBox="0 0 24 120"
+          preserveAspectRatio="none"
+          className="absolute bottom-2 left-2 top-2 w-5 text-muted-foreground/35"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 60 C12 60 10 16 22 16 M2 60 L22 60 M2 60 C12 60 10 104 22 104"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.25"
+          />
+          <circle cx="2" cy="60" r="2.5" fill="currentColor" />
+        </svg>
+        {[0, 1, 2].map((index) => (
+          <div
+            key={index}
+            className={cn(
+              'relative z-10 flex min-h-0 flex-1 items-center gap-2 rounded-md border px-2',
+              index === 1
+                ? 'border-muted-foreground/22 bg-muted-soft/60'
+                : 'border-line-divider bg-card',
+            )}
+          >
+            <span
+              className={cn(
+                'flex h-4 w-4 shrink-0 items-center justify-center rounded-full border bg-card',
+                index === 1 ? 'border-muted-foreground/35' : 'border-line-divider',
+              )}
+            >
+              <span
+                className={cn(
+                  'h-1.5 w-1.5 rounded-full',
+                  index === 1 ? 'bg-muted-foreground/42' : 'bg-muted-foreground/22',
+                )}
+              />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <Bar
+                width={index === 1 ? 52 : index === 0 ? 46 : 40}
+                tone={index === 1 ? 'strong' : 'soft'}
+                h="h-1"
+              />
+              <Bar
+                width={index === 1 ? 74 : index === 0 ? 64 : 56}
+                tone="faint"
+                h="h-1"
+              />
+            </div>
+            <span className="h-3 w-6 shrink-0 rounded-full border border-line-divider bg-card" />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function BestOfPreview() {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
+      <div className="flex shrink-0 items-center gap-2">
+        <Bar width={22} tone="strong" />
+        <span className="ml-auto h-4 w-12 rounded-md border border-line-divider bg-card" />
+      </div>
+      <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2">
+        {[0, 1, 2, 3].map((index) => {
+          const best = index === 1
+          return (
+            <div
+              key={index}
+              className={cn(
+                'relative flex min-h-0 flex-col justify-between rounded-md border p-2',
+                best
+                  ? 'border-muted-foreground/22 bg-muted-soft/55'
+                  : 'border-line-divider bg-card',
+              )}
+            >
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={cn(
+                    'h-2 w-2 shrink-0 rounded-full border',
+                    best
+                      ? 'border-muted-foreground/35 bg-muted-soft'
+                      : 'border-line-divider bg-card',
+                  )}
+                />
+                <Bar
+                  width={index === 0 ? 48 : index === 1 ? 58 : index === 2 ? 44 : 52}
+                  tone={best ? 'strong' : 'soft'}
+                  h="h-1"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <Bar
+                  width={index === 0 ? 82 : index === 1 ? 90 : index === 2 ? 74 : 80}
+                  tone="faint"
+                  h="h-1"
+                />
+                <Bar
+                  width={index === 0 ? 54 : index === 1 ? 66 : index === 2 ? 48 : 58}
+                  tone="faint"
+                  h="h-1"
+                />
+              </div>
+              <div className="h-1 w-full overflow-hidden rounded-full bg-muted-foreground/22">
+                <span
+                  className="block h-full rounded-full bg-muted-foreground/42"
+                  style={{
+                    width: `${index === 0 ? 64 : index === 1 ? 88 : index === 2 ? 52 : 70}%`,
+                  }}
+                />
+              </div>
+              {best && (
+                <span className="absolute right-2 top-2 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-muted-foreground/28 bg-card">
+                  <span className="h-1 w-1 rounded-full bg-muted-foreground/45" />
+                </span>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function PreviewBody({ tab, kind }: { tab: string; kind: PreviewKind }) {
+  if (tab === 'plan') return <PlanPreview />
+  if (tab === 'unified') return <UnifiedPreview />
+  if (tab === 'spec') return <SpecPreview />
+  if (tab === 'wiki') return <WikiPreview />
+  if (tab === 'hooks') return <HooksPreview />
+  if (tab === 'integrations') return <IntegrationsPreview />
+  if (tab === 'workspace') return <WorkspacePreview />
+  if (tab === 'agentPlatform') return <AgentPlatformPreview />
+  if (tab === 'background') return <BackgroundPreview />
+  if (tab === 'swarm') return <SwarmPreview />
+  if (tab === 'orchestration') return <OrchestrationPreview />
+  if (tab === 'routines') return <RoutinesPreview />
+  if (tab === 'runtime') return <RuntimePreview />
+  if (tab === 'inspector') return <InspectorPreview />
+  if (tab === 'atomicrollback') return <AtomicRollbackPreview />
+  if (tab === 'worlds') return <WorldsPreview />
+  if (tab === 'bestof') return <BestOfPreview />
   if (kind === 'chat') return <ChatPreview />
   if (kind === 'goal') return <GoalPreview />
   if (kind === 'steps') return <StepsPreview />
@@ -542,11 +1554,12 @@ export function CanvasAiPanelPreview({
     <div
       data-testid={`canvas-ai-preview-${tab}`}
       data-preview-kind={kind}
+      data-preview-variant={tab}
       aria-hidden="true"
       className={cn('flex h-full min-h-0', framed && 'rounded-lg bg-card p-2')}
     >
       <div className="min-h-0 min-w-0 flex-1">
-        <PreviewBody kind={kind} />
+        <PreviewBody tab={tab} kind={kind} />
       </div>
     </div>
   )
