@@ -383,9 +383,8 @@ export default function DeveloperIndex() {
                     </Button>
                     {/* RN offlineBtn: 14dp=28rpx brandAccent(→brand-accent) 下划线文字钮 */}
                     <Button
-                      size="auto"
+                      size="xs"
                       variant="ghost"
-
                       className="text-body text-[var(--color-brand-accent-deep)] font-medium underline"
                       onClick={() => onDelete(agent)}
                       hoverClass="opacity-60"

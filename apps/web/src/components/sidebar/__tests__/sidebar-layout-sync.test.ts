@@ -4,6 +4,10 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  applySidebarLayoutPatch,
+  diffSidebarLayout,
+  hasSidebarLayoutPatch,
+  mergeSidebarLayoutPatch,
   parseSidebarLayoutPreference,
   sidebarLayoutKey,
   sidebarLayoutPreferenceNeedsNormalization,
@@ -51,11 +55,31 @@ describe('侧栏布局偏好解析(跨设备同步)', () => {
       sidebarLayoutPreferenceNeedsNormalization({ width: 175.5, collapsed: true }, rounded!),
     ).toBe(true)
     expect(
-      sidebarLayoutPreferenceNeedsNormalization({ width: 172, collapsed: true }, {
-        width: 172,
-        collapsed: true,
-      }),
+      sidebarLayoutPreferenceNeedsNormalization(
+        { width: 172, collapsed: true },
+        {
+          width: 172,
+          collapsed: true,
+        },
+      ),
     ).toBe(false)
+  })
+
+  it('分字段合并只带变化字段，另一台设备的字段保留', () => {
+    const baseline = { width: 160, collapsed: false }
+    expect(diffSidebarLayout(baseline, { width: 172, collapsed: false })).toEqual({ width: 172 })
+    expect(diffSidebarLayout(baseline, { width: 160, collapsed: true })).toEqual({
+      collapsed: true,
+    })
+    expect(hasSidebarLayoutPatch(diffSidebarLayout(baseline, baseline))).toBe(false)
+    expect(applySidebarLayoutPatch({ width: 172, collapsed: true }, { width: 196 })).toEqual({
+      width: 196,
+      collapsed: true,
+    })
+    expect(mergeSidebarLayoutPatch({ width: 172 }, { collapsed: true, width: undefined })).toEqual({
+      width: 172,
+      collapsed: true,
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

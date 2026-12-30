@@ -1187,11 +1187,6 @@
   z-index: 2;
 }
 
-/* ============ 附件按钮(对齐原 .search-box2,默认可见,opacity 由 inline showFile 控制) ============ */
-.search-box2 {
-  width: var(--glyph-xs);
-  height: var(--glyph-xs);
-}
 .search-box2-img {
   width: var(--glyph-xs);
   height: var(--glyph-xs);
