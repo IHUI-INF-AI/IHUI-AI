@@ -193,13 +193,12 @@ export default function DeveloperSubscribePage() {
             </Text>
           </View>
           <SharedButton
-            size="auto"
-            variant="bare"
+            size="xs"
+            variant={dev.subscribed ? 'tertiary' : 'default'}
             hoverClass="opacity-60"
-            className={`flex-shrink-0 px-[28rpx] text-body-sm font-semibold rounded-md border-none disabled:opacity-60 ${dev.subscribed ? 'bg-[var(--color-muted)] text-muted-foreground' : 'bg-cta text-cta-foreground'}`}
+            className={dev.subscribed ? 'flex-shrink-0 text-muted-foreground' : 'flex-shrink-0'}
             disabled={subscribing}
             onClick={toggleSubscribe}
-            style={{ height: rpx(56), lineHeight: rpx(56) }}
           >
             {dev.subscribed
               ? tt('developer.subscribe.subscribedBtn', '已关注')
@@ -265,13 +264,13 @@ export default function DeveloperSubscribePage() {
                     </Text>
                   </View>
                   <SharedButton
-                    size="auto"
-                    variant="bare"
-                    className="flex-shrink-0 px-[24rpx] py-[12rpx] text-label font-medium text-[var(--color-brand-accent-deep)] border-[length:2rpx] border-line-selected rounded-md"
+                    size="xs"
+                    variant="brand-outline"
+                    className="flex-shrink-0"
                     onClick={() => handleUseModel(m)}
                     hoverClass="opacity-60"
                   >
-                    <Text>{tt('developer.subscribe.use', '使用')}</Text>
+                    {tt('developer.subscribe.use', '使用')}
                   </SharedButton>
                 </View>
               ))}
@@ -329,12 +328,11 @@ export default function DeveloperSubscribePage() {
 
         {/* 底部动作条 — 对齐 RN footerBar/footerBtn(brand 底/radius rpx(44)/text 16 600) */}
         <SharedButton
-          size="auto"
-          variant="bare"
+          size="lg"
+          variant="default"
           hoverClass="opacity-60"
-          className="text-title font-semibold text-cta-foreground bg-cta rounded-md border-none" /* 订阅按钮是控件 ⇒ control 档 sm(项目不允许胶囊) */
+          className="w-full"
           onClick={contactDev}
-          style={{ height: rpx(80), lineHeight: rpx(80) }}
         >
           {tt('developer.subscribe.contact', '联系开发者')}
         </SharedButton>

@@ -157,10 +157,7 @@ export default function CachePage() {
         ) : null}
 
         <View className="mx-[20rpx] mt-[32rpx] flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-[color:var(--color-line-container)]">
-          <SharedButton
-            size="auto"
-            variant="ghost"
-
+          <View
             className="flex min-items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
             onClick={onClearImage}
             hoverClass="opacity-60"
@@ -171,11 +168,8 @@ export default function CachePage() {
             </Text>
             {/* arrow 对齐 RN: 20dp→40rpx + text.tertiary */}
             <LineIcon name="chevron-right" size={24} color="var(--color-text-tertiary)" />
-          </SharedButton>
-          <SharedButton
-            size="auto"
-            variant="ghost"
-
+          </View>
+          <View
             className="flex min-items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
             onClick={onClearFile}
             hoverClass="opacity-60"
@@ -183,18 +177,17 @@ export default function CachePage() {
           >
             <Text className="text-title text-muted-foreground">{t('setting.cache.clearFile')}</Text>
             <LineIcon name="chevron-right" size={24} color="var(--color-text-tertiary)" />
-          </SharedButton>
+          </View>
         </View>
 
         {/* 清空按钮对齐 RN NotificationSettingsScreen saveBtn: 高 50dp→100rpx + 圆角 12dp→24rpx
             + brand(--color-primary)底;文字 16dp→32rpx semibold;
             文字色用 --color-primary-foreground 修正 RN surface.light 在暗色 brand 白底下不可读 */}
         <SharedButton
-          size="auto"
-          variant="bare"
+          size="lg"
+          variant="default"
           hoverClass="opacity-60"
-          className="mx-[20rpx] mt-[32rpx] flex items-center justify-center rounded-md bg-primary text-title font-semibold disabled:opacity-60"
-          style={{ color: 'var(--color-primary-foreground)', height: rpx(80) }}
+          className="mx-[20rpx] mt-[32rpx]"
           onClick={onClearAll}
           disabled={clearing}
           loading={clearing}

@@ -186,16 +186,11 @@ export default function ImagePage() {
             {t('ai.image.share')}
           </OpenTypeButton>
           <SharedButton
-            size="auto"
-            variant="bare"
+            size="lg"
+            variant={isFavorited ? 'default' : 'outline'}
             hoverClass="opacity-60"
-            className={`flex-1 text-label rounded-md ${
-              isFavorited
-                ? 'bg-cta text-cta-foreground'
-                : 'border border-line-container bg-transparent text-muted-foreground'
-            }`}
+            className="flex-1"
             onClick={onToggleFavorite}
-            style={{ height: rpx(80), lineHeight: rpx(80) }}
           >
             {isFavorited ? t('ai.image.favorited') : t('ai.image.favorite')}
           </SharedButton>
@@ -207,15 +202,14 @@ export default function ImagePage() {
           <View className="flex flex-wrap gap-[16rpx] mt-[16rpx]">
             {examples.map((ex) => (
               <SharedButton
-                size="auto"
-                variant="ghost"
-
+                size="xs"
+                variant="tertiary"
                 key={ex}
-                className="py-[12rpx] px-[24rpx] bg-muted rounded-md text-label text-muted-foreground"
+                className="text-muted-foreground"
                 onClick={() => setPrompt(ex)}
                 hoverClass="opacity-60"
               >
-                <Text>{ex}</Text>
+                {ex}
               </SharedButton>
             ))}
           </View>
@@ -253,31 +247,25 @@ export default function ImagePage() {
           <View className="flex gap-[16rpx] mt-[16rpx] flex-wrap">
             {styles.map((s) => (
               <SharedButton
-                size="auto"
-                variant="ghost"
-
+                size="xs"
+                variant={style === s ? 'default' : 'tertiary'}
                 key={s}
-                className={`px-[24rpx] py-[12rpx] text-badge rounded-md ${
-                  style === s
-                    ? 'bg-[var(--color-cta)] text-[var(--color-cta-foreground)]'
-                    : 'bg-secondary text-muted-foreground'
-                }`}
+                className={style === s ? undefined : 'text-muted-foreground'}
                 onClick={() => setStyle(s)}
                 hoverClass="opacity-60"
               >
-                <Text>{s}</Text>
+                {s}
               </SharedButton>
             ))}
           </View>
         ) : null}
         <SharedButton
-          size="auto"
-          variant="bare"
+          size="lg"
+          variant="default"
           hoverClass="opacity-60"
-          className="bg-[var(--color-cta)] text-[var(--color-cta-foreground)] rounded-md text-badge font-medium mt-[32rpx] w-full disabled:opacity-60"
+          className="mt-[32rpx] w-full"
           onClick={onGenerate}
           disabled={!prompt || loading}
-          style={{ height: rpx(80), lineHeight: rpx(80) }}
         >
           {loading ? t('ai.image.generating') : t('ai.image.generate')}
         </SharedButton>
@@ -290,10 +278,7 @@ export default function ImagePage() {
         {history.length ? (
           <View className="flex flex-col gap-[16rpx]">
             {history.map((h) => (
-              <SharedButton
-                size="auto"
-                variant="ghost"
-
+              <View
                 key={h.id}
                 className="flex items-center py-[16rpx] bg-background rounded-md px-[16rpx]"
                 onClick={() => replayHistory(h)}
@@ -308,7 +293,7 @@ export default function ImagePage() {
                 <Text className="text-badge text-[var(--color-text-tertiary)] ml-[16rpx]">
                   {fmtTime(h.createdAt)}
                 </Text>
-              </SharedButton>
+              </View>
             ))}
           </View>
         ) : (

@@ -231,26 +231,27 @@ export default function VideoPage() {
         <View className="flex gap-[16rpx] px-[24rpx] py-[24rpx]">
           {VENDORS.map((v) => (
             <SharedButton
-              size="auto"
-              variant="ghost"
-
+              size="default"
+              variant={vendor === v.key ? 'default' : 'tertiary'}
               key={v.key}
-              className={`flex-1 py-[12rpx] text-center rounded-md ${
-                vendor === v.key ? 'bg-[var(--color-cta)]' : 'bg-secondary'
-              }`}
+              className="flex-1"
               onClick={() => setVendor(v.key)}
               hoverClass="opacity-60"
             >
-              <Text
-                className={`block text-label ${vendor === v.key ? 'text-[var(--color-cta-foreground)]' : 'text-muted-foreground'}`}
-              >
-                {t(v.nameKey)}
-              </Text>
-              {!v.available ? (
-                <Text className="block text-badge opacity-70 text-muted-foreground">
-                  {t('ai.video.notAvailable')}
+              <View className="flex flex-col items-center">
+                <Text
+                  className={`block text-sm ${vendor === v.key ? 'text-[var(--color-cta-foreground)]' : 'text-muted-foreground'}`}
+                >
+                  {t(v.nameKey)}
                 </Text>
-              ) : null}
+                {!v.available ? (
+                  <Text
+                    className={`block text-badge opacity-70 ${vendor === v.key ? 'text-[var(--color-cta-foreground)]' : 'text-muted-foreground'}`}
+                  >
+                    {t('ai.video.notAvailable')}
+                  </Text>
+                ) : null}
+              </View>
             </SharedButton>
           ))}
         </View>
@@ -275,19 +276,14 @@ export default function VideoPage() {
                 <View className="flex gap-[8rpx]">
                   {p.options.map((opt) => (
                     <SharedButton
-                      size="auto"
-                      variant="ghost"
-
+                      size="xs"
+                      variant={params[p.key] === opt ? 'default' : 'tertiary'}
                       key={opt}
-                      className={`flex-1 py-[12rpx] text-center text-badge rounded-md ${
-                        params[p.key] === opt
-                          ? 'bg-[var(--color-cta)] text-[var(--color-cta-foreground)]'
-                          : 'bg-secondary text-muted-foreground'
-                      }`}
+                      className={`flex-1 ${params[p.key] === opt ? '' : 'text-muted-foreground'}`}
                       onClick={() => setParams((prev) => ({ ...prev, [p.key]: opt }))}
                       hoverClass="opacity-60"
                     >
-                      <Text>{opt}</Text>
+                      {opt}
                     </SharedButton>
                   ))}
                 </View>
@@ -295,13 +291,12 @@ export default function VideoPage() {
             ))}
           </View>
           <SharedButton
-            size="auto"
-            variant="bare"
+            size="lg"
+            variant="default"
             hoverClass="opacity-60"
-            className="mt-[24rpx] w-full rounded-md text-label font-medium bg-[var(--color-cta)] text-[var(--color-cta-foreground)] disabled:opacity-60"
+            className="mt-[24rpx] w-full"
             disabled={!prompt || status === 'pending' || status === 'running'}
             onClick={onGenerate}
-            style={{ height: rpx(80), lineHeight: rpx(80) }}
           >
             {status === 'pending' || status === 'running' ? statusText : t('ai.video.generate')}
           </SharedButton>
@@ -352,10 +347,7 @@ export default function VideoPage() {
           {history.length ? (
             <View className="flex flex-col gap-[16rpx]">
               {history.map((h) => (
-                <SharedButton
-                  size="auto"
-                  variant="ghost"
-
+                <View
                   key={h.id}
                   className="flex items-center py-[16rpx] bg-background rounded-md px-[16rpx]"
                   onClick={() => replayHistory(h)}
@@ -366,7 +358,7 @@ export default function VideoPage() {
                     {t(VENDORS.find((v) => v.key === h.vendor)?.nameKey ?? '')} ·{' '}
                     {fmtTime(h.createdAt)}
                   </Text>
-                </SharedButton>
+                </View>
               ))}
             </View>
           ) : (
