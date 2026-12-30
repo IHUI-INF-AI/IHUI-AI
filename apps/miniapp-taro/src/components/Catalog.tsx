@@ -5,8 +5,6 @@
 import { useTt } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import EmptyState from './EmptyState'
-import { Button } from '@ihui/ui-native'
-
 export interface ChapterItem {
   id: string
   title: string

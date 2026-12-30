@@ -128,6 +128,17 @@ export function validateDesktopSingleVersion(files) {
     if (!/\bpromote_staged_payload\s*\(/.test(upd)) {
       add('DSV3', 'apps/desktop/src-tauri/src/update_v2.rs', 'update_v2_restart 交接前必须调用 promote_staged_payload')
     }
+    const restartFn = rustFunctionBody(upd, 'update_v2_restart')
+    const gcFn = rustFunctionBody(upd, 'spawn_single_version_gc')
+    if (
+      !/\bSINGLE_VERSION_LOCK\b/.test(upd) ||
+      !restartFn ||
+      !/\bSINGLE_VERSION_LOCK\b/.test(restartFn) ||
+      !gcFn ||
+      !/\bSINGLE_VERSION_LOCK\b/.test(gcFn)
+    ) {
+      add('DSV3', 'apps/desktop/src-tauri/src/update_v2.rs', '重启交接 promote 与单版本 GC 必须共用 SINGLE_VERSION_LOCK 互斥，禁止 GC 删掉正在交棒的 pending 目录')
+    }
   }
 
   const libRaw = get('libRs')
@@ -156,6 +167,9 @@ export function validateDesktopSingleVersion(files) {
     }
     if (!/RMDir\s+\/r\s+"\$INSTDIR\\versions\\\$\w+"/i.test(nsi)) {
       add('DSV5', 'apps/desktop/src-tauri/windows/installer.nsi', '安装器缺少删除 versions/ 其他版本目录的 RMDir /r 语句')
+    }
+    if (!/\$\w+\s*!=\s*"\."/.test(nsi) || !/\$\w+\s*!=\s*"\.\."/.test(nsi)) {
+      add('DSV5', 'apps/desktop/src-tauri/windows/installer.nsi', '安装器遍历 versions/ 必须显式跳过 . 和 ..，否则 FindNext 到下一条会误删整个 versions/ 乃至安装根目录')
     }
     if (!/RMDir\s+\/r\s+"\$INSTDIR\\updates"/i.test(nsi)) {
       add('DSV5', 'apps/desktop/src-tauri/windows/installer.nsi', '安装器缺少清理 updates/ 旧暂存包的语句')

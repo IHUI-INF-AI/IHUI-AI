@@ -32,6 +32,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -57,6 +58,9 @@ const READY_FILE: &str = "update-ready.json";
 const TELEMETRY_FILE: &str = "update-telemetry.jsonl";
 
 static STAGING: AtomicBool = AtomicBool::new(false);
+/// 单版本交接锁：GC 线程清理 versions/ 与 restart 交接 promote 互斥。
+/// 否则 GC 重试循环恰好看到 pending 刚被搬进 versions/ 时，会在旧进程交棒前把它当旧目录删掉。
+static SINGLE_VERSION_LOCK: Mutex<()> = Mutex::new(());
 
 /// 更新链专用 HTTP 客户端构造器。debug 下允许指向本地自签名 feed/包做端到端演练；
 /// release 永远走系统默认 TLS 校验，不受该开关影响。
@@ -409,6 +413,16 @@ pub fn update_v2_restart(app: AppHandle) -> Result<(), String> {
     let _ = crate::save_window_state(Some("main".to_string()), app.clone());
     let _ = crate::save_window_state(Some("admin".to_string()), app.clone());
     let launcher_alive = launcher_parent_alive();
+    // 从 promote 之前一直持锁到进程退出（exit 42 / restart），GC 线程不得在交接窗口删版本目录。
+    let _single_version_guard = if launcher_alive {
+        Some(
+            SINGLE_VERSION_LOCK
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        )
+    } else {
+        None
+    };
     if launcher_alive {
         if let Some(root) = install_root() {
             // 单版本铁律：暂存载荷在 updates/staged/<ver>，交棒前才搬入 versions/<ver>，
@@ -1050,7 +1064,14 @@ pub fn spawn_single_version_gc(app: &AppHandle) {
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(12));
         loop {
-            if run_single_version_gc(&root) {
+            // 与 update_v2_restart 的 promote 交接互斥；交接持锁退出后本线程被阻塞也无害。
+            let cleaned = {
+                let _guard = SINGLE_VERSION_LOCK
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                run_single_version_gc(&root)
+            };
+            if cleaned {
                 break;
             }
             append_log(
@@ -1784,17 +1805,44 @@ fn append_log(root: &Path, message: &str) {
     }
 }
 
+/// 隐藏 broker 自启停用标记（用户在前端关闭「开机自启」时写入）：标记在则本机
+/// 不再自动补建/改写 `--broker` 开机项，直到用户重新打开自启再清掉标记。
+const BROKER_AUTOSTART_DISABLED_MARKER: &str = "external-link-broker-disabled";
+
+#[cfg(windows)]
+fn broker_autostart_disabled_marker(app: &AppHandle) -> Option<PathBuf> {
+    app.path()
+        .app_data_dir()
+        .ok()
+        .map(|dir| dir.join(BROKER_AUTOSTART_DISABLED_MARKER))
+}
+
 /// 登录自启的注册表值必须指向稳定 Launcher，而不是 versions/<ver>/ihui-app.exe。
 ///
-/// 壳进程无论从快捷方式、深链还是自启（直接拉起某个 payload）启动，都会在 setup 里
-/// 调一次本函数：只要 HKCU Run 里存在属于本安装目录的值，就把它改写成
-/// `"<安装根>/智汇AI.exe" --minimized`；值不存在（用户没开自启）则绝不新建。
-/// 这样即使旧插件把 payload 绝对路径写进 Run，下一次开机也会回到 Launcher。
+/// 2026-12-30(外链常驻秒开代理):开机自启不再只服务「显示主窗」，而是默认拉起
+/// 隐藏待命 broker：`--broker` 由壳层隐藏纯原生主窗+停靠预暖池，用户首次点击
+/// http/https 外链时直接热接管预暖页面并显形，避开 WebView2 控制器 300~600ms
+/// 冷创建。仍沿用 HKCU Run 单入口管理：枚举属于本安装目录的 Run 项（历史上可能
+/// 同时存在 `ihui-desktop` / `智汇AI` / `IHUI-AI-Desktop` 多枚重复项）统一收敛为
+/// 唯一规范值名 `package_info().name`（与 tauri-plugin-autostart 同一值名，前端
+/// `plugin:autostart|is_enabled` 才认得到），其余重复项删除，内容写为
+/// `"<安装根>/智汇AI.exe" --broker`；规范值不存在时补建（用户在前端主动关闭自启
+/// 会写停用标记并清值，下次启动尊重标记不再补建）。
 #[cfg(windows)]
 pub fn sync_autostart(app: &AppHandle) {
     use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_WRITE};
     use winreg::RegKey;
 
+    // 隔离 bench / dev 标识共用同一台机器，不得把测试用 Launcher 写进用户开机项。
+    if app.config().identifier != "com.ihui.desktop" {
+        return;
+    }
+    if broker_autostart_disabled_marker(app)
+        .map(|p| p.exists())
+        .unwrap_or(false)
+    {
+        return;
+    }
     let Some(root) = install_root() else {
         return;
     };
@@ -1802,7 +1850,8 @@ pub fn sync_autostart(app: &AppHandle) {
         return;
     };
     let root_lower = root.to_string_lossy().to_lowercase();
-    let desired = format!("\"{}\" --minimized", launcher.display());
+    let canonical = app.package_info().name.clone();
+    let desired = format!("\"{}\" --broker", launcher.display());
     let Ok(run) = RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(
         r"Software\Microsoft\Windows\CurrentVersion\Run",
         KEY_READ | KEY_WRITE,
@@ -1812,17 +1861,76 @@ pub fn sync_autostart(app: &AppHandle) {
     // 枚举而不是硬编码值名：插件过去可能用产品名/包名两种写法，避免漏改。
     let names: Vec<String> = run.enum_values().flatten().map(|(name, _)| name).collect();
     for name in names {
+        if name == canonical {
+            continue;
+        }
         let Ok(current) = run.get_value::<String, _>(&name) else {
             continue;
         };
         let normalized = current.replace('/', "\\").to_lowercase();
-        if !normalized.contains(&root_lower) {
-            continue;
-        }
-        if current != desired {
-            let _ = run.set_value(&name, &desired);
+        if normalized.contains(&root_lower) {
+            let _ = run.delete_value(&name);
         }
     }
+    if run.get_value::<String, _>(&canonical).ok().as_deref() != Some(desired.as_str()) {
+        let _ = run.set_value(&canonical, &desired);
+    }
+}
+#[cfg(not(windows))]
+pub fn sync_autostart(_app: &AppHandle) {}
+
+/// 用户在前端打开「开机自启」时调用（紧跟 plugin:autostart|enable）：清掉停用
+/// 标记并把插件刚写的 payload 路径立刻收敛成稳定 Launcher + `--broker`。
+#[tauri::command]
+pub fn update_v2_sync_autostart(app: AppHandle) {
+    #[cfg(windows)]
+    if let Some(marker) = broker_autostart_disabled_marker(&app) {
+        let _ = fs::remove_file(marker);
+    }
+    sync_autostart(&app);
+}
+
+/// 用户在前端关闭「开机自启」时调用（紧跟 plugin:autostart|disable）：清掉所有
+/// 指向本安装目录的 Run 值（含历史重复值/旧值名）并落停用标记，避免下次启动又被
+/// sync_autostart 默默补建回来。
+#[tauri::command]
+pub fn update_v2_disable_broker_autostart(app: AppHandle) {
+    #[cfg(windows)]
+    {
+        if let Some(marker) = broker_autostart_disabled_marker(&app) {
+            if let Some(parent) = marker.parent() {
+                let _ = fs::create_dir_all(parent);
+            }
+            let _ = fs::write(&marker, b"disabled");
+        }
+        if app.config().identifier != "com.ihui.desktop" {
+            return;
+        }
+        let Some(root) = install_root() else {
+            return;
+        };
+        let root_lower = root.to_string_lossy().to_lowercase();
+        use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_WRITE};
+        use winreg::RegKey;
+        let Ok(run) = RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(
+            r"Software\Microsoft\Windows\CurrentVersion\Run",
+            KEY_READ | KEY_WRITE,
+        ) else {
+            return;
+        };
+        let names: Vec<String> = run.enum_values().flatten().map(|(name, _)| name).collect();
+        for name in names {
+            let Ok(current) = run.get_value::<String, _>(&name) else {
+                continue;
+            };
+            let normalized = current.replace('/', "\\").to_lowercase();
+            if name == app.package_info().name || normalized.contains(&root_lower) {
+                let _ = run.delete_value(&name);
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = app;
 }
 
 /// 根目录 Launcher 的实际文件名。安装器固定写 `${PRODUCTNAME}.exe`；不能只信
@@ -1838,15 +1946,6 @@ fn launcher_exe_for(root: &Path, package_name: &str) -> Option<std::path::PathBu
         return Some(packaged);
     }
     None
-}
-#[cfg(not(windows))]
-pub fn sync_autostart(_app: &AppHandle) {}
-
-/// 前端在 `plugin:autostart|enable` 之后立刻调用：把刚写进去的 payload 路径
-/// 当场改回 Launcher，用户不必等下一次启动才生效。关闭自启不需要调用。
-#[tauri::command]
-pub fn update_v2_sync_autostart(app: AppHandle) {
-    sync_autostart(&app);
 }
 
 fn install_id(root: &Path, app_data: &Path) -> String {

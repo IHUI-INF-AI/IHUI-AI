@@ -172,6 +172,175 @@ unsafe extern "system" fn edge_hit_proc(
     DefSubclassProc(hwnd, msg, wparam, lparam)
 }
 
+/// 计算网页增量缩放后的窗口外框（物理像素）。
+///
+/// 2026-12-30 修复「从顶边往下拉，结果底边往上缩」：标准 Windows 窗口缩放必须
+/// **被拖的那条边跟着光标走、对边钉死不动**——顶边往下拖是顶边下移、底边保持
+/// 原位；左边往右拖是左边右移、右边保持原位。此前 north 分支只改高度不改顶边，
+/// 把「顶边向下缩」做成了「顶边钉死、底边往上收」，与用户预期相反。
+///
+/// 同时保证：最小尺寸下限、拖到工作区边界即停（不把窗口挤离原位）、四角拖动
+/// 同时锚定对角；工作区不可用/太小时退化为仅受最小尺寸约束。
+pub(crate) fn compute_resize_rect(
+    rc: RECT,
+    direction: &str,
+    dx: i32,
+    dy: i32,
+    min_w: i32,
+    min_h: i32,
+    work: Option<RECT>,
+) -> RECT {
+    let min_w = min_w.max(1);
+    let min_h = min_h.max(1);
+    let work = work.filter(|w| w.right - w.left >= min_w && w.bottom - w.top >= min_h);
+    let (mut left, mut top, mut right, mut bottom) = (rc.left, rc.top, rc.right, rc.bottom);
+
+    if direction.contains('w') {
+        let fixed_right = work.map_or(right, |w| right.clamp(w.left + min_w, w.right));
+        let max_w = work.map_or(i32::MAX, |w| fixed_right - w.left);
+        let width = (fixed_right - (left + dx)).clamp(min_w, max_w);
+        left = fixed_right - width;
+        right = fixed_right;
+    } else if direction.contains('e') {
+        let fixed_left = work.map_or(left, |w| left.clamp(w.left, w.right - min_w));
+        let max_w = work.map_or(i32::MAX, |w| w.right - fixed_left);
+        let width = ((right + dx) - fixed_left).clamp(min_w, max_w);
+        left = fixed_left;
+        right = fixed_left + width;
+    }
+
+    if direction.contains('n') {
+        let fixed_bottom = work.map_or(bottom, |w| bottom.clamp(w.top + min_h, w.bottom));
+        let max_h = work.map_or(i32::MAX, |w| fixed_bottom - w.top);
+        let height = (fixed_bottom - (top + dy)).clamp(min_h, max_h);
+        top = fixed_bottom - height;
+        bottom = fixed_bottom;
+    } else if direction.contains('s') {
+        let fixed_top = work.map_or(top, |w| top.clamp(w.top, w.bottom - min_h));
+        let max_h = work.map_or(i32::MAX, |w| w.bottom - fixed_top);
+        let height = ((bottom + dy) - fixed_top).clamp(min_h, max_h);
+        top = fixed_top;
+        bottom = fixed_top + height;
+    }
+
+    RECT {
+        left,
+        top,
+        right,
+        bottom,
+    }
+}
+
+#[cfg(test)]
+mod resize_rect_tests {
+    use super::*;
+
+    fn rect(l: i32, t: i32, r: i32, b: i32) -> RECT {
+        RECT {
+            left: l,
+            top: t,
+            right: r,
+            bottom: b,
+        }
+    }
+
+    fn tup(r: RECT) -> (i32, i32, i32, i32) {
+        (r.left, r.top, r.right, r.bottom)
+    }
+
+    #[test]
+    fn north_drag_down_moves_top_and_keeps_bottom_fixed() {
+        let out = compute_resize_rect(rect(100, 100, 1600, 900), "n", 0, 80, 1024, 560, None);
+        assert_eq!(tup(out), (100, 180, 1600, 900));
+    }
+
+    #[test]
+    fn north_drag_up_moves_top_up_and_keeps_bottom_fixed() {
+        let out = compute_resize_rect(rect(100, 100, 1600, 900), "n", 0, -60, 1024, 560, None);
+        assert_eq!(tup(out), (100, 40, 1600, 900));
+    }
+
+    #[test]
+    fn south_drag_down_keeps_top_fixed() {
+        let out = compute_resize_rect(rect(100, 100, 1600, 900), "s", 0, 60, 1024, 560, None);
+        assert_eq!(tup(out), (100, 100, 1600, 960));
+    }
+
+    #[test]
+    fn west_and_east_keep_opposite_edge_fixed() {
+        let w = compute_resize_rect(rect(100, 100, 1600, 900), "w", 80, 0, 1024, 560, None);
+        assert_eq!(tup(w), (180, 100, 1600, 900));
+        let e = compute_resize_rect(rect(100, 100, 1600, 900), "e", -80, 0, 1024, 560, None);
+        assert_eq!(tup(e), (100, 100, 1520, 900));
+    }
+
+    #[test]
+    fn north_min_height_clamp_keeps_bottom_fixed() {
+        let out = compute_resize_rect(rect(100, 100, 1600, 900), "n", 0, 1000, 1024, 560, None);
+        assert_eq!(tup(out), (100, 340, 1600, 900));
+    }
+
+    #[test]
+    fn corner_nw_anchors_bottom_right() {
+        let work = rect(0, 0, 1920, 1080);
+        let out = compute_resize_rect(
+            rect(200, 200, 1500, 900),
+            "nw",
+            100,
+            50,
+            1024,
+            560,
+            Some(work),
+        );
+        assert_eq!(tup(out), (300, 250, 1500, 900));
+    }
+
+    #[test]
+    fn work_area_bounds_stop_dragged_edge_without_moving_opposite_edge() {
+        let work = rect(0, 0, 1920, 1080);
+        let n = compute_resize_rect(
+            rect(100, 100, 1600, 1000),
+            "n",
+            0,
+            -300,
+            1024,
+            560,
+            Some(work),
+        );
+        assert_eq!(tup(n), (100, 0, 1600, 1000));
+        let s = compute_resize_rect(
+            rect(100, 100, 1600, 1000),
+            "s",
+            0,
+            300,
+            1024,
+            560,
+            Some(work),
+        );
+        assert_eq!(tup(s), (100, 100, 1600, 1080));
+        let w = compute_resize_rect(
+            rect(100, 100, 1600, 900),
+            "w",
+            -300,
+            0,
+            1024,
+            560,
+            Some(work),
+        );
+        assert_eq!(tup(w), (0, 100, 1600, 900));
+        let e = compute_resize_rect(
+            rect(100, 100, 1600, 900),
+            "e",
+            500,
+            0,
+            1024,
+            560,
+            Some(work),
+        );
+        assert_eq!(tup(e), (100, 100, 1920, 900));
+    }
+}
+
 /// 取窗口所在显示器的可用工作区(rcWork,物理像素、屏幕坐标)。
 /// 取不到显示器/信息时返回 None(调用方保持系统默认客户区,不拿整屏矩形冒判)。
 unsafe fn work_area_rect(hwnd: HWND) -> Option<RECT> {
