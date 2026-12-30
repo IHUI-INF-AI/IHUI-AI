@@ -22,9 +22,22 @@ export interface PptxTextSeedBlock {
   readonly text: string
 }
 
+export interface PptxTextSeedTableCell {
+  readonly row: number
+  readonly col: number
+  readonly text: string
+}
+
+export interface PptxTextSeedTable {
+  /** 该页内第几个 `<p:graphicFrame>`（0 基，与 Web 端 pptx-revision 的 cellEdits.sourceIndex 同口径）。 */
+  readonly sourceIndex: number
+  readonly cells: readonly PptxTextSeedTableCell[]
+}
+
 export interface PptxTextSeedSlide {
   readonly slideIndex: number
   readonly blocks: readonly PptxTextSeedBlock[]
+  readonly tables: readonly PptxTextSeedTable[]
 }
 
 export interface PptxTextSeed {
@@ -44,6 +57,26 @@ export interface PptxTextPatchResult {
   readonly bytes: Uint8Array | null
   readonly reason?: PptxTextPatchReason
   readonly changedBlocks?: number
+}
+
+export interface PptxTableCellEdit {
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly row: number
+  readonly col: number
+  readonly text: string
+}
+
+export type PptxCellPatchReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'table-missing'
+  | 'cell-missing'
+
+export interface PptxCellPatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxCellPatchReason
+  readonly changedCells?: number
 }
 
 const P = '(?:[A-Za-z0-9_]+:)?'
@@ -127,14 +160,18 @@ interface ShapeSpan {
   readonly block: string
 }
 
-function listShapeSpans(xml: string): ShapeSpan[] {
+function listTagSpans(xml: string, tag: string): ShapeSpan[] {
   const spans: ShapeSpan[] = []
-  const re = new RegExp(`<${P}sp\\b[^>]*\\/>|<${P}sp\\b[^>]*>[\\s\\S]*?<\\/${P}sp>`, 'g')
+  const re = new RegExp(`<${P}${tag}\\b[^>]*\\/>|<${P}${tag}\\b[^>]*>[\\s\\S]*?<\\/${P}${tag}>`, 'g')
   for (const match of xml.matchAll(re)) {
     if (match.index === undefined) continue
     spans.push({ start: match.index, end: match.index + match[0].length, block: match[0] })
   }
   return spans
+}
+
+function listShapeSpans(xml: string): ShapeSpan[] {
+  return listTagSpans(xml, 'sp')
 }
 
 interface TxBodySpan {
@@ -168,11 +205,9 @@ function listParagraphs(body: string): string[] {
   return paragraphs
 }
 
-/** 提取一个 `<p:sp>` 的文本（无 txBody 的形状返回 null；多段落以换行连接）。 */
-function extractShapeText(block: string): string | null {
-  const tx = findTxBody(block)
-  if (!tx) return null
-  return listParagraphs(tx.body)
+/** 提取 txBody 内容里各段落的文本（多段落以换行连接）。 */
+function txBodyParagraphText(body: string): string {
+  return listParagraphs(body)
     .map((paragraph) => {
       let text = ''
       for (const match of paragraph.matchAll(
@@ -183,6 +218,29 @@ function extractShapeText(block: string): string | null {
       return text
     })
     .join('\n')
+}
+
+/** 提取一个 `<p:sp>` 的文本（无 txBody 的形状返回 null）。 */
+function extractShapeText(block: string): string | null {
+  const tx = findTxBody(block)
+  if (!tx) return null
+  return txBodyParagraphText(tx.body)
+}
+
+/** 提取 graphicFrame 中表格各单元格的文本；非表格的 graphicFrame（图表等）返回 null。仅支持一层表格。 */
+function extractTableCells(frameBlock: string): PptxTextSeedTableCell[] | null {
+  const tableMatch = new RegExp(`<${P}tbl\\b[^>]*>[\\s\\S]*?<\\/${P}tbl>`).exec(frameBlock)
+  if (!tableMatch) return null
+  const cells: PptxTextSeedTableCell[] = []
+  const rows = listTagSpans(tableMatch[0], 'tr')
+  for (let row = 0; row < rows.length; row += 1) {
+    const cols = listTagSpans(rows[row]!.block, 'tc')
+    for (let col = 0; col < cols.length; col += 1) {
+      const tx = findTxBody(cols[col]!.block)
+      cells.push({ row, col, text: tx ? txBodyParagraphText(tx.body) : '' })
+    }
+  }
+  return cells
 }
 
 interface ParagraphParts {
@@ -265,7 +323,14 @@ export async function extractPptxTextSeed(data: Uint8Array): Promise<PptxTextSee
         if (text === null) continue
         blocks.push({ sourceIndex, text })
       }
-      slides.push({ slideIndex, blocks })
+      const tables: PptxTextSeedTable[] = []
+      const frames = listTagSpans(xml, 'graphicFrame')
+      for (let sourceIndex = 0; sourceIndex < frames.length; sourceIndex += 1) {
+        const cells = extractTableCells(frames[sourceIndex]!.block)
+        if (cells === null) continue
+        tables.push({ sourceIndex, cells })
+      }
+      slides.push({ slideIndex, blocks, tables })
     }
     return { slides }
   } catch {
@@ -320,6 +385,91 @@ export async function patchPptxTextBlocks(
     }
     const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
     return { bytes, changedBlocks: changed }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
+function rewriteTableCell(
+  frameBlock: string,
+  row: number,
+  col: number,
+  text: string,
+): string | null {
+  const tableMatch = new RegExp(`<${P}tbl\\b[^>]*>[\\s\\S]*?<\\/${P}tbl>`).exec(frameBlock)
+  if (!tableMatch || tableMatch.index === undefined) return null
+  const table = tableMatch[0]
+  const rows = listTagSpans(table, 'tr')
+  const targetRow = Number.isInteger(row) && row >= 0 ? rows[row] : undefined
+  if (!targetRow) return null
+  const cols = listTagSpans(targetRow.block, 'tc')
+  const targetCell = Number.isInteger(col) && col >= 0 ? cols[col] : undefined
+  if (!targetCell) return null
+  const tx = findTxBody(targetCell.block)
+  if (!tx) return null
+  const nextCell =
+    targetCell.block.slice(0, tx.index) +
+    tx.openTag +
+    rewriteShapeBody(tx.body, text) +
+    tx.closeTag +
+    targetCell.block.slice(tx.index + tx.length)
+  const nextRow =
+    targetRow.block.slice(0, targetCell.start) + nextCell + targetRow.block.slice(targetCell.end)
+  const nextTable = table.slice(0, targetRow.start) + nextRow + table.slice(targetRow.end)
+  return (
+    frameBlock.slice(0, tableMatch.index) +
+    nextTable +
+    frameBlock.slice(tableMatch.index + table.length)
+  )
+}
+
+/** 按 slideIndex + graphicFrame/sourceIndex + row/col 改写 PPTX 表格单元格文本（无 DOM 环境）。 */
+export async function patchPptxTableCells(
+  data: Uint8Array,
+  edits: readonly PptxTableCellEdit[],
+): Promise<PptxCellPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedCells: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  let changed = 0
+  try {
+    for (const edit of edits) {
+      if (
+        !Number.isInteger(edit.slideIndex) ||
+        edit.slideIndex < 0 ||
+        edit.slideIndex >= slidePaths.length
+      ) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      const path = slidePaths[edit.slideIndex]!
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'slide-missing' }
+      const xml = await entry.async('string')
+      const frames = listTagSpans(xml, 'graphicFrame')
+      const frame =
+        Number.isInteger(edit.sourceIndex) && edit.sourceIndex >= 0
+          ? frames[edit.sourceIndex]
+          : undefined
+      if (!frame) return { bytes: null, reason: 'table-missing' }
+      const replaced = rewriteTableCell(frame.block, edit.row, edit.col, edit.text)
+      if (replaced === null) return { bytes: null, reason: 'cell-missing' }
+      zip.file(path, xml.slice(0, frame.start) + replaced + xml.slice(frame.end))
+      changed += 1
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedCells: changed }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }

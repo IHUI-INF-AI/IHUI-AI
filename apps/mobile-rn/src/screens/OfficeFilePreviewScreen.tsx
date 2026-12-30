@@ -90,7 +90,9 @@ import {
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
 import {
   extractPptxTextSeed,
+  patchPptxTableCells,
   patchPptxTextBlocks,
+  type PptxTableCellEdit,
   type PptxTextBlockEdit,
   type PptxTextSeed,
 } from '@ihui/shared/utils/pptx-text-model'
@@ -149,6 +151,7 @@ export function OfficeFilePreviewScreen() {
   const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
+  const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
   const [tableIndex, setTableIndex] = useState(0)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
@@ -173,6 +176,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxEdits(new Map())
     setPptxSeed(null)
     setPptxEdits(new Map())
+    setPptxCellEdits(new Map())
     setTableIndex(0)
     setLinkFromId(null)
     setViewIndex(0)
@@ -426,23 +430,37 @@ export function OfficeFilePreviewScreen() {
   }
 
   const savePptx = useCallback(async () => {
-    if (!pptxSeed || !officeBytes || pptxEdits.size === 0) return
-    const patched = await patchPptxTextBlocks(officeBytes, Array.from(pptxEdits.values()))
-    if (!patched.bytes) {
-      setSaveError('演示文稿写回失败')
-      return
+    if (!pptxSeed || !officeBytes) return
+    if (pptxEdits.size === 0 && pptxCellEdits.size === 0) return
+    let nextBytes: Uint8Array = officeBytes
+    if (pptxEdits.size > 0) {
+      const patched = await patchPptxTextBlocks(nextBytes, Array.from(pptxEdits.values()))
+      if (!patched.bytes) {
+        setSaveError('演示文稿文本写回失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
+    if (pptxCellEdits.size > 0) {
+      const patched = await patchPptxTableCells(nextBytes, Array.from(pptxCellEdits.values()))
+      if (!patched.bytes) {
+        setSaveError('演示文稿表格写回失败')
+        return
+      }
+      nextBytes = patched.bytes
     }
     if (
       await saveBytes(
-        patched.bytes,
+        nextBytes,
         '.pptx',
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       )
     ) {
-      setOfficeBytes(patched.bytes)
+      setOfficeBytes(nextBytes)
       setPptxEdits(new Map())
+      setPptxCellEdits(new Map())
     }
-  }, [pptxSeed, officeBytes, pptxEdits, saveBytes])
+  }, [pptxSeed, officeBytes, pptxEdits, pptxCellEdits, saveBytes])
 
   const updatePptxBlock = (slideIndex: number, sourceIndex: number, text: string): void => {
     setDirty(true)
@@ -467,6 +485,52 @@ export function OfficeFilePreviewScreen() {
     setPptxEdits((current) => {
       const next = new Map(current)
       next.set(`${slideIndex}:${sourceIndex}`, { slideIndex, sourceIndex, text })
+      return next
+    })
+  }
+
+  const updatePptxCell = (
+    slideIndex: number,
+    sourceIndex: number,
+    row: number,
+    col: number,
+    text: string,
+  ): void => {
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+    setPptxSeed((current) => {
+      if (!current) return current
+      return {
+        ...current,
+        slides: current.slides.map((slide) =>
+          slide.slideIndex !== slideIndex
+            ? slide
+            : {
+                ...slide,
+                tables: slide.tables.map((table) =>
+                  table.sourceIndex !== sourceIndex
+                    ? table
+                    : {
+                        ...table,
+                        cells: table.cells.map((cell) =>
+                          cell.row === row && cell.col === col ? { ...cell, text } : cell,
+                        ),
+                      },
+                ),
+              },
+        ),
+      }
+    })
+    setPptxCellEdits((current) => {
+      const next = new Map(current)
+      next.set(`${slideIndex}:${sourceIndex}:${row}:${col}`, {
+        slideIndex,
+        sourceIndex,
+        row,
+        col,
+        text,
+      })
       return next
     })
   }
@@ -1390,12 +1454,13 @@ export function OfficeFilePreviewScreen() {
               variant="bare"
               size="auto"
               onPress={() => {
-                if (dirty && !saving && pptxEdits.size > 0) void savePptx()
+                if (dirty && !saving && (pptxEdits.size > 0 || pptxCellEdits.size > 0))
+                  void savePptx()
               }}
             >
               <Text
                 className={
-                  dirty && !saving && pptxEdits.size > 0
+                  dirty && !saving && (pptxEdits.size > 0 || pptxCellEdits.size > 0)
                     ? 'text-sm font-medium text-primary'
                     : 'text-sm text-muted-foreground'
                 }
@@ -1412,22 +1477,46 @@ export function OfficeFilePreviewScreen() {
                 <Text className="text-xs font-medium text-muted-foreground">
                   第 {slide.slideIndex + 1} 页
                 </Text>
-                {slide.blocks.length === 0 ? (
+                {slide.blocks.length === 0 && slide.tables.length === 0 ? (
                   <Text className="text-sm text-muted-foreground">该页没有可编辑文本</Text>
-                ) : (
-                  slide.blocks.map((block) => (
-                    <Input
-                      key={`${slide.slideIndex}-${block.sourceIndex}`}
-                      plain
-                      className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
-                      value={block.text}
-                      placeholder={`文本 ${block.sourceIndex + 1}`}
-                      onChangeText={(next) =>
-                        updatePptxBlock(slide.slideIndex, block.sourceIndex, next)
-                      }
-                    />
-                  ))
-                )}
+                ) : null}
+                {slide.blocks.map((block) => (
+                  <Input
+                    key={`${slide.slideIndex}-${block.sourceIndex}`}
+                    plain
+                    className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                    value={block.text}
+                    placeholder={`文本 ${block.sourceIndex + 1}`}
+                    onChangeText={(next) =>
+                      updatePptxBlock(slide.slideIndex, block.sourceIndex, next)
+                    }
+                  />
+                ))}
+                {slide.tables.map((table) => (
+                  <View key={`t-${table.sourceIndex}`} className="gap-1">
+                    <Text className="text-xs font-medium text-muted-foreground">
+                      表格 {table.sourceIndex + 1}
+                    </Text>
+                    {table.cells.map((cell) => (
+                      <Input
+                        key={`${table.sourceIndex}-${cell.row}-${cell.col}`}
+                        plain
+                        className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                        value={cell.text}
+                        placeholder={`第 ${cell.row + 1} 行第 ${cell.col + 1} 列`}
+                        onChangeText={(next) =>
+                          updatePptxCell(
+                            slide.slideIndex,
+                            table.sourceIndex,
+                            cell.row,
+                            cell.col,
+                            next,
+                          )
+                        }
+                      />
+                    ))}
+                  </View>
+                ))}
               </View>
             ))
           )}

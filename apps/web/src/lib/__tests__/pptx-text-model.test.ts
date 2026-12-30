@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import JSZip from 'jszip'
 import {
   extractPptxTextSeed,
+  patchPptxTableCells,
   patchPptxTextBlocks,
 } from '@ihui/shared/utils/pptx-text-model'
 
@@ -36,6 +37,25 @@ function slideXml(shapes: string): string {
   </p:sld>`
 }
 
+function tableCellXml(text: string): string {
+  return `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="zh-CN" sz="1400"/><a:t>${text}</a:t></a:r></a:p></a:txBody><a:tcPr/></a:tc>`
+}
+
+function tableXml(): string {
+  return `<p:graphicFrame>
+    <p:nvGraphicFramePr><p:cNvPr id="9" name="数据表"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>
+    <p:xfrm><a:off x="1000000" y="2400000"/><a:ext cx="6000000" cy="2000000"/></p:xfrm>
+    <a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table">
+      <a:tbl>
+        <a:tblPr firstRow="1"/>
+        <a:tblGrid><a:gridCol w="3000000"/><a:gridCol w="3000000"/></a:tblGrid>
+        <a:tr h="1000000">${tableCellXml('季度')}${tableCellXml('销售额')}</a:tr>
+        <a:tr h="1000000">${tableCellXml('一季度')}${tableCellXml('100')}</a:tr>
+      </a:tbl>
+    </a:graphicData></a:graphic>
+  </p:graphicFrame>`
+}
+
 async function makePptx(): Promise<Uint8Array> {
   const zip = new JSZip()
   zip.file(
@@ -56,7 +76,7 @@ async function makePptx(): Promise<Uint8Array> {
   zip.file(
     'ppt/slides/slide1.xml',
     slideXml(
-      `${plainShapeXml(1, '色块')}${textShapeXml(2, '标题 1', ['旧标题'], 3600)}${textShapeXml(3, '正文 1', ['第一段', '第二段'])}`,
+      `${plainShapeXml(1, '色块')}${textShapeXml(2, '标题 1', ['旧标题'], 3600)}${textShapeXml(3, '正文 1', ['第一段', '第二段'])}${tableXml()}`,
     ),
   )
   zip.file('ppt/slides/slide2.xml', slideXml(textShapeXml(2, '正文 1', ['第二页内容'])))
@@ -73,6 +93,60 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
       { sourceIndex: 2, text: '第一段\n第二段' },
     ])
     expect(seed.slides[1]!.blocks).toEqual([{ sourceIndex: 0, text: '第二页内容' }])
+    expect(seed.slides[0]!.tables).toEqual([
+      {
+        sourceIndex: 0,
+        cells: [
+          { row: 0, col: 0, text: '季度' },
+          { row: 0, col: 1, text: '销售额' },
+          { row: 1, col: 0, text: '一季度' },
+          { row: 1, col: 1, text: '100' },
+        ],
+      },
+    ])
+    expect(seed.slides[1]!.tables).toEqual([])
+  })
+
+  it('改写表格单元格并保留其他单元格与样式，可与文本块写回串联', async () => {
+    const original = await makePptx()
+    const textPatched = await patchPptxTextBlocks(original, [
+      { slideIndex: 0, sourceIndex: 1, text: '新标题' },
+    ])
+    expect(textPatched.bytes).toBeTruthy()
+    const cellPatched = await patchPptxTableCells(textPatched.bytes!, [
+      { slideIndex: 0, sourceIndex: 0, row: 1, col: 1, text: '200 & <增>' },
+    ])
+    expect(cellPatched.reason).toBeUndefined()
+    expect(cellPatched.changedCells).toBe(1)
+
+    const seed = await extractPptxTextSeed(cellPatched.bytes!)
+    expect(seed.slides[0]!.blocks[0]?.text).toBe('新标题')
+    expect(seed.slides[0]!.tables[0]?.cells).toEqual([
+      { row: 0, col: 0, text: '季度' },
+      { row: 0, col: 1, text: '销售额' },
+      { row: 1, col: 0, text: '一季度' },
+      { row: 1, col: 1, text: '200 & <增>' },
+    ])
+    const zip = await JSZip.loadAsync(cellPatched.bytes!)
+    const xml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(xml).toContain('200 &amp; &lt;增&gt;')
+  })
+
+  it('表格编辑的非法索引返回明确原因', async () => {
+    const original = await makePptx()
+    const badTable = await patchPptxTableCells(original, [
+      { slideIndex: 0, sourceIndex: 9, row: 0, col: 0, text: 'x' },
+    ])
+    expect(badTable.bytes).toBeNull()
+    expect(badTable.reason).toBe('table-missing')
+    const badCell = await patchPptxTableCells(original, [
+      { slideIndex: 0, sourceIndex: 0, row: 9, col: 0, text: 'x' },
+    ])
+    expect(badCell.bytes).toBeNull()
+    expect(badCell.reason).toBe('cell-missing')
+    const noop = await patchPptxTableCells(original, [])
+    expect(noop.bytes).toBe(original)
+    expect(noop.changedCells).toBe(0)
   })
 
   it('改写指定文本块后保留其他页与样式属性，并正确转义 XML', async () => {
