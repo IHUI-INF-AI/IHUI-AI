@@ -122,6 +122,29 @@ function withChainQueryReady<T extends object>(config: T) {
 }
 
 const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
+  const txHashHttpError = (statusCode: number, message: string) =>
+    Object.assign(new Error(message), { statusCode })
+
+  /** 用户提交哈希与管理端人工核对共用同一条链上取证链路（不信任客户端金额）。 */
+  async function verifyUsdtOrderTx(orderId: string, txHash: string, userId?: string) {
+    const record = await getUsdtPaymentDetail(orderId, userId)
+    if (!record) throw txHashHttpError(404, '订单不存在')
+    if (record.status !== 'pending' && record.status !== 'expired') {
+      if (record.status === 'confirmed') {
+        return { orderId: record.orderId, status: 'confirmed', txHash: record.txHash }
+      }
+      throw txHashHttpError(400, '订单当前状态不支持提交交易哈希')
+    }
+    if (!isUsdtTxHashFormat(record.network, txHash)) {
+      const hint =
+        record.network === 'TRC20'
+          ? 'TRON 交易哈希应为 64 位十六进制字符（不含 0x 前缀）'
+          : 'EVM 交易哈希应为 0x 开头的 66 位十六进制字符'
+      throw txHashHttpError(400, `交易哈希格式不正确：${hint}`)
+    }
+    return confirmUsdtPaymentWithOnChainCheck(record.orderId, txHash)
+  }
+
   // ===== 1. POST /payment/usdt/create — 用户创建充值订单 =====
   server.post(
     '/payment/usdt/create',
@@ -234,30 +257,10 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
       }
 
       try {
-        const record = await getUsdtPaymentDetail(parsedParams.data.id, userId)
-        if (!record) return reply.status(404).send(error(404, '订单不存在'))
-        if (record.status !== 'pending' && record.status !== 'expired') {
-          if (record.status === 'confirmed') {
-            return reply.send(
-              success({
-                orderId: record.orderId,
-                status: 'confirmed',
-                txHash: record.txHash,
-              }),
-            )
-          }
-          return reply.status(400).send(error(400, '订单当前状态不支持提交交易哈希'))
-        }
-        if (!isUsdtTxHashFormat(record.network, parsedBody.data.txHash)) {
-          const hint =
-            record.network === 'TRC20'
-              ? 'TRON 交易哈希应为 64 位十六进制字符（不含 0x 前缀）'
-              : 'EVM 交易哈希应为 0x 开头的 66 位十六进制字符'
-          return reply.status(400).send(error(400, `交易哈希格式不正确：${hint}`))
-        }
-        const result = await confirmUsdtPaymentWithOnChainCheck(
-          record.orderId,
+        const result = await verifyUsdtOrderTx(
+          parsedParams.data.id,
           parsedBody.data.txHash,
+          userId,
         )
         return reply.send(success(result))
       } catch (e) {
@@ -370,6 +373,33 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
       } catch (e) {
         request.log.error(e)
         return reply.status(500).send(error(500, '查询订单失败'))
+      }
+    },
+  )
+
+  // ===== 5.1 POST /admin/payment/usdt/orders/:id/verify-tx — 管理员人工核对链上哈希 =====
+  // 客服收到用户交易哈希后无需改库：与用户提交入口共用同一条链上取证入账逻辑。
+  server.post(
+    '/admin/payment/usdt/orders/:id/verify-tx',
+    { preHandler: requireAdmin, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (request, reply) => {
+      const parsedParams = orderIdParamSchema.safeParse(request.params)
+      if (!parsedParams.success) {
+        return reply.status(400).send(error(400, parsedParams.error.issues[0]?.message ?? '参数错误'))
+      }
+      const parsedBody = submitTxBodySchema.safeParse(request.body)
+      if (!parsedBody.success) {
+        return reply.status(400).send(error(400, parsedBody.error.issues[0]?.message ?? '参数错误'))
+      }
+      try {
+        const result = await verifyUsdtOrderTx(parsedParams.data.id, parsedBody.data.txHash)
+        return reply.send(success(result))
+      } catch (e) {
+        const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 500
+        request.log.error(e)
+        return reply
+          .status(statusCode)
+          .send(error(statusCode, (e as Error).message || '核对交易哈希失败'))
       }
     },
   )

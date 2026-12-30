@@ -73,6 +73,17 @@ describe('真钱账户界面业务中文标签', () => {
     expect(adminPage).toContain('tabUsdtChannels')
   })
 
+  it('后台 USDT 渠道页展示链上充值订单并支持人工提交哈希核对入账', () => {
+    const adminPage = read('app/(main)/admin/fiat-account/page.tsx')
+    expect(adminPage).toContain('/api/admin/payment/usdt/orders?page=1&pageSize=20')
+    expect(adminPage).toContain('/verify-tx')
+    expect(adminPage).toContain('verifyUsdtOrder')
+    expect(adminPage).toContain('usdtPaymentStatusLabel')
+    for (const lang of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+      expect(read(`../../packages/i18n/messages/web/${lang}.json`)).toContain('usdtVerifyBtn')
+    }
+  })
+
   it('默认微信不可用时自动切到已开通渠道，无可用渠道时不伪装成微信支付', () => {
     const channels = [
       { code: 'wechat', name: '微信支付', available: false },
