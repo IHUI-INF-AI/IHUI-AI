@@ -117,6 +117,7 @@ import {
   type DocxTableAlign,
   type DocxTableBorders,
   type DocxTableEdit,
+  type DocxTableMerge,
 } from '@ihui/shared/utils/docx-revision'
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
 import {
@@ -896,6 +897,7 @@ export function OfficeFilePreviewScreen() {
           ...(textEdit?.cellPadding !== undefined
             ? { cellPadding: textEdit.cellPadding }
             : {}),
+          ...(textEdit?.merges !== undefined ? { merges: textEdit.merges } : {}),
           ...(hasStyle ? { cellStyles } : {}),
         })
       }
@@ -1188,6 +1190,148 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+  }
+
+  const docxTableEffectiveMerges = (tableIndex: number): readonly DocxTableMerge[] => {
+    const table = docxSeed?.tables.find((item) => item.sourceIndex === tableIndex)
+    if (!table) return []
+    const edit = docxTableEdits.get(tableIndex)
+    return edit?.merges !== undefined ? edit.merges : table.merges
+  }
+
+  const commitDocxTableMerges = (
+    tableIndex: number,
+    rows: string[][],
+    merges: DocxTableMerge[],
+  ): void => {
+    const base = docxSeed?.tables.find((item) => item.sourceIndex === tableIndex)
+    if (!base) return
+    setDocxTableEdits((current) => {
+      const next = new Map(current)
+      const prev = next.get(tableIndex) ?? { tableIndex, rows: base.rows }
+      next.set(tableIndex, { ...prev, tableIndex, rows, merges })
+      return next
+    })
+    setDocxSeed((current) =>
+      current
+        ? {
+            ...current,
+            tables: current.tables.map((item) =>
+              item.sourceIndex === tableIndex
+                ? { ...item, rows: rows.map((row) => [...row]), merges }
+                : item,
+            ),
+          }
+        : current,
+    )
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const mergeDocxTableCellRight = (tableIndex: number, row: number, col: number): void => {
+    const table = docxSeed?.tables.find((item) => item.sourceIndex === tableIndex)
+    if (!table) return
+    const rows = docxTableRowsForEdit(tableIndex)
+    const merges = [...docxTableEffectiveMerges(tableIndex)]
+    const covering = merges.findIndex(
+      (m) => row >= m.row && row < m.row + m.rowSpan && col >= m.col && col < m.col + m.colSpan,
+    )
+    let base: DocxTableMerge
+    if (covering >= 0) {
+      const found = merges[covering]!
+      if (found.row !== row || found.col !== col) {
+        setSaveError('请选中合并区域左上角单元格再合并')
+        return
+      }
+      base = found
+    } else {
+      base = { row, col, rowSpan: 1, colSpan: 1 }
+    }
+    const targetCol = base.col + base.colSpan
+    const colCount = rows[0]?.length ?? 0
+    if (targetCol >= colCount) {
+      setSaveError('右侧没有可合并的单元格')
+      return
+    }
+    for (let r = base.row; r < base.row + base.rowSpan; r += 1) {
+      const covered = merges.some(
+        (m, i) =>
+          i !== covering &&
+          r >= m.row &&
+          r < m.row + m.rowSpan &&
+          targetCol >= m.col &&
+          targetCol < m.col + m.colSpan,
+      )
+      if (covered) {
+        setSaveError('相邻单元格已在其他合并区域中')
+        return
+      }
+    }
+    for (let r = base.row; r < base.row + base.rowSpan; r += 1) rows[r]![targetCol] = ''
+    const nextMerge: DocxTableMerge = { ...base, colSpan: base.colSpan + 1 }
+    if (covering >= 0) merges[covering] = nextMerge
+    else merges.push(nextMerge)
+    commitDocxTableMerges(tableIndex, rows, merges)
+  }
+
+  const mergeDocxTableCellDown = (tableIndex: number, row: number, col: number): void => {
+    const table = docxSeed?.tables.find((item) => item.sourceIndex === tableIndex)
+    if (!table) return
+    const rows = docxTableRowsForEdit(tableIndex)
+    const merges = [...docxTableEffectiveMerges(tableIndex)]
+    const covering = merges.findIndex(
+      (m) => row >= m.row && row < m.row + m.rowSpan && col >= m.col && col < m.col + m.colSpan,
+    )
+    let base: DocxTableMerge
+    if (covering >= 0) {
+      const found = merges[covering]!
+      if (found.row !== row || found.col !== col) {
+        setSaveError('请选中合并区域左上角单元格再合并')
+        return
+      }
+      base = found
+    } else {
+      base = { row, col, rowSpan: 1, colSpan: 1 }
+    }
+    const targetRow = base.row + base.rowSpan
+    if (targetRow >= rows.length) {
+      setSaveError('下方没有可合并的单元格')
+      return
+    }
+    for (let c = base.col; c < base.col + base.colSpan; c += 1) {
+      const covered = merges.some(
+        (m, i) =>
+          i !== covering &&
+          targetRow >= m.row &&
+          targetRow < m.row + m.rowSpan &&
+          c >= m.col &&
+          c < m.col + m.colSpan,
+      )
+      if (covered) {
+        setSaveError('相邻单元格已在其他合并区域中')
+        return
+      }
+    }
+    for (let c = base.col; c < base.col + base.colSpan; c += 1) rows[targetRow]![c] = ''
+    const nextMerge: DocxTableMerge = { ...base, rowSpan: base.rowSpan + 1 }
+    if (covering >= 0) merges[covering] = nextMerge
+    else merges.push(nextMerge)
+    commitDocxTableMerges(tableIndex, rows, merges)
+  }
+
+  const unmergeDocxTableCell = (tableIndex: number, row: number, col: number): void => {
+    const merges = [...docxTableEffectiveMerges(tableIndex)]
+    const idx = merges.findIndex(
+      (m) => row >= m.row && row < m.row + m.rowSpan && col >= m.col && col < m.col + m.colSpan,
+    )
+    if (idx < 0) {
+      setSaveError('当前单元格不在合并区域内')
+      return
+    }
+    const rows = docxTableRowsForEdit(tableIndex)
+    merges.splice(idx, 1)
+    commitDocxTableMerges(tableIndex, rows, merges)
   }
 
   const addDocxTableRow = (tableIndex: number): void => {
@@ -3999,7 +4143,46 @@ export function OfficeFilePreviewScreen() {
                       })()}
                     </Text>
                   </Button>
-                  {table.merges.length === 0 ? (
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() =>
+                      mergeDocxTableCellRight(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                      )
+                    }
+                  >
+                    <Text className="text-xs text-primary">向右合并</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() =>
+                      mergeDocxTableCellDown(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                      )
+                    }
+                  >
+                    <Text className="text-xs text-primary">向下合并</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() =>
+                      unmergeDocxTableCell(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                      )
+                    }
+                  >
+                    <Text className="text-xs text-destructive">取消合并</Text>
+                  </Button>
+                  {(docxTableEdits.get(table.sourceIndex)?.merges ?? table.merges).length === 0 ? (
                     <>
                       <Button
                         variant="bare"

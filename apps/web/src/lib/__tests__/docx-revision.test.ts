@@ -2826,6 +2826,29 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
       borders: { top: true, right: true, bottom: true, left: true },
     })
   })
+
+  it('RN 办公编辑底座：DOCX 表格向右合并与取消合并写回读回', async () => {
+    const bytes = await makeTableDocx()
+    const seed = await extractDocxEditorSeed(bytes)
+    const table = seed.tables[0]!
+    const rows = table.rows.map((row) => [...row])
+    rows[0]![1] = ''
+    const merges = [{ row: 0, col: 0, rowSpan: 1, colSpan: 2 }]
+    const patched = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: table.sourceIndex, rows, merges }],
+    })
+    expect(patched.bytes).toBeTruthy()
+    const round = await extractDocxEditorSeed(patched.bytes!)
+    expect(round.tables[0]!.merges).toEqual(merges)
+    expect(round.tables[0]!.rows[0]).toEqual(['项目', '', '金额'])
+    const unmerged = await patchDocxTables(patched.bytes!, {
+      tables: [{ tableIndex: table.sourceIndex, rows, merges: [] }],
+    })
+    expect(unmerged.bytes).toBeTruthy()
+    const round2 = await extractDocxEditorSeed(unmerged.bytes!)
+    expect(round2.tables[0]!.merges).toEqual([])
+    expect(round2.tables[0]!.rows[0]).toEqual(['项目', '', '金额'])
+  })
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

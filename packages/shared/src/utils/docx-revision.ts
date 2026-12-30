@@ -2406,6 +2406,7 @@ function transformDocxTableXml(
           nextCell = applyDocxCellWidth(nextCell, colWidth)
         }
         if (style) nextCell = applyDocxCellStyle(nextCell, style)
+        if (merges !== undefined && !cover) nextCell = applyDocxCellMerge(nextCell, 1, null)
         if (cover) {
           nextCell = applyDocxCellMerge(
             nextCell,
@@ -2455,6 +2456,7 @@ function transformDocxTableXml(
         nextCell = applyDocxCellWidth(nextCell, colWidth)
       }
       if (style) nextCell = applyDocxCellStyle(nextCell, style)
+      if (merges !== undefined && !cover) nextCell = applyDocxCellMerge(nextCell, 1, null)
       if (cover) {
         nextCell = applyDocxCellMerge(nextCell, cover.colSpan, cover.rowSpan > 1 ? 'restart' : null)
       }
