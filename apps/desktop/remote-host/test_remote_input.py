@@ -178,6 +178,8 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertIn('frame is avcc_yuv_cache["frame"]', source)
         self.assertIn('avcc_yuv_cache["yuv"] = yuv', source)
         self.assertIn('avcc_yuv_cache["cursor"] = cursor_key', source)
+        self.assertIn('avcc_yuv_cache["base"] = base', source)
+        self.assertIn('avcc_yuv_cache["base"] = None', source)
         self.assertIn("cursor_overlay_state(self.monitor)", source)
         self.assertIn("def state_key", inspect.getsource(host.CursorOverlay))
 

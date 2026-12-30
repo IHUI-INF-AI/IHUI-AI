@@ -1833,7 +1833,7 @@ class CapturePipeline:
         # 静屏复用：桌面帧对象未变，且光标位置/形状也未变（触屏端由客户端自己画光标，
         # 无需看系统光标），直接复用上一份 I420，省掉每帧缩放+转色约 6ms；普通桌面端
         # 光标一移动缓存键变化会立即重算，不会定格旧光标。
-        avcc_yuv_cache: dict = {"frame": None, "yuv": None, "cursor": None}
+        avcc_yuv_cache: dict = {"frame": None, "yuv": None, "cursor": None, "base": None}
         worker_thread: threading.Thread | None = None
 
         def avcc_worker() -> None:
@@ -1904,6 +1904,25 @@ class CapturePipeline:
                     )
                 ):
                     yuv = avcc_yuv_cache["yuv"]
+                elif frame is avcc_yuv_cache["frame"] and not self.client_cursor:
+                    # 静屏但光标在动：只复用无光标的缩放底图，拷一份叠新光标再转色，
+                    # 省掉每帧 4.7ms 的整屏缩放；底图只在首次需要时懒生成一次。
+                    base = avcc_yuv_cache.get("base")
+                    if base is None:
+                        if need_scale:
+                            base = cv2.resize(
+                                frame, (out_w, out_h), interpolation=cv2.INTER_LINEAR
+                            )
+                        else:
+                            base = frame
+                        avcc_yuv_cache["base"] = base
+                    small = np.array(base, copy=True)
+                    small = draw_cursor(
+                        small, scale=scale, inplace=True, monitor=self.monitor
+                    )
+                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                    avcc_yuv_cache["yuv"] = yuv
+                    avcc_yuv_cache["cursor"] = cursor_key
                 else:
                     if need_scale:
                         small = cv2.resize(frame, (out_w, out_h), interpolation=cv2.INTER_LINEAR)
@@ -1918,6 +1937,7 @@ class CapturePipeline:
                     avcc_yuv_cache["frame"] = frame
                     avcc_yuv_cache["yuv"] = yuv
                     avcc_yuv_cache["cursor"] = cursor_key
+                    avcc_yuv_cache["base"] = None
                 item = (pts, yuv)
                 pts += 1
                 if enc_q.full():
