@@ -14,10 +14,11 @@
  *   node scripts/gitee-core-sync.mjs --source HEAD --apply
  */
 import { execFileSync } from 'node:child_process'
-import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { resolveKeyDir } from './lib/key-dir.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const MANIFEST_PATH = join(ROOT, 'scripts', 'data', 'gitee-core-manifest.json')
@@ -40,15 +41,51 @@ function parseArgs(argv) {
   return out
 }
 
+let AUTH_SECRET = ''
+function sanitize(text) {
+  const s = String(text || '')
+  return AUTH_SECRET ? s.split(AUTH_SECRET).join('***') : s
+}
+
 function runGit(args, opts = {}) {
-  const res = execFileSync('git', args, {
-    cwd: ROOT,
-    env: { ...GIT_ENV, ...(opts.env || {}) },
-    encoding: opts.encoding === 'buffer' ? 'buffer' : 'utf8',
-    maxBuffer: 256 * 1024 * 1024,
-    input: opts.input,
-  })
-  return res
+  try {
+    const res = execFileSync('git', args, {
+      cwd: ROOT,
+      env: { ...GIT_ENV, ...(opts.env || {}) },
+      encoding: opts.encoding === 'buffer' ? 'buffer' : 'utf8',
+      maxBuffer: 256 * 1024 * 1024,
+      input: opts.input,
+    })
+    return res
+  } catch (e) {
+    throw new Error(sanitize(e?.message || e))
+  }
+}
+
+function readGiteeToken() {
+  if (process.env.GITEE_TOKEN) return process.env.GITEE_TOKEN.trim()
+  try {
+    const d = resolveKeyDir('git仓库')
+    const p = d ? join(d, 'gitee apikey.txt') : ''
+    if (p && existsSync(p)) return readFileSync(p, 'utf8').trim()
+  } catch {}
+  return ''
+}
+
+function authRemote(remote) {
+  try {
+    const u = new URL(remote)
+    if (u.hostname.toLowerCase() === 'gitee.com') {
+      const t = process.env.GITEE_TOKEN || readGiteeToken()
+      if (t) {
+        AUTH_SECRET = t
+        u.username = 'JLSLSSZWHYXGS_0'
+        u.password = t
+        return u.toString()
+      }
+    }
+  } catch {}
+  return remote
 }
 
 function allowPath(p, manifest) {
@@ -177,9 +214,10 @@ function applySnapshot(args, commit, snap, summary) {
     console.log(JSON.stringify({ ok: true, skipped: 'same-core-tree', ...summary }, null, 2))
     return 0
   }
-  const remoteRef = runGit(['ls-remote', args.remote, 'refs/heads/main']).trim()
+  const pushRemote = authRemote(args.remote)
+  const remoteRef = runGit(['ls-remote', pushRemote, 'refs/heads/main']).trim()
   const remoteSha = remoteRef ? remoteRef.split(/\s+/)[0] : ''
-  const pushArgs = ['push', '--no-verify', args.remote, `${snap.commit}:refs/heads/main`]
+  const pushArgs = ['push', '--no-verify', pushRemote, `${snap.commit}:refs/heads/main`]
   if (remoteSha) pushArgs.push(`--force-with-lease=refs/heads/main:${remoteSha}`)
   runGit(pushArgs)
   writeFileSync(args.state, JSON.stringify({ ...summary, remoteBefore: remoteSha, updatedAt: new Date().toISOString() }, null, 2))
