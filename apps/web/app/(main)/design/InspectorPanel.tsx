@@ -69,40 +69,20 @@ export function InspectorPanel({
     >
       <div style={{ display: 'flex', gap: 4 }}>
         <Button
-          variant="bare"
-          size="auto"
+          variant={rightTab === 'css' ? 'secondary' : 'ghost'}
+          size="sm"
           type="button"
           onClick={() => onTabChange('css')}
-          style={{
-            flex: 1,
-            padding: '6px 8px',
-            fontSize: 'var(--text-label)',
-            fontWeight:
-              rightTab === 'css' ? 'var(--font-weight-semibold)' : 'var(--font-weight-regular)',
-            borderRadius: rnRadius.md,
-            background: rightTab === 'css' ? 'var(--card)' : 'transparent',
-            cursor: 'pointer',
-          }}
+          className="flex-1"
         >
           {t('design.cssPanel')}
         </Button>
         <Button
-          variant="bare"
-          size="auto"
+          variant={rightTab === 'comments' ? 'secondary' : 'ghost'}
+          size="sm"
           type="button"
           onClick={() => onTabChange('comments')}
-          style={{
-            flex: 1,
-            padding: '6px 8px',
-            fontSize: 'var(--text-label)',
-            fontWeight:
-              rightTab === 'comments'
-                ? 'var(--font-weight-semibold)'
-                : 'var(--font-weight-regular)',
-            borderRadius: rnRadius.md,
-            background: rightTab === 'comments' ? 'var(--card)' : 'transparent',
-            cursor: 'pointer',
-          }}
+          className="flex-1"
         >
           {t('design.comments.title')}({comments.length})
         </Button>
@@ -136,19 +116,11 @@ export function InspectorPanel({
                   {selected.elementId ? `#${selected.elementId}` : ''}
                 </span>
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant="outline"
+                  size="xs"
                   type="button"
                   onClick={onResetStyles}
-                  style={{
-                    fontSize: 'var(--text-caption)',
-                    padding: '2px 8px',
-                    border: '1px solid var(--border)',
-                    borderRadius: rnRadius.md,
-                    background: 'transparent',
-                    cursor: 'pointer',
-                    color: 'var(--muted)',
-                  }}
+                  className="text-size-caption"
                 >
                   {t('design.css.reset')}
                 </Button>
@@ -163,11 +135,11 @@ export function InspectorPanel({
                 />
               ))}
               <Button
-                variant="bare"
-                size="auto"
+                variant="ghost"
+                size="xs"
                 type="button"
                 onClick={() => setCommentOpen((v) => !v)}
-                style={{ marginTop: 8 }}
+                className="mt-2 self-start"
               >
                 {t('design.commentToChat')}
               </Button>
@@ -181,8 +153,8 @@ export function InspectorPanel({
                   />
                   <div style={{ display: 'flex', gap: 8 }}>
                     <Button
-                      variant="bare"
-                      size="auto"
+                      variant="default"
+                      size="xs"
                       type="button"
                       onClick={onSubmitComment}
                       disabled={commentPosting}
@@ -190,8 +162,8 @@ export function InspectorPanel({
                       {commentPosting ? t('common.loading') : t('design.comments.send')}
                     </Button>
                     <Button
-                      variant="bare"
-                      size="auto"
+                      variant="ghost"
+                      size="xs"
                       type="button"
                       onClick={() => setCommentOpen(false)}
                     >

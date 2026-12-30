@@ -118,11 +118,11 @@ export function DesignToolbar({
       >
         <Tooltip content={t('design.templates.title')}>
           <Button
-            variant="bare"
-            size="auto"
+            variant="ghost"
+            size="sm"
             type="button"
             onClick={onOpenTemplates}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+            className="gap-1"
             aria-label={t('design.templates.title')}
           >
             <svg
@@ -156,8 +156,8 @@ export function DesignToolbar({
           aria-label={t('design.aiGenerate.button')}
         />
         <Button
-          variant="bare"
-          size="auto"
+          variant="default"
+          size="sm"
           type="button"
           onClick={onAiGenerate}
           disabled={aiGenerating || !aiPrompt.trim()}
@@ -171,16 +171,16 @@ export function DesignToolbar({
           style={{ width: 140, fontSize: 'var(--text-label)' }}
           aria-label={t('design.previewName')}
         />
-        <Button variant="bare" size="auto" type="button" onClick={onSavePreview} disabled={saving}>
+        <Button variant="outline" size="sm" type="button" onClick={onSavePreview} disabled={saving}>
           {saving ? t('common.loading') : t('design.savePreview')}
         </Button>
         <div ref={exportRef} style={{ position: 'relative' }}>
           <Button
-            variant="bare"
-            size="auto"
+            variant="ghost"
+            size="sm"
             type="button"
             onClick={() => setExportMenuOpen((v) => !v)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+            className="gap-1"
             aria-label={t('design.export.exportButton')}
           >
             <svg
@@ -217,59 +217,29 @@ export function DesignToolbar({
               }}
             >
               <Button
-                variant="bare"
-                size="auto"
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => onExport('react')}
-                style={{
-                  display: 'block',
-                  width: '100%',
-                  padding: '6px 10px',
-                  border: 'none',
-                  background: 'transparent',
-                  textAlign: 'left',
-                  fontSize: 'var(--text-label)',
-                  cursor: 'pointer',
-                  color: 'var(--text, inherit)',
-                }}
+                className="w-full justify-start"
               >
                 {t('design.export.exportReact')}
               </Button>
               <Button
-                variant="bare"
-                size="auto"
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => onExport('vue')}
-                style={{
-                  display: 'block',
-                  width: '100%',
-                  padding: '6px 10px',
-                  border: 'none',
-                  background: 'transparent',
-                  textAlign: 'left',
-                  fontSize: 'var(--text-label)',
-                  cursor: 'pointer',
-                  color: 'var(--text, inherit)',
-                }}
+                className="w-full justify-start"
               >
                 {t('design.export.exportVue')}
               </Button>
               <Button
-                variant="bare"
-                size="auto"
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => onExport('html')}
-                style={{
-                  display: 'block',
-                  width: '100%',
-                  padding: '6px 10px',
-                  border: 'none',
-                  background: 'transparent',
-                  textAlign: 'left',
-                  fontSize: 'var(--text-label)',
-                  cursor: 'pointer',
-                  color: 'var(--text, inherit)',
-                }}
+                className="w-full justify-start"
               >
                 {t('design.export.exportHtml')}
               </Button>
@@ -285,19 +255,12 @@ export function DesignToolbar({
             return (
               <Tooltip key={device.id} content={title}>
                 <Button
-                  variant="icon-muted"
+                  variant={isSelected ? 'secondary' : 'outline'}
                   size="icon-xs"
                   type="button"
                   onClick={() => onSelectDevice(device.id)}
                   aria-label={title}
                   aria-pressed={isSelected}
-                  style={{
-                    border: '1px solid var(--border)',
-                    borderRadius: rnRadius.md,
-                    background: isSelected ? 'var(--accent-soft, rgba(0,0,0,0.06))' : 'transparent',
-                    cursor: 'pointer',
-                    color: 'var(--text, inherit)',
-                  }}
                 >
                   <DeviceIcon icon={device.icon} rotate={isLandscape} />
                 </Button>
@@ -328,19 +291,11 @@ export function DesignToolbar({
                 aria-label={t('design.responsive.customWidth')}
               />
               <Button
-                variant="bare"
-                size="auto"
+                variant="outline"
+                size="xs"
                 type="button"
                 onClick={onApplyCustomWidth}
-                style={{
-                  fontSize: 'var(--text-caption)',
-                  padding: '2px 8px',
-                  border: '1px solid var(--border)',
-                  borderRadius: rnRadius.md,
-                  background: 'transparent',
-                  cursor: 'pointer',
-                  color: 'var(--text, inherit)',
-                }}
+                className="text-size-caption"
               >
                 {t('design.responsive.apply')}
               </Button>
@@ -348,27 +303,13 @@ export function DesignToolbar({
           )}
           <Tooltip content={t('design.responsive.deviceFrame')}>
             <Button
-              variant="bare"
-              size="auto"
+              variant={showDeviceFrame ? 'secondary' : 'outline'}
+              size="xs"
               type="button"
               onClick={() => setShowDeviceFrame((v) => !v)}
               aria-label={t('design.responsive.deviceFrame')}
               aria-pressed={showDeviceFrame}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                height: 28,
-                padding: '0 8px',
-                border: '1px solid var(--border)',
-                borderRadius: rnRadius.md,
-                background: showDeviceFrame
-                  ? 'var(--accent-soft, rgba(0,0,0,0.06))'
-                  : 'transparent',
-                fontSize: 'var(--text-caption)',
-                cursor: 'pointer',
-                color: 'var(--text, inherit)',
-              }}
+              className="text-size-caption"
             >
               {t('design.responsive.deviceFrame')}
             </Button>
@@ -378,11 +319,11 @@ export function DesignToolbar({
           content={guidesEnabled ? t('design.layout.hideGuides') : t('design.layout.showGuides')}
         >
           <Button
-            variant="bare"
-            size="auto"
+            variant="ghost"
+            size="sm"
             type="button"
             onClick={() => setGuidesEnabled((v) => !v)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+            className="gap-1"
             aria-label={
               guidesEnabled ? t('design.layout.hideGuides') : t('design.layout.showGuides')
             }
