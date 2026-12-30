@@ -22,6 +22,9 @@ import {
   readdirSync,
   unlinkSync,
   statSync,
+  openSync,
+  readSync,
+  closeSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { cpus } from 'node:os'
@@ -391,8 +394,36 @@ function makeCoreStubRegistrar(urls) {
 // 与匿名访问 HTML 里的 <script src="/_next/static/chunks/*.js"> 集合逐项一致（构建时抽 4 条路由实测校验），
 // 读取只需定位末尾字段做 JSON 解析，不做整份 JS 求值，435 条路由约 1 秒内完成。
 function entryJsFilesOf(file) {
-  const s = readFileSync(file, 'utf8')
-  const idx = s.indexOf('"entryJSFiles":')
+  // 2026-12-30 提速：page_client-reference-manifest.js 平均 787KB（全量 744 份约 572MB），
+  // 而 entryJSFiles 字段固定在文件最末尾（实测全量 744/744 都落在最后 96KB 内，对象最大 17KB）。
+  // 旧实现每路由整文件读 0.8MB + 全文 indexOf，切流前预构建仅离线解析就耗 9.7s；
+  // 这里只读尾部 96KB，读不到再回落整文件，结果等价。
+  let s = ''
+  try {
+    const st = statSync(file)
+    const len = Math.min(st.size, 96 * 1024)
+    if (len > 0) {
+      const buf = Buffer.allocUnsafe(len)
+      const fd = openSync(file, 'r')
+      try {
+        readSync(fd, buf, 0, len, st.size - len)
+      } finally {
+        closeSync(fd)
+      }
+      s = buf.toString('utf8')
+    }
+  } catch {
+    s = ''
+  }
+  let idx = s.indexOf('"entryJSFiles":')
+  if (idx < 0) {
+    try {
+      s = readFileSync(file, 'utf8')
+      idx = s.indexOf('"entryJSFiles":')
+    } catch {
+      return null
+    }
+  }
   if (idx < 0) return null
   const start = s.indexOf('{', idx + 15)
   if (start < 0) return null
@@ -617,16 +648,23 @@ async function main() {
 
   // 动态模板样例不参与核心包交集计算（避免样例缺块导致全站 head/tail 重新拆分），
   // 只要求它完整包含现有 85 个核心脚本；缺少核心脚本的模板直接跳过，边缘仍回退原始 HTML。
+  // 2026-12-30 提速：35 条模板样例原来逐条串行 HTTP 抓取耗时 4.7s，改为并发 12 路抓取后
+  // 仍按原顺序落表/打日志（结果数组由 mapLimit 按输入序返回），结果与串行完全一致。
   const patternMeta = []
   const coreUrlSet = new Set(core)
-  for (const spec of PATTERN_SPECS) {
+  const patternFetchConcurrency = Math.max(
+    1,
+    Number(process.env.IHUI_EDGE_PATTERN_FETCH_CONCURRENCY || 12) || 12,
+  )
+  const patternResults = await mapLimit(PATTERN_SPECS, patternFetchConcurrency, async (spec) => {
     if (
       !spec ||
       typeof spec.key !== 'string' ||
       typeof spec.regex !== 'string' ||
       typeof spec.sample !== 'string'
-    )
-      continue
+    ) {
+      return { kind: 'invalid' }
+    }
     try {
       new RegExp(spec.regex)
       // 模板样例必须以真实 HTML 的脚本集合为准：同一条 [platform] 模板下不同参数页
@@ -634,27 +672,38 @@ async function main() {
       // 离线 page_client-reference-manifest 只给合并后的并集，用来建包会被边缘集合校验拒绝并回退原始 55+ 分片。
       const res = await request(null, spec.sample, routeFetchHeaders)
       if (res.status !== 200) {
-        console.log(`SKIP pattern ${spec.key} (sample status ${res.status})`)
-        continue
+        return { kind: 'skip', msg: `SKIP pattern ${spec.key} (sample status ${res.status})` }
       }
       const scripts = externalChunkScripts(res.body.toString('utf8'))
       const set = new Set(scripts)
       const missing = core.filter((u) => !set.has(u))
       if (scripts.length === 0 || missing.length > 0) {
-        console.log(
-          `SKIP pattern ${spec.key} (scripts ${scripts.length}, missing core ${missing.length})`,
-        )
-        continue
+        return {
+          kind: 'skip',
+          msg: `SKIP pattern ${spec.key} (scripts ${scripts.length}, missing core ${missing.length})`,
+        }
       }
-      scriptsByRoute.set(spec.key, scripts)
-      builtRoutes.push(spec.key)
-      patternMeta.push({ key: spec.key, regex: spec.regex })
-      console.log(
-        `PATTERN ${spec.key} sample=${spec.sample} scripts=${scripts.length} extra=${scripts.filter((u) => !coreUrlSet.has(u)).length}`,
-      )
+      return {
+        kind: 'ok',
+        spec,
+        scripts,
+        msg: `PATTERN ${spec.key} sample=${spec.sample} scripts=${scripts.length} extra=${scripts.filter((u) => !coreUrlSet.has(u)).length}`,
+      }
     } catch (err) {
-      console.log(`SKIP pattern ${spec.key} (${err.message})`)
+      return { kind: 'skip', msg: `SKIP pattern ${spec.key} (${err.message})` }
     }
+  })
+  for (const item of patternResults) {
+    if (!item || item.kind === 'invalid') continue
+    if (item.kind !== 'ok') {
+      console.log(item.msg)
+      continue
+    }
+    const { spec, scripts } = item
+    scriptsByRoute.set(spec.key, scripts)
+    builtRoutes.push(spec.key)
+    patternMeta.push({ key: spec.key, regex: spec.regex })
+    console.log(item.msg)
   }
   mark(`patterns done count=${patternMeta.length}/${PATTERN_SPECS.length}`)
 
