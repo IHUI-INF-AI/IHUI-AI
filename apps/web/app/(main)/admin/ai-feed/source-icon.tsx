@@ -62,6 +62,7 @@ const SOURCE_ICON_SRC: Record<string, string> = {
   wired: '/ai-feed-icons/wired.png',
   producthunt: '/ai-feed-icons/producthunt.png',
   jiqizhixin: '/ai-feed-icons/jiqizhixin.png',
+  paperweekly: '/ai-feed-icons/paperweekly.png',
 }
 
 /** 历史源 icon 字段为空或同品牌不同写法时的归一化映射（key=sourceCode）。 */
