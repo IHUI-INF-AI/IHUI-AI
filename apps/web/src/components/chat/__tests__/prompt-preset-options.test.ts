@@ -6,6 +6,7 @@ import {
   PROMPT_OVERRIDE_AGENT,
 } from '../prompt-preset-options'
 import {
+  buildPromptPresetClientChoices,
   PROMPT_PRESET_DESKTOP_APPS,
   PROMPT_PRESET_OTHER_CLIENTS_HREF,
 } from '../prompt-preset-other-apps'
@@ -96,5 +97,21 @@ describe('prompt-preset-options', () => {
     expect(PROMPT_PRESET_DESKTOP_APPS[1].href).toBe('ihui://open')
     expect(PROMPT_PRESET_DESKTOP_APPS.every((app) => app.fallbackHref.startsWith('/'))).toBe(true)
     expect(PROMPT_PRESET_OTHER_CLIENTS_HREF).toBe('/docs/manual/developer-access#other-clients')
+  })
+
+  it('全部客户端下拉包含本机桌面程序与网关客户端清单且按 id 去重', () => {
+    const choices = buildPromptPresetClientChoices([
+      { agent: 'workbuddy', label: 'WorkBuddy' },
+      { agent: 'claude-code', label: 'Claude Code' },
+      { agent: 'codex', label: 'Codex' },
+    ])
+    expect(choices.map((item) => item.id)).toEqual(['workbuddy', 'desktop', 'claude-code', 'codex'])
+    expect(choices[0]).toMatchObject({ kind: 'launch', href: 'workbuddy://home' })
+    expect(choices[1]).toMatchObject({ kind: 'launch', href: 'ihui://open' })
+    expect(choices[2]).toMatchObject({
+      kind: 'guide',
+      label: 'Claude Code',
+      href: PROMPT_PRESET_OTHER_CLIENTS_HREF,
+    })
   })
 })

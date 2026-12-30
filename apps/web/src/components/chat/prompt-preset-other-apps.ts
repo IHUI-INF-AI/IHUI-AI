@@ -8,14 +8,70 @@ export const PROMPT_PRESET_OTHER_CLIENTS_HREF = '/docs/manual/developer-access#o
 export const PROMPT_PRESET_DESKTOP_APPS = [
   {
     id: 'workbuddy',
-    labelKey: 'otherWorkBuddy',
+    labelKey: 'clientWorkBuddy',
+    actionKey: 'otherWorkBuddy',
     href: 'workbuddy://home',
     fallbackHref: PROMPT_PRESET_OTHER_CLIENTS_HREF,
   },
   {
     id: 'desktop',
-    labelKey: 'otherDesktop',
+    labelKey: 'clientDesktop',
+    actionKey: 'otherDesktop',
     href: 'ihui://open',
     fallbackHref: '/download',
   },
 ] as const
+
+/** 网关状态接口返回的一个客户端（来自唯一清单 scripts/lib/relay-agent-config/agents.mjs）。 */
+export interface PromptPresetGatewayAgent {
+  agent: string
+  label: string
+}
+
+/** 下拉菜单的一项：本机可唤起桌面程序，或需要查看接入说明的网关客户端。 */
+export type PromptPresetClientChoice =
+  | {
+      id: string
+      kind: 'launch'
+      labelKey: 'clientWorkBuddy' | 'clientDesktop'
+      actionKey: 'otherWorkBuddy' | 'otherDesktop'
+      href: string
+      fallbackHref: string
+    }
+  | {
+      id: string
+      kind: 'guide'
+      label: string
+      href: string
+    }
+
+/**
+ * 生成「去其他程序使用」下拉菜单项。
+ * 本机桌面程序排在最前；网关状态接口返回的全部客户端按原顺序跟上，并按 id 去重，
+ * 避免 WorkBuddy 同时出现两次，也保证 112 个客户端一个不少。
+ */
+export function buildPromptPresetClientChoices(
+  agents: readonly PromptPresetGatewayAgent[],
+): PromptPresetClientChoice[] {
+  const local: PromptPresetClientChoice[] = PROMPT_PRESET_DESKTOP_APPS.map((app) => ({
+    id: app.id,
+    kind: 'launch',
+    labelKey: app.labelKey,
+    actionKey: app.actionKey,
+    href: app.href,
+    fallbackHref: app.fallbackHref,
+  }))
+  const seen = new Set(local.map((item) => item.id))
+  const remote: PromptPresetClientChoice[] = []
+  for (const agent of agents) {
+    if (!agent.agent || !agent.label || seen.has(agent.agent)) continue
+    seen.add(agent.agent)
+    remote.push({
+      id: agent.agent,
+      kind: 'guide',
+      label: agent.label,
+      href: PROMPT_PRESET_OTHER_CLIENTS_HREF,
+    })
+  }
+  return [...local, ...remote]
+}

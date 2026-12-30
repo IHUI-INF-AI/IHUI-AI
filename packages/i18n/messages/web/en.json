@@ -22526,7 +22526,15 @@
       "otherWorkBuddy": "Open WorkBuddy",
       "otherDesktop": "Open IHUI AI desktop",
       "otherClients": "All other clients",
-      "otherAppsHint": "Opens the matching app on this device; if it isn't installed, setup instructions open instead. Every gateway client uses the current shared preset automatically; “Not set” only affects this app."
+      "otherAppsHint": "Pick a client and click the button; if it isn't installed, setup instructions open instead. Every gateway client uses the current shared preset automatically; “Not set” only affects this app.",
+      "clientSelectLabel": "Choose another app",
+      "clientSelectLoading": "Loading clients…",
+      "clientDesktopGroup": "Desktop apps",
+      "clientGatewayGroup": "Gateway clients ({count})",
+      "clientWorkBuddy": "WorkBuddy",
+      "clientDesktop": "IHUI AI desktop",
+      "openClientGuide": "View {name} setup guide",
+      "clientCountHint": "{count} clients available"
     }
   },
   "chatHistory": {

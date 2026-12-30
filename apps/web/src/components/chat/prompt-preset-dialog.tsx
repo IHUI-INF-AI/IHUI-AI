@@ -34,9 +34,11 @@ import {
   PROMPT_OVERRIDE_PLUGIN,
 } from './prompt-preset-options'
 import {
+  buildPromptPresetClientChoices,
   PROMPT_PRESET_DESKTOP_APPS,
   PROMPT_PRESET_OTHER_CLIENTS_HREF,
 } from './prompt-preset-other-apps'
+import type { PromptPresetGatewayAgent } from './prompt-preset-other-apps'
 
 const BASE = '/api/admin/relay/plugin-market'
 const INSTALLED_KEY = ['admin', 'relay', 'plugin-market-installed'] as const
@@ -89,12 +91,29 @@ function usePromptPresets(isAdmin: boolean) {
   })
 }
 
+/** 网关客户端清单直接读 relay-agent-config 状态接口，避免在 Web 再抄一份 112 个客户端的名字。 */
+function useRelayAgentStatus(isAdmin: boolean) {
+  return useQuery({
+    queryKey: ['admin', 'relay', 'agent-config-status', 'prompt-preset-other-apps'],
+    enabled: isAdmin,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const r = await fetchApi<{ list: PromptPresetGatewayAgent[] }>(
+        '/api/admin/relay/agent-config/status',
+      )
+      if (!r.success) throw apiFailureToError(r)
+      return r.data.list
+    },
+  })
+}
+
 /** 模型选择器内的入口行:显示当前提示词,点开切换面板 */
 export function PromptPresetEntry({ onOpen }: { onOpen: () => void }) {
   const t = useTranslations('chat.promptPreset')
   const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
   const pluginQuery = usePromptOverridePlugin(isAdmin)
   const presetsQuery = usePromptPresets(isAdmin)
+  useRelayAgentStatus(isAdmin)
   if (!isAdmin) return null
   const plugin = (pluginQuery.data ?? []).find((item) => item.name === PROMPT_OVERRIDE_PLUGIN)
   const presetId = activePromptPresetId(plugin?.options, plugin?.enabled === true)
@@ -133,6 +152,16 @@ export function PromptPresetDialog({
   const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
   const pluginQuery = usePromptOverridePlugin(isAdmin && open)
   const presetsQuery = usePromptPresets(isAdmin && open)
+  const agentStatusQuery = useRelayAgentStatus(isAdmin && open)
+  const clientChoices = React.useMemo(
+    () => buildPromptPresetClientChoices(agentStatusQuery.data ?? []),
+    [agentStatusQuery.data],
+  )
+  const [selectedClientId, setSelectedClientId] = React.useState<string>(
+    PROMPT_PRESET_DESKTOP_APPS[0].id,
+  )
+  const selectedClient =
+    clientChoices.find((choice) => choice.id === selectedClientId) ?? clientChoices[0]
   const [savingId, setSavingId] = React.useState('')
   const [error, setError] = React.useState('')
 
@@ -293,35 +322,95 @@ export function PromptPresetDialog({
               </p>
             ) : null}
             {error ? <p className="text-caption text-destructive">{error}</p> : null}
-            <div className="space-y-1.5 rounded-md bg-muted/40 p-2.5">
+            <div
+              className="space-y-1.5 rounded-md bg-muted/40 p-2.5"
+              data-testid="prompt-preset-other-apps"
+            >
               <div className="flex items-center gap-1.5 text-caption font-medium">
                 <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
                 {t('otherAppsTitle')}
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {PROMPT_PRESET_DESKTOP_APPS.map((app) => (
-                  <Button
-                    key={app.id}
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    data-testid={`prompt-preset-open-${app.id}`}
-                    onClick={() => launchDesktopApp(app.href, app.fallbackHref)}
+              {agentStatusQuery.isLoading ? (
+                <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
+                  <Loading />
+                  <span>{t('clientSelectLoading')}</span>
+                </p>
+              ) : (
+                <>
+                  <NativeSelect
+                    aria-label={t('clientSelectLabel')}
+                    data-testid="prompt-preset-client-select"
+                    value={selectedClient?.id ?? ''}
+                    disabled={busy || !selectedClient}
+                    onChange={(e) => setSelectedClientId(e.target.value)}
                   >
-                    {t(app.labelKey)}
-                  </Button>
-                ))}
-                <Button asChild size="sm" variant="outline">
-                  <a
-                    href={PROMPT_PRESET_OTHER_CLIENTS_HREF}
-                    target="_blank"
-                    rel="noreferrer"
-                    data-testid="prompt-preset-open-clients"
-                  >
-                    {t('otherClients')}
-                  </a>
-                </Button>
-              </div>
+                    <optgroup label={t('clientDesktopGroup')}>
+                      {clientChoices
+                        .filter((choice) => choice.kind === 'launch')
+                        .map((choice) => (
+                          <option key={choice.id} value={choice.id}>
+                            {t(choice.labelKey)}
+                          </option>
+                        ))}
+                    </optgroup>
+                    {clientChoices.some((choice) => choice.kind === 'guide') ? (
+                      <optgroup
+                        label={t('clientGatewayGroup', {
+                          count: clientChoices.filter((choice) => choice.kind === 'guide').length,
+                        })}
+                      >
+                        {clientChoices
+                          .filter((choice) => choice.kind === 'guide')
+                          .map((choice) => (
+                            <option key={choice.id} value={choice.id}>
+                              {choice.label}
+                            </option>
+                          ))}
+                      </optgroup>
+                    ) : null}
+                  </NativeSelect>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {selectedClient?.kind === 'launch' ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        data-testid={`prompt-preset-open-${selectedClient.id}`}
+                        disabled={busy}
+                        onClick={() =>
+                          launchDesktopApp(selectedClient.href, selectedClient.fallbackHref)
+                        }
+                      >
+                        {t(selectedClient.actionKey)}
+                      </Button>
+                    ) : selectedClient ? (
+                      <Button asChild size="sm" variant="outline">
+                        <a
+                          href={selectedClient.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          data-testid={`prompt-preset-open-${selectedClient.id}`}
+                        >
+                          {t('openClientGuide', { name: selectedClient.label })}
+                        </a>
+                      </Button>
+                    ) : null}
+                    <span className="text-caption text-muted-foreground">
+                      {t('clientCountHint', { count: clientChoices.length })}
+                    </span>
+                  </div>
+                </>
+              )}
+              {agentStatusQuery.isError ? (
+                <a
+                  href={PROMPT_PRESET_OTHER_CLIENTS_HREF}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-block text-caption text-muted-foreground underline underline-offset-2"
+                >
+                  {t('otherClients')}
+                </a>
+              ) : null}
               <p className="text-caption text-muted-foreground">{t('otherAppsHint')}</p>
             </div>
           </div>

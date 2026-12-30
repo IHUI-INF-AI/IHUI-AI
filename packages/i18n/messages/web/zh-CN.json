@@ -22526,7 +22526,15 @@
       "otherWorkBuddy": "打开 WorkBuddy",
       "otherDesktop": "打开智汇AI 桌面端",
       "otherClients": "全部其他客户端",
-      "otherAppsHint": "一键唤起本机对应程序；未安装时会打开接入说明。接入网关的程序都会自动套用当前公共预设，「不设置」只影响本应用。"
+      "otherAppsHint": "选择客户端后点击按钮；本机未安装时会打开接入说明。接入网关的程序都会自动套用当前公共预设，「不设置」只影响本应用。",
+      "clientSelectLabel": "选择其他程序",
+      "clientSelectLoading": "正在加载客户端列表…",
+      "clientDesktopGroup": "桌面端",
+      "clientGatewayGroup": "接入网关的客户端（{count}）",
+      "clientWorkBuddy": "WorkBuddy",
+      "clientDesktop": "智汇AI 桌面端",
+      "openClientGuide": "查看「{name}」接入说明",
+      "clientCountHint": "可选 {count} 个客户端"
     }
   },
   "chatHistory": {

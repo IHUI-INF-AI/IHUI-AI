@@ -22526,7 +22526,15 @@
       "otherWorkBuddy": "WorkBuddy 열기",
       "otherDesktop": "IHUI AI 데스크톱 열기",
       "otherClients": "기타 모든 클라이언트",
-      "otherAppsHint": "이 기기의 해당 앱을 엽니다. 설치되어 있지 않으면 연결 안내가 열립니다. 게이트웨이에 연결된 앱은 현재 공통 프리셋을 자동으로 사용하며, ‘설정 안 함’은 이 앱에만 적용됩니다."
+      "otherAppsHint": "클라이언트를 선택한 뒤 버튼을 누르세요. 설치되어 있지 않으면 연결 안내가 열립니다. 게이트웨이에 연결된 앱은 현재 공통 프리셋을 자동으로 사용하며, ‘설정 안 함’은 이 앱에만 적용됩니다.",
+      "clientSelectLabel": "다른 앱 선택",
+      "clientSelectLoading": "클라이언트 목록을 불러오는 중…",
+      "clientDesktopGroup": "데스크톱 앱",
+      "clientGatewayGroup": "게이트웨이 클라이언트({count})",
+      "clientWorkBuddy": "WorkBuddy",
+      "clientDesktop": "IHUI AI 데스크톱",
+      "openClientGuide": "{name} 연결 안내 보기",
+      "clientCountHint": "선택 가능한 클라이언트 {count}개"
     }
   },
   "chatHistory": {

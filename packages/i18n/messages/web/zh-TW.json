@@ -22526,7 +22526,15 @@
       "otherWorkBuddy": "開啟 WorkBuddy",
       "otherDesktop": "開啟智匯AI 桌面端",
       "otherClients": "全部其他用戶端",
-      "otherAppsHint": "一鍵喚起本機對應程式；未安裝時會開啟接入說明。接入閘道的程式都會自動套用目前公共預設，「不設定」只影響本應用。"
+      "otherAppsHint": "選擇用戶端後點擊按鈕；本機未安裝時會開啟接入說明。接入閘道的程式都會自動套用目前公共預設，「不設定」只影響本應用。",
+      "clientSelectLabel": "選擇其他程式",
+      "clientSelectLoading": "正在載入用戶端清單…",
+      "clientDesktopGroup": "桌面端",
+      "clientGatewayGroup": "接入閘道的用戶端（{count}）",
+      "clientWorkBuddy": "WorkBuddy",
+      "clientDesktop": "智匯AI 桌面端",
+      "openClientGuide": "查看「{name}」接入說明",
+      "clientCountHint": "可選 {count} 個用戶端"
     }
   },
   "chatHistory": {
