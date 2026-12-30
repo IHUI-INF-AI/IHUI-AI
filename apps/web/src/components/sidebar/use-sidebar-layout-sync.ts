@@ -140,7 +140,13 @@ export function useSidebarLayoutSync({
     initialFetchFailedRef.current = false
     void getSidebarLayoutPreference()
       .then((res) => {
-        if (cancelled || !res?.success) return
+        if (cancelled) return
+        if (!res?.success) {
+          // 服务端返回失败与网络抛错同属「没拿到初始布局」：同样要允许后续可见性拉取
+          // 确认云端为空时补种本机布局。
+          initialFetchFailedRef.current = true
+          return
+        }
         fetchedOk = true
         initialFetchFailedRef.current = false
         const remote = parseSidebarLayoutPreference(res.data?.layout, minWidth, maxWidth)

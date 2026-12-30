@@ -508,6 +508,36 @@ describe('useSidebarLayoutSync', () => {
     expect(onApplyRemote).not.toHaveBeenCalled()
   })
 
+  it('初次拉取返回 success=false 且云端从未设置：重新可见确认无记录后同样补种本机布局', async () => {
+    mocks.get
+      .mockResolvedValueOnce({ success: false, error: 'server busy' })
+      .mockResolvedValue({ success: true, data: { layout: null, exists: false } })
+    mocks.update.mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplyRemote = vi.fn()
+    renderHook(() =>
+      useSidebarLayoutSync({
+        userId: 'u1',
+        width: 166,
+        collapsed: true,
+        ...BASE_OPTIONS,
+        onApplyRemote,
+      }),
+    )
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(1))
+    await flush(20)
+    expect(mocks.update).not.toHaveBeenCalled()
+    act(() => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        value: 'visible',
+      })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith({ width: 166, collapsed: true }))
+    expect(onApplyRemote).not.toHaveBeenCalled()
+  })
+
   it('采纳外部布局后，在途旧上传用完不得把同步基线改回旧值', async () => {
     mocks.get.mockResolvedValue({ success: true, data: { layout: null, exists: false } })
     let resolveSeed: ((value: unknown) => void) | undefined
