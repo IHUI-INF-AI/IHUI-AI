@@ -98,7 +98,8 @@ const NavLink = React.memo(function NavLink({
       data-testid={`nav-${item.labelKey}`}
     >
       <Icon className="h-5 w-5 shrink-0" />
-      <span className="min-w-0 whitespace-nowrap text-left">{label}</span>
+      {/* truncate:长标签在 160px 默认宽(英文/动态域名)下出省略号,不再整段溢出压到邻居 */}
+      <span className="min-w-0 truncate text-left">{label}</span>
     </SidebarMenuItem>
   )
 })

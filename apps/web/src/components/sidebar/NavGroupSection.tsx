@@ -222,7 +222,7 @@ const NavGroupSection = React.memo(function NavGroupSection({
       >
         <span
           className={cn(
-            'min-w-0 whitespace-nowrap text-left',
+            'min-w-0 truncate text-left',
             // 2026-11-15 用户要求:「热门」标题与右侧箭头用主题红突出,其余分组保持灰阶
             group.label === 'hotGroupLabel' && 'text-destructive',
           )}

@@ -231,13 +231,16 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
           文字 span 故意**不**用 `flex-1`(同 NavLink 约束):
           - flex-1 会让内容宽度 100% 占用剩余空间,一旦祖先出现 text-align:center
             会导致首字符位置偏移(实测 29px,反复出现的对齐 bug 根因)
-          - 在 min-w-0/whitespace-nowrap 基础上加 self-stretch + flex items-center:
+          - 在 min-w-0 基础上加 self-stretch + flex items-center(单行由内层 truncate 保证):
             span 高度撑满按钮 content-box(h-9 36px - py-2 16px = 20px),
             文字在其中垂直居中 —— 视觉位置与按钮直接 items-center 居中完全一致,
             同时为内部 absolute 指示符提供「贯穿按钮整个内容区」的定位参照。
         */}
-        <span className="relative flex min-w-0 items-center self-stretch whitespace-nowrap">
-          {label}
+        <span className="relative flex min-w-0 items-center self-stretch">
+          {/* 2026-12-30 溢出根治:截断放内层 span —— 外层还有 absolute 底部指示符(-bottom-1
+              伸出 span 4px),overflow:hidden 不能写在外层(会裁掉指示符);文字放不下时出省略号,
+              不再像旧写法(只 nowrap、不截断)那样整段溢出盖到右侧。 */}
+          <span className="min-w-0 truncate">{label}</span>
           {/*
             二级菜单底部指示符 — 作为文字 span 的子元素:
             水平:left-1/2 + -translate-x-1/2 自动居中在文字正下方

@@ -240,7 +240,7 @@ const CustomNavSection = React.memo(function CustomNavSection({
           data-sidebar-expanded-only
           className="group/cgrp flex-1"
         >
-          <span className="min-w-0 whitespace-nowrap text-left uppercase">{t('customGroup')}</span>
+          <span className="min-w-0 truncate text-left uppercase">{t('customGroup')}</span>
           <ChevronDown
             className={cn(
               SIDEBAR_SECTION_CHEVRON_CLASS,
@@ -268,7 +268,7 @@ const CustomNavSection = React.memo(function CustomNavSection({
         (customItems.length === 0 ? (
           <SidebarMenuItem type="button" onClick={openDialog}>
             <Plus className="h-5 w-5 shrink-0" />
-            <span className="min-w-0 whitespace-nowrap text-left">{t('customEmptyHint')}</span>
+            <span className="min-w-0 truncate text-left">{t('customEmptyHint')}</span>
           </SidebarMenuItem>
         ) : (
           <React.Suspense fallback={plainRows}>

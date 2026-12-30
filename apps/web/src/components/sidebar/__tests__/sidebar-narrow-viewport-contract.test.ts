@@ -332,5 +332,40 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(HEADER).toContain("'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-1 mx-0'")
     expect(USER_ROW).toContain("SIDEBAR_MENU_LIST_CLASS, 'px-2 pt-1 pb-2 bg-background'")
   })
+
+  it('⑲ 展开态菜单标签统一 truncate：长文案出省略号，不再溢出压到 Ctrl+U/箭头/按钮外', () => {
+    // 2026-12-30 生产实测(160px 默认宽):
+    // - AI总管行内容宽 124px,图标20 + gap10 + 中文标签39.5 + gap10 + 快捷键46 = 125.5px 超 1.5px;
+    //   标签只写 whitespace-nowrap 没截断 ⇒ 整段溢出;英文 AI Steward(65px)直接压在 Ctrl+U 上(重叠 17px)。
+    // - 「更多」里的 Finance Assistant / Accounting Books(108px)也溢出到按钮外(btnRight 152 → 画到 156)。
+    // 根因=flex 子项只禁折行不裁切;统一 truncate 后放不下出省略号,绝不覆盖兄弟元素。
+    const NAVLINK = readFileSync(join(HERE, '..', 'NavLink.tsx'), 'utf8')
+    const EXPANDABLE = readFileSync(join(HERE, '..', 'ExpandableNavItem.tsx'), 'utf8')
+    expect(QUICK_ACTIONS).not.toContain('min-w-0 whitespace-nowrap text-left')
+    expect(QUICK_ACTIONS.match(/min-w-0 truncate text-left/g)?.length ?? 0).toBeGreaterThanOrEqual(
+      5,
+    )
+    expect(NAVLINK).toContain('<span className="min-w-0 truncate text-left">{label}</span>')
+    expect(NAV_GROUP).not.toContain('min-w-0 whitespace-nowrap text-left')
+    expect(NAV_GROUP).toContain("'min-w-0 truncate text-left'")
+    expect(CUSTOM_NAV).not.toContain('min-w-0 whitespace-nowrap text-left')
+    // ExpandableNavItem:外层还有 absolute 底部指示符(-bottom-1),overflow:hidden 只能放内层,否则裁掉指示符
+    expect(EXPANDABLE).toContain('<span className="min-w-0 truncate">{label}</span>')
+    expect(EXPANDABLE).not.toContain('self-stretch whitespace-nowrap')
+    // 快捷键左右内边距 px-1 → px-0.5(省 4px):中文「AI总管」在 160px 也有 42px 盒(实测字宽 39.5px)完整显示
+    expect(QUICK_ACTIONS).toContain('border border-line-divider px-0.5 py-0.5 font-mono text-badge')
+  })
+
+  it('⑳ 英文侧栏任务卡标题补空格(HistoryChat → Chat History)', () => {
+    // 2026-12-30 生产实测:en aiChat.history 拼成 "HistoryChat",配合 uppercase 显示成 HISTORYCHAT;
+    // 与 zh 任务列表 / en chatHistory.title「Chat History」对齐。
+    const EN = JSON.parse(
+      readFileSync(
+        join(WEB_ROOT, '..', '..', 'packages', 'i18n', 'messages', 'web', 'en.json'),
+        'utf8',
+      ),
+    ) as { aiChat: { history: string } }
+    expect(EN.aiChat.history).toBe('Chat History')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
