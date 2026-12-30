@@ -970,7 +970,7 @@ export default function FiatAccountView() {
                       id="usdt-tx-hash"
                       value={usdtTxHash}
                       onChange={(e) => setUsdtTxHash(e.target.value)}
-                      placeholder="粘贴链上交易哈希（txHash）"
+                      placeholder="粘贴链上交易哈希"
                       aria-label="链上交易哈希"
                     />
                     <Button

@@ -168,6 +168,8 @@ describe('真钱账户界面业务中文标签', () => {
 
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain('usdtPaymentStatusHint')
+    expect(userPage).not.toContain('（txHash）')
+    expect(userPage).toContain('placeholder="粘贴链上交易哈希"')
   })
 
   it('充值渠道分「常用支付 / 链上支付（自选）」两组，由服务端 kind 字段决定', () => {
@@ -199,8 +201,7 @@ describe('真钱账户界面业务中文标签', () => {
     expect(userPage).toContain('自动恢复未过期的待支付 USDT 订单')
   })
 
-  it('公开收款地址：API 端点只回合法地址，充值说明页展示可核验地址', () => {
-    const apiRoute = read('../../apps/api/src/routes/payment-usdt.ts')
+  it('公开收款地址：API 端点只回合法地址，充值说明页展示可核验地址', () => {    const apiRoute = read('../../apps/api/src/routes/payment-usdt.ts')
     const billing = read('app/(main)/docs/manual/billing/page.tsx')
     const comp = read('app/(main)/docs/manual/billing/PublicUsdtAddresses.tsx')
     expect(apiRoute).toContain('/payment/usdt/public-addresses')
