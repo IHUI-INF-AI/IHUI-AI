@@ -46336,6 +46336,7 @@
   },
   "remoteUi": {
     "controlCenter": "제어 센터",
+    "exitRemote": "원격 제어 종료",
     "tabControl": "조작",
     "tabView": "화면",
     "tabTools": "도구",
@@ -49548,6 +49549,10 @@
     "titlePdf": "PDF 인쇄",
     "layoutSection": "레이아웃",
     "rangeSection": "범위 및 페이지 번호",
+    "zoomPreview": "크게 보기",
+    "prevPage": "이전 페이지",
+    "nextPage": "다음 페이지",
+    "closePreview": "닫기",
     "driverUnavailable": "드라이버 사용 불가",
     "offline": "오프라인",
     "connected": "연결됨",

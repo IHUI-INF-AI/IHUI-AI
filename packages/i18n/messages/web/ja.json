@@ -46336,6 +46336,7 @@
   },
   "remoteUi": {
     "controlCenter": "コントロールセンター",
+    "exitRemote": "リモート操作を終了",
     "tabControl": "操作",
     "tabView": "画面",
     "tabTools": "ツール",
@@ -49548,6 +49549,10 @@
     "titlePdf": "PDF を印刷",
     "layoutSection": "レイアウト",
     "rangeSection": "範囲とページ番号",
+    "zoomPreview": "拡大表示",
+    "prevPage": "前のページ",
+    "nextPage": "次のページ",
+    "closePreview": "閉じる",
     "driverUnavailable": "ドライバー使用不可",
     "offline": "オフライン",
     "connected": "接続済み",

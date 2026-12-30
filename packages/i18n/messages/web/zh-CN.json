@@ -46346,6 +46346,7 @@
   },
   "remoteUi": {
     "controlCenter": "控制中心",
+    "exitRemote": "退出远程控制",
     "tabControl": "操作",
     "tabView": "画面",
     "tabTools": "工具",
@@ -49558,6 +49559,10 @@
     "titlePdf": "打印 PDF",
     "layoutSection": "版面",
     "rangeSection": "范围与页码",
+    "zoomPreview": "放大查看",
+    "prevPage": "上一页",
+    "nextPage": "下一页",
+    "closePreview": "关闭",
     "driverUnavailable": "驱动不可用",
     "offline": "已离线",
     "connected": "已连接",

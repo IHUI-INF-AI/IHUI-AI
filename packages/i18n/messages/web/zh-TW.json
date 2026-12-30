@@ -46346,6 +46346,7 @@
   },
   "remoteUi": {
     "controlCenter": "控制中心",
+    "exitRemote": "退出遠端控制",
     "tabControl": "操作",
     "tabView": "畫面",
     "tabTools": "工具",
@@ -49558,6 +49559,10 @@
     "titlePdf": "列印 PDF",
     "layoutSection": "版面",
     "rangeSection": "範圍與頁碼",
+    "zoomPreview": "放大檢視",
+    "prevPage": "上一頁",
+    "nextPage": "下一頁",
+    "closePreview": "關閉",
     "driverUnavailable": "驅動程式不可用",
     "offline": "已離線",
     "connected": "已連線",
