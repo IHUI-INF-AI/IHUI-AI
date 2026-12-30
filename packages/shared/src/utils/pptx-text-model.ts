@@ -1506,3 +1506,229 @@ export async function patchPptxShapeGeometry(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
+
+export type PptxShapeColorPatchReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'shape-missing'
+  | 'invalid-color'
+
+/** 形状填充与轮廓颜色摘要（RGB 六位十六进制，不含 #）。 */
+export interface PptxShapeColorInfo {
+  readonly sourceIndex: number
+  readonly fill?: string
+  readonly line?: string
+}
+
+export interface PptxShapeColorSeedSlide {
+  readonly slideIndex: number
+  readonly shapes: readonly PptxShapeColorInfo[]
+}
+
+export interface PptxShapeColorSeed {
+  readonly slides: readonly PptxShapeColorSeedSlide[]
+  readonly reason?: PptxTextSeedReason
+}
+
+export interface PptxShapeColorEdit {
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  /** 填充颜色 RGB 六位十六进制；传 null 清除填充（noFill） */
+  readonly fill?: string | null
+  /** 轮廓颜色 RGB 六位十六进制；传 null 移除轮廓设置 */
+  readonly line?: string | null
+}
+
+export interface PptxShapeColorPatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxShapeColorPatchReason
+  readonly changedShapes?: number
+}
+
+function shapeSpPrOf(block: string): string | null {
+  return new RegExp(`<${P}spPr\\b[^>]*>[\\s\\S]*?<\\/${P}spPr>`).exec(block)?.[0] ?? null
+}
+
+function readShapeColors(block: string): Omit<PptxShapeColorInfo, 'sourceIndex'> | null {
+  const spPr = shapeSpPrOf(block)
+  if (!spPr) return null
+  const openEnd = spPr.indexOf('>') + 1
+  const closeStart = spPr.lastIndexOf('</')
+  if (openEnd <= 0 || closeStart < openEnd) return null
+  let inner = spPr.slice(openEnd, closeStart)
+  const lnMatch = new RegExp(`<${P}ln\\b[^>]*>[\\s\\S]*?<\\/${P}ln>|<${P}ln\\b[^>]*\\/>`).exec(inner)
+  const ln = lnMatch?.[0] ?? ''
+  if (ln) inner = inner.replace(ln, '')
+  const fillMatch = new RegExp(
+    `<${P}solidFill\\b[^>]*>[\\s\\S]*?<${P}srgbClr\\b[^>]*\\bval="([0-9A-Fa-f]{6})"`,
+  ).exec(inner)?.[1]
+  const lineMatch = ln
+    ? new RegExp(
+        `<${P}solidFill\\b[^>]*>[\\s\\S]*?<${P}srgbClr\\b[^>]*\\bval="([0-9A-Fa-f]{6})"`,
+      ).exec(ln)?.[1]
+    : undefined
+  if (!fillMatch && !lineMatch) return {}
+  return {
+    ...(fillMatch ? { fill: fillMatch.toUpperCase() } : {}),
+    ...(lineMatch ? { line: lineMatch.toUpperCase() } : {}),
+  }
+}
+
+/** 读取每页形状的填充与轮廓颜色（仅返回显式设置了填充或轮廓的形状）。 */
+export async function extractPptxShapeColorSeed(data: Uint8Array): Promise<PptxShapeColorSeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { slides: [], reason: 'not-pptx' }
+  }
+  try {
+    const slidePaths = await resolveSlidePaths(zip)
+    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxShapeColorSeedSlide[] = []
+    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
+      const entry = zip.file(slidePaths[slideIndex]!)
+      if (!entry) continue
+      const xml = await entry.async('string')
+      const spans = listShapeSpans(xml)
+      const shapes: PptxShapeColorInfo[] = []
+      for (let sourceIndex = 0; sourceIndex < spans.length; sourceIndex += 1) {
+        const colors = readShapeColors(spans[sourceIndex]!.block)
+        if (!colors || (colors.fill === undefined && colors.line === undefined)) continue
+        shapes.push({ sourceIndex, ...colors })
+      }
+      slides.push({ slideIndex, shapes })
+    }
+    return { slides }
+  } catch {
+    return { slides: [], reason: 'zip-failed' }
+  }
+}
+
+function rewriteShapeColors(block: string, edit: PptxShapeColorEdit): string | null {
+  const spPr = shapeSpPrOf(block)
+  if (!spPr) return null
+  const openEnd = spPr.indexOf('>') + 1
+  const closeStart = spPr.lastIndexOf('</')
+  if (openEnd <= 0 || closeStart < openEnd) return null
+  const openTag = spPr.slice(0, openEnd)
+  const closeTag = spPr.slice(closeStart)
+  let inner = spPr.slice(openEnd, closeStart)
+  const lnRe = new RegExp(`<${P}ln\\b[^>]*>[\\s\\S]*?<\\/${P}ln>|<${P}ln\\b[^>]*\\/>`)
+  const lnMatch = lnRe.exec(inner)
+  let lnXml = lnMatch?.[0] ?? ''
+  if (lnXml) inner = inner.replace(lnXml, '@@LN@@')
+  if (edit.fill !== undefined) {
+    const fillRe = new RegExp(
+      `<${P}solidFill\\b[^>]*>[\\s\\S]*?<\\/${P}solidFill>|<${P}noFill\\b[^>]*\\/>|<${P}gradFill\\b[^>]*>[\\s\\S]*?<\\/${P}gradFill>|<${P}pattFill\\b[^>]*>[\\s\\S]*?<\\/${P}pattFill>`,
+      'g',
+    )
+    inner = inner.replace(fillRe, '')
+    if (edit.fill) {
+      const fillXml = `<a:solidFill><a:srgbClr val="${edit.fill}"/></a:solidFill>`
+      if (inner.includes('@@LN@@')) inner = inner.replace('@@LN@@', `${fillXml}@@LN@@`)
+      else inner += fillXml
+    }
+  }
+  if (edit.line !== undefined) {
+    if (edit.line === null) {
+      lnXml = ''
+    } else {
+      if (!lnXml) lnXml = '<a:ln w="12700"></a:ln>'
+      const lnOpen = /^<[^>]+>/.exec(lnXml)?.[0] ?? ''
+      if (!lnOpen) lnXml = ''
+      else if (lnOpen.endsWith('/>')) {
+        lnXml = `${lnOpen.replace(/\/>$/, '>')}<a:solidFill><a:srgbClr val="${edit.line}"/></a:solidFill></a:ln>`
+      } else {
+        const body = lnXml.slice(lnOpen.length, lnXml.lastIndexOf('</'))
+        const cleaned = body.replace(
+          new RegExp(
+            `<${P}solidFill\\b[^>]*>[\\s\\S]*?<\\/${P}solidFill>|<${P}noFill\\b[^>]*\\/>`,
+            'g',
+          ),
+          '',
+        )
+        lnXml = `${lnOpen}<a:solidFill><a:srgbClr val="${edit.line}"/></a:solidFill>${cleaned}</a:ln>`
+      }
+    }
+  }
+  const hadLnPlaceholder = inner.includes('@@LN@@')
+  inner = inner.replace('@@LN@@', lnXml)
+  if (!hadLnPlaceholder && lnXml) inner += lnXml
+  return block.replace(spPr, `${openTag}${inner}${closeTag}`)
+}
+
+/** 改写指定形状的填充与轮廓颜色（无 DOM 环境）。 */
+export async function patchPptxShapeColors(
+  data: Uint8Array,
+  edits: readonly PptxShapeColorEdit[],
+): Promise<PptxShapeColorPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedShapes: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  const normalized: PptxShapeColorEdit[] = []
+  for (const edit of edits) {
+    if (
+      !Number.isInteger(edit.slideIndex) ||
+      edit.slideIndex < 0 ||
+      edit.slideIndex >= slidePaths.length
+    ) {
+      return { bytes: null, reason: 'slide-missing' }
+    }
+    const next: { slideIndex: number; sourceIndex: number; fill?: string | null; line?: string | null } = {
+      slideIndex: edit.slideIndex,
+      sourceIndex: edit.sourceIndex,
+    }
+    for (const key of ['fill', 'line'] as const) {
+      const value = edit[key]
+      if (value === undefined) continue
+      if (value === null) {
+        next[key] = null
+      } else {
+        if (!/^[0-9A-Fa-f]{6}$/.test(value)) return { bytes: null, reason: 'invalid-color' }
+        next[key] = value.toUpperCase()
+      }
+    }
+    normalized.push(next)
+  }
+  try {
+    const xmlBySlide = new Map<number, string>()
+    let changedShapes = 0
+    for (const edit of normalized) {
+      let xml = xmlBySlide.get(edit.slideIndex)
+      if (xml === undefined) {
+        const entry = zip.file(slidePaths[edit.slideIndex]!)
+        if (!entry) return { bytes: null, reason: 'slide-missing' }
+        xml = await entry.async('string')
+      }
+      const spans = listShapeSpans(xml)
+      const span = spans[edit.sourceIndex]
+      if (!span) return { bytes: null, reason: 'shape-missing' }
+      const nextBlock = rewriteShapeColors(span.block, edit)
+      if (nextBlock === null) return { bytes: null, reason: 'shape-missing' }
+      if (nextBlock !== span.block) {
+        changedShapes += 1
+        xml = xml.slice(0, span.start) + nextBlock + xml.slice(span.end)
+      }
+      xmlBySlide.set(edit.slideIndex, xml)
+    }
+    for (const [slideIndex, xml] of xmlBySlide) zip.file(slidePaths[slideIndex]!, xml)
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedShapes }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
