@@ -200,7 +200,7 @@ export function RemoteStageControls({
             (phoneDeck
               ? 'absolute bottom-2 left-2 right-16 z-30'
               : immersive
-                ? 'absolute inset-x-0 bottom-14 z-30 mx-auto w-[calc(100%-1.5rem)] max-w-3xl'
+                ? 'absolute inset-x-0 bottom-14 z-30 mx-auto w-[calc(100%-1.5rem)] max-w-5xl'
                 : 'relative z-20 w-full')
           }
         >
@@ -235,7 +235,13 @@ export function RemoteStageControls({
               <X className="h-4 w-4" />
             </Button>
           </div>
-          <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            className={
+              phoneDeck
+                ? 'flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+                : 'flex flex-wrap gap-1.5'
+            }
+          >
             {specialKeys.map((key) => (
               <Button
                 size="lg"
