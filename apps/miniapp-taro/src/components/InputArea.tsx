@@ -820,15 +820,11 @@ export default function InputArea({
               >
                 {/* 附件按钮 search-box2:controlBox 32px→64rpx(sm 档),默认可见,isShowIcon 只控制旋转 */}
                 <Button
-                  size="auto"
+                  size="icon"
                   variant="bare"
                   ariaRole="button"
                   ariaLabel={t('a11y.addAttachment')}
                   className="search-box2"
-                  style={{
-                    width: rpx(taroGeometry.controlBox),
-                    height: rpx(taroGeometry.controlBox),
-                  }}
                   onClick={handleUploadToggle}
                   hoverClass="opacity-60"
                 >
@@ -880,15 +876,11 @@ export default function InputArea({
                       实底 cta + 配对前景,墨迹 `controlGlyph`(14)。此前本端是 25 的裸图标 + 品牌绿前景,
                       而 RN/web 是 32 黑底白字方块的同一枚控件,即"两端还是不一样"里最显眼的一格。 */}
                   <Button
-                    size="auto"
-                    variant="bare"
+                    size="icon"
+                    variant="default"
                     ariaRole="button"
                     ariaLabel={t('chat.send')}
-                    className="flex items-center justify-center ml-sm rounded-md bg-cta text-cta-foreground"
-                    style={{
-                      width: rpx(taroGeometry.controlBox),
-                      height: rpx(taroGeometry.controlBox),
-                    }}
+                    className="ml-sm"
                     hoverClass="opacity-60"
                     onClick={handleSend}
                   >
@@ -917,13 +909,12 @@ export default function InputArea({
             {EMOJI_LIST.map((e, i) => (
               // 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈
               <Button
-                size="auto"
+                size="icon-xl"
                 variant="bare"
                 key={i}
-                className="flex items-center justify-center text-display"
+                className="text-display"
                 onClick={() => handleEmojiPick(e)}
                 hoverClass="opacity-60"
-                style={{ width: rpx(80), height: rpx(80) }}
               >
                 <Text>{e}</Text>
               </Button>
