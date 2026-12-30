@@ -197,6 +197,10 @@ describe('checkinPlatformFor(平台映射单一真相源)', () => {
     expect(checkinPlatformFor('zcode')).toBe('zcode')
   })
 
+  it('loomy → 同名签到平台(2026-12-31 每日积分到账登记引擎 checkin_loomy.py)', () => {
+    expect(checkinPlatformFor('loomy')).toBe('loomy')
+  })
+
   it('未知/无签到引擎平台(杂串、codex 等无引擎平台)→ null', () => {
     expect(checkinPlatformFor('')).toBeNull()
     expect(checkinPlatformFor('unknown-provider')).toBeNull()
@@ -567,9 +571,15 @@ describe('shouldAutoRecheckAfterCredentialSync(自动补签判据)', () => {
   })
 
   it('签到侧凭证版本落后/账号停用/无记录 → 不补签', () => {
-    expect(shouldAutoRecheckAfterCredentialSync(makePoolStatus({ poolCredVersion: 46 }), 47).retry).toBe(false)
-    expect(shouldAutoRecheckAfterCredentialSync(makePoolStatus({ enabled: false }), 47).retry).toBe(false)
-    expect(shouldAutoRecheckAfterCredentialSync(makePoolStatus({ lastRecord: null }), 47).retry).toBe(false)
+    expect(
+      shouldAutoRecheckAfterCredentialSync(makePoolStatus({ poolCredVersion: 46 }), 47).retry,
+    ).toBe(false)
+    expect(shouldAutoRecheckAfterCredentialSync(makePoolStatus({ enabled: false }), 47).retry).toBe(
+      false,
+    )
+    expect(
+      shouldAutoRecheckAfterCredentialSync(makePoolStatus({ lastRecord: null }), 47).retry,
+    ).toBe(false)
   })
 })
 

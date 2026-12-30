@@ -57,9 +57,9 @@ export function AddAccountDialog({
   const [groupText, setGroupText] = React.useState('')
   const [submitting, setSubmitting] = React.useState(false)
   const [formError, setFormError] = React.useState<string | null>(null)
-  const [addPlatform, setAddPlatform] = React.useState<'trae' | 'workbuddy' | 'qoder' | 'minimax'>(
-    'trae',
-  )
+  const [addPlatform, setAddPlatform] = React.useState<
+    'trae' | 'workbuddy' | 'qoder' | 'minimax' | 'loomy' | 'raccoon'
+  >('trae')
   const [scanScanning, setScanScanning] = React.useState(false)
   const [scanTrae, setScanTrae] = React.useState<CapturedTraeAccount[]>([])
   const [scanQoder, setScanQoder] = React.useState<CapturedQoderSession[]>([])
@@ -388,7 +388,10 @@ export function AddAccountDialog({
                     data-testid="platform-select"
                     value={addPlatform}
                     onChange={(e) =>
-                      setAddPlatform(e.target.value as 'trae' | 'workbuddy' | 'qoder' | 'minimax')
+                      setAddPlatform(
+                        e.target.value as
+                          'trae' | 'workbuddy' | 'qoder' | 'minimax' | 'loomy' | 'raccoon',
+                      )
                     }
                     className="h-9 w-full rounded-md border border-line-container bg-background px-2 text-body"
                   >
@@ -396,6 +399,8 @@ export function AddAccountDialog({
                     <option value="workbuddy">{t('platformWorkbuddy')}</option>
                     <option value="qoder">{t('platformQoder')}</option>
                     <option value="minimax">{t('platformMinimax')}</option>
+                    <option value="loomy">{t('platformLoomy')}</option>
+                    <option value="raccoon">{t('platformRaccoon')}</option>
                   </NativeSelect>
                 </div>
                 <div className="space-y-1.5">

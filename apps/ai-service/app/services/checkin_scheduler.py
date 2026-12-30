@@ -57,6 +57,7 @@ from app.core.logging import get_logger
 from app.services import (
     checkin_credits,
     checkin_doubao,
+    checkin_loomy,
     checkin_minimax,
     checkin_pool_writeback,
     checkin_proxy_pool,
@@ -2238,6 +2239,12 @@ class CheckinScheduler:
             return await checkin_raccoon.raccoon_probe_status(
                 name, acc["jwt"], device_map, client=client
             )
+        if platform == "loomy":
+            # Loomy:points/records 只读探针(dailyBalance>0 或今日已用每日积分
+            # ⇒ 今日每日积分已到账),零写请求
+            return await checkin_loomy.loomy_probe_status(
+                name, acc["jwt"], device_map, client=client
+            )
         ok_s, checked_in, credits, code_s, msg_s = await status_check(
             name, acc["jwt"], device_map, client=client
         )
@@ -3464,6 +3471,10 @@ class CheckinScheduler:
                     # 小浣熊余额 = balance.available_points(真弹 200,见 docs §3.2)
                     db_dm = dict(acc.get("device_map") or {})
                     result = await checkin_raccoon.raccoon_query_credits(acc["jwt"], db_dm)
+                elif acc.get("platform") == "loomy":
+                    # Loomy 余额 = points/records 的 availableBalance(永久 + 每日)
+                    loomy_dm = dict(acc.get("device_map") or {})
+                    result = await checkin_loomy.loomy_query_credits(acc["jwt"], loomy_dm)
                 else:
                     result = await checkin_credits.query_remaining_credits(acc["jwt"])
                 if result.get("error") is not None or not isinstance(
@@ -3614,6 +3625,21 @@ class CheckinScheduler:
                     }
             except Exception as e:  # noqa: BLE001 - 判重失败不阻塞签到
                 logger.warning("[checkin_scheduler] 豆包上次成功时间读取失败(继续): %s", e)
+        # Loomy 每日积分到账登记是只读观察:同一天已有成功记录就直接跳过,
+        # 避免手动重跑/补偿腿重复写 claim_ok 把 credits_delta 重复累计。
+        if platform == "loomy":
+            try:
+                if await checkin_store.has_success_today(account["id"]):
+                    return {
+                        "name": account.get("name"),
+                        "ok": True,
+                        "status": "already",
+                        "action": "skip_already",
+                        "code": 0,
+                        "message": "今日 Loomy 每日积分已登记到账，跳过重复登记",
+                    }
+            except Exception as e:  # noqa: BLE001 - 判重失败不阻塞登记
+                logger.warning("[checkin_scheduler] Loomy 今日成功判重失败(继续): %s", e)
         # ── Qoder 凭证统一(2026-10-23):relay 池为唯一真源 ──
         # 签到前从 relay 拉最新票覆盖本地(避免用 checkin 侧过期/分叉票);
         # 刷新后统一回写 relay(唯一写点),checkin 侧不再独立轮换 refresh_token。
@@ -3677,6 +3703,12 @@ class CheckinScheduler:
                 # (幂等:今日已发 ⇒ granted=false ⇒ already;首发 ⇒ checked + delta)
                 # 移动端一次性奖励不在轮询里领,由 claim_new_user/env 单独控制
                 result = await checkin_raccoon.raccoon_checkin_account(
+                    account["name"], account["jwt"], device_map, client=client
+                )
+            elif platform == "loomy":
+                # Loomy 每日 2000 随自然日刷新到账(有效登录态);只读登记已到账,
+                # 不调用任何写接口。调度入口前面已按今日成功记录判重,不重复计 delta
+                result = await checkin_loomy.loomy_checkin_account(
                     account["name"], account["jwt"], device_map, client=client
                 )
             else:

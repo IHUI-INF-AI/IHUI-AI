@@ -15,10 +15,11 @@ import { formatLocalYmd as localDateStr } from '@ihui/shared/utils/date-utils'
 // + 调度状态徽章 + 一键全部签到(跳过今日已签 + 进度)
 // + Tabs(签到记录 | 积分历史 | 积分看板,按账号过滤/加载更多)+ 录入/更新JWT/分组/设备头对话框。
 
-import type {
-  CheckinCreditsDailyResponse,
-  CheckinDeviceMapUpdateResponse,
-  UpdateCheckinDeviceMapIn,
+import {
+  CHECKIN_PLATFORMS,
+  type CheckinCreditsDailyResponse,
+  type CheckinDeviceMapUpdateResponse,
+  type UpdateCheckinDeviceMapIn,
 } from '@ihui/types'
 
 import * as React from 'react'
@@ -168,9 +169,9 @@ export default function CheckinPage() {
   const [groupSubmitting, setGroupSubmitting] = React.useState(false)
   const [groupFormError, setGroupFormError] = React.useState<string | null>(null)
 
-  // 平台筛选(平台化,2026-10-10;2026-10-12 增 workbuddy):'all' | 'trae' | 'workbuddy' | 'qoder'
+  // 平台筛选（单一平台词表来自 @ihui/types，新增 Loomy/小浣熊自动出现）
   const [platformFilter, setPlatformFilter] = React.useState<
-    'all' | 'trae' | 'workbuddy' | 'qoder' | 'minimax'
+    'all' | (typeof CHECKIN_PLATFORMS)[number]
   >('all')
   // 本机 TRAE 维护(设备重置 + 快照管理,桌面端专属);状态与 IPC 全部由弹窗自管
   const [maintOpen, setMaintOpen] = React.useState(false)

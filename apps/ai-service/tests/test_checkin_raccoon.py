@@ -20,6 +20,8 @@ import pytest
 from app.services.checkin_raccoon import (
     NEW_USER_TASKS,
     PATH_BALANCE,
+    PATH_DAILY_CLAIM,
+    PATH_DAILY_CLAIM_PREPARE,
     PATH_GRANT_DESKTOP,
     PATH_GRANT_MOBILE,
     PATH_SETTING_INFO,
@@ -27,6 +29,8 @@ from app.services.checkin_raccoon import (
     _classify,
     _validate_token,
     parse_balance,
+    parse_daily_claim_prepare,
+    parse_daily_claim_result,
     parse_daily_point_claim,
     parse_grant,
     parse_tasks,
@@ -113,6 +117,8 @@ def _handler(
     mobile: dict[str, Any] | None = None,
     tasks: dict[str, Any] | None = None,
     setting: dict[str, Any] | None = None,
+    prepare: dict[str, Any] | None = None,
+    daily_claim: dict[str, Any] | None = None,
     seen: list[tuple[str, str, str]] | None = None,
 ):
     """按路径分发;`seen` 收集 (method, path, X-Client-Platform) 供断言。"""
@@ -128,6 +134,26 @@ def _handler(
             return httpx.Response(200, json=tasks if tasks is not None else _tasks({}))
         if path == PATH_SETTING_INFO and setting is not None:
             return httpx.Response(200, json=setting)
+        if path == PATH_DAILY_CLAIM_PREPARE:
+            assert request.method == "POST"
+            payload = prepare if prepare is not None else {
+                "code": 0,
+                "message": "success",
+                "data": {
+                    "claim_token": "claim-token-mock",
+                    "business_date": "2026-12-30",
+                    "points": 300,
+                },
+            }
+            return httpx.Response(200, json=payload)
+        if path == PATH_DAILY_CLAIM:
+            assert request.method == "POST"
+            body = daily_claim if daily_claim is not None else {
+                "code": 0,
+                "message": "success",
+                "data": {"status": "claimed", "granted_points": 300, "available_points": 398},
+            }
+            return httpx.Response(200, json=body)
         if path == PATH_GRANT_DESKTOP:
             assert request.method == "POST"
             return httpx.Response(200, json=desktop if desktop is not None else _grant(True))
@@ -292,8 +318,21 @@ class TestCheckinFlow:
         assert result["credits"] == 6300
 
     @pytest.mark.asyncio
-    async def test_setting_claimable_is_claim_required_not_already(self) -> None:
-        """2026-12-09 改版:setting_info 说可领时不得再误报「今日已领」。"""
+    async def test_setting_claimable_browser_unavailable_is_claim_required_not_already(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """2026-12-09 改版:setting_info 说可领时不得再误报「今日已领」;内置浏览器不可用保留待领取。"""
+        from app.services import raccoon_daily_claim
+
+        async def _unavailable(token: str, *, timeout: float = 90.0) -> dict[str, Any]:
+            return {
+                "ok": False,
+                "status": "claim_required",
+                "error": "未连接到项目自有浏览器",
+                "browser_unavailable": True,
+            }
+
+        monkeypatch.setattr(raccoon_daily_claim, "claim_raccoon_daily_in_browser", _unavailable)
         seen: list[tuple[str, str, str]] = []
         result = await raccoon_checkin_account(
             "rc-1",
@@ -310,7 +349,52 @@ class TestCheckinFlow:
         assert result["credits"] == 98
         assert result["dailyClaim"]["status"] == "claimable"
         assert "领取积分" in result["message"]
+        assert result["dailyClaimAuto"]["status"] == "claim_required"
         assert all(s[1] != PATH_GRANT_DESKTOP for s in seen), "可领态不该再去撞已废弃的旧 grant 口"
+
+    @pytest.mark.asyncio
+    async def test_setting_claimable_auto_claims_with_real_page_captcha(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """自有浏览器真实页面点击「领取积分」+ 拖真实滑块成功，回读余额并按 +300 记账。"""
+        from app.services import raccoon_daily_claim
+
+        captured: dict[str, Any] = {}
+
+        async def _claimed(token: str, *, timeout: float = 90.0) -> dict[str, Any]:
+            captured["token_seen"] = token == TOKEN
+            return {
+                "ok": True,
+                "status": "claimed",
+                "granted_points": 300,
+                "available_points": 398,
+                "attempts": 1,
+            }
+
+        monkeypatch.setattr(raccoon_daily_claim, "claim_raccoon_daily_in_browser", _claimed)
+        balance_calls = {"n": 0}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            path = request.url.path
+            if path == PATH_BALANCE:
+                balance_calls["n"] += 1
+                available = 98 if balance_calls["n"] == 1 else 398
+                return httpx.Response(200, json=_balance(available, 0))
+            if path == PATH_SETTING_INFO:
+                return httpx.Response(200, json=_setting("claimable"))
+            return httpx.Response(404, json={"code": 404, "message": "no route"})
+
+        result = await raccoon_checkin_account(
+            "rc-1", TOKEN, {"uid": "pu-1"}, client=make_client(handler)
+        )
+        assert captured["token_seen"] is True
+        assert result["ok"] is True
+        assert result["status"] == "checked"
+        assert result["action"] == "checkin"
+        assert result["credits_delta"] == 300
+        assert result["credits"] == 398
+        assert result["dailyClaimAuto"]["status"] == "claimed"
+        assert result["dailyClaimAuto"]["attempts"] == 1
 
     @pytest.mark.asyncio
     async def test_setting_claimed_message_is_explicit(self) -> None:

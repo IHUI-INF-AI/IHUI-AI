@@ -4,11 +4,14 @@
 
 """商汤小浣熊(Raccoon Work)签到引擎 — 第六平台(2026-11-11 立,同日二次取证改真领取)。
 
-**2026-12-20 改版对齐**:上游 2026-12-09 起把每日 300 从「登录发放自动发」改为
-「客户端/网页点领取 + 阿里云滑块验证」:权威态在 `GET /api/web/office/v3/setting_info`
-的 `data.daily_point_claim`(`claimable`/`claimed`),旧 `desktop grant` 固定回
-`granted=false`(不再代表已领)。引擎现先读 setting_info:
-  - `claimable` ⇒ `ok=True/status="claimable"/action="claim_required"`(不误报已领);
+**2026-12-20 改版对齐 + 2026-12-30 模拟人工领取**:上游 2026-12-09 起把每日 300 从
+「登录发放自动发」改为「客户端/网页点领取 + 阿里云滑块验证」:权威态在
+`GET /api/web/office/v3/setting_info` 的 `data.daily_point_claim`(`claimable`/`claimed`),
+旧 `desktop grant` 固定回 `granted=false`(不再代表已领)。引擎现先读 setting_info:
+  - `claimable` ⇒ `POST /points/v2/daily-claim/prepare` 取 claim_token,经项目自有浏览器
+    模拟人工拖动阿里云滑块拿 captcha_param,再 `POST /points/v2/daily-claim` 真领取;
+  - 自有浏览器不可用或验证失败 ⇒ 保留 `status="claimable"/action="claim_required"`,
+    绝不误报已领,message 说明卡在哪一步;
   - `claimed`   ⇒ 走旧 grant 面只补桌面端一次性奖励,无新增记 already;
   - 字段缺失/未启用 ⇒ 回落旧 grant 面(兼容老账号与历史测试)。
 
@@ -65,8 +68,14 @@ RACCOON_HOST: Final = (os.getenv("IHUI_RACCOON_HOST") or "https://xiaohuanxiong.
 PATH_BALANCE: Final = "/api/web/points/v1/balance"
 PATH_TASKS: Final = "/api/web/points/v1/tasks"
 PATH_SETTING_INFO: Final = "/api/web/office/v3/setting_info"
+PATH_DAILY_CLAIM_PREPARE: Final = "/api/web/points/v2/daily-claim/prepare"
+PATH_DAILY_CLAIM: Final = "/api/web/points/v2/daily-claim"
 PATH_GRANT_DESKTOP: Final = "/api/web/desktop/v1/login/points/grant"
 PATH_GRANT_MOBILE: Final = "/api/web/mobile/v1/login/points/grant"
+# 2026-12-09 起每日积分改为「准备凭证 → 阿里云安全验证 → 领取」两段式;
+# 旧 desktop grant 不再发这笔每日 300(仍保留用于兼容与一次性新手奖励)。
+PATH_DAILY_CLAIM_PREPARE: Final = "/api/web/points/v2/daily-claim/prepare"
+PATH_DAILY_CLAIM: Final = "/api/web/points/v2/daily-claim"
 
 # 发放通道 → 端点 + 平台标识(bundle 内 ClientPlatform 枚举:'desktop-windows' / 'mobile-android')
 GRANT_CHANNELS: Final[dict[str, tuple[str, str]]] = {
@@ -177,6 +186,129 @@ async def _api_post(
         return resp.status_code, resp.json()
     except Exception:
         return resp.status_code, None
+
+
+async def _api_post_json(
+    path: str,
+    token: str,
+    payload: dict[str, Any],
+    *,
+    timeout: float = DEFAULT_TIMEOUT,
+    client: httpx.AsyncClient | None = None,
+) -> tuple[int, Any]:
+    """网页每日领取专用 POST:带浏览器同源头与 JSON 体(对齐网页端 fetch)。"""
+    http = client if client is not None else get_http_client()
+    url = f"{RACCOON_HOST}{path}"
+    headers = {
+        "authorization": f"Bearer {token}",
+        "accept": "application/json, text/plain, */*",
+        "content-type": "application/json",
+        "user-agent": _UA,
+        "origin": "https://xiaohuanxiong.com",
+        "referer": "https://xiaohuanxiong.com/work",
+    }
+    await checkin_outbound_gate.before_request("raccoon")
+    try:
+        resp = await http.post(url, headers=headers, json=payload, timeout=timeout)
+    except Exception as exc:
+        logger.warning("[checkin_raccoon] POST %s 请求异常: %s", path, exc)
+        return 0, None
+    checkin_outbound_gate.note_status(resp.status_code, "raccoon")
+    try:
+        return resp.status_code, resp.json()
+    except Exception:
+        return resp.status_code, None
+
+
+async def _api_post_json(
+    path: str,
+    token: str,
+    payload: dict[str, Any],
+    *,
+    timeout: float = DEFAULT_TIMEOUT,
+    client: httpx.AsyncClient | None = None,
+) -> tuple[int, Any]:
+    """网页端 JSON POST(每日领取 prepare/claim),带同源头,贴近浏览器请求。"""
+    http = client if client is not None else get_http_client()
+    url = f"{RACCOON_HOST}{path}"
+    headers = {
+        "authorization": f"Bearer {token}",
+        "accept": "application/json, text/plain, */*",
+        "content-type": "application/json",
+        "origin": RACCOON_HOST,
+        "referer": f"{RACCOON_HOST}/work",
+        "user-agent": _UA,
+    }
+    await checkin_outbound_gate.before_request("raccoon")
+    try:
+        resp = await http.post(url, headers=headers, json=payload, timeout=timeout)
+    except Exception as exc:
+        logger.warning("[checkin_raccoon] POST %s 请求异常: %s", path, exc)
+        return 0, None
+    checkin_outbound_gate.note_status(resp.status_code, "raccoon")
+    try:
+        return resp.status_code, resp.json()
+    except Exception:
+        return resp.status_code, None
+
+
+def parse_daily_claim_prepare(body: dict[str, Any] | None) -> dict[str, Any]:
+    """`/points/v2/daily-claim/prepare` → {code, claim_token, points, message}。"""
+    if not isinstance(body, dict):
+        return {
+            "code": None,
+            "claim_token": None,
+            "points": None,
+            "business_date": None,
+            "message": "响应非 JSON",
+        }
+    code = body.get("code")
+    data = body.get("data") if isinstance(body.get("data"), dict) else {}
+    claim_token = data.get("claim_token")
+    points = data.get("points")
+    return {
+        "code": code if isinstance(code, int) and not isinstance(code, bool) else None,
+        "claim_token": claim_token.strip() if isinstance(claim_token, str) and claim_token.strip() else None,
+        "points": points if isinstance(points, int) and not isinstance(points, bool) else None,
+        "business_date": data.get("business_date") if isinstance(data.get("business_date"), str) else None,
+        "message": str(body.get("message") or body.get("msg") or ""),
+    }
+
+
+def parse_daily_claim_result(body: dict[str, Any] | None) -> dict[str, Any]:
+    """`/points/v2/daily-claim` → {code, status, granted_points, available_points, message}。"""
+    if not isinstance(body, dict):
+        return {
+            "code": None,
+            "status": None,
+            "granted_points": None,
+            "available_points": None,
+            "message": "响应非 JSON",
+        }
+    code = body.get("code")
+    data = body.get("data") if isinstance(body.get("data"), dict) else {}
+
+    def _int(v: Any) -> int | None:
+        return v if isinstance(v, int) and not isinstance(v, bool) else None
+
+    status = data.get("status")
+    return {
+        "code": code if isinstance(code, int) and not isinstance(code, bool) else None,
+        "status": status if isinstance(status, str) else None,
+        "granted_points": _int(data.get("granted_points")),
+        "available_points": _int(data.get("available_points")),
+        "message": str(body.get("message") or body.get("msg") or ""),
+    }
+
+
+def daily_claim_auto_enabled() -> bool:
+    """默认开启模拟人工领取;`IHUI_RACCOON_DAILY_CLAIM_AUTO=0` 可显式关闭。"""
+    return os.environ.get("IHUI_RACCOON_DAILY_CLAIM_AUTO", "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    )
 
 
 def parse_balance(body: dict[str, Any] | None) -> dict[str, Any]:
@@ -333,6 +465,53 @@ def parse_daily_point_claim(body: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def _int_or_none(v: Any) -> int | None:
+    return v if isinstance(v, int) and not isinstance(v, bool) else None
+
+
+def parse_daily_claim_prepare(body: dict[str, Any] | None) -> dict[str, Any]:
+    """`POST /api/web/points/v2/daily-claim/prepare` 响应解析。
+
+    真弹形状:`{code:0,data:{claim_token,business_date,points,registered_at}}`。
+    claim_token 是一次性领取凭证;缺失或 code 非 0 ⇒ 未判定,不猜。
+    """
+    if not isinstance(body, dict):
+        return {"code": None, "claim_token": None, "points": None, "business_date": None, "message": "响应非 JSON"}
+    code = _int_or_none(body.get("code"))
+    data = body.get("data") if isinstance(body.get("data"), dict) else {}
+    token = data.get("claim_token")
+    return {
+        "code": code,
+        "claim_token": token if isinstance(token, str) and token else None,
+        "points": _int_or_none(data.get("points")),
+        "business_date": data.get("business_date") if isinstance(data.get("business_date"), str) else None,
+        "message": str(body.get("message") or body.get("msg") or ""),
+    }
+
+
+def parse_daily_claim_result(body: dict[str, Any] | None) -> dict[str, Any]:
+    """`POST /api/web/points/v2/daily-claim` 响应解析。
+
+    网页端只认 `data.status == "claimed"` 为成功(另带 granted_points/available_points)。
+    这里额外容忍 `already*` 状态,已领按幂等不是失败。
+    """
+    if not isinstance(body, dict):
+        return {
+            "code": None, "status": None, "granted_points": None,
+            "available_points": None, "message": "响应非 JSON",
+        }
+    code = _int_or_none(body.get("code"))
+    data = body.get("data") if isinstance(body.get("data"), dict) else {}
+    status = data.get("status")
+    return {
+        "code": code,
+        "status": status if isinstance(status, str) else None,
+        "granted_points": _int_or_none(data.get("granted_points")),
+        "available_points": _int_or_none(data.get("available_points")),
+        "message": str(body.get("message") or body.get("msg") or ""),
+    }
+
+
 def _classify(http_status: int | None, code: int | None) -> dict[str, Any] | None:
     """HTTP/业务码 → classified_error(契约同其它平台)。"""
     if http_status in (401, 403):
@@ -400,6 +579,58 @@ async def _reload_available(
     return available if isinstance(available, int) and not isinstance(available, bool) else None
 
 
+async def _raccoon_claim_daily_auto(
+    token: str,
+    *,
+    timeout: float = DEFAULT_TIMEOUT,
+    client: httpx.AsyncClient | None = None,
+) -> dict[str, Any]:
+    """模拟人工领取每日积分：在项目自有浏览器真实页面完成「领取积分」+ 滑块。
+
+    2026-12-31 实测：仅在真实页面上点页面自己的「领取积分」并拖真实阿里云滑块才能通过；
+    注入自建验证码实例拿到的 captcha_param 会被上游判 `1000201 captcha_invalid`。
+    页面原生 JS 自己完成 prepare → 滑块 → daily-claim，本函数只收结果。
+    返回 status ∈ claimed / already / claim_required / auth_expired / failed；
+    不抛异常，验证失败时保留 claim_required，绝不误报已领。
+    """
+    if not daily_claim_auto_enabled():
+        return {"status": "claim_required", "message": "自动领取已关闭(IHUI_RACCOON_DAILY_CLAIM_AUTO=0)"}
+
+    from app.services.raccoon_daily_claim import claim_raccoon_daily_in_browser
+
+    cap = await claim_raccoon_daily_in_browser(token, timeout=max(float(timeout), 90.0))
+    status = cap.get("status")
+    if cap.get("ok") and status == "claimed":
+        points = int(cap.get("granted_points") or 0)
+        return {
+            "status": "claimed",
+            "granted_points": points,
+            "available_points": cap.get("available_points"),
+            "attempts": cap.get("attempts"),
+            "message": f"模拟人工领取成功 +{points}",
+        }
+    if cap.get("ok") and status == "already":
+        return {
+            "status": "already",
+            "granted_points": 0,
+            "available_points": cap.get("available_points"),
+            "attempts": cap.get("attempts"),
+            "message": "每日积分已领取(幂等)",
+        }
+    if status == "auth_expired":
+        return {
+            "status": "auth_expired",
+            "http_status": cap.get("http_status"),
+            "message": cap.get("error") or "每日领取会话失效,请重新登录后重采 auth.json",
+        }
+    return {
+        "status": "claim_required",
+        "browserUnavailable": bool(cap.get("browser_unavailable")),
+        "attempts": cap.get("attempts"),
+        "message": f"模拟人工验证未完成: {cap.get('error') or '未取得 captcha_param'}",
+    }
+
+
 async def raccoon_checkin_account(
     name: str,
     token: str,
@@ -465,15 +696,48 @@ async def raccoon_checkin_account(
         and daily_claim["enabled"] is True
         and daily_claim["status"] == "claimable"
     ):
+        auto = await _raccoon_claim_daily_auto(token, timeout=timeout, client=client)
+        result["dailyClaimAuto"] = auto
+        if auto["status"] == "auth_expired":
+            result["classified_error"] = {"type": "SessionDead", "cooldown_seconds": -1}
+            result["message"] = auto.get("message") or "每日领取会话失效,请重新登录后重采 auth.json"
+            return result
+        if auto["status"] == "claimed":
+            points = int(auto.get("granted_points") or 0)
+            after_available = await _reload_available(token, timeout=timeout, client=client)
+            result.update(
+                ok=True,
+                status="checked",
+                action="checkin",
+                credits_delta=points,
+                credits=after_available if after_available is not None else baseline["available"] + points,
+                message=(
+                    f"模拟人工领取每日积分成功 +{points};"
+                    f"可用 {baseline['available']} → {result['credits']}"
+                ),
+            )
+            return result
+        if auto["status"] == "already":
+            result.update(
+                ok=True,
+                status="already",
+                action="skip_already",
+                credits_delta=0,
+                message=f"今日每日积分已领取;当前可用 {baseline['available']}",
+            )
+            return result
+        detail = auto.get("message") or "模拟人工领取未完成"
+        hint = (
+            "请先打开智汇AI桌面端并保持内置浏览器可用;也可打开 https://xiaohuanxiong.com/work 点击「领取积分」完成验证"
+            if auto.get("browserUnavailable")
+            else "可稍后重试或打开 https://xiaohuanxiong.com/work 点击「领取积分」完成验证"
+        )
         result.update(
             ok=True,
             status="claimable",
             action="claim_required",
             credits_delta=0,
-            message=(
-                "今日每日积分待领取:2026-12-09 起上游改为手动领取并需完成安全验证,"
-                "请用浏览器打开 https://xiaohuanxiong.com/work 点击「领取积分」完成验证"
-            ),
+            message=f"今日每日积分待领取:{detail};{hint}",
         )
         return result
 

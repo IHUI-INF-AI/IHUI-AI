@@ -40,7 +40,8 @@ import { resolveAccountProxyUrl } from './relay-proxy-pool.js'
 // =============================================================================
 
 /** 签到平台(与 ai-service internal_checkin_pool._POOL_PLATFORMS 白名单文字一致) */
-export type CheckinPlatform = 'trae' | 'workbuddy' | 'qoder' | 'minimax' | 'doubao' | 'zcode' | 'raccoon'
+export type CheckinPlatform =
+  'trae' | 'workbuddy' | 'qoder' | 'minimax' | 'doubao' | 'zcode' | 'raccoon' | 'loomy'
 
 const PROVIDER_TO_CHECKIN: Record<RelayProviderCode, CheckinPlatform | null> = {
   trae: 'trae',
@@ -58,7 +59,10 @@ const PROVIDER_TO_CHECKIN: Record<RelayProviderCode, CheckinPlatform | null> = {
   // X-Device-Mid/X-ZCode-App-Version 头族;官方每日 19:00(UTC+8)开放领 3 亿
   // GLM-5.3-Flash tokens ⇒ 调度侧 19:05 窗口 + 20:30/22:00 补跑):
   zcode: 'zcode',
-  loomy: null,
+  // 2026-12-31 接入 Loomy 每日积分到账登记(checkin_loomy.py 引擎):
+  // Loomy 每日 2000 积分在有效登录态下随自然日刷新到账,不再要求手动点领取;
+  // 引擎只读 GET points/records 登记 dailyBalance>0 / 当日已用每日积分 ⇒ 已签到。
+  loomy: 'loomy',
   // 2026-11-11 接入豆包签到(checkin_doubao.py 引擎,v3/detail+landing/checkin,
   // cookie 头会话;频控期 710010702 → BusinessError 冷却,不熔断):
   doubao: 'doubao',
@@ -1121,9 +1125,7 @@ export function shouldAutoRecheckAfterCredentialSync(
   if (!last) return { retry: false, reason: 'no_record' }
   if (last.ok !== false) return { retry: false, reason: 'not_failed' }
   const authFailed =
-    last.httpStatus === 401 ||
-    last.httpStatus === 403 ||
-    last.classifiedErrorType === 'SessionDead'
+    last.httpStatus === 401 || last.httpStatus === 403 || last.classifiedErrorType === 'SessionDead'
   if (!authFailed) return { retry: false, reason: 'not_auth_failure' }
   const failedAt = Date.parse(last.createdAt ?? '')
   const syncedAt = Date.parse(status.poolSyncedAt ?? '')

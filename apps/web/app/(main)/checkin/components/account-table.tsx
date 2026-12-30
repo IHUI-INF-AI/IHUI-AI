@@ -28,6 +28,7 @@ import {
   StatusPill,
 } from '@ihui/ui-react'
 import type { CheckinAccount } from '@ihui/api-client'
+import { CHECKIN_PLATFORMS } from '@ihui/types'
 import { formatIsoDateTimeText } from '@ihui/shared/utils/date-utils'
 import { TruncatedText } from '@/components/common/TruncatedText'
 import { useCheckinResultLabel } from './use-checkin-result-label'
@@ -37,7 +38,26 @@ import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 const DAY_MS = 86_400_000
 
-type PlatformFilter = 'all' | 'trae' | 'workbuddy' | 'qoder' | 'minimax'
+type PlatformFilter = 'all' | (typeof CHECKIN_PLATFORMS)[number]
+
+const PLATFORM_OPTION_LABEL_KEY: Record<(typeof CHECKIN_PLATFORMS)[number], string> = {
+  trae: 'platformTrae',
+  workbuddy: 'platformWorkbuddy',
+  qoder: 'platformQoder',
+  minimax: 'platformMinimax',
+  loomy: 'platformLoomy',
+  raccoon: 'platformRaccoon',
+}
+
+const PLATFORM_BADGES: Record<string, { label: string; tone: string }> = {
+  qoder: { label: 'Qoder', tone: 'bg-purple-500/10 text-purple-600' },
+  workbuddy: { label: 'WorkBuddy', tone: 'bg-emerald-500/10 text-emerald-600' },
+  minimax: { label: 'MiniMax', tone: 'bg-teal-500/10 text-teal-600' },
+  doubao: { label: 'Doubao', tone: 'bg-sky-500/10 text-sky-600' },
+  loomy: { label: 'Loomy', tone: 'bg-indigo-500/10 text-indigo-600' },
+  raccoon: { label: '小浣熊', tone: 'bg-amber-500/10 text-amber-600' },
+  trae: { label: 'TRAE', tone: 'bg-orange-500/10 text-orange-600' },
+}
 
 interface CreditInfo {
   remaining: number | null
@@ -151,32 +171,18 @@ export function AccountTable({
 
   const renderResult = useCheckinResultLabel()
 
-  // 平台徽章(品牌名不进 i18n):qoder 紫 / trae 橙 / workbuddy 绿 / minimax 青
-  const renderPlatformBadge = (platform: string | undefined) => (
-    <StatusPill
-      className="text-size-badge" toneClassName={`border border-line-container ${
-        platform === 'qoder'
-          ? 'bg-purple-500/10 text-purple-600'
-          : platform === 'workbuddy'
-            ? 'bg-emerald-500/10 text-emerald-600'
-            : platform === 'minimax'
-              ? 'bg-teal-500/10 text-teal-600'
-              : platform === 'doubao'
-                ? 'bg-sky-500/10 text-sky-600'
-                : 'bg-orange-500/10 text-orange-600'
-      }`}
-    >
-      {platform === 'qoder'
-        ? 'Qoder'
-        : platform === 'workbuddy'
-          ? 'WorkBuddy'
-          : platform === 'minimax'
-            ? 'MiniMax'
-            : platform === 'doubao'
-              ? 'Doubao'
-              : 'TRAE'}
-    </StatusPill>
-  )
+  // 平台徽章(品牌名不进 i18n):qoder 紫 / trae 橙 / workbuddy 绿 / minimax 青 / loomy 靛 / 小浣熊 琥珀
+  const renderPlatformBadge = (platform: string | undefined) => {
+    const badge = PLATFORM_BADGES[platform ?? 'trae'] ?? PLATFORM_BADGES.trae
+    return (
+      <StatusPill
+        className="text-size-badge"
+        toneClassName={`border border-line-container ${badge.tone}`}
+      >
+        {badge.label}
+      </StatusPill>
+    )
+  }
 
   const renderGroupBadge = (group: string) =>
     group ? (
@@ -230,10 +236,11 @@ export function AccountTable({
           className="h-8 rounded-md border border-line-container bg-background px-2 text-label"
         >
           <option value="all">{t('platformAll')}</option>
-          <option value="trae">{t('platformTrae')}</option>
-          <option value="workbuddy">{t('platformWorkbuddy')}</option>
-          <option value="qoder">{t('platformQoder')}</option>
-          <option value="minimax">{t('platformMinimax')}</option>
+          {CHECKIN_PLATFORMS.map((platform) => (
+            <option key={platform} value={platform}>
+              {t(PLATFORM_OPTION_LABEL_KEY[platform])}
+            </option>
+          ))}
         </NativeSelect>
         {distinctGroups.length > 0 && (
           <NativeSelect
