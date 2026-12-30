@@ -76,20 +76,14 @@ export default function LearningStreak({
 
       <Button
         size="default"
-        variant="ghost"
-        className={`w-full ${
-          signedToday
-            ? 'bg-muted text-muted-foreground'
-            : 'bg-gradient-to-r from-[var(--color-brand-accent)] to-[var(--color-danger)] text-[var(--color-brand-accent-foreground)]'
-        }`}
+        variant={signedToday ? 'tertiary' : 'default'}
+        className="w-full"
         onClick={() => !signedToday && onSign?.()}
         hoverClass="opacity-60"
       >
-        <Text className="text-body">
-          {signedToday
-            ? tt('streak.signedToday', '今日已签到')
-            : tt('streak.signNow', '立即签到 +5 积分')}
-        </Text>
+        {signedToday
+          ? tt('streak.signedToday', '今日已签到')
+          : tt('streak.signNow', '立即签到 +5 积分')}
       </Button>
     </View>
   )

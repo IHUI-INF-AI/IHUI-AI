@@ -317,13 +317,17 @@ export default function VideoPage() {
             {resultUrl ? (
               <View className="flex gap-[16rpx] mt-[24rpx]">
                 <OpenTypeButton
-                  className="flex-1 h-[80rpx] leading-[80rpx] text-label rounded-md border border-line-container bg-transparent text-muted-foreground"
+                  size="lg"
+                  variant="outline"
+                  className="flex-1"
                   onClick={onDownload}
                 >
                   {t('ai.video.download')}
                 </OpenTypeButton>
                 <OpenTypeButton
-                  className="flex-1 h-[80rpx] leading-[80rpx] text-label rounded-md border border-line-container bg-transparent text-muted-foreground"
+                  size="lg"
+                  variant="outline"
+                  className="flex-1"
                   onClick={onShare}
                   openType="share"
                 >

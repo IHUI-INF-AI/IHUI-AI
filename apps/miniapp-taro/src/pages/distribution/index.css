@@ -40,24 +40,6 @@
   padding: var(--spacing-2xl);
 }
 
-/* ===== 微信分享按钮(宿主能力节点,注入共享屏 qrSheet.shareAction) ===== */
-.dist-qrpop-btn {
-  flex-grow: 1;
-  min-width: 200rpx;
-  height: var(--spacing-4xl);
-  line-height: 80rpx;
-  text-align: center;
-  font-size: var(--text-body);
-  border-radius: var(--radius-md);
-  border: none;
-  padding: 0;
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-  font-weight: var(--font-weight-semibold);
-}
-.dist-qrpop-btn::after {
-  border: none;
-}
 
 /* ===== 身份验证弹窗 ===== */
 .dist-verify {

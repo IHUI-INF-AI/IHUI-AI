@@ -118,8 +118,8 @@ export default function CustomerServiceFloat({
   if (!draggable && variant === 'default') {
     return (
       <View className="cs-float">
-        <OpenTypeButton
-          className="cs-float-btn"
+        <OpenTypeButton size="icon-xl" variant="default"
+          
           openType="contact"
           sessionFrom="global_float"
           showMessageCard
@@ -241,8 +241,8 @@ export default function CustomerServiceFloat({
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchCancel}
     >
-      <OpenTypeButton
-        className="cs-float-btn"
+      <OpenTypeButton size="icon-xl" variant="default"
+        
         openType="contact"
         sessionFrom="global_float"
         showMessageCard

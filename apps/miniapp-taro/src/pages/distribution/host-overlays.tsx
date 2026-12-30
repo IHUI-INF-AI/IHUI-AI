@@ -94,7 +94,7 @@ export function renderVerifySheet(props: VerifySheetProps) {
 /** 微信原生分享按钮(open-type=share),注入共享屏 qrSheet.shareAction */
 export function renderWxShareButton(label: string) {
   return (
-    <OpenTypeButton className="dist-qrpop-btn" openType="share">
+    <OpenTypeButton size="lg" variant="default" className="flex-1" openType="share">
       {label}
     </OpenTypeButton>
   )

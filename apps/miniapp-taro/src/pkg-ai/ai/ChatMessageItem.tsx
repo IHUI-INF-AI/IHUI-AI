@@ -282,7 +282,7 @@ export default function ChatMessageItem({
       }
       shareSlot={
         <View className="share-btn">
-          <OpenTypeButton openType="share" className="share-button" hoverClass="share-btn-hover">
+          <OpenTypeButton openType="share" size="icon-xs" variant="ghost" className="share-button" hoverClass="share-btn-hover">
             {t('ai.chatMessageItem.share')}
           </OpenTypeButton>
           <Image className="share-icon" src={agentsharePng} mode="widthFix" />

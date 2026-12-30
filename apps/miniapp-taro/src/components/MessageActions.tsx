@@ -38,7 +38,6 @@ export default function MessageActions({
       <Button
         size="icon-xs"
         variant="ghost"
-        className="flex items-center justify-center rounded-md"
         onClick={() => setExpanded(!expanded)}
         hoverClass="opacity-60"
       >

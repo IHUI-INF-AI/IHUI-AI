@@ -174,13 +174,17 @@ export default function ImagePage() {
       {result ? (
         <View className="flex gap-[16rpx] px-[32rpx] pb-[16rpx]">
           <OpenTypeButton
-            className="flex-1 text-label rounded-md h-[80rpx] leading-[80rpx] border border-line-container bg-transparent text-muted-foreground"
+            size="lg"
+            variant="outline"
+            className="flex-1"
             onClick={onDownload}
           >
             {t('ai.image.download')}
           </OpenTypeButton>
           <OpenTypeButton
-            className="flex-1 text-label rounded-md h-[80rpx] leading-[80rpx] border border-line-container bg-transparent text-muted-foreground"
+            size="lg"
+            variant="outline"
+            className="flex-1"
             openType="share"
           >
             {t('ai.image.share')}

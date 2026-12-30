@@ -314,39 +314,25 @@ export default function LoginPopUp({
           {onPrimary ? (
             <SharedButton
               size="lg"
-              variant="ghost"
-              className="w-full bg-primary rounded-md flex items-center justify-center"
-              style={{
-                marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX),
-              }}
+              variant="default"
+              className="w-full"
+              style={{ marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX) }}
               onClick={onPrimary}
               hoverClass="opacity-60"
             >
-              <Text
-                className="text-primary-foreground font-medium"
-                style={{ fontSize: toUnit(LOGIN_POPUP_BUTTON_FONT_PX) }}
-              >
-                {primaryLabel}
-              </Text>
+              {primaryLabel}
             </SharedButton>
           ) : null}
           {onSecondary ? (
             <SharedButton
               size="lg"
-              variant="ghost"
-              className="w-full rounded-md border border-line-container flex items-center justify-center"
-              style={{
-                marginBottom: toUnit(LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX),
-              }}
+              variant="outline"
+              className="w-full"
+              style={{ marginBottom: toUnit(LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX) }}
               onClick={onSecondary}
               hoverClass="opacity-60"
             >
-              <Text
-                className="text-foreground font-medium"
-                style={{ fontSize: toUnit(LOGIN_POPUP_BUTTON_FONT_PX) }}
-              >
-                {secondaryLabel}
-              </Text>
+              {secondaryLabel}
             </SharedButton>
           ) : null}
 
@@ -463,17 +449,11 @@ export default function LoginPopUp({
             {showUpgrade ? (
               <SharedButton
                 size="xs"
-                variant="ghost"
-                className="bg-warning rounded-md flex items-center justify-center"
+                variant="warning"
                 onClick={onUpgrade}
                 hoverClass="opacity-60"
               >
-                <Text
-                  className="text-warning-foreground"
-                  style={{ fontSize: toUnit(LOGIN_POPUP_PILL_FONT_PX) }}
-                >
-                  {tt('vip.upgradeNow', '立即升级')}
-                </Text>
+                {tt('vip.upgradeNow', '立即升级')}
               </SharedButton>
             ) : null}
           </View>
@@ -504,21 +484,12 @@ export default function LoginPopUp({
                   onToast(tt('login.loginFailed', '登录失败,请重试'), { kind: 'error' })
                 }
               }}
-              className="w-full px-lg rounded-md !border-none text-center"
-              style={{
-                paddingTop: 0,
-                paddingBottom: 0,
-                height: rpx(taroControlHeight.medium),
-                background: 'var(--color-primary)',
-                marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX),
-              }}
+              size="lg"
+              variant="default"
+              className="w-full"
+              style={{ marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX) }}
             >
-              <Text
-                className="text-primary-foreground font-medium"
-                style={{ fontSize: toUnit(LOGIN_POPUP_BUTTON_FONT_PX) }}
-              >
-                {tt('login.wechatOneClick', '微信一键登录')}
-              </Text>
+              {tt('login.wechatOneClick', '微信一键登录')}
             </OpenTypeButton>
           ) : null}
 
@@ -527,7 +498,7 @@ export default function LoginPopUp({
             <SharedButton
               size="lg"
               variant="ghost"
-              className="w-full justify-start text-muted-foreground"
+              className="w-full justify-start"
               style={{ marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX) }}
               onClick={onWebAuthLogin}
               hoverClass="opacity-60"
@@ -629,7 +600,7 @@ export default function LoginPopUp({
                 <SharedButton
                   size="lg"
                   variant="ghost"
-                  className="w-full justify-start text-muted-foreground"
+                  className="w-full justify-start"
                   hoverClass="opacity-60"
                   onClick={() => setPwdOpen(true)}
                 >
@@ -720,7 +691,7 @@ export default function LoginPopUp({
                 <SharedButton
                   size="lg"
                   variant="ghost"
-                  className="w-full justify-start text-muted-foreground"
+                  className="w-full justify-start"
                   hoverClass="opacity-60"
                   onClick={() => setTokenOpen(true)}
                 >
@@ -736,10 +707,7 @@ export default function LoginPopUp({
               size="sm"
               variant="ghost"
               className="w-full"
-              style={{
-                marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX),
-                gap: toUnit(LOGIN_POPUP_AGREEMENT_GAP_PX),
-              }}
+              style={{ marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX) }}
               onClick={() => onAgreeChange(!agreeChecked)}
               hoverClass="opacity-60"
             >

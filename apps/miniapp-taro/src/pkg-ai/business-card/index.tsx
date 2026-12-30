@@ -128,20 +128,22 @@ export default function BusinessCardIndex() {
               <Image className="card-image" src={card} mode="widthFix" />
               <View className="card-actions">
                 <OpenTypeButton
-                  className="action-btn"
+                  size="lg"
+                  variant="outline"
+                  className="w-full"
                   loading={uploading}
                   disabled={uploading}
                   onClick={onUploadClick}
                 >
                   {tt('businessCardEditor.reupload', '重新上传')}
                 </OpenTypeButton>
-                <OpenTypeButton className="action-btn" onClick={onSaveAlbum}>
+                <OpenTypeButton size="lg" variant="outline" className="w-full" onClick={onSaveAlbum}>
                   {tt('businessCardEditor.saveToAlbum', '保存到相册')}
                 </OpenTypeButton>
-                <OpenTypeButton className="action-btn" openType="share">
+                <OpenTypeButton size="lg" variant="outline" className="w-full" openType="share">
                   {tt('businessCardEditor.shareWx', '分享给好友')}
                 </OpenTypeButton>
-                <OpenTypeButton className="action-btn" openType={'shareTimeline' as 'share'}>
+                <OpenTypeButton size="lg" variant="outline" className="w-full" openType={'shareTimeline' as 'share'}>
                   {tt('businessCardEditor.sharePyq', '分享到朋友圈')}
                 </OpenTypeButton>
               </View>

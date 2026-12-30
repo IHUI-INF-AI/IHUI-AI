@@ -1014,8 +1014,6 @@
   opacity: 0;
   position: relative;
   z-index: 1;
-  width: 56rpx;
-  height: 56rpx;
 }
 .share-icon {
   width: 56rpx;
