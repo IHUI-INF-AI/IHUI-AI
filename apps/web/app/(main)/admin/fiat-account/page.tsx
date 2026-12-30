@@ -144,6 +144,12 @@ export default function AdminFiatAccountPage() {
   const [usdtBusy, setUsdtBusy] = React.useState<
     '' | 'TRC20' | 'ERC20' | 'ERC20_USDC' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC'
   >('')
+  const [usdtRateInput, setUsdtRateInput] = React.useState('')
+  const [usdtRateBusy, setUsdtRateBusy] = React.useState(false)
+
+  React.useEffect(() => {
+    if (usdtConfig) setUsdtRateInput(String(usdtConfig.rate))
+  }, [usdtConfig])
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => setAppliedKeyword(keyword), 300)
@@ -213,6 +219,32 @@ export default function AdminFiatAccountPage() {
       toast.error(toFriendlyOr(e, translate('usdtSaveFailed')))
     } finally {
       setUsdtBusy('')
+    }
+  }
+
+  const saveUsdtRate = async () => {
+    if (usdtRateBusy) return
+    const rate = Number(usdtRateInput)
+    if (!Number.isFinite(rate) || rate <= 0) {
+      toast.error(translate('usdtRateInvalid'))
+      return
+    }
+    setUsdtRateBusy(true)
+    try {
+      const r = await fetchApi<UsdtConfig>('/api/admin/payment/usdt/config', {
+        method: 'PATCH',
+        body: JSON.stringify({ rate }),
+      })
+      if (!r.success) {
+        toast.error(r.error || translate('usdtSaveFailed'))
+        return
+      }
+      setUsdtConfig(r.data)
+      toast.success(translate('usdtRateSaved'))
+    } catch (e) {
+      toast.error(toFriendlyOr(e, translate('usdtSaveFailed')))
+    } finally {
+      setUsdtRateBusy(false)
     }
   }
 
@@ -528,6 +560,28 @@ export default function AdminFiatAccountPage() {
                   <p className="text-label text-muted-foreground">
                     {translate('usdtRateLine', { rate: usdtConfig.rate })}
                   </p>
+                  <div className="flex flex-wrap items-end gap-2 rounded-md border border-line-divider p-3">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <Label htmlFor="usdt-rate-input">
+                        {translate('usdtRateEditorLabel')}
+                      </Label>
+                      <Input
+                        id="usdt-rate-input"
+                        inputMode="decimal"
+                        value={usdtRateInput}
+                        onChange={(e) => setUsdtRateInput(e.target.value)}
+                        placeholder="1"
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={usdtRateBusy}
+                      onClick={() => void saveUsdtRate()}
+                    >
+                      {usdtRateBusy ? '…' : translate('usdtRateSave')}
+                    </Button>
+                  </div>
                 </div>
               ) : null}
 

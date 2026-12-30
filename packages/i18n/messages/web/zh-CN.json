@@ -8681,6 +8681,10 @@
       "usdtAddressReady": "收款地址已配置",
       "usdtAddressMissing": "收款地址未配置（该渠道无法收款）",
       "usdtRateLine": "当前汇率：1 USDT / USDC = {rate} 元",
+      "usdtRateEditorLabel": "链上渠道汇率（1 USDT / USDC 折合人民币）",
+      "usdtRateSave": "保存汇率",
+      "usdtRateSaved": "汇率已保存",
+      "usdtRateInvalid": "请输入大于 0 的有效汇率",
       "usdtSaveSuccess": "已更新链上渠道开关",
       "usdtSaveFailed": "更新链上渠道失败，请重试",
       "usdtLoadFailed": "加载链上渠道配置失败"
