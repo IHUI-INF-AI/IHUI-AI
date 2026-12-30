@@ -230,21 +230,25 @@ class CaptureZeroCopyTests(unittest.TestCase):
 
         rng = np_mod.random.default_rng(123)
         frame = rng.integers(0, 256, size=(160, 320, 3), dtype=np_mod.uint8)
-        out_w, out_h = 240, 60  # 60 不是 8 的倍数，验证色度面半行跨界按字节拼接
+        out_w, out_h = 240, 60
         ref = cv2_mod.cvtColor(
             cv2_mod.resize(frame, (out_w, out_h), interpolation=cv2_mod.INTER_LINEAR),
             cv2_mod.COLOR_RGB2YUV_I420,
         )
+        dst = np_mod.empty((out_h, out_w, 3), dtype=np_mod.uint8)
         with mock.patch.object(host, "np", np_mod):
             with ThreadPoolExecutor(max_workers=2) as pool:
-                got = host._scale_to_i420_parallel(frame, out_w, out_h, pool, cv2_mod)
+                host._resize_rgb_split_into(frame, out_w, out_h, dst, pool, cv2_mod)
+            got = cv2_mod.cvtColor(dst, cv2_mod.COLOR_RGB2YUV_I420)
             self.assertTrue(host._can_parallel_scale(frame, out_w, out_h))
             self.assertFalse(host._can_parallel_scale(frame[:, :, ::-1], out_w, out_h))
         self.assertTrue(np_mod.array_equal(got, ref))
         src = inspect.getsource(host.CapturePipeline._run_inner)
         self.assertIn("initializer=_raise_current_thread_priority", src)
-        self.assertIn("_scale_to_i420_parallel(", src)
-        self.assertIn("_scale_cursor_to_i420_parallel(", src)
+        self.assertIn("_resize_rgb_split_into(", src)
+        self.assertIn("dst=prep_small_buf", src)
+        self.assertIn("yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)", src)
+        self.assertNotIn("_scale_to_i420_parallel", src)
 
     def test_parallel_real_cursor_path_matches_full_frame_pipeline(self) -> None:
         try:
@@ -262,18 +266,19 @@ class CaptureZeroCopyTests(unittest.TestCase):
 
         def draw_stub(img, scale=1.0, inplace=False, monitor=0):
             calls.append((scale, inplace, monitor, tuple(img.shape)))
-            # 故意让光标跨过上下半屏边界（out_half=30），验证先整帧叠光标再并行转色。
+            # 故意让光标跨过上下半屏边界（out_half=30），验证先整帧缩放完成再统一叠光标。
             img[20:42, 10:50] = np_mod.array([255, 0, 0], dtype=np_mod.uint8)
             return img
 
-        small = cv2_mod.resize(frame, (out_w, out_h), interpolation=cv2_mod.INTER_LINEAR)
-        draw_stub(small, scale=scale, inplace=True, monitor=0)
-        ref = cv2_mod.cvtColor(small, cv2_mod.COLOR_RGB2YUV_I420)
+        small_ref = cv2_mod.resize(frame, (out_w, out_h), interpolation=cv2_mod.INTER_LINEAR)
+        draw_stub(small_ref, scale=scale, inplace=True, monitor=0)
+        ref = cv2_mod.cvtColor(small_ref, cv2_mod.COLOR_RGB2YUV_I420)
+        dst = np_mod.empty((out_h, out_w, 3), dtype=np_mod.uint8)
         with mock.patch.object(host, "np", np_mod):
             with ThreadPoolExecutor(max_workers=2) as pool:
-                got = host._scale_cursor_to_i420_parallel(
-                    frame, out_w, out_h, pool, cv2_mod, scale, 0, draw_stub
-                )
+                host._resize_rgb_split_into(frame, out_w, out_h, dst, pool, cv2_mod)
+        draw_stub(dst, scale=scale, inplace=True, monitor=0)
+        got = cv2_mod.cvtColor(dst, cv2_mod.COLOR_RGB2YUV_I420)
         self.assertEqual(len(calls), 2)  # 参考管线 1 次 + 并行管线 1 次
         self.assertTrue(np_mod.array_equal(got, ref))
 

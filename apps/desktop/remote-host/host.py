@@ -1667,14 +1667,12 @@ def _hybrid_core_masks() -> tuple[int, int]:
 
 
 def _video_thread_affinity_mask() -> int:
-    """采集/准备/编码关键线程的专属物理核掩码。
+    """采集/准备/半屏缩放/编码关键线程的专属物理核掩码。
 
-    2026-12-31 高负载实测：流水线有采集、准备、两个半屏工作线程、编码共 5 个
-    TIME_CRITICAL 线程，之前全部挤在 4 个能效核上；新帧到达时 5 个线程同时就绪，
-    Windows 只能轮转同等最高优先级线程，被挤掉的那个要等约 30ms 才再上核，
-    实测发端间隔每秒出现 15~22 次 30ms 尖峰。改为每个关键线程独占一颗性能核
-    （线程级优先级仍为最高，可抢占普通后台负载），线程之间不再争同一颗核。
-    关键线程只在前 5 颗性能核内轮转，控制端重连重建管线时也不会漂到主循环的 cores[5:].
+    2026-12-31 高负载实测：流水线有采集、准备、两个半屏缩放、编码共 5 个 TIME_CRITICAL
+    线程，此前全部挤在能效核上，新帧到达时多线程同时就绪，被挤掉的线程要等约 30ms 才
+    再上核，发端间隔每秒出现 15~22 次 30ms 尖峰。改为每个关键线程独占一颗性能核
+    （线程级优先级仍为最高，可抢占普通后台负载），主事件循环固定避开这 5 颗核。
     """
     e_mask, _p_mask = _hybrid_core_masks()
     if not e_mask:
@@ -1683,6 +1681,8 @@ def _video_thread_affinity_mask() -> int:
     with _VIDEO_THREAD_SLOT_LOCK:
         cores = _HYBRID_P_CORES
         if cores:
+            # 视频流水线固定占用前 5 颗性能核，主循环占 cores[5:]；只在这 5 颗内轮转，
+            # 重连多次后也不会落进主循环核域互相抢核。
             mask = cores[_VIDEO_THREAD_SLOT % min(5, len(cores))]
             _VIDEO_THREAD_SLOT += 1
             return mask
@@ -1690,7 +1690,7 @@ def _video_thread_affinity_mask() -> int:
 
 
 def _pin_main_thread_to_performance_cores() -> None:
-    """把主事件循环/网络线程留在性能核，且避开流水线已占用的 5 颗性能核，杜绝同核超线程争抢。"""
+    """把主事件循环/网络线程留在性能核，避开流水线已占用的 5 颗性能核。"""
     try:
         _e_mask, p_mask = _hybrid_core_masks()
         if not p_mask:
@@ -1740,37 +1740,13 @@ def _prepare_cv2(cv2_module) -> None:
     2026-12-30 真机实测：系统高负载且桌面全动态时，4 线程 OpenCV 的辅助线程是普通优先级，
     调用线程（已提到 TIME_CRITICAL）反而要等它们干活，采集准备段峰值 25~35ms，60 帧窗口
     被拖到 50~58fps。改为单线程后在采集线程内一次跑完，不再等外部线程，尾延迟稳定。
-    2026-12-31：双半屏并行只使用两个显式提到 TIME_CRITICAL 并绑独占性能核的自己的线程，
-    与 OpenCV 内部普通优先级线程池无关，缩放在两线程内同时完成后拼回同一份 I420。
+    2026-12-31：半屏缩放改由准备线程自有的两个 TIME_CRITICAL 专属线程并行写入同一块
+    预分配小图，整帧转色只在准备线程做一次，不再逐帧分配中间数组/多次拷贝。
     """
     try:
         cv2_module.setNumThreads(1)
     except Exception:  # noqa: BLE001 - 设置失败不影响推流
         pass
-
-
-def _qpc_frequency() -> int:
-    """Windows 性能计数器频率（DXGI 呈现时间戳与 perf_counter 同源）；非 Windows 返回 0。"""
-    if os.name != "nt":
-        return 0
-    try:
-        freq = ctypes.c_longlong()
-        if ctypes.windll.kernel32.QueryPerformanceFrequency(ctypes.byref(freq)):
-            return int(freq.value)
-    except Exception:  # noqa: BLE001
-        pass
-    return 0
-
-
-def _resize_rgb_band(cv2_module, band, out_w: int, half_out_h: int):
-    return cv2_module.resize(band, (out_w, half_out_h), interpolation=cv2_module.INTER_LINEAR)
-
-
-def _resize_convert_band(cv2_module, band, out_w: int, half_out_h: int):
-    return cv2_module.cvtColor(
-        _resize_rgb_band(cv2_module, band, out_w, half_out_h),
-        cv2_module.COLOR_RGB2YUV_I420,
-    )
 
 
 def _can_parallel_scale(frame, out_w: int, out_h: int) -> bool:
@@ -1787,66 +1763,63 @@ def _can_parallel_scale(frame, out_w: int, out_h: int) -> bool:
     )
 
 
-def _assemble_i420_bands(top, bot, out_w: int, out_h: int):
-    """把上下两条半屏 I420 按字节拼回整帧；目标高度可能只有 4 的倍数，色度面半行跨界必须按字节对齐。"""
-    top = top.reshape(-1)
-    bot = bot.reshape(-1)
-    out_half = out_h // 2
-    u_half = (out_w // 2) * (out_half // 2)
-    y_full = out_w * out_h
-    u_full = (out_w // 2) * (out_h // 2)
-    y_half = out_w * out_half
-    v_full = y_full + u_full
-    yuv = np.empty((out_h * 3 // 2, out_w), dtype=np.uint8)
-    flat = yuv.reshape(-1)
-    flat[0:y_half] = top[0:y_half]
-    flat[y_half:y_full] = bot[0:y_half]
-    flat[y_full : y_full + u_half] = top[y_half : y_half + u_half]
-    flat[y_full + u_half : y_full + 2 * u_half] = bot[y_half : y_half + u_half]
-    flat[v_full : v_full + u_half] = top[y_half + u_half : y_half + 2 * u_half]
-    flat[v_full + u_half : v_full + 2 * u_half] = bot[
-        y_half + u_half : y_half + 2 * u_half
-    ]
-    return yuv
+def _resize_rgb_band_into(cv2_module, band, dst, out_w: int, out_h: int) -> None:
+    cv2_module.resize(
+        band, (out_w, out_h), dst=dst, interpolation=cv2_module.INTER_LINEAR
+    )
 
 
-def _scale_to_i420_parallel(frame, out_w: int, out_h: int, pool, cv2_module):
-    """上下各半屏并行缩放+转 I420，与整帧单线程逐字节一致。"""
+def _resize_rgb_split_into(
+    frame, out_w: int, out_h: int, dst, pool, cv2_module
+) -> None:
+    """上下半屏并行缩放到预分配 dst 的对应半区；任一半失败也会等两边收尾再抛出。"""
     in_half = frame.shape[0] // 2
     out_half = out_h // 2
-    top_f = pool.submit(
-        _resize_convert_band, cv2_module, frame[:in_half], out_w, out_half
-    )
-    bot_f = pool.submit(
-        _resize_convert_band, cv2_module, frame[in_half:], out_w, out_half
-    )
-    return _assemble_i420_bands(top_f.result(), bot_f.result(), out_w, out_h)
+    top_f = None
+    bot_f = None
+    err: BaseException | None = None
+    try:
+        top_f = pool.submit(
+            _resize_rgb_band_into,
+            cv2_module,
+            frame[:in_half],
+            dst[:out_half],
+            out_w,
+            out_half,
+        )
+        bot_f = pool.submit(
+            _resize_rgb_band_into,
+            cv2_module,
+            frame[in_half:],
+            dst[out_half:],
+            out_w,
+            out_half,
+        )
+    except BaseException as exc:  # noqa: BLE001 - 提交失败回退单线程
+        err = exc
+    for fut in (top_f, bot_f):
+        if fut is None:
+            continue
+        try:
+            fut.result()
+        except BaseException as exc:  # noqa: BLE001
+            if err is None:
+                err = exc
+    if err is not None:
+        raise err
 
 
-def _scale_cursor_to_i420_parallel(
-    frame, out_w: int, out_h: int, pool, cv2_module, scale: float, monitor: int, draw_cursor_fn
-):
-    """真实系统光标路径：半屏并行缩放 → 整帧叠真实光标 → 半屏并行转 I420。
-
-    与先整帧缩放、再叠光标、再转色的单线程管线逐字节一致；光标可能跨半屏边界，
-    所以必须在整帧缩放完成后、转色之前统一叠一次。
-    """
-    in_half = frame.shape[0] // 2
-    out_half = out_h // 2
-    top_f = pool.submit(_resize_rgb_band, cv2_module, frame[:in_half], out_w, out_half)
-    bot_f = pool.submit(_resize_rgb_band, cv2_module, frame[in_half:], out_w, out_half)
-    small = np.empty((out_h, out_w, 3), dtype=np.uint8)
-    small[:out_half] = top_f.result()
-    small[out_half:] = bot_f.result()
-    if draw_cursor_fn is not None:
-        draw_cursor_fn(small, scale=scale, inplace=True, monitor=monitor)
-    cvt_top_f = pool.submit(
-        cv2_module.cvtColor, small[:out_half], cv2_module.COLOR_RGB2YUV_I420
-    )
-    cvt_bot_f = pool.submit(
-        cv2_module.cvtColor, small[out_half:], cv2_module.COLOR_RGB2YUV_I420
-    )
-    return _assemble_i420_bands(cvt_top_f.result(), cvt_bot_f.result(), out_w, out_h)
+def _qpc_frequency() -> int:
+    """Windows 性能计数器频率（DXGI 呈现时间戳与 perf_counter 同源）；非 Windows 返回 0。"""
+    if os.name != "nt":
+        return 0
+    try:
+        freq = ctypes.c_longlong()
+        if ctypes.windll.kernel32.QueryPerformanceFrequency(ctypes.byref(freq)):
+            return int(freq.value)
+    except Exception:  # noqa: BLE001
+        pass
+    return 0
 
 
 def requested_fps(value, fallback: int = 60) -> int:
@@ -2177,6 +2150,10 @@ class CapturePipeline:
         # 无需看系统光标），直接复用上一份 I420，省掉每帧缩放+转色约 6ms；普通桌面端
         # 光标一移动缓存键变化会立即重算，不会定格旧光标。
         avcc_yuv_cache: dict = {"frame": None, "yuv": None, "cursor": None, "base": None}
+        # 预分配缩放缓冲：逐帧只分配最终 YUV，不再每帧创建/搬运 6 份中间数组。
+        prep_small_buf = (
+            np.empty((out_h, out_w, 3), dtype=np.uint8) if _has_cv2 and need_scale else None
+        )
         prep_pool: ThreadPoolExecutor | None = None
         parallel_fail_logged = [False]
         worker_thread: threading.Thread | None = None
@@ -2415,7 +2392,11 @@ class CapturePipeline:
                     if base is None:
                         yuv = avcc_yuv_cache["yuv"]
                     else:
-                        small = np.array(base, copy=True)
+                        if need_scale:
+                            np.copyto(prep_small_buf, base)
+                            small = prep_small_buf
+                        else:
+                            small = np.array(base, copy=True)
                         resize_ms += (time.perf_counter() - _t_rs) * 1000.0
                         _t_cu = time.perf_counter()
                         small = draw_cursor(
@@ -2432,45 +2413,37 @@ class CapturePipeline:
                     if frame is None:
                         return
                     _t_rs = time.perf_counter()
-                    need_cvt = True
                     if need_scale:
-                        yuv = None
-                        if prep_pool is not None and _can_parallel_scale(frame, out_w, out_h):
-                            _t_pv = time.perf_counter()
+                        # 半屏并行只做缩放：两个自有 TIME_CRITICAL 线程各缩放半屏写入同一块
+                        # 预分配小图（无中间数组、无逐帧分配），准备线程整帧统一叠光标+转 I420。
+                        resized_parallel = False
+                        if (
+                            prep_pool is not None
+                            and prep_small_buf is not None
+                            and _can_parallel_scale(frame, out_w, out_h)
+                        ):
                             try:
-                                if self.client_cursor:
-                                    yuv = _scale_to_i420_parallel(
-                                        frame, out_w, out_h, prep_pool, cv2
-                                    )
-                                else:
-                                    yuv = _scale_cursor_to_i420_parallel(
-                                        frame,
-                                        out_w,
-                                        out_h,
-                                        prep_pool,
-                                        cv2,
-                                        scale,
-                                        self.monitor,
-                                        draw_cursor,
-                                    )
-                                cvt_ms += (time.perf_counter() - _t_pv) * 1000.0
-                                need_cvt = False
+                                _resize_rgb_split_into(
+                                    frame, out_w, out_h, prep_small_buf, prep_pool, cv2
+                                )
+                                resized_parallel = True
                             except Exception as exc:  # noqa: BLE001 - 并行失败回退单线程
-                                yuv = None
                                 if not parallel_fail_logged[0]:
                                     parallel_fail_logged[0] = True
-                                    print(f"[host] 并行准备失败，回退单线程：{exc}", flush=True)
-                        if need_cvt:
-                            small = cv2.resize(
-                                frame, (out_w, out_h), interpolation=cv2.INTER_LINEAR
+                                    print(f"[host] 半屏并行缩放失败，回退单线程：{exc}", flush=True)
+                        if not resized_parallel:
+                            cv2.resize(
+                                frame, (out_w, out_h), dst=prep_small_buf,
+                                interpolation=cv2.INTER_LINEAR,
                             )
-                            resize_ms += (time.perf_counter() - _t_rs) * 1000.0
-                            if not self.client_cursor:
-                                _t_cu = time.perf_counter()
-                                small = draw_cursor(
-                                    small, scale=scale, inplace=True, monitor=self.monitor
-                                )
-                                cursor_ms += (time.perf_counter() - _t_cu) * 1000.0
+                        small = prep_small_buf
+                        resize_ms += (time.perf_counter() - _t_rs) * 1000.0
+                        if not self.client_cursor:
+                            _t_cu = time.perf_counter()
+                            small = draw_cursor(
+                                small, scale=scale, inplace=True, monitor=self.monitor
+                            )
+                            cursor_ms += (time.perf_counter() - _t_cu) * 1000.0
                     elif not self.client_cursor:
                         small = np.array(frame, copy=True)
                         resize_ms += (time.perf_counter() - _t_rs) * 1000.0
@@ -2480,10 +2453,9 @@ class CapturePipeline:
                     else:
                         small = frame
                         resize_ms += (time.perf_counter() - _t_rs) * 1000.0
-                    if need_cvt:
-                        _t_cv = time.perf_counter()
-                        yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
-                        cvt_ms += (time.perf_counter() - _t_cv) * 1000.0
+                    _t_cv = time.perf_counter()
+                    yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
+                    cvt_ms += (time.perf_counter() - _t_cv) * 1000.0
                     avcc_yuv_cache["frame"] = frame
                     avcc_yuv_cache["yuv"] = yuv
                     avcc_yuv_cache["cursor"] = cursor_key
@@ -2561,13 +2533,14 @@ class CapturePipeline:
             nonlocal last_raw, prep_pool
             _raise_current_thread_priority()
             try:
-                # 两个自有半屏线程同样提最高优先级并绑独占性能核，避免普通辅助线程晚调度尖峰。
                 prep_pool = ThreadPoolExecutor(
-                    max_workers=2, initializer=_raise_current_thread_priority
+                    max_workers=2,
+                    initializer=_raise_current_thread_priority,
+                    thread_name_prefix="ihui-capture-prepw",
                 )
-            except Exception as exc:  # noqa: BLE001 - 创建失败自动回退单线程缩放转色
+            except Exception as exc:  # noqa: BLE001 - 创建失败回退单线程
                 prep_pool = None
-                print(f"[host] 并行准备线程池创建失败，回退单线程：{exc}", flush=True)
+                print(f"[host] 半屏缩放线程池创建失败，回退单线程：{exc}", flush=True)
             last_prep_entry = 0.0
             while True:
                 item = tick_q.get()
@@ -6217,9 +6190,9 @@ def raise_process_priority() -> None:
     一有正常优先级负载，采集/编码线程就会被饿住 1~5 秒。此前直接整进程提 High，
     2026-12-31 高负载实测发现副作用：NVENC、SSL、aiortc 等内部辅助线程也继承 High，
     24 路满载时会把普通优先级的前台应用/动画线程饿住数秒（画面静止、DXGI 无新帧）。
-    现改为：进程基准 Normal（显式纠正 BelowNormal），只把采集/准备/编码/主事件循环
-    这 6 个关键线程提 TIME_CRITICAL 并各自绑独占性能核（见 _raise_current_thread_priority /
-    _pin_main_thread_to_performance_cores），既保被控端 60 帧与低抖动，又不抢占整机。
+    现改为：进程基准 Normal（显式纠正 BelowNormal），只把采集、准备、两个半屏缩放、编码
+    这 5 个视频关键线程与主事件循环提 TIME_CRITICAL 并各自绑独占性能核（见
+    _raise_current_thread_priority / _pin_main_thread_to_performance_cores），既保 60 帧与低抖动，又不抢占整机。
     """
     try:
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
