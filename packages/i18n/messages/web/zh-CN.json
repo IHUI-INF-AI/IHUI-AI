@@ -1629,7 +1629,9 @@
       "deployProblemsTitle": "当前问题",
       "deployNoProblems": "暂无问题，全部检查项正常",
       "deployRecentTitle": "最近部署事件",
-      "deployNoRecent": "暂无部署事件"
+      "deployNoRecent": "暂无部署事件",
+      "paymentMethodsToday": "今日充值渠道分布",
+      "noOrdersToday": "今日暂无已支付订单"
     },
     "aboutUs": {
       "add": "新增",
@@ -8683,7 +8685,28 @@
       "usdtRateLine": "当前汇率：1 USDT = {{rate}} 元",
       "usdtSaveSuccess": "已更新链上渠道开关",
       "usdtSaveFailed": "更新链上渠道失败，请重试",
-      "usdtLoadFailed": "加载链上渠道配置失败"
+      "usdtLoadFailed": "加载链上渠道配置失败",
+      "usdtHealthCheck": "检测节点连通性",
+      "usdtHealthChecking": "检测中…",
+      "usdtHealthDone": "节点检测完成",
+      "usdtHealthFailed": "节点检测失败",
+      "usdtHealthOk": "节点正常 · 区块高度 {height} · {ms} 毫秒",
+      "usdtHealthFail": "节点不可达，请检查 RPC 配置或网络",
+      "usdtHealthMissing": "未配置 RPC 节点",
+      "usdtVerifyConfirm": "确认核对订单 {orderId} 的交易哈希并入账吗？链上取证通过后才会入账。",
+      "usdtOrdersTitle": "链上充值订单（最近 20 笔）",
+      "usdtOrdersDesc": "可核对用户提交的交易哈希；仅链上金额、收款地址与确认数全部通过才自动入账。",
+      "usdtOrdersEmpty": "暂无链上充值订单",
+      "usdtVerifyPlaceholder": "粘贴交易哈希（TRON 64 位，EVM 0x 开头 66 位）",
+      "usdtVerifyBtn": "核对并入账",
+      "usdtVerifyBusy": "核对中…",
+      "usdtVerifyMissing": "请输入交易哈希",
+      "usdtVerifyDone": "核对完成",
+      "usdtVerifyFailed": "核对失败",
+      "usdtRateEditorLabel": "链上渠道汇率（1 USDT / USDC 折合人民币）",
+      "usdtRateSave": "保存汇率",
+      "usdtRateSaved": "汇率已保存",
+      "usdtRateInvalid": "请输入大于 0 的有效汇率"
     },
     "backupJobs": {
       "statusPending": "排队中",
@@ -25280,7 +25303,8 @@
       "sharePasswordLabel": "访问密码",
       "sharePasswordPlaceholder": "设置访问密码（可选）",
       "shareHasPassword": "已设密码",
-      "shareFile": "分享"
+      "shareFile": "分享",
+      "bitableFieldTypePerson": "人员"
     },
     "navAgent": "Agent 开发",
     "navApi": "API 参考",
@@ -46322,7 +46346,6 @@
   },
   "remoteUi": {
     "controlCenter": "控制中心",
-    "exitRemote": "退出远控",
     "tabControl": "操作",
     "tabView": "画面",
     "tabTools": "工具",
@@ -50711,7 +50734,13 @@
     "aiInsightsFindings": "关键发现",
     "aiInsightsSuggestions": "可执行建议",
     "aiInsightsDisclaimer": "分析由 AI 根据表格样本生成，请结合实际数据核对后使用。",
-    "chartTypeDoughnut": "圆环图"
+    "chartTypeDoughnut": "圆环图",
+    "commentTitle": "批注",
+    "commentPlaceholder": "输入当前单元格批注",
+    "commentSave": "保存批注",
+    "commentRemove": "删除批注",
+    "chartTypeWaterfall": "瀑布图",
+    "chartTypeScatter": "散点图"
   },
   "socialInsuranceAssist": {
     "registerRef": "登记受理号",

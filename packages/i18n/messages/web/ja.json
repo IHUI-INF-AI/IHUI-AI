@@ -1629,7 +1629,9 @@
       "deployProblemsTitle": "現在の問題",
       "deployNoProblems": "問題なし。すべてのチェック項目が正常です",
       "deployRecentTitle": "直近のデプロイイベント",
-      "deployNoRecent": "デプロイイベントはありません"
+      "deployNoRecent": "デプロイイベントはありません",
+      "paymentMethodsToday": "本日のチャージ経路別内訳",
+      "noOrdersToday": "本日は支払済み注文がありません"
     },
     "aboutUs": {
       "add": "追加",
@@ -8683,7 +8685,28 @@
       "usdtRateLine": "現在のレート：1 USDT = {{rate}} 元",
       "usdtSaveSuccess": "オンチェーン決済スイッチを更新しました",
       "usdtSaveFailed": "オンチェーン決済の更新に失敗しました。再試行してください",
-      "usdtLoadFailed": "オンチェーン決済設定の読み込みに失敗しました"
+      "usdtLoadFailed": "オンチェーン決済設定の読み込みに失敗しました",
+      "usdtHealthCheck": "ノード接続チェック",
+      "usdtHealthChecking": "チェック中…",
+      "usdtHealthDone": "ノードチェック完了",
+      "usdtHealthFailed": "ノードチェック失敗",
+      "usdtHealthOk": "正常 · ブロック高 {height} · {ms} ms",
+      "usdtHealthFail": "ノードに接続できません。RPC 設定またはネットワークを確認してください",
+      "usdtHealthMissing": "RPC ノード未設定",
+      "usdtVerifyConfirm": "注文 {orderId} のトランザクションハッシュを照合して入金しますか？オンチェーン検証に合格した場合のみ入金されます。",
+      "usdtOrdersTitle": "オンチェーン入金注文（最新 20 件）",
+      "usdtOrdersDesc": "ユーザーが提出したトランザクションハッシュを照合できます。オンチェーン金額・受取アドレス・確認数がすべて一致した場合のみ自動入金されます。",
+      "usdtOrdersEmpty": "オンチェーン入金注文はありません",
+      "usdtVerifyPlaceholder": "トランザクションハッシュを貼り付け（TRON 64 桁、EVM 0x から 66 桁）",
+      "usdtVerifyBtn": "照合して入金",
+      "usdtVerifyBusy": "照合中…",
+      "usdtVerifyMissing": "トランザクションハッシュを入力してください",
+      "usdtVerifyDone": "照合完了",
+      "usdtVerifyFailed": "照合失敗",
+      "usdtRateEditorLabel": "オンチェーン決済レート（1 USDT / USDC あたり人民元）",
+      "usdtRateSave": "レートを保存",
+      "usdtRateSaved": "レートを保存しました",
+      "usdtRateInvalid": "0 より大きい有効なレートを入力してください"
     },
     "backupJobs": {
       "statusPending": "待機中",
@@ -25270,7 +25293,8 @@
       "sharePasswordLabel": "アクセスパスワード",
       "sharePasswordPlaceholder": "アクセスパスワードを設定（任意）",
       "shareHasPassword": "パスワード設定済み",
-      "shareFile": "共有"
+      "shareFile": "共有",
+      "bitableFieldTypePerson": "担当者"
     },
     "navAgent": "Agent開発",
     "navApi": "API リファレンス",
@@ -46312,7 +46336,6 @@
   },
   "remoteUi": {
     "controlCenter": "コントロールセンター",
-    "exitRemote": "リモート操作を終了",
     "tabControl": "操作",
     "tabView": "画面",
     "tabTools": "ツール",
@@ -50701,7 +50724,13 @@
     "aiInsightsFindings": "主な発見",
     "aiInsightsSuggestions": "実行できる提案",
     "aiInsightsDisclaimer": "分析はシートのサンプルに基づく AI の結果です。実際のデータで確認してからご利用ください。",
-    "chartTypeDoughnut": "ドーナツグラフ"
+    "chartTypeDoughnut": "ドーナツグラフ",
+    "commentTitle": "コメント",
+    "commentPlaceholder": "選択セルにコメントを入力",
+    "commentSave": "コメントを保存",
+    "commentRemove": "コメントを削除",
+    "chartTypeWaterfall": "ウォーターフォール グラフ",
+    "chartTypeScatter": "散布図"
   },
   "socialInsuranceAssist": {
     "registerRef": "受理番号を登録",

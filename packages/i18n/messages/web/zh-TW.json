@@ -1629,7 +1629,9 @@
       "deployProblemsTitle": "當前問題",
       "deployNoProblems": "暫無問題，全部檢查項正常",
       "deployRecentTitle": "最近部署事件",
-      "deployNoRecent": "暫無部署事件"
+      "deployNoRecent": "暫無部署事件",
+      "paymentMethodsToday": "今日儲值渠道分布",
+      "noOrdersToday": "今日暫無已支付訂單"
     },
     "aboutUs": {
       "add": "新增",
@@ -8683,7 +8685,28 @@
       "usdtRateLine": "當前匯率：1 USDT = {{rate}} 元",
       "usdtSaveSuccess": "已更新鏈上渠道開關",
       "usdtSaveFailed": "更新鏈上渠道失敗，請重試",
-      "usdtLoadFailed": "載入鏈上渠道設定失敗"
+      "usdtLoadFailed": "載入鏈上渠道設定失敗",
+      "usdtHealthCheck": "檢測節點連通性",
+      "usdtHealthChecking": "檢測中…",
+      "usdtHealthDone": "節點檢測完成",
+      "usdtHealthFailed": "節點檢測失敗",
+      "usdtHealthOk": "節點正常 · 區塊高度 {height} · {ms} 毫秒",
+      "usdtHealthFail": "節點不可達，請檢查 RPC 設定或網路",
+      "usdtHealthMissing": "未設定 RPC 節點",
+      "usdtVerifyConfirm": "確認核對訂單 {orderId} 的交易雜湊並入帳嗎？鏈上取證通過後才會入帳。",
+      "usdtOrdersTitle": "鏈上儲值訂單（最近 20 筆）",
+      "usdtOrdersDesc": "可核對使用者提交的交易雜湊；僅鏈上金額、收款地址與確認數全部通過才自動入帳。",
+      "usdtOrdersEmpty": "暫無鏈上儲值訂單",
+      "usdtVerifyPlaceholder": "貼上交易雜湊（TRON 64 位，EVM 0x 開頭 66 位）",
+      "usdtVerifyBtn": "核對並入帳",
+      "usdtVerifyBusy": "核對中…",
+      "usdtVerifyMissing": "請輸入交易雜湊",
+      "usdtVerifyDone": "核對完成",
+      "usdtVerifyFailed": "核對失敗",
+      "usdtRateEditorLabel": "鏈上渠道匯率（1 USDT / USDC 折合人民幣）",
+      "usdtRateSave": "儲存匯率",
+      "usdtRateSaved": "匯率已儲存",
+      "usdtRateInvalid": "請輸入大於 0 的有效匯率"
     },
     "backupJobs": {
       "statusPending": "排隊中",
@@ -25280,7 +25303,8 @@
       "sharePasswordLabel": "存取密碼",
       "sharePasswordPlaceholder": "設定存取密碼（選填）",
       "shareHasPassword": "已設密碼",
-      "shareFile": "分享"
+      "shareFile": "分享",
+      "bitableFieldTypePerson": "人員"
     },
     "navAgent": "Agent 開發",
     "navApi": "API 參考",
@@ -46322,7 +46346,6 @@
   },
   "remoteUi": {
     "controlCenter": "控制中心",
-    "exitRemote": "退出遠控",
     "tabControl": "操作",
     "tabView": "畫面",
     "tabTools": "工具",
@@ -50711,7 +50734,13 @@
     "aiInsightsFindings": "關鍵發現",
     "aiInsightsSuggestions": "可執行建議",
     "aiInsightsDisclaimer": "分析由 AI 根據表格樣本產生，請結合實際資料核對後使用。",
-    "chartTypeDoughnut": "環圈圖"
+    "chartTypeDoughnut": "環圈圖",
+    "commentTitle": "批註",
+    "commentPlaceholder": "輸入目前儲存格批註",
+    "commentSave": "儲存批註",
+    "commentRemove": "刪除批註",
+    "chartTypeWaterfall": "瀑布圖",
+    "chartTypeScatter": "散佈圖"
   },
   "socialInsuranceAssist": {
     "registerRef": "登記受理號",

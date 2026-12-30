@@ -1629,7 +1629,9 @@
       "deployProblemsTitle": "현재 문제",
       "deployNoProblems": "문제 없음. 모든 점검 항목 정상",
       "deployRecentTitle": "최근 배포 이벤트",
-      "deployNoRecent": "배포 이벤트 없음"
+      "deployNoRecent": "배포 이벤트 없음",
+      "paymentMethodsToday": "오늘 충전 채널 분포",
+      "noOrdersToday": "오늘 결제 완료된 주문이 없습니다"
     },
     "aboutUs": {
       "add": "추가",
@@ -8683,7 +8685,28 @@
       "usdtRateLine": "현재 환율: 1 USDT = {{rate}} 위안",
       "usdtSaveSuccess": "온체인 결제 스위치를 업데이트했습니다",
       "usdtSaveFailed": "온체인 결제 업데이트에 실패했습니다. 다시 시도하세요",
-      "usdtLoadFailed": "온체인 결제 설정을 불러오지 못했습니다"
+      "usdtLoadFailed": "온체인 결제 설정을 불러오지 못했습니다",
+      "usdtHealthCheck": "노드 연결 상태 확인",
+      "usdtHealthChecking": "확인 중…",
+      "usdtHealthDone": "노드 확인 완료",
+      "usdtHealthFailed": "노드 확인 실패",
+      "usdtHealthOk": "정상 · 블록 높이 {height} · {ms} ms",
+      "usdtHealthFail": "노드에 연결할 수 없습니다. RPC 설정 또는 네트워크를 확인하세요",
+      "usdtHealthMissing": "RPC 노드 미설정",
+      "usdtVerifyConfirm": "주문 {orderId}의 거래 해시를 확인하고 입금할까요? 온체인 검증을 통과한 경우에만 입금됩니다.",
+      "usdtOrdersTitle": "온체인 충전 주문(최근 20건)",
+      "usdtOrdersDesc": "사용자가 제출한 거래 해시를 확인할 수 있습니다. 온체인 금액, 수취 주소, 확인 수가 모두 통과해야 자동 입금됩니다.",
+      "usdtOrdersEmpty": "온체인 충전 주문이 없습니다",
+      "usdtVerifyPlaceholder": "거래 해시 붙여넣기(TRON 64자, EVM 0x + 64자)",
+      "usdtVerifyBtn": "확인 및 입금",
+      "usdtVerifyBusy": "확인 중…",
+      "usdtVerifyMissing": "거래 해시를 입력하세요",
+      "usdtVerifyDone": "확인 완료",
+      "usdtVerifyFailed": "확인 실패",
+      "usdtRateEditorLabel": "온체인 결제 환율(1 USDT / USDC당 위안)",
+      "usdtRateSave": "환율 저장",
+      "usdtRateSaved": "환율이 저장되었습니다",
+      "usdtRateInvalid": "0보다 큰 유효한 환율을 입력하세요"
     },
     "backupJobs": {
       "statusPending": "대기 중",
@@ -25270,7 +25293,8 @@
       "sharePasswordLabel": "접근 비밀번호",
       "sharePasswordPlaceholder": "접근 비밀번호 설정(선택)",
       "shareHasPassword": "비밀번호 설정됨",
-      "shareFile": "공유"
+      "shareFile": "공유",
+      "bitableFieldTypePerson": "담당자"
     },
     "navAgent": "Agent 개발",
     "navApi": "API 레퍼런스",
@@ -46312,7 +46336,6 @@
   },
   "remoteUi": {
     "controlCenter": "제어 센터",
-    "exitRemote": "원격 제어 종료",
     "tabControl": "조작",
     "tabView": "화면",
     "tabTools": "도구",
@@ -50701,7 +50724,13 @@
     "aiInsightsFindings": "주요 발견",
     "aiInsightsSuggestions": "실행 가능한 제안",
     "aiInsightsDisclaimer": "AI 분석은 시트 샘플을 바탕으로 생성됩니다. 실제 데이터와 확인한 후 사용하세요.",
-    "chartTypeDoughnut": "도넛형 차트"
+    "chartTypeDoughnut": "도넛형 차트",
+    "commentTitle": "메모",
+    "commentPlaceholder": "선택한 셀에 메모 입력",
+    "commentSave": "메모 저장",
+    "commentRemove": "메모 삭제",
+    "chartTypeWaterfall": "폭포수 차트",
+    "chartTypeScatter": "산점도"
   },
   "socialInsuranceAssist": {
     "registerRef": "접수번호 등록",
