@@ -184,7 +184,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     button: {
-      gap: rnSpacing['xs-loose'],
     },
     settledRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     settledText: {

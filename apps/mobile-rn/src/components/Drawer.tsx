@@ -2080,7 +2080,6 @@ const styles = StyleSheet.create({
   customGroupToggle: {
     flex: 1,
     justifyContent: 'flex-start' as const,
-    gap: rnSpacing['xs-loose'],
     paddingHorizontal: 0,
   },
   swipeBtnText: {

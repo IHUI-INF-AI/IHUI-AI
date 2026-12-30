@@ -571,7 +571,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
     },
     chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     chipText: {
@@ -652,7 +651,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     coordinateBtn: {
       alignSelf: 'flex-start',
-      gap: rnSpacing['xs-loose'],
     },
     teamCard: {
       // 2026-12-14 收编:原 line.divider 描边保留观感,走 raised 的 subtle 档

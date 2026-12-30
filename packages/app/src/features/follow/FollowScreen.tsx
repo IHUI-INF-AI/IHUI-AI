@@ -206,7 +206,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     unfollowBtn: {
-      paddingHorizontal: rnSpacing.md,
     },
     unfollowBtnText: {
       fontSize: rnType.body.size,

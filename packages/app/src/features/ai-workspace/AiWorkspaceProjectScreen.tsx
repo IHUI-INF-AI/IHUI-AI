@@ -531,7 +531,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     actionBtn: {
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
     },
     actionBtnText: {
       fontSize: rnType.caption.size,

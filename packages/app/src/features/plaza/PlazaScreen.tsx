@@ -489,7 +489,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     } as TextStyle,
     chatBtn: {
-      paddingHorizontal: rnSpacing['sm-loose'],
     } as ViewStyle,
     chatBtnText: {
       fontSize: rnType.caption.size,

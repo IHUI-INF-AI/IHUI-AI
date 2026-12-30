@@ -1973,7 +1973,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       textAlign: 'center',
     },
     qrRefreshBtn: {
-      paddingHorizontal: rnSpacing.lg,
     },
     qrRefreshText: {
       fontSize: rnType.bodySm.size,
@@ -2032,7 +2031,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       gap: rnSpacing.md,
     },
     qrOpenWebBtn: {
-      paddingHorizontal: rnSpacing.lg,
     },
     qrOpenWebText: {
       fontSize: rnType.bodySm.size,

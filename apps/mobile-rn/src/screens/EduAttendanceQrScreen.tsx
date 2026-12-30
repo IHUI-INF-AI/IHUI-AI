@@ -450,7 +450,6 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     },
     refreshBtn: {
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.lg,
     },
     refreshBtnText: {
       color: tk.brand.ctaForeground,

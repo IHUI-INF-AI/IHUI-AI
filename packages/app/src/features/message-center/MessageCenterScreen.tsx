@@ -644,7 +644,6 @@ function createStyles(tk: AppThemeTokens) {
     loadMoreBtn: {
       alignSelf: 'center',
       marginTop: rnSpacing.md,
-      paddingHorizontal: rnSpacing.lg,
     },
     loadMoreBtnDisabled: { opacity: 0.5 },
     loadMoreText: {

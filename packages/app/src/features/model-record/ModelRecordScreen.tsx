@@ -702,7 +702,6 @@ function createStyles(tk: AppThemeTokens) {
     // 下拉弹层:容器交给共享 Dialog,本层只留列表内容样式
     sheetList: { maxHeight: rnSpacing['2xs'] * 160},
     sheetItem: {
-      gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['sm-loose'],
     },

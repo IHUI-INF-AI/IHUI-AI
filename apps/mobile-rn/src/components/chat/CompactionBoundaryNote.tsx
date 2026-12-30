@@ -84,7 +84,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: rnSpacing['xs-loose'],
   },
   title: {
     fontSize: rnType.caption.size,

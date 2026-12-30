@@ -391,7 +391,7 @@ export function ToolApprovalDialog() {
             className={cn(
               '', // 与 ui-react Button default 定稿同档(/px-4/rounded-md);门的 panel 类别来自
               // "模态文件"的容器推断而非元素本身,逐档裁决见 PROJECT_PLAN 圆角线条目。
-              'inline-flex items-center gap-1.5 rounded-md border border-line-container bg-background px-4 text-body font-medium transition-colors hover:bg-accent disabled:opacity-50',
+              'inline-flex items-center gap-1.5 rounded-md border border-line-container bg-background text-body font-medium transition-colors hover:bg-accent disabled:opacity-50',
             )}
           >
             <AlertTriangle className="h-4 w-4" />

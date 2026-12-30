@@ -694,7 +694,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.medium,
     },
-    dangerBtn: { gap: rnSpacing['xs-loose'] },
+    dangerBtn: { },
     btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     confirmBox: {
       gap: rnSpacing.sm,

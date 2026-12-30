@@ -108,7 +108,6 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     marginTop: rnSpacing.sm,
     marginHorizontal: rnSpacing.md,
-    gap: rnSpacing['xs-loose'],
   },
   pickBtnText: {
     fontSize: rnType.label.size,

@@ -281,7 +281,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     scroll: { paddingTop: rnSpacingFor.pagePadTop, paddingBottom: rnSpacingFor.pageBottom },
     generateBtn: {
-      gap: rnSpacing.sm,
     },
     generateText: {
       color: tk.brand.ctaForeground,

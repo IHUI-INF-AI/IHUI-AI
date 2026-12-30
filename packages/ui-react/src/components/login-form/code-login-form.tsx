@@ -332,7 +332,7 @@ export function CodeLoginForm({
             size="lg"
             type="button"
             variant="outline"
-            className={cn('shrink-0 px-3 text-sm px-4', buttonClassName)}
+            className={cn('shrink-0 px-3 px-4', buttonClassName)}
             disabled={sending || countdown > 0}
             onClick={() => void onSendCode()}
             data-testid={`login-${testIdPrefix}-send-code`}

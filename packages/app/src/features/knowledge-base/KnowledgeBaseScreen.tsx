@@ -314,7 +314,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     batchBtn: {
-      paddingHorizontal: rnSpacing.md,
     },
     batchBtnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     batchText: {

@@ -45,7 +45,7 @@ export function NewsFavoriteButton({
           onToggle(articleId)
         }}
         className={cn(
-          'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md px-2 text-caption font-medium transition-colors',
+          'inline-flex shrink-0 items-center justify-center rounded-md px-2 text-caption font-medium transition-colors',
           favorited
             ? 'text-amber-600 hover:bg-amber-500/10 dark:text-amber-400'
             : 'text-muted-foreground hover:bg-accent hover:text-foreground',

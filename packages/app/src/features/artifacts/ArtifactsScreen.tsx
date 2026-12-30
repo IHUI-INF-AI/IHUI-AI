@@ -325,7 +325,6 @@ function createArtifactsStyles(tk: AppThemeTokens) {
     },
     actionBtn: {
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     actionText: {
       fontSize: rnType.label.size,
@@ -347,7 +346,6 @@ function createArtifactsStyles(tk: AppThemeTokens) {
     },
     refreshBtn: {
       gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     refreshText: {
       fontSize: rnType.label.size,
