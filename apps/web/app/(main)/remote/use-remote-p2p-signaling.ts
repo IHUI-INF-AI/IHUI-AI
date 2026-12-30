@@ -287,6 +287,9 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         clientCursor: isCoarsePointerDevice(),
         // 只有当前确实处于 P2P 直连时，被控端才放开高码率档；中继端/回退态始终按安全档。
         direct: linkRef.current === 'p2p',
+        // 声明支持按需关键帧请求：被控端才对 AVCC 启用帧内刷新（去掉每秒大 IDR 尖峰）；
+        // fMP4 走 MSE 分片自带索引，不参与该协议，不发此标记兼容老被控端。
+        ...(transportRef.current === 'avcc' ? { keyframeReq: true } : {}),
         ...(rebuild ? { rebuild: true } : {}),
       }),
     )

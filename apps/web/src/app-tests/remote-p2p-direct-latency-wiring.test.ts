@@ -68,6 +68,30 @@ describe('远程控制 P2P 直连真实延迟接线锁', () => {
     expect(receiver).not.toContain('new Uint8Array(buffer.slice(8))')
   })
 
+  it('AVCC 帧内刷新后新旧解码器都按需请求关键帧，P2P 走 input 通道、回退走 WS', () => {
+    const receiver = read('use-remote-video-receiver.ts')
+    expect(receiver).toContain("type: '__keyframe_req'")
+    expect(receiver).toContain("type: 'keyframe_req'")
+    expect(receiver).toContain('lastDecoderRef.current !== decoder')
+    expect(receiver).toContain('requestKeyframe()')
+    const host = fs.readFileSync(
+      path.resolve(__dirname, '../../../desktop/remote-host/host.py'),
+      'utf8',
+    )
+    expect(host).toContain('"intra-refresh": "1"')
+    expect(host).toContain('"forced-idr": "1"')
+    expect(host).toContain('event.get("keyframeReq")')
+    expect(host).toContain('keyframe_request=want_keyframe_req')
+    expect(host).toContain('def request_keyframe')
+    expect(host).toContain('self._consume_keyframe_request(vf)')
+    expect(host).toContain('event.get("type") == "__keyframe_req"')
+    expect(host).toContain('kind == "keyframe_req"')
+    // 老控制端没有关键帧请求能力时被控端保留周期 IDR，新控制端才声明 keyframeReq 启用帧内刷新。
+    const signaling = read('use-remote-p2p-signaling.ts')
+    expect(signaling).toContain('{ keyframeReq: true }')
+    expect(signaling).not.toContain("transportRef.current === 'fmp4' ? { keyframeReq: true }")
+  })
+
   it('fMP4 MSE 实时播放目标缓冲压到 60 毫秒，降低手机端显示延迟', () => {
     const mse = read('use-remote-mse-decoder.ts')
     expect(mse).toContain('> 0.14')

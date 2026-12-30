@@ -198,15 +198,53 @@ class CaptureZeroCopyTests(unittest.TestCase):
         # 8Mbps 及以下 p4 更小关键帧压低 P2P 到达尖峰；原画 30Mbps 若用 p4 实测会排队丢帧，
         # 必须保留 p1 的编码吞吐余量，不能一刀切全换 p4。
         for mbps in (1.2, 3.0, 8.0, 12.0):
-            opts = host.avcc_nvenc_options(mbps)
+            # 老控制端不声明 keyframeReq：必须保留每秒周期 IDR，不能启用帧内刷新后让旧页面黑屏。
+            legacy = host.avcc_nvenc_options(mbps)
+            self.assertEqual(legacy["preset"], "p4")
+            self.assertEqual(legacy.get("no-scenecut"), "1")
+            self.assertNotIn("intra-refresh", legacy)
+            self.assertNotIn("forced-idr", legacy)
+            self.assertNotIn("sc_threshold", legacy)
+            # 新控制端按需请求关键帧：帧内刷新摊平每秒大 IDR 尖峰，forced-idr 保证请求能立刻产出 IDR。
+            opts = host.avcc_nvenc_options(mbps, keyframe_request=True)
             self.assertEqual(opts["preset"], "p4")
-            # 周期 IDR 仍靠 g=fps 每秒生成；只禁场景切换额外强插 IDR，避免多出大关键帧。
             self.assertEqual(opts.get("no-scenecut"), "1")
+            self.assertEqual(opts.get("intra-refresh"), "1")
+            self.assertEqual(opts.get("forced-idr"), "1")
             self.assertNotIn("sc_threshold", opts)
         for mbps in (12.1, 30.0):
             self.assertEqual(host.avcc_nvenc_options(mbps)["preset"], "p1")
         source = inspect.getsource(host.make_encoder)
-        self.assertIn("avcc_nvenc_options(bitrate_mbps)", source)
+        self.assertIn("avcc_nvenc_options(bitrate_mbps, keyframe_request)", source)
+        self.assertIn("keyframe_request=self.keyframe_request", inspect.getsource(host.CapturePipeline._run_inner))
+        start_source = inspect.getsource(host.run)
+        self.assertIn('event.get("keyframeReq")', start_source)
+        self.assertIn("keyframe_request=want_keyframe_req", start_source)
+
+    def test_avcc_keyframe_request_marks_next_frame_i(self) -> None:
+        pipe = host.CapturePipeline(60, 8)
+
+        class _Frame:
+            pict_type = 0
+
+        frame = _Frame()
+        self.assertFalse(pipe._consume_keyframe_request(frame))
+        self.assertEqual(frame.pict_type, 0)
+        pipe.request_keyframe()
+        self.assertTrue(pipe._consume_keyframe_request(frame))
+        self.assertEqual(frame.pict_type, 1)
+        # 一次请求只消费一帧，后续帧继续走帧内刷新，不重复强插大关键帧。
+        self.assertFalse(pipe._consume_keyframe_request(frame))
+
+    def test_keyframe_request_reaches_pipeline_from_p2p_and_ws(self) -> None:
+        handler_source = inspect.getsource(host.run)
+        self.assertIn('event.get("type") == "__keyframe_req"', handler_source)
+        self.assertIn('kind == "keyframe_req"', handler_source)
+        self.assertIn("request_pipeline_keyframe()", handler_source)
+        self.assertIn(
+            "self._consume_keyframe_request(vf)",
+            inspect.getsource(host.CapturePipeline._run_inner),
+        )
 
 
 class FastLaneFailoverTests(unittest.TestCase):
