@@ -126,11 +126,28 @@ interface ExpiryBackfillInput {
  * 2027-04-29 填上去,管理面读到的是一枚已死 rt 的未来)。
  * 返回空对象 = 本轮不补,调用方据此不写库、不推 updatedAt。
  */
-export function expiryBackfillOf(input: ExpiryBackfillInput): { refreshExpiresAt?: Date } {
+export function expiryBackfillOf(input: ExpiryBackfillInput): {
+  tokenExpiresAt?: Date
+  refreshExpiresAt?: Date
+} {
   if (!input.ticketIdentical) return {}
-  if (input.poolRefreshExpiresAt !== null) return {}
-  if (input.clientRefreshExpiresAt === null) return {}
-  return { refreshExpiresAt: input.clientRefreshExpiresAt }
+  const out: { tokenExpiresAt?: Date; refreshExpiresAt?: Date } = {}
+  // 票面同一枚时，池内 token 到期列仍可能是旧值（导入/早期同步未写到期，2026-12-31 实测
+  // Trae #1 访问票真实可活到 1 月 9 日、库里却停在 12 月 30 日，调度误判过期并提前换票）。
+  // 只向更晚的客户端证据回填，绝不把已知更晚的池内值改短。
+  if (
+    input.clientExpiresAt !== null &&
+    (input.poolTokenExpiresAt === null ||
+      input.clientExpiresAt.getTime() > input.poolTokenExpiresAt.getTime())
+  ) {
+    out.tokenExpiresAt = input.clientExpiresAt
+  }
+  // 同票分支还有一条窄缺口(2026-11-01):池内 rt 终点为空、客户端手里有证据时，
+  // 此前 skip 会把它永远留在 NULL。判据只认「票面一致 + 池内未知」。
+  if (input.poolRefreshExpiresAt === null && input.clientRefreshExpiresAt !== null) {
+    out.refreshExpiresAt = input.clientRefreshExpiresAt
+  }
+  return out
 }
 
 interface SyncInputPayload {
@@ -468,10 +485,24 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Syn
           clientExpiresAt: parseIso(acc.expiresAt),
           clientRefreshExpiresAt: parseIso(clientRefreshExpiryRaw(acc)),
         })
-        if ((secretsChanged || expiryBackfill.refreshExpiresAt !== undefined) && !dryRun) {
+        const tokenExpiryExtended = expiryBackfill.tokenExpiresAt !== undefined
+        if (
+          (secretsChanged ||
+            expiryBackfill.refreshExpiresAt !== undefined ||
+            tokenExpiryExtended) &&
+          !dryRun
+        ) {
           await db
             .update(aiRelayAccountPool)
-            .set({ ...deviceUpdate, ...expiryBackfill, updatedAt: new Date() })
+            .set({
+              ...deviceUpdate,
+              ...expiryBackfill,
+              // 访问票到期时间被客户端延长 = 新凭据证据进池，推进版本让旧 RT 判死标记失效
+              ...(tokenExpiryExtended
+                ? { credVersion: sql`${aiRelayAccountPool.credVersion} + 1` }
+                : {}),
+              updatedAt: new Date(),
+            })
             // 按主键 id:目标行可能是个人池唯一行(2026-11-01)
             .where(eq(aiRelayAccountPool.id, row.id))
         }
