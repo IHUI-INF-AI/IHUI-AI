@@ -869,6 +869,40 @@ async def test_update_blank_dispatch_to_turns_back_to_remind(fake_scheduler: Fak
 
 
 @pytest.mark.asyncio
+async def test_update_blank_dispatch_to_turns_workflow_back_to_remind(
+    fake_scheduler: FakeScheduler,
+) -> None:
+    """流水线/编排定时任务也能用 dispatchTo='' 明确退回纯提醒，旧 mode/steps 不能残留。"""
+    fake_scheduler.tasks["task-1"] = _seed(
+        callback={
+            "type": "mcp_tool",
+            "tool_name": "master_scheduled_dispatch",
+            "args": {
+                "__user_id": "user-1",
+                "mode": "pipeline",
+                "task": "整理选题",
+                "steps": [{"name": "选题策划助手", "inputTemplate": "{input}"}],
+            },
+        }
+    )
+    envelope = await MasterScheduleTool().handle(
+        {
+            "action": "update",
+            "taskId": "task-1",
+            "dispatchTo": "",
+            "mode": "single",
+            "text": "记得发日报",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    callback = fake_scheduler.update_calls[0]["callback"]
+    assert callback["type"] == "master_notify"
+    assert callback["text"] == "记得发日报"
+
+
+@pytest.mark.asyncio
 async def test_update_enabled_false_pauses_and_true_resumes(fake_scheduler: FakeScheduler) -> None:
     """7×24 常驻暂停/恢复：保留原回调与触发配置，只切换 enabled，不重排时间、不重建。"""
     original_callback = {
