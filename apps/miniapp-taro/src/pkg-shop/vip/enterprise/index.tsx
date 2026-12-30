@@ -153,7 +153,7 @@ export default function VipEnterprisePage() {
                     size={taroGeometry.glyphSm}
                     color="var(--color-foreground)"
                   />
-                  <Text>{tt('common.back', '返回')}</Text>
+                  <Text className="text-sm text-foreground">{tt('common.back', '返回')}</Text>
                 </View>
               </SharedButton>
             </View>

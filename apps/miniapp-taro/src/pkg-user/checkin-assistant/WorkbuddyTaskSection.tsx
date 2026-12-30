@@ -348,7 +348,15 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
                   setError(null)
                 }}
               >
-                <Text>{a.name}</Text>
+                <Text
+                  className={
+                    accountId === a.id
+                      ? 'text-[var(--color-cta-foreground)]'
+                      : 'text-muted-foreground'
+                  }
+                >
+                  {a.name}
+                </Text>
               </Button>
             ))}
           </View>
@@ -364,7 +372,7 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
                 void loadTasks()
               }}
             >
-              <Text>
+              <Text className="text-foreground">
                 {busy === 'list'
                   ? t('checkinAssistant.taskAutoLoading')
                   : t('checkinAssistant.taskList')}
@@ -380,7 +388,7 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
                 void runAll(true)
               }}
             >
-              <Text>{t('checkinAssistant.taskDryRun')}</Text>
+              <Text className="text-foreground">{t('checkinAssistant.taskDryRun')}</Text>
             </Button>
             <Button
               size="xs"
@@ -392,7 +400,7 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
                 void runAll(false)
               }}
             >
-              <Text>
+              <Text className="text-[var(--color-cta-foreground)]">
                 {busy === 'run' ? t('checkinAssistant.taskRunning') : t('checkinAssistant.taskRun')}
               </Text>
             </Button>

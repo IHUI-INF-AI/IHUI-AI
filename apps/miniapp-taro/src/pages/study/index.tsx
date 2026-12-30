@@ -195,7 +195,7 @@ export default function StudyIndex() {
           hoverClass="opacity-60"
           onClick={() => navigate('/pages/study/publish/index')}
         >
-          <Text className="text-display">+</Text>
+          <Text className="text-display text-[var(--color-cta-foreground)]">+</Text>
         </Button>
       </View>
     </ThemeRoot>

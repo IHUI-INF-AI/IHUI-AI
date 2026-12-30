@@ -74,7 +74,13 @@ export default function StudyBar({ barList, onChange, className = '' }: StudyBar
               onClick={() => handleSelect(item, index)}
               hoverClass="opacity-60"
             >
-              <Text>{item.name}</Text>
+              <Text
+                className={
+                  selectIndex === index ? 'text-foreground' : 'text-muted-foreground'
+                }
+              >
+                {item.name}
+              </Text>
             </Button>
           ))}
         </View>
