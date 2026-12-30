@@ -39,14 +39,13 @@ import { createMasterTasksT } from './shared-master-tasks-texts'
 
 export type MasterTaskStatusGroup = WebMasterTaskStatusGroup
 
-/** 右栏数字卡点进来时顶部那行提示用的人话。 */
-const STATUS_GROUP_KEYS: Record<MasterTaskStatusGroup, string> = {
-  active: 'statusRunning',
-  running: 'statusRunning',
-  blocked: 'statusBlocked',
-  failed: 'statusFailed',
-  succeeded: 'statusSucceeded',
-  endedOther: 'statusEndedOther',
+/** 右栏数字卡点进来时顶部那行提示用的人话；与任务统计条/分组标题同一套口径。 */
+const STATUS_GROUP_LABEL_KEYS: Record<Exclude<MasterTaskStatusGroup, 'active'>, string> = {
+  running: 'masterTasks.statsRunning',
+  blocked: 'masterTasks.statsBlocked',
+  failed: 'masterTasks.statsFailed',
+  succeeded: 'masterTasks.statsSucceeded',
+  endedOther: 'masterTasks.statsEndedOther',
 }
 
 interface SharedMasterTasksViewProps {
@@ -76,6 +75,8 @@ export function SharedMasterTasksView({
   const followupT = useTranslations('masterSessionTasks')
   const locale = useLocale()
   const screenT = useMemo(() => createMasterTasksT(locale), [locale])
+  const statusGroupLabel = (group: MasterTaskStatusGroup) =>
+    group === 'active' ? t('statusRunning') : screenT(STATUS_GROUP_LABEL_KEYS[group])
   const masterLabel = masterName ?? t('defaultMasterName')
   const {
     clearBusy,
@@ -115,7 +116,7 @@ export function SharedMasterTasksView({
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 pt-2">
         {statusGroup ? (
           <div className="mr-auto inline-flex items-center gap-2 rounded-md bg-master-soft px-2.5 py-1 text-size-caption text-master-ink-muted">
-            <span>{t('filterOnly', { label: t(STATUS_GROUP_KEYS[statusGroup]) })}</span>
+            <span>{t('filterOnly', { label: statusGroupLabel(statusGroup) })}</span>
             {onClearStatusGroup ? (
               <Button
                 type="button"
@@ -164,9 +165,7 @@ export function SharedMasterTasksView({
           emptyAskAiLabel={t('emptyAskAiLabel')}
           emptyAskAiPrompt={t('emptyAskAiPrompt')}
           filteredHint={
-            statusGroup
-              ? t('filteredHint', { label: t(STATUS_GROUP_KEYS[statusGroup]) })
-              : undefined
+            statusGroup ? t('filteredHint', { label: statusGroupLabel(statusGroup) }) : undefined
           }
           hierarchy={hierarchy}
           onRefresh={() => void load(false)}
