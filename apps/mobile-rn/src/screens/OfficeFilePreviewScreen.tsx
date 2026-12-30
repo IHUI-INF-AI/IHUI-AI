@@ -78,7 +78,7 @@ import {
 } from '@ihui/shared/utils/bitable-model'
 import {
   classifyCellInput,
-  createXlsxPivotSummary,
+  createXlsxPivotTable,
   extractXlsxChartSeed,
   extractXlsxEditorSeed,
   patchXlsxCells,
@@ -729,7 +729,7 @@ export function OfficeFilePreviewScreen() {
   >(new Map())
   const [pptxActiveImageKey, setPptxActiveImageKey] = useState<string | null>(null)
   const [pptxImageBusyKey, setPptxImageBusyKey] = useState<string | null>(null)
-  const [pptxImageLifecycle, setPptxImageLifecycle] = useState<PptxImageLifecycleOp | null>(null)
+  const [pptxImageLifecycleOps, setPptxImageLifecycleOps] = useState<PptxImageLifecycleOp[]>([])
   const [pptxLayerEdits, setPptxLayerEdits] = useState<Map<string, number>>(new Map())
   const [pptxShapeGroupSeed, setPptxShapeGroupSeed] = useState<
     Map<number, PptxShapeGroupInfo[]>
@@ -864,7 +864,7 @@ export function OfficeFilePreviewScreen() {
     setPptxShapeColorEdits(new Map())
     setPptxImageSeed(new Map())
     setPptxImageEdits(new Map())
-    setPptxImageLifecycle(null)
+    setPptxImageLifecycleOps([])
     setPptxImageTransformEdits(new Map())
     setPptxActiveImageKey(null)
     setPptxLayerEdits(new Map())
@@ -973,7 +973,7 @@ export function OfficeFilePreviewScreen() {
         const imageSeed = await extractPptxImageSeed(bytes)
         setPptxImageSeed(pptxImageMapOf(imageSeed))
         setPptxImageEdits(new Map())
-    setPptxImageLifecycle(null)
+    setPptxImageLifecycleOps([])
         setPptxImageTransformEdits(new Map())
         setPptxActiveImageKey(null)
         setPptxLayerEdits(new Map())
@@ -2186,12 +2186,12 @@ export function OfficeFilePreviewScreen() {
     setSaving(true)
     setSaveError('')
     try {
-      const result = await createXlsxPivotSummary(officeBytes, {
+      const result = await createXlsxPivotTable(officeBytes, {
         sourceSheet: sheet.name,
         rowField: 0,
         valueField: 1,
-        aggregate: 'sum',
-        targetSheet: '透视汇总',
+        targetSheet: '透视分析',
+        name: `${sheet.name}透视表`,
       })
       if (!result.bytes) {
         setSaveError(
@@ -2212,7 +2212,7 @@ export function OfficeFilePreviewScreen() {
         const index = refreshed.sheets.findIndex((item) => item.name === result.targetSheet)
         if (index >= 0) setXlsxSheetIndex(index)
       }
-      setSaveHint(`已生成「${result.targetSheet ?? '透视汇总'}」：${result.groups ?? 0} 个分组`)
+      setSaveHint(`已生成「${result.targetSheet ?? '透视分析'}」真实数据透视表（${result.groups ?? 0} 个分组）`)
     } finally {
       setSaving(false)
     }
@@ -3191,7 +3191,7 @@ export function OfficeFilePreviewScreen() {
       pptxCellEdits.size === 0 &&
       pptxShapeColorEdits.size === 0 &&
       pptxImageEdits.size === 0 &&
-      pptxImageLifecycle === null &&
+      pptxImageLifecycleOps.length === 0 &&
       pptxImageTransformEdits.size === 0 &&
       pptxLayerEdits.size === 0 &&
       pptxGroupOps.size === 0 &&
@@ -3429,8 +3429,12 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
-    if (pptxImageLifecycle) {
-      const patched = await patchPptxImageLifecycle(nextBytes, [pptxImageLifecycle])
+    if (pptxImageLifecycleOps.length > 0) {
+      const removes = pptxImageLifecycleOps
+        .filter((op): op is Extract<PptxImageLifecycleOp, { kind: 'remove' }> => op.kind === 'remove')
+        .sort((a, b) => a.slideIndex - b.slideIndex || b.imageIndex - a.imageIndex)
+      const adds = pptxImageLifecycleOps.filter((op) => op.kind === 'add')
+      const patched = await patchPptxImageLifecycle(nextBytes, [...removes, ...adds])
       if (!patched.bytes) {
         setSaveError(
           patched.reason === 'invalid-image' || patched.reason === 'invalid-geometry'
@@ -3477,7 +3481,7 @@ export function OfficeFilePreviewScreen() {
       if (!patched.bytes) {
         setSaveError(
           patched.reason === 'shape-not-movable'
-            ? '该形状位于组合内，暂不支持调整层级'
+            ? '该形状无法在当前位置调整层级'
             : '演示文稿形状层级调整失败',
         )
         return
@@ -3676,7 +3680,7 @@ export function OfficeFilePreviewScreen() {
       setPptxGeometryEdits(new Map())
       setPptxShapeColorEdits(new Map())
       setPptxImageEdits(new Map())
-    setPptxImageLifecycle(null)
+    setPptxImageLifecycleOps([])
       setPptxImageTransformEdits(new Map())
       setPptxActiveImageKey(null)
       setPptxLayerEdits(new Map())
@@ -3713,7 +3717,7 @@ export function OfficeFilePreviewScreen() {
         liveColorEdits.length > 0 ||
         liveImageEdits.length > 0 ||
         liveImageTransformEdits.length > 0 ||
-        pptxImageLifecycle !== null ||
+        pptxImageLifecycleOps.length > 0 ||
         liveLayerEdits.length > 0 ||
         liveGroupEdits.length > 0 ||
         liveChartEdits.length > 0 ||
@@ -3769,7 +3773,7 @@ export function OfficeFilePreviewScreen() {
     pptxGeometryEdits,
     pptxShapeColorEdits,
     pptxImageEdits,
-    pptxImageLifecycle,
+    pptxImageLifecycleOps,
     pptxImageTransformEdits,
     pptxLayerEdits,
     pptxGroupOps,
@@ -3988,13 +3992,28 @@ export function OfficeFilePreviewScreen() {
   }
 
   const addPptxImageToSlide = async (slideIndex: number): Promise<void> => {
-    if (pptxImageBusyKey || pptxImageLifecycle) return
+    if (pptxImageBusyKey) return
     setPptxImageBusyKey(`add:${slideIndex}`)
     setSaveError('')
     try {
       const dataUrl = await pickPptxImageDataUrl()
       if (!dataUrl) return
-      setPptxImageLifecycle({ kind: 'add', slideIndex, dataUrl })
+      const defaultWidth = 1828800
+      const defaultHeight = 1371600
+      const cx = pptxSlideSizeSeed?.cx ?? 12192000
+      const cy = pptxSlideSizeSeed?.cy ?? 6858000
+      setPptxImageLifecycleOps((current) => [
+        ...current,
+        {
+          kind: 'add',
+          slideIndex,
+          dataUrl,
+          width: defaultWidth,
+          height: defaultHeight,
+          x: Math.max(0, Math.round((cx - defaultWidth) / 2)),
+          y: Math.max(0, Math.round((cy - defaultHeight) / 2)),
+        },
+      ])
       setDirty(true)
       setSaveHint('')
     } catch {
@@ -4005,8 +4024,14 @@ export function OfficeFilePreviewScreen() {
   }
 
   const removePptxImageFromSlide = (slideIndex: number, imageIndex: number): void => {
-    if (pptxImageLifecycle) return
     const key = `${slideIndex}:${imageIndex}`
+    if (
+      pptxImageLifecycleOps.some(
+        (op) => op.kind === 'remove' && op.slideIndex === slideIndex && op.imageIndex === imageIndex,
+      )
+    ) {
+      return
+    }
     setPptxImageEdits((current) => {
       if (!current.has(key)) return current
       const next = new Map(current)
@@ -4019,7 +4044,10 @@ export function OfficeFilePreviewScreen() {
       next.delete(key)
       return next
     })
-    setPptxImageLifecycle({ kind: 'remove', slideIndex, imageIndex })
+    setPptxImageLifecycleOps((current) => [
+      ...current,
+      { kind: 'remove', slideIndex, imageIndex },
+    ])
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -5165,7 +5193,7 @@ export function OfficeFilePreviewScreen() {
     pptxCellEdits.size > 0 ||
     pptxShapeColorEdits.size > 0 ||
     pptxImageEdits.size > 0 ||
-    pptxImageLifecycle !== null ||
+    pptxImageLifecycleOps.length > 0 ||
     pptxImageTransformEdits.size > 0 ||
     pptxLayerEdits.size > 0 ||
     pptxGroupOps.size > 0 ||
@@ -6629,7 +6657,7 @@ export function OfficeFilePreviewScreen() {
                 void createXlsxPivotNow()
               }}
             >
-              <Text className="text-xs text-primary">生成透视汇总</Text>
+              <Text className="text-xs text-primary">生成透视表</Text>
             </Button>
             <Button variant="bare" size="auto" onPress={addXlsxChart}>
               <Text className="text-xs text-primary">＋图表</Text>
@@ -7450,13 +7478,28 @@ export function OfficeFilePreviewScreen() {
                 pptxLayoutEdits.get(slide.slideIndex) ??
                 pptxLayoutSeed?.slides.find((item) => item.slideIndex === slide.slideIndex)
                   ?.currentLayoutPath
-              const slideLayoutName =
-                pptxLayoutSeed?.layouts.find((item) => item.layoutPath === slideLayoutPath)
-                  ?.name ?? '未知版式'
-              const slideLayoutPlaceholderCount =
-                pptxLayoutSeed?.layouts.find((item) => item.layoutPath === slideLayoutPath)
-                  ?.placeholderCount ?? 0
+              const slideLayoutInfo = pptxLayoutSeed?.layouts.find(
+                (item) => item.layoutPath === slideLayoutPath,
+              )
+              const slideLayoutName = slideLayoutInfo?.name ?? '未知版式'
+              const slideLayoutPlaceholderCount = slideLayoutInfo?.placeholderCount ?? 0
+              const slideLayoutPlaceholders = slideLayoutInfo?.placeholders ?? []
+              const layoutPlaceholderLabel = (type: string): string => {
+                if (type === 'title') return '标题'
+                if (type === 'ctrTitle') return '居中标题'
+                if (type === 'subTitle') return '副标题'
+                if (type === 'body') return '正文'
+                if (type === 'dt') return '日期'
+                if (type === 'ftr') return '页脚'
+                if (type === 'sldNum') return '页码'
+                return type
+              }
+              const layoutInch = (value: number | undefined): string =>
+                value === undefined ? '?' : (value / 914400).toFixed(1)
               const slideAnimations = animationsOfSlide(slide.slideIndex)
+              const slideImagePending = pptxImageLifecycleOps.filter(
+                (op) => op.slideIndex === slide.slideIndex,
+              ).length
               const activeShapeSource = (() => {
                 const activeKey = pptxActiveShapeKey
                 if (activeKey && activeKey.startsWith(`${slide.slideIndex}:`)) {
@@ -7532,17 +7575,22 @@ export function OfficeFilePreviewScreen() {
                           {slideHidden ? '取消隐藏' : '隐藏此页'}
                         </Text>
                       </Button>
+                      {slideImagePending > 0 ? (
+                        <Text className="text-xs text-muted-foreground">
+                          {`图片待保存 ${slideImagePending} 项`}
+                        </Text>
+                      ) : null}
                       <Button
                         variant="bare"
                         size="auto"
-                        disabled={pptxImageBusyKey !== null || pptxImageLifecycle !== null}
+                        disabled={pptxImageBusyKey !== null}
                         onPress={() => {
                           void addPptxImageToSlide(slide.slideIndex)
                         }}
                       >
                         <Text
                           className={
-                            pptxImageBusyKey !== null || pptxImageLifecycle !== null
+                            pptxImageBusyKey !== null
                               ? 'text-xs text-muted-foreground'
                               : 'text-xs text-primary'
                           }
@@ -7587,17 +7635,33 @@ export function OfficeFilePreviewScreen() {
                     ) : null}
                   </View>
                   {pptxLayoutSeed && pptxLayoutSeed.layouts.length > 0 ? (
-                    <View className="flex-row flex-wrap items-center gap-1">
-                      <Text className="text-xs text-muted-foreground">
-                        {`版式：${slideLayoutName}（${slideLayoutPlaceholderCount} 个占位符）`}
-                      </Text>
-                      <Button
-                        variant="bare"
-                        size="auto"
-                        onPress={() => cyclePptxSlideLayout(slide.slideIndex)}
-                      >
-                        <Text className="text-xs text-primary">切换版式</Text>
-                      </Button>
+                    <View className="gap-1">
+                      <View className="flex-row flex-wrap items-center gap-1">
+                        <Text className="text-xs text-muted-foreground">
+                          {`版式：${slideLayoutName}（${slideLayoutPlaceholderCount} 个占位符）`}
+                        </Text>
+                        <Button
+                          variant="bare"
+                          size="auto"
+                          onPress={() => cyclePptxSlideLayout(slide.slideIndex)}
+                        >
+                          <Text className="text-xs text-primary">切换版式</Text>
+                        </Button>
+                      </View>
+                      {slideLayoutPlaceholders.length > 0 ? (
+                        <View className="flex-row flex-wrap items-center gap-1">
+                          {slideLayoutPlaceholders.map((placeholder, placeholderIndex) => (
+                            <View
+                              key={`layout-ph-${placeholderIndex}-${placeholder.name}`}
+                              className="rounded-md border border-border px-2 py-1"
+                            >
+                              <Text className="text-xs text-muted-foreground">
+                                {`${layoutPlaceholderLabel(placeholder.type)} · ${placeholder.name}（${layoutInch(placeholder.x)},${layoutInch(placeholder.y)} 英寸 · ${layoutInch(placeholder.width)}×${layoutInch(placeholder.height)}）`}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                      ) : null}
                     </View>
                   ) : null}
                   {activeShapeSource !== null ? (
@@ -7796,7 +7860,7 @@ export function OfficeFilePreviewScreen() {
                   {slideImageKeys.length > 0 ? (
                     <View className="gap-1">
                       <Text className="text-xs text-muted-foreground">
-                        {`图片：${pptxImageLifecycle ? (pptxImageLifecycle.kind === 'add' ? '已添加待保存' : '已标记删除待保存') : ''}`}
+                        {`图片：${slideImagePending > 0 ? `待保存 ${slideImagePending} 项` : ''}`}
                       </Text>
                       {slideImageKeys.map((imageKey) => {
                         const info = pptxImageSeed.get(imageKey)
@@ -7849,18 +7913,9 @@ export function OfficeFilePreviewScreen() {
                               <Button
                                 variant="bare"
                                 size="auto"
-                                disabled={pptxImageLifecycle !== null}
                                 onPress={() => removePptxImageFromSlide(imageSlide, imageIndex)}
                               >
-                                <Text
-                                  className={
-                                    pptxImageLifecycle !== null
-                                      ? 'text-xs text-muted-foreground'
-                                      : 'text-xs text-destructive'
-                                  }
-                                >
-                                  删除
-                                </Text>
+                                <Text className="text-xs text-destructive">删除</Text>
                               </Button>
                             </View>
                             {active ? (

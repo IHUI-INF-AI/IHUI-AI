@@ -40,13 +40,21 @@
 - **PPTX 版式概览**：`extractPptxLayoutSeed` 为每个版式返回占位符数量（`placeholderCount`），RN 版式行显示「版式名（N 个占位符）」。
 - 复跑结果：三项合并单测仍为 **162/162 通过**；RN `tsc --noEmit` 涉及文件无新增错误；ESLint 仍为存量 7 条 `react/jsx-key`。
 
+### 第五轮架构级补齐
+- **XLSX 真实数据透视表对象**：新增 `createXlsxPivotTable` / `extractXlsxPivotSeed`，生成 `pivotTableDefinition`、`pivotCacheDefinition`、`pivotCacheRecords`、内容类型覆盖、工作簿 `pivotCaches` 关系与工作表 `pivotTableParts` 关系；RN「生成透视表」按钮改为创建真实透视表对象（当前按第一列分组/第二列求和、目标表「透视分析」）。原 `createXlsxPivotSummary` 纯数值汇总保留。
+- **PPTX 嵌套组合内层级调整**：`patchPptxShapeLayer` 支持定位任意组内的直接子形状并在组内上移/下移，嵌套组内顺序调整不破坏组结构（新增单测锁住）；RN 层级错误提示同步更新。
+- **PPTX 版式占位符概览**：`PptxLayoutInfo.placeholders` 读取每个占位符类型、名称与 EMU 几何位置，RN 版式区展示占位符类型/位置/尺寸卡片（结构概览，仍非图形画布）。
+- **XLSX 公式继续扩展**：新增 SUMIFS / COUNTIFS / AVERAGEIF / AVERAGEIFS / VLOOKUP / HLOOKUP / INDEX / MATCH / MEDIAN / LARGE / SMALL 求值与单测。
+- **PPTX 图片批量排队**：图片增删改为队列，单次保存可同时处理多张新增与多张删除（删除按原索引降序应用，新增使用页面居中默认尺寸），页头显示待保存数量。
+- 现读单测：`pptx-text-model` **39/39**、`docx-revision` **75/75**、`xlsx-revision` **50/50**，合计 **164/164 通过**；RN `tsc --noEmit` 无新增错误；ESLint 仍为存量 7 条 `react/jsx-key`。
+
 ### 仍未彻底完成（如实留档）
 1. `PROJECT_PLAN.md` 4 项外部阻塞不变：O51 安卓推送凭据与真机、RP-21 真人扫码配对、RP-22 真机布局走查、RP-23 云主机内核弱网复测（缺 CAP_NET_ADMIN）。
-2. **PPTX 嵌套组合**：组合/取消组合与层级仍只支持第一层普通形状，嵌套组合内调整未补齐；母版/版式仅切换关系，未做版式内容可视化预览。
-3. **PPTX 动画**：目前为常用 7 种预设 + 3 种触发方式的时间轴子集，不是 PowerPoint 全量动画与路径/序列编辑。
-4. **XLSX 透视表**：当前只提供纯数值「透视汇总」工作表（求和/平均/计数），尚未实现真实 pivotTable/pivotCache 对象、字段拖拽、筛选与刷新。
-5. **XLSX 公式**：覆盖常用函数与运算符，不等于 Excel 全量函数库（数组公式、完整查找函数、财务/工程函数、外部工作簿引用未实现）。
-6. **PPTX 图片新增**：单次保存仅支持一个待处理增删操作，新增图片固定默认位置尺寸，未做拖拽定位/缩放交互。
+2. **PPTX 嵌套组合**：组内层级调整已支持，但「取消组合」仍只展开第一层组合，嵌套子组合需逐层取消；版式仅提供占位符结构概览，尚无图形画布预览。
+3. **PPTX 动画**：支持 7 种预设 + 3 种触发方式 + 时长调节，仍不是 PowerPoint 全量动画/路径/序列编辑器。
+4. **XLSX 透视表交互**：已能创建真实 pivotTable/pivotCache 对象，但字段选择目前固定第一列分组、第二列求和，尚未做拖拽字段、筛选、刷新与样式面板。
+5. **XLSX 公式**：已覆盖常用函数（含查找/条件汇总/统计/文本/数学），仍不是 Excel 全量函数库（数组公式、动态数组、财务/工程函数、外部工作簿引用未实现）。
+6. **PPTX 图片**：支持批量新增/删除并使用居中默认尺寸，仍需拖拽定位、缩放与图片添加时的即时预览。
 7. **真机验证**：无安卓真机，只有共享层单测 + 类型检查 + ESLint。
 
 ## 结论

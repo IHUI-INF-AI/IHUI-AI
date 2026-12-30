@@ -3808,4 +3808,234 @@ export async function createXlsxPivotSummary(
   return { bytes: filled.bytes, targetSheet, groups: buckets.size }
 }
 
+export interface XlsxPivotTableInfo {
+  readonly name: string
+  readonly cacheId: number
+  readonly pivotTablePath: string
+}
+
+export interface XlsxPivotSeed {
+  readonly tables: readonly XlsxPivotTableInfo[]
+  readonly reason?: XlsxPatchReason
+}
+
+/** 读取工作簿内的真实数据透视表清单（pivotTable 部件与 cacheId）。 */
+export async function extractXlsxPivotSeed(data: Uint8Array): Promise<XlsxPivotSeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { tables: [], reason: 'not-xlsx' }
+  }
+  const tables: XlsxPivotTableInfo[] = []
+  for (const path of Object.keys(zip.files)) {
+    if (!/^xl\/pivotTables\/pivotTable\d+\.xml$/.test(path)) continue
+    const xml = await zip.file(path)!.async('string')
+    const open = /<pivotTableDefinition\b[^>]*>/.exec(xml)?.[0] ?? ''
+    const name = decodeXmlEntities(/\bname="([^"]*)"/.exec(open)?.[1] ?? '')
+    const cacheId = Number(/\bcacheId="(\d+)"/.exec(open)?.[1] ?? 0)
+    if (name) tables.push({ name, cacheId: Number.isFinite(cacheId) ? cacheId : 0, pivotTablePath: path })
+  }
+  return { tables }
+}
+
+export interface XlsxPivotTableSpec extends XlsxPivotSummarySpec {
+  /** 透视表显示名称，默认「数据透视表N」。 */
+  readonly name?: string
+}
+
+export interface XlsxPivotTableResult extends XlsxPatchResult {
+  readonly targetSheet?: string
+  readonly pivotName?: string
+  readonly groups?: number
+}
+
+/** 创建真实数据透视表对象（pivotTable + pivotCacheDefinition + pivotCacheRecords + workbook/sheet 关系）。 */
+export async function createXlsxPivotTable(
+  data: Uint8Array,
+  spec: XlsxPivotTableSpec,
+): Promise<XlsxPivotTableResult> {
+  if (!Number.isInteger(spec.rowField) || spec.rowField < 0 || !Number.isInteger(spec.valueField) || spec.valueField < 0) {
+    return { bytes: null, reason: 'invalid-cell' }
+  }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-xlsx' }
+  }
+  const sheetPaths = await resolveSheetPaths(zip)
+  if (!sheetPaths) return { bytes: null, reason: 'no-workbook' }
+  const sourcePath = sheetPaths.get(spec.sourceSheet)
+  if (!sourcePath) return { bytes: null, reason: 'invalid-sheet' }
+  const sharedEntry = zip.file('xl/sharedStrings.xml')
+  const sharedStrings = sharedEntry ? readSharedStringsXml(await sharedEntry.async('string')) : []
+  const sourceXml = await zip.file(sourcePath)!.async('string')
+  const { rows } = readSeedSheetCells(sourceXml, sharedStrings, 5000, 100)
+  if (rows.length < 2) return { bytes: null, reason: 'invalid-cell' }
+  let maxCol = 0
+  for (const row of rows) {
+    for (let c = row.length - 1; c >= 0; c -= 1) {
+      if ((row[c] ?? '').trim() !== '') { maxCol = Math.max(maxCol, c); break }
+    }
+  }
+  const fieldCount = maxCol + 1
+  const fieldNames: string[] = []
+  for (let c = 0; c < fieldCount; c += 1) {
+    fieldNames.push((rows[0]?.[c] ?? '').trim() || `列${c + 1}`)
+  }
+  const dataRows = rows.slice(1).filter((row) => row.some((cell) => (cell ?? '').trim() !== ''))
+  if (dataRows.length === 0) return { bytes: null, reason: 'invalid-cell' }
+  const groups = new Map<string, { sum: number; count: number }>()
+  const distinctByCol: string[][] = Array.from({ length: fieldCount }, () => [])
+  for (const row of dataRows) {
+    const key = (row[spec.rowField] ?? '').trim() || '（空）'
+    const bucket = groups.get(key) ?? { sum: 0, count: 0 }
+    const rawValue = (row[spec.valueField] ?? '').trim()
+    if (rawValue !== '' && Number.isFinite(Number(rawValue))) {
+      bucket.sum += Number(rawValue)
+      bucket.count += 1
+    }
+    groups.set(key, bucket)
+    for (let c = 0; c < fieldCount; c += 1) {
+      const value = (row[c] ?? '').trim()
+      if (value && !distinctByCol[c]!.includes(value) && distinctByCol[c]!.length < 200) {
+        distinctByCol[c]!.push(value)
+      }
+    }
+  }
+  const baseName = (spec.targetSheet?.trim() || '数据透视').slice(0, 28)
+  let targetSheet = baseName
+  let seq = 2
+  while (sheetPaths.has(targetSheet)) {
+    targetSheet = `${baseName}${seq}`.slice(0, 31)
+    seq += 1
+  }
+  let maxPivot = 0
+  let maxCache = 0
+  for (const path of Object.keys(zip.files)) {
+    const p = /^xl\/pivotTables\/pivotTable(\d+)\.xml$/.exec(path)
+    if (p) maxPivot = Math.max(maxPivot, Number(p[1]))
+    const c = /^xl\/pivotCache\/pivotCacheDefinition(\d+)\.xml$/.exec(path)
+    if (c) maxCache = Math.max(maxCache, Number(c[1]))
+  }
+  const pivotNo = maxPivot + 1
+  const cacheNo = maxCache + 1
+  const pivotName = (spec.name?.trim() || `数据透视表${pivotNo}`).slice(0, 60)
+  const workbookXml = await zip.file('xl/workbook.xml')?.async('string') ?? ''
+  let cacheId = 1
+  for (const match of workbookXml.matchAll(/<pivotCache\b[^>]*\bcacheId="(\d+)"/g)) {
+    cacheId = Math.max(cacheId, Number(match[1]) + 1)
+  }
+  const usedRange = `A1:${colLetters(Math.max(0, fieldCount - 1))}${dataRows.length + 1}`
+  const cacheFieldXml = fieldNames
+    .map((name, index) => {
+      const distinct = distinctByCol[index] ?? []
+      const items = distinct
+        .slice(0, 200)
+        .map((value) => (value !== '' && Number.isFinite(Number(value)) ? `<n v="${value}"/>` : `<s v="${escapeXmlText(value)}"/>`))
+        .join('')
+      return `<cacheField name="${escapeXmlAttr(name)}" numFmtId="0"><sharedItems count="${distinct.length}">${items}</sharedItems></cacheField>`
+    })
+    .join('')
+  const cacheDefXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotCacheDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId1" refreshedBy="IHUI" refreshedVersion="8" createdVersion="8" minRefreshableVersion="3" recordCount="${dataRows.length}"><cacheSource type="worksheet"><worksheetSource ref="${usedRange}" sheet="${escapeXmlAttr(spec.sourceSheet)}"/></cacheSource><cacheFields count="${fieldCount}">${cacheFieldXml}</cacheFields></pivotCacheDefinition>`
+  const recordXml = dataRows
+    .map((row) => {
+      const cells = Array.from({ length: fieldCount }, (_, c) => {
+        const raw = (row[c] ?? '').trim()
+        if (raw === '') return '<m/>'
+        if (Number.isFinite(Number(raw))) return `<n v="${Number(raw)}"/>`
+        const index = distinctByCol[c]!.indexOf(raw)
+        return `<s v="${index >= 0 ? index : 0}"/>`
+      }).join('')
+      return `<r>${cells}</r>`
+    })
+    .join('')
+  const recordsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotCacheRecords xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${dataRows.length}">${recordXml}</pivotCacheRecords>`
+  const sortedKeys = Array.from(groups.keys()).sort((a, b) => a.localeCompare(b, 'zh-CN'))
+  const rowItems = sortedKeys.map((_, index) => `<i><x v="${index}"/></i>`).join('') + '<i t="grand"><x/></i>'
+  const pivotFields = Array.from({ length: fieldCount }, (_, index) => {
+    if (index === spec.rowField) {
+      return `<pivotField axis="axisRow" showAll="0"><items count="${sortedKeys.length + 1}">${sortedKeys.map((_, i) => `<item x="${i}"/>`).join('')}<item t="default"/></items></pivotField>`
+    }
+    if (index === spec.valueField) return '<pivotField dataField="1" showAll="0"/>'
+    return '<pivotField showAll="0"/>'
+  }).join('')
+  const valueFieldName = `求和项:${fieldNames[spec.valueField] ?? '数值'}`
+  const lastCol = colLetters(Math.max(1, spec.valueField <= 1 ? 1 : 1))
+  const pivotTableXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="${escapeXmlAttr(pivotName)}" cacheId="${cacheId}" dataOnRows="0" applyNumberFormats="0" applyBorderFormats="0" applyFontFormats="0" applyPatternFormats="0" applyAlignmentFormats="0" applyWidthHeightFormats="1" showMissing="1" useAutoFormatting="1" itemPrintTitles="1" createdVersion="8" indent="0" updatedVersion="8" minRefreshableVersion="3"><location ref="A1:${lastCol}${sortedKeys.length + 2}" firstHeaderRow="1" firstDataRow="1" firstDataCol="1"/><pivotFields count="${fieldCount}">${pivotFields}</pivotFields><rowFields count="1"><field x="${spec.rowField}"/></rowFields><rowItems count="${sortedKeys.length + 1}">${rowItems}</rowItems><colItems count="1"><i/></colItems><dataFields count="1"><dataField name="${escapeXmlAttr(valueFieldName)}" fld="${spec.valueField}" baseField="0" baseItem="0" numFmtId="0" subtotal="sum"/></dataFields></pivotTableDefinition>`
+  const added = await patchXlsxSheetStructure(data, { add: [targetSheet] })
+  if (!added.bytes) return { bytes: null, reason: added.reason }
+  let nextZip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    nextZip = await JSZipImpl.loadAsync(added.bytes)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  const nextPaths = await resolveSheetPaths(nextZip)
+  const targetPath = nextPaths?.get(targetSheet)
+  if (!targetPath) return { bytes: null, reason: 'no-sheet' }
+  nextZip.file(`xl/pivotCache/pivotCacheDefinition${cacheNo}.xml`, cacheDefXml)
+  nextZip.file(`xl/pivotCache/pivotCacheRecords${cacheNo}.xml`, recordsXml)
+  nextZip.file(
+    `xl/pivotCache/_rels/pivotCacheDefinition${cacheNo}.xml.rels`,
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/pivotCacheRecords" Target="pivotCacheRecords${cacheNo}.xml"/></Relationships>`,
+  )
+  nextZip.file(`xl/pivotTables/pivotTable${pivotNo}.xml`, pivotTableXml)
+  await ensureXlsxContentTypeOverride(
+    nextZip,
+    `/xl/pivotCache/pivotCacheDefinition${cacheNo}.xml`,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.pivotCacheDefinition+xml',
+  )
+  await ensureXlsxContentTypeOverride(
+    nextZip,
+    `/xl/pivotCache/pivotCacheRecords${cacheNo}.xml`,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.pivotCacheRecords+xml',
+  )
+  await ensureXlsxContentTypeOverride(
+    nextZip,
+    `/xl/pivotTables/pivotTable${pivotNo}.xml`,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.pivotTable+xml',
+  )
+  const wbRid = await appendXlsxRelationship(
+    nextZip,
+    'xl/workbook.xml',
+    'http://schemas.openxmlformats.org/officeDocument/2006/relationships/pivotCacheDefinition',
+    `pivotCache/pivotCacheDefinition${cacheNo}.xml`,
+  )
+  const wbEntry = nextZip.file('xl/workbook.xml')!
+  let wbXml = await wbEntry.async('string')
+  if (!wbXml.includes('<pivotCaches')) {
+    const list = `<pivotCaches><pivotCache cacheId="${cacheId}" r:id="${wbRid}"/></pivotCaches>`
+    wbXml = wbXml.includes('</workbook>')
+      ? wbXml.replace('</workbook>', `${list}</workbook>`)
+      : `${wbXml}${list}`
+  } else {
+    const existing = /<pivotCaches>([\s\S]*?)<\/pivotCaches>/.exec(wbXml)?.[1] ?? ''
+    wbXml = wbXml.replace(
+      /<pivotCaches>[\s\S]*?<\/pivotCaches>/,
+      `<pivotCaches>${existing}<pivotCache cacheId="${cacheId}" r:id="${wbRid}"/></pivotCaches>`,
+    )
+  }
+  nextZip.file('xl/workbook.xml', wbXml)
+  const sheetRid = await appendXlsxRelationship(
+    nextZip,
+    targetPath,
+    'http://schemas.openxmlformats.org/officeDocument/2006/relationships/pivotTable',
+    relativeXlsxTarget(targetPath, `xl/pivotTables/pivotTable${pivotNo}.xml`),
+  )
+  const targetEntry = nextZip.file(targetPath)!
+  let targetXml = await targetEntry.async('string')
+  const parts = `<pivotTableParts count="1"><pivotTablePart r:id="${sheetRid}"/></pivotTableParts>`
+  const close = targetXml.lastIndexOf('</worksheet>')
+  if (close < 0) return { bytes: null, reason: 'no-sheet' }
+  targetXml = targetXml.slice(0, close) + parts + targetXml.slice(close)
+  nextZip.file(targetPath, targetXml)
+  const bytes = await nextZip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+  return { bytes, targetSheet, pivotName, groups: groups.size }
+}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

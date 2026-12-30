@@ -187,7 +187,7 @@ async function makePptx(): Promise<Uint8Array> {
   )
   zip.file(
     'ppt/slideLayouts/slideLayout1.xml',
-    `<p:sldLayout xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld name="标题版式"><p:spTree/></p:cSld></p:sldLayout>`,
+    `<p:sldLayout xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld name="标题版式"><p:spTree><p:sp><p:nvSpPr><p:cNvPr id="2" name="标题占位符"/><p:cNvSpPr/><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="838200" y="365125"/><a:ext cx="10515600" cy="1325563"/></a:xfrm></p:spPr></p:sp></p:spTree></p:cSld></p:sldLayout>`,
   )
   zip.file(
     'ppt/slideLayouts/slideLayout2.xml',
@@ -1282,6 +1282,15 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     const seed = await extractPptxLayoutSeed(original)
     expect(seed.layouts.map((item) => item.name)).toEqual(['标题版式', '内容版式'])
     expect(seed.layouts[0]!.masterPath).toBe('ppt/slideMasters/slideMaster1.xml')
+    expect(seed.layouts[0]!.placeholderCount).toBe(1)
+    expect(seed.layouts[0]!.placeholders[0]).toEqual({
+      type: 'title',
+      name: '标题占位符',
+      x: 838200,
+      y: 365125,
+      width: 10515600,
+      height: 1325563,
+    })
     expect(seed.slides[0]!.currentLayoutPath).toBe('ppt/slideLayouts/slideLayout1.xml')
     const switched = await patchPptxSlideLayouts(original, [
       { slideIndex: 0, layoutPath: 'ppt/slideLayouts/slideLayout2.xml' },
@@ -1321,5 +1330,25 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
       { slideIndex: 0, animations: [{ sourceIndex: 1, effect: 'fade', trigger: 'onClick', durationMs: 1 }] },
     ])
     expect(bad.reason).toBe('invalid-animation')
+  })
+
+  it('组合内嵌套形状可在组内调整层级并保留组结构', async () => {
+    const original = await makePptx()
+    const zip = await JSZip.loadAsync(original)
+    const xml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    const group = `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="20" name="组合 20"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="4000000" cy="2000000"/><a:chOff x="0" y="0"/><a:chExt cx="4000000" cy="2000000"/></a:xfrm></p:grpSpPr>${textShapeXml(21, '组内甲', ['甲'])}${textShapeXml(22, '组内乙', ['乙'])}</p:grpSp>`
+    zip.file('ppt/slides/slide1.xml', xml.replace('</p:spTree>', `${group}</p:spTree>`))
+    const withGroup = await zip.generateAsync({ type: 'uint8array' })
+    const before = await extractPptxTextSeed(withGroup)
+    const beforeBlocks = before.slides[0]!.blocks
+    expect(beforeBlocks.find((block) => block.text === '甲')?.sourceIndex).toBe(3)
+    expect(beforeBlocks.find((block) => block.text === '乙')?.sourceIndex).toBe(4)
+    const moved = await patchPptxShapeLayer(withGroup, [
+      { slideIndex: 0, sourceIndex: 4, delta: -1 },
+    ])
+    expect(moved.reason).toBeUndefined()
+    const after = await extractPptxTextSeed(moved.bytes!)
+    expect(after.slides[0]!.blocks.find((block) => block.text === '乙')?.sourceIndex).toBe(3)
+    expect(after.slides[0]!.blocks.find((block) => block.text === '甲')?.sourceIndex).toBe(4)
   })
 })
