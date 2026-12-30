@@ -274,9 +274,9 @@ export function evaluateToolbarParity(sources) {
     violations.push('RN 底栏语音钮重新出现 40px 图标档(必须 32×32 AudioLines)')
   }
   if (
-    !/variant=\{micActive \? 'tertiary' : 'icon-muted'\}[\s\S]{0,160}size="icon-sm"/.test(s.rnInput)
+    !/variant=\{micActive \? 'tertiary' : 'icon-muted'\}[\s\S]{0,160}size="icon"/.test(s.rnInput)
   ) {
-    violations.push('RN 回退语音钮不再是 32×32 icon-sm AudioLines 分支')
+    violations.push('RN 回退语音钮不再是 32×32 icon(icon 档) AudioLines 分支')
   }
   if (/\bonInterruptAndSend\b/.test(s.rnChatBar) || /\bonSteer\b/.test(s.rnChatBar)) {
     violations.push(
@@ -808,7 +808,7 @@ function selfTest() {
       // toolbarRow
       <View style={styles.toolbarRow}>
         {micIconOnly ? <AudioLines size={16} /> : null}
-        <View variant={micActive ? 'tertiary' : 'icon-muted'} size="icon-sm" />
+        <View variant={micActive ? 'tertiary' : 'icon-muted'} size="icon" />
         {resolvedModelButtonNode}
         {sendInShellNode}
       </View>
@@ -866,8 +866,8 @@ export function parseFollowUpMode(v: unknown) { return v === 'steer' ? 'steer' :
       {
         ...base,
         rnInput: base.rnInput.replace(
-          "{micIconOnly ? <AudioLines size={16} /> : null}\n        <View variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon-sm\" />\n        {resolvedModelButtonNode}",
-          "{resolvedModelButtonNode}\n        {micIconOnly ? <AudioLines size={16} /> : null}\n        <View variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon-sm\" />",
+          "{micIconOnly ? <AudioLines size={16} /> : null}\n        <View variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon\" />\n        {resolvedModelButtonNode}",
+          "{resolvedModelButtonNode}\n        {micIconOnly ? <AudioLines size={16} /> : null}\n        <View variant={micActive ? 'tertiary' : 'icon-muted'} size=\"icon\" />",
         ),
       },
       1,

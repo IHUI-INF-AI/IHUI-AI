@@ -36,9 +36,9 @@ badge.tsx 的 `BadgeBaseProps`、auth-shell.tsx 的 `CLOSE_BUTTON_*`)。本包**
 `@ihui/types`、`@ihui/api-client`(实测 0 处),第三方侧是 Radix 原语 + cva + lucide + @tanstack/react-table。
 
 AGENTS §4 在本模块的具体化:档位是唯一真相源,不得用 className 覆盖尺寸 ——
-`components/button.tsx` 的 `size` 表(xs/sm/default/lg/icon-2xs/icon-xs/icon-sm/icon)由守门
-`scripts/check-button-height.mjs` **动态解析**(不再手抄),`icon-xs`/`icon-sm`/`icon` 三档当前同值 32px,
-要 28px 图标只能用 `icon-2xs`。`<Button>` 内置 `wrapRawTextChildren`(button.tsx:84),
+`components/button.tsx` 的 `size` 表(xs/sm/default/lg/auto/icon-xs/icon/icon-lg/icon-xl)由守门
+`scripts/check-button-height.mjs` **动态解析**(不再手抄);普通按钮四档 28/32/36/40,图标按钮同源四档
+28/32/36/40,内容自适应必须显式写 `size="auto"`。`<Button>` 内置 `wrapRawTextChildren`(button.tsx:84),
 裸文本 children 自动包 `<span>`,这是中文+图标垂直对齐补偿规则能命中的前提 —— 手写原生 `<button>`
 仍须自行包裹。圆角档位经 `@ihui/design-tokens` 的 `RADIUS_*`,不得在本包写 px 字面量。
 
@@ -47,8 +47,7 @@ AGENTS §4 在本模块的具体化:档位是唯一真相源,不得用 className
 - `src/index.ts` 里 `export * from 'lucide-react'` 让入口导出面**不可枚举**:守门 149
   `scripts/check-package-barrel-export.mjs` 对这类三方整表转发记「未判定」而非通过。
   后果是"某个图标名到底存不存在"要等到构建/运行才知道。
-- `icon-2xs` 之外的 `h-5`/`h-6`(24px/20px 紧凑档)按钮在本仓仍存量存在,由 §4 的豁免条款兜住,
-  统一档位属后续批次 —— 现值请跑守门脚本读,勿按本文数字派单。
+- `h-4/h-5/h-6` 不再有全局豁免:标准按钮一律走四档,只有显式 `size="auto"` 的自适应控件允许在 className 声明自有几何。
 - 未取证:本包 dist 是否被任何宿主按产物路径解析(实测 `exports` 只给源码路径);
   `page-shell.tsx` 的消费方未逐一核对,故不声明"已被 web 端使用"。
 

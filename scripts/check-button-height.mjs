@@ -5,11 +5,11 @@
 
 // Button 高度/宽度覆盖守门(2026-09-07 立,AGENTS.md §4「Button 高度档位守门」配套)
 // 规则:<Button> 禁止 className h-* / w-* 覆盖尺寸,必须用 size 档位
-//       (xs/sm/default/lg/icon-xs/icon-xs/icon-sm/icon;档位清单从
+//       (xs/sm/default/lg/icon-xs/icon/icon-lg/icon-xl;档位清单从
 //        packages/ui-react/src/components/button.tsx 的 size 表动态解析,勿硬编码)
 // 同时校验 size 值合法性(防拼写错误静默回退 default 档)。
 // 豁免:原生 <button> 自绘(IDE 面板等 24px 紧凑档为有意设计)、Input/SelectTrigger/Skeleton、
-//       Button 上的 h-5/h-6(24px/20px 紧凑档,存量 45 处表格行/侧栏密集场景,与原生紧凑档同哲学)、
+//       Button 上的 h-4/h-5/h-6 仅当显式 size="auto"(内容自适应档,几何由 className 声明)时放行、
 //       packages/ui-react/src/components/button.tsx 定义文件本身、测试文件、注释内的示例代码。
 // 用法:node scripts/check-button-height.mjs            (判定面=HEAD blob,全量/guardian 档)
 //       node scripts/check-button-height.mjs --staged   (判定面=索引 blob,提交链用)
