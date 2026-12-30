@@ -926,6 +926,21 @@ describe('extractXlsxEditorSeed', () => {
     })
   })
 
+  it('RN 底座链路：冻结窗格写回后种子读出冻结行列，并保留自定义列宽行高', async () => {
+    const bytes = makeWorkbook()
+    const sized = await patchXlsxSheetSizes(bytes, [
+      { sheet: '成绩', colWidths: { 0: 120 }, rowHeights: { 1: 28 }, frozenRows: 1, frozenCols: 1 },
+    ])
+    expect(sized.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(sized.bytes!)
+    const sheet = seed.sheets[0]!
+    expect(sheet.frozenRows).toBe(1)
+    expect(sheet.frozenCols).toBe(1)
+    expect(sheet.colWidths).toEqual({ 0: 120 })
+    expect(sheet.rowHeights).toEqual({ 1: 28 })
+    expect(seed.sheets[1]!.frozenRows).toBeUndefined()
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')
