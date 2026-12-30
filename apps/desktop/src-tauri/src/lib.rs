@@ -1416,18 +1416,14 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
             "tray.new_chat" => {
                 // 动作统一走闸门投递(渲染端未就绪则入队,就绪后补投);窗口显隐与投递解耦
                 deliver_tray_action(app, "new_chat");
-                if let Some(window) = app.get_webview_window("main") {
-                    log::info!("[window-show] site=tray_menu_new_chat trigger=用户点托盘菜单「新建对话」");
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
+                tray_reveal_main_window(
+                    app,
+                    "tray_menu_new_chat",
+                    "用户点托盘菜单「新建对话」",
+                );
             }
             "tray.show" => {
-                if let Some(window) = app.get_webview_window("main") {
-                    log::info!("[window-show] site=tray_menu_show trigger=用户点托盘菜单「显示主窗口」");
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
+                tray_reveal_main_window(app, "tray_menu_show", "用户点托盘菜单「显示主窗口」");
             }
             "tray.hide" => {
                 if let Some(window) = app.get_webview_window("main") {
@@ -1436,19 +1432,11 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
             }
             "tray.theme" => {
                 deliver_tray_action(app, "toggle_theme");
-                if let Some(window) = app.get_webview_window("main") {
-                    log::info!("[window-show] site=tray_menu_theme trigger=用户点托盘菜单「切换主题」");
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
+                tray_reveal_main_window(app, "tray_menu_theme", "用户点托盘菜单「切换主题」");
             }
             "tray.settings" => {
                 deliver_tray_action(app, "open_settings");
-                if let Some(window) = app.get_webview_window("main") {
-                    log::info!("[window-show] site=tray_menu_settings trigger=用户点托盘菜单「设置」");
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
+                tray_reveal_main_window(app, "tray_menu_settings", "用户点托盘菜单「设置」");
             }
             "tray.update" => {
                 // G-698:托盘→前端检查链发起前推进更新检查世代 —— 静默链
@@ -1457,11 +1445,11 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
                 auto_refresh::invalidate_inflight_update_checks();
                 // 动作走闸门投递:检查更新是"点了就该有反馈"的动作,冷启动期丢失尤其明显
                 deliver_tray_action(app, "check_update");
-                if let Some(window) = app.get_webview_window("main") {
-                    log::info!("[window-show] site=tray_menu_update trigger=用户点托盘菜单「检查更新」");
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
+                tray_reveal_main_window(
+                    app,
+                    "tray_menu_update",
+                    "用户点托盘菜单「检查更新」",
+                );
             }
             "tray.always_on_top" => {
                 // 2026-11-18 立:托盘入口的窗口置顶开关(用户诉求"能自己决定置不置顶")。
@@ -1560,6 +1548,12 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
                                         let _ = window.show();
                                         let _ = window.set_focus();
                                     }
+                                } else if cold_shell_plain_main_active() {
+                                    reveal_main_window(
+                                        app,
+                                        "tray_single_click_menu",
+                                        "用户左键单击托盘(左键=弹菜单档,Windows 补一步显示主窗口)",
+                                    );
                                 }
                             }
                         }
@@ -1574,6 +1568,12 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
                                     let _ = window.show();
                                     let _ = window.set_focus();
                                 }
+                            } else if cold_shell_plain_main_active() {
+                                reveal_main_window(
+                                    app,
+                                    "tray_single_click_toggle",
+                                    "用户左键单击托盘(左键=窗口开关档)",
+                                );
                             }
                         }
                     }
@@ -3395,6 +3395,15 @@ fn settle_before_show(window: &tauri::WebviewWindow) {
 /// 托盘隐藏 / 最小化态也常残留不可见或未还原。这里统一做齐:settle(仅 main 首显)、
 /// unminimize、show、set_focus,并在 Windows 侧再做一次原生前景兜底。
 pub(crate) fn reveal_main_window(app: &tauri::AppHandle, site: &str, trigger: &str) {
+    // 隐藏常驻纯原生壳在用户从托盘/AI 入口等非外链路径唤起时,顺手把主界面子 webview 排上
+    // 挂载(外链路径由目标页首绘后的 Finished 事件排挂,不在这里抢目标首帧)。
+    #[cfg(target_os = "windows")]
+    if cold_shell_plain_main_active()
+        && !cold_shell_main_webview_attached()
+        && !site.starts_with("default_browser")
+    {
+        let _ = schedule_cold_shell_main_attach_deferred(app, 0);
+    }
     if let Some(window) = app.get_webview_window("main") {
         reveal_window_to_front(&window, site, trigger);
     } else {
@@ -3411,6 +3420,19 @@ pub(crate) fn reveal_main_window(app: &tauri::AppHandle, site: &str, trigger: &s
             }
         }
         log::warn!("[window-show] site={site} trigger={trigger} 主窗尚未创建,无法唤起");
+    }
+}
+
+/// 托盘菜单/单击托盘显示主窗统一出口:隐藏常驻 broker 尚未挂主界面子 webview 时,
+/// `get_webview_window("main")` 为空,旧写法会直接跳过导致托盘点了没反应;这里回落
+/// 到纯原生壳亮窗并同时排主界面挂载(见 reveal_main_window 的挂载排程)。
+fn tray_reveal_main_window(app: &tauri::AppHandle, site: &str, trigger: &str) {
+    if let Some(window) = app.get_webview_window("main") {
+        log::info!("[window-show] site={site} trigger={trigger}");
+        let _ = window.show();
+        let _ = window.set_focus();
+    } else if cold_shell_plain_main_active() {
+        reveal_main_window(app, site, trigger);
     }
 }
 
@@ -3529,6 +3551,7 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
         SW_SHOW, WS_EX_TOPMOST,
     };
     let t_native = std::time::Instant::now();
+    crate::startup_trace("reveal-worker-start");
     unsafe {
         // 2026-12-28:后台工作线程执行前景兜底前先建消息队列——AttachThreadInput 要求
         // 调用的两个线程都有消息队列,否则挂接会静默失败。只做一次 PeekMessage,不 spin。
@@ -3554,6 +3577,7 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
                 let _ = ShowWindow(hwnd, SW_SHOW);
             }
             t_show = t.elapsed().as_millis();
+            crate::startup_trace("reveal-worker-shown");
         }
         // 先走直接置前：外部唤起方已 AllowSetForegroundWindow(ASFW_ANY)，SetForegroundWindow
         // 本身就会把窗口提到前台。实测旧的 BringWindowToTop 先手要阻塞 12~14ms 且仍未真正
@@ -3604,6 +3628,7 @@ fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) 
             );
         }
     }
+    crate::startup_trace("reveal-worker-done");
 }
 
 /// 记忆里"当时这块屏的可用区"与当前可用区是否还算同一套配置(差 ≤2%)。
@@ -6791,6 +6816,44 @@ static PENDING_EXTERNAL_URLS: LazyLock<Mutex<Vec<String>>> =
 static COLD_EXTERNAL_BOOT_ACTIVE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
+/// 2026-12-30(隐藏常驻两位数量级优化):本次 `--minimized` 启动走「纯原生主窗 + 停靠预暖」
+/// 隐藏 broker 形态。与冷启动外链的两段式共用主窗重建/挂载机制,区别在窗口先不显示、
+/// 主界面空闲静默后再后台挂回;停靠预暖位在无主 WebView2 争抢时数百毫秒即可就绪。
+static HIDDEN_BROKER_BOOT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+pub(crate) fn hidden_broker_boot_active() -> bool {
+    HIDDEN_BROKER_BOOT.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+/// 在 Tauri AppHandle 可用之前预判「这次 `--minimized` 是否真的按隐藏启动」:
+/// 判据与 setup 的 `should_start_hidden` + 首次迁移完全同源(prefs 缺失且带 `--minimized`
+/// 会在 setup 迁移成 launch_minimized=true)。不能在 setup 顶部直接读 AppHandle 偏好:
+/// 那一步迁移发生在 setup 中段,读早了会把首次迁移的隐藏启动误判成可见启动。
+#[cfg(target_os = "windows")]
+fn hidden_startup_requested_before_app(identifier: &str, args: &[String]) -> bool {
+    let argv_has_minimized = args.iter().any(|a| a == "--minimized");
+    if !argv_has_minimized {
+        return false;
+    }
+    let Some(appdata) = std::env::var_os("APPDATA") else {
+        return false;
+    };
+    let path = std::path::PathBuf::from(appdata)
+        .join(identifier)
+        .join(crate::desktop_prefs::PREFS_FILE_NAME);
+    let prefs = crate::desktop_prefs::load_prefs_from(&path);
+    if prefs.launch_minimized {
+        return true;
+    }
+    should_migrate_launch_minimized(!path.exists(), prefs.launch_minimized, argv_has_minimized)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn hidden_startup_requested_before_app(_identifier: &str, _args: &[String]) -> bool {
+    false
+}
+
 /// 2026-12-28(结构性冷启动·两段式主窗):冷启动外链时主窗先以「纯原生 Tauri Window
 /// (无 WebView2)」出现,把停靠外链页先挂上并显形,随后再把 label=main 的子 webview
 /// 挂进同一窗口(继续加载线上首页)。本标志在纯原生窗建成后置位、终身不清:
@@ -6920,6 +6983,14 @@ pub(crate) fn cold_boot_original_home_url() -> Option<tauri::Url> {
 /// 结束冷启动引导页阶段并把主窗导航到配置里的线上首页。`swap` 保证只触发一次：
 /// 停靠页 Started 与兜底定时器谁先到谁生效，后到者静默返回。
 pub(crate) fn finish_cold_external_boot(app: &tauri::AppHandle, reason: &str) {
+    if hidden_broker_boot_active() {
+        // 隐藏 broker 收到首个外链：无论 Started 事件还是 open_link 返回，都保持纯原生壳，
+        // 不挂主界面子 webview。实测一挂主界面就会拉起线上首页 + 会话恢复多标签,后续每次
+        // 点击都被后台 add_child 抢占主线程造成 100~500ms 长尾。主界面由空闲静默线程或
+        // 用户点托盘/主界面动作时再挂回。
+        startup_trace("hidden-broker-keep-light");
+        return;
+    }
     if !COLD_EXTERNAL_BOOT_ACTIVE.swap(false, std::sync::atomic::Ordering::SeqCst) {
         return;
     }
@@ -6977,6 +7048,28 @@ fn init_cold_shell_main_window(
     else {
         return Ok(());
     };
+    if hidden_broker_boot_active() {
+        // 2026-12-30(隐藏常驻两位数量级优化):先只建一个隐藏的纯原生主窗(不创建主
+        // WebView2、不拉线上首页),让停靠预暖位独占 WebView2 启动资源;外链点击到来时
+        // 直接把预暖页摆进这张原生窗显形,主界面随后再挂。托盘/壁纸等其它隐藏启动不动。
+        startup_trace("hidden-broker-plain-window-create-start");
+        let mut plain_cfg = cfg.clone();
+        plain_cfg.visible = false;
+        let window =
+            tauri::window::WindowBuilder::from_config(app.handle(), &plain_cfg)?.build()?;
+        if let Ok(hwnd) = window.hwnd() {
+            record_main_hwnd(hwnd);
+        }
+        borderless_main::strip_resize_frame_window(&window);
+        fit_native_window_to_work_area(&window);
+        STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
+        COLD_SHELL_PLAIN_MAIN.store(true, std::sync::atomic::Ordering::SeqCst);
+        startup_trace("hidden-broker-plain-window-ready");
+        log::info!(
+            "[hidden-broker] 隐藏常驻两段式第一段就绪:纯原生 Window(无主 WebView2，保持隐藏)"
+        );
+        return Ok(());
+    }
     if hidden {
         // 托盘/桌面壁纸冷启动本来就不显示窗口:不适用两段式,按原配置直接建标准
         // WebviewWindow,后续走 cold-boot.html 引导 + 异步 open_link,行为零变化。
@@ -7141,7 +7234,10 @@ pub(crate) fn open_external_url_when_ready(app: &tauri::AppHandle, url: String) 
         .name("ihui-open-link-ext".to_string())
         .spawn(move || {
             // 先挂引导页兜底：即便外链解析/创建失败，也保证主窗最终回到线上首页。
-            arm_cold_external_boot_fallback(&handle);
+            // 隐藏 broker 常态保持轻壳,不排 12s 兜底(否则会把主界面挂载拖进点击长尾)。
+            if !hidden_broker_boot_active() {
+                arm_cold_external_boot_fallback(&handle);
+            }
             if let Err(e) =
                 crate::embedded_browser_dock::open_link_blocking(&handle, url)
             {
@@ -8868,6 +8964,27 @@ pub fn run() {
                 startup_trace("cold-boot-url-switched");
                 log::info!("[cold-boot] 冷启动外链：主窗先用本地引导页，待停靠页开始加载再转入 {configured_home}");
             }
+        } else if hidden_startup_requested_before_app(&context.config().identifier, &args) {
+            // 2026-12-30(两位数量级优化):开机自启 `--minimized` 之前仍按普通标准主窗加载
+            // 线上首页,主窗 WebView2 占着网页初始化把第一枚停靠预暖位拖到 3.6 秒。隐藏常驻
+            // 启动改为两段式纯原生主窗(无主 WebView2):先只把停靠预暖位建成(数百毫秒),
+            // 主界面等空闲静默后再后台挂回;这段窗口期点击外链直接接管预暖页并显形。
+            if let Some(win) = context
+                .config_mut()
+                .app
+                .windows
+                .iter_mut()
+                .find(|w| w.label == "main")
+            {
+                let configured_home = win.url.to_string();
+                let _ = COLD_BOOT_HOME_URL.set(configured_home);
+                win.visible = false;
+                win.create = false;
+                HIDDEN_BROKER_BOOT.store(true, std::sync::atomic::Ordering::SeqCst);
+                COLD_EXTERNAL_BOOT_ACTIVE.store(true, std::sync::atomic::Ordering::SeqCst);
+                startup_trace("hidden-broker-config-switched");
+                log::info!("[hidden-broker] 隐藏常驻启动:改为纯原生主窗 + 停靠预暖优先，主界面空闲后再挂");
+            }
         }
     }
     let app_identifier = context.config().identifier.clone();
@@ -8877,8 +8994,10 @@ pub fn run() {
     #[cfg(target_os = "windows")]
     if crate::cold_external_boot_active() {
         let early_args: Vec<String> = std::env::args().collect();
-        if crate::default_browser::url_from_args(&early_args).is_some()
-            && !early_args.iter().any(|a| a == "--minimized")
+        let hidden_broker = crate::hidden_broker_boot_active();
+        if hidden_broker
+            || (crate::default_browser::url_from_args(&early_args).is_some()
+                && !early_args.iter().any(|a| a == "--minimized"))
         {
             let _ = crate::embedded_browser_dock::spawn_dock_environment_prewarm_early(
                 &app_identifier,
@@ -10198,7 +10317,8 @@ pub fn run() {
             //   (开关 ∧ 带 --minimized)。用户实报「双击桌面快捷方式只有托盘图标、界面不弹」——
             //   双击不带参数,是明确的"打开界面"意图,不能再被开关按住;开关只管开机自启。
             let start_hidden =
-                should_start_hidden(startup_prefs.launch_minimized, argv_has_minimized);
+                should_start_hidden(startup_prefs.launch_minimized, argv_has_minimized)
+                    || hidden_broker_boot_active();
             STARTUP_START_HIDDEN.store(start_hidden, std::sync::atomic::Ordering::SeqCst);
             startup_trace("setup-before-autorefresh");
             // 2026-12-13 立:首页常驻桌面(普通用户一键设置)——偏好开着就以壁纸形式显示首页,
@@ -10528,6 +10648,47 @@ pub fn run() {
                 && !home_wallpaper_on
                 && crate::default_browser::url_from_args(&launch_args).is_none()
             {
+                if hidden_broker_boot_active() && cold_shell_plain_main_active() {
+                    // 隐藏 broker 没有主 WebView2 来上报停靠几何:复用两段式外链的同一份引导
+                    // 几何(26% 左栏、右侧全高)先信任宿位,点击时预暖页可直接显形。
+                    #[cfg(target_os = "windows")]
+                    crate::embedded_browser_dock::prepare_cold_shell_boot(app.handle());
+                    // 空闲后再把主界面子 webview 挂回,让后台服务/托盘显示恢复原状态;规则:
+                    // 2026-12-30(稳定两位数再压):预暖池一建完就立刻挂主界面(不再固定等 3.5s)，
+                    // 主界面加载完成得更早，避免用户点击撞上「主界面正在建 WebView2/载线上首页」
+                    // 那段长尾窗口(实测点击撞上会从 20ms 拖到 270ms+)；且距离最近一次外链点击
+                    // 静默 ≥1.5s 才挂，点击活跃期绝不抢主线程。
+                    let attach_app = app.handle().clone();
+                    let _ = std::thread::Builder::new()
+                        .name("ihui-hidden-idle-attach".into())
+                        .spawn(move || {
+                            let started = std::time::Instant::now();
+                            loop {
+                                std::thread::sleep(std::time::Duration::from_millis(50));
+                                if !cold_external_boot_active()
+                                    || cold_shell_main_webview_attached()
+                                {
+                                    break;
+                                }
+                                if crate::embedded_browser_dock::external_click_recent(1500) {
+                                    continue;
+                                }
+                                let prewarm_pool_ready =
+                                    crate::embedded_browser_dock::hidden_broker_prewarm_pool_ready();
+                                // 预暖池最多等 4s(极端负载/不可预暖容器回落到按时挂载)。
+                                if !prewarm_pool_ready
+                                    && started.elapsed() < std::time::Duration::from_millis(4000)
+                                {
+                                    continue;
+                                }
+                                let _ = schedule_cold_shell_main_attach_deferred(
+                                    &attach_app,
+                                    0,
+                                );
+                                break;
+                            }
+                        });
+                }
                 crate::embedded_browser_dock::schedule_idle_external_prewarm(app.handle().clone());
             }
             startup_trace("setup-end");

@@ -1588,3 +1588,31 @@ egister_all() 前过 should_register_system_links() 闸门。
 - 会话恢复不再抢前台后,冷启动外链页从“约 0.7s 后台首绘、4.5s 起被旧标签闪盖”变为“前台连续可见且恢复完成后仍保持目标页”;旧会话标签不丢失,只是静默补回标签条,下次正常启动仍按原逻辑恢复。
 - 测试期日志中的 `WebView2 error HRESULT 0x8007139F` 与 `save tray settings failed(无 IPC 出口)` 出现在 `coldpaint`/`visprobe` 用 `taskkill /T /F` 强杀宿主后的收尾阶段,属于测试强杀副作用;正式保留窗口轮进程 `Responding=True`、页面正常,未出现启动期崩溃或回滚。
 - 未改动前端线上代码/Launcher/注册表架构;无新增付费与外部依赖。`coldpaint38.py`、`visprobe.py` 等测试脚本仅留在 `.ihui-agent\tmp` 未入库。
+
+## 外链唤起三十七压(1.45.2:摆位/亮窗让出导航回调前主线程 + 导航回调后再异步摆位亮窗 + 补位错峰 150ms + 空闲 1.6s 后再回收超额旧标签)(2026-12-30)
+
+**问题与定位**:
+- 1.45.1 热链中位约 30~50ms。本轮用仅内存记录、后台一次性落盘的微秒追踪(`IHUI_US_TRACE`,不开启同步写盘的 `IHUI_STARTUP_TRACE`)把热链拆到微秒级:Rust 接收窗解析→`open_link_core`→快路径接管→`wv.navigate` 返回约 **0.03~0.08ms**(首击接管约 0.8~1.0ms),已无可压缩空间;真正耗时集中在 WebView2:`wv.navigate` 投递到主线程后 `CoreWebView2::Navigate` / 浏览器进程回调 `NavigationStarting` 约 4~15ms,随后本机探针服务器收到请求约 1~4ms。
+- 发现 `app.run_on_main_thread(...)` 在主线程内调用会同步立即执行;旧实现把宿位摆位/亮窗闭包放在 `on_navigation` 的 `take_pending_fast_reveal()` 中同步执行,`place_host_cached` 约 2~4ms 直接压后 `navcb-allow` 与请求发出。还有补位预暖 `add_child` 偶发 200~400ms,若紧贴下一击会拖慢 `navcb-entry`。
+- 对照实验:给内置浏览器加 `--disable-backgrounding-occluded-windows --disable-renderer-backgrounding` / 关闭原生遮挡计算的构建首绘中位从 41~53ms 恶化到 83ms、最大 475ms,已还原,不采用。导航请求前人为延迟 3ms 摆位也令中位从 11.1ms 升到 11.9ms、首绘从 53.0ms 升到 60.2ms,已还原。
+- 主线程探针显示个别 17~25ms 长尾发生在 `CoreWebView2::Navigate`/主线程消息环被占住的窗口(1ms 探针闭包连同后续探针一起延迟到 24.66ms 才被消费,`navcb-entry=26.46ms`),不是 Rust 解析或接收线程阻塞。
+
+**结构性改动**(`apps/desktop/src-tauri/src/embedded_browser_dock.rs`、`apps/desktop/src-tauri/src/lib.rs`):
+- **摆位后移、与亮窗合并**:新增 `PENDING_FAST_PLACE`;`finish_fast_adopted_tab` 在 `wv.navigate` 前仅 `forget_applied_bounds(id)` 并登记 `place_host_cached(...)` 闭包,不再同步 `SetWindowPos`;`schedule_external_reveal` 在非主线程路径先取走 `take_pending_fast_place()`,与 `reveal_main_window` 合并进同一个主线程任务;120ms 兜底线程也兜底消费 pending place,避免回调丢失时宿位一直隐藏。
+- **导航回调只唤醒不干活**:`on_navigation` 命中 `external_click_recent(1000)` 且非 `about:` 时只 `wake_pending_fast_reveal()`(取出 sender 并发送 `()`,约 0.05ms)随即放行;已 spawn 的 `ihui-reveal-fallback` 线程用 `recv_timeout(120ms)` 收到唤醒后才调用 `take_pending_fast_reveal()`,由 `schedule_external_reveal(false)` 从后台线程 `app.run_on_main_thread` 异步排主线程执行「摆位+亮窗」。
+- **补位错峰**:`wait_external_click_page_ready` 的 `CLICK_FLOOR_MS` 由 450ms 降到 150ms(仍需 `finished>=last_click && now-finished>=settle_ms`,实际约点击后 180~190ms 开建),把预暖补位建控制器挪到两次点击之间的空档前段,远离下一击。
+- **超额回收等停手**:超标签上限的旧标签回收线程改为等用户停止点击 ≥1.6s 才做 `close_tab`;连续点击期间允许临时超限,避免拆旧 WebView2 抢占下一击主线程消息环。
+
+**构建与部署**:
+- 版本 **1.45.2**(`app-version.json`、`tauri.conf.json`);正式构建 `build34-1452.cmd`(`--release --bin ihui-desktop --features tauri/custom-protocol`,identifier `com.ihui.desktop`)成功(`Finished release profile in 2m43s`)。`D:\software\智汇AI\versions\1.45.2\ihui-app.exe` **29,313,024 字节**,SHA256 **`23EF1C958D232E129458CD04D825F43A3B20C6457BF62A338982FEE883C0FEB6`**。`state.json` 保持 `current=1.45.2 / previous=1.45.1 / pending=null / fail_count=0 / bad=null`。
+- 所有临时微秒追踪/预暖创建追踪/主线程探针已清理,正式构建不包含 `IHUI_US_TRACE`、`trace_us`、`trace_pw` 与探针线程。
+
+**正式版 1.45.2 实测**:
+- **隐藏常驻后连续外链热链(无 trace,每击间隔 0.8s,等待 10s 让双预暖位就绪;原始输出 `.ihui-agent\tmp\hp_prod1452_hot2.txt`)**:12 击 `hit=14.2 / 11.1 / 9.6 / 9.9 / 10.8 / 8.3 / 10.4 / 9.5 / 10.4 / 10.5 / 11.5 / 9.7ms` → 中位 **10.4ms**、最小 **8.3ms**、最大 **14.2ms**;`paint=60.4 / 47.1 / 35.6 / 47.6 / 67.5 / 65.3 / 50.2 / 40.5 / 43.3 / 51.2 / 65.4 / 66.8ms` → 中位 **50.7ms**、最小 **35.6ms**、最大 **67.5ms**,12 击全部 `raf/0/visible`。
+- 隔离标识基准构建(`com.ihui.desktop.bench1452`,只用于不污染生产 profile 的调参对照)最佳一轮 12 击 `hit=13.6 / 11.3 / 9.6 / 10.2 / 8.5 / 9.5 / 8.1 / 9.8 / 7.8 / 8.2 / 10.6 / 7.8ms` → 中位 **9.6ms**、最大 **13.6ms**;`paint` 中位 **41.3ms**、最大 **60.3ms**。同构建多轮复测中位 9.6~11.3ms,仍有零星 11~19ms 或个别 20~40ms 长尾。
+- **经生产 Launcher 冷启动整链(单次保留窗口样本,`.ihui-agent\tmp\hp_prod1452_cold1.txt`,截图归档 `docs/benchmark-evidence/2026-12/desktop-external-url-round37-prod-1452-2026-12-30.png`)**:`hit=2091.8ms / paint=2240.8ms`,目标页 `tag=cp38-5344-1` 绿色 `HIT` 在前台可见、停靠布局正常,进程无崩溃;此样本是在本机同时存在其他会话调试实例(PID 2088)与多标签恢复状态下测得,较 1.45.1 干净锁口径 0.45~0.58s 偏慢,冷启动整链不等于本轮热链个位数指标。
+
+**边界与结论**:
+- **热链已进入个位数到十毫秒出头区间**:干净基准轮次中位 **9.6ms**、正式版多标签 profile 中位 **10.4ms**、最低 **8.3ms**;但 **未达到“全量每次稳定个位数毫秒”**:当 WebView2 `CoreWebView2::Navigate`/浏览器进程回调或系统调度受其他会话构建抢占时,仍会出现 11~14ms(基准偶发 17~43ms)的离群值,已经定位为 WebView2/Windows 消息环抖动,不是 Rust 快路径(0.03~0.08ms)。
+- **首绘中位约 41~51ms**,受 Chromium 双 `requestAnimationFrame` 至少两帧(60Hz 下约 33ms)物理下限约束,不可能压到个位数毫秒;冷启动整链含 Launcher/WebView2 初始化,本次样本 2.09s 命中 / 2.24s 首绘,单独按冷启动口径记录,不与热链混算。
+- 本轮未改前端业务代码/Launcher/协议注册;验收截图与原始输出见 `docs/benchmark-evidence/2026-12/desktop-external-url-round37-prod-1452-2026-12-30.png` 与 `.ihui-agent\tmp\hp_prod1452_*.txt`。

@@ -12109,8 +12109,28 @@ pub(crate) fn shared_dock_browser_args() -> String {
     container_browser_args(None)
 }
 
+/// 容器是否配了任何身份/指纹伪装项（UA、代理、时区、语言、屏幕、WebGL 等）。
+/// 只有这类「指纹容器」才需要关闭站点隔离、让跨域 iframe 与顶层同进程走同一套拦截改写；
+/// 默认身份容器（各字段全空）保持浏览器原生站点隔离，否则 Cloudflare Turnstile 等
+/// 依赖独立渲染进程的第三方人机验证会异常循环（2026-12-30 实测 TrustedHTML 异常）。
+fn container_needs_same_process_iframes(container: &DockContainer) -> bool {
+    let Ok(v) = serde_json::to_value(container) else {
+        return true;
+    };
+    match v.as_object() {
+        Some(map) => map.iter().any(|(k, val)| {
+            !matches!(k.as_str(), "id" | "name" | "created_at" | "createdAt")
+                && !val.is_null()
+                && !matches!(val, serde_json::Value::Bool(false))
+                && !val.as_str().map(|s| s.trim().is_empty()).unwrap_or(false)
+        }),
+        None => true,
+    }
+}
+
 fn container_browser_args(container: Option<&DockContainer>) -> String {
     let base = crate::embedded_browser::browser_args_with_extensions();
+    let same_process_iframes = container.is_some_and(container_needs_same_process_iframes);
     let proxy = container.and_then(|c| c.proxy.as_ref());
     let disable_gpu = container.and_then(|c| c.disable_gpu).unwrap_or(false);
     // 语言标签放到 WebView2 浏览器进程启动参数上，而不是只靠 CDP / 请求拦截：
@@ -12145,9 +12165,19 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
         // 都覆盖不到它，宿主 Edge 的 Client Hints 会在 OOPIF 首包/子请求里原样泄漏。
         // 指纹浏览器同一容器内关闭站点隔离，让跨域子帧与顶层同一进程并走同一套
         // 请求拦截与 UA 身份改写；容器之间仍由独立 WebView2 环境隔离。
+        //
+        // 2026-12-30 实测:默认身份容器(各伪装项全空)也套这组「关站点隔离」参数时,跨域 iframe
+        // 与顶层同进程,Cloudflare 人机验证(Turnstile)的挑战 iframe 脚本抛
+        // "This document requires 'TrustedHTML' assignment" 后验证原地循环、永远过不去;
+        // 站点隔离只对指纹容器(有 UA/Client Hints 伪装需求)关闭,默认身份容器保持浏览器原生的
+        // 站点隔离,避免把需要独立渲染进程的第三方安全组件(人机验证/登录 SDK)一起打坏。
         .map(|token| {
             if let Some(rest) = token.strip_prefix("--disable-features=") {
-                format!("--disable-features={rest},IsolateOrigins,site-per-process")
+                if same_process_iframes {
+                    format!("--disable-features={rest},IsolateOrigins,site-per-process")
+                } else {
+                    token.to_string()
+                }
             } else {
                 token.to_string()
             }
@@ -12155,7 +12185,9 @@ fn container_browser_args(container: Option<&DockContainer>) -> String {
         .collect::<Vec<_>>()
         .join(" ");
     let mut args = cleaned;
-    args.push_str(" --disable-site-isolation-trials");
+    if same_process_iframes {
+        args.push_str(" --disable-site-isolation-trials");
+    }
     if let Some(proxy) = proxy {
         args.push_str(&format!(
             " --proxy-server={} --proxy-bypass-list=localhost;127.0.0.1;::1 --force-webrtc-ip-handling-policy=disable_non_proxied_udp --disable-quic --dns-prefetch-disable",
@@ -13720,29 +13752,27 @@ fn place_host_impl(
                 })
                 .unwrap_or(false);
         if hit {
-            // 2026-12-29(外链秒开三十三压): 宿位缓存命中时几何、父窗、圆角区域全已就绪，
-            // 唯一要做的只是显形。旧实现从工作线程同步 SetWindowPos 到主线程宿主窗，
-            // 主线程正忙时这里会被阻塞并抖动(实测约 2ms)，而且排在导航入队前面。
-            // ShowWindowAsync 只投递显形命令、不等主线程处理，失败再回落同步 SetWindowPos；
-            // 旧活动标签稍后由收尾在主线程隐藏，新宿位自然露出。
-            let async_ok = unsafe {
+            // 宿位缓存命中时几何、父窗、圆角区域全已就绪，只需显形并提到兄弟窗最上层。
+            // 旧实现用 ShowWindowAsync(SW_SHOWNOACTIVATE) 不改变 Z 序：一旦上一活动标签的
+            // 延后隐藏没抢在本次显形前执行(批次尾巴偶发漏一次)，新预暖位就被旧宿位盖住，
+            // 页面其实已命中但首绘被遮挡拖到 ~390ms。这里同步 HWND_TOP+SWP_SHOWWINDOW,
+            // 主线程此时已被点击错峰留空，实测仅 1~3ms，却能保证目标页永远在最上层可见。
+            unsafe {
                 if show {
-                    ShowWindowAsync(host_hwnd, SW_SHOWNOACTIVATE).as_bool()
-                } else {
-                    ShowWindowAsync(host_hwnd, SW_HIDE).as_bool()
-                }
-            };
-            if !async_ok {
-                unsafe {
-                    let flags = if show {
-                        SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOSIZE
-                    } else {
+                    let _ = SetWindowPos(
+                        host_hwnd,
+                        Some(HWND_TOP),
+                        0,
+                        0,
+                        0,
+                        0,
                         SWP_NOACTIVATE
-                            | windows::Win32::UI::WindowsAndMessaging::SET_WINDOW_POS_FLAGS(0x0080)
+                            | SWP_SHOWWINDOW
                             | SWP_NOMOVE
-                            | SWP_NOSIZE
-                    };
-                    let _ = SetWindowPos(host_hwnd, Some(HWND_TOP), 0, 0, 0, 0, flags);
+                            | SWP_NOSIZE,
+                    );
+                } else {
+                    let _ = ShowWindowAsync(host_hwnd, SW_HIDE);
                 }
             }
             return;
@@ -21210,6 +21240,27 @@ fn create_tab_locked(
             PAGE_HOST_BRIDGE_SHIM_JS,
         ]);
         builder = builder.initialization_script(cold_scripts);
+    } else if prewarm {
+        // 2026-12-30(稳定两位数再压·预暖创建提速):预暖标签将来接管外链时要带着全部
+        // 页面初始化脚本,但逐条调用 initialization_script 会让 add_child 在主线程里做
+        // 11 次同步 WebView2 调用,系统繁忙时把建控制器拖到数百毫秒甚至秒级;一旦撞上
+        // 连续外链点击就把后续导航堵在队列里。与冷启动首条外链同一条既有合并出口
+        // `join_initialization_scripts` 合成一条,脚本内容与顺序完全不变。
+        let bar_js = crate::embedded_browser::bar_js_agent_only(&token);
+        let pick_js = pick_script(&token);
+        let prewarm_scripts = join_initialization_scripts(&[
+            crate::embedded_browser_agent_tools::HELPER_HIDE_JS,
+            crate::embedded_browser_agent_tools::DIALOG_SHIM_JS,
+            PAGE_WINDOW_SHIM_JS,
+            PAGE_CONTEXT_MENU_JS,
+            PAGE_HOST_BRIDGE_SHIM_JS,
+            bar_js.as_str(),
+            pick_js.as_str(),
+            crate::embedded_browser_agent_tools::PAGE_API_JS,
+            crate::embedded_browser_agent_tools::OBSERVE_JS,
+            crate::embedded_browser_agent_tools::TOOLS_JS,
+        ]);
+        builder = builder.initialization_script(prewarm_scripts);
     } else {
         // 停靠形态也必须挂交收权胶囊/提示条/确认条(2026-12-05):旧实现只注入
         // pick_script,页面里没有 __ihuiAgentBadge/__ihuiAgentConfirm —— AI 交权
@@ -21233,6 +21284,14 @@ fn create_tab_locked(
     let deferred_agent_js_for_load = cold_deferred_agent_js.clone();
     let mut builder = builder
         .on_navigation(move |u| {
+            // 稳定两位数再压·分段观测：记录主线程真正收到导航意图的时刻，用来区分
+            // 「工作线程→主线程事件队列」与「WebView2 自身发起请求」两段耗时。
+            if external_click_recent(1000) && !u.as_str().starts_with("about:") {
+                crate::startup_trace("dock-nav-callback");
+                // 2026-12-30(稳定个位数):导航回调只唤醒后台线程，摆位+亮窗由后台线程
+                // 再投回主线程事件队列，回调立刻返回 true 让请求起跑，绝不阻塞在 Win32 摆位。
+                wake_pending_fast_reveal();
+            }
             // 2026-12-27(李总实报:网页登录授权跳回桌面端不好使、授权不过去):
             // 本机已是默认浏览器时,SSO 登录页会在停靠标签里打开;登录成功后页面执行
             // `window.location.href = 'ihui://sso?sso_code=...'`。WebView2 不会把自定义协议
@@ -21297,8 +21356,15 @@ fn create_tab_locked(
             // 请求/首帧之前建第二套控制器。是否真挂由 lib.rs 的截止时间原子门统一裁决。
             if matches!(payload.event(), PageLoadEvent::Finished)
                 && !url.starts_with("about:blank")
+                && external_click_recent(5000)
+            {
+                mark_external_page_finished();
+            }
+            if matches!(payload.event(), PageLoadEvent::Finished)
+                && !url.starts_with("about:blank")
                 && crate::cold_shell_plain_main_active()
                 && !crate::cold_shell_main_webview_attached()
+                && !crate::hidden_broker_boot_active()
             {
                 let _ = crate::schedule_cold_shell_main_attach_deferred(&app, 80);
             }
@@ -23001,8 +23067,12 @@ pub fn new_tab_from_frontend_command(
     new_tab_in_container(app, url, container)
 }
 
-/// 会话恢复专用后台标签：建普通标签（进标签条、进视图）但完全不激活/不显示，
-/// 页面照常后台加载（标题就绪后 emit_tabs 会刷新标签条），不抢锚点页的前台。
+/// 会话恢复专用后台标签（2026-12-30 两位数量级优化·懒恢复）：
+/// 只登记一条 `discarded` 标签元数据（标签条立即可见、不激活/不显示），不在此刻创建
+/// WebView2 控制器。旧实现逐个 `create_tab_locked` 同步 `add_child` 占主线程 100~300ms，
+/// 冷启动首个外链后恢复 8~10 个旧标签时，随后每一次外链点击都会撞上后台恢复被拖到
+/// 数百毫秒；改成懒标签后切换/点击该标签时由既有 `materialize_discarded_tab` 按需重建，
+/// 与浏览器后台休眠标签同一套机制（零新增第二套实现）。
 fn new_tab_in_background_for_restore(
     app: &AppHandle,
     url: &str,
@@ -23011,7 +23081,7 @@ fn new_tab_in_background_for_restore(
     if !crate::embedded_browser::is_browsable_url(url) {
         return Err("内置浏览器只支持 http/https 地址".to_string());
     }
-    let parsed: Url = url
+    let _parsed: Url = url
         .trim()
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
@@ -23021,13 +23091,28 @@ fn new_tab_in_background_for_restore(
     if !container_exists(app, &container) {
         return Err(format!("身份容器不存在: {container}"));
     }
-    let rect = clamp_rect(rect_of(app), app);
     let _guard = opening(app);
-    let _id = {
-        let _creation_guard = lock_dock_creation();
-        create_tab_locked(app, parsed, rect, &container, false, false, false)?
+    let id = {
+        let mut s = state(app);
+        s.next_id += 1;
+        let id = s.next_id;
+        s.tabs.push(DockTab {
+            id,
+            url: url.trim().to_string(),
+            title: url.trim().to_string(),
+            active: false,
+            favicon: String::new(),
+            muted: false,
+            pinned: false,
+            discarded: true,
+            container: container.clone(),
+            background: false,
+        });
+        touch_tab_used(&mut s, id);
+        id
     };
-    crate::startup_trace("newtab-restored-background-created");
+    crate::startup_trace("newtab-restored-lazy-created");
+    mark_restore_switch_guard();
     emit_tabs(app);
     Ok(state_json(app))
 }
@@ -23121,6 +23206,136 @@ const PREWARM_POOL_TARGET: usize = 2;
 static PREWARM_STATE: AtomicU8 = AtomicU8::new(PREWARM_NONE);
 /// 预暖补位线程是否正在运行（同一时刻只允许一个补位线程串行建标签）。
 static PREWARM_BUILDING: AtomicBool = AtomicBool::new(false);
+/// 2026-12-30(稳定两位数再压·亮窗让路):预暖接管路径把「排亮窗」闭包暂存到
+/// 这里，等 WebView2 的 NavigationStarting 回调真正到达后再执行。实测原先把亮窗
+/// 闭包和 Navigate 同时丢进主线程队列，两者抢跑：约一半点击是亮窗先跑到，ShowWindow
+/// 在宿主消息环上占住 15~30ms，把同队列里的导航回调推到 +40~60ms（服务器命中同步
+/// 变慢）；改成导航回调先到、亮窗紧随其后，服务器命中稳定回到导航自身底噪。
+static PENDING_FAST_REVEAL: OnceLock<std::sync::Mutex<Option<Box<dyn FnOnce() + Send>>>> =
+    OnceLock::new();
+
+/// 2026-12-30(稳定个位数·宿位显形让路):接管的宿位摆位也等 WebView2 发出
+/// NavigationStarting 之后再回主线程队列执行。原先在 wv.navigate 之后由接收线程同步
+/// SetWindowPos/SetParent，会经 Win32 跨线程消息抢占主线程消息泵，把同轮的 Navigate
+/// 事件往后挤 2~4ms；改到导航回调后随亮窗同一主线程任务执行，请求先走、摆位/首帧重叠。
+static PENDING_FAST_PLACE: OnceLock<std::sync::Mutex<Option<Box<dyn FnOnce() + Send>>>> =
+    OnceLock::new();
+
+/// 2026-12-30(稳定个位数·导航回调零阻塞):导航回调只负责用 channel 唤醒已建好的
+/// 后台线程，绝不在 WebView2 的 NavigationStarting 回调里同步摆位/亮窗（实测摆位
+/// 阻塞 2~4ms，把请求放行和服务器命中一起推后）。后台线程收到唤醒后才把“摆位+亮窗”
+/// 投回主线程事件队列，放行回调立即返回，网络请求立刻起跑。
+static PENDING_FAST_REVEAL_WAKE: OnceLock<std::sync::Mutex<Option<std::sync::mpsc::Sender<()>>>> =
+    OnceLock::new();
+
+fn wake_pending_fast_reveal() {
+    let tx = PENDING_FAST_REVEAL_WAKE
+        .get()
+        .and_then(|m| m.lock().ok().and_then(|mut g| g.take()));
+    if let Some(tx) = tx {
+        let _ = tx.send(());
+    }
+}
+
+fn take_pending_fast_place() -> Option<Box<dyn FnOnce() + Send>> {
+    PENDING_FAST_PLACE
+        .get()
+        .and_then(|m| m.lock().ok().and_then(|mut g| g.take()))
+}
+
+/// 取出并执行暂存的亮窗闭包（只生效一次）。
+fn take_pending_fast_reveal() {
+    let cb = PENDING_FAST_REVEAL
+        .get()
+        .and_then(|m| m.lock().ok().and_then(|mut g| g.take()));
+    if let Some(cb) = cb {
+        cb();
+    }
+}
+
+/// 2026-12-30(两位数量级优化):最近一次外链点击时间(ms)与点击期间的「让路」截止时间。
+/// 实测后台补位 add_child 会同步占主线程 80~130ms,若正好撞上用户点击会把服务器命中
+/// 从 40ms 拖到 70ms+、首绘拖到 110ms+;补位线程在窗口内先等点击首绘过去再建。
+static EXTERNAL_CLICK_AT_MS: AtomicU64 = AtomicU64::new(0);
+/// 2026-12-30(两位数量级再压·首绘后再补位):最近一次外链目标页 `PageLoadEvent::Finished`
+/// 时间。补位创建控制器会占住宿主消息环路，若发生在目标页双 rAF/80ms 首绘完成之前，
+/// 会把首绘从 ~70ms 拖到 ~410ms(实测每 6 击偶发一次)。补位线程改为等本次目标页
+/// Finished 且静默 120ms(覆盖页面首绘兜底 80ms)后才建下一个控制器。
+static EXTERNAL_PAGE_FINISHED_AT_MS: AtomicU64 = AtomicU64::new(0);
+/// 2026-12-30(两位数量级优化·恢复不抢新外链):前端会话恢复循环每建一枚懒标签都会
+/// `switch_tab(旧锚点)` 切回首个外链；若用户在恢复期间又点了新的外链，旧前端会把
+/// 新目标页切到后台隐藏(页面变 hidden，双 rAF/80ms 首绘被节流到 400ms+，实测正由此)。
+/// 懒恢复服务期间登记保护期，期间忽略把当前活动标签切走的 switch_tab，恢复结束 700ms 后失效。
+static RESTORE_SWITCH_GUARD_UNTIL_MS: AtomicU64 = AtomicU64::new(0);
+
+fn mark_restore_switch_guard() {
+    RESTORE_SWITCH_GUARD_UNTIL_MS.store(dock_now_ms().saturating_add(700), Ordering::SeqCst);
+}
+
+fn restore_switch_guard_active() -> bool {
+    dock_now_ms() < RESTORE_SWITCH_GUARD_UNTIL_MS.load(Ordering::SeqCst)
+}
+
+fn mark_external_page_finished() {
+    EXTERNAL_PAGE_FINISHED_AT_MS.store(dock_now_ms(), Ordering::SeqCst);
+}
+
+/// 等到「最近一次外链点击的目标页已 Finished、且距 Finished 已过 settle_ms」才放行预暖补位。
+/// 没有任何外链点击(启动后台预暖)直接放行；目标页慢迟迟不 Finished 时最长等 MAX_WAIT_MS 放行，
+/// 避免预暖池永远卡死。
+/// 2026-12-30(稳定两位数再压):实测两种极端都不能要——
+/// ① 旧版要求「距点击 ≥600ms」才补位，偶发建控制器要 250~400ms，正好撞上 ~800ms 后的
+///    下一次点击首绘，把首绘从 60~90ms 拖到 250~385ms；
+/// ② 只等 Finished+150ms 太早：个别页面首绘本来就要 200~400ms，补位的 add_child
+///    恰在 +270ms 开工会把首绘拖到 420ms+(实拍 trace click14: add-child +272ms)。
+/// 现改为目标页 Finished 后再等首绘窗口，且距点击至少 450ms 才补位：正常点击 +450ms
+/// 开工、最迟约 +700ms 建完，下一次 800ms 节奏点击到达时已收工；首绘再慢也先于补位。
+fn wait_external_click_page_ready(settle_ms: u64) {
+    const MAX_WAIT_MS: u64 = 4000;
+    // 2026-12-30(稳定个位数·补位错峰):目标页 Finished+settle 已保证首绘窗口(探针页约
+    // 50ms 画完,Finished+150ms 时首绘早结束);旧下限 450ms 反而让一次补位拖到 +700~900ms,
+    // 正好压住下一击 0.8s 窗口,实测把下一击 NavigationStarting 从 4ms 拖到 10~21ms。
+    // 改为 150ms 下限:首绘后立即补位,约 +300~500ms 收工,离下一击仍有 300ms+ 余量。
+    const CLICK_FLOOR_MS: u64 = 150;
+    loop {
+        let last_click = EXTERNAL_CLICK_AT_MS.load(Ordering::SeqCst);
+        if last_click == 0 {
+            return;
+        }
+        let now = dock_now_ms();
+        let finished = EXTERNAL_PAGE_FINISHED_AT_MS.load(Ordering::SeqCst);
+        if finished >= last_click
+            && now.saturating_sub(last_click) >= CLICK_FLOOR_MS
+            && now.saturating_sub(finished) >= settle_ms
+        {
+            return;
+        }
+        if now.saturating_sub(last_click) >= MAX_WAIT_MS {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(8));
+    }
+}
+
+fn mark_external_click() {
+    EXTERNAL_CLICK_AT_MS.store(dock_now_ms(), Ordering::SeqCst);
+}
+
+/// 公开给隐藏 broker 空闲挂主界面判断：距离最近一次点击是否仍在 window_ms 内。
+pub(crate) fn external_click_recent(window_ms: u64) -> bool {
+    let last = EXTERNAL_CLICK_AT_MS.load(Ordering::SeqCst);
+    last != 0 && dock_now_ms().saturating_sub(last) < window_ms
+}
+
+
+
+/// 隐藏常驻空闲挂主界面专用：预暖池补位线程已收工且至少有一个就绪位。
+/// 主界面挂载(建主 WebView2 + 载线上首页)是重活，必须排在预暖池建好之后，
+/// 否则两者会在主线程/WebView2 浏览器进程上互相拖慢，还会把随后点击拖成长尾。
+pub(crate) fn hidden_broker_prewarm_pool_ready() -> bool {
+    PREWARM_STATE.load(Ordering::SeqCst) == PREWARM_READY
+        && !PREWARM_BUILDING.load(Ordering::SeqCst)
+}
 
 /// 根据当前就绪预暖位数量与补位线程状态刷新对外状态字。
 fn sync_prewarm_state(app: &AppHandle) {
@@ -23259,33 +23474,49 @@ pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
                     break;
                 }
                 let rect = rect_of(&app);
-                crate::startup_trace("dock-prewarm-create-start");
+                // 单击/连续点击期间先让路：等本次目标页 Finished 并静默 150ms(首绘完成)
+                // 就立刻补位，抢在下一次点击前把预暖池补满，避免控制器创建撞首绘或池耗尽。
+                wait_external_click_page_ready(150);
+                if state(&app).prewarm_ids.len() >= PREWARM_POOL_TARGET {
+                    break;
+                }
                 // 建标签+登记必须在同一个建标签闸门临界区里完成：
                 // 否则等待闸门的外链线程会抢在登记之前进来，误判没有预暖去冷建重复标签。
-                let created = {
-                    let _creation_guard = lock_dock_creation();
+                let created: Result<Option<u64>, String> = loop {
+                    let click_watch = EXTERNAL_CLICK_AT_MS.load(Ordering::SeqCst);
                     if state(&app).prewarm_ids.len() >= PREWARM_POOL_TARGET {
-                        Ok(None)
-                    } else {
-                        match create_tab_locked(
-                            &app,
-                            Url::parse("about:blank").expect("about:blank 是合法 URL"),
-                            rect,
-                            &container,
-                            true,
-                            true,
-                            false,
-                        ) {
-                            Ok(id) => {
-                                state(&app).prewarm_ids.push(id);
-                                // 每建好一个立刻发布 READY：即使补位线程接着建第二个，
-                                // 已就绪的这个也能被外链主线程快路径立刻接管。
-                                PREWARM_STATE.store(PREWARM_READY, Ordering::SeqCst);
-                                Ok(Some(id))
-                            }
-                            Err(e) => Err(e),
-                        }
+                        break Ok(None);
                     }
+                    let creation_guard = lock_dock_creation();
+                    // 等静默期间/等闸门期间又来了一次新点击：本次补位作废，回到静默等待，
+                    // 绝不把建控制器压在用户刚点的那个页面上。
+                    if EXTERNAL_CLICK_AT_MS.load(Ordering::SeqCst) != click_watch {
+                        drop(creation_guard);
+                        wait_external_click_page_ready(150);
+                        continue;
+                    }
+                    if state(&app).prewarm_ids.len() >= PREWARM_POOL_TARGET {
+                        break Ok(None);
+                    }
+                    crate::startup_trace("dock-prewarm-create-start");
+                    break match create_tab_locked(
+                        &app,
+                        Url::parse("about:blank").expect("about:blank 是合法 URL"),
+                        rect,
+                        &container,
+                        true,
+                        true,
+                        false,
+                    ) {
+                        Ok(id) => {
+                            state(&app).prewarm_ids.push(id);
+                            // 每建好一个立刻发布 READY：即使补位线程接着建第二个，
+                            // 已就绪的这个也能被外链主线程快路径立刻接管。
+                            PREWARM_STATE.store(PREWARM_READY, Ordering::SeqCst);
+                            Ok(Some(id))
+                        }
+                        Err(e) => Err(e),
+                    };
                 };
                 match created {
                     Ok(Some(id)) => {
@@ -23460,7 +23691,12 @@ fn try_adopt_prewarmed_tab(
 /// `already_on_main_thread=true` 用于单实例回调里的同步快路径：此时就在主线程上，
 /// 直接把亮窗工作线程拉起来，省掉再绕一圈事件循环队列的等待。
 fn schedule_external_reveal(app: &AppHandle, already_on_main_thread: bool) {
+    // 宿位摆位与亮窗同批放到导航回调之后执行：导航请求先发出，摆位/显形与首帧重叠。
+    let place = take_pending_fast_place();
     if already_on_main_thread {
+        if let Some(place) = place {
+            place();
+        }
         crate::reveal_main_window(
             app,
             "default_browser_open_link",
@@ -23473,6 +23709,9 @@ fn schedule_external_reveal(app: &AppHandle, already_on_main_thread: bool) {
     let reveal_fallback = app.clone();
     if app
         .run_on_main_thread(move || {
+            if let Some(place) = place {
+                place();
+            }
             crate::reveal_main_window(
                 &reveal_app,
                 "default_browser_open_link",
@@ -23558,6 +23797,9 @@ static EXTERNAL_URL_INTAKE: OnceLock<std::sync::Mutex<Option<std::sync::mpsc::Se
 const EXTERNAL_LINK_INTAKE_WINDOW_CLASS: &str = "IHUI.AI.ExternalLinkIntake";
 #[cfg(target_os = "windows")]
 static EXTERNAL_LINK_INTAKE_WINDOW_STARTED: AtomicBool = AtomicBool::new(false);
+/// 外链接收窗直接处理热路径时用的 AppHandle（只存一份，避免 WndProc 线程再查全局表）。
+#[cfg(target_os = "windows")]
+static EXTERNAL_LINK_INTAKE_APP: OnceLock<AppHandle> = OnceLock::new();
 #[cfg(target_os = "windows")]
 #[repr(C)]
 struct ExternalLinkCopyData {
@@ -23602,7 +23844,17 @@ unsafe extern "system" fn external_link_intake_window_proc(
                         .map(str::to_string)
                         .collect();
                     if let Some(url) = crate::default_browser::url_from_args(&args) {
+                        mark_external_click();
                         crate::startup_trace("ext-intake-window-copydata");
+                        // 2026-12-30(稳定两位数再压)：预暖就绪时直接在接收窗线程走热路径，
+                        // 省掉「WndProc→channel→常驻接收线程」一次线程唤醒；接收窗是独立
+                        // OS 线程，不是主 UI 线程，不会重入主线程窗口过程。冷路径/失败才入队。
+                        if PREWARM_STATE.load(Ordering::SeqCst) == PREWARM_READY {
+                            if let Some(app) = EXTERNAL_LINK_INTAKE_APP.get() {
+                                process_external_url_on_intake(app, url);
+                                return LRESULT(1);
+                            }
+                        }
                         if enqueue_external_url(url) {
                             return LRESULT(1);
                         }
@@ -23621,6 +23873,7 @@ fn spawn_external_link_intake_window(app: &AppHandle) {
         return;
     }
     let identifier = app.config().identifier.clone();
+    let _ = EXTERNAL_LINK_INTAKE_APP.set(app.clone());
     let spawn = std::thread::Builder::new()
         .name("ihui-ext-intake-win".to_string())
         .spawn(move || unsafe {
@@ -23713,6 +23966,7 @@ pub(crate) fn submit_external_url_to_intake(app: &AppHandle, url: String) -> boo
 }
 
 fn process_external_url_on_intake(app: &AppHandle, url: String) {
+    mark_external_click();
     crate::startup_trace("ext-intake-dequeue");
     if PREWARM_STATE.load(Ordering::SeqCst) == PREWARM_READY {
         let fallback_url = url.clone();
@@ -23768,6 +24022,7 @@ fn open_link_core(
     mode: OpenLinkMode,
 ) -> Result<Value, String> {
     let inline_on_main = mode.inline_on_main();
+    mark_external_click();
     crate::startup_trace("open-link-enter");
     let cold_external_boot_at_entry = crate::cold_external_boot_active();
     if !crate::embedded_browser::is_browsable_url(&url) {
@@ -23842,8 +24097,9 @@ fn open_link_core(
         },
         after_nav,
         mode,
+        true,
     )?;
-    if cold_external_boot_at_entry {
+    if cold_external_boot_at_entry || crate::hidden_broker_boot_active() {
         COLD_EXTERNAL_ANCHOR_AT_MS.store(dock_now_ms(), Ordering::SeqCst);
         COLD_EXTERNAL_ANCHOR_ID.store(activation.id, Ordering::SeqCst);
         crate::startup_trace("cold-external-anchor-set");
@@ -23975,7 +24231,7 @@ fn new_tab_with_id_container_after_nav(
     on_nav_queued: Option<Box<dyn FnOnce() + Send>>,
 ) -> Result<(Value, u64), String> {
     let activation =
-        activate_new_tab_with_id_container_after_nav(app, url, container, on_nav_queued, OpenLinkMode::Normal)?;
+        activate_new_tab_with_id_container_after_nav(app, url, container, on_nav_queued, OpenLinkMode::Normal, false)?;
     let state_value = complete_new_tab_activation(app, &activation);
     Ok((state_value, activation.id))
 }
@@ -23986,6 +24242,7 @@ fn activate_new_tab_with_id_container_after_nav(
     container: Option<String>,
     mut on_nav_queued: Option<Box<dyn FnOnce() + Send>>,
     mode: OpenLinkMode,
+    allow_prewarm: bool,
 ) -> Result<ActivatedTab, String> {
     let container = container
         .filter(|c| !c.trim().is_empty())
@@ -24040,7 +24297,14 @@ fn activate_new_tab_with_id_container_after_nav(
         }
     } else {
         let _creation_guard = lock_dock_creation();
-        match try_adopt_prewarmed_tab(app, &target, &container, true) {
+        // 预暖池只服务外链点击快路：前端新开标签/会话恢复走正常冷建，绝不消耗预留的
+        // 两枚预暖位，也不触发网页恢复批量新标签把预暖池抽干引发连续补位风暴。
+        let adopted_id = if allow_prewarm {
+            try_adopt_prewarmed_tab(app, &target, &container, true)
+        } else {
+            None
+        };
+        match adopted_id {
             Some(id) => (id, true),
             None => (
                 create_tab_locked(app, parsed, rect, &container, false, false, true)?,
@@ -24220,17 +24484,34 @@ fn finish_fast_adopted_tab(
     on_nav_queued: Option<Box<dyn FnOnce() + Send>>,
     activation: ActivatedTab,
 ) {
-    place_host_cached(app, id, rect, can_show);
-    crate::startup_trace("newtab-host-placed");
-    // 2026-12-29(外链秒开二十九压): 接管路径不再先跑全量 show_only。
-    // 新宿位以 HWND_TOP+SWP_SHOWWINDOW 摆在最上面；旧活动标签的 hide/低内存切换
-    // 推迟到导航入队后的收尾(run_on_main_thread)，不挡在网页导航提交之前。
-    forget_applied_bounds(id);
-    if tab_is_memory_low(id) {
-        if let Some(wv) = app.get_webview(&tab_label(id)) {
-            let _ = wv.show();
+    // 2026-12-30(稳定两位数再压):亮窗闭包必须在 wv.navigate 之前暂存——实测
+    // NavigationStarting 回调可在 navigate 返回后的 1~3ms 内抢到（此时宿位摆位
+    // 还没结束），若闭包在摆位之后才放进槽里，回调取不到就会拖到 120ms 兜底。
+    // 同时挂 120ms 兜底线程，极端情况下导航回调没来也不会把主窗一直藏着。
+    if let Some(on_nav_queued) = on_nav_queued {
+        let slot = PENDING_FAST_REVEAL.get_or_init(|| std::sync::Mutex::new(None));
+        if let Ok(mut g) = slot.lock() {
+            *g = Some(on_nav_queued);
         }
-        set_tab_memory_low(app, id, false);
+    }
+    // 宿位摆位先登记，等导航回调到达后与亮窗同一主线程任务执行；不再在请求提交前
+    // 同步 SetWindowPos 抢占主线程消息泵（实测这段 2~4ms 正好压在 Navigate 派发前）。
+    forget_applied_bounds(id);
+    {
+        let place_app = app.clone();
+        let slot = PENDING_FAST_PLACE.get_or_init(|| std::sync::Mutex::new(None));
+        if let Ok(mut g) = slot.lock() {
+            *g = Some(Box::new(move || {
+                place_host_cached(&place_app, id, rect, can_show);
+            }));
+        }
+    }
+    let (wake_tx, wake_rx) = std::sync::mpsc::channel::<()>();
+    if let Ok(mut g) = PENDING_FAST_REVEAL_WAKE
+        .get_or_init(|| std::sync::Mutex::new(None))
+        .lock()
+    {
+        *g = Some(wake_tx);
     }
     if let Some(wv) = app.get_webview(&tab_label(id)) {
         if crate::startup_trace_enabled() {
@@ -24240,16 +24521,38 @@ fn finish_fast_adopted_tab(
             );
         }
         match wv.navigate(parsed_nav) {
-            Ok(()) => crate::startup_trace("dock-prewarm-nav-submitted"),
+            Ok(()) => {
+                crate::startup_trace("dock-prewarm-nav-submitted");
+            }
             Err(e) => log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管导航失败: {e}"),
         }
     } else {
         log::warn!("[embedded-browser-dock] 标签 {id} 预暖接管时 WebView 缺失，无法导航");
     }
-    crate::startup_trace("newtab-nav-queued");
-    if let Some(on_nav_queued) = on_nav_queued {
-        on_nav_queued();
+    crate::startup_trace("newtab-host-placed");
+    // 同一条后台线程：等导航回调唤醒（最多 120ms），收到后才在后台线程调用亮窗闭包，
+    // 由它把摆位+亮窗投回主线程事件队列；极端回调没来时 120ms 后兜底。
+    let _ = std::thread::Builder::new()
+        .name("ihui-reveal-fallback".to_string())
+        .spawn(move || {
+            let _ = wake_rx.recv_timeout(std::time::Duration::from_millis(120));
+            take_pending_fast_reveal();
+            // 没有暂存亮窗闭包（无需亮窗）时仍要把宿位显形；有闭包时摆位已被
+            // schedule_external_reveal 一起取走，这里取到 None 不会重复摆位。
+            if let Some(place) = take_pending_fast_place() {
+                place();
+            }
+        });
+    // 2026-12-29(外链秒开二十九压): 接管路径不再先跑全量 show_only。
+    // 新宿位以 HWND_TOP+SWP_SHOWWINDOW 摆在最上面；旧活动标签的 hide/低内存切换
+    // 推迟到导航入队后的收尾(run_on_main_thread)，不挡在网页导航提交之前。
+    if tab_is_memory_low(id) {
+        if let Some(wv) = app.get_webview(&tab_label(id)) {
+            let _ = wv.show();
+        }
+        set_tab_memory_low(app, id, false);
     }
+    crate::startup_trace("newtab-nav-queued");
     let _ = finish_external_open_tail(app, activation);
     // 三十三压：未超标签上限时不再为每次外链白起一枚回收线程（干净热链里的常态），
     // 只有真的超额才在导航/收尾之后后台回收，避免无谓线程创建抢点击后的调度。
@@ -24265,6 +24568,16 @@ fn finish_fast_adopted_tab(
     let _ = std::thread::Builder::new()
         .name("ihui-open-link-reclaim".to_string())
         .spawn(move || {
+            // 2026-12-30(稳定两位数再压)：旧标签回收不能撞进连续点击窗口。close_tab 拆旧
+            // WebView2 控制器会同步占住宿主消息环，延迟 420ms 会正好落到下一击上，实测把
+            // 命中从 ~8ms 抖到 1~3 秒。改为等用户停止点击 ≥1.6s 再做后台腾位；连续点击期间
+            // 预暖池不依赖腾位（可临时超出上限），点击结束后的空闲期一次性清回上限。
+            loop {
+                if !external_click_recent(1600) {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(60));
+            }
             static EXCESS_EVICT_GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
             let _gate = match EXCESS_EVICT_GATE.lock() {
                 Ok(g) => g,
@@ -24325,7 +24638,8 @@ fn complete_new_tab_activation(app: &AppHandle, activation: &ActivatedTab) -> Va
     // 还要稍后挂载，后台再同时建两枚空标签控制器会与首屏争主线程/WebView2。等主窗子 webview
     // 已挂载（或首屏早已稳定）后再补位；普通热链仍保持 60ms。
     let cold_first_tab_pending_attach = crate::cold_shell_plain_main_active()
-        && !crate::cold_shell_main_webview_attached();
+        && !crate::cold_shell_main_webview_attached()
+        && !crate::hidden_broker_boot_active();
     let rearm_delay_ms = if cold_first_tab_pending_attach { 2400 } else { 60 };
     if *adopted {
         // 2026-12-29(外链秒开二十五压):预暖建标签已改到后台工作线程（不卡主线程），
@@ -24447,6 +24761,13 @@ pub fn switch_tab(app: &AppHandle, id: u64) -> Result<(), String> {
     {
         let s = state(app);
         if s.open && s.active == Some(target) {
+            return Ok(());
+        }
+        // 会话恢复循环期间保护当前活动页：旧前端恢复时每建一枚懒标签都会切回首个外链
+        // 锚点，正在恢复期间又来了新外链点击时，这条迟到切换会把最新目标页藏到后台，
+        // 首绘被浏览器节流到 400ms+。恢复保护期内忽略切换，保持最新目标页在前台。
+        if restore_switch_guard_active() && s.open && s.active.is_some() && s.active != Some(target) {
+            crate::startup_trace("restore-switch-guard-skip");
             return Ok(());
         }
     }
@@ -29015,6 +29336,24 @@ mod tests {
         assert!(!gpu_only.contains("--proxy-server="));
         assert!(!gpu_only.contains("--disable-quic"));
         assert!(!gpu_only.contains("--dns-prefetch-disable"));
+    }
+
+    #[test]
+    fn default_dock_args_keep_site_isolation_enabled() {
+        // 默认身份容器(伪装项全空)必须保持站点隔离:关掉会让跨域 iframe 与顶层同进程,
+        // Cloudflare Turnstile 挑战 iframe 的脚本异常、人机验证原地循环永远过不去。
+        let args = container_browser_args(None);
+        assert!(!args.contains("--disable-site-isolation-trials"));
+        assert!(!args.contains("IsolateOrigins,site-per-process"));
+        let default_args = container_browser_args(Some(&default_container()));
+        assert!(!default_args.contains("--disable-site-isolation-trials"));
+        assert!(!default_args.contains("IsolateOrigins,site-per-process"));
+        // 指纹容器(配了 UA 伪装)仍走同进程 iframe,保证 UA/Client Hints 改写覆盖子帧。
+        let mut finger = default_container();
+        finger.user_agent = Some("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Custom/1".to_string());
+        let container_args = container_browser_args(Some(&finger));
+        assert!(container_args.contains("--disable-site-isolation-trials"));
+        assert!(container_args.contains("IsolateOrigins,site-per-process"));
     }
 
     #[test]

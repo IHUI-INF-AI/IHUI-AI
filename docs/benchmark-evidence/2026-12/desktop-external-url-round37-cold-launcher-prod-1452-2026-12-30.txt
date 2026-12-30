@@ -1,0 +1,3 @@
+[prod-clean] cold1 hit=2091.844482421875 paint=2240.843994140625 pid=19488 tag=cp38-5344-1
+HIT  median=2091.8 min=2091.8 max=2091.8 n=1
+PAINT median=2240.8 min=2240.8 max=2240.8 n=1

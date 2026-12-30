@@ -1,0 +1,15 @@
+BROKER_READY(no-trace sleep)=6.014s
+dh-5490-1 t0=1798605490805 ok=True hit=14.2 paint=60.4 cli=53.8 meta=raf/0/visible/st=1798605490847
+dh-5491-2 t0=1798605491666 ok=True hit=11.1 paint=47.1 cli=42.7 meta=raf/0/visible/st=1798605491694
+dh-5492-3 t0=1798605492514 ok=True hit=9.6 paint=35.6 cli=30.8 meta=raf/0/visible/st=1798605492538
+dh-5493-4 t0=1798605493350 ok=True hit=9.9 paint=47.6 cli=43.2 meta=raf/0/visible/st=1798605493376
+dh-5494-5 t0=1798605494198 ok=True hit=10.8 paint=67.5 cli=63.2 meta=raf/0/visible/st=1798605494235
+dh-5495-6 t0=1798605495066 ok=True hit=8.3 paint=65.3 cli=62.2 meta=raf/0/visible/st=1798605495096
+dh-5495-7 t0=1798605495933 ok=True hit=10.4 paint=50.2 cli=47.0 meta=raf/0/visible/st=1798605495963
+dh-5496-8 t0=1798605496783 ok=True hit=9.5 paint=40.5 cli=35.2 meta=raf/0/visible/st=1798605496812
+dh-5497-9 t0=1798605497625 ok=True hit=10.4 paint=43.3 cli=38.9 meta=raf/0/visible/st=1798605497656
+dh-5498-10 t0=1798605498468 ok=True hit=10.5 paint=51.2 cli=46.2 meta=raf/0/visible/st=1798605498497
+dh-5499-11 t0=1798605499320 ok=True hit=11.5 paint=65.4 cli=61.4 meta=raf/0/visible/st=1798605499356
+dh-5500-12 t0=1798605500186 ok=True hit=9.7 paint=66.8 cli=63.2 meta=raf/0/visible/st=1798605500217
+HIT med=10.4 min=8.3 max=14.2
+PAINT med=50.7 min=35.6 max=67.5
