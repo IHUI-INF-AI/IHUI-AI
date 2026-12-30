@@ -15,6 +15,22 @@ describe('远程控制 P2P 直连真实延迟接线锁', () => {
     expect(src).toContain('setLatency')
   })
 
+  it('同网段快连优先不带 STUN，超时再回退 STUN 公网打洞', () => {
+    const src = read('use-remote-p2p-signaling.ts')
+    expect(src).toContain('runAttempt(true)')
+    expect(src).toContain('iceServers: fastLan')
+    expect(src).toContain('fast: true')
+    expect(src).toContain("type: 'p2p_offer'")
+    expect(src).toContain('}, 1200)')
+    expect(src).toContain('upgradeToWan()')
+    const host = fs.readFileSync(
+      path.resolve(__dirname, '../../../desktop/remote-host/host.py'),
+      'utf8',
+    )
+    expect(host).toContain('p2p_stun_urls(fast_lan)')
+    expect(host).toContain('event.get("fast")')
+  })
+
   it('直连接管后中继心跳的 pong 不覆盖真实直连延迟', () => {
     const handler = read('use-remote-control-handler.ts')
     expect(handler).toContain("if (linkRef.current === 'p2p') return")

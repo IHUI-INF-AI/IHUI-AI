@@ -272,6 +272,16 @@ class P2POutboxTests(unittest.TestCase):
         self.assertIsNone(session.pc)
         self.assertIn("timeout=0.6", inspect.getsource(host.P2PSession.close))
 
+    def test_fast_lan_offer_skips_stun_and_wan_keeps_stun(self) -> None:
+        self.assertEqual(host.p2p_stun_urls(True), [])
+        self.assertIn("stun:stun.cloudflare.com:3478", host.p2p_stun_urls(False))
+        source = inspect.getsource(host.P2PSession.handle_offer)
+        self.assertIn('event.get("fast")', source)
+        self.assertIn("p2p_stun_urls(fast_lan)", source)
+        self.assertIn("if not fast_lan:", source)
+        self.assertIn("_offer_lock", inspect.getsource(host.P2PSession.__init__))
+        self.assertIn("self.pc is pc", source)
+
     def test_spare_lane_failure_keeps_main_fast_direct(self) -> None:
         self.assertTrue(host.preserve_p2p_on_lane_failure(1, True, True))
         self.assertTrue(host.preserve_p2p_on_lane_failure(2, True, False))
