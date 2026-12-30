@@ -186,6 +186,9 @@ describe('真钱账户界面业务中文标签', () => {
     expect(userPage).toContain('buildUsdtOrdersCsv')
     expect(userPage).toContain('导出记录')
     expect(userPage).toContain('USDT充值记录-')
+    // 页面只展示最近 10 条，导出时按 100 条重新拉全量，不能只导出屏上这 10 条
+    expect(userPage).toContain('onExportUsdt')
+    expect(userPage).toContain('pageSize=100')
   })
 
   it('USDT 充值记录用链上交易哈希挂区块浏览器凭证，不再只有一串待支付文字', () => {

@@ -291,6 +291,24 @@ export default function FiatAccountView() {
     }
   }
 
+  /** 导出 USDT 充值记录：页面只展示最近 10 条，导出时重新拉一次全量（最多 100 条）。 */
+  const onExportUsdt = async () => {
+    try {
+      const r = await fetchApi<{ records: UsdtPaymentRecord[]; total: number }>(
+        '/api/payment/usdt/orders?page=1&pageSize=100',
+      )
+      const all = r.success ? r.data.records : usdtRecords
+      if (all.length === 0) return
+      downloadBlob(
+        new Blob([buildUsdtOrdersCsv(all)], { type: 'text/csv;charset=utf-8' }),
+        `USDT充值记录-${new Date().toISOString().slice(0, 10)}.csv`,
+      )
+      toast.success(`已导出 ${all.length} 条 USDT 充值记录`)
+    } catch (e) {
+      toast.error(toFriendlyOr(e, '导出 USDT 充值记录失败'))
+    }
+  }
+
   const copyText = async (text: string, label: string) => {
     if (await copyTextToClipboard(text)) {
       toast.success(`${label}已复制`)
@@ -794,16 +812,7 @@ export default function FiatAccountView() {
                 size="xs"
                 variant="outline"
                 disabled={usdtRecords.length === 0}
-                onClick={() => {
-                  if (usdtRecords.length === 0) return
-                  downloadBlob(
-                    new Blob([buildUsdtOrdersCsv(usdtRecords)], {
-                      type: 'text/csv;charset=utf-8',
-                    }),
-                    `USDT充值记录-${new Date().toISOString().slice(0, 10)}.csv`,
-                  )
-                  toast.success(`已导出 ${usdtRecords.length} 条 USDT 充值记录`)
-                }}
+                onClick={() => void onExportUsdt()}
               >
                 导出记录
               </Button>
