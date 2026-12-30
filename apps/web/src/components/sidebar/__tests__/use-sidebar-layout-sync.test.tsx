@@ -198,5 +198,39 @@ describe('useSidebarLayoutSync', () => {
     expect(mocks.update).toHaveBeenLastCalledWith({ width: 165, collapsed: false })
     expect(onApplyRemote).not.toHaveBeenCalled()
   })
+
+  it('跨标签 storage 同步来的布局标记为已同步，不再重复 PUT 云端', async () => {
+    mocks.get.mockResolvedValue({
+      success: true,
+      data: { layout: { width: 165, collapsed: false }, exists: true },
+    })
+    mocks.update.mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplyRemote = vi.fn()
+    const { result, rerender } = renderHook(
+      ({ width, collapsed }: { width: number; collapsed: boolean }) =>
+        useSidebarLayoutSync({
+          userId: 'u1',
+          width,
+          collapsed,
+          ...BASE_OPTIONS,
+          onApplyRemote,
+        }),
+      { initialProps: { width: 165, collapsed: false } },
+    )
+    await waitFor(() =>
+      expect(onApplyRemote).toHaveBeenCalledWith({ width: 165, collapsed: false }),
+    )
+    await flush(20)
+    onApplyRemote.mockClear()
+    mocks.update.mockClear()
+
+    act(() => {
+      result.current.adoptExternalLayout({ width: 172 })
+    })
+    rerender({ width: 172, collapsed: false })
+    await flush(560)
+    expect(mocks.update).not.toHaveBeenCalled()
+    expect(onApplyRemote).not.toHaveBeenCalled()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

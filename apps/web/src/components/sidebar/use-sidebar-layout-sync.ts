@@ -31,7 +31,7 @@ export function useSidebarLayoutSync({
   minWidth: number
   maxWidth: number
   onApplyRemote: (layout: SidebarLayoutSnapshot) => void
-}): void {
+}): { adoptExternalLayout: (patch: { width?: number; collapsed?: boolean }) => void } {
   const widthRef = React.useRef(width)
   widthRef.current = width
   const collapsedRef = React.useRef(collapsed)
@@ -50,6 +50,24 @@ export function useSidebarLayoutSync({
     null,
   )
   const uploadInFlightRef = React.useRef(false)
+  // 跨标签 storage 同步来的布局是另一标签已经落盘的值，标记为已同步可避免本标签再发一次幂等 PUT；
+  // 用 ref 合并同一 tick 内连续到达的宽度/折叠两条 storage 事件，避免只记到最后一条导致基线错位。
+  const localSnapshotRef = React.useRef<SidebarLayoutSnapshot>({ width, collapsed })
+  localSnapshotRef.current = { width, collapsed }
+  const adoptExternalLayout = React.useCallback(
+    (patch: { width?: number; collapsed?: boolean }) => {
+      const next = {
+        width: patch.width ?? localSnapshotRef.current.width,
+        collapsed: patch.collapsed ?? localSnapshotRef.current.collapsed,
+      }
+      localSnapshotRef.current = next
+      const key = sidebarLayoutKey(next)
+      syncedKeyRef.current = key
+      lastSeenKeyRef.current = key
+      pendingUploadRef.current = null
+    },
+    [],
+  )
   function pumpUploadQueue(): void {
     if (uploadInFlightRef.current) return
     const target = pendingUploadRef.current
@@ -188,5 +206,7 @@ export function useSidebarLayoutSync({
       window.removeEventListener('online', onOnline)
     }
   }, [userId, minWidth, maxWidth])
+
+  return { adoptExternalLayout }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
