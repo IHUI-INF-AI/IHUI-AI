@@ -18308,7 +18308,6 @@
 {"path":"apps/api/src/services/store-session-chrome-probe.ts","reason":"已被 Chrome 指纹 HTTP/2 纯 Node 探测实现 store-session-stealth-probe.ts 取代，不再被任何模块引用"}
 {"reason":"旧侧栏启动器与旧测试随入口迁移删除","pathB64":"YXBwcy93ZWIvc3JjL2NvbXBvbmVudHMvc2lkZWJhci9TaWRlYmFyU2t5ZGl2ZUxhdW5jaGVyLnRzeA=="}
 {"reason":"旧侧栏启动器与旧测试随入口迁移删除","pathB64":"YXBwcy93ZWIvc3JjL2NvbXBvbmVudHMvc2lkZWJhci9fX3Rlc3RzX18vU2lkZWJhclNreWRpdmVMYXVuY2hlci50ZXN0LnRzeA=="}
-{"path":"apps/web/src/lib/fiat-recharge-channel.ts","reason":"上游远程控制优化批次已删除该旧实现并改用统一渠道模块"}
 {"path":"apps/web/src/lib/fiat-recharge-channel.ts","reason":"支付渠道清单已收口到共享模块，旧 fiat-recharge-channel.ts 无引用物理删除，不再恢复"}
 {"reason":"旧名称退场：程序统一改名自有名称小方，旧路径随迁移删除","pathB64":"YXBwcy9kZXNrdG9wL3NyYy10YXVyaS9wZXJtaXNzaW9ucy9hdXRvZ2VuZXJhdGVkL2Rlc2t0b3Bfc2t5ZGl2ZV9zZXR0aW5nc19nZXQudG9tbA=="}
 {"reason":"旧名称退场：程序统一改名自有名称小方，旧路径随迁移删除","pathB64":"YXBwcy9kZXNrdG9wL3NyYy10YXVyaS9wZXJtaXNzaW9ucy9hdXRvZ2VuZXJhdGVkL2Rlc2t0b3Bfc2t5ZGl2ZV9zZXR0aW5nc19zZXRfY29tcHV0ZXJfY29udHJvbC50b21s"}

@@ -1,0 +1,23 @@
+round41 冷启动实验（1.45.5 同源隔离构建 com.ihui.desktop.bench1453，均未进入产品）
+日期: 2026-12-30
+
+[实验A] 冷启动首条外链 add_child 前用完整 place_host 先把宿主作为可见子窗摆好
+原始输出 cold-r41-preplace.txt：
+Round2 tag=cl26824-2 hit=615.9 raf2=731.0 green=784.1 rect=(88,0,2772,1468)
+TRACE: dock-host-preplaced-shown=190, dock-add-child-call=191, dock-add-child-returned=588(397ms), hit→raf2≈115ms, raf2→green≈53ms
+对比 1.45.5 冷基线 Round2 hit=602.8 raf2=729.7 green=801.8（dock-add-child 395ms, hit→raf2 127ms, raf2→green 72ms）
+结论：首绘相对改善约19ms，但预摆位吃掉主线程约34ms，命中反而晚13ms，且单轮受系统负载噪声大，未证明稳定收益；还原。
+
+[实验B] 冷启动首条外链 add_child 前只做轻量 Win32 收编+显形（SetParent/样式/SetWindowPos SWP_SHOWWINDOW），add_child 后再完整 place_host
+原始输出 cold-r41-preplace2.txt：
+Round2 tag=cl27115-2 hit=800.9 raf2=1215.8 green=None
+TRACE: dock-host-preplaced-shown=178, dock-add-child-call=178, dock-add-child-returned=758(580ms)
+结论：可见宿主直接创建 WebView2 控制器反而把 add_child 从约395ms拉长到约580ms，命中显著变慢；还原。
+
+[实验C] 冷启动首条外链追加 --disable-gpu
+原始输出 cold-r41-nogpu.txt：
+Round2 tag=cl27442-2 hit=627.8 raf2=None green=737.3
+TRACE: dock-add-child-call=179, dock-add-child-returned=607(428ms)
+结论：add_child 反而多约33ms，双 rAF 回调未采到（渲染路径异常），命中变慢，不采用；还原。
+
+[还原后] 源码已还原为 round40/1.45.5 提交版；隔离 bench 在系统 Load≈65% 下噪声大（Round1 hit=1168.1 / Round2 hit=3770.1 且 raf2 未采到），不作为对比读数。生产文件未变更，version 保持 1.45.5。

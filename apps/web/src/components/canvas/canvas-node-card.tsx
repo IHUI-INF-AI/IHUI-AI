@@ -138,8 +138,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
         data-canvas-overview={overview ? 'true' : 'false'}
         style={{ borderRadius: 'var(--canvas-node-radius, var(--radius-lg))' }}
         className={cn(
-          'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border text-foreground motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150',
-          overview ? 'border-line-container bg-card' : 'border-line-container bg-card',
+          'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border border-line-container bg-card text-foreground motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150',
           selected
             ? 'border-line-focus shadow-elevation-sm ring-1 ring-line-focus/40'
             : aiActive

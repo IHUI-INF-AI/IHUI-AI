@@ -5078,7 +5078,7 @@ export function ChatScreen() {
             accessibilityLabel={t('chat.menuAnnotateImage')}
           >
             {/* D124:图片标注编辑器入口(与关闭钮同一行,左移一个按钮位) */}
-            <PenLine size={ICON_SIZES.xl} color={tokens.text.primary} />
+            <PenLine size={ICON_SIZES.md} color={tokens.text.primary} />
           </Button>
         </View>
       </AppModal>

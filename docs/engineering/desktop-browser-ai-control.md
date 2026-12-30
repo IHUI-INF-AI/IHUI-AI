@@ -1686,3 +1686,12 @@ egister_all() 前过 should_register_system_links() 闸门。
 - **点击→请求到达探针服务稳定个位数毫秒**（本轮 8/8 为 1.5~2.3ms，中位 1.6ms）。
 - **窗口可见首帧约 50~80ms**（本轮采样 51ms），受 DWM 合成与 Chromium 帧调度物理下限约束，无法压到个位数毫秒。
 - **冷启动整链**本轮改为只动隐藏常驻快速接管路径，未改冷启动 WebView2 控制器创建路径；控制器冷创建约 350~600ms 仍是整链固定大头，整链不能声称个位数毫秒。
+
+## round41（2026-12-30，仅实验记录，无产品改动）：冷启动首条外链先显形宿主 / 禁 GPU 均被实测否决
+
+- 目标：继续压“从未打开客户端→自动拉起页面”的冷启动整链。1.45.5 冷基线 Round2（隔离 bench）为 `dock-add-child-call 184 → dock-add-child-returned 579`（WebView2 控制器冷创建 395ms）、`hit 602.8ms`、`raf2 729.7ms`、`green 801.8ms`；最大固定成本仍是控制器创建段。
+- 尝试 A（add_child 前用完整 `place_host` 先把宿主作为主窗可见子窗摆好）：Round2 `dock-host-preplaced-shown 190 → add_child 588`（397ms），`hit 615.9 / raf2 731.0 / green 784.1`。首绘相对改善约 19ms，但预摆位占主线程约 34ms，使命中反倒晚 13ms，且单轮噪声不足以证明稳定；放弃。
+- 尝试 B（add_child 前仅轻量 SetParent+样式+`SWP_SHOWWINDOW`，add_child 后再完整 `place_host`）：`add_child` 反而从 395ms 拉长到 580ms，Round2 `hit 800.9 / raf2 1215.8 / green None`；放弃。
+- 尝试 C（冷启动首条外链追加 `--disable-gpu`）：`add_child` 428ms（反多 33ms），Round2 `hit 627.8 / raf2 None / green 737.3`，双 rAF 异常；放弃。
+- 三条实验全部已还原，`embedded_browser_dock.rs` 恢复为 1.45.5 提交版；版本保持 1.45.5，无部署/无新提交。证据：`docs/benchmark-evidence/2026-12/desktop-external-url-round41-cold-experiments-1455-2026-12-30.txt`。
+- 结论：冷启动整链的 395ms 控制器冷创建是 WebView2 运行时固定成本；在“先可见宿主再建控制器”等路径上继续加码会反向拖慢控制器创建。热态点击→请求到达仍保持 1.45.5 的个位数毫秒（8/8，中位 1.6ms）。

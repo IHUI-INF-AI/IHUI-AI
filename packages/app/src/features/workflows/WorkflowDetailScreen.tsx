@@ -409,7 +409,7 @@ export function WorkflowDetailScreen({
                   setActionErr(null)
                 }}
               >
-                <Trash2 size={ICON_SIZES.md} color={tk.danger.DEFAULT} strokeWidth={2} />
+                <Trash2 size={ICON_SIZES.xl} color={tk.danger.DEFAULT} strokeWidth={2} />
               </Button>
             </View>
           )}

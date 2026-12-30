@@ -457,7 +457,7 @@ export function StudyIndexScreen({
 
           accessibilityLabel={t('studyIndex.publishVideo')}
         >
-          <Plus size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
+          <Plus size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
         </Button>
       ) : null}
     </View>
