@@ -1635,7 +1635,7 @@ const CINEMA_HTML: &str = r####"<!doctype html>
   html,body { margin:0; width:100%; height:100%; background:#000; overflow:hidden; font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; color:#fff; }
   #stage { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#000; }
   #ihui8k-video { width:100%; height:100%; object-fit:contain; background:#000; outline:none; }
-  .hud { position:fixed; left:14px; top:14px; display:flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px; background:rgba(10,10,12,.62); border:1px solid rgba(255,255,255,.14); backdrop-filter:blur(10px); font-size:13px; line-height:1; letter-spacing:.2px; pointer-events:none; user-select:none; }
+  .hud { position:fixed; left:14px; top:14px; display:flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px; background:#0a0a0c; border:1px solid rgba(255,255,255,.14); font-size:13px; line-height:1; letter-spacing:.2px; pointer-events:none; user-select:none; }
   .dot { width:8px; height:8px; border-radius:50%; background:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.18); }
   .dot.live { background:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.18); }
   .sep { opacity:.35; }

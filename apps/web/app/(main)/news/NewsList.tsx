@@ -233,7 +233,7 @@ export function NewsList({
                             articleId={item.id}
                             favorited={favoriteIds.includes(item.id)}
                             onToggle={onToggleFavorite}
-                            className="absolute right-2 top-2 z-10 bg-card/85 backdrop-blur-sm"
+                            className="absolute right-2 top-2 z-10 bg-card"
                           />
                         )}
                         <Link

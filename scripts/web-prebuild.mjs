@@ -77,6 +77,8 @@ function run(label, command, args, { optional = false, cwd = root } = {}) {
 }
 
 const degraded = [];
+// 2026-12-31 李总复验:全站液态玻璃零残留纳入构建硬门,任何产品面回潮直接中止构建
+run('no-glass-check', process.execPath, [resolve(root, 'scripts/check-no-glass.mjs')], { cwd: root })
 // 2026-12-18 构建提速:部署净面已在 Build-Web 前按指纹重建过全部 workspace 包的 dist,
 // 这里跳过 `@ihui/extension...` 的依赖闭包(此前每轮重复重建 7 个包 ≈39s),只构建扩展本体(≈13s)。
 // 独立/手工构建不设该环境变量时仍走完整闭包,行为不变。
