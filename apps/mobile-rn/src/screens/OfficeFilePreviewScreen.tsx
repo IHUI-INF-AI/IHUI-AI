@@ -113,6 +113,7 @@ import {
   type DocxParagraphMarks,
   type DocxParagraphTextStyle,
   type DocxParagraphTextStyleEdit,
+  type DocxTableCellStyle,
   type DocxTableEdit,
 } from '@ihui/shared/utils/docx-revision'
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
@@ -277,7 +278,15 @@ export function OfficeFilePreviewScreen() {
     Map<number, { bold?: boolean; italic?: boolean; underline?: boolean }>
   >(new Map())
   const [docxTextStyleEdits, setDocxTextStyleEdits] = useState<
-    Map<number, { fontSize?: number | null; color?: string | null }>
+    Map<number, { fontSize?: number | null; color?: string | null; fontFamily?: string | null }>
+  >(new Map())
+  const [docxActiveCell, setDocxActiveCell] = useState<{
+    tableIndex: number
+    row: number
+    col: number
+  } | null>(null)
+  const [docxTableCellStyleEdits, setDocxTableCellStyleEdits] = useState<
+    Map<string, DocxTableCellStyle>
   >(new Map())
   const [xlsxSeed, setXlsxSeed] = useState<XlsxEditorSeed | null>(null)
   const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
@@ -339,6 +348,8 @@ export function OfficeFilePreviewScreen() {
     setDocxAlignEdits(new Map())
     setDocxMarkEdits(new Map())
     setDocxTextStyleEdits(new Map())
+    setDocxActiveCell(null)
+    setDocxTableCellStyleEdits(new Map())
     setXlsxSeed(null)
     setXlsxSheetIndex(0)
     setXlsxEdits(new Map())
@@ -785,7 +796,8 @@ export function OfficeFilePreviewScreen() {
       docxTableEdits.size === 0 &&
       docxAlignEdits.size === 0 &&
       docxMarkEdits.size === 0 &&
-      docxTextStyleEdits.size === 0
+      docxTextStyleEdits.size === 0 &&
+      docxTableCellStyleEdits.size === 0
     ) {
       setDirty(false)
       return
@@ -799,10 +811,38 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
-    if (docxTableEdits.size > 0) {
-      const patched = await patchDocxTables(nextBytes, {
-        tables: Array.from(docxTableEdits.values()),
-      })
+    if (docxTableEdits.size > 0 || docxTableCellStyleEdits.size > 0) {
+      const tableIndexes = new Set<number>()
+      for (const tableIndex of docxTableEdits.keys()) tableIndexes.add(tableIndex)
+      for (const key of docxTableCellStyleEdits.keys()) {
+        tableIndexes.add(Number(key.split(':')[0]))
+      }
+      const tables: DocxTableEdit[] = []
+      for (const tableIndex of tableIndexes) {
+        const baseTable = docxSeed.tables.find((item) => item.sourceIndex === tableIndex)
+        if (!baseTable) continue
+        const rows = docxTableEdits.get(tableIndex)?.rows ?? baseTable.rows
+        const colCount = rows[0]?.length ?? 0
+        let hasStyle = false
+        const cellStyles: (DocxTableCellStyle | null | undefined)[][] = rows.map(() =>
+          new Array<DocxTableCellStyle | null | undefined>(colCount).fill(undefined),
+        )
+        for (let r = 0; r < rows.length; r += 1) {
+          for (let c = 0; c < colCount; c += 1) {
+            const style = docxTableCellStyleEdits.get(`${tableIndex}:${r}:${c}`)
+            if (style) {
+              cellStyles[r]![c] = style
+              hasStyle = true
+            }
+          }
+        }
+        tables.push({
+          tableIndex,
+          rows,
+          ...(hasStyle ? { cellStyles } : {}),
+        })
+      }
+      const patched = await patchDocxTables(nextBytes, { tables })
       if (!patched.bytes) {
         setSaveError('文档表格写回失败')
         return
@@ -887,6 +927,8 @@ export function OfficeFilePreviewScreen() {
       setDocxAlignEdits(new Map())
       setDocxMarkEdits(new Map())
       setDocxTextStyleEdits(new Map())
+      setDocxActiveCell(null)
+      setDocxTableCellStyleEdits(new Map())
     }
   }, [
     docxSeed,
@@ -895,8 +937,31 @@ export function OfficeFilePreviewScreen() {
     docxAlignEdits,
     docxMarkEdits,
     docxTextStyleEdits,
+    docxTableCellStyleEdits,
     saveBytes,
   ])
+
+  const patchDocxTableCellStyle = (
+    tableIndex: number,
+    row: number,
+    col: number,
+    patch: Partial<DocxTableCellStyle>,
+  ): void => {
+    const table = docxSeed?.tables.find((item) => item.sourceIndex === tableIndex)
+    if (!table) return
+    const key = `${tableIndex}:${row}:${col}`
+    const current =
+      docxTableCellStyleEdits.get(key) ?? table.cellStyles[row]?.[col] ?? null
+    const next: DocxTableCellStyle = { ...(current ?? {}), ...patch }
+    setDocxTableCellStyleEdits((edits) => {
+      const map = new Map(edits)
+      map.set(key, next)
+      return map
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
 
   const updateDocxTableCell = (
     sourceIndex: number,
@@ -2393,6 +2458,18 @@ export function OfficeFilePreviewScreen() {
     ? (xlsxSeed?.sheets[xlsxSheetIndex]?.hiddenCols ?? []).includes(xlsxActiveCell.col)
     : false
 
+  const activeDocxTable = docxActiveCell
+    ? (docxSeed?.tables.find((table) => table.sourceIndex === docxActiveCell.tableIndex) ?? null)
+    : null
+  const activeDocxCellStyle: DocxTableCellStyle =
+    activeDocxTable && docxActiveCell
+      ? (docxTableCellStyleEdits.get(
+          `${docxActiveCell.tableIndex}:${docxActiveCell.row}:${docxActiveCell.col}`,
+        ) ??
+        activeDocxTable.cellStyles[docxActiveCell.row]?.[docxActiveCell.col] ??
+        {})
+      : {}
+
   const pptxCanSave =
     pptxEdits.size > 0 ||
     pptxCellEdits.size > 0 ||
@@ -3297,6 +3374,136 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-xs font-medium text-muted-foreground">
                 {`表格 ${table.sourceIndex + 1}（${table.rowCount} 行 × ${table.colCount} 列）`}
               </Text>
+              {docxActiveCell && docxActiveCell.tableIndex === table.sourceIndex ? (
+                <View className="flex-row flex-wrap items-center gap-1">
+                  <Text className="text-xs text-muted-foreground">
+                    {`当前单元格 ${docxActiveCell.row + 1} 行 ${docxActiveCell.col + 1} 列`}
+                  </Text>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() =>
+                      patchDocxTableCellStyle(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                        { bold: !(activeDocxCellStyle.bold === true) },
+                      )
+                    }
+                  >
+                    <Text className="text-xs text-primary">
+                      {activeDocxCellStyle.bold ? '取消加粗' : '加粗'}
+                    </Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() =>
+                      patchDocxTableCellStyle(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                        { italic: !(activeDocxCellStyle.italic === true) },
+                      )
+                    }
+                  >
+                    <Text className="text-xs text-primary">
+                      {activeDocxCellStyle.italic ? '取消斜体' : '斜体'}
+                    </Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => {
+                      const base = activeDocxCellStyle.fontSize ?? 12
+                      patchDocxTableCellStyle(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                        { fontSize: Math.min(72, Math.max(6, base - 2)) },
+                      )
+                    }}
+                  >
+                    <Text className="text-xs text-primary">字号-</Text>
+                  </Button>
+                  <Text className="text-xs text-muted-foreground">
+                    {`字号 ${activeDocxCellStyle.fontSize ?? 12}`}
+                  </Text>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => {
+                      const base = activeDocxCellStyle.fontSize ?? 12
+                      patchDocxTableCellStyle(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                        { fontSize: Math.min(72, Math.max(6, base + 2)) },
+                      )
+                    }}
+                  >
+                    <Text className="text-xs text-primary">字号+</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() =>
+                      patchDocxTableCellStyle(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                        { shade: activeDocxCellStyle.shade === 'FFF2CC' ? null : 'FFF2CC' },
+                      )
+                    }
+                  >
+                    <Text className="text-xs text-primary">
+                      {activeDocxCellStyle.shade === 'FFF2CC' ? '取消底纹' : '浅黄底纹'}
+                    </Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() =>
+                      patchDocxTableCellStyle(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                        { align: 'left' },
+                      )
+                    }
+                  >
+                    <Text className="text-xs text-primary">左对齐</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() =>
+                      patchDocxTableCellStyle(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                        { align: 'center' },
+                      )
+                    }
+                  >
+                    <Text className="text-xs text-primary">居中</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() =>
+                      patchDocxTableCellStyle(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                        { align: 'right' },
+                      )
+                    }
+                  >
+                    <Text className="text-xs text-primary">右对齐</Text>
+                  </Button>
+                </View>
+              ) : null}
               {table.rows.flatMap((row, rowIndex) =>
                 row.map((cell, colIndex) => (
                   <Input
@@ -3305,6 +3512,13 @@ export function OfficeFilePreviewScreen() {
                     className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
                     value={cell}
                     placeholder={`第 ${rowIndex + 1} 行第 ${colIndex + 1} 列`}
+                    onFocus={() =>
+                      setDocxActiveCell({
+                        tableIndex: table.sourceIndex,
+                        row: rowIndex,
+                        col: colIndex,
+                      })
+                    }
                     onChangeText={(next) =>
                       updateDocxTableCell(table.sourceIndex, rowIndex, colIndex, next)
                     }

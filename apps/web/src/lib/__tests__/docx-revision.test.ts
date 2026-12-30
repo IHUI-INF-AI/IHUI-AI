@@ -13,6 +13,7 @@ import {
   patchDocxParagraphTexts,
   patchDocxRichParagraphs,
   patchDocxTables,
+  type DocxTableCellStyle,
 } from '../docx-revision'
 import {
   countParagraphs,
@@ -2695,6 +2696,31 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     ])
     expect(bad.bytes).toBeNull()
     expect(bad.reason).toBe('layout-mismatch')
+  })
+
+  it('RN 办公编辑底座：DOCX 表格单元格格式写回并保留文字与其他单元格', async () => {
+    const bytes = await makeTableDocx()
+    const seed = await extractDocxEditorSeed(bytes)
+    const table = seed.tables[0]!
+    const rows = table.rows.map((row) => [...row])
+    rows[1]![1] = '3'
+    const cellStyles: (DocxTableCellStyle | null | undefined)[][] = rows.map((row) =>
+      row.map(() => undefined),
+    )
+    cellStyles[1]![1] = { bold: true, align: 'center', fontSize: 16, shade: 'FFF2CC' }
+    const patched = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: table.sourceIndex, rows, cellStyles }],
+    })
+    expect(patched.bytes).toBeTruthy()
+    const round = await extractDocxEditorSeed(patched.bytes!)
+    expect(round.tables[0]!.rows[1]![1]).toBe('3')
+    expect(round.tables[0]!.cellStyles[1]![1]).toEqual({
+      bold: true,
+      align: 'center',
+      fontSize: 16,
+      shade: 'FFF2CC',
+    })
+    expect(round.tables[0]!.rows[0]).toEqual(['项目', '数量', '金额'])
   })
 })
 
