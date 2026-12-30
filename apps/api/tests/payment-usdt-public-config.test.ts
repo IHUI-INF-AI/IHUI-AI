@@ -72,6 +72,10 @@ const origXlRpc = process.env.XLAYER_RPC_URL
 const origBscUsdt = process.env.USDT_BSC_ADDRESS
 const origBscUsdc = process.env.USDC_BSC_ADDRESS
 const origBscRpc = process.env.BSC_RPC_URL
+const origBaseUsdc = process.env.USDC_BASE_ADDRESS
+const origBaseRpc = process.env.BASE_RPC_URL
+const origArbUsdc = process.env.USDC_ARBITRUM_ADDRESS
+const origArbRpc = process.env.ARBITRUM_RPC_URL
 
 beforeEach(() => {
   mockConfigRows.length = 0
@@ -102,6 +106,14 @@ afterEach(() => {
   else process.env.USDC_BSC_ADDRESS = origBscUsdc
   if (origBscRpc === undefined) delete process.env.BSC_RPC_URL
   else process.env.BSC_RPC_URL = origBscRpc
+  if (origBaseUsdc === undefined) delete process.env.USDC_BASE_ADDRESS
+  else process.env.USDC_BASE_ADDRESS = origBaseUsdc
+  if (origBaseRpc === undefined) delete process.env.BASE_RPC_URL
+  else process.env.BASE_RPC_URL = origBaseRpc
+  if (origArbUsdc === undefined) delete process.env.USDC_ARBITRUM_ADDRESS
+  else process.env.USDC_ARBITRUM_ADDRESS = origArbUsdc
+  if (origArbRpc === undefined) delete process.env.ARBITRUM_RPC_URL
+  else process.env.ARBITRUM_RPC_URL = origArbRpc
 })
 
 let server: FastifyInstance
@@ -121,7 +133,16 @@ async function getPublicConfig() {
     code: number
     data: {
       networks: Record<
-        'TRC20' | 'ERC20' | 'ERC20_USDC' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC',
+        | 'TRC20'
+        | 'ERC20'
+        | 'ERC20_USDC'
+        | 'POLYGON_USDC'
+        | 'XLAYER_USDT'
+        | 'XLAYER_USDC'
+        | 'BSC_USDT'
+        | 'BSC_USDC'
+        | 'BASE_USDC'
+        | 'ARBITRUM_USDC',
         { available: boolean }
       >
     }
@@ -252,6 +273,30 @@ describe('GET /payment/usdt/public-config — 两臂钉桩(有值可用 / 空值
     process.env.ERC20_RPC_URL = 'https://eth-rpc.example'
     body = await getPublicConfig()
     expect(body.data.networks.ERC20_USDC.available).toBe(true)
+  })
+
+  it('BASE_USDC / ARBITRUM_USDC:地址合法且公共节点就绪才 true;缺节点/坏地址均 false', async () => {
+    const sample = '0x26e359a5c69cf903d8709a286f5fd2d7554579dd'
+    delete process.env.USDC_BASE_ADDRESS
+    delete process.env.USDC_ARBITRUM_ADDRESS
+    process.env.BASE_RPC_URL = 'https://base-rpc.example'
+    process.env.ARBITRUM_RPC_URL = 'https://arb-rpc.example'
+    let body = await getPublicConfig()
+    expect(body.data.networks.BASE_USDC.available).toBe(false)
+    expect(body.data.networks.ARBITRUM_USDC.available).toBe(false)
+
+    process.env.USDC_BASE_ADDRESS = '0xbad'
+    process.env.USDC_ARBITRUM_ADDRESS = sample
+    delete process.env.ARBITRUM_RPC_URL
+    body = await getPublicConfig()
+    expect(body.data.networks.BASE_USDC.available).toBe(false)
+    expect(body.data.networks.ARBITRUM_USDC.available).toBe(false)
+
+    process.env.USDC_BASE_ADDRESS = sample
+    process.env.ARBITRUM_RPC_URL = 'https://arb-rpc.example'
+    body = await getPublicConfig()
+    expect(body.data.networks.BASE_USDC.available).toBe(true)
+    expect(body.data.networks.ARBITRUM_USDC.available).toBe(true)
   })
 
   it('后台关闭某渠道（supported_networks 移除）后，公开可用性端点同步 available=false', async () => {
