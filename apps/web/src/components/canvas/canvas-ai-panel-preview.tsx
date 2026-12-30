@@ -15,32 +15,34 @@ const LINE_WIDTHS = ['w-[76%]', 'w-[58%]', 'w-[68%]'] as const
 function ChatPreview() {
   return (
     <div className="flex h-full min-h-0 flex-col gap-1.5 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-start gap-2">
-        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
-          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35" />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">
-          <span className="h-1.5 w-[82%] rounded-xs bg-muted-foreground/20" />
-          <span className="h-1.5 w-[58%] rounded-xs bg-muted-foreground/15" />
+      <div className="flex min-h-0 flex-1 flex-col justify-between gap-1.5">
+        <div className="flex shrink-0 items-start gap-2">
+          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
+            <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">
+            <span className="h-1.5 w-[82%] rounded-xs bg-muted-foreground/20" />
+            <span className="h-1.5 w-[58%] rounded-xs bg-muted-foreground/15" />
+          </div>
+        </div>
+        <div className="ml-auto flex w-[64%] shrink-0 flex-col gap-1.5 rounded-md border border-line-divider bg-card px-2.5 py-1.5">
+          <span className="h-1.5 w-full rounded-xs bg-muted-foreground/25" />
+          <span className="h-1.5 w-3/4 rounded-xs bg-muted-foreground/15" />
+        </div>
+        <div className="flex shrink-0 items-start gap-2">
+          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
+            <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35" />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">
+            <span className="h-1.5 w-[74%] rounded-xs bg-muted-foreground/20" />
+            <span className="h-1.5 w-[46%] rounded-xs bg-muted-foreground/15" />
+          </div>
+        </div>
+        <div className="ml-auto flex w-[46%] shrink-0 flex-col gap-1.5 rounded-md border border-line-divider bg-card px-2.5 py-1.5">
+          <span className="h-1.5 w-full rounded-xs bg-muted-foreground/20" />
         </div>
       </div>
-      <div className="ml-auto flex w-[64%] shrink-0 flex-col gap-1.5 rounded-md border border-line-divider bg-card px-2.5 py-1.5">
-        <span className="h-1.5 w-full rounded-xs bg-muted-foreground/25" />
-        <span className="h-1.5 w-3/4 rounded-xs bg-muted-foreground/15" />
-      </div>
-      <div className="flex shrink-0 items-start gap-2">
-        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
-          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35" />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">
-          <span className="h-1.5 w-[74%] rounded-xs bg-muted-foreground/20" />
-          <span className="h-1.5 w-[46%] rounded-xs bg-muted-foreground/15" />
-        </div>
-      </div>
-      <div className="ml-auto flex w-[46%] shrink-0 flex-col gap-1.5 rounded-md border border-line-divider bg-card px-2.5 py-1.5">
-        <span className="h-1.5 w-full rounded-xs bg-muted-foreground/20" />
-      </div>
-      <div className="mt-auto flex shrink-0 items-center gap-2 rounded-md border border-line-divider bg-card p-1.5">
+      <div className="flex shrink-0 items-center gap-2 rounded-md border border-line-divider bg-card p-1.5">
         <span className="h-2 flex-1 rounded-lg bg-muted-foreground/15" />
         <span className="h-4 w-4 shrink-0 rounded-xs bg-muted-foreground/25" />
       </div>
@@ -57,7 +59,7 @@ function GoalPreview() {
         <span className="ml-auto h-1.5 w-8 rounded-xs bg-muted-foreground/15" />
       </div>
       <div className="flex min-h-0 flex-1 items-center gap-3">
-        <div className="flex h-full max-h-[104px] min-h-[72px] w-[88px] shrink-0 items-center justify-center">
+        <div className="flex h-full max-h-[124px] min-h-[76px] w-[96px] shrink-0 items-center justify-center">
           <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden="true">
             <circle
               cx="60"
@@ -195,13 +197,14 @@ function DocsPreview() {
           </div>
           <span className="h-3 w-8 shrink-0 rounded-md bg-muted-soft" />
         </div>
-        <div className="mt-3 flex flex-col gap-1.5">
+        <div className="mt-3 flex min-h-0 flex-1 flex-col justify-between">
           <span className="h-1.5 w-full rounded-xs bg-muted-foreground/15" />
           <span className="h-1.5 w-[92%] rounded-xs bg-muted-foreground/15" />
           <span className="h-1.5 w-[86%] rounded-xs bg-muted-foreground/15" />
+          <span className="h-1.5 w-[94%] rounded-xs bg-muted-foreground/15" />
           <span className="h-1.5 w-[64%] rounded-xs bg-muted-foreground/15" />
         </div>
-        <div className="mt-auto flex flex-col gap-1.5 border-t border-line-divider/80 pt-2">
+        <div className="mt-2 flex shrink-0 flex-col gap-1.5 border-t border-line-divider/80 pt-2">
           <span className="h-1.5 w-[74%] rounded-xs bg-muted-foreground/15" />
           <span className="h-1.5 w-[54%] rounded-xs bg-muted-foreground/15" />
         </div>
@@ -434,14 +437,14 @@ function ProgressPreview() {
           />
         ))}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col justify-center gap-2.5 rounded-md border border-line-divider bg-card px-2.5">
-        {[0, 1, 2].map((index) => (
+      <div className="flex min-h-0 flex-1 flex-col justify-between rounded-md border border-line-divider bg-card px-2.5 py-2">
+        {[0, 1, 2, 3].map((index) => (
           <div key={index} className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/25" />
             <span
               className={cn(
                 'h-1.5 rounded-xs bg-muted-foreground/15',
-                index === 0 ? 'w-[68%]' : index === 1 ? 'w-[54%]' : 'w-[60%]',
+                index === 1 ? 'w-[54%]' : index === 3 ? 'w-[48%]' : 'w-[68%]',
               )}
             />
             <span className="ml-auto h-1.5 w-5 shrink-0 rounded-xs bg-muted-foreground/20" />
