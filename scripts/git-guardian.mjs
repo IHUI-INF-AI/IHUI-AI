@@ -10987,6 +10987,85 @@ export function sweepAndroidApkRelay(opts = {}) {
   }
 }
 
+/**
+ * GitHub Actions 排队疏导 + 安卓发版自动派发兜底（2026-12-31 立）。
+ *
+ * 立因：每次 push 触发十几条无关工作流（CI / Unattended Fix Intake…）把公共 runner 队列
+ * 堆到几百上千条，安卓正式包构建排在队尾几分钟甚至半小时拿不到 runner，自动发版被饿死。
+ * 执行器 = `scripts/github-actions-queue-relief.mjs`：只取消 queued 不碰 in_progress；
+ * 只清旧提交僵尸；官方发版排队超 8 分钟时优先让路；无在途运行且版本未出包时自动 dispatch。
+ * 节流 4 分钟（守护每 2 分钟一跳，不会每跳都打 GitHub API）。
+ */
+const ACTIONS_QUEUE_RELIEF_TICK = join(WORKTREE, '.ihui-agent', 'state', 'actions-queue-relief-tick.ts')
+const ACTIONS_QUEUE_RELIEF_INTERVAL_MS = Number(
+  process.env.IHUI_ACTIONS_QUEUE_RELIEF_INTERVAL_MS || 4 * 60 * 1000,
+)
+const ACTIONS_QUEUE_RELIEF_TIMEOUT_MS = Number(
+  process.env.IHUI_ACTIONS_QUEUE_RELIEF_TIMEOUT_MS || 90_000,
+)
+
+export function sweepGithubActionsQueueRelief(opts = {}) {
+  const {
+    now = Date.now(),
+    intervalMs = ACTIONS_QUEUE_RELIEF_INTERVAL_MS,
+    tickFile = ACTIONS_QUEUE_RELIEF_TICK,
+    logger = log,
+    runner = null,
+  } = opts
+  const script = join(dirname(fileURLToPath(import.meta.url)), 'github-actions-queue-relief.mjs')
+  if (!existsSync(script)) {
+    logger('ℹ️ Actions 排队疏导:执行器不在位(scripts/github-actions-queue-relief.mjs)⇒ 本轮跳过')
+    return { ran: false, why: '执行器不在位' }
+  }
+  let lastTick = NaN
+  try {
+    lastTick = Date.parse(String(readFileSync(tickFile, 'utf8')).trim())
+  } catch {
+    /* 没跑过 */
+  }
+  if (!publicProbeDue(now, lastTick, intervalMs)) return { ran: false, why: '未到节流窗口' }
+  try {
+    mkdirSync(dirname(tickFile), { recursive: true })
+    writeFileSync(tickFile, new Date(now).toISOString(), 'utf8')
+    const call =
+      typeof runner === 'function'
+        ? runner()
+        : (() => {
+            try {
+              const out = execFileSync(process.execPath, [script], {
+                cwd: WORKTREE,
+                encoding: 'utf8',
+                windowsHide: true,
+                timeout: ACTIONS_QUEUE_RELIEF_TIMEOUT_MS,
+                maxBuffer: 1 << 22,
+                stdio: ['ignore', 'pipe', 'pipe'],
+                env: { ...process.env, NODE_USE_ENV_PROXY: '1' },
+              })
+              return { status: 0, stdout: String(out || ''), stderr: '' }
+            } catch (e) {
+              return {
+                status: typeof e.status === 'number' ? e.status : 2,
+                stdout: String(e.stdout || ''),
+                stderr: String(e.stderr || e.message || ''),
+              }
+            }
+          })()
+    beatRoundLock()
+    const tail = ([call.stdout, call.stderr].filter(Boolean).join(' ⊕ ') || '(无输出)').trim().slice(-500)
+    if (call.status === 0) {
+      logger(`✅ Actions 排队疏导:${tail}`)
+      return { ran: true, state: 'ok', detail: tail }
+    }
+    logger(`⚠️ Actions 排队疏导未判定(exit ${call.status}):${tail}`)
+    return { ran: true, state: 'undetermined', detail: tail }
+  } catch (e) {
+    logger(
+      '⚠️ Actions 排队疏导派发失败(不阻断其余守护): ' + String((e && e.message) || e).slice(0, 160),
+    )
+    return { ran: false, why: '派发异常' }
+  }
+}
+
 /** 〈原 25 行头注已逐字归档 .ihui-agent/archive/scripts-comment-archive-2026-10-24.md#git-guardian-L4586〉 部署停摆的**高频**派发点(尺子本体 = `scripts/check-credential-health.mjs --stall-only --json`) */
 const DEPLOY_STALL_TICK = join(WORKTREE, '.ihui-agent', 'state', 'deploy-stall-tick.ts')
 const DEPLOY_STALL_FIRST = join(WORKTREE, '.ihui-agent', 'state', 'deploy-stall-first.json')
@@ -16452,6 +16531,7 @@ async function main() {
     if (!CHECK_ONLY) sweepDesktopDiscoveryBudget()
     if (!CHECK_ONLY) sweepIosIpaRelay()
     if (!CHECK_ONLY) sweepAndroidApkRelay()
+    if (!CHECK_ONLY) sweepGithubActionsQueueRelief()
     // 逐字回潮巡检(2026-10-29 立,尺子 = scripts/check-verbatim-resurrection.mjs,6h 节流):立因 =
     // 同日的嫁接枚 1fe3a2b42d 把 9 枚已声明删除的路径带回主线,而 168 要 ≥2 个父、旁路落地不跑钩子、
     // 238 只管文档面 —— 这型在提交链上结构上无人能看见,只能由常驻班次在"一切面"上判。
@@ -16988,6 +17068,7 @@ function startDaemon(bootGuard = null) {
         sweepHeadRecallRows()
         sweepIosIpaRelay()
         sweepAndroidApkRelay()
+        sweepGithubActionsQueueRelief()
         sweepKeepAliveForever()
         await sweepLessonApply()
         await sweepLocalDevDbRotation()
@@ -18159,6 +18240,7 @@ export const __test__ = {
   sweepDesktopDiscoveryBudget,
   sweepIosIpaRelay,
   sweepAndroidApkRelay,
+  sweepGithubActionsQueueRelief,
   // git filter 残留巡检(2026-10-31 立):解析判据与派发腿本体导出,镜像测试只 import 这一份(§22c)。
   auditGitFilterResidue,
   parseGitFilterKeys,
