@@ -620,6 +620,21 @@ describe('画布几何', () => {
     }
     const point = centerOnWorldPoint({ x: 500, y: 400 }, 300, 200)
     expect(point).toEqual({ x: 350, y: 300 })
+    // 窄小画布浮窗里适配 AI 面板全量画布(纵向长网格)也必须把每个节点完整装进安全区,
+    // 不能被旧的 15% 缩放下限截掉上下两排。
+    const board = createAiPanelBoardDocument()
+    const narrow = computeFitViewport(board.nodes, 382, 357, 72)
+    for (const node of board.nodes) {
+      const topLeft = worldToScreen({ x: node.x, y: node.y }, narrow)
+      const bottomRight = worldToScreen(
+        { x: node.x + node.width, y: node.y + node.height },
+        narrow,
+      )
+      expect(topLeft.x).toBeGreaterThanOrEqual(71.9)
+      expect(topLeft.y).toBeGreaterThanOrEqual(71.9)
+      expect(bottomRight.x).toBeLessThanOrEqual(310.1)
+      expect(bottomRight.y).toBeLessThanOrEqual(285.1)
+    }
     expect(bezierEdgePath(0, 0, 200, 100)).toContain('C')
     expect(bezierEdgePath(100, 50, 140, 90, 0.5)).toBe(
       'M 100 50 C 124 50, 116 90, 140 90',

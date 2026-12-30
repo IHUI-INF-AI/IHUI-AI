@@ -363,7 +363,7 @@ export function findCanvasMinimapContractViolations(content, file = WEB_MINIMAP)
   markerHit(
     'nodeComponent={CanvasMinimapMarker}',
     'canvas-minimap-marker',
-    '概览图缩略节点必须经 CanvasMinimapMarker 收缩成小圆角标记点,禁止铺满节点形成密集灰块',
+    '概览图缩略节点必须经 CanvasMinimapMarker 收缩成细小圆点,禁止铺满节点形成密集灰块',
   )
   markerHit(
     'data-testid="canvas-minimap"',

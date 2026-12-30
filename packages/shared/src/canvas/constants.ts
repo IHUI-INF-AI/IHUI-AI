@@ -11,7 +11,11 @@ export const CANVAS_ACTION_NODE_TYPE = 'action:invoke'
 export const CANVAS_SITE_CAPABILITY_NODE_TYPE = 'site:capability'
 export const CANVAS_FILE_NODE_TYPE = 'file:asset'
 
-export const CANVAS_MIN_ZOOM = 0.15
+/**
+ * 最低缩放:允许「适配全部节点」在小窗画布里也完整装下纵向长画布,
+ * 不再被 15% 下限截掉上下两排;新画布默认视野仍是舒适倍率,不靠这个下限兜底。
+ */
+export const CANVAS_MIN_ZOOM = 0.05
 export const CANVAS_MAX_ZOOM = 2.5
 
 export const CANVAS_MAX_NODES = 600
