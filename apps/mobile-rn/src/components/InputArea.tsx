@@ -109,6 +109,7 @@ import {
   INPUT_AREA_INPUT_MAX_HEIGHT_PX,
   INPUT_AREA_CLOSE_HIT_SLOP_PX,
   INPUT_AREA_THUMB_PX,
+  INPUT_AREA_IN_SHELL_BTN_PX,
 } from '@ihui/shared/ui/input-area-spec'
 import { Button, AppImage, Loading, Tappable, useSendPlaneMotion } from '@ihui/ui-native'
 import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
@@ -116,7 +117,8 @@ import { VoiceWaveform } from './VoiceWaveform'
 
 // 按钮内图标尺寸由 check-rn-icon-sizes 锁定直接写 ICON_SIZES.sm；跨端字形接线测试又要求本腿
 // 真引用控件字形档。这里显式校验两者同值：任一端改档不同步，模块加载即响亮失败，不靠注释维持假耦合。
-if (INPUT_AREA_CONTROL_GLYPH_PX !== ICON_SIZES.sm) {
+const INPUT_AREA_CONTROL_GLYPH_RUNTIME_PX = INPUT_AREA_CONTROL_GLYPH_PX
+if (INPUT_AREA_CONTROL_GLYPH_RUNTIME_PX !== ICON_SIZES.sm) {
   throw new Error(
     'InputArea 控件字形档与 ICON_SIZES.sm 漂移：请同步 design-tokens 与 input-area-spec',
   )
@@ -1251,8 +1253,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing['2xs'],
   },
   voiceRecordingText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
+    fontSize: INPUT_AREA_SECONDARY_FONT_PX,
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -1283,8 +1285,8 @@ const styles = StyleSheet.create({
     opacity: 0,
   },
   micLabelText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
+    fontSize: INPUT_AREA_SECONDARY_FONT_PX,
+    lineHeight: rnType.label.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
   },
@@ -1414,8 +1416,9 @@ const styles = StyleSheet.create({
   },
   // 发送按钮(默认变体,框外)
   sendButton: {
-    width: rnSpacing['4xl'],
-    // 角色档 control(按钮)→ sm(4)。40dp 与 lg 高度同值,保证方形发送钮。
+    // 与框内发送钮 / 小程序发送块统一读 INPUT_AREA_IN_SHELL_BTN_PX(32 控制盒档),方形实底。
+    width: INPUT_AREA_IN_SHELL_BTN_PX,
+    height: INPUT_AREA_IN_SHELL_BTN_PX,
     // 同 sendInShell:主 CTA 实底走 brand.cta,不得取端内自造的 gray[900]
     marginLeft: INPUT_AREA_STACK_GAP_PX,
   },

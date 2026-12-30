@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, Maximize2, Printer, RefreshCw, X } from 'lucide-react'
 import {
@@ -895,75 +896,78 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
           </div>
         </DialogContent>
       </Dialog>
-      {previewOpen && previewPages.length > 0 ? (
-        <div
-          className="fixed inset-0 z-modal flex items-center justify-center bg-black/90"
-          role="dialog"
-          aria-modal="true"
-          aria-label={fileName}
-          data-ihui-print-dialog=""
-          data-testid="office-print-preview-dialog"
-        >
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-hidden="true"
-            onClick={() => setPreviewOpen(false)}
-            className="absolute inset-0 cursor-default"
-          />
-          <span className="pointer-events-none absolute left-4 top-4 z-10 max-w-[60vw] truncate rounded-md bg-black/55 px-2.5 py-1 text-caption text-white/90">
-            {fileName}
-          </span>
-          <button
-            type="button"
-            aria-label={t('closePreview')}
-            onClick={() => setPreviewOpen(false)}
-            className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-black/50 text-white/90 hover:bg-white/15"
-          >
-            <X className="h-5 w-5" />
-          </button>
-          {previewPages[previewIndex] ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={previewPages[previewIndex]}
-              alt=""
-              className="relative z-10 max-h-[94vh] max-w-[94vw] object-contain shadow-elevation-lg"
-              draggable={false}
-            />
-          ) : null}
-          {previewPages.length > 1 ? (
-            <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-lg bg-black/55 p-1">
+      {previewOpen && previewPages.length > 0
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-popover flex items-center justify-center bg-black/90"
+              role="dialog"
+              aria-modal="true"
+              aria-label={fileName}
+              data-ihui-print-dialog=""
+              data-testid="office-print-preview-dialog"
+            >
               <button
                 type="button"
-                disabled={previewIndex <= 0}
-                onClick={() => setPreviewIndex((index) => Math.max(0, index - 1))}
-                className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-caption text-white/90 hover:bg-white/15 disabled:opacity-35"
-              >
-                <ChevronLeft className="h-4 w-4" />
-                {t('prevPage')}
-              </button>
-              <span className="min-w-[52px] text-center text-caption text-white/85">
-                {previewIndex + 1} / {previewPages.length}
+                tabIndex={-1}
+                aria-hidden="true"
+                onClick={() => setPreviewOpen(false)}
+                className="absolute inset-0 cursor-default"
+              />
+              <span className="pointer-events-none absolute left-4 top-4 z-10 max-w-[60vw] truncate rounded-md bg-black/55 px-2.5 py-1 text-caption text-white/90">
+                {fileName}
               </span>
               <button
                 type="button"
-                disabled={previewIndex >= previewPages.length - 1}
-                onClick={() =>
-                  setPreviewIndex((index) => Math.min(previewPages.length - 1, index + 1))
-                }
-                className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-caption text-white/90 hover:bg-white/15 disabled:opacity-35"
+                aria-label={t('closePreview')}
+                onClick={() => setPreviewOpen(false)}
+                className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-black/50 text-white/90 hover:bg-white/15"
               >
-                {t('nextPage')}
-                <ChevronRight className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
-            </div>
-          ) : (
-            <span className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-md bg-black/55 px-2.5 py-1 text-caption text-white/85">
-              {previewIndex + 1} / {previewPages.length}
-            </span>
-          )}
-        </div>
-      ) : null}
+              {previewPages[previewIndex] ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={previewPages[previewIndex]}
+                  alt=""
+                  className="relative z-10 max-h-[94vh] max-w-[94vw] object-contain shadow-elevation-lg"
+                  draggable={false}
+                />
+              ) : null}
+              {previewPages.length > 1 ? (
+                <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-lg bg-black/55 p-1">
+                  <button
+                    type="button"
+                    disabled={previewIndex <= 0}
+                    onClick={() => setPreviewIndex((index) => Math.max(0, index - 1))}
+                    className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-caption text-white/90 hover:bg-white/15 disabled:opacity-35"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    {t('prevPage')}
+                  </button>
+                  <span className="min-w-[52px] text-center text-caption text-white/85">
+                    {previewIndex + 1} / {previewPages.length}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={previewIndex >= previewPages.length - 1}
+                    onClick={() =>
+                      setPreviewIndex((index) => Math.min(previewPages.length - 1, index + 1))
+                    }
+                    className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-caption text-white/90 hover:bg-white/15 disabled:opacity-35"
+                  >
+                    {t('nextPage')}
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : (
+                <span className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-md bg-black/55 px-2.5 py-1 text-caption text-white/85">
+                  {previewIndex + 1} / {previewPages.length}
+                </span>
+              )}
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   )
 }
