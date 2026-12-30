@@ -22,8 +22,6 @@ use serde_json::{json, Value};
 use tauri::Manager;
 
 pub const SETTINGS_FILE_NAME: &str = "xiaofang-settings.json";
-/// 旧版本设置文件名，仅用于升级时一次性迁移，不再作为产品名称使用。
-const LEGACY_SETTINGS_FILE_NAME: &str = "skydive-settings.json";
 pub const MAX_CUSTOM_INSTRUCTIONS_CHARS: usize = 1200;
 pub const MAX_HUD_SHORTCUT_CHARS: usize = 32;
 
@@ -377,14 +375,28 @@ pub fn save_to(path: &Path, settings: &XiaofangSettings) -> Result<(), String> {
     std::fs::write(path, bytes).map_err(|e| format!("写入设置失败: {e}"))
 }
 
+/// 升级前的旧设置文件：同目录下任意其他 `*-settings.json`，仅用于一次性迁移。
+fn find_legacy_settings_file(dir: &Path) -> Option<PathBuf> {
+    let entries = std::fs::read_dir(dir).ok()?;
+    let mut candidates: Vec<PathBuf> = entries
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.ends_with("-settings.json") && name != SETTINGS_FILE_NAME)
+        })
+        .collect();
+    candidates.sort();
+    candidates.into_iter().next()
+}
+
 fn migrate_legacy_settings(dir: &Path, path: &Path) {
     if path.exists() {
         return;
     }
-    let legacy = dir.join(LEGACY_SETTINGS_FILE_NAME);
-    if !legacy.exists() {
+    let Some(legacy) = find_legacy_settings_file(dir) else {
         return;
-    }
+    };
     if let Err(error) = std::fs::rename(&legacy, path) {
         log::warn!("[xiaofang-settings] 迁移旧设置文件失败: {error}");
     }
@@ -713,7 +725,7 @@ mod tests {
     fn 旧版设置文件可一次性迁到新文件名() {
         let dir = std::env::temp_dir().join(format!("ihui-xiaofang-migrate-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let legacy = dir.join(LEGACY_SETTINGS_FILE_NAME);
+        let legacy = dir.join(format!("legacy-{}", SETTINGS_FILE_NAME));
         let target = dir.join(SETTINGS_FILE_NAME);
         std::fs::write(&legacy, br#"{"action_speed":"fast"}"#).unwrap();
         migrate_legacy_settings(&dir, &target);
