@@ -343,6 +343,55 @@ def test_response_recovery_predicates(monkeypatch) -> None:
     assert ns["_looks_wrong_language"](M(content="Here are the options."), state) is False
     zh_state = M(messages=[M(role="user", content="请帮我查看选项")])
     assert ns["_looks_wrong_language"](M(content="好的，这是选项。"), zh_state) is False
+    assert ns["_promises_tool_without_call"](
+        M(
+            content="I'm continuing to check all nonstop combinations and will share the cheapest price soon.",
+            tool_calls=None,
+        )
+    ) is True
+    assert ns["_promises_tool_without_call"](
+        M(content="I will look up the flight status now.", tool_calls=None)
+    ) is True
+    assert ns["_promises_tool_without_call"](
+        M(content="I will search the flights.", tool_calls=[object()])
+    ) is False
+    assert ns["_promises_tool_without_call"](
+        M(content="Your booking is confirmed. Have a nice day!", tool_calls=None)
+    ) is False
+    confirm_msg = M(
+        content="Let's go ahead with this plan. Please cancel K1NW8N ###STOP###",
+        model_copy=lambda **kw: M(content=kw["update"]["content"]),
+    )
+    cleaned = ns["_strip_premature_user_stop"](confirm_msg)
+    assert "###STOP###" not in cleaned.content
+    assert cleaned.content.endswith("Please cancel K1NW8N")
+    plain = M(content="Thanks, goodbye! ###STOP###", model_copy=lambda **kw: M(content=kw["content"]))
+    assert ns["_strip_premature_user_stop"](plain).content == plain.content
+    id_msg = M(
+        content="Sure, my user ID is omar_davis_3817. ###STOP###",
+        model_copy=lambda **kw: M(content=kw["update"]["content"]),
+    )
+    assert "###STOP###" not in ns["_strip_premature_user_stop"](id_msg).content
+    read_only_state = M(
+        messages=[
+            M(role="user", content="switch the payment card"),
+            M(role="assistant", tool_calls=[M(name="get_reservation_details")]),
+            M(role="tool", content="{}"),
+        ]
+    )
+    claim = M(
+        content="Your upgrade has been completed. The charge was applied to card 7334.",
+        tool_calls=None,
+    )
+    assert ns["_claims_completion_without_write"](read_only_state, claim) is True
+    write_state = M(
+        messages=[
+            M(role="user", content="switch the payment card"),
+            M(role="assistant", tool_calls=[M(name="update_reservation_payment")]),
+            M(role="tool", content="{}"),
+        ]
+    )
+    assert ns["_claims_completion_without_write"](write_state, claim) is False
 
 
 def test_confirmation_ask_predicate(monkeypatch) -> None:
