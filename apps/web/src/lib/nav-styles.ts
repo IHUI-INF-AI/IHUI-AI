@@ -45,10 +45,13 @@
  *  - justify-start 必写：共享 Button 基座自带 justify-center，横排图标+文字若漏写这一档，
  *    tailwind-merge 不会删掉基座 justify-center，内容会被当成一组居中（线上「新建任务」整行右移缩进就是这么来的）；
  *  - [&_svg]:size-5 必写：共享 Button 基座自带 [&_svg]:size-4（16px），会压小调用点的 20px 图标；
- *  - [&>span]:translate-y-[var(--text-vcenter-offset)] 对齐中文文字垂直居中（默认 0.3px）。
+ *  - [&>span]:translate-y-[var(--text-vcenter-offset)] 对齐中文文字垂直居中（默认 0.3px）；
+ *  - 禁止再加 leading-none：菜单文字 span 用 truncate（overflow:hidden），行高压到字号（11.9px）
+ *    小于中文字形自然行盒（约 14px）时，`全部功能/我的公司/社区` 等所有菜单文字顶部会真实裁掉 1px；
+ *    保留 text-sm 自带行高（1.4286）即可让字形完整落在 span 内，垂直居中仍由 h-9 + items-center 保证。
  */
 export const SIDEBAR_MENU_ITEM_BASE_CLASS =
-  'flex h-9 min-w-0 w-full shrink-0 items-center justify-start gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)] [&_svg]:size-5'
+  'flex h-9 min-w-0 w-full shrink-0 items-center justify-start gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)] [&_svg]:size-5'
 
 /** 侧栏菜单行纵向间距唯一真相源（2026-12-30 收口）
  *  - 快捷入口、任务卡、自定义栏、分组菜单、更多子项、可展开子项、底部折叠动作统一只用这一档 4px；
