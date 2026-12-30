@@ -50,7 +50,7 @@ export function GlobalErrorBanner() {
             size="icon-xs"
             type="button"
             onClick={() => clearError(err.id)}
-            className="flex-shrink-0 transition-colors hover:bg-destructive/20"
+            className="flex-shrink-0 hover:bg-destructive/20"
             aria-label={t('dismiss')}
           >
             <X className="h-3.5 w-3.5" />
@@ -73,7 +73,7 @@ export function GlobalErrorBanner() {
           size="auto"
           type="button"
           onClick={clearAll}
-          className="self-end text-label text-muted-foreground transition-colors hover:text-foreground"
+          className="self-end text-label text-muted-foreground hover:text-foreground"
         >
           {t('clearAll')}
         </Button>

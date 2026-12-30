@@ -645,7 +645,7 @@ export function ModelSelector({
           // 工具栏按钮同一视觉语言;hover 才出底色。
           className={cn(
             '',
-            'min-w-0 gap-1 rounded-md px-2 text-title font-medium transition-colors',
+            'min-w-0 gap-1 rounded-md px-2 text-title font-medium',
             'hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60',
           )}
         >

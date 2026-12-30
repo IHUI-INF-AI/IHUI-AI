@@ -606,7 +606,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                 size="xs"
                 onClick={() => setDropdownTab('favorites')}
                 className={cn(
-                  'gap-1 transition-colors',
+                  'gap-1',
                   dropdownTab === 'favorites'
                     ? 'bg-muted text-foreground'
                     : 'text-muted-foreground hover:text-foreground',
@@ -623,7 +623,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                 size="xs"
                 onClick={() => setDropdownTab('history')}
                 className={cn(
-                  'gap-1 transition-colors',
+                  'gap-1',
                   dropdownTab === 'history'
                     ? 'bg-muted text-foreground'
                     : 'text-muted-foreground hover:text-foreground',
@@ -740,7 +740,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                       onClearHistory()
                       setDropdownOpen(false)
                     }}
-                    className="gap-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="gap-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     <Trash2 className="h-3 w-3" />
                     <span>{labels.clearHistory}</span>
@@ -756,7 +756,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                       setDropdownOpen(false)
                       onManageLibrary()
                     }}
-                    className="gap-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="gap-1 text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     <Settings2 className="h-3 w-3" />
                     <span>{labels.manageLibrary}</span>

@@ -66,7 +66,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
         disabled={p.loading}
         className={cn(
           '',
-          'flex shrink-0 whitespace-nowrap gap-1 rounded-md px-3 text-label font-medium transition-colors',
+          'flex shrink-0 whitespace-nowrap gap-1 rounded-md px-3 text-label font-medium',
           'bg-cta text-cta-foreground hover:bg-cta/90',
           p.loading && 'cursor-not-allowed opacity-60',
         )}
@@ -161,7 +161,7 @@ export function SpecTabNav({ p }: { p: SpecPanelApi }) {
             type="button"
             onClick={() => p.setTabMode(tab.mode)}
             className={cn(
-              'flex gap-1 rounded-md font-medium transition-colors',
+              'flex gap-1 rounded-md font-medium',
               isActive
                 ? 'bg-primary/10 text-primary'
                 : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',

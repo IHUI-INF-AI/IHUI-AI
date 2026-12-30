@@ -112,7 +112,7 @@ function McpStatusRow({ entry }: { entry: McpStatusEntry }): React.JSX.Element {
         disabled={pending}
         data-testid="mcp-status-retry"
         className={cn('shrink-0 gap-0.5 rounded-md bg-muted/50 px-1.5 py-0.5',
-          'text-size-caption text-foreground transition-colors hover:bg-muted',
+          'text-size-caption text-foreground hover:bg-muted',
           pending && 'opacity-60',
         )}
       >

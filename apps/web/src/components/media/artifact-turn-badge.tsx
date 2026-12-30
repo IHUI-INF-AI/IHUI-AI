@@ -236,7 +236,7 @@ export function ArtifactTurnBadge({ turn, messageId, className }: ArtifactTurnBa
         data-turn={turn}
         aria-label={t('jumpToOrigin')}
         onClick={() => jumpToMessageOrigin(messageId)}
-        className={cn('shrink-0 gap-1 rounded-md border border-line-container bg-muted/40 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+        className={cn('shrink-0 gap-1 rounded-md border border-line-container bg-muted/40 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground hover:bg-muted hover:text-foreground',
           className,
         )}
       >
@@ -325,7 +325,7 @@ export function ArtifactTurnNav({ count, activeIndex, onChangeIndex }: ArtifactT
         aria-label={t('stepBack')}
         disabled={!canBack}
         onClick={stepBack}
-        className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+        className="text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
       >
         <ChevronLeft className="h-3.5 w-3.5" />
       </Button>
@@ -343,7 +343,7 @@ export function ArtifactTurnNav({ count, activeIndex, onChangeIndex }: ArtifactT
         aria-label={t('stepForward')}
         disabled={!canForward}
         onClick={stepForward}
-        className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+        className="text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
       >
         <ChevronRight className="h-3.5 w-3.5" />
       </Button>

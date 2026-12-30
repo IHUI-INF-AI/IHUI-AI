@@ -128,7 +128,7 @@ export function NewsAgentDesk() {
               aria-selected={active}
               onClick={() => setTab(item.id)}
               className={cn(
-                'rounded-md p-3 text-left transition-colors',
+                'rounded-md p-3 text-left',
                 active
                   ? 'bg-foreground text-background shadow-elevation-sm'
                   : 'bg-card text-foreground hover:bg-accent',

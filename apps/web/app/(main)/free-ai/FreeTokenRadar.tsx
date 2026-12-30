@@ -345,7 +345,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
             variant="bare"
             type="button"
             onClick={() => setReportOpen((v) => !v)}
-            className="gap-1.5 rounded-md px-2.5 py-1.5 text-label text-violet-600 transition-colors hover:bg-violet-500/10 dark:text-violet-200"
+            className="gap-1.5 rounded-md px-2.5 py-1.5 text-label text-violet-600 hover:bg-violet-500/10 dark:text-violet-200"
           >
             <Send className="h-3.5 w-3.5" />
             {t('radarReportOpen')}
@@ -355,7 +355,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="rounded-md border border-line-container text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+            className="rounded-md border border-line-container text-label text-muted-foreground hover:text-foreground disabled:opacity-50"
           >
             {loading ? (
               <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -411,7 +411,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
             key={f.value}
             type="button"
             onClick={() => setFilter(f.value)}
-            className={cn('rounded-md border border-line-container px-2.5 py-1 text-label transition-colors',
+            className={cn('rounded-md border border-line-container px-2.5 py-1 text-label',
               filter === f.value
                 ? 'bg-violet-500/10 text-violet-200'
                 : 'text-muted-foreground hover:text-foreground',
@@ -704,7 +704,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                           }
                           setClaimTarget(offer)
                         }}
-                        className="gap-1 rounded-md px-2 py-1 text-size-badge text-violet-200 transition-colors hover:bg-violet-500/10"
+                        className="gap-1 rounded-md px-2 py-1 text-size-badge text-violet-200 hover:bg-violet-500/10"
                         data-testid="free-token-agent-claim"
                       >
                         <Bot className="h-3 w-3" />
@@ -716,7 +716,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                       type="button"
                       onClick={() => void toggleClaim(offer)}
                       disabled={busyId === offer.id}
-                      className={cn('gap-1 rounded-md px-2 py-1 text-size-badge transition-colors disabled:opacity-50',
+                      className={cn('gap-1 rounded-md px-2 py-1 text-size-badge disabled:opacity-50',
                         offer.claimed
                           ? 'border border-line-container text-muted-foreground hover:text-foreground'
                           : 'bg-cta text-cta-foreground hover:bg-cta/90',

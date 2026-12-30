@@ -477,7 +477,7 @@ export function AiRevisionPanel({
             variant="bare"
             size="icon-xs"
             type="button"
-            className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label={t('reviseClose')}
             onClick={onClose}
           >
@@ -524,7 +524,7 @@ export function AiRevisionPanel({
               type="button"
               disabled={running}
               onClick={() => setInstruction(preset.text)}
-              className="rounded-md bg-violet-50/60 px-2 py-0.5 text-size-caption text-violet-700 transition-colors hover:bg-violet-100 disabled:opacity-40 dark:bg-violet-950/30 dark:text-violet-300"
+              className="rounded-md bg-violet-50/60 px-2 py-0.5 text-size-caption text-violet-700 hover:bg-violet-100 disabled:opacity-40 dark:bg-violet-950/30 dark:text-violet-300"
             >
               {preset.text.length > 18 ? `${preset.text.slice(0, 18)}…` : preset.text}
             </Button>
@@ -537,7 +537,7 @@ export function AiRevisionPanel({
             type="button"
             onClick={() => void run()}
             disabled={running}
-            className="text-size-caption transition-colors disabled:opacity-50"
+            className="text-size-caption disabled:opacity-50"
           >
             {running ? (
               <Loading iconOnly size="md" className="h-3 w-3" />

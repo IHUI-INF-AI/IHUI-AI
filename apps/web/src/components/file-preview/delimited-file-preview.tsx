@@ -176,7 +176,7 @@ export function DelimitedFilePreview({
               size="auto"
               type="button"
               onClick={() => setExpanded((p) => !p)}
-              className="shrink-0 gap-1 text-size-badge text-muted-foreground transition-colors hover:text-foreground"
+              className="shrink-0 gap-1 text-size-badge text-muted-foreground hover:text-foreground"
               data-testid="delimited-expand-toggle"
             >
               {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}

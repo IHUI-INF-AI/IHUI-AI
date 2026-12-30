@@ -105,7 +105,7 @@ export default function PointsPage() {
                 <Button size="auto" variant="bare"
                   type="button"
                   onClick={onSignIn}
-                  className="gap-0 mt-1 px-3 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                  className="gap-0 mt-1 px-3 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
                 >
                   {t('page.points.signIn')}
                 </Button>

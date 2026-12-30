@@ -195,7 +195,7 @@ export function LinkPreviewCard({
           type="button"
           onClick={onDismiss}
           aria-label={t('dismiss')}
-          className="-mr-0.5 grid shrink-0 place-items-center rounded-md text-muted-foreground/50 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
+          className="-mr-0.5 grid shrink-0 place-items-center rounded-md text-muted-foreground/50 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
         >
           <X className="h-3.5 w-3.5" aria-hidden />
         </Button>

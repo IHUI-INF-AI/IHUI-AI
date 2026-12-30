@@ -107,7 +107,7 @@ export function ViewTab({
               onResetView()
               flashHint(t('reset'))
             }}
-            className="flex flex-col gap-0.5 rounded-md bg-white/[0.06] text-white/85 transition-colors hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20"
+            className="flex flex-col gap-0.5 rounded-md bg-white/[0.06] text-white/85 hover:bg-white/[0.12] active:scale-[0.97] active:bg-white/20"
           >
             <span className="text-size-body-sm font-semibold leading-none">{pct}%</span>
             <RotateCcw className="h-3 w-3 text-white/45" />

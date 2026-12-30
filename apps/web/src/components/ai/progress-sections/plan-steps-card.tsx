@@ -415,7 +415,7 @@ function PlanStepItem({
             data-testid={`${rootTestId}-copy-reasoning-${s.id}`}
             className={cn(
               'h-6 gap-1 rounded-md px-1.5 text-label',
-              'text-muted-foreground/70 transition-colors',
+              'text-muted-foreground/70',
               'hover:bg-accent/60 hover:text-foreground',
               ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
             )}

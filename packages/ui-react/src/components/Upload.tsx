@@ -548,7 +548,7 @@ export const Upload = React.forwardRef<HTMLDivElement, UploadProps>(function Upl
                 variant="bare"
                 size="auto"
                 onClick={handleCancelAll}
-                className="text-xs text-muted-foreground transition-colors hover:text-destructive"
+                className="text-xs text-muted-foreground hover:text-destructive"
               >
                 {labels.cancelUpload}
               </Button>

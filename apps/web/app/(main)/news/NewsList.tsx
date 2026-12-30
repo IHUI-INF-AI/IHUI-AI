@@ -358,7 +358,7 @@ export function NewsList({
                                 aria-expanded={expanded}
                                 aria-label={expanded ? collapseLabel : expandLabel}
                                 onClick={() => setOpenStoryId(expanded ? null : item.id)}
-                                className="rounded-md bg-muted text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+                                className="rounded-md bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
                               >
                                 <ChevronDown
                                   className={cn(

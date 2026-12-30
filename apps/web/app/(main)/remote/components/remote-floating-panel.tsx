@@ -166,7 +166,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
               type="button"
               aria-label={t('collapsePanelShort')}
               onClick={() => onPanelOpenChange(false)}
-              className="flex shrink-0 text-white/60 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
+              className="flex shrink-0 text-white/60 hover:bg-white/10 hover:text-white active:scale-95"
             >
               <X className="h-4 w-4" />
             </Button>

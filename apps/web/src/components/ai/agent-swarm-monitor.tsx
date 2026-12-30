@@ -90,7 +90,7 @@ export function AgentSwarmMonitor({
               aria-label={tAria('listViewAriaLabel')}
               aria-pressed={viewMode === 'list'}
               className={cn(
-                'flex gap-1 text-label transition-colors',
+                'flex gap-1 text-label',
                 viewMode === 'list'
                   ? 'bg-cta text-cta-foreground'
                   : 'bg-muted text-muted-foreground hover:bg-muted/80',
@@ -106,7 +106,7 @@ export function AgentSwarmMonitor({
               aria-label={tAria('topologyViewAriaLabel')}
               aria-pressed={viewMode === 'topology'}
               className={cn(
-                'flex gap-1 text-label transition-colors',
+                'flex gap-1 text-label',
                 viewMode === 'topology'
                   ? 'bg-cta text-cta-foreground'
                   : 'bg-muted text-muted-foreground hover:bg-muted/80',

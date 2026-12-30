@@ -154,7 +154,7 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
                       className={cn(
                         '',
                         'border border-line-container bg-card text-muted-foreground',
-                        'shadow-elevation-sm transition-colors hover:text-destructive',
+                        'shadow-elevation-sm hover:text-destructive',
                         'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                       )}
                     >

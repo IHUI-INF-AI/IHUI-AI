@@ -84,7 +84,7 @@ export function NewsEngineLatest({
                 aria-pressed={filter === value}
                 onClick={() => setFilter(value)}
                 className={cn(
-                  'rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
+                  'rounded-md px-2.5 py-1 text-caption font-medium',
                   filter === value
                     ? 'bg-card text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -167,7 +167,7 @@ export function NewsEngineLatest({
                     variant="bare"
                     size="icon-xs"
                     aria-label={t('newsEngine.latestOpenAria', { title: item.title })}
-                    className="shrink-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    className="shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
                   >
                     <a href={item.url} target="_blank" rel="noreferrer">
                       <ExternalLink aria-hidden />
@@ -183,7 +183,7 @@ export function NewsEngineLatest({
               variant="bare"
               type="button"
               onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-              className="rounded-md bg-muted text-caption font-medium text-foreground transition-colors hover:bg-accent"
+              className="rounded-md bg-muted text-caption font-medium text-foreground hover:bg-accent"
             >
               {t('newsEngine.latestShowMore', {
                 shown: Math.min(PAGE_SIZE, filtered.length - visibleCount),

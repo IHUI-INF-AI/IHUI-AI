@@ -365,7 +365,7 @@ export function PermissionHistoryPanel({
             data-testid="reset-full-access-suppressed"
             className={cn(
               'gap-0.5 text-size-badge font-medium',
-              'text-muted-foreground transition-colors hover:text-amber-600',
+              'text-muted-foreground hover:text-amber-600',
             )}
           >
             <BellRing className="h-3 w-3" aria-hidden="true" />

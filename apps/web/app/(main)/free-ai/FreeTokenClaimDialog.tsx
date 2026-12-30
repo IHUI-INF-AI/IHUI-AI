@@ -158,7 +158,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
             type="button"
             onClick={onClose}
             aria-label={t('claimAgentClose')}
-            className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -315,7 +315,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
               variant="outline"
               type="button"
               onClick={onClose}
-              className="rounded-md border border-line-container text-size-badge text-muted-foreground transition-colors hover:text-foreground"
+              className="rounded-md border border-line-container text-size-badge text-muted-foreground hover:text-foreground"
             >
               {t('claimAgentClose')}
             </Button>

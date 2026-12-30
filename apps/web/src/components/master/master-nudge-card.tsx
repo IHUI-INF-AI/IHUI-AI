@@ -65,7 +65,7 @@ export function Nudge({ tone, icon: Icon, title, body, className, onClose }: Nud
           type="button"
           onClick={onClose}
           aria-label={t('closeAria')}
-          className="mt-0.5 shrink-0 text-master-ink-faint transition-colors hover:bg-master-soft-2 hover:text-master-ink"
+          className="mt-0.5 shrink-0 text-master-ink-faint hover:bg-master-soft-2 hover:text-master-ink"
         >
           <X className="mx-auto h-3 w-3" aria-hidden />
         </Button>

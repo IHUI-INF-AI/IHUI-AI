@@ -540,7 +540,7 @@ export function PermissionModePopover({
                     size="icon-xs"
                     type="button"
                     onClick={() => onExplainMode('bypass-permissions')}
-                    className="text-amber-700 transition-colors hover:bg-amber-500/15 dark:text-amber-400"
+                    className="text-amber-700 hover:bg-amber-500/15 dark:text-amber-400"
                     aria-label={t('infoButtonLabel')}
                     data-testid="permission-mode-info-button"
                   >
@@ -557,7 +557,7 @@ export function PermissionModePopover({
                     window.open('/docs/SECURITY', '_blank', 'noopener,noreferrer')
                   }
                 }}
-                className="gap-0.5 text-label text-muted-foreground transition-colors hover:text-foreground"
+                className="gap-0.5 text-label text-muted-foreground hover:text-foreground"
               >
                 <span className="underline-offset-2 hover:underline">{t('learnMore')}</span>
                 <ExternalLink className="h-3 w-3" />
@@ -587,7 +587,7 @@ export function PermissionModePopover({
                   onMouseEnter={() => setFocusedIndex(idx)}
                   disabled={updateMode.isPending}
                   className={cn(
-                    'group relative flex w-full items-start gap-2.5 rounded-md p-2.5 text-left transition-colors',
+                    'group relative flex w-full items-start gap-2.5 rounded-md p-2.5 text-left',
                     'disabled:cursor-not-allowed disabled:opacity-60',
                     // 当前选中:实心高亮
                     isSel

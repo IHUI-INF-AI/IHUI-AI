@@ -199,7 +199,7 @@ export function DiffFileList({
                 type="button"
                 onClick={onMarkAllReviewed}
                 disabled={reviewedCount >= diffFiles.length}
-                className="gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                className="gap-1 rounded-md px-1.5 py-0.5 hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                 data-testid="diff-review-mark-all"
               >
                 <ListChecks className="h-3 w-3" aria-hidden />
@@ -211,7 +211,7 @@ export function DiffFileList({
                 variant="bare"
                 type="button"
                 onClick={onClearReviewed}
-                className="gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground"
+                className="gap-1 rounded-md px-1.5 py-0.5 hover:bg-muted/60 hover:text-foreground"
                 data-testid="diff-review-clear"
               >
                 <EyeOff className="h-3 w-3" aria-hidden />
@@ -406,7 +406,7 @@ function FileRow({
             aria-label={reviewed ? t('diffReview.markAsUnviewed') : t('diffReview.markAsViewed')}
             aria-pressed={reviewed}
             className={cn(
-              'shrink-0 transition-colors',
+              'shrink-0',
               reviewed
                 ? 'text-green-600 dark:text-green-400'
                 : 'text-muted-foreground/40 hover:bg-muted/60 hover:text-foreground',

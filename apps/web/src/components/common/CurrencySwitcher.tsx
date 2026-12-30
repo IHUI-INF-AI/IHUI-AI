@@ -82,7 +82,7 @@ export function CurrencySwitcher({ className }: { className?: string }) {
               aria-label={label}
               className={cn(
                 '',
-                ' rounded-md px-1.5 text-size-badge font-medium tabular-nums transition-colors',
+                'rounded-md px-1.5 text-size-badge font-medium tabular-nums',
                 isActive
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',

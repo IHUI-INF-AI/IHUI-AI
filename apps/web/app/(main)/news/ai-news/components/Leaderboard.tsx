@@ -766,7 +766,7 @@ export function Leaderboard({ entries }: Props) {
                           setActiveVendor(null)
                           setActiveSlice('all')
                         }}
-                        className="gap-1 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary transition-colors hover:bg-cta/20"
+                        className="gap-1 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary hover:bg-cta/20"
                       >
                         {t('leaderboard.clearFilter')}
                       </Button>
@@ -806,7 +806,7 @@ export function Leaderboard({ entries }: Props) {
                         size="icon-xs"
                         type="button"
                         onClick={() => toggleFav(entry)}
-                        className="transition-colors hover:bg-accent"
+                        className="hover:bg-accent"
                         aria-label={t('leaderboard.favToggle')}
                       >
                         <Star
@@ -910,7 +910,7 @@ export function Leaderboard({ entries }: Props) {
                         variant="bare"
                         size="icon-xs"
                         aria-label={t('modelPage.detailLink')}
-                        className="text-muted-foreground/60 transition-colors hover:bg-accent hover:text-foreground"
+                        className="text-muted-foreground/60 hover:bg-accent hover:text-foreground"
                       >
                         <Link
                           href={`/news/models/${encodeURIComponent(entry.modelId || entry.id)}`}

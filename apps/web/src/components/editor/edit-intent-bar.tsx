@@ -105,7 +105,7 @@ export function EditIntentBar({
           type="button"
           aria-label={t('cancel')}
           onClick={onDismiss}
-          className="shrink-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <X className="size-3" aria-hidden="true" />
         </Button>

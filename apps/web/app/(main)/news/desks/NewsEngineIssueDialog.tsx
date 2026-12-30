@@ -285,7 +285,7 @@ export function NewsEngineIssueDialog({
                         type="button"
                         onClick={() => setActive(issue)}
                         className={cn(
-                          'w-full rounded-md px-3 text-left text-caption transition-colors',
+                          'w-full rounded-md px-3 text-left text-caption',
                           selected ? 'bg-primary/12 text-primary' : 'bg-muted/40 hover:bg-muted',
                         )}
                       >

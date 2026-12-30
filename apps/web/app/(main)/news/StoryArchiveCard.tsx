@@ -121,7 +121,7 @@ export function StoryArchiveCard({ entry }: { entry: NewsStoryArchiveEntry }) {
           variant="bare"
           size="icon"
           aria-label={t('newsStories.viewTimelineAria', { title: entry.title })}
-          className="mt-1 shrink-0 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="mt-1 shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <Link href={storyHref}>
             <ArrowUpRight aria-hidden />

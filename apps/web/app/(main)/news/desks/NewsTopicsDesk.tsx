@@ -121,7 +121,7 @@ export function NewsTopicsDesk() {
                   aria-selected={active}
                   onClick={() => setGroupFilter(group.id)}
                   className={cn(
-                    'shrink-0 rounded-md px-3 py-1.5 text-caption font-medium transition-colors',
+                    'shrink-0 rounded-md px-3 py-1.5 text-caption font-medium',
                     active
                       ? 'bg-foreground text-background shadow-elevation-sm'
                       : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -148,7 +148,7 @@ export function NewsTopicsDesk() {
                     aria-pressed={active}
                     onClick={() => setRangeDays(days)}
                     className={cn(
-                      'rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
+                      'rounded-md px-2.5 py-1 text-caption font-medium',
                       active
                         ? 'bg-card text-foreground shadow-elevation-sm'
                         : 'text-muted-foreground hover:text-foreground',
@@ -174,7 +174,7 @@ export function NewsTopicsDesk() {
                     aria-pressed={active}
                     onClick={() => setSort(option.value)}
                     className={cn(
-                      'rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
+                      'rounded-md px-2.5 py-1 text-caption font-medium',
                       active
                         ? 'bg-card text-foreground shadow-elevation-sm'
                         : 'text-muted-foreground hover:text-foreground',

@@ -109,7 +109,7 @@ export function RemoteStageControls({
                     type="button"
                     onClick={() => setTouchMode(mode)}
                     className={
-                      'rounded-md px-2.5 py-1 transition-colors ' +
+                      'rounded-md px-2.5 py-1' +
                       (touchMode === mode
                         ? 'bg-cta text-cta-foreground'
                         : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.14]')
@@ -127,7 +127,7 @@ export function RemoteStageControls({
               type="button"
               disabled={zoom <= 1}
               onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
-              className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 transition-colors hover:bg-white/[0.14] disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 hover:bg-white/[0.14] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {tr('zoomOut')}
             </Button>
@@ -139,7 +139,7 @@ export function RemoteStageControls({
               type="button"
               disabled={zoom >= 3}
               onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
-              className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 transition-colors hover:bg-white/[0.14] disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 hover:bg-white/[0.14] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {tr('zoomIn')}
             </Button>
@@ -151,7 +151,7 @@ export function RemoteStageControls({
                 setPan({ x: 0, y: 0 })
                 setPanMode(false)
               }}
-              className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 transition-colors hover:bg-white/[0.14]"
+              className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 hover:bg-white/[0.14]"
             >
               {tr('reset')}
             </Button>
@@ -163,7 +163,7 @@ export function RemoteStageControls({
                   aria-pressed={panMode}
                   onClick={() => setPanMode((v) => !v)}
                   className={
-                    'rounded-md border px-2.5 py-1 transition-colors ' +
+                    'rounded-md border px-2.5 py-1' +
                     (panMode
                       ? 'border-transparent bg-cta text-cta-foreground'
                       : 'border-white/10 bg-white/[0.06] text-white/85 hover:bg-white/[0.14]')
@@ -178,7 +178,7 @@ export function RemoteStageControls({
               type="button"
               onClick={() => setKeyboardOpen((v) => !v)}
               className={
-                'rounded-md border px-2.5 py-1 transition-colors ' +
+                'rounded-md border px-2.5 py-1' +
                 (keyboardOpen
                   ? 'border-transparent bg-cta text-cta-foreground'
                   : 'border-white/10 bg-white/[0.06] text-white/85 hover:bg-white/[0.14]')
@@ -230,7 +230,7 @@ export function RemoteStageControls({
               type="button"
               aria-label={tr('closeKeyboard')}
               onClick={() => setKeyboardOpen(false)}
-              className="flex shrink-0 rounded-md bg-white/[0.06] text-white/65 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-95"
+              className="flex shrink-0 rounded-md bg-white/[0.06] text-white/65 hover:bg-white/[0.12] hover:text-white active:scale-95"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -243,7 +243,7 @@ export function RemoteStageControls({
                 key={key.label}
                 type="button"
                 onClick={key.run}
-                className="flex min-w-10 shrink-0 rounded-md bg-white/[0.07] px-3 text-label font-medium text-white/85 transition-colors hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
+                className="flex min-w-10 shrink-0 rounded-md bg-white/[0.07] px-3 text-label font-medium text-white/85 hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
               >
                 {key.label}
               </Button>

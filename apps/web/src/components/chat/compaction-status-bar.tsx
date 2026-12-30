@@ -290,7 +290,7 @@ function ArchiveViewerDialog({
               setDetailMessages(null)
             }}
             aria-label={tc('archiveTitle')}
-            className="text-label text-muted-foreground transition-colors hover:text-foreground"
+            className="text-label text-muted-foreground hover:text-foreground"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </Button>

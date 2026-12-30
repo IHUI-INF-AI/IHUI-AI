@@ -770,7 +770,7 @@ export function RemoteConsole() {
                           type="button"
                           onClick={() => runQuick(q)}
                           className={cn(
-                            'flex gap-1 px-2 py-1 text-size-caption transition-colors [&_svg]:size-3.5',
+                            'flex gap-1 px-2 py-1 text-size-caption [&_svg]:size-3.5',
                             q.danger
                               ? 'text-destructive hover:bg-destructive/10'
                               : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -787,7 +787,7 @@ export function RemoteConsole() {
                       size="auto"
                       type="button"
                       onClick={() => setCmdPanelOpen((v) => !v)}
-                      className="flex gap-1 px-2 py-1 text-size-caption text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
+                      className="flex gap-1 px-2 py-1 text-size-caption text-muted-foreground hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
                       aria-label={t('manageCommandsAria')}
                     >
                       <Plus className="h-3.5 w-3.5" />

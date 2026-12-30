@@ -293,7 +293,7 @@ function DockMenuItem({
       tabIndex={-1}
       disabled={disabled}
       onClick={onClick}
-      className="font-[weight:inherit] flex w-full gap-2 rounded-md px-2 py-1.5 text-left text-label text-foreground transition-colors hover:bg-muted focus-visible:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-40"
+      className="font-[weight:inherit] flex w-full gap-2 rounded-md px-2 py-1.5 text-left text-label text-foreground hover:bg-muted focus-visible:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-40"
     >
       <span aria-hidden="true" className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
         {icon}

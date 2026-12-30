@@ -199,7 +199,7 @@ export function ModelDetailDialog({
                   variant="bare"
                   type="button"
                   onClick={handleConfigure}
-                  className="rounded-md bg-amber-500/20 px-2 py-0.5 text-size-caption font-medium text-amber-800 transition-colors hover:bg-amber-500/30 dark:bg-amber-500/30 dark:text-amber-200"
+                  className="rounded-md bg-amber-500/20 px-2 py-0.5 text-size-caption font-medium text-amber-800 hover:bg-amber-500/30 dark:bg-amber-500/30 dark:text-amber-200"
                 >
                   {t('market.configureKey')}
                 </Button>
@@ -216,7 +216,7 @@ export function ModelDetailDialog({
                 variant="bare"
                 type="button"
                 onClick={handleRelayKeys}
-                className="rounded-md bg-sky-500/20 px-2 py-0.5 text-size-caption font-medium text-sky-800 transition-colors hover:bg-sky-500/30 dark:bg-sky-500/30 dark:text-sky-200"
+                className="rounded-md bg-sky-500/20 px-2 py-0.5 text-size-caption font-medium text-sky-800 hover:bg-sky-500/30 dark:bg-sky-500/30 dark:text-sky-200"
               >
                 {t('market.getRelayKey')}
               </Button>

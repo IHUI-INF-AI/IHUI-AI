@@ -71,7 +71,7 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
           onClick={() => setView('table')}
           className={cn(
             '',
-            'transition-colors',
+            '',
             view === 'table'
               ? 'bg-accent text-foreground'
               : 'text-muted-foreground hover:text-foreground',
@@ -86,7 +86,7 @@ export function OrdersFilter({ status, setStatus, orderType, setOrderType, view,
           onClick={() => setView('card')}
           className={cn(
             '',
-            'transition-colors',
+            '',
             view === 'card'
               ? 'bg-accent text-foreground'
               : 'text-muted-foreground hover:text-foreground',

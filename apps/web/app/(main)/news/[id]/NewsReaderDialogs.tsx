@@ -69,7 +69,7 @@ export function ReaderOutlineDialog({
                   onOpenChange(false)
                 }}
                 style={{ paddingLeft: `${12 + (item.level - 1) * 16}px` }}
-                className="flex w-full rounded-md pr-3 text-left text-body-sm text-foreground transition-colors hover:bg-muted"
+                className="flex w-full rounded-md pr-3 text-left text-body-sm text-foreground hover:bg-muted"
               >
                 <span className="w-5 shrink-0 text-right text-badge tabular-nums text-muted-foreground">
                   {index + 1}
@@ -118,7 +118,7 @@ function PreferenceRow<T extends string>({
               aria-pressed={selected}
               onClick={() => onChange(option.value)}
               className={cn(
-                'rounded-md px-3 py-1.5 text-caption font-medium transition-colors',
+                'rounded-md px-3 py-1.5 text-caption font-medium',
                 selected
                   ? 'bg-card text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',

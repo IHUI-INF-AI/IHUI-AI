@@ -133,7 +133,7 @@ export function RepoWikiPanel() {
               aria-selected={active === cat}
               data-testid={`wiki-tab-${cat}`}
               onClick={() => setActive(cat)}
-              className={cn('flex gap-1 rounded-md px-2 py-1 text-label transition-colors',
+              className={cn('flex gap-1 rounded-md px-2 py-1 text-label',
                 active === cat
                   ? 'bg-accent font-medium text-accent-foreground'
                   : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground',
@@ -205,7 +205,7 @@ export function RepoWikiPanel() {
           data-testid="wiki-generate"
           onClick={() => void handleGenerate()}
           disabled={generating}
-          className="flex rounded-md border border-line-container text-label transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex rounded-md border border-line-container text-label hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Sparkles className="h-3 w-3" />
           {generating ? t('generating') : t('generate')}
@@ -216,7 +216,7 @@ export function RepoWikiPanel() {
           data-testid="wiki-auto-toggle"
           onClick={toggleAutoCapture}
           aria-pressed={autoCapture}
-          className={cn('flex gap-1 rounded-md border border-line-container px-2 py-1.5 text-label transition-colors hover:bg-accent',
+          className={cn('flex gap-1 rounded-md border border-line-container px-2 py-1.5 text-label hover:bg-accent',
             autoCapture && 'bg-accent font-medium text-accent-foreground',
           )}
         >
@@ -229,7 +229,7 @@ export function RepoWikiPanel() {
           data-testid="wiki-export"
           onClick={() => void handleExport()}
           disabled={cards.length === 0}
-          className="flex rounded-md border border-line-container text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex rounded-md border border-line-container text-label text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Copy className="h-3 w-3" />
           {t('export')}

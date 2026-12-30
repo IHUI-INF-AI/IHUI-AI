@@ -238,7 +238,7 @@ export function NewsHero({ intelligence, isLoading, onOpenHot }: Props) {
             size="auto"
             type="button"
             onClick={onOpenHot}
-            className="gap-1 text-caption font-medium text-muted-foreground transition-colors hover:text-primary"
+            className="gap-1 text-caption font-medium text-muted-foreground hover:text-primary"
           >
             {t('viewAllStories')}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />

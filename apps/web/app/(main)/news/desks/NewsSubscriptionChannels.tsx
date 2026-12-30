@@ -89,7 +89,7 @@ export function NewsSubscriptionChannels({
                   variant="bare"
                   type="button"
                   onClick={() => onCopy(full.url || resolveUrl(full.path), fullCopyKey)}
-                  className="rounded-md bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+                  className="rounded-md bg-muted px-2.5 text-caption font-medium text-foreground hover:bg-accent"
                 >
                   <SubscriptionCopyIcon active={copiedKey === fullCopyKey} />
                   {copiedKey === fullCopyKey ? '已复制' : '复制全文版'}

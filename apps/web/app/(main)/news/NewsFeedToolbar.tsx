@@ -62,7 +62,7 @@ export function NewsFeedToolbar({
               aria-selected={active}
               onClick={() => onViewChange(item.id)}
               className={cn(
-                'shrink-0 rounded-md px-3 py-1.5 text-body-sm font-medium transition-colors',
+                'shrink-0 rounded-md px-3 py-1.5 text-body-sm font-medium',
                 active
                   ? 'bg-foreground text-background shadow-elevation-sm'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -83,7 +83,7 @@ export function NewsFeedToolbar({
               aria-pressed={onlyUnread}
               onClick={() => onOnlyUnreadChange(!onlyUnread)}
               className={cn(
-                'rounded-md px-2 py-1 text-caption transition-colors',
+                'rounded-md px-2 py-1 text-caption',
                 onlyUnread
                   ? 'bg-foreground font-medium text-background'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -104,7 +104,7 @@ export function NewsFeedToolbar({
               aria-pressed={sort === 'latest'}
               onClick={() => onSortChange('latest')}
               className={cn(
-                'rounded-md px-2 py-1 transition-colors',
+                'rounded-md px-2 py-1',
                 sort === 'latest'
                   ? 'font-medium text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -118,7 +118,7 @@ export function NewsFeedToolbar({
               aria-pressed={sort === 'score'}
               onClick={() => onSortChange('score')}
               className={cn(
-                'rounded-md px-2 py-1 transition-colors',
+                'rounded-md px-2 py-1',
                 sort === 'score'
                   ? 'font-medium text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -153,7 +153,7 @@ export function NewsFeedToolbar({
               variant="bare"
               type="button"
               onClick={() => onTopicChange(null)}
-              className="rounded-md px-1.5 py-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
+              className="rounded-md px-1.5 py-1 text-caption text-muted-foreground hover:text-foreground"
             >
               {t('clearTopic')}
             </Button>

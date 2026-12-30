@@ -180,7 +180,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                     variant="bare"
                     type="button"
                     onClick={() => void connect(d.deviceId)}
-                    className="font-[weight:inherit] flex w-full gap-3 rounded-md p-2 text-left text-body transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                    className="font-[weight:inherit] flex w-full gap-3 rounded-md p-2 text-left text-body hover:bg-black/5 dark:hover:bg-white/5"
                   >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
                       <MonitorSmartphone className="h-5 w-5" />
