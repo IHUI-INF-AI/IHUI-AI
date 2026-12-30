@@ -8,7 +8,6 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
-import { Tooltip } from '@/components/feedback'
 import {
   Clipboard,
   FolderUp,
@@ -210,24 +209,24 @@ export function RemoteSessionPanel({
                 onClick: onTogglePad,
               },
             ].map((item) => (
-              <Tooltip key={item.key} content={item.label}>
-                <Button
-                  variant="immersive"
-                  size="auto"
-                  type="button"
-                  onClick={item.onClick}
-                  aria-pressed={item.active}
-                  className={
-                    'flex flex-col items-center justify-center gap-1 rounded-md border border-line-container px-2 py-2 text-label hover:bg-white/10 ' +
-                    (item.active
-                      ? 'border-line-inverse dark:border-line-container bg-white/20'
-                      : 'border-line-inverse dark:border-line-container-strong')
-                  }
-                >
-                  {item.icon}
-                  {item.label}
-                </Button>
-              </Tooltip>
+              <Button
+                key={item.key}
+                variant="immersive"
+                size="auto"
+                type="button"
+                onClick={item.onClick}
+                aria-pressed={item.active}
+                title={item.label}
+                className={
+                  'flex flex-col items-center justify-center gap-1 rounded-md border border-line-container px-2 py-2 text-label hover:bg-white/10 ' +
+                  (item.active
+                    ? 'border-line-inverse dark:border-line-container bg-white/20'
+                    : 'border-line-inverse dark:border-line-container-strong')
+                }
+              >
+                {item.icon}
+                {item.label}
+              </Button>
             ))}
           </div>
           <Button

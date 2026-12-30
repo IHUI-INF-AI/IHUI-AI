@@ -56,32 +56,28 @@ export function HtmlSourceEditor({
       />
       <div style={{ display: 'flex', gap: 8 }}>
         <Tooltip content={t('design.undo')}>
-          <span className="inline-flex" style={{ flex: 1 }}>
-            <Button
-              variant="bare"
-              size="auto"
-              type="button"
-              onClick={onUndo}
-              disabled={!canUndo}
-              style={{ flex: 1 }}
-            >
-              {t('design.undo')}
-            </Button>
-          </span>
+          <Button
+            variant="bare"
+            size="auto"
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            style={{ flex: 1 }}
+          >
+            {t('design.undo')}
+          </Button>
         </Tooltip>
         <Tooltip content={t('design.redo')}>
-          <span className="inline-flex" style={{ flex: 1 }}>
-            <Button
-              variant="bare"
-              size="auto"
-              type="button"
-              onClick={onRedo}
-              disabled={!canRedo}
-              style={{ flex: 1 }}
-            >
-              {t('design.redo')}
-            </Button>
-          </span>
+          <Button
+            variant="bare"
+            size="auto"
+            type="button"
+            onClick={onRedo}
+            disabled={!canRedo}
+            style={{ flex: 1 }}
+          >
+            {t('design.redo')}
+          </Button>
         </Tooltip>
         <Button variant="bare" size="auto" type="button" onClick={onRender} style={{ flex: 1 }}>
           {t('design.render')}

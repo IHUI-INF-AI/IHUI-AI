@@ -171,6 +171,7 @@ export function SharedMasterTasksView({
           clearBusy={clearBusy}
           searchable
           showAllLabel={t('viewAll')}
+          onClearStatusGroup={onClearStatusGroup}
           grouped
           showStats
           onInspect={(run) => setDetailRun(run)}

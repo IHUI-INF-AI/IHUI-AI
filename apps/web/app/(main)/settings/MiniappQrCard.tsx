@@ -3,9 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
-import { ExternalLink } from '@/components/icons/lucide-safe'
-import { Smartphone as SmartphoneIcon } from 'lucide-react'
-import { Tooltip } from '@/components/feedback'
+import { ExternalLink, Smartphone } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, QrImage } from '@ihui/ui-react'
 import {
   MINIAPP_PLATFORMS,
@@ -29,7 +27,7 @@ export function MiniappQrCard({ t }: Props) {
     <Card data-testid="settings-miniapp-qr">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
-          <SmartphoneIcon className="h-4 w-4 shrink-0" />
+          <Smartphone className="h-4 w-4 shrink-0" />
           <span className="whitespace-nowrap">{t('miniappTitle')}</span>
         </CardTitle>
       </CardHeader>
@@ -41,33 +39,32 @@ export function MiniappQrCard({ t }: Props) {
           {MINIAPP_PLATFORMS.map((platform) => {
             const label = t(PLATFORM_LABEL_KEYS[platform.id])
             const openInNewTab = platform.id !== 'douyin'
-            const openLabel = `${label} ${t('miniappOpen')}`
             return (
-              <Tooltip key={platform.id} content={openLabel}>
-                <a
-                  href={getMiniappOpenHref(platform)}
-                  {...(openInNewTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  data-testid={`settings-miniapp-open-${platform.id}`}
-                  aria-label={openLabel}
-                  className="group/tile flex flex-col items-center justify-center gap-2 rounded-lg p-1 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                >
-                  <QrImage
-                    src={platform.qrSrc}
-                    alt={label}
-                    size="xs"
-                    className="h-20 w-20"
-                    loading="eager"
-                    data-testid={`settings-miniapp-qr-${platform.id}`}
+              <a
+                key={platform.id}
+                href={getMiniappOpenHref(platform)}
+                {...(openInNewTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                data-testid={`settings-miniapp-open-${platform.id}`}
+                aria-label={`${label} ${t('miniappOpen')}`}
+                title={`${label} ${t('miniappOpen')}`}
+                className="group/tile flex flex-col items-center justify-center gap-2 rounded-lg p-1 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <QrImage
+                  src={platform.qrSrc}
+                  alt={label}
+                  size="xs"
+                  className="h-20 w-20"
+                  loading="eager"
+                  data-testid={`settings-miniapp-qr-${platform.id}`}
+                />
+                <span className="flex items-center gap-1 text-caption font-medium text-foreground">
+                  {label}
+                  <ExternalLink
+                    aria-hidden="true"
+                    className="h-3 w-3 text-muted-foreground transition-colors group-hover/tile:text-foreground"
                   />
-                  <span className="flex items-center gap-1 text-caption font-medium text-foreground">
-                    {label}
-                    <ExternalLink
-                      aria-hidden="true"
-                      className="h-3 w-3 text-muted-foreground transition-colors group-hover/tile:text-foreground"
-                    />
-                  </span>
-                </a>
-              </Tooltip>
+                </span>
+              </a>
             )
           })}
         </div>

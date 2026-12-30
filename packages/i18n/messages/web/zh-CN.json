@@ -45631,7 +45631,7 @@
     "gotIt": "知道了",
     "emptyAskAiLabel": "问总管怎么办",
     "emptyAskAiPrompt": "我的总管任务列表是空的。请结合运行账本告诉我现在该怎么开始：如果确实一件都没派过，给我一句最小、可直接派发的活；如果派过但列表被清掉了，告诉我怎么查回来。",
-    "filteredHint": "没有「{label}」的任务，点上面的「看全部」看全部任务。",
+    "filteredHint": "没有「{label}」的任务。",
     "controlSummary": "卡住的任务？按编号精确控制",
     "loadFailed": "任务列表没取回来，检查网络后重试",
     "clearMemoryFailed": "清空对话记录失败",
