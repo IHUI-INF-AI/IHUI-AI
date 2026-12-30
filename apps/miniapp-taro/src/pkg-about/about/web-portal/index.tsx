@@ -35,7 +35,6 @@ import {
   toSsoRedirectUri,
   type WebPortalEntry,
 } from '@/constants/web-portal'
-import { Button } from '@ihui/ui-native'
 import { rpx } from '@/utils/rpx'
 
 export default function WebPortalPage() {
@@ -95,9 +94,7 @@ export default function WebPortalPage() {
             </Text>
             <View className="flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-[color:var(--color-line-container)]">
               {section.entries.map((entry) => (
-                <Button
-                  size="auto"
-                  variant="bare"
+                <View
                   key={entry.key}
                   className="flex items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
                   onClick={() => void openEntry(entry)}
@@ -108,7 +105,7 @@ export default function WebPortalPage() {
                     {tt(entry.titleKey, entry.fallbackLabel)}
                   </Text>
                   <LineIcon name="chevron-right" size={24} color="var(--color-text-tertiary)" />
-                </Button>
+                </View>
               ))}
             </View>
           </View>

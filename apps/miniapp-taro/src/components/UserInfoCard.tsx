@@ -16,8 +16,6 @@ import {
   USER_INFO_CARD_AVATAR_PX,
   USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX,
   USER_INFO_CARD_HEADER_GAP_PX,
-  USER_INFO_CARD_LOGIN_FONT_PX,
-  USER_INFO_CARD_LOGIN_PADDING_Y_PX,
   USER_INFO_CARD_NAME_FONT_PX,
   USER_INFO_CARD_PADDING_PX,
   USER_INFO_CARD_ROW_MARGIN_TOP_PX,
@@ -52,14 +50,6 @@ const AVATAR_STYLE = userInfoCardAvatarStyle(toUnit, USER_INFO_CARD_AVATAR_PX)
 const NAME_FONT_STYLE = { fontSize: toUnit(USER_INFO_CARD_NAME_FONT_PX) }
 const SMALL_FONT_STYLE = { fontSize: toUnit(USER_INFO_CARD_SMALL_FONT_PX) }
 const TOKEN_FONT_STYLE = { fontSize: toUnit(USER_INFO_CARD_TOKEN_FONT_PX) }
-const LOGIN_FONT_STYLE = { fontSize: toUnit(USER_INFO_CARD_LOGIN_FONT_PX) }
-/// 未登录钮:上下内边距走常量(与 RN 端 `loginBtn.paddingVertical` 同档),全宽条形态是本端机制差异,
-/// 按 spec 文件末差异登记第 1 条保持不动。
-const LOGIN_BTN_STYLE = {
-  paddingTop: toUnit(USER_INFO_CARD_LOGIN_PADDING_Y_PX),
-  paddingBottom: toUnit(USER_INFO_CARD_LOGIN_PADDING_Y_PX),
-  background: 'var(--color-primary)',
-}
 /// 成长值进度条粗细:与 RN 端 `growthBarBg.height` 同档(原写 `h-2` 类名,现收进常量)
 const GROWTH_BAR_STYLE = { height: toUnit(USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX) }
 const ACTION_PAD_STYLE = {
@@ -180,14 +170,13 @@ export default function UserInfoCard({
           全宽条形态是本端与 RN 胶囊的机制差异,按 spec 文件末差异登记第 1 条保持不动。 */}
       {!isLogged && onLogin ? (
         <Button
-          size="auto"
-          variant="ghost"
-          className="flex items-center justify-center w-full rounded-md"
-          style={{ ...LOGIN_BTN_STYLE }}
+          size="lg"
+          variant="default"
+          className="w-full"
           hoverClass="opacity-85"
           onClick={onLogin}
         >
-          <Text className="text-primary-foreground font-medium" style={LOGIN_FONT_STYLE}>
+          <Text className="font-medium text-[var(--color-cta-foreground)]">
             {tt('UserInfoCard.login1', '一键登录')}
           </Text>
         </Button>
@@ -350,25 +339,15 @@ export default function UserInfoCard({
                      亮档黑底白字、暗档白底黑字;此前是 `var(--color-primary)` 实底,与「充值」同档看不出主次。
                      底与字都落在 style 对象里(不写 JSX 内联覆盖),对齐守门 83 的归属口径。 */
                   <Button
-                    size="auto"
-                    variant="ghost"
-                    className="rounded-md"
-                    style={{
-                      ...{
-                        ...ACTION_PAD_STYLE,
-                        background: 'var(--color-cta)',
-                      },
-                    }}
+                    size="xs"
+                    variant="default"
                     onClick={(e) => {
                       e.stopPropagation()
                       onOpenVip()
                     }}
                     hoverClass="opacity-85"
                   >
-                    <Text
-                      className="font-medium"
-                      style={{ ...SMALL_FONT_STYLE, color: 'var(--color-cta-foreground)' }}
-                    >
+                    <Text className="font-medium text-[var(--color-cta-foreground)]">
                       {tt('vipTrader.openTitle', '开通会员')}
                     </Text>
                   </Button>
@@ -376,17 +355,15 @@ export default function UserInfoCard({
                 {/* 退订按钮(仅 isVip 显示,对齐原项目 unsubscribe) */}
                 {isVip && onUnsubscribe ? (
                   <Button
-                    size="auto"
-                    variant="ghost"
-                    className="rounded-md border border-line-container"
-                    style={{ ...ACTION_PAD_STYLE }}
+                    size="xs"
+                    variant="outline"
                     onClick={(e) => {
                       e.stopPropagation()
                       onUnsubscribe()
                     }}
                     hoverClass="opacity-85"
                   >
-                    <Text className="text-muted-foreground" style={SMALL_FONT_STYLE}>
+                    <Text className="text-muted-foreground">
                       {tt('UserInfoCard.text2', '退订')}
                     </Text>
                   </Button>
@@ -394,17 +371,15 @@ export default function UserInfoCard({
                 {/* 充值按钮(onWallet 且智汇值行未显示时兜底),次按钮档同上一枚 */}
                 {showRecharge && !tokenDisplay ? (
                   <Button
-                    size="auto"
-                    variant="ghost"
-                    className="rounded-md border border-line-divider"
-                    style={{ ...ACTION_PAD_STYLE }}
+                    size="xs"
+                    variant="outline"
                     onClick={(e) => {
                       e.stopPropagation()
                       onWallet?.()
                     }}
                     hoverClass="opacity-85"
                   >
-                    <Text className="text-muted-foreground font-medium" style={SMALL_FONT_STYLE}>
+                    <Text className="text-muted-foreground font-medium">
                       {tt('wallet.recharge', '充值')}
                     </Text>
                   </Button>

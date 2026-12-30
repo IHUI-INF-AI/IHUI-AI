@@ -69,14 +69,12 @@ export default function MessageVersionMenu({
   if (!pos) return null
 
   return (
-    <View className="inline-flex items-center gap-xs rounded-md bg-muted/60 px-sm py-[4rpx]">
+    <View className="inline-flex items-center gap-xs rounded-md bg-muted/60 px-xs py-[4rpx]">
       <Button
-        size="auto"
+        size="icon-xs"
         variant="ghost"
-
         ariaRole="button"
         ariaLabel={t('modelRecord.prev')}
-        className="inline-flex items-center px-xs"
         onClick={() => step(prev)}
         hoverClass="opacity-60"
       >
@@ -90,12 +88,10 @@ export default function MessageVersionMenu({
         {pos.index + 1}/{pos.total}
       </Text>
       <Button
-        size="auto"
+        size="icon-xs"
         variant="ghost"
-
         ariaRole="button"
         ariaLabel={t('modelRecord.next')}
-        className="inline-flex items-center px-xs"
         onClick={() => step(next)}
         hoverClass="opacity-60"
       >
@@ -106,15 +102,13 @@ export default function MessageVersionMenu({
         />
       </Button>
       <Button
-        size="auto"
+        size="xs"
         variant="ghost"
-
-        className="inline-flex items-center px-xs"
         onClick={openHistory}
         hoverClass="opacity-60"
       >
         <LineIcon name="chevron-down" size={24} color="var(--color-muted-foreground)" />
-        <Text className="ml-xs text-badge text-muted-foreground">
+        <Text className="text-badge text-muted-foreground">
           {t('ai.messageVersion.history')}
         </Text>
       </Button>

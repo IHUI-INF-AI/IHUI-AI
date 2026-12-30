@@ -10,7 +10,7 @@ import { View, Text, ScrollView, Image } from '@tarojs/components'
 
 import { navigateTo } from '@tarojs/taro'
 
-import { FONT_WEIGHTS, cn, rnRadiusFor, taroGeometry, taroSpacing } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, cn, rnRadiusFor, taroGeometry } from '@ihui/design-tokens'
 
 import { DEFAULT_CONVERSATION_TITLE, drawerActionKey, plainTitleText } from '@ihui/shared'
 import {
@@ -324,7 +324,8 @@ export default function DrawerComponent(props: DrawerComponentProps) {
               )}
             </View>
             <Button
-              variant="bare"
+              size="icon"
+              variant="ghost"
               ariaLabel={tt('a11y.close', '关闭')}
               hoverClass="opacity-60"
               onClick={onClose}
@@ -346,33 +347,25 @@ export default function DrawerComponent(props: DrawerComponentProps) {
           <View
             className="flex flex-col"
             style={{
-              padding: 'var(--spacing-xs) var(--spacing-md-loose)',
+              padding: 'var(--spacing-xs) 0',
               gap: 'var(--spacing-xs)',
             }}
           >
             {menuItems.map((item) => (
               <Button
-                size="auto"
-                variant="bare"
+                size="default"
+                variant="ghost"
                 key={item.key}
-                className="flex items-center justify-start"
-                style={{ minHeight: rpx(taroGeometry.tapBox) }}
+                className="w-full justify-start"
                 onClick={() => onMenuItemClick?.(item)}
                 hoverClass="opacity-60"
               >
                 {item.icon
-                  ? renderIcon(item.icon, 36, { marginRight: rpx(taroSpacing['xs-loose']) })
+                  ? renderIcon(item.icon, 36)
                   : // 缺图兜底不得用字符「•」冒充图标 —— 走同一个 renderIcon,尺寸/间距与主分支
                     // 及下方标签项完全一致(竖排下漏 marginRight 会让图标贴住文字)
-                    renderIcon('circle', 36, { marginRight: rpx(taroSpacing['xs-loose']) })}
-                <Text
-                  style={{
-                    fontSize: rpx(taroGeometry.textBody),
-                    color: 'var(--color-foreground)',
-                  }}
-                >
-                  {item.label}
-                </Text>
+                    renderIcon('circle', 36)}
+                <Text className="text-body text-foreground">{item.label}</Text>
               </Button>
             ))}
           </View>
@@ -381,19 +374,10 @@ export default function DrawerComponent(props: DrawerComponentProps) {
           <View className="flex flex-col" style={{ gap: 'var(--spacing-xs)' }}>
             {labelItems.map((item) => (
               <Button
-                size="auto"
-                variant="bare"
+                size="default"
+                variant="ghost"
                 key={item.key}
-                className="flex items-center justify-start"
-                style={{
-                  fontSize: rpx(taroGeometry.textBody),
-                  lineHeight: rpx(56),
-                  color: 'var(--color-foreground)',
-                  minHeight: rpx(taroGeometry.tapBox),
-                  // 复合 padding 全部落 design-tokens 间距档(var(--spacing-*));
-                  // 纵向不再叠加 padding,36px 行高由 minHeight 统一提供。
-                  padding: '0 var(--spacing-md-loose)',
-                }}
+                className="w-full justify-start"
                 onClick={() => {
                   if (item.key === 'newChat') {
                     onCreateChat?.()
@@ -404,9 +388,9 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                 hoverClass="opacity-60"
               >
                 {item.icon
-                  ? renderIcon(item.icon, 36, { marginRight: rpx(taroSpacing['xs-loose']) })
+                  ? renderIcon(item.icon, 36)
                   : null}
-                <Text className="flex-1">{item.label}</Text>
+                <Text className="flex-1 text-body text-foreground">{item.label}</Text>
                 {/* 入口箭头 = 矢量,与 RN 端 ChevronRight 同档(glyphSm),禁止字符 › » 冒充 */}
                 <LineIcon
                   name="chevron-right"

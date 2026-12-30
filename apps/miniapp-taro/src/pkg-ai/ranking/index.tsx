@@ -229,10 +229,7 @@ export default function RankingIndex() {
             const price = pick(raw, ['price']) || tt('ranking.free', '免费')
             return (
               <ThemeRoot key={item.id}>
-                <Button
-                  size="auto"
-                  variant="ghost"
-
+                <View
                   className="flex items-center bg-background border border-solid border-line-container rounded-md p-[28rpx] mb-[16rpx]"
                   onClick={() => goDetail(item.id)}
                   hoverClass="opacity-60"
@@ -265,7 +262,7 @@ export default function RankingIndex() {
                       </Text>
                     </View>
                   </View>
-                </Button>
+                </View>
               </ThemeRoot>
             )
           })}

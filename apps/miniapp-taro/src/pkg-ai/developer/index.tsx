@@ -243,10 +243,7 @@ export default function DeveloperIndex() {
           </Text>
         </View>
 
-        <Button
-          size="auto"
-          variant="ghost"
-
+        <View
           className="flex items-center bg-primary mx-[20rpx] my-[20rpx] px-[30rpx] py-[28rpx] rounded-md"
           onClick={() => navigateTo({ url: '/pkg-ai/developer/subscribe' })}
           hoverClass="opacity-60"
@@ -260,7 +257,7 @@ export default function DeveloperIndex() {
             </Text>
           </View>
           <LineIcon name="chevron-right" size={24} color="var(--color-primary-foreground)" />
-        </Button>
+        </View>
 
         {/* RN headTabBar: px 20rpx py 16rpx gap 16rpx;tab px 24rpx py 10rpx radius 8dp=16rpx
             bg surface.muted;激活 bg brand(→primary)+白字 14dp=28rpx(RN 恒黑底白字,暗色按语义 primary-foreground 修正) */}

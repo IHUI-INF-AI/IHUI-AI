@@ -30,10 +30,7 @@ import {
   EMPTY_PADDING_Y_PX,
   EMPTY_TITLE_TIER,
 } from '@ihui/shared/ui/empty-state-spec'
-import {
-  SCREEN_STATES_STATE_BTN_PAD_X_PX,
-  SCREEN_STATES_STATE_MIN_HEIGHT_PX,
-} from '@ihui/shared/ui/screen-states-spec'
+import { SCREEN_STATES_STATE_MIN_HEIGHT_PX } from '@ihui/shared/ui/screen-states-spec'
 import {
   SKELETON_AVATAR_PX,
   SKELETON_GRID_LINE_WIDTH_PCT,
@@ -64,11 +61,6 @@ import './ScreenStates.taro.css'
  */
 
 const toRpx = (px: number): string => `${px * 2}rpx`
-/** 状态按钮横向内边距与 RN 同取 spec token(20 逻辑 px)；纵向内边距由共享 Button 主钮默认档提供。 */
-const stateBtnBoxStyle: CSSProperties = {
-  paddingLeft: toRpx(SCREEN_STATES_STATE_BTN_PAD_X_PX),
-  paddingRight: toRpx(SCREEN_STATES_STATE_BTN_PAD_X_PX),
-}
 const STATE_BTN_TEXT_STYLE: CSSProperties = {
   fontSize: taroType.body.fontSize,
   lineHeight: taroType.body.lineHeight,
@@ -352,11 +344,10 @@ export function EmptyState({
       ) : null}
       {actionLabel && onAction ? (
         <Button
-          size="auto"
+          size="default"
           variant="default"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          style={{ ...stateBtnBoxStyle }}
           onClick={onAction}
         >
           <Text className="ihui-state-btn-text" style={STATE_BTN_TEXT_STYLE}>
@@ -367,7 +358,7 @@ export function EmptyState({
       {askAiLabel && onAskAi ? (
         <Button
           variant="ghost"
-          size="auto"
+          size="xs"
           className="ihui-state-btn"
           hoverClass="opacity-60"
           style={{ ...stateAskBtnStyle }}
@@ -435,11 +426,10 @@ export function ErrorState({
       </Text>
       {onRetry ? (
         <Button
-          size="auto"
+          size="default"
           variant="default"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          style={{ ...stateBtnBoxStyle }}
           onClick={onRetry}
         >
           <Text className="ihui-state-btn-text" style={STATE_BTN_TEXT_STYLE}>
@@ -450,7 +440,7 @@ export function ErrorState({
       {askAiLabel && onAskAi ? (
         <Button
           variant="ghost"
-          size="auto"
+          size="xs"
           className="ihui-state-btn"
           hoverClass="opacity-60"
           style={{ ...stateAskBtnStyle }}

@@ -261,15 +261,13 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
   if (wbAccounts.length === 0) return null
 
   const disabled = busy !== null
-  const actionBase = `rounded-lg px-[20rpx] py-[10rpx] text-label leading-[normal]`
 
   return (
     <View className="mt-[24rpx] rounded-lg bg-card" data-testid="wb-task-section">
       <Button
-        size="auto"
+        size="lg"
         variant="ghost"
-
-        className="flex items-center justify-between p-[24rpx]"
+        className="w-full justify-between"
         onClick={() => setOpen((v) => !v)}
         hoverClass="opacity-80"
       >
@@ -336,15 +334,10 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
           <View className="mt-[10rpx] flex flex-wrap gap-[12rpx]">
             {wbAccounts.map((a) => (
               <Button
-                size="auto"
-                variant="ghost"
-
+                size="xs"
+                variant={accountId === a.id ? 'default' : 'tertiary'}
                 key={a.id}
-                className={`${actionBase} ${
-                  accountId === a.id
-                    ? 'bg-[var(--color-cta)] text-[var(--color-cta-foreground)]'
-                    : 'bg-muted text-muted-foreground'
-                }`}
+                className={accountId === a.id ? undefined : 'text-muted-foreground'}
                 hoverClass="opacity-60"
                 onClick={() => {
                   setAccountId(a.id)
@@ -362,10 +355,9 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
 
           <View className="mt-[16rpx] flex flex-wrap gap-[12rpx]">
             <Button
-              size="auto"
-              variant="ghost"
-
-              className={`${actionBase} ${disabled ? 'opacity-60' : ''} bg-muted text-foreground`}
+              size="xs"
+              variant="tertiary"
+              className={disabled ? 'opacity-60' : undefined}
               hoverClass={disabled ? 'none' : 'opacity-60'}
               onClick={() => {
                 if (disabled) return
@@ -379,10 +371,9 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
               </Text>
             </Button>
             <Button
-              size="auto"
-              variant="ghost"
-
-              className={`${actionBase} ${disabled ? 'opacity-60' : ''} bg-muted text-foreground`}
+              size="xs"
+              variant="tertiary"
+              className={disabled ? 'opacity-60' : undefined}
               hoverClass={disabled ? 'none' : 'opacity-60'}
               onClick={() => {
                 if (disabled) return
@@ -392,12 +383,9 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
               <Text>{t('checkinAssistant.taskDryRun')}</Text>
             </Button>
             <Button
-              size="auto"
-              variant="ghost"
-
-              className={`${actionBase} bg-[var(--color-cta)] text-[var(--color-cta-foreground)] ${
-                disabled ? 'opacity-60' : ''
-              }`}
+              size="xs"
+              variant="default"
+              className={disabled ? 'opacity-60' : undefined}
               hoverClass={disabled ? 'none' : 'opacity-60'}
               onClick={() => {
                 if (disabled) return

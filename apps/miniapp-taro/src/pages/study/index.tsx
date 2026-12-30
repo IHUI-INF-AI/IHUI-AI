@@ -132,10 +132,7 @@ export default function StudyIndex() {
         {/* 学习记录入口(RN 无对应区,保留业务;卡片视觉统一为 RN card 语言:圆角 24rpx + 边框) */}
         <View className="mb-[24rpx] bg-card rounded-lg border border-line-container p-[16rpx] flex flex-col gap-[8rpx]">
           {entries.map((e) => (
-            <Button
-              size="auto"
-              variant="ghost"
-
+            <View
               key={e.url}
               className="flex items-center p-[24rpx]"
               hoverClass="opacity-60"
@@ -148,7 +145,7 @@ export default function StudyIndex() {
               )}
               <Text className="flex-1 ml-[24rpx] text-body text-foreground">{t(e.labelKey)}</Text>
               <LineIcon name="chevron-right" size={24} color="var(--color-muted-foreground)" />
-            </Button>
+            </View>
           ))}
         </View>
 
@@ -163,10 +160,7 @@ export default function StudyIndex() {
         ) : recent.length > 0 ? (
           <View className="flex flex-col gap-[16rpx]">
             {recent.map((r) => (
-              <Button
-                size="auto"
-                variant="ghost"
-
+              <View
                 key={r.id}
                 className="p-[24rpx] rounded-md border border-line-container bg-card"
                 hoverClass="opacity-60"
@@ -184,7 +178,7 @@ export default function StudyIndex() {
                 <Text className="block mt-[16rpx] text-caption text-[var(--color-text-tertiary)]">
                   {`${t('study.recordPage.progress').replace(/\s*\{\{n\}\}\s*%?/, '')} ${r.progress}%`}
                 </Text>
-              </Button>
+              </View>
             ))}
           </View>
         ) : (
@@ -195,14 +189,13 @@ export default function StudyIndex() {
 
         {/* FAB 对齐 RN FloatingActionButton:48×48dp→96rpx / 圆角 12dp→24rpx / bg brand / 图标 24dp→48rpx */}
         <Button
-          size="auto"
-          variant="ghost"
-          style={{ width: rpx(96), height: rpx(96) }}
-          className="fixed bottom-xl right-lg bg-cta text-cta-foreground rounded-md flex items-center justify-center text-display shadow-elevation-md"
+          size="icon-xl"
+          variant="default"
+          className="fixed bottom-xl right-lg shadow-elevation-md"
           hoverClass="opacity-60"
           onClick={() => navigate('/pages/study/publish/index')}
         >
-          <Text>+</Text>
+          <Text className="text-display">+</Text>
         </Button>
       </View>
     </ThemeRoot>

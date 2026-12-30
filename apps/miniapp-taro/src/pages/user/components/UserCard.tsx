@@ -8,7 +8,6 @@ import LineIcon, { type IconName } from '@/components/LineIcon'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { getUserInfo } from '@/utils/auth'
-import { Button } from '@ihui/ui-native'
 import { rpx } from '@/utils/rpx'
 
 interface UserCardProps {
@@ -67,9 +66,7 @@ export default function UserCard({ onGoPage }: UserCardProps) {
         const isFullWidth = idx === 3 // 钱包占整行
         return (
           <ThemeRoot key={item.key}>
-            <Button
-              variant="bare"
-              size="auto"
+            <View
               key={item.key}
               className={`flex items-center px-[24rpx] py-[20rpx] rounded-md mb-[14rpx] bg-card ${isFullWidth ? 'w-full' : ''}`}
               style={isFullWidth ? undefined : { width: `calc(50vw - ${rpx(47)})` }}
@@ -90,7 +87,7 @@ export default function UserCard({ onGoPage }: UserCardProps) {
                 <Text className="block text-title text-foreground">{item.title}</Text>
                 <Text className="block text-body text-muted-foreground mt-[4rpx]">{item.desc}</Text>
               </View>
-            </Button>
+            </View>
           </ThemeRoot>
         )
       })}

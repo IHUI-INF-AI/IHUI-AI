@@ -265,12 +265,9 @@ export default function SpecialModelsPage() {
           </Text>
           <ScrollView scrollX className="whitespace-nowrap w-full" enhanced showScrollbar={false}>
             {featured.map((m) => (
-              <Button
-                size="auto"
+              <View
                 key={`f-${m.key}`}
-                variant="ghost"
                 className="inline-flex flex-col items-center mr-[16rpx] py-[24rpx] px-[16rpx] bg-card rounded-md align-top"
-
                 onClick={() => onEnter(m)}
                 hoverClass="opacity-60"
                 style={{ width: rpx(200) }}
@@ -284,7 +281,7 @@ export default function SpecialModelsPage() {
                 <Text className="block mt-[4rpx] text-caption text-[var(--color-text-tertiary)]">
                   {tt('ai.special.useCount', '{n} 次使用', { n: m.uses })}
                 </Text>
-              </Button>
+              </View>
             ))}
           </ScrollView>
         </View>
