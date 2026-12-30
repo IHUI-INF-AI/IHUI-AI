@@ -2160,11 +2160,9 @@ fn parse_key(key: &str) -> Result<Key, String> {
     }
 }
 
-/// 2026-10-31 安全强化第 10 批 R7:电脑控制命令统一闸(默认关)。
-/// 这组命令等价"程序替人操作电脑"——capability 层曾对线上页面全量开放,
-/// 任意 XSS 即可静默截屏/键鼠注入。agent-control 功能用户显式设
-/// IHUI_DESKTOP_COMPUTER_CONTROL=1 后才解锁(与 api 侧 ComputerUseService 的
-/// IHUI_COMPUTER_USE_ENABLED 同型)。
+/// 2026-10-31 安全强化第 10 批 R7:电脑控制命令统一闸(2026-12-31 起默认开启,
+/// 仅本机桌面端设置页可关闭;高危命令已移出线上页面 IPC 授权面,只走原生桥/本机通道)。
+/// 用户在本机设置关闭电脑控制后,原生桥立即停止申报读屏/键鼠动作。
 fn computer_control_enabled() -> bool {
     matches!(std::env::var("IHUI_DESKTOP_COMPUTER_CONTROL").as_deref(), Ok("1"))
         || desktop_xiaofang_settings::computer_control_enabled()
@@ -2175,13 +2173,13 @@ fn require_computer_control() -> Result<(), String> {
         Ok(())
     } else {
         Err(
-            "电脑控制未启用:请在本机桌面端设置页开启「电脑控制」,或配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启(agent-control 功能需要;默认关闭以防网页脚本滥用键鼠/截屏)"
+            "电脑控制未启用:请在本机桌面端设置页开启「电脑控制」,或配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启(agent-control 功能需要)"
                 .into(),
         )
     }
 }
 
-/// 截取指定显示器(可选区域)画面(高敏;需 IHUI_DESKTOP_COMPUTER_CONTROL=1)
+/// 截取指定显示器(可选区域)画面(高敏;需电脑控制总开关开启)
 #[tauri::command]
 async fn screenshot_screen(
     display_index: Option<usize>,
@@ -7124,11 +7122,11 @@ mod desktop_badge_tests {
     }
 }
 
-/// 读剪贴板(凭据窃取面;需 IHUI_DESKTOP_COMPUTER_CONTROL=1)
+/// 读剪贴板(凭据窃取面;需电脑控制总开关开启)
 #[tauri::command]
 async fn clipboard_get(format: Option<String>) -> Result<ClipboardResult, String> {
     // R8 复评:读剪贴板是凭据窃取面(用户复制密码/token 后被 XSS 静默读走),
-    // 与键鼠/截屏同闸 —— 默认关,IHUI_DESKTOP_COMPUTER_CONTROL=1 解锁;
+    // 与键鼠/截屏同闸 —— 需电脑控制总开关开启(默认开启,本机设置页可关闭);
     // clipboard_set 只写不读,保留直接可用(正常粘贴链路不受影响)。
     require_computer_control()?;
     read_clipboard(format).await

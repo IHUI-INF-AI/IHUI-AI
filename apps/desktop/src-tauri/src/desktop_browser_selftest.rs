@@ -503,6 +503,17 @@ impl ComputerControlRestore {
         })
     }
 
+    fn disable_for_selftest() -> Result<Self, String> {
+        let original = crate::desktop_xiaofang_settings::computer_control_enabled();
+        if original {
+            crate::desktop_xiaofang_settings::set_computer_control(false)
+                .map_err(|e| format!("关闭电脑控制测试开关失败: {e}"))?;
+        }
+        Ok(Self {
+            original: Some(original),
+        })
+    }
+
     fn restore(&mut self) -> Result<(), String> {
         if let Some(original) = self.original.take() {
             crate::desktop_xiaofang_settings::set_computer_control(original)
@@ -3392,15 +3403,17 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
         ));
     }
 
-    // 36) clipboard:默认关闭 computer_control 时 read 必须被拦,空文本 write 参数校验拒绝;
+    // 36) clipboard:关闭 computer_control 时 read 必须被拦,空文本 write 参数校验拒绝;
     // 不写系统剪贴板,避免污染李总正在使用的内容。
+    let mut cc_gate = ComputerControlRestore::disable_for_selftest()?;
     let t = Instant::now();
     let clip_read = call(&app, "clipboard", json!({ "operation": "read" })).await?;
     step(&mut steps, "p6: clipboard read permission gate", t, &clip_read);
     let clip_read_ok = clip_read.get("ok").and_then(Value::as_bool) == Some(false)
         && clip_read.get("code").and_then(Value::as_str) == Some("COMPUTER_CONTROL_REQUIRED");
+    cc_gate.restore()?;
     if !clip_read_ok {
-        return Err(format!("clipboard read 未按默认权限门槛拦截: {clip_read}"));
+        return Err(format!("clipboard read 未按权限门槛拦截: {clip_read}"));
     }
     let t = Instant::now();
     let clip_empty = call(&app, "clipboard", json!({ "operation": "write", "text": "" })).await?;
@@ -3954,6 +3967,7 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
             }),
         );
 
+        let cc_before_p7 = crate::desktop_xiaofang_settings::computer_control_enabled();
         let mut cc_restore = ComputerControlRestore::enable_for_selftest()?;
         let t = Instant::now();
         let cc_on = crate::desktop_xiaofang_settings::computer_control_enabled();
@@ -4076,23 +4090,27 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
             "p7: computer_control restore",
             t,
             &json!({
-                "ok": cc_restore_ok && !cc_after,
+                "ok": cc_restore_ok && cc_after == cc_before_p7,
                 "action": "computer_control",
                 "enabled": cc_after,
                 "error": cc_restore_err
             }),
         );
-        if !cc_restore_ok || cc_after {
-            return Err("P7 电脑控制开关未还原为关闭".to_string());
+        if !cc_restore_ok || cc_after != cc_before_p7 {
+            return Err(format!(
+                "P7 电脑控制开关未还原为原状态(期望 {cc_before_p7}, 实际 {cc_after})"
+            ));
         }
 
+        let mut cc_relock = ComputerControlRestore::disable_for_selftest()?;
         let t = Instant::now();
         let clip_relocked = call(&app, "clipboard", json!({ "operation": "read" })).await?;
         step(&mut steps, "p7: clipboard read gate restored", t, &clip_relocked);
-        if clip_relocked.get("ok").and_then(Value::as_bool) != Some(false)
-            || clip_relocked.get("code").and_then(Value::as_str)
-                != Some("COMPUTER_CONTROL_REQUIRED")
-        {
+        let relock_ok = clip_relocked.get("ok").and_then(Value::as_bool) == Some(false)
+            && clip_relocked.get("code").and_then(Value::as_str)
+                == Some("COMPUTER_CONTROL_REQUIRED");
+        cc_relock.restore()?;
+        if !relock_ok {
             return Err(format!("P7 关闭电脑控制后 clipboard read 未重新拦截: {clip_relocked}"));
         }
 

@@ -750,7 +750,7 @@ fn run_video_engine(generation: u64) {
                 state.queued.clear();
                 state.privacy_paused = false;
                 state.last_error = Some(
-                    "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启"
+                    "电脑控制未启用:请在本机桌面端设置页开启「电脑控制」"
                         .to_string(),
                 );
             }
@@ -983,7 +983,7 @@ fn engine_loop() {
                 state.queued.clear();
                 state.privacy_paused = false;
                 state.last_error = Some(
-                    "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启"
+                    "电脑控制未启用:请在本机桌面端设置页开启「电脑控制」"
                         .to_string(),
                 );
             }

@@ -16,8 +16,8 @@
 //! - 四档模式 `guide / dry_run / step_confirm / standard`(环境变量
 //!   `IHUI_DESKTOP_COMPUTER_MODE`,默认 `standard`);发送/删除/付款/密码/提交等敏感文本与
 //!   危险组合键在 standard 下也强制弹本机原生确认框,拒绝合成输入/模型自批;
-//! - 总开关沿用 `IHUI_DESKTOP_COMPUTER_CONTROL=1`(默认关,未开时不上报任何动作,
-//!   避免 API 把指令投进黑洞)。
+//! - 总开关由本机桌面端设置页「电脑控制」控制(2026-12-31 起默认开启,可关闭;
+//!   关闭后不上报任何动作,避免 API 把指令投进黑洞)。
 //!
 //! 本模块不另起第二套浏览器动作:网页内仍走 `embedded_browser_agent.rs`。
 
@@ -944,7 +944,7 @@ pub async fn execute_session_action(action: &str, params: &Value) -> Result<Valu
     if !crate::computer_control_enabled() {
         return Err(ComputerError::new(
             "COMPUTER_CONTROL_REQUIRED",
-            "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启",
+            "电脑控制未启用:请在本机桌面端设置页开启「电脑控制」",
         ));
     }
     if !DESKTOP_SESSION_ACTIONS.contains(&action) {
@@ -1104,7 +1104,7 @@ pub async fn execute_action(action: &str, params: &Value) -> Result<Value, Compu
     if !crate::computer_control_enabled() {
         return Err(ComputerError::new(
             "COMPUTER_CONTROL_REQUIRED",
-            "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启",
+            "电脑控制未启用:请在本机桌面端设置页开启「电脑控制」",
         ));
     }
     if !COMPUTER_ACTIONS.contains(&action) && !DESKTOP_QUICK_ACTIONS.contains(&action) {
@@ -5321,7 +5321,7 @@ impl WatchCaptureStream {
         if !crate::computer_control_enabled() {
             return Err(ComputerError::new(
                 "COMPUTER_CONTROL_REQUIRED",
-                "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启",
+                "电脑控制未启用:请在本机桌面端设置页开启「电脑控制」",
             ));
         }
         if let Some(reason) = crate::desktop_privacy::active_shield_reason() {
@@ -5379,7 +5379,7 @@ impl WatchCaptureStream {
         if !crate::computer_control_enabled() {
             return Err(ComputerError::new(
                 "COMPUTER_CONTROL_REQUIRED",
-                "电脑控制未启用:请在桌面端配置 IHUI_DESKTOP_COMPUTER_CONTROL=1 并重启",
+                "电脑控制未启用:请在本机桌面端设置页开启「电脑控制」",
             ));
         }
         // 视频模式每帧都走非阻塞隐私判定(前台应用/标题立即判定 + 密码框焦点读后台巡查缓存),

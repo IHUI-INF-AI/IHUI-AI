@@ -143,8 +143,8 @@ pub const AGENT_ACTIONS: &[&str] = &[
 fn action_enabled() -> bool {
     // 默认开启:调用面只有 App 自己的前端(第三方页面没有 IPC,见 embedded_browser
     // 头注释),且服务端还要过"已验证主体 + 定址投递"两道;真正需要关的时候用
-    // `IHUI_DESKTOP_BROWSER_CONTROL=0` 显式关掉(与 computer_control 的默认关不同档,
-    // 后者是整机键鼠,风险面大得多)。兼容 0/false/off/no 四种写法。
+    // `IHUI_DESKTOP_BROWSER_CONTROL=0` 显式关掉(浏览器动作只碰隔离浏览器窗,
+    // 与整机键鼠/截屏的 computer_control 总开关分档)。兼容 0/false/off/no 四种写法。
     let raw = std::env::var("IHUI_DESKTOP_BROWSER_CONTROL").unwrap_or_default();
     !matches!(
         raw.trim().to_ascii_lowercase().as_str(),

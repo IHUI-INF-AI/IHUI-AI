@@ -24,6 +24,9 @@ use tauri::Manager;
 pub const SETTINGS_FILE_NAME: &str = "xiaofang-settings.json";
 pub const MAX_CUSTOM_INSTRUCTIONS_CHARS: usize = 1200;
 pub const MAX_HUD_SHORTCUT_CHARS: usize = 32;
+/// 配置结构版本。v2(2026-12-31)起「电脑控制」改为默认开启;旧版没有该字段,
+/// 读取时一次性迁移为开启,之后用户在本机设置页手动关闭会随 v2 配置持久化保存。
+pub const CURRENT_SETTINGS_VERSION: u32 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -310,11 +313,13 @@ pub struct XiaofangSettings {
     pub hud_corner: HudCorner,
     pub hud_shortcut: String,
     pub custom_instructions: String,
-    /// 电脑控制总开关(默认关闭,只允许本机「桌面操控」设置窗口切换;开启后原生桥才申报读屏/键鼠动作)。
+    /// 电脑控制总开关(默认开启,只允许本机「桌面操控」设置窗口切换;关闭后原生桥立即停止申报读屏/键鼠动作)。
     pub computer_control: bool,
     /// 原生常驻看屏守护开关(第105批,默认关闭;开启后应用隐藏到托盘/页面关闭期间仍由原生线程
     /// 持续看屏并经语音流上送画面,应用启动时按此偏好自动恢复)。
     pub watch_daemon_enabled: bool,
+    /// 配置结构版本(缺失按旧版处理,读取时一次性迁移电脑控制为默认开启)。
+    pub settings_version: u32,
 }
 
 impl Default for XiaofangSettings {
@@ -326,8 +331,9 @@ impl Default for XiaofangSettings {
             hud_corner: HudCorner::Center,
             hud_shortcut: String::new(),
             custom_instructions: String::new(),
-            computer_control: false,
+            computer_control: true,
             watch_daemon_enabled: false,
+            settings_version: CURRENT_SETTINGS_VERSION,
         }
     }
 }
@@ -346,6 +352,7 @@ impl XiaofangSettings {
             .trim_end()
             .to_string();
         self.hud_shortcut = normalize_hud_shortcut(&self.hud_shortcut).unwrap_or_default();
+        self.settings_version = CURRENT_SETTINGS_VERSION;
         self
     }
 }
@@ -361,9 +368,22 @@ pub fn load_from(path: &Path) -> XiaofangSettings {
     let body = bytes
         .strip_prefix(&[0xEF, 0xBB, 0xBF])
         .unwrap_or(bytes.as_slice());
-    serde_json::from_slice::<XiaofangSettings>(body)
-        .map(XiaofangSettings::normalized)
-        .unwrap_or_default()
+    let Ok(raw) = serde_json::from_slice::<Value>(body) else {
+        return XiaofangSettings::default();
+    };
+    let stored_version = raw
+        .get("settings_version")
+        .and_then(Value::as_u64)
+        .unwrap_or(0) as u32;
+    let Ok(mut settings) = serde_json::from_value::<XiaofangSettings>(raw) else {
+        return XiaofangSettings::default();
+    };
+    if stored_version < CURRENT_SETTINGS_VERSION {
+        // v1 旧配置里 computer_control=false 是默认值落盘,无法区分用户显式关闭;
+        // 产品定调改为默认开启后,旧配置升级时一次性打开;之后用户主动关闭会带 v2 版本保存、不再覆盖。
+        settings.computer_control = true;
+    }
+    settings.normalized()
 }
 
 pub fn save_to(path: &Path, settings: &XiaofangSettings) -> Result<(), String> {
@@ -600,6 +620,7 @@ mod tests {
             custom_instructions: "  先说结论\r\n再给步骤  ".to_string(),
             computer_control: true,
             watch_daemon_enabled: true,
+            settings_version: CURRENT_SETTINGS_VERSION,
         }
         .normalized();
         save_to(&path, &settings).unwrap();
@@ -628,7 +649,8 @@ mod tests {
         assert_eq!(loaded.model_speed, ModelSpeed::Default);
         assert_eq!(loaded.hud_shortcut, "");
         assert_eq!(loaded.custom_instructions, "");
-        assert!(!loaded.computer_control);
+        assert!(loaded.computer_control);
+        assert_eq!(loaded.settings_version, CURRENT_SETTINGS_VERSION);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -653,14 +675,43 @@ mod tests {
     }
 
     #[test]
-    fn 电脑控制默认关闭并可按开关持久化() {
+    fn 电脑控制默认开启并可按开关持久化() {
         let dir = std::env::temp_dir().join(format!("ihui-xiaofang-cc-{}", std::process::id()));
         let path = dir.join(SETTINGS_FILE_NAME);
-        assert!(!XiaofangSettings::default().computer_control);
+        assert!(XiaofangSettings::default().computer_control);
+        let mut off = XiaofangSettings::default();
+        off.computer_control = false;
+        save_to(&path, &off).unwrap();
+        assert!(!load_from(&path).computer_control);
         let mut on = XiaofangSettings::default();
         on.computer_control = true;
         save_to(&path, &on).unwrap();
         assert!(load_from(&path).computer_control);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn 旧版配置里的默认关闭电脑控制升级时一次性迁移为开启() {
+        let dir = std::env::temp_dir().join(format!("ihui-xiaofang-cc-v1-{}", std::process::id()));
+        let path = dir.join(SETTINGS_FILE_NAME);
+        std::fs::create_dir_all(&dir).unwrap();
+        // v1 旧版保存任意设置时都会把默认值 computer_control=false 全量落盘。
+        std::fs::write(
+            &path,
+            br#"{"action_speed":"fast","computer_control":false,"watch_daemon_enabled":false}"#,
+        )
+        .unwrap();
+        let migrated = load_from(&path);
+        assert!(migrated.computer_control);
+        assert_eq!(migrated.settings_version, CURRENT_SETTINGS_VERSION);
+
+        // 升级后用户主动关闭,再次读取必须保持关闭,不能被默认开启覆盖。
+        let mut off = migrated;
+        off.computer_control = false;
+        save_to(&path, &off).unwrap();
+        let reloaded = load_from(&path);
+        assert!(!reloaded.computer_control);
+        assert_eq!(reloaded.settings_version, CURRENT_SETTINGS_VERSION);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

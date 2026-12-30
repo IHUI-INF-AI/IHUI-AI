@@ -10,7 +10,7 @@
     hudCorner: 'left',
     hudShortcut: DEFAULT_SHORTCUT,
     customInstructions: '跟我说中文，回答尽量简短；每次操作前先告诉我准备点哪里。',
-    computerControlEnabled: false,
+    computerControlEnabled: true,
     watchDaemonEnabled: false
   };
   var SPEEDS = ['deliberate', 'balanced', 'fast'];
@@ -23,7 +23,7 @@
     modelSpeed: 'default',
     hudCorner: 'center',
     hudShortcut: DEFAULT_SHORTCUT,
-    computerControlEnabled: false,
+    computerControlEnabled: true,
     watchDaemonEnabled: false
   };
   var capturing = false;
@@ -105,7 +105,7 @@
     state.hudCorner = CORNERS.indexOf(s.hudCorner) >= 0 ? s.hudCorner : 'center';
     state.hudShortcut =
       typeof s.hudShortcut === 'string' && s.hudShortcut.trim() ? s.hudShortcut.trim() : DEFAULT_SHORTCUT;
-    state.computerControlEnabled = s.computerControlEnabled === true;
+    state.computerControlEnabled = s.computerControlEnabled !== false;
     state.watchDaemonEnabled = s.watchDaemonEnabled === true;
     capturing = false;
     textarea.value = typeof s.customInstructions === 'string' ? s.customInstructions : '';
