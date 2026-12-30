@@ -24208,6 +24208,10 @@ fn open_link_core(
     mode: OpenLinkMode,
 ) -> Result<Value, String> {
     let inline_on_main = mode.inline_on_main();
+    // 2026-12-31 外链跨屏:用户从别的程序(如 MiniMax Code)点登录时,主窗应先出现在
+    // 触发程序(取不到则鼠标)所在的显示器,不能沿用上次停在副屏/虚拟屏的位置把登录页藏起来;
+    // 校正后立即把新几何落盘,避免下次启动/还原又回到旧副屏坐标。
+    crate::adopt_main_window_to_cursor_monitor_blocking(app, inline_on_main);
     mark_external_click();
     crate::startup_trace("open-link-enter");
     let cold_external_boot_at_entry = crate::cold_external_boot_active();
