@@ -179,22 +179,23 @@ export const ICON_BTN_36_WRAPPER = 'flex h-9 w-9 shrink-0 items-center justify-c
 /**
  * 侧边栏折叠/展开(及移动端关闭)按钮共享样式(2026-10-18 立)。
  *
- * 组成:TOPBAR_BTN_BASE(36px 高 + 圆角 6px + hover:bg-accent + 焦点态,与顶栏 4 类按钮同源)
+ * 组成:TOPBAR_BTN_BASE(36px 高 + 圆角 6px + 焦点态,与顶栏 4 类按钮同源)
  *      + TOPBAR_BTN_W9(36px 宽,正方形)
  *      + 侧边栏局部覆盖:
  *        · bg-transparent —— 2026-08-01 用户要求"收起按钮默认无背景容器色"
  *        · [&>svg]:!h-5 [&>svg]:!w-5 —— 2026-08-01 用户要求"图标加大、容器大小不变"
  *          (覆盖 base 末尾的 3.5 = 14px;tailwind-merge 同特异性后定义胜出)
  *        · text-foreground/70 → hover:text-foreground —— 静默态略退、hover 提亮,
- *          比 base 的 /80 更克制,与侧边栏整体低刺激基调一致(不削弱 hover:bg-accent,
- *          那一条是用户 2026-07-30 明令的"hover 必须突出")
- *        · active:bg-accent/80 —— 按下即时反馈(此前缺失,点击无触感)
+ *          比 base 的 /80 更克制,与侧边栏整体低刺激基调一致
+ *        · hover / focus-visible / active 底色统一用 sidebar-item-hover-bg —— 2026-12-31 收口:
+ *          TOPBAR_BTN_BASE 的 hover:bg-accent(#f2f2f2/#303030)只服务顶栏;侧栏菜单行与折叠条
+ *          按钮统一用 sidebar-item-hover-bg(#fff/#000),头部收起/展开按钮同列必须同一 hover 底色
  *        · group/toggle —— 供内部箭头的 hover 微位移(见 SIDEBAR_ARROW_NUDGE_* )
  */
 export const SIDEBAR_TOGGLE_BTN_CLASS =
   `${TOPBAR_BTN_BASE}` +
-  ' bg-transparent text-foreground/70 transition-colors hover:text-foreground' +
-  ' active:bg-accent/80 [&>svg]:!h-5 [&>svg]:!w-5'
+  ' bg-transparent text-foreground/70 transition-colors hover:bg-sidebar-item-hover-bg hover:text-foreground' +
+  ' focus-visible:bg-sidebar-item-hover-bg active:bg-sidebar-item-hover-bg [&>svg]:!h-5 [&>svg]:!w-5'
 
 /** 折叠/展开箭头 hover 微位移:展开态箭头朝左 ⇒ 向左轻推;折叠态箭头朝右 ⇒ 向右轻推。
  *  只位移 svg 内的 <g>,不改 svg 自身 20×20 与按钮 36×36 的盒子 —— 视觉守门测的是外层盒,

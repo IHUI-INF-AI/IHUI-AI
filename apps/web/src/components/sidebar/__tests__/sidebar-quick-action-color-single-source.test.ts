@@ -441,4 +441,17 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     expect(SIDEBAR_CHAT_HISTORY_SRC).toContain('data-testid="conversation-sort-pinned-first"')
     expect(SIDEBAR_CHAT_HISTORY_SRC).toContain('data-testid="conversation-sort-by-time"')
   })
+
+  it('⑱ 侧栏收起/展开按钮 hover 底色与菜单行同源:不得在同一列残留顶栏 accent 底', () => {
+    const toggleTokens = tokens(readConstSource('SIDEBAR_TOGGLE_BTN_CLASS'))
+    expect(toggleTokens).toContain('hover:bg-sidebar-item-hover-bg')
+    expect(toggleTokens).toContain('focus-visible:bg-sidebar-item-hover-bg')
+    expect(toggleTokens).toContain('active:bg-sidebar-item-hover-bg')
+    expect(tokens(readConstSource('SIDEBAR_ICON_ACTION_CLASS'))).toContain(
+      'hover:bg-sidebar-item-hover-bg',
+    )
+    expect(tokens(readConstSource('SIDEBAR_MENU_ITEM_CLASS'))).toContain(
+      'hover:bg-sidebar-item-hover-bg',
+    )
+  })
 })
