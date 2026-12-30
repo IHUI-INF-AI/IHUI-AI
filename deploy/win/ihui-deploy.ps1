@@ -3497,12 +3497,44 @@ function Build-Web {
             $prevI18nMapSynced = $env:IHUI_I18N_MAP_ALREADY_SYNCED
             $i18nProc = $null
             $i18nExit = 0
-            if ($nodeExe -and $CleanBuildWt -and (Test-Path -LiteralPath (Join-Path $CleanBuildWt 'scripts\gen-route-i18n-map.mjs')) -and -not (Test-Path -LiteralPath (Join-Path $CleanBuildWt '.git'))) {
+            # 2026-12-30：路由词库映射只在路由/词库/共享屏源码变化时才需要重算（3~11s）。
+            # 未变化时直接复用上次生成的缓存产物（仓库里提交的两份 json 可能落后于生成器结果，
+            # 所以必须先落缓存再覆盖回净面，不能直接假定 git 版本就是最新）。
+            $routeMapCacheDir = Join-Path (Split-Path -Parent $CleanBuildWt) '.cache\i18n-map'
+            $routeMapCacheA = Join-Path $routeMapCacheDir 'route-ns-map.json'
+            $routeMapCacheB = Join-Path $routeMapCacheDir 'shell-ns.json'
+            $routeMapTargetA = Join-Path $CleanBuildWt 'apps\web\src\i18n\route-ns-map.json'
+            $routeMapTargetB = Join-Path $CleanBuildWt 'apps\web\src\i18n\shell-ns.json'
+            $needRouteMapSync = $true
+            if ($prevBuilt -match '^[0-9a-f]{7,40}$' -and $buildSha -match '^[0-9a-f]{7,40}$') {
+                try {
+                    $rmDiff = @(& git -C $Root diff --name-only "$prevBuilt..$buildSha" -- apps/web/app apps/web/src packages/app/src scripts/gen-route-i18n-map.mjs 2>$null | Where-Object { "$_".Trim() })
+                    if ($LASTEXITCODE -eq 0 -and $rmDiff.Count -eq 0) { $needRouteMapSync = $false }
+                } catch { $needRouteMapSync = $true }
+            }
+            if (-not $needRouteMapSync -and (Test-Path -LiteralPath $routeMapCacheA) -and (Test-Path -LiteralPath $routeMapCacheB)) {
+                try {
+                    Copy-Item -LiteralPath $routeMapCacheA -Destination $routeMapTargetA -Force -ErrorAction Stop
+                    Copy-Item -LiteralPath $routeMapCacheB -Destination $routeMapTargetB -Force -ErrorAction Stop
+                    Log '[BUILD-TIME] route-map-sync=0s(跳过: 路由/词库/共享屏源码未变,复用上次生成映射)'
+                } catch {
+                    Log "[BUILD-TIME] WARN 路由映射缓存恢复失败,回退重算:$($_.Exception.Message)"
+                    $needRouteMapSync = $true
+                }
+            }
+            if ($needRouteMapSync -and $nodeExe -and $CleanBuildWt -and (Test-Path -LiteralPath (Join-Path $CleanBuildWt 'scripts\gen-route-i18n-map.mjs')) -and -not (Test-Path -LiteralPath (Join-Path $CleanBuildWt '.git'))) {
                 try {
                     $grSw = [Diagnostics.Stopwatch]::StartNew()
                     $grOut = @(& $nodeExe (Join-Path $CleanBuildWt 'scripts\gen-route-i18n-map.mjs') 2>&1 | ForEach-Object { "$_" })
                     Log "[BUILD-TIME] route-map-sync=$([math]::Round($grSw.Elapsed.TotalSeconds, 1))s exit=$LASTEXITCODE"
                     if ($LASTEXITCODE -ne 0) { foreach ($gl in ($grOut | Select-Object -Last 4)) { Log "[route-map-sync] $gl" } }
+                    elseif ((Test-Path -LiteralPath $routeMapTargetA) -and (Test-Path -LiteralPath $routeMapTargetB)) {
+                        try {
+                            if (-not (Test-Path -LiteralPath $routeMapCacheDir)) { New-Item -ItemType Directory -Path $routeMapCacheDir -Force | Out-Null }
+                            Copy-Item -LiteralPath $routeMapTargetA -Destination $routeMapCacheA -Force -ErrorAction Stop
+                            Copy-Item -LiteralPath $routeMapTargetB -Destination $routeMapCacheB -Force -ErrorAction Stop
+                        } catch { Log "[BUILD-TIME] WARN 路由映射缓存落盘失败(下次仍会重算):$($_.Exception.Message)" }
+                    }
                 } catch { Log "[BUILD-TIME] WARN route-map-sync 异常:$($_.Exception.Message)" }
             }
             $buildSw = [Diagnostics.Stopwatch]::StartNew()

@@ -9904,6 +9904,8 @@ function prewarmInactiveWebTarget() {
     '/sso/login', '/dashboard', '/workspace', '/assets', '/settings', '/apps',
     '/en', '/en/pricing', '/chat',
   ])
+  // minimal 档：仅首页/登录/定价保留全部语言桶，其余超核心页只保底中文默认桶 + 英文桶。
+  const minimalAllLangsRoutes = new Set(['/', '/login', '/pricing'])
   const scopedWarmRoutes = prewarmScopeRaw === 'full'
     ? allWarmRoutes
     : prewarmScopeRaw === 'critical'
@@ -9916,8 +9918,12 @@ function prewarmInactiveWebTarget() {
     const tasks = []
     if (stagePlan && stagePlan.kind === 'public') {
       // 静态公开页（含每类内容模板种子）全部铺满 10 个 auto 语言桶，切流/重启瞬间任意语言首访都直接命中。
+      // minimal 档：仅 /、/login、/pricing 铺满多语言桶，其余超核心公开页只保底默认桶+英文桶。
       const variantPlans = inactiveStagedPublicVariantPlans(route, stagePlan)
-      for (const plan of [stagePlan, ...variantPlans]) {
+      const planList = prewarmScopeRaw === 'minimal' && !minimalAllLangsRoutes.has(route)
+        ? [stagePlan, ...variantPlans.filter((plan) => String(plan.key).includes('en|auto|en|'))]
+        : [stagePlan, ...variantPlans]
+      for (const plan of planList) {
         tasks.push({ route, kind: 'public', key: plan.key, headers: plan.headers })
       }
     } else if (stagePlan && stagePlan.kind === 'dynamic') {
