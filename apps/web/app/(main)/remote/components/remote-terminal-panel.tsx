@@ -32,7 +32,7 @@ export function RemoteTerminalPanel({
 }: RemoteTerminalPanelProps) {
   const t = useTranslations('remoteUi')
   return (
-    <div className="absolute bottom-3 right-3 z-40 flex h-[min(56vh,420px)] w-[min(92%,560px)] flex-col overflow-hidden rounded-lg border border-line-inverse dark:border-line-container bg-black text-white shadow-elevation-lg">
+    <div className="absolute bottom-[64px] right-3 z-40 flex h-[min(56vh,420px)] max-h-[calc(100%-132px)] w-[min(92%,560px)] flex-col overflow-hidden rounded-lg border border-line-inverse bg-black text-white shadow-elevation-lg dark:border-line-container">
       <div className="flex items-center justify-between px-3 py-2">
         <span className="inline-flex items-center gap-1.5 text-body text-white/90">
           <SquareTerminal className="h-4 w-4" />

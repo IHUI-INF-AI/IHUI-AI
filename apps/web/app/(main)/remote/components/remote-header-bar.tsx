@@ -59,7 +59,8 @@ export interface RemoteHeaderBarProps {
 
 /**
  * 远程控制台顶栏：标题、连接/断开、手机快捷动作、PC 会话工具条与实时状态。
- * 终端/会话面板作为 children 留在同一层，保证 `top-full` 浮层仍锚在顶栏下方。
+ * 会话面板作为 children 留在同一层，保证 `top-full` 浮层锚在顶栏下方；
+ * 根节点带 data-remote-session-menu-root，供页面判断「点外部关闭」。
  */
 export function RemoteHeaderBar({
   immersive,
@@ -106,6 +107,7 @@ export function RemoteHeaderBar({
     : ''
   return (
     <div
+      data-remote-session-menu-root=""
       className={
         'flex items-center gap-1.5 ' +
         (immersive
@@ -117,7 +119,10 @@ export function RemoteHeaderBar({
       }
     >
       <div
-        className={'flex shrink-0 items-center gap-2 whitespace-nowrap section-title ' + (immersive ? 'max-lg:hidden' : '')}
+        className={
+          'flex shrink-0 items-center gap-2 whitespace-nowrap section-title ' +
+          (immersive ? 'max-lg:hidden' : '')
+        }
       >
         <MonitorPlay className="h-5 w-5" />
         {t('title')}
@@ -246,7 +251,9 @@ export function RemoteHeaderBar({
       )}
       {/* 电脑端会话工具条：对齐 UU 远程 PC 顶栏按钮组，画质/文件/剪贴板/更多随手点 */}
       {immersive && phase === 'streaming' && (
-        <div className={(isPhoneUi ? 'hidden' : 'flex') + ' shrink-0 items-center gap-0.5 2xl:gap-1'}>
+        <div
+          className={(isPhoneUi ? 'hidden' : 'flex') + ' shrink-0 items-center gap-0.5 2xl:gap-1'}
+        >
           <Button
             variant="immersive"
             type="button"

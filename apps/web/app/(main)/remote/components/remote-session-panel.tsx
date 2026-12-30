@@ -8,7 +8,16 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
-import { Clipboard, FolderUp, Gamepad2, MonitorSmartphone, PictureInPicture2, Shield, ShieldOff, SquareTerminal } from 'lucide-react'
+import {
+  Clipboard,
+  FolderUp,
+  Gamepad2,
+  MonitorSmartphone,
+  PictureInPicture2,
+  Shield,
+  ShieldOff,
+  SquareTerminal,
+} from 'lucide-react'
 
 import { QUALITY_PRESETS, type MonitorInfo, type QualityKey } from '../remote-shared'
 
@@ -142,7 +151,7 @@ export function RemoteSessionPanel({
               <Input
                 value={downloadPath}
                 onChange={(e) => onDownloadPathChange(e.target.value)}
-                placeholder="C:/Users/Administrator/Desktop/a.zip"
+                placeholder="C:/Users/Public/Desktop/example.zip"
                 className="h-9 min-w-0 flex-1 rounded-md border border-line-inverse dark:border-line-container bg-white/10 px-2.5 text-body text-white placeholder:text-white/40 focus:border-line-inverse dark:border-line-container focus:outline-none"
               />
               <Button

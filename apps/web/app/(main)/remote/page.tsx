@@ -419,9 +419,7 @@ export default function RemotePage() {
       return
     }
     lastStatsTickAtRef.current = 0
-    setStats((prev) =>
-      prev.fps === 0 && prev.kbps === 0 ? prev : { ...prev, fps: 0, kbps: 0 },
-    )
+    setStats((prev) => (prev.fps === 0 && prev.kbps === 0 ? prev : { ...prev, fps: 0, kbps: 0 }))
   }, [phase])
 
   React.useEffect(() => {
@@ -1131,6 +1129,65 @@ export default function RemotePage() {
   const immersive = phase === 'streaming' || phase === 'waiting'
   const isPhoneUi = useIsCoarsePointer()
 
+  // 离开会话（断开/错误/重连）时收起所有会话浮层，避免菜单、键盘条、终端面板残留到下一次连接。
+  React.useEffect(() => {
+    if (phase === 'streaming' || phase === 'waiting') return
+    setSessionMenu('')
+    setKeyboardOpen(false)
+    setTermOpen(false)
+    setPadPanel(false)
+    setPanelOpen(false)
+    setPadOn(false)
+    setPadInfo('')
+    setGameKeys(false)
+    setCompose('')
+  }, [phase])
+
+  // 会话彻底结束（手动断开或失败）：关闭画中画小窗并复位隐私屏/剪贴板/声音开关，防止小窗继续显示冻结画面。
+  React.useEffect(() => {
+    if (phase !== 'idle' && phase !== 'error') return
+    setPrivacyOn(false)
+    setClipboardOn(false)
+    setAudioOn(false)
+    audioOnRef.current = false
+    setMiniOn(false)
+    setPipOn(false)
+    // 清掉画布上最后一帧，避免下一次进入等待画面时先露出上一次会话的冻结桌面。
+    const cv = canvasRef.current
+    if (cv) {
+      const ctx = cv.getContext('2d')
+      ctx?.clearRect(0, 0, cv.width, cv.height)
+    }
+    const win = pipWinRef.current
+    pipWinRef.current = null
+    pipCanvasRef.current = null
+    if (win) {
+      try {
+        win.close()
+      } catch {
+        // 系统已关闭画中画，忽略
+      }
+    }
+  }, [phase])
+
+  // 会话菜单点外部或按 Esc 关闭，不再一直挡着画面。
+  React.useEffect(() => {
+    if (!sessionMenu) return
+    const onPointerDown = (e: PointerEvent) => {
+      const root = document.querySelector('[data-remote-session-menu-root]')
+      if (!(e.target instanceof Node) || !root?.contains(e.target)) setSessionMenu('')
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSessionMenu('')
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [sessionMenu])
+
   return (
     // 层级取 z-sticky(990)：工作区([data-workspace-card])已是封闭画框(isolate+translateZ(0))，
     // 卡片内层级只在卡片内比较，不再需要靠 1005 去压 AI 面板；且 1005 会压过工作区文件预览
@@ -1346,23 +1403,26 @@ export default function RemotePage() {
         />
       )}
 
-      <RemoteStage
-        immersive={immersive}
-        isPhoneUi={isPhoneUi}
-        pan={pan}
-        zoom={zoom}
-        transport={transport}
-        stats={stats}
-        phase={phase}
-        gameKeys={gameKeys}
-        surfaceRef={surfaceRef}
-        canvasRef={canvasRef}
-        videoRef={videoRef}
-        touchModeRef={touchModeRef}
-        lastMouseRef={lastMouseRef}
-        sendInput={sendInput}
-        tr={tr}
-      />
+      {/* 未连接/错误态保留画布挂载（解码 ref 不断链），但不再把上一帧冻结画面露给用户 */}
+      <div className={immersive ? 'contents' : 'hidden'}>
+        <RemoteStage
+          immersive={immersive}
+          isPhoneUi={isPhoneUi}
+          pan={pan}
+          zoom={zoom}
+          transport={transport}
+          stats={stats}
+          phase={phase}
+          gameKeys={gameKeys}
+          surfaceRef={surfaceRef}
+          canvasRef={canvasRef}
+          videoRef={videoRef}
+          touchModeRef={touchModeRef}
+          lastMouseRef={lastMouseRef}
+          sendInput={sendInput}
+          tr={tr}
+        />
+      </div>
 
       <RemoteStageControls
         phase={phase}
@@ -1381,16 +1441,6 @@ export default function RemotePage() {
         sendInput={sendInput}
         tr={tr}
       />
-
-      <p
-        className={
-          immersive
-            ? 'hidden'
-            : 'font-[weight:inherit] text-label text-black/50 dark:text-white/50 max-md:hidden'
-        }
-      >
-        {tr('gestureHelp')}
-      </p>
 
       <RemoteOverlays
         cursorRef={cursorRef}
