@@ -81,7 +81,7 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
     expect(h.toggle).not.toHaveBeenCalled()
   })
 
-  it('五语言界面统一使用小方/Xiaofang,不混入英文别名', () => {
+  it('Web/RN/小程序五语言界面统一使用小方/Xiaofang,不混入英文别名', () => {
     const expected: Record<string, string> = {
       'zh-CN': '小方',
       'zh-TW': '小方',
@@ -113,6 +113,19 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
       const shortcut = messages.shortcutHelp?.desc?.ctrlAltH ?? ''
       expect(shortcut, `${locale} shortcutHelp`).toContain(brand)
       expect(shortcut, `${locale} shortcutHelp`).not.toMatch(/\bdive\b/i)
+    }
+    for (const scope of ['mobile-rn', 'miniapp-taro']) {
+      for (const [locale, brand] of Object.entries(expected)) {
+        const file = resolve(repoRoot, 'packages/i18n/messages', scope, `${locale}.json`)
+        const messages = JSON.parse(readFileSync(file, 'utf8')) as {
+          ia?: Record<string, string>
+        }
+        for (const key of ['badge', 'greeting']) {
+          const value = messages.ia?.[key] ?? ''
+          expect(value, `${scope} ${locale} ia.${key}`).toContain(brand)
+          expect(value, `${scope} ${locale} ia.${key}`).not.toMatch(/\bdive\b/i)
+        }
+      }
     }
   })
 })
