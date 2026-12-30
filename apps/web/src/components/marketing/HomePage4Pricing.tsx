@@ -93,7 +93,7 @@ export function HomePage4Pricing() {
                 <Button
                   asChild
                   variant={isRecommended ? 'default' : 'outline'}
-                  className="w-full rounded-md"
+                  className="w-full"
                   size="sm"
                 >
                   <Link href="/pricing" prefetch={false}>

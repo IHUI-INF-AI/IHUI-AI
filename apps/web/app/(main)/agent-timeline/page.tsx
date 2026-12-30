@@ -219,7 +219,7 @@ export default function AgentTimelinePage() {
         <Button
           onClick={() => void load(sessionId)}
           disabled={loading || !sessionId.trim()}
-          className="rounded-md bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+          className="bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
         >
           {loading ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           {t('load')}

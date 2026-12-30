@@ -209,7 +209,7 @@ export default function MySkillPurchasesPage() {
                           variant="bare"
                           type="button"
                           onClick={() => openRequest(item)}
-                          className="gap-1 rounded-md border border-line-container px-3 py-1.5 text-label font-medium hover:bg-muted/40"
+                          className="gap-1 border border-line-container px-3 py-1.5 text-label font-medium hover:bg-muted/40"
                         >
                           <Undo2 className="h-3.5 w-3.5" />
                           {request?.status === 'rejected'
@@ -282,7 +282,7 @@ export default function MySkillPurchasesPage() {
               </Button>
               <Button
                 type="button"
-                className="rounded-md bg-cta text-label text-cta-foreground disabled:opacity-60"
+                className="bg-cta text-label text-cta-foreground disabled:opacity-60"
                 disabled={requestMutation.isPending || reason.trim().length < 5}
                 onClick={() =>
                   requestMutation.mutate({ purchaseId: target.id, reason: reason.trim() })

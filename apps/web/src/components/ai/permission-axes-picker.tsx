@@ -85,7 +85,7 @@ function AxisChip({
       onClick={onClick}
       data-testid={testId}
       className={cn(
-        'h-6 rounded-md px-1.5 text-size-badge font-medium',
+        'h-6 px-1.5 text-size-badge font-medium',
         'disabled:cursor-not-allowed disabled:opacity-60',
         selected
           ? tone === 'danger'
@@ -132,7 +132,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
           disabled={disabled || explicit === null}
           data-testid="permission-axes-follow"
           className={cn(
-            'ml-auto h-5 rounded-md px-1.5 text-size-badge',
+            'ml-auto h-5 px-1.5 text-size-badge',
             'disabled:cursor-not-allowed disabled:opacity-50',
             explicit === null
               ? 'bg-primary/10 text-foreground'
@@ -169,7 +169,7 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
               aria-pressed={selected}
               data-testid={`permission-axes-preset-${preset}`}
               className={cn(
-                'h-6 rounded-md border border-line-container px-1.5 text-size-badge font-medium',
+                'h-6 border border-line-container px-1.5 text-size-badge font-medium',
                 'disabled:cursor-not-allowed disabled:opacity-60',
                 selected
                   ? 'border-line-selected bg-primary/5 text-foreground'

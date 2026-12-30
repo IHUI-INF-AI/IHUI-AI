@@ -511,7 +511,7 @@ function AllTrafficOverview({
           variant="bare"
           type="button"
           onClick={onOpenModels}
-          className="ml-auto gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="ml-auto gap-1 border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {t('overviewOpenDetail')}
         </Button>
@@ -1086,7 +1086,7 @@ function BusinessFunnel({
           type="button"
           onClick={() => setCollapsed((v) => !v)}
           aria-expanded={!collapsed}
-          className="ml-auto gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="ml-auto gap-1 border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {collapsed ? t('expandModule') : t('collapseModule')}
           <ChevronDown className={cn('h-3 w-3 transition-transform', !collapsed && 'rotate-180')} />
@@ -1670,7 +1670,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               aria-pressed={viewScope === 'external'}
               onClick={() => setViewScope('external')}
               className={cn(
-                'rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
+                'px-1.5 py-0.5 text-size-badge',
                 viewScope === 'external'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1685,7 +1685,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               aria-pressed={viewScope === 'all'}
               onClick={() => setViewScope('all')}
               className={cn(
-                'rounded-md px-1.5 py-0.5 text-size-badge transition-colors',
+                'px-1.5 py-0.5 text-size-badge',
                 viewScope === 'all'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1791,7 +1791,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               variant="bare"
               type="button"
               onClick={() => void query.refetch()}
-              className="ml-auto rounded-md border border-line-container px-2 py-0.5 text-size-badge text-warning-text hover:bg-warning/15"
+              className="ml-auto border border-line-container px-2 py-0.5 text-size-badge text-warning-text hover:bg-warning/15"
             >
               {t('retryNow')}
             </Button>
@@ -1807,7 +1807,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               variant="bare"
               type="button"
               onClick={() => void query.refetch()}
-              className="ml-auto rounded-md bg-destructive/10 px-2 py-0.5 text-size-badge text-danger-text"
+              className="ml-auto bg-destructive/10 px-2 py-0.5 text-size-badge text-danger-text"
             >
               {t('retry')}
             </Button>
@@ -2070,7 +2070,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 type="button"
                 onClick={() => setTrendOpen((v) => !v)}
                 aria-expanded={trendOpen}
-                className="flex w-full flex-wrap px-3 text-left transition-colors hover:bg-muted/20"
+                className="flex w-full flex-wrap px-3 text-left hover:bg-muted/20"
               >
                 <ChevronDown
                   className={cn(
@@ -2105,7 +2105,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                       type="button"
                       onClick={() => setTrendMode('window')}
                       className={cn(
-                        'rounded-md border px-1.5 py-0.5 transition-colors',
+                        'border px-1.5 py-0.5',
                         trendMode === 'window'
                           ? 'bg-info/10 text-info-text'
                           : 'border-line-container text-muted-foreground hover:bg-muted',
@@ -2118,7 +2118,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                       type="button"
                       onClick={() => setTrendMode('realtime')}
                       className={cn(
-                        'rounded-md border px-1.5 py-0.5 transition-colors',
+                        'border px-1.5 py-0.5',
                         trendMode === 'realtime'
                           ? 'bg-info/10 text-info-text'
                           : 'border-line-container text-muted-foreground hover:bg-muted',
@@ -2198,7 +2198,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     type="button"
                     disabled={sortKey === 'default'}
                     onClick={() => setSortDir((v) => (v === 'desc' ? 'asc' : 'desc'))}
-                    className="h-6 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                    className="h-6 border border-line-container px-1.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                     data-tooltip={
                       sortKey === 'default' ? t('sortDirTitleDisabled') : t('sortDirTitleActive')
                     }
@@ -2209,7 +2209,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     variant="bare"
                     type="button"
                     onClick={exportCsv}
-                    className="h-6 gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="h-6 gap-1 border border-line-container px-1.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                     data-tooltip={t('exportTitle')}
                   >
                     <Download className="h-3 w-3" /> {t('exportButton')}
@@ -2219,7 +2219,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     type="button"
                     onClick={() => setDetailCollapsed((v) => !v)}
                     aria-expanded={!detailCollapsed}
-                    className="h-6 gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="h-6 gap-1 border border-line-container px-1.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     {detailCollapsed ? t('expandModule') : t('collapseModule')}
                     <ChevronDown
@@ -2383,7 +2383,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                           isPinned ? t('pinRemoveTitle') : t('pinAddTitle')
                                         }
                                         className={cn(
-                                          'shrink-0 transition-colors hover:bg-muted',
+                                          'shrink-0 hover:bg-muted',
                                           isPinned
                                             ? 'text-warning-text'
                                             : 'text-muted-foreground/50 hover:text-foreground',
@@ -2400,7 +2400,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                         onClick={() =>
                                           setSelectedModel({ model: r.model, source: r.source })
                                         }
-                                        className="min-w-0 truncate text-left font-mono text-size-caption text-foreground underline-offset-2 transition-colors hover:text-info-text hover:underline"
+                                        className="min-w-0 truncate text-left font-mono text-size-caption text-foreground underline-offset-2 hover:text-info-text hover:underline"
                                         data-tooltip={t('modelTitle', { model: r.model })}
                                       >
                                         {r.model}
@@ -2501,7 +2501,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                             variant="bare"
                             type="button"
                             onClick={() => setCostRowsExpanded((v) => !v)}
-                            className="gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            className="gap-1 px-2 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                           >
                             {costRowsExpanded
                               ? t('collapseDetail')

@@ -81,6 +81,7 @@ import {
   patchXlsxCells,
   patchXlsxCellStyles,
   patchXlsxMerges,
+  patchXlsxSheetFeatures,
   patchXlsxSheetSizes,
   patchXlsxSheetStructure,
   xlsxCellRef,
@@ -89,6 +90,7 @@ import {
   type XlsxEditorSeed,
   type XlsxEditorSeedCellStyle,
   type XlsxMergeEdit,
+  type XlsxSheetFeatureEdit,
   type XlsxSheetSizeEdit,
   type XlsxStylePatch,
 } from '@ihui/shared/utils/xlsx-revision'
@@ -204,6 +206,9 @@ export function OfficeFilePreviewScreen() {
   const [xlsxMergeEdits, setXlsxMergeEdits] = useState<Map<string, XlsxMergeEdit>>(new Map())
   const [xlsxMergeAnchor, setXlsxMergeAnchor] = useState<{ row: number; col: number } | null>(null)
   const [xlsxSizeEdits, setXlsxSizeEdits] = useState<Map<string, XlsxSheetSizeEdit>>(new Map())
+  const [xlsxFeatureEdits, setXlsxFeatureEdits] = useState<Map<string, XlsxSheetFeatureEdit>>(
+    new Map(),
+  )
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -247,6 +252,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxMergeEdits(new Map())
     setXlsxMergeAnchor(null)
     setXlsxSizeEdits(new Map())
+    setXlsxFeatureEdits(new Map())
     setPptxSeed(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -530,6 +536,7 @@ export function OfficeFilePreviewScreen() {
       xlsxStyleEdits.size === 0 &&
       xlsxMergeEdits.size === 0 &&
       xlsxSizeEdits.size === 0 &&
+      xlsxFeatureEdits.size === 0 &&
       !hasStructureChange
     ) {
       return
@@ -565,6 +572,17 @@ export function OfficeFilePreviewScreen() {
       const patched = await patchXlsxSheetSizes(nextBytes, Array.from(xlsxSizeEdits.values()))
       if (!patched.bytes) {
         setSaveError('冻结窗格写回失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
+    if (xlsxFeatureEdits.size > 0) {
+      const patched = await patchXlsxSheetFeatures(
+        nextBytes,
+        Array.from(xlsxFeatureEdits.values()),
+      )
+      if (!patched.bytes) {
+        setSaveError('隐藏行列写回失败')
         return
       }
       nextBytes = patched.bytes
@@ -611,6 +629,7 @@ export function OfficeFilePreviewScreen() {
       setXlsxMergeEdits(new Map())
       setXlsxMergeAnchor(null)
       setXlsxSizeEdits(new Map())
+      setXlsxFeatureEdits(new Map())
     }
   }, [
     xlsxSeed,
@@ -624,6 +643,7 @@ export function OfficeFilePreviewScreen() {
     xlsxStyleEdits,
     xlsxMergeEdits,
     xlsxSizeEdits,
+    xlsxFeatureEdits,
     saveBytes,
   ])
 
@@ -728,6 +748,12 @@ export function OfficeFilePreviewScreen() {
         next.delete(name)
         return next
       })
+      setXlsxFeatureEdits((current) => {
+        if (!current.has(name)) return current
+        const next = new Map(current)
+        next.delete(name)
+        return next
+      })
       if (xlsxAddedSheets.includes(name)) {
         setXlsxAddedSheets((current) => current.filter((item) => item !== name))
       } else {
@@ -822,6 +848,14 @@ export function OfficeFilePreviewScreen() {
       return next
     })
     setXlsxSizeEdits((current) => {
+      if (!current.has(oldName)) return current
+      const existing = current.get(oldName)!
+      const next = new Map(current)
+      next.delete(oldName)
+      next.set(newName, { ...existing, sheet: newName })
+      return next
+    })
+    setXlsxFeatureEdits((current) => {
       if (!current.has(oldName)) return current
       const existing = current.get(oldName)!
       const next = new Map(current)
@@ -1074,6 +1108,76 @@ export function OfficeFilePreviewScreen() {
       frozenRows: sheet.frozenRows ?? 0,
       frozenCols: sheet.frozenCols ?? 0,
       autoFilter: sheet.autoFilter ?? null,
+    })
+  }
+
+  const applyXlsxSheetHidden = (next: { hiddenRows: number[]; hiddenCols: number[] }): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    const edit: XlsxSheetFeatureEdit = {
+      sheet: sheet.name,
+      hiddenRows: [...next.hiddenRows],
+      hiddenCols: [...next.hiddenCols],
+    }
+    setXlsxSeed({
+      ...xlsxSeed,
+      sheets: xlsxSeed.sheets.map((item, i) =>
+        i === xlsxSheetIndex
+          ? { ...item, hiddenRows: next.hiddenRows, hiddenCols: next.hiddenCols }
+          : item,
+      ),
+    })
+    setXlsxFeatureEdits((current) => {
+      const nextEdits = new Map(current)
+      nextEdits.set(sheet.name, edit)
+      return nextEdits
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const toggleXlsxActiveRowHidden = (): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet || !xlsxActiveCell) return
+    const rowNumber = xlsxActiveCell.row + 1
+    const modal = new Set(sheet.hiddenRows ?? [])
+    if (modal.has(rowNumber)) modal.delete(rowNumber)
+    else modal.add(rowNumber)
+    applyXlsxSheetHidden({
+      hiddenRows: Array.from(modal).sort((a, b) => a - b),
+      hiddenCols: [...(sheet.hiddenCols ?? [])],
+    })
+  }
+
+  const toggleXlsxActiveColHidden = (): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet || !xlsxActiveCell) return
+    const col = xlsxActiveCell.col
+    const modal = new Set(sheet.hiddenCols ?? [])
+    if (modal.has(col)) modal.delete(col)
+    else modal.add(col)
+    applyXlsxSheetHidden({
+      hiddenRows: [...(sheet.hiddenRows ?? [])],
+      hiddenCols: Array.from(modal).sort((a, b) => a - b),
+    })
+  }
+
+  const unhideXlsxRow = (rowNumber: number): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    applyXlsxSheetHidden({
+      hiddenRows: (sheet.hiddenRows ?? []).filter((item) => item !== rowNumber),
+      hiddenCols: [...(sheet.hiddenCols ?? [])],
+    })
+  }
+
+  const unhideXlsxCol = (col: number): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    applyXlsxSheetHidden({
+      hiddenRows: [...(sheet.hiddenRows ?? [])],
+      hiddenCols: (sheet.hiddenCols ?? []).filter((item) => item !== col),
     })
   }
 
@@ -1387,6 +1491,7 @@ export function OfficeFilePreviewScreen() {
     xlsxStyleEdits.size > 0 ||
     xlsxMergeEdits.size > 0 ||
     xlsxSizeEdits.size > 0 ||
+    xlsxFeatureEdits.size > 0 ||
     xlsxAddedSheets.length > 0 ||
     xlsxDeletedSheets.length > 0 ||
     xlsxRenames.size > 0 ||
@@ -1409,6 +1514,13 @@ export function OfficeFilePreviewScreen() {
           Math.max(xlsxMergeAnchor.col, xlsxActiveCell.col),
         )}`
       : null
+
+  const xlsxActiveRowHidden = xlsxActiveCell
+    ? (xlsxSeed?.sheets[xlsxSheetIndex]?.hiddenRows ?? []).includes(xlsxActiveCell.row + 1)
+    : false
+  const xlsxActiveColHidden = xlsxActiveCell
+    ? (xlsxSeed?.sheets[xlsxSheetIndex]?.hiddenCols ?? []).includes(xlsxActiveCell.col)
+    : false
 
   const pptxCanSave =
     pptxEdits.size > 0 ||
@@ -2588,6 +2700,16 @@ export function OfficeFilePreviewScreen() {
               >
                 <Text className="text-sm text-primary">行高+</Text>
               </Button>
+              <Button variant="bare" size="auto" onPress={toggleXlsxActiveRowHidden}>
+                <Text className="text-sm text-primary">
+                  {xlsxActiveRowHidden ? '取消隐藏此行' : '隐藏当前行'}
+                </Text>
+              </Button>
+              <Button variant="bare" size="auto" onPress={toggleXlsxActiveColHidden}>
+                <Text className="text-sm text-primary">
+                  {xlsxActiveColHidden ? '取消隐藏此列' : '隐藏当前列'}
+                </Text>
+              </Button>
             </View>
           ) : null}
           {xlsxMergeAnchor && xlsxActiveCell ? (
@@ -2608,6 +2730,24 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-xs text-muted-foreground">{`合并区域 ${range}`}</Text>
               <Button variant="bare" size="auto" onPress={() => removeXlsxMerge(range)}>
                 <Text className="text-xs text-destructive">取消合并</Text>
+              </Button>
+            </View>
+          ))}
+          {(xlsxSeed.sheets[xlsxSheetIndex]?.hiddenRows ?? []).map((rowNumber) => (
+            <View key={`hr-${rowNumber}`} className="flex-row items-center justify-between">
+              <Text className="text-xs text-muted-foreground">{`隐藏行 第 ${rowNumber} 行`}</Text>
+              <Button variant="bare" size="auto" onPress={() => unhideXlsxRow(rowNumber)}>
+                <Text className="text-xs text-primary">取消隐藏</Text>
+              </Button>
+            </View>
+          ))}
+          {(xlsxSeed.sheets[xlsxSheetIndex]?.hiddenCols ?? []).map((col) => (
+            <View key={`hc-${col}`} className="flex-row items-center justify-between">
+              <Text className="text-xs text-muted-foreground">
+                {`隐藏列 第 ${col + 1} 列`}
+              </Text>
+              <Button variant="bare" size="auto" onPress={() => unhideXlsxCol(col)}>
+                <Text className="text-xs text-primary">取消隐藏</Text>
               </Button>
             </View>
           ))}

@@ -65,7 +65,7 @@ export function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
       size="auto"
       type="button"
       onClick={handleOpen}
-      className="my-0 block max-w-full overflow-hidden rounded-md bg-streamed-container-bg hover:bg-streamed-container-bg-hover focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+      className="my-0 block max-w-full overflow-hidden bg-streamed-container-bg hover:bg-streamed-container-bg-hover focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
       aria-label={alt ? tA11y('imageWithAlt', { alt }) : tA11y('clickEnlargeImage')}
     >
       {effectiveStatus === 'error' ? (

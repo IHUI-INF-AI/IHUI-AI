@@ -70,7 +70,7 @@ export default function PointsPage() {
         <Button size="auto" variant="bare"
           type="button"
           onClick={load}
-          className="gap-0 px-2 py-1 rounded-md border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
+          className="gap-0 px-2 py-1 border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
         >
           {t('common.retry')}
         </Button>
@@ -96,7 +96,7 @@ export default function PointsPage() {
                 <Button size="auto" variant="bare"
                   type="button"
                   disabled
-                  className="gap-0 mt-1 px-3 py-1 text-xs rounded-md border border-line-container bg-muted/50 text-muted-foreground cursor-not-allowed"
+                  className="gap-0 mt-1 px-3 py-1 text-xs border border-line-container bg-muted/50 text-muted-foreground cursor-not-allowed"
                 >
                   <Check className="h-3.5 w-3.5 inline-block -mt-0.5" aria-hidden />{' '}
                   {t('page.points.todaySigned')}
@@ -105,7 +105,7 @@ export default function PointsPage() {
                 <Button size="auto" variant="bare"
                   type="button"
                   onClick={onSignIn}
-                  className="gap-0 mt-1 px-3 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+                  className="gap-0 mt-1 px-3 py-1 text-xs border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
                 >
                   {t('page.points.signIn')}
                 </Button>

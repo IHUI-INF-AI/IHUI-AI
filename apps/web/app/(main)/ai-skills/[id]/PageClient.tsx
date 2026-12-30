@@ -261,7 +261,7 @@ export default function AiSkillDetailPage() {
               toast.error(t('exportError'))
             }
           }}
-          className="gap-1 rounded-md border border-line-container bg-background px-2.5 py-1 text-label text-foreground transition-colors hover:bg-accent"
+          className="gap-1 border border-line-container bg-background px-2.5 py-1 text-label text-foreground hover:bg-accent"
         >
           <Download className="h-3.5 w-3.5" />
           {t('exportBtn')}
@@ -395,7 +395,7 @@ export default function AiSkillDetailPage() {
               onClick={handleSubmit}
               disabled={running}
               className={cn(
-                'gap-1.5 rounded-md px-3 py-1.5 text-body transition-colors',
+                'gap-1.5 px-3 py-1.5 text-body',
                 running
                   ? 'cursor-not-allowed bg-muted text-muted-foreground/60'
                   : 'bg-cta text-cta-foreground hover:bg-cta/90',
@@ -446,7 +446,7 @@ export default function AiSkillDetailPage() {
             <Button
               type="button"
               onClick={() => sendToChat(result.content)}
-              className="rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90"
+              className="bg-cta text-label text-cta-foreground hover:bg-cta/90"
             >
               <MessageSquare className="h-3 w-3" />
               {t('sendToChat')}
@@ -579,7 +579,7 @@ function FeedbackSection({
                   onClick={() => setRating(star)}
                   onMouseEnter={() => setHoverRating(star)}
                   onMouseLeave={() => setHoverRating(0)}
-                  className="transition-colors hover:text-amber-400"
+                  className="hover:text-amber-400"
                   aria-label={`${star} star`}
                 >
                   <Star
@@ -612,7 +612,7 @@ function FeedbackSection({
               onClick={handleSubmit}
               disabled={submitting}
               className={cn(
-                'gap-1.5 rounded-md px-3 py-1.5 text-body transition-colors',
+                'gap-1.5 px-3 py-1.5 text-body',
                 submitting
                   ? 'cursor-not-allowed bg-muted text-muted-foreground/60'
                   : 'bg-cta text-cta-foreground hover:bg-cta/90',

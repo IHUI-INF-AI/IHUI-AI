@@ -67,7 +67,7 @@ export function FollowListPage({ titleKey, emptyKey, icon, fetchList }: FollowLi
         <Button size="auto" variant="bare"
           type="button"
           onClick={load}
-          className="gap-0 px-2 py-1 rounded-md border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
+          className="gap-0 px-2 py-1 border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
         >
           {t('common.retry')}
         </Button>

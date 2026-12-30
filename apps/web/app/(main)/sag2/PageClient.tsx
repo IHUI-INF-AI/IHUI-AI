@@ -331,7 +331,7 @@ export default function PageClient({
                   <Button
                     disabled={busy || !folderRoot.trim()}
                     onClick={() => void addFolder()}
-                    className="font-[weight:inherit] rounded-md"
+                    className="font-[weight:inherit]"
                   >
                     {t('registerFolder')}
                   </Button>
@@ -339,7 +339,7 @@ export default function PageClient({
                     variant="outline"
                     disabled={busy || !(folders?.folders.length ?? 0)}
                     onClick={() => void scanAllFolders()}
-                    className="font-[weight:inherit] rounded-md hover:bg-accent"
+                    className="font-[weight:inherit] hover:bg-accent"
                   >
                     {t('scanFolders')}
                   </Button>
@@ -386,7 +386,7 @@ export default function PageClient({
                           variant={watching ? 'default' : 'outline'}
                           disabled={busy}
                           onClick={() => void toggleWatch(folder.root, !watching)}
-                          className="font-[weight:inherit] rounded-md text-label hover:bg-accent"
+                          className="font-[weight:inherit] text-label hover:bg-accent"
                         >
                           {t('watchFolder')}
                         </Button>
@@ -394,7 +394,7 @@ export default function PageClient({
                           variant="outline"
                           disabled={busy}
                           onClick={() => void removeFolder(folder.root)}
-                          className="font-[weight:inherit] rounded-md text-label hover:bg-accent"
+                          className="font-[weight:inherit] text-label hover:bg-accent"
                         >
                           {t('removeFolder')}
                         </Button>
@@ -432,7 +432,7 @@ export default function PageClient({
             <Button
               disabled={busy || !docPath.trim() || !docContent.trim()}
               onClick={() => void addDocument()}
-              className="font-[weight:inherit] rounded-md"
+              className="font-[weight:inherit]"
             >
               {t('add')}
             </Button>
@@ -440,7 +440,7 @@ export default function PageClient({
               variant="outline"
               disabled={busy || !docPath.trim()}
               onClick={() => void removeDocument()}
-              className="font-[weight:inherit] rounded-md hover:bg-accent"
+              className="font-[weight:inherit] hover:bg-accent"
             >
               {t('remove')}
             </Button>
@@ -478,7 +478,7 @@ export default function PageClient({
               variant={mode === 'quick' ? 'default' : 'outline'}
               disabled={busy || !query.trim()}
               onClick={() => void runQuick()}
-              className="font-[weight:inherit] rounded-md text-body hover:bg-accent"
+              className="font-[weight:inherit] text-body hover:bg-accent"
             >
               {t('quick')}
             </Button>
@@ -486,7 +486,7 @@ export default function PageClient({
               variant={mode === 'deep' ? 'default' : 'outline'}
               disabled={busy || !query.trim()}
               onClick={() => void runDeep()}
-              className="font-[weight:inherit] rounded-md text-body hover:bg-accent"
+              className="font-[weight:inherit] text-body hover:bg-accent"
             >
               {t('deep')}
             </Button>
@@ -494,7 +494,7 @@ export default function PageClient({
               variant="outline"
               disabled={busy || !deep?.results.length}
               onClick={() => void runFuse()}
-              className="font-[weight:inherit] rounded-md hover:bg-accent"
+              className="font-[weight:inherit] hover:bg-accent"
             >
               {t('fuse')}
             </Button>

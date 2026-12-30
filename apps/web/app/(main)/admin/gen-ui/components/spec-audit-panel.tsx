@@ -96,7 +96,7 @@ export function SpecAuditPanel({
             variant="outline"
             type="button"
             data-testid="gen-ui-audit-export"
-            className="rounded-md border border-line-container text-size-caption text-muted-foreground hover:bg-muted disabled:opacity-50"
+            className="border border-line-container text-size-caption text-muted-foreground hover:bg-muted disabled:opacity-50"
             disabled={!audit}
             onClick={onExport}
           >
@@ -106,7 +106,7 @@ export function SpecAuditPanel({
             variant="outline"
             type="button"
             data-testid="gen-ui-audit-export-all"
-            className="rounded-md border border-line-container text-size-caption text-muted-foreground hover:bg-muted"
+            className="border border-line-container text-size-caption text-muted-foreground hover:bg-muted"
             onClick={onExportAll}
           >
             {t('exportAll')}
@@ -184,7 +184,7 @@ export function SpecAuditPanel({
           variant="bare"
           type="button"
           data-testid="gen-ui-audit-reconcile"
-          className="rounded-md bg-amber-50 px-2 py-1 text-size-caption text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+          className="bg-amber-50 px-2 py-1 text-size-caption text-amber-800 hover:bg-amber-100 disabled:opacity-50"
           disabled={reconciling}
           onClick={onReconcile}
         >

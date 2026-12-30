@@ -33,7 +33,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
             type="button"
             onClick={p.handleSubmitReview}
             disabled={p.reviewLoading}
-            className="flex shrink-0 rounded-md bg-cta text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
+            className="flex shrink-0 bg-cta text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
             size="xs"
           >
             {p.reviewLoading ? (
@@ -67,7 +67,7 @@ export function SpecReviewTab({ p }: { p: SpecPanelApi }) {
               type="button"
               onClick={p.handleReject}
               disabled={p.reviewLoading}
-              className="flex shrink-0 rounded-md disabled:opacity-60"
+              className="flex shrink-0 disabled:opacity-60"
             >
               <Square className="h-3 w-3" />
               <span>{t('reject')}</span>

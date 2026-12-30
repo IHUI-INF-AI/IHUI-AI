@@ -114,7 +114,7 @@ function MasterScheduleDialogBody({
               }}
               aria-label={s.composing && !s.editing ? t('collapseComposeAria') : t('newTaskAria')}
               aria-expanded={s.composing}
-              className="gap-1 rounded-md px-1.5 text-size-badge text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+              className="gap-1 px-1.5 text-size-badge text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
             >
               <Plus className="h-3 w-3" aria-hidden />
               {t('newBtn')}

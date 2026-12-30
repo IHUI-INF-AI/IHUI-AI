@@ -268,7 +268,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
             type="button"
             onClick={() => void resume()}
             disabled={resuming}
-            className="mt-2 w-full rounded-md bg-cta text-label text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="mt-2 w-full bg-cta text-label text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
             data-testid="free-token-claim-resume"
           >
             {resuming ? <Loading iconOnly size="md" className="h-3.5 w-3.5" /> : null}
@@ -315,7 +315,7 @@ export function FreeTokenClaimDialog({ offer, onClose, onClaimed }: Props) {
               variant="outline"
               type="button"
               onClick={onClose}
-              className="rounded-md border border-line-container text-size-badge text-muted-foreground hover:text-foreground"
+              className="border border-line-container text-size-badge text-muted-foreground hover:text-foreground"
             >
               {t('claimAgentClose')}
             </Button>

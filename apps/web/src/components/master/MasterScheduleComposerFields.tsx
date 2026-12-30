@@ -57,7 +57,7 @@ export function ScheduleTriggerFields({
               type="button"
               onClick={() => onKind(item.key)}
               aria-pressed={active}
-              className={cn('gap-1 rounded-md border border-line-container px-2 py-1 text-size-badge transition',
+              className={cn('gap-1 border border-line-container px-2 py-1 text-size-badge transition',
                 active
                   ? 'bg-master-gold-soft text-master-gold'
                   : 'border-line-container bg-master-surface text-master-ink-muted hover:bg-master-soft',

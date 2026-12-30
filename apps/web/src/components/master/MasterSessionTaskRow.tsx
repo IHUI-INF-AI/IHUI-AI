@@ -140,7 +140,7 @@ export function MasterSessionTaskRow({
               setTalkOpen((open) => !open)
               setTalkText('')
             }}
-            className="rounded-md border border-line-container text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2 disabled:opacity-40"
+            className="border border-line-container text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2 disabled:opacity-40"
           >
             {t('talk')}
           </Button>
@@ -160,7 +160,7 @@ export function MasterSessionTaskRow({
               onControl(run.id, 'stop')
             }}
             className={cn(
-              'rounded-md border border-line-container text-size-badge leading-none disabled:opacity-40',
+              'border border-line-container text-size-badge leading-none disabled:opacity-40',
               stopArmed
                 ? 'bg-master-red-soft text-master-red'
                 : 'text-master-ink-subtle hover:bg-master-red-soft hover:text-master-red',
@@ -175,7 +175,7 @@ export function MasterSessionTaskRow({
           type="button"
           onClick={() => onToggleLogs(run.id)}
           aria-expanded={logsOpen}
-          className="rounded-md border border-line-container text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2"
+          className="border border-line-container text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2"
         >
           <FileText className="h-2.5 w-2.5" aria-hidden />
           {t('logs')}
@@ -219,7 +219,7 @@ export function MasterSessionTaskRow({
             variant="outline"
             type="submit"
             disabled={busy !== null || !talkText.trim()}
-            className="shrink-0 rounded-md border border-line-container text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2 disabled:opacity-40"
+            className="shrink-0 border border-line-container text-size-badge leading-none text-master-ink-subtle hover:bg-master-soft-2 disabled:opacity-40"
           >
             {t('talkSend')}
           </Button>

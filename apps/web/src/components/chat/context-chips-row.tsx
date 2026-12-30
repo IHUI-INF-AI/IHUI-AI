@@ -240,7 +240,7 @@ export function ContextChipsRow({
                       data-testid={`input-queue-guide-${i}`}
                       aria-label={tq('guideAria')}
                       onClick={() => onQueueGuide(i)}
-                      className="shrink-0 rounded-md bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
+                      className="shrink-0 bg-primary/10 px-2 py-0.5 text-label font-medium text-primary hover:bg-primary/15"
                     >
                       {tq('guide')}
                     </Button>

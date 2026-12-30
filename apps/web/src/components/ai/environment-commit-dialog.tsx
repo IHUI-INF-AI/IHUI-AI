@@ -111,7 +111,7 @@ export function EnvironmentCommitDialog() {
             type="button"
             onClick={() => closeCommitDialog()}
             disabled={busy !== null}
-            className="rounded-md border border-line-container text-muted-foreground hover:bg-accent disabled:opacity-50"
+            className="border border-line-container text-muted-foreground hover:bg-accent disabled:opacity-50"
             data-testid="env-commit-cancel"
           >
             {tcommon('cancel')}
@@ -122,7 +122,7 @@ export function EnvironmentCommitDialog() {
             type="button"
             onClick={() => void runCommitPush(false)}
             disabled={!commitMsg.trim() || busy !== null || !workspacePath}
-            className="rounded-md border border-line-container text-foreground hover:bg-accent disabled:opacity-50"
+            className="border border-line-container text-foreground hover:bg-accent disabled:opacity-50"
             data-testid="env-commit-only"
           >
             {busy === 'commit' ? (
@@ -138,7 +138,7 @@ export function EnvironmentCommitDialog() {
             type="button"
             onClick={() => void runCommitPush(true)}
             disabled={!commitMsg.trim() || busy !== null || !workspacePath}
-            className="gap-1 rounded-md bg-foreground text-label font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="gap-1 bg-foreground text-label font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
             data-testid="env-commit-push"
           >
             {busy === 'push' ? (

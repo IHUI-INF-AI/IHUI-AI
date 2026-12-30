@@ -66,7 +66,7 @@ export function SpecScopeSelector({ p }: { p: SpecPanelApi }) {
         disabled={p.loading}
         className={cn(
           '',
-          'flex shrink-0 whitespace-nowrap gap-1 rounded-md px-3 text-label font-medium',
+          'flex shrink-0 whitespace-nowrap gap-1 px-3 text-label font-medium',
           'bg-cta text-cta-foreground hover:bg-cta/90',
           p.loading && 'cursor-not-allowed opacity-60',
         )}
@@ -119,7 +119,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
             type="button"
             onClick={p.handleDiff}
             disabled={p.diffLoading}
-            className={cn('flex gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60',
+            className={cn('flex gap-1 border border-line-container bg-background px-2 py-1 text-label text-foreground hover:bg-muted/60',
               p.diffLoading && 'cursor-not-allowed opacity-60',
             )}
           >
@@ -137,7 +137,7 @@ export function SpecResultHeader({ p }: { p: SpecPanelApi }) {
         variant="outline"
         type="button"
         onClick={p.handleDownload}
-        className="ml-auto flex rounded-md border border-line-container bg-background text-label text-foreground hover:bg-muted/60"
+        className="ml-auto flex border border-line-container bg-background text-label text-foreground hover:bg-muted/60"
       >
         <Download className="h-3 w-3" />
         <span>{t('exportAction')}</span>
@@ -161,7 +161,7 @@ export function SpecTabNav({ p }: { p: SpecPanelApi }) {
             type="button"
             onClick={() => p.setTabMode(tab.mode)}
             className={cn(
-              'flex gap-1 rounded-md font-medium',
+              'flex gap-1 font-medium',
               isActive
                 ? 'bg-primary/10 text-primary'
                 : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
@@ -226,7 +226,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         onClick={p.handleStartWatch}
         disabled={p.watchLoading || !p.activeWorkspacePath}
         className={cn(
-          'flex shrink-0 whitespace-nowrap gap-1 rounded-md border border-line-container bg-background text-foreground hover:bg-muted/60',
+          'flex shrink-0 whitespace-nowrap gap-1 border border-line-container bg-background text-foreground hover:bg-muted/60',
           (p.watchLoading || !p.activeWorkspacePath) && 'cursor-not-allowed opacity-60',
         )}
       >
@@ -239,7 +239,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         type="button"
         onClick={p.refreshWatchStatus}
         disabled={p.watchLoading}
-        className="flex shrink-0 rounded-md border border-line-container bg-background text-foreground hover:bg-muted/60 disabled:opacity-60"
+        className="flex shrink-0 border border-line-container bg-background text-foreground hover:bg-muted/60 disabled:opacity-60"
       >
         <EyeOff className="h-3 w-3" />
         <span>{t('refresh')}</span>

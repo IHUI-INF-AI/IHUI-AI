@@ -152,7 +152,7 @@ function WorkspacePanelTab() {
         disabled={!selectedNode}
         onClick={handleApply}
         className={cn(
-          'rounded-md text-label',
+          'text-label',
           selectedNode
             ? 'bg-cta text-cta-foreground hover:bg-cta/90'
             : 'cursor-not-allowed bg-muted text-muted-foreground/50',
@@ -629,7 +629,7 @@ function AiSidePanelToolsInner({ embeddedTab }: { embeddedTab: ToolTabKey }) {
               type="button"
               data-testid="ai-tools-dispatch-subagent"
               onClick={() => setDispatchOpen(true)}
-              className="w-full rounded-md bg-cta text-cta-foreground hover:bg-cta/90"
+              className="w-full bg-cta text-cta-foreground hover:bg-cta/90"
             >
               {t('dispatchSubagent')}
             </Button>

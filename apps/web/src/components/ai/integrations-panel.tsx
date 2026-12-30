@@ -163,7 +163,7 @@ export function IntegrationsPanel() {
             onClick={() => updateChannel(ch, { enabled: !cfg.enabled })}
             aria-pressed={cfg.enabled}
             // @allow-rounded-full 通道开关胶囊(aria-pressed toggle,豁免 2 Switch 语义)
-            className={cn('ml-auto rounded-md border border-line-container px-2 py-0.5',
+            className={cn('ml-auto border border-line-container px-2 py-0.5',
               cfg.enabled
                 ? 'bg-accent font-medium text-accent-foreground'
                 : 'text-muted-foreground hover:bg-accent/50',
@@ -185,7 +185,7 @@ export function IntegrationsPanel() {
                 data-testid={`integrations-${ch}-event-${ev}`}
                 aria-pressed={on}
                 onClick={() => toggleChannelEvent(ch, ev as AgentHookEvent)}
-                className={cn('rounded-md border border-line-container px-1.5 py-0.5 text-size-badge',
+                className={cn('border border-line-container px-1.5 py-0.5 text-size-badge',
                   on
                     ? 'bg-accent font-medium text-accent-foreground'
                     : 'text-muted-foreground hover:bg-accent/50',
@@ -220,7 +220,7 @@ export function IntegrationsPanel() {
                 type="button"
                 data-testid="integrations-github-copy-url"
                 onClick={() => void handleGithubCopy()}
-                className="flex rounded-md border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="flex border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 <Copy className="h-3 w-3" />
                 {t('githubCopyUrl')}
@@ -231,7 +231,7 @@ export function IntegrationsPanel() {
                 data-testid="integrations-github-test"
                 onClick={() => void handleGithubTest()}
                 disabled={testing === 'github'}
-                className="rounded-md border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                className="border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t('githubTest')}
               </Button>
@@ -255,7 +255,7 @@ export function IntegrationsPanel() {
               data-testid="integrations-slack-test"
               onClick={() => void handleSlackTest()}
               disabled={testing === 'slack'}
-              className="w-full rounded-md border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="w-full border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('slackTest')}
             </Button>
@@ -272,7 +272,7 @@ export function IntegrationsPanel() {
               type="button"
               data-testid="integrations-push-test"
               onClick={() => void handlePushTest()}
-              className="w-full rounded-md border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="w-full border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               {permission === 'granted' ? t('pushTest') : t('pushRequest')}
             </Button>

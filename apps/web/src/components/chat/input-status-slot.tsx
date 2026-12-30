@@ -217,7 +217,7 @@ export function InputStatusSlot({
             data-testid="input-status-slot-badge"
             aria-label={t('statusSlot.moreNotices', { count: others.length })}
             onClick={() => setPanelOpen((v) => !v)}
-            className="group rounded-md p-0"
+            className="group p-0"
           >
             <CountBadge toneClassName="bg-muted text-muted-foreground transition-colors group-hover:text-foreground">
               +{others.length}

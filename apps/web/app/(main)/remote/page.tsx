@@ -341,9 +341,6 @@ export default function RemotePage() {
   // 4 秒无帧先让被控端重发 start（重启推流）；8 秒还没帧就整条重连。
   // Last time a frame was actually decoded.
   const lastFrameAtRef = React.useRef(0)
-  // 冻屏自愈补发 start 的节流时间：被控端收到重复 start 会补发 ready，若不节流会
-  // 每秒触发一次重建/补参，把正常的解码恢复也拖成反复抖动。
-  const lastFrozenRestartAtRef = React.useRef(0)
   // 最近一次收到 pong 的时刻：静屏时被控端只在画面变化才出帧，帧率会自然降到 0，
   // 但每 2 秒一次的 ping/pong 仍在；判「连接假死」必须同时看通道心跳，不能只数帧。
   const lastPongAtRef = React.useRef(0)
@@ -387,9 +384,7 @@ export default function RemotePage() {
       p2pRef.current = null
       setLinkState('relay')
       // 直连假死回落中继后，立即请求按中继安全档重建；否则被控端高码率管线不敢往
-      // WS 回灌（防 30Mbps 打满服务器上行），页面会一帧也收不到。这里同步记下补发
-      // 时刻，避免主看门狗紧接着再补发一次重复 start。
-      lastFrozenRestartAtRef.current = Date.now()
+      // WS 回灌（防 30Mbps 打满服务器上行），页面会一帧也收不到。
       sendStartRef.current(true, true)
       try {
         p2p?.video.close()
@@ -452,12 +447,9 @@ export default function RemotePage() {
           const sortedFps = [...fpsWin].sort((a, b) => a - b)
           const medianFps = sortedFps[Math.floor(sortedFps.length / 2)] ?? 0
           const avgKbps = bpsWin.reduce((a, b) => a + b, 0) / bpsWin.length
-          // 解码器追帧突发时单窗可超过 60 帧（实测 170+）；HUD 按目标帧率封顶，
-          // 不把追帧尖峰显示成异常高帧率。低于目标值时仍如实显示。
-          const targetFps = Math.max(1, qualityRef.current.fps)
           setStats((prev) => ({
             ...prev,
-            fps: Math.min(targetFps, Math.round(medianFps)),
+            fps: Math.round(medianFps),
             kbps: Math.round(avgKbps),
           }))
           framesRef.current = 0
@@ -474,15 +466,7 @@ export default function RemotePage() {
         // 被控端静屏时也会按帧率补发上一帧，所以「还在 pong 但连续 8 秒没有新帧」
         // 是推流管线停了/解码卡死，不是静屏健康状态；页面可见时不能因为心跳正常就放着冻屏不管。
         const visible = document.visibilityState !== 'hidden'
-        if (
-          visible &&
-          linkRef.current !== 'p2p' &&
-          silent > 4000 &&
-          now - lastFrozenRestartAtRef.current > 4000
-        ) {
-          lastFrozenRestartAtRef.current = now
-          sendStartRef.current(true)
-        }
+        if (visible && linkRef.current === 'relay' && silent > 4000) sendStartRef.current(true)
         if (visible && silent > 8000) {
           if (!reconnectTimerRef.current) {
             setMessage(tr('frozenReconnect'))
@@ -1386,7 +1370,7 @@ export default function RemotePage() {
             size="auto"
             type="button"
             onClick={refreshDevices}
-            className="items-center gap-1.5 rounded-md border border-line-container-strong px-3 py-1 text-inherit text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
+            className="gap-1.5 border border-line-container-strong px-3 py-1 text-inherit text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
           >
             {tr('refreshDevicesLabel')}
           </Button>

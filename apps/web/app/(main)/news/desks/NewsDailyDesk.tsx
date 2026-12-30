@@ -109,7 +109,7 @@ export function NewsDailyDesk({
           onClick={() => selectReport(kind, entry.period)}
           aria-current={active ? 'true' : undefined}
           className={cn(
-            'w-full rounded-md px-2.5 text-left',
+            'w-full px-2.5 text-left',
             active ? 'bg-foreground text-background' : 'hover:bg-accent',
           )}
         >
@@ -179,7 +179,7 @@ export function NewsDailyDesk({
                   aria-pressed={kind === item}
                   onClick={() => selectReport(item, undefined)}
                   className={cn(
-                    'rounded-md px-3 py-1.5 text-caption font-medium',
+                    'px-3 py-1.5 text-caption font-medium',
                     kind === item
                       ? 'bg-card text-foreground shadow-elevation-sm'
                       : 'text-muted-foreground hover:text-foreground',
@@ -225,7 +225,7 @@ export function NewsDailyDesk({
                   variant="bare"
                   type="button"
                   onClick={() => selectReport(kind, undefined)}
-                  className="rounded-md px-2.5 py-1.5 text-caption font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="px-2.5 py-1.5 text-caption font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   {t('newsDaily.backLatest')}
                 </Button>
@@ -502,7 +502,7 @@ export function NewsDailyDesk({
                       variant="bare"
                       type="button"
                       onClick={() => selectReport(kind, olderEntry.period)}
-                      className="rounded-md bg-card p-3 text-left shadow-elevation-sm hover:bg-accent"
+                      className="bg-card p-3 text-left shadow-elevation-sm hover:bg-accent"
                     >
                       <span className="block text-caption font-medium text-muted-foreground">
                         ← {olderEntry.period}
@@ -521,7 +521,7 @@ export function NewsDailyDesk({
                       variant="bare"
                       type="button"
                       onClick={() => selectReport(kind, newerEntry.period)}
-                      className="rounded-md bg-card p-3 text-right shadow-elevation-sm hover:bg-accent"
+                      className="bg-card p-3 text-right shadow-elevation-sm hover:bg-accent"
                     >
                       <span className="block text-caption font-medium text-muted-foreground">
                         {newerEntry.period} →
@@ -562,7 +562,7 @@ export function NewsDailyDesk({
                       type="button"
                       onClick={() => setOpenMonths((prev) => ({ ...prev, [group.key]: !open }))}
                       aria-expanded={open}
-                      className="flex w-full justify-between rounded-md px-2.5 py-1.5 text-caption font-semibold text-muted-foreground hover:bg-accent hover:text-foreground"
+                      className="flex w-full justify-between px-2.5 py-1.5 text-caption font-semibold text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <span>{group.key}</span>
                       <span className="flex items-center gap-1 text-badge font-normal">

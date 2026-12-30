@@ -233,7 +233,7 @@ export function FlowsPanel() {
             />
           </label>
           <Button
-            className="rounded-md bg-cta text-cta-foreground disabled:opacity-50"
+            className="bg-cta text-cta-foreground disabled:opacity-50"
             disabled={saveMut.isPending}
             onClick={() => saveMut.mutate()}
           >
@@ -242,7 +242,7 @@ export function FlowsPanel() {
           {form.id && (
             <Button
               variant="outline"
-              className="rounded-md border border-line-container hover:bg-muted"
+              className="border border-line-container hover:bg-muted"
               onClick={() => setForm(EMPTY)}
             >
               {t('cancel')}

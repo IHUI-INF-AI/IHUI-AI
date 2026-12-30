@@ -968,6 +968,25 @@ describe('extractXlsxEditorSeed', () => {
     expect(round.sheets[0]!.autoFilter).toBeUndefined()
   })
 
+  it('RN 底座链路：隐藏行列写回后种子按同口径读出隐藏行（1 基）与隐藏列（0 基）', async () => {
+    const bytes = makeWorkbook()
+    const hidden = await patchXlsxSheetFeatures(bytes, [
+      { sheet: '成绩', hiddenRows: [2], hiddenCols: [1, 2] },
+    ])
+    expect(hidden.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(hidden.bytes!)
+    expect(seed.sheets[0]!.hiddenRows).toEqual([2])
+    expect(seed.sheets[0]!.hiddenCols).toEqual([1, 2])
+    expect(seed.sheets[1]!.hiddenRows).toBeUndefined()
+    expect(seed.sheets[1]!.hiddenCols).toBeUndefined()
+    const cleared = await patchXlsxSheetFeatures(hidden.bytes!, [
+      { sheet: '成绩', hiddenRows: [], hiddenCols: [] },
+    ])
+    const round = await extractXlsxEditorSeed(cleared.bytes!)
+    expect(round.sheets[0]!.hiddenRows).toBeUndefined()
+    expect(round.sheets[0]!.hiddenCols).toBeUndefined()
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')

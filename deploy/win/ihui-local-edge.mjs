@@ -9516,8 +9516,9 @@ function loadStagedPrepManifestOverride(targetColor, sha) {
 
 async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, isCancelled, onProgress) {
   let manifestOverride = loadStagedPrepManifestOverride(targetColor, sha)
-  // 备色预热与切流前预构建并行：预热跑得快时目标色预构建清单可能还没落盘，等它最多 60 秒再预水合。
-  for (let i = 0; !manifestOverride && i < 60 && !isCancelled(); i++) {
+  // 备色预热与切流前预构建并行：预热跑得快时目标色预构建清单可能还没落盘；切流速度优先，
+  // 最多等 5 秒，清单未就绪则跳过预水合直接把原始暂存落盘，切流后由活跃色按需水合，避免白等 60 秒。
+  for (let i = 0; !manifestOverride && i < 5 && !isCancelled(); i++) {
     if (i === 0) {
       console.log(`${new Date().toISOString()} staged prehydrate waiting for prebuild manifests ${targetColor}:${sha.slice(0, 10)}`)
     }
@@ -9532,7 +9533,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   // 其余暂存原始 HTML 保留给切流后活跃色增量水合，避免切流等待门被数千页重压缩拖到分钟级。
   const allPublicStaged = [...bucket.entries.values()].filter((staged) => staged && staged.key)
   const publicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_PUBLIC_MAX || 0)
-  const publicPrehydrateMax = publicPrehydrateMaxRaw > 0 ? Math.floor(publicPrehydrateMaxRaw) : Math.min(allPublicStaged.length, 180)
+  const publicPrehydrateMax = publicPrehydrateMaxRaw > 0 ? Math.floor(publicPrehydrateMaxRaw) : Math.min(allPublicStaged.length, 90)
   // 下载页与首页/定价/资讯全语言桶置顶：无论路由排序如何，切流瞬间这些高频页在所有语言下都已就绪，
   // 不会出现下载页某种语言首访退回按需水合而慢几百毫秒。
   const hotPublicStaged = allPublicStaged.filter((staged) => {
@@ -9556,7 +9557,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   const dynamicPriorityOrdered = [...coreDefaultDynamicItems, ...defaultDynamicItems, ...coreOtherDynamicItems, ...allDynamicStaged.filter(([descriptor]) => !preferredDynamicSet.has(descriptor))]
   // 切流速度优化：默认只预水合核心动态外壳 + 默认中文桶等优先桶，其余桶切流后增量水合。
   const dynamicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_DYNAMIC_MAX || 0)
-  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : Math.min(dynamicPriorityOrdered.length, 120)
+  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : Math.min(dynamicPriorityOrdered.length, 60)
   const dynamicItems = dynamicPriorityOrdered.slice(0, dynamicPrehydrateMax)
   const preparedPublic = new Map()
   const preparedDynamic = new Map()

@@ -851,7 +851,7 @@ export function CdpBrowserView({
         variant="bare"
         type="button"
         onClick={() => setDevToolsOpen((o) => !o)}
-        className="absolute right-2 top-2 z-20 gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-size-badge text-muted-foreground shadow-elevation-sm hover:bg-accent hover:text-foreground"
+        className="absolute right-2 top-2 z-20 gap-1 border border-line-container bg-background px-2 py-1 text-size-badge text-muted-foreground shadow-elevation-sm hover:bg-accent hover:text-foreground"
         aria-label={t('devTools')}
       >
         <span className="font-mono font-semibold">{'</>'}</span>
@@ -944,7 +944,7 @@ export function CdpBrowserView({
               type="button"
               onClick={runJs}
               disabled={!jsCode.trim()}
-              className="mt-1 rounded-md bg-cta text-size-badge text-cta-foreground disabled:opacity-50"
+              className="mt-1 bg-cta text-size-badge text-cta-foreground disabled:opacity-50"
             >
               {t('run')}
             </Button>

@@ -283,7 +283,7 @@ export function NewsEngineEventDialog({
                   aria-pressed={order === option.value}
                   onClick={() => setOrder(option.value)}
                   className={cn(
-                    'rounded-md px-2.5 py-1 text-caption font-medium',
+                    'px-2.5 py-1 text-caption font-medium',
                     order === option.value
                       ? 'bg-card text-foreground shadow-elevation-sm'
                       : 'text-muted-foreground hover:text-foreground',
@@ -344,7 +344,7 @@ export function NewsEngineEventDialog({
             variant="bare"
             type="button"
             onClick={handleCopy}
-            className="rounded-md bg-foreground text-caption font-medium text-background transition-opacity hover:opacity-90"
+            className="bg-foreground text-caption font-medium text-background transition-opacity hover:opacity-90"
           >
             {copyState === 'copied' ? (
               <Check className="h-3.5 w-3.5" aria-hidden />

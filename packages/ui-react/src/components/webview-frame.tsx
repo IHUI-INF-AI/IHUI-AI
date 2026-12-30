@@ -378,7 +378,7 @@ export const WebViewFrame = React.forwardRef<HTMLDivElement, WebViewFrameProps>(
                   size="sm"
                   type="button"
                   onClick={onRetry}
-                  className="rounded-md border border-line-container py-1.5 text-xs hover:bg-muted"
+                  className="border border-line-container py-1.5 text-xs hover:bg-muted"
                 >
                   {labels.retry}
                 </Button>
@@ -389,7 +389,7 @@ export const WebViewFrame = React.forwardRef<HTMLDivElement, WebViewFrameProps>(
                   size="sm"
                   type="button"
                   onClick={() => onOpenExternal(url)}
-                  className="rounded-md bg-cta py-1.5 text-xs text-cta-foreground hover:bg-cta/90"
+                  className="bg-cta py-1.5 text-xs text-cta-foreground hover:bg-cta/90"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>{labels.openExternal}</span>

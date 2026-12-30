@@ -121,7 +121,7 @@ export function EventFeedTab() {
             size="xs"
             type="button"
             onClick={refresh}
-            className="gap-1 rounded-md px-2 text-label hover:bg-accent"
+            className="gap-1 px-2 text-label hover:bg-accent"
           >
             <RefreshCw className="h-3 w-3" />
             <span>{t('events.refresh')}</span>
@@ -135,7 +135,7 @@ export function EventFeedTab() {
           variant="bare"
           type="button"
           onClick={() => setPillarFilter(null)}
-          className={cn('rounded-md border border-line-container px-2 py-1 text-label',
+          className={cn('border border-line-container px-2 py-1 text-label',
             pillarFilter === null
               ? 'border-line-selected bg-cta text-cta-foreground'
               : 'border-line-container bg-muted/40 text-muted-foreground hover:bg-muted',
@@ -149,7 +149,7 @@ export function EventFeedTab() {
             key={p}
             type="button"
             onClick={() => setPillarFilter(p)}
-            className={cn('rounded-md border border-line-container px-2 py-1 text-label',
+            className={cn('border border-line-container px-2 py-1 text-label',
               pillarFilter === p
                 ? 'border-line-selected bg-cta text-cta-foreground'
                 : cn('hover:opacity-80', pillarStyle(p)),
@@ -381,7 +381,7 @@ export function DecisionsTab() {
                   onClick={() => void handleToggle(pb.id)}
                   disabled={isToggling}
                   className={cn(
-                    'h-5 shrink-0 gap-1 rounded-md border border-line-container px-1.5 text-size-badge disabled:opacity-50',
+                    'h-5 shrink-0 gap-1 border border-line-container px-1.5 text-size-badge disabled:opacity-50',
                     enabled
                       ? 'bg-emerald-500/10 text-emerald-400'
                       : 'border-line-container bg-muted/40 text-muted-foreground hover:bg-muted',

@@ -870,7 +870,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                 )
                               }
                               className={cn(
-                                'rounded-md border border-line-container px-3 py-1.5 text-label font-medium',
+                                'border border-line-container px-3 py-1.5 text-label font-medium',
                                 existing?.enabled
                                   ? 'bg-emerald-50 text-emerald-700'
                                   : 'border-line-container bg-white text-slate-500',
@@ -1089,7 +1089,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           setNotice(`已回滚到 v${version.version}`)
                         })
                       }
-                      className="font-[weight:inherit] rounded-md border border-line-container px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50"
+                      className="font-[weight:inherit] border border-line-container px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50"
                     >
                       回滚到此版
                     </Button>
@@ -1236,7 +1236,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                           size="auto"
                           type="button"
                           onClick={() => loadCode(block)}
-                          className="font-[weight:inherit] rounded-md border border-line-container px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50"
+                          className="font-[weight:inherit] border border-line-container px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50"
                         >
                           载入
                         </Button>
@@ -1316,7 +1316,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                               )
                             })
                           }
-                          className="font-[weight:inherit] rounded-md bg-emerald-50 px-3 py-1.5 text-label text-emerald-700"
+                          className="font-[weight:inherit] bg-emerald-50 px-3 py-1.5 text-label text-emerald-700"
                         >
                           通过
                         </Button>
@@ -1332,7 +1332,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                               )
                             })
                           }
-                          className="font-[weight:inherit] rounded-md bg-rose-50 px-3 py-1.5 text-label text-rose-700"
+                          className="font-[weight:inherit] bg-rose-50 px-3 py-1.5 text-label text-rose-700"
                         >
                           拒绝
                         </Button>

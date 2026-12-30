@@ -426,7 +426,7 @@ export function PaidConsentDialog() {
                   variant="bare"
                   type="button"
                   onClick={() => void refetch()}
-                  className="rounded-md border border-line-container px-2.5 py-1 text-foreground hover:bg-muted"
+                  className="border border-line-container px-2.5 py-1 text-foreground hover:bg-muted"
                 >
                   {t('reload')}
                 </Button>
@@ -548,7 +548,7 @@ export function PaidConsentDialog() {
             type="button"
             disabled={saveMut.isPending}
             onClick={close}
-            className="rounded-md border border-line-container px-3 py-1.5 text-label text-foreground hover:bg-muted disabled:opacity-50"
+            className="border border-line-container px-3 py-1.5 text-label text-foreground hover:bg-muted disabled:opacity-50"
           >
             {t('notNow')}
           </Button>
@@ -567,7 +567,7 @@ export function PaidConsentDialog() {
               setSaveError(null)
               saveMut.mutate()
             }}
-            className="rounded-md bg-cta px-3 py-1.5 text-label text-cta-foreground disabled:opacity-50"
+            className="bg-cta px-3 py-1.5 text-label text-cta-foreground disabled:opacity-50"
           >
             {saveMut.isPending
               ? t('saving')

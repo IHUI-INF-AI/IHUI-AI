@@ -29,7 +29,7 @@ export function RegistryDefinitionDrawer({ ctx }: { ctx: RegistryConsoleData }) 
           <Button size="auto"
             variant="bare"
             type="button"
-            className="rounded-md border border-line-container px-2.5 py-1 text-size-caption text-master-ink-muted"
+            className="border border-line-container px-2.5 py-1 text-size-caption text-master-ink-muted"
             onClick={() => ctx.setSelected(null)}
           >
             {t('close')}

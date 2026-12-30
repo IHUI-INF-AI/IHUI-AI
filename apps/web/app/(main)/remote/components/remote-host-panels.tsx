@@ -30,7 +30,7 @@ export function RemoteHostStandbyPanel(props: RemoteHostStandbyPanelProps) {
             variant="bare"
             type="button"
             onClick={() => void hostOnline()}
-            className="rounded-md border border-line-container-strong text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
+            className="border border-line-container-strong text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
           >
             {tr('goOnline')}
           </Button>
@@ -47,7 +47,7 @@ export function RemoteHostStandbyPanel(props: RemoteHostStandbyPanelProps) {
               variant="outline"
               type="button"
               onClick={hostOffline}
-              className="rounded-md border border-line-container-strong hover:bg-black/5 dark:hover:bg-white/5"
+              className="border border-line-container-strong hover:bg-black/5 dark:hover:bg-white/5"
               size="sm"
             >
               {tr('goOffline')}

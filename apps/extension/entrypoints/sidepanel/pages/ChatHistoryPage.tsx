@@ -78,7 +78,7 @@ export default function ChatHistoryPage() {
         <Button size="auto" variant="bare"
           type="button"
           onClick={() => void load()}
-          className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+          className="gap-0 px-3 py-1.5 text-xs border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
         >
           {t('common.retry')}
         </Button>
@@ -95,7 +95,7 @@ export default function ChatHistoryPage() {
           <Button size="auto" variant="bare"
             type="button"
             onClick={() => navigate('/chat/import')}
-            className="gap-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+            className="gap-0 px-2 py-1 text-size-caption border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
           >
             {t('conversationImport.entry')}
           </Button>
@@ -124,7 +124,7 @@ export default function ChatHistoryPage() {
                       e.stopPropagation()
                       openItemInWeb(`/chat?conversationId=${encodeURIComponent(c.id)}`)
                     }}
-                    className="gap-0 shrink-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+                    className="gap-0 shrink-0 px-2 py-1 text-size-caption border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
                   >
                     {t('apps.openInWeb')}
                   </Button>
@@ -134,7 +134,7 @@ export default function ChatHistoryPage() {
                       e.stopPropagation()
                       void onDelete(c.id)
                     }}
-                    className="gap-0 shrink-0 px-2 py-1 text-size-caption rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+                    className="gap-0 shrink-0 px-2 py-1 text-size-caption border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
                   >
                     {t('common.delete')}
                   </Button>

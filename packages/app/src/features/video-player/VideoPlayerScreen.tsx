@@ -288,7 +288,7 @@ export function VideoPlayerScreen({
                 </Tappable>
                 <ShareButton
                   variant="icon-muted"
-                  size="icon-xs"
+                  size="icon-xl"
                   stacked
                   label={
                     actions.shareCount && actions.shareCount > 0
@@ -297,7 +297,7 @@ export function VideoPlayerScreen({
                   }
                   iconSize={ICON_SIZES.xl}
                   textStyle={[styles.actionCount, { fontWeight: FONT_WEIGHTS.regular }]}
-                  style={styles.actionItem}
+                  style={styles.shareActionItem}
                   hitSlop={{ top: rnSpacing['2xs'], bottom: rnSpacing['2xs']}}
                   onPress={actions.onShare}
                   accessibilityLabel={t('ai.video.share')}
@@ -482,6 +482,8 @@ function createStyles(tk: AppThemeTokens) {
     /** 互动动作：图标 20 + 可选计数；去掉文案后高度会塌到图标本体，
      *  这里锁 40 高命中盒(宽度 56 已够)，与全仓纯图标按钮同档。 */
     actionItem: { alignItems: 'center', justifyContent: 'center', minWidth: rnSpacing['2xs'] * 28, minHeight: rnSpacing['4xl']},
+    /** 分享按钮高度已走 icon-xl 四档(40),这里只保留与左侧动作一致的占位宽度与居中,不再叠 minHeight。 */
+    shareActionItem: { alignItems: 'center', justifyContent: 'center', minWidth: rnSpacing['2xs'] * 28},
     actionCount: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.caption.size,

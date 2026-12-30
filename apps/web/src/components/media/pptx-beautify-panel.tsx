@@ -143,7 +143,7 @@ export function PptxBeautifyPanel({
               type="button"
               onClick={() => onInsertTemplate(template.id, themeId)}
               data-testid={`pptx-template-${template.id}`}
-              className="group block w-full rounded-md border border-line-divider bg-transparent p-2 text-left hover:border-line-selected hover:bg-muted/30"
+              className="group block w-full border border-line-divider bg-transparent p-2 text-left hover:border-line-selected hover:bg-muted/30"
             >
               <span
                 className="flex h-14 flex-col justify-center gap-1 overflow-hidden rounded border border-line-divider px-2"

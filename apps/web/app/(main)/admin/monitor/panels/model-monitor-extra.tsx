@@ -230,7 +230,7 @@ export function TableFilterChip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'gap-1 rounded-md border px-2 py-0.5 text-size-badge transition-colors',
+        'gap-1 border px-2 py-0.5 text-size-badge',
         active
           ? 'border-line-selected bg-primary/10 text-foreground'
           : 'border-line-container text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -745,7 +745,7 @@ export function InsightsPanel({
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="ml-auto shrink-0 gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="ml-auto shrink-0 gap-0.5 px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             {open ? t('insightsCollapse') : t('insightsExpand', { count: insights.length })}
             <ChevronDown className={cn('h-3 w-3 transition-transform', open && 'rotate-180')} />
@@ -1037,7 +1037,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             aria-expanded={!collapsed}
-            className="gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="gap-1 border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             {collapsed ? t('expandModule') : t('collapseModule')}
             <ChevronDown
@@ -1417,7 +1417,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                       variant="bare"
                       type="button"
                       onClick={() => setShowAll((v) => !v)}
-                      className="gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      className="gap-1 px-2 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
                       {showAll
                         ? t('commonCollapseList')
@@ -1907,7 +1907,7 @@ export function ConnectivityAnalysisPanel({
               onClick={() => setDataScope('all')}
               aria-pressed={dataScope === 'all'}
               className={cn(
-                'rounded-md px-1.5 py-0.5 transition-colors',
+                'px-1.5 py-0.5',
                 dataScope === 'all'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1921,7 +1921,7 @@ export function ConnectivityAnalysisPanel({
               onClick={() => setDataScope('external')}
               aria-pressed={dataScope === 'external'}
               className={cn(
-                'rounded-md px-1.5 py-0.5 transition-colors',
+                'px-1.5 py-0.5',
                 dataScope === 'external'
                   ? 'bg-info/10 font-medium text-info-text'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -2002,7 +2002,7 @@ export function ConnectivityAnalysisPanel({
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             aria-expanded={!collapsed}
-            className="gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="gap-1 border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             {collapsed ? t('expandModule') : t('collapseModule')}
             <ChevronDown
@@ -2367,7 +2367,7 @@ export function ConnectivityAnalysisPanel({
               type="button"
               onClick={() => setTrendOpen((v) => !v)}
               aria-expanded={trendOpen}
-              className="flex min-w-0 flex-1 gap-1.5 rounded px-1 py-0.5 text-left transition-colors hover:bg-muted/40"
+              className="flex min-w-0 flex-1 gap-1.5 rounded px-1 py-0.5 text-left hover:bg-muted/40"
             >
               <ChevronDown
                 className={cn(
@@ -2392,7 +2392,7 @@ export function ConnectivityAnalysisPanel({
                   type="button"
                   onClick={() => setChartMode('realtime')}
                   className={cn(
-                    'rounded-md px-2 py-0.5 transition-colors',
+                    'px-2 py-0.5',
                     chartMode === 'realtime'
                       ? 'bg-shell-panel text-foreground shadow-elevation-sm'
                       : 'text-muted-foreground hover:text-foreground',
@@ -2405,7 +2405,7 @@ export function ConnectivityAnalysisPanel({
                   type="button"
                   onClick={() => setChartMode('window')}
                   className={cn(
-                    'rounded-md px-2 py-0.5 transition-colors',
+                    'px-2 py-0.5',
                     chartMode === 'window'
                       ? 'bg-shell-panel text-foreground shadow-elevation-sm'
                       : 'text-muted-foreground hover:text-foreground',
@@ -2558,7 +2558,7 @@ export function ConnectivityAnalysisPanel({
                                       size="auto"
                                       type="button"
                                       onClick={() => onSelectModel(r.model)}
-                                      className="break-words text-left font-mono text-size-caption leading-tight text-foreground underline-offset-2 transition-colors hover:text-info-text hover:underline"
+                                      className="break-words text-left font-mono text-size-caption leading-tight text-foreground underline-offset-2 hover:text-info-text hover:underline"
                                       data-tooltip={t('modelDetailTitle', { model: r.model })}
                                     >
                                       {r.model}
@@ -2700,7 +2700,7 @@ export function ConnectivityAnalysisPanel({
                                     action: expanded ? t('collapse') : t('expand'),
                                     model: r.model,
                                   })}
-                                  className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                  className="text-muted-foreground hover:bg-muted hover:text-foreground"
                                 >
                                   <ChevronDown
                                     className={cn('transition-transform', expanded && 'rotate-180')}
@@ -2795,7 +2795,7 @@ export function ConnectivityAnalysisPanel({
                       variant="bare"
                       type="button"
                       onClick={() => setShowAll((v) => !v)}
-                      className="gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      className="gap-1 px-2 py-0.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
                       {showAll
                         ? t('commonCollapseList')

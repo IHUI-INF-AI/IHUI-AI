@@ -365,7 +365,7 @@ export function NewsEnginePipelineDialog({
                   type="button"
                   onClick={handleSave}
                   disabled={busy !== ''}
-                  className="rounded-md bg-foreground text-caption font-medium text-background disabled:opacity-60"
+                  className="bg-foreground text-caption font-medium text-background disabled:opacity-60"
                 >
                   <Save className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'save' ? t('saving') : t('saveConfig')}
@@ -376,7 +376,7 @@ export function NewsEnginePipelineDialog({
                   type="button"
                   onClick={handleRun}
                   disabled={busy !== ''}
-                  className="rounded-md bg-cta text-caption font-medium text-cta-foreground disabled:opacity-60"
+                  className="bg-cta text-caption font-medium text-cta-foreground disabled:opacity-60"
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'run' ? t('running') : t('runOne')}
@@ -387,7 +387,7 @@ export function NewsEnginePipelineDialog({
                   type="button"
                   onClick={handleBench}
                   disabled={busy !== ''}
-                  className="rounded-md bg-background text-caption font-medium text-foreground disabled:opacity-60"
+                  className="bg-background text-caption font-medium text-foreground disabled:opacity-60"
                 >
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
                   {busy === 'bench' ? t('benchmarking') : t('selectBench')}
@@ -546,7 +546,7 @@ export function NewsEnginePipelineDialog({
                         type="button"
                         onClick={() => handleFeedback(article)}
                         disabled={busy !== ''}
-                        className="rounded-md bg-foreground font-medium text-[length:inherit] text-background disabled:opacity-60"
+                        className="bg-foreground font-medium text-[length:inherit] text-background disabled:opacity-60"
                       >
                         {t('saveFeedback')}
                       </Button>

@@ -283,7 +283,7 @@ export function CapabilityLibrary() {
                 variant="bare"
                 type="button"
                 onClick={() => setDeptId('all')}
-                className="gap-1 rounded-md border border-line-container bg-background px-3 py-2 text-label text-foreground hover:bg-accent"
+                className="gap-1 border border-line-container bg-background px-3 py-2 text-label text-foreground hover:bg-accent"
               >
                 <span>{t('backAllDepts')}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />

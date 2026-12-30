@@ -155,7 +155,7 @@ export function StructureChat({
             variant="bare"
             type="button"
             onClick={() => onSelect(null)}
-            className="font-[weight:inherit] gap-1 rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary hover:bg-primary/15"
+            className="font-[weight:inherit] gap-1 bg-primary/10 px-2 py-0.5 text-label text-primary hover:bg-primary/15"
             data-tooltip={t('clearSelection')}
           >
             {brief.zhName}
@@ -186,7 +186,7 @@ export function StructureChat({
                       key={b.id}
                       type="button"
                       onClick={() => onSelect({ kind: 'anatomy', id: b.id })}
-                      className="font-[weight:inherit] rounded-md bg-background px-2 py-1 text-label text-foreground hover:bg-muted"
+                      className="font-[weight:inherit] bg-background px-2 py-1 text-label text-foreground hover:bg-muted"
                     >
                       {b.zhName}
                     </Button>
@@ -259,7 +259,7 @@ export function StructureChat({
                       type="button"
                       disabled={sending}
                       onClick={() => void send(q)}
-                      className="rounded-md bg-background px-2 py-1 text-left text-size-caption text-foreground hover:bg-muted disabled:opacity-50"
+                      className="bg-background px-2 py-1 text-left text-size-caption text-foreground hover:bg-muted disabled:opacity-50"
                     >
                       {q}
                     </Button>

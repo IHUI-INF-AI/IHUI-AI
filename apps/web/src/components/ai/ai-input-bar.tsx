@@ -123,7 +123,7 @@ export function AiInputBar({
                 size="icon-xs"
                 aria-label={removeLabel}
                 onClick={() => onRemoveImage(index)}
-                className="absolute right-1 top-1 rounded-md bg-black/60 text-white hover:bg-black/70 hover:text-white"
+                className="absolute right-1 top-1 bg-black/60 text-white hover:bg-black/70 hover:text-white"
                 variant="icon-muted"
               >
                 <X />
@@ -210,7 +210,7 @@ export function AiInputBar({
               disabled={disabled || models.length === 0}
               className={cn(
                 '',
-                'ml-auto max-w-[180px] gap-1 rounded-md px-2 text-label',
+                'ml-auto max-w-[180px] gap-1 px-2 text-label',
                 'text-foreground hover:bg-muted',
                 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               )}

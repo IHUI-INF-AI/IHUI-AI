@@ -59,7 +59,7 @@ export function MasterTeamsList({
             variant="bare"
             disabled={!name.trim() || creating}
             onClick={() => void create()}
-            className="shrink-0 gap-1 rounded-md bg-master-ink px-3 py-0 text-size-label font-medium text-white transition hover:opacity-90 disabled:opacity-40 [&_svg]:size-3.5"
+            className="shrink-0 gap-1 bg-master-ink px-3 py-0 text-size-label font-medium text-white transition hover:opacity-90 disabled:opacity-40 [&_svg]:size-3.5"
           >
             <Plus className="h-3.5 w-3.5" />
             {creating ? t('teamsCreating') : t('teamsCreate')}
@@ -136,7 +136,7 @@ export function MasterTeamsList({
                 variant="bare"
                 size="sm"
                 onClick={onCoordinate}
-                className="shrink-0 gap-1 rounded-md bg-master-ink px-2.5 text-size-label font-medium text-white transition hover:opacity-90 [&_svg]:size-3.5"
+                className="shrink-0 gap-1 bg-master-ink px-2.5 text-size-label font-medium text-white transition hover:opacity-90 [&_svg]:size-3.5"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {t('teamsCoordinate')}

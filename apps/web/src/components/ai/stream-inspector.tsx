@@ -98,7 +98,7 @@ export function StreamInspector() {
           size="xs"
           type="button"
           onClick={exportJsonl}
-          className="gap-1 rounded-md bg-muted px-2 text-label hover:bg-accent"
+          className="gap-1 bg-muted px-2 text-label hover:bg-accent"
         >
           <Download className="h-3.5 w-3.5" aria-hidden />
           <span>{t('export')}</span>

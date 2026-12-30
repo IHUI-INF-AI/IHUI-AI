@@ -216,7 +216,7 @@ function ProviderStatusSummary() {
           type="button"
           onClick={() => setOpen(true)}
           disabled={!data || isLoading}
-          className={cn('gap-1.5 rounded-md px-2 py-1 text-size-caption hover:bg-accent/50',
+          className={cn('gap-1.5 px-2 py-1 text-size-caption hover:bg-accent/50',
             summary.tone,
           )}
         >

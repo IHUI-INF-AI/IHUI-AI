@@ -182,7 +182,7 @@ export function NewsAlertRuleForm({
                     aria-pressed={active}
                     onClick={() => toggleTopic(topic.slug)}
                     className={cn(
-                      'rounded-md px-2 py-1 text-caption font-medium',
+                      'px-2 py-1 text-caption font-medium',
                       active
                         ? 'bg-foreground text-background'
                         : 'bg-muted text-muted-foreground hover:text-foreground',
@@ -235,7 +235,7 @@ export function NewsAlertRuleForm({
                 aria-checked={active}
                 onClick={() => toggleChannel(channel)}
                 className={cn(
-                  'gap-1.5 rounded-md px-3 py-1.5 text-body-sm font-medium',
+                  'gap-1.5 px-3 py-1.5 text-body-sm font-medium',
                   active
                     ? 'bg-foreground text-background'
                     : 'bg-background text-muted-foreground hover:text-foreground',

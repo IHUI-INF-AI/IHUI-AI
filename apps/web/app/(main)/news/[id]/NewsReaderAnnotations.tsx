@@ -279,7 +279,7 @@ export function NewsReaderAnnotations({
                       type="button"
                       variant="ghost"
                       aria-expanded={active}
-                      className="w-full items-start justify-start whitespace-normal rounded-md p-0 text-left font-normal hover:bg-transparent"
+                      className="w-full items-start justify-start whitespace-normal p-0 text-left font-normal hover:bg-transparent"
                       onClick={() => setActiveId(active ? null : item.id)}
                     >
                       <NoteSwatch color={item.color} />

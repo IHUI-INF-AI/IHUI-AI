@@ -199,7 +199,7 @@ export function MasterCockpitHeader({
               onClick={() => onPaneChange(item.key)}
               aria-pressed={active}
               aria-label={label}
-              className={cn('gap-1 rounded-md px-2 py-1.5 text-size-label transition',
+              className={cn('gap-1 px-2 py-1.5 text-size-label transition',
                 active
                   ? 'bg-master-surface font-medium text-master-ink shadow-elevation-sm'
                   : 'text-master-ink-muted hover:bg-master-soft-4 hover:text-master-ink',

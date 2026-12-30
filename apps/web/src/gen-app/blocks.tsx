@@ -717,7 +717,7 @@ function RecordTable({
                         variant="bare"
                         size="auto"
                         type="button"
-                        className="font-[weight:inherit] rounded-md bg-emerald-50 px-2 py-1 text-label text-emerald-700"
+                        className="font-[weight:inherit] bg-emerald-50 px-2 py-1 text-label text-emerald-700"
                         onClick={() => onReview(record, 'approved')}
                       >
                         通过
@@ -726,7 +726,7 @@ function RecordTable({
                         variant="bare"
                         size="auto"
                         type="button"
-                        className="font-[weight:inherit] rounded-md bg-rose-50 px-2 py-1 text-label text-rose-700"
+                        className="font-[weight:inherit] bg-rose-50 px-2 py-1 text-label text-rose-700"
                         onClick={() => onReview(record, 'rejected')}
                       >
                         驳回
@@ -923,7 +923,7 @@ function FieldInput({
                 )
               }
               className={cn(
-                'rounded-md border border-line-container px-3 py-1.5 text-label font-medium transition',
+                'border border-line-container px-3 py-1.5 text-label font-medium transition',
                 active
                   ? 'border-line-selected bg-[var(--gen-primary-soft)] text-[var(--gen-primary-text)]'
                   : 'border-line-container bg-white text-slate-600',

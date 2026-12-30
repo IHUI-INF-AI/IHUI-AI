@@ -152,7 +152,7 @@ export function MasterOperationLogDialog({
                 disabled={loading}
                 aria-label={t('auditRefreshAria')}
                 className={cn(
-                  'flex rounded-md text-master-ink-muted hover:bg-master-soft disabled:opacity-50',
+                  'flex text-master-ink-muted hover:bg-master-soft disabled:opacity-50',
                   MASTER_FOCUS_RING,
                 )}
               >
@@ -166,7 +166,7 @@ export function MasterOperationLogDialog({
               onClick={onClose}
               aria-label={t('auditCloseAria')}
               className={cn(
-                'flex rounded-md text-master-ink-muted hover:bg-master-soft',
+                'flex text-master-ink-muted hover:bg-master-soft',
                 MASTER_FOCUS_RING,
               )}
             >
@@ -203,7 +203,7 @@ export function MasterOperationLogDialog({
                     type="button"
                     onClick={() => setRefreshTick((tick) => tick + 1)}
                     className={cn(
-                      'rounded-md px-2 py-1 text-size-caption font-medium',
+                      'px-2 py-1 text-size-caption font-medium',
                       MASTER_FOCUS_RING,
                     )}
                   >

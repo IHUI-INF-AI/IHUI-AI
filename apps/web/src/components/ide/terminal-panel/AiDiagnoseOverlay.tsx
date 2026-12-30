@@ -92,7 +92,7 @@ export function AiDiagnoseOverlay({
                   <Button size="auto"
                     variant="bare"
                     type="button"
-                    className="flex shrink-0 gap-1 rounded-md bg-accent px-1.5 py-0.5 text-size-badge text-accent-foreground hover:bg-accent/80"
+                    className="flex shrink-0 gap-1 bg-accent px-1.5 py-0.5 text-size-badge text-accent-foreground hover:bg-accent/80"
                     onClick={onAutoFix}
                   >
                     <AutoFixIcon className="h-2.5 w-2.5" />

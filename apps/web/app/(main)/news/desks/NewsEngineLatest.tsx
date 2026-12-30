@@ -84,7 +84,7 @@ export function NewsEngineLatest({
                 aria-pressed={filter === value}
                 onClick={() => setFilter(value)}
                 className={cn(
-                  'rounded-md px-2.5 py-1 text-caption font-medium',
+                  'px-2.5 py-1 text-caption font-medium',
                   filter === value
                     ? 'bg-card text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -183,7 +183,7 @@ export function NewsEngineLatest({
               variant="bare"
               type="button"
               onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-              className="rounded-md bg-muted text-caption font-medium text-foreground hover:bg-accent"
+              className="bg-muted text-caption font-medium text-foreground hover:bg-accent"
             >
               {t('newsEngine.latestShowMore', {
                 shown: Math.min(PAGE_SIZE, filtered.length - visibleCount),

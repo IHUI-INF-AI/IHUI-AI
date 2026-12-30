@@ -446,7 +446,7 @@ function DataTable<TData>({
               onClick={() => handlePageChange(Math.max(0, currentPageIndex - 1))}
               disabled={currentPageIndex <= 0}
               aria-label={labels.prevPageAriaLabel}
-              className="rounded-md border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              className="border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -465,7 +465,7 @@ function DataTable<TData>({
                   aria-current={p === currentPageIndex ? 'page' : undefined}
                   aria-label={fillTemplate(labels.pageAriaLabel, { page: p + 1 })}
                   className={cn(
-                    'min-w-8 rounded-md border border-line-container px-2 text-xs',
+                    'min-w-8 border border-line-container px-2 text-xs',
                     p === currentPageIndex
                       ? 'border-line-selected bg-cta text-cta-foreground'
                       : 'border-line-container text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -482,7 +482,7 @@ function DataTable<TData>({
               onClick={() => handlePageChange(Math.min(currentPageCount - 1, currentPageIndex + 1))}
               disabled={currentPageIndex >= currentPageCount - 1}
               aria-label={labels.nextPageAriaLabel}
-              className="rounded-md border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              className="border border-line-container text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <ChevronRight className="h-4 w-4" />
             </Button>

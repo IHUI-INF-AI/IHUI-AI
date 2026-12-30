@@ -278,7 +278,7 @@ export default function NotificationsPage() {
                 aria-pressed={partition === p}
                 onClick={() => setPartition(p)}
                 className={cn(
-                  'shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium',
+                  'shrink-0 whitespace-nowrap px-2.5 py-1 text-body font-medium',
                   partition === p
                     ? 'bg-background text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -298,7 +298,7 @@ export default function NotificationsPage() {
                 aria-pressed={tab === tabItem.value}
                 onClick={() => setTab(tabItem.value)}
                 className={cn(
-                  'shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium',
+                  'shrink-0 whitespace-nowrap px-2.5 py-1 text-body font-medium',
                   tab === tabItem.value
                     ? 'bg-background text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -315,7 +315,7 @@ export default function NotificationsPage() {
               aria-pressed={view === 'list'}
               onClick={() => setView('list')}
               className={cn(
-                'rounded-md px-2.5 py-1 text-body font-medium',
+                'px-2.5 py-1 text-body font-medium',
                 view === 'list'
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
@@ -329,7 +329,7 @@ export default function NotificationsPage() {
               aria-pressed={view === 'timeline'}
               onClick={() => setView('timeline')}
               className={cn(
-                'rounded-md px-2.5 py-1 text-body font-medium',
+                'px-2.5 py-1 text-body font-medium',
                 view === 'timeline'
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',

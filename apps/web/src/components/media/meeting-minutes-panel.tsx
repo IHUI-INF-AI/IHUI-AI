@@ -474,7 +474,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
             <Button
               variant="outline"
               type="button"
-              className="mt-2 rounded-md text-size-caption hover:bg-destructive/10"
+              className="mt-2 text-size-caption hover:bg-destructive/10"
               onClick={() => void run()}
             >
               {t('retry')}
@@ -672,7 +672,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                               variant="tertiary"
                               type="button"
                               disabled={todoBusy === index}
-                              className="rounded-md border border-line-divider text-size-caption hover:bg-muted"
+                              className="border border-line-divider text-size-caption hover:bg-muted"
                               onClick={() => {
                                 setTodoDraft(null)
                                 setTodoError(null)

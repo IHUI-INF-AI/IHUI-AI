@@ -274,7 +274,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
                 e.stopPropagation()
                 void handleDelete()
               }}
-              className="rounded-md text-label"
+              className="text-label"
             >
               {t('fileTreeNode.confirm')}
             </Button>

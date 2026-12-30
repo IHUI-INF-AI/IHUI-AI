@@ -88,7 +88,7 @@ export function RemoteChannelBar({
           variant="bare"
           type="button"
           onClick={onRefresh}
-          className="font-[weight:inherit] flex gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="font-[weight:inherit] flex gap-1 px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} />
           {t('refresh')}
@@ -98,7 +98,7 @@ export function RemoteChannelBar({
             type="button"
             onClick={onRepair}
             disabled={busy}
-            className="flex rounded-md bg-cta text-label text-cta-foreground hover:opacity-90 disabled:opacity-60"
+            className="flex bg-cta text-label text-cta-foreground hover:opacity-90 disabled:opacity-60"
           >
             {t('repairTunnel')}
           </Button>

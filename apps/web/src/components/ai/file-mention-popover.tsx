@@ -391,7 +391,7 @@ export function FileMentionPopover({
               aria-selected={active}
               data-testid={'mention-dimension-tab-' + dim.labelNs + '.' + dim.labelKey}
               onClick={() => setActiveDimension(dim.id)}
-              className={cn('gap-1 rounded-md px-1.5 py-1 text-label',
+              className={cn('gap-1 px-1.5 py-1 text-label',
                 active
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:bg-accent/50',

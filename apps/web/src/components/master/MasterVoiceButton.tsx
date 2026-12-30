@@ -28,7 +28,7 @@ export function MasterVoiceButton() {
       onClick={() => {
         window.dispatchEvent(new CustomEvent('global-shortcut:voice-input'))
       }}
-      className="shrink-0 rounded-md text-master-ink-faint hover:bg-master-soft hover:text-master-gold"
+      className="shrink-0 text-master-ink-faint hover:bg-master-soft hover:text-master-gold"
     >
       <Mic className="h-3.5 w-3.5" aria-hidden />
     </Button>

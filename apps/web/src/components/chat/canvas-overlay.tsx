@@ -199,7 +199,7 @@ function CanvasOverlayInner() {
               type="button"
               onClick={applyEdit}
               disabled={!dirty}
-              className="rounded-md bg-cta text-size-caption text-cta-foreground disabled:opacity-40"
+              className="bg-cta text-size-caption text-cta-foreground disabled:opacity-40"
             >
               {t('canvasApplyRefresh')}
             </Button>

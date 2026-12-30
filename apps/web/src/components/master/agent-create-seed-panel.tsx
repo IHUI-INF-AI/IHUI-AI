@@ -60,7 +60,7 @@ export function AgentCreateSeedPanel({
               setOneLiner(template.oneLiner)
               applySeed(seedAgentDraft(template.oneLiner, draftT))
             }}
-            className="rounded-md border border-line-container bg-master-canvas px-2 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
+            className="border border-line-container bg-master-canvas px-2 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
           >
             {template.label}
           </Button>

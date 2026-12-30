@@ -152,7 +152,7 @@ export function AiPaidPolicyCard() {
             variant="bare"
             type="button"
             onClick={() => (expanded ? setExpanded(false) : openEditor())}
-            className="gap-1 rounded-md border border-line-container px-2.5 py-1 text-label text-foreground hover:bg-muted"
+            className="gap-1 border border-line-container px-2.5 py-1 text-label text-foreground hover:bg-muted"
           >
             {expanded ? t('collapse') : t('configure')}
             {expanded ? (
@@ -191,7 +191,7 @@ export function AiPaidPolicyCard() {
                     variant="bare"
                     type="button"
                     onClick={() => void refetch()}
-                    className="rounded-md border border-line-container px-2.5 py-1 text-foreground hover:bg-muted"
+                    className="border border-line-container px-2.5 py-1 text-foreground hover:bg-muted"
                   >
                     {t('reload')}
                   </Button>
@@ -270,7 +270,7 @@ export function AiPaidPolicyCard() {
                     variant="bare"
                     type="button"
                     onClick={() => setExpanded(false)}
-                    className="rounded-md border border-line-container px-3 py-1 text-label text-foreground hover:bg-background"
+                    className="border border-line-container px-3 py-1 text-label text-foreground hover:bg-background"
                   >
                     {t('cancel')}
                   </Button>
@@ -279,7 +279,7 @@ export function AiPaidPolicyCard() {
                     type="button"
                     disabled={saveMut.isPending}
                     onClick={() => saveMut.mutate()}
-                    className="rounded-md bg-cta px-3 py-1 text-label text-cta-foreground disabled:opacity-50"
+                    className="bg-cta px-3 py-1 text-label text-cta-foreground disabled:opacity-50"
                   >
                     {saveMut.isPending ? t('saving') : t('save')}
                   </Button>

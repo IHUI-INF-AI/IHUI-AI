@@ -252,7 +252,7 @@ export function GoalCard() {
               data-testid="goal-edit-save"
               aria-label={t('editSave')}
               onClick={saveEditing}
-              className="shrink-0 rounded-md bg-cta text-label text-cta-foreground hover:bg-cta/90"
+              className="shrink-0 bg-cta text-label text-cta-foreground hover:bg-cta/90"
             >
               {t('editSave')}
             </Button>
@@ -262,7 +262,7 @@ export function GoalCard() {
               data-testid="goal-edit-cancel"
               aria-label={t('editCancel')}
               onClick={() => setEditing(false)}
-              className="shrink-0 rounded-md border border-line-container text-label text-muted-foreground hover:bg-accent"
+              className="shrink-0 border border-line-container text-label text-muted-foreground hover:bg-accent"
             >
               {t('editCancel')}
             </Button>
@@ -337,7 +337,7 @@ export function GoalCard() {
                 type="button"
                 data-testid="goal-progress-dec"
                 onClick={() => advance(-10)}
-                className="rounded-md border border-line-container text-label hover:bg-accent"
+                className="border border-line-container text-label hover:bg-accent"
               >
                 -10
               </Button>
@@ -346,7 +346,7 @@ export function GoalCard() {
                 type="button"
                 data-testid="goal-progress-inc"
                 onClick={() => advance(10)}
-                className="rounded-md border border-line-container text-label hover:bg-accent"
+                className="border border-line-container text-label hover:bg-accent"
               >
                 +10
               </Button>
@@ -355,7 +355,7 @@ export function GoalCard() {
                 type="button"
                 data-testid="goal-progress-set"
                 onClick={() => setProgress(goal.progress >= 100 ? 0 : 100)}
-                className="rounded-md border border-line-container text-label text-muted-foreground hover:bg-accent"
+                className="border border-line-container text-label text-muted-foreground hover:bg-accent"
               >
                 {goal.progress >= 100 ? t('resetProgress') : t('fullProgress')}
               </Button>
@@ -408,7 +408,7 @@ export function GoalCard() {
                 type="button"
                 data-testid="goal-blocker-add"
                 onClick={handleAddBlocker}
-                className="flex shrink-0 rounded-md border border-line-container hover:bg-accent"
+                className="flex shrink-0 border border-line-container hover:bg-accent"
               >
                 <Plus className="h-3 w-3" />
                 {t('blockerAdd')}
@@ -422,7 +422,7 @@ export function GoalCard() {
               type="button"
               data-testid="goal-continue"
               onClick={handleContinue}
-              className="flex rounded-md bg-cta text-label text-cta-foreground hover:bg-cta/90"
+              className="flex bg-cta text-label text-cta-foreground hover:bg-cta/90"
             >
               <Zap className="h-3 w-3" />
               {t('continue')}
@@ -435,7 +435,7 @@ export function GoalCard() {
                 onClick={() => {
                   void handleResume()
                 }}
-                className="flex rounded-md border border-line-container text-label hover:bg-accent"
+                className="flex border border-line-container text-label hover:bg-accent"
               >
                 <Play className="h-3 w-3" />
                 {t('resume')}
@@ -448,7 +448,7 @@ export function GoalCard() {
                 onClick={() => {
                   void handlePause()
                 }}
-                className="flex rounded-md border border-line-container text-label hover:bg-accent"
+                className="flex border border-line-container text-label hover:bg-accent"
               >
                 <Pause className="h-3 w-3" />
                 {t('pause')}
@@ -459,7 +459,7 @@ export function GoalCard() {
               type="button"
               data-testid="goal-done"
               onClick={() => setStatus('done')}
-              className="flex rounded-md border border-line-container text-label hover:bg-accent"
+              className="flex border border-line-container text-label hover:bg-accent"
             >
               <CheckCircle2 className="h-3 w-3" />
               {t('done')}

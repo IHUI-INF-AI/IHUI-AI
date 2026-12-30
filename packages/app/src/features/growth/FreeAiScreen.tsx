@@ -94,7 +94,7 @@ export function FreeAiScreen({
 
               <Button
                 variant="ghost"
-                size="xs"
+                size="sm"
                 style={styles.linkRow}
                 onPress={() => onOpenUrl(path.linkUrl)}
                 accessibilityLabel={t(`freeAi.${path.linkLabelKey}`)}
@@ -108,9 +108,8 @@ export function FreeAiScreen({
                 <Text style={styles.afterText}>{t(`freeAi.${path.afterKey}`)}</Text>
                 <Button
                   variant="ghost"
-                  size="xs"
+                  size="sm"
                   onPress={onOpenSettings}
-                  style={styles.inlineLink}
                 >
                   <Text style={styles.inlineLinkText}>{t('freeAi.goSettings')}</Text>
                 </Button>
@@ -137,7 +136,7 @@ export function FreeAiScreen({
 
         <Button
           variant="ghost"
-          size="xs"
+          size="default"
           style={styles.radarLink}
           onPress={onOpenSettings}
           accessibilityLabel={t('freeAi.radarTitle')}
@@ -223,7 +222,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'flex-start',
-      minHeight: rnSpacing['3xl'],
     },
     linkText: {
       fontSize: rnType.label.size,
@@ -242,7 +240,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    inlineLink: { minHeight: rnSpacing['3xl'], justifyContent: 'center' },
     inlineLinkText: {
       fontSize: rnType.label.size,
       fontWeight: FONT_WEIGHTS.medium,
@@ -275,7 +272,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      minHeight: rnSpacing['2xs'] * 18,
     },
     radarLinkText: {
       fontSize: rnType.caption.size,

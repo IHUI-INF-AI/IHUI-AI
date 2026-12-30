@@ -58,7 +58,7 @@ export function UpdateNoticeCard({
         type="button"
         onClick={onAction}
         disabled={busy}
-        className="rounded-md bg-cta text-label text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
+        className="bg-cta text-label text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
       >
         {actionLabel}
       </Button>

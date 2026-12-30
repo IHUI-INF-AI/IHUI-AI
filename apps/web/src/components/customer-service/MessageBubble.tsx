@@ -66,7 +66,7 @@ export function MessageBubble({ message, isSelf }: Props) {
             variant="bare"
             type="button"
             onClick={() => setZoomed(true)}
-            className="block max-h-48 overflow-hidden rounded-md px-4 py-2"
+            className="block max-h-48 overflow-hidden px-4 py-2"
           >
             <Image
               src={toMediaImageUrl(message.content)}

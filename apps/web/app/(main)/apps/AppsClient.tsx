@@ -195,14 +195,14 @@ export function AppsClient() {
             variant="outline"
             type="button"
             onClick={copyPrompt}
-            className="font-[weight:inherit] rounded-md border border-line-container hover:bg-muted"
+            className="font-[weight:inherit] border border-line-container hover:bg-muted"
           >
             {t('copyPrompt')}
           </Button>
           <Button
             type="button"
             onClick={() => setCreating((value) => !value)}
-            className="rounded-md bg-cta text-cta-foreground hover:bg-cta/90"
+            className="bg-cta text-cta-foreground hover:bg-cta/90"
           >
             {creating ? t('collapse') : t('newApp')}
           </Button>
@@ -274,7 +274,7 @@ export function AppsClient() {
               type="button"
               disabled={saving}
               onClick={() => void handleCreate()}
-              className="rounded-md bg-cta text-cta-foreground hover:bg-cta/90 disabled:opacity-50"
+              className="bg-cta text-cta-foreground hover:bg-cta/90 disabled:opacity-50"
             >
               {saving ? t('saving') : t('save')}
             </Button>
@@ -282,7 +282,7 @@ export function AppsClient() {
               variant="outline"
               type="button"
               onClick={resetForm}
-              className="font-[weight:inherit] rounded-md border border-line-container hover:bg-muted"
+              className="font-[weight:inherit] border border-line-container hover:bg-muted"
             >
               {t('reset')}
             </Button>
@@ -303,7 +303,7 @@ export function AppsClient() {
             variant="outline"
             type="button"
             onClick={() => void refresh()}
-            className="mt-2 rounded-md border border-line-container text-label hover:bg-muted"
+            className="mt-2 border border-line-container text-label hover:bg-muted"
           >
             {tc('retry')}
           </Button>
@@ -353,7 +353,7 @@ export function AppsClient() {
                 variant="bare"
                 type="button"
                 onClick={() => void handleDelete(app)}
-                className="font-[weight:inherit] rounded-md border border-line-container px-2.5 py-1 text-label hover:bg-muted"
+                className="font-[weight:inherit] border border-line-container px-2.5 py-1 text-label hover:bg-muted"
               >
                 {t('delete')}
               </Button>

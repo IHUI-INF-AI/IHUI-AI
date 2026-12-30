@@ -352,7 +352,7 @@ export function InlineDiffCard({
                 type="button"
                 onClick={stageFileHunks}
                 disabled={isApplying || partialBusy}
-                className="shrink-0 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-size-badge text-amber-600 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 bg-amber-500/15 px-1.5 py-0.5 text-size-badge text-amber-600 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
                 data-testid="diff-stage-file"
               >
                 {t('diffHunk.stageFile')}
@@ -386,7 +386,7 @@ export function InlineDiffCard({
               type="button"
               onClick={() => setMode('unified')}
               aria-pressed={mode === 'unified'}
-              className={cn('gap-1 rounded-md px-1.5 py-0.5 text-size-badge',
+              className={cn('gap-1 px-1.5 py-0.5 text-size-badge',
                 mode === 'unified'
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -401,7 +401,7 @@ export function InlineDiffCard({
               type="button"
               onClick={() => setMode('split')}
               aria-pressed={mode === 'split'}
-              className={cn('gap-1 rounded-md px-1.5 py-0.5 text-size-badge',
+              className={cn('gap-1 px-1.5 py-0.5 text-size-badge',
                 mode === 'split'
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -528,7 +528,7 @@ export function InlineDiffCard({
               type="button"
               onClick={onApply}
               disabled={isApplying}
-              className="rounded-md text-label disabled:cursor-not-allowed disabled:opacity-60"
+              className="text-label disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isApplying ? (
                 <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -542,7 +542,7 @@ export function InlineDiffCard({
               type="button"
               onClick={onReject}
               disabled={isApplying}
-              className="rounded-md border border-line-container bg-background text-label text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+              className="border border-line-container bg-background text-label text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
             >
               <X className="h-3.5 w-3.5" />
               <span>{t('diffHunk.reject')}</span>
@@ -557,7 +557,7 @@ export function InlineDiffCard({
             onClick={() =>
               setCommentTarget((prev) => (prev && prev.line === undefined ? null : {}))
             }
-            className="gap-1.5 rounded-md border border-line-container bg-background px-3 py-1.5 text-label font-medium text-muted-foreground hover:bg-muted"
+            className="gap-1.5 border border-line-container bg-background px-3 py-1.5 text-label font-medium text-muted-foreground hover:bg-muted"
             data-testid="diff-comment-file-action"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" />
@@ -571,7 +571,7 @@ export function InlineDiffCard({
             type="button"
             onClick={handleCopyGitApply}
             disabled={!filePatch}
-            className="rounded-md border border-line-container bg-background text-label text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+            className="border border-line-container bg-background text-label text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
             data-testid="inline-diff-copy-apply"
           >
             <Copy className="h-3.5 w-3.5" />

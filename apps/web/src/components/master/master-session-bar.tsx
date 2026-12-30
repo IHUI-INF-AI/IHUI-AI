@@ -181,7 +181,7 @@ export function MasterSessionBar({
               setOpen((value) => !value)
             }}
             aria-expanded={open}
-            className="font-[weight:inherit] relative z-popover gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+            className="font-[weight:inherit] relative z-popover gap-1 px-2 py-1 text-label text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           >
             <History className="h-3.5 w-3.5" aria-hidden />
             <span>{t('historyTitle')}</span>
@@ -241,7 +241,7 @@ export function MasterSessionBar({
         variant="bare"
         type="button"
         onClick={startNew}
-        className="font-[weight:inherit] gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+        className="font-[weight:inherit] gap-1 px-2 py-1 text-label text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
         <span>{t('newChat')}</span>

@@ -56,7 +56,7 @@ export function CoursesSection() {
               variant="bare"
               key={id}
               onClick={() => setActivePhase(id)}
-              className={cn('flex gap-2 rounded-md border border-line-container px-3 py-2 text-body transition-colors',
+              className={cn('flex gap-2 border border-line-container px-3 py-2 text-body',
                 active
                   ? 'outline outline-1 outline-line-selected bg-primary/5 text-primary'
                   : 'hover:bg-accent',

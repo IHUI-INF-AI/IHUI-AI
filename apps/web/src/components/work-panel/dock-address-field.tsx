@@ -386,7 +386,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => navigateNormalized(item.url)}
               className={cn(
-                'flex w-full gap-2 rounded-md px-2 py-1.5 text-left',
+                'flex w-full gap-2 px-2 py-1.5 text-left',
                 activeIndex === index ? 'bg-muted' : 'hover:bg-muted/60',
               )}
             >
@@ -424,7 +424,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
                   onMouseEnter={() => setActiveIndex(suggestItems.length)}
                   onClick={() => navigateNormalized(query, true)}
                   className={cn(
-                    'font-[weight:inherit] flex min-w-0 flex-1 gap-2 rounded-md px-2 py-1.5 text-left text-label text-foreground',
+                    'font-[weight:inherit] flex min-w-0 flex-1 gap-2 px-2 py-1.5 text-left text-label text-foreground',
                     activeIndex === suggestItems.length ? 'bg-muted' : 'hover:bg-muted/60',
                   )}
                 >

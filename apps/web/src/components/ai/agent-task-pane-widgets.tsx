@@ -74,7 +74,7 @@ export function MinimizedSummaryBar({
           onClick={onExpand}
           aria-label={t('expand')}
           data-testid="pane-expand"
-          className="ml-auto rounded-md hover:bg-accent/30 hover:text-foreground"
+          className="ml-auto hover:bg-accent/30 hover:text-foreground"
           variant="icon-muted"
         >
           <Maximize2 aria-hidden />
@@ -198,7 +198,7 @@ export function ReviewStatsBar({ steps }: { steps: readonly AgentPlanStepEvent[]
         aria-expanded={expanded}
         aria-controls="review-stats-history"
         aria-label={t('reviewStats.expandAria')}
-        className="flex w-full gap-1.5 rounded-md text-left hover:bg-accent/30"
+        className="flex w-full gap-1.5 text-left hover:bg-accent/30"
         data-testid="review-stats-toggle"
       >
         <span className="font-medium text-foreground/80">{t('reviewStats.title')}</span>

@@ -101,7 +101,7 @@ export function NewsDailyBoard() {
               type="button"
               onClick={() => setKind(item)}
               className={cn(
-                'rounded-md px-3 py-1.5 text-body-sm font-medium',
+                'px-3 py-1.5 text-body-sm font-medium',
                 kind === item
                   ? 'bg-foreground text-background shadow-elevation-sm'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',

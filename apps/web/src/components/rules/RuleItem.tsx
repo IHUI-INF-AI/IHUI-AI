@@ -86,7 +86,7 @@ function RuleItem({ rule, index, onEdit, onDelete, onToggle, onShowDetail }: Rul
         type="button"
         onClick={() => onToggle(!rule.enabled)}
         aria-label={rule.enabled ? t('disabled') : t('enabled')}
-        className={cn('shrink-0 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge',
+        className={cn('shrink-0 border border-line-container px-1.5 py-0.5 text-size-badge',
           rule.enabled
             ? 'bg-green-500/10 text-green-600 hover:bg-green-500/20'
             : 'border-line-container bg-muted text-muted-foreground hover:bg-accent',

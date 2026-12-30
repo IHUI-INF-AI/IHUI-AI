@@ -50,7 +50,7 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
                 void refetchOv()
                 void refetchTrend()
               }}
-              className="ml-auto shrink-0 rounded-md bg-destructive/10 px-2 py-0.5 text-size-badge text-danger-text transition-colors hover:bg-destructive/20"
+              className="ml-auto shrink-0 bg-destructive/10 px-2 py-0.5 text-size-badge text-danger-text hover:bg-destructive/20"
             >
               {t('retry')}
             </Button>
@@ -154,7 +154,7 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
                 onClick={() => void toggleDutyMode()}
                 aria-pressed={dutyMode}
                 aria-label={dutyMode ? t('exitDutyMode') : t('dutyMode')}
-                className="flex gap-1 rounded-md border border-line-container bg-muted/60 px-1.5 py-0.5 text-size-badge text-foreground transition-colors hover:bg-muted"
+                className="flex gap-1 border border-line-container bg-muted/60 px-1.5 py-0.5 text-size-badge text-foreground hover:bg-muted"
               >
                 {dutyMode ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
                 <span className="wb-src-name">{dutyMode ? t('exitDutyMode') : t('dutyMode')}</span>

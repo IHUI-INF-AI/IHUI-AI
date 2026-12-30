@@ -97,7 +97,7 @@ export function NewsSubscriptionsDesk() {
             variant="bare"
             type="button"
             onClick={refresh}
-            className="rounded-md bg-foreground px-3 py-1.5 text-caption font-medium text-background"
+            className="bg-foreground px-3 py-1.5 text-caption font-medium text-background"
           >
             {t('subscriptionDesk.retry')}
           </Button>
@@ -120,7 +120,7 @@ export function NewsSubscriptionsDesk() {
                     aria-pressed={active}
                     onClick={() => setFormat(option.id)}
                     className={cn(
-                      'rounded-md px-3 py-1.5 text-caption font-medium',
+                      'px-3 py-1.5 text-caption font-medium',
                       active
                         ? 'bg-card text-foreground shadow-elevation-sm'
                         : 'text-muted-foreground hover:text-foreground',
@@ -145,7 +145,7 @@ export function NewsSubscriptionsDesk() {
                 type="button"
                 onClick={refresh}
                 aria-label={t('subscriptionDesk.refreshAria')}
-                className="rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} aria-hidden />
               </Button>

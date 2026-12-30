@@ -184,7 +184,7 @@ export function CompactionStatusBar() {
               size="auto"
               type="button"
               onClick={() => setArchiveOpen(true)}
-              className="shrink-0 rounded-md font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
+              className="shrink-0 font-medium underline underline-offset-2 transition-opacity hover:opacity-80"
             >
               {t('compaction.viewArchived', { count: omittedCount })}
             </Button>

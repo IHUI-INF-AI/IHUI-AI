@@ -301,7 +301,7 @@ export function SlashCommandPalette({
               requestAnimationFrame(() => inputRef.current?.focus())
             }}
             aria-label={t('backAriaLabel')}
-            className="rounded-md"
+            
             variant="icon-muted"
           >
             <ArrowLeft />

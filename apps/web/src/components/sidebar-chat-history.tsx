@@ -1566,7 +1566,7 @@ function SidebarChatHistoryContent({
                           data-state={pinned ? 'on' : 'off'}
                           data-testid={`conversation-group-pin-toggle-${f}`}
                           className={cn(
-                            'flex shrink-0 rounded-md hover:bg-accent hover:text-accent-foreground',
+                            'flex shrink-0 hover:bg-accent hover:text-accent-foreground',
                             pinned ? 'text-primary' : 'text-muted-foreground',
                           )}
                         >

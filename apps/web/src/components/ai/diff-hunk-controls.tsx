@@ -153,7 +153,7 @@ export function HunkToolbar({
         type="button"
         onClick={onApplySelected}
         disabled={!canApply}
-        className={cn('gap-1.5 rounded-md px-2.5 py-1 text-size-badge font-medium',
+        className={cn('gap-1.5 px-2.5 py-1 text-size-badge font-medium',
           canApply
             ? 'bg-green-600 text-white hover:bg-green-700'
             : 'bg-muted text-muted-foreground/60',

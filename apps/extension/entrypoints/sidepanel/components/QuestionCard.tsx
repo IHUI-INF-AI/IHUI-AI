@@ -141,7 +141,7 @@ export function QuestionCard({
       <div className="mt-2 flex gap-2">
         <Button size="auto" variant="bare"
           type="button"
-          className="gap-0 px-2 py-1 rounded-md bg-cta text-cta-foreground disabled:opacity-50"
+          className="gap-0 px-2 py-1 bg-cta text-cta-foreground disabled:opacity-50"
           onClick={onSubmit}
           disabled={!canSubmit || !sessionId}
         >
@@ -149,7 +149,7 @@ export function QuestionCard({
         </Button>
         <Button size="auto" variant="bare"
           type="button"
-          className="gap-0 px-2 py-1 rounded-md border border-line-container disabled:opacity-50"
+          className="gap-0 px-2 py-1 border border-line-container disabled:opacity-50"
           onClick={onWithdraw}
           disabled={submitting}
         >

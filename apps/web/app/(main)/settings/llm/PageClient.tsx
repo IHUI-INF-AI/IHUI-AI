@@ -745,7 +745,7 @@ export default function UserLlmConfigsPage() {
                               type="button"
                               data-tooltip={item.quota}
                               onClick={() => openCreateProviderFromQuick(item)}
-                              className="max-w-full rounded-md border border-line-container bg-card px-2.5 py-1 text-label font-medium text-foreground hover:border-line-container-strong hover:bg-muted/40"
+                              className="max-w-full border border-line-container bg-card px-2.5 py-1 text-label font-medium text-foreground hover:border-line-container-strong hover:bg-muted/40"
                             >
                               <span className="truncate">{item.name}</span>
                               {item.badge === 'recommend' ? (

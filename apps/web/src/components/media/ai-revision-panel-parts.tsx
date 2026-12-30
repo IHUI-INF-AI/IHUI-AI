@@ -98,7 +98,7 @@ export function HunkBar({
           aria-pressed={accepted}
           onClick={onAccept}
           className={cn(
-            'whitespace-nowrap rounded-md border border-line-container px-2 py-0.5',
+            'whitespace-nowrap border border-line-container px-2 py-0.5',
             accepted
               ? 'bg-emerald-600 text-white'
               : 'border-line-container bg-background text-muted-foreground',
@@ -113,7 +113,7 @@ export function HunkBar({
           aria-pressed={!accepted}
           onClick={onReject}
           className={cn(
-            'whitespace-nowrap rounded-md border border-line-container px-2 py-0.5',
+            'whitespace-nowrap border border-line-container px-2 py-0.5',
             !accepted
               ? 'border-line-danger bg-rose-600 text-white'
               : 'border-line-container bg-background text-muted-foreground hover:border-line-danger',

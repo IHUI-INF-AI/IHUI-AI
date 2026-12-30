@@ -231,7 +231,7 @@ export function ScheduleEditDialog({
                     size="icon-xs"
                     type="button"
                     className={cn(
-                      'rounded-md transition-all',
+                      'transition-all',
                       c.value,
                       form.color === c.value && 'ring-2 ring-offset-2 ring-line-focus',
                     )}

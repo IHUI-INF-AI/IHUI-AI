@@ -405,7 +405,7 @@ export function FileExplorer() {
                             e.stopPropagation()
                             void handleDelete()
                           }}
-                          className="rounded-md text-label"
+                          className="text-label"
                         >
                           {t('fileExplorer.confirm')}
                         </Button>

@@ -79,7 +79,7 @@ function AgentEditorRollbackDialogBody({
             variant="bare"
             type="button"
             onClick={() => setRollbackTarget(null)}
-            className="rounded-md border border-line-container px-3 py-1.5 text-size-label text-master-ink-muted"
+            className="border border-line-container px-3 py-1.5 text-size-label text-master-ink-muted"
           >
             {t('cancel')}
           </Button>

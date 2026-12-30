@@ -192,7 +192,7 @@ export function OverallAllTable({ data }: { data: Data }) {
             variant="outline"
             type="button"
             onClick={() => setVisible((value) => value + 50)}
-            className="font-[weight:inherit] rounded-md border border-line-container bg-card text-label text-muted-foreground hover:text-foreground"
+            className="font-[weight:inherit] border border-line-container bg-card text-label text-muted-foreground hover:text-foreground"
           >
             {t('loadMoreRemaining', { count: rows.length - visible })}
           </Button>
@@ -347,7 +347,7 @@ export function AaTable({ data }: { data: Data }) {
                     variant="outline"
                     type="button"
                     onClick={() => setSelected(r)}
-                    className="rounded-md border border-line-container text-caption text-muted-foreground hover:bg-accent hover:text-foreground"
+                    className="border border-line-container text-caption text-muted-foreground hover:bg-accent hover:text-foreground"
                   >
                     {t('detail')}
                   </Button>
@@ -603,7 +603,7 @@ export function LmarenaTable({ data }: { data: Data }) {
           variant="outline"
           type="button"
           onClick={() => setVisible((value) => value + 100)}
-          className="font-[weight:inherit] rounded-md border border-line-container text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="font-[weight:inherit] border border-line-container text-label text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           {t('loadMoreShown', { shown: shown.length, total: rows.length })}
         </Button>
@@ -930,7 +930,7 @@ export function BoardsTable({ data }: { data: Data }) {
           variant="outline"
           type="button"
           onClick={() => setVisible((value) => value + 100)}
-          className="font-[weight:inherit] rounded-md border border-line-container text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="font-[weight:inherit] border border-line-container text-label text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           {t('boardLoadMore', { shown: visible, total: rows.length })}
         </Button>

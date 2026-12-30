@@ -219,7 +219,7 @@ export function CanvasSidebar({
                   data-testid={`canvas-add-capability-${capability.id}`}
                   aria-label={`${capability.label}：${capability.description}`}
                   onClick={() => onAddCapability?.(capability.id)}
-                  className="group/cap w-full flex-col items-start gap-0.5 overflow-hidden rounded-md border-transparent bg-transparent px-2 py-1.5 text-left font-normal hover:border-line-container hover:bg-muted-soft"
+                  className="group/cap w-full flex-col items-start gap-0.5 overflow-hidden border-transparent bg-transparent px-2 py-1.5 text-left font-normal hover:border-line-container hover:bg-muted-soft"
                 >
                   <span className="flex w-full items-center gap-1.5">
                     <span className="shrink-0 rounded-md bg-muted-soft px-1 py-0.5 text-size-badge text-muted-foreground">
@@ -261,7 +261,7 @@ export function CanvasSidebar({
                     onClick={() =>
                       setExpandedGroups((current) => ({ ...current, [group]: !expanded }))
                     }
-                    className="flex min-w-0 flex-1 gap-1.5 rounded-md px-1 py-1.5 text-left text-size-caption font-medium text-muted-foreground hover:bg-muted-soft hover:text-foreground [&_svg]:size-3"
+                    className="flex min-w-0 flex-1 gap-1.5 px-1 py-1.5 text-left text-size-caption font-medium text-muted-foreground hover:bg-muted-soft hover:text-foreground [&_svg]:size-3"
                   >
                     <ChevronDown
                       aria-hidden="true"
@@ -293,7 +293,7 @@ export function CanvasSidebar({
                         data-testid={`canvas-add-${spec.type}`}
                         aria-label={`${spec.label}：${spec.description}`}
                         onClick={() => onAddNode(spec.type)}
-                        className="group/tile w-full justify-start overflow-hidden rounded-md border-transparent bg-transparent text-left text-size-caption font-normal hover:border-line-container hover:bg-muted-soft"
+                        className="group/tile w-full justify-start overflow-hidden border-transparent bg-transparent text-left text-size-caption font-normal hover:border-line-container hover:bg-muted-soft"
                       >
                         <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted-soft text-muted-foreground">
                           <CanvasNodeTypeIcon type={spec.type} className="h-3 w-3" />
