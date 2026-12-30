@@ -88,6 +88,12 @@ import {
   patchDocxParagraphTexts,
 } from '@ihui/shared/utils/docx-revision'
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
+import {
+  extractPptxTextSeed,
+  patchPptxTextBlocks,
+  type PptxTextBlockEdit,
+  type PptxTextSeed,
+} from '@ihui/shared/utils/pptx-text-model'
 
 function formatBitableCell(value: unknown): string {
   if (value === null || value === undefined) return ''
@@ -141,6 +147,8 @@ export function OfficeFilePreviewScreen() {
   const [xlsxSeed, setXlsxSeed] = useState<XlsxEditorSeed | null>(null)
   const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
   const [xlsxEdits, setXlsxEdits] = useState<Map<string, XlsxCellEdit>>(new Map())
+  const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
+  const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [tableIndex, setTableIndex] = useState(0)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
@@ -163,6 +171,8 @@ export function OfficeFilePreviewScreen() {
     setXlsxSeed(null)
     setXlsxSheetIndex(0)
     setXlsxEdits(new Map())
+    setPptxSeed(null)
+    setPptxEdits(new Map())
     setTableIndex(0)
     setLinkFromId(null)
     setViewIndex(0)
@@ -195,6 +205,12 @@ export function OfficeFilePreviewScreen() {
         if (seed.reason) throw new Error('暂不支持解析该表格')
         setOfficeBytes(bytes)
         setXlsxSeed(seed)
+      } else if (lower.endsWith('.pptx')) {
+        const bytes = new Uint8Array(await response.arrayBuffer())
+        const seed = await extractPptxTextSeed(bytes)
+        if (seed.reason) throw new Error('暂不支持解析该演示文稿')
+        setOfficeBytes(bytes)
+        setPptxSeed(seed)
       } else {
         const text = await response.text()
         if (lower.endsWith('.imind')) {
@@ -405,6 +421,52 @@ export function OfficeFilePreviewScreen() {
     setXlsxEdits((current) => {
       const next = new Map(current)
       next.set(`${sheet.name}!${ref}`, { sheet: sheet.name, ref, ...classifyCellInput(value) })
+      return next
+    })
+  }
+
+  const savePptx = useCallback(async () => {
+    if (!pptxSeed || !officeBytes || pptxEdits.size === 0) return
+    const patched = await patchPptxTextBlocks(officeBytes, Array.from(pptxEdits.values()))
+    if (!patched.bytes) {
+      setSaveError('演示文稿写回失败')
+      return
+    }
+    if (
+      await saveBytes(
+        patched.bytes,
+        '.pptx',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      )
+    ) {
+      setOfficeBytes(patched.bytes)
+      setPptxEdits(new Map())
+    }
+  }, [pptxSeed, officeBytes, pptxEdits, saveBytes])
+
+  const updatePptxBlock = (slideIndex: number, sourceIndex: number, text: string): void => {
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+    setPptxSeed((current) => {
+      if (!current) return current
+      return {
+        ...current,
+        slides: current.slides.map((slide) =>
+          slide.slideIndex !== slideIndex
+            ? slide
+            : {
+                ...slide,
+                blocks: slide.blocks.map((block) =>
+                  block.sourceIndex === sourceIndex ? { ...block, text } : block,
+                ),
+              },
+        ),
+      }
+    })
+    setPptxEdits((current) => {
+      const next = new Map(current)
+      next.set(`${slideIndex}:${sourceIndex}`, { slideIndex, sourceIndex, text })
       return next
     })
   }
@@ -1306,6 +1368,68 @@ export function OfficeFilePreviewScreen() {
             </ScrollView>
           ) : (
             <Text className="text-sm text-muted-foreground">该工作表没有可编辑内容</Text>
+          )}
+        </ScrollView>
+      ) : pptxSeed ? (
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{
+            paddingTop: rnSpacingFor.pagePadTop,
+            paddingHorizontal: rnSpacingFor.pagePadX,
+            paddingBottom: rnSpacingFor.pageBottom,
+            gap: rnSpacing.sm,
+          }}
+        >
+          <View className="flex-row items-center justify-between">
+            <Text className="flex-1 text-xs text-muted-foreground">
+              {saveError ||
+                saveHint ||
+                (dirty ? '有未保存修改' : `演示文稿 · ${pptxSeed.slides.length} 页`)}
+            </Text>
+            <Button
+              variant="bare"
+              size="auto"
+              onPress={() => {
+                if (dirty && !saving && pptxEdits.size > 0) void savePptx()
+              }}
+            >
+              <Text
+                className={
+                  dirty && !saving && pptxEdits.size > 0
+                    ? 'text-sm font-medium text-primary'
+                    : 'text-sm text-muted-foreground'
+                }
+              >
+                {saving ? '保存中…' : '保存'}
+              </Text>
+            </Button>
+          </View>
+          {pptxSeed.slides.length === 0 ? (
+            <Text className="text-sm text-muted-foreground">该演示文稿没有可编辑文本</Text>
+          ) : (
+            pptxSeed.slides.map((slide) => (
+              <View key={slide.slideIndex} className="gap-1">
+                <Text className="text-xs font-medium text-muted-foreground">
+                  第 {slide.slideIndex + 1} 页
+                </Text>
+                {slide.blocks.length === 0 ? (
+                  <Text className="text-sm text-muted-foreground">该页没有可编辑文本</Text>
+                ) : (
+                  slide.blocks.map((block) => (
+                    <Input
+                      key={`${slide.slideIndex}-${block.sourceIndex}`}
+                      plain
+                      className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                      value={block.text}
+                      placeholder={`文本 ${block.sourceIndex + 1}`}
+                      onChangeText={(next) =>
+                        updatePptxBlock(slide.slideIndex, block.sourceIndex, next)
+                      }
+                    />
+                  ))
+                )}
+              </View>
+            ))
           )}
         </ScrollView>
       ) : bitable ? (

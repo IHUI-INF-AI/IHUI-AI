@@ -1,0 +1,134 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+import JSZip from 'jszip'
+import {
+  extractPptxTextSeed,
+  patchPptxTextBlocks,
+} from '@ihui/shared/utils/pptx-text-model'
+
+function textShapeXml(id: number, name: string, paragraphs: readonly string[], size = 2000): string {
+  const ps = paragraphs
+    .map((text) => `<a:p><a:r><a:rPr lang="zh-CN" sz="${size}" b="1"/><a:t>${text}</a:t></a:r></a:p>`)
+    .join('')
+  return `<p:sp>
+    <p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
+    <p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="12192000" cy="6858000"/></a:xfrm></p:spPr>
+    <p:txBody><a:bodyPr/><a:lstStyle/>${ps}</p:txBody>
+  </p:sp>`
+}
+
+function plainShapeXml(id: number, name: string): string {
+  return `<p:sp>
+    <p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
+    <p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1000000" cy="1000000"/></a:xfrm>
+      <a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom></p:spPr>
+  </p:sp>`
+}
+
+function slideXml(shapes: string): string {
+  return `<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
+    xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+    xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+    <p:cSld><p:spTree>${shapes}</p:spTree></p:cSld>
+  </p:sld>`
+}
+
+async function makePptx(): Promise<Uint8Array> {
+  const zip = new JSZip()
+  zip.file(
+    'ppt/presentation.xml',
+    `<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <p:sldIdLst><p:sldId id="256" r:id="rId1"/><p:sldId id="257" r:id="rId2"/></p:sldIdLst>
+      <p:sldSz cx="12192000" cy="6858000"/>
+    </p:presentation>`,
+  )
+  zip.file(
+    'ppt/_rels/presentation.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>
+      <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/>
+    </Relationships>`,
+  )
+  zip.file(
+    'ppt/slides/slide1.xml',
+    slideXml(
+      `${plainShapeXml(1, '色块')}${textShapeXml(2, '标题 1', ['旧标题'], 3600)}${textShapeXml(3, '正文 1', ['第一段', '第二段'])}`,
+    ),
+  )
+  zip.file('ppt/slides/slide2.xml', slideXml(textShapeXml(2, '正文 1', ['第二页内容'])))
+  return zip.generateAsync({ type: 'uint8array' })
+}
+
+describe('pptx-text-model 无 DOM 文本读写', () => {
+  it('按幻灯片顺序读取文本块，sourceIndex 与全量 sp 顺序对齐', async () => {
+    const seed = await extractPptxTextSeed(await makePptx())
+    expect(seed.reason).toBeUndefined()
+    expect(seed.slides).toHaveLength(2)
+    expect(seed.slides[0]!.blocks).toEqual([
+      { sourceIndex: 1, text: '旧标题' },
+      { sourceIndex: 2, text: '第一段\n第二段' },
+    ])
+    expect(seed.slides[1]!.blocks).toEqual([{ sourceIndex: 0, text: '第二页内容' }])
+  })
+
+  it('改写指定文本块后保留其他页与样式属性，并正确转义 XML', async () => {
+    const original = await makePptx()
+    const patched = await patchPptxTextBlocks(original, [
+      { slideIndex: 0, sourceIndex: 1, text: '新标题' },
+      { slideIndex: 0, sourceIndex: 2, text: '改 & <第一段>\n第二段留' },
+    ])
+    expect(patched.reason).toBeUndefined()
+    expect(patched.changedBlocks).toBe(2)
+    expect(patched.bytes).toBeTruthy()
+
+    const seed = await extractPptxTextSeed(patched.bytes!)
+    expect(seed.slides[0]!.blocks).toEqual([
+      { sourceIndex: 1, text: '新标题' },
+      { sourceIndex: 2, text: '改 & <第一段>\n第二段留' },
+    ])
+    expect(seed.slides[1]!.blocks).toEqual([{ sourceIndex: 0, text: '第二页内容' }])
+
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const xml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(xml).toContain('<a:t>新标题</a:t>')
+    expect(xml).toContain('sz="3600"')
+    expect(xml).toContain('改 &amp; &lt;第一段&gt;')
+    expect(xml).toContain('色块')
+  })
+
+  it('非法索引与非 pptx 字节返回明确原因', async () => {
+    const original = await makePptx()
+    const badSlide = await patchPptxTextBlocks(original, [
+      { slideIndex: 9, sourceIndex: 0, text: 'x' },
+    ])
+    expect(badSlide.bytes).toBeNull()
+    expect(badSlide.reason).toBe('slide-missing')
+
+    const badShape = await patchPptxTextBlocks(original, [
+      { slideIndex: 0, sourceIndex: 9, text: 'x' },
+    ])
+    expect(badShape.bytes).toBeNull()
+    expect(badShape.reason).toBe('shape-missing')
+
+    const badData = await extractPptxTextSeed(new Uint8Array([1, 2, 3]))
+    expect(badData.slides).toEqual([])
+    expect(badData.reason).toBe('not-pptx')
+
+    const noop = await patchPptxTextBlocks(original, [])
+    expect(noop.bytes).toBe(original)
+    expect(noop.changedBlocks).toBe(0)
+  })
+
+  it('缺 presentation.xml 时按文件名序号回退读取', async () => {
+    const zip = new JSZip()
+    zip.file('ppt/slides/slide2.xml', slideXml(textShapeXml(2, '第二页', ['二'])))
+    zip.file('ppt/slides/slide1.xml', slideXml(textShapeXml(2, '第一页', ['一'])))
+    const bytes = await zip.generateAsync({ type: 'uint8array' })
+    const seed = await extractPptxTextSeed(bytes)
+    expect(seed.slides.map((slide) => slide.blocks[0]?.text)).toEqual(['一', '二'])
+  })
+})
