@@ -194,7 +194,8 @@ function AppUpdateBanner() {
       </View>
       <View style={footerStyle}>
         <Button
-          style={{ ...actionBtnStyle, height: 'auto' }}
+          size="auto"
+          style={{ ...actionBtnStyle }}
           hoverClass="opacity-80"
           onClick={handleUpdate}
         >

@@ -30,6 +30,7 @@ const wenjianIcon = aizhsUrl('remote-images/wenjian.png')
 import ThemeRoot from '@/components/ThemeRoot'
 import LineIcon from '@/components/LineIcon'
 import { Button } from '@ihui/ui-native'
+import { rpx } from '@/utils/rpx'
 
 function isImagePath(s: string): boolean {
   return /^(https?:)?\/\//.test(s) || s.startsWith('/') || s.startsWith('data:')
@@ -132,8 +133,9 @@ export default function StudyIndex() {
         <View className="mb-[24rpx] bg-card rounded-lg border border-line-container p-[16rpx] flex flex-col gap-[8rpx]">
           {entries.map((e) => (
             <Button
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto' }}
+
               key={e.url}
               className="flex items-center p-[24rpx]"
               hoverClass="opacity-60"
@@ -162,8 +164,9 @@ export default function StudyIndex() {
           <View className="flex flex-col gap-[16rpx]">
             {recent.map((r) => (
               <Button
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto' }}
+
                 key={r.id}
                 className="p-[24rpx] rounded-md border border-line-container bg-card"
                 hoverClass="opacity-60"
@@ -192,9 +195,10 @@ export default function StudyIndex() {
 
         {/* FAB 对齐 RN FloatingActionButton:48×48dp→96rpx / 圆角 12dp→24rpx / bg brand / 图标 24dp→48rpx */}
         <Button
+          size="auto"
           variant="ghost"
-          style={{ padding: 0 }}
-          className="fixed bottom-xl right-lg w-[96rpx] h-[96rpx] bg-cta text-cta-foreground rounded-md flex items-center justify-center text-display shadow-elevation-md"
+          style={{ padding: 0, width: rpx(96), height: rpx(96) }}
+          className="fixed bottom-xl right-lg bg-cta text-cta-foreground rounded-md flex items-center justify-center text-display shadow-elevation-md"
           hoverClass="opacity-60"
           onClick={() => navigate('/pages/study/publish/index')}
         >

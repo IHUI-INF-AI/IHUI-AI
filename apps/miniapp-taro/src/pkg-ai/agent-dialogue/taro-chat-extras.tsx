@@ -36,8 +36,9 @@ export function createTaroChatComposer(options: TaroChatComposerOptions): ReactN
         disabled={sending}
       />
       <Button
+        size="lg"
         variant="ghost"
-        className={`h-[100rpx] px-[28rpx] bg-primary rounded-md flex items-center justify-center flex-shrink-0 ${disabled ? 'opacity-50' : ''}`}
+        className={`  bg-primary rounded-md flex items-center justify-center flex-shrink-0 ${disabled ? 'opacity-50' : ''}`}
         onClick={onSend}
         hoverClass="opacity-60"
       >

@@ -6,6 +6,7 @@ import { useTt, type TtFn, t } from '@/i18n'
 import { View, Text, ScrollView, Image } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 import { Button } from '@ihui/ui-native'
+import { rpx } from '@/utils/rpx'
 import Taro, { usePullDownRefresh, useReachBottom, useDidShow } from '@tarojs/taro'
 import { useState, useCallback, useRef } from 'react'
 import { logger } from '@/utils/logger'
@@ -238,9 +239,10 @@ export default function SpecialModelsPage() {
           </Text>
         </View>
         <Button
+          size="auto"
           variant="ghost"
           className="relative z-10 inline-flex items-center gap-[8rpx] mt-[24rpx] py-[12rpx] px-[28rpx] bg-muted rounded-md"
-          style={{ height: 'auto' }}
+
           onClick={goHistory}
           hoverClass="opacity-60"
         >
@@ -265,12 +267,14 @@ export default function SpecialModelsPage() {
           <ScrollView scrollX className="whitespace-nowrap w-full" enhanced showScrollbar={false}>
             {featured.map((m) => (
               <Button
+                size="auto"
                 key={`f-${m.key}`}
                 variant="ghost"
-                className="inline-flex flex-col items-center w-[200rpx] mr-[16rpx] py-[24rpx] px-[16rpx] bg-card rounded-md align-top"
-                style={{ height: 'auto' }}
+                className="inline-flex flex-col items-center mr-[16rpx] py-[24rpx] px-[16rpx] bg-card rounded-md align-top"
+
                 onClick={() => onEnter(m)}
                 hoverClass="opacity-60"
+                style={{ width: rpx(200) }}
               >
                 <View className="w-[80rpx] h-[80rpx] flex items-center justify-center bg-muted rounded-xl">
                   <Image src={m.icon} className="w-[48rpx] h-[48rpx]" mode="aspectFit" />
@@ -321,9 +325,10 @@ export default function SpecialModelsPage() {
                   {m.desc}
                 </Text>
                 <Button
+                  size="auto"
                   variant="ghost"
                   className="self-start mt-[16rpx] py-[8rpx] px-[20rpx] bg-cta text-cta-foreground rounded-md"
-                  style={{ height: 'auto' }}
+
                   onClick={() => onEnter(m)}
                   hoverClass="opacity-60"
                 >

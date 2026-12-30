@@ -148,8 +148,9 @@ export default function PayPopup({
             {title || tt('pay.purchaseContent', '购买内容')}
           </Text>
           <Button
+            size="auto"
             variant="ghost"
-            style={{ height: 'auto', padding: 0 }}
+            style={{ padding: 0 }}
             className="text-body text-muted-foreground"
             hoverClass="opacity-60"
             onClick={onClose}
@@ -205,8 +206,9 @@ export default function PayPopup({
             </Text>
             <View className="flex space-x-md">
               <Button
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto', paddingLeft: 0, paddingRight: 0 }}
+                style={{ paddingLeft: 0, paddingRight: 0 }}
                 className={`flex-1 flex items-center justify-center py-md rounded-md border-2 ${
                   paymentMethod === 'wechat'
                     ? 'border-line-selected bg-primary/10'
@@ -218,8 +220,9 @@ export default function PayPopup({
                 <Text className="text-body text-foreground">{tt('pay.wechat', '微信支付')}</Text>
               </Button>
               <Button
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto', paddingLeft: 0, paddingRight: 0 }}
+                style={{ paddingLeft: 0, paddingRight: 0 }}
                 className={`flex-1 flex items-center justify-center py-md rounded-md border-2 ${
                   paymentMethod === 'alipay'
                     ? 'border-line-selected bg-primary/10'
@@ -245,8 +248,9 @@ export default function PayPopup({
         <View className="flex space-x-md">
           {!isFree && !isLimitFree && !isPaid && (
             <Button
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto', paddingLeft: 0, paddingRight: 0 }}
+              style={{ paddingLeft: 0, paddingRight: 0 }}
               className="flex-1 py-md rounded-md border border-line-selected bg-[var(--color-muted)] text-center"
               onClick={onPay}
               hoverClass="opacity-60"
@@ -256,8 +260,9 @@ export default function PayPopup({
           )}
           {isPaid && (
             <Button
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto', paddingLeft: 0, paddingRight: 0 }}
+              style={{ paddingLeft: 0, paddingRight: 0 }}
               className={`flex-1 py-md rounded-md text-center pp-pay-button ${btnVariantClass} ${
                 isLoading ? 'pp-pay-button--loading' : ''
               }`}

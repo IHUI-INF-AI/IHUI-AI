@@ -33,6 +33,7 @@ export default function AuthButton({
   return (
     <View className="login-btn">
       <Button
+        size="auto"
         className={`btn ${variantClass}`}
         style={{ width: '100%', height: '100%', padding: 0, borderRadius: 'var(--radius-md)' }}
         disabled={disabled}

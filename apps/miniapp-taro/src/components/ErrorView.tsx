@@ -31,9 +31,10 @@ export default function ErrorView({
       <Text className="text-label text-muted-foreground mb-lg text-center">{desc}</Text>
       {onRetry && (
         <Button
+          size="auto"
           variant="ghost"
           className="px-lg py-sm rounded-md bg-primary/10"
-          style={{ height: 'auto' }}
+
           onClick={onRetry}
           hoverClass="opacity-60"
         >

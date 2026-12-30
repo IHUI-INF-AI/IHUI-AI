@@ -45,6 +45,7 @@ import {
   type FollowUpMode,
 } from '@ihui/shared/chat/queue-interactions'
 import { Button } from '@ihui/ui-native'
+import { rpx } from '@/utils/rpx'
 
 /** 词包键拼接(queueOps 命名空间在 shared 五语言词包,深合并后可直取) */
 /** D69 拒绝文案本体住在 inputNotices 命名空间(2026-09-24 单点消费收口,不得在 queueOps 留副本) */
@@ -145,17 +146,19 @@ export default function QueueInteractionBar({
       className="mx-[20rpx] mt-[8rpx] overflow-hidden rounded-lg border border-line-container bg-card"
     >
       <Button
+        size="auto"
         variant="ghost"
-        style={{ height: 'auto' }}
+
         data-testid="queue-title"
         ariaRole="button"
         ariaLabel={t(qk(expanded ? 'collapseQueue' : 'expandQueue'))}
-        className="flex min-h-[64rpx] flex-row items-center px-[16rpx]"
+        className="flex flex-row items-center px-[16rpx]"
         hoverClass="opacity-60"
         onClick={() => {
           if (expanded) cancelEdit()
           setExpanded((prev) => !prev)
         }}
+        style={{ minHeight: rpx(64) }}
       >
         <LineIcon name="list-todo" size={28} color="var(--color-muted-foreground)" />
         <Text className="ml-[12rpx] min-w-[var(--spacing-none)] flex-1 truncate text-caption text-muted-foreground">
@@ -184,12 +187,13 @@ export default function QueueInteractionBar({
                 {!editing && items.length > 1 ? (
                   <>
                     <Button
+                      size="auto"
                       variant="ghost"
-                      style={{ height: 'auto', padding: 0 }}
+                      style={{ padding: 0, minHeight: rpx(64), minWidth: rpx(56) }}
                       ariaRole="button"
                       ariaLabel={t('planPage.moveUp')}
                       data-testid={`queue-op-reorder-up-${index}`}
-                      className="mr-[4rpx] flex min-h-[64rpx] min-w-[56rpx] flex-row items-center justify-center"
+                      className="mr-[4rpx] flex flex-row items-center justify-center"
                       hoverClass="opacity-60"
                       onClick={() => {
                         if (!reorderVerdict.allowed) {
@@ -203,12 +207,13 @@ export default function QueueInteractionBar({
                       <LineIcon name="chevron-up" size={24} color="var(--color-muted-foreground)" />
                     </Button>
                     <Button
+                      size="auto"
                       variant="ghost"
-                      style={{ height: 'auto', padding: 0 }}
+                      style={{ padding: 0, minHeight: rpx(64), minWidth: rpx(56) }}
                       ariaRole="button"
                       ariaLabel={t('planPage.moveDown')}
                       data-testid={`queue-op-reorder-down-${index}`}
-                      className="mr-[4rpx] flex min-h-[64rpx] min-w-[56rpx] flex-row items-center justify-center"
+                      className="mr-[4rpx] flex flex-row items-center justify-center"
                       hoverClass="opacity-60"
                       onClick={() => {
                         if (!reorderVerdict.allowed) {
@@ -236,22 +241,26 @@ export default function QueueInteractionBar({
                       onInput={(e) => setEditDraft(e.detail.value)}
                     />
                     <Button
+                      size="auto"
                       variant="ghost"
-                      style={{ height: 'auto' }}
+
                       data-testid={`queue-op-edit-confirm-${item.id}`}
-                      className="ml-[12rpx] flex min-h-[64rpx] items-center px-[8rpx]"
+                      className="ml-[12rpx] flex items-center px-[8rpx]"
                       hoverClass="opacity-60"
                       onClick={confirmEdit}
+                      style={{ minHeight: rpx(64) }}
                     >
                       <Text className="text-caption text-primary">{t(qk('editConfirm'))}</Text>
                     </Button>
                     <Button
+                      size="auto"
                       variant="ghost"
-                      style={{ height: 'auto' }}
+
                       data-testid={`queue-op-edit-cancel-${item.id}`}
-                      className="ml-[12rpx] flex min-h-[64rpx] items-center px-[8rpx]"
+                      className="ml-[12rpx] flex items-center px-[8rpx]"
                       hoverClass="opacity-60"
                       onClick={cancelEdit}
+                      style={{ minHeight: rpx(64) }}
                     >
                       <Text className="text-caption text-muted-foreground">
                         {t(qk('editCancel'))}
@@ -267,24 +276,27 @@ export default function QueueInteractionBar({
                       {item.text}
                     </Text>
                     <Button
+                      size="auto"
                       variant="ghost"
-                      style={{ height: 'auto' }}
+
                       data-testid={`queue-op-guide-${item.id}`}
                       ariaRole="button"
                       ariaLabel={t(qk('guideAria'))}
-                      className="ml-[8rpx] flex min-h-[56rpx] items-center rounded-md bg-primary/10 px-[16rpx]"
+                      className="ml-[8rpx] flex items-center rounded-md bg-primary/10 px-[16rpx]"
                       hoverClass="opacity-60"
                       onClick={() => onGuide?.(item.id)}
+                      style={{ minHeight: rpx(56) }}
                     >
                       <Text className="text-caption text-primary">{t(qk('guide'))}</Text>
                     </Button>
                     <Button
+                      size="auto"
                       variant="ghost"
-                      style={{ height: 'auto', padding: 0 }}
+                      style={{ padding: 0, minHeight: rpx(64), minWidth: rpx(64) }}
                       data-testid={`queue-op-undo-${item.id}`}
                       ariaRole="button"
                       ariaLabel={t(qk('undo'))}
-                      className="ml-[4rpx] flex min-h-[64rpx] min-w-[64rpx] items-center justify-center"
+                      className="ml-[4rpx] flex items-center justify-center"
                       hoverClass="opacity-60"
                       onClick={() => {
                         if (!undoVerdict.allowed) {
@@ -297,12 +309,13 @@ export default function QueueInteractionBar({
                       <LineIcon name="rotate-ccw" size={26} color="var(--color-muted-foreground)" />
                     </Button>
                     <Button
+                      size="auto"
                       variant="ghost"
-                      style={{ height: 'auto', padding: 0 }}
+                      style={{ padding: 0, minHeight: rpx(64), minWidth: rpx(64) }}
                       data-testid={`queue-op-edit-${item.id}`}
                       ariaRole="button"
                       ariaLabel={t(qk('edit'))}
-                      className="ml-[4rpx] flex min-h-[64rpx] min-w-[64rpx] items-center justify-center"
+                      className="ml-[4rpx] flex items-center justify-center"
                       hoverClass="opacity-60"
                       onClick={() => startEdit(item.id, item.text)}
                     >

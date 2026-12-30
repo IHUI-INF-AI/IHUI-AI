@@ -255,8 +255,9 @@ export default function VoicePage() {
       <View className="flex items-center justify-between pt-[120rpx] px-[32rpx] pb-[24rpx] bg-card">
         <Text className="text-title-lg text-foreground">{tt('ai.voice.title', 'AI 语音对话')}</Text>
         <Button
+          size="auto"
           variant="ghost"
-          style={{ height: 'auto', padding: 0 }}
+          style={{ padding: 0 }}
           className="text-body-sm leading-[normal] text-muted-foreground"
           hoverClass="opacity-60"
           onClick={onClear}
@@ -276,8 +277,9 @@ export default function VoicePage() {
             >
               {m.isVoice ? (
                 <Button
+                  size="auto"
                   variant="ghost"
-                  style={{ height: 'auto', padding: 0 }}
+                  style={{ padding: 0 }}
                   className="flex items-center gap-[12rpx]"
                   onClick={() => onPlayAudio(m, i)}
                   hoverClass="opacity-60"
@@ -338,8 +340,9 @@ export default function VoicePage() {
           </Text>
           {SPEEDS.map((s) => (
             <Button
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto' }}
+
               key={s}
               className={`py-[12rpx] px-[20rpx] rounded-md text-label ${speed === s ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
               onClick={() => setSpeed(s)}
@@ -355,8 +358,9 @@ export default function VoicePage() {
           </Text>
           {TIMBRES.map((tb) => (
             <Button
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto' }}
+
               key={tb}
               className={`py-[12rpx] px-[20rpx] rounded-md text-label ${timbre === tb ? 'bg-[var(--color-surface-light)] border-[length:2rpx] border-line-selected text-primary font-medium' : 'bg-card text-muted-foreground'}`}
               onClick={() => setTimbre(tb)}

@@ -9,6 +9,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { getUserInfo } from '@/utils/auth'
 import { Button } from '@ihui/ui-native'
+import { rpx } from '@/utils/rpx'
 
 interface UserCardProps {
   onGoPage: (path: string) => void
@@ -68,8 +69,10 @@ export default function UserCard({ onGoPage }: UserCardProps) {
           <ThemeRoot key={item.key}>
             <Button
               variant="bare"
+              size="auto"
               key={item.key}
-              className={`flex items-center px-[24rpx] py-[20rpx] rounded-md mb-[14rpx] bg-card ${isFullWidth ? 'w-full' : 'w-[calc(50vw-47rpx)]'}`}
+              className={`flex items-center px-[24rpx] py-[20rpx] rounded-md mb-[14rpx] bg-card ${isFullWidth ? 'w-full' : ''}`}
+              style={isFullWidth ? undefined : { width: `calc(50vw - ${rpx(47)})` }}
               onClick={() => {
                 const userInfodata = getUserInfo()
                 if (!userInfodata) {

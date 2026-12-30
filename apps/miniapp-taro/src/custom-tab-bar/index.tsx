@@ -141,6 +141,7 @@ export default function CustomTabBar() {
           const active = current === item.pagePath
           return (
             <Button
+              size="auto"
               variant="bare"
               key={item.pagePath}
               style={{

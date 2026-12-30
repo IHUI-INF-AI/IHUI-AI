@@ -111,6 +111,7 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
             const name = agent.agentName || '?'
             return (
               <Button
+                size="auto"
                 variant="bare"
                 key={agent.id}
                 hoverClass="opacity-60"

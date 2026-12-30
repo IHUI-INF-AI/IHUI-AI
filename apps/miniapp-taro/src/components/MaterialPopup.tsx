@@ -82,8 +82,9 @@ export default function MaterialPopup({
         </Text>
         {/* weapp 端不支持 CSS :active,active:bg-primary 为死样式,改用 hoverClass 提供按压反馈 */}
         <Button
+          size="auto"
           className="px-md py-xs text-label rounded-md bg-cta text-cta-foreground"
-          style={{ height: 'auto' }}
+
           variant="ghost"
           hoverClass="opacity-60"
           onClick={handleUploadClick}

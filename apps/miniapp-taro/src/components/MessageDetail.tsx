@@ -82,11 +82,12 @@ export default function MessageDetail({
           autoHeight
         />
         <Button
+          size="auto"
           variant="ghost"
           className={`ml-sm px-lg py-sm rounded-md text-body ${
             inputValue.trim() ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground'
           }`}
-          style={{ height: 'auto' }}
+
           onClick={() => inputValue.trim() && onSend()}
           hoverClass="opacity-60"
         >

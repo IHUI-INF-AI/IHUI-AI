@@ -266,8 +266,9 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
   return (
     <View className="mt-[24rpx] rounded-lg bg-card" data-testid="wb-task-section">
       <Button
+        size="auto"
         variant="ghost"
-        style={{ height: 'auto' }}
+
         className="flex items-center justify-between p-[24rpx]"
         onClick={() => setOpen((v) => !v)}
         hoverClass="opacity-80"
@@ -335,8 +336,9 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
           <View className="mt-[10rpx] flex flex-wrap gap-[12rpx]">
             {wbAccounts.map((a) => (
               <Button
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto' }}
+
                 key={a.id}
                 className={`${actionBase} ${
                   accountId === a.id
@@ -360,8 +362,9 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
 
           <View className="mt-[16rpx] flex flex-wrap gap-[12rpx]">
             <Button
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto' }}
+
               className={`${actionBase} ${disabled ? 'opacity-60' : ''} bg-muted text-foreground`}
               hoverClass={disabled ? 'none' : 'opacity-60'}
               onClick={() => {
@@ -376,8 +379,9 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
               </Text>
             </Button>
             <Button
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto' }}
+
               className={`${actionBase} ${disabled ? 'opacity-60' : ''} bg-muted text-foreground`}
               hoverClass={disabled ? 'none' : 'opacity-60'}
               onClick={() => {
@@ -388,8 +392,9 @@ export function WorkbuddyTaskSection({ accounts, t }: WorkbuddyTaskSectionProps)
               <Text>{t('checkinAssistant.taskDryRun')}</Text>
             </Button>
             <Button
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto' }}
+
               className={`${actionBase} bg-[var(--color-cta)] text-[var(--color-cta-foreground)] ${
                 disabled ? 'opacity-60' : ''
               }`}

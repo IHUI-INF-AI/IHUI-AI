@@ -533,12 +533,14 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
       <View className="tool-icons">
         {/* `/` 入口:小程序没有键盘斜杠习惯,给一个可见触发钮,点一下即打开候选。 */}
         <Button
+          size="auto"
           variant="bare"
-          className="tool-icon flex h-[40rpx] w-[40rpx] items-center justify-center"
+          className="tool-icon flex items-center justify-center"
           hoverClass="opacity-60"
           ariaRole="button"
           ariaLabel={t('slashCmd.paletteTitle')}
           onClick={() => setInputValue('/')}
+          style={{ width: rpx(56), height: rpx(56) }}
         >
           <Text
             className="font-semibold text-muted-foreground"

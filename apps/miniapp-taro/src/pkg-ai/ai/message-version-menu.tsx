@@ -71,8 +71,9 @@ export default function MessageVersionMenu({
   return (
     <View className="inline-flex items-center gap-xs rounded-md bg-muted/60 px-sm py-[4rpx]">
       <Button
+        size="auto"
         variant="ghost"
-        style={{ height: 'auto' }}
+
         ariaRole="button"
         ariaLabel={t('modelRecord.prev')}
         className="inline-flex items-center px-xs"
@@ -89,8 +90,9 @@ export default function MessageVersionMenu({
         {pos.index + 1}/{pos.total}
       </Text>
       <Button
+        size="auto"
         variant="ghost"
-        style={{ height: 'auto' }}
+
         ariaRole="button"
         ariaLabel={t('modelRecord.next')}
         className="inline-flex items-center px-xs"
@@ -104,8 +106,9 @@ export default function MessageVersionMenu({
         />
       </Button>
       <Button
+        size="auto"
         variant="ghost"
-        style={{ height: 'auto' }}
+
         className="inline-flex items-center px-xs"
         onClick={openHistory}
         hoverClass="opacity-60"

@@ -244,8 +244,9 @@ export default function DeveloperIndex() {
         </View>
 
         <Button
+          size="auto"
           variant="ghost"
-          style={{ height: 'auto' }}
+
           className="flex items-center bg-primary mx-[20rpx] my-[20rpx] px-[30rpx] py-[28rpx] rounded-md"
           onClick={() => navigateTo({ url: '/pkg-ai/developer/subscribe' })}
           hoverClass="opacity-60"
@@ -266,8 +267,9 @@ export default function DeveloperIndex() {
         <View className="flex flex-row px-[20rpx] py-[16rpx] gap-[16rpx]">
           {STATUS_TABS.map((tab) => (
             <Button
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto' }}
+
               key={tab.id}
               className={`px-[24rpx] py-[10rpx] rounded-md bg-muted${mainTabActive(tab.id) ? ' bg-primary' : ''}`}
               onClick={() => onChangeStatus(tab.id)}
@@ -297,9 +299,10 @@ export default function DeveloperIndex() {
             onClear={() => setSearch('')}
           />
           <Button
+            size="lg"
             variant="ghost"
-            style={{ height: 'auto' }}
-            className="h-[76rpx] px-[20rpx] rounded-md bg-primary flex items-center justify-center"
+
+            className="rounded-md bg-primary flex items-center justify-center"
             onClick={onSearchConfirm}
             hoverClass="opacity-60"
           >
@@ -315,8 +318,9 @@ export default function DeveloperIndex() {
           <View className="flex flex-row px-[20rpx] pb-[12rpx] gap-[12rpx]">
             {SUB_TABS.map((tab) => (
               <Button
+                size="auto"
                 variant="ghost"
-                style={{ height: 'auto' }}
+
                 key={tab.id}
                 className={`px-[16rpx] py-[6rpx] rounded-md${status === tab.id ? ' bg-muted' : ''}`}
                 onClick={() => onChangeStatus(tab.id)}
@@ -376,8 +380,9 @@ export default function DeveloperIndex() {
                   <View className="flex items-center gap-[16rpx]">
                     {/* RN setBtn: px 16rpx py 6rpx radius 6dp=12rpx bg brand(→primary) 白字 12dp=24rpx */}
                     <Button
+                      size="auto"
                       variant="ghost"
-                      style={{ height: 'auto' }}
+
                       className="text-label px-[16rpx] py-[6rpx] rounded-md text-cta-foreground bg-cta font-medium active:opacity-80"
                       onClick={() => onEdit(agent)}
                     >
@@ -387,8 +392,9 @@ export default function DeveloperIndex() {
                     </Button>
                     {/* RN offlineBtn: 14dp=28rpx brandAccent(→brand-accent) 下划线文字钮 */}
                     <Button
+                      size="auto"
                       variant="ghost"
-                      style={{ height: 'auto' }}
+
                       className="text-body text-[var(--color-brand-accent-deep)] font-medium underline"
                       onClick={() => onDelete(agent)}
                       hoverClass="opacity-60"

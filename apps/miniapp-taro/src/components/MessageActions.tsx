@@ -36,9 +36,9 @@ export default function MessageActions({
   return (
     <View className="relative">
       <Button
+        size="icon-xs"
         variant="ghost"
-        style={{ padding: 0 }}
-        className="w-[calc(var(--spacing-2xl)+var(--spacing-xs))] h-[calc(var(--spacing-2xl)+var(--spacing-xs))] flex items-center justify-center rounded-md "
+        className="flex items-center justify-center rounded-md"
         onClick={() => setExpanded(!expanded)}
         hoverClass="opacity-60"
       >
@@ -50,8 +50,9 @@ export default function MessageActions({
           {/* 与共享屏 spec 同口径:操作位只在给了处理函数时渲染,不挂"点了没反应"的假按钮 */}
           {onMarkRead ? (
             <Button
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto' }}
+
               className="flex items-center px-md py-sm "
               aria-role="button"
               aria-label={markReadLabel ?? tt('messageCenter.markRead', '标记已读')}
@@ -68,8 +69,9 @@ export default function MessageActions({
           ) : null}
           {onPin ? (
             <Button
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto' }}
+
               className="flex items-center px-md py-sm "
               aria-role="button"
               aria-label={
@@ -89,8 +91,9 @@ export default function MessageActions({
           ) : null}
           {onDelete ? (
             <Button
+              size="auto"
               variant="ghost"
-              style={{ height: 'auto' }}
+
               className="flex items-center px-md py-sm "
               aria-role="button"
               aria-label={deleteLabel ?? tt('messageCenter.deleteConv', '删除会话')}

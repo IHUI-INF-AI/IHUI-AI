@@ -113,9 +113,10 @@ export default function Comment({
             onConfirm={() => onSubmit?.()}
           />
           <Button
+            size="auto"
             variant="ghost"
             className={`ml-sm px-lg py-sm rounded-md ${inputValue ? 'bg-primary' : 'bg-muted'}`}
-            style={{ height: 'auto' }}
+
             onClick={() => inputValue && onSubmit?.()}
             hoverClass="opacity-60"
           >

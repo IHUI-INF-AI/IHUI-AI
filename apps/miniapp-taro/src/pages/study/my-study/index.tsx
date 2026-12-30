@@ -122,9 +122,10 @@ export default function MyStudy() {
               {tt('study.myStudy.loadFailed', '加载失败')}
             </Text>
             <Button
+              size="auto"
               variant="ghost"
               className="mt-[24rpx] px-[32rpx] py-[16rpx] bg-primary rounded-md"
-              style={{ height: 'auto' }}
+
               hoverClass="opacity-60"
               onClick={loadData}
             >
@@ -150,6 +151,7 @@ export default function MyStudy() {
         <View className="flex gap-[12rpx] px-[20rpx] pb-[16rpx] flex-shrink-0">
           {TABS(tt).map((tab) => (
             <Button
+              size="auto"
               key={tab.key}
               variant="ghost"
               className={`flex-1 flex items-center justify-center py-[12rpx] rounded-md text-body ${
@@ -157,7 +159,7 @@ export default function MyStudy() {
                   ? 'bg-cta text-cta-foreground font-semibold'
                   : 'bg-card text-muted-foreground'
               }`}
-              style={{ height: 'auto' }}
+
               hoverClass="opacity-60"
               onClick={() => onTabChange(tab.key)}
             >
@@ -195,9 +197,10 @@ export default function MyStudy() {
                       </Text>
                     ) : null}
                     <Button
+                      size="auto"
                       variant="ghost"
                       className="self-start mt-[16rpx] px-[32rpx] py-[16rpx] bg-primary rounded-md"
-                      style={{ height: 'auto' }}
+
                       hoverClass="opacity-60"
                       onClick={() => onContinue(item)}
                     >

@@ -238,10 +238,10 @@ export function HistoryDrawer({
       )}
       {histories.length ? (
         <Button
+          size="auto"
           variant="ghost"
           className="history-clear-btn"
           style={{
-            height: 'auto',
             padding: 'var(--spacing-md)',
             borderRadius: 0,
             color: 'var(--color-destructive)',

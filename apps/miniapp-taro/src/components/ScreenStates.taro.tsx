@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { CSSProperties } from 'react'
 import { View, Text } from '@tarojs/components'
@@ -354,10 +355,11 @@ export function EmptyState({
       ) : null}
       {actionLabel && onAction ? (
         <Button
+          size="auto"
           variant="default"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          style={{ ...stateBtnBoxStyle, height: 'auto' }}
+          style={{ ...stateBtnBoxStyle }}
           onClick={onAction}
         >
           <Text className="ihui-state-btn-text" style={STATE_BTN_TEXT_STYLE}>
@@ -368,10 +370,10 @@ export function EmptyState({
       {askAiLabel && onAskAi ? (
         <Button
           variant="ghost"
-          size="lg"
+          size="auto"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          style={{ ...stateAskBtnStyle, height: 'auto' }}
+          style={{ ...stateAskBtnStyle }}
           onClick={onAskAi}
         >
           <LineIcon name="sparkles" size={toRpx(ICON_SIZES.md)} color="var(--color-master-gold)" />
@@ -436,10 +438,11 @@ export function ErrorState({
       </Text>
       {onRetry ? (
         <Button
+          size="auto"
           variant="default"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          style={{ ...stateBtnBoxStyle, height: 'auto' }}
+          style={{ ...stateBtnBoxStyle }}
           onClick={onRetry}
         >
           <Text className="ihui-state-btn-text" style={STATE_BTN_TEXT_STYLE}>
@@ -450,10 +453,10 @@ export function ErrorState({
       {askAiLabel && onAskAi ? (
         <Button
           variant="ghost"
-          size="lg"
+          size="auto"
           className="ihui-state-btn"
           hoverClass="opacity-60"
-          style={{ ...stateAskBtnStyle, height: 'auto' }}
+          style={{ ...stateAskBtnStyle }}
           onClick={onAskAi}
         >
           <LineIcon name="sparkles" size={toRpx(ICON_SIZES.md)} color="var(--color-master-gold)" />
@@ -493,3 +496,4 @@ export function PressableCard({
     </Button>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

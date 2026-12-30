@@ -126,6 +126,7 @@ export default function FloatBox({
       >
         {/* 展开/收起箭头 — 对齐原项目 float-arrow */}
         <Button
+          size="auto"
           variant="bare"
           ariaRole="button"
           ariaLabel={isOpen ? tt('a11y.collapse', '折叠') : tt('a11y.expand', '展开')}

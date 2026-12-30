@@ -36,6 +36,7 @@ import {
   type WebPortalEntry,
 } from '@/constants/web-portal'
 import { Button } from '@ihui/ui-native'
+import { rpx } from '@/utils/rpx'
 
 export default function WebPortalPage() {
   const { t } = useI18n()
@@ -95,11 +96,13 @@ export default function WebPortalPage() {
             <View className="flex flex-col gap-[2rpx] overflow-hidden rounded-lg bg-[color:var(--color-line-container)]">
               {section.entries.map((entry) => (
                 <Button
+                  size="auto"
                   variant="bare"
                   key={entry.key}
-                  className="flex min-h-[120rpx] items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
+                  className="flex items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
                   onClick={() => void openEntry(entry)}
                   hoverClass="opacity-60"
+                  style={{ minHeight: rpx(120) }}
                 >
                   <Text className="text-title text-muted-foreground">
                     {tt(entry.titleKey, entry.fallbackLabel)}

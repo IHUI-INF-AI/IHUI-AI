@@ -348,6 +348,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
           >
             {menuItems.map((item) => (
               <Button
+                size="auto"
                 variant="bare"
                 key={item.key}
                 className="flex items-center justify-start"
@@ -411,7 +412,9 @@ export default function DrawerComponent(props: DrawerComponentProps) {
           </View>
 
           {/* 历史对话标题 */}
-          <View style={{ padding: 'var(--spacing-sm-loose) var(--spacing-md) var(--spacing-xs-loose)' }}>
+          <View
+            style={{ padding: 'var(--spacing-sm-loose) var(--spacing-md) var(--spacing-xs-loose)' }}
+          >
             <Text
               className="font-bold"
               style={{
@@ -546,7 +549,9 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                 本端产生的会话不进这里 —— 它们已经在上面按模型/日期分组的历史列表里。 */}
             {crossEndChats.length > 0 ? (
               <View>
-                <View style={{ padding: 'var(--spacing-sm-loose) var(--spacing-md) var(--spacing-xs)' }}>
+                <View
+                  style={{ padding: 'var(--spacing-sm-loose) var(--spacing-md) var(--spacing-xs)' }}
+                >
                   <Text
                     className="font-bold"
                     style={{
@@ -628,10 +633,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                   {userinfo.nickname || tt('profileEdit.notLoggedIn', '未登录')}
                 </Text>
               </View>
-              <View
-                className="flex items-center"
-                style={{ gap: 'var(--spacing-sm)' }}
-              >
+              <View className="flex items-center" style={{ gap: 'var(--spacing-sm)' }}>
                 <LineIcon
                   name="settings"
                   size={taroGeometry.glyphMd}

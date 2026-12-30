@@ -75,13 +75,14 @@ export default function LearningStreak({
       </View>
 
       <Button
+        size="auto"
         variant="ghost"
         className={`w-full py-sm rounded-md text-center text-body ${
           signedToday
             ? 'bg-muted text-muted-foreground'
             : 'bg-gradient-to-r from-[var(--color-brand-accent)] to-[var(--color-danger)] text-[var(--color-brand-accent-foreground)]'
         }`}
-        style={{ height: 'auto' }}
+
         onClick={() => !signedToday && onSign?.()}
         hoverClass="opacity-60"
       >

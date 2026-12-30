@@ -15,6 +15,7 @@ import EmptyState from '@/components/EmptyState'
 import LineIcon from '@/components/LineIcon'
 import { readCarrierParams } from '@/rn-compat/navigation'
 import { Button } from '@ihui/ui-native'
+import { rpx } from '@/utils/rpx'
 
 interface TopicItem {
   id: string
@@ -161,8 +162,10 @@ export default function TopicListPage() {
               {tabs.map((tab) => (
                 <Button
                   variant="bare"
+                  size="auto"
                   key={tab.key}
-                  className={`flex-1 flex items-center justify-center h-[64rpx] text-body-sm leading-[normal] rounded-md ${activeTab === tab.key ? 'text-foreground bg-muted font-semibold' : 'text-[var(--color-text-tertiary)] bg-card'}`}
+                  className={`flex-1 flex items-center justify-center text-body-sm leading-[normal] rounded-md ${activeTab === tab.key ? 'text-foreground bg-muted font-semibold' : 'text-[var(--color-text-tertiary)] bg-card'}`}
+                  style={{ height: rpx(64) }}
                   onClick={() => switchTab(tab.key)}
                   hoverClass="opacity-60"
                 >

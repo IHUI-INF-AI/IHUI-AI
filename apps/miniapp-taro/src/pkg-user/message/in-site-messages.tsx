@@ -225,8 +225,9 @@ export function InSiteMessagePane({ msgType, onOpen }: InSiteMessagePaneProps) {
       {/* 加载更多(spec 同位:hasMore 为假时整块不渲染;loadingMore 期间禁重复触发) */}
       {hasMore ? (
         <Button
+          size="auto"
           variant="ghost"
-          style={{ height: 'auto' }}
+
           className={`block text-center text-body py-[20rpx] ${
             loadingMore ? 'text-muted-foreground' : 'text-foreground'
           }`}

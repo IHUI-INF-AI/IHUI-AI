@@ -86,6 +86,7 @@ const ROOTS = [
   'apps/extension/entrypoints',
   'apps/desktop/src',
   'packages/ui-react/src',
+  'apps/miniapp-taro/src',
 ]
 const EXCLUDE_FILE = 'packages/ui-react/src/components/button.tsx' // size 档位定义文件
 // 兜底表必须与 button.tsx 的 size 表同名同数(2026-12-13 补 2xs):
@@ -384,13 +385,11 @@ function collectViolationsInSource(src, validSizes, rel = '<memory>') {
       )
     if (iconSize && looseClasses.includes('justify-start'))
       conflict.push(`size="${size}" 的图标钮被 className 的 justify-start 推偏(图标须居中)`)
-    const inlineStyle =
-      cleanTag.match(/\bstyle\s*=\s*\{\{([\s\S]*?)\}\}/)?.[1] ?? ''
-    if (
-      size !== 'auto' &&
-      /(?:^|[,;\s])(?:width|height|minWidth|minHeight|maxWidth|maxHeight)\s*:/.test(inlineStyle)
-    ) {
-      conflict.push('内联 style 固定宽高与 size 档冲突(固定尺寸改走四档,内容自适应必须显式 size="auto")')
+    const inlineStyle = cleanTag.match(/\bstyle\s*=\s*\{\{([\s\S]*?)\}\}/)?.[1] ?? ''
+    if (size !== 'auto' && /(?:^|[,;\s])(?:height|minHeight|maxHeight)\s*:/.test(inlineStyle)) {
+      conflict.push(
+        '内联 style 固定高度与 size 档冲突(高度改走四档,内容自适应必须显式 size="auto";仅宽度/最小宽度布局占位不冲突)',
+      )
     }
     if (usesIconConst)
       conflict.push(
@@ -746,6 +745,14 @@ async function runSelfTest() {
     ck(
       '非 auto 档按钮用内联 style 固定宽高必红',
       inlineRed.length === 1 && inlineRed[0].bad.some((b) => b.includes('内联 style')),
+    )
+    const inlineWidthOnlyOk = collectViolationsInSource(
+      '<Button size="lg" style={{ minWidth: 64 }} />',
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck(
+      '非 auto 档仅内联宽度/最小宽度布局占位不判红(高度仍由档位决定)',
+      inlineWidthOnlyOk.length === 0,
     )
     const inlineOk = collectViolationsInSource(
       '<Button size="auto" style={{ width: 32, height: 28 }} />',
