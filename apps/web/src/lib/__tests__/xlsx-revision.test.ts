@@ -855,6 +855,35 @@ describe('extractXlsxEditorSeed', () => {
     expect(round.sheets[2]!.rows[1]![1]).toBe('12')
   })
 
+  it('RN 底座链路：调整工作表顺序后重新提取种子按新顺序呈现', async () => {
+    const bytes = makeWorkbook()
+    const reordered = await patchXlsxSheetStructure(bytes, { order: ['说明', '成绩'] })
+    expect(reordered.reason).toBeUndefined()
+    expect(reordered.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(reordered.bytes!)
+    expect(seed.sheets.map((sheet) => sheet.name)).toEqual(['说明', '成绩'])
+    expect(seed.sheets[0]!.rows).toEqual([['说明'], ['保留我']])
+  })
+
+  it('RN 底座链路：隐藏工作表种子带隐藏标记，取消隐藏后恢复', async () => {
+    const bytes = makeWorkbook()
+    const hidden = await patchXlsxSheetStructure(bytes, { hidden: { 说明: true } })
+    expect(hidden.reason).toBeUndefined()
+    const hiddenSeed = await extractXlsxEditorSeed(hidden.bytes!)
+    expect(hiddenSeed.sheets.map((sheet) => [sheet.name, sheet.hidden === true])).toEqual([
+      ['成绩', false],
+      ['说明', true],
+    ])
+    const shown = await patchXlsxSheetStructure(hidden.bytes!, { hidden: { 说明: false } })
+    expect(shown.reason).toBeUndefined()
+    expect(shown.bytes).toBeTruthy()
+    const shownSeed = await extractXlsxEditorSeed(shown.bytes!)
+    expect(shownSeed.sheets.map((sheet) => [sheet.name, sheet.hidden === true])).toEqual([
+      ['成绩', false],
+      ['说明', false],
+    ])
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')

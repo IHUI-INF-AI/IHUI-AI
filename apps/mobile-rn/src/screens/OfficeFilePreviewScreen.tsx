@@ -161,6 +161,8 @@ export function OfficeFilePreviewScreen() {
   const [xlsxDeletedSheets, setXlsxDeletedSheets] = useState<string[]>([])
   const [xlsxRenames, setXlsxRenames] = useState<Map<string, string>>(new Map())
   const [xlsxRenameDraft, setXlsxRenameDraft] = useState<string | null>(null)
+  const [xlsxOrder, setXlsxOrder] = useState<string[] | null>(null)
+  const [xlsxHiddenEdits, setXlsxHiddenEdits] = useState<Map<string, boolean>>(new Map())
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -191,6 +193,8 @@ export function OfficeFilePreviewScreen() {
     setXlsxDeletedSheets([])
     setXlsxRenames(new Map())
     setXlsxRenameDraft(null)
+    setXlsxOrder(null)
+    setXlsxHiddenEdits(new Map())
     setPptxSeed(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -462,7 +466,11 @@ export function OfficeFilePreviewScreen() {
   const saveXlsx = useCallback(async () => {
     if (!xlsxSeed || !officeBytes) return
     const hasStructureChange =
-      xlsxAddedSheets.length > 0 || xlsxDeletedSheets.length > 0 || xlsxRenames.size > 0
+      xlsxAddedSheets.length > 0 ||
+      xlsxDeletedSheets.length > 0 ||
+      xlsxRenames.size > 0 ||
+      xlsxOrder !== null ||
+      xlsxHiddenEdits.size > 0
     if (xlsxEdits.size === 0 && !hasStructureChange) return
     let nextBytes: Uint8Array = officeBytes
     if (hasStructureChange) {
@@ -474,12 +482,18 @@ export function OfficeFilePreviewScreen() {
               rename: Array.from(xlsxRenames.entries()).map(([to, from]) => ({ from, to })),
             }
           : {}),
+        ...(xlsxOrder !== null ? { order: xlsxOrder } : {}),
+        ...(xlsxHiddenEdits.size > 0
+          ? { hidden: Object.fromEntries(xlsxHiddenEdits) }
+          : {}),
       })
       if (!patched.bytes) {
         setSaveError(
           patched.reason === 'invalid-sheet-name'
             ? '工作表名称不合法或重复'
-            : '工作表结构写回失败',
+            : patched.reason === 'last-sheet'
+              ? '至少保留一张可见工作表'
+              : '工作表结构写回失败',
         )
         return
       }
@@ -505,8 +519,20 @@ export function OfficeFilePreviewScreen() {
       setXlsxAddedSheets([])
       setXlsxDeletedSheets([])
       setXlsxRenames(new Map())
+      setXlsxOrder(null)
+      setXlsxHiddenEdits(new Map())
     }
-  }, [xlsxSeed, officeBytes, xlsxEdits, xlsxAddedSheets, xlsxDeletedSheets, xlsxRenames, saveBytes])
+  }, [
+    xlsxSeed,
+    officeBytes,
+    xlsxEdits,
+    xlsxAddedSheets,
+    xlsxDeletedSheets,
+    xlsxRenames,
+    xlsxOrder,
+    xlsxHiddenEdits,
+    saveBytes,
+  ])
 
   const updateXlsxCell = (
     sheetIndex: number,
@@ -557,6 +583,7 @@ export function OfficeFilePreviewScreen() {
     })
     setXlsxSheetIndex(xlsxSeed.sheets.length)
     setXlsxAddedSheets((current) => [...current, name])
+    setXlsxOrder((current) => (current ? [...current, name] : current))
     setXlsxRenameDraft(null)
     setDirty(true)
     setSaveHint('')
@@ -594,6 +621,13 @@ export function OfficeFilePreviewScreen() {
         })
         setXlsxDeletedSheets((current) => [...current, originName])
       }
+      setXlsxOrder((current) => (current ? current.filter((item) => item !== name) : current))
+      setXlsxHiddenEdits((current) => {
+        if (!current.has(name)) return current
+        const next = new Map(current)
+        next.delete(name)
+        return next
+      })
       setDirty(true)
       setSaveHint('')
       setSaveError('')
@@ -666,10 +700,67 @@ export function OfficeFilePreviewScreen() {
         return next
       })
     }
+    setXlsxOrder((current) =>
+      current ? current.map((item) => (item === oldName ? newName : item)) : current,
+    )
+    setXlsxHiddenEdits((current) => {
+      if (!current.has(oldName)) return current
+      const next = new Map(current)
+      const flag = next.get(oldName) ?? false
+      next.delete(oldName)
+      next.set(newName, flag)
+      return next
+    })
     setDirty(true)
     setSaveHint('')
     setSaveError('')
     return true
+  }
+
+  const moveXlsxSheet = (from: number, to: number): void => {
+    if (!xlsxSeed) return
+    if (from < 0 || from >= xlsxSeed.sheets.length || to < 0 || to >= xlsxSeed.sheets.length) {
+      return
+    }
+    const next = [...xlsxSeed.sheets]
+    const moved = next.splice(from, 1)[0]
+    if (!moved) return
+    next.splice(to, 0, moved)
+    setXlsxSeed({ ...xlsxSeed, sheets: next })
+    setXlsxOrder(next.map((item) => item.name))
+    setXlsxSheetIndex(to)
+    setXlsxRenameDraft(null)
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const toggleXlsxSheetHidden = (name: string): void => {
+    if (!xlsxSeed) return
+    const target = xlsxSeed.sheets.find((item) => item.name === name)
+    if (!target) return
+    const nextHidden = !target.hidden
+    if (nextHidden) {
+      const visibleCount = xlsxSeed.sheets.filter((item) => !item.hidden).length
+      if (visibleCount <= 1) {
+        setSaveError('至少保留一张可见工作表')
+        return
+      }
+    }
+    setXlsxSeed({
+      ...xlsxSeed,
+      sheets: xlsxSeed.sheets.map((item) =>
+        item.name === name ? { ...item, hidden: nextHidden } : item,
+      ),
+    })
+    setXlsxHiddenEdits((current) => {
+      const next = new Map(current)
+      next.set(name, nextHidden)
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
   }
 
   const savePptx = useCallback(async () => {
@@ -808,7 +899,9 @@ export function OfficeFilePreviewScreen() {
     xlsxEdits.size > 0 ||
     xlsxAddedSheets.length > 0 ||
     xlsxDeletedSheets.length > 0 ||
-    xlsxRenames.size > 0
+    xlsxRenames.size > 0 ||
+    xlsxOrder !== null ||
+    xlsxHiddenEdits.size > 0
 
   const bitableViewType = activeView?.type ?? 'grid'
   const kanbanGroups =
@@ -1681,7 +1774,7 @@ export function OfficeFilePreviewScreen() {
                       : 'text-sm text-muted-foreground'
                   }
                 >
-                  {sheet.name}
+                  {sheet.hidden ? `${sheet.name}（隐藏）` : sheet.name}
                 </Text>
               </Button>
             ))}
@@ -1698,6 +1791,35 @@ export function OfficeFilePreviewScreen() {
                 }}
               >
                 <Text className="text-sm text-primary">重命名</Text>
+              </Button>
+            ) : null}
+            {xlsxSeed.sheets.length > 1 && xlsxSheetIndex > 0 ? (
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => moveXlsxSheet(xlsxSheetIndex, xlsxSheetIndex - 1)}
+              >
+                <Text className="text-sm text-primary">前移</Text>
+              </Button>
+            ) : null}
+            {xlsxSeed.sheets.length > 1 && xlsxSheetIndex < xlsxSeed.sheets.length - 1 ? (
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => moveXlsxSheet(xlsxSheetIndex, xlsxSheetIndex + 1)}
+              >
+                <Text className="text-sm text-primary">后移</Text>
+              </Button>
+            ) : null}
+            {xlsxSeed.sheets[xlsxSheetIndex] ? (
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => toggleXlsxSheetHidden(xlsxSeed.sheets[xlsxSheetIndex]!.name)}
+              >
+                <Text className="text-sm text-primary">
+                  {xlsxSeed.sheets[xlsxSheetIndex]!.hidden ? '取消隐藏' : '隐藏工作表'}
+                </Text>
               </Button>
             ) : null}
             {xlsxSeed.sheets.length > 1 && xlsxSeed.sheets[xlsxSheetIndex] ? (

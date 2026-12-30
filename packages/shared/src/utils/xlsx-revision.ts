@@ -2067,6 +2067,8 @@ export async function patchXlsxSheetSizes(
 export interface XlsxEditorSeedSheet {
   readonly name: string
   readonly rows: readonly (readonly string[])[]
+  /** 工作表是否被隐藏（workbook.xml 中 state 为 hidden / veryHidden）。 */
+  readonly hidden?: boolean
 }
 
 export interface XlsxEditorSeed {
@@ -2165,6 +2167,15 @@ export async function extractXlsxEditorSeed(
   if (!sheetPaths) return { sheets: [], reason: 'no-workbook' }
   const sharedEntry = zip.file('xl/sharedStrings.xml')
   const sharedStrings = sharedEntry ? readSharedStringsXml(await sharedEntry.async('string')) : []
+  const workbookEntry = zip.file('xl/workbook.xml')
+  const workbookXml = workbookEntry ? await workbookEntry.async('string') : ''
+  const hiddenSheetNames = new Set<string>()
+  for (const match of workbookXml.matchAll(/<sheet\b[^>]*>/g)) {
+    const tag = match[0]
+    const nameRaw = /\bname="([^"]*)"/.exec(tag)?.[1]
+    const state = /\bstate="([^"]*)"/.exec(tag)?.[1]
+    if (nameRaw && state && state !== 'visible') hiddenSheetNames.add(decodeXmlEntities(nameRaw))
+  }
   const sheets: XlsxEditorSeedSheet[] = []
   for (const [name, path] of Array.from(sheetPaths.entries()).slice(0, maxSheets)) {
     const entry = zip.file(path)
@@ -2172,6 +2183,7 @@ export async function extractXlsxEditorSeed(
     sheets.push({
       name,
       rows: readSeedSheetCells(await entry.async('string'), sharedStrings, maxRows, maxCols),
+      ...(hiddenSheetNames.has(name) ? { hidden: true } : {}),
     })
   }
   return { sheets }
