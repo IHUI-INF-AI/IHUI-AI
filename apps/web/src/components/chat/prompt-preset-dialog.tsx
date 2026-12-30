@@ -30,6 +30,7 @@ import {
 import {
   activePromptPresetId,
   buildPromptOverrideOptions,
+  isPromptPresetUnset,
   PROMPT_OVERRIDE_PLUGIN,
 } from './prompt-preset-options'
 
@@ -144,12 +145,12 @@ export function PromptPresetDialog({
   }, [presets])
 
   const currentPresetId = activePromptPresetId(plugin?.options, plugin?.enabled === true)
-  const currentValue = !plugin
-    ? ''
-    : !plugin.enabled
-      ? DISABLED_VALUE
-      : currentPresetId || CUSTOM_VALUE
-  const hasCustom = plugin?.enabled === true && (!currentPresetId || !presets.some((p) => p.id === currentPresetId))
+  const appUnset = !plugin || !plugin.enabled || isPromptPresetUnset(plugin.options)
+  const currentValue = !plugin ? '' : appUnset ? DISABLED_VALUE : currentPresetId || CUSTOM_VALUE
+  const hasCustom =
+    plugin?.enabled === true &&
+    !appUnset &&
+    (!currentPresetId || !presets.some((p) => p.id === currentPresetId))
 
   const choosePreset = async (value: string) => {
     if (!isAdmin || !plugin || savingId) return
@@ -165,7 +166,7 @@ export function PromptPresetDialog({
         if (!r.success) throw apiFailureToError(r)
         queryClient.setQueryData<InstalledPlugin[]>(INSTALLED_KEY, (old) =>
           (old ?? []).map((item) =>
-            item.name === PROMPT_OVERRIDE_PLUGIN ? { ...item, enabled: false, options } : item,
+            item.name === PROMPT_OVERRIDE_PLUGIN ? { ...item, options } : item,
           ),
         )
         toast.success(t('turnOff'))
@@ -186,7 +187,10 @@ export function PromptPresetDialog({
       )
       if (!r.success) throw apiFailureToError(r)
       const detail = r.data.preset
-      const options = buildPromptOverrideOptions(plugin.options, { id: detail.id, text: detail.text })
+      const options = buildPromptOverrideOptions(plugin.options, {
+        id: detail.id,
+        text: detail.text,
+      })
       const saved = await fetchApi<unknown>(`${BASE}/options?light=1`, {
         method: 'POST',
         body: JSON.stringify({ name: PROMPT_OVERRIDE_PLUGIN, options }),
@@ -276,4 +280,3 @@ export function PromptPresetDialog({
     </Dialog>
   )
 }
-
