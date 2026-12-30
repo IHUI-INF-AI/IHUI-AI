@@ -199,13 +199,17 @@ https://paypal.me/ihuiai
 
 Binance 主要用于加密货币提现，不需要项目环境变量。地址分两类来源，勿混：
 
-| 币种 | 来源 | 用途 |
+| 币种/网络 | 来源 | 用途 |
 |------|------|------|
 | BTC / ETH | `/sponsor` 页前端硬编码公开常量（`apps/web/app/(main)/sponsor/CryptoDonation.tsx`），无 env 键 | 仅页面展示捐赠地址 |
 | USDT-TRC20 | 服务端 env `USDT_TRC20_ADDRESS`（`getUsdtPaymentConfig` 读取） | 创建 TRC20 充值订单 |
-| USDT-ERC20 | 服务端 env `USDT_ERC20_ADDRESS`（同上） | 创建 ERC20 充值订单 |
+| USDT-ERC20 | 服务端 env `USDT_ERC20_ADDRESS`（同上）+ `ERC20_RPC_URL`（公共 JSON-RPC 节点）或 `ETHERSCAN_API_KEY` | 创建 ERC20 充值订单 |
+| USDC-Polygon | 服务端 env `USDC_POLYGON_ADDRESS` + `POLYGON_RPC_URL`（公共节点） | 创建 Polygon USDC 充值订单 |
+| USDT-X Layer | 服务端 env `USDT_XLAYER_ADDRESS` + `XLAYER_RPC_URL`（如 `https://rpc.xlayer.tech,https://xlayerrpc.okx.com`） | 创建 X Layer USDT（USDT0，兼容旧 Wrapped USDT）充值订单 |
+| USDC-X Layer | 服务端 env `USDC_XLAYER_ADDRESS` + `XLAYER_RPC_URL`（同上） | 创建 X Layer USDC 充值订单 |
 
-> 公开收款地址不从 `wallet-secrets.json` 读取——该文件只存私钥（gitignored）。USDT 地址由服务端 env 注入，**禁止加 `NEXT_PUBLIC_` 前缀**（会被内联进前端 bundle）。
+> 公开收款地址不从 `wallet-secrets.json` 读取——该文件只存私钥（gitignored）。各链收款地址由服务端 env 注入，**禁止加 `NEXT_PUBLIC_` 前缀**（会被内联进前端 bundle）。同一把 EVM 地址可同时用于 ERC20 / Polygon / X Layer 收款（各链通用 `0x` 地址）。
+> 链上渠道为 fail-closed：对应地址或节点未配置时，用户端自动隐藏该渠道且下单接口拒单；确认数阈值可用 `USDT_CONFIRM_TRC20_MIN` / `USDT_CONFIRM_ERC20_MIN` / `POLYGON_CONFIRM_MIN` / `XLAYER_CONFIRM_MIN` 调整。后台真钱账户优化台「链上渠道」页会显示节点是否就绪。
 
 ### 4.9 支付宝个人环境变量
 
