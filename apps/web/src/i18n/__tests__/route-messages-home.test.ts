@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest'
 import type { AbstractIntlMessages } from 'next-intl'
 import sharedZhCN from '@ihui/i18n/messages/shared/zh-CN.json'
 import webZhCN from '@ihui/i18n/messages/web/zh-CN.json'
-import { DUAL_SOURCE_KEYS, pickHomeMessages } from '../route-messages'
+import { DUAL_SOURCE_KEYS, pickHomeMessages, sliceRouteMessages } from '../route-messages'
 import { mergeNamespace } from '../merge-namespace'
 import shellNs from '../shell-ns.json'
 import routeNsMap from '../route-ns-map.json'
@@ -89,6 +89,21 @@ describe('首页首屏词库裁剪', () => {
     }
     // 首页静态闭包不取 master 等 shared 大词库，不再整本铺底（省约 89KB RSC 载荷）
     expect(home['master']).toBeUndefined()
+  })
+
+  it('总管系列路由首屏切片必须带 master 命名空间，避免开口示例回落成「文案暂不可用」', () => {
+    for (const route of ['/master', '/m/master', '/master-float', '/master/approvals']) {
+      expect(
+        (routeNsMap as Record<string, string[]>)[route],
+        `${route} 路由缺少 master 命名空间`,
+      ).toContain('master')
+      const sliced = sliceRouteMessages(route, full)
+      const master = (sliced?.messages as Record<string, unknown> | undefined)?.master as
+        | Record<string, unknown>
+        | undefined
+      const starters = master?.starters as Record<string, unknown> | undefined
+      expect(starters?.watchCompetitorLabel, `${route} 切片缺 master.starters 开口示例`).toBeTruthy()
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

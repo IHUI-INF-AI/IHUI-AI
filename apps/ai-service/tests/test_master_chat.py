@@ -54,7 +54,9 @@ def _isolate_master_chat_model(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     monkeypatch.delenv("MASTER_CHAT_MODEL", raising=False)
 
-    async def fake_model_for(_uid: str | None, explicit: str | None) -> str:
+    async def fake_model_for(
+        _uid: str | None, explicit: str | None, _model_speed: str | None = None
+    ) -> str:
         return explicit or "agnes/master-default"
 
     monkeypatch.setattr(module, "_master_model_for", fake_model_for)
@@ -87,7 +89,9 @@ async def test_master_chat_pins_persona_and_tools(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(module, "scan_output", lambda _text: None)
     monkeypatch.setattr(module, "annotate_ai_generated", lambda data: data)
 
-    async def fake_model_for(_uid: str | None, explicit: str | None) -> str:
+    async def fake_model_for(
+        _uid: str | None, explicit: str | None, _model_speed: str | None = None
+    ) -> str:
         # 显式 model 优先，否则落部署档 —— 与 _master_model_for 的口径一致，不重复解析逻辑。
         return explicit or "agnes/master-default"
 
@@ -283,7 +287,9 @@ async def test_master_chat_keeps_explicit_model(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(module, "scan_output", lambda _text: None)
     monkeypatch.setattr(module, "annotate_ai_generated", lambda data: data)
 
-    async def fake_model_for(_uid: str | None, explicit: str | None) -> str:
+    async def fake_model_for(
+        _uid: str | None, explicit: str | None, _model_speed: str | None = None
+    ) -> str:
         return explicit or "agnes/master-default"
 
     monkeypatch.setattr(module, "_master_model_for", fake_model_for)
