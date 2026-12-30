@@ -62,7 +62,7 @@ describe('GET /api/home/highlights 全自动动态接口', () => {
     expect(appUpdate).toMatchObject({
       id: 'ver-ios-9.8.7',
       text: '手机端 9.8.7 已上线',
-      href: '/download',
+      href: '/download/ios',
     })
   })
 })

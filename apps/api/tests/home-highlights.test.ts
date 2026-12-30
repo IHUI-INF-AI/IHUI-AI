@@ -34,9 +34,30 @@ describe('首页全自动动态 sources', () => {
       id: 'ver-ios-1.34.8',
       kind: 'app-update',
       text: '手机端 1.34.8 已上线',
-      href: '/download',
+      href: '/download/ios',
       isNew: true,
     })
+  })
+
+  it('应用更新:点击去向落到该端下载详情页（android → android-apk，不再写死 /download 404）', () => {
+    const android = buildAppVersionHighlights(
+      [
+        {
+          platform: 'android',
+          version: '1.45.6',
+          buildNumber: 104506000,
+          createdAt: iso(-1 * DAY),
+          status: 'latest',
+        },
+      ],
+      NOW,
+    )
+    expect(android[0]?.href).toBe('/download/android-apk')
+    const harmony = buildAppVersionHighlights(
+      [{ platform: 'harmony', version: '2.0.0', createdAt: iso(-1 * DAY), status: 'latest' }],
+      NOW,
+    )
+    expect(harmony[0]?.href).toBe('/download/harmony')
   })
 
   it('应用更新:超过 30 天或没有手机端 latest 版本时为空', () => {
