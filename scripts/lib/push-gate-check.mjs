@@ -1047,9 +1047,9 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     ({ status, file }) => status !== 'D' && /\.(ts|tsx|js|jsx|html)$/.test(file),
   )
   if (nativeTitleCandidates.length) {
-    const { scanNativeTitleSource } = await import('../check-native-title-tooltip.mjs')
+    const { scanNativeTitleSource, isNativeTitleCandidate } = await import('../check-native-title-tooltip.mjs')
     let nativeTitleCount = 0
-    for (const { file } of nativeTitleCandidates) {
+    for (const { file } of nativeTitleCandidates.filter(({ file }) => isNativeTitleCandidate(file))) {
       let src
       try {
         src = await snap.readNew(file)

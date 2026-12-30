@@ -432,6 +432,20 @@ function scanSanitizerNativeTitle(src) {
   return findings
 }
 
+export function isNativeTitleCandidate(file) {
+  const ext = extname(file)
+  if (!SCAN_EXTS.includes(ext)) return false
+  return !file
+    .split('/')
+    .some(
+      (seg) =>
+        EXCLUDE_DIRS.has(seg) ||
+        seg.startsWith('dist-') ||
+        seg.startsWith('dist.') ||
+        isExcludedDirName(seg),
+    )
+}
+
 export function scanNativeTitleSource(src, file) {
   return [
     ...(JSX_SCAN_EXTS.has(extname(file)) ? scanFile(src) : []),
