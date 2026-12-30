@@ -33,9 +33,10 @@ function formatTime(iso: string | null): string {
 export function buildUsdtOrdersCsv(records: ReadonlyArray<UsdtOrderCsvInput>): string {
   const header = [
     '订单号',
+    '币种',
     '网络',
-    '应付金额(USDT)',
-    '实付金额(USDT)',
+    '应付金额',
+    '实付金额',
     '状态',
     '创建时间',
     '确认时间',
@@ -44,8 +45,11 @@ export function buildUsdtOrdersCsv(records: ReadonlyArray<UsdtOrderCsvInput>): s
   ]
   const lines = records.map((order) => {
     const paid = Number(order.amountPaid)
+    const coin =
+      order.network === 'POLYGON_USDC' || order.network === 'XLAYER_USDC' ? 'USDC' : 'USDT'
     return [
       order.orderId,
+      coin,
       order.network,
       Number(order.amount).toFixed(6),
       Number.isFinite(paid) && paid > 0 ? paid.toFixed(6) : '',

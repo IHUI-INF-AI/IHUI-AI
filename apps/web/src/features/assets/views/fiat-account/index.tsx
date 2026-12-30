@@ -333,11 +333,11 @@ export default function FiatAccountView() {
       if (all.length === 0) return
       downloadBlob(
         new Blob([buildUsdtOrdersCsv(all)], { type: 'text/csv;charset=utf-8' }),
-        `USDT充值记录-${new Date().toISOString().slice(0, 10)}.csv`,
+        `链上充值记录-${new Date().toISOString().slice(0, 10)}.csv`,
       )
-      toast.success(`已导出 ${all.length} 条 USDT 充值记录`)
+      toast.success(`已导出 ${all.length} 条链上充值记录`)
     } catch (e) {
-      toast.error(toFriendlyOr(e, '导出 USDT 充值记录失败'))
+      toast.error(toFriendlyOr(e, '导出链上充值记录失败'))
     }
   }
 
@@ -691,9 +691,9 @@ export default function FiatAccountView() {
                     : `用${selectedMethodName}充值`}
             </Button>
             <p className="text-label text-muted-foreground">
-              支持微信、支付宝及 USDT
+              支持微信、支付宝及 USDT / USDC（TRC20、ERC20、Polygon、X Layer）
               链上转账；银行卡、信用卡可在微信或支付宝收银台选择付款。到账后先进入真钱账户本金，再由你手动兑换智汇值。每笔
-              USDT 到账均可在下方充值记录中按交易哈希在链上核验。
+              链上到账均可在下方充值记录中按交易哈希在链上核验。
             </p>
             {usdtOrder ? (
               <div className="space-y-2.5 rounded-lg border p-3">
@@ -899,7 +899,7 @@ export default function FiatAccountView() {
       <Card>
         <CardContent className="space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="font-semibold">USDT 充值记录（链上可核验）</div>
+            <div className="font-semibold">链上充值记录（USDT / USDC，链上可核验）</div>
             <div className="flex items-center gap-2">
               <span className="text-label text-muted-foreground">
                 已到账订单可查看链上交易凭证
@@ -916,7 +916,7 @@ export default function FiatAccountView() {
             </div>
           </div>
           {usdtRecords.length === 0 ? (
-            <p className="text-label text-muted-foreground">暂无 USDT 充值记录。</p>
+            <p className="text-label text-muted-foreground">暂无链上充值记录。</p>
           ) : (
             <div className="space-y-1.5">
               {usdtRecords.map((o) => (
