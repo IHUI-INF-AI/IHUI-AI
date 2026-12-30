@@ -10,6 +10,7 @@ import {
   patchPptxTableCells,
   patchPptxTextBlocks,
   removePptxShapes,
+  reorderPptxSlides,
 } from '@ihui/shared/utils/pptx-text-model'
 
 function textShapeXml(id: number, name: string, paragraphs: readonly string[], size = 2000): string {
@@ -283,5 +284,32 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     const noop = await removePptxShapes(original, [])
     expect(noop.bytes).toBe(original)
     expect(noop.removedShapes).toBe(0)
+  })
+
+  it('调整幻灯片顺序后重新提取种子按新顺序呈现，文本与表格不丢', async () => {
+    const original = await makePptx()
+    const reordered = await reorderPptxSlides(original, [1, 0])
+    expect(reordered.reason).toBeUndefined()
+    expect(reordered.reordered).toBe(true)
+    expect(reordered.bytes).toBeTruthy()
+    const seed = await extractPptxTextSeed(reordered.bytes!)
+    expect(seed.slides.map((slide) => slide.blocks[0]?.text)).toEqual(['第二页内容', '旧标题'])
+    expect(seed.slides[1]!.tables[0]!.cells).toHaveLength(4)
+    const zip = await JSZip.loadAsync(reordered.bytes!)
+    const xml = await zip.file('ppt/presentation.xml')!.async('string')
+    expect(xml.indexOf('r:id="rId2"')).toBeLessThan(xml.indexOf('r:id="rId1"'))
+  })
+
+  it('调整幻灯片顺序的非法参数返回原因，原顺序原样返回', async () => {
+    const original = await makePptx()
+    const bad = await reorderPptxSlides(original, [1, 1])
+    expect(bad.bytes).toBeNull()
+    expect(bad.reason).toBe('slide-missing')
+    const wrongLength = await reorderPptxSlides(original, [0])
+    expect(wrongLength.bytes).toBeNull()
+    expect(wrongLength.reason).toBe('slide-missing')
+    const noop = await reorderPptxSlides(original, [0, 1])
+    expect(noop.bytes).toBe(original)
+    expect(noop.reordered).toBe(false)
   })
 })

@@ -108,6 +108,7 @@ import {
   patchPptxTableCells,
   patchPptxTextBlocks,
   removePptxShapes,
+  reorderPptxSlides,
   type PptxTableCellEdit,
   type PptxTextBlockEdit,
   type PptxTextSeed,
@@ -218,6 +219,7 @@ export function OfficeFilePreviewScreen() {
   const [pptxDeletedBlocks, setPptxDeletedBlocks] = useState<
     Map<string, { slideIndex: number; sourceIndex: number }>
   >(new Map())
+  const [pptxSlideOrder, setPptxSlideOrder] = useState<number[] | null>(null)
   const [tableIndex, setTableIndex] = useState(0)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
@@ -258,6 +260,7 @@ export function OfficeFilePreviewScreen() {
     setPptxCellEdits(new Map())
     setPptxNewBoxes([])
     setPptxDeletedBlocks(new Map())
+    setPptxSlideOrder(null)
     setTableIndex(0)
     setLinkFromId(null)
     setViewIndex(0)
@@ -1296,11 +1299,20 @@ export function OfficeFilePreviewScreen() {
       pptxEdits.size === 0 &&
       pptxCellEdits.size === 0 &&
       pptxNewBoxes.length === 0 &&
-      pptxDeletedBlocks.size === 0
+      pptxDeletedBlocks.size === 0 &&
+      pptxSlideOrder === null
     ) {
       return
     }
     let nextBytes: Uint8Array = officeBytes
+    if (pptxSlideOrder !== null) {
+      const patched = await reorderPptxSlides(nextBytes, pptxSlideOrder)
+      if (!patched.bytes) {
+        setSaveError('演示文稿调整页序失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
     const liveBlockEdits = Array.from(pptxEdits.values()).filter(
       (edit) => !pptxDeletedBlocks.has(`${edit.slideIndex}:${edit.sourceIndex}`),
     )
@@ -1346,12 +1358,14 @@ export function OfficeFilePreviewScreen() {
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       )
     ) {
-      const needsRefresh = pptxNewBoxes.length > 0 || pptxDeletedBlocks.size > 0
+      const needsRefresh =
+        pptxNewBoxes.length > 0 || pptxDeletedBlocks.size > 0 || pptxSlideOrder !== null
       setOfficeBytes(nextBytes)
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
       setPptxNewBoxes([])
       setPptxDeletedBlocks(new Map())
+      setPptxSlideOrder(null)
       if (needsRefresh) {
         const refreshed = await extractPptxTextSeed(nextBytes)
         if (refreshed.slides.length > 0) setPptxSeed(refreshed)
@@ -1364,6 +1378,7 @@ export function OfficeFilePreviewScreen() {
     pptxCellEdits,
     pptxNewBoxes,
     pptxDeletedBlocks,
+    pptxSlideOrder,
     saveBytes,
   ])
 
@@ -1484,6 +1499,76 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }
 
+  const movePptxSlide = (from: number, to: number): void => {
+    const seed = pptxSeed
+    if (!seed) return
+    if (from < 0 || from >= seed.slides.length || to < 0 || to >= seed.slides.length) return
+    if (from === to) return
+    const slides = [...seed.slides]
+    const moved = slides.splice(from, 1)[0]
+    if (!moved) return
+    slides.splice(to, 0, moved)
+    const oldToNew = new Map<number, number>()
+    slides.forEach((slide, index) => oldToNew.set(slide.slideIndex, index))
+    setPptxSeed({
+      ...seed,
+      slides: slides.map((slide, index) => ({ ...slide, slideIndex: index })),
+    })
+    setPptxSlideOrder((current) => {
+      const base = current ?? seed.slides.map((_, index) => index)
+      const next = [...base]
+      const item = next.splice(from, 1)[0]
+      if (item === undefined) return current
+      next.splice(to, 0, item)
+      return next
+    })
+    setPptxEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, PptxTextBlockEdit>()
+      for (const edit of current.values()) {
+        const slideIndex = oldToNew.get(edit.slideIndex)
+        if (slideIndex === undefined) continue
+        next.set(`${slideIndex}:${edit.sourceIndex}`, { ...edit, slideIndex })
+      }
+      return next
+    })
+    setPptxCellEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, PptxTableCellEdit>()
+      for (const edit of current.values()) {
+        const slideIndex = oldToNew.get(edit.slideIndex)
+        if (slideIndex === undefined) continue
+        next.set(`${slideIndex}:${edit.sourceIndex}:${edit.row}:${edit.col}`, {
+          ...edit,
+          slideIndex,
+        })
+      }
+      return next
+    })
+    setPptxNewBoxes((current) =>
+      current.map((box) => ({
+        ...box,
+        slideIndex: oldToNew.get(box.slideIndex) ?? box.slideIndex,
+      })),
+    )
+    setPptxDeletedBlocks((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, { slideIndex: number; sourceIndex: number }>()
+      for (const block of current.values()) {
+        const slideIndex = oldToNew.get(block.slideIndex)
+        if (slideIndex === undefined) continue
+        next.set(`${slideIndex}:${block.sourceIndex}`, {
+          slideIndex,
+          sourceIndex: block.sourceIndex,
+        })
+      }
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
   useEffect(() => {
     void load()
   }, [load])
@@ -1550,7 +1635,8 @@ export function OfficeFilePreviewScreen() {
     pptxEdits.size > 0 ||
     pptxCellEdits.size > 0 ||
     pptxNewBoxes.length > 0 ||
-    pptxDeletedBlocks.size > 0
+    pptxDeletedBlocks.size > 0 ||
+    pptxSlideOrder !== null
 
   const bitableViewType = activeView?.type ?? 'grid'
   const kanbanGroups =
@@ -2860,9 +2946,31 @@ export function OfficeFilePreviewScreen() {
               const pendingBoxes = pptxNewBoxes.filter((box) => box.slideIndex === slide.slideIndex)
               return (
                 <View key={slide.slideIndex} className="gap-1">
-                  <Text className="text-xs font-medium text-muted-foreground">
-                    第 {slide.slideIndex + 1} 页
-                  </Text>
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-xs font-medium text-muted-foreground">
+                      第 {slide.slideIndex + 1} 页
+                    </Text>
+                    <View className="flex-row items-center gap-1">
+                      {slide.slideIndex > 0 ? (
+                        <Button
+                          variant="bare"
+                          size="auto"
+                          onPress={() => movePptxSlide(slide.slideIndex, slide.slideIndex - 1)}
+                        >
+                          <Text className="text-xs text-primary">上移</Text>
+                        </Button>
+                      ) : null}
+                      {slide.slideIndex < pptxSeed.slides.length - 1 ? (
+                        <Button
+                          variant="bare"
+                          size="auto"
+                          onPress={() => movePptxSlide(slide.slideIndex, slide.slideIndex + 1)}
+                        >
+                          <Text className="text-xs text-primary">下移</Text>
+                        </Button>
+                      ) : null}
+                    </View>
+                  </View>
                   {slide.blocks.length === 0 &&
                   slide.tables.length === 0 &&
                   pendingBoxes.length === 0 ? (
