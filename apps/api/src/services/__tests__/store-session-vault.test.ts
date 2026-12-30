@@ -959,9 +959,10 @@ describe('OPPO / 荣耀云端续期', () => {
     expect(r2.changed).toBe(false)
   })
 
-  it('三星续期按后台首页→应用数量→最新公告顺序心跳并合并轮换 Cookie', async () => {
+  it('三星续期按后台首页→官方会话延长→应用数量→最新公告顺序心跳并合并轮换 Cookie', async () => {
     const called: string[] = []
-    const fetchImpl = (async (url: string | URL | Request) => {
+    const sessionCalls: Array<{ method: string; body: string; contentType: string }> = []
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
       const u = String(url)
       called.push(new URL(u).pathname)
       if (u.includes('/main/sellerMain.as')) {
@@ -971,6 +972,18 @@ describe('OPPO / 荣耀云端续期', () => {
             'content-type': 'text/html; charset=utf-8',
             'set-cookie': 'SLRJSESSIONID=sam-new; Domain=.samsungapps.com; Path=/; Secure',
           },
+        })
+      }
+      if (u.includes('/member/updateSellerSession.as')) {
+        const headers = new Headers(init?.headers)
+        sessionCalls.push({
+          method: String(init?.method || 'GET'),
+          body: String(init?.body ?? ''),
+          contentType: headers.get('content-type') || '',
+        })
+        return new Response(JSON.stringify({ result: 'success' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json;charset=utf-8' },
         })
       }
       if (u.includes('/main/getApplicationCount.as')) {
@@ -995,12 +1008,21 @@ describe('OPPO / 荣耀云端续期', () => {
     )
     expect(called).toEqual([
       '/main/sellerMain.as',
+      '/member/updateSellerSession.as',
       '/main/getApplicationCount.as',
       '/main/getLatestNoticeList.as',
+    ])
+    expect(sessionCalls).toEqual([
+      {
+        method: 'POST',
+        body: 'ssdummy=',
+        contentType: 'application/x-www-form-urlencoded; charset=UTF-8',
+      },
     ])
     expect(r.ok).toBe(true)
     expect(r.changed).toBe(true)
     expect(r.cookies.find((c) => c.name === 'SLRJSESSIONID')?.value).toBe('sam-new')
+    expect(r.detail).toContain('session=success')
     expect(r.detail).toContain('dashboard=ok')
   })
 
@@ -1026,6 +1048,12 @@ describe('OPPO / 荣耀云端续期', () => {
           headers: { 'content-type': 'text/html' },
         })
       }
+      if (String(url).includes('/member/updateSellerSession.as')) {
+        return new Response(JSON.stringify({ result: 'success' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json;charset=utf-8' },
+        })
+      }
       return new Response('<html>账号登录</html>', {
         status: 200,
         headers: { 'content-type': 'text/html' },
@@ -1038,6 +1066,36 @@ describe('OPPO / 荣耀云端续期', () => {
     )
     expect(r2.ok).toBe(false)
     expect(r2.changed).toBe(false)
+  })
+
+  it('三星官方会话延长返回 end 或非预期结果时判刷新失败', async () => {
+    for (const resultValue of ['end', 'warn', 'unexpected']) {
+      const fetchImpl = (async (url: string | URL | Request) => {
+        const u = String(url)
+        if (u.includes('/main/sellerMain.as')) {
+          return new Response('<script src="/main/getApplicationCount.as"></script>', {
+            status: 200,
+            headers: { 'content-type': 'text/html' },
+          })
+        }
+        if (u.includes('/member/updateSellerSession.as')) {
+          return new Response(JSON.stringify({ result: resultValue }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
+        }
+        throw new Error(`unexpected request: ${u}`)
+      }) as typeof fetch
+      const r = await renewStoreSnapshotTokens(
+        samsung,
+        { cookies: [{ name: 'SLRJSESSIONID', value: 'sam-old', domain: '.samsungapps.com' }] },
+        { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
+      )
+      expect(r.ok).toBe(false)
+      expect(r.changed).toBe(false)
+      expect(r.detail).toContain('会话续期未通过')
+      expect(r.cookies.find((c) => c.name === 'SLRJSESSIONID')?.value).toBe('sam-old')
+    }
   })
 })
 
