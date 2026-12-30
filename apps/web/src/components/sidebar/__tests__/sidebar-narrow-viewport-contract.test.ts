@@ -33,6 +33,7 @@ const QUICK_ACTIONS = readFileSync(join(HERE, '..', 'SidebarQuickActions.tsx'), 
 const NAV_GROUP = readFileSync(join(HERE, '..', 'NavGroupSection.tsx'), 'utf8')
 const CUSTOM_NAV = readFileSync(join(HERE, '..', 'CustomNavSection.tsx'), 'utf8')
 const HEADER = readFileSync(join(HERE, '..', 'SidebarHeader.tsx'), 'utf8')
+const NAV_STYLES = readFileSync(join(WEB_ROOT, 'src', 'lib', 'nav-styles.ts'), 'utf8')
 const OVERLAY_STACK = readFileSync(join(WEB_ROOT, 'src', 'lib', 'overlay-stack.ts'), 'utf8')
 const DROPDOWN_MENU = readFileSync(
   join(WEB_ROOT, 'src', 'components', 'ui', 'dropdown-menu.tsx'),
@@ -442,6 +443,18 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(SIDEBAR).toContain(
       'narrow={!effectiveCollapsed && sidebarWidth < SIDEBAR_MAX_WIDTH - 4}',
     )
+  })
+
+  it('㉔ 侧栏菜单基础类禁止 leading-none：truncate 的 overflow:hidden 会把中文文字顶部真实裁掉 1px', () => {
+    // 2026-12-31 李总实报「全部功能 / 我的公司 / AI应用 / 社区 等所有菜单文字顶部被裁」:
+    // 菜单文字 span 统一 truncate(overflow:hidden),基础类若带 leading-none(11.9px),
+    // 行盒比中文自然行盒小,字形上沿被 span 裁平;保留 text-sm 自带 1.4286 行高才完整。
+    const base = NAV_STYLES.match(
+      /export const SIDEBAR_MENU_ITEM_BASE_CLASS =\s*\n\s*'([^']+)'/,
+    )?.[1]
+    expect(base, '未解析到 SIDEBAR_MENU_ITEM_BASE_CLASS').toBeTruthy()
+    expect(base).toContain('text-sm')
+    expect(base).not.toContain('leading-none')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

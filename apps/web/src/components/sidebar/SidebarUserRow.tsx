@@ -972,15 +972,13 @@ export function SidebarUserRow({
   // 整行作为 Dropdown 触发器打开同一套工具菜单(菜单末尾含"登录"项)。
   // 默认黑白背景(bg-foreground text-background):亮色模式黑底白字、暗色模式白底黑字,
   // hover 保持黑白但稍淡 (bg-foreground/90),不切色相避免视觉跳跃。
-  // 2026-12-31:反白 CTA 改用系统中文栈。品牌字体 Medium 在 11.9px 白字下「登」顶部
-  // 癶 的横撇与下方笔画粘连，缩放后看起来像顶部被裁；系统中文栈笔画分明、完整可读。
   const loginTrigger = (
     <SidebarMenuItem
       type="button"
       data-sidebar-rail-trigger
       aria-label={tc('login')}
       collapsed={collapsed}
-      className="bg-foreground text-background hover:bg-foreground/90 hover:text-background [font-family:PingFang_SC,Microsoft_YaHei,Noto_Sans_SC,sans-serif]"
+      className="bg-foreground text-background hover:bg-foreground/90 hover:text-background"
     >
       <LogIn className="h-5 w-5 shrink-0" />
       {!collapsed && <span data-sidebar-expanded-only>{tc('login')}</span>}
