@@ -921,7 +921,7 @@ cargo test --lib desktop_background_watch
 
 ### 8.77 桌面操控能力迭代第二十六批:模型速度两档(默认/最快)接入设置页与实时语音链路(平台独占:Windows 桌面端 + ai-service)
 
-同类产品在操作速度三档之外还有模型速度 Default / Fastest / Pro 500;本批只补零付费的默认 / 最快两档,不照搬 Pro 500 订阅付费档,也不宣称网页文字对话同步切换:
+同类产品在操作速度三档之外还提供更高付费的模型速度档;本批只补零付费的默认 / 最快两档,不照搬任何付费档,也不宣称网页文字对话同步切换:
 
 - **设置与持久化**:`apps/desktop/src-tauri/src/desktop_xiaofang_settings.rs` 新增 `ModelSpeed` 枚举(default/fastest,默认 default,兼容旧设置文件缺字段回落默认)、`set_model_speed`,并在 `desktop_xiaofang_settings_get` 回执增加 `modelSpeed/modelSpeedLabel`;`desktop_hud_window.rs` 的 `desktop_hud_action` 新增 `model-speed:<值>` 分派,复用既有 HUD 动作通道,未新增 Tauri 命令或权限。
 - **设置页**:`apps/desktop/src-tauri/shell/desktop-settings.html/js` 在鼠标速度下新增「模型速度」两档卡(默认/最快),保存时经 `desktop_hud_action` 写入 `model-speed:<值>`;页面说明写明只作用于实时语音回答(含语音回落引擎),不改网页文字对话里已有的总管模型档位,最快档走现有免费快档模型,不提供订阅付费档。

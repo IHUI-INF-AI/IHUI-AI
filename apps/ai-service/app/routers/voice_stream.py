@@ -138,7 +138,7 @@ _VOICE_CUSTOM_INSTRUCTIONS: dict[str, tuple[str, str]] = {}
 
 # 模型速度档(2026-12-25):桌面设置页写入本机,语音启动帧随 start 带上来。
 # 只存在本进程内存,按 thread_id 绑定 voice session;默认档不改变现有选模型行为,
-# 最快档让直连/回落引擎走既有免费快档模型(零付费,不引入 Pro 500 付费档)。
+# 最快档让直连/回落引擎走既有免费快档模型(零付费,不引入任何付费订阅档)。
 _VOICE_MODEL_SPEEDS = ("default", "fastest")
 _VOICE_MODEL_SPEED: dict[str, tuple[str, str]] = {}
 
