@@ -276,7 +276,14 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(SIDEBAR).toContain('adoptExternalLayout({ width: parsed })')
     expect(SIDEBAR).toContain('adoptExternalLayout({ collapsed: parsed })')
     expect(SIDEBAR).toContain("'--sidebar-transition-duration'")
-    expect(SIDEBAR).toContain("isResizing || prefersReducedMotion() ? '0s' : '0.2s'")
+    expect(SIDEBAR).toContain("isResizing || prefersReduced ? '0s' : '0.2s'")
+    expect(SIDEBAR).toContain("window.matchMedia('(prefers-reduced-motion: reduce)')")
+    expect(SIDEBAR).toContain("mq.addEventListener?.('change', sync)")
+    expect(SIDEBAR).toContain("mq.removeEventListener?.('change', sync)")
+    // 减少动效时移动抽屉也不得保留 transform 0.2s 滑动（旧实现只去掉了 width，抽屉照滑）。
+    expect(SIDEBAR).toContain(
+      "isResizing || prefersReduced\n                ? 'none'\n                : 'width 0.2s cubic-bezier(0.4,0,0.2,1), transform 0.2s ease-out'",
+    )
     // file-viewer 等 fixed 浮层的 left 过渡读取同一时长变量：折叠/展开同步、拖拽时 0s 跟手。
     const FILE_VIEWER = readFileSync(
       join(WEB_ROOT, 'src', 'components', 'media', 'file-viewer-dialog.tsx'),

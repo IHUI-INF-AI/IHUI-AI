@@ -10,7 +10,7 @@ import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
-import { cn, prefersReducedMotion } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 import { useSidebarLayoutSync } from './use-sidebar-layout-sync'
 import { resolveActiveNavScope } from './sidebar-scroll-scope'
@@ -358,6 +358,17 @@ const Sidebar = React.memo(function Sidebar({
   // - 拖拽时 setSidebarWidth + useEffect 同步 CSS 变量保留(运行时宽度变化仍平滑过渡)。
   const [sidebarWidth, setSidebarWidth] = React.useState(SIDEBAR_WIDTH)
   const [isResizing, setIsResizing] = React.useState(false)
+  // 系统「减少动态效果」偏好做成可订阅状态：旧实现只在渲染/effect 时静态读一次 matchMedia，
+  // 用户在系统里切换偏好后已打开的页面不会跟着变，移动抽屉也仍会滑动 200ms。
+  const [prefersReduced, setPrefersReduced] = React.useState(false)
+  useIsoLayoutEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const sync = () => setPrefersReduced(mq.matches)
+    sync()
+    mq.addEventListener?.('change', sync)
+    return () => mq.removeEventListener?.('change', sync)
+  }, [])
 
   // 桌面 / 移动两个 <nav> 必须有不同 id(避免 DOM 重复 id + a11y 工具误判)。
   // 派生自父级传入的 id,SSR/CSR 完全一致,杜绝 useId 漂移导致的 hydration mismatch。
@@ -414,9 +425,9 @@ const Sidebar = React.memo(function Sidebar({
   useIsoLayoutEffect(() => {
     document.documentElement.style.setProperty(
       '--sidebar-transition-duration',
-      isResizing || prefersReducedMotion() ? '0s' : '0.2s',
+      isResizing || prefersReduced ? '0s' : '0.2s',
     )
-  }, [isResizing])
+  }, [isResizing, prefersReduced])
 
   // 拖拽收尾清理函数存一份：拖拽中组件被卸载（切到轻壳页等）或窗口缩到窄视口（<1024）
   // 时调用，只摘 window 监听、不碰组件 state（不能在卸载清理里 setState）；
@@ -772,13 +783,21 @@ const Sidebar = React.memo(function Sidebar({
     if (elRect.top < navRect.top || elRect.bottom > navRect.bottom) {
       el.scrollIntoView({
         block: 'nearest',
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        behavior: prefersReduced ? 'auto' : 'smooth',
       })
     }
     // effectiveCollapsed/moreExpanded 变化会让当前项位置移动（折叠展开展开「更多」），
     // 移动抽屉开合/窄视口切换同样要按当前可见的 nav 重新定位，也要重新计算；
     // mobileMounted 首次打开时从 false→true 才挂载 mobile nav，也必须再触发一次。
-  }, [activeHref, effectiveCollapsed, moreExpanded, mobileOpen, isNarrowViewport, mobileMounted])
+  }, [
+    activeHref,
+    effectiveCollapsed,
+    moreExpanded,
+    mobileOpen,
+    isNarrowViewport,
+    mobileMounted,
+    prefersReduced,
+  ])
 
   // collapsedState 参数:桌面 nav 传 effectiveCollapsed(视口强制折叠 + 用户偏好);
   // 移动抽屉恒传 false(2026-09-09 修复折叠偏好泄漏:抽屉 160px+ 宽,必须展开布局。
@@ -980,7 +999,7 @@ const Sidebar = React.memo(function Sidebar({
             ? SIDEBAR_COLLAPSED_WIDTH
             : `var(--sidebar-width, ${SIDEBAR_WIDTH}px)`,
           transition:
-            isResizing || prefersReducedMotion() ? 'none' : 'width 0.2s cubic-bezier(0.4,0,0.2,1)',
+            isResizing || prefersReduced ? 'none' : 'width 0.2s cubic-bezier(0.4,0,0.2,1)',
         }}
       >
         <SidebarHeaderMemo
@@ -1086,10 +1105,9 @@ const Sidebar = React.memo(function Sidebar({
           )}
           style={{
             width: sidebarWidth,
-            transition: isResizing
-              ? 'none'
-              : prefersReducedMotion()
-                ? 'transform 0.2s ease-out'
+            transition:
+              isResizing || prefersReduced
+                ? 'none'
                 : 'width 0.2s cubic-bezier(0.4,0,0.2,1), transform 0.2s ease-out',
           }}
         >
