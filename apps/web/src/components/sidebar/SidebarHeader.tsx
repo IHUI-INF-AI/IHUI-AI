@@ -291,7 +291,9 @@ export function SidebarHeader({
         // pt-2 pb-0 + items-center:content-box = 44-8-0 = 36px(从 y=8 到 y=44),
         // 折叠按钮(36px)填满 content-box,logo(26px)在 content-box 内居中,
         // 两者中心都在 y=26,与 GlobalTopBar 按钮中心(pt-2+h-9/2=26)垂直对齐(2026-07-30 用户反馈)。
-        // gap-1(4px)让 logo(80) + gap(4) + 按钮(28) = 112px < 内容区 114px,不溢出。
+        // gap-1(4px)下 logo(最大 80) + gap(4) + 按钮(36) = 120px;
+        // 2026-12-31 收窄到 140(可拖到 120):右侧保持 px-2(8px),logo 容器可随剩余宽度等比收缩,
+        // 120 宽时 logo 缩到 64px,收回按钮留在侧栏内、不再贴边/溢出右边线。
         'flex h-[44px] shrink-0 items-center justify-between gap-1 px-2 pt-2 pb-0 mx-0 transition-[padding] duration-200',
         // 桌面端按下即可拖拽窗口,显示 move 光标提示;非桌面端不加(避免误导)。
         isDesktop && 'cursor-move',
@@ -321,7 +323,7 @@ export function SidebarHeader({
             navigate('/')
           }
         }}
-        className="flex shrink-0 cursor-pointer [&_img]:pointer-events-none"
+        className="flex min-w-0 max-w-[80px] flex-1 cursor-pointer [&_img]:pointer-events-none"
       >
         <ThemeLogo
           clickable
@@ -329,7 +331,7 @@ export function SidebarHeader({
           height={26}
           // 2026-10-18 美化:75 → 80。原 25% 的透明度落差在纯白 logo 上会造成"闪一下"的
           // 观感(尤其深色模式白图),80% 保留可感知的可点提示,又不把品牌图压灰。
-          className="h-[26px] w-auto max-w-[80px] flex-shrink-0 transition-opacity hover:opacity-80"
+          className="h-auto max-h-[26px] w-auto max-w-full min-w-0 transition-opacity hover:opacity-80"
         />
       </span>
       {/* 2026-12-27 折叠兜底:展开态专属的收起按钮整块打 data-sidebar-expanded-only,
