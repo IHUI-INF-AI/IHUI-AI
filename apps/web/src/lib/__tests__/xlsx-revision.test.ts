@@ -1121,6 +1121,13 @@ describe('extractXlsxEditorSeed', () => {
             allowBlank: false,
             prompt: '姓名不超过10字',
           },
+          {
+            range: 'C2',
+            type: 'whole',
+            operator: 'between',
+            formula1: '1',
+            formula2: '10',
+          },
         ],
       },
     ])
@@ -1141,6 +1148,13 @@ describe('extractXlsxEditorSeed', () => {
         formula1: '10',
         allowBlank: false,
         prompt: '姓名不超过10字',
+      },
+      {
+        range: 'C2',
+        type: 'whole',
+        operator: 'between',
+        formula1: '1',
+        formula2: '10',
       },
     ])
   })

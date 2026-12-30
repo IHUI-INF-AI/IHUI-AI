@@ -155,6 +155,17 @@ function docxAlignLabel(align: DocxParagraphAlign): string {
   return '左对齐'
 }
 
+function docxColorLabel(color: string | undefined): string {
+  if (color === 'FF0000') return '红字'
+  if (color === '2563EB') return '蓝字'
+  if (color === '16A34A') return '绿字'
+  return '默认字色'
+}
+
+function docxFontLabel(fontFamily: string | undefined): string {
+  return fontFamily ? `字体 ${fontFamily}` : '字体 默认'
+}
+
 function xlsxDataValidationSummary(rule: XlsxDataValidationRule): string {
   if (rule.type === 'list') return `下拉：${rule.formula1.replace(/^"|"$/g, '')}`
   const range = `${rule.formula1}${rule.formula2 ? ` ~ ${rule.formula2}` : ''}`
@@ -278,6 +289,7 @@ export function OfficeFilePreviewScreen() {
   )
   const [xlsxValidationDraft, setXlsxValidationDraft] = useState('')
   const [xlsxNumberRangeDraft, setXlsxNumberRangeDraft] = useState('')
+  const [xlsxTextLengthDraft, setXlsxTextLengthDraft] = useState('')
   const [xlsxConditionDraft, setXlsxConditionDraft] = useState('')
   const [xlsxHyperlinkDraft, setXlsxHyperlinkDraft] = useState('')
   const [xlsxSparklineDraft, setXlsxSparklineDraft] = useState('')
@@ -334,6 +346,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxFeatureEdits(new Map())
     setXlsxValidationDraft('')
     setXlsxNumberRangeDraft('')
+    setXlsxTextLengthDraft('')
     setXlsxConditionDraft('')
     setXlsxHyperlinkDraft('')
     setXlsxSparklineDraft('')
@@ -699,11 +712,11 @@ export function OfficeFilePreviewScreen() {
 
   const updateDocxParagraphTextStyle = (
     paragraphIndex: number,
-    patch: { fontSize?: number | null; color?: string | null },
+    patch: { fontSize?: number | null; color?: string | null; fontFamily?: string | null },
   ): void => {
     if (!docxSeed) return
     const current = docxSeed.paragraphTextStyles[paragraphIndex] ?? {}
-    const nextStyle: { fontSize?: number; color?: string } = { ...current }
+    const nextStyle: { fontSize?: number; color?: string; fontFamily?: string } = { ...current }
     if (patch.fontSize !== undefined) {
       if (patch.fontSize === null) delete nextStyle.fontSize
       else nextStyle.fontSize = patch.fontSize
@@ -711,6 +724,10 @@ export function OfficeFilePreviewScreen() {
     if (patch.color !== undefined) {
       if (patch.color === null) delete nextStyle.color
       else nextStyle.color = patch.color
+    }
+    if (patch.fontFamily !== undefined) {
+      if (patch.fontFamily === null) delete nextStyle.fontFamily
+      else nextStyle.fontFamily = patch.fontFamily
     }
     const paragraphTextStyles = [...docxSeed.paragraphTextStyles]
     paragraphTextStyles[paragraphIndex] = nextStyle
@@ -732,12 +749,22 @@ export function OfficeFilePreviewScreen() {
     updateDocxParagraphTextStyle(paragraphIndex, { fontSize: next })
   }
 
-  const toggleDocxParagraphRed = (paragraphIndex: number): void => {
+  const cycleDocxParagraphColor = (paragraphIndex: number): void => {
     if (!docxSeed) return
-    const currentColor = docxSeed.paragraphTextStyles[paragraphIndex]?.color
-    updateDocxParagraphTextStyle(paragraphIndex, {
-      color: currentColor === 'FF0000' ? null : 'FF0000',
-    })
+    const currentColor = docxSeed.paragraphTextStyles[paragraphIndex]?.color ?? null
+    const order: (string | null)[] = [null, 'FF0000', '2563EB', '16A34A']
+    const index = order.indexOf(currentColor)
+    const next = order[(index + 1) % order.length] ?? null
+    updateDocxParagraphTextStyle(paragraphIndex, { color: next })
+  }
+
+  const cycleDocxParagraphFont = (paragraphIndex: number): void => {
+    if (!docxSeed) return
+    const currentFont = docxSeed.paragraphTextStyles[paragraphIndex]?.fontFamily ?? null
+    const order: (string | null)[] = [null, '宋体', '微软雅黑', '黑体', 'Arial']
+    const index = order.indexOf(currentFont)
+    const next = order[(index + 1) % order.length] ?? null
+    updateDocxParagraphTextStyle(paragraphIndex, { fontFamily: next })
   }
 
   const saveDocx = useCallback(async () => {
@@ -1001,6 +1028,7 @@ export function OfficeFilePreviewScreen() {
       setXlsxFeatureEdits(new Map())
       setXlsxValidationDraft('')
       setXlsxNumberRangeDraft('')
+      setXlsxTextLengthDraft('')
       setXlsxConditionDraft('')
       setXlsxHyperlinkDraft('')
       setXlsxSparklineDraft('')
@@ -1546,12 +1574,19 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }
 
-  const addXlsxDataValidation = (): void => {
+  const setXlsxCellValidation = (rule: Omit<XlsxDataValidationRule, 'range'>): boolean => {
     const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
     if (!sheet || !xlsxActiveCell) {
       setSaveError('请先选中一个单元格')
-      return
+      return false
     }
+    const ref = xlsxCellRef(xlsxActiveCell.row, xlsxActiveCell.col)
+    const existing = (sheet.dataValidations ?? []).filter((item) => item.range !== ref)
+    applyXlsxSheetFeature({ dataValidations: [...existing, { range: ref, ...rule }] })
+    return true
+  }
+
+  const addXlsxDataValidation = (): void => {
     const options = xlsxValidationDraft
       .split(/[,，\n]/)
       .map((item) => item.trim())
@@ -1565,23 +1600,11 @@ export function OfficeFilePreviewScreen() {
       setSaveError('下拉选项总长度不能超过 255 个字符')
       return
     }
-    const ref = xlsxCellRef(xlsxActiveCell.row, xlsxActiveCell.col)
-    const existing = (sheet.dataValidations ?? []).filter((rule) => rule.range !== ref)
-    applyXlsxSheetFeature({
-      dataValidations: [
-        ...existing,
-        { range: ref, type: 'list', formula1: joined, allowBlank: true },
-      ],
-    })
+    if (!setXlsxCellValidation({ type: 'list', formula1: joined, allowBlank: true })) return
     setXlsxValidationDraft('')
   }
 
-  const addXlsxNumberRangeValidation = (): void => {
-    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
-    if (!sheet || !xlsxActiveCell) {
-      setSaveError('请先选中一个单元格')
-      return
-    }
+  const addXlsxRangeValidation = (whole: boolean): void => {
     const parts = xlsxNumberRangeDraft
       .split(/[,，]/)
       .map((item) => item.trim())
@@ -1593,29 +1616,49 @@ export function OfficeFilePreviewScreen() {
     const min = Number(parts[0])
     const max = Number(parts[1])
     if (!Number.isFinite(min) || !Number.isFinite(max)) {
-      setSaveError('数值范围请输入数字')
+      setSaveError(whole ? '整数范围请输入整数' : '数值范围请输入数字')
+      return
+    }
+    if (whole && (!Number.isInteger(min) || !Number.isInteger(max))) {
+      setSaveError('整数范围请输入整数')
       return
     }
     if (min > max) {
       setSaveError('最小值不能大于最大值')
       return
     }
-    const ref = xlsxCellRef(xlsxActiveCell.row, xlsxActiveCell.col)
-    const existing = (sheet.dataValidations ?? []).filter((rule) => rule.range !== ref)
-    applyXlsxSheetFeature({
-      dataValidations: [
-        ...existing,
-        {
-          range: ref,
-          type: 'decimal',
-          operator: 'between',
-          formula1: String(min),
-          formula2: String(max),
-          allowBlank: true,
-        },
-      ],
-    })
+    if (
+      !setXlsxCellValidation({
+        type: whole ? 'whole' : 'decimal',
+        operator: 'between',
+        formula1: String(min),
+        formula2: String(max),
+        allowBlank: true,
+      })
+    ) {
+      return
+    }
     setXlsxNumberRangeDraft('')
+  }
+
+  const addXlsxTextLengthValidation = (): void => {
+    const raw = xlsxTextLengthDraft.trim()
+    const max = Number(raw)
+    if (!Number.isInteger(max) || max < 1 || max > 255) {
+      setSaveError('文本长度请输入 1~255 的整数')
+      return
+    }
+    if (
+      !setXlsxCellValidation({
+        type: 'textLength',
+        operator: 'lessThanOrEqual',
+        formula1: String(max),
+        allowBlank: true,
+      })
+    ) {
+      return
+    }
+    setXlsxTextLengthDraft('')
   }
 
   const removeXlsxDataValidation = (range: string): void => {
@@ -3193,12 +3236,19 @@ export function OfficeFilePreviewScreen() {
                   <Button
                     variant="bare"
                     size="auto"
-                    onPress={() => toggleDocxParagraphRed(paragraphIndex)}
+                    onPress={() => cycleDocxParagraphColor(paragraphIndex)}
                   >
                     <Text className="text-xs text-primary">
-                      {docxSeed.paragraphTextStyles[paragraphIndex]?.color === 'FF0000'
-                        ? '取消红字'
-                        : '红字'}
+                      {docxColorLabel(docxSeed.paragraphTextStyles[paragraphIndex]?.color)}
+                    </Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => cycleDocxParagraphFont(paragraphIndex)}
+                  >
+                    <Text className="text-xs text-primary">
+                      {docxFontLabel(docxSeed.paragraphTextStyles[paragraphIndex]?.fontFamily)}
                     </Text>
                   </Button>
                   <Button
@@ -3418,11 +3468,26 @@ export function OfficeFilePreviewScreen() {
                   plain
                   className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
                   value={xlsxNumberRangeDraft}
-                  placeholder="数值范围（最小值,最大值）"
+                  placeholder="范围（最小值,最大值）"
                   onChangeText={setXlsxNumberRangeDraft}
                 />
-                <Button variant="bare" size="auto" onPress={addXlsxNumberRangeValidation}>
-                  <Text className="text-sm text-primary">设为数值范围</Text>
+                <Button variant="bare" size="auto" onPress={() => addXlsxRangeValidation(false)}>
+                  <Text className="text-sm text-primary">数值范围</Text>
+                </Button>
+                <Button variant="bare" size="auto" onPress={() => addXlsxRangeValidation(true)}>
+                  <Text className="text-sm text-primary">整数范围</Text>
+                </Button>
+              </View>
+              <View className="flex-row items-center gap-1">
+                <Input
+                  plain
+                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  value={xlsxTextLengthDraft}
+                  placeholder="文本长度上限（1~255）"
+                  onChangeText={setXlsxTextLengthDraft}
+                />
+                <Button variant="bare" size="auto" onPress={addXlsxTextLengthValidation}>
+                  <Text className="text-sm text-primary">限定文本长度</Text>
                 </Button>
               </View>
               {(xlsxSeed.sheets[xlsxSheetIndex]!.dataValidations ?? []).map((rule) => (
@@ -3548,6 +3613,9 @@ export function OfficeFilePreviewScreen() {
                 </Button>
                 <Button variant="bare" size="auto" onPress={() => addXlsxSparkline('column')}>
                   <Text className="text-xs text-primary">柱形图</Text>
+                </Button>
+                <Button variant="bare" size="auto" onPress={() => addXlsxSparkline('winLoss')}>
+                  <Text className="text-xs text-primary">盈亏图</Text>
                 </Button>
               </View>
               {(xlsxSeed.sheets[xlsxSheetIndex]!.sparklines ?? []).map((rule) => (

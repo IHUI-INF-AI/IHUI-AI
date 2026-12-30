@@ -2671,6 +2671,31 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     expect(badColor.bytes).toBeNull()
     expect(badColor.reason).toBe('layout-mismatch')
   })
+
+  it('RN 办公编辑底座：整段字体名称写回与读回', async () => {
+    const bytes = await makeDocx(['第一段', '第二段'])
+    const patched = await patchDocxParagraphTextStyles(bytes, [
+      { paragraphIndex: 0, fontFamily: '微软雅黑' },
+      { paragraphIndex: 1, fontFamily: 'Arial' },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    const seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.paragraphTextStyles).toEqual([
+      { fontFamily: '微软雅黑' },
+      { fontFamily: 'Arial' },
+    ])
+    expect(seed.paragraphMarks[0]).toEqual({ bold: true, italic: false, underline: false })
+    const cleared = await patchDocxParagraphTextStyles(patched.bytes!, [
+      { paragraphIndex: 0, fontFamily: null },
+    ])
+    const seed2 = await extractDocxEditorSeed(cleared.bytes!)
+    expect(seed2.paragraphTextStyles).toEqual([{}, { fontFamily: 'Arial' }])
+    const bad = await patchDocxParagraphTextStyles(bytes, [
+      { paragraphIndex: 0, fontFamily: '   ' },
+    ])
+    expect(bad.bytes).toBeNull()
+    expect(bad.reason).toBe('layout-mismatch')
+  })
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

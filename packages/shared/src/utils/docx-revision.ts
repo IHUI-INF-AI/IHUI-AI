@@ -84,12 +84,14 @@ export interface DocxParagraphMarkEdit {
   readonly underline?: boolean
 }
 
-/** 整段文字的字号与颜色摘要（取段落内第一个文字 run 的显式设置）。 */
+/** 整段文字的字号、颜色与字体摘要（取段落内第一个文字 run 的显式设置）。 */
 export interface DocxParagraphTextStyle {
   /** 字号（磅）。 */
   readonly fontSize?: number
   /** 文字颜色 RGB 十六进制（不含 #，如 "FF0000"）。 */
   readonly color?: string
+  /** 字体名称（如 宋体 / 微软雅黑 / Arial）。 */
+  readonly fontFamily?: string
 }
 
 export interface DocxParagraphTextStyleEdit {
@@ -99,6 +101,8 @@ export interface DocxParagraphTextStyleEdit {
   readonly fontSize?: number | null
   /** 颜色 RGB 十六进制；传 null 表示清除显式颜色 */
   readonly color?: string | null
+  /** 字体名称；传 null 表示清除显式字体 */
+  readonly fontFamily?: string | null
 }
 
 export type DocxTableCellAlign = 'left' | 'center' | 'right'
@@ -3052,9 +3056,14 @@ function paragraphTextStyleOf(paragraphXml: string): DocxParagraphTextStyle {
   const szRaw = /<w:sz\b[^>]*w:val="([0-9.]+)"/.exec(rPr)?.[1]
   const fontSize = szRaw ? Number(szRaw) / 2 : undefined
   const colorRaw = /<w:color\b[^>]*w:val="([0-9A-Fa-f]{6})"/.exec(rPr)?.[1]
+  const fontTag = /<w:rFonts\b[^>]*>/.exec(rPr)?.[0] ?? ''
+  const fontRaw =
+    /\bw:eastAsia="([^"]+)"/.exec(fontTag)?.[1] ?? /\bw:ascii="([^"]+)"/.exec(fontTag)?.[1]
+  const fontFamily = fontRaw ? decodeHtmlEntities(fontRaw).trim() : undefined
   return {
     ...(fontSize && Number.isFinite(fontSize) ? { fontSize } : {}),
     ...(colorRaw ? { color: colorRaw.toUpperCase() } : {}),
+    ...(fontFamily ? { fontFamily } : {}),
   }
 }
 
@@ -3107,7 +3116,10 @@ export async function patchDocxParagraphTextStyles(
   const { zip, xml } = loaded
   const docParagraphs = parseParagraphs(xml).filter((node) => node.text.trim().length > 0)
   if (docParagraphs.length === 0) return { bytes: null, reason: 'empty-document' }
-  const targets = new Map<number, { fontSize?: number | null; color?: string | null }>()
+  const targets = new Map<
+    number,
+    { fontSize?: number | null; color?: string | null; fontFamily?: string | null }
+  >()
   for (const edit of edits) {
     if (
       !Number.isInteger(edit.paragraphIndex) ||
@@ -3116,9 +3128,10 @@ export async function patchDocxParagraphTextStyles(
     ) {
       return { bytes: null, reason: 'layout-mismatch' }
     }
-    const merged: { fontSize?: number | null; color?: string | null } = {
-      ...(targets.get(edit.paragraphIndex) ?? {}),
-    }
+    const merged: { fontSize?: number | null; color?: string | null; fontFamily?: string | null } =
+      {
+        ...(targets.get(edit.paragraphIndex) ?? {}),
+      }
     if (edit.fontSize !== undefined) {
       if (edit.fontSize !== null) {
         if (!Number.isFinite(edit.fontSize) || edit.fontSize < 1 || edit.fontSize > 400) {
@@ -3136,6 +3149,17 @@ export async function patchDocxParagraphTextStyles(
         const normalized = normalizeColor(edit.color)
         if (!normalized) return { bytes: null, reason: 'layout-mismatch' }
         merged.color = normalized
+      }
+    }
+    if (edit.fontFamily !== undefined) {
+      if (edit.fontFamily === null) {
+        merged.fontFamily = null
+      } else {
+        const trimmed = edit.fontFamily.trim()
+        if (!trimmed || trimmed.length > 64) {
+          return { bytes: null, reason: 'layout-mismatch' }
+        }
+        merged.fontFamily = trimmed
       }
     }
     targets.set(edit.paragraphIndex, merged)
@@ -3158,6 +3182,14 @@ export async function patchDocxParagraphTextStyles(
         const cleaned = removeWordTag(base, 'color')
         if (!style.color) return cleaned
         return `${cleaned}<w:color w:val="${style.color}"/>`
+      })
+    }
+    if (style.fontFamily !== undefined) {
+      next = transformDocxParagraphRunRPr(next, (base) => {
+        const cleaned = removeWordTag(base, 'rFonts')
+        if (!style.fontFamily) return cleaned
+        const escaped = escapeXmlAttr(style.fontFamily)
+        return `${cleaned}<w:rFonts w:ascii="${escaped}" w:hAnsi="${escaped}" w:eastAsia="${escaped}" w:cs="${escaped}"/>`
       })
     }
     if (next !== node.xml) replacements.set(index, next)
