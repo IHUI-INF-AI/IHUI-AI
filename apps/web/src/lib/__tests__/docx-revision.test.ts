@@ -2803,6 +2803,29 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     expect(round2.tables[0]!.tableBorders).toBeNull()
     expect(round2.tables[0]!.cellPadding).toBeNull()
   })
+
+  it('RN 办公编辑底座：DOCX 表格单元格边框与垂直对齐写回读回', async () => {
+    const bytes = await makeTableDocx()
+    const seed = await extractDocxEditorSeed(bytes)
+    const table = seed.tables[0]!
+    const rows = table.rows.map((row) => [...row])
+    const cellStyles: (DocxTableCellStyle | null | undefined)[][] = rows.map((row) =>
+      row.map(() => undefined),
+    )
+    cellStyles[1]![1] = {
+      vertical: 'center',
+      borders: { top: true, right: true, bottom: true, left: true },
+    }
+    const patched = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: table.sourceIndex, rows, cellStyles }],
+    })
+    expect(patched.bytes).toBeTruthy()
+    const round = await extractDocxEditorSeed(patched.bytes!)
+    expect(round.tables[0]!.cellStyles[1]![1]).toEqual({
+      vertical: 'center',
+      borders: { top: true, right: true, bottom: true, left: true },
+    })
+  })
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

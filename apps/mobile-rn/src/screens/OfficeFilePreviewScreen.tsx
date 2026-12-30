@@ -3920,6 +3920,85 @@ export function OfficeFilePreviewScreen() {
                   >
                     <Text className="text-xs text-primary">右对齐</Text>
                   </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() =>
+                      patchDocxTableCellStyle(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                        { vertical: 'top' },
+                      )
+                    }
+                  >
+                    <Text className="text-xs text-primary">靠上</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() =>
+                      patchDocxTableCellStyle(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                        { vertical: 'center' },
+                      )
+                    }
+                  >
+                    <Text className="text-xs text-primary">垂直居中</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() =>
+                      patchDocxTableCellStyle(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                        { vertical: 'bottom' },
+                      )
+                    }
+                  >
+                    <Text className="text-xs text-primary">靠下</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => {
+                      const borders = activeDocxCellStyle.borders
+                      const allOn =
+                        borders !== null &&
+                        borders !== undefined &&
+                        borders.top &&
+                        borders.right &&
+                        borders.bottom &&
+                        borders.left
+                      patchDocxTableCellStyle(
+                        docxActiveCell.tableIndex,
+                        docxActiveCell.row,
+                        docxActiveCell.col,
+                        {
+                          borders: allOn
+                            ? null
+                            : { top: true, right: true, bottom: true, left: true },
+                        },
+                      )
+                    }}
+                  >
+                    <Text className="text-xs text-primary">
+                      {(() => {
+                        const borders = activeDocxCellStyle.borders
+                        return borders &&
+                          borders.top &&
+                          borders.right &&
+                          borders.bottom &&
+                          borders.left
+                          ? '清除单元格边框'
+                          : '设置单元格边框'
+                      })()}
+                    </Text>
+                  </Button>
                   {table.merges.length === 0 ? (
                     <>
                       <Button
