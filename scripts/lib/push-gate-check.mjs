@@ -30,6 +30,17 @@ import {
   countMiniappForm,
   isMiniappFormScanFile,
 } from '../check-miniapp-form-controls-single-source.mjs'
+import {
+  RULES as STATIC_HTML_RULES,
+  countStaticControls,
+  isScannedStaticHtml,
+  isScannedStaticTs,
+  validateStaticControlsSource,
+} from '../check-static-html-controls-single-source.mjs'
+import {
+  STATIC_CONTROLS_SOURCE_REL,
+  extractStaticControlsSource,
+} from './static-html-controls-source.mjs'
 import { checkCanvasRange } from '../check-canvas-visual-language.mjs'
 import {
   INTENTIONAL_FILE_DELETION_FILE,
@@ -1000,6 +1011,34 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
   let rnRangeChanged = false
   const removedEntries = []
   try {
+    let staticControlsSource = null
+    const staticChanged = changed.some(
+      ({ status, file }) =>
+        (status !== 'D' && (isScannedStaticTs(file) || isScannedStaticHtml(file))) ||
+        file === STATIC_CONTROLS_SOURCE_REL,
+    )
+    if (staticChanged) {
+      const sourceText = await snap.readNew(STATIC_CONTROLS_SOURCE_REL)
+      if (sourceText == null) {
+        errors.push(
+          `服务端/静态 HTML 控件单源红线 ${STATIC_CONTROLS_SOURCE_REL}:唯一真相源缺失,禁止删除或绕过`,
+        )
+      } else {
+        try {
+          staticControlsSource = extractStaticControlsSource(sourceText)
+        } catch (e) {
+          errors.push(`服务端/静态 HTML 控件单源门未判定:${e?.message || e}`)
+        }
+        if (staticControlsSource) {
+          for (const issue of validateStaticControlsSource(staticControlsSource)) {
+            const rule = STATIC_HTML_RULES.find((r) => r.id === issue.id)
+            errors.push(
+              `服务端/静态 HTML 控件单源红线 ${STATIC_CONTROLS_SOURCE_REL} [${issue.id}] ${rule?.label || '违规'}:${rule?.fix || '恢复共享基座规则'}`,
+            )
+          }
+        }
+      }
+    }
     if (
       changed.some(
         ({ file }) =>
@@ -1011,7 +1050,7 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     for (const { status, file } of changed) {
       if (status === 'D' && file === SHELL_CSS_FILE) {
         errors.push(
-          `桌面静态壳控件单源红线 ${file}:shell-controls.css 是静态壳 button/input/textarea/select 唯一基座,禁止删除`,
+          `桌面静态壳表单控件单源红线 ${file}:shell-controls.css 是静态壳 button/input/textarea/select 唯一基座,禁止删除`,
         )
       } else if (status !== 'D' && (isShellHtmlFile(file) || file === SHELL_CSS_FILE)) {
         const shellText = await snap.readNew(file)
@@ -1022,12 +1061,32 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
           for (const issue of shellIssues) {
             const rule = DESKTOP_SHELL_RULES.find((r) => r.id === issue.id)
             errors.push(
-              `桌面静态壳控件单源红线 ${file} [${issue.id}] ${rule?.label || '违规'}:${rule?.fix || '改走 shell-controls.css 共享基座'}`,
+              `桌面静态壳表单控件单源红线 ${file} [${issue.id}] ${rule?.label || '违规'}:${rule?.fix || '改走 shell-controls.css 共享基座'}`,
             )
           }
         }
       }
-      if (status === 'D' && (file === MINIAPP_FOCUS_FIELD_FILE || file === MINIAPP_FORM_PICKER_FILE)) {
+      if (status !== 'D' && (isScannedStaticTs(file) || isScannedStaticHtml(file))) {
+        const staticText = await snap.readNew(file)
+        if (staticText != null) {
+          if (!staticControlsSource) {
+            errors.push(`服务端/静态 HTML 控件单源门未判定 ${file}:缺少共享基座源`)
+          } else {
+            const staticHits = countStaticControls(file, staticText, staticControlsSource)
+            for (const rule of STATIC_HTML_RULES) {
+              if (staticHits[rule.id] > 0) {
+                errors.push(
+                  `服务端/静态 HTML 控件单源红线 ${file} [${rule.id}] ${rule.label}:${rule.fix}`,
+                )
+              }
+            }
+          }
+        }
+      }
+      if (
+        status === 'D' &&
+        (file === MINIAPP_FOCUS_FIELD_FILE || file === MINIAPP_FORM_PICKER_FILE)
+      ) {
         errors.push(
           `小程序端表单控件单源红线 ${file}:FocusField.tsx / FormPicker.tsx 是小程序表单控件唯一适配器,禁止删除`,
         )

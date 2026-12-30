@@ -34,6 +34,7 @@ import {
   renderWaterfall,
 } from './report-views'
 import { escapeHtml } from '../artifact/render'
+import { staticHtmlControlsStyleTag } from '../design/static-html-controls'
 
 /**
  * 内联交互脚本(过滤 + 复制)。
@@ -103,6 +104,7 @@ export function buildAgentTraceReport(options: BuildAgentTraceReportOptions): Ag
     '<!doctype html>',
     `<html lang="${escapeHtml(trace.locale ?? 'en')}">`,
     '<head>',
+    staticHtmlControlsStyleTag(),
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="generator" content="@ihui/shared/reports/agent-trace-report">',

@@ -4,6 +4,7 @@
 
 import { makeDateTimePartReader } from '@ihui/shared/utils/date-utils'
 import { escapeHtml } from '@ihui/shared/utils/escape-html'
+import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
 export { escapeHtml }
 
 /**
@@ -226,6 +227,7 @@ export function renderHtml(
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
+${staticHtmlControlsStyleTag()}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(accountLabel)} 微信聊天记录</title>

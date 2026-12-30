@@ -43,6 +43,7 @@ import {
   sharedPageRuntimeConfig,
 } from '../services/relay-magpie-artifacts-share-live.js'
 import { injectShareShell } from '../services/relay-magpie-artifacts-share-shell.js'
+import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
 import { readArtifactLib } from '../services/relay-magpie-artifacts-libs.js'
 import {
   ARTIFACT_SCRIPT_MAX_SOURCE,
@@ -184,7 +185,7 @@ function accessRequestReply(reply: FastifyReply, shareId: string, shareUrl: stri
   const idJson = JSON.stringify(shareId).replace(/</g, '\\u003c')
   const shareRoot = shareUrl.replace(/\/+$/, '')
   let html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head>${staticHtmlControlsStyleTag()}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Shared page</title>
 <style>body{margin:0;display:grid;place-items:center;min-height:100vh;font:15px/1.5 system-ui,sans-serif;background:#f5f5f5;color:#111}
 main{width:min(420px,92vw);background:#fff;border:1px solid #ddd;border-radius:var(--radius-xl,12px);padding:24px}

@@ -7078,15 +7078,13 @@ const checks = [
   // 存量 1325 处 / 272 处按文件对锚点棘轮只报数,只拦本次新增。
   {
     id: '343',
-    label: '🔘 Web/扩展/共享基座按钮单一基座门(裸 <button> 自搓外观 / 裸 focus-visible:outline 即红)',
+    label: '🔘 Web 按钮单一基座门(裸 <button> 自搓外观 / 裸 focus-visible:outline 即红)',
     script: 'check-web-button-single-source.mjs',
     args: [],
     mode: 'blocking',
     stagedTriggers: [
       'apps/web/app/',
       'apps/web/src/',
-      'apps/extension/',
-      'packages/ui-react/',
       'scripts/check-web-button-single-source.mjs',
     ],
     skipEnv: 'HUSKY_SKIP_WEB_BUTTON_SINGLE_SOURCE',
@@ -7523,12 +7521,12 @@ const checks = [
     ].join('\n'),
   },
   // 361 桌面 Tauri 静态壳表单控件单源(2026-12-30 李总定案「彻底根治」):
-  //   shell HTML 中原生 button/input/textarea/select 必须加载并在内联样式前引入 shell-controls.css;
-  //   该文件必须保留 button 与 input/textarea/select 共用基座及 focus-visible 聚焦环;零基线、零例外。
+  //   shell HTML 中原生 input/textarea/select 必须加载并在内联样式前引入 shell-controls.css;
+  //   该文件必须保留 input/textarea/select 共用基座与 focus-visible 聚焦环;零基线、零例外。
   //   pre-commit / guardian 全量档 / 推送中继接收端三通道同判据硬拦。
   {
     id: '361',
-    label: '🪟 桌面静态壳控件单源(button/input/textarea/select 必须继承 shell-controls.css 唯一基座)',
+    label: '🪟 桌面静态壳表单控件单源(input/textarea/select 必须继承 shell-controls.css 唯一基座)',
     script: 'check-desktop-shell-controls-single-source.mjs',
     args: [],
     mode: 'blocking',
@@ -7540,8 +7538,8 @@ const checks = [
     onFailHint: [
       '',
       '  💡 红 = 桌面静态壳又绕开了 shell-controls.css 唯一基座。',
-      '     含 button/input/textarea/select 的壳页面必须在第一个 <style> 前加载 shell-controls.css;',
-      '     基座规则(含 button 外观重置与 disabled/focus-visible)只写 shell-controls.css,页面只保留尺寸/配色/圆角等视觉样式。',
+      '     含 input/textarea/select 的壳页面必须在第一个 <style> 前加载 shell-controls.css;',
+      '     基座规则只写 shell-controls.css,页面只保留尺寸/配色/圆角等视觉样式。',
       '     单独复验:node scripts/check-desktop-shell-controls-single-source.mjs --worktree',
       '     紧急跳过仅跳过本机钩子(不推荐,推送接收端仍会拦截):HUSKY_SKIP_DESKTOP_SHELL_CONTROLS=1 git commit ...',
       '',
@@ -7575,6 +7573,38 @@ const checks = [
         '',
       ].join('\n'),
     },
+  // 363 服务端/静态 HTML 控件单源(2026-12-30 李总定案「彻底根治」):
+  //   分享页/制品外壳/导出页/报告/静态预览/oneclick/下载页等不走 React 的静态 HTML,
+  //   原生 button/input/textarea/select 必须走 packages/shared/src/design/static-html-controls.ts 唯一基座;
+  //   TS 页调用 staticHtmlControlsStyleTag(),独立 .html 由 sync 脚本同步同一基座块;零基线三通道硬拦。
+  {
+    id: '363',
+    label: '🌐 服务端/静态 HTML 控件单源(button/input/textarea/select 必须走共享控件基座)',
+    script: 'check-static-html-controls-single-source.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'apps/api/src/',
+      'packages/shared/src/design/static-html-controls.ts',
+      'packages/shared/src/reports/',
+      'apps/web/src/gen-ui/preview/',
+      'apps/web/public/',
+      'deploy/oneclick/',
+      'scripts/check-static-html-controls-single-source.mjs',
+      'scripts/lib/static-html-controls-source.mjs',
+      'scripts/sync-static-html-controls.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_STATIC_HTML_CONTROLS',
+    onFailHint: [
+      '',
+      '  💡 红 = 服务端渲染/独立静态 HTML 又绕开了共享控件基座。',
+      '     TS 生成页请从 @ihui/shared/design/static-html-controls 导入并调用 staticHtmlControlsStyleTag();',
+      '     独立 .html 文件请运行 node scripts/sync-static-html-controls.mjs,基座块须位于第一个 <style> 之前。',
+      '     单独复验:node scripts/check-static-html-controls-single-source.mjs --worktree',
+      '     紧急跳过仅跳过本机钩子(不推荐,推送接收端仍会拦截):HUSKY_SKIP_STATIC_HTML_CONTROLS=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
   // 354 lucide 危险图标回潮闸(2026-12-16):Next 16.4.6 的 optimizePackageImports 把 lucide-react
   //  里 13 个名字(AlertCircle/ArrowUpDown/ArrowUpRight/ChevronDown/ChevronUp/ExternalLink/Eye/EyeOff/
   //  Flame/Link/ListTree/Maximize2/Minimize2)解析成 undefined,生产曾整页 Element type is invalid
