@@ -435,7 +435,7 @@ export function CanvasMediaNodeBody({ node }: { node: CanvasNode }) {
             data-testid="canvas-media-generating"
             role="status"
             aria-live="polite"
-            className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 bg-background/85 px-3 text-center text-size-caption text-muted-foreground backdrop-blur-[1px]"
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-1.5 bg-background px-3 text-center text-size-caption text-muted-foreground"
           >
             <span className="inline-flex items-center gap-1.5 font-medium text-primary">
               <Loading iconOnly size="md" motionSafe className="h-4 w-4" />

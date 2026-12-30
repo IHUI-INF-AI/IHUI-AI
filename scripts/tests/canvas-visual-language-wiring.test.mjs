@@ -208,6 +208,33 @@ test('画布投影宿主不带 overflow-hidden,投影层与内容裁剪层已拆
   assert.match(guard, /scripts\/data\/shadow-clip-baseline\.json/)
 })
 
+test('画布悬浮层不使用液态玻璃背景模糊(backdrop-filter 四角方形裁切回归)', () => {
+  const canvasFiles = [
+    'apps/web/src/components/canvas/canvas-view-dock.tsx',
+    'apps/web/src/components/canvas/canvas-minimap.tsx',
+    'apps/web/src/components/canvas/canvas-selection-bar.tsx',
+    'apps/web/src/components/canvas/canvas-media-node-body.tsx',
+    'apps/web/src/components/canvas/infinite-canvas-workbench.tsx',
+  ]
+  for (const file of canvasFiles) {
+    const text = read(file)
+    const hit = text
+      .split(/\r?\n/)
+      .find(
+        (line) =>
+          /backdrop-blur|backdropFilter\s*:|backdrop-filter\s*:|<BlurView\b|expo-blur/.test(line) &&
+          !/^\s*(?:\/\/|\*|\/\*)/.test(line),
+      )
+    assert.equal(hit, undefined, `${file} 仍使用背景模糊/液态玻璃: ${hit}`)
+  }
+  const dock = read(canvasFiles[0])
+  assert.match(dock, /rounded-lg border border-line-container bg-card p-1 text-foreground shadow-elevation-md/)
+  assert.doesNotMatch(dock, /rounded-(?:full|pill)\b/)
+  const guard = read('scripts/check-canvas-visual-language.mjs')
+  assert.match(guard, /canvas-backdrop-glass/)
+  assert.match(guard, /backdrop-blur/)
+})
+
 test('画布全部生产组件不使用 Tailwind 彩色名调色板,守门覆盖全画布目录', () => {
   const gate = read('scripts/check-canvas-visual-language.mjs')
   assert.match(gate, /export function isWebCanvasUiFile/)

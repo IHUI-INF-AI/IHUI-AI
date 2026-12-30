@@ -1173,7 +1173,7 @@ export function InfiniteCanvasWorkbench() {
                   top: 12,
                   width: `min(300px, calc(100% - ${activityLeft + 12}px))`,
                 }}
-                className="pointer-events-none absolute z-20 rounded-lg border border-line-divider/70 bg-shell-panel/85 px-2.5 py-2 backdrop-blur-sm"
+                className="pointer-events-none absolute z-20 rounded-lg border border-line-divider/70 bg-shell-panel px-2.5 py-2"
               >
                 <div className="flex items-start gap-2 text-label font-medium text-foreground">
                   {activeLabel ? (
@@ -1269,7 +1269,7 @@ export function InfiniteCanvasWorkbench() {
             )}
 
             {sync.status === 'conflict' && (
-              <div className="absolute left-1/2 top-3 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line-container/80 bg-card/95 px-2.5 py-1.5 shadow-elevation-sm backdrop-blur-sm">
+              <div className="absolute left-1/2 top-3 z-20 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-line-container/80 bg-card px-2.5 py-1.5 shadow-elevation-sm">
                 <span className="text-size-caption text-foreground">{sync.error ?? t('cloudNewer')}</span>
                 <Button type="button" size="sm" onClick={() => void controller.overwriteRemote()}>
                   {t('keepLocalOverwrite')}
@@ -1286,7 +1286,7 @@ export function InfiniteCanvasWorkbench() {
             )}
 
             {sync.status === 'error' && (
-              <div className="absolute left-1/2 top-3 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-lg border border-line-container/80 bg-card/95 px-2.5 py-1.5 shadow-elevation-sm backdrop-blur-sm">
+              <div className="absolute left-1/2 top-3 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-2 rounded-lg border border-line-container/80 bg-card px-2.5 py-1.5 shadow-elevation-sm">
                 <span className="truncate text-size-caption text-destructive">
                   {sync.error ?? t('saveFailed')}
                 </span>
