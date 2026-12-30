@@ -1054,6 +1054,33 @@ describe('extractXlsxEditorSeed', () => {
     expect(empty.sheets[0]!.dataValidations).toBeUndefined()
   })
 
+  it('RN 底座链路：条件格式写入后种子读回规则与配色，清除后字段消失', async () => {
+    const bytes = makeWorkbook()
+    const formatted = await patchXlsxSheetFeatures(bytes, [
+      {
+        sheet: '成绩',
+        conditionalFormats: [
+          { range: 'B2:B3', kind: 'greaterThan', value: '80', fill: 'FFCDD2', color: '9C0006' },
+          { range: 'C2', kind: 'contains', value: '优', fill: 'FFF2CC', color: '9C6500' },
+          { range: 'A2:A3', kind: 'duplicate', fill: 'FFCDD2', color: '9C0006' },
+        ],
+      },
+    ])
+    expect(formatted.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(formatted.bytes!)
+    expect(seed.sheets[0]!.conditionalFormats).toEqual([
+      { range: 'B2:B3', kind: 'greaterThan', value: '80', fill: 'FFCDD2', color: '9C0006' },
+      { range: 'C2', kind: 'contains', value: '优', fill: 'FFF2CC', color: '9C6500' },
+      { range: 'A2:A3', kind: 'duplicate', fill: 'FFCDD2', color: '9C0006' },
+    ])
+    expect(seed.sheets[1]!.conditionalFormats).toBeUndefined()
+    const cleared = await patchXlsxSheetFeatures(formatted.bytes!, [
+      { sheet: '成绩', conditionalFormats: [] },
+    ])
+    const round = await extractXlsxEditorSeed(cleared.bytes!)
+    expect(round.sheets[0]!.conditionalFormats).toBeUndefined()
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')

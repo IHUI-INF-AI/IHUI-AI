@@ -2105,6 +2105,8 @@ export interface XlsxEditorSeedSheet {
   readonly tabColor?: string
   /** 工作表已有的数据验证规则（下拉列表等）；没有时不返回该字段。 */
   readonly dataValidations?: readonly XlsxDataValidationRule[]
+  /** 工作表已有的条件格式规则；没有时不返回该字段。 */
+  readonly conditionalFormats?: readonly XlsxConditionalRule[]
   /** 工作表是否被隐藏（workbook.xml 中 state 为 hidden / veryHidden）。 */
   readonly hidden?: boolean
 }
@@ -2347,6 +2349,79 @@ function readSeedSheetDataValidations(xml: string): XlsxDataValidationRule[] {
   return rules
 }
 
+function dxfPaletteOf(
+  dxfs: readonly string[],
+  dxfId: string,
+): { fill: string; color?: string } | null {
+  const index = Number(dxfId)
+  if (!Number.isInteger(index) || index < 0 || index >= dxfs.length) return null
+  const dxf = dxfs[index] ?? ''
+  const fillRaw = /<fgColor\b[^>]*rgb="([0-9A-Fa-f]{6,8})"/.exec(dxf)?.[1]
+  if (!fillRaw) return null
+  const fill = (fillRaw.length === 8 ? fillRaw.slice(2) : fillRaw).toUpperCase()
+  const fontPart = /<font\b[^>]*>[\s\S]*?<\/font>/.exec(dxf)?.[0] ?? ''
+  const fontRaw = /<color\b[^>]*rgb="([0-9A-Fa-f]{6,8})"/.exec(fontPart)?.[1]
+  const color = fontRaw
+    ? (fontRaw.length === 8 ? fontRaw.slice(2) : fontRaw).toUpperCase()
+    : undefined
+  return color ? { fill, color } : { fill }
+}
+
+function readSeedSheetConditionalFormats(
+  xml: string,
+  dxfs: readonly string[],
+): XlsxConditionalRule[] {
+  const rules: XlsxConditionalRule[] = []
+  for (const block of xml.matchAll(
+    /<conditionalFormatting\b[^>]*sqref="([^"]+)"[^>]*>([\s\S]*?)<\/conditionalFormatting>/g,
+  )) {
+    const range = decodeXmlEntities(block[1] ?? '').trim()
+    if (!range) continue
+    const inner = block[2] ?? ''
+    for (const cf of inner.matchAll(/<cfRule\b([^>]*?)(?:\/>|>([\s\S]*?)<\/cfRule>)/g)) {
+      const attrs = cf[1] ?? ''
+      const body = cf[2] ?? ''
+      const type = /type="([^"]+)"/.exec(attrs)?.[1] ?? ''
+      const dxfId = /dxfId="([^"]+)"/.exec(attrs)?.[1] ?? ''
+      const palette = dxfPaletteOf(dxfs, dxfId)
+      if (!palette) continue
+      if (type === 'duplicateValues') {
+        rules.push({ range, kind: 'duplicate', ...palette })
+        continue
+      }
+      if (type === 'containsText') {
+        const text = decodeXmlEntities(/text="([^"]*)"/.exec(attrs)?.[1] ?? '')
+        if (!text) continue
+        rules.push({ range, kind: 'contains', value: text, ...palette })
+        continue
+      }
+      if (type !== 'cellIs') continue
+      const operator = /operator="([^"]+)"/.exec(attrs)?.[1] ?? ''
+      const formulas = [...body.matchAll(/<formula>([\s\S]*?)<\/formula>/g)].map((item) =>
+        decodeXmlEntities(item[1] ?? '').trim(),
+      )
+      const first = formulas[0] ?? ''
+      if (!first) continue
+      if (operator === 'between') {
+        const second = formulas[1] ?? ''
+        if (!second) continue
+        rules.push({ range, kind: 'between', value: first, value2: second, ...palette })
+        continue
+      }
+      if (operator !== 'greaterThan' && operator !== 'lessThan' && operator !== 'equal') continue
+      const value =
+        operator === 'equal' ? first.replace(/^"|"$/g, '').replace(/""/g, '"') : first
+      rules.push({
+        range,
+        kind: operator === 'greaterThan' ? 'greaterThan' : operator === 'lessThan' ? 'lessThan' : 'equal',
+        value,
+        ...palette,
+      })
+    }
+  }
+  return rules
+}
+
 function readSeedSheetCells(
   xml: string,
   sharedStrings: readonly string[],
@@ -2472,6 +2547,10 @@ export async function extractXlsxEditorSeed(
     const isProtected = readSeedSheetProtected(sheetXml)
     const tabColor = readSeedSheetTabColor(sheetXml)
     const dataValidations = readSeedSheetDataValidations(sheetXml)
+    const conditionalFormats = readSeedSheetConditionalFormats(
+      sheetXml,
+      stylesState?.dxfs ?? [],
+    )
     sheets.push({
       name,
       rows,
@@ -2482,6 +2561,7 @@ export async function extractXlsxEditorSeed(
       ...(isProtected ? { protected: true } : {}),
       ...(tabColor ? { tabColor } : {}),
       ...(dataValidations.length > 0 ? { dataValidations } : {}),
+      ...(conditionalFormats.length > 0 ? { conditionalFormats } : {}),
       ...(hiddenSheetNames.has(name) ? { hidden: true } : {}),
     })
   }

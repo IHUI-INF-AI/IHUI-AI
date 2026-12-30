@@ -87,6 +87,8 @@ import {
   xlsxCellRef,
   type XlsxCellEdit,
   type XlsxCellStyleEdit,
+  type XlsxConditionalKind,
+  type XlsxConditionalRule,
   type XlsxDataValidationRule,
   type XlsxEditorSeed,
   type XlsxEditorSeedCellStyle,
@@ -146,6 +148,15 @@ function docxAlignLabel(align: DocxParagraphAlign): string {
 function xlsxDataValidationSummary(rule: XlsxDataValidationRule): string {
   if (rule.type === 'list') return rule.formula1.replace(/^"|"$/g, '')
   return `${rule.formula1}${rule.formula2 ? ` ~ ${rule.formula2}` : ''}`
+}
+
+function xlsxConditionalSummary(rule: XlsxConditionalRule): string {
+  if (rule.kind === 'duplicate') return '重复值'
+  if (rule.kind === 'contains') return `包含“${rule.value ?? ''}”`
+  if (rule.kind === 'greaterThan') return `大于 ${rule.value ?? ''}`
+  if (rule.kind === 'lessThan') return `小于 ${rule.value ?? ''}`
+  if (rule.kind === 'between') return `${rule.value ?? ''}~${rule.value2 ?? ''}`
+  return `等于 ${rule.value ?? ''}`
 }
 
 function xlsxTabColorLabel(color: string | undefined): string {
@@ -239,6 +250,7 @@ export function OfficeFilePreviewScreen() {
     new Map(),
   )
   const [xlsxValidationDraft, setXlsxValidationDraft] = useState('')
+  const [xlsxConditionDraft, setXlsxConditionDraft] = useState('')
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -287,6 +299,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxSizeEdits(new Map())
     setXlsxFeatureEdits(new Map())
     setXlsxValidationDraft('')
+    setXlsxConditionDraft('')
     setPptxSeed(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -775,6 +788,7 @@ export function OfficeFilePreviewScreen() {
       setXlsxSizeEdits(new Map())
       setXlsxFeatureEdits(new Map())
       setXlsxValidationDraft('')
+      setXlsxConditionDraft('')
     }
   }, [
     xlsxSeed,
@@ -1262,6 +1276,7 @@ export function OfficeFilePreviewScreen() {
     protected?: boolean
     tabColor?: string | null
     dataValidations?: XlsxDataValidationRule[]
+    conditionalFormats?: XlsxConditionalRule[]
   }): void => {
     const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
     if (!sheet) return
@@ -1271,6 +1286,7 @@ export function OfficeFilePreviewScreen() {
       protected: next.protected ?? sheet.protected === true,
       tabColor: next.tabColor === undefined ? (sheet.tabColor ?? null) : next.tabColor,
       dataValidations: next.dataValidations ?? [...(sheet.dataValidations ?? [])],
+      conditionalFormats: next.conditionalFormats ?? [...(sheet.conditionalFormats ?? [])],
     }
     const edit: XlsxSheetFeatureEdit = {
       sheet: sheet.name,
@@ -1279,6 +1295,7 @@ export function OfficeFilePreviewScreen() {
       protected: merged.protected,
       tabColor: merged.tabColor,
       dataValidations: merged.dataValidations,
+      conditionalFormats: merged.conditionalFormats,
     }
     setXlsxSeed({
       ...xlsxSeed,
@@ -1291,6 +1308,7 @@ export function OfficeFilePreviewScreen() {
               protected: merged.protected,
               tabColor: merged.tabColor ?? undefined,
               dataValidations: merged.dataValidations,
+              conditionalFormats: merged.conditionalFormats,
             }
           : item,
       ),
@@ -1340,6 +1358,49 @@ export function OfficeFilePreviewScreen() {
     if (!sheet) return
     applyXlsxSheetFeature({
       dataValidations: (sheet.dataValidations ?? []).filter((rule) => rule.range !== range),
+    })
+  }
+
+  const addXlsxConditionalFormat = (kind: XlsxConditionalKind): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet || !xlsxActiveCell) {
+      setSaveError('请先选中一个单元格')
+      return
+    }
+    const range = xlsxCellRef(xlsxActiveCell.row, xlsxActiveCell.col)
+    const raw = xlsxConditionDraft.trim()
+    const palette =
+      kind === 'contains'
+        ? { fill: 'FFF2CC', color: '9C6500' }
+        : { fill: 'FFCDD2', color: '9C0006' }
+    let rule: XlsxConditionalRule
+    if (kind === 'duplicate') {
+      rule = { range, kind, ...palette }
+    } else {
+      if (!raw) {
+        setSaveError('请填写条件值或文字')
+        return
+      }
+      if ((kind === 'greaterThan' || kind === 'lessThan') && !Number.isFinite(Number(raw))) {
+        setSaveError('大于/小于条件请输入数字')
+        return
+      }
+      rule = { range, kind, value: raw, ...palette }
+    }
+    const existing = (sheet.conditionalFormats ?? []).filter(
+      (item) => !(item.range === range && item.kind === kind),
+    )
+    applyXlsxSheetFeature({ conditionalFormats: [...existing, rule] })
+    setXlsxConditionDraft('')
+  }
+
+  const removeXlsxConditionalFormat = (range: string, kind: XlsxConditionalKind): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    applyXlsxSheetFeature({
+      conditionalFormats: (sheet.conditionalFormats ?? []).filter(
+        (item) => !(item.range === range && item.kind === kind),
+      ),
     })
   }
 
@@ -2909,6 +2970,66 @@ export function OfficeFilePreviewScreen() {
                     variant="bare"
                     size="auto"
                     onPress={() => removeXlsxDataValidation(rule.range)}
+                  >
+                    <Text className="text-xs text-destructive">清除</Text>
+                  </Button>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {xlsxSeed.sheets[xlsxSheetIndex] ? (
+            <View className="gap-1">
+              <View className="flex-row flex-wrap items-center gap-1">
+                <Input
+                  plain
+                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  value={xlsxConditionDraft}
+                  placeholder="条件值或文字（用于大于/小于/包含）"
+                  onChangeText={setXlsxConditionDraft}
+                />
+              </View>
+              <View className="flex-row flex-wrap items-center gap-1">
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onPress={() => addXlsxConditionalFormat('duplicate')}
+                >
+                  <Text className="text-xs text-primary">重复值标红</Text>
+                </Button>
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onPress={() => addXlsxConditionalFormat('greaterThan')}
+                >
+                  <Text className="text-xs text-primary">大于标红</Text>
+                </Button>
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onPress={() => addXlsxConditionalFormat('lessThan')}
+                >
+                  <Text className="text-xs text-primary">小于标红</Text>
+                </Button>
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onPress={() => addXlsxConditionalFormat('contains')}
+                >
+                  <Text className="text-xs text-primary">包含高亮</Text>
+                </Button>
+              </View>
+              {(xlsxSeed.sheets[xlsxSheetIndex]!.conditionalFormats ?? []).map((rule) => (
+                <View
+                  key={`${rule.range}-${rule.kind}`}
+                  className="flex-row items-center justify-between"
+                >
+                  <Text className="text-xs text-muted-foreground">
+                    {`条件 ${rule.range}：${xlsxConditionalSummary(rule)}`}
+                  </Text>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => removeXlsxConditionalFormat(rule.range, rule.kind)}
                   >
                     <Text className="text-xs text-destructive">清除</Text>
                   </Button>
