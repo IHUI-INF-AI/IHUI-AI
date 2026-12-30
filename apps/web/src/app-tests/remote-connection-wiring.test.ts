@@ -89,6 +89,8 @@ describe('Web 远程连接稳定性接线锁', () => {
     expect(panel).not.toContain('compact')
     expect(panel).toContain('data-testid="remote-exit-button"')
     expect(panel).toContain("t('exitRemote')")
+    // 连接码/扫码流程在连接中、失败、断开后仍保留退出菜单，原生返回键撤掉后不留无出口死角。
+    expect(read('page.tsx')).toContain('visible: isPhoneUi && (immersive || Boolean(pairCode)')
   })
 
   it('移动端「退出远控」挂在菜单里并经 WebView 桥接返回原生，不再叠悬浮返回键', () => {
