@@ -49541,6 +49541,8 @@
     "titleDocx": "Print Word document",
     "titleConverted": "Print office document",
     "titlePdf": "Print PDF",
+    "layoutSection": "Layout",
+    "rangeSection": "Range & page numbers",
     "driverUnavailable": "Driver unavailable",
     "offline": "Offline",
     "connected": "Connected",
