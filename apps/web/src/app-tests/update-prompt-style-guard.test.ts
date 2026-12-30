@@ -156,7 +156,8 @@ describe('桌面更新卡视觉守卫', () => {
       expect(src, name).toContain('UPDATE_PROMPT.progress.height')
       expect(src, name).toContain('UPDATE_PROMPT.progress.radius')
     }
-    expect(skin).toContain('UPDATE_PROMPT.action.height')
+    expect(skin).toContain('UPDATE_PROMPT.action.radius')
+    expect(skin).not.toContain('height: UPDATE_PROMPT.action.height')
     expect(skin).toContain('UPDATE_PROMPT.notes.radius')
   })
 
@@ -224,7 +225,8 @@ describe('桌面更新卡视觉守卫', () => {
     expect(stripCode(mobileMini)).not.toContain('Svg')
     expect(stripCode(mobileNavbar)).not.toContain('UpdateReadyMini')
     expect(stripCode(mobileApp)).not.toContain('UpdateReadyMini')
-    expect(stripCode(mobileCardStyles)).toContain('UPDATE_PROMPT.later.height')
+    expect(stripCode(mobileCardStyles)).toContain('UPDATE_PROMPT.later.radius')
+    expect(stripCode(mobileCardStyles)).not.toContain('height: UPDATE_PROMPT.later.height')
     expect(spec).toContain('collapseDelayMs: 3000')
     expect(spec).toContain('compactSize: 28')
     expect(stripCode(webMini)).toContain('mini.compactSize')
