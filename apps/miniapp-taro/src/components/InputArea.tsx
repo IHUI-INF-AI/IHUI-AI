@@ -793,10 +793,9 @@ export default function InputArea({
                 {/* 附件按钮 search-box2:controlBox 32px→64rpx(sm 档),默认可见,isShowIcon 只控制旋转 */}
                 <Button
                   size="icon"
-                  variant="bare"
+                  variant="ghost"
                   ariaRole="button"
                   ariaLabel={t('a11y.addAttachment')}
-                  className="search-box2"
                   onClick={handleUploadToggle}
                   hoverClass="opacity-60"
                 >
@@ -877,7 +876,7 @@ export default function InputArea({
               // 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈
               <Button
                 size="icon-xl"
-                variant="bare"
+                variant="ghost"
                 key={i}
                 className="text-display"
                 onClick={() => handleEmojiPick(e)}
@@ -895,7 +894,7 @@ export default function InputArea({
           {/* 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈 */}
           <Button
             size="icon-lg"
-            variant="bare"
+            variant="ghost"
             ariaRole="button"
             ariaLabel={t(mode === 'text' ? 'aiMultimodal.audioMode' : 'aiMultimodal.textMode')}
             className={mode === 'voice' ? 'text-primary' : 'text-muted-foreground'}
@@ -965,7 +964,7 @@ export default function InputArea({
             // 开关钮载体 = 矢量(AGENTS §4「UI 图标一律用矢量图标库,禁止 emoji 充当图标」);命中盒 w-9 h-9 / 圆角档 rounded-md / 开合两态色档与原字符实现同档,墨迹取本文件既有具名档 ⇒ 不新增端内数字
             <Button
               size="icon-xl"
-              variant="bare"
+              variant="ghost"
               ariaRole="button"
               ariaLabel={t('common.actions')}
               className={showEmoji ? 'text-primary' : 'text-muted-foreground'}
@@ -983,7 +982,7 @@ export default function InputArea({
             {/* 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈 */}
             <Button
               size="icon-lg"
-              variant="bare"
+              variant="ghost"
               ariaRole="button"
               ariaLabel={t('a11y.addAttachment')}
               className="text-muted-foreground"

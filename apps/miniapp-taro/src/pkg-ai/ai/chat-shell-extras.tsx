@@ -524,7 +524,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         {/* `/` 入口:小程序没有键盘斜杠习惯,给一个可见触发钮,点一下即打开候选。 */}
         <Button
           size="icon-xs"
-          variant="bare"
+          variant="ghost"
           hoverClass="opacity-60"
           ariaRole="button"
           ariaLabel={t('slashCmd.paletteTitle')}
@@ -539,7 +539,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         </Button>
         <Button
           size="icon-xs"
-          variant="bare"
+          variant="ghost"
           ariaLabel={t('ai.materialPopup.title')}
           hoverClass="opacity-60"
           onClick={openMaterialDrawer}
@@ -548,7 +548,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         </Button>
         <Button
           size="icon-xs"
-          variant="bare"
+          variant="ghost"
           ariaLabel={t('aiSkill.title')}
           ariaRole="button"
           hoverClass="opacity-60"
@@ -570,7 +570,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             点开挂载 ModelConfigDialog(default 变体);不 stopPropagation 会穿透输入区聚焦。 */}
         <Button
           size="icon-xs"
-          variant="bare"
+          variant="ghost"
           ariaLabel={tt('model.configTitle', '模型配置')}
           ariaRole="button"
           hoverClass="opacity-60"

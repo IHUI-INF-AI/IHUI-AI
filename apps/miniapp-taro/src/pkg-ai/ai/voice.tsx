@@ -254,15 +254,12 @@ export default function VoicePage() {
     <ThemeRoot className="flex flex-col h-screen bg-background">
       <View className="flex items-center justify-between pt-[120rpx] px-[32rpx] pb-[24rpx] bg-card">
         <Text className="text-title-lg text-foreground">{tt('ai.voice.title', 'AI 语音对话')}</Text>
-        <Button
-          size="auto"
+                <Button
+          size="xs"
           variant="ghost"
-          className="text-body-sm leading-[normal] text-muted-foreground"
           hoverClass="opacity-60"
           onClick={onClear}
-        >
-          <Text>{tt('ai.voice.clearChat', '清空对话')}</Text>
-        </Button>
+        >{tt('ai.voice.clearChat', '清空对话')}</Button>
       </View>
 
       <ScrollView className="flex-1 py-[24rpx] px-[32rpx]" scrollY scrollTop={scrollTop}>
@@ -276,9 +273,8 @@ export default function VoicePage() {
             >
               {m.isVoice ? (
                 <Button
-                  size="auto"
+                  size="sm"
                   variant="ghost"
-                  className="flex items-center gap-[12rpx]"
                   onClick={() => onPlayAudio(m, i)}
                   hoverClass="opacity-60"
                 >
