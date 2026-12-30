@@ -85,10 +85,13 @@ describe('Web 远程连接稳定性接线锁', () => {
     const trigger = read('components/remote-mobile-rail.tsx')
     expect(trigger).toContain('MobileDockTrigger')
     expect(trigger).not.toContain('RailButton')
-    // 日常态菜单钮收成 32px 小方钮 + 三点图标，不再用大圆钮和滑杆图标占画面。
+    // 日常态菜单钮收成 32px 小方钮 + 三点图标，固定在右上角避开画面右侧中段。
     expect(trigger).toContain('size="icon"')
     expect(trigger).toContain('Ellipsis')
     expect(trigger).toContain('rounded-lg')
+    expect(trigger).toContain('right-3 top-3')
+    expect(trigger).not.toContain('top-1/2')
+    expect(trigger).not.toContain('-translate-y-1/2')
     expect(trigger).not.toContain('backdrop-blur')
     expect(trigger).not.toContain('rounded-full')
     expect(trigger).not.toContain('SlidersHorizontal')
