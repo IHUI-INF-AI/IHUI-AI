@@ -2064,9 +2064,21 @@ export async function patchXlsxSheetSizes(
   }
 }
 
+export interface XlsxEditorSeedCellStyle {
+  readonly bold?: boolean
+  readonly italic?: boolean
+  readonly underline?: boolean
+  readonly align?: 'left' | 'center' | 'right' | 'justify'
+  /** 纯色填充的 RGB 十六进制（不含 #，如 "FFF2CC"）。 */
+  readonly fill?: string
+  readonly wrap?: boolean
+}
+
 export interface XlsxEditorSeedSheet {
   readonly name: string
   readonly rows: readonly (readonly string[])[]
+  /** 与 rows 同尺寸的单元格样式摘要，无样式的单元格为 null；整表没有样式时不返回该字段。 */
+  readonly styles?: readonly (readonly (XlsxEditorSeedCellStyle | null)[])[]
   /** 工作表是否被隐藏（workbook.xml 中 state 为 hidden / veryHidden）。 */
   readonly hidden?: boolean
 }
@@ -2088,13 +2100,63 @@ function readSharedStringsXml(xml: string): string[] {
   return values
 }
 
+interface XlsxSeedStylesLookup {
+  readonly xfs: readonly string[]
+  readonly fonts: readonly string[]
+  readonly fills: readonly string[]
+}
+
+function summarizeSeedCellStyle(
+  styleIndex: number,
+  lookup: XlsxSeedStylesLookup,
+): XlsxEditorSeedCellStyle | null {
+  const xf = lookup.xfs[styleIndex]
+  if (!xf) return null
+  const xfAttrs = /^<xf\b([^>]*?)\/?>/.exec(xf)?.[1] ?? ''
+  const font = lookup.fonts[Number(attrValue(xfAttrs, 'fontId') ?? '0')]
+  const fill = lookup.fills[Number(attrValue(xfAttrs, 'fillId') ?? '0')]
+  const summary: {
+    bold?: boolean
+    italic?: boolean
+    underline?: boolean
+    align?: 'left' | 'center' | 'right' | 'justify'
+    fill?: string
+    wrap?: boolean
+  } = {}
+  if (font) {
+    if (/<b\b(?![^>]*\bval="(?:0|false)")/.test(font)) summary.bold = true
+    if (/<i\b(?![^>]*\bval="(?:0|false)")/.test(font)) summary.italic = true
+    const underline = /<u\b([^>]*?)\/?>/.exec(font)
+    if (underline && !/\bval="none"/.test(underline[1] ?? '')) summary.underline = true
+  }
+  if (fill && /<patternFill\b[^>]*\bpatternType="solid"/.test(fill)) {
+    const rgb = /<fgColor\b[^>]*\brgb="([0-9A-Fa-f]{6,8})"/.exec(fill)?.[1]
+    if (rgb) summary.fill = (rgb.length === 8 ? rgb.slice(2) : rgb).toUpperCase()
+  }
+  const alignment = /<alignment\b([^>]*?)\/?>/.exec(xf)?.[1] ?? ''
+  const horizontal = attrValue(alignment, 'horizontal')
+  if (
+    horizontal === 'left' ||
+    horizontal === 'center' ||
+    horizontal === 'right' ||
+    horizontal === 'justify'
+  ) {
+    summary.align = horizontal
+  }
+  const wrapText = attrValue(alignment, 'wrapText')
+  if (wrapText === '1' || wrapText === 'true') summary.wrap = true
+  return Object.keys(summary).length > 0 ? summary : null
+}
+
 function readSeedSheetCells(
   xml: string,
   sharedStrings: readonly string[],
   maxRows: number,
   maxCols: number,
-): string[][] {
+  styleLookup?: XlsxSeedStylesLookup | null,
+): { rows: string[][]; styles: (XlsxEditorSeedCellStyle | null)[][] } {
   const grid: (string[] | undefined)[] = []
+  const styleGrid: ((XlsxEditorSeedCellStyle | null)[] | undefined)[] = []
   let width = 0
   let lastRow = -1
   for (const match of xml.matchAll(/<row\b([^>]*)>([\s\S]*?)<\/row>/g)) {
@@ -2133,14 +2195,25 @@ function readSeedSheetCells(
       }
       row[col] = text
       if (col + 1 > width) width = col + 1
+      const styleIndexRaw = /\bs="(\d+)"/.exec(attrs)?.[1]
+      if (styleLookup && styleIndexRaw) {
+        const summary = summarizeSeedCellStyle(Number(styleIndexRaw), styleLookup)
+        if (summary) {
+          const styleRow = (styleGrid[rowIndex] ??= [])
+          styleRow[col] = summary
+        }
+      }
     }
   }
   const rows: string[][] = []
+  const styles: (XlsxEditorSeedCellStyle | null)[][] = []
   for (let r = 0; r < grid.length; r += 1) {
     const row = grid[r] ?? []
     rows.push(Array.from({ length: width }, (_, col) => row[col] ?? ''))
+    const styleRow = styleGrid[r] ?? []
+    styles.push(Array.from({ length: width }, (_, col) => styleRow[col] ?? null))
   }
-  return rows
+  return { rows, styles }
 }
 
 /** 0 基行列转 A1 风格单元格引用，供界面编辑生成写回目标。 */
@@ -2176,13 +2249,27 @@ export async function extractXlsxEditorSeed(
     const state = /\bstate="([^"]*)"/.exec(tag)?.[1]
     if (nameRaw && state && state !== 'visible') hiddenSheetNames.add(decodeXmlEntities(nameRaw))
   }
+  const stylesEntry = zip.file('xl/styles.xml')
+  const stylesState = stylesEntry ? parseStylesState(await stylesEntry.async('string')) : null
+  const styleLookup: XlsxSeedStylesLookup | null = stylesState
+    ? { xfs: stylesState.cellXfs, fonts: stylesState.fonts, fills: stylesState.fills }
+    : null
   const sheets: XlsxEditorSeedSheet[] = []
   for (const [name, path] of Array.from(sheetPaths.entries()).slice(0, maxSheets)) {
     const entry = zip.file(path)
     if (!entry) continue
+    const { rows, styles } = readSeedSheetCells(
+      await entry.async('string'),
+      sharedStrings,
+      maxRows,
+      maxCols,
+      styleLookup,
+    )
+    const hasStyles = styles.some((line) => line.some((cell) => cell !== null))
     sheets.push({
       name,
-      rows: readSeedSheetCells(await entry.async('string'), sharedStrings, maxRows, maxCols),
+      rows,
+      ...(hasStyles ? { styles } : {}),
       ...(hiddenSheetNames.has(name) ? { hidden: true } : {}),
     })
   }

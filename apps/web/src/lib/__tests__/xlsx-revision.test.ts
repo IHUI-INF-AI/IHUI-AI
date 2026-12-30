@@ -884,6 +884,22 @@ describe('extractXlsxEditorSeed', () => {
     ])
   })
 
+  it('RN 底座链路：样式写回后种子读出加粗/对齐/填充摘要，未设样式单元格为 null', async () => {
+    const bytes = makeWorkbook()
+    const styled = await patchXlsxCellStyles(bytes, [
+      { sheet: '成绩', ref: 'A1', patch: { bold: true, align: 'center', fill: 'FFF2CC' } },
+      { sheet: '成绩', ref: 'B2', patch: { italic: true, underline: true } },
+    ])
+    expect(styled.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(styled.bytes!)
+    const styles = seed.sheets[0]!.styles
+    expect(styles).toBeTruthy()
+    expect(styles![0]![0]).toMatchObject({ bold: true, align: 'center', fill: 'FFF2CC' })
+    expect(styles![1]![1]).toMatchObject({ italic: true, underline: true })
+    expect(styles![0]![1]).toBeNull()
+    expect(seed.sheets[1]!.styles).toBeUndefined()
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')

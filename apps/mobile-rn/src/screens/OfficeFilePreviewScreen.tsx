@@ -79,10 +79,14 @@ import {
   classifyCellInput,
   extractXlsxEditorSeed,
   patchXlsxCells,
+  patchXlsxCellStyles,
   patchXlsxSheetStructure,
   xlsxCellRef,
   type XlsxCellEdit,
+  type XlsxCellStyleEdit,
   type XlsxEditorSeed,
+  type XlsxEditorSeedCellStyle,
+  type XlsxStylePatch,
 } from '@ihui/shared/utils/xlsx-revision'
 import {
   extractDocxEditorSeed,
@@ -163,6 +167,8 @@ export function OfficeFilePreviewScreen() {
   const [xlsxRenameDraft, setXlsxRenameDraft] = useState<string | null>(null)
   const [xlsxOrder, setXlsxOrder] = useState<string[] | null>(null)
   const [xlsxHiddenEdits, setXlsxHiddenEdits] = useState<Map<string, boolean>>(new Map())
+  const [xlsxActiveCell, setXlsxActiveCell] = useState<{ row: number; col: number } | null>(null)
+  const [xlsxStyleEdits, setXlsxStyleEdits] = useState<Map<string, XlsxCellStyleEdit>>(new Map())
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -195,6 +201,8 @@ export function OfficeFilePreviewScreen() {
     setXlsxRenameDraft(null)
     setXlsxOrder(null)
     setXlsxHiddenEdits(new Map())
+    setXlsxActiveCell(null)
+    setXlsxStyleEdits(new Map())
     setPptxSeed(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -471,7 +479,7 @@ export function OfficeFilePreviewScreen() {
       xlsxRenames.size > 0 ||
       xlsxOrder !== null ||
       xlsxHiddenEdits.size > 0
-    if (xlsxEdits.size === 0 && !hasStructureChange) return
+    if (xlsxEdits.size === 0 && xlsxStyleEdits.size === 0 && !hasStructureChange) return
     let nextBytes: Uint8Array = officeBytes
     if (hasStructureChange) {
       const patched = await patchXlsxSheetStructure(nextBytes, {
@@ -507,6 +515,14 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    if (xlsxStyleEdits.size > 0) {
+      const patched = await patchXlsxCellStyles(nextBytes, Array.from(xlsxStyleEdits.values()))
+      if (!patched.bytes) {
+        setSaveError('单元格样式写回失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
     if (
       await saveBytes(
         nextBytes,
@@ -521,6 +537,7 @@ export function OfficeFilePreviewScreen() {
       setXlsxRenames(new Map())
       setXlsxOrder(null)
       setXlsxHiddenEdits(new Map())
+      setXlsxStyleEdits(new Map())
     }
   }, [
     xlsxSeed,
@@ -531,6 +548,7 @@ export function OfficeFilePreviewScreen() {
     xlsxRenames,
     xlsxOrder,
     xlsxHiddenEdits,
+    xlsxStyleEdits,
     saveBytes,
   ])
 
@@ -585,6 +603,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxAddedSheets((current) => [...current, name])
     setXlsxOrder((current) => (current ? [...current, name] : current))
     setXlsxRenameDraft(null)
+    setXlsxActiveCell(null)
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -610,6 +629,16 @@ export function OfficeFilePreviewScreen() {
         return next
       })
       setXlsxRenameDraft(null)
+      setXlsxActiveCell(null)
+      setXlsxStyleEdits((current) => {
+        let changed = false
+        const next = new Map<string, XlsxCellStyleEdit>()
+        for (const [key, value] of current) {
+          if (value.sheet === name) changed = true
+          else next.set(key, value)
+        }
+        return changed ? next : current
+      })
       if (xlsxAddedSheets.includes(name)) {
         setXlsxAddedSheets((current) => current.filter((item) => item !== name))
       } else {
@@ -681,6 +710,20 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+    setXlsxStyleEdits((current) => {
+      let changed = false
+      const next = new Map<string, XlsxCellStyleEdit>()
+      for (const [key, value] of current) {
+        if (value.sheet === oldName) {
+          changed = true
+          const ref = key.slice(oldName.length + 1)
+          next.set(`${newName}!${ref}`, { ...value, sheet: newName })
+        } else {
+          next.set(key, value)
+        }
+      }
+      return changed ? next : current
+    })
     if (xlsxAddedSheets.includes(oldName)) {
       setXlsxAddedSheets((current) =>
         current.map((item) => (item === oldName ? newName : item)),
@@ -730,6 +773,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxOrder(next.map((item) => item.name))
     setXlsxSheetIndex(to)
     setXlsxRenameDraft(null)
+    setXlsxActiveCell(null)
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -756,6 +800,81 @@ export function OfficeFilePreviewScreen() {
     setXlsxHiddenEdits((current) => {
       const next = new Map(current)
       next.set(name, nextHidden)
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const patchXlsxActiveCellStyle = (patch: XlsxStylePatch): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet || !xlsxActiveCell) return
+    const { row, col } = xlsxActiveCell
+    const ref = xlsxCellRef(row, col)
+    const base = sheet.styles?.[row]?.[col] ?? null
+    const nextStyle: {
+      bold?: boolean
+      italic?: boolean
+      underline?: boolean
+      align?: 'left' | 'center' | 'right' | 'justify'
+      fill?: string
+      wrap?: boolean
+    } = { ...(base ?? {}) }
+    if (patch.bold !== undefined) {
+      if (patch.bold) nextStyle.bold = true
+      else delete nextStyle.bold
+    }
+    if (patch.italic !== undefined) {
+      if (patch.italic) nextStyle.italic = true
+      else delete nextStyle.italic
+    }
+    if (patch.underline !== undefined) {
+      if (patch.underline) nextStyle.underline = true
+      else delete nextStyle.underline
+    }
+    if (patch.align !== undefined) {
+      if (patch.align) nextStyle.align = patch.align
+      else delete nextStyle.align
+    }
+    if (patch.fill !== undefined) {
+      if (patch.fill) nextStyle.fill = patch.fill
+      else delete nextStyle.fill
+    }
+    if (patch.wrap !== undefined) {
+      if (patch.wrap) nextStyle.wrap = true
+      else delete nextStyle.wrap
+    }
+    const normalized: XlsxEditorSeedCellStyle | null =
+      Object.keys(nextStyle).length > 0 ? nextStyle : null
+    setXlsxSeed((current) => {
+      if (!current) return current
+      const target = current.sheets[xlsxSheetIndex]
+      if (!target) return current
+      const styles: (XlsxEditorSeedCellStyle | null)[][] = target.styles
+        ? target.styles.map((line) => [...line])
+        : target.rows.map((line) => line.map(() => null))
+      while (styles.length <= row) styles.push([])
+      const line = styles[row] ?? []
+      while (line.length <= col) line.push(null)
+      line[col] = normalized
+      styles[row] = line
+      return {
+        ...current,
+        sheets: current.sheets.map((item, i) =>
+          i === xlsxSheetIndex ? { ...item, styles } : item,
+        ),
+      }
+    })
+    setXlsxStyleEdits((current) => {
+      const key = `${sheet.name}!${ref}`
+      const existing = current.get(key)
+      const next = new Map(current)
+      next.set(key, {
+        sheet: sheet.name,
+        ref,
+        patch: { ...(existing?.patch ?? {}), ...patch },
+      })
       return next
     })
     setDirty(true)
@@ -897,11 +1016,18 @@ export function OfficeFilePreviewScreen() {
 
   const xlsxCanSave =
     xlsxEdits.size > 0 ||
+    xlsxStyleEdits.size > 0 ||
     xlsxAddedSheets.length > 0 ||
     xlsxDeletedSheets.length > 0 ||
     xlsxRenames.size > 0 ||
     xlsxOrder !== null ||
     xlsxHiddenEdits.size > 0
+
+  const xlsxActiveCellStyle =
+    xlsxActiveCell && xlsxSeed?.sheets[xlsxSheetIndex]
+      ? (xlsxSeed.sheets[xlsxSheetIndex]!.styles?.[xlsxActiveCell.row]?.[xlsxActiveCell.col] ??
+        null)
+      : null
 
   const bitableViewType = activeView?.type ?? 'grid'
   const kanbanGroups =
@@ -1764,6 +1890,7 @@ export function OfficeFilePreviewScreen() {
                 size="auto"
                 onPress={() => {
                   setXlsxRenameDraft(null)
+                  setXlsxActiveCell(null)
                   setXlsxSheetIndex(index)
                 }}
               >
@@ -1865,23 +1992,123 @@ export function OfficeFilePreviewScreen() {
               </Button>
             </View>
           ) : null}
+          {xlsxActiveCell && xlsxSeed.sheets[xlsxSheetIndex] ? (
+            <View className="flex-row flex-wrap items-center gap-1">
+              <Text className="text-xs text-muted-foreground">
+                {`当前单元格 ${xlsxCellRef(xlsxActiveCell.row, xlsxActiveCell.col)}`}
+              </Text>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() =>
+                  patchXlsxActiveCellStyle({ bold: !(xlsxActiveCellStyle?.bold === true) })
+                }
+              >
+                <Text className="text-sm text-primary">
+                  {xlsxActiveCellStyle?.bold ? '取消加粗' : '加粗'}
+                </Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() =>
+                  patchXlsxActiveCellStyle({ italic: !(xlsxActiveCellStyle?.italic === true) })
+                }
+              >
+                <Text className="text-sm text-primary">
+                  {xlsxActiveCellStyle?.italic ? '取消斜体' : '斜体'}
+                </Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() =>
+                  patchXlsxActiveCellStyle({
+                    underline: !(xlsxActiveCellStyle?.underline === true),
+                  })
+                }
+              >
+                <Text className="text-sm text-primary">
+                  {xlsxActiveCellStyle?.underline ? '取消下划线' : '下划线'}
+                </Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() =>
+                  patchXlsxActiveCellStyle({
+                    align: xlsxActiveCellStyle?.align === 'left' ? null : 'left',
+                  })
+                }
+              >
+                <Text className="text-sm text-primary">左对齐</Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() =>
+                  patchXlsxActiveCellStyle({
+                    align: xlsxActiveCellStyle?.align === 'center' ? null : 'center',
+                  })
+                }
+              >
+                <Text className="text-sm text-primary">居中</Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() =>
+                  patchXlsxActiveCellStyle({
+                    align: xlsxActiveCellStyle?.align === 'right' ? null : 'right',
+                  })
+                }
+              >
+                <Text className="text-sm text-primary">右对齐</Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() =>
+                  patchXlsxActiveCellStyle({
+                    fill: xlsxActiveCellStyle?.fill === 'FFF2CC' ? null : 'FFF2CC',
+                  })
+                }
+              >
+                <Text className="text-sm text-primary">
+                  {xlsxActiveCellStyle?.fill === 'FFF2CC' ? '清除填充' : '黄色填充'}
+                </Text>
+              </Button>
+            </View>
+          ) : null}
           {xlsxSeed.sheets[xlsxSheetIndex] &&
           xlsxSeed.sheets[xlsxSheetIndex]!.rows.length > 0 ? (
             <ScrollView horizontal>
               <View>
                 {xlsxSeed.sheets[xlsxSheetIndex]!.rows.map((row, rowIndex) => (
                   <View key={rowIndex} className="flex-row">
-                    {row.map((cell, colIndex) => (
-                      <Input
-                        key={`${rowIndex}-${colIndex}`}
-                        plain
-                        className="w-28 rounded-md border border-border px-1 py-0.5 text-xs text-foreground"
-                        value={cell}
-                        onChangeText={(next) =>
-                          updateXlsxCell(xlsxSheetIndex, rowIndex, colIndex, next)
-                        }
-                      />
-                    ))}
+                    {row.map((cell, colIndex) => {
+                      const cellStyle =
+                        xlsxSeed.sheets[xlsxSheetIndex]!.styles?.[rowIndex]?.[colIndex] ?? null
+                      return (
+                        <Input
+                          key={`${rowIndex}-${colIndex}`}
+                          plain
+                          className={[
+                            'w-28 rounded-md border border-border px-1 py-0.5 text-xs text-foreground',
+                            cellStyle?.bold ? 'font-bold' : '',
+                            cellStyle?.italic ? 'italic' : '',
+                            cellStyle?.underline ? 'underline' : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
+                          value={cell}
+                          onFocus={() => setXlsxActiveCell({ row: rowIndex, col: colIndex })}
+                          onChangeText={(next) =>
+                            updateXlsxCell(xlsxSheetIndex, rowIndex, colIndex, next)
+                          }
+                        />
+                      )
+                    })}
                   </View>
                 ))}
               </View>
