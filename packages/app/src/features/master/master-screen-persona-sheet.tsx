@@ -20,7 +20,7 @@ import { Platform,
   Text,
   View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { STROKE_WIDTH,
+import { 
   ICON_SIZES,
   rnSpacing,
   rnType,

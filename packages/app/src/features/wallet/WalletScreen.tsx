@@ -157,7 +157,7 @@ export function WalletScreen({
                     <MoneyNumberText
                       value={row.value}
                       format={moneyNumberFormatMoney}
-                      formatCount={moneyNumberFormatMoneyCount}
+                      formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                       textStyle={[
                         styles.overviewValue,
                         { marginTop: 0 },

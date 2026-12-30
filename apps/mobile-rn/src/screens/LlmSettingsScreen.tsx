@@ -170,7 +170,7 @@ function LlmSettingsScreen() {
         providerCode: selected.code,
         name: selected.name,
         apiKey,
-        apiFormat: selected.apiFormat ?? 'openai_chat',
+        apiFormat: (selected.apiFormat ?? 'openai_chat') as 'openai_chat' | 'anthropic_messages' | 'openai_responses',
         baseUrlOverride: selected.baseUrl || undefined,
         providerGroup: 'default',
         sortOrder: 0,

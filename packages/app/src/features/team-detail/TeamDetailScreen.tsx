@@ -129,7 +129,7 @@ export function TeamDetailScreen({
                 <MoneyNumberText
                   value={s.value}
                   format={moneyNumberFormatMoney}
-                  formatCount={moneyNumberFormatMoneyCount}
+                  formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                   textStyle={styles.statValue}
                   lineHeight={rnType.subtitle.lineHeight}
                   baseColor={tk.brand.DEFAULT}

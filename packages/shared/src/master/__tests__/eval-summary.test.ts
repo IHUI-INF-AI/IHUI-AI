@@ -43,7 +43,7 @@ describe('master eval summary parser', () => {
     expect(payload?.latest?.passRate).toBeCloseTo(0.98)
     expect(payload?.latest?.infraErrors).toBe(1)
     expect(payload?.history).toHaveLength(1)
-    expect(payload?.history[0].runId).toBe('old-run')
+    expect(payload?.history[0]?.runId).toBe('old-run')
   })
 
   it('returns null for malformed payloads and drops malformed history rows', () => {

@@ -12,7 +12,7 @@ export const HEADER_HEIGHT_PX = 56
 export const HEADER_INSET_PX = 16
 
 /** 2026-12-23 顶栏动作按钮统一到 HeaderIconButton:转发真身(几何/无障碍标签断言必须打在真实现上)。 */
-export { HeaderIconButton, HEADER_ICON_HIT_SLOP, HEADER_TITLE_ICON_PX, HEADER_ACTION_GROUP_GAP } from '../../../../packages/app/src/components/HeaderIconButton'
+export { HeaderIconButton } from '../../../../packages/app/src/components/HeaderIconButton'
 
 /** NavChrome 已改用共享玻璃壳;替身缺这个出口时会被渲染成 undefined 元素。 */
 export function HeaderSurface({ children }: { children?: ReactNode }) {
@@ -148,7 +148,6 @@ export { MoreLink } from '../../../../packages/app/src/components/MoreLink'
 // (MoreTitles/MyAgents/Toolbar/KnowledgePlanet 都经它渲染)。同 MoreLink 那条纪律:
 // 替身必须镜像真实导出面,否则渲染到即 "Element type is invalid: got: undefined"。
 export { SectionHeader } from '../../../../packages/app/src/components/SectionHeader'
-export type { SectionHeaderProps } from '../../../../packages/app/src/components/SectionHeader'
 // 2026-12-17:屏幕空态四件套已从共享包公开导出,替身必须镜像真实导出面,
 // 否则走别名的套件在取 EmptyState 时会抛 "No ... export is defined on the mock"。
 export { EmptyState, ScreenSkeleton } from '../../../../packages/app/src/components/ScreenStates'
@@ -169,7 +168,6 @@ export {
   registerAiAskOpener,
   subscribeAiAsk,
 } from '../../../../packages/app/src/components/ai-ask-bridge'
-export type { AiAskOpener } from '../../../../packages/app/src/components/ai-ask-bridge'
 // 2026-10-31:聚焦描边唯一实现(守门 212)住在共享层 `use-wrap-focus`,端内 LoginScreen 的 2FA
 // 输入框与 MessageInput 的描边都从 @ihui/rn-app 取它。替身漏这组出口 ⇒ 消费屏挂载即
 // `No "useWrapFocus" export is defined on the "@ihui/rn-app" mock`(实测 g958 / login-region 两套件
@@ -188,9 +186,7 @@ export { useFontMultiplier } from '../../../../packages/app/src/components/MoreL
 export { scaleText } from '../../../../packages/app/src/hooks/scaled-text'
 // 同一把尺子(tests/rn-app-mock-export-fidelity)现读出的另两枚缺口:两枚都是真组件,直连真源。
 export { BackChevron } from '../../../../packages/app/src/components/BackChevron'
-export type { BackChevronProps } from '../../../../packages/app/src/components/BackChevron'
 export { ScrollJumpButton } from '../../../../packages/app/src/components/ScrollJumpButton'
-export type { ScrollJumpButtonProps } from '../../../../packages/app/src/components/ScrollJumpButton'
 export { OrderScreen } from '../../../../packages/app/src/features/order/OrderScreen'
 export { PaymentScreen } from '../../../../packages/app/src/features/payment/PaymentScreen'
 export { WalletScreen } from '../../../../packages/app/src/features/wallet/WalletScreen'
@@ -221,14 +217,14 @@ export type {
   ChatScreenModel,
   ChatScreenNavItem,
   ChatScreenProps,
-} from '../../../../packages/app/src/features/chat/ChatScreen'
+} from '@ihui/types'
 
 // WalletBalance / WalletScreenProps / WithdrawScreenProps re-exported for type compatibility
 export type {
   WalletBalance,
   WalletScreenProps,
-} from '../../../../packages/app/src/features/wallet/WalletScreen'
-export type { WithdrawScreenProps } from '../../../../packages/app/src/features/withdraw/WithdrawScreen'
+  WithdrawScreenProps,
+} from '@ihui/types'
 
 /**
  * 色板一律走真包,不得手抄。
@@ -263,15 +259,10 @@ export {
   SegmentedTabs,
   computeTabDensity,
 } from '../../../../packages/app/src/components/common/SegmentedTabs'
-export type {
-  SegmentedTabItem,
-  SegmentedTabsProps,
-} from '../../../../packages/app/src/components/common/SegmentedTabs'
 // SearchOverlay(端内)从 '@ihui/rn-app' 取共享 SearchInput —— 替身不导出它则渲染到即
 // 收集期炸(Element type is invalid: got: undefined)。同上方纪律:re-export 真实组件,
 // 不得另写假实现。
 export { SearchInput } from '../../../../packages/app/src/components/SearchInput'
-export type { SearchInputProps } from '../../../../packages/app/src/components/SearchInput'
 // CarteScreen 同上一条纪律:替身必须转发**真实共享屏**,不得另写假实现 ——
 // apps/mobile-rn/src/screens/CarteScreen.tsx 是薄壳,渲染的就是这一份;
 // 若此处缺席或写假组件,"RN 端渲染共享层那份"这一格就没有任何一层能判。
@@ -283,10 +274,6 @@ export { RecruitmentScreen } from '../../../../packages/app/src/features/recruit
 
 // 2026-10-23:About 薄壳接的是真实共享屏,本替身必须把真件透出来,否则 About 测的是虚构组件
 export { AboutScreen } from '../../../../packages/app/src/features/about/AboutScreen'
-export type {
-  AboutEntry,
-  SharedAboutScreenProps,
-} from '../../../../packages/app/src/features/about/AboutScreen'
 // 2026-10-23:Developer 薄壳同样接真实共享屏(开发者空间页)。同 CarteScreen/AboutScreen 那条
 // 纪律:替身只转发、不另写假实现 —— 写假的等于「RN 端渲染共享层那一份」这一格零覆盖。
 export { DeveloperScreen } from '../../../../packages/app/src/features/developer/DeveloperScreen'
@@ -296,7 +283,6 @@ export { TopicDetailScreen } from '../../../../packages/app/src/features/topic-d
 export type {
   TopicDetailPostView,
   TopicDetailView,
-  TopicDetailScreenProps,
 } from '../../../../packages/app/src/features/topic-detail/TopicDetailScreen'
 // 2026-10-24:Cart 薄壳接真实共享屏(购物车页)。同上方纪律:re-export 真实组件,
 // 不得另写假实现 —— 缺席则壳渲染 undefined,"RN 端渲染共享层那一份"判不到。
@@ -310,11 +296,9 @@ export type {
 export { UserFansScreen } from '../../../../packages/app/src/features/user-fans/UserFansScreen'
 export type {
   UserFansRowView,
-  UserFansScreenProps,
 } from '../../../../packages/app/src/features/user-fans/UserFansScreen'
 // 2026-12-04:OrderScreen 改从 @ihui/rn-app 桶取 CreditsHeatmapCard;替身必须镜像真实导出面。
 export { CreditsHeatmapCard } from '../../../../packages/app/src/features/billing/CreditsHeatmapCard'
-export type { CreditsHeatmapCardProps } from '../../../../packages/app/src/features/billing/CreditsHeatmapCard'
 
 // 2026-12-11:R17 色档单源 —— ThemeContext 从 @ihui/rn-app 取 AppColorSchemeProvider 后,
 // 替身必须镜像真实导出面(本条由 rn-app-mock-export-fidelity 的 F1 自动抓出)。

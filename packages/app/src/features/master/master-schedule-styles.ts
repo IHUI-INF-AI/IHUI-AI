@@ -10,7 +10,7 @@
  */
 import { StyleSheet } from 'react-native'
 import {
-  STROKE_WIDTH, FONT_WEIGHTS, ICON_SIZES, rnControlHeight, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+  FONT_WEIGHTS, ICON_SIZES, rnControlHeight, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 

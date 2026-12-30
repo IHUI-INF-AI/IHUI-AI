@@ -6,7 +6,7 @@
  * 「组织视图与单只履历」共享屏的样式表（2026-12-16）。
  */
 import { StyleSheet } from 'react-native'
-import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { RunTone } from './master-org-meta'

@@ -12,7 +12,6 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 import {
   Button,

@@ -3121,17 +3121,29 @@ function Build-Web {
             #   ③ `$null |`   ⇒ stdin 立即 EOF,不给"等一个永不到来的回车"的机会。
             # 采样口径同净面那段:首 3 + 末 8,错误首行必落盘。
             $env:CI = '1'
-            # 主仓位于启用 pnpm 入口守卫的仓库内，必须走受守卫的 corepack 入口（会正常持锁并通过 preinstall 校验）；
-            # 直呼 tools\npm-global\pnpm.cmd 会绕过守卫导致每次部署都 preinstall 失败、白等十几秒且永远不落安装指纹。
-            $rootInstallCorepack = ''
-            foreach ($corepackCand in @(
-                (Join-Path (Split-Path (Resolve-NodeExe) -Parent) 'corepack.cmd'),
-                (Join-Path $DevEnvRoot 'runtimes\node\corepack.cmd')
+            # 主仓位于启用 pnpm 入口守卫的仓库内：直接以 `node --import pnpm-entry-guard.mjs <pnpm.mjs>` 启动，
+            # 守卫与 pnpm 同进程持锁并写 IHUI_PNPM_INSTALL_LOCK_OWNER，preinstall 实测必过；
+            # 直呼 pnpm.cmd 或 corepack.cmd 在服务账号下都会绕过垫片导致每轮 preinstall 拒绝并空等。
+            $rootInstallGuard = Join-Path $Root 'scripts\lib\pnpm-entry-guard.mjs'
+            $rootInstallPnpmMjs = ''
+            foreach ($corepackBase in @(
+                (Join-Path $env:LOCALAPPDATA 'node\corepack\v1\pnpm'),
+                (Join-Path $env:USERPROFILE 'AppData\Local\node\corepack\v1\pnpm')
             )) {
-                if ($corepackCand -and (Test-Path -LiteralPath $corepackCand)) { $rootInstallCorepack = $corepackCand; break }
+                if (-not $corepackBase -or -not (Test-Path -LiteralPath $corepackBase)) { continue }
+                $candPnpm = Get-ChildItem -LiteralPath $corepackBase -Directory -ErrorAction SilentlyContinue |
+                    Sort-Object Name -Descending |
+                    ForEach-Object { Join-Path $_.FullName 'bin\pnpm.mjs' } |
+                    Where-Object { Test-Path -LiteralPath $_ } |
+                    Select-Object -First 1
+                if ($candPnpm) { $rootInstallPnpmMjs = $candPnpm; break }
             }
-            if ($rootInstallCorepack) {
-                $rootLines = @($null | & $rootInstallCorepack pnpm install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
+            $rootInstallNode = Resolve-NodeExe
+            if ($rootInstallNode -and $rootInstallPnpmMjs -and (Test-Path -LiteralPath $rootInstallGuard)) {
+                $rootGuardUri = 'file:///' + (([System.IO.Path]::GetFullPath($rootInstallGuard)) -replace '\\', '/')
+                $rootLines = @($null | & $rootInstallNode --import $rootGuardUri $rootInstallPnpmMjs install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
+            } elseif ($rootInstallNode -and (Test-Path -LiteralPath $rootInstallGuard)) {
+                $rootLines = @($null | & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
             } else {
                 $rootLines = @($null | & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
             }

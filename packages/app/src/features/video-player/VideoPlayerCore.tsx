@@ -17,7 +17,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import { rnCssLight, rnRadius, rnRadiusFor, rnSpacing, rnLightTokens } from '@ihui/design-tokens';
+import { rnCssLight, rnRadius, rnRadiusFor, rnLightTokens } from '@ihui/design-tokens';
 import { Button, Loading, ProgressBar, Tappable } from '@ihui/ui-native';
 import {
   VP_CONTROL_BUTTON_HIT_SLOP_PX,
@@ -271,18 +271,18 @@ export function VideoPlayerCore({
         onFullscreenPlayerDidDismiss={handleFullscreenDidDismiss}
         resizeMode="contain"
         controls={controls}
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
         progressUpdateInterval={1000}
       />
 
       {isLoading || loading ? (
-        <View style={StyleSheet.absoluteFillObject} className="items-center justify-center">
+        <View style={StyleSheet.absoluteFill} className="items-center justify-center">
           <Loading color={theme.overlayText} />
         </View>
       ) : null}
 
       {error ? (
-        <View style={StyleSheet.absoluteFillObject} className="items-center justify-center">
+        <View style={StyleSheet.absoluteFill} className="items-center justify-center">
           <Text
             style={{
               paddingHorizontal: VP_ERROR_TEXT_PADDING_PX,

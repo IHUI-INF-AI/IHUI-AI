@@ -242,7 +242,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
     setConnectFromIdState(id)
   }, [])
 
-  const [canvasSize, setCanvasSize] = useState({ width: rnSpacing.none, height: rnSpacing.none })
+  const [canvasSize, setCanvasSize] = useState<{ width: number; height: number }>({ width: rnSpacing.none, height: rnSpacing.none })
   const canvasSizeRef = useRef(canvasSize)
   canvasSizeRef.current = canvasSize
   const canvasRef = useRef<View>(null)

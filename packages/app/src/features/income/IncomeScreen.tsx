@@ -129,7 +129,7 @@ export function IncomeScreen({
                 <MoneyNumberText
                   value={data.todayCommission}
                   format={moneyNumberFormatMoney}
-                  formatCount={moneyNumberFormatMoneyCount}
+                  formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                   textStyle={[styles.summaryValue, { marginTop: 0 }]}
                   lineHeight={rnType.heading.lineHeight}
                   baseColor={tk.text.primary}
@@ -143,7 +143,7 @@ export function IncomeScreen({
                 <MoneyNumberText
                   value={data.totalEarnings}
                   format={moneyNumberFormatMoney}
-                  formatCount={moneyNumberFormatMoneyCount}
+                  formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                   textStyle={[styles.summaryValue, { marginTop: 0 }]}
                   lineHeight={rnType.heading.lineHeight}
                   baseColor={tk.text.primary}
@@ -157,7 +157,7 @@ export function IncomeScreen({
                 <MoneyNumberText
                   value={data.balance}
                   format={moneyNumberFormatMoney}
-                  formatCount={moneyNumberFormatMoneyCount}
+                  formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                   textStyle={[styles.summaryValue, { marginTop: 0 }]}
                   lineHeight={rnType.heading.lineHeight}
                   baseColor={tk.text.primary}
@@ -174,7 +174,7 @@ export function IncomeScreen({
                 <MoneyNumberText
                   value={data.pendingCommission}
                   format={moneyNumberFormatMoney}
-                  formatCount={moneyNumberFormatMoneyCount}
+                  formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                   textStyle={[styles.summaryValue, { marginTop: 0 }]}
                   lineHeight={rnType.heading.lineHeight}
                   baseColor={tk.text.primary}
@@ -188,7 +188,7 @@ export function IncomeScreen({
                 <MoneyNumberText
                   value={data.withdrawnCommission}
                   format={moneyNumberFormatMoney}
-                  formatCount={moneyNumberFormatMoneyCount}
+                  formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                   textStyle={[styles.summaryValue, { marginTop: 0 }]}
                   lineHeight={rnType.heading.lineHeight}
                   baseColor={tk.text.primary}

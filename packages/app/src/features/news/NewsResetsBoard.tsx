@@ -11,7 +11,7 @@ import { NEWS_RESET_PROVIDERS, isNewsResetEventPending } from '@ihui/shared/news
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsMonitorStyles } from './news-monitor-styles'
-import { EmptyState, ErrorState } from '../../components/ScreenStates'
+import { EmptyState } from '../../components/ScreenStates'
 import { NewsMonitorMetric } from './NewsMonitorMetric'
 import { formatNewsTime as formatTime } from './news-format'
 

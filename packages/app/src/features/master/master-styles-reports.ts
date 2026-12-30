@@ -11,7 +11,6 @@
 import {
   rnSpacingFor,
   FONT_WEIGHTS,
-  STROKE_WIDTH,
   rnRadiusFor,
   rnSpacing,
   rnType,

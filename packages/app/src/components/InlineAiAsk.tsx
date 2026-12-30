@@ -22,7 +22,6 @@ import {
   ICON_SIZES,
   rnCssDark,
   rnCssLight,
-  rnSpacing,
   rnType,
 } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'

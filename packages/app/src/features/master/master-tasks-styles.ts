@@ -6,7 +6,6 @@
  * 「我的任务」共享屏的样式表（2026-12-10 O76 第三十一刀），从屏内原样抽出。
  */
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,

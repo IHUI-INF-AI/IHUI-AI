@@ -129,7 +129,7 @@ export function WithdrawalRecordsScreen() {
                   <MoneyNumberText
                     value={summary.totalWithdrawn}
                     format={moneyNumberFormatMoney}
-                    formatCount={moneyNumberFormatMoneyCount}
+                    formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                     textStyle={styles.value}
                     lineHeight={rnType.title.lineHeight}
                     baseColor={tk.text.primary}
@@ -145,7 +145,7 @@ export function WithdrawalRecordsScreen() {
                   <MoneyNumberText
                     value={summary.pendingAmount}
                     format={moneyNumberFormatMoney}
-                    formatCount={moneyNumberFormatMoneyCount}
+                    formatCount={(value) => moneyNumberFormatMoneyCount(value)}
                     textStyle={styles.value}
                     lineHeight={rnType.title.lineHeight}
                     baseColor={tk.text.primary}

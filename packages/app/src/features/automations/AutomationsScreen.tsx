@@ -168,6 +168,7 @@ interface AutomationsScreenProps {
  * detail 非空 → 单条详情卡,否则 → 列表卡片(可下钻);加载/刷新/错误/空态与展示块平台无关,平台特定(API/导航/主题/RN 组件)由 wrapper 注入。
  */
 export function AutomationsScreen({
+  colorScheme,
   t,
   tk,
   items,

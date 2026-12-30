@@ -6,7 +6,6 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Info, Play, Square, Trash2, Workflow, Zap } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,

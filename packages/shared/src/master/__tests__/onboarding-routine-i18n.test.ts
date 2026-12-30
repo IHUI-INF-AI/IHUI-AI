@@ -124,7 +124,7 @@ describe('onboarding & always-on text i18n', () => {
   })
 
   it('英文/韩文安全边界与正文之间补空格，中文不补', () => {
-    const enTail = load('en').master.alwaysOn.safetyTail
+    const enTail = load('en').master.alwaysOn.safetyTail ?? ''
     const koTail = load('ko').master.alwaysOn.safetyTail
     const en = buildAlwaysOnSchedule(
       { members: [{ name: 'Writer', duty: 'Draft posts' }] },
@@ -153,7 +153,7 @@ describe('onboarding & always-on text i18n', () => {
   })
 
   it('已写安全边界的职责不重复追加；超长截断后仍保留边界', () => {
-    const enTail = load('en').master.alwaysOn.safetyTail
+    const enTail = load('en').master.alwaysOn.safetyTail ?? ''
     const payload = buildAlwaysOnSchedule(
       {
         teamName: 'Long Team'.repeat(20),

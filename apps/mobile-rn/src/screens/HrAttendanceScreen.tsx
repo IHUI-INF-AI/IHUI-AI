@@ -45,6 +45,7 @@ export default function HrAttendanceScreen() {
   const [busy, setBusy] = useState(false)
   const [employeeId, setEmployeeId] = useState('')
   const [departmentId, setDepartmentId] = useState('')
+  const [, setFocusField] = useState<'employeeId' | 'departmentId' | null>(null)
   // XUI-069:列表按 departmentId 重拉,旧响应后到会把新部门的记录盖掉 ⇒ 请求序号守卫。
   const reqSeqRef = useRef(0)
   // XUI-070:`busy` 是 state,同 tick 连点两次都读到 false ⇒ 用 ref 入口锁。

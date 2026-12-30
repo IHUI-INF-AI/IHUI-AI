@@ -11,7 +11,6 @@
 import {
   projectMasterHistory,
   toMasterToolCalls,
-  type MasterAcceptance,
   type MasterHistoryRow,
 } from '@ihui/shared/master/chat'
 import { resolveMasterT } from './master-i18n'

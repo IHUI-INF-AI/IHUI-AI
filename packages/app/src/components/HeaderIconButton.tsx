@@ -1,14 +1,14 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
-import type { AccessibilityState } from 'react-native'
-import type { LucideIcon } from 'lucide-react-native'
+import { Text, type AccessibilityState } from 'react-native'
+import type { AppIcon } from '@ihui/types'
 import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { Button } from '@ihui/ui-native'
 import { getTokens, type AppThemeMode } from '../theme/tokens'
 
 interface HeaderIconButtonProps {
-  icon: LucideIcon
+  icon: AppIcon | string
   onPress: () => void
   accessibilityLabel: string
   accessibilityState?: AccessibilityState
@@ -40,7 +40,11 @@ export function HeaderIconButton({
       testID={testID}
       hitSlop={8}
     >
-      <Icon size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
+      {typeof Icon === 'string' ? (
+        <Text style={{ fontSize: NAVBAR_ACTION_GLYPH_PX, color: tk.text.medium }}>{Icon}</Text>
+      ) : (
+        <Icon size={NAVBAR_ACTION_GLYPH_PX} color={tk.text.medium} />
+      )}
     </Button>
   )
 }
