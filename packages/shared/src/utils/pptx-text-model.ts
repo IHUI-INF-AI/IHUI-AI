@@ -3856,3 +3856,382 @@ export async function patchPptxSlideTransitions(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
+
+export interface PptxTableMergeInfo {
+  readonly row: number
+  readonly col: number
+  readonly rowSpan: number
+  readonly colSpan: number
+}
+
+export type PptxTableMergeOp =
+  | {
+      readonly kind: 'merge'
+      readonly row: number
+      readonly col: number
+      readonly rowSpan: number
+      readonly colSpan: number
+    }
+  | { readonly kind: 'unmerge'; readonly row: number; readonly col: number }
+
+export interface PptxTableMergeEdit {
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly ops: readonly PptxTableMergeOp[]
+}
+
+export type PptxTableMergeReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'table-missing'
+  | 'invalid-merge'
+
+export interface PptxTableMergePatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxTableMergeReason
+  readonly changedTables?: number
+}
+
+export interface PptxTableMergeSeedTable {
+  readonly sourceIndex: number
+  readonly merges: readonly PptxTableMergeInfo[]
+}
+
+export interface PptxTableMergeSeedSlide {
+  readonly slideIndex: number
+  readonly tables: readonly PptxTableMergeSeedTable[]
+}
+
+export interface PptxTableMergeSeed {
+  readonly slides: readonly PptxTableMergeSeedSlide[]
+  readonly reason?: PptxTextSeedReason
+}
+
+function setTableCellAttrs(
+  cellBlock: string,
+  attrs: ReadonlyArray<readonly [string, string | null]>,
+): string {
+  const open = new RegExp(`^<${P}tc\\b[^>]*>`).exec(cellBlock)?.[0]
+  if (!open) return cellBlock
+  let tag = open
+  for (const [name, value] of attrs) {
+    if (value === null) {
+      tag = tag.replace(new RegExp(`\\s${name}="[^"]*"`), '')
+    } else {
+      tag = setPptxAttrValue(tag, name, value)
+    }
+  }
+  return tag + cellBlock.slice(open.length)
+}
+
+function readTableCellSpan(cellBlock: string, name: string): number {
+  const open = new RegExp(`^<${P}tc\\b[^>]*>`).exec(cellBlock)?.[0] ?? ''
+  const raw = new RegExp(`\\s${name}="(\\d+)"`).exec(open)?.[1]
+  const value = raw !== undefined ? Number(raw) : 1
+  return Number.isFinite(value) && value >= 1 ? value : 1
+}
+
+function rewriteTableCells(
+  frameBlock: string,
+  mutate: (row: number, col: number, cellBlock: string) => string | null,
+): string | null {
+  const found = findTableMatch(frameBlock)
+  if (!found) return null
+  let table = found.table
+  const rows = listTagSpans(table, 'tr')
+  for (let r = rows.length - 1; r >= 0; r -= 1) {
+    const row = rows[r]!
+    const cells = listTagSpans(row.block, 'tc')
+    let nextRow = row.block
+    for (let c = cells.length - 1; c >= 0; c -= 1) {
+      const cell = cells[c]!
+      const next = mutate(r, c, cell.block)
+      if (next === null) return null
+      nextRow = nextRow.slice(0, cell.start) + next + nextRow.slice(cell.end)
+    }
+    table = table.slice(0, row.start) + nextRow + table.slice(row.end)
+  }
+  return (
+    frameBlock.slice(0, found.index) + table + frameBlock.slice(found.index + found.length)
+  )
+}
+
+function readTableMerges(table: string): PptxTableMergeInfo[] {
+  const merges: PptxTableMergeInfo[] = []
+  const rows = listTagSpans(table, 'tr')
+  for (let r = 0; r < rows.length; r += 1) {
+    const cells = listTagSpans(rows[r]!.block, 'tc')
+    for (let c = 0; c < cells.length; c += 1) {
+      const colSpan = readTableCellSpan(cells[c]!.block, 'gridSpan')
+      const rowSpan = readTableCellSpan(cells[c]!.block, 'rowSpan')
+      if (colSpan > 1 || rowSpan > 1) {
+        merges.push({ row: r, col: c, rowSpan, colSpan })
+      }
+    }
+  }
+  return merges
+}
+
+function applyTableMergeOps(frameBlock: string, ops: readonly PptxTableMergeOp[]): string | null {
+  let current = frameBlock
+  for (const op of ops) {
+    const found = findTableMatch(current)
+    if (!found) return null
+    const rows = listTagSpans(found.table, 'tr')
+    const rowCount = rows.length
+    const colCount = rows.reduce(
+      (max, row) => Math.max(max, listTagSpans(row.block, 'tc').length),
+      0,
+    )
+    let replaced: string | null = null
+    if (op.kind === 'merge') {
+      if (
+        !Number.isInteger(op.rowSpan) ||
+        !Number.isInteger(op.colSpan) ||
+        op.rowSpan < 1 ||
+        op.colSpan < 1 ||
+        (op.rowSpan === 1 && op.colSpan === 1) ||
+        op.rowSpan > rowCount ||
+        op.colSpan > colCount
+      ) {
+        return null
+      }
+      if (op.row < 0 || op.col < 0 || op.row + op.rowSpan > rowCount || op.col + op.colSpan > colCount) {
+        return null
+      }
+      replaced = rewriteTableCells(found.table, (r, c, cell) => {
+        if (r < op.row || r >= op.row + op.rowSpan || c < op.col || c >= op.col + op.colSpan) {
+          return cell
+        }
+        if (r === op.row && c === op.col) {
+          return setTableCellAttrs(cell, [
+            ['gridSpan', op.colSpan > 1 ? String(op.colSpan) : null],
+            ['rowSpan', op.rowSpan > 1 ? String(op.rowSpan) : null],
+            ['hMerge', null],
+            ['vMerge', null],
+          ])
+        }
+        const cleared = clearTableCell(cell)
+        return setTableCellAttrs(cleared, [
+          ['gridSpan', null],
+          ['rowSpan', null],
+          ['hMerge', c > op.col ? '1' : null],
+          ['vMerge', r > op.row ? '1' : null],
+        ])
+      })
+    } else {
+      const target = { row: op.row, col: op.col }
+      let origin: PptxTableMergeInfo | null = null
+      for (const merge of readTableMerges(found.table)) {
+        if (
+          target.row >= merge.row &&
+          target.row < merge.row + merge.rowSpan &&
+          target.col >= merge.col &&
+          target.col < merge.col + merge.colSpan
+        ) {
+          origin = merge
+          break
+        }
+      }
+      if (!origin) return null
+      const region = origin
+      replaced = rewriteTableCells(found.table, (r, c, cell) => {
+        if (
+          r < region.row ||
+          r >= region.row + region.rowSpan ||
+          c < region.col ||
+          c >= region.col + region.colSpan
+        ) {
+          return cell
+        }
+        return setTableCellAttrs(cell, [
+          ['gridSpan', null],
+          ['rowSpan', null],
+          ['hMerge', null],
+          ['vMerge', null],
+        ])
+      })
+    }
+    if (replaced === null) return null
+    current =
+      current.slice(0, found.index) + replaced + current.slice(found.index + found.length)
+  }
+  return current
+}
+
+/** 读取每页表格的合并单元格区域。 */
+export async function extractPptxTableMergeSeed(data: Uint8Array): Promise<PptxTableMergeSeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { slides: [], reason: 'not-pptx' }
+  }
+  try {
+    const slidePaths = await resolveSlidePaths(zip)
+    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxTableMergeSeedSlide[] = []
+    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
+      const entry = zip.file(slidePaths[slideIndex]!)
+      if (!entry) continue
+      const xml = await entry.async('string')
+      const frames = listTagSpans(xml, 'graphicFrame')
+      const tables: PptxTableMergeSeedTable[] = []
+      for (let sourceIndex = 0; sourceIndex < frames.length; sourceIndex += 1) {
+        const found = findTableMatch(frames[sourceIndex]!.block)
+        if (!found) continue
+        const merges = readTableMerges(found.table)
+        if (merges.length > 0) tables.push({ sourceIndex, merges })
+      }
+      slides.push({ slideIndex, tables })
+    }
+    return { slides }
+  } catch {
+    return { slides: [], reason: 'zip-failed' }
+  }
+}
+
+/** 合并或取消合并表格单元格（无 DOM 环境）。 */
+export async function patchPptxTableMerges(
+  data: Uint8Array,
+  edits: readonly PptxTableMergeEdit[],
+): Promise<PptxTableMergePatchResult> {
+  if (edits.length === 0) return { bytes: data, changedTables: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  try {
+    let changedTables = 0
+    for (const edit of edits) {
+      if (
+        !Number.isInteger(edit.slideIndex) ||
+        edit.slideIndex < 0 ||
+        edit.slideIndex >= slidePaths.length
+      ) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      const path = slidePaths[edit.slideIndex]!
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'slide-missing' }
+      const xml = await entry.async('string')
+      const frames = listTagSpans(xml, 'graphicFrame')
+      const frame =
+        Number.isInteger(edit.sourceIndex) && edit.sourceIndex >= 0
+          ? frames[edit.sourceIndex]
+          : undefined
+      if (!frame) return { bytes: null, reason: 'table-missing' }
+      const replaced = applyTableMergeOps(frame.block, edit.ops)
+      if (replaced === null) return { bytes: null, reason: 'invalid-merge' }
+      if (replaced !== frame.block) {
+        zip.file(path, xml.slice(0, frame.start) + replaced + xml.slice(frame.end))
+        changedTables += 1
+      }
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedTables }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
+/** 写回或清除幻灯片隐藏状态（sld@show="0" 表示隐藏）。 */
+export async function patchPptxSlideHidden(
+  data: Uint8Array,
+  edits: readonly { readonly slideIndex: number; readonly hidden: boolean }[],
+): Promise<{ readonly bytes: Uint8Array | null; readonly reason?: PptxTextSeedReason | 'slide-missing'; readonly changedSlides?: number }> {
+  if (edits.length === 0) return { bytes: data, changedSlides: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  try {
+    let changedSlides = 0
+    for (const edit of edits) {
+      if (
+        !Number.isInteger(edit.slideIndex) ||
+        edit.slideIndex < 0 ||
+        edit.slideIndex >= slidePaths.length
+      ) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      const path = slidePaths[edit.slideIndex]!
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'slide-missing' }
+      const xml = await entry.async('string')
+      const open = new RegExp(`^<${P}sld\\b[^>]*>`).exec(xml)?.[0]
+      if (!open) return { bytes: null, reason: 'slide-missing' }
+      const nextOpen = edit.hidden
+        ? setPptxAttrValue(open, 'show', '0')
+        : setPptxAttrValue(open.replace(/\sshow="[^"]*"/, ''), 'show', '1')
+      const next = edit.hidden
+        ? xml.replace(open, nextOpen)
+        : xml.replace(open, open.replace(/\sshow="[^"]*"/, ''))
+      if (next !== xml) {
+        zip.file(path, next)
+        changedSlides += 1
+      }
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedSlides }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
+export interface PptxSlideHiddenSeedSlide {
+  readonly slideIndex: number
+  readonly hidden: boolean
+}
+
+export interface PptxSlideHiddenSeed {
+  readonly slides: readonly PptxSlideHiddenSeedSlide[]
+  readonly reason?: PptxTextSeedReason
+}
+
+/** 读取每页幻灯片隐藏状态（p:sld show="0"）。 */
+export async function extractPptxSlideHiddenSeed(data: Uint8Array): Promise<PptxSlideHiddenSeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { slides: [], reason: 'not-pptx' }
+  }
+  try {
+    const slidePaths = await resolveSlidePaths(zip)
+    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxSlideHiddenSeedSlide[] = []
+    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
+      const entry = zip.file(slidePaths[slideIndex]!)
+      if (!entry) continue
+      const xml = await entry.async('string')
+      const open = new RegExp(`^<${P}sld\\b[^>]*>`).exec(xml)?.[0] ?? ''
+      slides.push({ slideIndex, hidden: /\bshow="0"/.test(open) })
+    }
+    return { slides }
+  } catch {
+    return { slides: [], reason: 'zip-failed' }
+  }
+}
