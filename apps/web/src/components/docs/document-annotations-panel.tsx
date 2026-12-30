@@ -248,7 +248,7 @@ export function DocumentAnnotationsPanel({
             <Button
               variant="ghost"
               size="xs"
-              className="gap-1 px-1.5 text-size-badge text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+              className="text-size-badge text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
               aria-label={t('handoffAllAria')}
               data-testid="annotation-ai-handoff-all"
               onClick={() => {
@@ -323,7 +323,7 @@ export function DocumentAnnotationsPanel({
             size="xs"
             onClick={() => void submitRoot()}
             disabled={!composer.trim() || submitting}
-            className="gap-1 px-2 text-size-caption"
+            className="text-size-caption"
           >
             {submitting ? (
               <Loading iconOnly size="md" className="h-3 w-3" />
@@ -434,7 +434,7 @@ export function DocumentAnnotationsPanel({
                       <Button
                         variant="ghost"
                         size="xs"
-                        className="px-1.5 text-size-badge"
+                        className="text-size-badge"
                         onClick={() => {
                           setReplyTarget(null)
                           setReplyBody('')
@@ -444,7 +444,7 @@ export function DocumentAnnotationsPanel({
                       </Button>
                       <Button
                         size="xs"
-                        className="gap-1 px-1.5 text-size-badge"
+                        className="text-size-badge"
                         disabled={!replyBody.trim() || replyBusy}
                         onClick={() => void submitReply(root.id)}
                       >
@@ -464,7 +464,7 @@ export function DocumentAnnotationsPanel({
                     <Button
                       variant="ghost"
                       size="xs"
-                      className="gap-1 px-1.5 text-size-badge text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                      className="text-size-badge text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950/40"
                       aria-label={t('handoffOneAria')}
                       onClick={() => {
                         const rawAnchor = root.anchor as Record<string, unknown>
@@ -492,7 +492,7 @@ export function DocumentAnnotationsPanel({
                   <Button
                     variant="ghost"
                     size="xs"
-                    className="gap-1 px-1.5 text-size-badge"
+                    className="text-size-badge"
                     onClick={() => {
                       setReplyTarget(root.id)
                       setReplyBody('')
@@ -504,7 +504,7 @@ export function DocumentAnnotationsPanel({
                   <Button
                     variant="ghost"
                     size="xs"
-                    className="gap-1 px-1.5 text-size-badge"
+                    className="text-size-badge"
                     onClick={() => void toggleStatus(root)}
                   >
                     {root.status === 'resolved' ? (

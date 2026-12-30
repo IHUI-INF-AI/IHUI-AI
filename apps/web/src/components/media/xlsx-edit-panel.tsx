@@ -4443,7 +4443,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 setFormulaAiResult(null)
               }}
               disabled={!activePoint}
-              className="shrink-0 gap-1 px-2 text-size-badge"
+              className="shrink-0 text-size-badge"
             >
               <Sparkles className="h-3.5 w-3.5" />
               {t('aiFormula')}
@@ -4466,7 +4466,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                 })
               }}
               disabled={!activeSheet}
-              className="shrink-0 gap-1 px-2 text-size-badge"
+              className="shrink-0 text-size-badge"
             >
               <Sparkles className="h-3.5 w-3.5" />
               {t('aiInsights')}
@@ -4715,7 +4715,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                   data-testid="xlsx-edit-ai-formula-run"
                   onClick={() => void runFormulaAi()}
                   disabled={formulaAiBusy || !formulaAiInstruction.trim()}
-                  className="shrink-0 gap-1 text-size-badge"
+                  className="shrink-0 text-size-badge"
                 >
                   {formulaAiBusy ? (
                     <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -5125,7 +5125,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                             onClick={() => removeChartDraft(draft)}
                             aria-label={t('chartDelete')}
                             data-testid={`xlsx-edit-chart-delete-${draft.id}`}
-                            className="ml-auto gap-1 px-1.5 text-size-badge"
+                            className="ml-auto text-size-badge"
                           >
                             <Trash2 className="h-3 w-3" />
                             {t('chartDelete')}

@@ -486,7 +486,7 @@ export default function MediaTasksPage() {
                                 <Button
                                   variant="outline"
                                   size="xs"
-                                  className="px-1.5 text-size-badge"
+                                  className="text-size-badge"
                                   asChild
                                 >
                                   <a href={url} download target="_blank" rel="noreferrer">
@@ -500,7 +500,7 @@ export default function MediaTasksPage() {
                               <Button
                                 variant="outline"
                                 size="xs"
-                                className="px-1.5 text-size-badge"
+                                className="text-size-badge"
                                 disabled={cancelling === task.task_id}
                                 onClick={() => cancelTask(task.task_id)}
                               >

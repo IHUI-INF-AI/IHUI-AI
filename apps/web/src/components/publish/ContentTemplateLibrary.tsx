@@ -155,7 +155,7 @@ export function ContentTemplateLibrary({
             type="button"
             variant="ghost"
             size="xs"
-            className="font-[weight:inherit] px-2 text-label"
+            className="font-[weight:inherit] text-label"
             onClick={saveCurrent}
           >
             <Save className="mr-1 h-3 w-3" />

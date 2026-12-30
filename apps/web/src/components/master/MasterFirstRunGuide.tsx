@@ -107,7 +107,7 @@ export function MasterFirstRunGuide({ guest = false }: { guest?: boolean }) {
               onClick={startTour}
               data-tooltip={t('guidePrompt')}
               aria-label={t('guidePrompt')}
-              className="gap-1"
+
             >
               <Sparkles className="h-3 w-3" aria-hidden />
               {t('guideStart')}

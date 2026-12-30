@@ -187,7 +187,7 @@ export function CompactionTab() {
                   <Button
                     size="xs"
                     variant="ghost"
-                    className="px-2 text-size-caption"
+                    className="text-size-caption"
                     onClick={() => setExpanded((v) => !v)}
                   >
                     {expanded ? 'Collapse' : 'Expand'}

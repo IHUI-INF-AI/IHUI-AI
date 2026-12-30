@@ -247,7 +247,7 @@ export function PublishCalendar({ tasks, onReschedule, onCreateTask }: PublishCa
                 type="button"
                 variant="ghost"
                 size="xs"
-                className="px-2 text-size-badge"
+                className="text-size-badge"
                 onClick={() => onCreateTask(new Date(selectedDate))}
               >
                 <Plus className="mr-1 h-3 w-3" />

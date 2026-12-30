@@ -77,7 +77,7 @@ export function MasterMonetizeMetricsStep({
           disabled={m.metricSaving || m.metrics.status === 'loading'}
           onClick={() => void m.saveMetric()}
           aria-label={t('saveAria')}
-          className="gap-1 px-2 text-size-caption"
+          className="text-size-caption"
         >
           {m.metricSaving ? (
             <>
@@ -134,7 +134,7 @@ export function MasterMonetizeMetricsStep({
                     type="button"
                     onClick={() => void m.deleteMetric(item.name)}
                     aria-label={t('deleteAria', { name: item.name })}
-                    className="shrink-0 px-1.5 text-size-badge text-master-ink-faint hover:text-master-ink"
+                    className="shrink-0 text-size-badge text-master-ink-faint hover:text-master-ink"
                   >
                     {t('deleteBtn')}
                   </Button>
@@ -149,7 +149,7 @@ export function MasterMonetizeMetricsStep({
             disabled={m.metricItems.length === 0}
             onClick={() => onAskMaster(buildMetricsPrompt(metrics.data, focusName, rootT))}
             aria-label={t('askMasterAria')}
-            className="mt-1 gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"
+            className="mt-1 text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"
           >
             <Sparkles className="h-3 w-3" aria-hidden />
             {t('askMasterBtn')}

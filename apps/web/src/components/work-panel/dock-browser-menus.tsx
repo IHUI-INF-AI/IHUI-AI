@@ -2004,7 +2004,7 @@ export function DockTabSearchMenu({
           type="button"
           size="xs"
           variant="tertiary"
-          className="gap-1"
+
           onClick={() => {
             onClose()
             onReopenClosedTab()

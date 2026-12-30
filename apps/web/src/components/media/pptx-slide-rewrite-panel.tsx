@@ -160,7 +160,7 @@ export function PptxSlideRewritePanel({
           size="xs"
           onClick={() => void run()}
           disabled={busy}
-          className="ml-auto gap-1"
+          className="ml-auto"
           data-testid="pptx-rewrite-run"
         >
           {busy ? (

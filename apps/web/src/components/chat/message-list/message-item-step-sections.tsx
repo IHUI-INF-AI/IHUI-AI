@@ -162,7 +162,7 @@ function MessageStepSectionsImpl({
               {onApplyAllDiffs && diffStats.pending > 0 && !diffStats.applying && (
                 <Button
                   size="xs"
-                  className="px-2 text-label"
+                  className="text-label"
                   onClick={() => void onApplyAllDiffs(m.id)}
                   data-testid={`batch-diff-accept-all-${m.id}`}
                 >
@@ -174,7 +174,7 @@ function MessageStepSectionsImpl({
                 <Button
                   size="xs"
                   variant="outline"
-                  className="px-2 text-label"
+                  className="text-label"
                   onClick={() => onRejectAllDiffs(m.id)}
                   data-testid={`batch-diff-reject-all-${m.id}`}
                 >
@@ -222,7 +222,7 @@ function MessageStepSectionsImpl({
             type="button"
             size="xs"
             variant="ghost"
-            className="px-2 text-label text-muted-foreground"
+            className="text-label text-muted-foreground"
             onClick={() => setActivityExpanded(true)}
             data-testid={`activity-expand-more-${m.id}`}
           >
@@ -237,7 +237,7 @@ function MessageStepSectionsImpl({
             type="button"
             size="xs"
             variant="ghost"
-            className="px-2 text-label text-muted-foreground"
+            className="text-label text-muted-foreground"
             onClick={() => setFoldedView((prev) => !prev)}
             aria-expanded={foldedView}
             data-testid={`activity-fold-toggle-${m.id}`}

@@ -164,7 +164,7 @@ export function CheckpointRollbackConfirm({
                           <Button
                             variant="ghost"
                             size="xs"
-                            className="px-2 text-label text-muted-foreground hover:text-primary"
+                            className="text-label text-muted-foreground hover:text-primary"
                             onClick={() => toggle(f.path)}
                           >
                             <ChevronDown

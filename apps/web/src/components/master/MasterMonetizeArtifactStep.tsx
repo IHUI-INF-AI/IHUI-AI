@@ -46,7 +46,7 @@ export function MasterMonetizeArtifactStep({
           size="xs"
           onClick={onOpenArtifacts}
           aria-label={t('openArtifactsAria')}
-          className="shrink-0 gap-1 px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+          className="shrink-0 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
         >
           {t('openArtifacts')}
           <ChevronRight className="h-3 w-3" aria-hidden />

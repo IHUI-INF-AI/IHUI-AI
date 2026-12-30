@@ -146,7 +146,7 @@ export function MasterLedgerBoard({
               size="xs"
               onClick={ledger.refresh}
               aria-label={t('refreshAria')}
-              className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+              className="text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
             >
               <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
               {t('refresh')}
@@ -180,7 +180,7 @@ export function MasterLedgerBoard({
         {guest ? (
           <div className="mt-2 rounded-lg bg-master-soft px-3 py-2.5">
             <p className="text-size-label leading-5 text-master-ink-muted">{t('guestDesc')}</p>
-            <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2 gap-1">
+            <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2">
               <LogIn className="h-3 w-3" aria-hidden />
               {t('guestAction')}
             </Button>
@@ -194,7 +194,7 @@ export function MasterLedgerBoard({
               variant="ghost"
               size="xs"
               onClick={ledger.refresh}
-              className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-surface hover:text-master-ink"
+              className="mt-1 text-size-caption text-master-ink-subtle hover:bg-master-surface hover:text-master-ink"
             >
               <RefreshCw className="h-3 w-3" aria-hidden />
               {t('retry')}

@@ -89,7 +89,7 @@ export function MasterContextCapsule({
               size="xs"
               onClick={onRestore}
               aria-label={t('restoreAria', { page: context.pageName })}
-              className="shrink-0 gap-1 px-1.5 text-size-badge"
+              className="shrink-0 text-size-badge"
             >
               <RotateCcw className="h-3 w-3" aria-hidden />
               {t('restore')}

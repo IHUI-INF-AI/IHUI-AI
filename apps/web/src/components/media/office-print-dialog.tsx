@@ -341,7 +341,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 type="button"
                 disabled={printersLoading || busyAny}
                 onClick={() => void loadPrinters()}
-                className="gap-1"
+
               >
                 <RefreshCw className={cn('h-3.5 w-3.5', printersLoading && 'animate-spin')} />
                 {t('refresh')}

@@ -183,7 +183,7 @@ export function MasterOperationLogDialog({
               size="xs"
               type="button"
               onClick={() => openLoginDialogOnce('/master')}
-              className="mt-2 gap-1"
+              className="mt-2"
             >
               <LogIn className="h-3 w-3" aria-hidden />
               {t('auditGuestLogin')}

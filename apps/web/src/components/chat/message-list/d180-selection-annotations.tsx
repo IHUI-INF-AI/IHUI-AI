@@ -66,7 +66,7 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
           aria-expanded={open}
           aria-label={t('selectionAnnotations.hoverHint')}
           data-testid={`selection-annotation-trigger-${messageId}`}
-          className="gap-1 shadow-elevation-sm text-muted-foreground hover:text-foreground"
+          className="shadow-elevation-sm text-muted-foreground hover:text-foreground"
         >
           <MessageSquareText className="h-3 w-3" aria-hidden />
           {/* 数字计数徽章:确定性居中模板(AGENTS §4),不裸 span 手搓 */}

@@ -281,7 +281,7 @@ function ResetProviderButton({ provider, disabled }: { provider: string; disable
             variant="ghost"
             onClick={() => setOpen(true)}
             disabled={disabled}
-            className="px-2 text-size-badge"
+            className="text-size-badge"
           >
             <RotateCcw className="mr-1 h-3 w-3" />
             {tm('resetProvider')}

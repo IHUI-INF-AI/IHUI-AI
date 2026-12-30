@@ -166,7 +166,7 @@ export function PptxAiOutlinePanel({
           size="xs"
           onClick={() => void run()}
           disabled={busy || !topic.trim()}
-          className="ml-auto gap-1"
+          className="ml-auto"
           data-testid="pptx-ai-outline-run"
         >
           {busy ? (

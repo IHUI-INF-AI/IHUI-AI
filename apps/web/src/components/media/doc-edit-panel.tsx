@@ -3164,7 +3164,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 size="xs"
                                 onClick={() => resetTable(table)}
                                 data-testid={`doc-edit-table-reset-${table.sourceIndex}`}
-                                className="gap-1"
+
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
                                 {t('restoreTable')}
@@ -4104,7 +4104,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       onClick={() => setTocUpdateRequested(true)}
                       disabled={tocUpdateRequested}
                       data-testid="doc-edit-toc-update"
-                      className="gap-1 px-2 text-size-badge"
+                      className="text-size-badge"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       {tocUpdateRequested ? t('tocUpdateQueued') : t('tocUpdate')}
@@ -4319,7 +4319,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   size="xs"
                   onClick={chooseAddImage}
                   data-testid="doc-edit-add-image"
-                  className="gap-1"
+
                 >
                   <ImagePlus className="h-3.5 w-3.5" />
                   {t('insertImage')}
@@ -4385,7 +4385,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 onClick={() => resetImage(image)}
                                 aria-label={t('resetImageAria', { name: image.name })}
                                 data-testid={`doc-edit-image-reset-${key}`}
-                                className="gap-1"
+
                               >
                                 <RotateCcw className="h-3.5 w-3.5" />
                                 {t('restoreOriginal')}
@@ -4397,7 +4397,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               onClick={() => chooseReplaceImage(image)}
                               aria-label={t('replaceImageAria', { name: image.name })}
                               data-testid={`doc-edit-image-replace-${key}`}
-                              className="gap-1"
+
                             >
                               {t('replaceImage')}
                             </Button>

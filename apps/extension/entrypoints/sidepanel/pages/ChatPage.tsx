@@ -1443,7 +1443,7 @@ export default function ChatPage() {
                   type="button"
                   variant="ghost"
                   size="xs"
-                  className="mt-1 self-start px-1.5 text-muted-foreground"
+                  className="mt-1 self-start text-muted-foreground"
                   disabled={branching}
                   data-testid="branch-from-here"
                   onClick={() => void onBranch(m.id)}

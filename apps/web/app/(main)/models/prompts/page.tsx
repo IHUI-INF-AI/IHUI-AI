@@ -606,7 +606,7 @@ export default function PromptsPage() {
                               <Button
                                 variant="outline"
                                 size="xs"
-                                className="shrink-0 gap-1 text-label"
+                                className="shrink-0 text-label"
                                 onClick={() => handleRollback(v.version)}
                               >
                                 <RotateCcw className="h-3 w-3" />

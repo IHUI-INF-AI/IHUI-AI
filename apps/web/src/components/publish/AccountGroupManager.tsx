@@ -299,7 +299,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                     <Button
                       size="xs"
                       variant="ghost"
-                      className="px-2 text-label"
+                      className="text-label"
                       onClick={() => openAddAccounts(g.group_id)}
                     >
                       <Plus className="h-3 w-3" />

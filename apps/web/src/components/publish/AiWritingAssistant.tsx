@@ -335,7 +335,7 @@ export function AiWritingAssistant({
                                 type="button"
                                 variant="ghost"
                                 size="xs"
-                                className="px-2 text-size-badge"
+                                className="text-size-badge"
                                 onClick={() => onApplyTitle(title)}
                               >
                                 {t('ai.apply')} {i + 1}
@@ -346,7 +346,7 @@ export function AiWritingAssistant({
                               type="button"
                               variant="ghost"
                               size="xs"
-                              className="px-2 text-size-badge"
+                              className="text-size-badge"
                               onClick={() => applyResult(fn, state.result)}
                             >
                               {t('ai.apply')}
@@ -357,7 +357,7 @@ export function AiWritingAssistant({
                               type="button"
                               variant="ghost"
                               size="xs"
-                              className="px-2 text-size-badge"
+                              className="text-size-badge"
                               onClick={() => applyAnalyzeAll(state.data as AiAnalyzeAllResult)}
                             >
                               {t('ai.apply')}
@@ -367,7 +367,7 @@ export function AiWritingAssistant({
                             type="button"
                             variant="ghost"
                             size="xs"
-                            className="px-2 text-size-badge text-muted-foreground"
+                            className="text-size-badge text-muted-foreground"
                             onClick={() => triggerFn(fn, false)}
                           >
                             {t('ai.retry')}

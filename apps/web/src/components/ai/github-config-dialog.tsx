@@ -367,7 +367,7 @@ export function GithubConfigDialog() {
                   variant="tertiary"
                   type="button"
                   onClick={() => void handleCopyCode()}
-                  className="inline-flex items-center gap-1 rounded-md border border-line-container px-2 text-size-caption text-muted-foreground transition-colors hover:bg-accent"
+                  className="inline-flex items-center rounded-md border border-line-container text-size-caption text-muted-foreground transition-colors hover:bg-accent"
                   data-testid="github-copy-code"
                 >
                   <Copy className="h-3 w-3" aria-hidden />

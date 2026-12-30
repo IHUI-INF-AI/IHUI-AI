@@ -1,5 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use client'
 
 import * as React from 'react'
@@ -31,7 +33,7 @@ function ToggleRow({
   return (
     <div className="flex items-start justify-between gap-3">
       <div>
-        <label htmlFor={id} className="text-xs font-medium text-foreground">
+        <label htmlFor={id} className="text-label font-medium text-foreground">
           {label}
         </label>
         <div className="mt-0.5 text-size-badge text-muted-foreground">{hint}</div>
@@ -169,7 +171,7 @@ export function DockSettingsModal({
 
         <div className="hover-scroll min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
           <div>
-            <label htmlFor="dock-set-home" className="text-xs font-medium text-foreground">
+            <label htmlFor="dock-set-home" className="text-label font-medium text-foreground">
               {t('settingsHomePage')}
             </label>
             <InputShell className="mt-1 h-8 rounded-md bg-background px-0">
@@ -189,7 +191,7 @@ export function DockSettingsModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="dock-set-engine" className="text-xs font-medium text-foreground">
+              <label htmlFor="dock-set-engine" className="text-label font-medium text-foreground">
                 {t('settingsSearchEngine')}
               </label>
               <NativeSelect
@@ -206,7 +208,7 @@ export function DockSettingsModal({
               </NativeSelect>
             </div>
             <div>
-              <label htmlFor="dock-set-idle" className="text-xs font-medium text-foreground">
+              <label htmlFor="dock-set-idle" className="text-label font-medium text-foreground">
                 {t('settingsIdleDiscard')}
               </label>
               <NativeSelect
@@ -227,12 +229,12 @@ export function DockSettingsModal({
           </div>
 
           <div>
-            <label htmlFor="dock-set-color-scheme" className="text-xs font-medium text-foreground">
+            <label htmlFor="dock-set-color-scheme" className="text-label font-medium text-foreground">
               {t('settingsColorScheme')}
             </label>
             <NativeSelect
               id="dock-set-color-scheme"
-              className="mt-1 h-8 w-full rounded-md border border-line-container bg-background px-2 text-xs focus-visible:border-line-focus focus-visible:outline-none"
+              className="font-[weight:inherit] mt-1 h-8 w-full rounded-md border border-line-container bg-background px-2 text-label focus-visible:border-line-focus focus-visible:outline-none"
               value={preferredColorScheme}
               onChange={(e) => setPreferredColorScheme(e.target.value as DockColorScheme)}
             >
@@ -246,7 +248,7 @@ export function DockSettingsModal({
           </div>
 
           <div>
-            <label htmlFor="dock-set-dir" className="text-xs font-medium text-foreground">
+            <label htmlFor="dock-set-dir" className="text-label font-medium text-foreground">
               {t('settingsDownloadDir')}
             </label>
             <div className="mt-1 flex items-center gap-1.5">
@@ -297,7 +299,7 @@ export function DockSettingsModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="dock-set-dock-tabs" className="text-xs font-medium text-foreground">
+              <label htmlFor="dock-set-dock-tabs" className="text-label font-medium text-foreground">
                 {t('settingsMaxDockTabs')}
               </label>
               <InputShell className="mt-1 h-8 rounded-md bg-background px-0">
@@ -313,7 +315,7 @@ export function DockSettingsModal({
               </InputShell>
             </div>
             <div>
-              <label htmlFor="dock-set-tabs" className="text-xs font-medium text-foreground">
+              <label htmlFor="dock-set-tabs" className="text-label font-medium text-foreground">
                 {t('settingsMaxTabs')}
               </label>
               <InputShell className="mt-1 h-8 rounded-md bg-background px-0">
@@ -333,14 +335,14 @@ export function DockSettingsModal({
           {syncSlot}
 
           <div className="pt-3">
-            <div className="text-xs font-medium text-foreground">{t('settingsDataTitle')}</div>
+            <div className="text-label font-medium text-foreground">{t('settingsDataTitle')}</div>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <Button
                 type="button"
                 size="xs"
                 variant="tertiary"
                 onClick={onRepair}
-                className="gap-1"
+
               >
                 <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
                 {t('settingsRepairPage')}
@@ -376,7 +378,7 @@ export function DockSettingsModal({
                     }
                   })()
                 }}
-                className="gap-1"
+
               >
                 <Eraser aria-hidden="true" className="h-3.5 w-3.5" />
                 {t('settingsClearAutofill')}
@@ -386,7 +388,7 @@ export function DockSettingsModal({
                 size="xs"
                 variant="tertiary"
                 onClick={() => setSavedDataOpen((open) => !open)}
-                className="gap-1"
+
                 aria-expanded={savedDataOpen}
                 aria-controls="dock-saved-data-panel-host"
               >
@@ -423,3 +425,4 @@ export function DockSettingsModal({
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -155,7 +155,7 @@ export function LedgerFooterActions({
           variant="ghost"
           size="xs"
           onClick={onOpenExpand}
-          className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+          className="w-full justify-between text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           aria-label={t('expandAria')}
         >
           <span className="inline-flex items-center gap-1.5">
@@ -170,7 +170,7 @@ export function LedgerFooterActions({
           variant="ghost"
           size="xs"
           onClick={onOpenMonetize}
-          className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+          className="w-full justify-between text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
           aria-label={t('monetizeAria')}
         >
           <span className="inline-flex items-center gap-1.5">
@@ -185,7 +185,7 @@ export function LedgerFooterActions({
           variant="ghost"
           size="xs"
           onClick={() => askMaster(wakePrompt)}
-          className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-gold hover:bg-master-soft hover:text-master-ink"
+          className="w-full justify-between text-size-caption text-master-gold hover:bg-master-soft hover:text-master-ink"
           aria-label={t('wakeAria', { count: idleCount })}
         >
           <span className="inline-flex items-center gap-1.5">
@@ -199,7 +199,7 @@ export function LedgerFooterActions({
         variant="ghost"
         size="xs"
         onClick={() => askMaster(expandPrompt)}
-        className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+        className="w-full justify-between text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
         aria-label={t('expandMasterAria')}
       >
         <span className="inline-flex items-center gap-1.5">
@@ -212,7 +212,7 @@ export function LedgerFooterActions({
         variant="ghost"
         size="xs"
         onClick={() => askMaster(ledgerPrompt)}
-        className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+        className="w-full justify-between text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
       >
         <span className="inline-flex items-center gap-1.5">
           <BookOpen className="h-3 w-3" aria-hidden />

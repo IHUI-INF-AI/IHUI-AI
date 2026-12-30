@@ -1003,7 +1003,7 @@ export function ChatFlowCanvas({
                 type="button"
                 size="xs"
                 variant="ghost"
-                className="shrink-0 px-1.5 font-normal"
+                className="shrink-0 font-normal"
                 aria-label={t('flow.clearSearch')}
                 data-testid="flow-directory-search-clear"
                 onClick={() => setOutlineQuery('')}

@@ -129,7 +129,7 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
           type="button"
           size="xs"
           variant="tertiary"
-          className="shrink-0 gap-1"
+          className="shrink-0"
           disabled={disabled}
           onClick={() => void handleImport()}
         >

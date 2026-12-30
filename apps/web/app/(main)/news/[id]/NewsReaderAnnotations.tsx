@@ -212,7 +212,7 @@ export function NewsReaderAnnotations({
                   type="button"
                   size="xs"
                   variant="ghost"
-                  className="shrink-0 px-1.5"
+                  className="shrink-0"
                   onClick={() => saveHighlight(false)}
                 >
                   高亮
@@ -221,7 +221,7 @@ export function NewsReaderAnnotations({
                   type="button"
                   size="xs"
                   variant="secondary"
-                  className="shrink-0 px-1.5"
+                  className="shrink-0"
                   onClick={() => saveHighlight(true)}
                 >
                   写想法

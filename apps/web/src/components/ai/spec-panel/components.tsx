@@ -239,7 +239,7 @@ export function SpecWatchControl({ p }: { p: SpecPanelApi }) {
         type="button"
         onClick={p.refreshWatchStatus}
         disabled={p.watchLoading}
-        className="flex shrink-0 items-center gap-1 rounded-md border border-line-container bg-background text-foreground hover:bg-muted/60 disabled:opacity-60"
+        className="flex shrink-0 items-center rounded-md border border-line-container bg-background text-foreground hover:bg-muted/60 disabled:opacity-60"
       >
         <EyeOff className="h-3 w-3" />
         <span>{t('refresh')}</span>

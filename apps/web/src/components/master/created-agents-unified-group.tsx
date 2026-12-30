@@ -79,7 +79,7 @@ export function UnifiedAgentGroup({
             variant="ghost"
             size="xs"
             onClick={() => onSelectGroup(allPicked ? [] : pickableIds)}
-            className="px-1.5 text-size-caption text-master-ink-subtle"
+            className="text-size-caption text-master-ink-subtle"
           >
             {allPicked ? t('clearGroup') : t('selectGroup')}
           </Button>

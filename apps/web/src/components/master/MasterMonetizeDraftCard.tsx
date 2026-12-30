@@ -35,7 +35,7 @@ export function MasterMonetizeDraftCard({
             size="xs"
             onClick={() => onCopy(draft)}
             aria-label={t('copyDraftAria')}
-            className="gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"
+            className="text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"
           >
             <Copy className="h-3 w-3" aria-hidden />
             {t('copyDraftBtn')}

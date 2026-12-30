@@ -161,7 +161,7 @@ export function SheetAiInsightsPanel({
           size="xs"
           onClick={() => void run()}
           disabled={busy}
-          className="gap-1"
+
           data-testid="xlsx-edit-ai-insights-run"
         >
           {busy ? (

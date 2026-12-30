@@ -206,7 +206,7 @@ export default function WorkspacePage() {
                   }
                   void refetch()
                 }}
-                className="gap-1 px-2 text-label text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className="text-label text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 {t('retry')}
@@ -245,7 +245,7 @@ export default function WorkspacePage() {
         // 否则用户关掉横幅后看到的是"还没有项目" —— 把取不到谎报成没有数据。
         <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
           <p className="text-body text-destructive">{t('loadErrorTitle')}</p>
-          <Button variant="ghost" size="xs" className="gap-1" onClick={() => void refetch()}>
+          <Button variant="ghost" size="xs"  onClick={() => void refetch()}>
             <RefreshCw className="h-3.5 w-3.5" />
             {t('retry')}
           </Button>

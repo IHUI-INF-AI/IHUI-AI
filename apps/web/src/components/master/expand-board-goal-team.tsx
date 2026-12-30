@@ -77,7 +77,7 @@ export function ExpandBoardGoalTeam({
           disabled={!goal.trim() || teamBusy}
           onClick={() => void onPropose()}
           aria-label={t('proposeAria')}
-          className="gap-1 px-2 text-size-caption"
+          className="text-size-caption"
         >
           {proposing ? (
             <RefreshCw className="h-3 w-3 animate-spin" aria-hidden />

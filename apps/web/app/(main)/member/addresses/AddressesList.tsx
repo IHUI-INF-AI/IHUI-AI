@@ -87,7 +87,7 @@ export function AddressesList({
               <Button
                 variant="ghost"
                 size="xs"
-                className="px-2 text-label"
+                className="text-label"
                 onClick={() => onSetDefault(a.id)}
                 disabled={defaultPending}
               >

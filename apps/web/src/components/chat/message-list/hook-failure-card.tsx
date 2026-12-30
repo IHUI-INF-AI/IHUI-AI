@@ -286,7 +286,7 @@ function HookFailureRow({
             onClick={() => onAction(knownAction, record)}
             data-testid="hook-failure-action"
             data-hook-action={knownAction}
-            className="gap-1"
+
           >
             <Wrench className="h-3 w-3" aria-hidden="true" />
             <span>{t(`action.${knownAction}`)}</span>

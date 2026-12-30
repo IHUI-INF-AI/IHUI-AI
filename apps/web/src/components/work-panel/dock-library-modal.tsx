@@ -310,7 +310,7 @@ export function DockLibraryModal({
                     onChange={(e) => setNewUrl(e.target.value)}
                     placeholder={t('libraryAddUrlPlaceholder')}
                     aria-label={t('libraryAddUrlPlaceholder')}
-                    className="h-full px-3 py-0 text-xs"
+                    className="font-[weight:inherit] h-full px-3 py-0 text-label"
                   />
                 </InputShell>
                 <InputShell className="h-7 w-40 rounded-md bg-background px-0">
@@ -320,7 +320,7 @@ export function DockLibraryModal({
                     onChange={(e) => setNewTitle(e.target.value)}
                     placeholder={t('libraryAddTitlePlaceholder')}
                     aria-label={t('libraryAddTitlePlaceholder')}
-                    className="h-full px-3 py-0 text-xs"
+                    className="font-[weight:inherit] h-full px-3 py-0 text-label"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') void handleAdd()
                     }}
@@ -350,7 +350,7 @@ export function DockLibraryModal({
                 )}
               </div>
               {bookmarks.length === 0 ? (
-                <div className="px-2 py-8 text-center text-xs text-muted-foreground">
+                <div className="font-[weight:inherit] px-2 py-8 text-center text-label text-muted-foreground">
                   {data.bookmarks.length === 0 ? t('libraryEmptyBookmarks') : t('libraryNoMatches')}
                 </div>
               ) : (
@@ -379,7 +379,7 @@ export function DockLibraryModal({
                                     cancelEdit()
                                   }
                                 }}
-                                className="h-full px-3 py-0 text-xs"
+                                className="font-[weight:inherit] h-full px-3 py-0 text-label"
                               />
                             </InputShell>
                             <InputShell className="h-7 min-w-0 rounded-md bg-background px-0">
@@ -398,7 +398,7 @@ export function DockLibraryModal({
                                     cancelEdit()
                                   }
                                 }}
-                                className="h-full px-3 py-0 text-xs"
+                                className="font-[weight:inherit] h-full px-3 py-0 text-label"
                               />
                             </InputShell>
                           </div>
@@ -432,7 +432,7 @@ export function DockLibraryModal({
                                 onOpen(b.url)
                                 onClose()
                               }}
-                              className="block w-full truncate text-left text-xs text-foreground hover:underline"
+                              className="font-[weight:inherit] block w-full truncate text-left text-label text-foreground hover:underline"
                             >
                               {b.title || b.url}
                             </Button>
@@ -480,7 +480,7 @@ export function DockLibraryModal({
               )}
             </div>
           ) : history.length === 0 ? (
-            <div className="px-2 py-8 text-center text-xs text-muted-foreground">
+            <div className="font-[weight:inherit] px-2 py-8 text-center text-label text-muted-foreground">
               {data.history.length === 0 ? t('emptyHistory') : t('libraryNoMatches')}
             </div>
           ) : (
@@ -500,7 +500,7 @@ export function DockLibraryModal({
                     }}
                     className="min-w-0 flex-1 text-left"
                   >
-                    <div className="truncate text-xs text-foreground hover:underline">
+                    <div className="font-[weight:inherit] truncate text-label text-foreground hover:underline">
                       {h.title || h.url}
                     </div>
                     <div className="truncate text-size-badge text-muted-foreground">{h.url}</div>
@@ -536,7 +536,7 @@ export function DockLibraryModal({
                 type="button"
                 size="xs"
                 variant="tertiary"
-                className="gap-1"
+
                 onClick={() => void handleImport()}
                 disabled={importing}
               >
@@ -547,7 +547,7 @@ export function DockLibraryModal({
                 type="button"
                 size="xs"
                 variant="tertiary"
-                className="gap-1"
+
                 onClick={() => void onImportHtml()}
                 disabled={importing}
               >
@@ -558,7 +558,7 @@ export function DockLibraryModal({
                 type="button"
                 size="xs"
                 variant="tertiary"
-                className="gap-1"
+
                 onClick={() => void onExportHtml()}
                 disabled={data.bookmarks.length === 0}
               >
@@ -573,7 +573,7 @@ export function DockLibraryModal({
                 type="button"
                 size="xs"
                 variant="tertiary"
-                className="gap-1"
+
                 onClick={() => {
                   onOpen(currentUrl)
                   onClose()

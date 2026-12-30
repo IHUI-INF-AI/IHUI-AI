@@ -86,7 +86,7 @@ export function MasterHealthBoard({
               size="xs"
               onClick={refreshMasterHealth}
               aria-label={t('refreshHealthAria')}
-              className="gap-1 px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
+              className="text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink [&_svg]:size-3"
             >
               <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />
               {t('refresh')}
@@ -109,7 +109,7 @@ export function MasterHealthBoard({
         <div className="min-h-0 flex-1 px-3 pb-3">
           <div className="mt-2 rounded-lg bg-master-soft px-3 py-2.5">
             <p className="text-size-label leading-5 text-master-ink-muted">{t('guestHint')}</p>
-            <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2 gap-1">
+            <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2">
               <LogIn className="h-3 w-3" aria-hidden />
               {t('loginToView')}
             </Button>
@@ -174,7 +174,7 @@ export function MasterHealthBoard({
                 variant="ghost"
                 size="xs"
                 onClick={() => setFilter('all')}
-                className="px-1.5 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
+                className="text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
               >
                 {t('viewAll')}
               </Button>
@@ -193,7 +193,7 @@ export function MasterHealthBoard({
                   variant="ghost"
                   size="xs"
                   onClick={refreshMasterHealth}
-                  className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-surface hover:text-master-ink"
+                  className="mt-1 text-size-caption text-master-ink-subtle hover:bg-master-surface hover:text-master-ink"
                 >
                   <RefreshCw className="h-3 w-3" aria-hidden />
                   {t('retry')}
@@ -218,7 +218,7 @@ export function MasterHealthBoard({
               variant="ghost"
               size="xs"
               onClick={() => askMaster(t('askMasterPrompt'))}
-              className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+              className="w-full justify-between text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
             >
               <span className="inline-flex items-center gap-1.5">
                 <Stethoscope className="h-3 w-3" aria-hidden />

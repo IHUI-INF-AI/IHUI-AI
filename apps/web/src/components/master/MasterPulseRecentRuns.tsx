@@ -119,7 +119,7 @@ export function MasterPulseRecentRuns({
                 variant="ghost"
                 size="xs"
                 onClick={() => useAiPanelStore.getState().openMaster()}
-                className="mt-1 gap-1 px-2 py-1 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
+                className="mt-1 text-size-caption text-master-ink-subtle hover:bg-master-soft hover:text-master-ink"
               >
                 {t('runFirst')}
                 <ChevronRight className="h-3 w-3" aria-hidden />

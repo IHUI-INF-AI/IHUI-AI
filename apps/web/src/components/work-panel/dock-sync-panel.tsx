@@ -75,7 +75,7 @@ export function DockSyncPanel({ t, controller }: DockSyncPanelProps) {
           variant="tertiary"
           disabled={signedOut || syncing}
           onClick={() => void syncNow()}
-          className="gap-1"
+
         >
           <RefreshCw
             aria-hidden="true"

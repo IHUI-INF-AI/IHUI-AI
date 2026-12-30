@@ -259,7 +259,7 @@ export function ProxyPoolPanel() {
             <Button
               size="xs"
               variant="ghost"
-              className="px-2 text-label"
+              className="text-label"
               disabled={checkMut.isPending}
               onClick={() => checkMut.mutate({ id: p.id, alive: true })}
             >
@@ -268,7 +268,7 @@ export function ProxyPoolPanel() {
             <Button
               size="xs"
               variant="ghost"
-              className="px-2 text-label"
+              className="text-label"
               disabled={checkMut.isPending}
               onClick={() => checkMut.mutate({ id: p.id, alive: false })}
             >

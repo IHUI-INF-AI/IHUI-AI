@@ -40,7 +40,7 @@ export function ExpandBoardFooter({
           variant="ghost"
           size="xs"
           onClick={() => onAskMaster(firstOrderPrompt(createdAll, rootT))}
-          className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-green hover:bg-master-soft hover:text-master-ink"
+          className="w-full justify-between text-size-caption text-master-green hover:bg-master-soft hover:text-master-ink"
           aria-label={t('firstOrderAria')}
         >
           <span className="inline-flex items-center gap-1.5">
@@ -103,7 +103,7 @@ export function ExpandBoardFooter({
         variant="ghost"
         size="xs"
         onClick={() => onAskMaster(buildExpandPrompt(rootT))}
-        className="w-full justify-between gap-1 px-2 py-1.5 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+        className="w-full justify-between text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
         aria-label={t('customAria')}
       >
         <span className="inline-flex items-center gap-1.5">

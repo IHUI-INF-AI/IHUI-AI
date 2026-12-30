@@ -127,7 +127,7 @@ export default function AnnouncementDetailPage() {
           <Button
             size="xs"
             variant="ghost"
-            className="gap-1 px-2 text-label"
+            className="text-label"
             disabled={isRead || readMut.isPending}
             onClick={() => readMut.mutate()}
           >

@@ -131,7 +131,7 @@ function MasterPersonaDialogBody({
             <p className="text-size-label leading-5 text-master-ink-muted">
               {t('personaGuestDesc')}
             </p>
-            <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2 gap-1">
+            <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2">
               <LogIn className="h-3 w-3" aria-hidden />
               {t('personaGuestAction')}
             </Button>

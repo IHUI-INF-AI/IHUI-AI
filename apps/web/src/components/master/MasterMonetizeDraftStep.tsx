@@ -47,7 +47,7 @@ export function MasterMonetizeDraftStep({
           disabled={draftState.status === 'loading'}
           onClick={onGenerate}
           aria-label={t('generateAria')}
-          className="shrink-0 gap-1 px-2 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+          className="shrink-0 text-size-caption text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
         >
           {draftState.status === 'loading' ? (
             <Loading iconOnly size="md" className="h-3 w-3" />

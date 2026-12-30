@@ -160,7 +160,7 @@ export default function QueueBar({
                     type="button"
                     variant="ghost"
                     size="xs"
-                    className="px-1.5"
+
                     onClick={() => commitEdit(item.id)}
                     data-testid={`ext-queue-edit-confirm-${item.id}`}
                   >
@@ -170,7 +170,7 @@ export default function QueueBar({
                     type="button"
                     variant="ghost"
                     size="xs"
-                    className="px-1.5"
+
                     onClick={() => {
                       setEditingId(null)
                       setDraft('')

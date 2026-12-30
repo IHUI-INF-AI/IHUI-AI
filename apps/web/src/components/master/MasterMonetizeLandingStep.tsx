@@ -108,7 +108,7 @@ export function MasterMonetizeLandingStep({
           type="button"
           onClick={() => onAskMaster(buildFollowupPrompt(followupTitle, rootT))}
           aria-label={t('followupAria')}
-          className="mt-1 gap-1 px-1.5 text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"
+          className="mt-1 text-size-caption text-master-ink-muted hover:bg-master-surface hover:text-master-ink"
         >
           <Timer className="h-3 w-3" aria-hidden />
           {t('followupBtn')}

@@ -576,7 +576,7 @@ export default function DocumentsPage() {
                     variant="ghost"
                     size="xs"
                     onClick={() => setNavigatedSlug(null)}
-                    className="font-[weight:inherit] shrink-0 px-2 text-label"
+                    className="font-[weight:inherit] shrink-0 text-label"
                   >
                     返回原文
                   </Button>

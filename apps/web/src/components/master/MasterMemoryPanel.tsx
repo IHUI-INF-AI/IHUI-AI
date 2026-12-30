@@ -69,7 +69,7 @@ export function MasterMemoryPanel({ autoLoad = true, perGroupLimit = 8 }: Master
       {m.guest ? (
         <div className="rounded-lg bg-master-soft px-3 py-2.5">
           <p className="text-size-label leading-5 text-master-ink-muted">{t('guestDesc')}</p>
-          <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2 gap-1">
+          <Button size="xs" onClick={() => openLoginDialogOnce('/master')} className="mt-2">
             <LogIn className="h-3 w-3" aria-hidden />
             {t('guestAction')}
           </Button>

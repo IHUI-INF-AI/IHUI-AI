@@ -124,7 +124,7 @@ export function PptxBeautifyPanel({
           variant="default"
           size="xs"
           onClick={() => onBeautify(themeId, scope)}
-          className="ml-auto gap-1"
+          className="ml-auto"
           data-testid="pptx-beautify-apply"
         >
           <Palette className="h-3.5 w-3.5" />

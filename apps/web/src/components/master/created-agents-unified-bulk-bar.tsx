@@ -44,7 +44,7 @@ export function UnifiedBulkBar({
             size="xs"
             disabled={ctx.bulkBusy}
             onClick={() => void ctx.bulkApplyByIds(stoppedIds, 'enable')}
-            className="px-1.5 text-size-caption"
+            className="text-size-caption"
           >
             <PlayCircle className="h-3 w-3" aria-hidden />
             {t('enableAll', { count: pickedStoppedCount })}
@@ -56,7 +56,7 @@ export function UnifiedBulkBar({
             size="xs"
             disabled={ctx.bulkBusy}
             onClick={() => void ctx.bulkApplyByIds(activeIds, 'disable')}
-            className="px-1.5 text-size-caption"
+            className="text-size-caption"
           >
             <PauseCircle className="h-3 w-3" aria-hidden />
             {t('disableAll', { count: pickedActiveCount })}
@@ -67,7 +67,7 @@ export function UnifiedBulkBar({
           size="xs"
           disabled={ctx.bulkBusy}
           onClick={onClear}
-          className="px-1.5 text-size-caption text-master-ink-subtle"
+          className="text-size-caption text-master-ink-subtle"
         >
           {ctx.bulkBusy
             ? t('processing', { done: ctx.bulkDone, total: pickedCount })

@@ -275,7 +275,7 @@ export function CanvasSidebar({
                       type="button"
                       size="xs"
                       variant="outline"
-                      className="shrink-0 bg-card px-2 text-size-badge hover:border-line-container-strong"
+                      className="shrink-0 bg-card text-size-badge hover:border-line-container-strong"
                       onClick={onImportAiPanels}
                     >
                       {t('importAll')}

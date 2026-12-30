@@ -170,7 +170,7 @@ export function ConnectorCard({
                 <Button
                   variant="ghost"
                   size="xs"
-                  className="shrink-0 px-2 text-size-caption"
+                  className="shrink-0 text-size-caption"
                   onClick={() => onRead(item)}
                   disabled={reading === item.doc_id}
                 >
