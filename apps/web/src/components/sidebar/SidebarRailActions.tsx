@@ -77,6 +77,10 @@ export function SidebarRailActions({ actions }: { actions: SidebarRailAction[] }
               className={SIDEBAR_MENU_POPUP_LIST_CLASS}
               subMenuClassName={SIDEBAR_MENU_POPUP_LIST_CLASS}
               itemClassName={SIDEBAR_MENU_POPUP_ITEM_CLASS}
+              // 2026-12-30:折叠条上的二级菜单按钮与旁边普通按钮走同一套右侧统一气泡
+              // (此前没传 tooltip 落到全局自动提示层,气泡位置在按钮上方贴左,与同排按钮不一致)
+              tooltip={action.label}
+              tooltipSide="right"
             />
           )
         }

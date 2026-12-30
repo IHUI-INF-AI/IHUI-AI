@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { MENU_ITEM_ICON_CLASS } from '@/lib/menu-item'
+import { Tooltip } from './Tooltip'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -116,6 +117,14 @@ interface DropdownProps {
    */
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /**
+   * 可选悬停提示文案(2026-12-30):传入后触发件改走全站统一 Tooltip 气泡(与其他按钮同一套
+   * 外观/方位/延迟),不再落到全局自动提示层(那一层只能上下居中贴边放,和统一气泡的
+   * side="right" 位置体系不一致)。不传时保持原样,零影响现有调用点。
+   */
+  tooltip?: React.ReactNode
+  /** 悬停提示方向(仅 tooltip 有值时生效),默认 top,与全站 Tooltip 默认一致 */
+  tooltipSide?: 'top' | 'right' | 'bottom' | 'left'
 }
 
 export function Dropdown({
@@ -128,10 +137,19 @@ export function Dropdown({
   subMenuClassName,
   open,
   onOpenChange,
+  tooltip,
+  tooltipSide = 'top',
 }: DropdownProps) {
+  const triggerNode = <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
-      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+      {tooltip ? (
+        <Tooltip content={tooltip} side={tooltipSide}>
+          {triggerNode}
+        </Tooltip>
+      ) : (
+        triggerNode
+      )}
       <DropdownMenuContent
         align={align}
         side={side}

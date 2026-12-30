@@ -1096,6 +1096,12 @@ export function SidebarUserRow({
             trigger={showAuthed ? userTrigger : loginTrigger}
             open={menuOpen}
             onOpenChange={setMenuOpen}
+            // 2026-12-30:折叠态只剩头像/登录图标,悬停要与同排折叠条按钮同一套右侧统一气泡
+            // (此前落到全局自动提示层,气泡贴左在上方);展开态有可见文字,不给气泡。
+            tooltip={
+              collapsed ? (showAuthed ? (user?.nickname ?? 'User') : tc('login')) : undefined
+            }
+            tooltipSide="right"
           />
         </div>
         {/* 2026-12-18 李总纠偏：重启胶囊嵌进用户行右侧，不再单独占一排（与 RN 抽屉用户行同构）。 */}

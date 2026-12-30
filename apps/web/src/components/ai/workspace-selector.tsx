@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils'
 import { Loading, Button } from '@ihui/ui-react'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { toast } from '@/components/common'
+import { Tooltip } from '@/components/feedback'
 import { isTauri } from '@/lib/tauri-bridge'
 import {
   clearBrowserWorkspaceHandle,
@@ -286,27 +287,30 @@ export function WorkspaceSelector() {
   return (
     <>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            size="icon"
-            aria-label={triggerLabel}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            className="data-[state=open]:bg-accent data-[state=open]:text-accent-foreground"
-            onClick={() => {
-              // 点击触发器 = 用户手势:顺手恢复句柄授权,避免刷新后必须重选目录
-              const ws = useAiPanelStore.getState().activeWorkspace
-              if (ws) ensureHandlePermission(ws.path)
-            }}
-            variant="icon-muted"
-          >
-            {hasActive ? (
-              <Folder className="shrink-0 text-amber-500" />
-            ) : (
-              <FolderPlus className="shrink-0 text-primary" />
-            )}
-          </Button>
-        </DropdownMenuTrigger>
+        {/* 2026-12-30:悬停提示走全站统一 Tooltip 气泡(此前没有统一气泡,靠全局自动提示层兜底) */}
+        <Tooltip content={triggerLabel}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="icon"
+              aria-label={triggerLabel}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              className="data-[state=open]:bg-accent data-[state=open]:text-accent-foreground"
+              onClick={() => {
+                // 点击触发器 = 用户手势:顺手恢复句柄授权,避免刷新后必须重选目录
+                const ws = useAiPanelStore.getState().activeWorkspace
+                if (ws) ensureHandlePermission(ws.path)
+              }}
+              variant="icon-muted"
+            >
+              {hasActive ? (
+                <Folder className="shrink-0 text-amber-500" />
+              ) : (
+                <FolderPlus className="shrink-0 text-primary" />
+              )}
+            </Button>
+          </DropdownMenuTrigger>
+        </Tooltip>
         <DropdownMenuContent
           align="center"
           sideOffset={6}
