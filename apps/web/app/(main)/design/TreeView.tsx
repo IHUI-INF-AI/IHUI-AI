@@ -6,7 +6,6 @@
 
 import { Button } from '@ihui/ui-react'
 import { ChevronDown } from '@/components/icons/lucide-safe'
-import { rnRadius } from '@ihui/design-tokens'
 
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
@@ -34,27 +33,14 @@ export function TreeView({
   return (
     <div>
       <Button
-        variant="bare"
-        size="auto"
+        variant={isSelected ? 'secondary' : 'ghost'}
+        size="xs"
         type="button"
         onClick={() => {
           onSelect(node)
           if (hasChildren) setCollapsed((v) => !v)
         }}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 4,
-          width: '100%',
-          padding: '3px 6px',
-          border: 'none',
-          background: isSelected ? 'var(--accent-soft, rgba(0,0,0,0.06))' : 'transparent',
-          borderRadius: rnRadius.md,
-          textAlign: 'left',
-          fontSize: 'var(--text-caption)',
-          cursor: 'pointer',
-          color: 'var(--text, inherit)',
-        }}
+        className="w-full justify-start gap-1 text-size-caption"
       >
         <span style={{ width: 10, fontSize: 'var(--text-badge)', color: 'var(--muted)' }}>
           {hasChildren ? (
