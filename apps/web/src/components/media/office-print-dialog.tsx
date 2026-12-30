@@ -197,6 +197,12 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   const [previewPages, setPreviewPages] = React.useState<readonly string[]>([])
   const [previewOpen, setPreviewOpen] = React.useState(false)
   const [previewIndex, setPreviewIndex] = React.useState(0)
+  const zoomTriggerRef = React.useRef<HTMLButtonElement | null>(null)
+  // 关闭全屏预览前把焦点还给「放大查看」按钮，避免焦点落回 body 触发 Radix 弹窗 focus-outside 连弹窗一起关掉
+  const closePreview = React.useCallback(() => {
+    setPreviewOpen(false)
+    zoomTriggerRef.current?.focus()
+  }, [])
   const [previewLoading, setPreviewLoading] = React.useState(false)
   const [previewFailed, setPreviewFailed] = React.useState(false)
   const title = source ? kindTitle(source.kind, t) : t('titlePrint')
@@ -293,7 +299,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     if (!previewOpen) return
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
-        setPreviewOpen(false)
+        closePreview()
         return
       }
       if (event.key === 'ArrowLeft') {
@@ -304,7 +310,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [previewOpen, previewPages.length])
+  }, [closePreview, previewOpen, previewPages.length])
 
   const prepareFinalPages = React.useCallback(async (): Promise<{
     pages: PrintPageImage[]
@@ -447,6 +453,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               </div>
               {preview ? (
                 <Button
+                  ref={zoomTriggerRef}
                   variant="outline"
                   size="xs"
                   type="button"
@@ -915,15 +922,11 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 type="button"
                 tabIndex={-1}
                 aria-hidden="true"
-                onClick={() => setPreviewOpen(false)}
+                onClick={closePreview}
                 className="absolute inset-0 cursor-default rounded-none"
               />
               <div className="absolute left-4 top-4 z-10 flex min-w-0 items-center gap-1.5">
-                <CloseButton
-                  onDark
-                  aria-label={t('closePreview')}
-                  onClick={() => setPreviewOpen(false)}
-                />
+                <CloseButton onDark aria-label={t('closePreview')} onClick={closePreview} />
                 <span className="pointer-events-none max-w-[44vw] truncate text-sm font-medium text-white/90">
                   {fileName}
                 </span>
