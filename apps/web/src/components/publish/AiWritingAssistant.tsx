@@ -164,7 +164,7 @@ export function AiWritingAssistant({
 
       let raw = ''
       try {
-        // 2026-12-24(官方 Skydive 对齐第六批):工具型写作调用同样读取桌面端自定义长期指令,
+        // 2026-12-24(小方能力对齐第六批):工具型写作调用同样读取桌面端自定义长期指令,
         // 与实时语音/网页文字对话共用同一份设置;非桌面端返回空串,请求体保持原样。
         const desktopCustomInstructions = await loadDesktopCustomInstructionsDirective()
         await streamChat({

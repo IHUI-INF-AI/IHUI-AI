@@ -182,7 +182,7 @@
       "ctrl5": "Switch to ask mode",
       "ctrlAltV": "Voice: start/stop recording",
       "ctrlAltB": "Voice: auto-playback toggle",
-      "ctrlAltH": "Skydive: open / hide desktop control"
+      "ctrlAltH": "Xiaofang: open / hide desktop control"
     }
   },
   "teamMemory": {
@@ -30984,14 +30984,14 @@
     "benefitsCenter": "Member Benefits",
     "inviteFriends": "Invite friends",
     "moreAppearanceSettings": "More appearance settings",
-    "desktopSkydiveShow": "Open desktop HUD",
-    "desktopSkydiveOpen": "Open Skydive",
-    "desktopSkydiveHide": "Hide Skydive",
-    "desktopSkydiveLauncherStop": "Stop Skydive",
-    "desktopSkydiveSettings": "Desktop control settings",
-    "desktopSkydiveStop": "Stop desktop control",
-    "desktopSkydiveResume": "Resume desktop control",
-    "desktopSkydiveUnavailable": "Desktop app did not respond. Make sure you are on the latest desktop version.",
+    "desktopXiaofangShow": "Open desktop HUD",
+    "desktopXiaofangOpen": "Open Xiaofang",
+    "desktopXiaofangHide": "Hide Xiaofang",
+    "desktopXiaofangLauncherStop": "Stop Xiaofang",
+    "desktopXiaofangSettings": "Desktop control settings",
+    "desktopXiaofangStop": "Stop desktop control",
+    "desktopXiaofangResume": "Resume desktop control",
+    "desktopXiaofangUnavailable": "Desktop app did not respond. Make sure you are on the latest desktop version.",
     "workbench": "Workbench",
     "market": "Agent Market",
     "aiApps": "AI Apps",

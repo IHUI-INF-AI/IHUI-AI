@@ -2,14 +2,14 @@ import { Monitor, Play, Settings, Square } from 'lucide-react'
 import type { DropdownItem } from '@/components/feedback'
 import { runDesktopHudAction } from '@/lib/desktop-hud-voice'
 
-export interface DesktopSkydiveMenuLabels {
+export interface DesktopXiaofangMenuLabels {
   show: string
   settings: string
   stop: string
   resume: string
 }
 
-export interface DesktopSkydiveMenuOptions {
+export interface DesktopXiaofangMenuOptions {
   onDone?: () => void
   onError?: () => void
 }
@@ -19,9 +19,9 @@ export interface DesktopSkydiveMenuOptions {
  * 动作全部复用既有 `desktop_hud_action` 窄桥：show/settings/stop/resume，
  * 与 HUD 按钮/设置窗口走同一套状态机，不另写一份急停/恢复逻辑。
  */
-export function createDesktopSkydiveMenuItems(
-  labels: DesktopSkydiveMenuLabels,
-  options: DesktopSkydiveMenuOptions = {},
+export function createDesktopXiaofangMenuItems(
+  labels: DesktopXiaofangMenuLabels,
+  options: DesktopXiaofangMenuOptions = {},
 ): DropdownItem[] {
   const run = (action: 'show' | 'settings' | 'stop' | 'resume') => {
     options.onDone?.()
@@ -31,26 +31,26 @@ export function createDesktopSkydiveMenuItems(
   }
   return [
     {
-      key: 'desktop-skydive-show',
+      key: 'desktop-xiaofang-show',
       label: labels.show,
       icon: Monitor,
       onSelect: () => run('show'),
     },
     {
-      key: 'desktop-skydive-settings',
+      key: 'desktop-xiaofang-settings',
       label: labels.settings,
       icon: Settings,
       onSelect: () => run('settings'),
     },
     {
-      key: 'desktop-skydive-stop',
+      key: 'desktop-xiaofang-stop',
       label: labels.stop,
       icon: Square,
       danger: true,
       onSelect: () => run('stop'),
     },
     {
-      key: 'desktop-skydive-resume',
+      key: 'desktop-xiaofang-resume',
       label: labels.resume,
       icon: Play,
       onSelect: () => run('resume'),

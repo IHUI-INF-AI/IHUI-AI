@@ -2577,10 +2577,10 @@
           "markdownDescription": "Enables the desktop_quick_command_parse command without any pre-configured scope."
         },
         {
-          "description": "Enables the desktop_skydive_settings_get command without any pre-configured scope.",
+          "description": "Enables the desktop_xiaofang_settings_get command without any pre-configured scope.",
           "type": "string",
-          "const": "allow-desktop-skydive-settings-get",
-          "markdownDescription": "Enables the desktop_skydive_settings_get command without any pre-configured scope."
+          "const": "allow-desktop-xiaofang-settings-get",
+          "markdownDescription": "Enables the desktop_xiaofang_settings_get command without any pre-configured scope."
         },
         {
           "description": "Enables the embedded_browser_add_bookmark command without any pre-configured scope.",
@@ -4065,10 +4065,10 @@
           "markdownDescription": "Denies the desktop_quick_command_parse command without any pre-configured scope."
         },
         {
-          "description": "Denies the desktop_skydive_settings_get command without any pre-configured scope.",
+          "description": "Denies the desktop_xiaofang_settings_get command without any pre-configured scope.",
           "type": "string",
-          "const": "deny-desktop-skydive-settings-get",
-          "markdownDescription": "Denies the desktop_skydive_settings_get command without any pre-configured scope."
+          "const": "deny-desktop-xiaofang-settings-get",
+          "markdownDescription": "Denies the desktop_xiaofang_settings_get command without any pre-configured scope."
         },
         {
           "description": "Denies the embedded_browser_add_bookmark command without any pre-configured scope.",

@@ -119,8 +119,8 @@ export async function onDesktopHudToggleMute(
   }
 }
 
-/** 本机 Skydive 设置的只读快照(桌面端未连接或旧壳时返回 null,调用方按默认值处理)。 */
-export interface DesktopSkydiveSettings {
+/** 本机 Xiaofang 设置的只读快照(桌面端未连接或旧壳时返回 null,调用方按默认值处理)。 */
+export interface DesktopXiaofangSettings {
   actionSpeed?: string
   actionSpeedLabel?: string
   pointerSpeed?: string
@@ -133,12 +133,12 @@ export interface DesktopSkydiveSettings {
   customInstructions?: string
 }
 
-/** 读取本机 Skydive 设置;实时语音/文字对话启动前取自定义长期指令用,失败不影响主链路。 */
-export async function getDesktopSkydiveSettings(): Promise<DesktopSkydiveSettings | null> {
+/** 读取本机 Xiaofang 设置;实时语音/文字对话启动前取自定义长期指令用,失败不影响主链路。 */
+export async function getDesktopXiaofangSettings(): Promise<DesktopXiaofangSettings | null> {
   const invoke = await loadInvoke()
   if (!invoke) return null
   try {
-    return await invoke<DesktopSkydiveSettings>(DESKTOP_COMMANDS.desktopSkydiveSettingsGet)
+    return await invoke<DesktopXiaofangSettings>(DESKTOP_COMMANDS.desktopXiaofangSettingsGet)
   } catch {
     return null
   }
@@ -160,14 +160,14 @@ export async function runDesktopHudAction(action: string): Promise<boolean> {
   }
 }
 
-/** 侧栏 Skydive 启动钮状态(对齐官方 Codex 底部启动器:打开/隐藏/停止三态)。 */
-export interface DesktopSkydiveLauncherState {
+/** 侧栏 Xiaofang 启动钮状态(对齐官方 Codex 底部启动器:打开/隐藏/停止三态)。 */
+export interface DesktopXiaofangLauncherState {
   visible: boolean
   working: boolean
   shortcut: string
 }
 
-function parseLauncherState(raw: unknown): DesktopSkydiveLauncherState | null {
+function parseLauncherState(raw: unknown): DesktopXiaofangLauncherState | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const record = raw as Record<string, unknown>
   if (typeof record.visible !== 'boolean' && typeof record.working !== 'boolean') return null
@@ -198,22 +198,22 @@ async function invokeHudActionJson(action: string): Promise<unknown | null> {
   }
 }
 
-/** 读取 Skydive 启动钮当前状态(仅桌面壳;失败静默返回 null,不弹错)。 */
-export async function getDesktopSkydiveLauncherState(): Promise<DesktopSkydiveLauncherState | null> {
+/** 读取 Xiaofang 启动钮当前状态(仅桌面壳;失败静默返回 null,不弹错)。 */
+export async function getDesktopXiaofangLauncherState(): Promise<DesktopXiaofangLauncherState | null> {
   return parseLauncherState(await invokeHudActionJson('launcher-status'))
 }
 
 /**
- * 点击侧栏 Skydive 启动钮:隐藏时打开协作条输入器(不自动开麦),可见时收起。
+ * 点击侧栏 Xiaofang 启动钮:隐藏时打开协作条输入器(不自动开麦),可见时收起。
  * 真正开始语音仍由 HUD 内的麦克风按钮触发,避免一打开就抢麦克风。
  */
-export async function toggleDesktopSkydiveLauncher(): Promise<DesktopSkydiveLauncherState | null> {
+export async function toggleDesktopXiaofangLauncher(): Promise<DesktopXiaofangLauncherState | null> {
   return parseLauncherState(await invokeHudActionJson('toggle'))
 }
 
 /**
  * @deprecated 第一百二十三批起侧栏启动钮与快捷键只开关协作条,不再用本地事件直接开麦;
- * 保留兼容导出避免破坏外部引用,新代码请用 `toggleDesktopSkydiveLauncher`。
+ * 保留兼容导出避免破坏外部引用,新代码请用 `toggleDesktopXiaofangLauncher`。
  */
 export const DESKTOP_VOICE_WAKE_EVENT = 'ihui:desktop-voice-wake'
 

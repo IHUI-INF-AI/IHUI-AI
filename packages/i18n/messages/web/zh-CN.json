@@ -182,7 +182,7 @@
       "ctrl5": "切换到问答模式",
       "ctrlAltV": "语音:开始/停止录音",
       "ctrlAltB": "语音:自动朗读开关",
-      "ctrlAltH": "Skydive：打开 / 收起桌面操控"
+      "ctrlAltH": "小方：打开 / 收起桌面操控"
     }
   },
   "teamMemory": {
@@ -30999,14 +30999,14 @@
     "benefitsCenter": "会员权益",
     "inviteFriends": "邀请好友",
     "moreAppearanceSettings": "更多外观设置",
-    "desktopSkydiveShow": "打开协作条",
-    "desktopSkydiveOpen": "打开 Skydive",
-    "desktopSkydiveHide": "隐藏 Skydive",
-    "desktopSkydiveLauncherStop": "停止 Skydive",
-    "desktopSkydiveSettings": "桌面操控设置",
-    "desktopSkydiveStop": "停止桌面操控",
-    "desktopSkydiveResume": "恢复桌面操控",
-    "desktopSkydiveUnavailable": "桌面端未响应，请确认使用的是最新版桌面端",
+    "desktopXiaofangShow": "打开协作条",
+    "desktopXiaofangOpen": "打开小方",
+    "desktopXiaofangHide": "隐藏小方",
+    "desktopXiaofangLauncherStop": "停止小方",
+    "desktopXiaofangSettings": "桌面操控设置",
+    "desktopXiaofangStop": "停止桌面操控",
+    "desktopXiaofangResume": "恢复桌面操控",
+    "desktopXiaofangUnavailable": "桌面端未响应，请确认使用的是最新版桌面端",
     "workbench": "工作台",
     "market": "智能体市场",
     "aiApps": "AI应用",

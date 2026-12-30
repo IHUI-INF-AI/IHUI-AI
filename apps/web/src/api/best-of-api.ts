@@ -44,7 +44,7 @@ export interface BestOfNResultData {
 
 /** 运行 Best-of-N:同任务 N 副本并行执行 + LLM 评审自动择优 */
 export async function runBestOfN(task: string, n = 3, model?: string): Promise<BestOfNResultData> {
-  // 2026-12-24(官方 Skydive 对齐第七批):/polish、/btw、/side、/commit、/goal、
+  // 2026-12-24(小方能力对齐第七批):/polish、/btw、/side、/commit、/goal、
   // 分支试跑、仓库 wiki 等零散工具都走这条统一通道;桌面端有自定义长期指令时,
   // 以标准 system 消息放在任务前,交给服务端原样透传给候选模型;空指令保持原请求体。
   const desktopCustomInstructions = await loadDesktopCustomInstructionsDirective()

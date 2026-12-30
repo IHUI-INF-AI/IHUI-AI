@@ -2,13 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-//! Skydive 类桌面操控的用户设置(2026-12-24 立,官方 Skydive 对齐第一批)。
+//! 桌面助手类桌面操控的用户设置(2026-12-24 立,小方能力对齐第一批)。
 //!
 //! 只存跨会话设置:操作速度三档(Deliberate/Balanced/Fast)、鼠标速度三档(PointerSpeed)、
 //! 模型速度两档(Default/Fastest,零付费,作用于实时语音与总管文字/单聊选模型)、
 //! HUD 贴角位置(Center/Left/Right)、全局快捷键与自定义长期指令(每次语音操控/文字对话
 //! 都会作为偏好补充带给模型)。
-//! 设置落 `<app_config_dir>/skydive-settings.json`,在 `setup` 里由 `init` 读一次;
+//! 设置落 `<app_config_dir>/xiaofang-settings.json`,在 `setup` 里由 `init` 读一次;
 //! 动作热路径只读内存里的 `ACTION_SPEED`,不碰磁盘,避免每点一次鼠标都读文件。
 //! 未经初始化的单测/无界面进程走默认值 Balanced / Center / 空指令。
 
@@ -21,7 +21,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::Manager;
 
-pub const SETTINGS_FILE_NAME: &str = "skydive-settings.json";
+pub const SETTINGS_FILE_NAME: &str = "xiaofang-settings.json";
+/// 旧版本设置文件名，仅用于升级时一次性迁移，不再作为产品名称使用。
+const LEGACY_SETTINGS_FILE_NAME: &str = "skydive-settings.json";
 pub const MAX_CUSTOM_INSTRUCTIONS_CHARS: usize = 1200;
 pub const MAX_HUD_SHORTCUT_CHARS: usize = 32;
 
@@ -262,7 +264,7 @@ impl HudCorner {
     }
 }
 
-/// 模型速度档(2026-12-25,零付费):官方 Skydive 另有 Pro 500 付费档,本项目不照搬。
+/// 模型速度档(2026-12-25,零付费):外部对标产品 另有 Pro 500 付费档,本项目不照搬。
 /// 只在实时语音启动时随 start 帧上送;网页文字对话继续走已有总管模型档位。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -303,7 +305,7 @@ impl ModelSpeed {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct SkydiveSettings {
+pub struct XiaofangSettings {
     pub action_speed: ActionSpeed,
     pub pointer_speed: PointerSpeed,
     pub model_speed: ModelSpeed,
@@ -317,7 +319,7 @@ pub struct SkydiveSettings {
     pub watch_daemon_enabled: bool,
 }
 
-impl Default for SkydiveSettings {
+impl Default for XiaofangSettings {
     fn default() -> Self {
         Self {
             action_speed: ActionSpeed::Balanced,
@@ -332,7 +334,7 @@ impl Default for SkydiveSettings {
     }
 }
 
-impl SkydiveSettings {
+impl XiaofangSettings {
     pub fn normalized(mut self) -> Self {
         let cleaned = self
             .custom_instructions
@@ -350,23 +352,23 @@ impl SkydiveSettings {
     }
 }
 
-static SETTINGS: LazyLock<Mutex<SkydiveSettings>> =
-    LazyLock::new(|| Mutex::new(SkydiveSettings::default()));
+static SETTINGS: LazyLock<Mutex<XiaofangSettings>> =
+    LazyLock::new(|| Mutex::new(XiaofangSettings::default()));
 static SETTINGS_PATH: OnceLock<PathBuf> = OnceLock::new();
 
-pub fn load_from(path: &Path) -> SkydiveSettings {
+pub fn load_from(path: &Path) -> XiaofangSettings {
     let Ok(bytes) = std::fs::read(path) else {
-        return SkydiveSettings::default();
+        return XiaofangSettings::default();
     };
     let body = bytes
         .strip_prefix(&[0xEF, 0xBB, 0xBF])
         .unwrap_or(bytes.as_slice());
-    serde_json::from_slice::<SkydiveSettings>(body)
-        .map(SkydiveSettings::normalized)
+    serde_json::from_slice::<XiaofangSettings>(body)
+        .map(XiaofangSettings::normalized)
         .unwrap_or_default()
 }
 
-pub fn save_to(path: &Path, settings: &SkydiveSettings) -> Result<(), String> {
+pub fn save_to(path: &Path, settings: &XiaofangSettings) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("创建设置目录失败: {e}"))?;
     }
@@ -375,12 +377,29 @@ pub fn save_to(path: &Path, settings: &SkydiveSettings) -> Result<(), String> {
     std::fs::write(path, bytes).map_err(|e| format!("写入设置失败: {e}"))
 }
 
+fn migrate_legacy_settings(dir: &Path, path: &Path) {
+    if path.exists() {
+        return;
+    }
+    let legacy = dir.join(LEGACY_SETTINGS_FILE_NAME);
+    if !legacy.exists() {
+        return;
+    }
+    if let Err(error) = std::fs::rename(&legacy, path) {
+        log::warn!("[xiaofang-settings] 迁移旧设置文件失败: {error}");
+    }
+}
+
 pub fn init(app: &tauri::AppHandle) {
     let path = app
         .path()
         .app_config_dir()
         .ok()
-        .map(|dir| dir.join(SETTINGS_FILE_NAME));
+        .map(|dir| {
+            let target = dir.join(SETTINGS_FILE_NAME);
+            migrate_legacy_settings(&dir, &target);
+            target
+        });
     match path {
         Some(path) => {
             let loaded = load_from(&path);
@@ -389,11 +408,11 @@ pub fn init(app: &tauri::AppHandle) {
             }
             let _ = SETTINGS_PATH.set(path);
         }
-        None => log::warn!("[skydive-settings] 取 app_config_dir 失败,使用默认设置"),
+        None => log::warn!("[xiaofang-settings] 取 app_config_dir 失败,使用默认设置"),
     }
 }
 
-pub fn current() -> SkydiveSettings {
+pub fn current() -> XiaofangSettings {
     SETTINGS
         .lock()
         .map(|guard| guard.clone())
@@ -431,7 +450,7 @@ pub fn effective_hud_shortcut() -> String {
     }
 }
 
-pub fn update(patch: SkydiveSettings) -> Result<SkydiveSettings, String> {
+pub fn update(patch: XiaofangSettings) -> Result<XiaofangSettings, String> {
     let next = patch.normalized();
     if let Some(path) = SETTINGS_PATH.get() {
         save_to(path, &next)?;
@@ -442,7 +461,7 @@ pub fn update(patch: SkydiveSettings) -> Result<SkydiveSettings, String> {
     Ok(next)
 }
 
-pub fn set_action_speed(raw: &str) -> Result<SkydiveSettings, String> {
+pub fn set_action_speed(raw: &str) -> Result<XiaofangSettings, String> {
     let speed = ActionSpeed::parse(raw)
         .ok_or_else(|| format!("不支持的操作速度: {raw}(可选 deliberate / balanced / fast)"))?;
     let mut next = current();
@@ -450,7 +469,7 @@ pub fn set_action_speed(raw: &str) -> Result<SkydiveSettings, String> {
     update(next)
 }
 
-pub fn set_hud_corner(raw: &str) -> Result<SkydiveSettings, String> {
+pub fn set_hud_corner(raw: &str) -> Result<XiaofangSettings, String> {
     let corner = HudCorner::parse(raw)
         .ok_or_else(|| format!("不支持的 HUD 贴角位置: {raw}(可选 center / left / right)"))?;
     let mut next = current();
@@ -458,7 +477,7 @@ pub fn set_hud_corner(raw: &str) -> Result<SkydiveSettings, String> {
     update(next)
 }
 
-pub fn set_pointer_speed(raw: &str) -> Result<SkydiveSettings, String> {
+pub fn set_pointer_speed(raw: &str) -> Result<XiaofangSettings, String> {
     let speed = PointerSpeed::parse(raw)
         .ok_or_else(|| format!("不支持的鼠标速度: {raw}（可选 slow / standard / fast）"))?;
     let mut next = current();
@@ -466,7 +485,7 @@ pub fn set_pointer_speed(raw: &str) -> Result<SkydiveSettings, String> {
     update(next)
 }
 
-pub fn set_model_speed(raw: &str) -> Result<SkydiveSettings, String> {
+pub fn set_model_speed(raw: &str) -> Result<XiaofangSettings, String> {
     let speed = ModelSpeed::parse(raw)
         .ok_or_else(|| format!("不支持的模型速度: {raw}（可选 default / fastest）"))?;
     let mut next = current();
@@ -474,14 +493,14 @@ pub fn set_model_speed(raw: &str) -> Result<SkydiveSettings, String> {
     update(next)
 }
 
-pub fn set_hud_shortcut(raw: &str) -> Result<SkydiveSettings, String> {
+pub fn set_hud_shortcut(raw: &str) -> Result<XiaofangSettings, String> {
     let shortcut = normalize_hud_shortcut(raw)?;
     let mut next = current();
     next.hud_shortcut = shortcut;
     update(next)
 }
 
-pub fn set_custom_instructions(text: &str) -> Result<SkydiveSettings, String> {
+pub fn set_custom_instructions(text: &str) -> Result<XiaofangSettings, String> {
     let mut next = current();
     next.custom_instructions = text.to_string();
     update(next)
@@ -493,7 +512,7 @@ pub fn computer_control_enabled() -> bool {
 }
 
 /// 切换电脑控制总开关并持久化;只由本机设置窗口的专用 Tauri 命令调用。
-pub fn set_computer_control(enabled: bool) -> Result<SkydiveSettings, String> {
+pub fn set_computer_control(enabled: bool) -> Result<XiaofangSettings, String> {
     let mut next = current();
     next.computer_control = enabled;
     update(next)
@@ -505,16 +524,16 @@ pub fn watch_daemon_enabled() -> bool {
 }
 
 /// 持久化常驻看屏守护开关;由 `desktop_watch_daemon` 的启动/停止入口调用。
-pub fn set_watch_daemon_enabled(enabled: bool) -> Result<SkydiveSettings, String> {
+pub fn set_watch_daemon_enabled(enabled: bool) -> Result<XiaofangSettings, String> {
     let mut next = current();
     next.watch_daemon_enabled = enabled;
     update(next)
 }
 
-/// 查询本机 Skydive 设置(操作速度/鼠标速度/模型速度/HUD 贴角/快捷键/自定义长期指令),
+/// 查询本机 Xiaofang 设置(操作速度/鼠标速度/模型速度/HUD 贴角/快捷键/自定义长期指令),
 /// 供主窗语音启动、文字对话与设置页读取。
 #[tauri::command]
-pub fn desktop_skydive_settings_get() -> Value {
+pub fn desktop_xiaofang_settings_get() -> Value {
     let settings = current();
     json!({
         "actionSpeed": settings.action_speed.as_str(),
@@ -531,9 +550,9 @@ pub fn desktop_skydive_settings_get() -> Value {
     })
 }
 
-/// 切换「电脑控制」总开关(仅 desktop-skydive-settings 本机窗口能力放行,远程网页无权调用)。
+/// 切换「电脑控制」总开关(仅 desktop-xiaofang-settings 本机窗口能力放行,远程网页无权调用)。
 #[tauri::command]
-pub fn desktop_skydive_settings_set_computer_control(enabled: bool) -> Result<Value, String> {
+pub fn desktop_xiaofang_settings_set_computer_control(enabled: bool) -> Result<Value, String> {
     let settings = set_computer_control(enabled)?;
     Ok(json!({
         "computerControlEnabled": settings.computer_control,
@@ -558,9 +577,9 @@ mod tests {
 
     #[test]
     fn 默认设置为标准速且可覆盖持久化() {
-        let dir = std::env::temp_dir().join(format!("ihui-skydive-settings-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ihui-xiaofang-settings-{}", std::process::id()));
         let path = dir.join(SETTINGS_FILE_NAME);
-        let settings = SkydiveSettings {
+        let settings = XiaofangSettings {
             action_speed: ActionSpeed::Fast,
             pointer_speed: PointerSpeed::Fast,
             model_speed: ModelSpeed::Fastest,
@@ -586,7 +605,7 @@ mod tests {
 
     #[test]
     fn 旧设置文件缺hud角字段时回落居中() {
-        let dir = std::env::temp_dir().join(format!("ihui-skydive-legacy-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ihui-xiaofang-legacy-{}", std::process::id()));
         let path = dir.join(SETTINGS_FILE_NAME);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(&path, br#"{"action_speed":"fast"}"#).unwrap();
@@ -604,18 +623,18 @@ mod tests {
     #[test]
     fn 自定义指令去首尾空白并限制1200字() {
         let long = format!("  {}\r\n第二行  ", "字".repeat(1300));
-        let normalized = SkydiveSettings {
+        let normalized = XiaofangSettings {
             custom_instructions: long,
-            ..SkydiveSettings::default()
+            ..XiaofangSettings::default()
         }
         .normalized();
         assert_eq!(normalized.custom_instructions.chars().count(), MAX_CUSTOM_INSTRUCTIONS_CHARS);
         assert!(!normalized.custom_instructions.contains('\r'));
         assert!(normalized.custom_instructions.starts_with("字字"));
         assert!(!normalized.custom_instructions.ends_with(' '));
-        let cleared = SkydiveSettings {
+        let cleared = XiaofangSettings {
             custom_instructions: "  \r\n ".to_string(),
-            ..SkydiveSettings::default()
+            ..XiaofangSettings::default()
         }
         .normalized();
         assert!(cleared.custom_instructions.is_empty());
@@ -623,10 +642,10 @@ mod tests {
 
     #[test]
     fn 电脑控制默认关闭并可按开关持久化() {
-        let dir = std::env::temp_dir().join(format!("ihui-skydive-cc-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ihui-xiaofang-cc-{}", std::process::id()));
         let path = dir.join(SETTINGS_FILE_NAME);
-        assert!(!SkydiveSettings::default().computer_control);
-        let mut on = SkydiveSettings::default();
+        assert!(!XiaofangSettings::default().computer_control);
+        let mut on = XiaofangSettings::default();
         on.computer_control = true;
         save_to(&path, &on).unwrap();
         assert!(load_from(&path).computer_control);
@@ -682,12 +701,25 @@ mod tests {
         assert!(normalize_hud_shortcut("Ctrl+Ctrl+H").is_err());
         assert!(normalize_hud_shortcut("Ctrl+F25").is_err());
         assert!(normalize_hud_shortcut("Ctrl+Enter").is_err());
-        let invalid_falls_back = SkydiveSettings {
+        let invalid_falls_back = XiaofangSettings {
             hud_shortcut: "Ctrl+Enter".to_string(),
-            ..SkydiveSettings::default()
+            ..XiaofangSettings::default()
         }
         .normalized();
         assert_eq!(invalid_falls_back.hud_shortcut, "");
+    }
+
+    #[test]
+    fn 旧版设置文件可一次性迁到新文件名() {
+        let dir = std::env::temp_dir().join(format!("ihui-xiaofang-migrate-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let legacy = dir.join(LEGACY_SETTINGS_FILE_NAME);
+        let target = dir.join(SETTINGS_FILE_NAME);
+        std::fs::write(&legacy, br#"{"action_speed":"fast"}"#).unwrap();
+        migrate_legacy_settings(&dir, &target);
+        assert!(!legacy.exists());
+        assert_eq!(load_from(&target).action_speed, ActionSpeed::Fast);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

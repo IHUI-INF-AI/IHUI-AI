@@ -2,98 +2,83 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-'use client'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { TooltipProvider } from '@radix-ui/react-tooltip'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-/**
- * 顶部标签栏 Skydive 启动钮(平台独占:Windows 桌面端)。
- *
- * 对齐官方 Codex 的 NativeCompanionFooterActions:
- *  - 图标放在顶部标签栏最左侧(搜索按钮前面第一个),不占侧栏底部头像行;
- *  - 三态提示与动作:打开 Skydive / 隐藏 Skydive / 停止 Skydive;
- *  - 悬停提示带当前快捷键;点击只打开协作条输入器,真正开麦由 HUD 里的麦克风按钮触发。
- */
-import * as React from 'react'
-import { useTranslations } from 'next-intl'
-import { AudioLines, Square } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
-import { Tooltip } from '@/components/feedback'
-import { cn } from '@/lib/utils'
-import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
-import {
-  getDesktopSkydiveLauncherState,
-  runDesktopHudAction,
-  toggleDesktopSkydiveLauncher,
-  type DesktopSkydiveLauncherState,
-} from '@/lib/desktop-hud-voice'
+const h = vi.hoisted(() => ({
+  state: vi.fn(),
+  toggle: vi.fn(),
+  action: vi.fn(),
+}))
 
-const INITIAL_STATE: DesktopSkydiveLauncherState = {
-  visible: false,
-  working: false,
-  shortcut: 'Ctrl+Alt+H',
+const LABELS: Record<string, string> = {
+  desktopXiaofangOpen: '打开小方',
+  desktopXiaofangHide: '隐藏小方',
+  desktopXiaofangLauncherStop: '停止小方',
 }
 
-export function SkydiveLauncher() {
-  const t = useTranslations('nav')
-  const [state, setState] = React.useState<DesktopSkydiveLauncherState>(INITIAL_STATE)
-  const aliveRef = React.useRef(true)
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => LABELS[key] ?? key,
+}))
 
-  const refresh = React.useCallback(async () => {
-    const next = await getDesktopSkydiveLauncherState()
-    if (aliveRef.current && next) setState(next)
-  }, [])
+vi.mock('@/lib/desktop-hud-voice', () => ({
+  getDesktopXiaofangLauncherState: h.state,
+  toggleDesktopXiaofangLauncher: h.toggle,
+  runDesktopHudAction: h.action,
+}))
 
-  React.useEffect(() => {
-    aliveRef.current = true
-    void refresh()
-    const timer = window.setInterval(() => void refresh(), 2000)
-    return () => {
-      aliveRef.current = false
-      window.clearInterval(timer)
-    }
-  }, [refresh])
+import { XiaofangLauncher } from '../XiaofangLauncher'
 
-  const handleClick = async () => {
-    if (state.working) {
-      await runDesktopHudAction('stop')
-      const next = await getDesktopSkydiveLauncherState()
-      if (aliveRef.current && next) setState(next)
-      return
-    }
-    const next = await toggleDesktopSkydiveLauncher()
-    if (aliveRef.current && next) setState(next)
-  }
-
-  const label = state.working
-    ? t('desktopSkydiveLauncherStop')
-    : state.visible
-      ? t('desktopSkydiveHide')
-      : t('desktopSkydiveOpen')
-  const hint = `${label} · ${state.shortcut}`
-
-  return (
-    <Tooltip content={hint} side="bottom">
-      <Button
-        variant="bare"
-        size="icon-lg"
-        type="button"
-        aria-label={hint}
-        aria-expanded={state.working ? undefined : state.visible}
-        data-testid="topbar-skydive-launcher"
-        data-topbar-lead=""
-        data-state={state.working ? 'working' : state.visible ? 'visible' : 'closed'}
-        onClick={() => void handleClick()}
-        className={cn(
-          TOPBAR_BTN_BASE,
-          state.visible || state.working ? 'bg-accent text-foreground' : 'dark:bg-shell-panel',
-        )}
-      >
-        {state.working ? (
-          <Square className="h-3.5 w-3.5 fill-current" />
-        ) : (
-          <AudioLines className="h-4 w-4" />
-        )}
-      </Button>
-    </Tooltip>
+function renderLauncher() {
+  return render(
+    <TooltipProvider>
+      <XiaofangLauncher />
+    </TooltipProvider>,
   )
 }
+
+describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () => {
+  beforeEach(() => {
+    h.state.mockReset()
+    h.toggle.mockReset()
+    h.action.mockReset()
+    h.action.mockResolvedValue(true)
+  })
+
+  afterEach(() => cleanup())
+
+  it('收起态显示打开文案与快捷键,点击只切换协作条', async () => {
+    h.state.mockResolvedValue({ visible: false, working: false, shortcut: 'Ctrl+Alt+Space' })
+    h.toggle.mockResolvedValue({ visible: true, working: false, shortcut: 'Ctrl+Alt+Space' })
+    renderLauncher()
+    const button = await screen.findByTestId('topbar-xiaofang-launcher')
+    expect(button.getAttribute('data-topbar-lead')).toBe('')
+    await waitFor(() =>
+      expect(button.getAttribute('aria-label')).toBe('打开小方 · Ctrl+Alt+Space'),
+    )
+    expect(button.getAttribute('data-state')).toBe('closed')
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+
+    fireEvent.click(button)
+    await waitFor(() => expect(button.getAttribute('data-state')).toBe('visible'))
+    expect(h.toggle).toHaveBeenCalledTimes(1)
+    expect(button.getAttribute('aria-label')).toBe('隐藏小方 · Ctrl+Alt+Space')
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('工作中显示停止文案,点击调用 stop 而不是 toggle', async () => {
+    h.state.mockResolvedValue({ visible: true, working: true, shortcut: 'Ctrl+Alt+H' })
+    renderLauncher()
+    const button = await screen.findByTestId('topbar-xiaofang-launcher')
+    expect(button.getAttribute('data-topbar-lead')).toBe('')
+    await waitFor(() => expect(button.getAttribute('data-state')).toBe('working'))
+    expect(button.getAttribute('aria-label')).toBe('停止小方 · Ctrl+Alt+H')
+    expect(button.getAttribute('aria-expanded')).toBeNull()
+
+    fireEvent.click(button)
+    await waitFor(() => expect(h.action).toHaveBeenCalledWith('stop'))
+    expect(h.toggle).not.toHaveBeenCalled()
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -33,7 +33,7 @@ import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
 import {
   captureDesktopWatchFrame,
   closeDesktopHudVoice,
-  getDesktopSkydiveSettings,
+  getDesktopXiaofangSettings,
   MAX_DESKTOP_WATCH_DISPLAYS,
   nextDesktopWatchDisplayIndex,
   onDesktopHudToggleMute,
@@ -953,7 +953,7 @@ function useRealtimeVoiceController(
         let customInstructions = ''
         let modelSpeed: 'default' | 'fastest' = 'default'
         try {
-          const settings = await getDesktopSkydiveSettings()
+          const settings = await getDesktopXiaofangSettings()
           customInstructions = (settings?.customInstructions ?? '').trim()
           modelSpeed = settings?.modelSpeed === 'fastest' ? 'fastest' : 'default'
         } catch {

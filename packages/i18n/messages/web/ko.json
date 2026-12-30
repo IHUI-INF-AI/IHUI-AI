@@ -182,7 +182,7 @@
       "ctrl5": "질문 모드로 전환",
       "ctrlAltV": "음성: 녹음 시작/ 중지",
       "ctrlAltB": "음성: 자동 재생 토글",
-      "ctrlAltH": "Skydive: 데스크톱 조작 열기/숨기기"
+      "ctrlAltH": "Xiaofang: 데스크톱 조작 열기/숨기기"
     }
   },
   "teamMemory": {
@@ -30989,14 +30989,14 @@
     "benefitsCenter": "회원 혜택",
     "inviteFriends": "친구 초대",
     "moreAppearanceSettings": "모양 설정 더 보기",
-    "desktopSkydiveShow": "협업 바 열기",
-    "desktopSkydiveOpen": "Skydive 열기",
-    "desktopSkydiveHide": "Skydive 숨기기",
-    "desktopSkydiveLauncherStop": "Skydive 중지",
-    "desktopSkydiveSettings": "데스크톱 조작 설정",
-    "desktopSkydiveStop": "데스크톱 조작 중지",
-    "desktopSkydiveResume": "데스크톱 조작 재개",
-    "desktopSkydiveUnavailable": "데스크톱 앱이 응답하지 않습니다. 최신 데스크톱 앱인지 확인해 주세요.",
+    "desktopXiaofangShow": "협업 바 열기",
+    "desktopXiaofangOpen": "Xiaofang 열기",
+    "desktopXiaofangHide": "Xiaofang 숨기기",
+    "desktopXiaofangLauncherStop": "Xiaofang 중지",
+    "desktopXiaofangSettings": "데스크톱 조작 설정",
+    "desktopXiaofangStop": "데스크톱 조작 중지",
+    "desktopXiaofangResume": "데스크톱 조작 재개",
+    "desktopXiaofangUnavailable": "데스크톱 앱이 응답하지 않습니다. 최신 데스크톱 앱인지 확인해 주세요.",
     "workbench": "워크벤치",
     "market": "에이전트 마켓",
     "aiApps": "AI 앱",

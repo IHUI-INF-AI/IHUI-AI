@@ -31,7 +31,7 @@ import {
 import {
   captureDesktopWatchFrame,
   closeDesktopHudVoice,
-  getDesktopSkydiveSettings,
+  getDesktopXiaofangSettings,
   startDesktopBackgroundWatch,
   stopDesktopBackgroundWatch,
   syncDesktopHudVoice,
@@ -46,7 +46,7 @@ const { quickHandlerRef, voiceTextHandlerRef, authUserRef } = vi.hoisted(() => (
 }))
 
 vi.mock('@/lib/desktop-hud-voice', () => ({
-  getDesktopSkydiveSettings: vi.fn(async () => ({
+  getDesktopXiaofangSettings: vi.fn(async () => ({
     actionSpeed: 'balanced',
     hudCorner: 'left',
     modelSpeed: 'default',
@@ -338,7 +338,7 @@ describe('useRealtimeVoice', () => {
   })
 
   it('设置页选最快档时 start 帧带 modelSpeed=fastest', async () => {
-    vi.mocked(getDesktopSkydiveSettings).mockResolvedValueOnce({
+    vi.mocked(getDesktopXiaofangSettings).mockResolvedValueOnce({
       actionSpeed: 'balanced',
       hudCorner: 'left',
       modelSpeed: 'fastest',
@@ -408,8 +408,8 @@ describe('useRealtimeVoice', () => {
   })
 
   it('快速连点两次 start 只建立一条连接并注册一组 HUD 监听', async () => {
-    let resolveSettings!: (value: Awaited<ReturnType<typeof getDesktopSkydiveSettings>>) => void
-    vi.mocked(getDesktopSkydiveSettings).mockImplementationOnce(
+    let resolveSettings!: (value: Awaited<ReturnType<typeof getDesktopXiaofangSettings>>) => void
+    vi.mocked(getDesktopXiaofangSettings).mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           resolveSettings = resolve

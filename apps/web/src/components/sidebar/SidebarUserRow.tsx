@@ -86,7 +86,7 @@ import { UnreadCountBadge } from '@ihui/ui-react'
 // 这里只做同一套检查的第二个入口 —— 与托盘「检查更新」派发同一个事件,
 // 不另写一份下载/重启逻辑。
 import { isTauri, updateV2Check, updateV2Ready } from '@/lib/tauri-bridge'
-import { createDesktopSkydiveMenuItems } from './sidebar-desktop-skydive'
+import { createDesktopXiaofangMenuItems } from './sidebar-desktop-xiaofang'
 import { SidebarMenuItem } from './SidebarMenuItem'
 
 /**
@@ -779,18 +779,18 @@ export function SidebarUserRow({
     },
   }
 
-  // 2026-12-24(官方 Skydive 对齐第四批):侧栏独立桌面操控菜单(仅桌面壳),
+  // 2026-12-24(小方能力对齐第四批):侧栏独立桌面操控菜单(仅桌面壳),
   // 四枚全部复用既有 desktop_hud_action 窄桥,与 HUD/设置窗同一套状态机。
-  const desktopSkydiveItems = createDesktopSkydiveMenuItems(
+  const desktopXiaofangItems = createDesktopXiaofangMenuItems(
     {
-      show: t('desktopSkydiveShow'),
-      settings: t('desktopSkydiveSettings'),
-      stop: t('desktopSkydiveStop'),
-      resume: t('desktopSkydiveResume'),
+      show: t('desktopXiaofangShow'),
+      settings: t('desktopXiaofangSettings'),
+      stop: t('desktopXiaofangStop'),
+      resume: t('desktopXiaofangResume'),
     },
     {
       onDone: () => setMenuOpen(false),
-      onError: () => toast.error(t('desktopSkydiveUnavailable')),
+      onError: () => toast.error(t('desktopXiaofangUnavailable')),
     },
   )
 
@@ -920,7 +920,7 @@ export function SidebarUserRow({
     { ...messagesItem, itemClassName: 'mt-1' },
     currencyItem,
     downloadItem,
-    ...(mounted && isTauri() ? [...desktopSkydiveItems, checkUpdateItem] : []),
+    ...(mounted && isTauri() ? [...desktopXiaofangItems, checkUpdateItem] : []),
     aboutItem,
     {
       key: 'logout',
@@ -938,7 +938,7 @@ export function SidebarUserRow({
     { ...messagesItem, itemClassName: 'mt-1' },
     currencyItem,
     downloadItem,
-    ...(mounted && isTauri() ? [...desktopSkydiveItems, checkUpdateItem] : []),
+    ...(mounted && isTauri() ? [...desktopXiaofangItems, checkUpdateItem] : []),
     aboutItem,
     {
       key: 'login',

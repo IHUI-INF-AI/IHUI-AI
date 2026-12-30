@@ -1884,8 +1884,8 @@ fn wait_control_ms(action: &str, params: &Value) -> Result<u64, ComputerError> {
 fn drag_duration_ms(params: &Value) -> Result<u64, ComputerError> {
     match params.get("durationMs") {
         // 独立鼠标速度档只缩放默认拖拽/滑动时长;模型显式传 durationMs 时尊重其指定值。
-        None | Some(Value::Null) => Ok(crate::desktop_skydive_settings::pointer_speed()
-            .scale_drag_ms(crate::desktop_skydive_settings::action_speed().default_drag_ms())),
+        None | Some(Value::Null) => Ok(crate::desktop_xiaofang_settings::pointer_speed()
+            .scale_drag_ms(crate::desktop_xiaofang_settings::action_speed().default_drag_ms())),
         Some(value) => value
             .as_u64()
             .filter(|ms| (100..=3000).contains(ms))
@@ -1920,7 +1920,7 @@ fn needs_input_privacy_guard(action: &str) -> bool {
 async fn execute_read_only(action: &str, params: &Value) -> Result<Value, ComputerError> {
     match action {
         "screenshot_screen" => {
-            // Skydive 类隐私底线:敏感应用/隐私标题/密码输入框前不截屏,模型参数无法关闭。
+            // 桌面助手类隐私底线:敏感应用/隐私标题/密码输入框前不截屏,模型参数无法关闭。
             if let Some(reason) = crate::desktop_privacy::active_shield_reason() {
                 return Err(ComputerError::new("PRIVACY_SHIELDED", reason));
             }
@@ -2135,7 +2135,7 @@ async fn execute_mutating(action: &str, params: &Value) -> Result<Value, Compute
             }
             let delay = match params.get("delay").and_then(Value::as_u64) {
                 Some(delay) => delay.min(100),
-                None => crate::desktop_skydive_settings::action_speed()
+                None => crate::desktop_xiaofang_settings::action_speed()
                     .type_delay_ms()
                     .min(100),
             };
@@ -3889,7 +3889,7 @@ fn click_pointer(x: f64, y: f64, button: &str, count: u32) -> Result<(), Compute
         events.push(mouse_input(low, 0, 0, 0));
         events.push(mouse_input(up, 0, 0, 0));
         std::thread::sleep(Duration::from_millis(
-            crate::desktop_skydive_settings::action_speed().click_gap_ms(),
+            crate::desktop_xiaofang_settings::action_speed().click_gap_ms(),
         ));
     }
     if let Err(err) = send_batch(&events) {
@@ -4056,7 +4056,7 @@ fn type_text(text: &str, delay_ms: u64) -> Result<(), ComputerError> {
             }
             return Err(err.with_recovery("操作没成功，已松开按键"));
         }
-        let pause = crate::desktop_skydive_settings::action_speed().chunk_pause_ms();
+        let pause = crate::desktop_xiaofang_settings::action_speed().chunk_pause_ms();
         if pause > 0 {
             std::thread::sleep(Duration::from_millis(pause));
         }

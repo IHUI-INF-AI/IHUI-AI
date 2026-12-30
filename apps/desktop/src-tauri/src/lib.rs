@@ -67,8 +67,8 @@ mod desktop_uia;
 // 2026-12-23 立:截屏隐私屏蔽(密码管理器/指定应用/密码输入框)。
 #[cfg(windows)]
 mod desktop_privacy;
-// 2026-12-24 立:Skydive 类桌面设置(操作速度三档,落 skydive-settings.json)。
-mod desktop_skydive_settings;
+// 2026-12-24 立:桌面助手类桌面设置(操作速度三档,落 xiaofang-settings.json)。
+mod desktop_xiaofang_settings;
 // 2026-12-28:后台看屏引擎复用 Win32 采集流(remote::capture + desktop_computer),仅 Windows 编译。
 #[cfg(windows)]
 mod desktop_background_watch;
@@ -1977,7 +1977,7 @@ fn parse_key(key: &str) -> Result<Key, String> {
 /// IHUI_COMPUTER_USE_ENABLED 同型)。
 fn computer_control_enabled() -> bool {
     matches!(std::env::var("IHUI_DESKTOP_COMPUTER_CONTROL").as_deref(), Ok("1"))
-        || desktop_skydive_settings::computer_control_enabled()
+        || desktop_xiaofang_settings::computer_control_enabled()
 }
 
 fn require_computer_control() -> Result<(), String> {
@@ -9930,10 +9930,10 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             desktop_agent_bridge::init_macos_cookie_store();
             desktop_agent_bridge::spawn(app.handle().clone());
-            desktop_skydive_settings::init(app.handle());
+            desktop_xiaofang_settings::init(app.handle());
             // 第105批:原生常驻看屏守护默认关闭;用户显式开启过(偏好持久化)则启动即恢复,
             // 不依赖 Web 页面加载或主窗可见 —— 托盘常驻期间持续看屏。
-            if desktop_skydive_settings::watch_daemon_enabled() {
+            if desktop_xiaofang_settings::watch_daemon_enabled() {
                 let daemon_handle = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
                     if let Err(error) = desktop_watch_daemon::start(daemon_handle, None) {
@@ -10320,10 +10320,10 @@ pub fn run() {
                     }
                 }
             });
-            // Ctrl+Alt+H:唤起/收起 Skydive 类桌面协作条 HUD(系统级,任何应用前台都可按)。
+            // Ctrl+Alt+H:唤起/收起 桌面助手类桌面协作条 HUD(系统级,任何应用前台都可按)。
             // 用户在设置页保存过则优先用自定义键,否则回落 IHUI_DESKTOP_HUD_SHORTCUT / 默认值;
             // 非法或注册失败只记日志,不影响其它快捷键。
-            let hud_shortcut = desktop_skydive_settings::effective_hud_shortcut();
+            let hud_shortcut = desktop_xiaofang_settings::effective_hud_shortcut();
             if let Err(error) =
                 desktop_hud_window::install_initial_hud_shortcut(app.handle(), &hud_shortcut)
             {
@@ -10709,8 +10709,8 @@ pub fn run() {
             desktop_hud_window::desktop_hud_voice_close,
             desktop_hud_window::desktop_hud_status,
             desktop_hud_window::desktop_hud_action,
-            desktop_skydive_settings::desktop_skydive_settings_get,
-            desktop_skydive_settings::desktop_skydive_settings_set_computer_control,
+            desktop_xiaofang_settings::desktop_xiaofang_settings_get,
+            desktop_xiaofang_settings::desktop_xiaofang_settings_set_computer_control,
             desktop_quick_commands::desktop_quick_command_parse,
             desktop_quick_commands::desktop_quick_command_execute,
             clipboard_get,

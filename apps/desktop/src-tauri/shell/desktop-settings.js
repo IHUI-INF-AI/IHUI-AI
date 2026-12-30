@@ -266,7 +266,7 @@
         return invoke('desktop_hud_action', { action: 'instructions:' + text });
       })
       .then(function () {
-        return invoke('desktop_skydive_settings_set_computer_control', {
+        return invoke('desktop_xiaofang_settings_set_computer_control', {
           enabled: state.computerControlEnabled
         });
       })
@@ -276,7 +276,7 @@
         });
       })
       .then(function () {
-        return invoke('desktop_skydive_settings_get');
+        return invoke('desktop_xiaofang_settings_get');
       })
       .then(function (data) {
         applySettings(data);
@@ -302,7 +302,7 @@
     return;
   }
 
-  invoke('desktop_skydive_settings_get')
+  invoke('desktop_xiaofang_settings_get')
     .then(function (data) {
       applySettings(data);
       setStatus('', 'muted');

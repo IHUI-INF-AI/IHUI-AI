@@ -18788,7 +18788,7 @@ _TOOLS: list[MCPTool] = [
             "required": ["content"],
         },
     ),
-    # ===== 桌面协作条六个工具(2026-12-23 立:Skydive 类桌面 AI 操控的统一入口) =====
+    # ===== 桌面协作条六个工具(2026-12-23 立:桌面助手类桌面 AI 操控的统一入口) =====
     MCPTool(
         name="desktop_observe",
         description="看电脑当前屏幕并读前台窗口,同时返回显示器布局/DPI/坐标原点;可一次同时观察最多 4 块屏幕(displayIndices 或 allDisplays),每块屏截图按顺序作为独立图片随本轮送达,返回 screens 与 images 一一对应。可选附带当前窗口可点控件列表(标签/类型/中心坐标)或桌面上已打开的可见窗口列表(标题/应用名/窗口 ID,配合 desktop_act 的 activate_window 切换)。何时用:桌面操作前先看清屏幕和目标窗口;不要用:看网页 DOM(用 browser_extract_dom)",

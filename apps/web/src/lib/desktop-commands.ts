@@ -27,8 +27,8 @@ export const DESKTOP_COMMANDS = {
   desktopHudModelUsageUpdate: 'desktop_hud_model_usage_update',
   /** 通知桌面协作条 HUD 语音会话结束(owner: desktop-hud-voice) */
   desktopHudVoiceClose: 'desktop_hud_voice_close',
-  /** 读取本机 Skydive 设置:速度/HUD贴角/自定义长期指令(owner: desktop-skydive-settings) */
-  desktopSkydiveSettingsGet: 'desktop_skydive_settings_get',
+  /** 读取本机 Xiaofang 设置:速度/HUD贴角/自定义长期指令(owner: desktop-xiaofang-settings) */
+  desktopXiaofangSettingsGet: 'desktop_xiaofang_settings_get',
   /** 桌面操控动作:开协作条/设置/急停/恢复/保存速度与快捷键(owner: desktop-hud-action) */
   desktopHudAction: 'desktop_hud_action',
   /** 读取「网络加速 · 8K」本机状态(owner: desktop-net-accel) */
