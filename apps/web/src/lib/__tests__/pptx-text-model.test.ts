@@ -12,6 +12,7 @@ import {
   extractPptxImageSeed,
   extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
+  extractPptxShapeGroupSeed,
   extractPptxSlideSizeSeed,
   extractPptxSpeakerNotesSeed,
   extractPptxTableCellStyleSeed,
@@ -21,6 +22,7 @@ import {
   patchPptxImageTransform,
   patchPptxShapeColors,
   patchPptxShapeGeometry,
+  patchPptxShapeGroup,
   patchPptxShapeLayer,
   patchPptxSlideSize,
   patchPptxSpeakerNotes,
@@ -977,5 +979,49 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     ])
     expect(badImage.bytes).toBeNull()
     expect(badImage.reason).toBe('image-missing')
+  })
+
+  it('组合与取消组合第一层形状并保留文字与位置尺寸', async () => {
+    const original = await makePptx()
+    const initial = await extractPptxShapeGroupSeed(original)
+    expect(initial.slides[0]!.groups).toEqual([])
+    const grouped = await patchPptxShapeGroup(original, [
+      { slideIndex: 0, ops: [{ kind: 'group', sourceIndexes: [0, 1] }] },
+    ])
+    expect(grouped.bytes).toBeTruthy()
+    expect(grouped.changedGroups).toBe(1)
+    const seed = await extractPptxShapeGroupSeed(grouped.bytes!)
+    expect(seed.slides[0]!.groups).toHaveLength(1)
+    expect(seed.slides[0]!.groups[0]!.childCount).toBe(2)
+    const zip = await JSZip.loadAsync(grouped.bytes!)
+    const xml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(xml).toContain('<p:grpSp>')
+    expect(xml).toContain('<a:chOff x="0" y="0"/>')
+    expect(xml).toContain('<a:chExt cx="12192000" cy="6858000"/>')
+    const textSeed = await extractPptxTextSeed(grouped.bytes!)
+    expect(textSeed.slides[0]!.blocks).toEqual([
+      { sourceIndex: 1, text: '旧标题' },
+      { sourceIndex: 2, text: '第一段\n第二段' },
+    ])
+    const ungrouped = await patchPptxShapeGroup(grouped.bytes!, [
+      { slideIndex: 0, ops: [{ kind: 'ungroup', groupIndex: 0 }] },
+    ])
+    expect(ungrouped.bytes).toBeTruthy()
+    expect((await extractPptxShapeGroupSeed(ungrouped.bytes!)).slides[0]!.groups).toEqual([])
+    const ungroupedXml = await (await JSZip.loadAsync(ungrouped.bytes!))
+      .file('ppt/slides/slide1.xml')!
+      .async('string')
+    expect(ungroupedXml).not.toContain('<p:grpSp>')
+    expect(ungroupedXml).toContain('<a:off x="0" y="0"/>')
+    const one = await patchPptxShapeGroup(original, [
+      { slideIndex: 0, ops: [{ kind: 'group', sourceIndexes: [0] }] },
+    ])
+    expect(one.bytes).toBeNull()
+    expect(one.reason).toBe('invalid-group')
+    const noGroup = await patchPptxShapeGroup(original, [
+      { slideIndex: 0, ops: [{ kind: 'ungroup', groupIndex: 0 }] },
+    ])
+    expect(noGroup.bytes).toBeNull()
+    expect(noGroup.reason).toBe('invalid-group')
   })
 })
