@@ -182,7 +182,7 @@ class CaptureZeroCopyTests(unittest.TestCase):
         # 2026-12-30 三级流水线：抓屏直接写入自有缓冲（_grab_into 零额外整帧拷贝），
         # 准备线程独立缩放/转色，抓屏线程不再被准备段拖住 16.7ms 节拍。
         self.assertIn('grab_into_fn = getattr(cam, "_grab_into", None)', source)
-        self.assertIn("captured, _ticks, gw, gh = grab_into_fn(full_region, buf)", source)
+        self.assertIn("captured, ticks, gw, gh = grab_into_fn(full_region, buf)", source)
         self.assertIn("def prep_worker()", source)
         self.assertIn("tick_q: queue.Queue = queue.Queue(maxsize=1)", source)
         self.assertIn("publish_tick(init_buf)", source)
@@ -190,7 +190,8 @@ class CaptureZeroCopyTests(unittest.TestCase):
     def test_capture_pacing_uses_high_resolution_waitable_timer(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
         self.assertIn("waiter = HighResWaiter()", source)
-        self.assertIn("waiter.wait(rest)", source)
+        self.assertIn("waiter.wait(wait_s)", source)
+        self.assertIn("waiter.wait(0.0004)", source)
         self.assertIn("waiter.close()", source)
         waiter_source = inspect.getsource(host.HighResWaiter)
         self.assertIn("CreateWaitableTimerExW", waiter_source)
@@ -208,6 +209,16 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertIn("_video_thread_affinity_mask()", raise_src)
         self.assertIn("SetThreadAffinityMask", raise_src)
         self.assertIn("_pin_main_thread_to_performance_cores()", inspect.getsource(host.main))
+        # 重连会重建整条管线（采集/准备/两个半屏线程/编码），核槽必须只在预留的前 5 颗
+        # 性能核内轮转；旧实现按全部 8 颗轮转，第二次连接就会漂到主循环的 cores[5:].
+        p_cores = [0x3, 0xC, 0x30, 0xC0, 0x300, 0xC00, 0x3000, 0xC000]
+        with mock.patch.object(host, "_hybrid_core_masks", return_value=(0xF0000, 0xFFFF)):
+            with mock.patch.object(host, "_HYBRID_P_CORES", p_cores):
+                with mock.patch.object(host, "_VIDEO_THREAD_SLOT", 0):
+                    masks = [host._video_thread_affinity_mask() for _ in range(12)]
+        self.assertEqual(masks, [p_cores[i % 5] for i in range(12)])
+        self.assertFalse(set(masks) & set(p_cores[5:]))
+        self.assertIn("min(5, len(cores))", inspect.getsource(host._video_thread_affinity_mask))
 
     def test_parallel_half_scale_matches_full_frame_i420_and_uses_priority_workers(self) -> None:
         try:
@@ -284,10 +295,11 @@ class CaptureZeroCopyTests(unittest.TestCase):
 
     def test_capture_late_frame_does_not_catch_up_with_burst(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
-        # 错过节拍时 next_tick 直接对齐到 now，不再额外补睡 (interval - normal_work_s)，
-        # 否则单帧 32ms 会被拖成 44ms；同时保留不连追补发突刺的行为。
-        self.assertIn("next_tick = now", source)
-        self.assertNotIn("next_tick = now + max(0.0, interval - normal_work_s)", source)
+        # 每帧按真实呈现时间重锚下一拍；错过后只在下一拍顺延一格，不连追补发突刺。
+        self.assertIn("next_target = present + interval + safety_s", source)
+        self.assertIn("next_target += interval", source)
+        self.assertIn("if next_target < now_idle - interval:", source)
+        self.assertNotIn("next_tick = now", source)
         self.assertNotIn("elif now - next_tick > interval * 2:", source)
 
     def test_avcc_defaults_cap_width_to_1080p_and_bitrate_by_direct_mode(self) -> None:

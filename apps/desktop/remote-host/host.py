@@ -1674,6 +1674,7 @@ def _video_thread_affinity_mask() -> int:
     Windows 只能轮转同等最高优先级线程，被挤掉的那个要等约 30ms 才再上核，
     实测发端间隔每秒出现 15~22 次 30ms 尖峰。改为每个关键线程独占一颗性能核
     （线程级优先级仍为最高，可抢占普通后台负载），线程之间不再争同一颗核。
+    关键线程只在前 5 颗性能核内轮转，控制端重连重建管线时也不会漂到主循环的 cores[5:].
     """
     e_mask, _p_mask = _hybrid_core_masks()
     if not e_mask:
@@ -1682,7 +1683,7 @@ def _video_thread_affinity_mask() -> int:
     with _VIDEO_THREAD_SLOT_LOCK:
         cores = _HYBRID_P_CORES
         if cores:
-            mask = cores[_VIDEO_THREAD_SLOT % len(cores)]
+            mask = cores[_VIDEO_THREAD_SLOT % min(5, len(cores))]
             _VIDEO_THREAD_SLOT += 1
             return mask
     return e_mask
