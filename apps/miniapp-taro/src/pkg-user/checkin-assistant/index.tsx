@@ -283,7 +283,6 @@ export default function CheckinAssistant() {
             <Button
               size="lg"
               variant="ghost"
-              style={{ padding: 0 }}
               className={`mt-[24rpx] flex  items-center justify-center rounded-md bg-[var(--color-cta)] ${
                 busy ? 'opacity-60' : ''
               }`}

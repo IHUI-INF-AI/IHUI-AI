@@ -197,7 +197,7 @@ export default function StudyIndex() {
         <Button
           size="auto"
           variant="ghost"
-          style={{ padding: 0, width: rpx(96), height: rpx(96) }}
+          style={{ width: rpx(96), height: rpx(96) }}
           className="fixed bottom-xl right-lg bg-cta text-cta-foreground rounded-md flex items-center justify-center text-display shadow-elevation-md"
           hoverClass="opacity-60"
           onClick={() => navigate('/pages/study/publish/index')}

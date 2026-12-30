@@ -120,8 +120,6 @@
 }
 .dist-verify-btn {
   margin-top: var(--spacing-lg);
-  height: 80rpx;
-  line-height: 80rpx;
   text-align: center;
   background: var(--color-cta);
   color: var(--color-cta-foreground);

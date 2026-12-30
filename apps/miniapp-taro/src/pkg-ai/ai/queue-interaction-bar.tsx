@@ -189,7 +189,7 @@ export default function QueueInteractionBar({
                     <Button
                       size="auto"
                       variant="ghost"
-                      style={{ padding: 0, minHeight: rpx(64), minWidth: rpx(56) }}
+                      style={{ minHeight: rpx(64), minWidth: rpx(56) }}
                       ariaRole="button"
                       ariaLabel={t('planPage.moveUp')}
                       data-testid={`queue-op-reorder-up-${index}`}
@@ -209,7 +209,7 @@ export default function QueueInteractionBar({
                     <Button
                       size="auto"
                       variant="ghost"
-                      style={{ padding: 0, minHeight: rpx(64), minWidth: rpx(56) }}
+                      style={{ minHeight: rpx(64), minWidth: rpx(56) }}
                       ariaRole="button"
                       ariaLabel={t('planPage.moveDown')}
                       data-testid={`queue-op-reorder-down-${index}`}
@@ -290,9 +290,8 @@ export default function QueueInteractionBar({
                       <Text className="text-caption text-primary">{t(qk('guide'))}</Text>
                     </Button>
                     <Button
-                      size="auto"
+                      size="icon"
                       variant="ghost"
-                      style={{ padding: 0, minHeight: rpx(64), minWidth: rpx(64) }}
                       data-testid={`queue-op-undo-${item.id}`}
                       ariaRole="button"
                       ariaLabel={t(qk('undo'))}
@@ -309,9 +308,8 @@ export default function QueueInteractionBar({
                       <LineIcon name="rotate-ccw" size={26} color="var(--color-muted-foreground)" />
                     </Button>
                     <Button
-                      size="auto"
+                      size="icon"
                       variant="ghost"
-                      style={{ padding: 0, minHeight: rpx(64), minWidth: rpx(64) }}
                       data-testid={`queue-op-edit-${item.id}`}
                       ariaRole="button"
                       ariaLabel={t(qk('edit'))}

@@ -88,7 +88,6 @@ export default function AgentTipDialog({ visible, onClose }: AgentTipDialogProps
           size="lg"
           variant="ghost"
           className="bg-cta text-cta-foreground rounded-md flex items-center justify-center"
-          style={{ padding: 0 }}
           onClick={onClose}
           hoverClass="opacity-60"
         >

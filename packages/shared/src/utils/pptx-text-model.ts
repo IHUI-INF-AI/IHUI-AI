@@ -669,3 +669,76 @@ export async function removePptxShapes(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
+
+export type PptxSlideReorderReason = PptxTextSeedReason | 'slide-missing'
+
+export interface PptxSlideReorderResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxSlideReorderReason
+  readonly reordered?: boolean
+}
+
+/**
+ * 按 `order` 重排幻灯片（`order` 为原 0 基页序的完整排列，如 `[2, 0, 1]`）。
+ * 只重写 presentation.xml 的 sldIdLst 顺序，不改动各页内容与关系。
+ */
+export async function reorderPptxSlides(
+  data: Uint8Array,
+  order: readonly number[],
+): Promise<PptxSlideReorderResult> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  const presentationEntry = zip.file('ppt/presentation.xml')
+  if (!presentationEntry) return { bytes: null, reason: 'no-slides' }
+  try {
+    const xml = await presentationEntry.async('string')
+    const listMatch =
+      /<(?:[A-Za-z0-9_]+:)?sldIdLst\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?sldIdLst>/.exec(xml)
+    if (!listMatch || listMatch.index === undefined) return { bytes: null, reason: 'no-slides' }
+    const inner = listMatch[1] ?? ''
+    const tags: string[] = []
+    for (const match of inner.matchAll(/<(?:[A-Za-z0-9_]+:)?sldId\b[^>]*\/?>/g)) {
+      tags.push(match[0])
+    }
+    const count = tags.length
+    if (count !== slidePaths.length) return { bytes: null, reason: 'slide-missing' }
+    if (order.length !== count) return { bytes: null, reason: 'slide-missing' }
+    const seen = new Set<number>()
+    for (const index of order) {
+      if (!Number.isInteger(index) || index < 0 || index >= count || seen.has(index)) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      seen.add(index)
+    }
+    let changed = false
+    for (let i = 0; i < count; i += 1) {
+      if (order[i] !== i) {
+        changed = true
+        break
+      }
+    }
+    if (!changed) return { bytes: data, reordered: false }
+    const nextInner = order.map((index) => tags[index]).join('')
+    const nextXml =
+      xml.slice(0, listMatch.index) +
+      listMatch[0].replace(inner, nextInner) +
+      xml.slice(listMatch.index + listMatch[0].length)
+    zip.file('ppt/presentation.xml', nextXml)
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, reordered: true }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}

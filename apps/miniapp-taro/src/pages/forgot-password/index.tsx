@@ -244,7 +244,6 @@ export default function ForgotPassword() {
               <Button
                 size="auto"
                 variant="ghost"
-                style={{ padding: 0 }}
                 hoverClass="opacity-60"
                 onClick={() => setStep(1)}
               >
@@ -254,7 +253,6 @@ export default function ForgotPassword() {
               <Button
                 size="auto"
                 variant="ghost"
-                style={{ padding: 0 }}
                 hoverClass="opacity-60"
                 onClick={backToLogin}
               >

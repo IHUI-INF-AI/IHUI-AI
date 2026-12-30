@@ -133,8 +133,6 @@ function AppUpdateBanner() {
     lineHeight: '18px',
   }
   const closeBtnStyle: CSSProperties = {
-    width: 28,
-    height: 28,
     flexShrink: 0,
     borderRadius: rnRadius.lg,
     alignItems: 'center',
@@ -183,8 +181,9 @@ function AppUpdateBanner() {
           <Text style={bodyStyle}>{t('appUpdate.readyBody')}</Text>
         </View>
         <Button
+          size="icon-xs"
           variant="ghost"
-          style={{ ...closeBtnStyle, padding: 0 }}
+          style={closeBtnStyle}
           hoverClass="opacity-60"
           onClick={handleClose}
           ariaRole="button"

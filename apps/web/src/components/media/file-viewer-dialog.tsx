@@ -340,6 +340,27 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
             ? t('editPresentation')
             : t('editDocument')
 
+  /**
+   * docx / pptx 打印要截取页面上真实渲染的预览 DOM；编辑 / 分享 / 版本 / 修订面板会把预览区整块替换掉，
+   * 这时直接开打印弹窗，点打印只会报「文档尚未准备好」。先切回预览并等真实内容就位再开弹窗。
+   */
+  const ensurePrintPreviewReady = async (kind: 'docx' | 'pptx'): Promise<void> => {
+    const ready = (): boolean => {
+      if (kind === 'docx') {
+        const body = document.querySelector<HTMLElement>('[data-testid="docx-body"]')
+        return !!body && body.childElementCount > 0
+      }
+      return !!document.querySelector('[data-testid="pptx-visual-slide"]')
+    }
+    if (ready()) return
+    setPanel(null)
+    const deadline = Date.now() + 5000
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => window.setTimeout(resolve, 60))
+      if (ready()) return
+    }
+  }
+
   const openPrint = async () => {
     if (!blob || !target) return
     const ext = previewExtOf(target.name)
@@ -364,10 +385,14 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     }
     if (ext === 'pdf') {
       setPrintSource({ kind: 'pdf', fileName: target.name, blob })
-    } else if (ext === 'docx') {
-      setPrintSource({ kind: 'docx', fileName: target.name, blob })
-    } else if (ext === 'pptx') {
-      setPrintSource({ kind: 'pptx', fileName: target.name, blob })
+    } else if (ext === 'docx' || ext === 'pptx') {
+      setPrintPreparing(true)
+      try {
+        await ensurePrintPreviewReady(ext)
+      } finally {
+        setPrintPreparing(false)
+      }
+      setPrintSource({ kind: ext, fileName: target.name, blob })
     } else if (OFFICE_CONVERT_EXTS.has(ext)) {
       setPrintSource({ kind: 'converted', fileName: target.name, blob })
     } else {

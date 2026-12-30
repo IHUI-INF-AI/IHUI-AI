@@ -2099,6 +2099,10 @@ export interface XlsxEditorSeedSheet {
   readonly hiddenRows?: readonly number[]
   /** 被隐藏的列号（0 基，与 patchXlsxSheetFeatures.hiddenCols 同口径）；无隐藏列时不返回该字段。 */
   readonly hiddenCols?: readonly number[]
+  /** 工作表是否开启保护；未保护时不返回该字段。 */
+  readonly protected?: boolean
+  /** 工作表标签颜色（RGB 十六进制，不含 #，如 "EF4444"）；无标签色时不返回该字段。 */
+  readonly tabColor?: string
   /** 工作表是否被隐藏（workbook.xml 中 state 为 hidden / veryHidden）。 */
   readonly hidden?: boolean
 }
@@ -2280,6 +2284,21 @@ function readSeedSheetHidden(xml: string): XlsxSeedSheetHidden {
   }
 }
 
+function readSeedSheetProtected(xml: string): boolean {
+  const match = /<sheetProtection\b[^>]*\/?>/.exec(xml)
+  if (!match) return false
+  return !/\bsheet="(?:0|false)"/.test(match[0])
+}
+
+function readSeedSheetTabColor(xml: string): string | undefined {
+  const sheetPr = /<sheetPr\b[^>]*?(?:\/>|>([\s\S]*?)<\/sheetPr>)/.exec(xml)
+  const scope = sheetPr?.[1] ?? ''
+  const match = /<tabColor\b[^>]*\brgb="([0-9A-Fa-f]{6,8})"/.exec(scope)
+  if (!match?.[1]) return undefined
+  const raw = match[1]
+  return (raw.length === 8 ? raw.slice(2) : raw).toUpperCase()
+}
+
 function readSeedSheetCells(
   xml: string,
   sharedStrings: readonly string[],
@@ -2402,6 +2421,8 @@ export async function extractXlsxEditorSeed(
     const hasStyles = styles.some((line) => line.some((cell) => cell !== null))
     const sizes = readSeedSheetSizes(sheetXml)
     const hiddenLayout = readSeedSheetHidden(sheetXml)
+    const isProtected = readSeedSheetProtected(sheetXml)
+    const tabColor = readSeedSheetTabColor(sheetXml)
     sheets.push({
       name,
       rows,
@@ -2409,6 +2430,8 @@ export async function extractXlsxEditorSeed(
       ...(merges.length > 0 ? { merges } : {}),
       ...sizes,
       ...hiddenLayout,
+      ...(isProtected ? { protected: true } : {}),
+      ...(tabColor ? { tabColor } : {}),
       ...(hiddenSheetNames.has(name) ? { hidden: true } : {}),
     })
   }

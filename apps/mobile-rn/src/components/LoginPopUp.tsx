@@ -58,7 +58,6 @@ import {
   LOGIN_POPUP_NOTE_FONT_PX,
   LOGIN_POPUP_NOTE_MARGIN_TOP_PX,
   LOGIN_POPUP_PILL_FONT_PX,
-  LOGIN_POPUP_PILL_PADDING_X_PX,
   LOGIN_POPUP_ROW_HEIGHT_PX,
   LOGIN_POPUP_ROW_PADDING_X_PX,
   LOGIN_POPUP_BODY_FONT_PX,
@@ -569,7 +568,6 @@ function ProfileForm({
           <Button
             variant="vip"
             size="xs"
-            style={styles.upgradeButton}
             onPress={onUpgrade}
             accessibilityLabel={t('lp.upgradeA11y')}
           >
@@ -807,10 +805,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: LOGIN_POPUP_BODY_FONT_PX,
     fontWeight: FONT_WEIGHTS.semibold,
-  },
-  // 会员升级金标:金底走共享 Button vip 变体,这里只留胶囊左右内距
-  upgradeButton: {
-    paddingHorizontal: LOGIN_POPUP_PILL_PADDING_X_PX,
   },
   upgradeLabel: {
     fontSize: LOGIN_POPUP_PILL_FONT_PX,

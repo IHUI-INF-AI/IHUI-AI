@@ -150,7 +150,6 @@ export default function PayPopup({
           <Button
             size="auto"
             variant="ghost"
-            style={{ padding: 0 }}
             className="text-body text-muted-foreground"
             hoverClass="opacity-60"
             onClick={onClose}
