@@ -3121,31 +3121,33 @@ function Build-Web {
             #   ③ `$null |`   ⇒ stdin 立即 EOF,不给"等一个永不到来的回车"的机会。
             # 采样口径同净面那段:首 3 + 末 8,错误首行必落盘。
             $env:CI = '1'
-            # 主仓位于启用 pnpm 入口守卫的仓库内：直接以 `node --import pnpm-entry-guard.mjs <pnpm.mjs>` 启动，
-            # 守卫与 pnpm 同进程持锁并写 IHUI_PNPM_INSTALL_LOCK_OWNER，preinstall 实测必过；
-            # 直呼 pnpm.cmd 或 corepack.cmd 在服务账号下都会绕过垫片导致每轮 preinstall 拒绝并空等。
-            $rootInstallGuard = Join-Path $Root 'scripts\lib\pnpm-entry-guard.mjs'
-            $rootInstallPnpmMjs = ''
-            foreach ($corepackBase in @(
-                (Join-Path $env:LOCALAPPDATA 'node\corepack\v1\pnpm'),
-                (Join-Path $env:USERPROFILE 'AppData\Local\node\corepack\v1\pnpm')
-            )) {
-                if (-not $corepackBase -or -not (Test-Path -LiteralPath $corepackBase)) { continue }
-                $candPnpm = Get-ChildItem -LiteralPath $corepackBase -Directory -ErrorAction SilentlyContinue |
-                    Sort-Object Name -Descending |
-                    ForEach-Object { Join-Path $_.FullName 'bin\pnpm.mjs' } |
-                    Where-Object { Test-Path -LiteralPath $_ } |
-                    Select-Object -First 1
-                if ($candPnpm) { $rootInstallPnpmMjs = $candPnpm; break }
-            }
+            # 主仓位于启用 pnpm 入口守卫的仓库内：先由部署进程（PowerShell PID）经唯一守卫脚本显式抢锁，
+            # 再把锁持有者 PID 作为 IHUI_PNPM_INSTALL_LOCK_OWNER 传给 pnpm（preinstall 与入口守卫都认“外层已持锁”）；
+            # 抢不到锁说明别处正在安装，本轮立即跳过不再空等 120s；结束后原样释放锁。
+            $rootInstallGuardScript = Join-Path $Root 'scripts\install-guard.mjs'
             $rootInstallNode = Resolve-NodeExe
-            if ($rootInstallNode -and $rootInstallPnpmMjs -and (Test-Path -LiteralPath $rootInstallGuard)) {
-                $rootGuardUri = 'file:///' + (([System.IO.Path]::GetFullPath($rootInstallGuard)) -replace '\\', '/')
-                $rootLines = @($null | & $rootInstallNode --import $rootGuardUri $rootInstallPnpmMjs install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
-            } elseif ($rootInstallNode -and (Test-Path -LiteralPath $rootInstallGuard)) {
-                $rootLines = @($null | & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
+            $rootInstallLockHeld = $false
+            if ($rootInstallNode -and (Test-Path -LiteralPath $rootInstallGuardScript)) {
+                $acqLines = @(& $rootInstallNode $rootInstallGuardScript --acquire 2>&1 | ForEach-Object { "$_" })
+                if ($LASTEXITCODE -eq 0) {
+                    $rootInstallLockHeld = $true
+                } else {
+                    Log "WARN 主仓 pnpm install 跳过：安装锁被其他会话持有（不等待，本轮沿用现有 node_modules）:$($acqLines -join ' ')"
+                }
             } else {
-                $rootLines = @($null | & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
+                $rootInstallLockHeld = $true
+            }
+            $rootLines = @()
+            if ($rootInstallLockHeld) {
+                $env:IHUI_PNPM_INSTALL_LOCK_OWNER = [string]$PID
+                try {
+                    $rootLines = @($null | & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
+                } finally {
+                    if ($rootInstallNode -and (Test-Path -LiteralPath $rootInstallGuardScript)) {
+                        & $rootInstallNode $rootInstallGuardScript --release 2>&1 | Out-Null
+                    }
+                    Remove-Item Env:\IHUI_PNPM_INSTALL_LOCK_OWNER -ErrorAction SilentlyContinue
+                }
             }
             if ($rootLines.Count -le 12) {
                 $rootLines | ForEach-Object { Log "[root-install] $_" }
@@ -3154,9 +3156,9 @@ function Build-Web {
                 Log ("[root-install] …(省略 {0} 行)…" -f ($rootLines.Count - 11))
                 $rootLines[($rootLines.Count - 8)..($rootLines.Count - 1)] | ForEach-Object { Log "[root-install] $_" }
             }
-            if ($LASTEXITCODE -ne 0) {
+            if ($rootInstallLockHeld -and $LASTEXITCODE -ne 0) {
                 Log "WARN  主仓 pnpm install 失败(exit $LASTEXITCODE),api 可能滞留旧 dist"
-            } else {
+            } elseif ($rootInstallLockHeld) {
                 try { Set-Content -LiteralPath $rootStampFile -Value $rootDepStamp -NoNewline -ErrorAction Stop }
                 catch { Log "WARN 主仓依赖指纹未落盘(下一轮会再装一次):$_" }
             }
