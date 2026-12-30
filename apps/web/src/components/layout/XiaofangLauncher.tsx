@@ -72,15 +72,9 @@ export function XiaofangLauncher() {
     const reduceMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
     peekStartedRef.current = true
-    void runDesktopHudAction(
-      buildXiaofangPeekAction(rect, {
-        screenX: window.screenX ?? 0,
-        screenY: window.screenY ?? 0,
-        devicePixelRatio: window.devicePixelRatio || 1,
-        instant: reduceMotion,
-      }),
-    )
+    void runDesktopHudAction(buildXiaofangPeekAction(rect, { instant: reduceMotion, theme }))
   }, [])
 
   const cancelPeekIfNeeded = React.useCallback(() => {
