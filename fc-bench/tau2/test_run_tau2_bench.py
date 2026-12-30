@@ -605,6 +605,186 @@ def test_premature_basic_economy_cancel_detector() -> None:
     assert ns["_unannounced_basic_economy_cancel_ids"](state, cancel) == ["XEHM4B"]
 
 
+def test_airline_upgrade_confirmation_helpers(monkeypatch) -> None:
+    import types
+
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    M = types.SimpleNamespace
+    details = (
+        '{"reservation_id": "XEHM4B", "cabin": "economy", "status": "active",'
+        ' "flights": [{"flight_number": "HAT005", "price": 200}],'
+        ' "passengers": [{"name": "A"}, {"name": "B"}],'
+        ' "payment_history": [{"payment_id": "credit_card_1", "amount": 400}]}'
+    )
+    airline_agent = M(tools=(M(name="update_reservation_flights"),))
+    state = M(messages=[M(role="tool", content=details)])
+    draft = (
+        "Would you like me to upgrade XEHM4B to business class for an additional "
+        "charge of $500? Shall I proceed?"
+    )
+    assert ns["_should_preserve_airline_upgrade_fee_confirmation"](
+        airline_agent, state, draft
+    ) is True
+    assert ns["_should_preserve_airline_upgrade_fee_confirmation"](
+        M(tools=(M(name="cancel_reservation"),)), state, draft
+    ) is False
+    assert ns["_should_preserve_airline_upgrade_fee_confirmation"](
+        airline_agent, state, "I upgraded XEHM4B to business class."
+    ) is False
+    assert ns["_should_preserve_airline_upgrade_fee_confirmation"](
+        airline_agent,
+        M(
+            messages=[
+                M(
+                    role="tool",
+                    content=(
+                        '{"reservation_id": "XEHM4B", "cabin": "economy",'
+                        ' "status": "cancelled"}'
+                    ),
+                )
+            ]
+        ),
+        draft,
+    ) is False
+
+    call = M(
+        name="update_reservation_flights",
+        arguments={
+            "reservation_id": "XEHM4B",
+            "cabin": "business",
+            "flights": [{"flight_number": "HAT005", "date": "2024-05-20"}],
+            "payment_id": "credit_card_1",
+        },
+    )
+    tool_reply = M(content=None, tool_calls=[call])
+    prices = (
+        '[{"flight_number": "HAT005", "prices": {"economy": 200, "business": 450}}]'
+    )
+    asked = M(
+        role="assistant",
+        content=(
+            "Would you like to upgrade XEHM4B to business class? The additional "
+            "charge will be $500. Shall I proceed?"
+        ),
+        tool_calls=None,
+    )
+    base_messages = [
+        M(role="user", content="Please upgrade XEHM4B to business class."),
+        M(role="tool", content=details),
+        M(role="tool", content=prices),
+        asked,
+    ]
+    confirmed = M(messages=base_messages + [M(role="user", content="Yes, go ahead.")])
+    assert ns["_unconfirmed_airline_cabin_upgrade"](confirmed, tool_reply) is None
+    unconfirmed = M(
+        messages=base_messages
+        + [M(role="user", content="Can I upgrade XEHM4B to business class?")]
+    )
+    pending = ns["_unconfirmed_airline_cabin_upgrade"](unconfirmed, tool_reply)
+    assert pending and pending[0] == "XEHM4B"
+    assert "$500" in pending[1] and "confirm" in pending[1].lower()
+    no_search = M(
+        messages=[
+            M(role="user", content="Please upgrade XEHM4B to business class."),
+            M(role="tool", content=details),
+            asked,
+            M(role="user", content="Can I upgrade XEHM4B to business class?"),
+        ]
+    )
+    generic = ns["_unconfirmed_airline_cabin_upgrade"](no_search, tool_reply)
+    assert generic and "additional charge" in generic[1]
+    other = M(
+        name="update_reservation_flights",
+        arguments={"reservation_id": "XEHM4B", "cabin": "economy"},
+    )
+    assert ns["_unconfirmed_airline_cabin_upgrade"](
+        unconfirmed, M(content=None, tool_calls=[other])
+    ) is None
+
+
+def test_append_original_upcoming_total_helper(monkeypatch) -> None:
+    import types
+
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    M = types.SimpleNamespace
+
+    class AssistantMessage:
+        def __init__(self, role: str, content: str, tool_calls=None) -> None:
+            self.role = role
+            self.content = content
+            self.tool_calls = tool_calls
+
+    pkg_tau2 = types.ModuleType("tau2")
+    pkg_model = types.ModuleType("tau2.data_model")
+    mod_message = types.ModuleType("tau2.data_model.message")
+    mod_message.AssistantMessage = AssistantMessage
+    monkeypatch.setitem(sys.modules, "tau2", pkg_tau2)
+    monkeypatch.setitem(sys.modules, "tau2.data_model", pkg_model)
+    monkeypatch.setitem(sys.modules, "tau2.data_model.message", mod_message)
+
+    ask = M(role="user", content="Are those all upcoming flights? What is the total cost of them?")
+    state = M(
+        messages=[
+            M(
+                role="tool",
+                content=(
+                    '{"reservation_id": "XEHM4B", "flights": [{"date": "2024-05-20"}],'
+                    ' "payment_history": [{"amount": 296}]}'
+                ),
+            ),
+            M(
+                role="tool",
+                content=(
+                    '{"reservation_id": "59XX6W", "flights": [{"date": "2024-05-19"}],'
+                    ' "payment_history": [{"amount": 624}, {"amount": -624}]}'
+                ),
+            ),
+            M(
+                role="tool",
+                content=(
+                    '{"reservation_id": "7WPL39", "flights": [{"date": "2024-05-28"}],'
+                    ' "payment_history": [{"amount": 402}]}'
+                ),
+            ),
+            M(
+                role="tool",
+                content=(
+                    '{"reservation_id": "3EMQJ6", "flights": [{"date": "2024-05-25"}],'
+                    ' "payment_history": [{"amount": 306}]}'
+                ),
+            ),
+            ask,
+        ]
+    )
+    message = M(role="assistant", content="The total is $978.", tool_calls=None)
+    fixed = ns["_append_original_upcoming_total"](state, message)
+    assert fixed.content.startswith(
+        "For completeness, the total original cost of all upcoming flights"
+    )
+    assert "was $1628" in fixed.content
+    assert "7WPL39 $402" in fixed.content and "3EMQJ6 $306" in fixed.content
+    assert fixed.content.endswith("The total is $978.")
+    already = M(
+        role="assistant",
+        content="The total original cost is $1,628 for all upcoming flights.",
+        tool_calls=None,
+    )
+    assert ns["_append_original_upcoming_total"](state, already) is already
+    with_calls = M(role="assistant", content="The total is $978.", tool_calls=[object()])
+    assert ns["_append_original_upcoming_total"](state, with_calls) is with_calls
+    other_ask = M(
+        role="user",
+        content="What is the weather at my destination?",
+    )
+    assert ns["_append_original_upcoming_total"](
+        M(messages=[other_ask]), message
+    ) is message
+
+
 def test_retail_confirmation_waits_for_explicit_yes(monkeypatch) -> None:
     import types
 
