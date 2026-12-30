@@ -121,6 +121,18 @@ interface UsdtConfig {
   }
 }
 
+/** 各链上渠道对应的环境变量提示（仅展示变量名，不展示任何密钥/地址值） */
+const CHANNEL_ENV_HINT: Record<string, { addressEnv: string; rpcEnv?: string }> = {
+  TRC20: { addressEnv: 'USDT_TRC20_ADDRESS' },
+  ERC20: { addressEnv: 'USDT_ERC20_ADDRESS', rpcEnv: 'ERC20_RPC_URL' },
+  ERC20_USDC: { addressEnv: 'USDC_ERC20_ADDRESS', rpcEnv: 'ERC20_RPC_URL' },
+  POLYGON_USDC: { addressEnv: 'USDC_POLYGON_ADDRESS', rpcEnv: 'POLYGON_RPC_URL' },
+  XLAYER_USDT: { addressEnv: 'USDT_XLAYER_ADDRESS', rpcEnv: 'XLAYER_RPC_URL' },
+  XLAYER_USDC: { addressEnv: 'USDC_XLAYER_ADDRESS', rpcEnv: 'XLAYER_RPC_URL' },
+  BSC_USDT: { addressEnv: 'USDT_BSC_ADDRESS', rpcEnv: 'BSC_RPC_URL' },
+  BSC_USDC: { addressEnv: 'USDC_BSC_ADDRESS', rpcEnv: 'BSC_RPC_URL' },
+}
+
 export default function AdminFiatAccountPage() {
   const translate = useTranslations('admin.fiatAccount')
   const bucketLabel = (b: string) => translate(BUCKET_LABEL_KEY[b] ?? 'bucketGift')
@@ -527,6 +539,7 @@ export default function AdminFiatAccountPage() {
                                 ? usdtConfig.chainQueryReady.bsc
                                 : true
                       : true
+                    const envHint = CHANNEL_ENV_HINT[network]
                     return (
                       <div
                         key={network}
@@ -540,9 +553,13 @@ export default function AdminFiatAccountPage() {
                           <div className="text-muted-foreground">
                             {address
                               ? translate('usdtAddressReady')
-                              : translate('usdtAddressMissing')}
+                              : `${translate('usdtAddressMissing')}${
+                                  envHint ? ` · 需配置环境变量 ${envHint.addressEnv}` : ''
+                                }`}
                             {enabled && address && !nodeReady
-                              ? ' · 链上确认节点未配置（节点配置前该渠道不会对用户显示）'
+                              ? ` · 链上确认节点未配置${
+                                  envHint?.rpcEnv ? `（需配置环境变量 ${envHint.rpcEnv}）` : ''
+                                }，节点配置前该渠道不会对用户显示`
                               : ''}
                           </div>
                         </div>

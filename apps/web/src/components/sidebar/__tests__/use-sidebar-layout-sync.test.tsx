@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // @vitest-environment jsdom
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import * as React from 'react'
+import { act, cleanup, render, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -86,7 +87,7 @@ describe('useSidebarLayoutSync', () => {
     )
     mocks.update.mockResolvedValue({ success: true, data: { exists: true } })
     const onApplyRemote = vi.fn()
-    const { rerender } = renderHook(
+    const { result, rerender } = renderHook(
       ({ width, collapsed }: { width: number; collapsed: boolean }) =>
         useSidebarLayoutSync({
           userId: 'u1',
@@ -98,6 +99,9 @@ describe('useSidebarLayoutSync', () => {
       { initialProps: { width: 160, collapsed: false } },
     )
 
+    act(() => {
+      result.current.markLocalEdited()
+    })
     rerender({ width: 175, collapsed: true })
     await act(async () => {
       resolveGet?.({
@@ -231,6 +235,50 @@ describe('useSidebarLayoutSync', () => {
     await flush(560)
     expect(mocks.update).not.toHaveBeenCalled()
     expect(onApplyRemote).not.toHaveBeenCalled()
+  })
+
+  it('挂载时从本机存储恢复布局不会被误判成拉取期间的本地修改，远端更新仍能应用', async () => {
+    let resolveGet: ((value: unknown) => void) | undefined
+    mocks.get.mockReturnValue(
+      new Promise((resolve) => {
+        resolveGet = resolve
+      }),
+    )
+    mocks.update.mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplySpy = vi.fn()
+    function HydrationHarness() {
+      const [width, setWidth] = React.useState(160)
+      const [collapsed, setCollapsed] = React.useState(false)
+      // 模拟 Sidebar 挂载时从 localStorage 恢复宽度 + 折叠偏好（layout effect，早于被动拉取）。
+      React.useLayoutEffect(() => {
+        setWidth(172)
+        setCollapsed(true)
+      }, [])
+      const onApplyRemote = React.useCallback((layout: { width: number; collapsed: boolean }) => {
+        onApplySpy(layout)
+        setWidth(layout.width)
+        setCollapsed(layout.collapsed)
+      }, [])
+      useSidebarLayoutSync({
+        userId: 'u1',
+        width,
+        collapsed,
+        ...BASE_OPTIONS,
+        onApplyRemote,
+      })
+      return null
+    }
+    render(<HydrationHarness />)
+    await act(async () => {
+      resolveGet?.({
+        success: true,
+        data: { layout: { width: 176, collapsed: false }, exists: true },
+      })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    await waitFor(() => expect(onApplySpy).toHaveBeenCalledWith({ width: 176, collapsed: false }))
+    await flush(560)
+    expect(mocks.update).not.toHaveBeenCalled()
   })
 
   it('采纳外部布局后，在途旧上传用完不得把同步基线改回旧值', async () => {

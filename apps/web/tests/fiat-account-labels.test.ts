@@ -242,6 +242,26 @@ describe('真钱账户界面业务中文标签', () => {
     expect(walletUri).toContain('USDC_CONTRACT_ADDRESSES.ERC20')
   })
 
+  it('后台链上渠道页提示各渠道所需环境变量名（只展示变量名）', () => {
+    const adminPage = read('app/(main)/admin/fiat-account/page.tsx')
+    for (const key of [
+      'USDT_TRC20_ADDRESS',
+      'USDT_ERC20_ADDRESS',
+      'ERC20_RPC_URL',
+      'USDC_ERC20_ADDRESS',
+      'USDC_POLYGON_ADDRESS',
+      'POLYGON_RPC_URL',
+      'USDT_XLAYER_ADDRESS',
+      'USDC_XLAYER_ADDRESS',
+      'XLAYER_RPC_URL',
+      'USDT_BSC_ADDRESS',
+      'USDC_BSC_ADDRESS',
+      'BSC_RPC_URL',
+    ]) {
+      expect(adminPage).toContain(key)
+    }
+  })
+
   it('付款面板提供交易哈希补交核对入口（自动漏单/过期已付款补救）', () => {
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain('/submit-tx')

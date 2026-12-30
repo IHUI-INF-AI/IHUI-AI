@@ -920,29 +920,26 @@ async function renewHonorSnapshot(
 
 /** 应用宝：调用页面自己的 current_user_info 接口，返回 ret=0 且带 userId 才算会话有效并合并轮换票。 */
 async function renewYybSnapshot(
+  platform: StorePlatform,
   snapshot: StoreSessionSnapshot,
   deps: StoreProbeDeps,
 ): Promise<StoreRenewResult> {
   const unchanged = { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
-  const url =
-    'https://app.open.qq.com/api/xy/runtime/env/prod/manage/datasource/collection/request/open/home/current_user_info/request'
-  const host = 'app.open.qq.com'
-  const path = new URL(url).pathname
+  const target = resolveStoreKeepaliveTarget(platform, snapshot)
+  if (!target) {
+    return { ...unchanged, ok: false, detail: '应用宝续期地址未配置' }
+  }
+  const parsedUrl = new URL(target.url)
+  const host = parsedUrl.hostname.toLowerCase()
+  const path = parsedUrl.pathname
   const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
   const fetchImpl = deps.fetchImpl ?? fetch
   const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
   try {
-    const res = await fetchImpl(url, {
-      method: 'GET',
-      headers: {
-        Cookie: buildStoreCookieHeader(snapshot.cookies ?? [], host, path, nowSec),
-        'User-Agent': BROWSER_UA,
-        Accept: 'application/json, text/plain, */*',
-        'Accept-Language': 'zh-CN,zh;q=0.9',
-        Referer: 'https://app.open.qq.com/p/home',
-        Origin: 'https://app.open.qq.com',
-        'X-Requested-With': 'XMLHttpRequest',
-      },
+    const cookieHeader = buildStoreCookieHeader(snapshot.cookies ?? [], host, path, nowSec, true)
+    const res = await fetchImpl(target.url, {
+      method: target.method,
+      headers: { ...target.headers, ...(cookieHeader ? { Cookie: cookieHeader } : {}) },
       redirect: 'manual',
       signal: AbortSignal.timeout(timeoutMs),
     })
@@ -999,7 +996,7 @@ export async function renewStoreSnapshotTokens(
     return renewHonorSnapshot(snapshot, deps)
   }
   if (platform.providerCode === 'yyb-store') {
-    return renewYybSnapshot(snapshot, deps)
+    return renewYybSnapshot(platform, snapshot, deps)
   }
   return { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
 }

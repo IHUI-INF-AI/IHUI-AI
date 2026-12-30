@@ -129,7 +129,12 @@ const Sidebar = React.memo(function Sidebar({
   // 用户折叠偏好后作为 initialCollapsed 传入,SSR HTML 直接输出折叠态 DOM(首字节即折叠,不靠
   // 水合前 CSS 模拟展开态);无 cookie 的旧用户仍由挂载 effect 从 localStorage 迁移恢复。
   const [collapsed, setCollapsed] = React.useState(initialCollapsed)
-  const onToggleCollapse = React.useCallback(() => setCollapsed((c) => !c), [])
+  // 用户亲手改布局时通知跨设备同步 hook 标记「本地优先」；挂载恢复/远端应用不经过这里。
+  const markLocalEditedRef = React.useRef<() => void>(() => {})
+  const onToggleCollapse = React.useCallback(() => {
+    markLocalEditedRef.current()
+    setCollapsed((c) => !c)
+  }, [])
 
   // 视口强制折叠(2026-09-07 修复,2026-11-29 断点收敛为 <1024):<1024px(手机+平板/窄窗口)
   // globals.css 一律强制 aside 60px 图标条,但如果 React collapsed state 仍是 false,
@@ -172,7 +177,9 @@ const Sidebar = React.memo(function Sidebar({
   const pendingRestoreRef = React.useRef(false)
 
   // 挂载时从 localStorage 恢复折叠偏好(读写唯一出口 = @/lib/sidebar-preference,双写 localStorage+cookie)
-  React.useEffect(() => {
+  // 用 layout effect 在水合首帧绘制前完成恢复：既避免旧用户无 cookie 首访闪一下展开态，也让
+  // useSidebarLayoutSync 的被动拉取以「恢复后的真实布局」为基线，不把恢复误判成本地修改。
+  useIsoLayoutEffect(() => {
     const saved = readStoredSidebarCollapsed()
     bootCollapsedRef.current = saved ?? initialCollapsedRef.current
     if (saved !== null) {
@@ -214,7 +221,10 @@ const Sidebar = React.memo(function Sidebar({
   React.useEffect(() => {
     const onRequest = (e: Event) => {
       const want = (e as CustomEvent<boolean>).detail
-      if (typeof want === 'boolean') setCollapsed(want)
+      if (typeof want === 'boolean') {
+        markLocalEditedRef.current()
+        setCollapsed(want)
+      }
     }
     window.addEventListener(SIDEBAR_COLLAPSE_EVENT, onRequest)
     return () => window.removeEventListener(SIDEBAR_COLLAPSE_EVENT, onRequest)
@@ -457,6 +467,8 @@ const Sidebar = React.memo(function Sidebar({
       // 窄视口擦到/拖一下（含手机抽屉与手机屏右缘 8px 手柄）就会把桌面端折叠偏好静默翻转并落盘。
       if (surface === 'desktop' && isNarrowViewport) return
       e.preventDefault()
+      // 用户已开始亲手拖宽度：若远端拉取还没回来，标记本地优先，避免旧远端值覆盖正在拖的宽度。
+      markLocalEditedRef.current()
       // 桌面宽视口 + 用户折叠态：拖拽即展开（只改 collapsed，不改宽度偏好）
       if (surface === 'desktop' && collapsed) {
         onToggleCollapse()
@@ -549,6 +561,7 @@ const Sidebar = React.memo(function Sidebar({
   const handleResetWidth = React.useCallback(
     (surface: 'desktop' | 'mobile') => {
       if (surface === 'desktop' && isNarrowViewport) return
+      markLocalEditedRef.current()
       setSidebarWidth(SIDEBAR_WIDTH)
       persistSidebarWidth(SIDEBAR_WIDTH)
       flashWidthReadout()
@@ -586,6 +599,7 @@ const Sidebar = React.memo(function Sidebar({
       flashWidthReadout()
       return
     }
+    markLocalEditedRef.current()
     setSidebarWidth(next)
     persistSidebarWidth(next)
     flashWidthReadout()
@@ -603,7 +617,7 @@ const Sidebar = React.memo(function Sidebar({
     },
     [],
   )
-  const { adoptExternalLayout } = useSidebarLayoutSync({
+  const { adoptExternalLayout, markLocalEdited } = useSidebarLayoutSync({
     userId,
     width: sidebarWidth,
     collapsed,
@@ -611,6 +625,8 @@ const Sidebar = React.memo(function Sidebar({
     maxWidth: SIDEBAR_MAX_WIDTH,
     onApplyRemote: applyRemoteSidebarLayout,
   })
+  // 事件回调在提交后才执行，用 ref 保证它们总能拿到最新 hook 标记函数（无需重绑回调）。
+  markLocalEditedRef.current = markLocalEdited
 
   // 跨标签页同步（折叠 + 宽度）：另一标签改了折叠/宽度后本标签跟随（localStorage storage 事件），
   // 同时告知同步 hook 这是已落盘的外部值，不再重复 PUT 云端。
