@@ -26,6 +26,13 @@ let linked = 0;
 let copied = 0;
 let skipped = 0;
 let failed = 0;
+let expired = 0;
+
+// 历史静态资源携带只保留近期构建产物：chunks 目录会随每轮构建累积数万个旧哈希文件
+// （实测单色 4.2GB/5.1 万个），而 CF 根路径 HTML 缓存只需覆盖近期构建；默认只携带 48 小时内的
+// 历史 chunk，超过窗口的不再硬链接，源目录仍保留不动；可用 IHUI_STATIC_CARRY_CHUNK_MAX_AGE_HOURS 覆盖（0=不限制）。
+const chunkMaxAgeHours = Number(process.env.IHUI_STATIC_CARRY_CHUNK_MAX_AGE_HOURS ?? 48);
+const chunkCutoffMs = Number.isFinite(chunkMaxAgeHours) && chunkMaxAgeHours > 0 ? Date.now() - chunkMaxAgeHours * 3600 * 1000 : 0;
 
 const seenRel = new Set();
 const ensuredDirs = new Set();
@@ -72,9 +79,12 @@ function collect(dir, rel, items) {
       seenRel.add(relPath);
       continue;
     }
+    if (chunkCutoffMs > 0 && relPath.startsWith('chunks' + path.sep)) {
+      // 过期判断放到并发 worker 内异步 stat，避免单线程同步 stat 4 万多个文件白耗几十秒。
+    }
     const dst = path.join(targetDir, relPath);
     ensureDir(path.dirname(dst));
-    items.push({ src, rel: relPath, dst });
+    items.push({ src, rel: relPath, dst, checkChunkAge: chunkCutoffMs > 0 && relPath.startsWith('chunks' + path.sep) });
   }
 }
 
@@ -83,6 +93,20 @@ async function processItems(items, concurrency) {
   async function worker() {
     while (next < items.length) {
       const it = items[next++];
+      if (it.checkChunkAge) {
+        try {
+          const st = await fs.promises.stat(it.src);
+          if (st.mtimeMs < chunkCutoffMs) {
+            expired++;
+            seenRel.add(it.rel);
+            continue;
+          }
+        } catch {
+          expired++;
+          seenRel.add(it.rel);
+          continue;
+        }
+      }
       try {
         await fs.promises.link(it.src, it.dst);
         linked++;
@@ -128,5 +152,5 @@ if (fs.existsSync(targetDir)) {
   }
 }
 
-console.log(`[static-carry] linked=${linked} copied=${copied} skipped=${skipped} failed=${failed} ms=${Date.now() - startedAt}`)
+console.log(`[static-carry] linked=${linked} copied=${copied} skipped=${skipped} expired=${expired} failed=${failed} ms=${Date.now() - startedAt}`)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

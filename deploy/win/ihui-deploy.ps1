@@ -3121,7 +3121,14 @@ function Build-Web {
             #   ③ `$null |`   ⇒ stdin 立即 EOF,不给"等一个永不到来的回车"的机会。
             # 采样口径同净面那段:首 3 + 末 8,错误首行必落盘。
             $env:CI = '1'
-            $rootLines = @($null | & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
+            # 主仓位于启用 pnpm 入口守卫的仓库内，必须走受守卫的 corepack 入口（会正常持锁并通过 preinstall 校验）；
+            # 直呼 tools\npm-global\pnpm.cmd 会绕过守卫导致每次部署都 preinstall 失败、白等十几秒且永远不落安装指纹。
+            $rootInstallCorepack = Join-Path (Split-Path (Resolve-NodeExe) -Parent) 'corepack.cmd'
+            if (Test-Path -LiteralPath $rootInstallCorepack) {
+                $rootLines = @($null | & $rootInstallCorepack pnpm install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
+            } else {
+                $rootLines = @($null | & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
+            }
             if ($rootLines.Count -le 12) {
                 $rootLines | ForEach-Object { Log "[root-install] $_" }
             } else {
