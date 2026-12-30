@@ -81,12 +81,13 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '@ihui/api-client'
-import { TapTarget, UnreadCountBadge } from '@ihui/ui-react'
+import { UnreadCountBadge } from '@ihui/ui-react'
 // 2026-12-15 李总实报「头像菜单里没有检查更新」:桌面壳版本由 update_v2 管,
 // 这里只做同一套检查的第二个入口 —— 与托盘「检查更新」派发同一个事件,
 // 不另写一份下载/重启逻辑。
 import { isTauri, updateV2Check, updateV2Ready } from '@/lib/tauri-bridge'
 import { createDesktopSkydiveMenuItems } from './sidebar-desktop-skydive'
+import { SidebarMenuItem } from './SidebarMenuItem'
 
 /**
  * 2026-11-27:深链 id 判据已收口到 @ihui/shared/notifications(readNoticeSessionId),
@@ -956,55 +957,26 @@ export function SidebarUserRow({
   // 默认黑白背景(bg-foreground text-background):亮色模式黑底白字、暗色模式白底黑字,
   // hover 保持黑白但稍淡 (bg-foreground/90),不切色相避免视觉跳跃。
   const loginTrigger = (
-    <TapTarget
+    <SidebarMenuItem
       type="button"
       data-sidebar-rail-trigger
       aria-label={tc('login')}
-      className={cn(
-        // 2026-10-16 CLS 修复:旧值 p-1(text-sm + h-3.5 图标 ⇒ 内容 20px + 上下各 4px = 28px),
-        // 而已登录态 userTrigger 是 h-9(36px)。实测 @1280px /checkin 量到
-        // `div.shrink-0` 160x36@0,864 -> 160x44@0,856 —— auth store 是 zustand persist,
-        // 首帧 showAuthed=false 渲染矮一号的登录按钮,rehydrate 后换成高的用户行,整条底栏上下跳 8px。
-        // 这里改 h-9 + px-1:与 userTrigger、与导航项行高(NavLink h-9)三方严格同高,
-        // 既消除位移,也顺带修掉「登录按钮比旁边导航项矮一截」的观感不一致。
-        // 2026-11-11 实测(1440×900):外框本来就是 144×36,与 NavLink 完全一致;
-        // 肉眼"不一样大"来自内部四处不同 —— 圆角 4px vs 6px、内边距 4px vs 10px、
-        // 图标 14px vs 20px、字号 body vs sm。这里按 NAV_ITEM_BASE_CLASS 口径逐项对齐
-        // (圆角除外:按钮是 control 档=sm,守门 150 于 2026-11-11 根治时定档);
-        // 同时去掉 justify-center,内容与导航项一样左对齐(与已登录态 userTrigger 同源)。
-        // 2026-12-03 折叠条修复(用户反馈"图标态还显示出被裁切的字"):两处漏网 —
-        // ① 文字只靠 `!collapsed` 条件渲染,而 SSR/首帧 isNarrowViewport 恒 false ⇒
-        //    首帧输出「登录」两字,globals.css 的隐藏规则又只覆盖 `nav a/button > span`,
-        //    footer 在 nav 之外,60px 宽里当场被裁成半截;
-        // ② 外框固定 w-full+px-2.5,60px 条里是 44px 宽,图标靠左、右侧空一截,
-        //    与已登录态 userTrigger(collapsed ? w-9 居中)不是一套几何。
-        // 现在:文字 span 打 data-sidebar-expanded-only 供折叠兜底(窄视口/桌面预水合折叠态整块隐藏);
-        // 触发器本层打 data-sidebar-rail-trigger,折叠态与头像行同档 36×36 居中。
-        'flex h-9 items-center rounded-md text-body font-medium transition-colors bg-foreground text-background hover:bg-foreground/90 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-        collapsed ? 'mx-auto w-9 justify-center px-0' : 'w-full gap-2.5 px-2.5',
-      )}
+      collapsed={collapsed}
+      className="bg-foreground text-background hover:bg-foreground/90 hover:text-background"
     >
       <LogIn className="h-5 w-5 shrink-0" />
       {!collapsed && <span data-sidebar-expanded-only>{tc('login')}</span>}
-    </TapTarget>
+    </SidebarMenuItem>
   )
 
   // 已登录态 trigger:头像 + 用户名整行,任意位置点击都打开菜单(承继 v4 结构)。
   const userTrigger = (
-    <TapTarget
+    <SidebarMenuItem
+      type="button"
       data-sidebar-rail-trigger
       aria-label={user?.nickname ?? 'User'}
-      className={cn(
-        // 整行 row 容器样式:与 NAV_ITEM_BASE_CLASS 对齐 —— h-9 + px-2.5 + gap-2.5 +
-        // text-sm,左对齐(不再居中)。圆角按角色表取 control=md(2026-11-26 起 4px 档删除),
-        // 与导航项(chip=md)同为 6px。
-        // 2026-11-29 折叠条修复:60px 宽里 `w-full px-2.5` 只剩 44px,头像贴左、右侧空一截,
-        // 视觉上像"没有按钮"。折叠态改为 36×36 居中、无横向内边距,与 nav 折叠图标同档。
-        'font-[weight:inherit] group/row flex h-9 items-center rounded-md text-body transition-colors hover:bg-sidebar-item-hover-bg',
-        collapsed ? 'mx-auto w-9 justify-center px-0' : 'w-full gap-2.5 px-2.5',
-        // 按钮态样式:outline-none + focus-visible ring 保留键盘可访问性
-        'outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-      )}
+      collapsed={collapsed}
+      className="font-[weight:inherit] group/row"
     >
       {/* 内层 28×28 命中区,内含 24×24 Avatar(xs),保留 2px 留白 */}
       <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md">
@@ -1031,14 +1003,12 @@ export function SidebarUserRow({
       {!collapsed && (
         <span
           data-sidebar-expanded-only
-          className={cn(
-            'min-w-0 truncate text-body font-medium text-foreground/70 transition-colors group-hover/row:text-foreground',
-          )}
+          className="min-w-0 truncate font-medium text-foreground/70 transition-colors group-hover/row:text-foreground"
         >
           {user?.nickname ?? 'User'}
         </span>
       )}
-    </TapTarget>
+    </SidebarMenuItem>
   )
 
   return (
