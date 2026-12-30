@@ -2079,6 +2079,8 @@ export interface XlsxEditorSeedSheet {
   readonly rows: readonly (readonly string[])[]
   /** 与 rows 同尺寸的单元格样式摘要，无样式的单元格为 null；整表没有样式时不返回该字段。 */
   readonly styles?: readonly (readonly (XlsxEditorSeedCellStyle | null)[])[]
+  /** 工作表已有的合并区域（A1 引用，如 "A1:B2"）；无合并时不返回该字段。 */
+  readonly merges?: readonly string[]
   /** 工作表是否被隐藏（workbook.xml 中 state 为 hidden / veryHidden）。 */
   readonly hidden?: boolean
 }
@@ -2146,6 +2148,15 @@ function summarizeSeedCellStyle(
   const wrapText = attrValue(alignment, 'wrapText')
   if (wrapText === '1' || wrapText === 'true') summary.wrap = true
   return Object.keys(summary).length > 0 ? summary : null
+}
+
+function readSeedSheetMerges(xml: string): string[] {
+  const merges: string[] = []
+  for (const match of xml.matchAll(/<mergeCell\b[^>]*\bref="([^"]+)"[^>]*\/?>/g)) {
+    const ref = match[1]
+    if (ref) merges.push(ref)
+  }
+  return merges
 }
 
 function readSeedSheetCells(
@@ -2258,18 +2269,21 @@ export async function extractXlsxEditorSeed(
   for (const [name, path] of Array.from(sheetPaths.entries()).slice(0, maxSheets)) {
     const entry = zip.file(path)
     if (!entry) continue
+    const sheetXml = await entry.async('string')
     const { rows, styles } = readSeedSheetCells(
-      await entry.async('string'),
+      sheetXml,
       sharedStrings,
       maxRows,
       maxCols,
       styleLookup,
     )
+    const merges = readSeedSheetMerges(sheetXml)
     const hasStyles = styles.some((line) => line.some((cell) => cell !== null))
     sheets.push({
       name,
       rows,
       ...(hasStyles ? { styles } : {}),
+      ...(merges.length > 0 ? { merges } : {}),
       ...(hiddenSheetNames.has(name) ? { hidden: true } : {}),
     })
   }

@@ -90,7 +90,7 @@ export function NewSessionMenu({ loading, onNew }: NewSessionMenuProps) {
         size="icon-xs"
         type="button"
         className={cn(
-          'flex items-center justify-center rounded-md text-muted-foreground transition-colors',
+          'flex items-center rounded-md text-muted-foreground transition-colors',
           'hover:bg-background hover:text-foreground',
           loading && 'pointer-events-none opacity-40',
         )}

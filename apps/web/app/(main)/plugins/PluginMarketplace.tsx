@@ -628,7 +628,7 @@ function PluginCardActions({
           disabled={!isInstalled}
           aria-label={isPinned ? unpinLabel : pinLabel}
           className={cn(
-            'flex items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+            'flex items-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
             isPinned
               ? 'text-amber-500 hover:bg-amber-500/10'
               : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -655,7 +655,7 @@ function PluginCardActions({
           }}
           aria-label={isInstalled ? uninstallLabel : installLabel}
           className={cn(
-            'flex items-center justify-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+            'flex items-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
             isInstalled
               ? 'text-emerald-500 hover:bg-emerald-500/10'
               : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -911,7 +911,7 @@ function MarketPluginCard({
             aria-pressed={isAddedToChat}
             onClick={onAddToChat}
             className={cn(
-              'flex-1 items-center justify-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+              'flex-1 items-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
               isAddedToChat
                 ? 'bg-cta/10 text-primary'
                 : 'border-line-divider bg-background text-foreground hover:bg-accent',

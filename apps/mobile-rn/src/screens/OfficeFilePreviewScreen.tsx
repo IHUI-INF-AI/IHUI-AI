@@ -80,12 +80,14 @@ import {
   extractXlsxEditorSeed,
   patchXlsxCells,
   patchXlsxCellStyles,
+  patchXlsxMerges,
   patchXlsxSheetStructure,
   xlsxCellRef,
   type XlsxCellEdit,
   type XlsxCellStyleEdit,
   type XlsxEditorSeed,
   type XlsxEditorSeedCellStyle,
+  type XlsxMergeEdit,
   type XlsxStylePatch,
 } from '@ihui/shared/utils/xlsx-revision'
 import {
@@ -101,6 +103,7 @@ import {
   extractPptxTextSeed,
   patchPptxTableCells,
   patchPptxTextBlocks,
+  removePptxShapes,
   type PptxTableCellEdit,
   type PptxTextBlockEdit,
   type PptxTextSeed,
@@ -118,6 +121,28 @@ function formatBitableCell(value: unknown): string {
       .join('、')
   }
   return ''
+}
+
+function parseXlsxMergeRange(
+  ref: string,
+): { top: number; bottom: number; left: number; right: number } | null {
+  const match = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(ref.trim().toUpperCase())
+  if (!match) return null
+  const colNum = (letters: string): number => {
+    let value = 0
+    for (const ch of letters) value = value * 26 + (ch.charCodeAt(0) - 64)
+    return value - 1
+  }
+  const c1 = colNum(match[1]!)
+  const r1 = Number(match[2]) - 1
+  const c2 = colNum(match[3]!)
+  const r2 = Number(match[4]) - 1
+  return {
+    top: Math.min(r1, r2),
+    bottom: Math.max(r1, r2),
+    left: Math.min(c1, c2),
+    right: Math.max(c1, c2),
+  }
 }
 import NavBar from '../components/NavBar'
 import { appAlert } from '../components/BottomPops'
@@ -171,12 +196,17 @@ export function OfficeFilePreviewScreen() {
   const [xlsxHiddenEdits, setXlsxHiddenEdits] = useState<Map<string, boolean>>(new Map())
   const [xlsxActiveCell, setXlsxActiveCell] = useState<{ row: number; col: number } | null>(null)
   const [xlsxStyleEdits, setXlsxStyleEdits] = useState<Map<string, XlsxCellStyleEdit>>(new Map())
+  const [xlsxMergeEdits, setXlsxMergeEdits] = useState<Map<string, XlsxMergeEdit>>(new Map())
+  const [xlsxMergeAnchor, setXlsxMergeAnchor] = useState<{ row: number; col: number } | null>(null)
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
   const [pptxNewBoxes, setPptxNewBoxes] = useState<
     { key: number; slideIndex: number; text: string }[]
   >([])
+  const [pptxDeletedBlocks, setPptxDeletedBlocks] = useState<
+    Map<string, { slideIndex: number; sourceIndex: number }>
+  >(new Map())
   const [tableIndex, setTableIndex] = useState(0)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
@@ -208,10 +238,13 @@ export function OfficeFilePreviewScreen() {
     setXlsxHiddenEdits(new Map())
     setXlsxActiveCell(null)
     setXlsxStyleEdits(new Map())
+    setXlsxMergeEdits(new Map())
+    setXlsxMergeAnchor(null)
     setPptxSeed(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
     setPptxNewBoxes([])
+    setPptxDeletedBlocks(new Map())
     setTableIndex(0)
     setLinkFromId(null)
     setViewIndex(0)
@@ -485,7 +518,14 @@ export function OfficeFilePreviewScreen() {
       xlsxRenames.size > 0 ||
       xlsxOrder !== null ||
       xlsxHiddenEdits.size > 0
-    if (xlsxEdits.size === 0 && xlsxStyleEdits.size === 0 && !hasStructureChange) return
+    if (
+      xlsxEdits.size === 0 &&
+      xlsxStyleEdits.size === 0 &&
+      xlsxMergeEdits.size === 0 &&
+      !hasStructureChange
+    ) {
+      return
+    }
     let nextBytes: Uint8Array = officeBytes
     if (hasStructureChange) {
       const patched = await patchXlsxSheetStructure(nextBytes, {
@@ -529,6 +569,14 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    if (xlsxMergeEdits.size > 0) {
+      const patched = await patchXlsxMerges(nextBytes, Array.from(xlsxMergeEdits.values()))
+      if (!patched.bytes) {
+        setSaveError('合并单元格写回失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
     if (
       await saveBytes(
         nextBytes,
@@ -544,6 +592,8 @@ export function OfficeFilePreviewScreen() {
       setXlsxOrder(null)
       setXlsxHiddenEdits(new Map())
       setXlsxStyleEdits(new Map())
+      setXlsxMergeEdits(new Map())
+      setXlsxMergeAnchor(null)
     }
   }, [
     xlsxSeed,
@@ -555,6 +605,7 @@ export function OfficeFilePreviewScreen() {
     xlsxOrder,
     xlsxHiddenEdits,
     xlsxStyleEdits,
+    xlsxMergeEdits,
     saveBytes,
   ])
 
@@ -610,6 +661,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxOrder((current) => (current ? [...current, name] : current))
     setXlsxRenameDraft(null)
     setXlsxActiveCell(null)
+    setXlsxMergeAnchor(null)
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -636,6 +688,7 @@ export function OfficeFilePreviewScreen() {
       })
       setXlsxRenameDraft(null)
       setXlsxActiveCell(null)
+      setXlsxMergeAnchor(null)
       setXlsxStyleEdits((current) => {
         let changed = false
         const next = new Map<string, XlsxCellStyleEdit>()
@@ -644,6 +697,12 @@ export function OfficeFilePreviewScreen() {
           else next.set(key, value)
         }
         return changed ? next : current
+      })
+      setXlsxMergeEdits((current) => {
+        if (!current.has(name)) return current
+        const next = new Map(current)
+        next.delete(name)
+        return next
       })
       if (xlsxAddedSheets.includes(name)) {
         setXlsxAddedSheets((current) => current.filter((item) => item !== name))
@@ -730,6 +789,14 @@ export function OfficeFilePreviewScreen() {
       }
       return changed ? next : current
     })
+    setXlsxMergeEdits((current) => {
+      if (!current.has(oldName)) return current
+      const existing = current.get(oldName)!
+      const next = new Map(current)
+      next.delete(oldName)
+      next.set(newName, { ...existing, sheet: newName })
+      return next
+    })
     if (xlsxAddedSheets.includes(oldName)) {
       setXlsxAddedSheets((current) =>
         current.map((item) => (item === oldName ? newName : item)),
@@ -780,6 +847,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxSheetIndex(to)
     setXlsxRenameDraft(null)
     setXlsxActiveCell(null)
+    setXlsxMergeAnchor(null)
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -806,6 +874,62 @@ export function OfficeFilePreviewScreen() {
     setXlsxHiddenEdits((current) => {
       const next = new Map(current)
       next.set(name, nextHidden)
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const mergeXlsxSelection = (): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet || !xlsxMergeAnchor || !xlsxActiveCell) return
+    const top = Math.min(xlsxMergeAnchor.row, xlsxActiveCell.row)
+    const bottom = Math.max(xlsxMergeAnchor.row, xlsxActiveCell.row)
+    const left = Math.min(xlsxMergeAnchor.col, xlsxActiveCell.col)
+    const right = Math.max(xlsxMergeAnchor.col, xlsxActiveCell.col)
+    if (top === bottom && left === right) {
+      setSaveError('合并区域至少需要两个单元格')
+      return
+    }
+    const range = `${xlsxCellRef(top, left)}:${xlsxCellRef(bottom, right)}`
+    const existing = sheet.merges ?? []
+    const overlaps = existing.some((item) => {
+      const rect = parseXlsxMergeRange(item)
+      if (!rect) return false
+      return !(bottom < rect.top || top > rect.bottom || right < rect.left || left > rect.right)
+    })
+    if (overlaps) {
+      setSaveError('所选区域与已有合并区域重叠')
+      return
+    }
+    const merges = [...existing, range]
+    setXlsxSeed({
+      ...xlsxSeed,
+      sheets: xlsxSeed.sheets.map((item, i) => (i === xlsxSheetIndex ? { ...item, merges } : item)),
+    })
+    setXlsxMergeEdits((current) => {
+      const next = new Map(current)
+      next.set(sheet.name, { sheet: sheet.name, merges })
+      return next
+    })
+    setXlsxMergeAnchor(null)
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const removeXlsxMerge = (range: string): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    const merges = (sheet.merges ?? []).filter((item) => item !== range)
+    setXlsxSeed({
+      ...xlsxSeed,
+      sheets: xlsxSeed.sheets.map((item, i) => (i === xlsxSheetIndex ? { ...item, merges } : item)),
+    })
+    setXlsxMergeEdits((current) => {
+      const next = new Map(current)
+      next.set(sheet.name, { sheet: sheet.name, merges })
       return next
     })
     setDirty(true)
@@ -890,10 +1014,20 @@ export function OfficeFilePreviewScreen() {
 
   const savePptx = useCallback(async () => {
     if (!pptxSeed || !officeBytes) return
-    if (pptxEdits.size === 0 && pptxCellEdits.size === 0 && pptxNewBoxes.length === 0) return
+    if (
+      pptxEdits.size === 0 &&
+      pptxCellEdits.size === 0 &&
+      pptxNewBoxes.length === 0 &&
+      pptxDeletedBlocks.size === 0
+    ) {
+      return
+    }
     let nextBytes: Uint8Array = officeBytes
-    if (pptxEdits.size > 0) {
-      const patched = await patchPptxTextBlocks(nextBytes, Array.from(pptxEdits.values()))
+    const liveBlockEdits = Array.from(pptxEdits.values()).filter(
+      (edit) => !pptxDeletedBlocks.has(`${edit.slideIndex}:${edit.sourceIndex}`),
+    )
+    if (liveBlockEdits.length > 0) {
+      const patched = await patchPptxTextBlocks(nextBytes, liveBlockEdits)
       if (!patched.bytes) {
         setSaveError('演示文稿文本写回失败')
         return
@@ -919,6 +1053,14 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    if (pptxDeletedBlocks.size > 0) {
+      const patched = await removePptxShapes(nextBytes, Array.from(pptxDeletedBlocks.values()))
+      if (!patched.bytes) {
+        setSaveError('演示文稿删除文本框失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
     if (
       await saveBytes(
         nextBytes,
@@ -926,16 +1068,26 @@ export function OfficeFilePreviewScreen() {
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       )
     ) {
+      const needsRefresh = pptxNewBoxes.length > 0 || pptxDeletedBlocks.size > 0
       setOfficeBytes(nextBytes)
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
-      if (pptxNewBoxes.length > 0) {
-        setPptxNewBoxes([])
+      setPptxNewBoxes([])
+      setPptxDeletedBlocks(new Map())
+      if (needsRefresh) {
         const refreshed = await extractPptxTextSeed(nextBytes)
         if (refreshed.slides.length > 0) setPptxSeed(refreshed)
       }
     }
-  }, [pptxSeed, officeBytes, pptxEdits, pptxCellEdits, pptxNewBoxes, saveBytes])
+  }, [
+    pptxSeed,
+    officeBytes,
+    pptxEdits,
+    pptxCellEdits,
+    pptxNewBoxes,
+    pptxDeletedBlocks,
+    saveBytes,
+  ])
 
   const updatePptxBlock = (slideIndex: number, sourceIndex: number, text: string): void => {
     setDirty(true)
@@ -1035,6 +1187,25 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }
 
+  const togglePptxBlockDelete = (slideIndex: number, sourceIndex: number): void => {
+    const key = `${slideIndex}:${sourceIndex}`
+    setPptxDeletedBlocks((current) => {
+      const next = new Map(current)
+      if (next.has(key)) next.delete(key)
+      else next.set(key, { slideIndex, sourceIndex })
+      return next
+    })
+    setPptxEdits((current) => {
+      if (!current.has(key)) return current
+      const next = new Map(current)
+      next.delete(key)
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
   useEffect(() => {
     void load()
   }, [load])
@@ -1064,6 +1235,7 @@ export function OfficeFilePreviewScreen() {
   const xlsxCanSave =
     xlsxEdits.size > 0 ||
     xlsxStyleEdits.size > 0 ||
+    xlsxMergeEdits.size > 0 ||
     xlsxAddedSheets.length > 0 ||
     xlsxDeletedSheets.length > 0 ||
     xlsxRenames.size > 0 ||
@@ -1076,8 +1248,22 @@ export function OfficeFilePreviewScreen() {
         null)
       : null
 
+  const xlsxMergeRangeText =
+    xlsxMergeAnchor && xlsxActiveCell
+      ? `${xlsxCellRef(
+          Math.min(xlsxMergeAnchor.row, xlsxActiveCell.row),
+          Math.min(xlsxMergeAnchor.col, xlsxActiveCell.col),
+        )}:${xlsxCellRef(
+          Math.max(xlsxMergeAnchor.row, xlsxActiveCell.row),
+          Math.max(xlsxMergeAnchor.col, xlsxActiveCell.col),
+        )}`
+      : null
+
   const pptxCanSave =
-    pptxEdits.size > 0 || pptxCellEdits.size > 0 || pptxNewBoxes.length > 0
+    pptxEdits.size > 0 ||
+    pptxCellEdits.size > 0 ||
+    pptxNewBoxes.length > 0 ||
+    pptxDeletedBlocks.size > 0
 
   const bitableViewType = activeView?.type ?? 'grid'
   const kanbanGroups =
@@ -1941,6 +2127,7 @@ export function OfficeFilePreviewScreen() {
                 onPress={() => {
                   setXlsxRenameDraft(null)
                   setXlsxActiveCell(null)
+                  setXlsxMergeAnchor(null)
                   setXlsxSheetIndex(index)
                 }}
               >
@@ -2128,8 +2315,39 @@ export function OfficeFilePreviewScreen() {
                   {xlsxActiveCellStyle?.fill === 'FFF2CC' ? '清除填充' : '黄色填充'}
                 </Text>
               </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => {
+                  setSaveError('')
+                  setXlsxMergeAnchor(xlsxActiveCell)
+                }}
+              >
+                <Text className="text-sm text-primary">选择合并区域</Text>
+              </Button>
             </View>
           ) : null}
+          {xlsxMergeAnchor && xlsxActiveCell ? (
+            <View className="flex-row flex-wrap items-center gap-1">
+              <Text className="text-xs text-muted-foreground">
+                {`合并选区 ${xlsxMergeRangeText ?? ''}`}
+              </Text>
+              <Button variant="bare" size="auto" onPress={mergeXlsxSelection}>
+                <Text className="text-sm text-primary">合并</Text>
+              </Button>
+              <Button variant="bare" size="auto" onPress={() => setXlsxMergeAnchor(null)}>
+                <Text className="text-sm text-muted-foreground">取消选区</Text>
+              </Button>
+            </View>
+          ) : null}
+          {(xlsxSeed.sheets[xlsxSheetIndex]?.merges ?? []).map((range) => (
+            <View key={range} className="flex-row items-center justify-between">
+              <Text className="text-xs text-muted-foreground">{`合并区域 ${range}`}</Text>
+              <Button variant="bare" size="auto" onPress={() => removeXlsxMerge(range)}>
+                <Text className="text-xs text-destructive">取消合并</Text>
+              </Button>
+            </View>
+          ))}
           {xlsxSeed.sheets[xlsxSheetIndex] &&
           xlsxSeed.sheets[xlsxSheetIndex]!.rows.length > 0 ? (
             <ScrollView horizontal>
@@ -2216,18 +2434,52 @@ export function OfficeFilePreviewScreen() {
                   pendingBoxes.length === 0 ? (
                     <Text className="text-sm text-muted-foreground">该页没有可编辑文本</Text>
                   ) : null}
-                  {slide.blocks.map((block) => (
-                    <Input
-                      key={`${slide.slideIndex}-${block.sourceIndex}`}
-                      plain
-                      className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
-                      value={block.text}
-                      placeholder={`文本 ${block.sourceIndex + 1}`}
-                      onChangeText={(next) =>
-                        updatePptxBlock(slide.slideIndex, block.sourceIndex, next)
-                      }
-                    />
-                  ))}
+                  {slide.blocks.map((block) => {
+                    const blockKey = `${slide.slideIndex}:${block.sourceIndex}`
+                    if (pptxDeletedBlocks.has(blockKey)) {
+                      return (
+                        <View
+                          key={`deleted-${blockKey}`}
+                          className="flex-row items-center justify-between"
+                        >
+                          <Text className="text-sm text-muted-foreground">
+                            {`文本 ${block.sourceIndex + 1} 已标记删除（保存后生效）`}
+                          </Text>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              togglePptxBlockDelete(slide.slideIndex, block.sourceIndex)
+                            }
+                          >
+                            <Text className="text-sm text-primary">撤销</Text>
+                          </Button>
+                        </View>
+                      )
+                    }
+                    return (
+                      <View key={blockKey} className="flex-row items-center gap-1">
+                        <Input
+                          plain
+                          className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                          value={block.text}
+                          placeholder={`文本 ${block.sourceIndex + 1}`}
+                          onChangeText={(next) =>
+                            updatePptxBlock(slide.slideIndex, block.sourceIndex, next)
+                          }
+                        />
+                        <Button
+                          variant="bare"
+                          size="auto"
+                          onPress={() =>
+                            togglePptxBlockDelete(slide.slideIndex, block.sourceIndex)
+                          }
+                        >
+                          <Text className="text-xs text-destructive">删除</Text>
+                        </Button>
+                      </View>
+                    )
+                  })}
                   {slide.tables.map((table) => (
                     <View key={`t-${table.sourceIndex}`} className="gap-1">
                       <Text className="text-xs font-medium text-muted-foreground">

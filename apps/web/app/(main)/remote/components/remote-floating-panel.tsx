@@ -185,7 +185,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
                   data-remote-tab={id}
                   onClick={() => setTab(id)}
                   className={
-                    'flex items-center justify-center gap-1 rounded-md border-0 px-0 text-size-caption font-medium transition-[background-color,color] duration-150 ' +
+                    'flex items-center gap-1 rounded-md border-0 px-0 text-size-caption font-medium transition-[background-color,color] duration-150' +
                     (active
                       ? 'bg-white text-black shadow-elevation-sm'
                       : 'text-white/65 hover:bg-white/[0.06] hover:text-white')

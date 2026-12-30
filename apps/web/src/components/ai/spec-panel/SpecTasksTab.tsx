@@ -21,7 +21,7 @@ export function SpecTasksTab({ p }: { p: SpecPanelApi }) {
           onClick={p.handleSplitTasks}
           disabled={p.tasksLoading}
           className={cn(
-            'shrink-0 gap-1 whitespace-nowrap shadow-none [&_svg]:size-3',
+            'shrink-0 gap-1 shadow-none [&_svg]:size-3',
             'bg-cta text-cta-foreground hover:bg-cta/90',
             p.tasksLoading && 'cursor-not-allowed opacity-60',
           )}

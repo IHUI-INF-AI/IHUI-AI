@@ -83,7 +83,7 @@ export function MasterScheduleItemRow({
             name: item.title || item.text || item.taskId,
           })}
           className={cn(
-            'flex items-center justify-center rounded-md transition disabled:opacity-40',
+            'flex items-center rounded-md transition disabled:opacity-40',
             item.enabled === false
               ? 'text-master-green hover:bg-master-soft'
               : 'text-master-ink-subtle hover:bg-master-soft hover:text-master-ink',

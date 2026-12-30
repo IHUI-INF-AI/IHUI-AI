@@ -90,7 +90,7 @@ import { UnreadCountBadge } from '@ihui/ui-react'
 // 2026-12-15 李总实报「头像菜单里没有检查更新」:桌面壳版本由 update_v2 管,
 // 这里只做同一套检查的第二个入口 —— 与托盘「检查更新」派发同一个事件,
 // 不另写一份下载/重启逻辑。
-import { isTauri, updateV2Check, updateV2Ready } from '@/lib/tauri-bridge'
+import { isTauri, openExternalUrl, updateV2Check, updateV2Ready } from '@/lib/tauri-bridge'
 import { createDesktopXiaofangMenuItems } from './sidebar-desktop-xiaofang'
 import { SidebarMenuItem } from './SidebarMenuItem'
 
@@ -646,7 +646,18 @@ export function SidebarUserRow({
           trackClick(`download_${dl.platform}`, 'user_menu')
           trackDownload(dl.platform, 'sidebar')
           if (isExternal) {
-            window.open(href, '_blank', 'noopener,noreferrer')
+            // 2026-12-30:下载直链不再用裸 window.open —— ① 桌面壳主窗没有新窗口回调,
+            // WebView2 会把 window.open 直接拦掉(点了没反应);② 浏览器里给带
+            // Content-Disposition 的附件新开标签页只会留下一个空白页("白页")。
+            // 桌面端统一走既有 openExternalUrl(shell → 系统默认浏览器);安卓安装包在
+            // 浏览器里同页发起下载(附件响应不会离开当前页),其余外链保持新标签页。
+            if (isTauri()) {
+              void openExternalUrl(href)
+            } else if (dl.platform === 'android-apk') {
+              window.location.assign(href)
+            } else {
+              window.open(href, '_blank', 'noopener,noreferrer')
+            }
           } else {
             navigate(href)
             onCloseMobile()

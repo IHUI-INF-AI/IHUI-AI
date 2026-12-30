@@ -219,7 +219,7 @@ export function RemoteSessionPanel({
                 onClick={item.onClick}
                 aria-pressed={item.active}
                 className={
-                  'flex flex-col items-center justify-center gap-1 rounded-md border border-line-container px-2 py-2 text-label hover:bg-white/10 ' +
+                  'flex flex-col items-center gap-1 rounded-md border border-line-container px-2 py-2 text-label hover:bg-white/10' +
                   (item.active
                     ? 'border-line-inverse dark:border-line-container bg-white/20'
                     : 'border-line-inverse dark:border-line-container-strong')

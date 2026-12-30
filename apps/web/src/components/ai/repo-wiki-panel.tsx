@@ -216,7 +216,7 @@ export function RepoWikiPanel() {
           data-testid="wiki-auto-toggle"
           onClick={toggleAutoCapture}
           aria-pressed={autoCapture}
-          className={cn('flex items-center justify-center gap-1 rounded-md border border-line-container px-2 py-1.5 text-label transition-colors hover:bg-accent',
+          className={cn('flex items-center gap-1 rounded-md border border-line-container px-2 py-1.5 text-label transition-colors hover:bg-accent',
             autoCapture && 'bg-accent font-medium text-accent-foreground',
           )}
         >

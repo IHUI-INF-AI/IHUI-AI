@@ -101,7 +101,7 @@ export function AiTerminalDock() {
                 showAgentFace ? t('terminalDock.backToIde') : t('terminalDock.showAgentFace')
               }
               className={cn(
-                'items-center justify-center rounded-md transition-colors',
+                'items-center rounded-md transition-colors',
                 showAgentFace
                   ? 'bg-card text-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',

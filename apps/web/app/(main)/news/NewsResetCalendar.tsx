@@ -131,7 +131,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
                       : cell.date
                   }
                   className={cn(
-                    'relative flex flex-col items-center justify-center rounded-md text-body-sm tabular-nums transition-colors',
+                    'relative flex flex-col items-center rounded-md text-body-sm tabular-nums transition-colors',
                     cell.inMonth ? 'text-foreground' : 'text-muted-foreground/45',
                     clickable ? 'bg-muted/60 hover:bg-muted' : 'bg-transparent',
                     cell.isToday ? 'ring-2 ring-line-focus' : '',

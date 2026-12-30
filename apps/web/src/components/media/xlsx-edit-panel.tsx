@@ -5808,7 +5808,7 @@ function ToolButton({
           onMouseDown={(event) => event.preventDefault()}
           onClick={onClick}
           className={cn(
-            'min-w-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-size-badge transition-colors',
+            'min-w-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-size-badge transition-colors',
             active
               ? 'border-line-selected bg-primary/10 text-foreground'
               : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',

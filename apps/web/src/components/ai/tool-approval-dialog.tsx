@@ -406,7 +406,7 @@ export function ToolApprovalDialog() {
               // 同上:主按钮实底 + 前景已成对(bg-cta / text-cta-foreground,守门 83 R5 认这套),
               // 半径取控件档,门的 panel 类别来自"模态文件"的容器推断而非元素本身。
               // 高度走 Button 默认 size 档(h-9),不再用 className 覆盖。
-              'items-center gap-1.5 rounded-md bg-cta px-4 text-body font-medium text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-50'
+              'items-center gap-1.5 rounded-md bg-cta px-4 text-body text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-50'
             }
           >
             {state.sending ? (
