@@ -1,0 +1,14 @@
+broker_ready_wait_ms 12000.6
+HIT1 tag=qk51627-1 probe=303.1 raf=641.6 popen_ms=10.7 exit_ms=36.3 t0=1798651627507 probe_epoch=1798651627811
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+HIT2 tag=qk51628-2 probe=29.2 raf=59.2 popen_ms=9.5 exit_ms=28.8 t0=1798651628850 probe_epoch=1798651628879
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+HIT3 tag=qk51629-3 probe=28.5 raf=183.4 popen_ms=8.4 exit_ms=31.8 t0=1798651629611 probe_epoch=1798651629640
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+HIT4 tag=qk51630-4 probe=257.7 raf=413.6 popen_ms=9.5 exit_ms=27.2 t0=1798651630496 probe_epoch=1798651630753
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+HIT5 tag=qk51631-5 probe=30.9 raf=448.0 popen_ms=8.9 exit_ms=30.5 t0=1798651631611 probe_epoch=1798651631642
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+HIT6 tag=qk51632-6 probe=33.0 raf=184.2 popen_ms=10.6 exit_ms=32.5 t0=1798651632761 probe_epoch=1798651632794
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+SUMMARY [28.5, 29.2, 30.9, 33.0, 257.7, 303.1] median 32.0

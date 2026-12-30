@@ -1692,7 +1692,12 @@ Function IHUIOnFinish
     Call RunMainBinary
   ${EndIf}
   ${If} $IHUIAUTO = 1
-    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${IHUI_RUNVALUE}" '"$INSTDIR\${IHUI_MAINBIN}.exe"'
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${IHUI_RUNVALUE}" '"$INSTDIR\${IHUI_MAINBIN}.exe" --broker'
+    ; 2026-12-31(外链秒开兜底):完成页没勾「立即打开」时也马上在后台拉起隐藏 broker 待命,
+    ; 用户安装后「从未打开客户端」就点外链也能直接走已预暖热路径,不必等下次登录自启。
+    ${If} $IHUIOPEN = 0
+      nsis_tauri_utils::RunAsUser "$INSTDIR\${IHUI_MAINBIN}.exe" "--broker"
+    ${EndIf}
   ${EndIf}
   ${If} $IHUISC = 1
     Call CreateOrUpdateDesktopShortcut

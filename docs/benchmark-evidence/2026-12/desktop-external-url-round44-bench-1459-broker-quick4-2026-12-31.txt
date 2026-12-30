@@ -1,0 +1,18 @@
+broker_ready_wait_ms 12000.2
+HIT1 tag=qk51579-1 probe=293.2 raf=1225.5 popen_ms=17.0 exit_ms=28.4 t0=1798651579373 probe_epoch=1798651579666
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+HIT2 tag=qk51581-2 probe=33.7 raf=78.0 popen_ms=13.6 exit_ms=24.9 t0=1798651581302 probe_epoch=1798651581336
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+HIT3 tag=qk51582-3 probe=31.8 raf=61.5 popen_ms=14.8 exit_ms=27.9 t0=1798651582083 probe_epoch=1798651582115
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+HIT4 tag=qk51582-4 probe=76.5 raf=395.8 popen_ms=12.8 exit_ms=23.2 t0=1798651582847 probe_epoch=1798651582923
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+HIT5 tag=qk51583-5 probe=24.0 raf=181.5 popen_ms=10.2 exit_ms=18.3 t0=1798651583944 probe_epoch=1798651583968
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+HIT6 tag=qk51584-6 probe=27.1 raf=218.8 popen_ms=11.0 exit_ms=18.0 t0=1798651584828 probe_epoch=1798651584855
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+HIT7 tag=qk51585-7 probe=118.9 raf=279.9 popen_ms=11.4 exit_ms=19.6 t0=1798651585748 probe_epoch=1798651585867
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+HIT8 tag=qk51586-8 probe=37.6 raf=202.2 popen_ms=15.2 exit_ms=26.8 t0=1798651586729 probe_epoch=1798651586767
+  LLOG ['[1798651494612] url-handoff:find-window-begin', '[1798651494613] url-handoff:direct-intake-window', '[1798651494634] url-handoff:delivered', '[1798651494] external-url: fast-handoff via WM_COPYDATA']
+SUMMARY [24.0, 27.1, 31.8, 33.7, 37.6, 76.5, 118.9, 293.2] median 35.6

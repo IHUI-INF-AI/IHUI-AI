@@ -1,0 +1,6 @@
+broker_ready_wait_ms 0.0
+HIT1 tag=qk51724-1 probe=744.9 raf=875.7 popen_ms=11.1 exit_ms=1011.8 t0=1798651724234 probe_epoch=1798651724978
+  LLOG ['[1798651714] healthy: version=1.45.3', '[1798651722] crash-after-healthy: version=1.45.3 code=1', '[1798651724] launch: current=1.45.3 previous=- pending=- fail_count=0', '[1798651724] child: version=1.45.3 pid=33508']
+HIT2 tag=qk51725-2 probe=393.9 raf=428.1 popen_ms=15.1 exit_ms=25.6 t0=1798651725947 probe_epoch=1798651726341
+  LLOG ['[1798651714] healthy: version=1.45.3', '[1798651722] crash-after-healthy: version=1.45.3 code=1', '[1798651724] launch: current=1.45.3 previous=- pending=- fail_count=0', '[1798651724] child: version=1.45.3 pid=33508']
+SUMMARY [393.9, 744.9] median 569.4

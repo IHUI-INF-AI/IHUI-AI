@@ -37,6 +37,61 @@ export async function GET(request: Request): Promise<Response> {
   } catch {
     return new Response('not found', { status: 404 })
   }
+  // 2026-12-31: 之前只写了 Accept-Ranges 却没真正解析 Range——弱网下载中断后
+  // updater 无法断点续传，只能整包重下（87MB 慢链路下反复失败）。这里按 RFC 9110
+  // 实现单区间 bytes=start-end / bytes=start-，校验非法区间返回 416。
+  const rangeHeader = request.headers.get('range')
+  if (rangeHeader) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim())
+    if (!match || (match[1] === '' && match[2] === '')) {
+      return new Response('invalid range', {
+        status: 416,
+        headers: { 'Content-Range': `bytes */${size}` },
+      })
+    }
+    let start: number
+    let end: number
+    if (match[1] === '') {
+      const suffix = Number(match[2])
+      if (!Number.isFinite(suffix) || suffix <= 0) {
+        return new Response('invalid range', {
+          status: 416,
+          headers: { 'Content-Range': `bytes */${size}` },
+        })
+      }
+      start = Math.max(0, size - suffix)
+      end = size - 1
+    } else {
+      start = Number(match[1])
+      end = match[2] === '' ? size - 1 : Number(match[2])
+    }
+    if (
+      !Number.isInteger(start) ||
+      !Number.isInteger(end) ||
+      start < 0 ||
+      start >= size ||
+      end < start
+    ) {
+      return new Response('range not satisfiable', {
+        status: 416,
+        headers: { 'Content-Range': `bytes */${size}` },
+      })
+    }
+    end = Math.min(end, size - 1)
+    const stream = Readable.toWeb(
+      createReadStream(/*turbopackIgnore: true*/ full, { start, end }),
+    ) as unknown as ReadableStream
+    return new Response(stream, {
+      status: 206,
+      headers: {
+        'Content-Type': 'application/zip',
+        'Content-Length': String(end - start + 1),
+        'Content-Range': `bytes ${start}-${end}/${size}`,
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        'Accept-Ranges': 'bytes',
+      },
+    })
+  }
   const stream = Readable.toWeb(createReadStream(/*turbopackIgnore: true*/ full)) as unknown as ReadableStream
   return new Response(stream, {
     headers: {

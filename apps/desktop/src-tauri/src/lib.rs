@@ -9140,22 +9140,6 @@ pub fn run() {
         }
     }
     let app_identifier = context.config().identifier.clone();
-    // 三十五压（冷启动外链环境保活预热）：拿到 identifier 后立刻起后台 STA 线程创建
-    // dock-profile 环境并**保持存活+持续抽消息**（不 drop），把 WebView2 浏览器进程与
-    // preflight/纯原生主窗创建重叠；主线程随后 add_child 复用热进程，避免底层浏览器冷启。
-    #[cfg(target_os = "windows")]
-    if crate::cold_external_boot_active() {
-        let early_args: Vec<String> = std::env::args().collect();
-        let hidden_broker = crate::hidden_broker_boot_active();
-        if hidden_broker
-            || (crate::default_browser::url_from_args(&early_args).is_some()
-                && !early_args.iter().any(|a| a == "--minimized"))
-        {
-            let _ = crate::embedded_browser_dock::spawn_dock_environment_prewarm_early(
-                &app_identifier,
-            );
-        }
-    }
     // 2026-12-30(三十五压·定位到冷启动最长尾)：外链冷启动**不再**在后台线程做“只建环境
     // 句柄再 drop”的预热。实测这条预热与主线程真实的 add_child 建控制器使用同一 dock-profile，
     // 后台线程 drop 环境后 WebView2 浏览器进程进入退出/重启窗口，主线程恰好在这时创建真实
@@ -9225,6 +9209,25 @@ pub fn run() {
     startup_trace("before-preflight");
     startup_guard::preflight(&app_identifier, APP_LOG_FILE_STEM);
     startup_trace("after-preflight");
+    // 2026-12-30(三十五压·消除自撞锁长尾)：停靠环境保活预热必须在 preflight **之后** 才起。
+    // 此前放在 `before-preflight` 之前：后台 WebView2 浏览器进程 100ms 内就会握住
+    // dock-profile/EBWebView/lockfile，紧接着 preflight 把它当成「上次强杀留下的孤儿」清掉，
+    // 再白等 1s 锁释放，既把启动拖慢约 1.9s，又让主线程随后 add_child 失去热环境、高负载下
+    // 冷建控制器长达数秒（broker 首次预暖就绪窗口被拉长到十几秒，用户这期间点外链必慢）。
+    // 先让 preflight 在无锁的干净态瞬间完成，再起保活环境预热，与 Builder/主窗创建并行。
+    #[cfg(target_os = "windows")]
+    if crate::cold_external_boot_active() {
+        let early_args: Vec<String> = std::env::args().collect();
+        let hidden_broker = crate::hidden_broker_boot_active();
+        if hidden_broker
+            || (crate::default_browser::url_from_args(&early_args).is_some()
+                && !early_args.iter().any(|a| a == "--minimized"))
+        {
+            let _ = crate::embedded_browser_dock::spawn_dock_environment_prewarm_early(
+                &app_identifier,
+            );
+        }
+    }
     // 2026-11-15 立(H 类 防孤儿+验签):主进程挂 kill-on-close 作业,此后所有后代
     // 默认继承,主进程退出关闭作业句柄时内核 TerminateJobObject 清整棵进程树。
     // 降级:建作业失败只记日志,不阻断启动(失去自动清树保险但不拒启)。
@@ -9486,8 +9489,11 @@ pub fn run() {
                 // 完成接管/摆位/导航入队/亮窗线程拉起，再把收尾丢回异步线程，省掉
                 // “spawn 异步任务 → 跨线程唤醒 → wv.navigate 再排队”的层层调度；
                 // 任一前提不满足或快路径失败都原样落回既有异步路径，行为不变。
+                // 隐藏 broker 没有主前端可等：即使 cold_external_boot_active 常真，也必须
+                // 走常驻外链接收线程的热路径，不能落到 Normal 异步路径去等建标签闸门
+                //（预暖池补位正占着闸门时会被拖慢数秒）。
                 if EXTERNAL_URL_READY.load(std::sync::atomic::Ordering::SeqCst)
-                    && !cold_external_boot_active()
+                    && (!cold_external_boot_active() || hidden_broker_boot_active())
                 {
                     // 2026-12-29(外链秒开三十二压·WndProc 零业务逻辑):单实例回调运行在
                     // 主线程窗口过程内，任何状态锁/解析/落位/线程拉起都会直接扣住消息泵。

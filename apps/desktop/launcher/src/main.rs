@@ -473,6 +473,17 @@ fn watch(root: &Path, mut state: State, passthrough: &[String]) -> i32 {
 
         if code == 0 {
             log::line(root, &format!("exit: version={} code=0", state.current));
+            // 2026-12-31(外链常驻兜底):用户正常退出主程序(或隐藏 broker 被显式关闭)后,
+            // 立刻补起一个隐藏 broker 待命。否则下一次点外链只能冷启整壳(实测 0.7~2s+);
+            // 补起后下一次点击仍是已预暖的隐藏 broker 热路径。子进程独立于 Launcher 存活。
+            let broker_args = ["--broker".to_string()];
+            match spawn_app(root, &state.current, &broker_args, false) {
+                Ok(child) => log::line(
+                    root,
+                    &format!("broker: respawn after clean exit pid={}", child.id()),
+                ),
+                Err(err) => log::line(root, &format!("broker: respawn failed: {err}")),
+            }
             return 0;
         }
 
