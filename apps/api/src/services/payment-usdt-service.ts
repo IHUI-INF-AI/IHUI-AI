@@ -384,6 +384,88 @@ async function rpcFetch(url: string, init?: RequestInit): Promise<Response> {
   return fetch(url, { ...init, signal: AbortSignal.timeout(RPC_TIMEOUT_MS) })
 }
 
+export interface UsdtChainHealth {
+  network: string
+  rpcEnv: string
+  configured: boolean
+  reachable: boolean
+  blockNumber: number | null
+  latencyMs: number | null
+}
+
+/**
+ * 管理端节点连通性探针：按 EVM 网络并发探测公共节点 eth_blockNumber。
+ * 同一 RPC 环境变量（如 ERC20_RPC_URL 同时服务 ERC20 与 ERC20_USDC）只探测一次，
+ * 返回区块高度与耗时供后台排查，不落库、不发起任何交易。
+ */
+export async function probeUsdtChainHealth(): Promise<UsdtChainHealth[]> {
+  const specs = Object.values(EVM_NETWORK_SPECS)
+  const envNames = [...new Set(specs.map((s) => s.rpcEnv))]
+  const results = new Map<
+    string,
+    { configured: boolean; reachable: boolean; blockNumber: number | null; latencyMs: number | null }
+  >()
+
+  await Promise.all(
+    envNames.map(async (envName) => {
+      const urls = (process.env[envName] ?? '')
+        .split(/[\s,]+/)
+        .map((u) => u.trim())
+        .filter((u) => /^https?:\/\//i.test(u))
+      if (urls.length === 0) {
+        results.set(envName, {
+          configured: false,
+          reachable: false,
+          blockNumber: null,
+          latencyMs: null,
+        })
+        return
+      }
+      for (const url of urls) {
+        const startedAt = Date.now()
+        try {
+          const res = await rpcFetch(url, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber', params: [] }),
+          })
+          if (!res.ok) continue
+          const json = (await res.json()) as { result?: string }
+          if (typeof json.result !== 'string' || !/^0x[0-9a-f]+$/i.test(json.result)) continue
+          const blockNumber = Number.parseInt(json.result, 16)
+          results.set(envName, {
+            configured: true,
+            reachable: Number.isFinite(blockNumber),
+            blockNumber: Number.isFinite(blockNumber) ? blockNumber : null,
+            latencyMs: Date.now() - startedAt,
+          })
+          return
+        } catch {
+          // 尝试下一个 RPC 地址；全部失败后落 reachable=false
+        }
+      }
+      results.set(envName, {
+        configured: true,
+        reachable: false,
+        blockNumber: null,
+        latencyMs: Date.now() - startedAt,
+      })
+    }),
+  )
+
+  return specs.map((spec) => {
+    const r = results.get(spec.rpcEnv)
+    return {
+      network: spec.network,
+      rpcEnv: spec.rpcEnv,
+      configured: r?.configured ?? false,
+      reachable: r?.reachable ?? false,
+      blockNumber: r?.blockNumber ?? null,
+      latencyMs: r?.latencyMs ?? null,
+    }
+  })
+}
+
 // =============================================================================
 // 充值地址格式校验
 // =============================================================================

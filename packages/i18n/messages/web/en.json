@@ -8618,6 +8618,13 @@
       "footer": "Note: When the tax bureau requires SMS verification, the system cannot receive SMS on your behalf and will prompt \"Re-login required\". After that one manual connection, later filings, payments, and certificate requests use the hosted session without re-entering any parameters."
     },
     "fiatAccount": {
+      "usdtHealthCheck": "Check node connectivity",
+      "usdtHealthChecking": "Checking…",
+      "usdtHealthDone": "Node check completed",
+      "usdtHealthFailed": "Node check failed",
+      "usdtHealthOk": "Node healthy · block {height} · {ms} ms",
+      "usdtHealthFail": "Node unreachable; check RPC configuration or network",
+      "usdtHealthMissing": "RPC endpoint not configured",
       "usdtVerifyConfirm": "Verify the transaction hash for order {orderId} and credit it? Crediting happens only after on-chain verification passes.",
       "usdtOrdersTitle": "On-chain recharge orders (latest 20)",
       "usdtOrdersDesc": "Verify a transaction hash submitted by a user; credit is issued automatically only after on-chain amount, receiving address and confirmations all pass.",

@@ -49,6 +49,7 @@ import {
   isBaseChainQueryConfigured,
   isArbitrumChainQueryConfigured,
   isUsdtTxHashFormat,
+  probeUsdtChainHealth,
 } from '../services/payment-usdt-service.js'
 
 // =============================================================================
@@ -406,6 +407,21 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
         return reply
           .status(statusCode)
           .send(error(statusCode, (e as Error).message || '核对交易哈希失败'))
+      }
+    },
+  )
+
+  // ===== 5.2 GET /admin/payment/usdt/chain-health — 管理员探测各 EVM 节点连通性 =====
+  server.get(
+    '/admin/payment/usdt/chain-health',
+    { preHandler: requireAdmin, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (request, reply) => {
+      try {
+        const chains = await probeUsdtChainHealth()
+        return reply.send(success({ chains }))
+      } catch (e) {
+        request.log.error(e)
+        return reply.status(500).send(error(500, '节点连通性检测失败'))
       }
     },
   )
