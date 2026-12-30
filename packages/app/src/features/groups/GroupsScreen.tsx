@@ -515,8 +515,8 @@ export function GroupsScreen({
                     </Button>
                     <Button
                       variant="outline"
-                      size="default"
-                      style={[styles.secondaryButton, styles.iconSquare]}
+                      size="icon-lg"
+                      className="justify-center"
                       onPress={() => startEdit(group)}
                       accessibilityLabel={t('eduAi.groups.edit')}
                     >
@@ -524,8 +524,8 @@ export function GroupsScreen({
                     </Button>
                     <Button
                       variant="outline"
-                      size="default"
-                      style={[styles.secondaryButton, styles.iconSquare]}
+                      size="icon-lg"
+                      className="justify-center"
                       onPress={() => void handleDelete(group)}
                       disabled={busy}
                       accessibilityLabel={t('eduAi.groups.delete')}
@@ -584,7 +584,6 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'outline'),
     },
     /** 纯图标按钮:沿用所在按钮族的描边/底色,宽度收成方形(2026-11-23 用户定档) */
-    iconSquare: { width: rnSpacing['4xl'], justifyContent: 'center' },
     actionGrow: { flexGrow: 1 },
     actionsRow: {
       flexDirection: 'row',

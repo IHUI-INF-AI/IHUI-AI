@@ -160,7 +160,7 @@ export function VipScreen({
             {introduce ? (
               <Button
                 variant="ghost"
-                size="auto"
+                size="xs"
                 onPress={introduce.onPress}
                 style={styles.introduceRow}
                 accessibilityLabel={introduce.label}
@@ -423,7 +423,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
     },
-    introduceRow: { alignSelf: 'flex-end', paddingVertical: rnSpacing.xs },
+    introduceRow: { alignSelf: 'flex-end' },
     introduceLink: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
