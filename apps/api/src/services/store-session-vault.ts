@@ -167,7 +167,8 @@ export function buildStoreCookieHeader(
       // fetch 的 Header 只接受 Latin-1：允许 0x20-0xFF（浏览器 Cookie 里的 UTF-8 字节就落在这段），
       // 只跳过真正的控制字符/损坏残留，避免把合法票据整条丢掉。
       if (!/^[\x20-\xff]+$/.test(c.name) || !/^[\x20-\xff]*$/.test(c.value)) return false
-      if (!includeExpired && typeof c.expires === 'number' && c.expires > 0 && c.expires <= nowSec) return false
+      if (!includeExpired && typeof c.expires === 'number' && c.expires > 0 && c.expires <= nowSec)
+        return false
       const d = normalizeDomain(c.domain)
       if (!d) return false
       const domainOk =
@@ -504,6 +505,188 @@ function mergeStoreCookies(
   return { cookies: merged.cookies as StoreCookie[], changed: merged.changed }
 }
 
+/**
+ * 快手开放平台的开发者会话不是靠首页心跳续命：
+ * 1. 先走 SSO 隐藏 iframe 同款链路（id.kuaishou.com passToken → open.kuaishou.com/rest/infra/sts），
+ *    刷新 passToken / kuaishou.mp.developer_st / _ph；
+ * 2. 再用有效账号态换 `/account/account_token` 的一次性 localTicket；
+ * 3. 最后走 `/rest/portal/account/sts?ticket=` 换新 accountToken。
+ * 以前只打公开首页 `/`，匿名也 200，导致后台假健康而会话实际过期。
+ */
+async function renewKuaishouSnapshot(
+  snapshot: StoreSessionSnapshot,
+  deps: StoreProbeDeps,
+): Promise<{ ok: boolean; changed: boolean; cookies: StoreCookie[]; detail: string }> {
+  const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
+  const userAgent =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+  let cookies = snapshot.cookies ?? []
+  let changed = false
+  const mergeResponseCookies = (headers: Headers, host: string, path: string) => {
+    const merged = mergeStoreCookies(cookies, readSetCookieHeaders(headers), host, path, nowSec)
+    cookies = merged.cookies
+    changed = changed || merged.changed
+  }
+  const request = async (
+    url: string,
+    host: string,
+    path: string,
+    referer: string,
+    accept = 'application/json, text/plain, */*',
+  ): Promise<{
+    status: number
+    body: Record<string, unknown>
+    text: string
+    headers: Headers
+    location: string | null
+  }> => {
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        Cookie: buildStoreCookieHeader(cookies, host, path, nowSec),
+        'User-Agent': userAgent,
+        Accept: accept,
+        Referer: referer,
+      },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    const text = await res.text()
+    let body: Record<string, unknown> = {}
+    try {
+      const parsed: unknown = JSON.parse(text)
+      if (parsed && typeof parsed === 'object') body = parsed as Record<string, unknown>
+    } catch {
+      body = {}
+    }
+    return {
+      status: res.status,
+      body,
+      text,
+      headers: res.headers,
+      location: res.headers.get('location'),
+    }
+  }
+  try {
+    // 第 1 步：SSO passToken 链（与浏览器隐藏 iframe 相同：passToken 302 → open /rest/infra/sts）
+    const ssoId = `SSO_${Date.now()}`
+    const resultBase = 'https://id.kuaishou.com/pc/account/passToken/result'
+    const followUrl = `${resultBase}?successful=true&id=${ssoId}&for=passTokenSuccess`
+    const failUrl = `${resultBase}?successful=false&id=${ssoId}&for=pullTokenFail`
+    const stsCallback =
+      'https://open.kuaishou.com/rest/infra/sts?followUrl=' +
+      encodeURIComponent(followUrl) +
+      '&failUrl=' +
+      encodeURIComponent(failUrl) +
+      '&setRootDomain=true'
+    const ssoUrl =
+      'https://id.kuaishou.com/pass/kuaishou/login/passToken?callback=' +
+      encodeURIComponent(stsCallback) +
+      '&__loginPage=' +
+      encodeURIComponent(failUrl) +
+      '&sid=kuaishou.mp.developer'
+    const ssoRes = await request(
+      ssoUrl,
+      'id.kuaishou.com',
+      '/pass/kuaishou/login/passToken',
+      'https://open.kuaishou.com/console',
+      'text/html,application/xhtml+xml,*/*',
+    )
+    mergeResponseCookies(ssoRes.headers, 'id.kuaishou.com', '/pass/kuaishou/login/passToken')
+    if (!ssoRes.location) {
+      return {
+        ok: false,
+        changed,
+        cookies,
+        detail: `sso passToken 未返回跳转（HTTP ${ssoRes.status}）`,
+      }
+    }
+    let stsTarget: URL
+    try {
+      stsTarget = new URL(ssoRes.location, 'https://id.kuaishou.com')
+    } catch {
+      return { ok: false, changed, cookies, detail: 'sso passToken 跳转地址非法' }
+    }
+    if (
+      stsTarget.protocol !== 'https:' ||
+      stsTarget.hostname.toLowerCase() !== 'open.kuaishou.com' ||
+      stsTarget.pathname !== '/rest/infra/sts'
+    ) {
+      return {
+        ok: false,
+        changed,
+        cookies,
+        detail: `sso passToken 跳转到了非预期地址：${stsTarget.hostname}${stsTarget.pathname}`,
+      }
+    }
+    const stsRes = await request(
+      stsTarget.toString(),
+      'open.kuaishou.com',
+      '/rest/infra/sts',
+      'https://open.kuaishou.com/console',
+      'application/json, text/plain, */*',
+    )
+    mergeResponseCookies(stsRes.headers, 'open.kuaishou.com', '/rest/infra/sts')
+    if (Number(stsRes.body.result) !== 1) {
+      return {
+        ok: false,
+        changed,
+        cookies,
+        detail: `infra sts result=${String(stsRes.body.result ?? stsRes.status)}`,
+      }
+    }
+    // 第 2 步：账号全局态换一次性 localTicket
+    const accountToken = await request(
+      'https://open.kuaishou.com/account/account_token',
+      'open.kuaishou.com',
+      '/account/account_token',
+      'https://open.kuaishou.com/console',
+    )
+    mergeResponseCookies(accountToken.headers, 'open.kuaishou.com', '/account/account_token')
+    const data = accountToken.body.data
+    const ticket =
+      data && typeof data === 'object' ? (data as Record<string, unknown>).localTicket : undefined
+    const resultCode = Number(accountToken.body.result)
+    if (accountToken.status !== 200 || resultCode !== 1 || typeof ticket !== 'string' || !ticket) {
+      const reason = String(accountToken.body.error_msg ?? accountToken.body.msg ?? '')
+      return {
+        ok: false,
+        changed,
+        cookies,
+        detail:
+          `account_token result=${String(accountToken.body.result ?? accountToken.status)} ${reason}`.trim(),
+      }
+    }
+    // 第 3 步：localTicket 换新 accountToken
+    const stsPath = '/rest/portal/account/sts'
+    const accountSts = await request(
+      `https://open.kuaishou.com${stsPath}?ticket=${encodeURIComponent(ticket)}`,
+      'open.kuaishou.com',
+      stsPath,
+      'https://open.kuaishou.com/console',
+    )
+    mergeResponseCookies(accountSts.headers, 'open.kuaishou.com', stsPath)
+    const ok = accountSts.status === 200 && Number(accountSts.body.result) === 1
+    return {
+      ok,
+      changed,
+      cookies,
+      detail: ok
+        ? 'sso/account_token/sts ok'
+        : `account sts result=${String(accountSts.body.result ?? accountSts.status)} ${String(accountSts.body.error_msg ?? accountSts.body.msg ?? '')}`.trim(),
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      changed,
+      cookies,
+      detail: `快手续期失败：${(error as Error).message.slice(0, 120)}`,
+    }
+  }
+}
+
 /** 华为 AGC 的访问令牌只有约 1 小时寿命，必须主动 POST 刷新；探活 GET 不会延长它。 */
 export async function renewStoreSnapshotTokens(
   platform: StorePlatform,
@@ -511,13 +694,24 @@ export async function renewStoreSnapshotTokens(
   deps: StoreProbeDeps = {},
 ): Promise<{ ok: boolean; changed: boolean; cookies: StoreCookie[]; detail: string }> {
   const unchanged = { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
+  if (platform.providerCode === 'kuaishou-open') {
+    return renewKuaishouSnapshot(snapshot, deps)
+  }
   if (platform.providerCode !== 'huawei-agc') return unchanged
   const url = 'https://svc-drcn.developer.huawei.com/codeserver/oauth2/v1/refreshAccessToken'
   const csrf = deriveHuaweiCsrf(snapshot.cookies ?? [])
   if (!csrf) return { ...unchanged, ok: false, detail: '缺少 csrfToken，无法刷新华为令牌' }
   const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
-  const cookieHeader = buildStoreCookieHeader(snapshot.cookies ?? [], 'svc-drcn.developer.huawei.com', '/', nowSec)
-  const hdDate = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+  const cookieHeader = buildStoreCookieHeader(
+    snapshot.cookies ?? [],
+    'svc-drcn.developer.huawei.com',
+    '/',
+    nowSec,
+  )
+  const hdDate = new Date()
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '')
   const fetchImpl = deps.fetchImpl ?? fetch
   const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
   try {
@@ -568,7 +762,11 @@ export async function renewStoreSnapshotTokens(
         : `${String(body.returnCode ?? res.status)} ${String(body.description ?? '')}`.trim(),
     }
   } catch (error) {
-    return { ...unchanged, ok: false, detail: `刷新失败：${(error as Error).message.slice(0, 120)}` }
+    return {
+      ...unchanged,
+      ok: false,
+      detail: `刷新失败：${(error as Error).message.slice(0, 120)}`,
+    }
   }
 }
 
@@ -1057,10 +1255,15 @@ export async function runStoreSessionKeepaliveOnce(
       timeoutMs: opts.timeoutMs,
       nowSec: Math.floor(now.getTime() / 1000),
     })
-    if (renewed.ok && renewed.changed) {
-      effective = { ...snapshot, cookies: renewed.cookies, renewedAt: Math.floor(now.getTime() / 1000) }
-      refreshed += 1
-    } else if (!renewed.ok) {
+    if (renewed.changed) {
+      effective = {
+        ...snapshot,
+        cookies: renewed.cookies,
+        renewedAt: Math.floor(now.getTime() / 1000),
+      }
+      if (renewed.ok) refreshed += 1
+    }
+    if (!renewed.ok) {
       refreshFailed += 1
       renewError = `${platform.providerCode}:${renewed.detail}`.slice(0, 240)
     }
@@ -1135,5 +1338,3 @@ export async function probeStoreSessionNow(
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-

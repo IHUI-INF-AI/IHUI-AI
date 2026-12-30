@@ -236,7 +236,17 @@ const PLATFORMS = [
     defaultName: 'AI智汇社',
     defaultUid: '李春川',
     apiHosts: ['open.kuaishou.com'],
-    keepaliveHint: '/',
+    // 公开首页 `/` 匿名也返回 200，会把掉线误判成健康；必须打需要开发者登录态的接口。
+    keepaliveHint: '/rest/portal/developer/getStatus',
+    keepaliveExpectJson: true,
+    keepaliveLoggedOutMarkers: [
+      '"result":-1',
+      '"result": -1',
+      '"result":109',
+      '"result": 109',
+      'ACCOUNT_INVALID_GLOBAL_TOKEN',
+      'loginUrl',
+    ],
   },
   {
     providerCode: 'app-store-connect',

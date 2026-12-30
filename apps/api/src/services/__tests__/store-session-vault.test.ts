@@ -26,6 +26,7 @@ const huawei = storePlatformOf('huawei-agc')!
 const oppo = storePlatformOf('oppo-store')!
 const honor = storePlatformOf('honor-store')!
 const yyb = storePlatformOf('yyb-store')!
+const kuaishou = storePlatformOf('kuaishou-open')!
 
 describe('store-session-vault 纯逻辑', () => {
   it('Cookie 头按域/路径/过期过滤并优先更具体路径', () => {
@@ -151,6 +152,148 @@ describe('store-session-vault 纯逻辑', () => {
     )
   })
 
+  it('快手开放平台打开发者登录态接口，匿名/失效业务码不能误判健康', () => {
+    expect(resolveStoreKeepaliveTarget(kuaishou, { cookies: [] })?.url).toBe(
+      'https://open.kuaishou.com/rest/portal/developer/getStatus',
+    )
+    const probe = (bodySample: string) =>
+      classifyStoreProbeResponse({
+        platform: kuaishou,
+        requestUrl: 'https://open.kuaishou.com/rest/portal/developer/getStatus',
+        status: 200,
+        contentType: 'application/json; charset=utf-8',
+        bodySample,
+      })
+    expect(probe('{"result":-1,"msg":null,"data":null}')).toBe('expired')
+    expect(probe('{"result": 109, "loginUrl": "https://passport.kuaishou.com"}')).toBe('expired')
+    expect(probe('{"result":1,"data":{"status":"D_REVIEW"}}')).toBe('alive')
+    expect(
+      classifyStoreProbeResponse({
+        platform: kuaishou,
+        requestUrl: 'https://open.kuaishou.com/rest/portal/developer/getStatus',
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        bodySample: '<html><body>快手开放平台</body></html>',
+      }),
+    ).toBe('expired')
+  })
+
+  it('快手开放平台先走 SSO/STS 刷新凭据，再用 localTicket 换新 accountToken', async () => {
+    const calls: string[] = []
+    let accountTokenCookie = ''
+    let stsQuery = ''
+    const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input)
+      calls.push(url)
+      if (url.startsWith('https://id.kuaishou.com/pass/kuaishou/login/passToken')) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: 'https://open.kuaishou.com/rest/infra/sts?followUrl=ok&setRootDomain=true',
+            'set-cookie': 'passToken=id-fresh; Path=/; Domain=id.kuaishou.com; Max-Age=3600',
+          },
+        })
+      }
+      if (url.startsWith('https://open.kuaishou.com/rest/infra/sts?')) {
+        return new Response(JSON.stringify({ result: 1, sid: 'kuaishou.mp.developer' }), {
+          status: 200,
+          headers: {
+            'content-type': 'application/json',
+            'set-cookie':
+              'kuaishou.mp.developer_st=fresh-st; Path=/; Domain=.kuaishou.com; Max-Age=3600',
+          },
+        })
+      }
+      if (url === 'https://open.kuaishou.com/account/account_token') {
+        accountTokenCookie = String(
+          (init?.headers as Record<string, string> | undefined)?.Cookie ?? '',
+        )
+        return new Response(JSON.stringify({ result: 1, data: { localTicket: 'ticket a/b' } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      stsQuery = url
+      return new Response(JSON.stringify({ result: 1, data: {} }), {
+        status: 200,
+        headers: {
+          'content-type': 'application/json',
+          'set-cookie': 'accountToken=fresh-token; Path=/; Domain=.kuaishou.com; Max-Age=3600',
+        },
+      })
+    }) as typeof fetch
+    const result = await renewStoreSnapshotTokens(
+      kuaishou,
+      {
+        cookies: [
+          {
+            name: 'account_global_token',
+            value: 'global',
+            domain: 'open.kuaishou.com',
+            hostOnly: true,
+            path: '/',
+          },
+          { name: 'accountToken', value: 'old', domain: '.kuaishou.com', path: '/' },
+        ],
+      },
+      { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(calls).toHaveLength(4)
+    expect(calls[0]).toContain('id.kuaishou.com/pass/kuaishou/login/passToken')
+    expect(calls[1]).toContain('open.kuaishou.com/rest/infra/sts')
+    expect(accountTokenCookie).toContain('account_global_token=global')
+    expect(accountTokenCookie).toContain('kuaishou.mp.developer_st=fresh-st')
+    expect(stsQuery).toContain('/rest/portal/account/sts?ticket=ticket%20a%2Fb')
+    expect(result.ok).toBe(true)
+    expect(result.changed).toBe(true)
+    expect(result.cookies.find((c) => c.name === 'accountToken')?.value).toBe('fresh-token')
+  })
+
+  it('快手开放平台 global token 失效时续期明确报失败', async () => {
+    let n = 0
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url = String(input)
+      n += 1
+      if (url.startsWith('https://id.kuaishou.com/pass/kuaishou/login/passToken')) {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: 'https://open.kuaishou.com/rest/infra/sts?followUrl=ok',
+            'set-cookie': 'passToken=id-fresh; Path=/; Domain=id.kuaishou.com; Max-Age=3600',
+          },
+        })
+      }
+      if (url.startsWith('https://open.kuaishou.com/rest/infra/sts?')) {
+        return new Response(JSON.stringify({ result: 1 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      return new Response(
+        JSON.stringify({ result: 100200585, error_msg: 'ACCOUNT_INVALID_GLOBAL_TOKEN' }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      )
+    }) as typeof fetch
+    const result = await renewStoreSnapshotTokens(
+      kuaishou,
+      {
+        cookies: [
+          {
+            name: 'account_global_token',
+            value: 'bad',
+            domain: 'open.kuaishou.com',
+            hostOnly: true,
+            path: '/',
+          },
+        ],
+      },
+      { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(n).toBe(3)
+    expect(result.ok).toBe(false)
+    expect(result.detail).toContain('100200585')
+  })
+
   it('华为 AGC 探针自动带上团队 ID 与 Cookie 里的 CSRF 校验头', async () => {
     let seen: Record<string, string> = {}
     const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {
@@ -229,12 +372,12 @@ describe('store-session-vault 纯逻辑', () => {
     expect(probe(honor, '{"code":"BE000403","msg":"用户未登录"}')).toBe('expired')
     expect(probe(honor, '{"code":"200","msg":"success","data":{"csrfToken":"t"}}')).toBe('alive')
     expect(probe(yyb, '{"error":"forbidden","code":500}')).toBe('expired')
-    expect(probe(yyb, '{"message":"type:business, code:-7, msg:request auth fail","code":-7}')).toBe(
-      'expired',
-    )
-    expect(probe(yyb, '{"ret":0,"msg":"","data":{"name":"吉林省爱智汇人工智能科技有限公司"}}')).toBe(
-      'alive',
-    )
+    expect(
+      probe(yyb, '{"message":"type:business, code:-7, msg:request auth fail","code":-7}'),
+    ).toBe('expired')
+    expect(
+      probe(yyb, '{"ret":0,"msg":"","data":{"name":"吉林省爱智汇人工智能科技有限公司"}}'),
+    ).toBe('alive')
     expect(
       probe(
         huawei,
@@ -271,16 +414,29 @@ describe('华为令牌服务端刷新', () => {
     const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
       called = String(url)
       expect((init?.headers as Record<string, string>)['x-hd-csrf']).toBe('csrf-abc')
-      expect(String((init?.headers as Record<string, string>)['x-hd-date'])).toMatch(/^\d{8}T\d{6}Z$/)
+      expect(String((init?.headers as Record<string, string>)['x-hd-date'])).toMatch(
+        /^\d{8}T\d{6}Z$/,
+      )
       return new Response(
-        JSON.stringify({ returnCode: '0', expireTime: '20261229T093200Z', cookieExpireTime: '20270128T071747Z' }),
+        JSON.stringify({
+          returnCode: '0',
+          expireTime: '20261229T093200Z',
+          cookieExpireTime: '20270128T071747Z',
+        }),
         {
           status: 200,
-          headers: { 'content-type': 'application/json', 'set-cookie': 'authInfo=new-token; Domain=.developer.huawei.com; Path=/; Secure' },
+          headers: {
+            'content-type': 'application/json',
+            'set-cookie': 'authInfo=new-token; Domain=.developer.huawei.com; Path=/; Secure',
+          },
         },
       )
     }) as typeof fetch
-    const r = await renewStoreSnapshotTokens(huawei, snap, { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 })
+    const r = await renewStoreSnapshotTokens(huawei, snap, {
+      fetchImpl,
+      nowSec: 1_000,
+      timeoutMs: 1_000,
+    })
     expect(called).toContain('refreshAccessToken')
     expect(r.ok).toBe(true)
     expect(r.changed).toBe(true)
@@ -294,7 +450,11 @@ describe('华为令牌服务端刷新', () => {
   })
 
   it('非华为平台不额外刷新', async () => {
-    const r = await renewStoreSnapshotTokens(yyb, { cookies: [{ name: 'a', value: '1' }] }, { nowSec: 1_000 })
+    const r = await renewStoreSnapshotTokens(
+      yyb,
+      { cookies: [{ name: 'a', value: '1' }] },
+      { nowSec: 1_000 },
+    )
     expect(r).toMatchObject({ ok: true, changed: false })
   })
 })
@@ -341,8 +501,20 @@ describe('APKPure 人机墙后就地取到的业务响应判定', () => {
     })
     const snapshot: StoreSessionSnapshot = {
       cookies: [
-        { name: '_usi', value: 'abc123', domain: '.apkpure.com', path: '/', expires: 1_799_000_000 },
-        { name: '_apk_sid', value: 'sid', domain: '.apkpure.com', path: '/', expires: 1_829_655_261 },
+        {
+          name: '_usi',
+          value: 'abc123',
+          domain: '.apkpure.com',
+          path: '/',
+          expires: 1_799_000_000,
+        },
+        {
+          name: '_apk_sid',
+          value: 'sid',
+          domain: '.apkpure.com',
+          path: '/',
+          expires: 1_829_655_261,
+        },
       ],
     }
     const result = await probeStoreSnapshot(apkpure, snapshot, { nowSec: 1_799_150_000 })
@@ -352,4 +524,3 @@ describe('APKPure 人机墙后就地取到的业务响应判定', () => {
     expect(result.cookies.find((c) => c.name === '_apk_sid')?.value).toBe('sid')
   })
 })
-

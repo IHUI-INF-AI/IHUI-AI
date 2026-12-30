@@ -201,10 +201,11 @@ export async function syncOnce(opts = {}) {
   const argv = opts.argv || process.argv.slice(2)
   const dryRun = argv.includes('--dry-run')
   // 归属口径（2026-12-29 收窄）：只有云端真有续期实现的三家才算云端自持——
-  // 华为（refreshAccessToken）、OPPO（check-login 轮换 OPPOSID）、荣耀（csrf 换票）。
+  // 华为（refreshAccessToken）、OPPO（check-login 轮换 OPPOSID）、荣耀（csrf 换票）、
+  // 快手（account_token 换 localTicket 再走 STS 换新 accountToken）。
   // 应用宝云端的 renew 分支还没落地，硬算自持会把本机唯一能续的那条腿也挡掉（实测掉线一次），
   // 所以 yyb 由本机唯一续期并照常回推云端，云端只做探活。
-  const CLOUD_AUTHORITATIVE = new Set(['huawei-agc', 'oppo-store', 'honor-store'])
+  const CLOUD_AUTHORITATIVE = new Set(['huawei-agc', 'oppo-store', 'honor-store', 'kuaishou-open'])
   const forcePush = argv.includes('--force-push') || argv.includes('--force-huawei')
   const seedFile = resolveSeedPath(argv)
   if (!seedFile || !fs.existsSync(seedFile))
