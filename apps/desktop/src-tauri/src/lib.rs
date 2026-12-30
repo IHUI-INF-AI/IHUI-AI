@@ -3745,6 +3745,287 @@ fn spawn_reveal_window_worker(raw: isize, site: String) {
     }
 }
 
+/// 2026-12-31 外链跨屏修复:外部程序(默认浏览器协议)唤起登录页时,若主窗上次停在
+/// 另一块屏(例如虚拟副屏 / 不在跟前的显示器),页面其实已经打开、窗口也被置前,但用户
+/// 在当前屏上什么都看不到。目标屏优先取前台窗口(用户刚点“登录”的那个程序)所在显示器,
+/// 取不到才回落鼠标所在屏;只有主窗中心不在目标屏、且鼠标也不在主窗内时才移动;
+/// 保持尺寸并水平居中到该屏工作区、夹进可用尺寸。纯函数便于单测;坐标为 Win32 物理像素。
+#[cfg(target_os = "windows")]
+fn cursor_monitor_target_rect(
+    win: windows::Win32::Foundation::RECT,
+    cursor: windows::Win32::Foundation::POINT,
+    monitor: windows::Win32::Foundation::RECT,
+    work: windows::Win32::Foundation::RECT,
+) -> Option<windows::Win32::Foundation::RECT> {
+    let center_x = win.left + (win.right - win.left) / 2;
+    let center_y = win.top + (win.bottom - win.top) / 2;
+    let center_on_monitor = center_x >= monitor.left
+        && center_x < monitor.right
+        && center_y >= monitor.top
+        && center_y < monitor.bottom;
+    let cursor_in_window = cursor.x >= win.left
+        && cursor.x < win.right
+        && cursor.y >= win.top
+        && cursor.y < win.bottom;
+    if center_on_monitor || cursor_in_window {
+        return None;
+    }
+    let work_w = (work.right - work.left).max(1);
+    let work_h = (work.bottom - work.top).max(1);
+    let w = (win.right - win.left).max(320).min(work_w);
+    let h = (win.bottom - win.top).max(240).min(work_h);
+    let x = work.left + (work_w - w) / 2;
+    let y = work.top + (work_h - h) / 2;
+    Some(windows::Win32::Foundation::RECT {
+        left: x,
+        top: y,
+        right: x + w,
+        bottom: y + h,
+    })
+}
+
+/// 在调用线程(必须 UI 主线程)上把主窗搬到“触发外链的那块屏”;返回是否真的移动了窗口。
+///
+/// 目标屏优先取当前前台窗口(就是用户刚点“登录”的那个程序)所在的显示器,拿不到才回落
+/// 鼠标所在屏——鼠标可能停在别的屏上,前台窗口才是用户视线真正所在的位置。
+#[cfg(target_os = "windows")]
+fn adopt_main_window_to_cursor_monitor_now() -> bool {
+    use windows::Win32::Foundation::{POINT, RECT};
+    use windows::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
+    use windows::Win32::System::Threading::GetCurrentProcessId;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetCursorPos, GetForegroundWindow, GetWindowPlacement, GetWindowRect,
+        GetWindowThreadProcessId, IsIconic, IsZoomed, SetWindowPos, ShowWindow, SW_MAXIMIZE,
+        SW_RESTORE, SWP_NOACTIVATE, SWP_NOZORDER, WINDOWPLACEMENT,
+    };
+    let Some(hwnd) = crate::main_window_hwnd() else {
+        return false;
+    };
+    unsafe {
+        let mut cursor = POINT::default();
+        if GetCursorPos(&mut cursor).is_err() {
+            return false;
+        }
+        // 前台窗口属于别的进程(触发外链的程序)时,用它中心点所在的屏做目标;前台是我们
+        // 自己或取不到时,退回鼠标位置。
+        let mut anchor = cursor;
+        let foreground = GetForegroundWindow();
+        if !foreground.0.is_null() && foreground != hwnd {
+            let mut fg_pid = 0u32;
+            GetWindowThreadProcessId(foreground, Some(&mut fg_pid));
+            if fg_pid != GetCurrentProcessId() {
+                let mut fg_rect = RECT::default();
+                if GetWindowRect(foreground, &mut fg_rect).is_ok()
+                    && fg_rect.right > fg_rect.left
+                    && fg_rect.bottom > fg_rect.top
+                {
+                    anchor = POINT {
+                        x: fg_rect.left + (fg_rect.right - fg_rect.left) / 2,
+                        y: fg_rect.top + (fg_rect.bottom - fg_rect.top) / 2,
+                    };
+                }
+            }
+        }
+        let monitor = MonitorFromPoint(anchor, MONITOR_DEFAULTTONEAREST);
+        if monitor.0.is_null() {
+            return false;
+        }
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if !GetMonitorInfoW(monitor, &mut info).as_bool() {
+            return false;
+        }
+        let was_iconic = IsIconic(hwnd).as_bool();
+        let was_zoomed = IsZoomed(hwnd).as_bool();
+        let mut rect = RECT::default();
+        let read_ok = if was_iconic {
+            let mut placement = WINDOWPLACEMENT {
+                length: std::mem::size_of::<WINDOWPLACEMENT>() as u32,
+                ..Default::default()
+            };
+            if GetWindowPlacement(hwnd, &mut placement).is_ok() {
+                rect = placement.rcNormalPosition;
+                true
+            } else {
+                false
+            }
+        } else {
+            GetWindowRect(hwnd, &mut rect).is_ok()
+        };
+        if !read_ok {
+            return false;
+        }
+        let Some(target) = cursor_monitor_target_rect(rect, cursor, info.rcMonitor, info.rcWork)
+        else {
+            return false;
+        };
+        // 最大化窗先还原成普通窗再挪,挪完按目标屏重新最大化;否则直接设新外框。
+        if was_zoomed {
+            let _ = ShowWindow(hwnd, SW_RESTORE);
+        }
+        let w = target.right - target.left;
+        let h = target.bottom - target.top;
+        let moved = SetWindowPos(
+            hwnd,
+            None,
+            target.left,
+            target.top,
+            w,
+            h,
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        )
+        .is_ok();
+        if moved {
+            log::info!(
+                "[window-show] 外链主窗跨屏校正: old=({},{},{}x{}) -> new=({},{} {}x{}) cursor=({},{}) work=({},{},{}x{})",
+                rect.left,
+                rect.top,
+                rect.right - rect.left,
+                rect.bottom - rect.top,
+                target.left,
+                target.top,
+                w,
+                h,
+                cursor.x,
+                cursor.y,
+                info.rcWork.left,
+                info.rcWork.top,
+                info.rcWork.right - info.rcWork.left,
+                info.rcWork.bottom - info.rcWork.top
+            );
+        }
+        if was_zoomed {
+            let _ = ShowWindow(hwnd, SW_MAXIMIZE);
+        }
+        moved
+    }
+}
+
+/// 主线程执行“跨屏校正 + 立即把新几何落盘”。立即落盘是根治的一部分:只挪窗口不写
+/// window-state,下次启动或下次还原仍会按旧副屏坐标恢复,问题会隔天复发。
+#[cfg(target_os = "windows")]
+fn adopt_main_window_and_persist(app: &tauri::AppHandle) -> bool {
+    let moved = adopt_main_window_to_cursor_monitor_now();
+    if moved {
+        if let Err(e) = save_window_state(Some("main".to_string()), app.clone()) {
+            log::warn!("[window-show] 外链跨屏校正后落盘失败: {e}");
+        }
+    }
+    moved
+}
+
+/// 外链打开前调用:把主窗(必要时)移到用户当前视线所在的屏幕,避免窗口留在副屏/虚拟屏
+/// 导致「点了登录什么都没弹出来」。非主线程调用时投回主线程并短暂等待(最多 250ms),
+/// 确保随后的停靠宿位几何快照读到的就是移动后的主窗位置,并把新位置写入 window-state。
+pub(crate) fn adopt_main_window_to_cursor_monitor_blocking(
+    app: &tauri::AppHandle,
+    already_on_main_thread: bool,
+) {
+    #[cfg(target_os = "windows")]
+    {
+        if already_on_main_thread {
+            let _ = adopt_main_window_and_persist(app);
+            return;
+        }
+        let (tx, rx) = std::sync::mpsc::channel::<bool>();
+        let app_on_main = app.clone();
+        match app.run_on_main_thread(move || {
+            let _ = tx.send(adopt_main_window_and_persist(&app_on_main));
+        }) {
+            Ok(()) => match rx.recv_timeout(std::time::Duration::from_millis(250)) {
+                Ok(moved) => {
+                    if moved {
+                        log::info!("[window-show] 外链进入前已把主窗搬到触发程序所在屏并落盘新位置");
+                    }
+                }
+                Err(_) => log::warn!("[window-show] 外链跨屏校正等待主线程超时,继续按原位置亮窗"),
+            },
+            Err(e) => log::warn!("[window-show] 外链跨屏校正投递主线程失败: {e}"),
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (app, already_on_main_thread);
+    }
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod cursor_monitor_target_tests {
+    use super::cursor_monitor_target_rect;
+    use windows::Win32::Foundation::{POINT, RECT};
+
+    fn rect(l: i32, t: i32, r: i32, b: i32) -> RECT {
+        RECT {
+            left: l,
+            top: t,
+            right: r,
+            bottom: b,
+        }
+    }
+
+    #[test]
+    fn moves_window_from_secondary_display_to_cursor_primary_monitor() {
+        // 真机实测:主屏 1966x823(0,0),副屏 1280x720(1966,0),主窗铺满副屏,鼠标在主屏。
+        let win = rect(1966, 0, 3246, 720);
+        let cursor = POINT { x: 500, y: 400 };
+        let primary = rect(0, 0, 1966, 823);
+        let work = rect(0, 0, 1966, 783);
+        let target = cursor_monitor_target_rect(win, cursor, primary, work).expect("应搬家");
+        assert_eq!(target.right - target.left, 1280);
+        assert_eq!(target.bottom - target.top, 720);
+        assert_eq!(target.left, (1966 - 1280) / 2);
+        assert_eq!(target.top, (783 - 720) / 2);
+    }
+
+    #[test]
+    fn keeps_window_when_already_on_cursor_monitor_or_cursor_inside() {
+        let win = rect(300, 100, 1500, 800);
+        let primary = rect(0, 0, 1966, 823);
+        let work = rect(0, 0, 1966, 783);
+        assert!(cursor_monitor_target_rect(win, POINT { x: 500, y: 400 }, primary, work).is_none());
+        // 窗口中心在副屏但鼠标就在窗口里(用户正在用副屏的窗口) -> 不搬。
+        let secondary_win = rect(1966, 0, 3246, 720);
+        let all = rect(0, 0, 3246, 823);
+        assert!(cursor_monitor_target_rect(
+            secondary_win,
+            POINT { x: 2400, y: 300 },
+            all,
+            all
+        )
+        .is_none());
+    }
+
+    #[test]
+    fn clamps_oversized_window_into_target_work_area() {
+        let win = rect(0, 0, 3000, 1000);
+        let work = rect(0, 1040, 1920, 2080);
+        // 鼠标在窗口内 -> 不搬(用户就在这块超大窗上操作)。
+        assert!(cursor_monitor_target_rect(
+            win,
+            POINT { x: 100, y: 100 },
+            rect(0, 0, 1920, 1040),
+            work
+        )
+        .is_none());
+        // 鼠标在另一块屏 -> 搬到该屏并夹进工作区尺寸。
+        let target = cursor_monitor_target_rect(
+            win,
+            POINT { x: 100, y: 1100 },
+            rect(0, 1040, 1920, 2080),
+            work,
+        )
+        .expect("超大窗应夹进工作区");
+        assert_eq!(target.left, 0);
+        assert_eq!(target.right, 1920);
+        assert_eq!(target.top, 1040 + (1040 - 1000) / 2);
+        assert_eq!(target.bottom, target.top + 1000);
+    }
+}
+
 #[cfg(not(target_os = "windows"))]
 fn reveal_window_to_front_sync(window: &tauri::WebviewWindow, _site: &str, _trigger: &str) {
     let _ = window.show();
