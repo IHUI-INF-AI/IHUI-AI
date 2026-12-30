@@ -4,1543 +4,1163 @@
 
 'use client'
 
+import type { ReactNode } from 'react'
 import {
   aiPanelPreviewKindOf,
   type CanvasAiPanelPreviewKind as PreviewKind,
 } from '@ihui/shared/canvas'
 import { cn } from '@/lib/utils'
 
-const CHAT_ROWS: readonly {
-  side: 'left' | 'right'
-  bubble?: string
-  lines: readonly { width: string; strong?: boolean }[]
-}[] = [
-  { side: 'left', lines: [{ width: '82%', strong: true }, { width: '58%' }] },
-  { side: 'right', bubble: '64%', lines: [{ width: '94%', strong: true }, { width: '68%' }] },
-  { side: 'left', lines: [{ width: '74%', strong: true }, { width: '46%' }] },
-  { side: 'right', bubble: '46%', lines: [{ width: '100%', strong: true }] },
-  { side: 'left', lines: [{ width: '66%', strong: true }, { width: '42%' }] },
-  { side: 'right', bubble: '58%', lines: [{ width: '88%', strong: true }, { width: '60%' }] },
-]
+type CheckState = 'done' | 'active' | 'idle'
 
-function ChatPreview() {
+const TITLE_CLASS = 'min-w-0 truncate text-size-badge font-medium leading-tight text-muted-foreground/90'
+const META_CLASS = 'min-w-0 truncate text-size-badge leading-tight text-muted-foreground/55'
+const BODY_CLASS = 'truncate text-size-badge leading-tight text-muted-foreground/80'
+
+function PreviewShell({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className="flex h-full min-h-0 flex-col gap-1.5 rounded-lg bg-card p-2.5">
-      <div className="flex min-h-0 flex-1 flex-col justify-between gap-1.5">
-        {CHAT_ROWS.map((row, index) =>
-          row.side === 'left' ? (
-            <div key={index} className="flex shrink-0 items-start gap-2">
-              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
-                <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35" />
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">
-                {row.lines.map((line, lineIndex) => (
-                  <span
-                    key={lineIndex}
-                    style={{ width: line.width }}
-                    className={cn(
-                      'h-1.5 rounded-xs',
-                      line.strong ? 'bg-muted-foreground/35' : 'bg-muted-foreground/22',
-                    )}
-                  />
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div
-              key={index}
-              style={{ width: row.bubble }}
-              className="ml-auto flex shrink-0 flex-col gap-1.5 rounded-md border border-line-divider bg-muted-soft/60 px-2.5 py-1.5"
-            >
-              {row.lines.map((line, lineIndex) => (
-                <span
-                  key={lineIndex}
-                  style={{ width: line.width }}
-                  className={cn(
-                    'h-1.5 rounded-xs',
-                    line.strong ? 'bg-muted-foreground/35' : 'bg-muted-foreground/22',
-                  )}
-                />
-              ))}
-            </div>
-          ),
-        )}
-      </div>
-      <div className="flex shrink-0 items-center gap-2 rounded-md border border-line-divider bg-card p-1.5">
-        <span className="h-2 flex-1 rounded-lg bg-muted-foreground/22" />
-        <span className="h-4 w-4 shrink-0 rounded-xs bg-muted-foreground/35" />
-      </div>
-    </div>
-  )
-}
-
-function GoalPreview() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-3">
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="h-4 w-4 shrink-0 rounded-md border border-line-divider bg-card" />
-        <span className="h-1.5 w-16 rounded-xs bg-muted-foreground/42" />
-        <span className="ml-auto h-1.5 w-8 rounded-xs bg-muted-foreground/22" />
-      </div>
-      <div className="flex min-h-0 flex-1 items-stretch gap-3">
-        <div className="flex h-full max-h-[200px] min-h-[112px] w-[136px] shrink-0 self-center items-center justify-center">
-          <svg viewBox="0 0 120 120" className="h-full w-full" aria-hidden="true">
-            <circle
-              cx="60"
-              cy="60"
-              r="45"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="6"
-              className="text-muted-foreground/22"
-            />
-            <circle
-              cx="60"
-              cy="60"
-              r="45"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="6"
-              strokeDasharray="196 87"
-              strokeLinecap="round"
-              transform="rotate(-90 60 60)"
-              className="text-muted-foreground/50"
-            />
-            <circle
-              cx="60"
-              cy="60"
-              r="31"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeDasharray="2 5"
-              className="text-muted-foreground/35"
-            />
-            <circle cx="60" cy="60" r="7" fill="currentColor" className="text-muted-foreground/42" />
-            <circle cx="60" cy="60" r="3" fill="currentColor" className="text-card" />
-            <path
-              d="M60 60 L88 32"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeDasharray="3 4"
-              strokeLinecap="round"
-              className="text-muted-foreground/50"
-            />
-            <circle
-              cx="88"
-              cy="32"
-              r="4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              className="text-muted-foreground/52"
-            />
-          </svg>
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-2 self-stretch">
-          <span className="h-1.5 w-24 shrink-0 rounded-xs bg-muted-foreground/42" />
-          <div className="flex min-h-0 flex-1 flex-col justify-center gap-2.5">
-            <span className="h-1.5 w-full rounded-xs bg-muted-foreground/28" />
-            <span className="h-1.5 w-5/6 rounded-xs bg-muted-foreground/22" />
-            <span className="h-1.5 w-3/5 rounded-xs bg-muted-foreground/22" />
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <span className="h-4 w-12 rounded-md border border-line-divider bg-card" />
-            <span className="h-4 w-9 rounded-md border border-line-divider bg-card" />
-            <span className="ml-auto h-4 w-8 rounded-md bg-muted-soft" />
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function StepsPreview() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center justify-between gap-2 px-0.5">
-        <span className="h-1.5 w-16 rounded-xs bg-muted-foreground/35" />
-        <span className="h-3.5 w-9 rounded-md border border-line-divider bg-card" />
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col rounded-md border border-line-divider bg-card px-2.5">
-        {[0, 1, 2, 3].map((index) => (
-          <div
-            key={index}
-            className="flex min-h-0 flex-1 items-center gap-2 border-b border-line-divider last:border-b-0"
-          >
-            <span
-              className={cn(
-                'flex h-3 w-3 shrink-0 items-center justify-center rounded-xs border',
-                index < 2
-                  ? 'border-muted-foreground/35 bg-muted-soft'
-                  : 'border-line-divider bg-card',
-              )}
-            >
-              {index < 2 ? (
-                <span className="h-1 w-1 rounded-full bg-muted-foreground/52" />
-              ) : index === 2 ? (
-                <span className="h-px w-1.5 rounded-xs bg-muted-foreground/35" />
-              ) : null}
-            </span>
-            <span
-              className={cn(
-                'h-1.5 rounded-xs',
-                index < 2 ? 'bg-muted-foreground/28' : 'bg-muted-foreground/22',
-                index === 0
-                  ? 'w-[80%]'
-                  : index === 1
-                    ? 'w-[62%]'
-                    : index === 2
-                      ? 'w-[74%]'
-                      : 'w-[48%]',
-              )}
-            />
-            <span className="ml-auto h-3 w-6 shrink-0 rounded-xs bg-muted-soft" />
-          </div>
-        ))}
-      </div>
-      <div className="flex shrink-0 items-center gap-2 px-0.5">
-        <span className="h-1.5 flex-1 overflow-hidden rounded-xs bg-muted-foreground/22">
-          <span className="block h-full w-[56%] rounded-xs bg-muted-foreground/42" />
-        </span>
-        <span className="h-1.5 w-7 rounded-xs bg-muted-foreground/28" />
-      </div>
-    </div>
-  )
-}
-
-function DocsPreview() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex min-h-0 flex-1 flex-col rounded-md border border-line-divider bg-card p-2.5">
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
-            <span className="h-2 w-1.5 rounded-xs border border-muted-foreground/35" />
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="h-1.5 w-24 rounded-xs bg-muted-foreground/35" />
-            <span className="h-1 w-12 rounded-xs bg-muted-foreground/22" />
-          </div>
-          <span className="h-3 w-8 shrink-0 rounded-md bg-muted-soft" />
-        </div>
-        <div className="mt-3 flex min-h-0 flex-1 flex-col justify-between">
-          {[100, 92, 86, 94, 78, 88, 96, 64].map((width, index) => (
-            <span
-              key={index}
-              style={{ width: `${width}%` }}
-              className={cn(
-                'h-1.5 rounded-xs',
-                index === 0 ? 'bg-muted-foreground/28' : 'bg-muted-foreground/22',
-              )}
-            />
-          ))}
-        </div>
-        <div className="mt-2 flex shrink-0 flex-col gap-1.5 border-t border-line-divider pt-2">
-          <span className="h-1.5 w-[74%] rounded-xs bg-muted-foreground/22" />
-          <span className="h-1.5 w-[54%] rounded-xs bg-muted-foreground/22" />
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <span className="h-4 w-10 rounded-md border border-line-divider bg-card" />
-        <span className="h-4 w-9 rounded-md border border-line-divider bg-card" />
-        <span className="h-4 w-7 rounded-md border border-line-divider bg-card" />
-      </div>
-    </div>
-  )
-}
-
-function GraphPreview() {
-  return (
-    <div className="flex h-full min-h-0 items-center justify-center rounded-lg bg-card p-2">
-      <svg viewBox="0 0 220 168" className="h-full w-full" aria-hidden="true">
-        <g
-          stroke="currentColor"
-          className="text-muted-foreground/35"
-          strokeWidth="1.25"
-          fill="none"
-        >
-          <path d="M42 84 L86 38 M42 84 L98 86 M42 84 L88 132 M86 38 L148 58 M98 86 L148 58 M98 86 L156 122 M88 132 L156 122 M148 58 L182 90 M156 122 L182 90" />
-        </g>
-        <g
-          fill="currentColor"
-          stroke="currentColor"
-          className="text-muted-foreground/50"
-          strokeWidth="1.4"
-        >
-          <circle cx="42" cy="84" r="8" fillOpacity="0.09" />
-          <circle cx="86" cy="38" r="10" fillOpacity="0.14" />
-          <circle cx="98" cy="86" r="7" fillOpacity="0.09" />
-          <circle cx="88" cy="132" r="9" fillOpacity="0.09" />
-          <circle cx="148" cy="58" r="9" fillOpacity="0.09" />
-          <circle cx="156" cy="122" r="11" fillOpacity="0.14" />
-          <circle cx="182" cy="90" r="7" fillOpacity="0.09" />
-        </g>
-        <g fill="currentColor" className="text-muted-foreground/55">
-          <circle cx="42" cy="84" r="2.5" />
-          <circle cx="86" cy="38" r="3" />
-          <circle cx="98" cy="86" r="2" />
-          <circle cx="88" cy="132" r="2.5" />
-          <circle cx="148" cy="58" r="2.5" />
-          <circle cx="156" cy="122" r="3" />
-          <circle cx="182" cy="90" r="2" />
-        </g>
-      </svg>
-    </div>
-  )
-}
-
-function TeamPreview() {
-  return (
-    <div className="grid h-full min-h-0 grid-cols-2 grid-rows-3 gap-2 rounded-lg bg-card p-2">
-      {[0, 1, 2, 3, 4, 5].map((index) => (
-        <div
-          key={index}
-          className="flex min-h-0 items-center gap-2 rounded-md border border-line-divider bg-card p-2"
-        >
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-divider bg-card">
-            <span className="h-2 w-2 rounded-full bg-muted-foreground/42" />
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="h-1.5 w-3/4 rounded-xs bg-muted-foreground/35" />
-            <span className="h-1.5 w-1/2 rounded-xs bg-muted-foreground/22" />
-          </div>
-          {index === 1 || index === 4 ? (
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/42" />
-          ) : null}
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function TimelinePreview() {
-  return (
-    <div className="relative flex h-full min-h-0 flex-col justify-between rounded-lg bg-card p-3">
-      <span className="absolute bottom-4 left-[17px] top-4 w-px bg-muted-foreground/22" />
-      {[0, 1, 2, 3, 4].map((index) => (
-        <div key={index} className="relative z-10 flex items-center gap-2.5">
-          <span
-            className={cn(
-              'h-2.5 w-2.5 shrink-0 rounded-full border',
-              index === 0
-                ? 'border-transparent bg-muted-foreground/50'
-                : 'border-line-divider bg-card',
-            )}
-          />
-          <span
-            className={cn(
-              'h-1.5 rounded-xs',
-              index === 0 ? 'bg-muted-foreground/35' : 'bg-muted-foreground/22',
-              index === 1 || index === 4 ? 'w-[48%]' : index === 2 ? 'w-[62%]' : 'w-[70%]',
-            )}
-          />
-          <span className="ml-auto h-2.5 w-7 shrink-0 rounded-xs border border-line-divider bg-card" />
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function StackPreview() {
-  const layers = [
-    { indent: 'ml-6', tone: 'opacity-60' },
-    { indent: 'ml-4', tone: 'opacity-80' },
-    { indent: 'ml-2', tone: 'opacity-90' },
-    { indent: '', tone: '' },
-  ]
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      {layers.map((layer, index) => (
-        <div
-          key={index}
-          className={cn(
-            'flex min-h-0 flex-1 items-center gap-2 rounded-md border border-line-divider bg-card px-2',
-            layer.indent,
-            layer.tone,
-          )}
-        >
-          <span className="h-4 w-4 shrink-0 rounded-md border border-line-divider bg-card" />
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="h-1.5 w-1/2 rounded-xs bg-muted-foreground/35" />
-            <span className="h-1.5 w-3/4 rounded-xs bg-muted-foreground/22" />
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function BarsPreview() {
-  const bars = [62, 40, 76, 54, 88, 46, 70, 58]
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-3">
-      <div className="flex shrink-0 items-center gap-1.5">
-        <span className="h-1.5 w-12 rounded-xs bg-muted-foreground/42" />
-        <span className="h-1.5 w-8 rounded-xs bg-muted-foreground/22" />
-        <span className="ml-auto h-4 w-8 rounded-md border border-line-divider bg-card" />
-      </div>
-      <div className="relative flex min-h-0 flex-1 items-end justify-between gap-2 border-b border-line-divider pb-1.5">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-1.5 top-1 flex flex-col justify-between"
-        >
-          <span className="h-px w-full bg-line-divider" />
-          <span className="h-px w-full bg-line-divider" />
-          <span className="h-px w-full bg-line-divider" />
-        </div>
-        {bars.map((height, index) => (
-          <span
-            key={index}
-            className="relative z-10 flex h-full min-w-0 flex-1 items-end justify-center"
-          >
-            <span
-              style={{ height: `${height}%` }}
-              className={cn(
-                'block w-2 rounded-t-xs',
-                index === 4 ? 'bg-muted-foreground/42' : 'bg-muted-foreground/28',
-              )}
-            />
-          </span>
-        ))}
-      </div>
-      <div className="flex shrink-0 items-center justify-between">
-        <span className="h-1 w-5 rounded-xs bg-muted-foreground/22" />
-        <span className="h-1 w-4 rounded-xs bg-muted-foreground/22" />
-        <span className="h-1 w-6 rounded-xs bg-muted-foreground/22" />
-        <span className="h-1 w-4 rounded-xs bg-muted-foreground/22" />
-      </div>
-    </div>
-  )
-}
-
-function BoardPreview() {
-  // 三列看板:卡片按列高弹性铺满,避免放大后出现大片空白
-  const columns = [
-    { cards: 2, active: false },
-    { cards: 3, active: true },
-    { cards: 2, active: false },
-  ]
-  return (
-    <div className="grid h-full min-h-0 grid-cols-3 gap-2 rounded-lg bg-card p-2">
-      {columns.map((column, columnIndex) => (
-        <div
-          key={columnIndex}
-          className="flex min-h-0 min-w-0 flex-col gap-1.5 rounded-md border border-line-divider bg-card p-2"
-        >
-          <div className="flex shrink-0 items-center gap-1.5">
-            <span
-              className={cn(
-                'h-1.5 w-1.5 shrink-0 rounded-full',
-                column.active ? 'bg-muted-foreground/50' : 'bg-muted-foreground/28',
-              )}
-            />
-            <span className="h-1.5 w-8 rounded-xs bg-muted-foreground/28" />
-          </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-1.5">
-            {Array.from({ length: column.cards }).map((_, index) => {
-              const highlight = column.active && index === 0
-              return (
-                <span
-                  key={index}
-                  className={cn(
-                    'flex min-h-0 flex-1 flex-col justify-center gap-1 rounded-sm border px-1.5',
-                    highlight
-                      ? 'border-muted-foreground/28 bg-muted-soft'
-                      : 'border-line-divider bg-card',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'h-1 w-3/4 rounded-xs',
-                      highlight ? 'bg-muted-foreground/42' : 'bg-muted-foreground/22',
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'h-1 w-1/2 rounded-xs',
-                      highlight ? 'bg-muted-foreground/28' : 'bg-muted-foreground/22',
-                    )}
-                  />
-                </span>
-              )
-            })}
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function ProgressPreview() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2.5 rounded-lg bg-card p-3">
-      <div className="flex shrink-0 items-center justify-between gap-2">
-        <span className="h-1.5 w-20 rounded-xs bg-muted-foreground/42" />
-        <span className="h-4 w-9 rounded-md border border-line-divider bg-card" />
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        {[0, 1, 2, 3, 4].map((segment) => (
-          <span
-            key={segment}
-            className={cn(
-              'h-2 min-w-0 flex-1 rounded-xs',
-              segment < 3 ? 'bg-muted-foreground/42' : 'bg-muted-foreground/22',
-            )}
-          />
-        ))}
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col rounded-md border border-line-divider bg-card px-2.5">
-        {[0, 1, 2, 3].map((index) => (
-          <div
-            key={index}
-            className="flex min-h-0 flex-1 items-center gap-2 border-b border-line-divider last:border-b-0"
-          >
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/35" />
-            <span
-              className={cn(
-                'h-1.5 rounded-xs bg-muted-foreground/22',
-                index === 1 ? 'w-[54%]' : index === 3 ? 'w-[48%]' : 'w-[68%]',
-              )}
-            />
-            <span className="ml-auto h-1.5 w-5 shrink-0 rounded-xs bg-muted-foreground/28" />
-          </div>
-        ))}
-      </div>
-      <div className="flex shrink-0 flex-col gap-1.5">
-        <span className="h-1.5 w-3/4 rounded-xs bg-muted-foreground/22" />
-        <span className="h-1.5 w-1/2 rounded-xs bg-muted-foreground/22" />
-      </div>
-    </div>
-  )
-}
-
-
-type BarTone = 'faint' | 'soft' | 'mid' | 'strong' | 'bold'
-
-const BAR_TONE: Record<BarTone, string> = {
-  faint: 'bg-muted-foreground/22',
-  soft: 'bg-muted-foreground/28',
-  mid: 'bg-muted-foreground/35',
-  strong: 'bg-muted-foreground/42',
-  bold: 'bg-muted-foreground/50',
-}
-
-function Bar({
-  width,
-  tone = 'faint',
-  h = 'h-1.5',
-  className,
-}: {
-  width?: number
-  tone?: BarTone
-  h?: string
-  className?: string
-}) {
-  return (
-    <span
-      aria-hidden="true"
-      style={width === undefined ? undefined : { width: `${width}%` }}
-      className={cn('block shrink-0 rounded-xs', h, BAR_TONE[tone], className)}
-    />
-  )
-}
-
-function FolderGlyph({ active = false }: { active?: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
+    <div
       className={cn(
-        'relative block h-2.5 w-3.5 shrink-0 rounded-xs border',
-        active ? 'border-muted-foreground/35 bg-card' : 'border-muted-foreground/25 bg-muted-soft',
+        'flex h-full min-h-0 flex-col gap-1.5 overflow-hidden rounded-lg bg-card p-2 text-muted-foreground/85',
+        className,
       )}
     >
-      <span className="absolute -top-1 left-0 h-1 w-1.5 rounded-t-xs border border-b-0 border-muted-foreground/28 bg-muted-soft" />
+      {children}
+    </div>
+  )
+}
+
+function PreviewHeader({
+  title,
+  meta,
+  badge,
+}: {
+  title: string
+  meta?: string
+  badge?: string
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-1.5">
+      <span className={TITLE_CLASS}>{title}</span>
+      {meta ? <span className={META_CLASS}>{meta}</span> : null}
+      {badge ? (
+        <span className="ml-auto max-w-[48%] shrink-0 truncate rounded-xs border border-line-divider bg-muted-soft px-1.5 py-0.5 text-size-badge leading-none text-muted-foreground/70">
+          {badge}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
+function Tag({ children, strong = false }: { children: ReactNode; strong?: boolean }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center whitespace-nowrap rounded-xs border px-1 py-0.5 text-size-badge leading-none',
+        strong
+          ? 'border-muted-foreground/25 bg-muted-soft text-muted-foreground/85'
+          : 'border-line-divider bg-card text-muted-foreground/55',
+      )}
+    >
+      {children}
     </span>
   )
 }
 
-function PlanPreview() {
+function CheckSquare({ state = 'idle' }: { state?: CheckState }) {
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2 px-0.5">
-        <Bar width={22} tone="strong" />
-        <Bar width={13} tone="faint" />
-        <span className="ml-auto h-4 w-9 rounded-md border border-line-divider bg-card" />
-      </div>
-      <div className="relative flex min-h-0 flex-1 flex-col gap-1.5">
-        <span className="absolute bottom-4 left-[13px] top-4 w-px bg-line-divider" />
-        {[0, 1, 2, 3].map((index) => (
-          <div
-            key={index}
-            className={cn(
-              'relative flex min-h-0 flex-1 items-center gap-2 rounded-md border px-1.5',
-              index === 1
-                ? 'border-muted-foreground/22 bg-muted-soft/55'
-                : 'border-line-divider bg-card',
-            )}
-          >
-            <span
-              className={cn(
-                'relative z-10 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border bg-card',
-                index <= 1 ? 'border-muted-foreground/35' : 'border-line-divider',
-              )}
-            >
-              <span
-                className={cn(
-                  'h-1 w-1 rounded-full',
-                  index <= 1 ? 'bg-muted-foreground/42' : 'bg-muted-foreground/22',
-                )}
-              />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <Bar
-                width={index === 1 ? 58 : index === 2 ? 46 : 52}
-                tone={index === 1 ? 'strong' : 'soft'}
-              />
-              <Bar width={index === 1 ? 76 : index === 2 ? 62 : 68} tone="faint" />
-            </div>
-            <span className="h-3 w-5 shrink-0 rounded-xs border border-line-divider bg-card" />
-          </div>
-        ))}
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <span className="h-5 flex-1 rounded-md border border-line-divider bg-card" />
-        <span className="h-5 w-14 rounded-md bg-muted-soft" />
-      </div>
-    </div>
+    <span
+      className={cn(
+        'inline-flex h-3 w-3 shrink-0 items-center justify-center rounded-xs border text-size-badge leading-none',
+        state === 'done'
+          ? 'border-muted-foreground/35 bg-muted-soft text-muted-foreground/75'
+          : state === 'active'
+            ? 'border-muted-foreground/30 bg-card text-muted-foreground/60'
+            : 'border-line-divider bg-card text-muted-foreground/40',
+      )}
+    >
+      {state === 'done' ? '✓' : state === 'active' ? '·' : ''}
+    </span>
   )
 }
 
-function UnifiedPreview() {
+function ProgressLine({ value }: { value: number }) {
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <Bar width={24} tone="strong" />
-        <span className="ml-auto flex items-center gap-1">
-          <span className="h-4 w-10 rounded-md bg-muted-soft" />
-          <span className="h-4 w-6 rounded-md border border-line-divider bg-card" />
-        </span>
-      </div>
-      <div className="grid min-h-0 flex-1 grid-cols-[1.35fr_1fr] gap-2">
-        <div className="flex min-h-0 flex-col gap-1.5 rounded-md border border-line-divider bg-card p-1.5">
-          {[0, 1, 2].map((index) => (
-            <div
-              key={index}
-              className={cn(
-                'flex min-h-0 flex-1 items-center gap-1.5 rounded-sm px-1',
-                index === 0 && 'bg-muted-soft/60',
-              )}
-            >
-              <span
-                className={cn(
-                  'h-2 w-2 shrink-0 rounded-full border',
-                  index === 0
-                    ? 'border-muted-foreground/35 bg-muted-soft'
-                    : 'border-line-divider bg-card',
-                )}
-              />
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <Bar
-                  width={index === 0 ? 78 : index === 1 ? 62 : 70}
-                  tone={index === 0 ? 'mid' : 'soft'}
-                  h="h-1"
-                />
-                <Bar width={index === 0 ? 52 : 44} tone="faint" h="h-1" />
-              </div>
-              <span className="h-2.5 w-5 rounded-xs bg-muted-soft" />
-            </div>
-          ))}
-        </div>
-        <div className="flex min-h-0 flex-col gap-1.5">
-          {[0, 1, 2].map((index) => (
-            <div
-              key={index}
-              className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 rounded-md border border-line-divider bg-card p-1.5"
-            >
-              <Bar width={30} tone="mid" h="h-1" />
-              <Bar width={index === 1 ? 55 : 72} tone="faint" h="h-1" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    <span className="block h-1 overflow-hidden rounded-xs bg-muted-foreground/15">
+      <span
+        className="block h-full rounded-xs bg-muted-foreground/40"
+        style={{ width: `${value}%` }}
+      />
+    </span>
   )
 }
 
-function SpecPreview() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex min-h-0 flex-1 flex-col rounded-md border border-line-divider bg-card p-2.5">
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
-            <span className="h-2.5 w-2 rounded-xs border border-muted-foreground/35" />
-          </span>
-          <Bar width={30} tone="strong" />
-          <span className="ml-auto h-3 w-8 rounded-md bg-muted-soft" />
-        </div>
-        <div className="mt-2 flex min-h-0 flex-1 flex-col justify-between">
-          {[0, 1, 2].map((index) => (
-            <div
-              key={index}
-              className={cn(
-                'flex flex-col gap-1.5',
-                index < 2 && 'border-b border-line-divider pb-1.5',
-              )}
-            >
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={cn(
-                    'flex h-3 w-3 shrink-0 items-center justify-center rounded-xs border',
-                    index === 0
-                      ? 'border-muted-foreground/28 bg-muted-soft'
-                      : 'border-line-divider bg-card',
-                  )}
-                >
-                  <span className="h-1 w-1 rounded-full bg-muted-foreground/35" />
-                </span>
-                <Bar
-                  width={index === 0 ? 40 : index === 1 ? 34 : 38}
-                  tone={index === 0 ? 'strong' : 'mid'}
-                  h="h-1"
-                />
-              </div>
-              <div className="flex flex-col gap-1 pl-4">
-                <Bar
-                  width={index === 0 ? 92 : index === 1 ? 86 : 78}
-                  tone="faint"
-                  h="h-1"
-                />
-                <Bar width={index === 0 ? 70 : index === 1 ? 58 : 64} tone="faint" h="h-1" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <span className="h-4 w-12 rounded-md border border-line-divider bg-card" />
-        <span className="h-4 w-9 rounded-md border border-line-divider bg-card" />
-        <span className="ml-auto h-4 w-8 rounded-md bg-muted-soft" />
-      </div>
-    </div>
-  )
-}
+const CHAT_MESSAGES = [
+  { side: 'right', text: '把这个方案整理成周报' },
+  { side: 'left', text: '已整理为 3 段，并列出下一步待办。' },
+  { side: 'right', text: '重点保留数据结论' },
+  { side: 'left', text: '收到，正在补充图表与结论。' },
+] as const
 
-function WikiPreview() {
+function ChatPreview() {
   return (
-    <div className="grid h-full min-h-0 grid-cols-[84px_1fr] gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex min-h-0 flex-col gap-1.5 rounded-md border border-line-divider bg-card p-1.5">
-        <div className="flex shrink-0 items-center gap-1.5 px-1 py-1">
-          <span className="h-4 w-4 shrink-0 rounded-md border border-line-divider bg-card" />
-          <span className="block h-1 w-8 rounded-xs bg-muted-foreground/28" />
-        </div>
-        {[0, 1, 2, 3, 4].map((index) => (
-          <div
-            key={index}
-            className={cn(
-              'flex items-center gap-1.5 rounded-xs px-1 py-0.5',
-              index === 1 && 'bg-muted-soft/70',
-              index === 2 && 'pl-3',
-              index === 3 && 'pl-3',
-            )}
-          >
-            <span
-              className={cn(
-                'h-1.5 w-1.5 shrink-0 rounded-xs',
-                index === 1 ? 'bg-muted-foreground/42' : 'bg-muted-foreground/22',
-              )}
-            />
-            <Bar
-              width={index === 1 ? 78 : index === 2 ? 60 : index === 3 ? 66 : index === 0 ? 70 : 52}
-              tone={index === 1 ? 'strong' : 'faint'}
-              h="h-1"
-            />
-          </div>
-        ))}
-        <div className="mt-auto border-t border-line-divider pt-1.5">
-          <Bar width={54} tone="faint" h="h-1" />
-        </div>
-      </div>
-      <div className="flex min-h-0 flex-col gap-2 rounded-md border border-line-divider bg-card p-2.5">
-        <div className="flex shrink-0 items-center justify-between gap-2">
-          <Bar width={46} tone="strong" />
-          <span className="h-3 w-8 rounded-md border border-line-divider bg-card" />
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col justify-between">
-          {[94, 88, 82, 90, 72].map((width, index) => (
-            <Bar key={index} width={width} tone="faint" h="h-1" />
-          ))}
-        </div>
-        <div className="flex shrink-0 flex-col gap-1 rounded-sm border-l-2 border-line-divider bg-muted-soft/50 px-2 py-1.5">
-          <Bar width={72} tone="soft" h="h-1" />
-          <Bar width={48} tone="faint" h="h-1" />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function HooksPreview() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <Bar width={22} tone="strong" />
-        <span className="ml-auto h-4 w-12 rounded-md border border-line-divider bg-card" />
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-1.5">
-        {[0, 1, 2, 3].map((index) => {
-          const on = index === 0 || index === 2
-          return (
-            <div
-              key={index}
-              className={cn(
-                'flex min-h-0 flex-1 items-center gap-2 rounded-md border px-2',
-                index === 0
-                  ? 'border-muted-foreground/22 bg-muted-soft/50'
-                  : 'border-line-divider bg-card',
-              )}
-            >
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card">
-                <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35" />
+    <PreviewShell>
+      <div className="flex min-h-0 flex-1 flex-col justify-between gap-1">
+        {CHAT_MESSAGES.map((message, index) =>
+          message.side === 'left' ? (
+            <div key={index} className="flex min-w-0 items-start gap-1.5">
+              <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-md border border-line-divider bg-muted-soft text-size-badge font-medium leading-none text-muted-foreground/70">
+                AI
               </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <Bar
-                  width={index === 0 ? 52 : index === 1 ? 44 : index === 2 ? 60 : 38}
-                  tone={index === 0 ? 'mid' : 'soft'}
-                  h="h-1"
-                />
-                <Bar
-                  width={index === 0 ? 74 : index === 1 ? 60 : index === 2 ? 82 : 54}
-                  tone="faint"
-                  h="h-1"
-                />
-              </div>
-              <span
-                className={cn(
-                  'flex h-3 w-6 shrink-0 items-center rounded-full border p-0.5',
-                  on
-                    ? 'justify-end border-muted-foreground/28 bg-muted-soft'
-                    : 'justify-start border-line-divider bg-card',
-                )}
-              >
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 rounded-full',
-                    on ? 'bg-muted-foreground/42' : 'bg-muted-foreground/22',
-                  )}
-                />
-              </span>
+              <p className="line-clamp-2 min-w-0 flex-1 rounded-md border border-line-divider bg-card px-1.5 py-1 text-size-badge leading-tight text-muted-foreground/80">
+                {message.text}
+              </p>
             </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-function IntegrationsPreview() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <Bar width={20} tone="strong" />
-        <span className="ml-auto h-4 w-7 rounded-md bg-muted-soft" />
-      </div>
-      <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-2">
-        {[0, 1, 2, 3, 4, 5].map((index) => (
-          <div
-            key={index}
-            className={cn(
-              'relative flex min-h-0 flex-col items-center justify-center gap-1.5 rounded-md border p-1.5',
-              index === 1
-                ? 'border-muted-foreground/22 bg-muted-soft/45'
-                : 'border-line-divider bg-card',
-            )}
-          >
-            <span className="flex h-6 w-6 items-center justify-center rounded-md border border-line-divider bg-card">
-              <span
-                className={cn(
-                  'h-2 w-2 rounded-xs',
-                  index === 1 ? 'bg-muted-foreground/42' : 'bg-muted-foreground/28',
-                )}
-              />
-            </span>
-            <Bar width={index === 4 ? 42 : 52} tone={index === 1 ? 'mid' : 'soft'} h="h-1" />
-            {(index === 1 || index === 4) && (
-              <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-muted-foreground/42" />
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function WorkspacePreview() {
-  const rows = [
-    { indent: '', folder: true, width: 52, active: true },
-    { indent: 'pl-4', folder: false, width: 64, active: false },
-    { indent: 'pl-4', folder: true, width: 44, active: false },
-    { indent: 'pl-8', folder: false, width: 56, active: false },
-    { indent: 'pl-8', folder: false, width: 48, active: false },
-    { indent: 'pl-4', folder: false, width: 58, active: false },
-  ]
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="flex h-5 min-w-0 flex-1 items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5">
-          <FolderGlyph />
-          <span className="block h-1 w-9 rounded-xs bg-muted-foreground/28" />
-        </span>
-        <span className="h-5 w-5 shrink-0 rounded-md border border-line-divider bg-card" />
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-1 rounded-md border border-line-divider bg-card p-1.5">
-        {rows.map((row, index) => (
-          <div
-            key={index}
-            className={cn(
-              'flex min-h-0 flex-1 items-center gap-1.5 rounded-xs px-1',
-              row.indent,
-              row.active && 'bg-muted-soft/70',
-            )}
-          >
-            {row.folder ? (
-              <FolderGlyph active={row.active} />
-            ) : (
-              <span className="block h-3 w-2.5 shrink-0 rounded-xs border border-muted-foreground/25 bg-card" />
-            )}
-            <Bar width={row.width} tone={row.active ? 'strong' : 'faint'} h="h-1" />
-            {row.active && (
-              <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/35" />
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <span className="h-4 w-11 rounded-md bg-muted-soft" />
-        <span className="h-4 w-9 rounded-md border border-line-divider bg-card" />
-        <span className="ml-auto h-4 w-7 rounded-md border border-line-divider bg-card" />
-      </div>
-    </div>
-  )
-}
-
-function AgentPlatformPreview() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2 rounded-md border border-muted-foreground/22 bg-muted-soft/50 p-2">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line-divider bg-card">
-          <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground/42" />
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <Bar width={42} tone="strong" />
-          <Bar width={64} tone="faint" h="h-1" />
-        </div>
-        <span className="h-4 w-4 shrink-0 rounded-md border border-line-divider bg-card" />
-      </div>
-      <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
-        {[0, 1, 2, 3].map((index) => (
-          <div
-            key={index}
-            className="flex min-h-0 items-center gap-2 rounded-md border border-line-divider bg-card p-1.5"
-          >
-            <span
-              className={cn(
-                'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line-divider bg-card',
-                index === 0 && 'bg-muted-soft',
-              )}
-            >
-              <span className="h-1.5 w-1.5 rounded-xs bg-muted-foreground/35" />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <Bar
-                width={index === 0 ? 76 : index === 1 ? 60 : index === 2 ? 68 : 52}
-                tone={index === 0 ? 'mid' : 'soft'}
-                h="h-1"
-              />
-              <Bar width={index === 0 ? 48 : 40} tone="faint" h="h-1" />
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <span className="h-4 w-12 rounded-md border border-line-divider bg-card" />
-        <span className="h-4 w-8 rounded-md border border-line-divider bg-card" />
-        <span className="ml-auto h-4 w-10 rounded-md bg-muted-soft" />
-      </div>
-    </div>
-  )
-}
-
-function BackgroundPreview() {
-  const rows = [
-    { width: 68, tone: 'strong' as const, progress: 58 },
-    { width: 44, tone: 'mid' as const, progress: 34 },
-    { width: 82, tone: 'strong' as const, progress: 76 },
-  ]
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <Bar width={20} tone="strong" />
-        <span className="ml-auto h-4 w-9 rounded-md border border-line-divider bg-card" />
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-2">
-        {rows.map((row, index) => (
-          <div
-            key={index}
-            className="flex min-h-0 flex-1 flex-col justify-center gap-2 rounded-md border border-line-divider bg-card p-2"
-          >
-            <div className="flex items-center gap-2">
-              <span className="relative h-4 w-4 shrink-0 rounded-full border-2 border-line-divider">
-                <span className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-muted-foreground/42" />
-              </span>
-              <Bar width={row.width} tone={row.tone} />
-              <span className="ml-auto h-3 w-6 shrink-0 rounded-md bg-muted-soft" />
-            </div>
-            <div className="h-1 w-full overflow-hidden rounded-full bg-muted-foreground/22">
-              <span
-                className="block h-full rounded-full bg-muted-foreground/42"
-                style={{ width: `${row.progress}%` }}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function SwarmPreview() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <Bar width={22} tone="strong" />
-        <span className="ml-auto h-4 w-8 rounded-md bg-muted-soft" />
-      </div>
-      <div className="flex min-h-0 flex-1 items-center justify-center rounded-md border border-line-divider bg-card p-2">
-        <svg viewBox="0 0 220 132" className="h-full w-full" aria-hidden="true">
-          <circle
-            cx="110"
-            cy="66"
-            r="48"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1"
-            strokeDasharray="2 5"
-            className="text-muted-foreground/28"
-          />
-          <g stroke="currentColor" strokeWidth="1.25" className="text-muted-foreground/28">
-            <path d="M110 66 L110 20 M110 66 L152 39 M110 66 L152 93 M110 66 L110 112 M110 66 L68 93 M110 66 L68 39" />
-          </g>
-          <g
-            fill="currentColor"
-            stroke="currentColor"
-            strokeWidth="1.4"
-            className="text-muted-foreground/42"
-          >
-            <circle cx="110" cy="20" r="6" fillOpacity="0.09" />
-            <circle cx="152" cy="39" r="7" fillOpacity="0.14" />
-            <circle cx="152" cy="93" r="6" fillOpacity="0.09" />
-            <circle cx="110" cy="112" r="7" fillOpacity="0.09" />
-            <circle cx="68" cy="93" r="6" fillOpacity="0.09" />
-            <circle cx="68" cy="39" r="7" fillOpacity="0.14" />
-          </g>
-          <g fill="currentColor" className="text-muted-foreground/52">
-            <circle cx="110" cy="20" r="2" />
-            <circle cx="152" cy="39" r="2.5" />
-            <circle cx="152" cy="93" r="2" />
-            <circle cx="110" cy="112" r="2.5" />
-            <circle cx="68" cy="93" r="2" />
-            <circle cx="68" cy="39" r="2.5" />
-          </g>
-          <circle
-            cx="110"
-            cy="66"
-            r="14"
-            fill="currentColor"
-            fillOpacity="0.12"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            className="text-muted-foreground/45"
-          />
-          <circle cx="110" cy="66" r="3.5" fill="currentColor" className="text-muted-foreground/55" />
-        </svg>
-      </div>
-      <div className="grid shrink-0 grid-cols-3 gap-2">
-        {[0, 1, 2].map((index) => (
-          <div
-            key={index}
-            className="flex items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5 py-1"
-          >
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/35" />
-            <span
-              className={cn(
-                'block h-1 rounded-xs bg-muted-foreground/28',
-                index === 0 ? 'w-8' : index === 1 ? 'w-6' : 'w-5',
-              )}
-            />
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function OrchestrationPreview() {
-  const stages = [
-    { cards: 2, active: false },
-    { cards: 3, active: true },
-    { cards: 2, active: false },
-  ]
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <Bar width={26} tone="strong" />
-        <span className="ml-auto h-4 w-9 rounded-md border border-line-divider bg-card" />
-      </div>
-      <div className="flex min-h-0 flex-1 items-stretch gap-1">
-        {stages.map((stage, columnIndex) => (
-          <div key={columnIndex} className="flex min-h-0 flex-1 items-stretch gap-1">
-            <div className="flex min-h-0 flex-1 flex-col gap-1.5 rounded-md border border-line-divider bg-card p-1.5">
-              <div className="flex shrink-0 items-center gap-1.5">
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 shrink-0 rounded-full',
-                    stage.active ? 'bg-muted-foreground/45' : 'bg-muted-foreground/28',
-                  )}
-                />
-                <Bar width={42} tone={stage.active ? 'mid' : 'soft'} h="h-1" />
-              </div>
-              <div className="flex min-h-0 flex-1 flex-col gap-1.5">
-                {Array.from({ length: stage.cards }).map((_, index) => (
-                  <span
-                    key={index}
-                    className={cn(
-                      'flex min-h-0 flex-1 flex-col justify-center gap-1 rounded-sm border px-1.5',
-                      stage.active && index === 0
-                        ? 'border-muted-foreground/22 bg-muted-soft/60'
-                        : 'border-line-divider bg-card',
-                    )}
-                  >
-                    <Bar
-                      width={index === 0 ? 72 : index === 1 ? 58 : 66}
-                      tone={stage.active && index === 0 ? 'mid' : 'faint'}
-                      h="h-1"
-                    />
-                    <Bar width={index === 0 ? 44 : 36} tone="faint" h="h-1" />
-                  </span>
-                ))}
-              </div>
-            </div>
-            {columnIndex < stages.length - 1 && (
-              <div className="flex shrink-0 items-center justify-center">
-                <span className="h-1.5 w-1.5 rotate-45 border-r border-t border-muted-foreground/35" />
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function RoutinesPreview() {
-  const active = new Set([2, 5, 9, 13, 17, 22, 24])
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <Bar width={22} tone="strong" />
-        <span className="ml-auto flex items-center gap-1">
-          <span className="h-3.5 w-3.5 rounded-md border border-line-divider bg-card" />
-          <span className="h-4 w-8 rounded-md bg-muted-soft" />
-        </span>
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-1.5 rounded-md border border-line-divider bg-card p-2">
-        <div className="grid shrink-0 grid-cols-7 gap-1.5">
-          {Array.from({ length: 7 }).map((_, index) => (
-            <span
+          ) : (
+            <p
               key={index}
-              className="mx-auto block h-1 w-3 rounded-xs bg-muted-foreground/22"
-            />
-          ))}
-        </div>
-        <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-4 gap-1.5">
-          {Array.from({ length: 28 }).map((_, index) => (
-            <span
-              key={index}
-              className={cn(
-                'flex min-h-0 items-center justify-center rounded-xs border',
-                active.has(index)
-                  ? 'border-muted-foreground/22 bg-muted-soft'
-                  : 'border-line-divider bg-card',
-              )}
+              className="ml-auto line-clamp-2 max-w-[82%] rounded-md border border-line-divider bg-muted-soft/60 px-2 py-1 text-size-badge leading-tight text-muted-foreground/85"
             >
-              {active.has(index) && (
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 rounded-full',
-                    index === 13 ? 'bg-muted-foreground/45' : 'bg-muted-foreground/35',
-                  )}
-                />
-              )}
-            </span>
-          ))}
+              {message.text}
+            </p>
+          ),
+        )}
+      </div>
+      <div className="flex shrink-0 items-center gap-1.5 rounded-md border border-line-divider bg-card px-2 py-1.5">
+        <span className="truncate text-size-badge leading-none text-muted-foreground/50">
+          继续补充要求…
+        </span>
+        <span className="ml-auto inline-flex h-4 shrink-0 items-center rounded-xs bg-muted-soft px-1.5 text-size-badge leading-none text-muted-foreground/70">
+          发送
+        </span>
+      </div>
+    </PreviewShell>
+  )
+}
+
+const GOAL_STEPS: readonly { label: string; state: CheckState; status: string }[] = [
+  { label: '梳理现状', state: 'done', status: '已完成' },
+  { label: '方案评审', state: 'active', status: '进行中' },
+  { label: '上线验收', state: 'idle', status: '待开始' },
+]
+
+function GoalPreview() {
+  return (
+    <PreviewShell>
+      <div className="flex shrink-0 items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <div className={TITLE_CLASS}>完成移动端改版</div>
+          <div className="mt-0.5 truncate text-size-badge leading-tight text-muted-foreground/55">
+            截止 1 月 15 日 · 3 个步骤
+          </div>
         </div>
+        <Tag strong>68%</Tag>
       </div>
-      <div className="flex shrink-0 items-center gap-3">
-        <span className="flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35" />
-          <span className="block h-1 w-8 rounded-xs bg-muted-foreground/28" />
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="h-1.5 w-1.5 rounded-full border border-line-divider bg-card" />
-          <span className="block h-1 w-5 rounded-xs bg-muted-foreground/22" />
-        </span>
-        <span className="ml-auto h-4 w-9 rounded-md border border-line-divider bg-card" />
-      </div>
-    </div>
-  )
-}
-
-function RuntimePreview() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <Bar width={24} tone="strong" />
-        <span className="ml-auto flex items-center gap-1.5 rounded-full border border-line-divider bg-card px-1.5 py-1">
-          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/42" />
-          <span className="block h-1 w-6 rounded-xs bg-muted-foreground/28" />
-        </span>
-      </div>
-      <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
-        {[0, 1, 2, 3].map((index) => (
-          <div
-            key={index}
-            className={cn(
-              'flex min-h-0 flex-col justify-between gap-2 rounded-md border p-2',
-              index === 0
-                ? 'border-muted-foreground/22 bg-muted-soft/50'
-                : 'border-line-divider bg-card',
-            )}
-          >
-            <div className="flex items-center gap-1.5">
-              <span
-                className={cn(
-                  'h-2 w-2 shrink-0 rounded-full',
-                  index === 0
-                    ? 'bg-muted-foreground/42'
-                    : 'border border-muted-foreground/28 bg-card',
-                )}
-              />
-              <Bar
-                width={index === 0 ? 54 : index === 1 ? 46 : index === 2 ? 58 : 42}
-                tone={index === 0 ? 'strong' : 'soft'}
-                h="h-1"
-              />
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5">
-              <Bar
-                width={index === 0 ? 86 : index === 1 ? 72 : index === 2 ? 80 : 64}
-                tone="faint"
-                h="h-1"
-              />
-              <Bar
-                width={index === 0 ? 58 : index === 1 ? 44 : index === 2 ? 50 : 38}
-                tone="faint"
-                h="h-1"
-              />
-            </div>
-            <div className="h-1 w-full overflow-hidden rounded-full bg-muted-foreground/22">
-              <span
-                className="block h-full rounded-full bg-muted-foreground/42"
-                style={{ width: `${index === 0 ? 72 : index === 1 ? 44 : index === 2 ? 58 : 32}%` }}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="flex shrink-0 items-center gap-2 rounded-md border border-line-divider bg-card p-1.5">
-        <span className="flex h-4 w-4 items-center justify-center rounded-xs border border-line-divider bg-card">
-          <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/35" />
-        </span>
-        <Bar width={36} tone="soft" h="h-1" />
-        <span className="ml-auto h-4 w-10 rounded-md bg-muted-soft" />
-      </div>
-    </div>
-  )
-}
-
-function InspectorPreview() {
-  const rows = [
-    { indent: 'pl-0', width: 84, tone: 'soft' as const },
-    { indent: 'pl-3', width: 62, tone: 'faint' as const },
-    { indent: 'pl-3', width: 74, tone: 'faint' as const },
-    { indent: 'pl-6', width: 52, tone: 'faint' as const },
-    { indent: 'pl-0', width: 70, tone: 'soft' as const },
-    { indent: 'pl-3', width: 58, tone: 'faint' as const },
-  ]
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <Bar width={22} tone="strong" />
-        <span className="ml-auto flex items-center gap-1">
-          <span className="h-4 w-8 rounded-md bg-muted-soft" />
-          <span className="h-4 w-8 rounded-md border border-line-divider bg-card" />
-        </span>
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col justify-between rounded-md border border-line-divider bg-card p-2">
-        {rows.map((row, index) => (
-          <div key={index} className={cn('flex min-h-0 flex-1 items-center gap-2', row.indent)}>
-            <span className="block h-1 w-4 shrink-0 rounded-xs bg-muted-foreground/22" />
-            <Bar width={row.width} tone={row.tone} h="h-1" />
-            {index === 4 && (
-              <span className="ml-auto block h-2 w-1 shrink-0 rounded-xs bg-muted-foreground/35" />
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <span className="h-4 w-10 rounded-md border border-line-divider bg-card" />
-        <span className="h-4 w-7 rounded-md border border-line-divider bg-card" />
-        <span className="h-4 w-12 rounded-md bg-muted-soft" />
-      </div>
-    </div>
-  )
-}
-
-function AtomicRollbackPreview() {
-  return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <Bar width={28} tone="strong" />
-        <span className="ml-auto h-4 w-10 rounded-md border border-line-divider bg-card" />
-      </div>
-      <div className="flex min-h-0 flex-1 items-stretch gap-2">
-        <div className="flex w-4 shrink-0 flex-col items-center py-2">
-          <svg
-            viewBox="0 0 16 16"
-            className="h-4 w-4 text-muted-foreground/42"
-            aria-hidden="true"
-          >
-            <path
-              d="M8 13 V4 M4.5 7.5 L8 4 L11.5 7.5"
+      <div className="flex min-h-0 flex-1 items-center gap-2.5">
+        <div className="relative h-[86px] w-[86px] shrink-0">
+          <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90" aria-hidden="true">
+            <circle
+              cx="40"
+              cy="40"
+              r="30"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              strokeWidth="7"
+              className="text-muted-foreground/15"
+            />
+            <circle
+              cx="40"
+              cy="40"
+              r="30"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="7"
+              strokeDasharray="128 60"
+              className="text-muted-foreground/45"
             />
           </svg>
-          <span className="mt-1.5 w-px flex-1 bg-muted-foreground/22" />
+          <span className="absolute inset-0 flex items-center justify-center text-size-caption font-medium leading-none text-muted-foreground/90">
+            68%
+          </span>
         </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-1.5">
-          {[0, 1, 2].map((index) => (
-            <div
-              key={index}
-              className={cn(
-                'flex min-h-0 flex-1 items-center gap-2 rounded-md border px-2',
-                index === 0
-                  ? 'border-muted-foreground/22 bg-muted-soft/60'
-                  : 'border-line-divider bg-card',
-              )}
-            >
-              <span
-                className={cn(
-                  'flex h-4 w-4 shrink-0 items-center justify-center rounded-md border bg-card',
-                  index === 0 ? 'border-muted-foreground/28' : 'border-line-divider',
-                )}
-              >
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 rounded-xs',
-                    index === 0 ? 'bg-muted-foreground/42' : 'bg-muted-foreground/22',
-                  )}
-                />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center gap-1.5">
+          {GOAL_STEPS.map((step) => (
+            <div key={step.label} className="flex items-center gap-1.5">
+              <CheckSquare state={step.state} />
+              <span className={cn('min-w-0 flex-1', BODY_CLASS)}>{step.label}</span>
+              <span className="shrink-0 text-size-badge leading-none text-muted-foreground/55">
+                {step.status}
               </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <Bar
-                  width={index === 0 ? 48 : index === 1 ? 38 : 44}
-                  tone={index === 0 ? 'strong' : 'soft'}
-                  h="h-1"
-                />
-                <Bar
-                  width={index === 0 ? 70 : index === 1 ? 58 : 64}
-                  tone="faint"
-                  h="h-1"
-                />
-              </div>
-              <span className="h-3 w-5 shrink-0 rounded-xs border border-line-divider bg-card" />
             </div>
           ))}
         </div>
       </div>
-    </div>
+    </PreviewShell>
   )
 }
 
-function WorldsPreview() {
+type StepRow = { title: string; status: string; state: CheckState }
+type StepsContent = { title: string; badge: string; items: readonly StepRow[]; footer: string }
+
+const STEPS_CONTENT: Record<string, StepsContent> = {
+  plan: {
+    title: '本周执行计划',
+    badge: '3 步',
+    items: [
+      { title: '确认需求范围', status: '已确认', state: 'done' },
+      { title: '拆分开发任务', status: '待确认', state: 'active' },
+      { title: '安排联调验收', status: '待确认', state: 'idle' },
+    ],
+    footer: '2 项待确认 · 1 项已确认',
+  },
+  tasks: {
+    title: '本周任务',
+    badge: '4 项',
+    items: [
+      { title: '整理会议纪要', status: '已完成', state: 'done' },
+      { title: '更新客户清单', status: '进行中', state: 'active' },
+      { title: '提交周报', status: '待开始', state: 'idle' },
+      { title: '归档项目资料', status: '待开始', state: 'idle' },
+    ],
+    footer: '1 项已完成 · 1 项进行中',
+  },
+  unified: {
+    title: '统一任务中心',
+    badge: '全部 8',
+    items: [
+      { title: '发送报价单', status: '待办', state: 'idle' },
+      { title: '跟进合同审批', status: '进行中', state: 'active' },
+      { title: '归档验收资料', status: '已完成', state: 'done' },
+    ],
+    footer: '进行中 2 · 已完成 3',
+  },
+}
+
+function StepsPreview({ tab }: { tab: string }) {
+  const content = STEPS_CONTENT[tab] ?? STEPS_CONTENT.tasks
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <Bar width={24} tone="strong" />
-        <span className="ml-auto h-4 w-8 rounded-md bg-muted-soft" />
-      </div>
-      <div className="relative flex min-h-0 flex-1 flex-col justify-between rounded-md border border-line-divider bg-card p-2 pl-8">
-        <svg
-          viewBox="0 0 24 120"
-          preserveAspectRatio="none"
-          className="absolute bottom-2 left-2 top-2 w-5 text-muted-foreground/35"
-          aria-hidden="true"
-        >
-          <path
-            d="M2 60 C12 60 10 16 22 16 M2 60 L22 60 M2 60 C12 60 10 104 22 104"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.25"
-          />
-          <circle cx="2" cy="60" r="2.5" fill="currentColor" />
-        </svg>
-        {[0, 1, 2].map((index) => (
+    <PreviewShell>
+      <PreviewHeader title={content.title} badge={content.badge} />
+      <div className="flex min-h-0 flex-1 flex-col justify-center rounded-md border border-line-divider bg-card">
+        {content.items.map((item, index) => (
           <div
-            key={index}
+            key={item.title}
             className={cn(
-              'relative z-10 flex min-h-0 flex-1 items-center gap-2 rounded-md border px-2',
-              index === 1
-                ? 'border-muted-foreground/22 bg-muted-soft/60'
-                : 'border-line-divider bg-card',
+              'flex min-h-0 flex-1 items-center gap-1.5 px-1.5',
+              index < content.items.length - 1 && 'border-b border-line-divider/70',
             )}
           >
-            <span
-              className={cn(
-                'flex h-4 w-4 shrink-0 items-center justify-center rounded-full border bg-card',
-                index === 1 ? 'border-muted-foreground/35' : 'border-line-divider',
-              )}
-            >
-              <span
-                className={cn(
-                  'h-1.5 w-1.5 rounded-full',
-                  index === 1 ? 'bg-muted-foreground/42' : 'bg-muted-foreground/22',
-                )}
-              />
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <Bar
-                width={index === 1 ? 52 : index === 0 ? 46 : 40}
-                tone={index === 1 ? 'strong' : 'soft'}
-                h="h-1"
-              />
-              <Bar
-                width={index === 1 ? 74 : index === 0 ? 64 : 56}
-                tone="faint"
-                h="h-1"
-              />
-            </div>
-            <span className="h-3 w-6 shrink-0 rounded-full border border-line-divider bg-card" />
+            <CheckSquare state={item.state} />
+            <span className={cn('min-w-0 flex-1', BODY_CLASS)}>{item.title}</span>
+            <Tag strong={item.state !== 'idle'}>{item.status}</Tag>
           </div>
         ))}
       </div>
-    </div>
+      <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+        {content.footer}
+      </div>
+    </PreviewShell>
   )
 }
 
-function BestOfPreview() {
+const PROGRESS_ROWS = [
+  { label: '读取数据', value: 100, status: '完成' },
+  { label: '清洗去重', value: 100, status: '完成' },
+  { label: '生成图表', value: 60, status: '进行中' },
+  { label: '输出报告', value: 0, status: '等待' },
+] as const
+
+function ProgressPreview() {
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-lg bg-card p-2.5">
-      <div className="flex shrink-0 items-center gap-2">
-        <Bar width={22} tone="strong" />
-        <span className="ml-auto h-4 w-12 rounded-md border border-line-divider bg-card" />
+    <PreviewShell>
+      <PreviewHeader title="多步骤执行进度" badge="68%" />
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-2">
+        {PROGRESS_ROWS.map((row) => (
+          <div key={row.label} className="flex flex-col gap-1">
+            <div className="flex items-center gap-1.5">
+              <span className={cn('min-w-0 flex-1', BODY_CLASS)}>{row.label}</span>
+              <span className="shrink-0 text-size-badge leading-none text-muted-foreground/55">
+                {row.value > 0 ? `${row.status} ${row.value}%` : row.status}
+              </span>
+            </div>
+            <ProgressLine value={row.value} />
+          </div>
+        ))}
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2">
-        {[0, 1, 2, 3].map((index) => {
-          const best = index === 1
-          return (
+      <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+        当前：生成图表 · 预计剩余 2 分钟
+      </div>
+    </PreviewShell>
+  )
+}
+
+const MEMORY_ITEMS = [
+  { tag: '偏好', text: '中文回复，先给结论' },
+  { tag: '事实', text: '项目每周三发布新版本' },
+  { tag: '经验', text: '改动前先跑全部门禁' },
+] as const
+
+const SPEC_ITEMS = [
+  { no: '01', title: '登录与权限', desc: '手机号与邮箱两种方式' },
+  { no: '02', title: '接口与校验', desc: '字段长度、频率与错误码' },
+  { no: '03', title: '验收标准', desc: '5 条主流程全部通过' },
+] as const
+
+const WIKI_ITEMS = ['合并前跑全部门禁', '双远端逐 sha 同步推送', '保留真实页面验收截图'] as const
+
+const HOOK_ROWS = [
+  { name: '提交前校验', desc: '运行静态检查与单元测试', enabled: true },
+  { name: '会话开始', desc: '注入工作区与上下文', enabled: true },
+  { name: '任务完成', desc: '生成摘要并发送通知', enabled: false },
+] as const
+
+const INTEGRATION_ROWS = [
+  { name: 'GitHub', state: '已授权', linked: true },
+  { name: '飞书', state: '已授权', linked: true },
+  { name: '微信', state: '已授权', linked: true },
+  { name: '钉钉', state: '待授权', linked: false },
+  { name: '邮箱', state: '已授权', linked: true },
+  { name: '日历', state: '待授权', linked: false },
+] as const
+
+const WORKSPACE_ROWS = [
+  { name: 'src', meta: '12 个文件' },
+  { name: 'docs', meta: '6 个文件' },
+  { name: 'package.json', meta: '1 个文件' },
+] as const
+
+function DocsPreview({ tab }: { tab: string }) {
+  if (tab === 'memory') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="长期记忆" badge="12 条" />
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 rounded-md border border-line-divider bg-card p-1.5">
+          {MEMORY_ITEMS.map((item) => (
+            <div key={item.tag} className="flex min-w-0 items-center gap-1.5">
+              <Tag strong>{item.tag}</Tag>
+              <span className={cn('min-w-0 flex-1', BODY_CLASS)}>{item.text}</span>
+            </div>
+          ))}
+        </div>
+        <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+          最近更新：今天 10:12
+        </div>
+      </PreviewShell>
+    )
+  }
+  if (tab === 'spec') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="需求规格" badge="v1.2" />
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5">
+          {SPEC_ITEMS.map((item) => (
             <div
-              key={index}
+              key={item.no}
+              className="flex min-h-0 flex-1 items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5 py-1"
+            >
+              <span className="inline-flex h-4 w-5 shrink-0 items-center justify-center rounded-xs border border-line-divider bg-muted-soft text-size-badge leading-none text-muted-foreground/60">
+                {item.no}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className={TITLE_CLASS}>{item.title}</div>
+                <div className="mt-0.5 truncate text-size-badge leading-tight text-muted-foreground/55">
+                  {item.desc}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+          状态：待确认 · 2 条修订意见
+        </div>
+      </PreviewShell>
+    )
+  }
+  if (tab === 'wiki') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="项目知识库" badge="24 篇" />
+        <div className="truncate text-size-badge leading-none text-muted-foreground/50">
+          仓库 / 文档 / 发布流程
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 rounded-md border border-line-divider bg-card p-1.5">
+          <div className={TITLE_CLASS}>发布流程</div>
+          {WIKI_ITEMS.map((item) => (
+            <div key={item} className="flex min-w-0 items-center gap-1.5">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-xs bg-muted-foreground/45" />
+              <span className={cn('min-w-0 flex-1', BODY_CLASS)}>{item}</span>
+            </div>
+          ))}
+        </div>
+        <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+          最近更新：发布流程 · 今天 09:40
+        </div>
+      </PreviewShell>
+    )
+  }
+  if (tab === 'hooks') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="生命周期钩子" badge="3 条" />
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-1">
+          {HOOK_ROWS.map((row) => (
+            <div
+              key={row.name}
+              className="flex min-h-0 flex-1 items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5 py-1"
+            >
+              <CheckSquare state={row.enabled ? 'done' : 'idle'} />
+              <div className="min-w-0 flex-1">
+                <div className={TITLE_CLASS}>{row.name}</div>
+                <div className="mt-0.5 truncate text-size-badge leading-tight text-muted-foreground/55">
+                  {row.desc}
+                </div>
+              </div>
+              <Tag strong={row.enabled}>{row.enabled ? '已启用' : '已暂停'}</Tag>
+            </div>
+          ))}
+        </div>
+      </PreviewShell>
+    )
+  }
+  if (tab === 'integrations') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="连接器" badge="6 项" />
+        <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-1.5">
+          {INTEGRATION_ROWS.map((row) => (
+            <div
+              key={row.name}
               className={cn(
-                'relative flex min-h-0 flex-col justify-between rounded-md border p-2',
-                best
-                  ? 'border-muted-foreground/22 bg-muted-soft/55'
+                'flex min-h-0 min-w-0 flex-col justify-between rounded-md border p-1.5',
+                row.linked
+                  ? 'border-line-divider bg-card'
+                  : 'border-line-divider bg-muted-soft/35',
+              )}
+            >
+              <span className="truncate text-size-badge font-medium leading-none text-muted-foreground/85">
+                {row.name}
+              </span>
+              <span className="flex items-center gap-1 text-size-badge leading-none text-muted-foreground/55">
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 shrink-0 rounded-xs',
+                    row.linked ? 'bg-muted-foreground/50' : 'bg-muted-foreground/25',
+                  )}
+                />
+                {row.state}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+          4 项已授权 · 2 项待授权
+        </div>
+      </PreviewShell>
+    )
+  }
+  if (tab === 'workspace') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="工作区目录" badge="已绑定" />
+        <div className="truncate rounded-md border border-line-divider bg-muted-soft/40 px-1.5 py-1 text-size-badge leading-tight text-muted-foreground/70">
+          IHUI-AI / apps / web
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-1">
+          {WORKSPACE_ROWS.map((row) => (
+            <div key={row.name} className="flex min-w-0 items-center gap-1.5">
+              <CheckSquare state="done" />
+              <span className={cn('min-w-0 flex-1', BODY_CLASS)}>{row.name}</span>
+              <span className="shrink-0 text-size-badge leading-none text-muted-foreground/55">
+                {row.meta}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+          已选 3 项 · 约 2.4 MB
+        </div>
+      </PreviewShell>
+    )
+  }
+  return (
+    <PreviewShell>
+      <PreviewHeader title="内容预览" />
+      <div className="flex min-h-0 flex-1 items-center justify-center text-size-badge text-muted-foreground/55">
+        暂无内容
+      </div>
+    </PreviewShell>
+  )
+}
+
+const GRAPH_NODES = [
+  { id: 'pref', label: '用户偏好', x: 24, y: 14, w: 62, h: 22 },
+  { id: 'plan', label: '项目计划', x: 109, y: 58, w: 62, h: 24 },
+  { id: 'tech', label: '技术方案', x: 194, y: 14, w: 62, h: 22 },
+  { id: 'team', label: '成员分工', x: 24, y: 112, w: 62, h: 22 },
+  { id: 'release', label: '发布记录', x: 194, y: 112, w: 62, h: 22 },
+] as const
+
+const GRAPH_EDGES = [
+  ['pref', 'plan'],
+  ['tech', 'plan'],
+  ['team', 'plan'],
+  ['release', 'plan'],
+  ['pref', 'tech'],
+] as const
+
+function GraphPreview() {
+  const byId = new Map(GRAPH_NODES.map((node) => [node.id, node]))
+  return (
+    <PreviewShell>
+      <PreviewHeader title="记忆关系" badge="12 实体" />
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <svg viewBox="0 0 280 146" className="h-full w-full" aria-hidden="true">
+          <g stroke="currentColor" strokeWidth="1" className="text-muted-foreground/30">
+            {GRAPH_EDGES.map(([fromId, toId]) => {
+              const from = byId.get(fromId)
+              const to = byId.get(toId)
+              if (!from || !to) return null
+              return (
+                <line
+                  key={`${fromId}-${toId}`}
+                  x1={from.x + from.w / 2}
+                  y1={from.y + from.h / 2}
+                  x2={to.x + to.w / 2}
+                  y2={to.y + to.h / 2}
+                />
+              )
+            })}
+          </g>
+          {GRAPH_NODES.map((node) => (
+            <g key={node.id}>
+              <rect
+                x={node.x}
+                y={node.y}
+                width={node.w}
+                height={node.h}
+                rx="6"
+                fill="var(--color-card)"
+                stroke="currentColor"
+                strokeWidth="1"
+                className="text-muted-foreground/30"
+              />
+              <text
+                x={node.x + node.w / 2}
+                y={node.y + node.h / 2}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize="9"
+                fontWeight="500"
+                fill="currentColor"
+                className="text-muted-foreground/85"
+              >
+                {node.label}
+              </text>
+            </g>
+          ))}
+        </svg>
+      </div>
+      <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+        项目计划关联 4 个记忆实体
+      </div>
+    </PreviewShell>
+  )
+}
+
+const AGENT_ROWS = [
+  { name: '研究员', role: '检索资料', state: '运行中', active: true },
+  { name: '撰写员', role: '生成初稿', state: '待命', active: false },
+  { name: '审校员', role: '核对事实', state: '已完成', active: false },
+] as const
+
+const AGENT_PLATFORM_ROWS = [
+  { name: '办公助手', desc: '文档 · 表格', online: true },
+  { name: '数据分析', desc: '图表 · 洞察', online: true },
+  { name: '文案创作', desc: '改写 · 摘要', online: false },
+  { name: '代码审查', desc: '规范 · 测试', online: true },
+] as const
+
+const BACKGROUND_ROWS = [
+  { name: '整理 12 份文档', state: '运行中', value: 65 },
+  { name: '同步客户记录', state: '已完成', value: 100 },
+  { name: '生成周报摘要', state: '等待中', value: 0 },
+] as const
+
+const SWARM_NODES = [
+  { id: 'main', label: '主控', x: 109, y: 54, w: 62, h: 24 },
+  { id: 'search', label: '检索', x: 14, y: 12, w: 48, h: 22 },
+  { id: 'analyze', label: '分析', x: 218, y: 12, w: 48, h: 22 },
+  { id: 'write', label: '写作', x: 14, y: 98, w: 48, h: 22 },
+  { id: 'verify', label: '校验', x: 218, y: 98, w: 48, h: 22 },
+] as const
+
+const ORCHESTRATION_STEPS = [
+  { no: '01', title: '接收需求', state: '完成' },
+  { no: '02', title: '拆分步骤', state: '完成' },
+  { no: '03', title: '并行执行', state: '进行中' },
+  { no: '04', title: '汇总交付', state: '等待' },
+] as const
+
+const ROUTINE_ROWS = [
+  { time: '每天 09:00', name: '生成日报', enabled: true },
+  { time: '每周五 17:00', name: '汇总周报', enabled: true },
+  { time: '每月 1 日', name: '备份数据', enabled: false },
+] as const
+
+function TeamPreview({ tab }: { tab: string }) {
+  if (tab === 'agentPlatform') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="智能体广场" badge="4 个" />
+        <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-1.5">
+          {AGENT_PLATFORM_ROWS.map((agent) => (
+            <div
+              key={agent.name}
+              className={cn(
+                'flex min-h-0 min-w-0 flex-col justify-between rounded-md border p-1.5',
+                agent.online
+                  ? 'border-line-divider bg-card'
+                  : 'border-line-divider bg-muted-soft/35',
+              )}
+            >
+              <div className={cn('min-w-0', TITLE_CLASS)}>{agent.name}</div>
+              <div className="truncate text-size-badge leading-none text-muted-foreground/55">
+                {agent.desc}
+              </div>
+              <div className="flex items-center gap-1 text-size-badge leading-none text-muted-foreground/60">
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 shrink-0 rounded-xs',
+                    agent.online ? 'bg-muted-foreground/50' : 'bg-muted-foreground/25',
+                  )}
+                />
+                {agent.online ? '在线' : '离线'}
+              </div>
+            </div>
+          ))}
+        </div>
+      </PreviewShell>
+    )
+  }
+  if (tab === 'background') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="后台任务" badge="2 个运行中" />
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-2">
+          {BACKGROUND_ROWS.map((row) => (
+            <div key={row.name} className="flex flex-col gap-1">
+              <div className="flex items-center gap-1.5">
+                <span className={cn('min-w-0 flex-1', BODY_CLASS)}>{row.name}</span>
+                <span className="shrink-0 text-size-badge leading-none text-muted-foreground/55">
+                  {row.value > 0 ? `${row.state} ${row.value}%` : row.state}
+                </span>
+              </div>
+              <ProgressLine value={row.value} />
+            </div>
+          ))}
+        </div>
+        <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+          完成后自动写入工作区
+        </div>
+      </PreviewShell>
+    )
+  }
+  if (tab === 'swarm') {
+    const byId = new Map(SWARM_NODES.map((node) => [node.id, node]))
+    const main = byId.get('main')
+    return (
+      <PreviewShell>
+        <PreviewHeader title="集群协同" badge="4 个在线" />
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <svg viewBox="0 0 280 132" className="h-full w-full" aria-hidden="true">
+            {main ? (
+              <g stroke="currentColor" strokeWidth="1" className="text-muted-foreground/30">
+                {SWARM_NODES.filter((node) => node.id !== 'main').map((node) => (
+                  <line
+                    key={node.id}
+                    x1={main.x + main.w / 2}
+                    y1={main.y + main.h / 2}
+                    x2={node.x + node.w / 2}
+                    y2={node.y + node.h / 2}
+                  />
+                ))}
+              </g>
+            ) : null}
+            {SWARM_NODES.map((node) => (
+              <g key={node.id}>
+                <rect
+                  x={node.x}
+                  y={node.y}
+                  width={node.w}
+                  height={node.h}
+                  rx="6"
+                  fill="var(--color-card)"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                  className={node.id === 'main' ? 'text-muted-foreground/45' : 'text-muted-foreground/30'}
+                />
+                <text
+                  x={node.x + node.w / 2}
+                  y={node.y + node.h / 2}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize="9"
+                  fontWeight="500"
+                  fill="currentColor"
+                  className="text-muted-foreground/85"
+                >
+                  {node.label}
+                </text>
+              </g>
+            ))}
+          </svg>
+        </div>
+        <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+          4 个成员在线 · 1 个任务运行中
+        </div>
+      </PreviewShell>
+    )
+  }
+  if (tab === 'orchestration') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="流程编排" badge="运行中" />
+        <div className="flex min-h-0 flex-1 items-center gap-1">
+          {ORCHESTRATION_STEPS.map((step, index) => (
+            <div key={step.no} className="flex min-w-0 flex-1 items-center gap-1">
+              <div
+                className={cn(
+                  'flex h-[92px] min-w-0 flex-1 flex-col justify-between rounded-md border p-1.5',
+                  step.state === '进行中'
+                    ? 'border-muted-foreground/25 bg-muted-soft/60'
+                    : 'border-line-divider bg-card',
+                )}
+              >
+                <span className="text-size-badge leading-none text-muted-foreground/45">
+                  {step.no}
+                </span>
+                <span className="truncate text-size-badge font-medium leading-tight text-muted-foreground/85">
+                  {step.title}
+                </span>
+                <span className="truncate text-size-badge leading-none text-muted-foreground/55">
+                  {step.state}
+                </span>
+              </div>
+              {index < ORCHESTRATION_STEPS.length - 1 ? (
+                <span className="shrink-0 text-size-caption leading-none text-muted-foreground/35">
+                  ›
+                </span>
+              ) : null}
+            </div>
+          ))}
+        </div>
+        <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+          3 个流程 · 12 次运行 · 成功率 92%
+        </div>
+      </PreviewShell>
+    )
+  }
+  if (tab === 'routines') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="定时例程" badge="3 条" />
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5">
+          {ROUTINE_ROWS.map((row) => (
+            <div
+              key={row.name}
+              className="flex min-h-0 flex-1 items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5 py-1"
+            >
+              <div className="min-w-0 flex-1">
+                <div className={TITLE_CLASS}>{row.name}</div>
+                <div className="mt-0.5 truncate text-size-badge leading-tight text-muted-foreground/55">
+                  {row.time}
+                </div>
+              </div>
+              <Tag strong={row.enabled}>{row.enabled ? '已启用' : '已暂停'}</Tag>
+            </div>
+          ))}
+        </div>
+        <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+          下次触发：明天 09:00
+        </div>
+      </PreviewShell>
+    )
+  }
+  return (
+    <PreviewShell>
+      <PreviewHeader title="协作代理" badge="3 个" />
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-1">
+        {AGENT_ROWS.map((agent) => (
+          <div
+            key={agent.name}
+            className="flex min-h-0 flex-1 items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5 py-1"
+          >
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line-divider bg-muted-soft text-size-badge font-medium leading-none text-muted-foreground/70">
+              {agent.name.slice(0, 1)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className={TITLE_CLASS}>{agent.name}</div>
+              <div className="mt-0.5 truncate text-size-badge leading-tight text-muted-foreground/55">
+                {agent.role}
+              </div>
+            </div>
+            <Tag strong={agent.active || agent.state === '已完成'}>{agent.state}</Tag>
+          </div>
+        ))}
+      </div>
+    </PreviewShell>
+  )
+}
+
+const TRACE_ROWS = [
+  { time: '10:01', label: '读取需求', meta: '0.2s' },
+  { time: '10:02', label: '调用搜索', meta: '0.9s' },
+  { time: '10:04', label: '生成回答', meta: '0.5s' },
+  { time: '10:05', label: '校验引用', meta: '0.2s' },
+] as const
+
+const RUNTIME_ROWS = [
+  { label: '会话 ID', value: 'A8F2' },
+  { label: '当前模型', value: '默认对话模型' },
+  { label: '权限范围', value: '受限模式' },
+  { label: '上下文用量', value: '24.6K / 64K' },
+] as const
+
+const INSPECTOR_ROWS = [
+  { key: 'event', value: 'message.delta' },
+  { key: 'tokens', value: '128' },
+  { key: 'latency', value: '420 ms' },
+  { key: 'finish', value: 'stop' },
+] as const
+
+function TimelinePreview({ tab }: { tab: string }) {
+  if (tab === 'runtime') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="运行时会话" badge="运行中" />
+        <div className="grid min-h-0 flex-1 grid-cols-2 gap-1.5">
+          {RUNTIME_ROWS.map((row) => (
+            <div
+              key={row.label}
+              className="flex min-h-0 min-w-0 flex-col justify-center rounded-md border border-line-divider bg-card px-1.5 py-1"
+            >
+              <span className="truncate text-size-badge leading-none text-muted-foreground/50">
+                {row.label}
+              </span>
+              <span className="mt-1 truncate text-size-badge font-medium leading-tight text-muted-foreground/85">
+                {row.value}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+          检查点 3 个 · 已恢复 0 次
+        </div>
+      </PreviewShell>
+    )
+  }
+  if (tab === 'inspector') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="原始帧" badge="实时" />
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-1 rounded-md border border-line-divider bg-card p-1.5">
+          {INSPECTOR_ROWS.map((row) => (
+            <div key={row.key} className="flex min-w-0 items-center gap-2">
+              <span className="w-12 shrink-0 truncate font-mono text-size-badge leading-none text-muted-foreground/50">
+                {row.key}
+              </span>
+              <span className="min-w-0 flex-1 truncate font-mono text-size-badge leading-none text-muted-foreground/85">
+                {row.value}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+          帧 024 / 128 · 耗时 420 ms
+        </div>
+      </PreviewShell>
+    )
+  }
+  return (
+    <PreviewShell>
+      <PreviewHeader title="执行轨迹" badge="4 步 · 1.8s" />
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 rounded-md border border-line-divider bg-card p-1.5">
+        {TRACE_ROWS.map((row) => (
+          <div key={row.time} className="flex min-w-0 items-center gap-2">
+            <span className="w-7 shrink-0 text-size-badge leading-none text-muted-foreground/50">
+              {row.time}
+            </span>
+            <span className="h-1.5 w-1.5 shrink-0 rounded-xs border border-muted-foreground/40 bg-card" />
+            <span className={cn('min-w-0 flex-1', BODY_CLASS)}>{row.label}</span>
+            <span className="shrink-0 text-size-badge leading-none text-muted-foreground/50">
+              {row.meta}
+            </span>
+          </div>
+        ))}
+      </div>
+    </PreviewShell>
+  )
+}
+
+const CHECKPOINT_ROWS = [
+  { version: 'v4', time: '今天 10:20', change: '3 处改动', current: true },
+  { version: 'v3', time: '今天 09:55', change: '2 处改动', current: false },
+  { version: 'v2', time: '昨天 18:10', change: '1 处改动', current: false },
+] as const
+
+const WORLDS_ROWS = [
+  { name: '稳妥推进', score: '72 分', note: '低风险', active: false },
+  { name: '快速上线', score: '65 分', note: '周期短', active: false },
+  { name: '均衡方案', score: '80 分', note: '推荐', active: true },
+] as const
+
+const BESTOF_ROWS = [
+  { name: '方案一', score: '82 分', note: '结构清晰', best: false },
+  { name: '方案二', score: '91 分', note: '推荐', best: true },
+  { name: '方案三', score: '78 分', note: '偏保守', best: false },
+  { name: '方案四', score: '85 分', note: '细节完整', best: false },
+] as const
+
+function StackPreview({ tab }: { tab: string }) {
+  if (tab === 'atomicrollback') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="整栈回滚" badge="可恢复" />
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-2 rounded-md border border-line-divider bg-muted-soft/35 p-1.5">
+          <div className="truncate text-size-badge font-medium leading-tight text-muted-foreground/85">
+            影响范围：4 个节点 · 2 个文件
+          </div>
+          <div className="flex gap-1.5">
+            <div className="min-w-0 flex-1 rounded-xs border border-line-divider bg-card px-1.5 py-1">
+              <div className="truncate text-size-badge leading-none text-muted-foreground/50">
+                代码变更
+              </div>
+              <div className="mt-1 truncate text-size-badge font-medium leading-none text-muted-foreground/85">
+                2 个文件
+              </div>
+            </div>
+            <div className="min-w-0 flex-1 rounded-xs border border-line-divider bg-card px-1.5 py-1">
+              <div className="truncate text-size-badge leading-none text-muted-foreground/50">
+                配置变更
+              </div>
+              <div className="mt-1 truncate text-size-badge font-medium leading-none text-muted-foreground/85">
+                3 项
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="inline-flex flex-1 items-center justify-center rounded-md border border-line-divider bg-muted-soft px-2 py-1 text-size-badge font-medium leading-none text-muted-foreground/85">
+            恢复到 v4 检查点
+          </span>
+          <span className="inline-flex shrink-0 items-center justify-center rounded-md border border-line-divider bg-card px-2 py-1 text-size-badge leading-none text-muted-foreground/65">
+            对比
+          </span>
+        </div>
+      </PreviewShell>
+    )
+  }
+  if (tab === 'worlds') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="世界线对比" badge="3 条方案" />
+        <div className="grid min-h-0 flex-1 grid-cols-3 gap-1.5">
+          {WORLDS_ROWS.map((row) => (
+            <div
+              key={row.name}
+              className={cn(
+                'flex min-h-0 min-w-0 flex-col justify-between rounded-md border p-1.5',
+                row.active
+                  ? 'border-muted-foreground/25 bg-muted-soft/60'
                   : 'border-line-divider bg-card',
               )}
             >
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={cn(
-                    'h-2 w-2 shrink-0 rounded-full border',
-                    best
-                      ? 'border-muted-foreground/35 bg-muted-soft'
-                      : 'border-line-divider bg-card',
-                  )}
-                />
-                <Bar
-                  width={index === 0 ? 48 : index === 1 ? 58 : index === 2 ? 44 : 52}
-                  tone={best ? 'strong' : 'soft'}
-                  h="h-1"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <Bar
-                  width={index === 0 ? 82 : index === 1 ? 90 : index === 2 ? 74 : 80}
-                  tone="faint"
-                  h="h-1"
-                />
-                <Bar
-                  width={index === 0 ? 54 : index === 1 ? 66 : index === 2 ? 48 : 58}
-                  tone="faint"
-                  h="h-1"
-                />
-              </div>
-              <div className="h-1 w-full overflow-hidden rounded-full bg-muted-foreground/22">
-                <span
-                  className="block h-full rounded-full bg-muted-foreground/42"
-                  style={{
-                    width: `${index === 0 ? 64 : index === 1 ? 88 : index === 2 ? 52 : 70}%`,
-                  }}
-                />
-              </div>
-              {best && (
-                <span className="absolute right-2 top-2 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-muted-foreground/28 bg-card">
-                  <span className="h-1 w-1 rounded-full bg-muted-foreground/45" />
-                </span>
-              )}
+              <span className="truncate text-size-badge font-medium leading-tight text-muted-foreground/85">
+                {row.name}
+              </span>
+              <span className="truncate text-size-badge leading-none text-muted-foreground/65">
+                {row.score}
+              </span>
+              <span className="truncate text-size-badge leading-none text-muted-foreground/55">
+                {row.note}
+              </span>
             </div>
-          )
-        })}
+          ))}
+        </div>
+        <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+          当前：均衡方案 · 已对比 3 条
+        </div>
+      </PreviewShell>
+    )
+  }
+  if (tab === 'bestof') {
+    return (
+      <PreviewShell>
+        <PreviewHeader title="候选结果" badge="4 个候选" />
+        <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-1.5">
+          {BESTOF_ROWS.map((row) => (
+            <div
+              key={row.name}
+              className={cn(
+                'flex min-h-0 min-w-0 flex-col justify-between rounded-md border p-1.5',
+                row.best
+                  ? 'border-muted-foreground/25 bg-muted-soft/60'
+                  : 'border-line-divider bg-card',
+              )}
+            >
+              <div className="flex min-w-0 items-center gap-1">
+                <span className="truncate text-size-badge font-medium leading-none text-muted-foreground/85">
+                  {row.name}
+                </span>
+                <span className="ml-auto shrink-0 text-size-badge leading-none text-muted-foreground/60">
+                  {row.score}
+                </span>
+              </div>
+              <span className="truncate text-size-badge leading-none text-muted-foreground/55">
+                {row.note}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+          已选方案二 · 完整度与准确率更优
+        </div>
+      </PreviewShell>
+    )
+  }
+  return (
+    <PreviewShell>
+      <PreviewHeader title="会话检查点" badge="3 个版本" />
+      <div className="flex min-h-0 flex-1 flex-col justify-center gap-1">
+        {CHECKPOINT_ROWS.map((row) => (
+          <div
+            key={row.version}
+            className="flex min-h-0 flex-1 items-center gap-1.5 rounded-md border border-line-divider bg-card px-1.5 py-1"
+          >
+            <span className="inline-flex h-4 w-6 shrink-0 items-center justify-center rounded-xs border border-line-divider bg-muted-soft text-size-badge leading-none text-muted-foreground/70">
+              {row.version}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className={TITLE_CLASS}>{row.time}</div>
+              <div className="mt-0.5 truncate text-size-badge leading-tight text-muted-foreground/55">
+                {row.change}
+              </div>
+            </div>
+            {row.current ? <Tag strong>当前</Tag> : null}
+          </div>
+        ))}
       </div>
-    </div>
+      <div className="shrink-0 truncate text-size-badge leading-tight text-muted-foreground/55">
+        可恢复到任意检查点
+      </div>
+    </PreviewShell>
+  )
+}
+
+const BOARD_COLUMNS = [
+  { title: '待办', items: ['补充测试用例', '更新接口文档', '确认发布窗口'] },
+  { title: '进行中', items: ['修复画布预览', '整理验收截图', '补充回归测试'] },
+  { title: '完成', items: ['提交代码', '发布上线', '整理发布记录'] },
+] as const
+
+function BoardPreview() {
+  return (
+    <PreviewShell>
+      <PreviewHeader title="任务看板" badge="筛选：全部" />
+      <div className="grid min-h-0 flex-1 grid-cols-3 gap-1.5">
+        {BOARD_COLUMNS.map((column) => (
+          <div
+            key={column.title}
+            className="flex min-h-0 min-w-0 flex-col gap-1 rounded-md border border-line-divider bg-muted-soft/25 p-1"
+          >
+            <div className="flex shrink-0 items-center gap-1">
+              <span className="truncate text-size-badge font-medium leading-none text-muted-foreground/85">
+                {column.title}
+              </span>
+              <span className="ml-auto shrink-0 text-size-badge leading-none text-muted-foreground/45">
+                {column.items.length}
+              </span>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col gap-1">
+              {column.items.map((item) => (
+                <div
+                  key={item}
+                  className="flex min-h-0 items-center rounded-md border border-line-divider bg-card px-1 py-1"
+                >
+                  <span className="line-clamp-2 text-size-badge leading-tight text-muted-foreground/80">
+                    {item}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </PreviewShell>
+  )
+}
+
+const TOKEN_BARS = [
+  { day: '一', value: 42 },
+  { day: '二', value: 58 },
+  { day: '三', value: 76 },
+  { day: '四', value: 64 },
+  { day: '五', value: 88 },
+  { day: '六', value: 48 },
+  { day: '日', value: 34 },
+] as const
+
+function BarsPreview() {
+  return (
+    <PreviewShell>
+      <PreviewHeader title="本月用量" badge="12 月" />
+      <div className="flex shrink-0 items-baseline gap-1.5">
+        <span className="text-size-caption font-medium leading-none text-muted-foreground/90">
+          1.28M
+        </span>
+        <span className="truncate text-size-badge leading-none text-muted-foreground/55">
+          tokens · ¥12.60
+        </span>
+      </div>
+      <div className="flex min-h-0 flex-1 items-stretch gap-1 pt-1">
+        {TOKEN_BARS.map((bar) => (
+          <div key={bar.day} className="flex min-h-0 flex-1 flex-col justify-end gap-1">
+            <div className="flex min-h-0 flex-1 items-end">
+              <span
+                className="w-full rounded-xs bg-muted-foreground/35"
+                style={{ height: `${bar.value}%` }}
+              />
+            </div>
+            <span className="shrink-0 text-center text-size-badge leading-none text-muted-foreground/50">
+              {bar.day}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="flex shrink-0 items-center justify-between text-size-badge leading-none text-muted-foreground/55">
+        <span>输入 860K</span>
+        <span>输出 420K</span>
+      </div>
+    </PreviewShell>
   )
 }
 
 function PreviewBody({ tab, kind }: { tab: string; kind: PreviewKind }) {
-  if (tab === 'plan') return <PlanPreview />
-  if (tab === 'unified') return <UnifiedPreview />
-  if (tab === 'spec') return <SpecPreview />
-  if (tab === 'wiki') return <WikiPreview />
-  if (tab === 'hooks') return <HooksPreview />
-  if (tab === 'integrations') return <IntegrationsPreview />
-  if (tab === 'workspace') return <WorkspacePreview />
-  if (tab === 'agentPlatform') return <AgentPlatformPreview />
-  if (tab === 'background') return <BackgroundPreview />
-  if (tab === 'swarm') return <SwarmPreview />
-  if (tab === 'orchestration') return <OrchestrationPreview />
-  if (tab === 'routines') return <RoutinesPreview />
-  if (tab === 'runtime') return <RuntimePreview />
-  if (tab === 'inspector') return <InspectorPreview />
-  if (tab === 'atomicrollback') return <AtomicRollbackPreview />
-  if (tab === 'worlds') return <WorldsPreview />
-  if (tab === 'bestof') return <BestOfPreview />
-  if (kind === 'chat') return <ChatPreview />
-  if (kind === 'goal') return <GoalPreview />
-  if (kind === 'steps') return <StepsPreview />
-  if (kind === 'docs') return <DocsPreview />
-  if (kind === 'graph') return <GraphPreview />
-  if (kind === 'team') return <TeamPreview />
-  if (kind === 'timeline') return <TimelinePreview />
-  if (kind === 'stack') return <StackPreview />
-  if (kind === 'board') return <BoardPreview />
+  if (tab === 'chat' || kind === 'chat') return <ChatPreview />
+  if (tab === 'goal' || kind === 'goal') return <GoalPreview />
+  if (kind === 'steps') return <StepsPreview tab={tab} />
   if (kind === 'progress') return <ProgressPreview />
-  return <BarsPreview />
+  if (kind === 'docs') return <DocsPreview tab={tab} />
+  if (kind === 'graph') return <GraphPreview />
+  if (kind === 'team') return <TeamPreview tab={tab} />
+  if (kind === 'timeline') return <TimelinePreview tab={tab} />
+  if (kind === 'stack') return <StackPreview tab={tab} />
+  if (kind === 'board') return <BoardPreview />
+  if (kind === 'bars') return <BarsPreview />
+  return <DocsPreview tab={tab} />
 }
 
-/** 总览态节点正文的轻量示意预览:纯 CSS/SVG 占位,不挂载真实业务组件 */
+/** 总览态节点正文的内容型缩略预览:只渲染轻量标记与真实短文本,不挂载真实业务组件 */
 export function CanvasAiPanelPreview({
   tab,
   framed = true,
@@ -1556,7 +1176,7 @@ export function CanvasAiPanelPreview({
       data-preview-kind={kind}
       data-preview-variant={tab}
       aria-hidden="true"
-      className={cn('flex h-full min-h-0', framed && 'rounded-lg bg-card p-2')}
+      className={cn('flex h-full min-h-0 overflow-hidden', framed && 'rounded-lg bg-card p-2')}
     >
       <div className="min-h-0 min-w-0 flex-1">
         <PreviewBody tab={tab} kind={kind} />
