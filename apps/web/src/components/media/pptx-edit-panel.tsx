@@ -2475,6 +2475,52 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
     })
   }
 
+  const duplicateShape = (shape: UiShape) => {
+    if (!active) return
+    const state = shapeStateOf(shape)
+    const usedNames = new Set(active.shapes.map((item) => item.name))
+    let copyName = t('duplicateBlockName', { name: shape.name })
+    let ordinal = 2
+    while (usedNames.has(copyName)) {
+      copyName = t('duplicateBlockNameOrdinal', { name: shape.name, index: ordinal })
+      ordinal += 1
+    }
+    const sourceIndex = nextShapeSource.current++
+    const box = state.box
+    const nextBox: PptxTextBoxGeometry = {
+      ...box,
+      x: Math.min(Math.max(0, 1 - box.w), box.x + 0.03),
+      y: Math.min(Math.max(0, 1 - box.h), box.y + 0.03),
+    }
+    const copy: UiShape = {
+      id: `${active.key}:shape:${sourceIndex}`,
+      slideIndex: activeNumber,
+      sourceIndex,
+      name: copyName,
+      preset: state.preset,
+      fill: state.fill || null,
+      fillGradient: state.fillGradient,
+      line: state.line || null,
+      lineWidth: state.lineWidth,
+      lineDash: state.lineDash,
+      ...(state.lineHead ? { lineHead: state.lineHead } : {}),
+      ...(state.lineTail ? { lineTail: state.lineTail } : {}),
+      shadow: state.shadow,
+      rotation: state.rotation,
+      opacity: state.opacity,
+      flipH: state.flipH,
+      flipV: state.flipV,
+      ...(state.hyperlink ? { hyperlink: state.hyperlink } : {}),
+      box: nextBox,
+      added: true,
+    }
+    setSlides((prev) =>
+      prev.map((slide) =>
+        slide.key === active.key ? { ...slide, shapes: [...slide.shapes, copy] } : slide,
+      ),
+    )
+  }
+
   const addShape = () => {
     if (!active) return
     const usedNames = new Set(active.shapes.map((shape) => shape.name))
@@ -4796,6 +4842,18 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                                         {t(shape.added ? 'restoreDefault' : 'restoreOriginalStyle')}
                                       </Button>
                                     ) : null}
+                                    <Tooltip content={t('duplicateBlock')}>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        onClick={() => duplicateShape(shape)}
+                                        aria-label={t('duplicateBlock')}
+                                        data-testid={`pptx-edit-shape-duplicate-${activeNumber}-${shape.sourceIndex}`}
+                                        className="text-muted-foreground hover:text-foreground"
+                                      >
+                                        <Copy className="h-3.5 w-3.5" />
+                                      </Button>
+                                    </Tooltip>
                                     <Button
                                       variant="ghost"
                                       size="icon-xs"
