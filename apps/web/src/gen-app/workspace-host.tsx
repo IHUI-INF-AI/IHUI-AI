@@ -266,11 +266,11 @@ export function GenAppWorkspaceHost() {
         <AppNotFound message={error || t('appNotFound')} />
         <div className="mt-4 flex justify-center gap-2">
           <Button
-            variant="bare"
-            size="auto"
+            variant="outline"
+            size="default"
             type="button"
             onClick={() => void load()}
-            className="font-[weight:inherit] gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body text-slate-700"
+            className="gap-2"
           >
             <RefreshCw className="h-4 w-4" />
             {t('retry')}

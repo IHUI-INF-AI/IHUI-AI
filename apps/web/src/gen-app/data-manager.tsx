@@ -251,11 +251,12 @@ export function AppDataManager({
               }}
             />
           </label>
-          <Button size="auto"
-            variant="bare"
+          <Button
+            size="default"
+            variant="outline"
             type="button"
             onClick={() => void load()}
-            className="gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
+            className="gap-2"
           >
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
             {t('refresh')}
@@ -310,11 +311,12 @@ export function AppDataManager({
         ) : error && records.length === 0 ? (
           <div className="font-[weight:inherit] flex flex-col items-center gap-3 py-16 text-body text-slate-500">
             <span>{t('recordsLoadFailed')}</span>
-            <Button size="auto"
-              variant="bare"
+            <Button
+              size="default"
+              variant="outline"
               type="button"
               onClick={() => void load()}
-              className="gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
+              className="gap-2"
             >
               <RefreshCw className="h-4 w-4" />
               {t('reload')}
