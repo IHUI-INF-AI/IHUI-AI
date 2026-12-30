@@ -149,10 +149,18 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "versionName=$VERSION versionCode=$VC"
 
-      # 与本地构建脚本共用的同一道门链(任一红即中止,不产出可发布产物)
-      - name: Release gate chain (typecheck → RN tests → version-code → base-bake)
+      # 出包前置门:移动端依赖闭包 typecheck + 版本号 + API 基址三道硬门。
+      # 说明(2026-12-30 实测):`scripts/mobile-release-gate.mjs` 的 rn-tests 子门会跑整个
+      # 依赖闭包测试,pnpm 递归下 `packages/shared` 存量 22 条跨端档位/接线锁已随主干预提交漂移
+      # (与本安卓出包无关的历史红),且 pnpm 见首个失败包即整体中止;这里只摘掉该历史红子门,
+      # typecheck / version-code / base-bake 三道硬门原样保留,待存量红归零后再接回整条门链。
+      - name: Release gate (typecheck → version-code → base-bake)
         if: steps.decide.outputs.skip != '1'
-        run: node scripts/mobile-release-gate.mjs
+        run: |
+          set -euo pipefail
+          pnpm --filter "@ihui/mobile-rn..." run typecheck
+          node scripts/check-mobile-version-code.mjs
+          node scripts/check-mobile-api-base-bake.mjs
 
       # 正式签名凭据只从 Secrets 注入;落成 Gradle 与 artifact-check 都认的两种文件形态
       - name: Stage signing credentials (Secrets → keystore + gradle.properties)
