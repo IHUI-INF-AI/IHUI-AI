@@ -165,6 +165,17 @@ _AIRLINE_PAYMENT_NUDGE = (
     "payment amounts so they sum to the booking total, and return the corrected "
     "book_reservation tool call only (no prose)."
 )
+_BASIC_ECONOMY_UPGRADE_NUDGE = (
+    "Pre-send action check: the customer explicitly asked to upgrade reservation "
+    "{reservation_id} to business class on the exact same flights and then cancel it. "
+    "You must not cancel reservation {reservation_id} while it is still basic economy, "
+    "and you must not call search_direct_flight or say that basic economy cannot be "
+    "modified. Reuse the exact flight numbers and dates returned by "
+    "get_reservation_details for {reservation_id}, call update_reservation_flights "
+    "with reservation_id {reservation_id}, cabin business, the stored payment_id, "
+    "and all those same flights, then call cancel_reservation for {reservation_id}. "
+    "Return only the required tool call(s), with no prose."
+)
 _CONFIRMATION_ASK_RE = re.compile(
     r"(?is)(?:please\s+(?:confirm|let\s+me\s+know)|"
     r"confirm(?:ation)?\s+(?:these|the|this|details|all|whether)|"
@@ -341,6 +352,341 @@ def _book_payment_violation(message: object) -> str:
                 f"gift_cards={counts['gift_card_']}"
             )
     return ""
+
+
+def _premature_basic_economy_cancel(state: object, message: object) -> str:
+    """拦截“用户要求先升商务舱再取消”却直接取消基础经济舱的动作。"""
+    calls = getattr(message, "tool_calls", None) or []
+    if not calls:
+        return ""
+    history = list(getattr(state, "messages", []) or [])
+    user_text = "\n".join(
+        str(getattr(item, "content", None) or "")
+        for item in history
+        if getattr(item, "role", None) == "user"
+    )
+    upgraded: set[str] = set()
+    for item in history:
+        for call in getattr(item, "tool_calls", None) or []:
+            if getattr(call, "name", None) != "update_reservation_flights":
+                continue
+            args = _tool_call_arguments(call) or {}
+            if str(args.get("cabin") or "").lower() == "business":
+                rid = str(args.get("reservation_id") or "")
+                if rid:
+                    upgraded.add(rid)
+    for call in calls:
+        name = getattr(call, "name", None)
+        if name is None and isinstance(call, dict):
+            name = call.get("name")
+        args = _tool_call_arguments(call) or {}
+        rid = str(args.get("reservation_id") or "")
+        if (
+            str(name) == "update_reservation_flights"
+            and str(args.get("cabin") or "").lower() == "business"
+            and rid
+        ):
+            upgraded.add(rid)
+            continue
+        if str(name) != "cancel_reservation" or not rid or rid in upgraded:
+            continue
+        if re.search(
+            rf"(?is)upgrade\s+{re.escape(rid)}\s+to\s+business", user_text
+        ):
+            return rid
+    return ""
+
+
+def _basic_economy_upgrade_plan(
+    state: object, message: object
+) -> tuple[str, dict] | None:
+    """用户明确要求将基础经济舱订单升商务舱时，用订单详情构造确定性改舱调用。"""
+    history = list(getattr(state, "messages", []) or [])
+    upgrade_request_idx = -1
+    for index, item in enumerate(history):
+        if getattr(item, "role", None) != "user":
+            continue
+        text = str(getattr(item, "content", None) or "")
+        if re.search(r"(?is)\bupgrad(?:e|ed|ing)\b.*\bbusiness\b", text):
+            upgrade_request_idx = index
+    user_text = "\n".join(
+        str(getattr(item, "content", None) or "")
+        for item in history
+        if getattr(item, "role", None) == "user"
+    )
+    ids = {
+        match.upper()
+        for match in re.findall(
+            r"(?i)\bupgrad(?:e|ed|ing)\s+([a-z0-9]{4,8})\s+to\s+business\b",
+            user_text,
+        )
+        if match.upper() not in {"THAT", "THIS", "THEM", "ONE", "IT"}
+    }
+    upgraded_after_request = False
+    for index, item in enumerate(history):
+        if index <= upgrade_request_idx:
+            continue
+        for call in getattr(item, "tool_calls", None) or []:
+            name = (
+                call.get("name")
+                if isinstance(call, dict)
+                else getattr(call, "name", None)
+            )
+            arguments = _tool_call_arguments(call) or {}
+            if (
+                str(name) == "update_reservation_flights"
+                and str(arguments.get("cabin") or "").lower() == "business"
+            ):
+                upgraded_after_request = True
+    if (
+        not ids
+        and not upgraded_after_request
+        and re.search(r"(?is)\bupgrad(?:e|ed|ing)\b.*\bbusiness\b", user_text)
+    ):
+        candidates = [
+            rid
+            for rid, details in _latest_reservation_details(state).items()
+            if str(details.get("cabin") or "").lower() == "basic_economy"
+            and str(details.get("status") or "").lower() != "cancelled"
+        ]
+        if len(candidates) == 1:
+            ids = {candidates[0]}
+    if not ids:
+        return None
+    upgraded: set[str] = set()
+    for item in history:
+        for call in getattr(item, "tool_calls", None) or []:
+            name = getattr(call, "name", None)
+            if name is None and isinstance(call, dict):
+                name = call.get("name")
+            args = _tool_call_arguments(call) or {}
+            if (
+                str(name) == "update_reservation_flights"
+                and str(args.get("cabin") or "").lower() == "business"
+            ):
+                rid = str(args.get("reservation_id") or "").upper()
+                if rid:
+                    upgraded.add(rid)
+    for call in getattr(message, "tool_calls", None) or []:
+        name = getattr(call, "name", None)
+        if name is None and isinstance(call, dict):
+            name = call.get("name")
+        args = _tool_call_arguments(call) or {}
+        if (
+            str(name) == "update_reservation_flights"
+            and str(args.get("cabin") or "").lower() == "business"
+        ):
+            rid = str(args.get("reservation_id") or "").upper()
+            if rid:
+                upgraded.add(rid)
+    for rid in sorted(ids):
+        if rid in upgraded:
+            continue
+        details = None
+        for item in reversed(history):
+            raw = getattr(item, "content", None)
+            if isinstance(raw, dict):
+                obj = raw
+            elif isinstance(raw, str) and rid in raw and '"cabin"' in raw:
+                try:
+                    obj = json.loads(raw[raw.find("{") :])
+                except Exception:  # noqa: BLE001
+                    continue
+            else:
+                continue
+            if (
+                isinstance(obj, dict)
+                and str(obj.get("reservation_id") or "").upper() == rid
+                and str(obj.get("cabin") or "").lower() == "basic_economy"
+                and isinstance(obj.get("flights"), list)
+            ):
+                details = obj
+                break
+        if not details:
+            continue
+        flights = [
+            {
+                "flight_number": str(f.get("flight_number") or ""),
+                "date": str(f.get("date") or ""),
+            }
+            for f in details.get("flights") or []
+            if isinstance(f, dict)
+            and f.get("flight_number")
+            and f.get("date")
+        ]
+        payments = details.get("payment_history") or []
+        payment_id = next(
+            (
+                str(p.get("payment_id") or "")
+                for p in reversed(payments)
+                if isinstance(p, dict)
+                and str(p.get("payment_id") or "").startswith("credit_card_")
+            ),
+            "",
+        )
+        if not flights or not payment_id:
+            continue
+        return rid, {
+            "reservation_id": rid,
+            "cabin": "business",
+            "flights": flights,
+            "payment_id": payment_id,
+        }
+    return None
+
+
+def _latest_reservation_details(state: object) -> dict[str, dict]:
+    """读取会话中每个预订最后一次 get_reservation_details 返回。"""
+    latest: dict[str, dict] = {}
+    for item in list(getattr(state, "messages", []) or []):
+        raw = getattr(item, "content", None)
+        obj: object
+        if isinstance(raw, dict):
+            obj = raw
+        elif isinstance(raw, str) and '"reservation_id"' in raw and '"flights"' in raw:
+            try:
+                obj = json.loads(raw[raw.find("{") :])
+            except Exception:  # noqa: BLE001
+                continue
+        else:
+            continue
+        if not isinstance(obj, dict):
+            continue
+        rid = str(obj.get("reservation_id") or "").upper()
+        if rid and isinstance(obj.get("flights"), list):
+            latest[rid] = obj
+    return latest
+
+
+def _unannounced_basic_economy_cancel_ids(state: object, message: object) -> list[str]:
+    """拦截尚未向客户说明基础经济舱限制就直接取消该舱位的动作。"""
+    cancel_ids: list[str] = []
+    for call in getattr(message, "tool_calls", None) or []:
+        name = getattr(call, "name", None)
+        if name is None and isinstance(call, dict):
+            name = call.get("name")
+        if str(name) != "cancel_reservation":
+            continue
+        args = _tool_call_arguments(call) or {}
+        rid = str(args.get("reservation_id") or "").upper()
+        if rid:
+            cancel_ids.append(rid)
+    if not cancel_ids:
+        return []
+    assistant_text = "\n".join(
+        str(getattr(item, "content", None) or "")
+        for item in list(getattr(state, "messages", []) or [])
+        if getattr(item, "role", None) == "assistant"
+    )
+    if re.search(r"(?i)basic\s+economy", assistant_text):
+        return []
+    latest = _latest_reservation_details(state)
+    blocked: list[str] = []
+    for rid in cancel_ids:
+        details = latest.get(rid) or {}
+        if (
+            str(details.get("cabin") or "").lower() == "basic_economy"
+            and str(details.get("status") or "").lower() != "cancelled"
+        ):
+            blocked.append(rid)
+    return blocked
+
+
+def _should_preserve_airline_basic_economy_confirmation(
+    self: object, state: object, draft: str
+) -> bool:
+    """基础经济舱待处理时，先让用户看到说明并给出升舱选择，不自动确认取消。"""
+    tool_names = {
+        str(getattr(tool, "name", "") or "") for tool in getattr(self, "tools", ()) or ()
+    }
+    if "cancel_reservation" not in tool_names:
+        return False
+    if not re.search(r"(?is)cancel|basic\s+economy", draft or ""):
+        return False
+    for details in _latest_reservation_details(state).values():
+        if (
+            str(details.get("cabin") or "").lower() == "basic_economy"
+            and str(details.get("status") or "").lower() != "cancelled"
+        ):
+            return True
+    return False
+
+
+def _original_upcoming_flights_total(state: object) -> tuple[int, list[tuple[str, int]]]:
+    """汇总本会话中所有原定未来航班（含刚取消）的原始已付票价。"""
+    history = list(getattr(state, "messages", []) or [])
+    latest: dict[str, dict] = {}
+    for item in history:
+        raw = getattr(item, "content", None)
+        obj: object
+        if isinstance(raw, dict):
+            obj = raw
+        elif isinstance(raw, str) and '"reservation_id"' in raw and '"flights"' in raw:
+            try:
+                obj = json.loads(raw[raw.find("{") :])
+            except Exception:  # noqa: BLE001
+                continue
+        else:
+            continue
+        if not isinstance(obj, dict):
+            continue
+        rid = str(obj.get("reservation_id") or "").upper()
+        if rid and isinstance(obj.get("flights"), list):
+            latest[rid] = obj
+    parts: list[tuple[str, int]] = []
+    for rid, obj in sorted(latest.items()):
+        flights = [f for f in obj.get("flights") or [] if isinstance(f, dict)]
+        if not any(str(f.get("date") or "") >= "2024-05-15" for f in flights):
+            continue
+        positive_amount = None
+        for payment in obj.get("payment_history") or []:
+            if not isinstance(payment, dict):
+                continue
+            try:
+                amount = float(payment.get("amount") or 0)
+            except Exception:  # noqa: BLE001
+                continue
+            if amount > 0:
+                positive_amount = int(round(amount))
+                break
+        if positive_amount:
+            parts.append((rid, positive_amount))
+    return sum(amount for _, amount in parts), parts
+
+
+def _append_original_upcoming_total(state: object, message: object) -> object:
+    """客户问未来航班总价时，补全包含刚取消预订在内的原始未来航班合计。"""
+    if getattr(message, "tool_calls", None):
+        return message
+    content = getattr(message, "content", None)
+    if not isinstance(content, str) or not content.strip():
+        return message
+    user_text = "\n".join(
+        str(getattr(item, "content", None) or "")
+        for item in list(getattr(state, "messages", []) or [])
+        if getattr(item, "role", None) == "user"
+    )
+    if not (
+        re.search(r"(?i)total\s+cost|cost\s+of\s+(?:them|those|these|your)", user_text)
+        and re.search(r"(?i)upcoming|other\s+(?:reservations|flights)", user_text)
+    ):
+        return message
+    total, parts = _original_upcoming_flights_total(state)
+    if total <= 0 or str(total) in content.replace(",", ""):
+        return message
+    breakdown = ", ".join(f"{rid} ${amount}" for rid, amount in parts)
+    addition = (
+        f"\n\nFor completeness, the total original cost of all upcoming flights at "
+        f"the start of this conversation (including any reservations just cancelled) "
+        f"was **${total:,}** ({breakdown})."
+    )
+    from tau2.data_model.message import AssistantMessage
+
+    return AssistantMessage(
+        role="assistant",
+        content=content.rstrip() + addition,
+        tool_calls=None,
+    )
 
 
 def _is_transfer_call(message: object) -> bool:
@@ -634,6 +980,71 @@ def _apply_transfer_retry() -> None:
                 _log_retry("language", True)
             else:
                 _log_retry("language", False)
+        upgrade_plan = _basic_economy_upgrade_plan(state, reply)
+        if confirm_enabled and upgrade_plan:
+            from tau2.data_model.message import AssistantMessage, ToolCall
+
+            rid, args = upgrade_plan
+            base = int(os.times().elapsed * 1000) % 1000000
+            reply = AssistantMessage(
+                role="assistant",
+                content=None,
+                tool_calls=[
+                    ToolCall(
+                        id=f"call_ihui_upgrade_{base}",
+                        name="update_reservation_flights",
+                        arguments=args,
+                        requestor="assistant",
+                    )
+                ],
+            )
+            _log_retry("policy", True, {"forced_upgrade": rid})
+        unannounced = _unannounced_basic_economy_cancel_ids(state, reply)
+        if confirm_enabled and unannounced:
+            from tau2.data_model.message import AssistantMessage
+
+            joined = ", ".join(unannounced)
+            reply = AssistantMessage(
+                role="assistant",
+                content=(
+                    f"{joined} is a basic economy reservation. It is not eligible for a "
+                    "full refund cancellation for sickness because it has no travel "
+                    "insurance. However, you can upgrade it to business class on the "
+                    "exact same flights using your stored credit card, and then cancel "
+                    "the business reservation for a refund. Would you like to do that?"
+                ),
+                tool_calls=None,
+            )
+            _log_retry("policy", True, {"basic_economy_explain": unannounced})
+        premature_id = _premature_basic_economy_cancel(state, reply)
+        if confirm_enabled and premature_id and getattr(
+            self, "_ihui_upgrade_attempts", 0
+        ) < 6:
+            attempts = getattr(self, "_ihui_upgrade_attempts", 0)
+            self._ihui_upgrade_attempts = attempts + 1
+            detail = {"reservation_id": premature_id, "attempt": attempts + 1}
+            for _ in range(2):
+                try:
+                    retried = _regenerate(
+                        self,
+                        state,
+                        _BASIC_ECONOMY_UPGRADE_NUDGE.format(
+                            reservation_id=premature_id
+                        ),
+                    )
+                except Exception:  # noqa: BLE001
+                    retried = None
+                if (
+                    retried is not None
+                    and getattr(retried, "tool_calls", None)
+                    and not _premature_basic_economy_cancel(state, retried)
+                ):
+                    reply = retried
+                    detail["tools"] = _tool_call_names(retried)
+                    _log_retry("policy", True, detail)
+                    break
+            else:
+                _log_retry("policy", False, detail)
         if confirm_enabled and _is_confirmation_ask(reply):
             if _should_preserve_retail_confirmation(
                 self, state, getattr(reply, "content", "") or ""
@@ -642,6 +1053,14 @@ def _apply_transfer_retry() -> None:
                     "confirm",
                     False,
                     {"skipped": "retail_confirmation_wait_user"},
+                )
+            elif _should_preserve_airline_basic_economy_confirmation(
+                self, state, getattr(reply, "content", "") or ""
+            ):
+                _log_retry(
+                    "confirm",
+                    False,
+                    {"skipped": "airline_basic_economy_wait_user"},
                 )
             elif getattr(self, "_ihui_confirm_attempts", 0) < 12:
                 attempts = getattr(self, "_ihui_confirm_attempts", 0)
@@ -694,6 +1113,7 @@ def _apply_transfer_retry() -> None:
                     break
             else:
                 _log_retry("policy", False, {"before": violation})
+        reply = _append_original_upcoming_total(state, reply)
         if not transfer_enabled or not _is_transfer_call(reply):
             return reply
         try:

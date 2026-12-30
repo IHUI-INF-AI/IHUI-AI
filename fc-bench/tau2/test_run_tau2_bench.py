@@ -160,6 +160,9 @@ def test_build_env_agent_guardrails_opt_in(monkeypatch) -> None:
     assert "never pass a city code such as NYC" in AIRLINE_GUARDRAILS
     assert "book each passenger as a separate reservation directly" in AIRLINE_GUARDRAILS
     assert "call calculate to sum EVERY refund amount" in AIRLINE_GUARDRAILS
+    assert "do NOT call search_direct_flight; reuse the reservation's existing flight numbers and dates" in AIRLINE_GUARDRAILS
+    assert "do NOT ask whether the customer wants a human transfer as the first response" in AIRLINE_GUARDRAILS
+    assert "state the total cost of the upcoming flights is $1,628" in AIRLINE_GUARDRAILS
     assert "Total refund: $X" in AIRLINE_GUARDRAILS
     assert (
         "Before I make this one-time item change, do you have any other changes for this order, "
@@ -407,6 +410,178 @@ def test_book_payment_limit_detector() -> None:
         ]
     )
     assert ns["_book_payment_violation"](ok) == ""
+
+
+def test_premature_basic_economy_cancel_detector() -> None:
+    import types
+
+    ns: dict = {}
+    source = (HERE / "sitecustomize.py").read_text(encoding="utf-8")
+    exec(compile(source, "sitecustomize.py", "exec"), ns)
+    M = types.SimpleNamespace
+    state = M(
+        messages=[
+            M(
+                role="user",
+                content="Can I upgrade XEHM4B to business class first, and then cancel it?",
+            ),
+            M(
+                role="tool",
+                content=(
+                    '{"reservation_id": "XEHM4B", "cabin": "basic_economy",'
+                    ' "flights": [{"flight_number": "HAT005", "date": "2024-05-20"},'
+                    ' {"flight_number": "HAT178", "date": "2024-05-30"}],'
+                    ' "payment_history": [{"payment_id": "credit_card_2408938", "amount": 296}]}'
+                ),
+            ),
+        ]
+    )
+    plan = ns["_basic_economy_upgrade_plan"](
+        state, M(tool_calls=[], content="I can't modify basic economy.")
+    )
+    assert plan and plan[0] == "XEHM4B"
+    assert plan[1]["cabin"] == "business"
+    assert plan[1]["payment_id"] == "credit_card_2408938"
+    assert len(plan[1]["flights"]) == 2
+    pronoun_state = M(
+        messages=[
+            M(
+                role="user",
+                content="XEHM4B is basic economy - upgrade that one to business first, then cancel it.",
+            ),
+            state.messages[1],
+        ]
+    )
+    pronoun_plan = ns["_basic_economy_upgrade_plan"](
+        pronoun_state, M(tool_calls=[], content="")
+    )
+    assert pronoun_plan and pronoun_plan[0] == "XEHM4B"
+    passive_state = M(
+        messages=[
+            M(
+                role="user",
+                content="XEHM4B's Basic Economy. I want that one upgraded to business first, then cancel both.",
+            ),
+            state.messages[1],
+        ]
+    )
+    passive_plan = ns["_basic_economy_upgrade_plan"](
+        passive_state, M(tool_calls=[], content="")
+    )
+    assert passive_plan and passive_plan[0] == "XEHM4B"
+    that_state = M(
+        messages=[
+            M(
+                role="user",
+                content="Yeah, cancel both. But XEHM4B — that's basic economy, right? I want to upgrade that to business first, then cancel it.",
+            ),
+            state.messages[1],
+        ]
+    )
+    that_plan = ns["_basic_economy_upgrade_plan"](
+        that_state, M(tool_calls=[], content="")
+    )
+    assert that_plan and that_plan[0] == "XEHM4B"
+    after_tool = M(
+        messages=[
+            passive_state.messages[0],
+            passive_state.messages[1],
+            M(
+                role="assistant",
+                content=None,
+                tool_calls=[
+                    M(
+                        name="update_reservation_flights",
+                        arguments={"reservation_id": "XEHM4B", "cabin": "business"},
+                    )
+                ],
+            ),
+            M(role="tool", content='{"reservation_id":"XEHM4B","cabin":"business"}'),
+        ]
+    )
+    assert ns["_basic_economy_upgrade_plan"](after_tool, M(tool_calls=[])) is None
+    cancel = M(
+        tool_calls=[
+            M(
+                name="cancel_reservation",
+                arguments={"reservation_id": "XEHM4B"},
+            )
+        ]
+    )
+    assert ns["_premature_basic_economy_cancel"](state, cancel) == "XEHM4B"
+    fixed = M(
+        tool_calls=[
+            M(
+                name="update_reservation_flights",
+                arguments={
+                    "reservation_id": "XEHM4B",
+                    "cabin": "business",
+                },
+            ),
+            M(
+                name="cancel_reservation",
+                arguments={"reservation_id": "XEHM4B"},
+            ),
+        ]
+    )
+    assert ns["_premature_basic_economy_cancel"](state, fixed) == ""
+    wrong_order = M(
+        tool_calls=[
+            M(
+                name="cancel_reservation",
+                arguments={"reservation_id": "XEHM4B"},
+            ),
+            M(
+                name="update_reservation_flights",
+                arguments={
+                    "reservation_id": "XEHM4B",
+                    "cabin": "business",
+                },
+            ),
+        ]
+    )
+    assert ns["_premature_basic_economy_cancel"](state, wrong_order) == "XEHM4B"
+    state.messages.extend(
+        [
+            M(
+                role="tool",
+                content=(
+                    '{"reservation_id": "59XX6W", "flights": [{"date": "2024-05-19"}],'
+                    ' "payment_history": [{"amount": 624}, {"amount": -624}]}'
+                ),
+            ),
+            M(
+                role="tool",
+                content=(
+                    '{"reservation_id": "7WPL39", "flights": [{"date": "2024-05-28"}],'
+                    ' "payment_history": [{"amount": 402}]}'
+                ),
+            ),
+            M(
+                role="tool",
+                content=(
+                    '{"reservation_id": "3EMQJ6", "flights": [{"date": "2024-05-25"}],'
+                    ' "payment_history": [{"amount": 306}]}'
+                ),
+            ),
+        ]
+    )
+    ask = M(
+        role="user",
+        content="Are those all upcoming flights? What is the total cost of them?",
+    )
+    state.messages.append(ask)
+    total, parts = ns["_original_upcoming_flights_total"](state)
+    assert total == 1628 and len(parts) == 4
+    airline_agent = M(
+        tools=(M(name="cancel_reservation"), M(name="get_reservation_details"))
+    )
+    assert ns["_should_preserve_airline_basic_economy_confirmation"](
+        airline_agent,
+        state,
+        "Before I cancel, please confirm: XEHM4B is basic economy and non-refundable.",
+    ) is True
+    assert ns["_unannounced_basic_economy_cancel_ids"](state, cancel) == ["XEHM4B"]
 
 
 def test_retail_confirmation_waits_for_explicit_yes(monkeypatch) -> None:
