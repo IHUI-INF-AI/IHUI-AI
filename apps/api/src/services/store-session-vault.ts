@@ -918,6 +918,68 @@ async function renewHonorSnapshot(
   }
 }
 
+/** 应用宝：调用页面自己的 current_user_info 接口，返回 ret=0 且带 userId 才算会话有效并合并轮换票。 */
+async function renewYybSnapshot(
+  snapshot: StoreSessionSnapshot,
+  deps: StoreProbeDeps,
+): Promise<StoreRenewResult> {
+  const unchanged = { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
+  const url =
+    'https://app.open.qq.com/api/xy/runtime/env/prod/manage/datasource/collection/request/open/home/current_user_info/request'
+  const host = 'app.open.qq.com'
+  const path = new URL(url).pathname
+  const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
+  try {
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        Cookie: buildStoreCookieHeader(snapshot.cookies ?? [], host, path, nowSec),
+        'User-Agent': BROWSER_UA,
+        Accept: 'application/json, text/plain, */*',
+        'Accept-Language': 'zh-CN,zh;q=0.9',
+        Referer: 'https://app.open.qq.com/p/home',
+        Origin: 'https://app.open.qq.com',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    const text = await res.text()
+    let body: Record<string, unknown> = {}
+    try {
+      body = JSON.parse(text) as Record<string, unknown>
+    } catch {
+      body = {}
+    }
+    const data = (body.data ?? {}) as Record<string, unknown>
+    const ok = res.status === 200 && Number(body.ret) === 0 && !!data.userId
+    if (!ok) {
+      return {
+        ...unchanged,
+        ok: false,
+        detail: `ret=${String(body.ret ?? res.status)} ${String(body.msg ?? '')}`.trim().slice(0, 200),
+      }
+    }
+    const merged = mergeStoreCookies(
+      snapshot.cookies ?? [],
+      readSetCookieHeaders(res.headers),
+      host,
+      path,
+      nowSec,
+    )
+    return {
+      ok: true,
+      changed: merged.changed,
+      cookies: merged.cookies,
+      detail: `user=${String(data.name ?? data.userId)}`,
+    }
+  } catch (error) {
+    return { ...unchanged, ok: false, detail: `续期失败：${(error as Error).message.slice(0, 120)}` }
+  }
+}
+
 /** 云端续期分发：有专门刷新链路的平台先换票再探活；没有实现的平台原样交给探活。 */
 export async function renewStoreSnapshotTokens(
   platform: StorePlatform,
@@ -935,6 +997,9 @@ export async function renewStoreSnapshotTokens(
   }
   if (platform.providerCode === 'honor-store') {
     return renewHonorSnapshot(snapshot, deps)
+  }
+  if (platform.providerCode === 'yyb-store') {
+    return renewYybSnapshot(snapshot, deps)
   }
   return { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
 }

@@ -566,9 +566,9 @@ describe('华为令牌服务端刷新', () => {
     expect(r.detail).toContain('csrf')
   })
 
-  it('非华为平台不额外刷新', async () => {
+  it('未实现云端续期的平台不额外刷新', async () => {
     const r = await renewStoreSnapshotTokens(
-      yyb,
+      alipay,
       { cookies: [{ name: 'a', value: '1' }] },
       { nowSec: 1_000 },
     )
@@ -650,6 +650,48 @@ describe('OPPO / 荣耀云端续期', () => {
     expect(r.changed).toBe(false)
     expect(r.cookies.find((c) => c.name === 'OPPOSID')?.value).toBe('old-sid')
     expect(r.detail).toContain('800029')
+  })
+
+  it('应用宝 current_user_info ret=0 且带 userId 判续期成功并合并轮换 Cookie', async () => {
+    let called = ''
+    let referer = ''
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+      called = String(url)
+      referer = String((init?.headers as Record<string, string>)?.Referer ?? '')
+      return new Response(JSON.stringify({ ret: 0, msg: '', data: { userId: '1001', name: '测试' } }), {
+        status: 200,
+        headers: {
+          'content-type': 'application/json',
+          'set-cookie': 'sid=new-yyb; Domain=.open.qq.com; Path=/; Max-Age=3600',
+        },
+      })
+    }) as typeof fetch
+    const r = await renewStoreSnapshotTokens(
+      yyb,
+      { cookies: [{ name: 'sid', value: 'old-yyb', domain: '.open.qq.com', path: '/' }] },
+      { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(called).toContain('current_user_info')
+    expect(referer).toBe('https://app.open.qq.com/p/home')
+    expect(r.ok).toBe(true)
+    expect(r.changed).toBe(true)
+    expect(r.cookies.find((c) => c.name === 'sid')?.value).toBe('new-yyb')
+  })
+
+  it('应用宝 ret 非 0 判失败且不覆盖原 Cookie', async () => {
+    const fetchImpl = (async () =>
+      new Response(JSON.stringify({ ret: 10011, msg: '未登录' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })) as typeof fetch
+    const r = await renewStoreSnapshotTokens(
+      yyb,
+      { cookies: [{ name: 'sid', value: 'old-yyb', domain: '.open.qq.com' }] },
+      { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(r.ok).toBe(false)
+    expect(r.changed).toBe(false)
+    expect(r.cookies.find((c) => c.name === 'sid')?.value).toBe('old-yyb')
   })
 
   it('荣耀 auth/csrf 返回 200 且带 csrfToken 判刷新成功', async () => {
