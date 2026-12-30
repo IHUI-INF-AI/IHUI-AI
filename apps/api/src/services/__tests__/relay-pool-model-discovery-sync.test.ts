@@ -19,6 +19,7 @@ const hoisted = vi.hoisted(() => {
     discoveryRows: [] as Array<Record<string, unknown>>,
     insertedRows: [] as Array<Record<string, unknown>>,
     updatedWhere: [] as unknown,
+    updatedSets: [] as Array<Record<string, unknown>>,
   }
 })
 
@@ -41,8 +42,12 @@ vi.mock('@ihui/database', () => {
     __table: 'discovery',
     providerCode: col(),
     modelId: col(),
+    modelName: col(),
     id: col(),
     status: col(),
+    contextLength: col(),
+    capabilities: col(),
+    rawMetadata: col(),
   }
   return { aiRelayAccountPool, aiRelayDiscovery }
 })
@@ -66,9 +71,10 @@ vi.mock('../../db/index.js', () => ({
       }),
     }),
     update: () => ({
-      set: () => ({
+      set: (vals: Record<string, unknown>) => ({
         where: async (w: unknown) => {
           hoisted.updatedWhere = w
+          hoisted.updatedSets.push(vals)
           return []
         },
       }),
@@ -93,7 +99,19 @@ vi.mock('../../services/relay-account-pool-scheduler.js', () => ({
   accountSchedulableCondition: () => ({ __sched: true }),
 }))
 
-const upstreamByProvider = new Map<string, { ok: boolean; models: Array<{ id: string }> }>()
+const upstreamByProvider = new Map<
+  string,
+  {
+    ok: boolean
+    models: Array<{
+      id: string
+      name?: string
+      contextLength?: number
+      supportsVision?: boolean
+      rawMetadata?: Record<string, unknown>
+    }>
+  }
+>()
 vi.mock('../../services/relay-account-pool-service.js', () => ({
   fetchUpstreamModelsDetailedForProvider: async (code: string) =>
     upstreamByProvider.get(code) ?? { ok: false, models: [] },
@@ -132,6 +150,7 @@ describe('syncRelayPoolModelDiscovery(整轮)', () => {
     hoisted.discoveryRows = []
     hoisted.insertedRows = []
     hoisted.updatedWhere = null
+    hoisted.updatedSets = []
     upstreamByProvider.clear()
   })
 
@@ -172,6 +191,83 @@ describe('syncRelayPoolModelDiscovery(整轮)', () => {
     expect(result.modelsDiscovered).toBe(0)
     expect(hoisted.insertedRows).toEqual([])
   })
+
+  it('待审批已有行跟随上游刷新价格元数据/展示名/能力', async () => {
+    hoisted.accountRows = [{ providerCode: 'trae' }]
+    hoisted.discoveryRows = [
+      {
+        id: 'd1',
+        modelId: 'flash',
+        modelName: null,
+        status: 'discovered',
+        contextLength: 1000000,
+        capabilities: ['chat'],
+        rawMetadata: { price_factor: 0 },
+      },
+    ]
+    upstreamByProvider.set('trae', {
+      ok: true,
+      models: [
+        {
+          id: 'flash',
+          name: '标准',
+          contextLength: 1000000,
+          supportsVision: true,
+          rawMetadata: { price_factor: 0.1, badges: [], promotion: null },
+        },
+      ],
+    })
+    const result = await syncRelayPoolModelDiscovery()
+    expect(result.modelsDiscovered).toBe(0)
+    expect(hoisted.updatedSets).toHaveLength(1)
+    expect(hoisted.updatedSets[0]).toMatchObject({
+      modelName: '标准',
+      capabilities: ['chat', 'vision'],
+      rawMetadata: { price_factor: 0.1, badges: [], promotion: null },
+    })
+  })
+
+  it('待审批行上游快照一致 ⇒ 不空写 updatedAt', async () => {
+    hoisted.accountRows = [{ providerCode: 'trae' }]
+    const sameMeta = { price_factor: 0.1, badges: [] }
+    hoisted.discoveryRows = [
+      {
+        id: 'd1',
+        modelId: 'flash',
+        modelName: '标准',
+        status: 'discovered',
+        contextLength: 1000000,
+        capabilities: ['chat'],
+        rawMetadata: sameMeta,
+      },
+    ]
+    upstreamByProvider.set('trae', {
+      ok: true,
+      models: [{ id: 'flash', name: '标准', contextLength: 1000000, rawMetadata: sameMeta }],
+    })
+    await syncRelayPoolModelDiscovery()
+    expect(hoisted.updatedSets).toEqual([])
+  })
+
+  it('approved/rejected 历史行不刷新展示名/元数据(人的决定不被自动改)', async () => {
+    hoisted.accountRows = [{ providerCode: 'trae' }]
+    hoisted.discoveryRows = [
+      {
+        id: 'd1',
+        modelId: 'flash',
+        modelName: '人工定名',
+        status: 'approved',
+        contextLength: 1000000,
+        capabilities: ['chat'],
+        rawMetadata: { price_factor: 0 },
+      },
+    ]
+    upstreamByProvider.set('trae', {
+      ok: true,
+      models: [{ id: 'flash', name: '上游新名', rawMetadata: { price_factor: 0.1 } }],
+    })
+    await syncRelayPoolModelDiscovery()
+    expect(hoisted.updatedSets).toEqual([])
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

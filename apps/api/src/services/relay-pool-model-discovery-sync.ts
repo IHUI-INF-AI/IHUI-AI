@@ -139,8 +139,11 @@ export async function syncRelayPoolModelDiscovery(): Promise<ModelDiscoverySyncR
         .select({
           id: aiRelayDiscovery.id,
           modelId: aiRelayDiscovery.modelId,
+          modelName: aiRelayDiscovery.modelName,
           status: aiRelayDiscovery.status,
           contextLength: aiRelayDiscovery.contextLength,
+          capabilities: aiRelayDiscovery.capabilities,
+          rawMetadata: aiRelayDiscovery.rawMetadata,
         })
         .from(aiRelayDiscovery)
         .where(eq(aiRelayDiscovery.providerCode, providerCode))
@@ -161,6 +164,7 @@ export async function syncRelayPoolModelDiscovery(): Promise<ModelDiscoverySyncR
       const newRows: Array<{
         providerCode: string
         modelId: string
+        modelName: string | null
         status: string
         contextLength: number | null
         capabilities: string[]
@@ -173,6 +177,7 @@ export async function syncRelayPoolModelDiscovery(): Promise<ModelDiscoverySyncR
         newRows.push({
           providerCode,
           modelId: upstreamId,
+          modelName: m.name ?? null,
           status: 'discovered',
           contextLength: m.contextLength ?? null,
           capabilities: capabilityTagsOf(m),
@@ -200,34 +205,65 @@ export async function syncRelayPoolModelDiscovery(): Promise<ModelDiscoverySyncR
         }
       }
 
-      // 4b. 能力补写(2026-12-07 立):已在册行缺 context_length 而上游本轮明确给了 ⇒ 补上。
-      //     纪律:只补空,绝不覆盖已有值(人的审批与历史真值不在自动腿里被动摇);
-      //     上游没给(缺省)的行保持原样,不用 0 或默认值冒充。
+      // 4b. 已有行刷新:空 context_length 补写 + 待审批行的上游目录快照(展示名/能力/倍率元数据)
+      //     跟随上游变化刷新,避免上游改价/换标签后发现表永远停在旧快照。
+      //     纪律:context_length 仍只补空不覆盖已有值;approved/rejected 是人的决定,
+      //     只补空上下文,绝不刷新或覆盖其展示名/能力/rawMetadata。
       const detailByNorm = new Map<string, (typeof upstreamModels)[number]>()
       for (const m of upstreamModels) {
         const norm = m.id.trim().toLowerCase().split('/').pop() ?? ''
         if (norm !== '') detailByNorm.set(norm, m)
       }
-      let enriched = 0
+      let refreshed = 0
       for (const row of existingRows) {
-        if (row.contextLength && row.contextLength > 0) continue
         const d = detailByNorm.get(row.modelId.trim().toLowerCase().split('/').pop() ?? '')
-        if (!d || typeof d.contextLength !== 'number' || d.contextLength <= 0) continue
-        if (row.contextLength === d.contextLength) continue
+        if (!d) continue
+        const changes: {
+          contextLength?: number
+          modelName?: string
+          capabilities?: string[]
+          rawMetadata?: Record<string, unknown>
+        } = {}
+        if (
+          (!row.contextLength || row.contextLength <= 0) &&
+          typeof d.contextLength === 'number' &&
+          d.contextLength > 0
+        ) {
+          changes.contextLength = d.contextLength
+        }
+        if ((PENDING_DISCOVERY_STATUSES as readonly string[]).includes(row.status)) {
+          const upstreamName = typeof d.name === 'string' ? d.name.trim() : ''
+          if (upstreamName && upstreamName !== (row.modelName ?? '')) {
+            changes.modelName = upstreamName
+          }
+          const tags = capabilityTagsOf(d)
+          if (JSON.stringify(tags) !== JSON.stringify(row.capabilities ?? [])) {
+            changes.capabilities = tags
+          }
+          const rawMeta = d.rawMetadata ?? {}
+          if (
+            Object.keys(rawMeta).length > 0 &&
+            JSON.stringify(rawMeta) !== JSON.stringify(row.rawMetadata ?? {})
+          ) {
+            changes.rawMetadata = rawMeta
+          }
+        }
+        if (Object.keys(changes).length === 0) continue
         try {
-          // 已有值与上游给值不同才补写，避免空写推进 updatedAt。
-          const changed = { contextLength: d.contextLength }
           await db
             .update(aiRelayDiscovery)
-            .set({ ...changed, updatedAt: new Date() })
+            .set({ ...changes, updatedAt: new Date() })
             .where(eq(aiRelayDiscovery.id, row.id))
-          enriched += 1
+          refreshed += 1
         } catch {
-          // 单行补写失败不拖死整轮
+          // 单行刷新失败不拖死整轮
         }
       }
-      if (enriched > 0) {
-        logger.info('[relay-pool-model-discovery] 能力补写完成', { providerCode, enriched })
+      if (refreshed > 0) {
+        logger.info('[relay-pool-model-discovery] 已有行元数据刷新完成', {
+          providerCode,
+          refreshed,
+        })
       }
 
       // 5. 下架退役:发现表还在等审批、但上游这轮不再报 ⇒ 标 approved(退役)

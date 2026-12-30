@@ -91,7 +91,10 @@ export function resolveQwenworkApiOrigin(ctx: AdapterAccountContext): string {
   return safeApiOrigin(endpoints?.['apiOrigin']) ?? DEFAULT_API_ORIGIN
 }
 
-function buildHeaders(ctx: AdapterAccountContext, extra?: Record<string, string>): Record<string, string> {
+function buildHeaders(
+  ctx: AdapterAccountContext,
+  extra?: Record<string, string>,
+): Record<string, string> {
   const headers: Record<string, string> = {
     accept: 'application/json',
     'user-agent': USER_AGENT,
@@ -185,17 +188,13 @@ export const qwenworkAdapter: RelayUpstreamAdapter = {
     throw new Error(QWENWORK_CHAT_CONTRACT_UNVERIFIED)
   },
 
-  translateNonStream(
-    _ctx: AdapterAccountContext,
-    _responseBody: unknown,
-  ): Record<string, unknown> {
+  translateNonStream(_ctx: AdapterAccountContext, _responseBody: unknown): Record<string, unknown> {
     throw new Error(QWENWORK_CHAT_CONTRACT_UNVERIFIED)
   },
 
   isAuthError(err: unknown): boolean {
     return (
-      err instanceof QwenworkUpstreamError &&
-      (err.statusCode === 401 || err.statusCode === 403)
+      err instanceof QwenworkUpstreamError && (err.statusCode === 401 || err.statusCode === 403)
     )
   },
 
@@ -207,7 +206,11 @@ export const qwenworkAdapter: RelayUpstreamAdapter = {
     try {
       const res = await resolveFetchImpl(opts ?? {})(
         `${resolveQwenworkApiOrigin(ctx)}${PATH_QUOTA}`,
-        { method: 'GET', headers: buildHeaders(ctx), ...(opts?.signal ? { signal: opts.signal } : {}) },
+        {
+          method: 'GET',
+          headers: buildHeaders(ctx),
+          ...(opts?.signal ? { signal: opts.signal } : {}),
+        },
       )
       if (!res.ok) {
         const text = await res.text().catch(() => '')
@@ -286,7 +289,11 @@ export const qwenworkAdapter: RelayUpstreamAdapter = {
     try {
       const res = await resolveFetchImpl(opts ?? {})(
         `${resolveQwenworkApiOrigin(ctx)}${PATH_CHAT_MODES}`,
-        { method: 'GET', headers: buildHeaders(ctx), ...(opts?.signal ? { signal: opts.signal } : {}) },
+        {
+          method: 'GET',
+          headers: buildHeaders(ctx),
+          ...(opts?.signal ? { signal: opts.signal } : {}),
+        },
       )
       const text = await res.text().catch(() => '')
       if (!res.ok) {
@@ -331,9 +338,14 @@ export const qwenworkAdapter: RelayUpstreamAdapter = {
         if (typeof rec['is_vl'] === 'boolean') entry.supportsVision = rec['is_vl']
         const rawMeta = Object.fromEntries(
           Object.entries({
+            display_name: i18n?.['display_name'],
+            description: rec['description'],
+            badges: rec['badges'],
+            promotion: rec['promotion'],
             format: rec['format'],
             harness: rec['harness'],
             price_factor: rec['price_factor'],
+            max_input_tokens: rec['max_input_tokens'],
             is_reasoning: rec['is_reasoning'],
             is_vl: rec['is_vl'],
             source: rec['source'],
@@ -383,7 +395,10 @@ export const qwenworkAdapter: RelayUpstreamAdapter = {
     if (!token) throw new QwenworkUpstreamError(0, 'Qwenwork refresh 响应无 token')
     const newRt = pickTokenField(body, ['refresh_token', 'refreshToken']) || rt
     const bodyRec = asRecord(body)
-    const expRaw = bodyRec?.['expires_at'] ?? bodyRec?.['expiresAt'] ?? asRecord(bodyRec?.['data'])?.['expires_at']
+    const expRaw =
+      bodyRec?.['expires_at'] ??
+      bodyRec?.['expiresAt'] ??
+      asRecord(bodyRec?.['data'])?.['expires_at']
     const expiresAt = parseDate(expRaw) ?? extractTokenExpiry(token)
     return { token, refreshToken: newRt, expiresAt }
   },
