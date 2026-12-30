@@ -95,6 +95,8 @@ import {
   type XlsxMergeEdit,
   type XlsxSheetFeatureEdit,
   type XlsxSheetSizeEdit,
+  type XlsxSparklineRule,
+  type XlsxSparklineType,
   type XlsxStylePatch,
 } from '@ihui/shared/utils/xlsx-revision'
 import {
@@ -161,6 +163,12 @@ function xlsxConditionalSummary(rule: XlsxConditionalRule): string {
   if (rule.kind === 'lessThan') return `小于 ${rule.value ?? ''}`
   if (rule.kind === 'between') return `${rule.value ?? ''}~${rule.value2 ?? ''}`
   return `等于 ${rule.value ?? ''}`
+}
+
+function xlsxSparklineSummary(rule: XlsxSparklineRule): string {
+  const typeLabel =
+    rule.type === 'column' ? '柱形' : rule.type === 'winLoss' ? '盈亏' : '折线'
+  return `${typeLabel} ${rule.range}`
 }
 
 function xlsxTabColorLabel(color: string | undefined): string {
@@ -257,6 +265,7 @@ export function OfficeFilePreviewScreen() {
   const [xlsxNumberRangeDraft, setXlsxNumberRangeDraft] = useState('')
   const [xlsxConditionDraft, setXlsxConditionDraft] = useState('')
   const [xlsxHyperlinkDraft, setXlsxHyperlinkDraft] = useState('')
+  const [xlsxSparklineDraft, setXlsxSparklineDraft] = useState('')
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -309,6 +318,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxNumberRangeDraft('')
     setXlsxConditionDraft('')
     setXlsxHyperlinkDraft('')
+    setXlsxSparklineDraft('')
     setPptxSeed(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -801,6 +811,7 @@ export function OfficeFilePreviewScreen() {
       setXlsxNumberRangeDraft('')
       setXlsxConditionDraft('')
       setXlsxHyperlinkDraft('')
+      setXlsxSparklineDraft('')
     }
   }, [
     xlsxSeed,
@@ -1290,6 +1301,7 @@ export function OfficeFilePreviewScreen() {
     dataValidations?: XlsxDataValidationRule[]
     conditionalFormats?: XlsxConditionalRule[]
     hyperlinks?: Readonly<Record<string, string>>
+    sparklines?: XlsxSparklineRule[]
   }): void => {
     const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
     if (!sheet) return
@@ -1301,6 +1313,7 @@ export function OfficeFilePreviewScreen() {
       dataValidations: next.dataValidations ?? [...(sheet.dataValidations ?? [])],
       conditionalFormats: next.conditionalFormats ?? [...(sheet.conditionalFormats ?? [])],
       hyperlinks: next.hyperlinks ?? { ...(sheet.hyperlinks ?? {}) },
+      sparklines: next.sparklines ?? [...(sheet.sparklines ?? [])],
     }
     const edit: XlsxSheetFeatureEdit = {
       sheet: sheet.name,
@@ -1311,6 +1324,7 @@ export function OfficeFilePreviewScreen() {
       dataValidations: merged.dataValidations,
       conditionalFormats: merged.conditionalFormats,
       hyperlinks: merged.hyperlinks,
+      sparklines: merged.sparklines,
     }
     setXlsxSeed({
       ...xlsxSeed,
@@ -1325,6 +1339,7 @@ export function OfficeFilePreviewScreen() {
               dataValidations: merged.dataValidations,
               conditionalFormats: merged.conditionalFormats,
               hyperlinks: merged.hyperlinks,
+              sparklines: merged.sparklines,
             }
           : item,
       ),
@@ -1493,6 +1508,33 @@ export function OfficeFilePreviewScreen() {
     const next = { ...(sheet.hyperlinks ?? {}) }
     delete next[ref]
     applyXlsxSheetFeature({ hyperlinks: next })
+  }
+
+  const addXlsxSparkline = (type: XlsxSparklineType): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet || !xlsxActiveCell) {
+      setSaveError('请先选中一个单元格作为迷你图位置')
+      return
+    }
+    const range = xlsxSparklineDraft.trim().toUpperCase()
+    if (!/^[A-Z]{1,3}\d+(?::[A-Z]{1,3}\d+)?$/.test(range)) {
+      setSaveError('请填写数据区域（如 B2:F2）')
+      return
+    }
+    const target = xlsxCellRef(xlsxActiveCell.row, xlsxActiveCell.col)
+    const existing = (sheet.sparklines ?? []).filter((rule) => rule.target !== target)
+    applyXlsxSheetFeature({
+      sparklines: [...existing, { range, target, type, color: '2563EB' }],
+    })
+    setXlsxSparklineDraft('')
+  }
+
+  const removeXlsxSparkline = (target: string): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    applyXlsxSheetFeature({
+      sparklines: (sheet.sparklines ?? []).filter((rule) => rule.target !== target),
+    })
   }
 
   const toggleXlsxProtected = (): void => {
@@ -3205,6 +3247,41 @@ export function OfficeFilePreviewScreen() {
                   </View>
                 ),
               )}
+            </View>
+          ) : null}
+          {xlsxSeed.sheets[xlsxSheetIndex] ? (
+            <View className="gap-1">
+              <View className="flex-row flex-wrap items-center gap-1">
+                <Input
+                  plain
+                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  value={xlsxSparklineDraft}
+                  placeholder="迷你图数据区域（如 B2:F2）"
+                  onChangeText={setXlsxSparklineDraft}
+                />
+              </View>
+              <View className="flex-row flex-wrap items-center gap-1">
+                <Button variant="bare" size="auto" onPress={() => addXlsxSparkline('line')}>
+                  <Text className="text-xs text-primary">折线图</Text>
+                </Button>
+                <Button variant="bare" size="auto" onPress={() => addXlsxSparkline('column')}>
+                  <Text className="text-xs text-primary">柱形图</Text>
+                </Button>
+              </View>
+              {(xlsxSeed.sheets[xlsxSheetIndex]!.sparklines ?? []).map((rule) => (
+                <View key={rule.target} className="flex-row items-center justify-between">
+                  <Text className="text-xs text-muted-foreground">
+                    {`迷你图 ${rule.target}：${xlsxSparklineSummary(rule)}`}
+                  </Text>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => removeXlsxSparkline(rule.target)}
+                  >
+                    <Text className="text-xs text-destructive">清除</Text>
+                  </Button>
+                </View>
+              ))}
             </View>
           ) : null}
           {xlsxRenameDraft !== null && xlsxSeed.sheets[xlsxSheetIndex] ? (

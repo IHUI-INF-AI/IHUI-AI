@@ -1145,6 +1145,31 @@ describe('extractXlsxEditorSeed', () => {
     ])
   })
 
+  it('RN 底座链路：迷你图写入后种子读回类型/数据区/位置/颜色，清除后字段消失', async () => {
+    const bytes = makeWorkbook()
+    const withSpark = await patchXlsxSheetFeatures(bytes, [
+      {
+        sheet: '成绩',
+        sparklines: [
+          { range: 'B2:B3', target: 'C2', type: 'line', color: '2563EB' },
+          { range: 'B2:B3', target: 'D2', type: 'column' },
+        ],
+      },
+    ])
+    expect(withSpark.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(withSpark.bytes!)
+    expect(seed.sheets[0]!.sparklines).toEqual([
+      { range: 'B2:B3', target: 'C2', type: 'line', color: '2563EB' },
+      { range: 'B2:B3', target: 'D2', type: 'column', color: '2563EB' },
+    ])
+    expect(seed.sheets[1]!.sparklines).toBeUndefined()
+    const cleared = await patchXlsxSheetFeatures(withSpark.bytes!, [
+      { sheet: '成绩', sparklines: [] },
+    ])
+    const round = await extractXlsxEditorSeed(cleared.bytes!)
+    expect(round.sheets[0]!.sparklines).toBeUndefined()
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')

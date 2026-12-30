@@ -2109,6 +2109,8 @@ export interface XlsxEditorSeedSheet {
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
   /** 工作表已有的单元格超链接（键为 A1 引用，值为目标地址或以 # 开头的内部位置）；没有时不返回该字段。 */
   readonly hyperlinks?: Readonly<Record<string, string>>
+  /** 工作表已有的迷你图规则；没有时不返回该字段。 */
+  readonly sparklines?: readonly XlsxSparklineRule[]
   /** 工作表是否被隐藏（workbook.xml 中 state 为 hidden / veryHidden）。 */
   readonly hidden?: boolean
 }
@@ -2451,6 +2453,34 @@ function readSeedSheetHyperlinks(xml: string, relsXml: string): Record<string, s
   return result
 }
 
+function readSeedSheetSparklines(xml: string): XlsxSparklineRule[] {
+  const rules: XlsxSparklineRule[] = []
+  for (const group of xml.matchAll(/<x14:sparklineGroup\b([^>]*)>([\s\S]*?)<\/x14:sparklineGroup>/g)) {
+    const attrs = group[1] ?? ''
+    const body = group[2] ?? ''
+    const typeRaw = /type="([^"]+)"/.exec(attrs)?.[1] ?? 'line'
+    const type: XlsxSparklineType =
+      typeRaw === 'column' || typeRaw === 'winLoss' ? typeRaw : 'line'
+    const colorRaw = /<x14:colorSeries\b[^>]*rgb="([0-9A-Fa-f]{6,8})"/.exec(body)?.[1]
+    const color = colorRaw ? (colorRaw.length === 8 ? colorRaw.slice(2) : colorRaw).toUpperCase() : undefined
+    for (const sp of body.matchAll(/<x14:sparkline\b[^>]*>([\s\S]*?)<\/x14:sparkline>/g)) {
+      const spBody = sp[1] ?? ''
+      const rawRange = decodeXmlEntities(/<xm:f>([\s\S]*?)<\/xm:f>/.exec(spBody)?.[1] ?? '').trim()
+      const target = decodeXmlEntities(
+        /<xm:sqref>([\s\S]*?)<\/xm:sqref>/.exec(spBody)?.[1] ?? '',
+      )
+        .trim()
+        .toUpperCase()
+      if (!rawRange || !target) continue
+      const bang = rawRange.lastIndexOf('!')
+      const range = (bang >= 0 ? rawRange.slice(bang + 1) : rawRange).trim().toUpperCase()
+      if (!/^[A-Z]{1,3}\d+(?::[A-Z]{1,3}\d+)?$/.test(range)) continue
+      rules.push({ range, target, type, ...(color ? { color } : {}) })
+    }
+  }
+  return rules
+}
+
 function readSeedSheetCells(
   xml: string,
   sharedStrings: readonly string[],
@@ -2583,6 +2613,7 @@ export async function extractXlsxEditorSeed(
     const relsEntry = zip.file(path.replace(/([^/]+)$/, '_rels/$1.rels'))
     const relsXml = relsEntry ? await relsEntry.async('string') : ''
     const hyperlinks = readSeedSheetHyperlinks(sheetXml, relsXml)
+    const sparklines = readSeedSheetSparklines(sheetXml)
     sheets.push({
       name,
       rows,
@@ -2595,6 +2626,7 @@ export async function extractXlsxEditorSeed(
       ...(dataValidations.length > 0 ? { dataValidations } : {}),
       ...(conditionalFormats.length > 0 ? { conditionalFormats } : {}),
       ...(Object.keys(hyperlinks).length > 0 ? { hyperlinks } : {}),
+      ...(sparklines.length > 0 ? { sparklines } : {}),
       ...(hiddenSheetNames.has(name) ? { hidden: true } : {}),
     })
   }
