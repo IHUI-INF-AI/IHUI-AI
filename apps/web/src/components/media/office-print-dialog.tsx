@@ -385,7 +385,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                   aria-label={preview ? t('zoomPreview') : undefined}
                   disabled={!preview}
                   className={cn(
-                    'relative overflow-hidden rounded-xs bg-white shadow-elevation-lg',
+                    'relative overflow-hidden rounded-md bg-white shadow-elevation-lg',
                     preview && 'cursor-zoom-in',
                   )}
                   onClick={() => {
