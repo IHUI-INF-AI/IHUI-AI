@@ -71,6 +71,15 @@ class P2PDefaultTests(unittest.TestCase):
         self.assertTrue(host.CapturePipeline(60, 30, 0, p2p_direct=True).p2p_direct)
         self.assertFalse(host.Fmp4Pipeline(60, 30, 0).p2p_direct)
 
+    def test_safe_bitrate_direct_reuses_pipeline_without_rebuild_flag(self) -> None:
+        # 8Mbps 中继/直连编出的码流上限一致：旧端每次 P2P 建连重发 8Mbps start 不能触发重建。
+        self.assertFalse(host.pipeline_direct_cap_active(True, 8.0))
+        self.assertFalse(host.pipeline_direct_cap_active(False, 30.0))
+        self.assertTrue(host.pipeline_direct_cap_active(True, 30.0))
+        source = inspect.getsource(host)
+        self.assertIn("pipeline_direct_cap_active(direct_active, req_bitrate)", source)
+        self.assertIn("or req_bitrate <= RELAY_SAFE_BITRATE_MBPS", source)
+
 
 class ClientCursorSkipTests(unittest.TestCase):
     def test_all_capture_paths_skip_system_cursor_for_touch_clients(self) -> None:

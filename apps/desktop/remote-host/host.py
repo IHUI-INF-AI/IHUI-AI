@@ -614,6 +614,16 @@ def current_monitor_size(index: int = 0) -> tuple[int, int]:
     return int(mon["width"]), int(mon["height"])
 
 
+# 中继服务器公网上行约 8.9Mbps，安全档固定 8Mbps；只有真正高于安全档的直连才需要
+# 标记 p2p_direct 阻止断连时倒灌中继。8Mbps 及以下档位直连/中继编出的码流完全一致。
+RELAY_SAFE_BITRATE_MBPS = 8.0
+
+
+def pipeline_direct_cap_active(direct: bool, bitrate_mbps: float) -> bool:
+    """只有「直连 + 请求码率高于中继安全档」才进入高码率防倒灌模式。"""
+    return bool(direct) and float(bitrate_mbps) > RELAY_SAFE_BITRATE_MBPS
+
+
 def pipeline_screen_ok(pipe: object, monitor: int) -> bool:
     """复用已有采集管线前，确认它抓的尺寸还是当前屏幕尺寸。"""
     width = int(getattr(pipe, "width", 0) or 0)
@@ -4073,6 +4083,7 @@ async def run(
                 req_width = int(req_width) if req_width is not None else None
                 req_monitor = max(0, int(spec.get("monitor") or 0))
                 direct_active = bool(spec.get("direct")) and p2p.connected
+                direct_high = pipeline_direct_cap_active(direct_active, req_bitrate)
                 newp = (
                     Fmp4Pipeline(
                         req_fps,
@@ -4080,7 +4091,7 @@ async def run(
                         req_width,
                         req_monitor,
                         client_cursor=bool(spec.get("client_cursor")),
-                        p2p_direct=direct_active,
+                        p2p_direct=direct_high,
                     )
                     if bool(spec.get("want_fmp4"))
                     else CapturePipeline(
@@ -4089,7 +4100,7 @@ async def run(
                         req_width,
                         req_monitor,
                         client_cursor=bool(spec.get("client_cursor")),
-                        p2p_direct=direct_active,
+                        p2p_direct=direct_high,
                     )
                 )
                 pipeline = newp
@@ -4744,6 +4755,10 @@ async def run(
                 # 观看端明确声明当前在 P2P 直连时才放开高码率档；老旧端/中继端不声明即为安全档。
                 want_direct = bool(event.get("direct"))
                 direct_active = want_direct and p2p.connected
+                # 8Mbps 安全档不因 P2P 连上/断开而改变编码参数：旧版观看端每次 P2P
+                # 建立都带 rebuild=true 重发 8Mbps start，若把 p2p_direct 算进同参比较，
+                # 就会无意义拆掉正在 60 帧推流的管线，画面卡顿甚至触发 DXGI 重建超时。
+                direct_high = pipeline_direct_cap_active(direct_active, req_bitrate)
                 width_effective = (
                     req_width if req_width is not None else int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
                 )
@@ -4780,9 +4795,14 @@ async def run(
                             and isinstance(cur_pipe, Fmp4Pipeline) == want_fmp4
                             and getattr(cur_pipe, "monitor", 0) == req_monitor
                             and getattr(cur_pipe, "encode_width", None) == width_effective
-                            and bool(getattr(cur_pipe, "p2p_direct", False)) == direct_active
+                            and (
+                                bool(getattr(cur_pipe, "p2p_direct", False)) == direct_high
+                                or req_bitrate <= RELAY_SAFE_BITRATE_MBPS
+                            )
                         )
                         if same_params:
+                            # 安全档直连不锁死回落：P2P 抖动断开时仍可从中继续帧，画面不黑等重建。
+                            cur_pipe.p2p_direct = direct_high
                             print("[host] 已在推流，忽略重复 start", flush=True)
                         elif not force_rebuild:
                             print(
@@ -4826,7 +4846,7 @@ async def run(
                             req_width,
                             req_monitor,
                             client_cursor=want_client_cursor,
-                            p2p_direct=direct_active,
+                            p2p_direct=direct_high,
                         )
                         if want_fmp4
                         else CapturePipeline(
@@ -4835,7 +4855,7 @@ async def run(
                             req_width,
                             req_monitor,
                             client_cursor=want_client_cursor,
-                            p2p_direct=direct_active,
+                            p2p_direct=direct_high,
                         )
                     )
                     pipeline = new_pipe
