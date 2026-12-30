@@ -87,17 +87,27 @@ const BASE_ROUTES = [
 
 // 2026-12-22：CSS 合并包与 JS 合并包同口径覆盖全部已建路由（含 [id]/[slug] 动态模板，
 // 边缘通过 JS 清单的 patternResolvers 把实际路径归一成模板键），登录后工作页与内容详情页同样只加载 1 个阻塞样式。
-function jsManifestRoutes() {
+// 2026-12-31 极致提速：CSS 构建不再等 JS 清单写盘，直接复用同一批静态路由源文件（单一真相源），
+// 从而可与 JS 预构建并行执行，切流闸再省约 5~6s。
+function readRouteList(name) {
   try {
-    const manifestName = process.env.IHUI_EDGE_CSS_ROUTE_MANIFEST || 'manifest.json'
-    const file = join(HERE, 'public-edge', 'js-bundles', manifestName)
-    const manifest = JSON.parse(readFileSync(file, 'utf8'))
-    return Object.keys(manifest.routes || {}).filter((route) => route.startsWith('/'))
+    const v = JSON.parse(readFileSync(join(HERE, name), 'utf8'))
+    return Array.isArray(v) ? v : []
   } catch {
     return []
   }
 }
-const ROUTES = [...new Set([...BASE_ROUTES, ...jsManifestRoutes()])]
+const ROUTES = [
+  ...new Set([
+    ...BASE_ROUTES,
+    ...readRouteList('edge-bundle-base-routes.json'),
+    ...readRouteList('edge-bundle-app-routes.json'),
+    ...readRouteList('edge-auth-app-routes.json'),
+    ...readRouteList('edge-bundle-pattern-routes.json')
+      .map((s) => s && s.key)
+      .filter((k) => typeof k === 'string'),
+  ]),
+]
 
 function requestOnce(_client, path, headers) {
   return new Promise((resolve, reject) => {

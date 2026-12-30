@@ -46,96 +46,7 @@ function mark(msg) {
 const OUT_DIR = process.env.IHUI_EDGE_JS_OUT_DIR || join(HERE, 'public-edge', 'js-bundles')
 const BASE = process.env.IHUI_EDGE_BUILD_BASE || 'http://127.0.0.1:8801'
 const HOST = process.env.IHUI_EDGE_BUILD_HOST || 'fast.aizhs.top'
-const BASE_ROUTES = [
-  '/',
-  '/en',
-  '/pricing',
-  '/plugins',
-  '/agents',
-  '/artifacts',
-  '/community',
-  '/about',
-  '/company',
-  '/news',
-  '/all',
-  '/vip/enterprise',
-  '/vip',
-  '/vip/details',
-  '/vip/license',
-  '/vip/referral',
-  '/vip/refund',
-  '/agreement/user-agreement',
-  '/agreement/privacy-policy',
-  '/models/pricing',
-  '/login',
-  // 2026-12-19：登录后应用页同样并入单包清单（边缘对这类动态 SSR 页逐请求改写脚本标签，不走缓存）。
-  // 实测这 13 条路由的初始脚本都完整包含公开页 85 个公共核心 chunk，不改变公开页 head/tail 包。
-  '/chat',
-  '/master',
-  '/agent-workbench',
-  '/apps',
-  '/automations',
-  '/domains/hr',
-  '/finance-ai',
-  '/finance-accounting',
-  '/domains/ai',
-  '/domains/edu',
-  '/domains/content',
-  '/domains/trade',
-  '/domains/personal',
-  // 2026-12-19 第三轮：再并入高频登录后工作页（匿名直出 200 且脚本齐全的 17 条）。
-  '/dashboard',
-  '/settings',
-  '/models',
-  '/workspace',
-  '/knowledge-base',
-  '/notifications',
-  '/orders',
-  '/favorites',
-  '/tools',
-  '/memory',
-  '/deep-research',
-  '/design',
-  '/stock',
-  '/teams',
-  '/mcp-store',
-  '/developers',
-  '/docs',
-  // 2026-12-19 第四轮：再并入 32 条常用功能页 + /agent-canvas（实测匿名直出 200 且脚本齐全）。
-  '/workflows',
-  '/skills/market',
-  '/image-gen',
-  '/ai-generation',
-  '/news/ai-world',
-  '/knowledge-graph',
-  '/knowledge-rag',
-  '/feature-center/documents',
-  '/publish/history',
-  '/news/articles',
-  '/developer',
-  '/enterprise',
-  '/mcp-projects',
-  '/connectors',
-  '/capability-market',
-  '/ai-skills',
-  '/assets',
-  '/assets/bank-cards',
-  '/user/profile',
-  '/invitations',
-  '/earnings',
-  '/subscriptions',
-  '/purchase',
-  '/checkin',
-  '/context',
-  '/schedule',
-  '/learn/me',
-  '/exam',
-  '/comments',
-  '/following',
-  '/ranking',
-  '/playground',
-  '/agent-canvas',
-]
+const BASE_ROUTES = JSON.parse(readFileSync(join(HERE, 'edge-bundle-base-routes.json'), 'utf8'))
 // 2026-12-19 第五轮：站内其余静态页面（匿名实测 200 且初始脚本齐全的 327 条）统一由清单文件维护。
 const EXTRA_ROUTE_FILE = join(HERE, 'edge-bundle-app-routes.json')
 const EXTRA_ROUTES = existsSync(EXTRA_ROUTE_FILE)
@@ -652,14 +563,20 @@ async function main() {
   // 正与备色预热抢 CPU，并发请求互相排队反而涨到 14.8s，串行更稳也更快。
   const patternMeta = []
   const coreUrlSet = new Set(core)
-  for (const spec of PATTERN_SPECS) {
+  // 2026-12-31 极致提速：模板样例请求并发执行（默认 4 路）。切流前预热已在预构建之前完成，
+  // 此时目标 Next 不再与预热抢 CPU；35 条样例串行约 8.4s，并发后预计 2~3s。
+  const patternConcurrency = Math.max(
+    1,
+    Number(process.env.IHUI_EDGE_PATTERN_CONCURRENCY || 4) || 4,
+  )
+  const patternResults = await mapLimit(PATTERN_SPECS, patternConcurrency, async (spec) => {
     if (
       !spec ||
       typeof spec.key !== 'string' ||
       typeof spec.regex !== 'string' ||
       typeof spec.sample !== 'string'
     )
-      continue
+      return null
     try {
       new RegExp(spec.regex)
       // 模板样例必须以真实 HTML 的脚本集合为准：同一条 [platform] 模板下不同参数页
@@ -668,7 +585,7 @@ async function main() {
       const res = await request(null, spec.sample, routeFetchHeaders)
       if (res.status !== 200) {
         console.log(`SKIP pattern ${spec.key} (sample status ${res.status})`)
-        continue
+        return null
       }
       const scripts = externalChunkScripts(res.body.toString('utf8'))
       const set = new Set(scripts)
@@ -677,17 +594,22 @@ async function main() {
         console.log(
           `SKIP pattern ${spec.key} (scripts ${scripts.length}, missing core ${missing.length})`,
         )
-        continue
+        return null
       }
-      scriptsByRoute.set(spec.key, scripts)
-      builtRoutes.push(spec.key)
-      patternMeta.push({ key: spec.key, regex: spec.regex })
-      console.log(
-        `PATTERN ${spec.key} sample=${spec.sample} scripts=${scripts.length} extra=${scripts.filter((u) => !coreUrlSet.has(u)).length}`,
-      )
+      return { key: spec.key, regex: spec.regex, sample: spec.sample, scripts }
     } catch (err) {
       console.log(`SKIP pattern ${spec.key} (${err.message})`)
+      return null
     }
+  })
+  for (const item of patternResults) {
+    if (!item) continue
+    scriptsByRoute.set(item.key, item.scripts)
+    builtRoutes.push(item.key)
+    patternMeta.push({ key: item.key, regex: item.regex })
+    console.log(
+      `PATTERN ${item.key} sample=${item.sample} scripts=${item.scripts.length} extra=${item.scripts.filter((u) => !coreUrlSet.has(u)).length}`,
+    )
   }
   mark(`patterns done count=${patternMeta.length}/${PATTERN_SPECS.length}`)
 
@@ -1002,14 +924,17 @@ if (!isMainThread && workerData && workerData.__ihuiCompress) {
   for (const name of workerData.names) {
     const file = join(workerData.outDir, name)
     const raw = readFileSync(file)
-    const quality = /^(?:head|tail|core)-/.test(name) ? 11 : 9
+    // 2026-12-31 极致提速：首屏 head/tail/core 用 q9（实测单包 q11 3.0s vs q9 0.25s，
+    // Brotli 体积仅 +9%），route 独有包用 q6（实测 q9 252ms/487KB vs q6 103ms/500KB，+2.7%），
+    // gzip 兜底统一 level 4（压缩体积仅 +2.6%，耗时大降），把 600 个包的压缩从 ~11s 压到几秒。
+    const quality = /^(?:head|tail|core)-/.test(name) ? 9 : 6
     const br = zlib.brotliCompressSync(raw, {
       params: {
         [zlib.constants.BROTLI_PARAM_QUALITY]: quality,
         [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length,
       },
     })
-    const gz = zlib.gzipSync(raw, { level: 9 })
+    const gz = zlib.gzipSync(raw, { level: 4 })
     writeFileSync(file + '.br', br)
     writeFileSync(file + '.gz', gz)
     parentPort.postMessage({ name, raw: raw.length, br: br.length, gz: gz.length })
