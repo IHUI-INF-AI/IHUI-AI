@@ -63,6 +63,28 @@ describe('USDT 充值记录 CSV 导出', () => {
   it('区块浏览器链接函数按网络分流', () => {
     expect(usdtTxExplorerUrl('TRC20', 't1')).toBe('https://tronscan.org/#/transaction/t1')
     expect(usdtTxExplorerUrl('ERC20', 'e1')).toBe('https://etherscan.io/tx/e1')
+    expect(usdtTxExplorerUrl('POLYGON_USDC', 'p1')).toBe('https://polygonscan.com/tx/p1')
+    expect(usdtTxExplorerUrl('XLAYER_USDT', 'x1')).toBe('https://www.oklink.com/x-layer/tx/x1')
+    expect(usdtTxExplorerUrl('XLAYER_USDC', 'x2')).toBe('https://www.oklink.com/x-layer/tx/x2')
+  })
+
+  it('USDC 订单行标注 USDC 币种并走对应浏览器链接', () => {
+    const csv = buildUsdtOrdersCsv([
+      {
+        ...confirmed,
+        network: 'POLYGON_USDC',
+        txHash: '0xpoly',
+      },
+      {
+        ...confirmed,
+        network: 'XLAYER_USDT',
+        txHash: '0xlayer',
+      },
+    ])
+    expect(csv).toContain('"币种"')
+    expect(csv).toContain('"USDC"')
+    expect(csv).toContain('https://polygonscan.com/tx/0xpoly')
+    expect(csv).toContain('https://www.oklink.com/x-layer/tx/0xlayer')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

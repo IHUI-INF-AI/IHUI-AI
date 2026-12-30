@@ -256,7 +256,7 @@ describe('真钱账户界面业务中文标签', () => {
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain('buildUsdtOrdersCsv')
     expect(userPage).toContain('导出记录')
-    expect(userPage).toContain('USDT充值记录-')
+    expect(userPage).toContain('链上充值记录-')
     // 页面只展示最近 10 条，导出时按 100 条重新拉全量，不能只导出屏上这 10 条
     expect(userPage).toContain('onExportUsdt')
     expect(userPage).toContain('pageSize=100')
