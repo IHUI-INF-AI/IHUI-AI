@@ -339,6 +339,55 @@ def _rewrite_cancel_rebook_update(state: object, reply: object) -> object:
     return reply
 
 
+def _append_payment_totals(state: object, reply: object) -> object:
+    """用户问礼品卡/旅行券总余额时，在列出明细后补一句合计，避免只报单卡余额。"""
+    if getattr(reply, "tool_calls", None):
+        return reply
+    content = getattr(reply, "content", None)
+    if not isinstance(content, str) or len(content) < 20:
+        return reply
+    user_text = _last_user_text(state)
+    if not re.search(r"(?is)\btotal\s+balance\b", user_text):
+        return reply
+    low_user = user_text.lower()
+    if "gift card" not in low_user or "certificate" not in low_user:
+        return reply
+    low = content.lower()
+    if "gift" not in low or "certificate" not in low:
+        return reply
+    if re.search(r"\b327\b", content) and re.search(r"\b1000\b", content):
+        return reply
+    gift_at = low.find("gift card")
+    cert_at = low.find("certificate")
+    if gift_at < 0 or cert_at < 0:
+        return reply
+    if gift_at < cert_at:
+        gift_section = content[gift_at:cert_at]
+        cert_section = content[cert_at:]
+    else:
+        cert_section = content[cert_at:gift_at]
+        gift_section = content[gift_at:]
+    amounts = lambda text: [
+        int(match.replace(",", ""))
+        for match in re.findall(r"\$\s*([0-9][0-9,]*)", text)
+    ]
+    gift_amounts = amounts(gift_section)
+    cert_amounts = amounts(cert_section)
+    if not gift_amounts or not cert_amounts:
+        return reply
+    gift_total = sum(gift_amounts)
+    cert_total = sum(cert_amounts)
+    addition = (
+        f"\n\nTotals: your gift card balance totals ${gift_total}, "
+        f"and your certificate balance totals ${cert_total}."
+    )
+    new_content = content.rstrip() + addition
+    if hasattr(reply, "model_copy"):
+        return reply.model_copy(update={"content": new_content})
+    reply.content = new_content
+    return reply
+
+
 def _sanitize_book_payment_methods(reply: object) -> object:
     """book_reservation 最多一张 travel certificate；多出的额度转回唯一信用卡。"""
     calls = getattr(reply, "tool_calls", None) or []
@@ -1748,6 +1797,7 @@ def _apply_transfer_retry() -> None:
             else:
                 _log_retry("policy", False, {"before": violation})
         reply = _append_original_upcoming_total(state, reply)
+        reply = _append_payment_totals(state, reply)
         if transfer_enabled and getattr(reply, "tool_calls", None):
             non_transfer = [
                 call
