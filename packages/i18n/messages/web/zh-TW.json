@@ -45316,6 +45316,7 @@
     "viewRunningAria": "查看正在跑的任務：{name}",
     "talkAria": "給「{name}」補一句話",
     "pauseAria": "暫停「{name}」這條正在跑的任務",
+    "resumeAria": "繼續「{name}」這條已暫停的任務",
     "stopAria": "停止「{name}」這條正在跑的任務",
     "whyAria": "問總管「{name}」這條任務卡在哪",
     "talkInputAria": "給「{name}」這條任務補一句話",

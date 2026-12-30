@@ -45306,6 +45306,7 @@
     "viewRunningAria": "実行中のタスクを見る：{name}",
     "talkAria": "「{name}」に一言補足",
     "pauseAria": "「{name}」の実行中のタスクを一時停止",
+    "resumeAria": "「{name}」の一時停止中のタスクを再開",
     "stopAria": "「{name}」の実行中のタスクを停止",
     "whyAria": "「{name}」がどこで詰まっているかスーパーバイザーに聞く",
     "talkInputAria": "「{name}」のタスクに一言補足",

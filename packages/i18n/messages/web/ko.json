@@ -45306,6 +45306,7 @@
     "viewRunningAria": "실행 중인 작업 보기: {name}",
     "talkAria": "「{name}」에게 한마디 덧붙이기",
     "pauseAria": "「{name}」의 실행 중 작업 일시정지",
+    "resumeAria": "“{name}”의 일시 중지된 작업 재개",
     "stopAria": "「{name}」의 실행 중 작업 중지",
     "whyAria": "슈퍼바이저에게 「{name}」이 어디서 막혔는지 묻기",
     "talkInputAria": "「{name}」 작업에 한마디 덧붙이기",
