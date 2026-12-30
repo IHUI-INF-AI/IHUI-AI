@@ -180,8 +180,8 @@
       "ctrl3": "Switch to Review mode",
       "ctrl4": "Switch to spec mode",
       "ctrl5": "Switch to ask mode",
-      "ctrlAltV": "Voice: start/stop recording",
-      "ctrlAltB": "Voice: auto-playback toggle",
+      "ctrlAltV": "Xiaofang Voice: start / stop recording",
+      "ctrlAltB": "Xiaofang Voice: auto-playback toggle",
       "ctrlAltH": "Xiaofang desktop control: open / hide"
     }
   },
