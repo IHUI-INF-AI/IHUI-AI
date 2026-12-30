@@ -214,6 +214,7 @@ export default function RankingDetailPage() {
         <Text className="detail-nav-title">{navTitle}</Text>
         <View className="detail-nav-actions">
           <Button
+            size="auto"
             variant="bare"
             className="detail-nav-btn"
             onClick={() => openDrawer('fenlei')}
@@ -222,6 +223,7 @@ export default function RankingDetailPage() {
             <Text>{tt('ranking.fenlei', '分类')}</Text>
           </Button>
           <Button
+            size="auto"
             variant="bare"
             className="detail-nav-btn"
             onClick={() => openDrawer('menu')}

@@ -61,8 +61,8 @@
    三枚动作推到标题上(实测 grid 中心 266 vs RN 305)。 */
 .pza-nav-btn {
   position: relative;
-  width: calc(var(--spacing-2xs) * 10);
-  height: calc(var(--spacing-2xs) * 10);
+  width: 56rpx;
+  height: 56rpx;
   display: flex;
   align-items: center;
   justify-content: center;

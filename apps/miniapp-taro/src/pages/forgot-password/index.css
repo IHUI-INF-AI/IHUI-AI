@@ -104,7 +104,7 @@
 }
 
 .fp-codebtn {
-  height: calc(var(--spacing-2xs) * 25);
+  height: 80rpx;
   padding: 0 var(--spacing-md-loose);
   display: flex;
   align-items: center;

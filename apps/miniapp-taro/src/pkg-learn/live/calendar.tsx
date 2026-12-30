@@ -155,6 +155,7 @@ export default function LiveCalendar() {
       <View className="cal-header">
         <View className="cal-nav">
           <Button
+            size="auto"
             variant="bare"
             className="cal-nav-btn"
             hoverClass="opacity-60"
@@ -171,6 +172,7 @@ export default function LiveCalendar() {
             {tt('live.calendar.month', '月')}
           </Text>
           <Button
+            size="auto"
             variant="bare"
             className="cal-nav-btn"
             hoverClass="opacity-60"

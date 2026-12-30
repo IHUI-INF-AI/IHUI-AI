@@ -30,7 +30,7 @@
 }
 .cal-nav-btn {
   width: calc(var(--spacing-2xs) * 14);
-  height: calc(var(--spacing-2xs) * 14);
+  height: 56rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -86,7 +86,7 @@
 .cal-cell,
 .cal-cell-empty {
   width: 14.285%;
-  min-height: 84rpx;
+  min-height: 80rpx;
   box-sizing: border-box;
 }
 .cal-cell {

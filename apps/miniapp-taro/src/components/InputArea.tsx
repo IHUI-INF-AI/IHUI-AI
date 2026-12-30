@@ -459,6 +459,7 @@ export default function InputArea({
                     {/* 删除附件角标:圆形底色与命中盒仍由 .imgs-list-close 类臂负责,
                         里面的叉号换成与 RN `thumbClose` 同一个 lucide 字形(X ⇒ name="x")。 */}
                     <Button
+                      size="auto"
                       variant="bare"
                       ariaRole="button"
                       ariaLabel={t('chat.imageDelete')}
@@ -817,12 +818,17 @@ export default function InputArea({
                   zIndex: 2,
                 }}
               >
-                {/* 附件按钮 search-box2:44rpx×44rpx,默认可见,isShowIcon 只控制旋转 */}
+                {/* 附件按钮 search-box2:controlBox 32px→64rpx(sm 档),默认可见,isShowIcon 只控制旋转 */}
                 <Button
+                  size="auto"
                   variant="bare"
                   ariaRole="button"
                   ariaLabel={t('a11y.addAttachment')}
                   className="search-box2"
+                  style={{
+                    width: rpx(taroGeometry.controlBox),
+                    height: rpx(taroGeometry.controlBox),
+                  }}
                   onClick={handleUploadToggle}
                   hoverClass="opacity-60"
                 >

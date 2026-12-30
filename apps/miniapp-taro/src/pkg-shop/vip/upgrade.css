@@ -128,8 +128,8 @@
   bottom: var(--spacing-lg);
   left: var(--spacing-lg);
   right: var(--spacing-lg);
-  height: calc(var(--spacing-2xs) * 22);
-  line-height: 88rpx;
+  height: 80rpx;
+  line-height: 80rpx;
   background: var(--color-cta);
   color: var(--color-cta-foreground);
   border-radius: var(--radius-md);

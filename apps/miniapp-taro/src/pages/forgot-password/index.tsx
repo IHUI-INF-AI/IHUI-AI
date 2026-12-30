@@ -171,6 +171,7 @@ export default function ForgotPassword() {
                     />
                   </View>
                   <Button
+                    size="auto"
                     variant="bare"
                     className={`fp-codebtn ${codeBtnDisabled ? 'fp-codebtn-disabled' : ''}`}
                     hoverClass="opacity-60"

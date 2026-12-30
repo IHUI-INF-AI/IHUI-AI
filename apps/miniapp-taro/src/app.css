@@ -1489,8 +1489,8 @@ iframe#webpack-dev-server-client-overlay {
   position: absolute;
   top: calc(var(--spacing-2xs) * 1.5);
   right: calc(var(--spacing-2xs) * 1.5);
-  width: calc(var(--spacing-2xs) * 8);
-  height: calc(var(--spacing-2xs) * 8);
+  width: 56rpx;
+  height: 56rpx;
   z-index: 2;
 }
 
@@ -1662,8 +1662,8 @@ iframe#webpack-dev-server-client-overlay {
    旧青色渐变(#00f2ff)/紫色渐变(#8b5cf6)/扫光 ::after 动画已删除
    (违反 AGENTS §4 禁渐变装饰;btn-accent 零引用一并删除)。 */
 .btn {
-  height: calc(var(--spacing-2xs) * 22);
-  line-height: 88rpx;
+  height: 80rpx;
+  line-height: 80rpx;
   text-align: center;
   border-radius: var(--radius-md);
   font-size: var(--text-body);

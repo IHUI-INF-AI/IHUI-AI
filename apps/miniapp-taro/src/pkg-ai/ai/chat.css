@@ -650,8 +650,8 @@
   position: absolute;
   top: calc(var(--spacing-2xs) * 1.25);
   right: calc(var(--spacing-2xs) * 1.25);
-  width: calc(var(--spacing-2xs) * 7.5);
-  height: calc(var(--spacing-2xs) * 7.5);
+  width: 56rpx;
+  height: 56rpx;
   z-index: 10;
   background: var(--color-card);
   border-radius: var(--radius-md);

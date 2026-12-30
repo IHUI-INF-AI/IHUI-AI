@@ -206,6 +206,7 @@ export default function Email() {
           </View>
         </View>
         <Button
+          size="auto"
           variant="bare"
           className={`email-submit ${/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((email || '').trim()) && code.trim().length === 6 && !submitting ? '' : 'disabled'}`}
           hoverClass="opacity-60"
