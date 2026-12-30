@@ -17,9 +17,12 @@ import OpenTypeButton from '@/components/OpenTypeButton'
 import { FocusInput } from '@/components/FocusField'
 
 import LineIcon from '@/components/LineIcon'
-import { Button as SharedButton, Checkbox } from '@ihui/ui-native'
+import { Button as SharedButton, Checkbox, CloseButton } from '@ihui/ui-native'
 
-import { FONT_WEIGHTS } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  taroControlHeight,
+} from '@ihui/design-tokens'
 
 import { rpx, toUnit } from '@/utils/rpx'
 
@@ -40,7 +43,6 @@ import {
   LOGIN_POPUP_DRAG_BAR_WIDTH_PX,
   LOGIN_POPUP_DRAG_BAR_HEIGHT_PX,
   LOGIN_POPUP_DRAG_BAR_MARGIN_BOTTOM_PX,
-  LOGIN_POPUP_CLOSE_ICON_FONT_PX,
   LOGIN_POPUP_CLOSE_INSET_PX,
   LOGIN_POPUP_TITLE_MARGIN_BOTTOM_PX,
   LOGIN_POPUP_DESC_MARGIN_BOTTOM_PX,
@@ -272,26 +274,16 @@ export default function LoginPopUp({
             flexShrink: 0,
           }}
         />
-        {/* 右上 × 关闭(矢量 LineIcon,与 RN lucide X 同槽) */}
-        <SharedButton
-          size="icon"
-          variant="ghost"
-          className="absolute"
+        {/* 右上 × 关闭:与 RN/顶栏共用 @ihui/ui-native 唯一 CloseButton(32×32 触控盒 + 16px 叉号) */}
+        <CloseButton
+          onPress={onClose}
+          accessibilityLabel={tt('common.close', '关闭')}
           style={{
+            position: 'absolute',
             top: toUnit(LOGIN_POPUP_CLOSE_INSET_PX),
             right: toUnit(LOGIN_POPUP_CLOSE_INSET_PX),
           }}
-          ariaRole="button"
-          ariaLabel={tt('common.close', '关闭')}
-          hoverClass="opacity-60"
-          onClick={onClose}
-        >
-          <LineIcon
-            name="x"
-            size={LOGIN_POPUP_CLOSE_ICON_FONT_PX}
-            color="var(--color-muted-foreground)"
-          />
-        </SharedButton>
+        />
 
         {/* 内容区独立滚动:抽屉固定 78vh,长内容不顶穿屏幕,协议/footer 可滚到。 */}
         <ScrollView scrollY className="w-full" style={{ flex: 1, minHeight: 0 }}>
@@ -516,7 +508,7 @@ export default function LoginPopUp({
               style={{
                 paddingTop: 0,
                 paddingBottom: 0,
-                height: rpx(80),
+                height: rpx(taroControlHeight.medium),
                 background: 'var(--color-primary)',
                 marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX),
               }}

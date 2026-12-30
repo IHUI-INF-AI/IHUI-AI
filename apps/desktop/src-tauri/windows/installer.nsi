@@ -894,7 +894,10 @@ Section Install
     ${If} $1 == ""
       ${Break}
     ${EndIf}
-    ${If} $1 != "${VERSION}"
+    ; FindFirst 会返回 . 和 ..；不跳过会把整个 versions/ 甚至安装根目录删掉。
+    ${If} $1 != "."
+    ${AndIf} $1 != ".."
+    ${AndIf} $1 != "${VERSION}"
       RMDir /r "$INSTDIR\versions\$1"
     ${EndIf}
     ClearErrors
@@ -930,7 +933,7 @@ Section Install
   ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
   ${If} $0 != ""
     ClearErrors
-    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}" '$\"$INSTDIR\${MAINBINARYNAME}.exe$\" --minimized'
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}" '$\"$INSTDIR\${MAINBINARYNAME}.exe$\" --broker'
     ${If} ${Errors}
       !insertmacro IHUI_INSTALL_WARN "自启值 ${PRODUCTNAME} 无法改写为 Launcher"
     ${EndIf}
@@ -940,9 +943,18 @@ Section Install
   ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "IHUI-AI-Desktop"
   ${If} $0 != ""
     ClearErrors
-    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "IHUI-AI-Desktop" '$\"$INSTDIR\${MAINBINARYNAME}.exe$\" --minimized'
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "IHUI-AI-Desktop" '$\"$INSTDIR\${MAINBINARYNAME}.exe$\" --broker'
     ${If} ${Errors}
       !insertmacro IHUI_INSTALL_WARN "自启值 IHUI-AI-Desktop 无法改写为 Launcher"
+    ${EndIf}
+  ${EndIf}
+  ; 历史遗留值名 ihui-desktop 也改成 broker 参数；启动后壳侧会把它收敛到唯一规范值。
+  ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "ihui-desktop"
+  ${If} $0 != ""
+    ClearErrors
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "ihui-desktop" '$\"$INSTDIR\${MAINBINARYNAME}.exe$\" --broker'
+    ${If} ${Errors}
+      !insertmacro IHUI_INSTALL_WARN "自启值 ihui-desktop 无法改写为 Launcher"
     ${EndIf}
   ${EndIf}
 

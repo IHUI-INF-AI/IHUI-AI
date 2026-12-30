@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.45.6",
+  "version": "1.45.8",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,12 +35,12 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "智汇AI 桌面端 1.45.6：彻底修复双击顶部区域异常缩回任务栏，顶栏最大化/还原、置顶、最小化、关闭统一走原生窗口链路，并修复托盘恢复与关窗询问。",
+  "notes": "智汇AI 桌面端 1.45.8：彻底修复顶部区域双击缩回任务栏、窗口控制按钮异常与从顶部向下拖动时底边反向收缩的问题（四向/四角缩放按 Windows 标准跟手），并包含外链常驻待命 broker（点击外链热接管预暖页）与远程控制、内置浏览器稳定性修复。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.45.6-windows-x86_64.zip",
-    "size": 87194237,
-    "sha256": "65cda1b791676d92b3902d2d830631c46a7211a953420e99c09ef9050bd26dbf",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcERVQlB2cmIzQkszTWVHdzdDRDlpWG5xZzdpd0t1YytZSGdoa0hmK3drT2I5WlNjdmdBd1FNUzQ5QWhnK3YxYWRpNTdEaTZTZmo5MWdpT0pHUC9pOXc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjM1Mzc1CWZpbGU6aWh1aS0xLjQ1LjYtd2luZG93cy14ODZfNjQuemlwClRabWRaWHhjN0g0S1hIaGowem1RQnpFY0V5UzM5UTR6RXBLMExwSFpiSVhRYnV2QTFvY1dmU0NYSmVjWmdTNzFtREp0VVVKbmNKeFE2NVZ6eGhaRENBPT0K",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.45.8-windows-x86_64.zip",
+    "size": 87166003,
+    "sha256": "42e4b5c3d539aa99ef7ffd5e56e95512b4d77792a3b2b49ff0f8e1ce218a469c",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcFBmMXh6anhoK3dVWTdmQ2VxUi9KV1d4cEp4SUdCRkxFYlMxTndwUkxlZkNYM0d4eUYwekVPYWtZTGk2K0JDVHRmV20zRk14eUFSaW9GUDNOaE9JUndFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjQ3NTk2CWZpbGU6aWh1aS0xLjQ1Ljgtd2luZG93cy14ODZfNjQuemlwCjQ4alNlWEFxWVlJMDJrVGh6VVY4Y2hjaTNsaFBheHdKRkNXTVlPa2Noa1FURzM0VURnMXgvUmM4V2hxVWgzc2x3VHBpRmlXUXFmejhEOFE5VlJBN0FRPT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"

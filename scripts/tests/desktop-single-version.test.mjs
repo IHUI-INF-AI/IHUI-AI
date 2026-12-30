@@ -60,6 +60,17 @@ test('DSV3: 更新链直接写 versions/ 目录即红', () => {
   assert.ok(rulesOf(files).includes('DSV3'))
 })
 
+test('DSV3: GC 与重启交接失去互斥锁即红', () => {
+  const files = realSources()
+  files[KEY['apps/desktop/src-tauri/src/update_v2.rs']] = files[
+    KEY['apps/desktop/src-tauri/src/update_v2.rs']
+  ].replace(
+    'let _guard = SINGLE_VERSION_LOCK',
+    'let _guard = (); // SINGLE_VERSION_LOCK',
+  )
+  assert.ok(rulesOf(files).includes('DSV3'))
+})
+
 test('DSV4: 应用启动没有接线 GC 即红', () => {
   const files = realSources()
   files[KEY['apps/desktop/src-tauri/src/lib.rs']] = files[
@@ -73,6 +84,14 @@ test('DSV5: 安装器恢复保留 previous 即红', () => {
   files[KEY['apps/desktop/src-tauri/windows/installer.nsi']] = files[
     KEY['apps/desktop/src-tauri/windows/installer.nsi']
   ].replace('"previous": null', '"previous": "$R0"')
+  assert.ok(rulesOf(files).includes('DSV5'))
+})
+
+test('DSV5: versions 清理循环漏掉 .. 防护即红', () => {
+  const files = realSources()
+  files[KEY['apps/desktop/src-tauri/windows/installer.nsi']] = files[
+    KEY['apps/desktop/src-tauri/windows/installer.nsi']
+  ].replace('${AndIf} $1 != ".."', '')
   assert.ok(rulesOf(files).includes('DSV5'))
 })
 

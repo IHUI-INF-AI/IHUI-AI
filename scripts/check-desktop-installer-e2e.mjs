@@ -34,10 +34,11 @@ import {
 } from 'node:fs'
 import { spawn, spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { basename, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 
 const TIMEOUT_UPDATE_MS = 8_000
-const TIMEOUT_INSTALL_MS = 60_000
+// 80MB 安装包 + 杀软扫描 + 共享高负载机器：静默解压实测可超过 60s，给足 180s 仍能咬住弹窗挂死。
+const TIMEOUT_INSTALL_MS = 180_000
 let cleanupRoot = ''
 
 function argValue(name) {
@@ -56,6 +57,7 @@ const installer = resolve(
 
 function fail(message, root) {
   console.error(`[installer-e2e] FAIL: ${message}`)
+  restoreEnvironment()
   const dir = root || cleanupRoot
   if (dir) rmSync(dir, { recursive: true, force: true })
   process.exit(1)
@@ -104,6 +106,124 @@ function killAndWait(child) {
   const until = Date.now() + 2_000
   while (Date.now() < until && child.exitCode === null) {
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100)
+  }
+}
+
+// 安装器会改写 URL 协议、旧 Run 自启值、卸载表与快捷方式。开发机上跑 e2e 不能
+// 把生产客户端这些登记改成临时安装目录，所以测试前快照、测试后原样还原。
+let envSnapshot = null
+const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'
+
+function readRunValue(name) {
+  const script =
+    "[Console]::OutputEncoding=[Text.Encoding]::UTF8;" +
+    `$o=Get-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -ErrorAction SilentlyContinue;` +
+    'if($null -eq $o){exit 3};' +
+    '$p=$o.PSObject.Properties[$env:E2E_REG_NAME];' +
+    'if($null -eq $p){exit 3};' +
+    '[Console]::Out.Write([string]$p.Value)'
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    windowsHide: true,
+    encoding: 'utf8',
+    timeout: 30_000,
+    env: { ...process.env, E2E_REG_NAME: name },
+  })
+  return r.status === 0 ? r.stdout : null
+}
+
+function restoreRunValue(name, value) {
+  const script =
+    value == null
+      ? "$ErrorActionPreference='SilentlyContinue';" +
+        "Remove-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name $env:E2E_REG_NAME"
+      : "Set-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name $env:E2E_REG_NAME -Value $env:E2E_REG_VALUE"
+  spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    windowsHide: true,
+    timeout: 30_000,
+    env: { ...process.env, E2E_REG_NAME: name, E2E_REG_VALUE: value ?? '' },
+  })
+}
+
+function exportRegKey(key, tag, root) {
+  const file = join(root, `reg-${tag}.reg`)
+  const r = spawnSync('reg.exe', ['export', key, file, '/y'], {
+    windowsHide: true,
+    timeout: 30_000,
+    stdio: 'ignore',
+  })
+  return { key, file, existed: r.status === 0 && existsSync(file) }
+}
+
+function restoreRegKey(snap) {
+  if (snap.existed) {
+    spawnSync('reg.exe', ['import', snap.file], { windowsHide: true, timeout: 30_000, stdio: 'ignore' })
+  } else {
+    spawnSync('reg.exe', ['delete', snap.key, '/f'], { windowsHide: true, timeout: 30_000, stdio: 'ignore' })
+  }
+}
+
+function folderPath(name) {
+  const r = spawnSync(
+    'powershell.exe',
+    ['-NoProfile', '-NonInteractive', '-Command', `[Console]::Out.Write([Environment]::GetFolderPath('${name}'))`],
+    { windowsHide: true, encoding: 'utf8', timeout: 30_000 },
+  )
+  return r.status === 0 ? r.stdout.trim() : ''
+}
+
+function snapshotEnvironment(root, productName) {
+  const desktop = folderPath('Desktop')
+  const programs = folderPath('Programs')
+  const shortcuts = [
+    desktop ? join(desktop, `${productName}.lnk`) : '',
+    programs ? join(programs, `${productName}.lnk`) : '',
+  ]
+    .filter(Boolean)
+    .map((path, i) => {
+      const backup = join(root, `shortcut-${i}.lnk`)
+      const existed = existsSync(path)
+      if (existed) copyFileSync(path, backup)
+      return { path, backup, existed }
+    })
+  const runNames = [productName, 'IHUI-AI-Desktop', 'ihui-desktop']
+  const runValues = Object.fromEntries(runNames.map((name) => [name, readRunValue(name)]))
+  envSnapshot = {
+    keys: [
+      exportRegKey('HKCU\\Software\\Classes\\ihui', 'classes-ihui', root),
+      exportRegKey(
+        `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${productName}`,
+        'uninstall',
+        root,
+      ),
+      exportRegKey(`HKCU\\Software\\ihui\\${productName}`, 'manu-product', root),
+    ],
+    runNames,
+    runValues,
+    shortcuts,
+  }
+}
+
+function restoreEnvironment() {
+  if (!envSnapshot) return
+  const snap = envSnapshot
+  envSnapshot = null
+  for (const key of snap.keys) restoreRegKey(key)
+  for (const name of snap.runNames) restoreRunValue(name, snap.runValues[name])
+  for (const shortcut of snap.shortcuts) {
+    if (shortcut.existed) {
+      try {
+        mkdirSync(dirname(shortcut.path), { recursive: true })
+        copyFileSync(shortcut.backup, shortcut.path)
+      } catch {
+        // 恢复失败不应掩盖主测试结果；快照文件仍在临时目录供排查。
+      }
+    } else {
+      try {
+        rmSync(shortcut.path, { force: true })
+      } catch {
+        // 忽略不存在的快捷方式。
+      }
+    }
   }
 }
 
@@ -214,6 +334,42 @@ const uninstaller = join(installDir, 'uninstall.exe')
 const stateFile = join(installDir, 'state.json')
 const productName = basename(setup).replace(/_\d+\.\d+\.\d+.*$/, '')
 if (!productName) fail('无法从安装包文件名推导产品名', root)
+const payloadName = argValue('--payload-name') || 'ihui-app'
+const legacyProcessName = argValue('--legacy-process-name') || 'ihui-desktop'
+
+// 安装器按产品进程名做全局只读探测（不杀进程）：开发机上生产客户端开着时，
+// 静默安装到临时目录也会被合法拒绝（exit 5），这不是安装器缺陷。
+// 按“没判≠判过”规则显式 exit 2 未判定，避免误报红。
+function runningProcesses(names) {
+  const hits = []
+  for (const name of names) {
+    const r = spawnSync(
+      'tasklist.exe',
+      ['/FI', `IMAGENAME eq ${name}`, '/FO', 'CSV', '/NH'],
+      { windowsHide: true, encoding: 'utf8', timeout: 10_000 },
+    )
+    if (r.status === 0 && r.stdout && r.stdout.toLowerCase().includes(`"${name.toLowerCase()}"`)) {
+      hits.push(name)
+    }
+  }
+  return hits
+}
+
+const externalRunning = runningProcesses([
+  `${productName}.exe`,
+  `${payloadName}.exe`,
+  `${legacyProcessName}.exe`,
+])
+if (externalRunning.length > 0) {
+  removeDirWithRetry(root)
+  cleanupRoot = ''
+  console.error(
+    `[installer-e2e] 未判定：检测到本机已有同名程序在运行（${externalRunning.join(', ')}）。` +
+      '安装器按单版本策略拒绝杀进程/覆盖同名程序；请先关闭正在运行的客户端（或改在无客户端运行的 CI 机器）再重跑。',
+  )
+  process.exit(2)
+}
+snapshotEnvironment(root, productName)
 
 try {
   runNoKillProbe(setup, installDir, productName, root)
@@ -294,19 +450,22 @@ try {
   runNoKillUninstallProbe(uninstaller, installDir, productName, stateFile, root)
   run('静默卸载', uninstaller, ['/S'], TIMEOUT_INSTALL_MS, 0)
   if (existsSync(installDir)) {
-    // NSIS 卸载器可能把自删除进程留到下一拍；最多等 2 秒再判。
-    const until = Date.now() + 2_000
+    // NSIS 卸载器会把自己复制到临时目录后异步执行删除，原进程先退 0；高负载机器上
+    // 清理数百 MB 运行资源可能需要十几秒。轮询等待而不是只等 2 秒，避免把仍在
+    // 正常收尾的卸载误判成残留。
+    const until = Date.now() + 60_000
     while (Date.now() < until && existsSync(installDir)) {
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100)
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200)
     }
     if (existsSync(installDir)) {
       const left = readdirSync(installDir, { withFileTypes: true }).map((d) => d.name)
-      fail(`卸载后安装目录仍存在，残留: ${left.join(', ') || '(空目录)'}`, root)
+      fail(`卸载后安装目录仍存在（已等待 60 秒），残留: ${left.join(', ') || '(空目录)'}`, root)
     }
   }
 
   console.log(`[installer-e2e] OK: ${statSync(setup).size} bytes, state current=${state.current}`)
 } finally {
+  restoreEnvironment()
   removeDirWithRetry(root)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

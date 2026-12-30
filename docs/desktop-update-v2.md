@@ -33,9 +33,13 @@
   重启交接前才搬入 `versions/<ver>`；健康确认（Launcher 10 秒健康窗，或新载荷启动后
   12 秒兜底清理）立即清空 `previous` 并删除旧版本目录，绝不再长期留两代。若旧目录被杀软
   或残留进程占用删不掉，新载荷每 30 秒重试直到 `versions/` 只剩当前版本。`pending` 绝不
-  允许留在 `versions/`，清理函数只允许 `current` 与十秒健康窗内的 `previous`。
+  允许留在 `versions/`，清理函数只允许 `current` 与十秒健康窗内的 `previous`。重启交接
+  `promote_staged_payload` 与 GC 共用进程内 `SINGLE_VERSION_LOCK` 互斥并持锁到退出，
+  防止重试中的 GC 把刚搬进 `versions/<pending>` 的交棒目录当成旧版删掉。
 - 安装器覆盖安装不保留 `previous`：`state.json` 固定写 `previous: null`，`state.json.bak`
   与新主文件一致；`versions/` 下除本次安装版本外的旧目录（含历史 previous/bad/暂存）一律删除。
+  遍历 `versions/*` 时必须显式跳过 `.` 与 `..`：NSIS `FindFirst/FindNext` 会返回这两项，
+  漏跳会把整个 `versions/` 乃至安装根目录删空（真机 e2e 已抓到并回归钉住）。
   `pending`/`updates` 属于上一轮更新事务，随显式安装重置。检测到 v2 `state.json` 时，
   安装器 `/UPDATE` 直接以退出码 2 中止（任何模式都不弹窗），防止旧更新链抹掉已暂存版本。
   硬闸同时检查 `/D` 目标目录与注册表里的原安装目录，且不只看 `state.json`：主指针被误删后
@@ -67,6 +71,9 @@
   同名进程探针（必须 exit 5 且进程仍活着）→ 安装 → 静默/非静默两次 `/UPDATE`
   → 删掉主 state、只留 `.bak` 或只留 `launcher-version.txt` 再各跑一次 `/UPDATE`
   → 卸载；任何弹窗都会让子进程超时并判红，任何 KillProcess 都会让探针进程消失并判红。
+  若本机已有同名客户端在运行（例如生产版开着），按“未判定”exit 2 并说明原因，不误报红；
+  运行前快照并在结束后原样恢复 URL 协议、Run 自启值、卸载表与快捷方式，避免测试污染生产
+  登记。开发机验证同模板逻辑时可用 `--payload-name <测试载荷名>` 搭配改名测试包隔离进程名。
 
 ## 一次更新的完整时序
 

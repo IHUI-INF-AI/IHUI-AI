@@ -604,7 +604,9 @@ fn start_resize(
 /// 实测同一扇窗拖顶栏能起移动循环,而 WM_NCLBUTTONDOWN/HTTOP 与 WM_SYSCOMMAND/SC_SIZE
 /// 都起不来缩放循环(拿普通 Chrome 窗做对照同样起不来),所以网页热区再宽也没用。
 ///
-/// 最大/最小尺寸按 tauri.conf.json 的 1024x560;顶/左缩到下限时补偿位置,保证对边不动。
+/// 四条边都按 Windows 标准窗口行为缩放:**被拖的边跟光标走,对边钉死不动**
+/// (顶边往下拉时顶边下移、底边保持原位;左边界右拉时右边保持原位),四角锚定对角;
+/// 最小尺寸/工作区边界也按当前显示器缩放倍数换算,拖到下限或屏幕边界即停不挤动对边。
 #[tauri::command]
 fn resize_window_by(
     direction: String,
@@ -620,8 +622,6 @@ fn resize_window_by(
             GetAncestor, GetWindowRect, IsZoomed, SetWindowPos, GA_ROOT, SWP_NOACTIVATE,
             SWP_NOZORDER,
         };
-        const MIN_W: i32 = 1024;
-        const MIN_H: i32 = 560;
         let label = label.as_deref().unwrap_or("main");
         let webview = app
             .get_webview_window(label)
@@ -654,54 +654,54 @@ fn resize_window_by(
         // 单次增量收敛在 ±4000:一条坏消息也不该把窗口甩出屏幕。
         let dx = dx.clamp(-4000, 4000);
         let dy = dy.clamp(-4000, 4000);
-        let west = direction.contains('w');
-        let east = direction.contains('e');
-        let north = direction.contains('n');
-        let south = direction.contains('s');
-        let right0 = rc.right;
-        let mut w = rc.right - rc.left;
-        let mut h = rc.bottom - rc.top;
-        let mut l = rc.left;
-        let mut t = rc.top;
-        if west {
-            w -= dx;
-        } else if east {
-            w += dx;
-        }
-        if north {
-            // 2026-12-10 四轮(李总真机复报"从顶边往下拉,整扇窗跟着往下滑,不是把窗口缩矮"):
-            // 顶边只当**高度抓手**,窗顶钉死不跟着光标走,高度按拖拽量增减、底边自己收放。
-            // 旧写法 `t = bottom0 - h` 把底边固定、反推顶边,拖拽时整窗下滑,正是被否掉的那个动作。
-            h -= dy;
-        } else if south {
-            h += dy;
-        }
-        w = w.max(MIN_W);
-        h = h.max(MIN_H);
-        if west {
-            l = right0 - w;
-        }
-        // 2026-12-10 五轮(李总"遗留都要解决"):外框必须留在**可用区**里。
-        // 实测本机屏幕 1848x853、任务栏占底部 48px(可用区到 y=805),而主窗外框被写成
-        // 813 高 —— 多出的 8px 正好压进任务栏,于是窗口底边那 12px 缩放热区点到的其实是
-        // 任务栏(WindowFromPoint 命中 explorer 的 "S" 窗),底边上拖永远没反应。
-        // 这里按当前显示器工作区物理坐标收口:先收尺寸,再把左上角夹回去。
         let scale = webview.scale_factor().unwrap_or(1.0);
-        if let Some((wx, wy, ww, wh)) = current_work_area(&webview) {
-            let wl = (wx * scale).round() as i32;
-            let wt = (wy * scale).round() as i32;
-            let wr = ((wx + ww) * scale).round() as i32;
-            let wb = ((wy + wh) * scale).round() as i32;
-            if wr - wl >= MIN_W && wb - wt >= MIN_H {
-                w = w.min(wr - wl);
-                h = h.min(wb - wt);
-                l = l.clamp(wl, (wr - w).max(wl));
-                t = t.clamp(wt, (wb - h).max(wt));
-            }
+        // 最小尺寸真源在 tauri.conf.json(逻辑像素):物理像素要乘当前缩放倍数,
+        // 150% 下 1024 逻辑像素对应 1536 物理像素,写死物理常量会让窗口缩得过小。
+        let (min_w_logical, min_h_logical) = app
+            .config()
+            .app
+            .windows
+            .iter()
+            .find(|c| c.label == label)
+            .map(|c| {
+                (
+                    c.min_width.unwrap_or(1024.0),
+                    c.min_height.unwrap_or(560.0),
+                )
+            })
+            .unwrap_or((1024.0, 560.0));
+        let min_w = ((min_w_logical * scale).round() as i32).max(1);
+        let min_h = ((min_h_logical * scale).round() as i32).max(1);
+        // 2026-12-30 修复「顶边往下拉却从底边往上缩」:统一交给
+        // borderless_main::compute_resize_rect —— 被拖的边跟光标走、对边钉死;
+        // 同时把当前显示器工作区由逻辑坐标换算成物理坐标作为收口边界。
+        let work = current_work_area(&webview).map(|(wx, wy, ww, wh)| RECT {
+            left: (wx * scale).round() as i32,
+            top: (wy * scale).round() as i32,
+            right: ((wx + ww) * scale).round() as i32,
+            bottom: ((wy + wh) * scale).round() as i32,
+        });
+        let next =
+            crate::borderless_main::compute_resize_rect(rc, &direction, dx, dy, min_w, min_h, work);
+        unsafe {
+            SetWindowPos(
+                root,
+                None,
+                next.left,
+                next.top,
+                next.right - next.left,
+                next.bottom - next.top,
+                SWP_NOZORDER | SWP_NOACTIVATE,
+            )
         }
-        unsafe { SetWindowPos(root, None, l, t, w, h, SWP_NOZORDER | SWP_NOACTIVATE) }
-            .map_err(|e| IpcError::internal(format!("resize_window_by: {e}")))?;
-        log::info!("[resize] dir={direction} dx={dx} dy={dy} -> ({l},{t}) {w}x{h}");
+        .map_err(|e| IpcError::internal(format!("resize_window_by: {e}")))?;
+        log::info!(
+            "[resize] dir={direction} dx={dx} dy={dy} -> ({}, {}) {}x{}",
+            next.left,
+            next.top,
+            next.right - next.left,
+            next.bottom - next.top
+        );
         Ok(())
     }
     #[cfg(not(target_os = "windows"))]
@@ -1044,6 +1044,13 @@ fn spawn_topmost_watchdog(app: tauri::AppHandle) {
 /// 黑窗可看,而是在 60s 后得到一条系统通知 + 进程退出。判据换成不可逆动作,代价就必须
 /// 换方向 —— 旧那一腿的语义(绝不黑窗)由 `on_page_load` 点亮那一支单独保住。
 fn startup_health_gate(app: tauri::AppHandle) {
+    // 隐藏 broker 常驻模式刻意不创建主界面 WebView2（外链点击走停靠预暖池热接管，
+    // 用户显式打开主界面时才挂主 webview），因此永远不会有主文档加载事件；
+    // 不能按普通启动的 60s 健康门当僵尸杀掉，否则常驻代理一分钟后自杀。
+    if hidden_broker_boot_active() {
+        log::info!("[desktop] 启动健康门:隐藏 broker 常驻模式跳过主文档健康判定");
+        return;
+    }
     let start = std::time::Instant::now();
     loop {
         if main_page_ready() {
@@ -3479,6 +3486,11 @@ pub(crate) fn reveal_main_window(app: &tauri::AppHandle, site: &str, trigger: &s
         && !cold_shell_main_webview_attached()
         && !site.starts_with("default_browser")
     {
+        // 隐藏 broker 点击外链时保持轻壳：目标页先以整窗显形；只有用户显式打开
+        // 主界面（托盘/桌面图标/普通唤起）才把停靠页从整窗切回右侧工作区并挂主界面。
+        if hidden_broker_boot_active() {
+            crate::embedded_browser_dock::prepare_hidden_broker_app_boot(app);
+        }
         let _ = schedule_cold_shell_main_attach_deferred(app, 0);
     }
     if let Some(window) = app.get_webview_window("main") {
@@ -7196,6 +7208,9 @@ fn init_cold_shell_main_window(
         fit_native_window_to_work_area(&window);
         STARTUP_SETTLED.store(true, std::sync::atomic::Ordering::SeqCst);
         COLD_SHELL_PLAIN_MAIN.store(true, std::sync::atomic::Ordering::SeqCst);
+        // 纯原生轻壳没有网页绘制的窗控，外链页整窗显形时必须带原生最小化/关闭按钮，
+        // 否则用户只能靠 Alt+F4 关窗。复用既有原生窗控单源（window_chrome）。
+        window_chrome::enable_native_caption_buttons(&window);
         startup_trace("hidden-broker-plain-window-ready");
         log::info!(
             "[hidden-broker] 隐藏常驻两段式第一段就绪:纯原生 Window(无主 WebView2，保持隐藏)"
@@ -9096,9 +9111,14 @@ pub fn run() {
                 startup_trace("cold-boot-url-switched");
                 log::info!("[cold-boot] 冷启动外链：主窗先用本地引导页，待停靠页开始加载再转入 {configured_home}");
             }
-        } else if hidden_startup_requested_before_app(&context.config().identifier, &args) {
-            // 2026-12-30(两位数量级优化):开机自启 `--minimized` 之前仍按普通标准主窗加载
-            // 线上首页,主窗 WebView2 占着网页初始化把第一枚停靠预暖位拖到 3.6 秒。隐藏常驻
+        } else if args.iter().any(|a| a == "--broker")
+            || hidden_startup_requested_before_app(&context.config().identifier, &args)
+        {
+            // 2026-12-30(外链常驻秒开代理):开机自启以 `--broker` 拉起后台待命进程
+            // （不再依赖 launch_minimized 偏好），用同一套隐藏 broker 形态：
+            // 隐藏纯原生主窗 + 停靠预暖池常驻；用户从浏览器点外链时 Launcher 直接
+            // WM_COPYDATA 交给这个已热进程，立即接管预暖页并显形，秒过冷建 WebView2。
+            // `--minimized` 仍保留原迁移语义，避免破坏旧 Run 项。隐藏常驻
             // 启动改为两段式纯原生主窗(无主 WebView2):先只把停靠预暖位建成(数百毫秒),
             // 主界面等空闲静默后再后台挂回;这段窗口期点击外链直接接管预暖页并显形。
             if let Some(win) = context
@@ -10804,45 +10824,17 @@ pub fn run() {
                 && crate::default_browser::url_from_args(&launch_args).is_none()
             {
                 if hidden_broker_boot_active() && cold_shell_plain_main_active() {
-                    // 隐藏 broker 没有主 WebView2 来上报停靠几何:复用两段式外链的同一份引导
-                    // 几何(26% 左栏、右侧全高)先信任宿位,点击时预暖页可直接显形。
+                    // 隐藏 broker 没有主 WebView2 来上报停靠几何:先绑定宿位几何。
+                    // 2026-12-30(一位数稳定化·杜绝空闲挂主界面长尾):此前空闲 0~4s 就自动
+                    // 把主界面子 webview 挂进同一扇纯原生窗,挂载会同步占住主线程数百毫秒
+                    // 到十几秒(首次 profile/机器高负载更久)。用户恰在这段窗口点击外链时,
+                    // 亮窗/摆位/导航全被堵在主线程队列后面,实测从个位数毫秒拖到几秒甚至
+                    // 整窗只剩余深色空白,前几轮"偶发长尾/黑窗"全部由此而来。现改为:
+                    // broker 常驻期永远保持「纯原生轻壳 + 停靠预暖池」,不自动挂主界面;
+                    // 外链点击先把预暖目标页整窗显形(无空白侧栏),只有用户显式打开主界面
+                    // (托盘/桌面图标/普通唤起)才挂回主界面并恢复右侧工作区布局。
                     #[cfg(target_os = "windows")]
                     crate::embedded_browser_dock::prepare_cold_shell_boot(app.handle());
-                    // 空闲后再把主界面子 webview 挂回,让后台服务/托盘显示恢复原状态;规则:
-                    // 2026-12-30(稳定两位数再压):预暖池一建完就立刻挂主界面(不再固定等 3.5s)，
-                    // 主界面加载完成得更早，避免用户点击撞上「主界面正在建 WebView2/载线上首页」
-                    // 那段长尾窗口(实测点击撞上会从 20ms 拖到 270ms+)；且距离最近一次外链点击
-                    // 静默 ≥1.5s 才挂，点击活跃期绝不抢主线程。
-                    let attach_app = app.handle().clone();
-                    let _ = std::thread::Builder::new()
-                        .name("ihui-hidden-idle-attach".into())
-                        .spawn(move || {
-                            let started = std::time::Instant::now();
-                            loop {
-                                std::thread::sleep(std::time::Duration::from_millis(50));
-                                if !cold_external_boot_active()
-                                    || cold_shell_main_webview_attached()
-                                {
-                                    break;
-                                }
-                                if crate::embedded_browser_dock::external_click_recent(1500) {
-                                    continue;
-                                }
-                                let prewarm_pool_ready =
-                                    crate::embedded_browser_dock::hidden_broker_prewarm_pool_ready();
-                                // 预暖池最多等 4s(极端负载/不可预暖容器回落到按时挂载)。
-                                if !prewarm_pool_ready
-                                    && started.elapsed() < std::time::Duration::from_millis(4000)
-                                {
-                                    continue;
-                                }
-                                let _ = schedule_cold_shell_main_attach_deferred(
-                                    &attach_app,
-                                    0,
-                                );
-                                break;
-                            }
-                        });
                 }
                 crate::embedded_browser_dock::schedule_idle_external_prewarm(app.handle().clone());
             }
@@ -11160,6 +11152,7 @@ pub fn run() {
     update_v2::update_v2_restart,
     update_v2::update_v2_rollback,
     update_v2::update_v2_sync_autostart,
+    update_v2::update_v2_disable_broker_autostart,
     // 2026-12-26 立:「网络加速 · 8K」开关与状态（设置页客户端卡片 → 本机托管）。
     net_accel::net_accel_status,
     net_accel::net_accel_enable,
