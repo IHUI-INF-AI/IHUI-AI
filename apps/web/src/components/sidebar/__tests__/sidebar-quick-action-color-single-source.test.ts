@@ -394,8 +394,10 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     )
     expect(CONVERSATION_FOLDER_ADMIN_SRC).not.toContain('as="tap"')
     expect(CONVERSATION_FOLDER_ADMIN_SRC).not.toContain('inline-flex shrink-0 items-center')
-    expect(CONVERSATION_FOLDER_ADMIN_SRC).not.toContain('IconDeleteButton')
-    expect(CONVERSATION_FOLDER_ADMIN_SRC).toContain('<Trash2 />')
+    // 2026-12-31 收口：行内删除按钮统一走共享 RowDeleteButton 家族的 IconDeleteButton
+    // （Trash2 封装在组件内部），本组件不得再自拼裸 <Trash2。
+    expect(CONVERSATION_FOLDER_ADMIN_SRC).toContain('IconDeleteButton')
+    expect(CONVERSATION_FOLDER_ADMIN_SRC).not.toContain('<Trash2')
 
     expect(CUSTOM_NAV_SECTION_SRC).not.toContain('SIDEBAR_QUICK_ICON_CLASS')
     expect(CUSTOM_NAV_SECTION_SRC).toContain('SIDEBAR_ICON_ACTION_CLASS')
@@ -405,7 +407,12 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     expect(CONVERSATION_ORG_DIALOG_SRC).not.toContain('h-3 w-3')
     expect(CONVERSATION_ORG_DIALOG_SRC).not.toContain('h-5 min-w-0')
     expect(CONVERSATION_ORG_DIALOG_SRC).toContain('h-7 min-w-0 items-center gap-1')
-    expect(CONVERSATION_ORG_DIALOG_SRC).toContain('h-7 max-w-full rounded-md border')
+    // 分组推荐 chip 2026-12-30 起走共享 Button size="xs" variant="bare"：28px 高与圆角由基座统一提供，
+    // 调用点不再自拼 h-7 / rounded-md（清理与基座重复的几何类后仍保持 h-7）。
+    expect(CONVERSATION_ORG_DIALOG_SRC).toContain('size="xs"')
+    expect(CONVERSATION_ORG_DIALOG_SRC).toContain(
+      'max-w-full border border-line-container text-size-caption hover:bg-muted',
+    )
 
     expect(MOVE_TO_GROUP_DIALOG_SRC).toContain(
       'flex h-9 items-center gap-1 overflow-hidden rounded-md border pr-1',
