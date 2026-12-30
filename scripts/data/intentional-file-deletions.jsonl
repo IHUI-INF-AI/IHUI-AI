@@ -18316,3 +18316,4 @@
 {"path":"apps/web/src/components/layout/__tests__/SkydiveLauncher.test.tsx","reason":"旧名称退场：程序统一改名自有名称小方，路径迁移为 apps/web/src/components/layout/__tests__/XiaofangLauncher.test.tsx"}
 {"path":"apps/web/src/components/sidebar/__tests__/sidebar-desktop-skydive.test.ts","reason":"旧名称退场：程序统一改名自有名称小方，路径迁移为 apps/web/src/components/sidebar/__tests__/sidebar-desktop-xiaofang.test.ts"}
 {"path":"apps/web/src/components/sidebar/sidebar-desktop-skydive.ts","reason":"旧名称退场：程序统一改名自有名称小方，路径迁移为 apps/web/src/components/sidebar/sidebar-desktop-xiaofang.ts"}
+{"path":"docs/architecture/skydive-official-parity.md","reason":"旧外部对标文档退场：内容已中性化为自有桌面操控能力说明并迁移为 docs/architecture/xiaofang-desktop-control-capabilities.md"}
