@@ -38,8 +38,8 @@ export interface DocTruthInput {
   block: string
   /** 注记点到的端点函数是否真在 system.ts 里(现读,不接受注记自证) */
   twoFactorWritesPresent: boolean
-  /** /user/security 那条路径是否真的只有 GET(现读路由文件) */
-  userSecurityReadonlyPresent: boolean
+  /** /user/security 现读是否注册了只写 loginAlert 的 PUT(现读路由文件) */
+  userSecurityWriteRoutePresent: boolean
 }
 
 /**
@@ -70,13 +70,14 @@ export function judgePropsDocTruth(input: DocTruthInput): string[] {
   has(/(无|没有)写入方/, 'biometric/loginAlert 未写明「无写入方」这一真实形态')
   // 「本条路径只读」与「后端整体不支持修改」必须分开:限定语必须在场
   has(/这一条路径|本条路径/, '未把「行内无写端点」限定到 /user/security 这一条路径')
+  has(/PUT \/user\/security/, '未指到 PUT /user/security 写路径')
 
   // 注记说的每件事都要被现读复核:端点不在了,注记再漂亮也是假账
   if (!input.twoFactorWritesPresent) {
     problems.push('注记声称 /api/auth/2fa/* 可写,但 system.ts 现读无 setupTwoFactor/verifyTwoFactor/disableTwoFactor')
   }
-  if (!input.userSecurityReadonlyPresent) {
-    problems.push('注记声称 /user/security 只有 GET,但 user-security-routes.ts 现读已出现写方法注册')
+  if (!input.userSecurityWriteRoutePresent) {
+    problems.push('注记声称 PUT /user/security 可改 loginAlert,但 user-security-routes.ts 现读未见写方法注册')
   }
   return problems
 }
@@ -91,10 +92,13 @@ export function hasTwoFactorWrites(systemSrc: string): boolean {
   })
 }
 
-/** /user/security 这条路径只注册 GET(出现任何写方法注册即假)。 */
-export function isUserSecurityReadOnly(routeSrc: string): boolean {
+/** /user/security 现读有 GET + PUT,且 PUT 只写 loginAlert(biometric 无写入)。 */
+export function hasLoginAlertWriteRoute(routeSrc: string): boolean {
   if (!/server\.get\(\s*'\/user\/security'/.test(routeSrc)) return false
-  return !/server\.(post|put|patch|delete)\(/.test(routeSrc)
+  const putAt = routeSrc.indexOf("server.put('/user/security'")
+  if (putAt < 0) return false
+  const body = routeSrc.slice(putAt, putAt + 700)
+  return /upsertUserPreference\s*\(/.test(body) && /\bloginAlert\b/.test(body) && !/\bbiometric\b/.test(body)
 }
 
 /**
@@ -107,7 +111,7 @@ export function preferenceWriteSites(apiSrc: string): string[] {
   let m: RegExpExecArray | null
   while ((m = re.exec(apiSrc))) {
     const win = apiSrc.slice(m.index, m.index + 240)
-    if (/\bbiometric\b|loginAlert/.test(win)) hits.push(apiSrc.slice(m.index, m.index + 60))
+    if (/\bbiometric\b|loginAlert/.test(win)) hits.push(apiSrc.slice(m.index, m.index + 240))
   }
   return hits
 }
@@ -148,7 +152,7 @@ describe('SecuritySettingsScreenProps 注记:两处 2FA 契约的诚实性', () 
     const problems = judgePropsDocTruth({
       block,
       twoFactorWritesPresent: hasTwoFactorWrites(systemSrc),
-      userSecurityReadonlyPresent: isUserSecurityReadOnly(routeSrc),
+      userSecurityWriteRoutePresent: hasLoginAlertWriteRoute(routeSrc),
     })
     expect(problems).toEqual([])
   })
@@ -157,7 +161,7 @@ describe('SecuritySettingsScreenProps 注记:两处 2FA 契约的诚实性', () 
     const problems = judgePropsDocTruth({
       block: CHANGE_BEFORE_FIXTURE,
       twoFactorWritesPresent: true,
-      userSecurityReadonlyPresent: true,
+      userSecurityWriteRoutePresent: true,
     })
     // 不是"报了几条"的问题,而是**必须一条都没通过**:概览式否认量不出逐项可写性
     expect(problems.length).toBeGreaterThan(4)
@@ -173,13 +177,12 @@ describe('SecuritySettingsScreenProps 注记:两处 2FA 契约的诚实性', () 
     expect(mfaSrc).not.toContain('/api/auth/2fa/')
   })
 
-  it('④ /user/security 仍只有 GET,且 biometric/loginAlert 在 api 层无写入方(只读半边的出处)', () => {
-    expect(isUserSecurityReadOnly(routeSrc)).toBe(true)
+  it('④ /user/security 现读有 PUT(只写 loginAlert),且 biometric 在 api 层无写入方(只读半边的出处)', () => {
+    expect(hasLoginAlertWriteRoute(routeSrc)).toBe(true)
     const sites = writeSitesForSecurityKeys(join(REPO_ROOT, 'apps/api/src'))
-    expect(
-      sites,
-      `这两键已被写入(注记的「无写入方」需要改口):\n${sites.join('\n')}`,
-    ).toEqual([])
+    expect(sites.length).toBeGreaterThan(0)
+    expect(sites.every((s) => /loginAlert/.test(s)), sites.join('\n')).toBe(true)
+    expect(sites.some((s) => /biometric/.test(s)), sites.join('\n')).toBe(false)
     // 探测器有牙:同一把尺必须认得出「真存在写入方」的形态(否则 ④ 只是没测)
     expect(preferenceWriteSites(`upsertUserPreference(userId, GROUP, 'biometric', '1')`)).toHaveLength(
       1,
@@ -196,17 +199,17 @@ describe('SecuritySettingsScreenProps 注记:两处 2FA 契约的诚实性', () 
     const viaDoc = judgePropsDocTruth({
       block,
       twoFactorWritesPresent: false, // 端点被摘掉 ⇒ 注记的"可写"就成了空头支票
-      userSecurityReadonlyPresent: true,
+      userSecurityWriteRoutePresent: true,
     })
     expect(viaDoc.join('\n')).toContain('system.ts 现读')
     const viaRoute = judgePropsDocTruth({
       block,
       twoFactorWritesPresent: true,
-      userSecurityReadonlyPresent: false,
+      userSecurityWriteRoutePresent: false,
     })
     expect(viaRoute.join('\n')).toContain('user-security-routes.ts 现读')
     // 夹具方向也必须反着钉:把写方法塞进路由文件 ⇒ isUserSecurityReadOnly 必须立刻变脸
-    expect(isUserSecurityReadOnly(`${routeSrc}\nserver.post('/user/security', async () => {})\n`)).toBe(false)
+    expect(hasLoginAlertWriteRoute(routeSrc.replace(/server\.put\(\s*'\/user\/security'[\s\S]*$/, ''))).toBe(false)
     expect(hasTwoFactorWrites(systemSrc.replace('export async function disableTwoFactor', 'export async function disabledTwoFactor'))).toBe(
       false,
     )

@@ -486,7 +486,7 @@ export interface SecuritySettingsScreenProps {
    *  - `loginAlert`:存 `user_preferences(group='security')` 的 `loginAlert` 键;可通过
    *    `PUT /user/security` 修改并接入登录异常通知服务(默认开启)。
    *  - `biometricEnabled`:存 `user_preferences(group='security')` 的 `biometric` 键;
-   *    移动端尚无原生生物识别校验链路,真实只读。
+   *    移动端尚无原生生物识别校验链路,真实只读(读出侧 apps/api/src/routes/user-security-routes.ts 现读无写入方)。
    * 「本条路径无写端点」只约束只读行,**不等于后端不支持修改**。
    */
   sections: readonly SecuritySettingsSection[] | null

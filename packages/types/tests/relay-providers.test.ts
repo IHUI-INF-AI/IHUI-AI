@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { ACCOUNT_POOL_PROVIDERS, CHECKIN_PLATFORMS, RELAY_PROVIDERS } from '../src/relay-providers'
 
 describe('relay provider vocabulary', () => {
-  it('服务商全集 14 项且账号池/签到平台都是其子集', () => {
-    expect(RELAY_PROVIDERS).toHaveLength(14)
+  it('服务商全集 15 项且账号池/签到平台都是其子集', () => {
+    expect(RELAY_PROVIDERS).toHaveLength(15)
     for (const code of [...ACCOUNT_POOL_PROVIDERS, ...CHECKIN_PLATFORMS]) {
       expect(RELAY_PROVIDERS).toContain(code)
     }
