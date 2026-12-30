@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import JSZip from 'jszip'
 import {
   appendPptxTextBoxes,
+  duplicatePptxSlide,
   extractPptxTextSeed,
   patchPptxTableCells,
   patchPptxTextBlocks,
@@ -311,5 +312,30 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     const noop = await reorderPptxSlides(original, [0, 1])
     expect(noop.bytes).toBe(original)
     expect(noop.reordered).toBe(false)
+  })
+
+  it('复制幻灯片后在末尾追加同内容新页，原有页与关系保留', async () => {
+    const original = await makePptx()
+    const duplicated = await duplicatePptxSlide(original, 1)
+    expect(duplicated.reason).toBeUndefined()
+    expect(duplicated.newSlideIndex).toBe(2)
+    expect(duplicated.bytes).toBeTruthy()
+    const seed = await extractPptxTextSeed(duplicated.bytes!)
+    expect(seed.slides).toHaveLength(3)
+    expect(seed.slides[2]!.blocks).toEqual([{ sourceIndex: 0, text: '第二页内容' }])
+    expect(seed.slides[0]!.blocks[0]?.text).toBe('旧标题')
+    const zip = await JSZip.loadAsync(duplicated.bytes!)
+    const pres = await zip.file('ppt/presentation.xml')!.async('string')
+    expect(pres).toContain('r:id="rId3"')
+    const rels = await zip.file('ppt/_rels/presentation.xml.rels')!.async('string')
+    expect(rels).toContain('Target="slides/slide3.xml"')
+    expect(zip.file('ppt/slides/slide3.xml')).toBeTruthy()
+  })
+
+  it('复制幻灯片的非法页索引返回明确原因', async () => {
+    const original = await makePptx()
+    const bad = await duplicatePptxSlide(original, 9)
+    expect(bad.bytes).toBeNull()
+    expect(bad.reason).toBe('slide-missing')
   })
 })

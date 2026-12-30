@@ -104,6 +104,7 @@ import {
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
 import {
   appendPptxTextBoxes,
+  duplicatePptxSlide,
   extractPptxTextSeed,
   patchPptxTableCells,
   patchPptxTextBlocks,
@@ -183,6 +184,7 @@ export function OfficeFilePreviewScreen() {
   const dragStartRef = useRef<{ id: string; x: number; y: number } | null>(null)
   const pinchRef = useRef<number | null>(null)
   const pptxBoxKeyRef = useRef(1)
+  const pptxDupKeyRef = useRef(1)
   const { resolvedTheme } = useTheme()
   const tk = getTokens(resolvedTheme)
   const [status, setStatus] = useState<'loading' | 'error' | 'done'>('loading')
@@ -228,6 +230,7 @@ export function OfficeFilePreviewScreen() {
     Map<string, { slideIndex: number; sourceIndex: number }>
   >(new Map())
   const [pptxSlideOrder, setPptxSlideOrder] = useState<number[] | null>(null)
+  const [pptxDuplicates, setPptxDuplicates] = useState<{ key: number; slideIndex: number }[]>([])
   const [tableIndex, setTableIndex] = useState(0)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
@@ -269,6 +272,7 @@ export function OfficeFilePreviewScreen() {
     setPptxNewBoxes([])
     setPptxDeletedBlocks(new Map())
     setPptxSlideOrder(null)
+    setPptxDuplicates([])
     setTableIndex(0)
     setLinkFromId(null)
     setViewIndex(0)
@@ -1337,7 +1341,8 @@ export function OfficeFilePreviewScreen() {
       pptxCellEdits.size === 0 &&
       pptxNewBoxes.length === 0 &&
       pptxDeletedBlocks.size === 0 &&
-      pptxSlideOrder === null
+      pptxSlideOrder === null &&
+      pptxDuplicates.length === 0
     ) {
       return
     }
@@ -1388,6 +1393,14 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    for (const item of pptxDuplicates) {
+      const patched = await duplicatePptxSlide(nextBytes, item.slideIndex)
+      if (!patched.bytes) {
+        setSaveError('演示文稿复制幻灯片失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
     if (
       await saveBytes(
         nextBytes,
@@ -1396,13 +1409,17 @@ export function OfficeFilePreviewScreen() {
       )
     ) {
       const needsRefresh =
-        pptxNewBoxes.length > 0 || pptxDeletedBlocks.size > 0 || pptxSlideOrder !== null
+        pptxNewBoxes.length > 0 ||
+        pptxDeletedBlocks.size > 0 ||
+        pptxSlideOrder !== null ||
+        pptxDuplicates.length > 0
       setOfficeBytes(nextBytes)
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
       setPptxNewBoxes([])
       setPptxDeletedBlocks(new Map())
       setPptxSlideOrder(null)
+      setPptxDuplicates([])
       if (needsRefresh) {
         const refreshed = await extractPptxTextSeed(nextBytes)
         if (refreshed.slides.length > 0) setPptxSeed(refreshed)
@@ -1416,6 +1433,7 @@ export function OfficeFilePreviewScreen() {
     pptxNewBoxes,
     pptxDeletedBlocks,
     pptxSlideOrder,
+    pptxDuplicates,
     saveBytes,
   ])
 
@@ -1517,6 +1535,22 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }
 
+  const addPptxDuplicate = (slideIndex: number): void => {
+    const key = pptxDupKeyRef.current
+    pptxDupKeyRef.current += 1
+    setPptxDuplicates((current) => [...current, { key, slideIndex }])
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const removePptxDuplicate = (key: number): void => {
+    setPptxDuplicates((current) => current.filter((item) => item.key !== key))
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
   const togglePptxBlockDelete = (slideIndex: number, sourceIndex: number): void => {
     const key = `${slideIndex}:${sourceIndex}`
     setPptxDeletedBlocks((current) => {
@@ -1601,6 +1635,12 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+    setPptxDuplicates((current) =>
+      current.map((item) => ({
+        ...item,
+        slideIndex: oldToNew.get(item.slideIndex) ?? item.slideIndex,
+      })),
+    )
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -1673,7 +1713,8 @@ export function OfficeFilePreviewScreen() {
     pptxCellEdits.size > 0 ||
     pptxNewBoxes.length > 0 ||
     pptxDeletedBlocks.size > 0 ||
-    pptxSlideOrder !== null
+    pptxSlideOrder !== null ||
+    pptxDuplicates.length > 0
 
   const bitableViewType = activeView?.type ?? 'grid'
   const kanbanGroups =
@@ -2983,6 +3024,24 @@ export function OfficeFilePreviewScreen() {
               </Text>
             </Button>
           </View>
+          {pptxDuplicates.length > 0 ? (
+            <View className="gap-1">
+              {pptxDuplicates.map((item) => (
+                <View key={item.key} className="flex-row items-center justify-between">
+                  <Text className="text-xs text-muted-foreground">
+                    {`已标记复制第 ${item.slideIndex + 1} 页（保存后生成新页）`}
+                  </Text>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => removePptxDuplicate(item.key)}
+                  >
+                    <Text className="text-xs text-destructive">撤销</Text>
+                  </Button>
+                </View>
+              ))}
+            </View>
+          ) : null}
           {pptxSeed.slides.length === 0 ? (
             <Text className="text-sm text-muted-foreground">该演示文稿没有可编辑文本</Text>
           ) : (
@@ -3013,6 +3072,13 @@ export function OfficeFilePreviewScreen() {
                           <Text className="text-xs text-primary">下移</Text>
                         </Button>
                       ) : null}
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() => addPptxDuplicate(slide.slideIndex)}
+                      >
+                        <Text className="text-xs text-primary">复制此页</Text>
+                      </Button>
                     </View>
                   </View>
                   {slide.blocks.length === 0 &&
