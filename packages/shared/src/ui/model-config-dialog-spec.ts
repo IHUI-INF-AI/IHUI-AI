@@ -43,28 +43,25 @@ import { ICON_SIZES, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 // 消费方式只能是子路径 `@ihui/shared/ui/model-config-dialog-spec`,**禁止挂根桶**。
 
 /**
- * ── ModelConfigDialog 跨端收敛现状(2026-12-29 现读)──────────────────────────
+ * ── ModelConfigDialog 跨端收敛现状(2026-12-31 现读)──────────────────────────
  * 读数(`node scripts/check-cross-end-ui-parity.mjs --json`,face=head):
- *   几何剩余 1 处:仅小程序 37(MODEL_CONFIG_UPLOAD_TILE_PX,方形上传图块;RN 同槽是虚线卡+
- *   标签在卡内,属未决结构分叉)。采样数字输入高度 32 已由 RN 侧覆盖为
- *   `SAMPLING_NUMBER_INPUT_HEIGHT_PX` 同档,不再作为差异档。
+ *   几何剩余 0 处:两端几何集合均为 [4,6,8,12,14,16,20,32]。上传图块外盒
+ *   `MODEL_CONFIG_UPLOAD_TILE_PX` 已由历史 37 统一到控制盒标准档 32,允许差异登记清零。
  *   圆角已真收敛:主面板统一取设计令牌 `rnRadiusFor.panel`(12)——小程序经本表
  *   `modelConfigPanelStyle(toUnit)` 出口落位,RN 由共享 `Sheet` 消费同一角色档;组件内不再
  *   各写 `var(--radius-xl)` / `rounded-xl`,门不再读到单端圆角分叉。
  *
- * 本轮已真收敛:
- *   - 两端开关统一改用共享 `@ihui/ui-native` `Switch`,共用 `@ihui/shared/ui/switch-spec` 几何档,
- *     删除小程序自绘 `.mcd-switch` / `.mcd-switch-thumb` 及专用几何档;
+ * 已真收敛:
+ *   - 两端开关统一改用共享 `@ihui/ui-native` `Switch`,共用 `@ihui/shared/ui/switch-spec` 几何档;
  *   - RN 音色下拉行内衬改用本表 `MODEL_CONFIG_MENU_PAD_PX`(20)与
- *     `MODEL_CONFIG_MENU_ROW_PAD_Y_PX`(12),不再各写 `px-2.5 py-3`;
+ *     `MODEL_CONFIG_MENU_ROW_PAD_Y_PX`(12);
  *   - `.mcd-audio-menu` 与 RN 同槽下拉统一为控件圆角档 6(`rounded-md` / `--radius-md`);
- *   - 端内零消费方残迹 `.mcd-upload-btn` / `.mcd-delete-btn` 已删除。
+ *   - 端内零消费方残迹 `.mcd-upload-btn` / `.mcd-delete-btn` 已删除;
+ *   - 上传图块 37 → 32,与全端控制盒同档,几何读数不再有单端值。
  *
- * 未决结构分叉(不靠改单端数字凑平):
- *   - 上传控件外盒 37 vs RN 虚线卡 80(标签在块外/块内,需产品裁决);
- *   - RN `selecter` 变体(2/32)与录音弹窗(RECORD_* 64/24)只有 RN 本组件渲染,
- *     小程序走 `Selecter.taro` 与 `Taro.chooseMessageFile`,属单侧能力差异;
- *   - (无)圆角分叉已收敛,主面板圆角统一由 `modelConfigPanelStyle` / 共享 `Sheet` 取同一角色档。
+ * 仍属单侧能力(不靠改单端数字凑平):
+ *   - RN `selecter` 变体与录音弹窗(RECORD_*)只有 RN 本组件渲染,
+ *     小程序走 `Selecter.taro` 与 `Taro.chooseMessageFile`。
  */
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
@@ -91,13 +88,14 @@ const MODEL_CONFIG_AUDIO_MENU_ICON_PX = 40
  */
 
 /**
- * 上传图块外盒 37(小程序 74rpx)。**与下面 RN 的 80 不是同值** —— 见文件头"未决结构分叉"。
+ * 上传图块外盒 32(小程序 64rpx)—— 统一到全端按钮控制盒档 `GEOMETRY_PX.controlBox`(32)，
+ * 与采样输入框高、发送钮等控件同档，不再保留历史的 37 单端档。
  * 本档只保证小程序端两处图块(空态 / 成功态)由同一个数决定。
  */
-export const MODEL_CONFIG_UPLOAD_TILE_PX = 37
+export const MODEL_CONFIG_UPLOAD_TILE_PX = 32
 
 /**
- * RN 上传虚线卡宽 80。**未决**(与小程序 37 同槽位不同形,理由见文件头)。
+ * RN 上传虚线卡宽 80(与小程序图块 32 为不同形态,仅作布局上限)。
  * 80 不是设计取值而是布局上限:4 枚横排在 375pt 屏、`px-4` 后可用宽 ≈343,4×80 + 3×6 = 338 才放得下。
  */
 
