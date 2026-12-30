@@ -300,6 +300,8 @@ export default function AdminFiatAccountPage() {
       toast.error(translate('usdtVerifyMissing'))
       return
     }
+    const ok = await confirm({ title: translate('usdtVerifyConfirm', { orderId }) })
+    if (!ok) return
     setUsdtVerifyBusyId(orderId)
     try {
       const r = await fetchApi<{ status: string; pendingReason?: string }>(
