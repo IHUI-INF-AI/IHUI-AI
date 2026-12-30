@@ -30,6 +30,7 @@ import { countUnread, findNotificationsByUser } from '../db/notification-queries
 import { getDailyCreditsUsage } from './credits-usage-service.js'
 import { listFiatRechargeChannels } from './payment-channels.js'
 import { recommendFiatPayMethod } from '@ihui/shared/utils/fiat-recharge-channel'
+import { usdtTxExplorerUrl } from '@ihui/shared/utils/usdt-explorer'
 
 /** 已强转好的参数(数值 / 布尔已不是字符串) */
 interface ResolvedCallArgs {
@@ -151,6 +152,30 @@ const CAPABILITY_APP_ACTION_HANDLERS: Record<
           name: channel.name,
           kind: channel.kind,
           available: channel.available,
+        })),
+      }
+    },
+  },
+
+  'payments.recentOnchainOrders': {
+    readOnly: true,
+    async run(userId, args) {
+      const limit = Math.min(20, Math.max(1, Math.trunc(num(args, 'limit', 5))))
+      const { listUserUsdtPayments } = await import('./payment-usdt-service.js')
+      const { records, total } = await listUserUsdtPayments(userId, 1, limit)
+      return {
+        total,
+        items: records.map((row) => ({
+          orderId: row.orderId,
+          network: row.network,
+          coin: row.network === 'POLYGON_USDC' ? 'USDC' : 'USDT',
+          amount: row.amount,
+          amountPaid: row.amountPaid,
+          status: row.status,
+          txHash: row.txHash ?? null,
+          explorerUrl: row.txHash ? usdtTxExplorerUrl(row.network, row.txHash) : null,
+          createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : String(row.createdAt),
+          expiresAt: row.expiresAt instanceof Date ? row.expiresAt.toISOString() : String(row.expiresAt),
         })),
       }
     },

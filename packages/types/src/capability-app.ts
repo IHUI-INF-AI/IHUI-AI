@@ -65,6 +65,7 @@ export const CAPABILITY_APP_CALL_NAMES = [
   'notifications.recent',
   'usage.daily',
   'payments.rechargeRecommendation',
+  'payments.recentOnchainOrders',
 ] as const
 export type CapabilityAppCallName = (typeof CAPABILITY_APP_CALL_NAMES)[number]
 
@@ -111,6 +112,11 @@ export const CAPABILITY_APP_CALLS: Record<CapabilityAppCallName, CapabilityAppCa
     name: 'payments.rechargeRecommendation',
     summary: '当前可用的真钱账户充值渠道与智能推荐(只读,不下单不碰资金)',
     params: [],
+  },
+  'payments.recentOnchainOrders': {
+    name: 'payments.recentOnchainOrders',
+    summary: '当前用户最近的链上充值订单(USDT/USDC 金额、状态、交易哈希与浏览器核验链接,只读)',
+    params: [{ key: 'limit', kind: 'number', min: 1, max: 20, description: '返回条数,默认 5' }],
   },
 }
 
