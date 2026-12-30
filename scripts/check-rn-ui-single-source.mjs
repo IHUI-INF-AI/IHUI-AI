@@ -2278,7 +2278,10 @@ function stripComments(text) {
 }
 
 /** 跨行剥注释但**保持字符长度不变**(换行保留):R7 要按偏移反推行号找留痕,长度一变全错位 */
+const stripAllCommentsKeepLenCache = new Map()
 function stripAllCommentsKeepLen(text) {
+  const cached = stripAllCommentsKeepLenCache.get(text)
+  if (cached !== undefined) return cached
   let out = ''
   let i = 0
   let quote = null
@@ -2333,6 +2336,9 @@ function stripAllCommentsKeepLen(text) {
     out += c
     i++
   }
+  // 同一份 clean 文本会被几十条规则重复传入；按字符串缓存结果，只做一次逐字符扫描。
+  if (stripAllCommentsKeepLenCache.size >= 2048) stripAllCommentsKeepLenCache.clear()
+  stripAllCommentsKeepLenCache.set(text, out)
   return out
 }
 
@@ -4097,11 +4103,14 @@ function countComposerToolbarDrift(text, rel) {
   return 0
 }
 
-function countInText(text, rule, rel, allTexts) {
-  const clean = stripComments(text)
+function countInCleanText(clean, text, rule, rel, allTexts) {
   if (typeof rule.count === 'function') return rule.count(clean, rel, text, allTexts)
   const m = clean.match(rule.re)
   return m ? m.length : 0
+}
+
+function countInText(text, rule, rel, allTexts) {
+  return countInCleanText(stripComments(text), text, rule, rel, allTexts)
 }
 
 /** 把 { relativePath -> text } 转成 { ruleId -> { path -> count } } 与总量 */
@@ -4113,8 +4122,10 @@ function tally(texts) {
     totals[r.id] = 0
   }
   for (const [rel, text] of Object.entries(texts)) {
+    // 同一文件的注释剥离只做一次，所有规则共用 clean 文本；此前每条规则各剥一遍，24s 里大头都耗在重复正则上。
+    const clean = stripComments(text)
     for (const r of RULES) {
-      const n = countInText(text, r, rel, texts)
+      const n = countInCleanText(clean, text, r, rel, texts)
       if (n > 0) {
         files[r.id][rel] = n
         totals[r.id] += n
