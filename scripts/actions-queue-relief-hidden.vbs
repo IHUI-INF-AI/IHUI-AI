@@ -4,8 +4,12 @@
 ' WHY: the git-guardian round can run 30-40 minutes; queue relief must keep
 ' its own 4-minute cadence independent of the long round. wscript.exe is GUI
 ' subsystem so objShell.Run(..., 0, True) stays fully hidden.
-' Registration: the scheduled task runs wscript.exe with this file; bWaitOnReturn
-' = True keeps MultipleInstances=IgnoreNew serializing ticks. ASCII-ONLY file.
+' Registration: the scheduled task runs wscript.exe with this file.
+' NOTE 2026-12-31: bWaitOnReturn must be False here. With True, one wscript got
+' stuck at 01:55 without any node child (task stayed Running and blocked later
+' ticks via IgnoreNew). Overlap is already prevented by the script's own
+' single-instance lock (actions-queue-relief.lock), so fire-and-forget is safe.
+' ASCII-ONLY file.
 ' ============================================================================
 Option Explicit
 
@@ -34,7 +38,7 @@ Else
     cmd = """" & nodeBin & """ """ & target & """"
 End If
 
-Call shell.Run(cmd, 0, True)
+Call shell.Run(cmd, 0, False)
 
 Set shell = Nothing
 Set fso = Nothing
