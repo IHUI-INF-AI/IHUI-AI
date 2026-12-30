@@ -10111,6 +10111,8 @@ pub fn run() {
             // 单版本铁律：旧 Launcher 可能把 versions/staged 的 pending 丢掉，
             // 启动时按 ready 标记恢复 pending；健康观察窗后清空 previous 并删除旧版本目录。
             update_v2::resume_staged_on_startup(app.handle());
+            // 壳侧自检更新：不依赖在线前端是否加载新版 JS，自动检查/暂存/兜底重启。
+            update_v2::spawn_auto_update_loop(app.handle());
             update_v2::spawn_single_version_gc(app.handle());
             // 2026-11-24:自启注册项必须指向 Launcher；旧插件写的是当前 payload 绝对路径。
             update_v2::sync_autostart(app.handle());
@@ -11149,6 +11151,7 @@ pub fn run() {
     update_v2::update_v2_stage,
     update_v2::update_v2_ready,
     update_v2::update_v2_take_rollback_notice,
+    update_v2::update_v2_defer_auto_restart,
     update_v2::update_v2_restart,
     update_v2::update_v2_rollback,
     update_v2::update_v2_sync_autostart,

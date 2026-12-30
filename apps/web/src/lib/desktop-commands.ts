@@ -91,6 +91,8 @@ export const DESKTOP_COMMANDS = {
   updateV2SyncAutostart: 'update_v2_sync_autostart',
   /** 把已下载更新包置为待安装(owner: tauri-bridge) */
   updateV2Stage: 'update_v2_stage',
+  /** 用户点“一会再说”，取消壳侧兜底自动重启(owner: tauri-bridge) */
+  updateV2DeferAutoRestart: 'update_v2_defer_auto_restart',
   /** 重启并安装更新(owner: tauri-bridge) */
   updateV2Restart: 'update_v2_restart',
   /** 启动握手:取 nativeBridge 版本 + 方法清单/摘要(owner: native-bridge-handshake) */

@@ -11,11 +11,12 @@
 //!    磁盘稳定态只保留当前已安装版本，重启交接瞬间才把暂存载荷搬进 `versions/<ver>`）
 //! 3. 解压到 `updates/staged/<ver>.tmp-*`，逐文件比对 manifest sha256/大小 → 原子改名
 //! 4. 只写 `state.pending` + `update-ready.json`，发 `update-v2` 事件，并把主窗口带到前台显示胶囊
-//! 5. 前端常驻胶囊点“立即重启” → 壳先把暂存载荷搬入 `versions/<ver>` 再退出码 42 → Launcher 切指针并重启
+//! 5. 全自动交棒：新前端提示 5 秒后自动保存草稿并调用 restart；壳侧同时武装 15 秒兜底自动重启，
+//!    即使在线前端是旧版/未刷新也能自动广播 desktop-before-close 保存草稿、退出码 42 交 Launcher 切版本
+//! 6. 壳侧每 15 分钟自检 feed 并在后台自动 stage，不依赖前端页面是否已加载新代码；
+//!    用户点“一会再说”会把推迟版本持久化，前端与壳侧同时取消本轮自动重启
 //!
 //! 这里不弹进度窗、不调安装器；后台检查/下载/暂存绝不逼用户退出。
-//! 只有用户明确点击“立即重启”后才用退出码 42 交棒给 Launcher。
-//! 就绪后绝不自动重启：安装必须由用户点“立即重启”完成。
 
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use fs2::FileExt;
@@ -31,7 +32,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager};
@@ -54,10 +55,21 @@ const MIN_FREE_MARGIN: u64 = 120 * 1024 * 1024;
 const RESTART_EXIT_CODE: i32 = 42;
 const EVENT_NAME: &str = "update-v2";
 const READY_FILE: &str = "update-ready.json";
+/// 用户点“一会再说”的持久化记录：壳侧与前端都据此取消同一版本的本轮自动重启。
+const AUTO_RESTART_DEFER_FILE: &str = "update-auto-restart-deferred.json";
+/// 壳侧兜底自动重启等待：新前端 5 秒后会自己交棒；旧前端/页面卡住时由壳在 15 秒后接手。
+const AUTO_RESTART_GRACE_SECS: u64 = 15;
+/// 壳侧自动广播 desktop-before-close 后留给草稿落盘的窗口。
+const AUTO_RESTART_SAVE_GRACE_MS: u64 = 800;
+/// 壳侧自检更新：启动后稍等页面就绪再首查，此后每 15 分钟一轮（与前端检查互补）。
+const AUTO_UPDATE_INITIAL_DELAY_SECS: u64 = 15;
+const AUTO_UPDATE_INTERVAL_SECS: u64 = 15 * 60;
 /// 更新漏斗的本地账本：不弹窗、不联网，供“更新没生效”时按事件链定位。
 const TELEMETRY_FILE: &str = "update-telemetry.jsonl";
 
 static STAGING: AtomicBool = AtomicBool::new(false);
+/// 自动重启代际：新的一次武装/推迟/取消会让旧计时线程醒来后发现代际不匹配而退出。
+static AUTO_RESTART_GEN: AtomicU64 = AtomicU64::new(0);
 /// 单版本交接锁：GC 线程清理 versions/ 与 restart 交接 promote 互斥。
 /// 否则 GC 重试循环恰好看到 pending 刚被搬进 versions/ 时，会在旧进程交棒前把它当旧目录删掉。
 static SINGLE_VERSION_LOCK: Mutex<()> = Mutex::new(());
@@ -86,6 +98,9 @@ pub struct UpdateStatus {
     pub ready: bool,
     pub mandatory: bool,
     pub requires_bootstrap: bool,
+    /// 用户已点“一会再说”推迟当前待装版本：前端与壳侧都不能再自动重启，只保留手动入口。
+    #[serde(default)]
+    pub auto_restart_deferred: bool,
     pub notes: Option<String>,
     /// 本次待下载/已下载的 zip 包体（字节）。legacy feed 可能为 0，前端据此不显示分母。
     #[serde(default)]
@@ -103,6 +118,7 @@ impl UpdateStatus {
             ready: false,
             mandatory: false,
             requires_bootstrap: false,
+            auto_restart_deferred: false,
             notes: None,
             size: 0,
             reason: reason.into(),
@@ -118,6 +134,7 @@ impl UpdateStatus {
             ready: false,
             mandatory: false,
             requires_bootstrap: false,
+            auto_restart_deferred: false,
             notes: None,
             size: 0,
             reason: reason.into(),
@@ -155,6 +172,78 @@ struct ReadyMark {
     #[serde(default)]
     mandatory: bool,
     at: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AutoRestartDeferMark {
+    version: String,
+    #[serde(default)]
+    at: u64,
+}
+
+fn auto_restart_defer_path(root: &Path) -> PathBuf {
+    root.join(AUTO_RESTART_DEFER_FILE)
+}
+
+fn normalize_version(raw: &str) -> String {
+    raw.trim().trim_start_matches('v').to_string()
+}
+
+fn read_auto_restart_defer(root: &Path) -> Option<AutoRestartDeferMark> {
+    let bytes = fs::read(auto_restart_defer_path(root)).ok()?;
+    serde_json::from_slice::<AutoRestartDeferMark>(&bytes)
+        .ok()
+        .filter(|mark| !normalize_version(&mark.version).is_empty())
+}
+
+fn is_auto_restart_deferred(root: &Path, version: &str) -> bool {
+    let target = normalize_version(version);
+    if target.is_empty() {
+        return false;
+    }
+    read_auto_restart_defer(root)
+        .map(|mark| normalize_version(&mark.version) == target)
+        .unwrap_or(false)
+}
+
+fn write_auto_restart_defer(root: &Path, version: &str) -> Result<(), String> {
+    let target = normalize_version(version);
+    if target.is_empty() {
+        return Ok(());
+    }
+    fs::create_dir_all(root).map_err(|e| format!("defer dir: {e}"))?;
+    let path = auto_restart_defer_path(root);
+    let tmp = root.join(format!(
+        "{AUTO_RESTART_DEFER_FILE}.tmp-{}",
+        std::process::id()
+    ));
+    let body = serde_json::to_vec(&AutoRestartDeferMark {
+        version: target,
+        at: now_secs(),
+    })
+    .map_err(|e| format!("defer json: {e}"))?;
+    fs::write(&tmp, body).map_err(|e| format!("defer write: {e}"))?;
+    if path.exists() {
+        let _ = fs::remove_file(&path);
+    }
+    fs::rename(&tmp, &path).map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        format!("defer rename: {e}")
+    })
+}
+
+fn clear_auto_restart_defer(root: &Path) {
+    let _ = fs::remove_file(auto_restart_defer_path(root));
+}
+
+/// 新版本就绪时清掉旧版本的推迟记录；只有同一版本仍被推迟时才保留。
+fn prune_stale_auto_restart_defer(root: &Path, version: &str) {
+    if let Some(mark) = read_auto_restart_defer(root) {
+        if normalize_version(&mark.version) != normalize_version(version) {
+            clear_auto_restart_defer(root);
+        }
+    }
 }
 
 struct Context {
@@ -320,13 +409,12 @@ pub async fn update_v2_check(app: AppHandle) -> Result<UpdateStatus, String> {
     Ok(status_from_eval(&ctx, &eval))
 }
 
-/// 立即返回，真正的下载/验签/解压在后台跑；界面只会在 ready 时出胶囊。
-#[tauri::command]
-pub async fn update_v2_stage(app: AppHandle) -> Result<(), String> {
+/// 启动后台暂存任务（前端命令与壳侧自动检查共用同一入口，互斥由 STAGING/StageLock 保证）。
+fn begin_stage(app: &AppHandle) -> Result<(), String> {
     if STAGING.swap(true, Ordering::SeqCst) {
         return Err("already-staging".into());
     }
-    let ctx = match context(&app) {
+    let ctx = match context(app) {
         Ok(ctx) => ctx,
         Err(err) => {
             STAGING.store(false, Ordering::SeqCst);
@@ -372,6 +460,65 @@ pub async fn update_v2_stage(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// 立即返回，真正的下载/验签/解压在后台跑；界面只会在 ready 时出胶囊。
+#[tauri::command]
+pub async fn update_v2_stage(app: AppHandle) -> Result<(), String> {
+    begin_stage(&app)
+}
+
+async fn auto_update_tick(app: &AppHandle) {
+    let Ok(ctx) = context(app) else {
+        return;
+    };
+    if local_status(&ctx).ready {
+        return;
+    }
+    let feed = match fetch_feed().await {
+        Ok(feed) => feed,
+        Err(_) => return,
+    };
+    let eval = feed.evaluate(
+        &ctx.current,
+        &ctx.launcher_version,
+        &ctx.machine_id,
+        platform_tag(),
+    );
+    if !matches!(eval.verdict, Verdict::Offer | Verdict::Rollback) {
+        return;
+    }
+    if matches!(eval.verdict, Verdict::Offer)
+        && ctx.bad.as_deref() == Some(eval.version.trim_start_matches('v'))
+    {
+        return;
+    }
+    append_log(
+        &ctx.root,
+        &format!(
+            "auto-check: offer {} verdict={}",
+            eval.version,
+            eval.verdict.as_str()
+        ),
+    );
+    telemetry(&ctx.root, "auto-check", &eval.version, eval.verdict.as_str());
+    if let Err(err) = begin_stage(app) {
+        if err != "already-staging" {
+            append_log(&ctx.root, &format!("auto-check: stage launch failed: {err}"));
+        }
+    }
+}
+
+/// 壳侧自检更新：即使在线前端停留在旧版本/旧页面，也能自动发现、后台暂存并在就绪后自动重启。
+pub fn spawn_auto_update_loop(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(AUTO_UPDATE_INITIAL_DELAY_SECS));
+        loop {
+            tauri::async_runtime::block_on(auto_update_tick(&app));
+            std::thread::sleep(Duration::from_secs(AUTO_UPDATE_INTERVAL_SECS));
+        }
+    });
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RollbackNotice {
@@ -406,10 +553,30 @@ pub fn update_v2_ready(app: AppHandle) -> Result<UpdateStatus, String> {
     Ok(local_status(&ctx))
 }
 
+/// 用户点“一会再说”：持久化推迟当前待装版本，并让壳侧已武装的兜底自动重启立即失效。
+/// 手动重启入口仍可用；新版本号就绪时会自动清掉旧版本的推迟记录。
+#[tauri::command]
+pub fn update_v2_defer_auto_restart(app: AppHandle) -> Result<(), String> {
+    let ctx = context(&app)?;
+    let pending = State::load(&ctx.root)
+        .ok()
+        .and_then(|state| state.pending)
+        .filter(|pending| pending != &ctx.current);
+    let Some(pending) = pending else {
+        return Ok(());
+    };
+    write_auto_restart_defer(&ctx.root, &pending)?;
+    AUTO_RESTART_GEN.fetch_add(1, Ordering::SeqCst);
+    append_log(&ctx.root, &format!("auto-restart: deferred version={pending}"));
+    telemetry(&ctx.root, "auto-restart", &pending, "deferred");
+    Ok(())
+}
+
 /// 前端已 flush 草稿/窗口状态后调用。Launcher 是父进程时用 42 交棒；
 /// 没有 Launcher（开发/直接跑 payload）才回落到 Tauri 自带 restart。
 #[tauri::command]
 pub fn update_v2_restart(app: AppHandle) -> Result<(), String> {
+    AUTO_RESTART_GEN.fetch_add(1, Ordering::SeqCst);
     let _ = crate::save_window_state(Some("main".to_string()), app.clone());
     let _ = crate::save_window_state(Some("admin".to_string()), app.clone());
     let launcher_alive = launcher_parent_alive();
@@ -459,6 +626,7 @@ pub fn update_v2_restart(app: AppHandle) -> Result<(), String> {
                     }
                 }
             }
+            clear_auto_restart_defer(&root);
             append_log(&root, "restart: handoff exit=42");
             telemetry(&root, "restart", "", "handoff");
         }
@@ -473,6 +641,7 @@ pub fn update_v2_restart(app: AppHandle) -> Result<(), String> {
         std::process::exit(RESTART_EXIT_CODE);
     } else {
         if let Some(root) = install_root() {
+            clear_auto_restart_defer(&root);
             append_log(
                 &root,
                 "restart: launcher parent missing, fallback app.restart",
@@ -482,6 +651,122 @@ pub fn update_v2_restart(app: AppHandle) -> Result<(), String> {
         app.restart();
     }
     Ok(())
+}
+
+fn auto_restart_grace() -> Duration {
+    // debug 构建允许用环境变量缩短等待做隔离实例端到端演练；release 固定 15 秒。
+    if cfg!(debug_assertions) {
+        if let Ok(raw) = std::env::var("IHUI_UPDATE_AUTO_RESTART_MS") {
+            if let Ok(ms) = raw.trim().parse::<u64>() {
+                return Duration::from_millis(ms.max(50));
+            }
+        }
+    }
+    Duration::from_secs(AUTO_RESTART_GRACE_SECS)
+}
+
+fn pending_matches_version(root: &Path, version: &str) -> bool {
+    let target = normalize_version(version);
+    State::load(root)
+        .ok()
+        .and_then(|state| state.pending)
+        .map(|pending| normalize_version(&pending) == target)
+        .unwrap_or(false)
+}
+
+/// 壳侧自动重启兜底：只负责把“就绪后自动交棒”从在线前端手里接管过来，
+/// 不依赖当前页面是否已加载新版 JS。新前端 5 秒会先手动触发；本线程 15 秒后
+/// 发现进程仍在（旧前端/页面卡死/未刷新）时自动广播保存草稿并交棒。
+fn schedule_auto_restart(app: &AppHandle, version: &str) {
+    let Some(root) = install_root() else {
+        return;
+    };
+    let version = normalize_version(version);
+    if version.is_empty() {
+        return;
+    }
+    prune_stale_auto_restart_defer(&root, &version);
+    if is_auto_restart_deferred(&root, &version) {
+        append_log(
+            &root,
+            &format!("auto-restart: deferred skip version={version}"),
+        );
+        return;
+    }
+    let generation = AUTO_RESTART_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    let grace = auto_restart_grace();
+    let app = app.clone();
+    append_log(
+        &root,
+        &format!(
+            "auto-restart: armed version={version} grace_ms={}",
+            grace.as_millis()
+        ),
+    );
+    telemetry(&root, "auto-restart", &version, "armed");
+    std::thread::spawn(move || {
+        std::thread::sleep(grace);
+        if AUTO_RESTART_GEN.load(Ordering::SeqCst) != generation {
+            append_log(
+                &root,
+                &format!("auto-restart: canceled before fire version={version}"),
+            );
+            telemetry(&root, "auto-restart", &version, "canceled");
+            return;
+        }
+        if is_auto_restart_deferred(&root, &version) {
+            append_log(
+                &root,
+                &format!("auto-restart: skip deferred version={version}"),
+            );
+            telemetry(&root, "auto-restart", &version, "deferred");
+            return;
+        }
+        if !pending_matches_version(&root, &version) {
+            append_log(
+                &root,
+                &format!("auto-restart: skip pending-changed version={version}"),
+            );
+            telemetry(&root, "auto-restart", &version, "canceled");
+            return;
+        }
+        let has_payload = staged_app_exe(&root, &version)
+            .map(|path| path.is_file())
+            .unwrap_or(false)
+            || app_exe(&root, &version)
+                .map(|path| path.is_file())
+                .unwrap_or(false);
+        if !has_payload {
+            append_log(
+                &root,
+                &format!("auto-restart: skip payload-missing version={version}"),
+            );
+            telemetry(&root, "auto-restart", &version, "failed");
+            return;
+        }
+        append_log(&root, &format!("auto-restart: firing version={version}"));
+        telemetry(&root, "auto-restart", &version, "fire");
+        // 先按既有桌面关闭约定通知所有窗口保存草稿（旧版前端也监听同一事件）。
+        let _ = app.emit("desktop-before-close", ());
+        std::thread::sleep(Duration::from_millis(AUTO_RESTART_SAVE_GRACE_MS));
+        if AUTO_RESTART_GEN.load(Ordering::SeqCst) != generation
+            || is_auto_restart_deferred(&root, &version)
+        {
+            append_log(
+                &root,
+                &format!("auto-restart: canceled before handoff version={version}"),
+            );
+            telemetry(&root, "auto-restart", &version, "canceled");
+            return;
+        }
+        if let Err(err) = update_v2_restart(app.clone()) {
+            append_log(
+                &root,
+                &format!("auto-restart: handoff failed version={version}: {err}"),
+            );
+            telemetry(&root, "auto-restart", &version, "failed");
+        }
+    });
 }
 
 #[cfg(windows)]
@@ -628,6 +913,7 @@ fn stage_rollback(
         },
     );
     present_ready_window(app, &target);
+    schedule_auto_restart(app, &target);
     Ok(())
 }
 
@@ -678,7 +964,6 @@ async fn stage_offer(
     let updates = ctx.root.join("updates");
     fs::create_dir_all(&updates).map_err(|e| ("disk".into(), e.to_string()))?;
     let part = updates.join(format!("{target}.zip.part"));
-    let _ = fs::remove_file(&part);
 
     emit(
         app,
@@ -702,88 +987,229 @@ async fn stage_offer(
         .user_agent("IHUI-AI-Updater/0.1")
         .build()
         .map_err(|e| ("network".into(), e.to_string()))?;
-    let mut response = client
-        .get(&payload.url)
-        .send()
-        .await
-        .map_err(|e| ("network".into(), e.to_string()))?;
-    if !response.status().is_success() {
-        return Err(("network".into(), format!("HTTP {}", response.status())));
-    }
-    if let Some(len) = response.content_length() {
-        if payload.size > 0 && len != payload.size {
-            return Err((
-                "size".into(),
-                format!("Content-Length {len} != feed size {}", payload.size),
-            ));
-        }
-    }
-
-    let mut file = File::create(&part).map_err(|e| ("disk".into(), e.to_string()))?;
-    let mut hasher = Sha256::new();
-    let mut total = 0u64;
-    let mut last_pct = 0u8;
     let started_at = Instant::now();
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|e| ("network".into(), e.to_string()))?
-    {
-        total = total.saturating_add(chunk.len() as u64);
-        if (payload.size > 0 && total > payload.size) || total > MAX_ZIP_BYTES {
-            return Err(("size".into(), format!("下载超过预期大小 {total}")));
-        }
-        file.write_all(&chunk)
-            .map_err(|e| ("disk".into(), e.to_string()))?;
-        hasher.update(&chunk);
-        // 进度只在 feed 给了 size 时才有意义(legacy 载荷无 size ⇒ 不发百分比,
-        // 前端据此不画进度条,而不是画一条永远 0% 的假进度)。
-        let pct: Option<u8> = if payload.size > 0 {
-            Some((((total.saturating_mul(100)) / payload.size).min(100)) as u8)
-        } else {
-            None
-        };
-        if let Some(pct) = pct {
-            if pct >= last_pct.saturating_add(5) || pct == 100 {
-                last_pct = pct;
-                let elapsed = started_at.elapsed().as_secs_f64();
-                let speed = if elapsed >= 0.25 {
-                    (total as f64 / elapsed).round() as u64
-                } else {
-                    0
-                };
-                emit(
-                    app,
-                    UpdateEvent {
-                        phase: "download".into(),
-                        version: Some(target.clone()),
-                        percent: Some(pct),
-                        download_bytes: Some(total),
-                        total_bytes: (payload.size > 0).then_some(payload.size),
-                        bytes_per_second: Some(speed),
-                        message: None,
-                        code: None,
-                    },
+    let mut last_pct = 0u8;
+    // 2026-12-31: 弱网断流（实测 87MB 下载到 40MB 被断）后不再整包从头再来：
+    // 保留 .part，按 Range 只有服务端真回 206 才续传；服务端忽略 Range(200) 时
+    // 自动退回整包重下。最多 4 次尝试，每次先校验总大小与全量 sha256，坏包绝不暂存。
+    let digest = async {
+        let max_attempts = 4_usize;
+        let mut attempt = 0_usize;
+        loop {
+            attempt += 1;
+            let existing = fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+            let resume_from = if payload.size > 0 && existing > 0 && existing < payload.size {
+                existing
+            } else {
+                0
+            };
+            let mut request = client.get(&payload.url);
+            if resume_from > 0 {
+                request = request.header(
+                    reqwest::header::RANGE,
+                    format!("bytes={resume_from}-"),
                 );
             }
+            let mut response = match request.send().await {
+                Ok(response) => response,
+                Err(err) => {
+                    if attempt >= max_attempts {
+                        return Err(("network".to_string(), err.to_string()));
+                    }
+                    append_log(
+                        &ctx.root,
+                        &format!("download: retry {attempt}/{max_attempts} after send error: {err}"),
+                    );
+                    tokio::time::sleep(Duration::from_millis(800)).await;
+                    continue;
+                }
+            };
+            let status = response.status();
+            let resumed = resume_from > 0 && status == reqwest::StatusCode::PARTIAL_CONTENT;
+            if !status.is_success() {
+                if attempt >= max_attempts {
+                    return Err(("network".to_string(), format!("HTTP {status}")));
+                }
+                append_log(
+                    &ctx.root,
+                    &format!("download: retry {attempt}/{max_attempts} after HTTP {status}"),
+                );
+                tokio::time::sleep(Duration::from_millis(800)).await;
+                continue;
+            }
+            let start_from = if resumed { resume_from } else { 0 };
+            if start_from == 0 && existing > 0 {
+                let _ = fs::remove_file(&part);
+            }
+            if let Some(len) = response.content_length() {
+                let expected = if payload.size > 0 {
+                    payload.size.saturating_sub(start_from)
+                } else {
+                    len
+                };
+                if payload.size > 0 && len != expected {
+                    if attempt >= max_attempts {
+                        return Err((
+                            "size".to_string(),
+                            format!("Content-Length {len} != feed size {expected}"),
+                        ));
+                    }
+                    let _ = fs::remove_file(&part);
+                    append_log(
+                        &ctx.root,
+                        &format!(
+                            "download: retry {attempt}/{max_attempts} after Content-Length {len} != {expected}"
+                        ),
+                    );
+                    tokio::time::sleep(Duration::from_millis(800)).await;
+                    continue;
+                }
+            }
+            let mut hasher = Sha256::new();
+            if start_from > 0 {
+                let mut existing_file = match File::open(&part) {
+                    Ok(file) => file,
+                    Err(_) => {
+                        let _ = fs::remove_file(&part);
+                        continue;
+                    }
+                };
+                let mut buf = [0_u8; 64 * 1024];
+                let mut read_total = 0_u64;
+                loop {
+                    let n = match existing_file.read(&mut buf) {
+                        Ok(n) => n,
+                        Err(err) => {
+                            return Err(("disk".to_string(), err.to_string()));
+                        }
+                    };
+                    if n == 0 {
+                        break;
+                    }
+                    read_total = read_total.saturating_add(n as u64);
+                    if read_total > start_from {
+                        break;
+                    }
+                    hasher.update(&buf[..n]);
+                }
+                if read_total != start_from {
+                    let _ = fs::remove_file(&part);
+                    continue;
+                }
+            }
+            let mut file = match OpenOptions::new()
+                .create(true)
+                .write(true)
+                .append(start_from > 0)
+                .truncate(start_from == 0)
+                .open(&part)
+            {
+                Ok(file) => file,
+                Err(err) => return Err(("disk".to_string(), err.to_string())),
+            };
+            let mut total = start_from;
+            let mut stream_error: Option<String> = None;
+            loop {
+                match response.chunk().await {
+                    Ok(Some(chunk)) => {
+                        total = total.saturating_add(chunk.len() as u64);
+                        if (payload.size > 0 && total > payload.size) || total > MAX_ZIP_BYTES {
+                            return Err(("size".to_string(), format!("下载超过预期大小 {total}")));
+                        }
+                        if let Err(err) = file.write_all(&chunk) {
+                            return Err(("disk".to_string(), err.to_string()));
+                        }
+                        hasher.update(&chunk);
+                        let pct: Option<u8> = if payload.size > 0 {
+                            Some((((total.saturating_mul(100)) / payload.size).min(100)) as u8)
+                        } else {
+                            None
+                        };
+                        if let Some(pct) = pct {
+                            if pct >= last_pct.saturating_add(5) || pct == 100 {
+                                last_pct = pct;
+                                let elapsed = started_at.elapsed().as_secs_f64();
+                                let speed = if elapsed >= 0.25 {
+                                    (total as f64 / elapsed).round() as u64
+                                } else {
+                                    0
+                                };
+                                emit(
+                                    app,
+                                    UpdateEvent {
+                                        phase: "download".into(),
+                                        version: Some(target.clone()),
+                                        percent: Some(pct),
+                                        download_bytes: Some(total),
+                                        total_bytes: (payload.size > 0).then_some(payload.size),
+                                        bytes_per_second: Some(speed),
+                                        message: None,
+                                        code: None,
+                                    },
+                                );
+                            }
+                        }
+                    }
+                    Ok(None) => break,
+                    Err(err) => {
+                        stream_error = Some(err.to_string());
+                        break;
+                    }
+                }
+            }
+            if let Err(err) = file.sync_all() {
+                return Err(("disk".to_string(), err.to_string()));
+            }
+            drop(file);
+            if let Some(err) = stream_error {
+                if attempt >= max_attempts {
+                    return Err(("network".to_string(), err));
+                }
+                append_log(
+                    &ctx.root,
+                    &format!(
+                        "download: retry {attempt}/{max_attempts} resume_at={total} after stream error: {err}"
+                    ),
+                );
+                telemetry(&ctx.root, "download", &target, "retry");
+                tokio::time::sleep(Duration::from_millis(800)).await;
+                continue;
+            }
+            if payload.size > 0 && total != payload.size {
+                if attempt >= max_attempts {
+                    let _ = fs::remove_file(&part);
+                    return Err((
+                        "size".to_string(),
+                        format!("下载大小 {total} != feed {}", payload.size),
+                    ));
+                }
+                append_log(
+                    &ctx.root,
+                    &format!(
+                        "download: retry {attempt}/{max_attempts} resume_at={total} size_mismatch feed={}",
+                        payload.size
+                    ),
+                );
+                tokio::time::sleep(Duration::from_millis(800)).await;
+                continue;
+            }
+            let digest = hex_digest(&hasher.finalize());
+            if !payload.sha256.is_empty() && digest != payload.sha256.to_lowercase() {
+                let _ = fs::remove_file(&part);
+                if attempt >= max_attempts {
+                    return Err(("sha256".to_string(), "下载包 sha256 与 feed 不一致".to_string()));
+                }
+                append_log(
+                    &ctx.root,
+                    &format!("download: retry {attempt}/{max_attempts} after sha256 mismatch"),
+                );
+                tokio::time::sleep(Duration::from_millis(800)).await;
+                continue;
+            }
+            break Ok(digest);
         }
     }
-    file.sync_all()
-        .map_err(|e| ("disk".into(), e.to_string()))?;
-    drop(file);
-
-    if payload.size > 0 && total != payload.size {
-        let _ = fs::remove_file(&part);
-        return Err((
-            "size".into(),
-            format!("下载大小 {total} != feed {}", payload.size),
-        ));
-    }
-    let digest = hex_digest(&hasher.finalize());
-    if !payload.sha256.is_empty() && digest != payload.sha256.to_lowercase() {
-        let _ = fs::remove_file(&part);
-        return Err(("sha256".into(), "下载包 sha256 与 feed 不一致".into()));
-    }
+    .await?;
     append_log(&ctx.root, &format!("download: sha256 ok {digest}"));
 
     emit(
@@ -905,11 +1331,12 @@ async fn stage_offer(
         },
     );
     present_ready_window(app, &target);
+    schedule_auto_restart(app, &target);
     Ok(())
 }
 
-/// 更新包就绪后自动把主窗口带到前台，让常驻更新胶囊（含“立即重启”）第一时间被用户看见。
-/// 只展示提示，不自动重启、不代用户点按钮；窗口在托盘里隐藏或最小化时同样能弹出。
+/// 更新包就绪后自动把主窗口带到前台，让常驻更新胶囊第一时间可见。
+/// 自动交棒由壳侧 schedule_auto_restart 兜底，新前端 5 秒会先完成保存与重启。
 fn present_ready_window(app: &AppHandle, version: &str) {
     let Some(window) = app.get_webview_window("main") else {
         return;
@@ -1016,7 +1443,7 @@ pub(crate) fn install_root() -> Option<PathBuf> {
 
 /// 旧 Launcher（升级前 1.45.x）启动时只认 `versions/<pending>`，会在开机自启时把
 /// 暂存在 `updates/staged/<ver>` 的 pending 当成缺失而丢掉；新载荷启动后这里按
-/// `update-ready.json` 重新挂回 pending，让更新胶囊再次出现，点重启即可交接。
+/// `update-ready.json` 重新挂回 pending，并重新武装自动重启兜底（已点“一会再说”的版本除外）。
 pub fn resume_staged_on_startup(app: &AppHandle) {
     let Some(root) = install_root() else {
         return;
@@ -1024,7 +1451,7 @@ pub fn resume_staged_on_startup(app: &AppHandle) {
     let Some(mark) = read_ready(&root) else {
         return;
     };
-    let target = mark.version.trim_start_matches('v').to_string();
+    let target = normalize_version(&mark.version);
     if target.is_empty() {
         return;
     }
@@ -1038,6 +1465,7 @@ pub fn resume_staged_on_startup(app: &AppHandle) {
         return;
     };
     if state.current == target {
+        clear_auto_restart_defer(&root);
         return;
     }
     if state.pending.as_deref() != Some(target.as_str()) {
@@ -1049,7 +1477,7 @@ pub fn resume_staged_on_startup(app: &AppHandle) {
         append_log(&root, &format!("resume-staged: pending={target}"));
     }
     telemetry(&root, "resume-staged", &target, "staged");
-    let _ = app;
+    schedule_auto_restart(app, &target);
 }
 
 /// 单版本铁律的启动后兜底清理：旧 Launcher（1.45.x）健康确认后不会清 previous，
@@ -1159,11 +1587,13 @@ fn run_single_version_gc(root: &Path) -> bool {
 /// 已 stage 的版本被服务端撤版/被更强的回退目标取代：清 pending + ready，
 /// 让胶囊消失；下一次 check 会按 feed 重新决定。
 fn cancel_staged(ctx: &Context, reason: &str) {
+    AUTO_RESTART_GEN.fetch_add(1, Ordering::SeqCst);
     if let Ok(mut state) = State::load(&ctx.root) {
         state.pending = None;
         let _ = state.save(&ctx.root);
     }
     let _ = fs::remove_file(ctx.root.join(READY_FILE));
+    clear_auto_restart_defer(&ctx.root);
     cleanup_parts(&ctx.root);
     cleanup_staged_dirs(&ctx.root, None);
     append_log(&ctx.root, &format!("cancel-staged: {reason}"));
@@ -1180,6 +1610,7 @@ fn local_status(ctx: &Context) -> UpdateStatus {
     if let Some(mark) = ready.as_ref() {
         if mark.version == ctx.current {
             let _ = fs::remove_file(ctx.root.join(READY_FILE));
+            clear_auto_restart_defer(&ctx.root);
             let pending_is_current = state.pending.as_deref() == Some(ctx.current.as_str());
             if state.pending.is_none() || pending_is_current {
                 state.pending = None;
@@ -1195,6 +1626,7 @@ fn local_status(ctx: &Context) -> UpdateStatus {
     if pending == ctx.current {
         state.pending = None;
         let _ = state.save(&ctx.root);
+        clear_auto_restart_defer(&ctx.root);
         return UpdateStatus::none(ctx.current.clone(), "current");
     }
     let pending_installed = app_exe(&ctx.root, &pending)
@@ -1212,6 +1644,7 @@ fn local_status(ctx: &Context) -> UpdateStatus {
         .as_ref()
         .map(|r| r.kind.clone())
         .unwrap_or_else(|| "update".into());
+    let auto_restart_deferred = is_auto_restart_deferred(&ctx.root, &pending);
     UpdateStatus {
         supported: true,
         current: ctx.current.clone(),
@@ -1220,6 +1653,7 @@ fn local_status(ctx: &Context) -> UpdateStatus {
         ready: true,
         mandatory: ready.as_ref().map(|r| r.mandatory).unwrap_or(false),
         requires_bootstrap: false,
+        auto_restart_deferred,
         size: ready.as_ref().map(|r| r.size).unwrap_or(0),
         notes: ready.and_then(|r| r.notes),
         reason: "staged".into(),
@@ -1236,6 +1670,7 @@ fn status_from_eval(ctx: &Context, eval: &Evaluation) -> UpdateStatus {
             ready: false,
             mandatory: eval.mandatory,
             requires_bootstrap: eval.requires_bootstrap,
+            auto_restart_deferred: false,
             size: eval.payload.as_ref().map(|payload| payload.size).unwrap_or(0),
             notes: eval.notes.clone(),
             reason: eval.reason.clone(),
@@ -1248,6 +1683,7 @@ fn status_from_eval(ctx: &Context, eval: &Evaluation) -> UpdateStatus {
             ready: false,
             mandatory: false,
             requires_bootstrap: false,
+            auto_restart_deferred: false,
             size: 0,
             notes: eval.notes.clone(),
             reason: eval.reason.clone(),
@@ -2016,6 +2452,45 @@ pub fn sync_display_version(_app: &AppHandle) {}
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn defer_test_root(label: &str) -> PathBuf {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let root = std::env::temp_dir().join(format!(
+            "ihui-{label}-{}-{stamp}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    #[test]
+    fn auto_restart_defer_roundtrip_and_version_normalization() {
+        let root = defer_test_root("defer-roundtrip");
+        assert!(!is_auto_restart_deferred(&root, "1.45.9"));
+        write_auto_restart_defer(&root, "v1.45.9").unwrap();
+        assert!(is_auto_restart_deferred(&root, "1.45.9"));
+        assert!(is_auto_restart_deferred(&root, "v1.45.9"));
+        assert!(!is_auto_restart_deferred(&root, "1.46.0"));
+        prune_stale_auto_restart_defer(&root, "1.46.0");
+        assert!(!is_auto_restart_deferred(&root, "1.45.9"));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn auto_restart_defer_survives_same_version_and_clears_when_requested() {
+        let root = defer_test_root("defer-prune");
+        write_auto_restart_defer(&root, "1.45.9").unwrap();
+        prune_stale_auto_restart_defer(&root, "v1.45.9");
+        assert!(is_auto_restart_deferred(&root, "1.45.9"));
+        clear_auto_restart_defer(&root);
+        assert!(!is_auto_restart_deferred(&root, "1.45.9"));
+        assert!(read_auto_restart_defer(&root).is_none());
+        let _ = fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn install_id_is_stable_when_app_data_is_writable() {

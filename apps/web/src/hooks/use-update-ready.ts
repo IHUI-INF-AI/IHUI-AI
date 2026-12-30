@@ -9,6 +9,7 @@ import {
   bringMainWindowToFront,
   isTauri,
   updateV2Check,
+  updateV2DeferAutoRestart,
   updateV2Ready,
   updateV2Restart,
   updateV2Rollback,
@@ -257,10 +258,19 @@ export function useUpdateReady() {
 
   const deferAutoRestart = React.useCallback(() => {
     if (readyKey) autoRestartDeferred.current = readyKey
+    try {
+      void updateV2DeferAutoRestart().catch((err) => {
+        console.warn('[update-v2] defer auto restart failed:', err)
+      })
+    } catch (err) {
+      console.warn('[update-v2] defer auto restart failed:', err)
+    }
   }, [readyKey])
 
   React.useEffect(() => {
     if (!readyKey) return
+    // 壳侧返回持久化推迟标记（含页面刷新/重启后）：不再自动重启，只保留手动入口。
+    if (status.autoRestartDeferred) return
     if (autoRestartAttempted.current === readyKey) return
     if (autoRestartDeferred.current === readyKey) return
     const timer = window.setTimeout(() => {
@@ -269,7 +279,7 @@ export function useUpdateReady() {
       void restart()
     }, AUTO_RESTART_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [readyKey, restart])
+  }, [readyKey, restart, status.autoRestartDeferred])
 
   const prepareRollback = React.useCallback(async () => {
     try {
