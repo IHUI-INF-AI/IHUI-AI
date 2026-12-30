@@ -65,13 +65,16 @@ def _load_decrypt_module(repo: Path):
 def _find_doubao_profile() -> Path:
     local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
     base = Path(local) / "Doubao" / "User Data" / "aha" / "users"
-    candidates = list(base.glob("*/profile_explorer"))
+    # 2026-12-30 后豆包把内置浏览器分区名从 profile_explorer 改为
+    # profile_side_explorer / profile_ai_explorer；按 Cookies 最新修改时间选当前活跃分区。
+    candidates = []
+    for pattern in ("*/profile_explorer", "*/profile_side_explorer", "*/profile_ai_explorer"):
+        candidates.extend(base.glob(pattern))
+    candidates = [p for p in candidates if (p / "Network" / "Cookies").exists()]
     if not candidates:
         raise SystemExit(f"未找到豆包内置浏览器配置目录：{base}")
     candidates.sort(
-        key=lambda p: (p / "Network" / "Cookies").stat().st_mtime
-        if (p / "Network" / "Cookies").exists()
-        else 0,
+        key=lambda p: (p / "Network" / "Cookies").stat().st_mtime,
         reverse=True,
     )
     return candidates[0]
