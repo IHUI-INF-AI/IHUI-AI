@@ -9,8 +9,8 @@
  * 全 Profile,不重写任何提取/落库逻辑),把本机客户端最新凭据写回本地号池;随后自有
  * 守护进程每 2 分钟复用 relay-account-pool-sync.mjs 把变化收敛到生产库。
  *
- * 2026-12-29 根治:WorkBuddy 已移出本腿 —— 号池票与本机客户端票必须彻底隔离,
- * 同一枚轮换刷新票共用会被上游判冲突 401;WorkBuddy 号池只走服务端独立会话续期。
+ * 2026-12-30 恢复:WorkBuddy 经 client-first(本机客户端续期、池侧按 activeUid 只让当前登录号)
+ * + 镜像 pull/push 双向收敛重新接回本腿;其余号仍由池侧正常续期。
  *
  * 退出码:0 全部成功或未判定(exit 2 是「本机没装/没登录该客户端」的常态) / 1 存在失败。
  *
@@ -25,14 +25,17 @@ import { runProcess } from './relay-account-pool.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const LOG_FILE = path.join(ROOT, '.tmp', 'client-session-sync.log')
 
-/** 与 worker 的 session-sync 腿同源(7 条;WorkBuddy 已于 2026-12-29 按「禁止客户端与号池共用凭据」移出)。 */
+/** 与用户态回灌批次同源(9 条;WorkBuddy 2026-12-30 恢复为 client-first 双向收敛,CodeArts 2026-12-31 接入)。 */
 const LEGS = [
   { name: 'trae', script: 'sync-trae-client-session.mjs', args: [] },
   { name: 'qoder', script: 'sync-qoder-client-session.mjs', args: [] },
   { name: 'minimax', script: 'sync-minimax-client-session.mjs', args: [] },
+  { name: 'workbuddy', script: 'sync-workbuddy-client-session.mjs', args: [] },
   { name: 'loomy', script: 'sync-loomy-client-session.mjs', args: [] },
   { name: 'zcode', script: 'sync-zcode-client-session.mjs', args: [] },
   { name: 'raccoon', script: 'sync-raccoon-client-session.mjs', args: [] },
+  // CodeArts 桌面端 state.vscdb → DPAPI/AES-GCM 解密,回灌 STS 票+refresh_token+DPoP/PKCE
+  { name: 'codearts', script: 'sync-codearts-client-session.mjs', args: [] },
   // 豆包桌面按多 Profile 并存,Default 常为空壳;必须全 Profile 扫描才能取到活会话
   { name: 'doubao', script: 'sync-doubao-client-session.mjs', args: ['--all-profiles'] },
 ]
@@ -81,7 +84,7 @@ async function main(argv) {
   if (options.help) {
     process.stdout.write(
       '用法: node scripts/relay-account-local-session-sync.mjs [--log] [--json]\n' +
-        '  由自有守护进程 scripts/pool-local-agent.mjs 每 10 分钟调度,顺序回灌 7 条客户端会话腿。\n',
+        '  由自有守护进程 scripts/pool-local-agent.mjs 每 10 分钟调度,顺序回灌 9 条客户端会话腿(含 CodeArts)。\n',
     )
     return 0
   }

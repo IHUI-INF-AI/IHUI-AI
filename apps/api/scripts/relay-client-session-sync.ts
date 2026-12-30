@@ -39,7 +39,7 @@ const { db } = await import('../src/db/index.js')
 // 目标行选择判据单源:运营池优先,运营池无行时认个人池唯一行(与 trae/qoder 腿共用)
 const { chooseSyncTargetRow } = await import('../src/services/relay-session-sync-target.js')
 // uid 推导单源 = 导入服务(与 --from 落库口径逐字同一枚键,保证回灌命中同一行)
-const { resolveImportAccountUid, importAccounts } =
+const { resolveImportAccountUid, importAccounts, resolveCodeartsClientSessionCredential } =
   await import('../src/services/relay-account-pool-service.js')
 // 凭据槽位单源 = 格式层(loomy→value / raccoon→token / zcode→oauth:bigmodel:access_token 等)
 const { resolveRelayCredentialSlots } = await import('../src/services/relay-account-format.js')
@@ -164,7 +164,11 @@ async function runSync(
         })
         continue
       }
-      const token = clientTokenOf(account, providerCode)
+      const codeartsCred =
+        providerCode === 'codearts'
+          ? resolveCodeartsClientSessionCredential(account as ImportAccountInput)
+          : null
+      const token = codeartsCred?.token || clientTokenOf(account, providerCode)
       if (!token) {
         summary.failed++
         summary.rows.push({
@@ -176,7 +180,7 @@ async function runSync(
         continue
       }
       // loomy/zcode 无显式 expiry;raccoon 的 access_token 含 JWT exp ⇒ 取 expiresAt 字段
-      const expiresAt = parseIso(
+      const expiresAt = codeartsCred?.expiresAt ?? parseIso(
         typeof account.expiresAt === 'string' ? account.expiresAt : undefined,
       )
       const target = chooseSyncTargetRow(rowsByUid.get(uid) ?? [])
@@ -192,6 +196,17 @@ async function runSync(
         continue
       }
       if (target.kind === 'none') {
+        // 过期残票不自动建行:否则每轮回灌都把死票重新补回号池。
+        if (expiresAt && expiresAt.getTime() <= Date.now()) {
+          summary.skipped++
+          summary.rows.push({
+            uid,
+            decision: 'client-auth-expired',
+            applied: false,
+            error: `客户端凭据已于 ${expiresAt.toISOString()} 过期,不自动入池`,
+          })
+          continue
+        }
         // 缺行 ⇒ 自动入池:与 trae/qoder 腿同型,复用 importAccounts 同一落库出口;
         // 归属走 pool-owner 单源,取不到就如实拒(绝不静默落运营池)。
         let autoOwner: ReturnType<typeof resolveAutoImportOwner>
@@ -250,8 +265,8 @@ async function runSync(
         poolTokenExpiresAt: row.tokenExpiresAt,
         poolRefreshExpiresAt: row.refreshExpiresAt,
         clientToken: token,
-        // 这三条平台均无 refresh 端点 ⇒ refreshToken 恒 null,池内该列保持不动
-        clientRefreshToken: null,
+        // loomy/zcode/raccoon 无 refresh 端点 ⇒ refreshToken 恒 null;CodeArts 带刷新票与设备材料
+        clientRefreshToken: codeartsCred?.refreshToken ?? null,
         clientExpiresAt: expiresAt,
         clientRefreshExpiresAt: null,
       })
@@ -270,6 +285,15 @@ async function runSync(
         .set({
           tokenEnc: encryptField(final.next.token),
           tokenExpiresAt: final.next.tokenExpiresAt,
+          // CodeArts 的刷新票/DPoP/PKCE 与 STS 票同批回灌;缺任一件服务端都无法续期
+          ...(codeartsCred
+            ? {
+                refreshTokenEnc: final.next.refreshToken
+                  ? encryptField(final.next.refreshToken)
+                  : row.refreshTokenEnc,
+                secretsEnc: encryptField(JSON.stringify(codeartsCred.secrets)),
+              }
+            : {}),
           // 客户端没给 refresh ⇒ 沿用池内既有 refreshExpiresAt(保留不动)
           refreshExpiresAt: final.next.refreshExpiresAt,
           // 签到侧按 cred_version 防降级:不涨版本,新票永远推不过去
@@ -321,7 +345,7 @@ function parseArgs(argv: string[]): {
       continue // pnpm 透传的裸分隔符,不是参数
     else options.error = `未知参数: ${a}`
   }
-  if (!options.provider) options.error = '必须 --provider <loomy|zcode|raccoon>'
+  if (!options.provider) options.error = '必须 --provider <loomy|zcode|raccoon|codearts>'
   if (!options.stdin && !options.error) options.error = '必须 --stdin(凭据经标准输入,不落盘)'
   return options
 }

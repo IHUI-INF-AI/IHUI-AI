@@ -48,6 +48,7 @@ vi.mock('../src/utils/crypto.js', () => ({
 
 import {
   importAccounts,
+  resolveCodeartsClientSessionCredential,
   type ImportAccountInput,
 } from '../src/services/relay-account-pool-service.js'
 
@@ -216,6 +217,32 @@ describe('importAccounts codearts 分支', () => {
     expect(row['healthStatus']).toBe('down')
     expect(row['tempUnschedulable']).toBe(true)
     expect(row['refreshTokenEnc']).toBeNull()
+  })
+
+  it('客户端会话回灌拆包与导入映射同源:刷新票/DPoP/PKCE/AK-SK 一并带出', () => {
+    const cred = resolveCodeartsClientSessionCredential({
+      securitytoken: 'sts-new',
+      accessKey: 'ak-new',
+      secretKey: 'sk-new',
+      refresh_token: 'rt-new',
+      expires_at: '2027-01-01T00:00:00Z',
+      account: { id: 'u-1', label: '手机号' },
+      loginContext: {
+        pkcePair: { codeVerifier: 'verifier-1' },
+        dpopKeyPair: { privateKeyJwk: { kty: 'EC', crv: 'P-256', x: 'x', y: 'y', d: 'd' } },
+      },
+    } as unknown as ImportAccountInput)
+    expect(cred).not.toBeNull()
+    expect(cred?.token).toBe('sts-new')
+    expect(cred?.refreshToken).toBe('rt-new')
+    expect(cred?.expiresAt?.toISOString()).toBe('2027-01-01T00:00:00.000Z')
+    expect(cred?.secrets).toMatchObject({
+      accessKeyId: 'ak-new',
+      secretAccessKey: 'sk-new',
+      codeVerifier: 'verifier-1',
+      clientId: 'codearts-agent',
+    })
+    expect(cred?.secrets['dpopPrivateKeyJwk']).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

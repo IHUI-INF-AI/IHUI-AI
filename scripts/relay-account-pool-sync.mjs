@@ -212,13 +212,32 @@ function flattenProviders(payload) {
   return out
 }
 
+function snapshotStatsOf(payload, accounts) {
+  const s = payload && typeof payload === 'object' ? payload.stats : null
+  const num = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback)
+  return {
+    dbRows: num(s?.dbRows, null),
+    exported: num(s?.exported, accounts.length),
+    skipped: num(s?.skipped, 0),
+    rejected: Array.isArray(s?.rejected)
+      ? s.rejected.map((r) => ({
+          providerCode: String(r?.providerCode ?? ''),
+          uid: String(r?.uid ?? ''),
+          reason: String(r?.reason ?? '').slice(0, 120),
+        }))
+      : [],
+  }
+}
+
 async function snapshotLocal(tsxCli, _options) {
   const args = [tsxCli, IMPORTER, '--export-all']
   const r = await runProcess(process.execPath, args, {})
   if (r.code !== 0) {
     throw new Error(`本地快照导出失败(退出码 ${r.code}): ${r.error || ''}`.trim())
   }
-  return flattenProviders(extractExport(r.stdout))
+  const payload = extractExport(r.stdout)
+  const accounts = flattenProviders(payload)
+  return { accounts, stats: snapshotStatsOf(payload, accounts) }
 }
 
 async function snapshotProd(options) {
@@ -235,7 +254,9 @@ async function snapshotProd(options) {
   if (r.code !== 0) {
     throw new Error(`生产快照导出失败(退出码 ${r.code}): ${r.error || ''}`.trim())
   }
-  return flattenProviders(extractExport(r.stdout))
+  const payload = extractExport(r.stdout)
+  const accounts = flattenProviders(payload)
+  return { accounts, stats: snapshotStatsOf(payload, accounts) }
 }
 
 /**
@@ -971,9 +992,13 @@ async function main(argv) {
 
   let local
   let prod
+  let localSnap
+  let prodSnap
   try {
-    local = filterByOwnerScope(await snapshotLocal(tsxCli, options), scope, ownerMaps.local)
-    prod = filterByOwnerScope(await snapshotProd(options), scope, ownerMaps.prod)
+    localSnap = await snapshotLocal(tsxCli, options)
+    prodSnap = await snapshotProd(options)
+    local = filterByOwnerScope(localSnap.accounts, scope, ownerMaps.local)
+    prod = filterByOwnerScope(prodSnap.accounts, scope, ownerMaps.prod)
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
     process.stderr.write(`❌ 快照失败(未判定,本轮不写任何库): ${msg}\n`)
@@ -1035,9 +1060,23 @@ async function main(argv) {
     ? '全库'
     : `个人池 ${[...scope.personal].map((o) => maskPoolOwner(o)).join(',')} + 运营池`
   emitReport(plan, options, { ok, push, pull, scopeDesc })
+  for (const [side, snap] of [
+    ['本地', localSnap],
+    ['生产', prodSnap],
+  ]) {
+    for (const r of snap.stats.rejected.slice(0, 5)) {
+      process.stderr.write(
+        `⚠️ ${side}导出跳过 ${r.providerCode}/${r.uid}: ${r.reason}(该行不参与同步)\n`,
+      )
+    }
+  }
+  const localStock = localSnap.stats.dbRows === null ? '-' : localSnap.stats.dbRows
+  const prodStock = prodSnap.stats.dbRows === null ? '-' : prodSnap.stats.dbRows
   logLine(
     options,
     `sync ${ok ? 'ok' : 'FAIL'} 本地=${plan.stats.localTotal} 生产=${plan.stats.prodTotal} ` +
+      `本地库=${localStock}(导出=${localSnap.stats.exported} 跳过=${localSnap.stats.skipped}) ` +
+      `生产库=${prodStock}(导出=${prodSnap.stats.exported} 跳过=${prodSnap.stats.skipped}) ` +
       `推=${plan.stats.toPush} 拉=${plan.stats.toPull} 一致=${plan.stats.unchanged} ` +
       `归属漂移=${plan.stats.ownershipDrift} 失败推=${push.failed} 失败拉=${pull.failed} ` +
       `owner翻译跳过=${skippedPush.length + skippedPull.length}${options.dryRun ? ' (dry-run)' : ''}`,

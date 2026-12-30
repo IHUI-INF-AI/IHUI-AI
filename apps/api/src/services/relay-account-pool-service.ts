@@ -287,6 +287,31 @@ function mapCodeartsImport(acc: ImportAccountInput): CodeartsImportMapping | nul
   }
 }
 
+/**
+ * 本机 CodeArts 会话回灌用的凭据拆包出口(单源复用 mapCodeartsImport)。
+ * 会话回灌必须把 STS 票、刷新票、AK/SK、DPoP 私钥、PKCE 一起写回,缺一不可续期;
+ * 调用方不得在本文件之外重写一套字段映射。
+ */
+export function resolveCodeartsClientSessionCredential(account: ImportAccountInput): {
+  token: string
+  refreshToken: string | null
+  expiresAt: Date | null
+  secrets: Record<string, unknown>
+} | null {
+  if (account === null || typeof account !== 'object' || Array.isArray(account)) return null
+  const normalized = normalizeForeignAccountShape(account) as ImportAccountInput
+  const mapped = mapCodeartsImport(normalized)
+  if (!mapped) return null
+  const token = normalizeCredentialValue(mapped.token) ?? ''
+  if (!token) return null
+  return {
+    token,
+    refreshToken: normalizeCredentialValue(mapped.refreshToken),
+    expiresAt: mapped.expiresAt,
+    secrets: mapped.secrets,
+  }
+}
+
 // =============================================================================
 // Qoder 导入映射(2026-10-23 立)
 // =============================================================================
@@ -2336,6 +2361,14 @@ export function buildExportPayload(
       if (endpoints && typeof endpoints === 'object' && !Array.isArray(endpoints)) {
         base['endpoints'] = endpoints
       }
+      break
+    }
+    case 'cursor': {
+      // Cursor 走通用 token 槽(RELAY_IMPORT_CREDENTIAL_SLOTS.cursor=[{top:['token']}]);
+      // refreshToken/expiresAt 在导入侧按通用凭据列落库,导出必须回带才能跨环境续期。
+      base['token'] = creds.token
+      if (creds.refreshToken) base['refreshToken'] = creds.refreshToken
+      if (row.tokenExpiresAt) base['expiresAt'] = row.tokenExpiresAt.toISOString()
       break
     }
     case 'minimax': {

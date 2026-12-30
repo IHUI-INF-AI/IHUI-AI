@@ -482,6 +482,20 @@ async function runSync(payloadText: string, dryRun: boolean): Promise<MinimaxSyn
         })
         continue
       }
+      // 过期残票不再自动入池:客户端 auth 文件仍标 authenticated 但 access 已过期时,
+      // 每轮回灌都会把同一枚死票重新建回来(2026-12-31 实测 minimax:cn 删后复活)。
+      // 过期票应交由客户端自己刷新或人工重登;这里只记 skipped,不写库。
+      const credentialExpiry = expiryOf(acc)
+      if (credentialExpiry && credentialExpiry.getTime() <= Date.now()) {
+        summary.skipped++
+        summary.rows.push({
+          uid: label,
+          decision: 'client-auth-expired',
+          applied: false,
+          error: `access token 已于 ${credentialExpiry.toISOString()} 过期,不自动入池`,
+        })
+        continue
+      }
       // 候选收窄(归属感知单源):按 uid/recordKey 命中候选集,再交 chooseSyncTargetRow 定归属。
       // none ⇒ 池内无此号走自动入池;ambiguous ⇒ 同号多行拒写点名;row ⇒ 写该行。
       const decision = pickTargetRow(await ensurePool(), {

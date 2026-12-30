@@ -353,6 +353,21 @@ describe('号池导出-重导往返(9 平台 uid/name 复现,零 DB)', () => {
     const payload = expectRoundTrip(row)
     expect((payload['auth'] as Record<string, unknown>)['accountId']).toBeUndefined()
   })
+
+  it('cursor: token/refreshToken/expiresAt 导出可往返,跨环境同步不再跳过', () => {
+    const access = makeJWT({ sub: 'user_01JPF6AEA6YD33RYXB1G0WDGS8' })
+    const row = poolRow('cursor', {
+      uid: 'google-oauth2|user_01JPF6AEA6YD33RYXB1G0WDGS8',
+      name: 'cursor:1G0WDGS8',
+      tokenExpiresAt: new Date('2027-02-28T03:30:04.000Z'),
+      creds: { token: access, refreshToken: 'cursor-refresh-1' },
+    })
+    const payload = expectRoundTrip(row)
+    expect(payload['token']).toBe(access)
+    expect(payload['refreshToken']).toBe('cursor-refresh-1')
+    expect(payload['expiresAt']).toBe('2027-02-28T03:30:04.000Z')
+    expect(payload['uid']).toBe('google-oauth2|user_01JPF6AEA6YD33RYXB1G0WDGS8')
+  })
 })
 
 describe('导出硬校验:复现不了的行必须拒出(绝不静默产出导不回去的载荷)', () => {

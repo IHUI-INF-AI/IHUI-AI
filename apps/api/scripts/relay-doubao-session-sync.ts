@@ -149,11 +149,17 @@ function selectPhoneMatchedTarget<T extends PhoneTargetRow>(
   rows: readonly T[],
   rawPhone: unknown,
 ): ReturnType<typeof chooseSyncTargetRow<T>> {
-  const mask = detectPhoneMask(asText(rawPhone))
-  if (!mask) return { kind: 'none' }
-  const matches = rows.filter(
-    (r) => isFullPhone(asText(r.name)) && phoneMatchesMask(asText(r.name), mask),
-  )
+  // 验票有时回掩码(186******08),有时回全号(18643389808);两种都必须能归位。
+  // 此前只认掩码,全号被当「没有证据」⇒ uid 一轮换就 auto-import 出同手机号重复行。
+  const phone = asText(rawPhone)
+  const fullPhone = isFullPhone(phone) ? phone : null
+  const mask = detectPhoneMask(phone)
+  if (!fullPhone && !mask) return { kind: 'none' }
+  const matches = rows.filter((r) => {
+    const name = asText(r.name)
+    if (!isFullPhone(name)) return false
+    return fullPhone ? name === fullPhone : phoneMatchesMask(name, mask!)
+  })
   if (matches.length === 0) return { kind: 'none' }
   const enabled = matches.filter((r) => r.isEnabled)
   return chooseSyncTargetRow(enabled.length > 0 ? enabled : matches)

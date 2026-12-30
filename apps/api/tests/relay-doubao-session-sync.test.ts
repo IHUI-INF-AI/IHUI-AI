@@ -73,6 +73,14 @@ describe('豆包 uid 轮换后的掩码手机号归宿(2026-12-28 防重复建�
     expect(__test__.selectPhoneMatchedTarget(rows, '199******60').kind).toBe('none')
     expect(__test__.selectPhoneMatchedTarget(rows, '').kind).toBe('none')
   })
+
+  it('验票回全号时也按全号归位已有行,不再 auto-import 出重复豆包行', () => {
+    const rows = [row('live', 'auto:old', true, '18643389808')]
+    const t = __test__.selectPhoneMatchedTarget(rows, '18643389808')
+    expect(t.kind).toBe('row')
+    if (t.kind === 'row') expect(t.row.id).toBe('live')
+    expect(__test__.selectPhoneMatchedTarget(rows, '19944895160').kind).toBe('none')
+  })
 })
 
 describe('回灌新票后把号从死票判死态放回候选面(2026-12-28 根治)', () => {

@@ -430,6 +430,7 @@ async function buildExportAccounts(providerCode: RelayProviderCode): Promise<{
   accounts: Array<Record<string, unknown>>
   skipped: number
   rejected: Array<{ uid: string; reason: string }>
+  totalRows: number
 }> {
   const rows = await dbRead
     .select()
@@ -493,7 +494,7 @@ async function buildExportAccounts(providerCode: RelayProviderCode): Promise<{
       },
     })
   }
-  return { accounts, skipped: rejected.length, rejected }
+  return { accounts, skipped: rejected.length, rejected, totalRows: rows.length }
 }
 
 /** 导出某平台全部账号(含明文凭证),供「生产→本地」同步拉回;不读输入、不落库。 */
@@ -534,10 +535,12 @@ async function exportAllProviders(): Promise<number> {
   > = {}
   const rejectedAll: Array<{ providerCode: string; uid: string; reason: string }> = []
   let total = 0
+  let totalRows = 0
   for (const p of RELAY_PROVIDERS) {
     const built = await buildExportAccounts(p)
     providers[p] = { accounts: built.accounts, refreshable: isRefreshableProviderCode(p) }
     total += built.accounts.length
+    totalRows += built.totalRows
     for (const r of built.rejected) rejectedAll.push({ providerCode: p, ...r })
   }
   if (rejectedAll.length > 0) {
@@ -549,7 +552,16 @@ async function exportAllProviders(): Promise<number> {
     }
   }
   process.stdout.write(
-    `__POOL_EXPORT_BEGIN__\n${JSON.stringify({ providers, exportedAt: new Date().toISOString() })}\n__POOL_EXPORT_END__\n`,
+    `__POOL_EXPORT_BEGIN__\n${JSON.stringify({
+      providers,
+      exportedAt: new Date().toISOString(),
+      stats: {
+        dbRows: totalRows,
+        exported: total,
+        skipped: rejectedAll.length,
+        rejected: rejectedAll.slice(0, 20),
+      },
+    })}\n__POOL_EXPORT_END__\n`,
   )
   return 0
 }
