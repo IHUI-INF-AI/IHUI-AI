@@ -2861,9 +2861,10 @@ class P2PSession:
                 await asyncio.sleep(0.003)
                 continue
             # 背压节流：aiortc 通道里还压着较多数据就先别继续灌，避免发送队列堆成
-            # 几百毫秒的长队；16KB 上限让视频端到端排队保持在单帧量级。
+            # 几百毫秒的长队；24KB 约为 30Mbps 下 6ms 视频量，既防住长队又给关键帧
+            # 留出突发窗口（16KB 时每秒关键帧会被限成 30Mbps 上限，造成 47ms+ 缺口）。
             try:
-                if int(getattr(ch, "bufferedAmount", 0) or 0) > 16 * 1024:
+                if int(getattr(ch, "bufferedAmount", 0) or 0) > 24 * 1024:
                     await asyncio.sleep(0.001)
                     continue
             except Exception:  # noqa: BLE001
@@ -2881,10 +2882,12 @@ class P2PSession:
                 self._outbox_bytes = 0
                 await asyncio.sleep(0.01)
                 continue
-            # 每发 2 片（8KB，约 2ms 视频量）真正睡 1ms 把 CPU/GIL 让给采集编码线程；
-            # 4KB 消息做不到每片都睡 1ms（那样上限只有 32Mbps，贴太近会掉帧）。
+            # 每发 3 片（12KB，约 3ms 30Mbps 视频量）才真正睡 1ms 把 CPU/GIL 让给
+            # 采集编码线程；旧值每 2 片睡 1ms 实际把突发吞吐限成 ~64Mbps（Windows 定时器
+            # 粒度下更低），1 秒一次的关键帧会被拖成 47~77ms 到达缺口。片间仍 sleep(0)
+            # 逐次让出事件循环，既保证控制面 ping/pong 插队又不堵关键帧。
             self._sent_since_yield += 1
-            if self._sent_since_yield >= 2:
+            if self._sent_since_yield >= 3:
                 self._sent_since_yield = 0
                 await asyncio.sleep(0.001)
             else:
