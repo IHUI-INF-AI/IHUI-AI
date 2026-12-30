@@ -8,8 +8,8 @@
 
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
-// sourceCommit: e27a5915959f4737dcccbd91dbdb94494bc1b67a
-// inputsSha256: d41eb36f75f27da919954dc3e39b91b04deee157be9c691a97d1bf1f112cf356
+// sourceCommit: e10213cae8f0025803f4069650d47b3696ec4813
+// inputsSha256: a157c11a402123d7285ef466b666ee378ee0c713c06e84fef28466594fe4ba05
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts a2efa225e4cf2fabab0a591eb4ab903c63e815dd42773ca0247ad2d77e246f05
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -38,7 +38,7 @@
 // input: apps/miniapp-taro/src/components/FloatBox.tsx 4589a9e4add9b7d2da21279fb745419089b0a882d1e0fd4798c5355e65f14963
 // input: apps/miniapp-taro/src/components/FocusField.tsx 2f75de47fde497260feea269154a416c11a4247f5f16e04a7e8e0b4939f4179b
 // input: apps/miniapp-taro/src/components/FormPicker.tsx 5632d20c6457e413ea3099cafef072e149fdfad1587fe6d6dce8b296d979325f
-// input: apps/miniapp-taro/src/components/InputArea.tsx d32b894744ac44c433c1ed8934b3d42b6944e7d4e7545be33ef6f22928c17c55
+// input: apps/miniapp-taro/src/components/InputArea.tsx 5676f7eff41259eba9c4b6a07d65463e46e3e8a1993deb47d8ac72676673e89f
 // input: apps/miniapp-taro/src/components/IntelligentAssistant.tsx 37025e4dc00d72d4500864829357cdd25c72969eaf677a6825fa21deba70147d
 // input: apps/miniapp-taro/src/components/Introduction.tsx af0d5c783b759a4185434155a9259c25872a949bd0259c036139a1a3d4f8ded3
 // input: apps/miniapp-taro/src/components/LearningStreak.tsx a11789504cd987771e4e8def584575446eddb8bedbe39fd416a791d147364aa0
@@ -53,7 +53,7 @@
 // input: apps/miniapp-taro/src/components/ModelConfigDialog.tsx 48f33f0d52b030409ce196da8e9c89e817a4e3646dc286078401667cb07be5b5
 // input: apps/miniapp-taro/src/components/ModelList.tsx 4fc6abf865e18056fbd9c0fcd69af43f7e6e7e8e56371f9171d45f8b701235a3
 // input: apps/miniapp-taro/src/components/ModelTypeButton.tsx 875be73901f1d613b0cf39238a9876465e30df0475d7bb1b2ae1f87b8c824082
-// input: apps/miniapp-taro/src/components/NavBar.tsx ed99805022d0432f3d74d7449b90a50892c5e360967f4aa645b68b5da26918c5
+// input: apps/miniapp-taro/src/components/NavBar.tsx d18deacd3fff67cac0c61511caab58f0af57a978bd23c59339ddc483e337f28b
 // input: apps/miniapp-taro/src/components/NetworkBanner.tsx 172a8eec29e9a5f3c524ff6579a983bddf1cdf4a530a6ac343565890488ec307
 // input: apps/miniapp-taro/src/components/NotificationSettings.tsx 270b8c73a7cc1e0e7aac2caaddbf8b9f768d325cdf83fc3311aa9c947cc5b8ce
 // input: apps/miniapp-taro/src/components/OpenTypeButton.tsx c9f3fa6ac54b9b3b9d8fae9a89f89c6efffcf3f702d7accc78073c33caf5aedd
@@ -64,7 +64,7 @@
 // input: apps/miniapp-taro/src/components/PrivateMessageList.tsx 4e3b4941392c1af9bf65a4358abf10685b07db59f8c4f368054b9a547cd13c37
 // input: apps/miniapp-taro/src/components/Ranking.tsx cc07711a3b843cbf21b4e663e84eed5dcb2bac70c8e857bcd1560d17b8477281
 // input: apps/miniapp-taro/src/components/RnShellPage.tsx 55d0db76d94ee2df76e7735ecaa466c1c72481e9667f9ddf367188a730633344
-// input: apps/miniapp-taro/src/components/ScreenStates.taro.tsx 77fe3e5de38bec4453a1991d798b8b88ad0442f5048db8f567c88692f17b9ed4
+// input: apps/miniapp-taro/src/components/ScreenStates.taro.tsx 72aede9e458b204c65187f74f5e2d3bd4b67a916d40b7d2b564748d87e99093c
 // input: apps/miniapp-taro/src/components/ScrollEdgeFades.tsx cd74689227cf91714709ff03e12dfbc368468ae9154e040ad2f6d5d29218825d
 // input: apps/miniapp-taro/src/components/ScrollJumpButton.tsx 9e514fc542d735800a6b39c9d8cd589e1043b70257ef09fbfefb5d87df70c5d3
 // input: apps/miniapp-taro/src/components/SearchBar.tsx 794808f1482a5f34bacf40bc54a8a511200459da13a98e425556c1c649d4aa40
@@ -938,7 +938,7 @@
 // input: apps/miniapp-taro/src/utils/wechat-login.ts 8bc5b063f72465af04d48cd837629130b2ac556713d5289a2cc6ebbae6dd204a
 // scanned: 786 source files(navigateTo url 参数探测,requiresParams 的依据)
 // skipped: pagesWithoutOwnConfig=354(标题回落 app window / tabBar 文案)
-// generatedAt: 2026-12-30T11:13:10.619Z
+// generatedAt: 2026-12-30T12:53:18.918Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航页面条目:path 为 Taro 导航全路径(含前导斜杠,分包已拼 root) */
