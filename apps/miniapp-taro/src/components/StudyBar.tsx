@@ -46,7 +46,7 @@ const styles: Record<string, CSSProperties> = {
   barItem: {
     flex: 1,
     margin: '0 6rpx',
-    height: `${rpx(52)}`,
+    height: `${rpx(56)}`,
     borderRadius: rnRadius.lg,
     color: 'var(--color-muted-foreground)',
     fontSize: taroType.body.fontSize,
@@ -58,7 +58,7 @@ const styles: Record<string, CSSProperties> = {
   barItemSelect: {
     flex: 1,
     margin: '0 6rpx',
-    height: `${rpx(52)}`,
+    height: `${rpx(56)}`,
     borderRadius: rnRadius.md,
     color: 'var(--color-foreground)',
     fontSize: taroType.body.fontSize,
@@ -88,6 +88,7 @@ export default function StudyBar({ barList, onChange, className = '' }: StudyBar
         <View style={styles.colorCont}>
           {barList.map((item, index) => (
             <Button
+              size="auto"
               variant="bare"
               key={item.id}
               style={selectIndex === index ? styles.barItemSelect : styles.barItem}

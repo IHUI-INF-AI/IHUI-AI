@@ -912,22 +912,31 @@ def avcc_nvenc_preset(bitrate_mbps: float) -> str:
     return "p4" if bitrate_mbps <= 12 else "p1"
 
 
+def avcc_nvenc_options(bitrate_mbps: float) -> dict[str, str]:
+    """AVCC 路径 NVENC 选项：保留每秒周期 IDR 供 WebCodecs 恢复，禁场景切换额外强插 IDR。"""
+    return {
+        "preset": avcc_nvenc_preset(bitrate_mbps),
+        "tune": "ull",
+        "rc": "cbr",
+        "delay": "0",
+        "zerolatency": "1",
+        "surfaces": "4",
+        "g": "60",
+        # h264_nvenc 只认 no-scenecut；旧的 sc_threshold 会被 FFmpeg 静默忽略（PyAV UnusedOptionWarning）。
+        "no-scenecut": "1",
+    }
+
+
 def make_encoder(width: int, height: int, fps: int, bitrate_mbps: float):
     """优先 NVENC（RTX 上延迟最低），不行退回 libx264。"""
     load_media_modules()
     bitrate = int(bitrate_mbps * 1_000_000)
+    avcc_nvenc = avcc_nvenc_options(bitrate_mbps)
+    avcc_nvenc["g"] = str(max(1, fps))
     for name, options in (
         (
             "h264_nvenc",
-            {
-                "preset": avcc_nvenc_preset(bitrate_mbps),
-                "tune": "ull",
-                "rc": "cbr",
-                "delay": "0",
-                "zerolatency": "1",
-                "surfaces": "4",
-                "g": str(max(1, fps)),
-            },
+            avcc_nvenc,
         ),
         (
             "libx264",
@@ -1994,7 +2003,9 @@ NVENC_FMP4_OPTS = {
     # 关键帧在 30Mbps 通道上每 1 秒制造一次 32~77ms 到达缺口；首帧仍是正常 IDR，
     # 新控制端接入/断线重建仍能立即解码。同时禁用场景切换强插 IDR，防止桌面换窗回潮。
     "intra-refresh": "1",
-    "sc_threshold": "0",
+    # 注意：FFmpeg 的 h264_nvenc 只认 no-scenecut（布尔开关），旧写法 sc_threshold=0 会被静默忽略，
+    # 等于场景切换时仍会额外强插 IDR；这里必须用 no-scenecut=1 才真正关掉。
+    "no-scenecut": "1",
 }
 
 

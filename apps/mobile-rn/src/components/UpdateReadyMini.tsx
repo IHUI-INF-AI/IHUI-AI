@@ -45,9 +45,7 @@ function MiniButton({
       style={[
         styles.button,
         { backgroundColor: bg },
-        compact
-          ? { width: mini.compactSize, height: mini.compactSize, paddingHorizontal: 0 }
-          : null,
+        compact ? { width: mini.compactSize, paddingHorizontal: 0 } : null,
       ]}
       accessibilityLabel={label}
       testID="update-ready-mini"
@@ -74,7 +72,6 @@ export function UpdateReadyMini(): React.JSX.Element | null {
 const styles = StyleSheet.create({
   // button-exempt: 更新重启轻量胶囊：高度/圆角/内边距/软蓝底色统一由 UPDATE_PROMPT.mini 跨端契约管控
   button: {
-    height: UPDATE_PROMPT.mini.height,
     paddingHorizontal: UPDATE_PROMPT.mini.paddingX,
     paddingVertical: 0,
     borderRadius: UPDATE_PROMPT.mini.radius,

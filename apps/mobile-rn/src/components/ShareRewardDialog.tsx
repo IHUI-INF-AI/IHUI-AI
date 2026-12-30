@@ -320,8 +320,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: rnSpacing['sm-loose'],
     right: rnSpacing['sm-loose'],
-    width: rnSpacing['2xs'] * 14,
-    height: rnSpacing['2xs'] * 14,
     alignItems: 'center',
     justifyContent: 'center',
   } as ViewStyle,

@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { FONT_WEIGHTS, rnControlHeight, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
@@ -206,7 +206,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     deleteBtn: {
-      height: rnControlHeight.regular,
       justifyContent: 'center',
       paddingHorizontal: rnSpacing.sm,
     },

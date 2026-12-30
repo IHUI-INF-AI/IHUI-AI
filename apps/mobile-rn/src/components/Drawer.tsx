@@ -409,7 +409,7 @@ function SwipeableConversationItem({
         >
           <Button
             variant="ghost"
-            size="xs"
+            size="auto"
             style={[styles.swipeBtn, styles.swipeBtnLayout]}
             onPress={() => onToggleFavorite(item.id, !item.favorited)}
             accessibilityLabel={`${item.favorited ? t('drawer.collected') : t('drawer.collect')} ${item.title}`}
@@ -433,7 +433,7 @@ function SwipeableConversationItem({
         >
           <Button
             variant="ghost"
-            size="xs"
+            size="auto"
             style={[styles.swipeBtn, styles.swipeBtnLayout]}
             onPress={() => onDelete(item.id)}
             accessibilityLabel={`${t(drawerActionKey('delete'))} ${item.title}`}

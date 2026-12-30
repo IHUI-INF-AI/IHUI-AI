@@ -212,7 +212,7 @@ export function McpPane() {
               <TapTarget
                 type="button"
                 className={cn(
-                  'flex h-12 flex-col items-center justify-center gap-0.5 rounded-md text-size-badge transition-colors',
+                  'flex h-10 flex-col items-center justify-center gap-0.5 rounded-md text-size-badge transition-colors',
                   isActive
                     ? 'bg-accent text-accent-foreground'
                     : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
