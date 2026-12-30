@@ -34,8 +34,6 @@ import {
   INPUT_AREA_INPUT_MIN_HEIGHT_PX,
   INPUT_AREA_AI_HOME_INLINE_GAP_PX,
   INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX,
-  INPUT_AREA_AI_HOME_EMOJI_CELL_PX,
-  INPUT_AREA_AI_HOME_VOICE_BTN_W_PX,
   INPUT_AREA_ATTACHMENT_BADGE_FONT_PX,
   INPUT_AREA_ATTACHMENT_BADGE_LINE_PX,
   INPUT_AREA_VIDEO_THUMB_W_PX,
@@ -459,12 +457,11 @@ export default function InputArea({
                     {/* 删除附件角标:圆形底色与命中盒仍由 .imgs-list-close 类臂负责,
                         里面的叉号换成与 RN `thumbClose` 同一个 lucide 字形(X ⇒ name="x")。 */}
                     <Button
-                      size="auto"
-                      variant="bare"
+                      size="icon-xs"
+                      variant="ghost"
                       ariaRole="button"
                       ariaLabel={t('chat.imageDelete')}
                       className="imgs-list-close"
-                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                       hoverClass="opacity-60"
                       onClick={() => handleRemoveImage(index)}
                     >
@@ -577,17 +574,10 @@ export default function InputArea({
                 >
                   {EMOJI_LIST.map((e, i) => (
                     <Button
-                      size="auto"
-                      variant="bare"
+                      size="icon"
+                      variant="ghost"
                       key={i}
-                      className="flex items-center justify-center"
-                      // 字级 rpx(32) 留在端内:16 这一档两端共享(RN 图标墨迹同为 16),
-                      // 收进表会把共用档变成"仅 RN 档"(台账不减反增)
-                      style={{
-                        width: toUnit(INPUT_AREA_AI_HOME_EMOJI_CELL_PX),
-                        height: toUnit(INPUT_AREA_AI_HOME_EMOJI_CELL_PX),
-                        fontSize: taroType.title.fontSize,
-                      }}
+                      className="text-title"
                       onClick={() => handleEmojiPick(e)}
                       hoverClass="opacity-60"
                     >
@@ -614,19 +604,11 @@ export default function InputArea({
             >
               {/* 语音切换按钮 search-box1:50rpx×48rpx */}
               <Button
-                size="auto"
-                variant="bare"
+                size="icon-xs"
+                variant="ghost"
                 ariaRole="button"
                 ariaLabel={t('aiMultimodal.audioMode')}
-                className={cn('search-box1', mode === 'voice' ? 'active' : '')}
                 style={{
-                  width: toUnit(INPUT_AREA_AI_HOME_VOICE_BTN_W_PX),
-                  // 高度收敛到 48rpx(=24):RN 删除框内放大钮后,原 22 档失去对端出处;
-                  // 24 是两端共用档(design-tokens 间距档 rnSpacing.2xl),不再单独占一档。
-                  height: rpx(48),
-                  display: 'flex',
-                  alignItems: 'center',
-                  flex: 'none',
                   marginRight: mode === 'voice' ? '0' : toUnit(INPUT_AREA_VOICE_BTN_GAP_PX),
                 }}
                 onClick={toggleMode}
@@ -725,16 +707,11 @@ export default function InputArea({
                   <View className="search-box3">
                     {/* 放大:与 RN 底部辅助行「放大」槽位同一个 lucide 字形(Maximize) */}
                     <Button
-                      size="auto"
-                      variant="bare"
+                      size="icon-xs"
+                      variant="ghost"
                       ariaRole="button"
                       ariaLabel={t('ai.pane.elementPack.imagePreview.zoomIn')}
-                      className="search-box3-img flex items-center justify-center"
                       hoverClass="opacity-60"
-                      style={{
-                        width: toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX),
-                        height: toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX),
-                      }}
                       onClick={toggleFangda}
                     >
                       <LineIcon name="maximize" size={toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX)} />
@@ -761,16 +738,11 @@ export default function InputArea({
                   <View className="search-box3">
                     {/* 缩小:Maximize 的成对档 lucide Minimize(登记表同名键 minimize) */}
                     <Button
-                      size="auto"
-                      variant="bare"
+                      size="icon-xs"
+                      variant="ghost"
                       ariaRole="button"
                       ariaLabel={t('ai.pane.elementPack.imagePreview.zoomOut')}
-                      className="search-box3-img flex items-center justify-center"
                       hoverClass="opacity-60"
-                      style={{
-                        width: toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX),
-                        height: toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX),
-                      }}
                       onClick={toggleFangda}
                     >
                       <LineIcon name="minimize" size={toUnit(INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX)} />
@@ -855,17 +827,12 @@ export default function InputArea({
                   {/* 清空按钮:叉号与 RN 附件删除角标同字形(lucide X),盒仍是 50rpx 档 */}
                   {mode === 'text' && value.length > 0 ? (
                     <Button
-                      size="auto"
-                      variant="bare"
+                      size="icon-xs"
+                      variant="ghost"
                       ariaRole="button"
                       ariaLabel={t('common.clear')}
-                      className="search-box3-img flex items-center justify-center"
                       hoverClass="opacity-60"
-                      style={{
-                        width: toUnit(INPUT_AREA_CONTROL_GLYPH_PX),
-                        height: toUnit(INPUT_AREA_CONTROL_GLYPH_PX),
-                        marginRight: toUnit(INPUT_AREA_AI_HOME_INLINE_GAP_PX),
-                      }}
+                      style={{ marginRight: toUnit(INPUT_AREA_AI_HOME_INLINE_GAP_PX) }}
                       onClick={handleClear}
                     >
                       <LineIcon name="x" size={toUnit(INPUT_AREA_CONTROL_GLYPH_PX)} />

@@ -719,11 +719,14 @@ describe('D187/D188/D189/D190:侧栏补格四票(挂载级,语言包真值)', ()
     // 默认 = 置顶优先(既有行为):置顶行提到最前
     expect(rowTitles(container)).toEqual([PINNED_TITLE, TITLE_A, TITLE_B])
 
+    // 2026-12-30:排序收进头部「更多」菜单，先开更多再进排序子菜单。
+    openDropdown(screen.getByTestId('conversation-more-actions'))
     openDropdown(screen.getByTestId('conversation-sort-toggle'))
     fireEvent.click(screen.getByText(msg('chatHistory.sorting.byTime')))
     expect(rowTitles(container)).toEqual([TITLE_A, PINNED_TITLE, TITLE_B])
 
     // 切回「置顶优先」恢复既有排序
+    openDropdown(screen.getByTestId('conversation-more-actions'))
     openDropdown(screen.getByTestId('conversation-sort-toggle'))
     fireEvent.click(screen.getByText(msg('chatHistory.sorting.pinnedFirst')))
     expect(rowTitles(container)).toEqual([PINNED_TITLE, TITLE_A, TITLE_B])

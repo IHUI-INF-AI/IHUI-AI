@@ -282,6 +282,8 @@ describe('D165:分组置顶(pin/unpin,含持久化)', () => {
   it('③ 筛选下拉行内置顶 → localStorage 持久化 + store 更新;再点取消置顶', async () => {
     renderSidebar()
     await screen.findByText(TITLE_A)
+    // 2026-12-30:文件夹筛选收进头部「更多」菜单，先开更多再进分组筛选子菜单。
+    openDropdown(screen.getByTestId('conversation-more-actions') as HTMLElement)
     openDropdown(screen.getByTestId('conversation-folder-filter') as HTMLElement)
 
     fireEvent.click(screen.getByTestId(`conversation-group-pin-toggle-${FOLDER}`))

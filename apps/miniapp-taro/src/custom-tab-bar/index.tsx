@@ -140,9 +140,7 @@ export default function CustomTabBar() {
         {TABS.map((item) => {
           const active = current === item.pagePath
           return (
-            <Button
-              size="auto"
-              variant="bare"
+            <View
               key={item.pagePath}
               style={{
                 flex: 1,
@@ -185,7 +183,7 @@ export default function CustomTabBar() {
               >
                 {tGlobal(item.labelKey)}
               </Text>
-            </Button>
+            </View>
           )
         })}
       </View>

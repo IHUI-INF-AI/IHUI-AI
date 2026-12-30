@@ -388,13 +388,12 @@ export default function Carousel({
           {/* 透明命中层承接点击与按压反馈,把可点区扩到 weapp 最小热区;圆点视觉尺寸仍唯一取 carouselDotStyle */}
           {slides.map((_, index) => (
             <Button
-              size="auto"
-              variant="bare"
+              size="icon-xl"
+              variant="ghost"
               key={index}
               onClick={() => goTo(index)}
               hoverClass="opacity-60"
-              className="flex items-end justify-center"
-              style={{ width: rpx(88), height: rpx(88) }}
+              className="items-end justify-center"
             >
               <View
                 style={carouselDotStyle(toUnit, activeIndex === index)}

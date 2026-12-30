@@ -643,11 +643,8 @@
   position: absolute;
   top: calc(var(--spacing-2xs) * 1.25);
   right: calc(var(--spacing-2xs) * 1.25);
-  width: 56rpx;
-  height: 56rpx;
   z-index: 10;
   background: var(--color-card);
-  border-radius: var(--radius-md);
 }
 .imgs-list-item-img {
   width: 100%;
@@ -1192,18 +1189,6 @@
   box-sizing: border-box;
 }
 
-/* ============ 语音切换按钮(对齐原 .search-box1) ============ */
-.search-box1 {
-  width: calc(var(--spacing-2xs) * 12.5);
-  height: var(--glyph-xs);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
-.search-box1.active {
-  opacity: 1;
-}
 .search-box1-img {
   width: calc(var(--spacing-2xs) * 9.5);
   height: var(--spacing-xl);
