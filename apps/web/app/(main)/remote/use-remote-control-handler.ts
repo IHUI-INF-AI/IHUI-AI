@@ -165,15 +165,17 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
     (msg: Record<string, unknown>) => {
       const kind = String(msg.type ?? '')
       if (kind === 'ready') {
-        // 新一轮推流开始：重置冻屏看门狗的基准，避免 start 还没出帧就被判定断流
-        lastFrameAtRef.current = Date.now()
-        retryCountRef.current = 0
         // 被控端能力自描述：本机支持哪些远端能力，按它决定面板里哪些按钮可用
         if (Array.isArray(msg.caps)) setCaps((msg.caps as unknown[]).map(String))
         const codec = String(msg.codec ?? 'avc1.42E01E')
         if (String(msg.transport ?? '') === 'fmp4' || transportRef.current === 'fmp4') {
           // 手机端没有 WebCodecs：用 MSE 播被控端打好的 fMP4 分片
           setupMse(codec)
+          // 新一轮推流真正开始（重建解码管线）才重置冻屏看门狗基准；重复 ready
+          // 紧随 start 补发而来，若每次都重置基准，「4 秒补发 start→收到 ready→
+          // 再等 4 秒」会无限续命，8 秒整条重连永远触发不了。
+          lastFrameAtRef.current = Date.now()
+          retryCountRef.current = 0
           setPhase('streaming')
           setMessage('')
           return
@@ -187,7 +189,8 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
           decoderConfigRef.current === decoderConfig
         ) {
           // 主机会在收到重复 start 时原样补发 ready；同一配置不重建解码器，避免把
-          // 正在解码的队列清空后一直卡在等关键帧。
+          // 正在解码的队列清空后一直卡在等关键帧。这里也不重置 lastFrameAtRef：
+          // 解码器没换却长期没帧时，必须让 8 秒重连看门狗继续计时。
           setPhase('streaming')
           setMessage('')
           return
@@ -217,6 +220,8 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         })
         decoderConfigRef.current = decoderConfig
         decoderRef.current = decoder
+        lastFrameAtRef.current = Date.now()
+        retryCountRef.current = 0
         setPhase('streaming')
         setMessage('')
         return

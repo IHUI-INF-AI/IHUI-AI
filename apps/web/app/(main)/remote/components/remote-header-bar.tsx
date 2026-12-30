@@ -91,8 +91,9 @@ export function RemoteHeaderBar({
 }: RemoteHeaderBarProps) {
   const t = useTranslations('remoteUi')
   const linkLabel = link === 'p2p' ? t('p2p') : t('relay')
-  // 首帧到达前后先不报「帧率 0 / 个位数」：等统计窗口攒够样本再显示，避免把握手期的空窗口误报成低帧率。
-  const showStats = stats.width > 0 && stats.fps > 0
+  // 首帧到达前先不显示统计（width 仍为 0）；一旦收到过首帧，即使解码卡住帧率掉到 0
+  // 也必须把「帧率 0」如实显示出来，不能整段 HUD 文字消失只剩一个图标。
+  const showStats = phase === 'streaming' && stats.width > 0
   const fullStats = showStats
     ? `${t('statsLine', {
         width: stats.width,
@@ -133,30 +134,30 @@ export function RemoteHeaderBar({
           variant="bare"
           type="button"
           onClick={onConnect}
-          className="shrink-0 whitespace-nowrap rounded-md bg-black text-body font-medium text-white hover:bg-black/80 dark:bg-white dark:text-black"
+          className="shrink-0 items-center whitespace-nowrap rounded-md bg-black text-body font-medium text-white hover:bg-black/80 dark:bg-white dark:text-black"
         >
           <Power className="h-4 w-4" />
           {t('connectDevice')}
         </Button>
       ) : (
         <Tooltip content={t('disconnect')}>
-        <Button
-          variant="immersive"
-          type="button"
-          onClick={onDisconnect}
-          aria-label={t('disconnect')}
-          // 浅色待机顶栏切到沉浸黑底时文字会从深色变白色；禁用过渡，避免页面在后台/合成器暂停时颜色停在中途变成黑字看不见。
-          style={{ transition: 'none' }}
-          className={
-            'shrink-0 gap-2 whitespace-nowrap rounded-md border border-line-container-strong px-4 text-body hover:bg-black/5 dark:hover:bg-white/5' +
-            (immersive
-              ? 'border-line-inverse dark:border-line-container-strong px-4 text-white hover:bg-white/10 max-md:border-line-inverse max-md:px-2 max-md:text-white max-md:hover:bg-white/10'
-              : 'text-foreground')
-          }
-        >
-          <Power className="h-4 w-4" />
-          <span className="max-md:hidden">{t('disconnect')}</span>
-        </Button>
+          <Button
+            variant="immersive"
+            type="button"
+            onClick={onDisconnect}
+            aria-label={t('disconnect')}
+            // 浅色待机顶栏切到沉浸黑底时文字会从深色变白色；禁用过渡，避免页面在后台/合成器暂停时颜色停在中途变成黑字看不见。
+            style={{ transition: 'none' }}
+            className={
+              'shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-line-container-strong px-4 text-body hover:bg-black/5 dark:hover:bg-white/5' +
+              (immersive
+                ? 'border-line-inverse dark:border-line-container-strong px-4 text-white hover:bg-white/10 max-md:border-line-inverse max-md:px-2 max-md:text-white max-md:hover:bg-white/10'
+                : 'text-foreground')
+            }
+          >
+            <Power className="h-4 w-4" />
+            <span className="max-md:hidden">{t('disconnect')}</span>
+          </Button>
         </Tooltip>
       )}
       {immersive && (
@@ -165,7 +166,7 @@ export function RemoteHeaderBar({
           type="button"
           onClick={onToggleFullscreen}
           aria-label={fullscreen ? t('exitFullscreen') : t('fullscreen')}
-          className="hidden max-md:inline-flex gap-1.5 rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
+          className="hidden max-md:inline-flex items-center gap-1.5 rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
         >
           {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           <span className="max-md:hidden">
@@ -181,7 +182,7 @@ export function RemoteHeaderBar({
             type="button"
             onClick={() => onSendCombo('KeyD')}
             aria-label={t('showDesktop')}
-            className="hidden max-md:inline-flex gap-1.5 rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex items-center gap-1.5 rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
           >
             <AppWindow className="h-4 w-4" />
             <span className="max-md:hidden">{t('desktop')}</span>
@@ -191,7 +192,7 @@ export function RemoteHeaderBar({
             type="button"
             onClick={() => onSendCombo('Tab')}
             aria-label={t('switchWindow')}
-            className="hidden max-md:inline-flex gap-1.5 rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex items-center gap-1.5 rounded-md border-transparent max-md:border max-md:border-line-inverse dark:border-line-container-strong max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
           >
             <Layers className="h-4 w-4" />
             <span className="max-md:hidden">{t('window')}</span>
@@ -257,114 +258,118 @@ export function RemoteHeaderBar({
           className={(isPhoneUi ? 'hidden' : 'flex') + ' shrink-0 items-center gap-0.5 2xl:gap-1'}
         >
           <Tooltip content={t('quality')}>
-          <Button
-            variant="immersive"
-            type="button"
-            onClick={() => onToggleSessionMenu('quality')}
-            aria-label={t('quality')}
-            aria-expanded={sessionMenu === 'quality'}
-            className="gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
-          >
-            <SlidersHorizontal className="h-4 w-4" />
-            <span className="hidden 2xl:inline">{t('quality')}</span>
-          </Button>
+            <Button
+              variant="immersive"
+              type="button"
+              onClick={() => onToggleSessionMenu('quality')}
+              aria-label={t('quality')}
+              aria-expanded={sessionMenu === 'quality'}
+              className="items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              <span className="hidden 2xl:inline">{t('quality')}</span>
+            </Button>
           </Tooltip>
           <Tooltip content={t('fileTransfer')}>
-          <Button
-            variant="immersive"
-            type="button"
-            onClick={() => onToggleSessionMenu('files')}
-            aria-label={t('fileTransfer')}
-            aria-expanded={sessionMenu === 'files'}
-            className="gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
-          >
-            <FolderUp className="h-4 w-4" />
-            <span className="hidden 2xl:inline">{t('files')}</span>
-          </Button>
+            <Button
+              variant="immersive"
+              type="button"
+              onClick={() => onToggleSessionMenu('files')}
+              aria-label={t('fileTransfer')}
+              aria-expanded={sessionMenu === 'files'}
+              className="items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
+            >
+              <FolderUp className="h-4 w-4" />
+              <span className="hidden 2xl:inline">{t('files')}</span>
+            </Button>
           </Tooltip>
           <Tooltip content={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}>
-          <Button
-            variant="immersive"
-            type="button"
-            onClick={onToggleClipboard}
-            aria-label={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}
-            aria-pressed={clipboardOn}
-            className={
-              'gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-white/10' +
-              (clipboardOn
-                ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
-                : 'border-line-inverse dark:border-line-container-strong text-white')
-            }
-          >
-            <Clipboard className="h-4 w-4" />
-            <span className="hidden 2xl:inline">{t('clipboard')}</span>
-          </Button>
+            <Button
+              variant="immersive"
+              type="button"
+              onClick={onToggleClipboard}
+              aria-label={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}
+              aria-pressed={clipboardOn}
+              className={
+                'items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-white/10' +
+                (clipboardOn
+                  ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
+                  : 'border-line-inverse dark:border-line-container-strong text-white')
+              }
+            >
+              <Clipboard className="h-4 w-4" />
+              <span className="hidden 2xl:inline">{t('clipboard')}</span>
+            </Button>
           </Tooltip>
           <Tooltip content={audioOn ? t('closeSound') : t('openSound')}>
-          <Button
-            variant="immersive"
-            type="button"
-            onClick={onToggleAudio}
-            aria-label={audioOn ? t('closeSound') : t('openSound')}
-            aria-pressed={audioOn}
-            className={
-              'gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-white/10' +
-              (audioOn
-                ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
-                : 'border-line-inverse dark:border-line-container-strong text-white')
-            }
-          >
-            {audioOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-            <span className="hidden 2xl:inline">{t('sound')}</span>
-          </Button>
+            <Button
+              variant="immersive"
+              type="button"
+              onClick={onToggleAudio}
+              aria-label={audioOn ? t('closeSound') : t('openSound')}
+              aria-pressed={audioOn}
+              className={
+                'items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-white/10' +
+                (audioOn
+                  ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
+                  : 'border-line-inverse dark:border-line-container-strong text-white')
+              }
+            >
+              {audioOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              <span className="hidden 2xl:inline">{t('sound')}</span>
+            </Button>
           </Tooltip>
           <Tooltip content={t('more')}>
-          <Button
-            variant="immersive"
-            type="button"
-            onClick={() => onToggleSessionMenu('more')}
-            aria-label={t('more')}
-            aria-expanded={sessionMenu === 'more'}
-            className="gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
-          >
-            <MoreHorizontal className="h-4 w-4" />
-            <span className="hidden 2xl:inline">{t('more')}</span>
-          </Button>
+            <Button
+              variant="immersive"
+              type="button"
+              onClick={() => onToggleSessionMenu('more')}
+              aria-label={t('more')}
+              aria-expanded={sessionMenu === 'more'}
+              className="items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+              <span className="hidden 2xl:inline">{t('more')}</span>
+            </Button>
           </Tooltip>
         </div>
       )}
       <Tooltip content={fullStats || undefined}>
-      <span
-        className={
-          'font-[weight:inherit] inline-flex min-w-0 items-center gap-1.5 text-body ' +
-          (immersive
-            ? 'ml-auto shrink-0 whitespace-nowrap text-white/75 max-md:text-label max-md:text-white/75'
-            : 'text-black/60 dark:text-white/60')
-        }
-      >
-        {busy ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Radio className="h-4 w-4" />}
-        <span className={immersive ? 'hidden xl:inline' : undefined}>
-          {phase === 'idle' && t('idle')}
-          {phase === 'connecting' && t('connecting')}
-          {phase === 'waiting' && t('waiting')}
-          {phase === 'streaming' && link === 'p2p' && t('streamingP2p')}
-          {phase === 'streaming' && link !== 'p2p' && t('streamingRelay')}
-          {phase === 'error' && t('error')}
-        </span>
-        {fullStats ? (
-          <>
-            <span className={immersive ? 'hidden xl:inline' : undefined}>
-              {' · '}
-              {fullStats}
-            </span>
-            {immersive ? (
-              <span className="inline-flex items-center gap-1.5 text-label tabular-nums text-white/80 xl:hidden">
-                {compactStats}
+        <span
+          className={
+            'font-[weight:inherit] inline-flex min-w-0 items-center gap-1.5 text-body ' +
+            (immersive
+              ? 'ml-auto shrink-0 whitespace-nowrap text-white/75 max-md:text-label max-md:text-white/75'
+              : 'text-black/60 dark:text-white/60')
+          }
+        >
+          {busy ? (
+            <Loading iconOnly size="md" className="h-4 w-4" />
+          ) : (
+            <Radio className="h-4 w-4" />
+          )}
+          <span className={immersive ? 'hidden xl:inline' : undefined}>
+            {phase === 'idle' && t('idle')}
+            {phase === 'connecting' && t('connecting')}
+            {phase === 'waiting' && t('waiting')}
+            {phase === 'streaming' && link === 'p2p' && t('streamingP2p')}
+            {phase === 'streaming' && link !== 'p2p' && t('streamingRelay')}
+            {phase === 'error' && t('error')}
+          </span>
+          {fullStats ? (
+            <>
+              <span className={immersive ? 'hidden xl:inline' : undefined}>
+                {' · '}
+                {fullStats}
               </span>
-            ) : null}
-          </>
-        ) : null}
-      </span>
+              {immersive ? (
+                <span className="inline-flex items-center gap-1.5 text-label tabular-nums text-white/80 xl:hidden">
+                  {compactStats}
+                </span>
+              ) : null}
+            </>
+          ) : null}
+        </span>
       </Tooltip>
       {children}
     </div>

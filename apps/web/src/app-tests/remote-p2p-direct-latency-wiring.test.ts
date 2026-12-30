@@ -92,14 +92,32 @@ describe('远程控制 P2P 直连真实延迟接线锁', () => {
     expect(signaling).not.toContain("transportRef.current === 'fmp4' ? { keyframeReq: true }")
   })
 
-  it('直连偶发断开后自动退避重打洞，不永久滞留在低帧率 WS 单通道中继', () => {
+  it('直连首次失败或偶发断开后自动退避重打洞，不永久滞留在低帧率 WS 单通道中继', () => {
     const src = read('use-remote-p2p-signaling.ts')
     expect(src).toContain('scheduleP2PRetry')
-    expect(src).toContain('hasDirectConnectedRef')
+    // 不能只在曾直连成功后才重试：首次打洞失败也要 2s→4s→8s→15s 自动重试。
+    expect(src).not.toContain('hasDirectConnectedRef')
     expect(src).toContain('noteDirectConnected()')
     expect(src).toContain('p2pRetryDelayRef.current = Math.min(delay * 2, 15000)')
     expect(src).toContain("if (linkRef.current !== 'relay') return")
     expect(src).toContain('startP2PRef.current()')
+    // 回落前先排重试，再判断 pc 归属：假死看门狗先清空 p2pRef 也必须能恢复打洞。
+    expect(src).toMatch(/scheduleP2PRetry\(\)\s+if \(p2pRef\.current\?\.pc !== pc\) return/)
+  })
+
+  it('HUD 收到过首帧后即使帧率掉到 0 也保留文字，不整段消失只剩图标', () => {
+    const bar = read('components/remote-header-bar.tsx')
+    expect(bar).toContain("phase === 'streaming' && stats.width > 0")
+    expect(bar).not.toContain('stats.width > 0 && stats.fps > 0')
+  })
+
+  it('重复 ready 同一配置不重建解码器且不重置冻屏看门狗基准，真冻死 8 秒后仍会整条重连', () => {
+    const handler = read('use-remote-control-handler.ts')
+    expect(handler).not.toMatch(
+      /if \(kind === 'ready'\) \{\s*lastFrameAtRef\.current = Date\.now\(\)/,
+    )
+    // 只有真正重建解码管线（fMP4 或新解码器）的两个分支才刷新 lastFrameAtRef。
+    expect((handler.match(/lastFrameAtRef\.current = Date\.now\(\)/g) ?? []).length).toBe(2)
   })
 
   it('重复 ready 同配置不重建解码器，冻屏补发 start 有节流，避免自锁等关键帧', () => {

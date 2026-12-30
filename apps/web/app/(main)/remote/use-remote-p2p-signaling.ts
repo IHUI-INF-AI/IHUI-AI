@@ -47,12 +47,12 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     setLinkState,
   } = ctx
 
-  // P2P 曾直连成功后若偶发断开，不能永久滞留在 WS 中继（中继单通道只有 25~30 帧）：
+  // P2P 首次打洞失败，或曾直连成功后偶发断开，都不能永久滞留在 WS 中继（中继单通道只有 25~30 帧）：
   // 2s→4s→8s→15s 退避自动重连直连，成功后清空计时与退避；用户重连/关页时由 WS
-  // readyState 守卫自动失效，避免在旧连接上发送 p2p_offer。
+  // readyState 守卫自动失效，避免在旧连接上发送 p2p_offer。首次失败也必须重试：
+  // 网络瞬时抖动/打洞偶发失败时，否则用户会一直停在高延迟中继上直到手动刷新。
   const p2pRetryTimerRef = React.useRef(0)
   const p2pRetryDelayRef = React.useRef(2000)
-  const hasDirectConnectedRef = React.useRef(false)
   const startP2PRef = React.useRef<() => void>(() => {})
   const clearP2PRetry = React.useCallback(() => {
     if (p2pRetryTimerRef.current) {
@@ -61,12 +61,11 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     }
   }, [])
   const noteDirectConnected = React.useCallback(() => {
-    hasDirectConnectedRef.current = true
     p2pRetryDelayRef.current = 2000
     clearP2PRetry()
   }, [clearP2PRetry])
   const scheduleP2PRetry = React.useCallback(() => {
-    if (!hasDirectConnectedRef.current || p2pRetryTimerRef.current) return
+    if (p2pRetryTimerRef.current) return
     const delay = p2pRetryDelayRef.current
     p2pRetryTimerRef.current = window.setTimeout(() => {
       p2pRetryTimerRef.current = 0
@@ -117,6 +116,7 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
           return
         }
         setLinkState('relay')
+        scheduleP2PRetry()
         return
       }
       const video = pc.createDataChannel('video', { ordered: true })
@@ -174,9 +174,10 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
       }
       const fallback = () => {
         if (settled) return
-        // 直连偶发断开/假死后在后台继续打洞，避免永远卡在 25~30 帧的 WS 单通道中继。
-        // 放在 p2pRef 归属检查之前：页面假死看门狗先清空了 p2pRef 再关 pc，也要能触发恢复。
-        if (hasDirectConnectedRef.current) scheduleP2PRetry()
+        // 直连首次打洞失败或偶发断开/假死后都在后台继续打洞，避免永远卡在
+        // 25~30 帧的 WS 单通道中继。放在 p2pRef 归属检查之前：页面假死看门狗
+        // 先清空 p2pRef 再关 pc，也要能触发恢复。
+        scheduleP2PRetry()
         if (p2pRef.current?.pc !== pc) return
         teardown()
         setLatency(null)
