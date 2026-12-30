@@ -381,7 +381,6 @@ export function DecisionsTab() {
                   onClick={() => void handleToggle(pb.id)}
                   disabled={isToggling}
                   className={cn(
-                    'h-auto',
                     'inline-flex h-5 shrink-0 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge transition-colors disabled:opacity-50',
                     enabled
                       ? 'bg-emerald-500/10 text-emerald-400'

@@ -77,6 +77,7 @@ export function RowTile({
   return (
     <Button
       variant="bare"
+      size="auto"
       type="button"
       aria-label={ariaLabel ?? label}
       aria-pressed={active}

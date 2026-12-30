@@ -89,6 +89,7 @@ const ROOTS = [
   'apps/miniapp-taro/src',
   'apps/mobile-rn/src',
   'packages/app/src',
+  'packages/ui-native/src',
 ]
 const EXCLUDE_FILE = 'packages/ui-react/src/components/button.tsx' // size 档位定义文件
 // 兜底表必须与 button.tsx 的 size 表同名同数(2026-12-13 补 2xs):
@@ -368,6 +369,9 @@ function collectViolationsInSource(src, validSizes, rel = '<memory>') {
     const fixedW = [...new Set(looseClasses.filter((c) => FIXED_W_RE.test(c)))]
     const hasHAuto = looseClasses.includes('h-auto')
     const hasWAuto = looseClasses.includes('w-auto')
+    const minHOverride = [
+      ...new Set(looseClasses.filter((c) => /^min-h-(?:\[.+\]|[4-9]|[1-9][0-9]+)$/.test(c))),
+    ]
     const iconSize = typeof size === 'string' && size.startsWith('icon-')
     const usesIconConst = ICON_BUTTON_SIZE_CONST_RE.test(extractClassNameChunks(cleanTag).join(' '))
     const conflict = []
@@ -379,15 +383,26 @@ function collectViolationsInSource(src, validSizes, rel = '<memory>') {
       conflict.push(
         `w-auto 与 ${fixedW.join('/')} 并存(抵消类按书写顺序吃掉固定宽度;固定宽度改走 size 档位)`,
       )
-    if (size !== 'auto' && hasHAuto)
+    if (hasHAuto)
       conflict.push(
-        size !== null
-          ? `size="${size}" 与 className 的 h-auto 冲突(h-auto 吃掉档位高度→塌成扁条)`
-          : '未声明 size 却用 h-auto 覆盖默认高度档(内容自适应必须显式 size="auto")',
+        size === 'auto'
+          ? 'size="auto" 与 className 的 h-auto 重复(自适应高度只走 size="auto",删除 h-auto 以免与 h-5/h-6 等抢高度)'
+          : size !== null
+            ? `size="${size}" 与 className 的 h-auto 冲突(h-auto 吃掉档位高度→塌成扁条)`
+            : '未声明 size 却用 h-auto 覆盖默认高度档(内容自适应必须显式 size="auto")',
+      )
+    if (size !== 'auto' && minHOverride.length)
+      conflict.push(
+        `className 的 ${minHOverride.join('/')} 覆盖了按钮高度档(固定档位禁止 min-h 抬高压高;内容自适应必须显式 size="auto")`,
       )
     if (iconSize && looseClasses.includes('justify-start'))
       conflict.push(`size="${size}" 的图标钮被 className 的 justify-start 推偏(图标须居中)`)
     const inlineStyle = cleanTag.match(/\bstyle\s*=\s*\{\{([\s\S]*?)\}\}/)?.[1] ?? ''
+    if (/(?:^|[,;\s])height\s*:\s*['"]auto['"]/.test(inlineStyle)) {
+      conflict.push(
+        '内联 style 的 height:"auto" 不得使用(内容自适应高度走 size="auto",不要用 height auto 覆盖)',
+      )
+    }
     if (size !== 'auto' && /(?:^|[,;\s])(?:height|minHeight|maxHeight)\s*:/.test(inlineStyle)) {
       conflict.push(
         '内联 style 固定高度与 size 档冲突(高度改走四档,内容自适应必须显式 size="auto";仅宽度/最小宽度布局占位不冲突)',
@@ -761,6 +776,36 @@ async function runSelfTest() {
       new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
     )
     ck('显式 auto 档允许内联自定义几何', inlineOk.length === 0)
+    const autoHAutoRed = collectViolationsInSource(
+      '<Button size="auto" className="h-auto h-6">微按钮</Button>',
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck(
+      '显式 auto 档仍写 h-auto 必红(与 h-5/h-6 并列会抢高度)',
+      autoHAutoRed.length === 1 && autoHAutoRed[0].bad.some((b) => b.includes('h-auto')),
+    )
+    const minHRed = collectViolationsInSource(
+      '<Button size="sm" className="min-h-9 px-2">按钮</Button>',
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck(
+      '固定档按钮用 className 的 min-h-* 抬高压高必红',
+      minHRed.length === 1 && minHRed[0].bad.some((b) => b.includes('min-h')),
+    )
+    const minHAutoOk = collectViolationsInSource(
+      '<Button size="auto" className="min-h-9 px-2">按钮</Button>',
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck('显式 auto 档允许 className 的 min-h-* 自定义几何', minHAutoOk.length === 0)
+    const inlineHeightAutoRed = collectViolationsInSource(
+      '<Button size="auto" style={{ height: \'auto\', padding: 0 }} />',
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck(
+      '内联 style height:auto 即使显式 auto 档也必红(自适应高度只走 size 档)',
+      inlineHeightAutoRed.length === 1 &&
+        inlineHeightAutoRed[0].bad.some((b) => b.includes('height:"auto"')),
+    )
     const bareHAutoRed = collectViolationsInSource(
       '<Button variant="bare" className="h-auto px-2 py-1">按钮</Button>',
       new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
