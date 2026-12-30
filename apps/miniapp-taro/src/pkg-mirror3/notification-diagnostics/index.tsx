@@ -113,8 +113,8 @@ export default function Page() {
         <View className="card p-lg space-y-sm">
           <Text className="text-title text-foreground">一键处理</Text>
           <SharedButton
-            size="auto"
-            variant="bare"
+            size="default"
+            variant="ghost"
             hoverClass="opacity-60"
             className="w-full"
             onClick={() => void onSubscribe()}
@@ -122,8 +122,8 @@ export default function Page() {
             授权订阅消息
           </SharedButton>
           <SharedButton
-            size="auto"
-            variant="bare"
+            size="default"
+            variant="ghost"
             hoverClass="opacity-60"
             className="w-full"
             onClick={onOpenSetting}
@@ -131,8 +131,8 @@ export default function Page() {
             打开小程序设置
           </SharedButton>
           <SharedButton
-            size="auto"
-            variant="bare"
+            size="default"
+            variant="ghost"
             hoverClass="opacity-60"
             className="w-full"
             onClick={() => void Taro.navigateTo({ url: '/pages/setting/notification' })}

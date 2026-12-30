@@ -61,21 +61,6 @@
 .purchase-quick {
   flex: 1;
   min-width: 150rpx;
-  height: 64rpx;
-  line-height: 64rpx;
-  margin: 0;
-  padding: 0 var(--spacing-xs);
-  border-radius: var(--radius-md);
-  font-size: var(--text-label);
-  background: var(--color-background);
-  color: var(--color-foreground);
-  border: 2rpx solid var(--color-line-container);
-}
-
-.purchase-quick.active {
-  background: var(--color-primary);
-  color: var(--color-primary-foreground);
-  border-color: var(--color-line-selected);
 }
 
 .purchase-methods {
@@ -86,20 +71,6 @@
 
 .purchase-method {
   flex: 1;
-  height: 72rpx;
-  line-height: 72rpx;
-  margin: 0;
-  border-radius: var(--radius-md);
-  font-size: var(--text-body);
-  background: var(--color-background);
-  color: var(--color-foreground);
-  border: 2rpx solid var(--color-line-container);
-}
-
-.purchase-method.active {
-  background: var(--color-primary);
-  color: var(--color-primary-foreground);
-  border-color: var(--color-line-selected);
 }
 
 .purchase-note {
@@ -114,24 +85,5 @@
   color: var(--color-foreground);
 }
 
-.purchase-primary,
-.purchase-secondary {
-  height: 80rpx;
-  line-height: 80rpx;
-  border-radius: var(--radius-lg);
-  font-size: var(--text-body);
-  text-align: center;
-  border: none;
-}
 
-.purchase-primary {
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-}
-
-.purchase-secondary {
-  background: var(--color-card);
-  color: var(--color-foreground);
-  border: 2rpx solid var(--color-line-container);
-}
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

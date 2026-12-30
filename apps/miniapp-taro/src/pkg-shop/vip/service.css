@@ -80,27 +80,6 @@
   justify-content: center;
 }
 
-.vip-service-primary,
-.vip-service-secondary {
-  flex: 1;
-  height: 80rpx;
-  line-height: 80rpx;
-  border-radius: var(--radius-lg);
-  font-size: var(--text-body);
-  text-align: center;
-  border: none;
-}
-
-.vip-service-primary {
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-}
-
-.vip-service-secondary {
-  background: var(--color-card);
-  color: var(--color-foreground);
-  border: 2rpx solid var(--color-line-container);
-}
 
 .vip-service-link {
   font-size: var(--text-label);

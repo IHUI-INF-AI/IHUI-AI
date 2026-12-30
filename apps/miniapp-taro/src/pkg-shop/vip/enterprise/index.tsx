@@ -131,10 +131,10 @@ export default function VipEnterprisePage() {
               <Text className="vip-enterprise-done-text">{done}</Text>
               {/* back-label-exempt: 提交成功后的返回按钮，不是页头返回导航 */}
               <SharedButton
-                size="auto"
-                variant="bare"
+                size="lg"
+                variant="secondary"
                 hoverClass="opacity-60"
-                className="vip-enterprise-secondary"
+                className="w-full"
                 onClick={() => {
                   if (Taro.getCurrentPages().length > 1) void Taro.navigateBack({ delta: 1 })
                   else void Taro.switchTab({ url: '/pages/index/index' })
@@ -159,10 +159,10 @@ export default function VipEnterprisePage() {
             </View>
           ) : (
             <SharedButton
-              size="auto"
-              variant="bare"
+              size="lg"
+              variant="default"
               hoverClass="opacity-60"
-              className="vip-enterprise-submit"
+              className="w-full"
               disabled={busy}
               loading={busy}
               onClick={() => void submit()}

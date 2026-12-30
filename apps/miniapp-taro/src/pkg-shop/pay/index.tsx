@@ -416,9 +416,7 @@ export default function PayIndex() {
         <View className="py-method-card">
           <Text className="py-section-title">{t('pay.selectMethod')}</Text>
 
-          <SharedButton
-            size="auto"
-            variant="bare"
+          <View
             className={`${methodBase}${payMethod === 'wechat' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
             onClick={() => onSelectMethod('wechat')}
@@ -430,11 +428,9 @@ export default function PayIndex() {
               <Text className="py-method-name">{t('pay.wechat')}</Text>
             </View>
             <Radio checked={payMethod === 'wechat'} />
-          </SharedButton>
+          </View>
 
-          <SharedButton
-            size="auto"
-            variant="bare"
+          <View
             className={`${methodBase}${payMethod === 'alipay' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
             onClick={() => onSelectMethod('alipay')}
@@ -446,11 +442,9 @@ export default function PayIndex() {
               <Text className="py-method-name">{tt('pay.alipay', '支付宝')}</Text>
             </View>
             <Radio checked={payMethod === 'alipay'} />
-          </SharedButton>
+          </View>
 
-          <SharedButton
-            size="auto"
-            variant="bare"
+          <View
             className={`${methodBase}${payMethod === 'balance' ? ` ${methodActive}` : ''}`}
             hoverClass="opacity-60"
             onClick={() => onSelectMethod('balance')}
@@ -469,26 +463,23 @@ export default function PayIndex() {
             </View>
             {balanceInsufficient ? (
               <SharedButton
-                size="auto"
-                variant="bare"
-                className="py-recharge-link"
+                size="xs"
+                variant="outline"
                 hoverClass="opacity-60"
                 onClick={(e) => {
                   e.stopPropagation()
                   goRecharge()
                 }}
               >
-                {tt('pay.recharge', '充值')}
+                <Text className="text-sm text-success">{tt('pay.recharge', '充值')}</Text>
               </SharedButton>
             ) : (
               <Radio checked={payMethod === 'balance'} />
             )}
-          </SharedButton>
+          </View>
         </View>
 
-        <SharedButton
-          size="auto"
-          variant="bare"
+        <View
           className="py-coupon-card"
           hoverClass="opacity-60"
           onClick={onSelectCoupon}
@@ -511,13 +502,13 @@ export default function PayIndex() {
               className="py-coupon-arrow"
             />
           </View>
-        </SharedButton>
+        </View>
 
         <SharedButton
-          size="auto"
-          variant="bare"
+          size="lg"
+          variant="default"
           hoverClass="opacity-60"
-          className={`py-submit${payDisabled ? ' py-submit--disabled' : ''}`}
+          className="fixed bottom-[32rpx] left-[32rpx] right-[32rpx]"
           loading={submitting}
           disabled={payDisabled}
           onClick={onPay}

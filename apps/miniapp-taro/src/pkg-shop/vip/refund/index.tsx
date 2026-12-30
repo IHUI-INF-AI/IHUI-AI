@@ -48,10 +48,10 @@ export default function VipRefundPage() {
             {tt('refundPolicy.contactAfter', '')}
           </Text>
           <SharedButton
-            size="auto"
-            variant="bare"
+            size="lg"
+            variant="secondary"
             hoverClass="opacity-60"
-            className="vip-service-secondary"
+            className="w-full"
             onClick={() => void Taro.navigateTo({ url: '/pkg-shop/vip/license/index' })}
           >
             {tt('vipService.licenseLink', '授权与使用范围说明')}

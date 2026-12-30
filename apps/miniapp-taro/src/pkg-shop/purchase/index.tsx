@@ -133,11 +133,11 @@ export default function PurchasePage() {
             <View className="purchase-quick-row">
               {TOPUP_QUICK_AMOUNTS.map((v) => (
                 <SharedButton
-                  size="auto"
-                  variant="bare"
+                  size="sm"
+                  variant={parseTopupAmount(amountText) === v ? 'default' : 'secondary'}
                   hoverClass="opacity-60"
                   key={v}
-                  className={`purchase-quick${parseTopupAmount(amountText) === v ? ' active' : ''}`}
+                  className="purchase-quick"
                   onClick={() => setAmountText(String(v))}
                 >
                   ¥{v}
@@ -151,11 +151,11 @@ export default function PurchasePage() {
             <View className="purchase-methods">
               {(['wechat', 'alipay'] as const).map((m) => (
                 <SharedButton
-                  size="auto"
-                  variant="bare"
+                  size="default"
+                  variant={method === m ? 'default' : 'secondary'}
                   hoverClass="opacity-60"
                   key={m}
-                  className={`purchase-method${method === m ? ' active' : ''}`}
+                  className="purchase-method"
                   onClick={() => setMethod(m)}
                 >
                   {m === 'wechat'
@@ -173,10 +173,10 @@ export default function PurchasePage() {
           {done ? <Text className="purchase-done">{done}</Text> : null}
 
           <SharedButton
-            size="auto"
-            variant="bare"
+            size="lg"
+            variant="default"
             hoverClass="opacity-60"
-            className="purchase-primary"
+            className="w-full"
             disabled={paying}
             loading={paying}
             onClick={() => void onTopup()}
@@ -185,10 +185,10 @@ export default function PurchasePage() {
           </SharedButton>
 
           <SharedButton
-            size="auto"
-            variant="bare"
+            size="lg"
+            variant="secondary"
             hoverClass="opacity-60"
-            className="purchase-secondary"
+            className="w-full"
             onClick={() => void Taro.navigateTo({ url: '/pkg-ai/developer/index' })}
           >
             {tt('purchase.subscribeEntry', '开通开发者订阅')}

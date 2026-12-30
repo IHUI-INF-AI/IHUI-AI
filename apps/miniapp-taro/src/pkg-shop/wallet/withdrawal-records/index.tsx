@@ -109,10 +109,10 @@ export default function WithdrawalRecordsPage() {
             <View className="withdrawal-records-card">
               <Text className="withdrawal-records-error">{error}</Text>
               <SharedButton
-                size="auto"
-                variant="bare"
+                size="lg"
+                variant="secondary"
                 hoverClass="opacity-60"
-                className="withdrawal-records-retry"
+                className="w-full"
                 onClick={() => void load()}
               >
                 {tt('common.retry', '重试')}

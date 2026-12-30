@@ -65,10 +65,10 @@ export default function VipCreditsPage() {
             <View className="vip-service-card">
               <Text className="vip-service-meta">{tt('common.loadFailed', '加载失败')}</Text>
               <SharedButton
-                size="auto"
-                variant="bare"
+                size="lg"
+                variant="secondary"
                 hoverClass="opacity-60"
-                className="vip-service-secondary"
+                className="w-full"
                 onClick={() => void load()}
               >
                 {tt('common.retry', '重试')}
@@ -105,19 +105,19 @@ export default function VipCreditsPage() {
               </Text>
               <View className="vip-service-row">
                 <SharedButton
-                  size="auto"
-                  variant="bare"
+                  size="lg"
+                  variant="default"
                   hoverClass="opacity-60"
-                  className="vip-service-primary"
+                  className="flex-1"
                   onClick={() => void Taro.navigateTo({ url: '/pkg-shop/pay/index' })}
                 >
                   {tt('vipService.goRecharge', '去充值')}
                 </SharedButton>
                 <SharedButton
-                  size="auto"
-                  variant="bare"
+                  size="lg"
+                  variant="secondary"
                   hoverClass="opacity-60"
-                  className="vip-service-secondary"
+                  className="flex-1"
                   onClick={() => void Taro.navigateTo({ url: '/pkg-shop/vip/index' })}
                 >
                   {tt('vipService.goVip', '会员中心')}

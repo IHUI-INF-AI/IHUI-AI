@@ -74,10 +74,10 @@ export default function VipLicensePage() {
           </View>
 
           <SharedButton
-            size="auto"
-            variant="bare"
+            size="lg"
+            variant="secondary"
             hoverClass="opacity-60"
-            className="vip-service-secondary"
+            className="w-full"
             onClick={() => void Taro.navigateTo({ url: '/pkg-shop/vip/refund/index' })}
           >
             查看退款说明

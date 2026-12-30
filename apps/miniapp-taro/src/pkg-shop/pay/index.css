@@ -152,14 +152,6 @@
   font-size: var(--text-label);
   color: var(--color-muted-foreground);
 }
-.py-recharge-link {
-  /* 辅助描边按钮对齐 RN outlineBtn:success 描边 + success 字 */
-  padding: var(--spacing-xs) var(--spacing-sm-loose);
-  font-size: var(--text-label);
-  color: var(--color-success);
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
-}
 .py-coupon-card {
   display: flex;
   align-items: center;
@@ -194,24 +186,4 @@
   color: var(--color-muted-foreground);
 }
 
-.py-submit {
-  position: fixed;
-  bottom: var(--spacing-lg);
-  left: var(--spacing-lg);
-  right: var(--spacing-lg);
-  /* 对齐 RN primaryBtn:高 40dp→80rpx / 圆角 12dp→24rpx / brand 黑底白字 */
-  height: 80rpx;
-  line-height: 80rpx;
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-  border-radius: var(--radius-xl);
-  font-size: var(--text-title);
-  font-weight: var(--font-weight-semibold);
-}
-.py-submit::after {
-  border: none;
-}
-.py-submit--disabled {
-  opacity: 0.5;
-}
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */
