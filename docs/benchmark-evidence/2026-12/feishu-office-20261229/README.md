@@ -9,7 +9,7 @@
 目标：用本机已装的 craft-anything 0.7.0 对飞书桌面客户端做净室取证，把飞书「云文档 / 多维表格」的办公能力面与 IHUI 统一办公链逐项对照，输出差距矩阵，并对高价值差距原地补齐。
 边界（本仓逆向-复现-超越铁律）：不粘专有源码、不抄资源、不破解、不绕登录/付费；只拿结构/行为/文案作证据，实现一律写我们自己的代码并用测试钉住。
 
-## 零、落地总览（2026-12-30 共 118 轮，全部已入 origin/main）
+## 零、落地总览（2026-12-30 共 119 轮，全部已入 origin/main）
 
 | 轮次 | 主题 | 提交 |
 |---|---|---|
@@ -951,6 +951,11 @@
 - `apps/web/src/components/media/xlsx-edit-panel.tsx`：插入图表与编辑已有图表类型两个下拉均新增「散点图」选项
 - `packages/i18n/messages/web/{zh-CN,zh-TW,en,ja,ko}.json`：新增 `chartTypeScatter` 五语言文案
 - 验证：`xlsx-edit-panel.test.tsx` 6/6 通过、`xlsx-chart.test.ts` 7/7 通过；Prettier 通过
+
+### 第一百一十九轮落地（2026-12-30 追加）：文档图片区折叠精简
+
+- `apps/web/src/components/media/doc-edit-panel.tsx`：文档图片区改原生 `<details>` 折叠面板，默认收起只显示标题、图片数量与修改徽标；展开后插入图片、替换、删除、尺寸/裁剪/环绕等编辑控件全部保留
+- 验证：Prettier 通过；`doc-edit-panel.test.tsx` 沿用 26/27 结果（既有 Checkbox 存量失败不变）
 
 ## 七、复现方式
 

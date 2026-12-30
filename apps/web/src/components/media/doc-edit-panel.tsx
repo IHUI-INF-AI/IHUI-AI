@@ -4291,22 +4291,29 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               </div>
             </details>
 
-            <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-images">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-label">
-                  <span className="font-medium text-foreground">{t('imagesSection')}</span>
-                  <span className="text-size-badge text-muted-foreground">
-                    {t('itemCount', { count: images.length })}
+            <details
+              className="group mb-4 rounded-lg bg-muted/20 p-3"
+              data-testid="doc-edit-images"
+            >
+              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-label [&::-webkit-details-marker]:hidden">
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                  aria-hidden
+                />
+                <span className="font-medium text-foreground">{t('imagesSection')}</span>
+                <span className="text-size-badge text-muted-foreground">
+                  {t('itemCount', { count: images.length })}
+                </span>
+                {imageChanges > 0 ? (
+                  <span
+                    className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
+                    data-testid="doc-edit-image-changes"
+                  >
+                    {t('modifiedImages', { count: imageChanges })}
                   </span>
-                  {imageChanges > 0 ? (
-                    <span
-                      className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
-                      data-testid="doc-edit-image-changes"
-                    >
-                      {t('modifiedImages', { count: imageChanges })}
-                    </span>
-                  ) : null}
-                </div>
+                ) : null}
+              </summary>
+              <div className="mb-2 mt-3 flex justify-end">
                 <Button
                   variant="outline"
                   size="xs"
@@ -4554,7 +4561,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   })}
                 </div>
               )}
-            </div>
+            </details>
 
             {aiOpen ? (
               <div className="mb-2 rounded-xl bg-muted/20 p-2.5" data-testid="doc-edit-ai-panel">
