@@ -247,10 +247,12 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(SIDEBAR).toContain('const removeListeners = () => {')
     // 卸载保留已拖宽度、跨断点打断不写偏好：清理函数带 persist 参数区分两种调用。
     expect(SIDEBAR).toContain('resizeCleanupRef.current?.(true)')
-    expect(SIDEBAR).toContain('if (isNarrowViewport) resizeCleanupRef.current?.(false)')
-    // 跨断点打断时组件仍在，只摘监听不够：还必须退出拖拽态并清读数气泡，否则过渡时长/气泡永久卡在拖拽态。
     expect(SIDEBAR).toContain(
-      'if (persist) {\n          persistSidebarWidth(latest)\n        } else {\n          setIsResizing(false)\n          clearWidthReadoutFlash()\n        }',
+      'React.useEffect(() => {\n    resizeCleanupRef.current?.(false)\n  }, [isNarrowViewport])',
+    )
+    // 跨断点打断时组件仍在，只摘监听不够：还必须还原起拖宽度、退出拖拽态并清读数气泡，否则过渡时长/气泡永久卡在拖拽态。
+    expect(SIDEBAR).toContain(
+      'if (persist) {\n          persistSidebarWidth(latest)\n        } else {\n          // 取消拖拽要真的还原：否则虽未写 localStorage，内存态仍会留在拖后宽度并在宽视口显形/被云同步上行。\n          setSidebarWidth(startWidth)\n          setIsResizing(false)\n          clearWidthReadoutFlash()\n        }',
     )
     // 键盘支持 Home / End 并短暂显示读数气泡（指针、键盘、双击复位共用 showWidthReadout）。
     expect(SIDEBAR).toContain("e.key === 'Home'")

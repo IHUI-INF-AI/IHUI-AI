@@ -417,9 +417,10 @@ const Sidebar = React.memo(function Sidebar({
       resizeCleanupRef.current?.(true)
     }
   }, [])
-  // 拖拽途中窗口跨到窄视口：取消进行中的拖拽且不写宽度偏好（窄视口桌面条宽度被 CSS 锁 60px）
+  // 拖拽途中窗口跨断点（任一方向）：取消进行中拖拽并还原到起拖宽度，不写宽度偏好。
+  // 宽→窄：桌面栏被 CSS 锁 60px；窄→宽：移动抽屉被隐藏，都不能让不可见的拖拽继续改宽度/上云。
   React.useEffect(() => {
-    if (isNarrowViewport) resizeCleanupRef.current?.(false)
+    resizeCleanupRef.current?.(false)
   }, [isNarrowViewport])
 
   // 宽度读数气泡：指针拖拽期间常显；键盘调节 / 双击复位后短暂显示 1.2 秒。
@@ -522,6 +523,8 @@ const Sidebar = React.memo(function Sidebar({
         if (persist) {
           persistSidebarWidth(latest)
         } else {
+          // 取消拖拽要真的还原：否则虽未写 localStorage，内存态仍会留在拖后宽度并在宽视口显形/被云同步上行。
+          setSidebarWidth(startWidth)
           setIsResizing(false)
           clearWidthReadoutFlash()
         }
