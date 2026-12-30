@@ -41,13 +41,14 @@
  *  - 覆盖快捷五入口 / 普通导航 NavLink / 可展开父项 / 二级子项 / 自定义空态引导；
  *    所有菜单行必须经由 SidebarMenuItem 渲染，调用点不再各自拼第二套几何或按钮基座。
  *  - h-9 = 36px、gap-2.5 = 10px、px-2.5 + py-2、rounded-md、text-sm font-medium；
+ *  - shrink-0 必写：nav 是定高纵向 flex 滚动容器，菜单行被压缩会把 h-9 压矮成内容高度（同一列高矮不齐）；
  *  - justify-start 必写：共享 Button 基座自带 justify-center，横排图标+文字若漏写这一档，
  *    tailwind-merge 不会删掉基座 justify-center，内容会被当成一组居中（线上「新建任务」整行右移缩进就是这么来的）；
  *  - [&_svg]:size-5 必写：共享 Button 基座自带 [&_svg]:size-4（16px），会压小调用点的 20px 图标；
  *  - [&>span]:translate-y-[var(--text-vcenter-offset)] 对齐中文文字垂直居中（默认 0.3px）。
  */
 export const SIDEBAR_MENU_ITEM_BASE_CLASS =
-  'flex h-9 min-w-0 w-full items-center justify-start gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)] [&_svg]:size-5'
+  'flex h-9 min-w-0 w-full shrink-0 items-center justify-start gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)] [&_svg]:size-5'
 
 /** 侧栏菜单行纵向间距唯一真相源（2026-12-30 收口）
  *  - 快捷入口、任务卡、自定义栏、分组菜单、更多子项、可展开子项、底部折叠动作统一只用这一档 4px；
@@ -85,10 +86,13 @@ export const SIDEBAR_MENU_ITEM_ACTIVE_CLASS =
 /** 侧边栏分组折叠标题（「自定义」「热门」「更多」共用唯一几何与字号口径）
  *  - 同样经由 SidebarMenuItem variant="section" 走共享 Button 基座，不再散落裸 TapTarget；
  *  - 与菜单行保持同一 h-9 / px-2.5 左边界，分组标题比菜单项更克制：小号分区标题 + 弱灰；
+ *  - shrink-0 必写且不得带 flex-1：分区标题在纵向 flex 滚动容器里是独立行，flex-1 会把它按
+ *    flex-basis:0% 压成 20px 文字高（「更多」那一行实测 20px 而其余行 36px）；横向的「自定义」
+ *    标题行由调用点补 flex-1 占据剩余宽度，纵向「更多」直接渲染保持 h-9；
  *  - 箭头统一 16px 靠右，点击整行折叠；展开态专属行由 data-sidebar-expanded-only 控制。
  */
 export const SIDEBAR_SECTION_TOGGLE_CLASS =
-  'flex h-9 min-w-0 w-full flex-1 items-center justify-start gap-2 rounded-md px-2.5 text-left section-title-sm tracking-wider text-muted-foreground/60 transition-colors hover:bg-sidebar-item-hover-bg hover:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus [&>span]:translate-y-[var(--text-vcenter-offset)] [&_svg]:size-4'
+  'flex h-9 min-w-0 w-full shrink-0 items-center justify-start gap-2 rounded-md px-2.5 text-left section-title-sm tracking-wider text-muted-foreground/60 transition-colors hover:bg-sidebar-item-hover-bg hover:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus [&>span]:translate-y-[var(--text-vcenter-offset)] [&_svg]:size-4'
 
 /** 分组折叠箭头统一样式：靠右、16px、状态颜色由调用方用语义色覆盖方向/高亮。 */
 export const SIDEBAR_SECTION_CHEVRON_CLASS = 'ml-auto shrink-0 transition-[transform,color]'

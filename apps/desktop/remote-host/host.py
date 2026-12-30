@@ -2673,8 +2673,16 @@ def load_aiortc():
     return _AIORTC or None
 
 # 单段负载 4KB：控制在 SCTP 单轮突发窗口以内，控制面 ping/pong 插队时最多
-# 只等当前这一小片发完，不被整帧 60~480KB 堵在身后；接收端按分片头照常重组。
+# 只等当前这一小片发完，不被整帧 62KB 堵在身后；接收端按分片头照常重组。
 P2P_SEG = 4 * 1024 - 16
+
+
+def p2p_stun_urls(fast_lan: bool) -> list[str]:
+    """快连尝试（控制端判断可能同网段）不查 STUN，候选毫秒级收齐立即回 answer；
+    走公网/蜂窝时才带 STUN 做 NAT 穿透，避免 STUN 超时拖慢直连接管。"""
+    if fast_lan:
+        return []
+    return ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"]
 
 
 class P2PSession:
@@ -2692,6 +2700,9 @@ class P2PSession:
         self._outbox: deque[bytes] = deque()
         self._outbox_bytes = 0
         self._sent_since_yield = 0
+        # 多端同时（或网页重连与探针相邻）发来 p2p_offer 时串行处理，避免旧连接的
+        # closed 回调或旧任务的异常收尾把新建立的连接误关掉。
+        self._offer_lock = asyncio.Lock()
 
     @property
     def active(self) -> bool:
@@ -2780,50 +2791,50 @@ class P2PSession:
         nonce = str(event.get("nonce") or "")
         if not sdp:
             return
-        await self.close()
-        cfg = RTCConfiguration(
-            iceServers=[
-                RTCIceServer(
-                    urls=[
-                        "stun:stun.cloudflare.com:3478",
-                        "stun:stun.l.google.com:19302",
-                    ]
-                )
-            ]
-        )
-        pc = RTCPeerConnection(cfg)
-        self.pc = pc
-        pc.on("datachannel", self._bind)
-
-        @pc.on("connectionstatechange")
-        def _on_state():  # noqa: ANN202
-            state = pc.connectionState
-            print(f"[host] P2P 状态 {state}", flush=True)
-            if state in ("failed", "closed"):
-                asyncio.ensure_future(self.close())
-
-        try:
-            await pc.setRemoteDescription(RTCSessionDescription(sdp=sdp, type="offer"))
-            answer = await pc.createAnswer()
-            await pc.setLocalDescription(answer)
-            # 非 trickle：等候选收集完再一次性回；STUN 在部分网络会被丢弃，最多等 2 秒
-            #（实测 4 秒会把 P2P 接管拖到 6 秒以后；同网段仅靠 host 候选就足够连通）。
-            for _ in range(20):
-                if pc.iceGatheringState == "complete":
-                    break
-                await asyncio.sleep(0.1)
-        except Exception as exc:  # noqa: BLE001
-            print(f"[host] P2P 协商失败：{exc}", flush=True)
+        async with self._offer_lock:
             await self.close()
-            return
-        print(f"[host] P2P answer 已生成（{pc.iceGatheringState}）", flush=True)
-        await reply(
-            {
-                "type": "p2p_answer",
-                "sdp": pc.localDescription.sdp,
-                "nonce": nonce,
-            }
-        )
+            fast_lan = bool(event.get("fast"))
+            stun_urls = p2p_stun_urls(fast_lan)
+            cfg = RTCConfiguration(
+                iceServers=[RTCIceServer(urls=stun_urls)] if stun_urls else []
+            )
+            pc = RTCPeerConnection(cfg)
+            self.pc = pc
+            pc.on("datachannel", self._bind)
+
+            @pc.on("connectionstatechange")
+            def _on_state():  # noqa: ANN202
+                state = pc.connectionState
+                print(f"[host] P2P 状态 {state}", flush=True)
+                # 只关自己这一路：旧连接被新 offer 替换后触发的 closed 不能误杀新连接。
+                if state in ("failed", "closed") and self.pc is pc:
+                    asyncio.ensure_future(self.close())
+
+            try:
+                await pc.setRemoteDescription(RTCSessionDescription(sdp=sdp, type="offer"))
+                answer = await pc.createAnswer()
+                await pc.setLocalDescription(answer)
+                # 非 trickle：等候选收集完再一次性回；STUN 在部分网络会被丢弃，最多等 2 秒
+                #（实测 4 秒会把 P2P 接管拖到 6 秒以后；同网段仅靠 host 候选就足够连通）。
+                # fast_lan 请求不带 STUN，收集会立即完成，直接回 answer 让同网段快速直连。
+                if not fast_lan:
+                    for _ in range(20):
+                        if pc.iceGatheringState == "complete":
+                            break
+                        await asyncio.sleep(0.1)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[host] P2P 协商失败：{exc}", flush=True)
+                if self.pc is pc:
+                    await self.close()
+                return
+            print(f"[host] P2P answer 已生成（{pc.iceGatheringState} fast={fast_lan}）", flush=True)
+            await reply(
+                {
+                    "type": "p2p_answer",
+                    "sdp": pc.localDescription.sdp,
+                    "nonce": nonce,
+                }
+            )
 
     def send_unit(self, data: bytes) -> bool:
         """把一个完整单元（AVCC 帧或 fMP4 分片）切成段放入 P2P 发送队列，不阻塞主循环。"""

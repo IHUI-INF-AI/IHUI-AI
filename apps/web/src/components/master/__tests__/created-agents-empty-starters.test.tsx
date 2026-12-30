@@ -209,6 +209,21 @@ describe('CreatedAgentsEmptyStart', () => {
     expect(screen.getByText(/你自己那份清单这次没读到/)).toBeTruthy()
   })
 
+  it('两批清单一起失败时只留一行提示，点重试两批都重拉', () => {
+    const ctx = makeCtx([], {
+      unified: null,
+      unifiedError: '请先登录',
+      error: '请先登录',
+    })
+    render(<CreatedAgentsEmptyStart ctx={ctx} listError="请先登录" />)
+
+    expect(screen.getByText(/你自己那份清单这次没读到/)).toBeTruthy()
+    expect(screen.queryByText('现成能派活的清单暂时没读到')).toBeNull()
+    fireEvent.click(screen.getByText('重试'))
+    expect(ctx.load).toHaveBeenCalledWith(false)
+    expect(ctx.loadUnified).toHaveBeenCalledWith(false)
+  })
+
   it('三句开口示例取共享词库真中文，按钮只露短标签、点一下只预填不自动发', () => {
     render(<CreatedAgentsEmptyStart ctx={makeCtx()} />)
 

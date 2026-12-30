@@ -34,7 +34,9 @@ const CustomNavDialog = dynamic(() => import('./CustomNavDialog').then((m) => m.
 // R64:拖拽排序依赖(@dnd-kit 约 44KB)只在展开态需要。折叠图标条/首帧不再加载它,
 // 展开后按需取分包;加载间隙先渲染不可拖拽的普通行,导航点击立即可用,不产生空窗。
 const CustomNavSortableList = React.lazy(() =>
-  import('./CustomNavSortableList').then((m) => ({ default: m.CustomNavSortableList })),
+  import('./CustomNavSortableList').then((m) => ({
+    default: m.CustomNavSortableList,
+  })),
 )
 
 /** 自定义栏展开/收起偏好(与 NavGroupSection 的 localStorage 记忆同一口径)。 */
@@ -236,7 +238,7 @@ const CustomNavSection = React.memo(function CustomNavSection({
           aria-label={t('customGroup')}
           data-testid="nav-custom-toggle"
           data-sidebar-expanded-only
-          className="group/cgrp"
+          className="group/cgrp flex-1"
         >
           <span className="min-w-0 whitespace-nowrap text-left uppercase">{t('customGroup')}</span>
           <ChevronDown

@@ -122,7 +122,11 @@ export function CreatedAgentsEmptyStart({
           {t('listFailedInline', { reason: listError })}
           <TapTarget
             type="button"
-            onClick={() => void ctx.load(false)}
+            onClick={() => {
+              void ctx.load(false)
+              // 两批清单常常一起失败（未登录/断网/限流）：重试一次把现成的也带上，别只修一半。
+              if (!unified && ctx.unifiedError) void loadUnified(false)
+            }}
             className="ml-1 rounded-md px-1 py-0.5 underline underline-offset-2 transition hover:text-master-ink"
           >
             {t('retry')}
@@ -132,8 +136,9 @@ export function CreatedAgentsEmptyStart({
 
       {!unified && loading ? (
         <p className="text-size-caption text-master-ink-faint">{t('loadingStarters')}</p>
-      ) : !unified && ctx.unifiedError ? (
+      ) : !unified && ctx.unifiedError && !listError ? (
         // 限流/断网时别装作「没有」，给一句人话＋一个能重试的落点。
+        // 自己那份清单也失败时已由上一行统一提示，不重复堆第二条「没读到」。
         <p className="flex flex-wrap items-center gap-1 text-size-caption text-master-ink-faint">
           {t('startersFailed')}
           <TapTarget

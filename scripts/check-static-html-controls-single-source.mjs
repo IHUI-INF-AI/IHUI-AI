@@ -112,6 +112,15 @@ export const STATIC_TS_FRAGMENT_COVERED_BY = {
 
 const STATIC_TS_COVERING_DOCUMENTS = new Set(Object.values(STATIC_TS_FRAGMENT_COVERED_BY))
 
+/** 片段靠覆盖文档注入样式时,片段自身必须真实调用覆盖文档导出的注入入口。 */
+export const STATIC_TS_FRAGMENT_REQUIRED_CALLS = {
+  'apps/extension/entrypoints/content.ts': 'ensureContentStyles',
+}
+
+function callsRequiredToken(body, token) {
+  return new RegExp(`\\b${token}\\s*\\(`).test(body)
+}
+
 export const STATIC_TS_EXEMPTIONS = {
   'apps/api/src/services/gen-app-planner.ts':
     '生成页独立样式(源码注释声明无设计令牌上下文),属于 AI 生成应用内容而非产品壳控件',
@@ -128,6 +137,7 @@ export const STATIC_HTML_SCAN_PATHS = [
   'apps/extension/entrypoints',
   'apps/miniapp-taro/src',
   'apps/desktop/src-tauri/offline',
+  'apps/desktop/src-tauri/src',
   'deploy/oneclick',
 ]
 
@@ -142,6 +152,8 @@ const DYNAMIC_CONTROL_CREATE_RE =
 const HTML_SCAN_RE =
   /^(?:apps\/api\/src\/.+\.(?:html|htm)|apps\/web\/public\/.+\.(?:html|htm)|apps\/web\/public\/sw\.js|apps\/desktop\/src-tauri\/offline\/index\.html|deploy\/oneclick\/.+\.(?:html|htm)|apps\/extension\/entrypoints\/.+\.(?:html|htm)|apps\/miniapp-taro\/src\/.+\.(?:html|htm))$/
 const TEST_PATH_RE = /\/(?:__tests__|tests?)\/|\.(?:test|spec)\./
+const NATIVE_RUST_RUNTIME_SCAN_RE = /^apps\/desktop\/src-tauri\/src\/.+\.rs$/
+const DYNAMIC_NATIVE_CREATE_RE = /createElement\(\s*['"](?:button|input|textarea|select)['"]\s*\)/
 
 export function isScannedStaticTs(file) {
   const f = String(file).replace(/\\/g, '/')
@@ -163,14 +175,18 @@ export function isStaticHtmlWrapperFile(file) {
 }
 
 export function isNativeRuntimeControlFile(file) {
-  return String(file).replace(/\\/g, '/') in STATIC_NATIVE_RUNTIME_CONTROL_FILES
+  const f = String(file).replace(/\\/g, '/')
+  return f in STATIC_NATIVE_RUNTIME_CONTROL_FILES || NATIVE_RUST_RUNTIME_SCAN_RE.test(f)
 }
 
 /** S5:桌面 Rust 注入脚本动态创建的每个原生控件类必须有自己的指针/禁用态/焦点环样式。 */
 export function validateNativeRuntimeControl(file, text) {
   const f = String(file).replace(/\\/g, '/')
-  if (!(f in STATIC_NATIVE_RUNTIME_CONTROL_FILES)) return []
+  if (!NATIVE_RUST_RUNTIME_SCAN_RE.test(f)) return []
   const body = stripJsComments(text)
+  const dynamicNativeCreate = DYNAMIC_NATIVE_CREATE_RE.test(body)
+  const registered = f in STATIC_NATIVE_RUNTIME_CONTROL_FILES
+  if (!registered) return dynamicNativeCreate ? [{ id: 'S5' }] : []
   const classes = new Set()
   for (const match of body.matchAll(
     /createElement\(\s*['"](?:button|input|textarea|select)['"]\s*\)([\s\S]{0,240})/g,
@@ -179,6 +195,7 @@ export function validateNativeRuntimeControl(file, text) {
     if (cls && /^[A-Za-z][\w-]*$/.test(cls)) classes.add(cls)
   }
   const issues = []
+  if (dynamicNativeCreate && classes.size === 0) issues.push({ id: 'S5' })
   for (const cls of classes) {
     const esc = cls.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     const pointer = new RegExp(`\\.${esc}[^{}]*\\{[^}]*cursor\\s*:\\s*pointer`).test(body)
@@ -292,7 +309,11 @@ function loadFaceTexts(root, face) {
   const all = listFaceFiles(root, face, { paths: SCAN_PATHS })
   const matched = new Set(
     all.filter(
-      (p) => isScannedStaticTs(p) || isScannedStaticHtml(p) || isDynamicRuntimeScanFile(p),
+      (p) =>
+        isScannedStaticTs(p) ||
+        isScannedStaticHtml(p) ||
+        isDynamicRuntimeScanFile(p) ||
+        isNativeRuntimeControlFile(p),
     ),
   )
   for (const wrapperFile of Object.keys(STATIC_TS_HTML_WRAPPERS)) {
@@ -360,7 +381,10 @@ function tally(texts, source) {
   for (const [frag, doc] of Object.entries(STATIC_TS_FRAGMENT_COVERED_BY)) {
     if (texts[frag] == null) continue
     const docText = texts[doc]
-    if (docText == null || !usesInjectedStyle(stripJsComments(docText))) {
+    const requiredCall = STATIC_TS_FRAGMENT_REQUIRED_CALLS[frag]
+    const fragmentCallsInjector =
+      !requiredCall || callsRequiredToken(stripJsComments(texts[frag]), requiredCall)
+    if (docText == null || !usesInjectedStyle(stripJsComments(docText)) || !fragmentCallsInjector) {
       if (!files.S1[frag]) totals.S1 += 1
       files.S1[frag] = (files.S1[frag] || 0) + 1
       hitFiles += files.S1[frag] === 1 ? 1 : 0
@@ -589,6 +613,32 @@ function selfTest() {
         "var b=document.createElement('button'); b.className='rd-close'; '#x .rd-close{cursor:pointer;}#x .rd-close:disabled{cursor:not-allowed;}'",
       )[0]?.id,
       want: 'S5',
+    },
+    {
+      name: '新增未登记的 Rust 动态控件脚本 → S5',
+      got: validateNativeRuntimeControl(
+        'apps/desktop/src-tauri/src/new_overlay.rs',
+        "var b=document.createElement('input'); document.body.appendChild(b);",
+      )[0]?.id,
+      want: 'S5',
+    },
+    {
+      name: 'Rust 普通脚本不动态创建原生控件 → 通过',
+      got: validateNativeRuntimeControl(
+        'apps/desktop/src-tauri/src/plain.rs',
+        "var d=document.createElement('div'); document.body.appendChild(d);",
+      ).length,
+      want: 0,
+    },
+    {
+      name: '扩展片段调用覆盖文档注入入口 → 通过',
+      got: callsRequiredToken('ensureContentStyles(doc, root)', 'ensureContentStyles'),
+      want: true,
+    },
+    {
+      name: '扩展片段删除覆盖文档注入入口 → 不通过',
+      got: callsRequiredToken('const doc = buildToolbar()', 'ensureContentStyles'),
+      want: false,
     },
     {
       name: '普通服务文件不在包装器清单中不误报 → 通过',

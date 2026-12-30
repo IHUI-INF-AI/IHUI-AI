@@ -53,136 +53,201 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
     if (linkRef.current !== 'relay') return
     if (typeof RTCPeerConnection === 'undefined') return
     setLinkState('trying')
-    const nonce = createSecureClientId()
-    let pc: RTCPeerConnection
-    try {
-      pc = new RTCPeerConnection({
-        iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }],
-      })
-    } catch {
-      setLinkState('relay')
-      return
-    }
-    const video = pc.createDataChannel('video', { ordered: true })
-    video.binaryType = 'arraybuffer'
-    video.onmessage = (ev: MessageEvent) => {
-      if (typeof ev.data !== 'string') onDcUnit(ev.data as ArrayBuffer)
-    }
-    const input = pc.createDataChannel('input', { ordered: true })
-    p2pRef.current = { pc, video, input, nonce, segs: new Map() }
-    // 直连通道真正打开后，再让被控端按当前档位重建高码率管线（原画 30Mbps）；
-    // 协商/连接阶段先沿用中继安全档，避免失败回退时把 30Mbps 倒灌服务器。
-    let directQualityAsked = false
-    video.onopen = () => {
-      if (p2pRef.current?.pc !== pc || directQualityAsked) return
-      directQualityAsked = true
-      setLinkState('p2p')
-      sendStartRef.current(true, true)
-    }
-    let rttTimer = 0
-    const stopRttProbe = () => {
-      if (rttTimer) {
-        window.clearInterval(rttTimer)
-        rttTimer = 0
+
+    const runAttempt = (fastLan: boolean) => {
+      const activeWs = wsRef.current
+      if (!activeWs || activeWs.readyState !== WebSocket.OPEN) {
+        setLinkState('relay')
+        return
       }
-    }
-    const probeRtt = () => {
-      if (input.readyState !== 'open') return
+      const nonce = createSecureClientId()
+      let pc: RTCPeerConnection
       try {
-        input.send(JSON.stringify({ type: '__rtt_ping', t: performance.now() }))
+        pc = new RTCPeerConnection({
+          // 快连尝试不带 STUN：同网段/同 Wi-Fi 下 host 候选毫秒级收齐、立即交换 SDP，
+          // 直连从 6~9 秒压到 1 秒内；1.2 秒没连上再走带 STUN 的公网打洞，不丢蜂窝可用性。
+          iceServers: fastLan
+            ? []
+            : [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }],
+        })
       } catch {
-        // 通道刚断时发送失败，下一次状态回调会清理探针
-      }
-    }
-    const rttSamples: number[] = []
-    input.onmessage = (ev: MessageEvent) => {
-      if (typeof ev.data !== 'string') return
-      try {
-        const msg = JSON.parse(ev.data) as { type?: string; t?: number }
-        if (msg.type === '__rtt_pong' && typeof msg.t === 'number') {
-          rttSamples.push(Math.max(0, Math.round(performance.now() - msg.t)))
-          if (rttSamples.length > 3) rttSamples.shift()
-          // 取最近 3 次的中位数：偶发一次调度毛刺不把显示数字顶到两位数，
-          // 真实持续变慢时两次采样内仍会如实反映。
-          const sorted = [...rttSamples].sort((a, b) => a - b)
-          const median = sorted[(sorted.length - 1) >> 1]
-          if (median !== undefined) setLatency(median)
+        if (fastLan) {
+          runAttempt(false)
+          return
         }
-      } catch {
-        // 非协议消息忽略
+        setLinkState('relay')
+        return
       }
-    }
-    let disconnectTimer = 0
-    const clearDisconnectTimer = () => {
-      if (disconnectTimer) {
-        window.clearTimeout(disconnectTimer)
-        disconnectTimer = 0
+      const video = pc.createDataChannel('video', { ordered: true })
+      video.binaryType = 'arraybuffer'
+      let settled = false
+      let everConnected = false
+      let lanTimer = 0
+      let directQualityAsked = false
+      let rttTimer = 0
+      let disconnectTimer = 0
+      const clearLanTimer = () => {
+        if (lanTimer) {
+          window.clearTimeout(lanTimer)
+          lanTimer = 0
+        }
       }
-    }
-    const fallback = () => {
-      clearDisconnectTimer()
-      stopRttProbe()
-      if (p2pRef.current?.pc !== pc) return
-      p2pRef.current = null
-      setLatency(null)
-      setLinkState('relay')
-      try {
-        pc.close()
-      } catch {
-        // 已经关了
+      const stopRttProbe = () => {
+        if (rttTimer) {
+          window.clearInterval(rttTimer)
+          rttTimer = 0
+        }
       }
-      // 曾经启用过高码率直连管线：回落中继必须立刻请求按安全档重建，防止继续硬推。
-      if (directQualityAsked) {
-        directQualityAsked = false
-        sendStartRef.current(true, true)
+      const clearDisconnectTimer = () => {
+        if (disconnectTimer) {
+          window.clearTimeout(disconnectTimer)
+          disconnectTimer = 0
+        }
       }
-    }
-    pc.onconnectionstatechange = () => {
-      const st = pc.connectionState
-      if (st === 'connected') {
+      const teardown = () => {
+        settled = true
+        clearLanTimer()
         clearDisconnectTimer()
         stopRttProbe()
-        // 从连上这一刻重新计时：第一帧还在等关键帧，别让看门狗一上来就判死
-        lastDcAtRef.current = Date.now()
-        setLinkState('p2p')
-        // 直连成功后用 DataChannel 探针显示真实 UDP 往返延迟，避免继续拿
-        // 中继 WS ping 的几百毫秒数字误导用户；新采样前先清掉旧的中继读数。
-        rttSamples.length = 0
+        if (p2pRef.current?.pc === pc) p2pRef.current = null
+        try {
+          video.close()
+          input.close()
+          pc.close()
+        } catch {
+          // 已经关了
+        }
+      }
+      const upgradeToWan = () => {
+        if (settled) return
+        teardown()
+        runAttempt(false)
+      }
+      const fallback = () => {
+        if (settled) return
+        if (p2pRef.current?.pc !== pc) return
+        teardown()
         setLatency(null)
-        probeRtt()
-        rttTimer = window.setInterval(probeRtt, 1000)
-      } else {
-        stopRttProbe()
-        if (st === 'failed' || st === 'closed') {
-          fallback()
-        } else if (st === 'disconnected') {
-          // 弱网抖动给 2 秒自愈宽限；期间恢复 connected 不回落中继，超时仍断开再回退
-          if (!disconnectTimer) {
-            disconnectTimer = window.setTimeout(() => {
-              disconnectTimer = 0
-              if (p2pRef.current?.pc === pc && pc.connectionState !== 'connected') fallback()
-            }, REMOTE_P2P_DISCONNECT_GRACE_MS)
+        setLinkState('relay')
+        // 曾经启用过高码率直连管线：回落中继必须立刻请求按安全档重建，防止继续硬推。
+        if (directQualityAsked) {
+          directQualityAsked = false
+          sendStartRef.current(true, true)
+        }
+      }
+      video.onmessage = (ev: MessageEvent) => {
+        if (typeof ev.data !== 'string') onDcUnit(ev.data as ArrayBuffer)
+      }
+      const input = pc.createDataChannel('input', { ordered: true })
+      p2pRef.current = { pc, video, input, nonce, segs: new Map() }
+      // 直连通道真正打开后，再让被控端按当前档位重建高码率管线（原画 30Mbps）；
+      // 协商/连接阶段先沿用中继安全档，避免失败回退时把 30Mbps 倒灌服务器。
+      video.onopen = () => {
+        if (settled || p2pRef.current?.pc !== pc || directQualityAsked) return
+        everConnected = true
+        clearLanTimer()
+        directQualityAsked = true
+        setLinkState('p2p')
+        sendStartRef.current(true, true)
+      }
+      const probeRtt = () => {
+        if (input.readyState !== 'open') return
+        try {
+          input.send(JSON.stringify({ type: '__rtt_ping', t: performance.now() }))
+        } catch {
+          // 通道刚断时发送失败，下一次状态回调会清理探针
+        }
+      }
+      const rttSamples: number[] = []
+      input.onmessage = (ev: MessageEvent) => {
+        if (typeof ev.data !== 'string') return
+        try {
+          const msg = JSON.parse(ev.data) as { type?: string; t?: number }
+          if (msg.type === '__rtt_pong' && typeof msg.t === 'number') {
+            rttSamples.push(Math.max(0, Math.round(performance.now() - msg.t)))
+            if (rttSamples.length > 3) rttSamples.shift()
+            // 取最近 3 次的中位数：偶发一次调度毛刺不把显示数字顶到两位数，
+            // 真实持续变慢时两次采样内仍会如实反映。
+            const sorted = [...rttSamples].sort((a, b) => a - b)
+            const median = sorted[(sorted.length - 1) >> 1]
+            if (median !== undefined) setLatency(median)
+          }
+        } catch {
+          // 非协议消息忽略
+        }
+      }
+      pc.onconnectionstatechange = () => {
+        if (settled) return
+        const st = pc.connectionState
+        if (st === 'connected') {
+          everConnected = true
+          clearLanTimer()
+          clearDisconnectTimer()
+          stopRttProbe()
+          // 从连上这一刻重新计时：第一帧还在等关键帧，别让看门狗一上来就判死
+          lastDcAtRef.current = Date.now()
+          setLinkState('p2p')
+          // 直连成功后用 DataChannel 探针显示真实 UDP 往返延迟，避免继续拿
+          // 中继 WS ping 的几百毫秒数字误导用户；新采样前先清掉旧的中继读数。
+          rttSamples.length = 0
+          setLatency(null)
+          probeRtt()
+          rttTimer = window.setInterval(probeRtt, 1000)
+        } else {
+          stopRttProbe()
+          if (st === 'failed' || st === 'closed') {
+            if (fastLan && !everConnected) upgradeToWan()
+            else fallback()
+          } else if (st === 'disconnected') {
+            // 弱网抖动给 2 秒自愈宽限；期间恢复 connected 不回落中继，超时仍断开再回退
+            if (!disconnectTimer) {
+              disconnectTimer = window.setTimeout(() => {
+                disconnectTimer = 0
+                if (!settled && p2pRef.current?.pc === pc && pc.connectionState !== 'connected') {
+                  if (fastLan && !everConnected) upgradeToWan()
+                  else fallback()
+                }
+              }, REMOTE_P2P_DISCONNECT_GRACE_MS)
+            }
           }
         }
       }
-    }
-    pc.onicecandidate = (ev) => {
-      if (!ev.candidate || ws.readyState !== WebSocket.OPEN) return
-      ws.send(JSON.stringify({ type: 'p2p_ice', nonce, candidate: ev.candidate.toJSON() }))
-    }
-    void (async () => {
-      try {
-        await pc.setLocalDescription(await pc.createOffer())
-        const deadline = Date.now() + 3000
-        while (pc.iceGatheringState !== 'complete' && Date.now() < deadline) {
-          await new Promise((r) => setTimeout(r, 100))
-        }
-        if (ws.readyState !== WebSocket.OPEN) return
-        ws.send(JSON.stringify({ type: 'p2p_offer', nonce, sdp: pc.localDescription?.sdp ?? '' }))
-      } catch {
-        fallback()
+      pc.onicecandidate = (ev) => {
+        if (!ev.candidate || activeWs.readyState !== WebSocket.OPEN) return
+        activeWs.send(JSON.stringify({ type: 'p2p_ice', nonce, candidate: ev.candidate.toJSON() }))
       }
-    })()
+      if (fastLan) {
+        lanTimer = window.setTimeout(() => {
+          lanTimer = 0
+          if (!settled && !everConnected) upgradeToWan()
+        }, 1200)
+      }
+      void (async () => {
+        try {
+          await pc.setLocalDescription(await pc.createOffer())
+          const waitMs = fastLan ? 300 : 3000
+          const stepMs = fastLan ? 20 : 100
+          const deadline = Date.now() + waitMs
+          while (pc.iceGatheringState !== 'complete' && Date.now() < deadline) {
+            await new Promise((r) => setTimeout(r, stepMs))
+          }
+          if (settled || activeWs.readyState !== WebSocket.OPEN) return
+          activeWs.send(
+            JSON.stringify({
+              type: 'p2p_offer',
+              nonce,
+              sdp: pc.localDescription?.sdp ?? '',
+              ...(fastLan ? { fast: true } : {}),
+            }),
+          )
+        } catch {
+          if (fastLan && !everConnected) upgradeToWan()
+          else fallback()
+        }
+      })()
+    }
+
+    runAttempt(true)
   }, [onDcUnit, setLatency, setLinkState])
 
   /**
