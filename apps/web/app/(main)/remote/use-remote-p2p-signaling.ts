@@ -105,7 +105,9 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
           // 取最近 3 次的中位数：偶发一次调度毛刺不把显示数字顶到两位数，
           // 真实持续变慢时两次采样内仍会如实反映。
           const sorted = [...rttSamples].sort((a, b) => a - b)
-          setLatency(sorted[Math.floor((sorted.length - 1) / 2)])
+          // 数组索引在 noUncheckedIndexedAccess 下可能是 undefined，取不到样本时回到「未知」而非强转
+          const median = sorted[Math.floor((sorted.length - 1) / 2)]
+          setLatency(median ?? null)
         }
       } catch {
         // 非协议消息忽略
