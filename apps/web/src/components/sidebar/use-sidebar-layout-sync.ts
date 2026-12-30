@@ -106,6 +106,7 @@ export function useSidebarLayoutSync({
     let cancelled = false
     let appliedKey: string | null = null
     let shouldSeedRemote = false
+    let fetchedOk = false
     // 换号/重新登录:上一位用户的同步基线不能沿用到新账号,在途旧请求的结果也作废。
     uploadGenerationRef.current += 1
     syncedKeyRef.current = null
@@ -114,6 +115,7 @@ export function useSidebarLayoutSync({
     void getSidebarLayoutPreference()
       .then((res) => {
         if (cancelled || !res?.success) return
+        fetchedOk = true
         const remote = parseSidebarLayoutPreference(res.data?.layout, minWidth, maxWidth)
         if (remote) {
           if (localChangedBeforeSyncRef.current) {
@@ -143,6 +145,14 @@ export function useSidebarLayoutSync({
         if (shouldSeedRemote) {
           // 种云成功前不能把 syncedKey 提前记成已同步：上传失败时它必须保持“未同步”，
           // 页面重新可见 / 网络恢复才能识别出本地有未落云的改动并自动补传。
+          pendingUploadRef.current = { snapshot: current, key }
+          pumpUploadQueue()
+          return
+        }
+        if (!fetchedOk && localChangedBeforeSyncRef.current) {
+          // 初次拉取失败但期间用户已改布局：不能把当前值记成已同步（旧逻辑会吞掉这次本地改动，
+          // 之后也不补传）。保持未同步基线并立即尝试上行，失败则由 online/可见恢复自动补传。
+          syncedKeyRef.current = null
           pendingUploadRef.current = { snapshot: current, key }
           pumpUploadQueue()
           return

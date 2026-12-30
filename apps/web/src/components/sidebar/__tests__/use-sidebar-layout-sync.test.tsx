@@ -281,6 +281,44 @@ describe('useSidebarLayoutSync', () => {
     expect(mocks.update).not.toHaveBeenCalled()
   })
 
+  it('初次拉取失败但期间用户已改布局：不吞掉本地改动，联网后自动补传', async () => {
+    let rejectGet: ((reason?: unknown) => void) | undefined
+    mocks.get.mockReturnValue(
+      new Promise((_, reject) => {
+        rejectGet = reject
+      }),
+    )
+    mocks.update
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplyRemote = vi.fn()
+    const { result, rerender } = renderHook(
+      ({ width, collapsed }: { width: number; collapsed: boolean }) =>
+        useSidebarLayoutSync({
+          userId: 'u1',
+          width,
+          collapsed,
+          ...BASE_OPTIONS,
+          onApplyRemote,
+        }),
+      { initialProps: { width: 160, collapsed: false } },
+    )
+    act(() => {
+      result.current.markLocalEdited()
+    })
+    rerender({ width: 175, collapsed: false })
+    await act(async () => {
+      rejectGet?.(new Error('offline'))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith({ width: 175, collapsed: false }))
+    await act(async () => {
+      window.dispatchEvent(new Event('online'))
+    })
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(2))
+    expect(onApplyRemote).not.toHaveBeenCalled()
+  })
+
   it('采纳外部布局后，在途旧上传用完不得把同步基线改回旧值', async () => {
     mocks.get.mockResolvedValue({ success: true, data: { layout: null, exists: false } })
     let resolveSeed: ((value: unknown) => void) | undefined
