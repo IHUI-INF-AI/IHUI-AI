@@ -6734,51 +6734,15 @@ if ($webBg) {
     # 本段只改这一档的措辞与终态,不动整轮红绿;判据链见 ihui-canary-artifact.mjs /
     # ihui-canary-stage.mjs,镜像锁 scripts/tests/gray-slot-three-state-lock.test.mjs。
     $grayCanaryDist = Join-Path $WebDir '.next-canary'
-    & robocopy.exe "$WebDir\.next-staging" $grayCanaryDist /MIR /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /MT:16 /XD "$WebDir\.next-staging\cache\turbopack" | Out-Null
-    $rcRc = $LASTEXITCODE
-    if ($rcRc -ge 8) {
-        Log "WARN  [GRAY-SLOT-3STATE] 灰度产物镜像失败(robocopy exit=$rcRc)⇒ 产物不在位这一档:未判定(灰度实例无产物可服务),不折成判定通过、不折成失败、不 advance、不阻断部署(§12e)"
-    } else {
-        Log "OK    [GRAY-SLOT-3STATE] 灰度产物已镜像 .next-staging → .next-canary(robocopy exit=$rcRc;0-7 为成功档);产物在位 ≠ 灰度实例在位,灰度实例「不在位 / 未判定」这一档仍单独记为未判定,不折成判定通过、不 advance"
-    }
+    # 2026-12-31 极致提速:灰度镜像(robocopy ~5s)移出切流前关键路径 —— 切流完成后由后台从新目标色
+    # 目录镜像到 .next-canary(灰度实例在整轮部署收尾后才起,后台 5s 早已完成,不占目标启动/预构建)。
     # [SWAP-RENAME 2026-12-08] 本机 fs 的删除是延迟的:Remove-Item 不报错却不真删,目录被挂成
     # delete-pending;旧写法「先删目标再 Move」会把目标色目录搞成半删状态——BUILD_ID 消失、
     # 服务重启后 run-web 判「无产物」就地全量重建(边建边删线上目录),表现为新版本切上去又被
     # 打回旧构建(21:25 实测,green 500 / 8852 无监听 / active=green 与实际不符)。
     # 改为目录改名让开后整份换位,换位后当场验 BUILD_ID;验不过就 Fail(不切流,旧色仍在服务)。
-    # [CACHED-HTML-STATIC-CARRY 2026-12-18] Cloudflare 根路径 HTML 缓存可能仍引用历史构建的 hash 文件
-    # (实测缓存 Ea7b... 的 89 个 chunk 中 35 个在新构建已不存在 ⇒ 命中缓存用户 chunk 404)。
-    # 换位前把现有各色/主目录 static 中 staging 缺失的文件补齐(不覆盖新产物),让历史资源随构建向前携带。
-    $stagingStatic = Join-Path $WebDir '.next-staging\static'
-    if (Test-Path -LiteralPath $stagingStatic) {
-        # 2026-12-21 再提速：历史静态文件携带改硬链接（同卷只建目录项，不复制 2.5 万个文件数据）。
-        # 旧实现 robocopy 每轮真拷 ~12s；且前后两次递归 Get-ChildItem 只为了报数，纯浪费。
-        $carrySources = @()
-        foreach ($carryRoot in @("$WebDir\.next-blue", "$WebDir\.next-green", "$WebDir\.next")) {
-            $cs = Join-Path $carryRoot 'static'
-            if (Test-Path -LiteralPath $cs) { $carrySources += $cs }
-        }
-        if ($carrySources.Count -gt 0) {
-            try {
-                $carryNode = Resolve-NodeExe
-                $carryScript = Join-Path $Root 'scripts\carry-static-hardlinks.mjs'
-                if ($carryNode -and (Test-Path -LiteralPath $carryScript)) {
-                    $carryPrevUv = $env:UV_THREADPOOL_SIZE
-                    try {
-                        $env:UV_THREADPOOL_SIZE = '16'
-                        $carryOut = (& $carryNode $carryScript $stagingStatic @carrySources 2>&1 | Out-String).Trim()
-                    } finally {
-                        if ($null -eq $carryPrevUv) { Remove-Item Env:UV_THREADPOOL_SIZE -ErrorAction SilentlyContinue } else { $env:UV_THREADPOOL_SIZE = $carryPrevUv }
-                    }
-                    foreach ($cl in ($carryOut -split "`r?`n")) { if ($cl.Trim()) { Log "  [CACHED-HTML-STATIC-CARRY] $($cl.Trim())" } }
-                } else {
-                    Log '  [CACHED-HTML-STATIC-CARRY] WARN 硬链接携带器或 node 缺失，跳过（不阻断）'
-                }
-            } catch {
-                Log "WARN  [CACHED-HTML-STATIC-CARRY] 历史静态资源携带失败(不阻断):$($_.Exception.Message)"
-            }
-        }
-    }
+    # [CACHED-HTML-STATIC-CARRY 2026-12-31] 历史静态资源携带(硬链接 ~8.5s)改到换位之后与目标色
+    # 启动/健康检查/边缘预构建并行执行;换流前由前置闸等完成标记,不占切换关键路径。
     # [EDGE-I18N-SOURCE 2026-12-28] 把本轮源码面（净面快照/共享树）的 i18n 源文件随构建一块打包进
     # .next-staging/ihui-i18n-source，随目录换位成为活跃色构建的一部分。边缘按活跃色构建目录读取首屏词库，
     # 不再依赖旁路提交可能长期滞留旧基线的主仓共享工作树；否则词片更新后边缘会持续吐旧译文/缺新键。
@@ -6941,9 +6905,19 @@ if ($webBg) {
             Log "[EDGE-PREBUILD] 切流前等待目标色全量预热:target=$webTarget sha=$($edgePreSha.Substring(0,[Math]::Min(10,$edgePreSha.Length)))"
         }
     }
-    # 2026-12-31:类型检查不再接进切流前置闸——实测全量类型检查并发下可跑 3~5 分钟,
-    # 接进闸门等于把构建省下的时间全数吐回去。保留构建期提前失败 fail-fast + 切流后即时查看 +
-    # 后台失败落盘留痕(deploy/run/typecheck-failures.jsonl),不再阻塞换流。
+    # 2026-12-31:静态搬运与目标启动/边缘预构建并行;换流前在闸内等完成标记(保证历史 chunk 已补齐)。
+    $carryDoneFlag = Join-Path $Root 'deploy\run\static-carry.done'
+    Remove-Item -LiteralPath $carryDoneFlag -Force -ErrorAction SilentlyContinue
+    $carryWaitScript = Join-Path $Root 'deploy\win\wait-gate-flag.mjs'
+    if ($bgGate -and (Test-Path -LiteralPath $carryWaitScript)) {
+        $carryWaitCmd = ('"{0}" "{1}" --file "{2}" --timeout 120 --label static-carry' -f $bgNode, $carryWaitScript, $carryDoneFlag)
+        if ($edgeBaseGateCmd -and $bgGate.EndsWith($edgeBaseGateCmd)) {
+            $bgGate = $bgGate.Substring(0, $bgGate.Length - $edgeBaseGateCmd.Length) + $carryWaitCmd + ' && ' + $edgeBaseGateCmd
+        } else {
+            $bgGate = "$carryWaitCmd && $bgGate"
+        }
+        Log '[CACHED-HTML-STATIC-CARRY] 已接入切流前置闸(与目标色启动/边缘预构建并行,换流前等其完成)'
+    }
     $bgGateArgs = @()
     if ($bgGate) { $bgGateArgs = @('--gate-cmd', $bgGate, '--gate-timeout', '1900') }
     # 2026-12-18 提速:web 蓝绿切换期间(起目标色/对照闸/切流/20s 排空,约 30s)后台预热 API 非活跃色。
@@ -6980,6 +6954,38 @@ if ($webBg) {
     $bgArgLine = "$(ConvertTo-IhuiWinArg $bgMjs) --target $webTarget --defer-drain --svc-blue IHUI-WEB-BLUE --svc-green IHUI-WEB-GREEN --port-blue 8851 --port-green 8852 --health-path / --health-match `"<!DOCTYPE html`" --state-file $(ConvertTo-IhuiWinArg $WebBgStateFile) --log-file $(ConvertTo-IhuiWinArg $WebBgLogFile)$webCodeShaArg"
     if ($bgGate) { $bgArgLine += " --gate-cmd $(ConvertTo-IhuiWinArg $bgGate) --gate-timeout 1900" }
     $webBgProc = Start-Process -FilePath $bgNode -ArgumentList $bgArgLine -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput $bgOutFile -RedirectStandardError $bgErrFile
+    # 2026-12-31 极致提速:历史静态文件硬链接搬运与目标色启动/健康/边缘预构建并行执行;
+    # 换流前由前置闸 wait-gate-flag 等完成标记,因此不占切换关键路径且不丢历史 chunk。
+    try {
+        $carryStaticDir = Join-Path $swapTargetDir 'static'
+        if (Test-Path -LiteralPath $carryStaticDir) {
+            $carrySources = @()
+            foreach ($carryRoot in @("$WebDir\.next-blue", "$WebDir\.next-green", "$WebDir\.next")) {
+                $cs = Join-Path $carryRoot 'static'
+                if ($cs -ne $carryStaticDir -and (Test-Path -LiteralPath $cs)) { $carrySources += $cs }
+            }
+            if ($carrySources.Count -gt 0) {
+                $carryNode = Resolve-NodeExe
+                $carryScript = Join-Path $Root 'scripts\carry-static-hardlinks.mjs'
+                if ($carryNode -and (Test-Path -LiteralPath $carryScript)) {
+                    $carryPrevUv = $env:UV_THREADPOOL_SIZE
+                    try {
+                        $env:UV_THREADPOOL_SIZE = '16'
+                        $carryOut = (& $carryNode $carryScript $carryStaticDir @carrySources 2>&1 | Out-String).Trim()
+                    } finally {
+                        if ($null -eq $carryPrevUv) { Remove-Item Env:UV_THREADPOOL_SIZE -ErrorAction SilentlyContinue } else { $env:UV_THREADPOOL_SIZE = $carryPrevUv }
+                    }
+                    foreach ($cl in ($carryOut -split "`r?`n")) { if ($cl.Trim()) { Log "  [CACHED-HTML-STATIC-CARRY] $($cl.Trim())" } }
+                } else {
+                    Log '  [CACHED-HTML-STATIC-CARRY] WARN 硬链接携带器或 node 缺失，跳过（不阻断）'
+                }
+            }
+        }
+    } catch {
+        Log "WARN  [CACHED-HTML-STATIC-CARRY] 历史静态资源携带失败(不阻断):$($_.Exception.Message)"
+    } finally {
+        try { Set-Content -LiteralPath $carryDoneFlag -Value 'done' -NoNewline -ErrorAction Stop } catch { }
+    }
     $webBgSw = [Diagnostics.Stopwatch]::StartNew()
     $webSwitchSeen = $false
     $lastBgHb = Get-Date
@@ -7086,6 +7092,16 @@ if ($webBg) {
     Log "OK    web 蓝绿切换完成且健康(切换期间 8801 未断监听)"
     Complete-PendingDistAsync
     Complete-PendingTsc
+    # 2026-12-31 极致提速:灰度镜像已在切流前让位,此处从新目标色目录后台镜像给灰度实例(不阻塞 API/收尾)。
+    try {
+        $grayMirrorArgs = @(
+            ('"' + $swapTargetDir + '"'), ('"' + $grayCanaryDist + '"'),
+            '/MIR', '/R:1', '/W:1', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/MT:16',
+            '/XD', ('"' + (Join-Path $swapTargetDir 'cache\turbopack') + '"')
+        )
+        Start-Process -FilePath 'robocopy.exe' -ArgumentList $grayMirrorArgs -WindowStyle Hidden | Out-Null
+        Log 'OK    [GRAY-SLOT-3STATE] 灰度产物镜像已转切流后后台执行(不占切换关键路径;灰度实例整轮收尾后才启动)'
+    } catch { Log "WARN  [GRAY-SLOT-3STATE] 切流后后台镜像启动失败(不阻断):$($_.Exception.Message)" }
 
     # ── ①b 扩展产物切流后补建(2026-12-31 极致提速)────────────────────────────
     # 扩展构建+下载同步原在 web prebuild 关键路径(实测 11~15s)；切流成功后再同步补跑，
