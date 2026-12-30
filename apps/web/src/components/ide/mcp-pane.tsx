@@ -239,7 +239,7 @@ export function McpPane() {
                 variant="bare"
                 size="icon-xs"
                 type="button"
-                className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="flex items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 onClick={() => void load(activeTab)}
                 disabled={loading}
                 aria-label={t('mcpPane.refresh')}
@@ -567,7 +567,7 @@ function DetailPanel({
         variant="bare"
         size="xs"
         type="button"
-        className="mt-1 flex items-center justify-center rounded-md bg-accent px-3 text-label font-medium text-accent-foreground transition-colors hover:bg-accent/80 disabled:opacity-50"
+        className="mt-1 flex items-center rounded-md bg-accent px-3 text-label font-medium text-accent-foreground transition-colors hover:bg-accent/80 disabled:opacity-50"
         onClick={handleInvoke}
         disabled={calling}
       >

@@ -327,7 +327,7 @@ export function GenAppWorkspaceHost() {
           type="button"
           aria-label={t('exitFullscreen')}
           onClick={() => activeTab && setFullscreen(activeTab.key, false)}
-          className="font-[weight:inherit] text-inherit group fixed inset-x-0 top-0 z-sticky flex h-2 items-center justify-center rounded-none bg-transparent hover:h-9 hover:bg-slate-950/85 [&_svg]:size-3"
+          className="font-[weight:inherit] text-inherit group fixed inset-x-0 top-0 z-sticky flex h-2 items-center rounded-none bg-transparent hover:h-9 hover:bg-slate-950/85 [&_svg]:size-3"
         >
           <span
             className={cn(

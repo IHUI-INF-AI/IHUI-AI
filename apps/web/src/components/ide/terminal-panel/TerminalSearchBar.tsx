@@ -90,7 +90,7 @@ export function TerminalSearchBar({
               variant="bare"
               size="icon-xs"
               type="button"
-              className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+              className="flex items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
               onClick={() => doSearch(false)}
               disabled={!searchTerm}
               aria-label={t('terminalPanel.prevMatchAria')}
@@ -105,7 +105,7 @@ export function TerminalSearchBar({
               variant="bare"
               size="icon-xs"
               type="button"
-              className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+              className="flex items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
               onClick={() => doSearch(true)}
               disabled={!searchTerm}
               aria-label={t('terminalPanel.nextMatchAria')}
@@ -119,7 +119,7 @@ export function TerminalSearchBar({
             variant="bare"
             size="icon-xs"
             type="button"
-            className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="flex items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             onClick={handleClose}
             aria-label={t('terminalPanel.closeSearchAria')}
           >

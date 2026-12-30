@@ -220,7 +220,7 @@ export function IntegrationsPanel() {
                 type="button"
                 data-testid="integrations-github-copy-url"
                 onClick={() => void handleGithubCopy()}
-                className="flex items-center justify-center gap-1 rounded-md border border-line-container px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="flex items-center gap-1 rounded-md border border-line-container px-2 py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <Copy className="h-3 w-3" />
                 {t('githubCopyUrl')}

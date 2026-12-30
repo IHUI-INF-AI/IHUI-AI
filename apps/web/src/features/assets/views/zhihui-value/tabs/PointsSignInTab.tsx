@@ -119,7 +119,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
                 </span>
               </div>
               <Button
-                className="whitespace-nowrap"
+                
                 onClick={() => signMut.mutate()}
                 disabled={signedIn || signMut.isPending}
               >

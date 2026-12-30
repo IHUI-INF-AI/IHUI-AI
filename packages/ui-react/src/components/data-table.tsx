@@ -446,7 +446,7 @@ function DataTable<TData>({
               onClick={() => handlePageChange(Math.max(0, currentPageIndex - 1))}
               disabled={currentPageIndex <= 0}
               aria-label={labels.prevPageAriaLabel}
-              className="inline-flex items-center justify-center rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              className="inline-flex items-center rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -482,7 +482,7 @@ function DataTable<TData>({
               onClick={() => handlePageChange(Math.min(currentPageCount - 1, currentPageIndex + 1))}
               disabled={currentPageIndex >= currentPageCount - 1}
               aria-label={labels.nextPageAriaLabel}
-              className="inline-flex items-center justify-center rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              className="inline-flex items-center rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <ChevronRight className="h-4 w-4" />
             </Button>

@@ -6,7 +6,6 @@
 
 import * as React from 'react'
 import { Textarea, Button } from '@ihui/ui-react'
-import { Tooltip } from '@/components/feedback'
 import { Send, X } from 'lucide-react'
 import { TOUCH_MODE_OPTIONS, type Phase, type TouchMode } from '../remote-shared'
 
@@ -18,8 +17,6 @@ interface RemoteStageControlsProps {
   setTouchMode: (mode: TouchMode) => void
   zoom: number
   setZoom: React.Dispatch<React.SetStateAction<number>>
-  panMode: boolean
-  setPanMode: React.Dispatch<React.SetStateAction<boolean>>
   setPan: React.Dispatch<React.SetStateAction<{ x: number; y: number }>>
   keyboardOpen: boolean
   setKeyboardOpen: React.Dispatch<React.SetStateAction<boolean>>
@@ -38,8 +35,6 @@ export function RemoteStageControls({
   setTouchMode,
   zoom,
   setZoom,
-  panMode,
-  setPanMode,
   setPan,
   keyboardOpen,
   setKeyboardOpen,
@@ -77,12 +72,6 @@ export function RemoteStageControls({
     { label: '⊞ Win', run: () => pressKey('MetaLeft') },
   ]
   const phoneDeck = isPhoneUi && immersive
-  const composeRef = React.useRef<HTMLTextAreaElement>(null)
-  React.useEffect(() => {
-    if (!keyboardOpen || isPhoneUi) return
-    const raf = window.requestAnimationFrame(() => composeRef.current?.focus())
-    return () => window.cancelAnimationFrame(raf)
-  }, [keyboardOpen, isPhoneUi])
 
   return (
     <>
@@ -95,29 +84,28 @@ export function RemoteStageControls({
             immersive
               ? isPhoneUi
                 ? 'hidden'
-                /* 豁免类别:方向性边缘影 —— 沉浸黑底操作条贴屏幕底边上浮，需要向上的边缘投影；投影档位表只有向下投影，无方向性档 */
-                : 'font-[weight:inherit] fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-end gap-1.5 border-t border-white/10 bg-[#0b0e14] px-3 py-2 text-xs text-white shadow-[0_-4px_16px_rgba(0,0,0,0.35)] xl:absolute xl:z-20'
+                : 'font-[weight:inherit] fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-end gap-1.5 border-t border-white/10 bg-[#0b0e14] px-3 py-2 text-label text-white shadow-[0_-4px_16px_rgba(0,0,0,0.35)] xl:absolute xl:z-20'
               : 'font-[weight:inherit] flex flex-wrap items-center justify-end gap-2 text-label'
           }
         >
           {isPhoneUi && (
             <div className="flex gap-1 rounded-md p-0.5">
               {TOUCH_MODE_OPTIONS.map(({ value: mode, labelKey }) => (
-                <Tooltip key={mode} content={tr(labelKey)}>
-                  <Button
-                    variant="bare"
-                    type="button"
-                    onClick={() => setTouchMode(mode)}
-                    className={
-                      'rounded-md px-2.5 py-1 transition-colors ' +
-                      (touchMode === mode
-                        ? 'bg-cta text-cta-foreground'
-                        : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.14]')
-                    }
-                  >
-                    {tr(labelKey)}
-                  </Button>
-                </Tooltip>
+                <Button
+                  variant="bare"
+                  key={mode}
+                  type="button"
+                  onClick={() => setTouchMode(mode)}
+                  title={tr(labelKey)}
+                  className={
+                    'rounded-md px-2.5 py-1 transition-colors ' +
+                    (touchMode === mode
+                      ? 'bg-cta text-cta-foreground'
+                      : 'bg-white/[0.06] text-white/80 hover:bg-white/[0.14]')
+                  }
+                >
+                  {tr(labelKey)}
+                </Button>
               ))}
             </div>
           )}
@@ -125,9 +113,8 @@ export function RemoteStageControls({
             <Button
               variant="bare"
               type="button"
-              disabled={zoom <= 1}
               onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
-              className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 transition-colors hover:bg-white/[0.14] disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 transition-colors hover:bg-white/[0.14]"
             >
               {tr('zoomOut')}
             </Button>
@@ -137,9 +124,8 @@ export function RemoteStageControls({
             <Button
               variant="bare"
               type="button"
-              disabled={zoom >= 3}
               onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
-              className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 transition-colors hover:bg-white/[0.14] disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 transition-colors hover:bg-white/[0.14]"
             >
               {tr('zoomIn')}
             </Button>
@@ -149,30 +135,11 @@ export function RemoteStageControls({
               onClick={() => {
                 setZoom(1)
                 setPan({ x: 0, y: 0 })
-                setPanMode(false)
               }}
               className="rounded-md border border-white/10 bg-white/[0.06] px-2.5 py-1 text-white/85 transition-colors hover:bg-white/[0.14]"
             >
               {tr('reset')}
             </Button>
-            {!isPhoneUi && zoom > 1 && (
-              <Tooltip content={tr('panHint')}>
-                <Button
-                  variant="bare"
-                  type="button"
-                  aria-pressed={panMode}
-                  onClick={() => setPanMode((v) => !v)}
-                  className={
-                    'rounded-md border px-2.5 py-1 transition-colors ' +
-                    (panMode
-                      ? 'border-transparent bg-cta text-cta-foreground'
-                      : 'border-white/10 bg-white/[0.06] text-white/85 hover:bg-white/[0.14]')
-                  }
-                >
-                  {tr('pan')}
-                </Button>
-              </Tooltip>
-            )}
             <Button
               variant="bare"
               type="button"
@@ -197,16 +164,11 @@ export function RemoteStageControls({
           onTouchStart={(e) => e.stopPropagation()}
           className={
             'flex flex-col gap-2 rounded-2xl bg-[#171b24] p-2.5 text-white shadow-elevation-xl ring-1 ring-line-inverse dark:ring-line-container-strong ' +
-            (phoneDeck
-              ? 'absolute bottom-2 left-2 right-16 z-30'
-              : immersive
-                ? 'absolute inset-x-0 bottom-14 z-30 mx-auto w-[calc(100%-1.5rem)] max-w-3xl'
-                : 'relative z-20 w-full')
+            (phoneDeck ? 'absolute bottom-2 left-2 right-16 z-30' : 'relative z-20 w-full')
           }
         >
           <div className="flex items-center gap-1.5">
             <Textarea
-              ref={composeRef}
               value={compose}
               onChange={(e) => setCompose(e.target.value)}
               rows={1}
@@ -219,7 +181,7 @@ export function RemoteStageControls({
               type="button"
               onClick={sendCompose}
               disabled={!compose.trim()}
-              className="flex shrink-0 items-center gap-1.5 rounded-md bg-white px-3.5 text-xs font-semibold text-black transition-[opacity,transform] active:scale-95 disabled:opacity-40"
+              className="flex shrink-0 items-center gap-1.5 rounded-md bg-white px-3.5 text-label font-semibold text-black transition-[opacity,transform] active:scale-95 disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />
               {tr('send')}
@@ -230,7 +192,7 @@ export function RemoteStageControls({
               type="button"
               aria-label={tr('closeKeyboard')}
               onClick={() => setKeyboardOpen(false)}
-              className="flex shrink-0 items-center justify-center rounded-md bg-white/[0.06] text-white/65 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-95"
+              className="flex shrink-0 items-center rounded-md bg-white/[0.06] text-white/65 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-95"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -243,7 +205,7 @@ export function RemoteStageControls({
                 key={key.label}
                 type="button"
                 onClick={key.run}
-                className="flex min-w-10 shrink-0 items-center justify-center rounded-md bg-white/[0.07] px-3 text-xs font-medium text-white/85 transition-colors hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
+                className="flex min-w-10 shrink-0 items-center rounded-md bg-white/[0.07] px-3 text-label font-medium text-white/85 transition-colors hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
               >
                 {key.label}
               </Button>

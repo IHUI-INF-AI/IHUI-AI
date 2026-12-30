@@ -110,7 +110,7 @@ export function AlertTable({
                 variant="ghost"
                 disabled={ackPending}
                 onClick={() => onAck(a.id)}
-                className="shrink-0 whitespace-nowrap"
+                className="shrink-0"
               >
                 <Check className="h-3.5 w-3.5" />
                 {t('ack')}
@@ -122,7 +122,7 @@ export function AlertTable({
                 variant="ghost"
                 disabled={resolvePending}
                 onClick={() => onResolve(a.id)}
-                className="shrink-0 whitespace-nowrap"
+                className="shrink-0"
               >
                 <X className="h-3.5 w-3.5" />
                 {t('resolve')}

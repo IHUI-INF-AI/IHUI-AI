@@ -147,7 +147,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full whitespace-nowrap"
+                    className="w-full"
                     disabled={disabled}
                     onClick={() => redeemQ.mutate(item.id)}
                   >

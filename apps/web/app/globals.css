@@ -2044,9 +2044,11 @@ iframe::-webkit-scrollbar {
     /* 折叠宽度取 tokens.css 的 --sidebar-collapsed-width(= 几何档 sidebarCollapsedWidth),
        不再写死 60px —— 这一族曾三处各写一遍并实测漂成 54(2026-09-09 守门记录)。
        改档只动 packages/design-tokens/src/geometry.js 一处。 */
-    width: var(--sidebar-collapsed-width);
-    min-width: var(--sidebar-collapsed-width);
-    max-width: var(--sidebar-collapsed-width);
+    /* 必须 !important：桌面 Sidebar / Suspense 占位把 width 写在行内样式上，普通作者规则压不过行内样式；
+       缺了它时窄视口水合前仍按 --sidebar-width（160/180px）展开，违反本档强制折叠。 */
+    width: var(--sidebar-collapsed-width) !important;
+    min-width: var(--sidebar-collapsed-width) !important;
+    max-width: var(--sidebar-collapsed-width) !important;
   }
   /* 2026-12-19 李总「要彻底根治这种问题」：收回态(60px 图标条)的水合前 CSS 兜底不再逐个点名
      隐藏 span / kbd / 角标 —— 那种写法每新增一种元素就漏一次网（Ctrl+U 的 kbd 就是这么把图标
@@ -2191,8 +2193,10 @@ html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura)
   display: none !important;
 }
 /* 壁纸大屏不显示版本更新/PWA 安装等全局提示浮层(整体隐藏容器，当前与未来的提示一并覆盖) */
-html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-overlay='update-banners'],
-html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura) [data-global-overlay='pwa-install'] {
+html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura)
+  [data-global-overlay='update-banners'],
+html[data-wallpaper='1']:has(.wb-root, .quant-live-header-aura)
+  [data-global-overlay='pwa-install'] {
   display: none !important;
 }
 /* 首屏防闪：宿主 document-created 就写 ihui-wallpaper-boot；此时大屏 chunk 可能尚未渲染出

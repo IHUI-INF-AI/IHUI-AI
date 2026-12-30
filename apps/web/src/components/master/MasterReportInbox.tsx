@@ -163,7 +163,7 @@ export function MasterReportInbox({
                 type="button"
                 onClick={() => void v.reportsQuery.refetch()}
                 aria-label={t('refreshAria')}
-                className="flex items-center justify-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+                className="flex items-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
               >
                 <RefreshCw
                   className={`h-3 w-3 ${v.reportsQuery.isFetching ? 'animate-spin' : ''}`}

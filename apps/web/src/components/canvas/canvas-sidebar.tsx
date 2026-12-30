@@ -105,7 +105,7 @@ export function CanvasSidebar({
         <Button
           type="button"
           size="sm"
-          className="w-full justify-center text-size-caption shadow-elevation-sm"
+          className="w-full text-size-caption shadow-elevation-sm"
           onClick={onCreateStarter}
         >
           <Plus className="h-3.5 w-3.5" />
@@ -116,7 +116,7 @@ export function CanvasSidebar({
             type="button"
             size="sm"
             variant="outline"
-            className="justify-center bg-card px-2 text-size-caption hover:border-line-container-strong"
+            className="bg-card px-2 text-size-caption hover:border-line-container-strong"
             onClick={onCreateWorkflow}
           >
             <Workflow className="h-3.5 w-3.5 shrink-0" />
@@ -126,7 +126,7 @@ export function CanvasSidebar({
             type="button"
             size="sm"
             variant="outline"
-            className="justify-center bg-card px-2 text-size-caption hover:border-line-container-strong"
+            className="bg-card px-2 text-size-caption hover:border-line-container-strong"
             onClick={onCreateAiBoard}
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" />

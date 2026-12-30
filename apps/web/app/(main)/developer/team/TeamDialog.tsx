@@ -74,7 +74,7 @@ export function TeamDialog({
           <Button
             onClick={onSave}
             disabled={!email.trim() || isPending}
-            className="whitespace-nowrap"
+            
           >
             {isPending && <Loading iconOnly size="md" className="mr-1 h-4 w-4 shrink-0" />}
             <span className="whitespace-nowrap">{isEdit ? '保存' : '邀请'}</span>

@@ -383,7 +383,7 @@ export default function UserLlmConfigsPage() {
               variant="outline"
               aria-expanded={guideOpen}
               aria-haspopup="dialog"
-              className="shrink-0 whitespace-nowrap"
+              className="shrink-0"
             >
               <BookOpen className="mr-1.5 h-4 w-4 shrink-0" />
               <span className="whitespace-nowrap">{tV2('byok.viewGuide')}</span>
@@ -406,7 +406,7 @@ export default function UserLlmConfigsPage() {
               variant="outline"
               aria-expanded={moreOpen}
               aria-haspopup="menu"
-              className="shrink-0 whitespace-nowrap"
+              className="shrink-0"
             >
               <MoreHorizontal className="mr-1 h-4 w-4 shrink-0" />
               <span className="whitespace-nowrap">{tc('more')}</span>
@@ -419,7 +419,7 @@ export default function UserLlmConfigsPage() {
               openCreateProvider()
             }}
             size="sm"
-            className="shrink-0 whitespace-nowrap"
+            className="shrink-0"
           >
             <Sparkles className="mr-1.5 h-4 w-4 shrink-0" />
             {tV2('newProvider')}
@@ -578,7 +578,7 @@ export default function UserLlmConfigsPage() {
                 onClick={() => setGuideOpen(false)}
                 size="xs"
                 variant="ghost"
-                className="shrink-0 whitespace-nowrap"
+                className="shrink-0"
               >
                 {tV2('byok.gotIt')}
               </Button>
@@ -723,7 +723,7 @@ export default function UserLlmConfigsPage() {
                       <Button
                         onClick={openCreateProvider}
                         size="sm"
-                        className="shrink-0 whitespace-nowrap"
+                        className="shrink-0"
                       >
                         <Sparkles className="mr-1.5 h-4 w-4 shrink-0" />
                         {tV2('firstProvider')}

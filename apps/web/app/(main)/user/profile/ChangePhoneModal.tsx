@@ -201,7 +201,7 @@ export function ChangePhoneModal({ open, onClose, oldPhone, onSuccess }: Props) 
               variant="tertiary"
               onClick={onSendOldCode}
               disabled={oldCountdown > 0 || sendingOld}
-              className="shrink-0 whitespace-nowrap"
+              className="shrink-0"
             >
               {sendingOld && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
               {oldCountdown > 0 ? t('resend', { seconds: oldCountdown }) : t('sendOldCode')}
@@ -238,7 +238,7 @@ export function ChangePhoneModal({ open, onClose, oldPhone, onSuccess }: Props) 
               variant="tertiary"
               onClick={onSendNewCode}
               disabled={newCountdown > 0 || sendingNew}
-              className="shrink-0 whitespace-nowrap"
+              className="shrink-0"
             >
               {sendingNew && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4" />}
               {newCountdown > 0 ? t('resend', { seconds: newCountdown }) : t('sendNewCode')}

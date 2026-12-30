@@ -124,7 +124,7 @@ export function PointsSummary({ points, level, pointsLoading, levelLoading, onOp
           <Button
             variant="outline"
             size="sm"
-            className="shrink-0 whitespace-nowrap"
+            className="shrink-0"
             onClick={onOpenSignIn}
           >
             <Calendar className="h-4 w-4 shrink-0" />
@@ -132,7 +132,7 @@ export function PointsSummary({ points, level, pointsLoading, levelLoading, onOp
           </Button>
         ) : (
           <Link href="/assets?tab=zhihui-value" className="shrink-0">
-            <Button variant="outline" size="sm" className="whitespace-nowrap">
+            <Button variant="outline" size="sm" >
               <Calendar className="h-4 w-4 shrink-0" />
               {t('signInLink')}
             </Button>

@@ -75,7 +75,7 @@ export function SamplingNumberField({
               aria-label={t('clearParam', { name: label })}
               data-testid={`${testId}-clear`}
               onClick={() => onChange(undefined)}
-              className="flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="flex items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <X className="h-3 w-3" aria-hidden="true" />
             </Button>
