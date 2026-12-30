@@ -627,6 +627,10 @@ pub fn update_v2_restart(app: AppHandle) -> Result<(), String> {
                 }
             }
             clear_auto_restart_defer(&root);
+            // 2026-12-31(更新后首击仍秒开):交棒给 Launcher 前写一次性标记，新版本即使
+            // 沿老 Run 项透传 `--minimized` 也直接进入隐藏 broker 形态(纯原生轻壳+预暖池)，
+            // 不再落成普通可见启动导致第一次外链点击冷建 WebView2。
+            let _ = fs::write(root.join(".update-restart-broker"), now_secs().to_string());
             append_log(&root, "restart: handoff exit=42");
             telemetry(&root, "restart", "", "handoff");
         }

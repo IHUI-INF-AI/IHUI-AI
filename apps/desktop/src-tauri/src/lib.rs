@@ -9523,6 +9523,166 @@ pub(crate) fn startup_trace(stage: &str) {
 #[cfg(not(target_os = "windows"))]
 pub(crate) fn startup_trace(_stage: &str) {}
 
+/// 2026-12-31(纯冷启动极速):用户点击外链/开机拉起 broker 后的头几秒给本进程
+/// 提升到「高于正常」优先级。依据：真实高负载下 add_child 建 WebView2 控制器
+/// 墙钟 2.7~4.7s、进程 CPU 仅 ~0.27s，绝大部分时间耗在系统调度排队；子进程
+/// msedgewebview2 默认继承父进程优先级类，一起脱离普通后台进程队列。8 秒或
+/// 首屏完成后恢复本进程为普通优先级，不影响日常使用。
+#[cfg(target_os = "windows")]
+static COLD_START_PRIORITY_BOOSTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(target_os = "windows")]
+fn boost_cold_external_startup_priority() {
+    use windows::Win32::System::Threading::{
+        GetCurrentProcess, SetPriorityClass, ABOVE_NORMAL_PRIORITY_CLASS,
+    };
+    if COLD_START_PRIORITY_BOOSTED
+        .compare_exchange(false, true, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst)
+        .is_err()
+    {
+        return;
+    }
+    let ok = unsafe { SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS).is_ok() };
+    if !ok {
+        COLD_START_PRIORITY_BOOSTED.store(false, std::sync::atomic::Ordering::SeqCst);
+        return;
+    }
+    let _ = std::thread::Builder::new()
+        .name("ihui-cold-prio-restore".to_string())
+        .spawn(|| {
+            std::thread::sleep(std::time::Duration::from_millis(8000));
+            restore_cold_external_process_priority();
+        });
+}
+
+#[cfg(target_os = "windows")]
+fn restore_cold_external_process_priority() {
+    use windows::Win32::System::Threading::{
+        GetCurrentProcess, SetPriorityClass, NORMAL_PRIORITY_CLASS,
+    };
+    if !COLD_START_PRIORITY_BOOSTED.swap(false, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    unsafe {
+        let _ = SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);
+    }
+}
+
+#[cfg(target_os = "windows")]
+struct ColdThreadPriorityGuard {
+    previous: i32,
+}
+
+#[cfg(target_os = "windows")]
+impl ColdThreadPriorityGuard {
+    fn new() -> Self {
+        use windows::Win32::System::Threading::{
+            GetCurrentThread, GetThreadPriority, SetThreadPriority, THREAD_PRIORITY_HIGHEST,
+        };
+        unsafe {
+            let previous = GetThreadPriority(GetCurrentThread());
+            let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+            Self { previous }
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+impl Drop for ColdThreadPriorityGuard {
+    fn drop(&mut self) {
+        use windows::Win32::System::Threading::{
+            GetCurrentThread, SetThreadPriority, THREAD_PRIORITY, THREAD_PRIORITY_NORMAL,
+        };
+        unsafe {
+            // 恢复为进入前的线程优先级；保存值异常时回落到普通优先级，绝不让主线程长期抢占。
+            let restore = if self.previous == 0 {
+                THREAD_PRIORITY_NORMAL
+            } else {
+                THREAD_PRIORITY(self.previous)
+            };
+            let _ = SetThreadPriority(GetCurrentThread(), restore);
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn launcher_install_root_from_current_exe() -> Option<std::path::PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let version_dir = exe.parent()?;
+    let versions_dir = version_dir.parent()?;
+    if !versions_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.eq_ignore_ascii_case("versions"))
+    {
+        return None;
+    }
+    Some(versions_dir.parent()?.to_path_buf())
+}
+
+/// 自动更新交棒(Launcher 退出码 42)后下一次启动必须回到隐藏 broker：
+/// ① 新版本在交棒前写 `.update-restart-broker` 标记(最可靠)；
+/// ② 兼容旧版本(≤1.46.0)未写标记，读安装根 update.log 里 60 秒内的
+///    `restart: handoff exit=42` 作为兜底。旧版本更新重启沿用的是老 Run 项
+///    透传的 `--minimized`，launch_minimized=false 时会变成普通可见启动、没有
+///    broker 预暖池，用户第一次点外链只能冷建 WebView2(实测 4.7~8.2s)。
+#[cfg(target_os = "windows")]
+fn update_restart_broker_requested() -> bool {
+    let Some(root) = launcher_install_root_from_current_exe() else {
+        return false;
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    if let Ok(meta) = std::fs::metadata(root.join(".update-restart-broker")) {
+        let fresh = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| now.saturating_sub(d.as_secs()) <= 300)
+            .unwrap_or(true);
+        if fresh {
+            return true;
+        }
+    }
+    let log = root.join("update.log");
+    let Ok(meta) = std::fs::metadata(&log) else {
+        return false;
+    };
+    if meta.len() > 4_000_000 {
+        return false;
+    }
+    let Ok(text) = std::fs::read_to_string(&log) else {
+        return false;
+    };
+    if let Some(line) = text
+        .lines()
+        .rev()
+        .find(|l| l.contains("restart: handoff exit=42"))
+    {
+        if let Some(secs) = line
+            .trim_start()
+            .strip_prefix('[')
+            .and_then(|rest| rest.split(']').next())
+            .and_then(|s| s.trim().parse::<u64>().ok())
+        {
+            if now.saturating_sub(secs) <= 60 {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+#[cfg(target_os = "windows")]
+fn consume_update_restart_broker_marker() {
+    if let Some(root) = launcher_install_root_from_current_exe() {
+        let _ = std::fs::remove_file(root.join(".update-restart-broker"));
+    }
+}
+
 pub fn run() {
     // 退出后补起隐藏待命 broker 的极小中转模式：必须在单实例/Tauri 初始化之前分流。
     #[cfg(target_os = "windows")]
@@ -9532,6 +9692,19 @@ pub fn run() {
     // 第106批:独立看屏侧车走同一可执行文件的隐藏子模式(必须在 Tauri 单实例/窗口构建之前分流)。
     if desktop_watch_daemon::maybe_run_sidecar() {
         return;
+    }
+    // 2026-12-31(纯冷启动极速):外链冷启动 / 开机 broker 首建期间把本进程提到高于
+    // 正常优先级，让 WebView2 冷建脱离高负载下几百个普通进程的排队；8 秒后自动还原。
+    #[cfg(target_os = "windows")]
+    {
+        let boost_args: Vec<String> = std::env::args().collect();
+        let is_url_launch = crate::default_browser::url_from_args(&boost_args).is_some();
+        let is_minimized_launch = boost_args.iter().any(|a| a == "--minimized");
+        let is_broker_launch = boost_args.iter().any(|a| a == "--broker")
+            || (is_minimized_launch && update_restart_broker_requested());
+        if is_url_launch || is_broker_launch {
+            boost_cold_external_startup_priority();
+        }
     }
     #[cfg(target_os = "windows")]
     startup_trace("run-start");
@@ -9587,6 +9760,16 @@ pub fn run() {
     // 不另写一份字面量。仅带 http/https 外链参数的冷启动生效,普通启动与热唤起零变化。
     {
         let args: Vec<String> = std::env::args().collect();
+        let restart_broker_after_update = {
+            #[cfg(target_os = "windows")]
+            {
+                args.iter().any(|a| a == "--minimized") && update_restart_broker_requested()
+            }
+            #[cfg(not(target_os = "windows"))]
+            {
+                false
+            }
+        };
         if crate::default_browser::url_from_args(&args).is_some() {
             if let Some(win) = context
                 .config_mut()
@@ -9611,8 +9794,16 @@ pub fn run() {
                 log::info!("[cold-boot] 冷启动外链：主窗先用本地引导页，待停靠页开始加载再转入 {configured_home}");
             }
         } else if args.iter().any(|a| a == "--broker")
+            || restart_broker_after_update
             || hidden_startup_requested_before_app(&context.config().identifier, &args)
         {
+            #[cfg(target_os = "windows")]
+            if restart_broker_after_update {
+                consume_update_restart_broker_marker();
+                log::info!(
+                    "[hidden-broker] 检测到自动更新交棒重启：本次按隐藏 broker 启动并预暖外链池"
+                );
+            }
             // 2026-12-30(外链常驻秒开代理):开机自启以 `--broker` 拉起后台待命进程
             // （不再依赖 launch_minimized 偏好），用同一套隐藏 broker 形态：
             // 隐藏纯原生主窗 + 停靠预暖池常驻；用户从浏览器点外链时 Launcher 直接
@@ -11226,6 +11417,14 @@ pub fn run() {
                         // 停靠页 on_page_load 里触发的 finish 不得提前补挂（防重复 add_child）。
                         COLD_SHELL_ATTACH_OWNED.store(true, std::sync::atomic::Ordering::SeqCst);
                     }
+                    startup_trace("setup-cold-open-link-sync-enter");
+                    #[cfg(target_os = "windows")]
+                    let cold_thread_priority = ColdThreadPriorityGuard::new();
+                    let result = tauri::async_runtime::block_on(
+                        crate::embedded_browser_dock::open_link(app.handle().clone(), url.clone()),
+                    );
+                    #[cfg(target_os = "windows")]
+                    drop(cold_thread_priority);
                     startup_trace("setup-cold-open-link-sync-enter");
                     let result = tauri::async_runtime::block_on(
                         crate::embedded_browser_dock::open_link(app.handle().clone(), url.clone()),
