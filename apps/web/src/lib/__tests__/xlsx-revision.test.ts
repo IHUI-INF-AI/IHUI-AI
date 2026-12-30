@@ -7,13 +7,18 @@ import JSZip from 'jszip'
 import * as XLSX from 'xlsx'
 import {
   classifyCellInput,
+  evaluateXlsxFormula,
+  extractXlsxChartSeed,
   extractXlsxEditorSeed,
   patchXlsxCells,
+  patchXlsxChartObjects,
   patchXlsxCellStyles,
   patchXlsxMerges,
   patchXlsxSheetFeatures,
   patchXlsxSheetSizes,
   patchXlsxSheetStructure,
+  recalculateXlsxFormulas,
+  shiftXlsxFormulaRefs,
   xlsxCellRef,
 } from '../xlsx-revision'
 import { readSpreadsheetModel } from '../spreadsheet-workbook'
@@ -1188,6 +1193,98 @@ describe('extractXlsxEditorSeed', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')
     expect(xlsxCellRef(9, 26)).toBe('AA10')
+  })
+})
+
+describe('xlsx 公式重算引擎', () => {
+  it('求值运算符、内置函数、跨表引用与错误值', () => {
+    const cells: Record<string, number | string> = {
+      A1: 10,
+      A2: 20,
+      A3: 30,
+      B1: '文本',
+      '说明!A1': '跨表',
+    }
+    const ctx = {
+      defaultSheet: '成绩',
+      getCell: (sheet: string | undefined, ref: string) =>
+        cells[`${sheet ?? '成绩'}!${ref}`] ?? cells[ref] ?? null,
+    }
+    expect(evaluateXlsxFormula('SUM(A1:A3)*2+MAX(1,3)', ctx)).toBe(123)
+    expect(evaluateXlsxFormula('AVERAGE(A1:A3)', ctx)).toBe(20)
+    expect(evaluateXlsxFormula('IF(A1>5,"大","小")', ctx)).toBe('大')
+    expect(evaluateXlsxFormula('ROUND(A2/3,2)', ctx)).toBe(6.67)
+    expect(evaluateXlsxFormula('COUNT(A1:A3)&"-"&COUNTA(A1:B1)', ctx)).toBe('3-2')
+    expect(evaluateXlsxFormula('说明!A1&TRIM("  你好  世界 ")', ctx)).toBe('跨表你好 世界')
+    expect(evaluateXlsxFormula('SUMIF(A1:A3,">15")', ctx)).toBe(50)
+    expect(evaluateXlsxFormula('COUNTIF(A1:A3,">=20")', ctx)).toBe(2)
+    expect(evaluateXlsxFormula('A1/0', ctx)).toBe('#DIV/0!')
+    expect(evaluateXlsxFormula('IFERROR(A1/0,99)', ctx)).toBe(99)
+    expect(evaluateXlsxFormula('LEFT(B1,1)&RIGHT(B1,1)', ctx)).toBe('文本文本'.slice(0, 1) + '本')
+  })
+
+  it('重算工作簿公式并写回缓存值，跨表与循环引用可控', async () => {
+    const original = makeWorkbook()
+    const withFormulas = await patchXlsxCells(original, [
+      { sheet: '成绩', ref: 'D1', kind: 'formula', value: 'SUM(B2:B4)' },
+      { sheet: '成绩', ref: 'D2', kind: 'formula', value: 'AVERAGE(B2:B4)' },
+      { sheet: '成绩', ref: 'D3', kind: 'formula', value: 'IF(B2>80,"优","差")' },
+      { sheet: '成绩', ref: 'D4', kind: 'formula', value: 'ROUND(D1/3,2)' },
+      { sheet: '成绩', ref: 'D5', kind: 'formula', value: 'CONCAT(说明!A1,"-",D1)' },
+      { sheet: '成绩', ref: 'F1', kind: 'formula', value: 'F1+1' },
+    ])
+    expect(withFormulas.bytes).toBeTruthy()
+    const recalculated = await recalculateXlsxFormulas(withFormulas.bytes!)
+    expect(recalculated.reason).toBeUndefined()
+    expect(recalculated.formulaCells).toBe(6)
+    expect(recalculated.errors).toEqual([
+      { sheet: '成绩', ref: 'F1', error: '#CIRC!' },
+    ])
+    const seed = await extractXlsxEditorSeed(recalculated.bytes!)
+    const sheet = seed.sheets.find((item) => item.name === '成绩')!
+    expect(sheet.rows[0]![3]).toBe('175')
+    expect(sheet.rows[1]![3]).toBe('87.5')
+    expect(sheet.rows[2]![3]).toBe('优')
+    expect(sheet.rows[3]![3]).toBe('58.33')
+    expect(sheet.rows[4]![3]).toBe('说明-175')
+    expect(sheet.rows[0]![5]).toBe('#CIRC!')
+    expect(shiftXlsxFormulaRefs('SUM(A1:B2)+$C$3', 2, 1)).toBe('SUM(B3:C4)+$C$3')
+  })
+
+  it('新增、更新并删除 XLSX 图表对象', async () => {
+    const original = makeWorkbook()
+    const data = {
+      chartType: 'bar' as const,
+      title: '成绩对比',
+      categories: ['张三', '李四'],
+      series: [{ name: '分数', values: [90, 85] }],
+    }
+    const added = await patchXlsxChartObjects(original, [
+      { kind: 'add', sheet: '成绩', data },
+    ])
+    expect(added.reason).toBeUndefined()
+    expect(added.changedCharts).toBe(1)
+    const seed = await extractXlsxChartSeed(added.bytes!)
+    const sheet = seed.sheets.find((item) => item.name === '成绩')!
+    expect(sheet.charts).toHaveLength(1)
+    expect(sheet.charts[0]!.chartPath).toBe('xl/charts/chart1.xml')
+    expect(sheet.charts[0]!.data).toEqual(data)
+    const updated = await patchXlsxChartObjects(added.bytes!, [
+      { kind: 'update', sheet: '成绩', chartIndex: 0, title: '新标题', chartType: 'line' },
+    ])
+    expect(updated.reason).toBeUndefined()
+    expect(updated.changedCharts).toBe(1)
+    const round = (await extractXlsxChartSeed(updated.bytes!)).sheets.find((item) => item.name === '成绩')!
+    expect(round.charts[0]!.data.title).toBe('新标题')
+    expect(round.charts[0]!.data.chartType).toBe('line')
+    expect(round.charts[0]!.data.series[0]!.values).toEqual([90, 85])
+    const removed = await patchXlsxChartObjects(updated.bytes!, [
+      { kind: 'remove', sheet: '成绩', chartIndex: 0 },
+    ])
+    expect(removed.reason).toBeUndefined()
+    expect((await extractXlsxChartSeed(removed.bytes!)).sheets.find((item) => item.name === '成绩')!.charts).toEqual([])
+    const xml = await readSheetXml(added.bytes!)
+    expect(xml).toContain('<drawing r:id="rId1"/>')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

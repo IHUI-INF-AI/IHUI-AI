@@ -2849,6 +2849,61 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     expect(round2.tables[0]!.merges).toEqual([])
     expect(round2.tables[0]!.rows[0]).toEqual(['项目', '', '金额'])
   })
+
+  it('提取并局部改写正文 run 级富文本格式，不影响同段其他 run', async () => {
+    const { extractDocxRichTextSeed, patchDocxRichTextRuns } = await import('../docx-revision')
+    const base = await makeDocx(['第一段内容'])
+    const zip = await JSZip.loadAsync(base)
+    const xml = await zip.file('word/document.xml')!.async('string')
+    const firstEnd = xml.indexOf('</w:r>')
+    expect(firstEnd).toBeGreaterThan(0)
+    const withExtraRun =
+      xml.slice(0, firstEnd + '</w:r>'.length) +
+      '<w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t>补充文字</w:t></w:r>' +
+      xml.slice(firstEnd + '</w:r>'.length)
+    zip.file('word/document.xml', withExtraRun)
+    const bytes = await zip.generateAsync({ type: 'uint8array' })
+    const seed = await extractDocxRichTextSeed(bytes)
+    expect(seed.reason).toBeUndefined()
+    expect(seed.bodyParagraphIndexes).toEqual([0])
+    expect(seed.paragraphs[0]!.runs.map((run) => run.text)).toEqual(['第一段内容', '补充文字'])
+    expect(seed.paragraphs[0]!.runs[1]).toMatchObject({ paragraphIndex: 0, runIndex: 1, fontSize: 10 })
+    const patched = await patchDocxRichTextRuns(bytes, [
+      {
+        paragraphIndex: 0,
+        runIndex: 1,
+        bold: true,
+        italic: true,
+        underline: true,
+        fontSize: 14,
+        color: '#ff0000',
+        fontFamily: '黑体',
+        highlight: '#FFFF00',
+      },
+    ])
+    expect(patched.reason).toBeUndefined()
+    expect(patched.changedRuns).toBe(1)
+    const round = await extractDocxRichTextSeed(patched.bytes!)
+    expect(round.paragraphs[0]!.runs[0]).toEqual(seed.paragraphs[0]!.runs[0])
+    expect(round.paragraphs[0]!.runs[1]).toMatchObject({
+      text: '补充文字',
+      bold: true,
+      italic: true,
+      underline: true,
+      fontSize: 14,
+      color: 'FF0000',
+      fontFamily: '黑体',
+      highlight: 'FFFF00',
+    })
+    const bad = await patchDocxRichTextRuns(bytes, [
+      { paragraphIndex: 0, runIndex: 1, color: '不是颜色' },
+    ])
+    expect(bad.reason).toBe('invalid-style')
+    const missing = await patchDocxRichTextRuns(bytes, [
+      { paragraphIndex: 0, runIndex: 9, bold: true },
+    ])
+    expect(missing.reason).toBe('run-missing')
+  })
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

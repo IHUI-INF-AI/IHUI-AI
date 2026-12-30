@@ -8,7 +8,7 @@ export const OFFICE_IMAGE_REL_TYPE =
   'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image'
 
 export interface ParsedOfficeImage {
-  readonly ext: 'png' | 'jpeg' | 'gif'
+  readonly ext: 'png' | 'jpeg' | 'gif' | 'webp' | 'bmp' | 'tiff' | 'svg'
   readonly mime: string
   readonly bytes: Uint8Array
   readonly width: number
@@ -79,6 +79,82 @@ export function imageDimensionsOf(
     const height = view.getUint32(20, false)
     return width > 0 && height > 0 ? { width, height } : null
   }
+  if (mime === 'image/webp') {
+    if (bytes.length < 30 || String.fromCharCode(...bytes.subarray(0, 4)) !== 'RIFF') return null
+    if (String.fromCharCode(...bytes.subarray(8, 12)) !== 'WEBP') return null
+    const chunk = String.fromCharCode(...bytes.subarray(12, 16))
+    if (chunk === 'VP8X') {
+      const width = 1 + bytes[24]! + (bytes[25]! << 8) + (bytes[26]! << 16)
+      const height = 1 + bytes[27]! + (bytes[28]! << 8) + (bytes[29]! << 16)
+      return width > 0 && height > 0 ? { width, height } : null
+    }
+    if (chunk === 'VP8 ' && bytes.length >= 30) {
+      const width = (bytes[26]! | (bytes[27]! << 8)) & 0x3fff
+      const height = (bytes[28]! | (bytes[29]! << 8)) & 0x3fff
+      return width > 0 && height > 0 ? { width, height } : null
+    }
+    if (chunk === 'VP8L' && bytes.length >= 25) {
+      const b0 = bytes[21]!
+      const b1 = bytes[22]!
+      const b2 = bytes[23]!
+      const b3 = bytes[24]!
+      const width = 1 + (((b1 & 0x3f) << 8) | b0)
+      const height = 1 + (((b3 & 0x0f) << 10) | (b2 << 2) | ((b1 & 0xc0) >> 6))
+      return width > 0 && height > 0 ? { width, height } : null
+    }
+    return null
+  }
+  if (mime === 'image/bmp') {
+    if (bytes.length < 26 || bytes[0] !== 0x42 || bytes[1] !== 0x4d) return null
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const width = Math.abs(view.getInt32(18, true))
+    const height = Math.abs(view.getInt32(22, true))
+    return width > 0 && height > 0 ? { width, height } : null
+  }
+  if (mime === 'image/tiff') {
+    if (bytes.length < 8) return null
+    const little = bytes[0] === 0x49 && bytes[1] === 0x49
+    const big = bytes[0] === 0x4d && bytes[1] === 0x4d
+    if (!little && !big) return null
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const ifd = view.getUint32(4, little)
+    if (ifd + 2 > bytes.length) return null
+    const count = view.getUint16(ifd, little)
+    let width = 0
+    let height = 0
+    for (let i = 0; i < count; i += 1) {
+      const at = ifd + 2 + i * 12
+      if (at + 12 > bytes.length) break
+      const tag = view.getUint16(at, little)
+      const type = view.getUint16(at + 2, little)
+      const value = type === 3 ? view.getUint16(at + 8, little) : view.getUint32(at + 8, little)
+      if (tag === 256) width = value
+      if (tag === 257) height = value
+    }
+    return width > 0 && height > 0 ? { width, height } : null
+  }
+  if (mime === 'image/svg+xml') {
+    let text = ''
+    try {
+      text = new TextDecoder().decode(bytes)
+    } catch {
+      return null
+    }
+    if (!/<svg\b/i.test(text)) return null
+    const open = /<svg\b[^>]*>/i.exec(text)?.[0] ?? ''
+    const read = (name: string): number => {
+      const raw = new RegExp(`\\b${name}="\\s*([0-9.]+)(?:px)?\\s*"`, 'i').exec(open)?.[1]
+      return raw ? Number(raw) : 0
+    }
+    let width = read('width')
+    let height = read('height')
+    if ((!width || !height) && /\bviewBox="/i.test(open)) {
+      const box = /\bviewBox="\s*[0-9.-]+[\s,]+[0-9.-]+[\s,]+([0-9.]+)[\s,]+([0-9.]+)\s*"/i.exec(open)
+      width = width || Number(box?.[1] ?? 0)
+      height = height || Number(box?.[2] ?? 0)
+    }
+    return width > 0 && height > 0 ? { width, height } : null
+  }
   if (mime === 'image/gif') {
     if (bytes.length < 10 || bytes[0] !== 0x47 || bytes[1] !== 0x49 || bytes[2] !== 0x46) {
       return null
@@ -127,7 +203,15 @@ export function parseOfficeImageDataUrl(dataUrl: string): ParsedOfficeImage | nu
         ? 'jpeg'
         : mime === 'image/gif'
           ? 'gif'
-          : null
+          : mime === 'image/webp'
+            ? 'webp'
+            : mime === 'image/bmp'
+              ? 'bmp'
+              : mime === 'image/tiff'
+                ? 'tiff'
+                : mime === 'image/svg+xml'
+                  ? 'svg'
+                  : null
   if (!ext) return null
   const bytes = decodeBase64Bytes(match[2] ?? '')
   if (!bytes || bytes.length === 0) return null

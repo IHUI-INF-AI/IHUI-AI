@@ -2,6 +2,38 @@
 
 > 2026-12-31 更新：补记后续新增的 DOCX 表格格式/合并、PPTX 形状样式/几何/层级/组合、图片替换与旋转裁剪、页面尺寸、图表数据、演讲者备注、表格行列结构与单元格格式、表格单元格合并、幻灯片切换效果（含自动换片时间）与隐藏幻灯片等切片。
 
+## 2026-12-31 深度补齐（第二轮：产品与架构边界）
+
+### 本轮新增共享层能力（均有无 DOM 单测）
+- **DOCX run 级局部富文本**：`extractDocxRichTextSeed` 读取正文每段各文字片段的加粗/斜体/下划线/删除线/上下标/字号/字体/颜色/高亮；`patchDocxRichTextRuns` 只改目标片段，不影响同段其他片段。
+- **PPTX run 级局部富文本**：`extractPptxRichTextSeed` / `patchPptxRichTextRuns`（加粗/斜体/下划线/字号/颜色/字体，按段落与片段下标定位）。
+- **PPTX 版式与母版**：`extractPptxLayoutSeed` 读取全部 `slideLayout`、所属母版与每页当前版式；`patchPptxSlideLayouts` 切换页面版式并保留页面内容。
+- **PPTX 对象动画**：`extractPptxAnimationSeed` / `patchPptxAnimations` 读写整页对象动画时间轴（出现/淡出/飞入/缩放/旋转/浮入/擦除，点击/上一动画之后/与上一动画同时，时长 0.1–60 秒，空列表清除）。
+- **PPTX 图片生命周期与格式扩展**：`patchPptxImageLifecycle` 支持新增图片（自动写媒体、关系、内容类型并生成图片形状）与删除图片；`office-image` 扩展支持 PNG/JPEG/GIF/WebP/BMP/TIFF/SVG 尺寸解析，PPTX 加入对应默认内容类型。
+- **PPTX 图表能力扩展**：`patchPptxChartXml` 支持新增/删除系列（沿用模板并补零值）；新增 `buildPptxChartXml`、`patchPptxChartTypeXml`、`patchPptxChartObjects`（新增图表对象、删除图表对象、切换柱形/折线/面积/饼图/环形/雷达类型）。
+- **XLSX 公式重算引擎**：`evaluateXlsxFormula` 支持四则/乘方/连接/比较/百分号、单元格与区域、跨表引用（含中文表名）、SUM/AVERAGE/MIN/MAX/COUNT/COUNTA/PRODUCT/IF/IFERROR/AND/OR/NOT/ABS/ROUND 系列/INT/MOD/POWER/SQRT/文本函数/COUNTIF/SUMIF 等；`recalculateXlsxFormulas` 支持 shared formula 展开、依赖递归、循环引用 `#CIRC!` 检测，并把结果缓存值与类型写回工作表（数值/字符串/布尔/错误）。
+- **XLSX 图表对象**：`extractXlsxChartSeed` / `patchXlsxChartObjects` 支持新增图表对象（自动建立 chart 部件、drawing、工作表关系与内容类型覆盖）、更新标题/类型/数据、删除图表对象。
+
+### 本轮新增 RN 接线
+- `.pptx`：每页显示当前版式并可「切换版式」；每页对象动画区可为当前选中形状添加淡出/出现/飞入动画并逐项清除，保存链写入 `patchPptxSlideLayouts` / `patchPptxAnimations`，成功后刷新版式与动画种子；`pptxCanSave` 与保存前置判断已纳入两类编辑。
+- `.pptx` 表格：除末尾增删外，新增「上方插行 / 删除本行 / 左侧插列 / 删除本列」，可直接对任意行/列位置操作（与合并待保存状态互锁）。
+- `.xlsx`：保存时自动执行 `recalculateXlsxFormulas` 写回公式缓存值（编辑公式后保存即可看到结果缓存刷新）。
+
+### 本轮现读测试
+- `pptx-text-model.test.ts`：38/38（新增 run 富文本、图片生命周期与 SVG、图表增删系列/对象/类型、版式切换、动画时间轴）
+- `docx-revision.test.ts`：75/75（新增 run 级局部富文本）
+- `xlsx-revision.test.ts`：48/48（新增公式引擎/重算/图表对象）
+- 三项合计：**161/161 通过**；RN `tsc --noEmit` 涉及共享文件与办公屏无新增错误；ESLint 办公屏仍为存量 7 条 `react/jsx-key`。
+
+### 仍未彻底完成（如实留档）
+1. `PROJECT_PLAN.md` 4 项外部阻塞不变：O51 安卓推送凭据与真机、RP-21 真人扫码配对、RP-22 真机布局走查、RP-23 云主机内核弱网复测（缺 CAP_NET_ADMIN）。
+2. **RN 界面尚未接入的共享能力**：DOCX run 级局部富文本界面、PPTX run 级局部富文本界面、PPTX 图片新增/删除界面、PPTX 图表对象新增/删除/切换类型界面、XLSX 公式重算手动按钮与图表对象管理界面（共享层 API 与保存链能力已就绪，但移动端还没有可点入口）。
+3. **XLSX 透视表**：尚未实现真实透视表对象（pivotTable/pivotCache）创建、刷新与字段编辑。
+4. **PPTX 形状组合嵌套**：组合/取消组合与层级仍只支持第一层普通形状，嵌套组合内调整未补齐；母版/版式仅切换关系，未做版式内容可视化预览。
+5. **PPTX 动画**：目前为常用 7 种预设 + 3 种触发方式的时间轴子集，不是 Excel/PowerPoint 全量动画与路径/序列编辑。
+6. **XLSX 公式**：覆盖常用函数与运算符，不等于 Excel 全量函数库（如数组公式、LOOKUP/VLOOKUP 全系列、财务/工程函数、外部工作簿引用未实现）。
+7. **真机验证**：无安卓真机，只有共享层单测 + 类型检查 + ESLint。
+
 ## 结论
 RN 端 `OfficeFilePreviewScreen` 的 `.docx / .xlsx / .pptx` 无 DOM 编辑底座，**本机代码层可执行的后续项已全部完成并入库**；其余为外部硬件/凭据门槛或需要完整 DOM/真机验证的能力边界，未计入本次完成。
 

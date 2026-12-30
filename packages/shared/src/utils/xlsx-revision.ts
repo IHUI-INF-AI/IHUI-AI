@@ -17,6 +17,14 @@
  */
 
 import type JSZip from 'jszip'
+import {
+  buildPptxChartXml,
+  parsePptxChartXml,
+  patchPptxChartTypeXml,
+  patchPptxChartXml,
+  type PptxChartData,
+  type PptxChartType,
+} from './pptx-chart'
 
 export type XlsxPatchReason =
   | 'not-xlsx'
@@ -2631,6 +2639,953 @@ export async function extractXlsxEditorSeed(
     })
   }
   return { sheets }
+}
+
+export type XlsxComputedValue = number | string | boolean | null
+
+interface XlsxRangeValue {
+  readonly __xlsxRange: true
+  readonly values: readonly XlsxComputedValue[]
+}
+
+type XlsxEvalValue = XlsxComputedValue | XlsxRangeValue
+
+export interface XlsxFormulaContext {
+  readonly getCell: (sheet: string | undefined, ref: string) => XlsxComputedValue
+  readonly defaultSheet?: string
+}
+
+function isRangeValue(value: XlsxEvalValue): value is XlsxRangeValue {
+  return typeof value === 'object' && value !== null && '__xlsxRange' in value
+}
+
+function isXlsxError(value: unknown): boolean {
+  return typeof value === 'string' && /^#(?:DIV\/0!|VALUE!|REF!|NAME\?|N\/A|NUM!|NULL!|CIRC!|ERROR!)/.test(value)
+}
+
+function normalizeSheetName(raw: string): string {
+  const trimmed = raw.trim()
+  return trimmed.startsWith("'") && trimmed.endsWith("'")
+    ? trimmed.slice(1, -1).replace(/''/g, "'")
+    : trimmed
+}
+
+function parseA1Ref(raw: string): { col: number; row: number; normalized: string } | null {
+  const match = /^\$?([A-Za-z]{1,3})\$?([1-9]\d*)$/.exec(raw.trim())
+  if (!match) return null
+  const col = colIndex(match[1]!.toUpperCase())
+  const row = Number(match[2])
+  if (!Number.isInteger(col) || col < 0 || col > 16383 || !Number.isInteger(row) || row < 1 || row > 1048576) return null
+  return { col, row, normalized: `${colLetters(col)}${row}` }
+}
+
+interface XlsxFormulaToken {
+  readonly kind: 'number' | 'string' | 'ident' | 'op' | 'sheet'
+  readonly value: string
+}
+
+function tokenizeXlsxFormula(formula: string): XlsxFormulaToken[] | null {
+  const tokens: XlsxFormulaToken[] = []
+  let i = 0
+  while (i < formula.length) {
+    const ch = formula[i]!
+    if (/\s/.test(ch)) { i += 1; continue }
+    if (ch === '"' || ch === "'") {
+      const quote = ch
+      let j = i + 1
+      let text = ''
+      while (j < formula.length) {
+        if (formula[j] === quote) {
+          if (formula[j + 1] === quote) { text += quote; j += 2; continue }
+          break
+        }
+        text += formula[j]!
+        j += 1
+      }
+      if (j >= formula.length) return null
+      if (quote === "'" && formula.slice(j + 1).trimStart().startsWith('!')) {
+        tokens.push({ kind: 'sheet', value: text })
+      } else {
+        tokens.push({ kind: 'string', value: text })
+      }
+      i = j + 1
+      continue
+    }
+    if (/[0-9.]/.test(ch)) {
+      const m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(formula.slice(i))
+      if (!m) return null
+      tokens.push({ kind: 'number', value: m[0] })
+      i += m[0].length
+      continue
+    }
+    const two = formula.slice(i, i + 2)
+    if (['<>', '<=', '>='].includes(two)) { tokens.push({ kind: 'op', value: two }); i += 2; continue }
+    if ('+-*/^&=<>(),:!%'.includes(ch)) { tokens.push({ kind: 'op', value: ch }); i += 1; continue }
+    const ident = /^[\p{L}_$][\p{L}\p{N}_.$]*/u.exec(formula.slice(i))
+    if (ident) {
+      const word = ident[0]
+      const after = formula.slice(i + word.length).trimStart()
+      if (after.startsWith('!') && !after.startsWith('!=') && /^[\p{L}_][\p{L}\p{N}_.]*$/u.test(word)) {
+        tokens.push({ kind: 'sheet', value: word })
+      } else tokens.push({ kind: 'ident', value: word })
+      i += word.length
+      continue
+    }
+    return null
+  }
+  return tokens
+}
+
+function xlsxToString(value: XlsxComputedValue): string {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE'
+  if (typeof value === 'number') return String(Math.round(value * 1e10) / 1e10)
+  return value
+}
+
+function xlsxToNumber(value: XlsxComputedValue): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'boolean') return value ? 1 : 0
+  if (value === null) return 0
+  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) return Number(value)
+  return null
+}
+
+function flattenRangeValues(values: readonly XlsxEvalValue[]): XlsxComputedValue[] {
+  const out: XlsxComputedValue[] = []
+  for (const value of values) {
+    if (isRangeValue(value)) out.push(...value.values)
+    else out.push(value)
+  }
+  return out
+}
+
+function numericArgs(args: readonly XlsxEvalValue[]): number[] | null {
+  const numbers: number[] = []
+  for (const value of flattenRangeValues(args)) {
+    if (isXlsxError(value)) return null
+    if (typeof value === 'number' && Number.isFinite(value)) numbers.push(value)
+    else if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) numbers.push(Number(value))
+  }
+  return numbers
+}
+
+function compareValues(a: XlsxComputedValue, b: XlsxComputedValue): number {
+  const an = typeof a === 'number' ? a : null
+  const bn = typeof b === 'number' ? b : null
+  if (an !== null && bn !== null) return an === bn ? 0 : an < bn ? -1 : 1
+  const as = xlsxToString(a).toLowerCase()
+  const bs = xlsxToString(b).toLowerCase()
+  return as === bs ? 0 : as < bs ? -1 : 1
+}
+
+function matchCriteria(value: XlsxComputedValue, criteria: XlsxComputedValue): boolean {
+  if (typeof criteria !== 'string') return compareValues(value, criteria) === 0
+  const m = /^(<=|>=|<>|<|>|=)(.*)$/.exec(criteria.trim())
+  if (m) {
+    const op = m[1]!
+    const factor = m[2]!.trim()
+    const rightNum = Number(factor)
+    if (factor !== '' && Number.isFinite(rightNum) && typeof value === 'number') {
+      if (op === '<') return value < rightNum
+      if (op === '>') return value > rightNum
+      if (op === '<=') return value <= rightNum
+      if (op === '>=') return value >= rightNum
+      if (op === '<>') return value !== rightNum
+      return value === rightNum
+    }
+    const cmp = compareValues(value, factor)
+    if (op === '<') return cmp < 0
+    if (op === '>') return cmp > 0
+    if (op === '<=') return cmp <= 0
+    if (op === '>=') return cmp >= 0
+    if (op === '<>') return cmp !== 0
+    return cmp === 0
+  }
+  if (criteria.includes('*') || criteria.includes('?')) {
+    const pattern = criteria
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*/g, '.*')
+      .replace(/\?/g, '.')
+    return new RegExp(`^${pattern}$`, 'i').test(xlsxToString(value))
+  }
+  const numeric = Number(criteria)
+  if (criteria.trim() !== '' && Number.isFinite(numeric) && typeof value === 'number') return value === numeric
+  return xlsxToString(value).toLowerCase() === criteria.toLowerCase()
+}
+
+/** 求值一个 XLSX 公式表达式（不含前导 =），支持单元格/区域/跨表引用、常用运算与内置函数。 */
+export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext): XlsxComputedValue {
+  const tokens = tokenizeXlsxFormula(formula.replace(/^=/, '').trim())
+  if (!tokens || tokens.length === 0) return '#VALUE!'
+  let pos = 0
+  const peek = (): XlsxFormulaToken | undefined => tokens[pos]
+  const consume = (): XlsxFormulaToken => tokens[pos++]!
+  const isOp = (value: string): boolean => {
+    const token = peek()
+    return token?.kind === 'op' && token.value === value
+  }
+  const expectOp = (value: string): boolean => {
+    if (!isOp(value)) return false
+    pos += 1
+    return true
+  }
+  const scalar = (args: readonly XlsxEvalValue[], index: number): XlsxComputedValue => {
+    const value = args[index]
+    return value === undefined || isRangeValue(value) ? null : value
+  }
+  const resolveRef = (sheet: string | undefined, startRef: string, endRef?: string): XlsxEvalValue => {
+    const start = parseA1Ref(startRef)
+    if (!start) return '#REF!'
+    if (!endRef) return context.getCell(sheet, start.normalized)
+    const end = parseA1Ref(endRef)
+    if (!end) return '#REF!'
+    const values: XlsxComputedValue[] = []
+    const rowStep = end.row >= start.row ? 1 : -1
+    const colStep = end.col >= start.col ? 1 : -1
+    for (let row = start.row; row !== end.row + rowStep; row += rowStep) {
+      for (let col = start.col; col !== end.col + colStep; col += colStep) {
+        values.push(context.getCell(sheet, `${colLetters(col)}${row}`))
+        if (values.length > 50000) return '#REF!'
+      }
+    }
+    return { __xlsxRange: true, values }
+  }
+
+  const callFunction = (name: string, args: readonly XlsxEvalValue[]): XlsxComputedValue => {
+    const flat = flattenRangeValues(args)
+    const nums = (): number[] | null => numericArgs(args)
+    switch (name) {
+      case 'SUM': { const list = nums(); return list ? list.reduce((s, n) => s + n, 0) : '#VALUE!' }
+      case 'PRODUCT': { const list = nums(); return list && list.length > 0 ? list.reduce((p, n) => p * n, 1) : 0 }
+      case 'AVERAGE': { const list = nums(); return list && list.length > 0 ? list.reduce((s, n) => s + n, 0) / list.length : '#DIV/0!' }
+      case 'MIN': { const list = nums(); return list && list.length > 0 ? Math.min(...list) : 0 }
+      case 'MAX': { const list = nums(); return list && list.length > 0 ? Math.max(...list) : 0 }
+      case 'COUNT': { const list = nums(); return list ? list.length : 0 }
+      case 'COUNTA': return flat.filter((value) => value !== null && value !== '').length
+      case 'AND': return flat.every((value) => value === true || (typeof value === 'number' && value !== 0))
+      case 'OR': return flat.some((value) => value === true || (typeof value === 'number' && value !== 0))
+      case 'NOT': return !scalar(args, 0)
+      case 'IF': {
+        const condition = scalar(args, 0)
+        const truthy = condition === true || (typeof condition === 'number' && condition !== 0)
+        return truthy ? scalar(args, 1) : args.length > 2 ? scalar(args, 2) : false
+      }
+      case 'IFERROR': { const value = scalar(args, 0); return isXlsxError(value) ? scalar(args, 1) : value }
+      case 'ABS': { const n = xlsxToNumber(scalar(args, 0)); return n === null ? '#VALUE!' : Math.abs(n) }
+      case 'INT': { const n = xlsxToNumber(scalar(args, 0)); return n === null ? '#VALUE!' : Math.floor(n) }
+      case 'SQRT': { const n = xlsxToNumber(scalar(args, 0)); return n === null ? '#VALUE!' : n < 0 ? '#NUM!' : Math.sqrt(n) }
+      case 'POWER': {
+        const a = xlsxToNumber(scalar(args, 0)); const b = xlsxToNumber(scalar(args, 1))
+        return a === null || b === null ? '#VALUE!' : a ** b
+      }
+      case 'MOD': {
+        const a = xlsxToNumber(scalar(args, 0)); const b = xlsxToNumber(scalar(args, 1))
+        return a === null || b === null ? '#VALUE!' : b === 0 ? '#DIV/0!' : a - b * Math.floor(a / b)
+      }
+      case 'ROUND': case 'ROUNDUP': case 'ROUNDDOWN': {
+        const a = xlsxToNumber(scalar(args, 0))
+        const digits = Math.trunc(xlsxToNumber(scalar(args, 1)) ?? 0)
+        if (a === null) return '#VALUE!'
+        const factor = 10 ** digits
+        const scaled = a * factor
+        return name === 'ROUND'
+          ? Math.round(scaled) / factor
+          : name === 'ROUNDUP'
+            ? (scaled >= 0 ? Math.ceil(scaled) : Math.floor(scaled)) / factor
+            : (scaled >= 0 ? Math.floor(scaled) : Math.ceil(scaled)) / factor
+      }
+      case 'LEN': return xlsxToString(scalar(args, 0)).length
+      case 'LEFT': return xlsxToString(scalar(args, 0)).slice(0, Math.max(0, Math.trunc(xlsxToNumber(scalar(args, 1)) ?? 1)))
+      case 'RIGHT': {
+        const text = xlsxToString(scalar(args, 0))
+        const count = Math.max(0, Math.trunc(xlsxToNumber(scalar(args, 1)) ?? 1))
+        return count === 0 ? '' : text.slice(-count)
+      }
+      case 'MID': {
+        const text = xlsxToString(scalar(args, 0))
+        const start = Math.max(1, Math.trunc(xlsxToNumber(scalar(args, 1)) ?? 1)) - 1
+        const len = Math.max(0, Math.trunc(xlsxToNumber(scalar(args, 2)) ?? 0))
+        return text.slice(start, start + len)
+      }
+      case 'UPPER': return xlsxToString(scalar(args, 0)).toUpperCase()
+      case 'LOWER': return xlsxToString(scalar(args, 0)).toLowerCase()
+      case 'TRIM': return xlsxToString(scalar(args, 0)).trim().replace(/\s+/g, ' ')
+      case 'CONCAT': case 'CONCATENATE': return flat.map(xlsxToString).join('')
+      case 'ISNUMBER': return typeof scalar(args, 0) === 'number'
+      case 'ISTEXT': { const value = scalar(args, 0); return typeof value === 'string' && !isXlsxError(value) }
+      case 'COUNTIF': {
+        const range = args[0]
+        if (!range || !isRangeValue(range)) return '#VALUE!'
+        return range.values.filter((value) => matchCriteria(value, scalar(args, 1))).length
+      }
+      case 'SUMIF': {
+        const range = args[0]
+        if (!range || !isRangeValue(range)) return '#VALUE!'
+        const sumRange = args[2] && isRangeValue(args[2]) ? args[2].values : range.values
+        let total = 0
+        range.values.forEach((value, index) => {
+          if (!matchCriteria(value, scalar(args, 1))) return
+          const n = xlsxToNumber(sumRange[index] ?? null)
+          if (n !== null) total += n
+        })
+        return total
+      }
+      default: return '#NAME?'
+    }
+  }
+
+  const parsePrimary = (): XlsxEvalValue | null => {
+    const token = peek()
+    if (!token) return null
+    if (token.kind === 'number') {
+      pos += 1
+      const numeric = Number(token.value)
+      return Number.isFinite(numeric) ? numeric : '#VALUE!'
+    }
+    if (token.kind === 'string') { pos += 1; return token.value }
+    if (isOp('(')) {
+      pos += 1
+      const inner = parseExpression()
+      return expectOp(')') ? inner : '#VALUE!'
+    }
+    if (isOp('-') || isOp('+')) {
+      const negate = isOp('-')
+      pos += 1
+      const inner = parseUnary()
+      if (isRangeValue(inner)) return '#VALUE!'
+      const n = xlsxToNumber(inner)
+      if (n === null) return '#VALUE!'
+      return negate ? -n : n
+    }
+    let sheet: string | undefined
+    if (token.kind === 'sheet') {
+      sheet = normalizeSheetName(token.value)
+      pos += 1
+      if (!expectOp('!')) return '#REF!'
+    }
+    const next = peek()
+    if (!next || next.kind !== 'ident') return '#VALUE!'
+    pos += 1
+    if (isOp('(')) {
+      pos += 1
+      const args: XlsxEvalValue[] = []
+      if (!isOp(')')) {
+        for (;;) {
+          args.push(parseExpression())
+          if (isOp(',')) { pos += 1; continue }
+          break
+        }
+      }
+      if (!expectOp(')')) return '#VALUE!'
+      return callFunction(next.value.toUpperCase(), args)
+    }
+    const upper = next.value.toUpperCase()
+    if (!sheet && upper === 'TRUE') return true
+    if (!sheet && upper === 'FALSE') return false
+    let endRef: string | undefined
+    if (isOp(':')) {
+      pos += 1
+      const second = peek()
+      if (!second || second.kind !== 'ident') return '#REF!'
+      pos += 1
+      endRef = second.value
+    }
+    return resolveRef(sheet ?? context.defaultSheet, next.value, endRef)
+  }
+  const parseUnary = (): XlsxEvalValue => parsePrimary() ?? '#VALUE!'
+  const parsePower = (): XlsxEvalValue => {
+    let left = parseUnary()
+    while (isOp('^')) {
+      pos += 1
+      const right = parseUnary()
+      const a = isRangeValue(left) ? null : xlsxToNumber(left)
+      const b = isRangeValue(right) ? null : xlsxToNumber(right)
+      left = a === null || b === null ? '#VALUE!' : a ** b
+    }
+    return left
+  }
+  const parsePostfix = (): XlsxEvalValue => {
+    let value = parsePower()
+    while (isOp('%')) {
+      pos += 1
+      if (isRangeValue(value)) return '#VALUE!'
+      const n = xlsxToNumber(value)
+      value = n === null ? '#VALUE!' : n / 100
+    }
+    return value
+  }
+  const parseMultiplicative = (): XlsxEvalValue => {
+    let left = parsePostfix()
+    while (isOp('*') || isOp('/')) {
+      const op = consume().value
+      const right = parsePostfix()
+      if (isRangeValue(left) || isRangeValue(right)) { left = '#VALUE!'; continue }
+      if (isXlsxError(left)) continue
+      if (isXlsxError(right)) { left = right; continue }
+      const a = xlsxToNumber(left)
+      const b = xlsxToNumber(right)
+      if (a === null || b === null) left = '#VALUE!'
+      else if (op === '/' && b === 0) left = '#DIV/0!'
+      else left = op === '*' ? a * b : a / b
+    }
+    return left
+  }
+  const parseAdditive = (): XlsxEvalValue => {
+    let left = parseMultiplicative()
+    while (isOp('+') || isOp('-')) {
+      const op = consume().value
+      const right = parseMultiplicative()
+      if (isRangeValue(left) || isRangeValue(right)) { left = '#VALUE!'; continue }
+      if (isXlsxError(left)) continue
+      if (isXlsxError(right)) { left = right; continue }
+      const a = xlsxToNumber(left)
+      const b = xlsxToNumber(right)
+      left = a === null || b === null ? '#VALUE!' : op === '+' ? a + b : a - b
+    }
+    return left
+  }
+  const parseConcat = (): XlsxEvalValue => {
+    let left = parseAdditive()
+    while (isOp('&')) {
+      pos += 1
+      const right = parseAdditive()
+      const a = isRangeValue(left) ? '' : left
+      const b = isRangeValue(right) ? '' : right
+      left = isXlsxError(a) ? a : isXlsxError(b) ? b : xlsxToString(a) + xlsxToString(b)
+    }
+    return left
+  }
+  const parseComparison = (): XlsxEvalValue => {
+    let left = parseConcat()
+    while (isOp('=') || isOp('<>') || isOp('<') || isOp('<=') || isOp('>') || isOp('>=')) {
+      const op = consume().value
+      const right = parseConcat()
+      if (isRangeValue(left) || isRangeValue(right)) { left = '#VALUE!'; continue }
+      if (isXlsxError(left)) continue
+      if (isXlsxError(right)) { left = right; continue }
+      const cmp = compareValues(left, right)
+      left = op === '=' ? cmp === 0 : op === '<>' ? cmp !== 0 : op === '<' ? cmp < 0 : op === '<=' ? cmp <= 0 : op === '>' ? cmp > 0 : cmp >= 0
+    }
+    return left
+  }
+  const parseExpression = (): XlsxEvalValue => parseComparison()
+  try {
+    const value = parseExpression()
+    if (pos !== tokens.length) return '#VALUE!'
+    if (isRangeValue(value)) return '#VALUE!'
+    if (typeof value === 'number' && !Number.isFinite(value)) return '#NUM!'
+    return value
+  } catch {
+    return '#VALUE!'
+  }
+}
+
+/** 把公式中的相对单元格引用按偏移平移（用于 shared formula 从属单元格）。 */
+export function shiftXlsxFormulaRefs(formula: string, rowOffset: number, colOffset: number): string {
+  return formula.replace(/(\$?)([A-Za-z]{1,3})(\$?)(\d+)/g, (_whole, colAbs, colRaw, rowAbs, rowRaw) => {
+    const colNum = colIndex(String(colRaw)) + (colAbs ? 0 : colOffset)
+    const rowNum = Number(rowRaw) + (rowAbs ? 0 : rowOffset)
+    if (colNum < 0 || rowNum < 1) return '#REF!'
+    return `${colAbs}${colLetters(colNum)}${rowAbs}${rowNum}`
+  })
+}
+
+interface XlsxCellModel {
+  readonly ref: string
+  formula?: string
+  value: XlsxComputedValue
+}
+
+interface XlsxSheetModel {
+  readonly name: string
+  readonly path: string
+  xml: string
+  readonly cells: Map<string, XlsxCellModel>
+  readonly formulaCells: XlsxCellModel[]
+}
+
+function xlsxCellRawValue(attrs: string, body: string, sharedStrings: readonly string[]): { value: XlsxComputedValue; formula?: string } {
+  const type = /\bt="([^"]*)"/.exec(attrs)?.[1] ?? ''
+  const fTag = /<f\b[^>]*>([\s\S]*?)<\/f>|<f\b([^>]*)\/>/.exec(body)
+  let formula: string | undefined
+  if (fTag) {
+    if (fTag[1] !== undefined) {
+      formula = decodeXmlEntities(fTag[1])
+      if (/\bt="shared"/.test(fTag[0])) formula = `SHARED:${/\bsi="(\d+)"/.exec(fTag[0])?.[1] ?? ''}:${formula}`
+    } else formula = 'SHARED_FOLLOWER'
+  }
+  const raw = /<v\b[^>]*>([\s\S]*?)<\/v>/.exec(body)?.[1] ?? ''
+  if (formula) return { value: null, formula }
+  let value: XlsxComputedValue = null
+  if (type === 'inlineStr') {
+    const parts: string[] = []
+    for (const item of body.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)) parts.push(decodeXmlEntities(item[1] ?? ''))
+    value = parts.join('')
+  } else if (type === 's') {
+    const index = Number(raw)
+    value = Number.isInteger(index) ? (sharedStrings[index] ?? '') : ''
+  } else if (type === 'b') value = raw.trim() === '1' || raw.trim().toLowerCase() === 'true'
+  else if (type === 'str' || type === 'e') value = decodeXmlEntities(raw)
+  else if (raw.trim() !== '') {
+    const numeric = Number(raw)
+    value = Number.isFinite(numeric) ? numeric : decodeXmlEntities(raw)
+  }
+  return { value }
+}
+
+function buildSheetModel(name: string, path: string, xml: string, sharedStrings: readonly string[]): XlsxSheetModel {
+  const cells = new Map<string, XlsxCellModel>()
+  const formulaCells: XlsxCellModel[] = []
+  for (const match of xml.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+    const attrs = match[1] ?? ''
+    const refRaw = /\br="([A-Z]{1,3}\d+)"/.exec(attrs)?.[1]
+    if (!refRaw) continue
+    const ref = parseA1Ref(refRaw)?.normalized ?? refRaw
+    const body = match[2] ?? ''
+    const parsed = xlsxCellRawValue(attrs, body, sharedStrings)
+    cells.set(ref, { ref, ...(parsed.formula !== undefined ? { formula: parsed.formula } : {}), value: parsed.value })
+  }
+  const sharedMasters = new Map<string, string>()
+  for (const cell of cells.values()) {
+    const shared = cell.formula?.match(/^SHARED:(\d+):([\s\S]*)$/)
+    if (shared) sharedMasters.set(shared[1]!, cell.ref)
+  }
+  for (const cell of cells.values()) {
+    if (cell.formula === 'SHARED_FOLLOWER') {
+      const cellTag = new RegExp(`<c\\b(?=[^>]*\\br="${cell.ref}")[^>]*>[\\s\\S]*?</c>`).exec(xml)?.[0] ?? ''
+      const si = /\bsi="(\d+)"/.exec(cellTag)?.[1] ?? ''
+      const masterRef = sharedMasters.get(si) ?? ''
+      const master = masterRef ? cells.get(masterRef) : undefined
+      const masterFormula = master?.formula?.replace(/^SHARED:\d+:/, '')
+      const masterPos = parseA1Ref(masterRef)
+      const pos = parseA1Ref(cell.ref)
+      if (masterFormula && masterPos && pos) {
+        cell.formula = shiftXlsxFormulaRefs(masterFormula, pos.row - masterPos.row, pos.col - masterPos.col)
+      }
+    }
+    if (cell.formula && cell.formula !== 'SHARED_FOLLOWER') {
+      if (cell.formula.startsWith('SHARED:')) cell.formula = cell.formula.replace(/^SHARED:\d+:/, '')
+      formulaCells.push(cell)
+    }
+  }
+  return { name, path, xml, cells, formulaCells }
+}
+
+function rewriteXlsxCellCachedValue(xml: string, ref: string, formulaXml: string, result: XlsxComputedValue): string | null {
+  const pattern = new RegExp(`<c\\b(?=[^>]*\\br="${ref}")[^>]*?(?:/>|>[\\s\\S]*?</c>)`)
+  const match = pattern.exec(xml)
+  if (!match) return null
+  let attrs = /^<c\b([^>]*?)\/?>/.exec(match[0])?.[1] ?? ''
+  attrs = attrs.replace(/\s+t="[^"]*"/, '')
+  let typeAttr = ''
+  let valueText = ''
+  if (typeof result === 'number' && Number.isFinite(result)) valueText = String(Number(result.toFixed(10)))
+  else if (typeof result === 'boolean') { typeAttr = ' t="b"'; valueText = result ? '1' : '0' }
+  else if (isXlsxError(result) && typeof result === 'string') { typeAttr = ' t="e"'; valueText = result }
+  else { typeAttr = ' t="str"'; valueText = escapeXmlText(xlsxToString(result)) }
+  const cellXml = `<c${attrs}${typeAttr}>${formulaXml}<v>${valueText}</v></c>`
+  return xml.slice(0, match.index) + cellXml + xml.slice(match.index + match[0].length)
+}
+
+export interface XlsxFormulaRecalcResult extends XlsxPatchResult {
+  readonly formulaCells?: number
+  readonly updatedCells?: number
+  readonly errors?: readonly { readonly sheet: string; readonly ref: string; readonly error: string }[]
+}
+
+/** 无 DOM 公式重算：求值工作簿内公式并把结果写回缓存值（支持跨表引用、常用函数与循环检测）。 */
+export async function recalculateXlsxFormulas(data: Uint8Array): Promise<XlsxFormulaRecalcResult> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch { return { bytes: null, reason: 'not-xlsx' } }
+  const sheetPaths = await resolveSheetPaths(zip)
+  if (!sheetPaths) return { bytes: null, reason: 'no-workbook' }
+  const sharedEntry = zip.file('xl/sharedStrings.xml')
+  const sharedStrings = sharedEntry ? readSharedStringsXml(await sharedEntry.async('string')) : []
+  const models = new Map<string, XlsxSheetModel>()
+  for (const [name, path] of sheetPaths) {
+    const entry = zip.file(path)
+    if (!entry) continue
+    models.set(name, buildSheetModel(name, path, await entry.async('string'), sharedStrings))
+  }
+  const memo = new Map<string, XlsxComputedValue>()
+  const visiting = new Set<string>()
+  const errors: { sheet: string; ref: string; error: string }[] = []
+  const evalCell = (sheet: string, ref: string): XlsxComputedValue => {
+    const model = models.get(sheet)
+    if (!model) return '#REF!'
+    const normalized = parseA1Ref(ref)?.normalized
+    if (!normalized) return '#REF!'
+    const key = `${sheet}!${normalized}`
+    if (memo.has(key)) return memo.get(key)!
+    const cell = model.cells.get(normalized)
+    if (!cell || !cell.formula) return cell ? cell.value : null
+    if (visiting.has(key)) return '#CIRC!'
+    visiting.add(key)
+    const result = evaluateXlsxFormula(cell.formula, {
+      defaultSheet: sheet,
+      getCell: (targetSheet, targetRef) => evalCell(targetSheet ?? sheet, targetRef),
+    })
+    visiting.delete(key)
+    memo.set(key, result)
+    cell.value = result
+    if (isXlsxError(result) && typeof result === 'string') errors.push({ sheet, ref: normalized, error: result })
+    return result
+  }
+  let formulaCells = 0
+  let updatedCells = 0
+  for (const model of models.values()) {
+    for (const cell of model.formulaCells) {
+      formulaCells += 1
+      const result = evalCell(model.name, cell.ref)
+      const cellTag = new RegExp(`<c\\b(?=[^>]*\\br="${cell.ref}")[^>]*>[\\s\\S]*?</c>`).exec(model.xml)?.[0] ?? ''
+      const formulaXml = /<f\b[^>]*\/>|<f\b[^>]*>[\s\S]*?<\/f>/.exec(cellTag)?.[0] ?? ''
+      const nextXml = rewriteXlsxCellCachedValue(model.xml, cell.ref, formulaXml, result)
+      if (nextXml && nextXml !== model.xml) {
+        model.xml = nextXml
+        updatedCells += 1
+      }
+    }
+  }
+  try {
+    for (const model of models.values()) zip.file(model.path, model.xml)
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, formulaCells, updatedCells, errors }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
+export interface XlsxChartInfo {
+  readonly chartIndex: number
+  readonly chartPath: string
+  readonly data: PptxChartData
+}
+
+export interface XlsxChartSeedSheet {
+  readonly name: string
+  readonly charts: readonly XlsxChartInfo[]
+}
+
+export interface XlsxChartSeed {
+  readonly sheets: readonly XlsxChartSeedSheet[]
+  readonly reason?: XlsxPatchReason
+}
+
+export type XlsxChartObjectOp =
+  | {
+      readonly kind: 'add'
+      readonly sheet: string
+      readonly data: PptxChartData
+      readonly fromCol?: number
+      readonly fromRow?: number
+      readonly toCol?: number
+      readonly toRow?: number
+    }
+  | { readonly kind: 'remove'; readonly sheet: string; readonly chartIndex: number }
+  | {
+      readonly kind: 'update'
+      readonly sheet: string
+      readonly chartIndex: number
+      readonly title?: string
+      readonly chartType?: PptxChartType
+      readonly data?: PptxChartData
+    }
+
+export type XlsxChartObjectReason = XlsxPatchReason | 'chart-missing' | 'invalid-chart'
+
+export interface XlsxChartObjectPatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: XlsxChartObjectReason
+  readonly changedCharts?: number
+}
+
+function xlsxPartRelsPath(partPath: string): string {
+  const slash = partPath.lastIndexOf('/')
+  const dir = slash >= 0 ? partPath.slice(0, slash) : ''
+  const file = slash >= 0 ? partPath.slice(slash + 1) : partPath
+  return dir ? `${dir}/_rels/${file}.rels` : `_rels/${file}.rels`
+}
+
+function resolveXlsxRelTarget(partPath: string, target: string): string {
+  if (target.startsWith('/')) return normalizeZipPath(target.replace(/^\/+/, ''))
+  const slash = partPath.lastIndexOf('/')
+  const dir = slash >= 0 ? partPath.slice(0, slash) : ''
+  return normalizeZipPath(dir ? `${dir}/${target}` : target)
+}
+
+function relativeXlsxTarget(partPath: string, targetPath: string): string {
+  const from = partPath.split('/').slice(0, -1).filter(Boolean)
+  const to = targetPath.split('/').filter(Boolean)
+  let same = 0
+  while (same < from.length && same < to.length - 1 && from[same] === to[same]) same += 1
+  return [...Array(from.length - same).fill('..'), ...to.slice(same)].join('/')
+}
+
+interface XlsxRelEntry {
+  readonly id: string
+  readonly type: string
+  readonly target: string
+}
+
+async function readXlsxRels(zip: JSZip, partPath: string): Promise<XlsxRelEntry[]> {
+  const entry = zip.file(xlsxPartRelsPath(partPath))
+  if (!entry) return []
+  const xml = await entry.async('string')
+  const rels: XlsxRelEntry[] = []
+  for (const match of xml.matchAll(/<Relationship\b[^>]*>/g)) {
+    const tag = match[0]
+    const id = /\bId="([^"]+)"/.exec(tag)?.[1] ?? ''
+    const type = /\bType="([^"]+)"/.exec(tag)?.[1] ?? ''
+    const target = decodeXmlEntities(/\bTarget="([^"]+)"/.exec(tag)?.[1] ?? '')
+    if (id && target) rels.push({ id, type, target })
+  }
+  return rels
+}
+
+async function appendXlsxRelationship(zip: JSZip, partPath: string, type: string, target: string): Promise<string> {
+  const relsPath = xlsxPartRelsPath(partPath)
+  const entry = zip.file(relsPath)
+  let relsXml =
+    (await entry?.async('string')) ??
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>'
+  let maxRid = 0
+  for (const match of relsXml.matchAll(/\bId="rId(\d+)"/g)) maxRid = Math.max(maxRid, Number(match[1]))
+  const rid = `rId${maxRid + 1}`
+  const relation = `<Relationship Id="${rid}" Type="${type}" Target="${target}"/>`
+  relsXml = relsXml.includes('</Relationships>')
+    ? relsXml.replace('</Relationships>', `${relation}</Relationships>`)
+    : `${relsXml}${relation}`
+  zip.file(relsPath, relsXml)
+  return rid
+}
+
+async function ensureXlsxContentTypeOverride(zip: JSZip, partName: string, contentType: string): Promise<void> {
+  const entry = zip.file('[Content_Types].xml')
+  if (!entry) return
+  const xml = await entry.async('string')
+  if (xml.includes(`PartName="${partName}"`)) return
+  const override = `<Override PartName="${partName}" ContentType="${contentType}"/>`
+  const next = xml.includes('</Types>') ? xml.replace('</Types>', `${override}</Types>`) : `${xml}${override}`
+  zip.file('[Content_Types].xml', next)
+}
+
+function xlsxDrawingPathFromXml(sheetXml: string, rels: readonly XlsxRelEntry[], sheetPath: string): string | null {
+  const tag = /<drawing\b[^>]*\/?>/.exec(sheetXml)?.[0] ?? ''
+  const rid = /\br:id="([^"]+)"/.exec(tag)?.[1]
+  if (!rid) return null
+  const rel = rels.find((item) => item.id === rid)
+  return rel ? resolveXlsxRelTarget(sheetPath, rel.target) : null
+}
+
+async function readSheetChartsFromPackage(
+  zip: JSZip,
+  sheetPath: string,
+  sheetXml: string,
+): Promise<{ charts: XlsxChartInfo[]; drawingPath: string | null; drawingXml: string; chartPaths: string[] }> {
+  const rels = await readXlsxRels(zip, sheetPath)
+  const drawingPath = xlsxDrawingPathFromXml(sheetXml, rels, sheetPath)
+  if (!drawingPath) return { charts: [], drawingPath: null, drawingXml: '', chartPaths: [] }
+  const drawingEntry = zip.file(drawingPath)
+  if (!drawingEntry) return { charts: [], drawingPath: null, drawingXml: '', chartPaths: [] }
+  const drawingXml = await drawingEntry.async('string')
+  const drawingRels = await readXlsxRels(zip, drawingPath)
+  const charts: XlsxChartInfo[] = []
+  const chartPaths: string[] = []
+  for (const match of drawingXml.matchAll(/<c:chart\b[^>]*\/?>/g)) {
+    const rid = /\br:id="([^"]+)"/.exec(match[0])?.[1]
+    if (!rid) continue
+    const rel = drawingRels.find((item) => item.id === rid)
+    if (!rel) continue
+    const chartPath = resolveXlsxRelTarget(drawingPath, rel.target)
+    const chartEntry = zip.file(chartPath)
+    if (!chartEntry) continue
+    const parsed = parsePptxChartXml(await chartEntry.async('string'))
+    if (!parsed) continue
+    charts.push({ chartIndex: charts.length, chartPath, data: parsed })
+    chartPaths.push(chartPath)
+  }
+  return { charts, drawingPath, drawingXml, chartPaths }
+}
+
+/** 读取每个工作表内嵌的图表（标题/类型/系列缓存）与图表部件路径。 */
+export async function extractXlsxChartSeed(data: Uint8Array): Promise<XlsxChartSeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { sheets: [], reason: 'not-xlsx' }
+  }
+  const sheetPaths = await resolveSheetPaths(zip)
+  if (!sheetPaths) return { sheets: [], reason: 'no-workbook' }
+  const sheets: XlsxChartSeedSheet[] = []
+  for (const [name, path] of sheetPaths) {
+    const entry = zip.file(path)
+    if (!entry) continue
+    const sheetXml = await entry.async('string')
+    const found = await readSheetChartsFromPackage(zip, path, sheetXml)
+    sheets.push({ name, charts: found.charts })
+  }
+  return { sheets }
+}
+
+function xlsxChartAnchorXml(
+  frameId: number,
+  chartNo: number,
+  rid: string,
+  fromCol: number,
+  fromRow: number,
+  toCol: number,
+  toRow: number,
+): string {
+  return `<xdr:twoCellAnchor><xdr:from><xdr:col>${fromCol}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${fromRow}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>${toCol}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${toRow}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${frameId}" name="图表 ${chartNo}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="${rid}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`
+}
+
+/** 新增/删除/更新 XLSX 图表对象（新增时自动搭建 drawing 与关系链，更新可改标题/类型/数据）。 */
+export async function patchXlsxChartObjects(
+  data: Uint8Array,
+  ops: readonly XlsxChartObjectOp[],
+): Promise<XlsxChartObjectPatchResult> {
+  if (ops.length === 0) return { bytes: data, changedCharts: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-xlsx' }
+  }
+  const sheetPaths = await resolveSheetPaths(zip)
+  if (!sheetPaths) return { bytes: null, reason: 'no-workbook' }
+  try {
+    let changedCharts = 0
+    for (const op of ops) {
+      const sheetPath = sheetPaths.get(op.sheet)
+      if (!sheetPath) return { bytes: null, reason: 'invalid-sheet' }
+      const sheetEntry = zip.file(sheetPath)
+      if (!sheetEntry) return { bytes: null, reason: 'no-sheet' }
+      let sheetXml = await sheetEntry.async('string')
+      const found = await readSheetChartsFromPackage(zip, sheetPath, sheetXml)
+      if (op.kind === 'remove') {
+        if (!found.drawingPath) return { bytes: null, reason: 'chart-missing' }
+        if (!found.charts[op.chartIndex]) return { bytes: null, reason: 'chart-missing' }
+        const frames = Array.from(
+          found.drawingXml.matchAll(/<(?:xdr:)?graphicFrame\b[^>]*>[\s\S]*?<\/(?:xdr:)?graphicFrame>/g),
+        ).filter((match) => /<c:chart\b/.test(match[0]))
+        const target = frames[op.chartIndex]
+        if (!target || target.index === undefined) return { bytes: null, reason: 'chart-missing' }
+        zip.file(
+          found.drawingPath,
+          found.drawingXml.slice(0, target.index) + found.drawingXml.slice(target.index + target[0].length),
+        )
+        changedCharts += 1
+        continue
+      }
+      if (op.kind === 'update') {
+        const info = found.charts[op.chartIndex]
+        if (!info) return { bytes: null, reason: 'chart-missing' }
+        const chartEntry = zip.file(info.chartPath)
+        if (!chartEntry) return { bytes: null, reason: 'chart-missing' }
+        const originalXml = await chartEntry.async('string')
+        const parsedOriginal = parsePptxChartXml(originalXml)
+        if (!parsedOriginal) return { bytes: null, reason: 'chart-missing' }
+        const nextType = op.chartType ?? op.data?.chartType ?? info.data.chartType
+        if (nextType === 'unknown') return { bytes: null, reason: 'invalid-chart' }
+        const nextData: PptxChartData = op.data ?? {
+          ...info.data,
+          ...(op.title !== undefined ? { title: op.title } : {}),
+          chartType: nextType,
+        }
+        let nextXml = originalXml
+        if (nextType !== parsedOriginal.chartType) {
+          const typed = patchPptxChartTypeXml(nextXml, nextType)
+          if (!typed) return { bytes: null, reason: 'invalid-chart' }
+          nextXml = typed
+        }
+        const dataPatched = patchPptxChartXml(nextXml, { ...nextData, chartType: nextType })
+        if (!dataPatched) return { bytes: null, reason: 'invalid-chart' }
+        if (dataPatched !== originalXml) {
+          zip.file(info.chartPath, dataPatched)
+          changedCharts += 1
+        }
+        continue
+      }
+      const chartXml = buildPptxChartXml(op.data)
+      if (!chartXml) return { bytes: null, reason: 'invalid-chart' }
+      let maxChart = 0
+      for (const name of Object.keys(zip.files)) {
+        const match = /^xl\/charts\/chart(\d+)\.xml$/.exec(name)
+        if (match) maxChart = Math.max(maxChart, Number(match[1]))
+      }
+      const chartNo = maxChart + 1
+      const chartPath = `xl/charts/chart${chartNo}.xml`
+      zip.file(chartPath, chartXml)
+      await ensureXlsxContentTypeOverride(
+        zip,
+        `/${chartPath}`,
+        'application/vnd.openxmlformats-officedocument.drawingml.chart+xml',
+      )
+      let drawingPath = found.drawingPath
+      let drawingXml = found.drawingXml
+      if (!drawingPath) {
+        let maxDrawing = 0
+        for (const name of Object.keys(zip.files)) {
+          const match = /^xl\/drawings\/drawing(\d+)\.xml$/.exec(name)
+          if (match) maxDrawing = Math.max(maxDrawing, Number(match[1]))
+        }
+        const drawingNo = maxDrawing + 1
+        drawingPath = `xl/drawings/drawing${drawingNo}.xml`
+        drawingXml =
+          '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"></xdr:wsDr>'
+        zip.file(drawingPath, drawingXml)
+        await ensureXlsxContentTypeOverride(
+          zip,
+          `/${drawingPath}`,
+          'application/vnd.openxmlformats-officedocument.drawing+xml',
+        )
+        const drawingRid = await appendXlsxRelationship(
+          zip,
+          sheetPath,
+          'http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing',
+          relativeXlsxTarget(sheetPath, drawingPath),
+        )
+        const drawingRef = `<drawing r:id="${drawingRid}"/>`
+        const close = sheetXml.lastIndexOf('</worksheet>')
+        if (close < 0) return { bytes: null, reason: 'no-sheet' }
+        sheetXml = sheetXml.slice(0, close) + drawingRef + sheetXml.slice(close)
+        zip.file(sheetPath, sheetXml)
+      }
+      const chartRid = await appendXlsxRelationship(
+        zip,
+        drawingPath,
+        'http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart',
+        relativeXlsxTarget(drawingPath, chartPath),
+      )
+      let maxId = 1
+      for (const match of drawingXml.matchAll(/<[A-Za-z0-9_:]*cNvPr\b[^>]*\bid="(\d+)"/g)) {
+        maxId = Math.max(maxId, Number(match[1]))
+      }
+      const anchor = xlsxChartAnchorXml(
+        maxId + 1,
+        chartNo,
+        chartRid,
+        op.fromCol ?? 3,
+        op.fromRow ?? 1,
+        op.toCol ?? 11,
+        op.toRow ?? 18,
+      )
+      drawingXml = drawingXml.replace('</xdr:wsDr>', `${anchor}</xdr:wsDr>`)
+      zip.file(drawingPath, drawingXml)
+      changedCharts += 1
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedCharts }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
 }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
