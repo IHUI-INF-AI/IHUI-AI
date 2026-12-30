@@ -18,7 +18,7 @@
  * 仅 `/pull` 给已鉴权桌面端返回原始快照，并显式跳过全局响应脱敏。
  */
 
-import { and, asc, eq, inArray, isNotNull, isNull, lt, or } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, isNull, lt, ne, or } from 'drizzle-orm'
 
 import { aiRelayAccountPool } from '@ihui/database'
 import { pushAlert } from './alert-notification-service.js'
@@ -91,6 +91,9 @@ export interface StoreProbeDeps {
 const STORE_CODES = STORE_PLATFORMS.map((p) => p.providerCode)
 const DEFAULT_PROBE_TIMEOUT_MS = 12_000
 const DEFAULT_KEEPALIVE_INTERVAL_MS = 10 * 60_000
+// 支付宝开放平台服务端空转约 10 分钟即可能失效：实测 10 分钟巡检间隔会在下一轮前
+// 掉线（16:47 健康 → 16:58 deny），而 2 分钟菜单心跳可长期保持，故单独收紧到 2 分钟。
+const ALIPAY_KEEPALIVE_INTERVAL_MS = 2 * 60_000
 const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 const LOGIN_PATH_RE =
@@ -1645,6 +1648,7 @@ export async function runStoreSessionKeepaliveOnce(
     opts.intervalMs ??
     (Number(process.env.STORE_SESSION_KEEPALIVE_INTERVAL_MS) || DEFAULT_KEEPALIVE_INTERVAL_MS)
   const cutoff = new Date(now.getTime() - intervalMs)
+  const alipayCutoff = new Date(now.getTime() - Math.min(intervalMs, ALIPAY_KEEPALIVE_INTERVAL_MS))
   const limit = Math.max(1, Math.min(100, opts.limit ?? 30))
   const due = await db
     .select()
@@ -1655,8 +1659,14 @@ export async function runStoreSessionKeepaliveOnce(
         isNull(aiRelayAccountPool.ownerUserId),
         isNotNull(aiRelayAccountPool.cookiesEnc),
         or(
-          isNull(aiRelayAccountPool.healthCheckedAt),
-          lt(aiRelayAccountPool.healthCheckedAt, cutoff),
+          and(
+            eq(aiRelayAccountPool.providerCode, 'alipay-open'),
+            or(isNull(aiRelayAccountPool.healthCheckedAt), lt(aiRelayAccountPool.healthCheckedAt, alipayCutoff)),
+          ),
+          and(
+            ne(aiRelayAccountPool.providerCode, 'alipay-open'),
+            or(isNull(aiRelayAccountPool.healthCheckedAt), lt(aiRelayAccountPool.healthCheckedAt, cutoff)),
+          ),
         ),
       ),
     )

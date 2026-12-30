@@ -360,11 +360,6 @@
   position: absolute;
   top: calc(var(--spacing-2xs) * 2.5);
   right: calc(var(--spacing-2xs) * 2.5);
-  display: flex;
-  align-items: center;
-  background: var(--color-card);
-  border-radius: var(--radius-md);
-  padding: var(--spacing-2xs) 10rpx;
 }
 .ai-card-term-copy-text {
   margin-left: var(--spacing-2xs);

@@ -7,7 +7,6 @@ import { View, Text } from '@tarojs/components'
 import { useTt } from '@/i18n'
 import type { CompactBoundary } from '@ihui/shared'
 import { boundarySegmentViews, formatBoundaryRange, type BoundarySlot } from './chat-cap-text'
-import { Button } from '@ihui/ui-native'
 
 /** 保留段槽位的端内兜底词(缺失词表键时使用,避免出现原始英文 key)。 */
 const SLOT_LABEL: Record<BoundarySlot, { key: string; fallback: string }> = {
@@ -40,8 +39,7 @@ export default function CompactionBoundaryStrip({ boundary }: CompactionBoundary
 
   return (
     <View className="compact-boundary">
-      <Button
-        variant="bare"
+      <View
         className="compact-boundary-head"
         hoverClass={canExpand ? 'opacity-60' : 'none'}
         onClick={() => {
@@ -63,7 +61,7 @@ export default function CompactionBoundaryStrip({ boundary }: CompactionBoundary
               : tt('ai.compactionBoundary.expand', '查看压缩前关键片段')}
           </Text>
         ) : null}
-      </Button>
+      </View>
       {expanded && canExpand ? (
         <View className="compact-boundary-panel">
           {segments.map(({ slot, anchor }) => (

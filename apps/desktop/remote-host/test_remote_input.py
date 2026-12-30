@@ -166,7 +166,13 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertIn("grab = lambda: cam.grab(new_frame_only=True, copy=False)", source)
         self.assertIn("first = cam.grab(new_frame_only=False, copy=False)", source)
         self.assertNotIn("cam.grab(new_frame_only=False)\n", source)
-        self.assertIn("encode(last_frame, fresh)", source)
+        # 2026-12-30 三级流水线：抓屏直接写入自有缓冲（_grab_into 零额外整帧拷贝），
+        # 准备线程独立缩放/转色，抓屏线程不再被准备段拖住 16.7ms 节拍。
+        self.assertIn('grab_into_fn = getattr(cam, "_grab_into", None)', source)
+        self.assertIn("captured, _ticks, gw, gh = grab_into_fn(full_region, buf)", source)
+        self.assertIn("def prep_worker()", source)
+        self.assertIn("tick_q: queue.Queue = queue.Queue(maxsize=1)", source)
+        self.assertIn("publish_tick(init_buf)", source)
 
     def test_capture_pacing_uses_high_resolution_waitable_timer(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
@@ -178,6 +184,18 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertIn("0x00000002", waiter_source)
         self.assertIn("time.sleep(seconds)", waiter_source)
 
+    def test_critical_threads_use_hybrid_core_affinity_and_main_stays_on_performance_cores(self) -> None:
+        # 2026-12-30 高负载实测：满载时关键线程与普通进程争抢同一物理核的超线程兄弟，
+        # 发端帧间隔 p95 29ms；自动识别大小核后把抓屏/准备/编码绑到能效核、主网络线程
+        # 绑到性能核，100% CPU + 全动态 20 秒发端帧间隔 p95 19ms、超 30ms 仅 4 次。
+        masks = inspect.getsource(host._hybrid_core_masks)
+        self.assertIn("GetLogicalProcessorInformationEx", masks)
+        self.assertIn("eff = buf[off + 9]", masks)
+        raise_src = inspect.getsource(host._raise_current_thread_priority)
+        self.assertIn("_video_thread_affinity_mask()", raise_src)
+        self.assertIn("SetThreadAffinityMask", raise_src)
+        self.assertIn("_pin_main_thread_to_performance_cores()", inspect.getsource(host.main))
+
     def test_static_frame_reuses_converted_i420_and_new_frame_always_reconverts(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
         # 真静屏（fresh=False 且光标没动）才能复用 I420；新画面（fresh=True）必须重算，
@@ -185,7 +203,8 @@ class CaptureZeroCopyTests(unittest.TestCase):
         self.assertNotIn('frame is avcc_yuv_cache["frame"]', source)
         self.assertIn("not fresh", source)
         self.assertIn("fresh = True", source)
-        self.assertIn("encode(first)", source)
+        self.assertIn("np.copyto(init_buf, first)", source)
+        self.assertIn("publish_tick(init_buf)", source)
         self.assertIn('avcc_yuv_cache["yuv"] = yuv', source)
         self.assertIn('avcc_yuv_cache["cursor"] = cursor_key', source)
         self.assertIn('avcc_yuv_cache["base"] = base', source)
@@ -195,8 +214,10 @@ class CaptureZeroCopyTests(unittest.TestCase):
 
     def test_capture_late_frame_does_not_catch_up_with_burst(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)
-        # 错过节拍不能立即再抓下一帧（会连发成簇），按常态单帧耗时对齐到下一拍。
-        self.assertIn("next_tick = now + max(0.0, interval - normal_work_s)", source)
+        # 错过节拍时 next_tick 直接对齐到 now，不再额外补睡 (interval - normal_work_s)，
+        # 否则单帧 32ms 会被拖成 44ms；同时保留不连追补发突刺的行为。
+        self.assertIn("next_tick = now", source)
+        self.assertNotIn("next_tick = now + max(0.0, interval - normal_work_s)", source)
         self.assertNotIn("elif now - next_tick > interval * 2:", source)
 
     def test_avcc_defaults_cap_width_to_1080p_and_bitrate_by_direct_mode(self) -> None:
@@ -379,11 +400,23 @@ class P2POutboxTests(unittest.TestCase):
     def test_drain_loop_has_real_yield_and_channel_backpressure(self) -> None:
         source = inspect.getsource(host.P2PSession.drain_loop)
         self.assertIn("8 * 1024", source)
+        self.assertIn("P2P_YIELD_BYTES", source)
+        # 正常路径按字节预算 sleep(0) 让出调度，不能每片依赖毫秒定时器：Windows IOCP
+        # 等待粒度约 15.6ms，每片 sleep(0.001) 会把 8Mbps 帧率拖到 20~30fps；
+        # 只有 bufferedAmount 超过 8KB 的真背压分支才 sleep(0.001) 真正等待排空。
+        self.assertIn("await asyncio.sleep(0)", source)
         self.assertIn("await asyncio.sleep(0.001)", source)
-        # 禁止裸 sleep(0)：它只在主事件线程内切协程、不释放 GIL，高负载 P2P 直连时
-        # 会把采集线程饿到 20 多帧；每片 4KB 都必须睡 1ms 真正让出解释器。
-        self.assertNotIn("await asyncio.sleep(0)", source)
+        self.assertNotIn("await asyncio.sleep(0.01)", source)
         self.assertNotIn("_sent_since_yield", source)
+
+    def test_low_latency_event_loop_clamps_windows_clock_resolution(self) -> None:
+        loop = host.new_low_latency_event_loop()
+        try:
+            self.assertLessEqual(loop._clock_resolution, 0.001)
+        finally:
+            loop.close()
+        src = inspect.getsource(host.new_low_latency_event_loop)
+        self.assertIn("_clock_resolution", src)
 
     def test_close_times_out_when_transport_close_hangs(self) -> None:
         class _HangingPC:

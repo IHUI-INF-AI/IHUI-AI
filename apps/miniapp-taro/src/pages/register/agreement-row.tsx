@@ -4,7 +4,7 @@
 
 import { View, Text } from '@tarojs/components'
 import { useI18n } from '@/i18n'
-import { Button, Checkbox } from '@ihui/ui-native'
+import { Checkbox } from '@ihui/ui-native'
 
 /**
  * 注册页协议同意行 — 对齐共享屏 packages/app/src/features/register/RegisterScreen.tsx 的 agreementRow:
@@ -41,23 +41,13 @@ export default function AgreementRow({
         </View>
         <Text className="reg-agreement-text">
           {t('auth.agreePrefix')}
-          <Button
-            variant="bare"
-            className="inline-flex items-center"
-            hoverClass="opacity-60"
-            onClick={onOpenTerms}
-          >
-            <Text className="reg-agreement-link">{t('auth.termsOfService')}</Text>
-          </Button>
+          <Text className="reg-agreement-link" onClick={onOpenTerms}>
+            {t('auth.termsOfService')}
+          </Text>
           {t('auth.and')}
-          <Button
-            variant="bare"
-            className="inline-flex items-center"
-            hoverClass="opacity-60"
-            onClick={onOpenPrivacy}
-          >
-            <Text className="reg-agreement-link">{t('auth.privacyPolicy')}</Text>
-          </Button>
+          <Text className="reg-agreement-link" onClick={onOpenPrivacy}>
+            {t('auth.privacyPolicy')}
+          </Text>
         </Text>
       </View>
       {showError ? (

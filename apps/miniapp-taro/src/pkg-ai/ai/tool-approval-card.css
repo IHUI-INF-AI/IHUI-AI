@@ -113,54 +113,12 @@
   gap: calc(var(--spacing-2xs) * 2.5);
 }
 
-.tac-scope-btn {
-  flex: 1;
-  padding: calc(var(--spacing-2xs) * 2.5) var(--spacing-xs);
-  border: 2rpx solid var(--color-line-container);
-  border-radius: var(--radius-md);
-  background: var(--color-background);
-  text-align: center;
-  font-size: var(--text-caption);
-  color: var(--color-muted-foreground);
-}
-
-.tac-scope-btn.is-active {
-  border-color: var(--color-line-container-strong);
-  background: var(--color-brand-accent-tint);
-  color: var(--color-brand-accent);
-  font-weight: var(--font-weight-medium);
-}
-
 .tac-actions {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: var(--spacing-xs-loose);
   margin-top: var(--spacing-sm);
-}
-
-.tac-reject,
-.tac-approve {
-  flex: 1;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-xs);
-  padding: calc(var(--spacing-2xs) * 3.5) 0;
-  border-radius: var(--radius-md);
-  font-size: var(--text-label);
-}
-
-.tac-reject {
-  border: 2rpx solid var(--color-line-container);
-  background: var(--color-background);
-  color: var(--color-danger);
-}
-
-.tac-approve {
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
 }
 
 .tac-hover {

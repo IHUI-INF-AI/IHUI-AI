@@ -30,14 +30,13 @@ export default function DevPasswordCard({
         <Text className="flex-1 min-w-none text-body text-foreground overflow-hidden ihui-ellipsis whitespace-nowrap">
           {value || '-'}
         </Text>
-        <Button
-          variant="bare"
-          className="pl-[16rpx] shrink-0 text-body text-[var(--color-brand)]"
+                <Button
+          size="xs"
+          variant="ghost"
+          className="ml-[16rpx] shrink-0"
           hoverClass="opacity-60"
           onClick={onCopy}
-        >
-          <Text>{copyLabel}</Text>
-        </Button>
+        ><Text className="text-[var(--color-brand)]">{copyLabel}</Text></Button>
       </View>
     </View>
   )

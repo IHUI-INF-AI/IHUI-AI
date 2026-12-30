@@ -94,35 +94,27 @@ export function ModelDrawer({
         aria-label={t('ai.chatDrawers.selectModel')}
         style={{ display: isAdmin ? 'flex' : 'none' }}
       >
-        <Button
-          variant="bare"
-          className={cn(
-            'model-scope-option',
-            poolScope === 'personal' && 'model-scope-option-active',
-          )}
+                <Button
+          size="sm"
+          variant={poolScope === 'personal' ? 'default' : 'secondary'}
+          className="flex-1"
           role="radio"
           aria-checked={poolScope === 'personal'}
           hoverClass={personalAvailable ? 'opacity-60' : 'none'}
+          disabled={!personalAvailable}
           onClick={() => {
             if (personalAvailable) onPoolScopeChange?.('personal')
           }}
-        >
-          <Text
-            className={cn('model-scope-text', !personalAvailable && 'model-scope-text-disabled')}
-          >
-            {t('ai.chatDrawers.poolScopePersonal')}
-          </Text>
-        </Button>
-        <Button
-          variant="bare"
-          className={cn('model-scope-option', poolScope === 'ops' && 'model-scope-option-active')}
+        >        {t('ai.chatDrawers.poolScopePersonal')}</Button>
+                <Button
+          size="sm"
+          variant={poolScope === 'ops' ? 'default' : 'secondary'}
+          className="flex-1"
           role="radio"
           aria-checked={poolScope === 'ops'}
           hoverClass="opacity-60"
           onClick={() => onPoolScopeChange?.('ops')}
-        >
-          <Text className="model-scope-text">{t('ai.chatDrawers.poolScopePlatformOps')}</Text>
-        </Button>
+        >        {t('ai.chatDrawers.poolScopePlatformOps')}</Button>
       </View>
       <ModelList
         models={visibleModels}
@@ -216,8 +208,7 @@ export function HistoryDrawer({
       {histories.length ? (
         <ScrollView scrollY className="history-list">
           {histories.map((h) => (
-            <Button
-              variant="bare"
+            <View
               key={h.id}
               className="history-item flex-col items-stretch justify-start"
               onClick={() => onSelect(h)}
@@ -228,7 +219,7 @@ export function HistoryDrawer({
               </Text>
               <Text className="history-item-preview">{h.preview}</Text>
               <Text className="history-item-time">{formatHistoryTime(h.timestamp)}</Text>
-            </Button>
+            </View>
           ))}
         </ScrollView>
       ) : (
