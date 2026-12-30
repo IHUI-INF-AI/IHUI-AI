@@ -124,8 +124,10 @@ import {
   addPptxBlankSlide,
   appendPptxTextBoxes,
   duplicatePptxSlide,
+  extractPptxShapeGeometrySeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
+  patchPptxShapeGeometry,
   patchPptxTableCells,
   patchPptxTextBlocks,
   patchPptxTextStyles,
@@ -134,6 +136,9 @@ import {
   reorderPptxSlides,
   type PptxTableCellEdit,
   type PptxTextBlockEdit,
+  type PptxShapeGeometry,
+  type PptxShapeGeometryEdit,
+  type PptxShapeGeometrySeed,
   type PptxTextSeed,
   type PptxTextStyleEdit,
   type PptxTextStyleInfo,
@@ -182,6 +187,16 @@ function pptxColorLabel(color: string | null | undefined): string {
 
 function pptxStyleMapOf(seed: PptxTextStyleSeed): Map<string, PptxTextStyleInfo> {
   const map = new Map<string, PptxTextStyleInfo>()
+  for (const slide of seed.slides) {
+    for (const shape of slide.shapes) {
+      map.set(`${slide.slideIndex}:${shape.sourceIndex}`, shape)
+    }
+  }
+  return map
+}
+
+function pptxGeometryMapOf(seed: PptxShapeGeometrySeed): Map<string, PptxShapeGeometry> {
+  const map = new Map<string, PptxShapeGeometry>()
   for (const slide of seed.slides) {
     for (const shape of slide.shapes) {
       map.set(`${slide.slideIndex}:${shape.sourceIndex}`, shape)
@@ -343,6 +358,13 @@ export function OfficeFilePreviewScreen() {
   const [pptxStyleEdits, setPptxStyleEdits] = useState<
     Map<string, { fontSizePt?: number | null; bold?: boolean | null; color?: string | null }>
   >(new Map())
+  const [pptxGeometrySeed, setPptxGeometrySeed] = useState<Map<string, PptxShapeGeometry>>(
+    new Map(),
+  )
+  const [pptxGeometryEdits, setPptxGeometryEdits] = useState<
+    Map<string, { x?: number; y?: number; width?: number; height?: number }>
+  >(new Map())
+  const [pptxActiveShapeKey, setPptxActiveShapeKey] = useState<string | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
   const [pptxNewBoxes, setPptxNewBoxes] = useState<
@@ -405,6 +427,9 @@ export function OfficeFilePreviewScreen() {
     setPptxSeed(null)
     setPptxStyleSeed(new Map())
     setPptxStyleEdits(new Map())
+    setPptxGeometrySeed(new Map())
+    setPptxGeometryEdits(new Map())
+    setPptxActiveShapeKey(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
     setPptxNewBoxes([])
@@ -465,6 +490,10 @@ export function OfficeFilePreviewScreen() {
         const styleSeed = await extractPptxTextStyleSeed(bytes)
         setPptxStyleSeed(pptxStyleMapOf(styleSeed))
         setPptxStyleEdits(new Map())
+        const geometrySeed = await extractPptxShapeGeometrySeed(bytes)
+        setPptxGeometrySeed(pptxGeometryMapOf(geometrySeed))
+        setPptxGeometryEdits(new Map())
+        setPptxActiveShapeKey(null)
       } else {
         const text = await response.text()
         if (lower.endsWith('.imind')) {
@@ -2417,6 +2446,7 @@ export function OfficeFilePreviewScreen() {
     if (
       pptxEdits.size === 0 &&
       pptxStyleEdits.size === 0 &&
+      pptxGeometryEdits.size === 0 &&
       pptxCellEdits.size === 0 &&
       pptxNewBoxes.length === 0 &&
       pptxDeletedBlocks.size === 0 &&
@@ -2466,6 +2496,21 @@ export function OfficeFilePreviewScreen() {
       const patched = await patchPptxTextStyles(nextBytes, liveStyleEdits)
       if (!patched.bytes) {
         setSaveError('演示文稿文字格式写回失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
+    const liveGeometryEdits: PptxShapeGeometryEdit[] = []
+    for (const [key, geometry] of pptxGeometryEdits) {
+      if (pptxDeletedBlocks.has(key)) continue
+      const [slideIndex, sourceIndex] = key.split(':').map(Number)
+      if (slideIndex === undefined || sourceIndex === undefined) continue
+      liveGeometryEdits.push({ slideIndex, sourceIndex, ...geometry })
+    }
+    if (liveGeometryEdits.length > 0) {
+      const patched = await patchPptxShapeGeometry(nextBytes, liveGeometryEdits)
+      if (!patched.bytes) {
+        setSaveError('演示文稿形状位置尺寸写回失败')
         return
       }
       nextBytes = patched.bytes
@@ -2536,6 +2581,8 @@ export function OfficeFilePreviewScreen() {
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
       setPptxStyleEdits(new Map())
+      setPptxGeometryEdits(new Map())
+      setPptxActiveShapeKey(null)
       setPptxNewBoxes([])
       setPptxDeletedBlocks(new Map())
       setPptxSlideOrder(null)
@@ -2546,9 +2593,11 @@ export function OfficeFilePreviewScreen() {
         const refreshed = await extractPptxTextSeed(nextBytes)
         if (refreshed.slides.length > 0) setPptxSeed(refreshed)
       }
-      if (needsRefresh || liveStyleEdits.length > 0) {
+      if (needsRefresh || liveStyleEdits.length > 0 || liveGeometryEdits.length > 0) {
         const refreshedStyles = await extractPptxTextStyleSeed(nextBytes)
         setPptxStyleSeed(pptxStyleMapOf(refreshedStyles))
+        const refreshedGeometry = await extractPptxShapeGeometrySeed(nextBytes)
+        setPptxGeometrySeed(pptxGeometryMapOf(refreshedGeometry))
       }
     }
   }, [
@@ -2556,6 +2605,7 @@ export function OfficeFilePreviewScreen() {
     officeBytes,
     pptxEdits,
     pptxStyleEdits,
+    pptxGeometryEdits,
     pptxCellEdits,
     pptxNewBoxes,
     pptxDeletedBlocks,
@@ -2591,6 +2641,28 @@ export function OfficeFilePreviewScreen() {
       next.set(`${slideIndex}:${sourceIndex}`, { slideIndex, sourceIndex, text })
       return next
     })
+  }
+
+  const updatePptxShapeGeometry = (
+    slideIndex: number,
+    sourceIndex: number,
+    patch: { x?: number; y?: number; width?: number; height?: number },
+  ): void => {
+    const key = `${slideIndex}:${sourceIndex}`
+    setPptxGeometryEdits((current) => {
+      const next = new Map(current)
+      next.set(key, { ...(current.get(key) ?? {}), ...patch })
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const pptxShapeGeometryOf = (key: string): PptxShapeGeometry | null => {
+    const base = pptxGeometrySeed.get(key)
+    if (!base) return null
+    return { ...base, ...(pptxGeometryEdits.get(key) ?? {}) }
   }
 
   const updatePptxBlockStyle = (
@@ -2857,6 +2929,33 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+    setPptxGeometrySeed((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, PptxShapeGeometry>()
+      for (const [key, geometry] of current) {
+        const [slideIndex, sourceIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${sourceIndex}`, geometry)
+      }
+      return next
+    })
+    setPptxGeometryEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<
+        string,
+        { x?: number; y?: number; width?: number; height?: number }
+      >()
+      for (const [key, geometry] of current) {
+        const [slideIndex, sourceIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${sourceIndex}`, geometry)
+      }
+      return next
+    })
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -2939,6 +3038,7 @@ export function OfficeFilePreviewScreen() {
   const pptxCanSave =
     pptxEdits.size > 0 ||
     pptxStyleEdits.size > 0 ||
+    pptxGeometryEdits.size > 0 ||
     pptxCellEdits.size > 0 ||
     pptxNewBoxes.length > 0 ||
     pptxDeletedBlocks.size > 0 ||
@@ -5023,6 +5123,114 @@ export function OfficeFilePreviewScreen() {
                       </Button>
                     </View>
                   </View>
+                  {pptxActiveShapeKey && pptxActiveShapeKey.startsWith(`${slide.slideIndex}:`) ? (
+                    (() => {
+                      const geometry = pptxShapeGeometryOf(pptxActiveShapeKey)
+                      if (!geometry) return null
+                      const [shapeSlide, shapeSource] = pptxActiveShapeKey.split(':').map(Number)
+                      if (shapeSlide === undefined || shapeSource === undefined) return null
+                      const step = 91440
+                      const inchX = (geometry.x / 914400).toFixed(1)
+                      const inchY = (geometry.y / 914400).toFixed(1)
+                      const inchW = (geometry.width / 914400).toFixed(1)
+                      const inchH = (geometry.height / 914400).toFixed(1)
+                      return (
+                        <View className="flex-row flex-wrap items-center gap-1">
+                          <Text className="text-xs text-muted-foreground">
+                            {`形状 ${shapeSource + 1} 位置 ${inchX},${inchY} 英寸 尺寸 ${inchW}×${inchH} 英寸`}
+                          </Text>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              updatePptxShapeGeometry(shapeSlide, shapeSource, {
+                                x: geometry.x - step,
+                              })
+                            }
+                          >
+                            <Text className="text-xs text-primary">左移</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              updatePptxShapeGeometry(shapeSlide, shapeSource, {
+                                x: geometry.x + step,
+                              })
+                            }
+                          >
+                            <Text className="text-xs text-primary">右移</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              updatePptxShapeGeometry(shapeSlide, shapeSource, {
+                                y: geometry.y - step,
+                              })
+                            }
+                          >
+                            <Text className="text-xs text-primary">上移</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              updatePptxShapeGeometry(shapeSlide, shapeSource, {
+                                y: geometry.y + step,
+                              })
+                            }
+                          >
+                            <Text className="text-xs text-primary">下移</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              updatePptxShapeGeometry(shapeSlide, shapeSource, {
+                                width: Math.max(91440, geometry.width - step),
+                              })
+                            }
+                          >
+                            <Text className="text-xs text-primary">宽-</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              updatePptxShapeGeometry(shapeSlide, shapeSource, {
+                                width: geometry.width + step,
+                              })
+                            }
+                          >
+                            <Text className="text-xs text-primary">宽+</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              updatePptxShapeGeometry(shapeSlide, shapeSource, {
+                                height: Math.max(91440, geometry.height - step),
+                              })
+                            }
+                          >
+                            <Text className="text-xs text-primary">高-</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              updatePptxShapeGeometry(shapeSlide, shapeSource, {
+                                height: geometry.height + step,
+                              })
+                            }
+                          >
+                            <Text className="text-xs text-primary">高+</Text>
+                          </Button>
+                        </View>
+                      )
+                    })()
+                  ) : null}
                   {slide.blocks.length === 0 &&
                   slide.tables.length === 0 &&
                   pendingBoxes.length === 0 ? (
@@ -5063,6 +5271,7 @@ export function OfficeFilePreviewScreen() {
                             className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
                             value={block.text}
                             placeholder={`文本 ${block.sourceIndex + 1}`}
+                            onFocus={() => setPptxActiveShapeKey(blockKey)}
                             onChangeText={(next) =>
                               updatePptxBlock(slide.slideIndex, block.sourceIndex, next)
                             }

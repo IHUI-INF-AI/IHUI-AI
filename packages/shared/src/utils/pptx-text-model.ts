@@ -1312,3 +1312,197 @@ export async function patchPptxTextStyles(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
+
+export type PptxShapeGeometryPatchReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'shape-missing'
+  | 'invalid-geometry'
+
+/** 形状位置与尺寸（单位 EMU；1 英寸 = 914400 EMU）。 */
+export interface PptxShapeGeometry {
+  readonly sourceIndex: number
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
+export interface PptxShapeGeometrySeedSlide {
+  readonly slideIndex: number
+  readonly shapes: readonly PptxShapeGeometry[]
+}
+
+export interface PptxShapeGeometrySeed {
+  readonly slides: readonly PptxShapeGeometrySeedSlide[]
+  readonly reason?: PptxTextSeedReason
+}
+
+export interface PptxShapeGeometryEdit {
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  readonly x?: number
+  readonly y?: number
+  readonly width?: number
+  readonly height?: number
+}
+
+export interface PptxShapeGeometryPatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxShapeGeometryPatchReason
+  readonly changedShapes?: number
+}
+
+function parsePptxTagNumber(tag: string, name: string): number | undefined {
+  const raw = new RegExp(`\\s${name}="(-?[0-9.]+)"`).exec(tag)?.[1]
+  if (raw === undefined) return undefined
+  const value = Number(raw)
+  return Number.isFinite(value) ? value : undefined
+}
+
+function readShapeGeometry(block: string): Omit<PptxShapeGeometry, 'sourceIndex'> | null {
+  const spPr = new RegExp(`<${P}spPr\\b[^>]*>[\\s\\S]*?<\\/${P}spPr>`).exec(block)?.[0] ?? block
+  const xfrm = new RegExp(`<${P}xfrm\\b[^>]*>[\\s\\S]*?<\\/${P}xfrm>`).exec(spPr)?.[0]
+  if (!xfrm) return null
+  const off = new RegExp(`<${P}off\\b[^>]*\\/>`).exec(xfrm)?.[0]
+  const ext = new RegExp(`<${P}ext\\b[^>]*\\/>`).exec(xfrm)?.[0]
+  if (!off || !ext) return null
+  const x = parsePptxTagNumber(off, 'x')
+  const y = parsePptxTagNumber(off, 'y')
+  const width = parsePptxTagNumber(ext, 'cx')
+  const height = parsePptxTagNumber(ext, 'cy')
+  if (x === undefined || y === undefined || width === undefined || height === undefined) return null
+  return { x, y, width, height }
+}
+
+/** 读取每页形状的位置与尺寸（无 DOM 环境）。 */
+export async function extractPptxShapeGeometrySeed(
+  data: Uint8Array,
+): Promise<PptxShapeGeometrySeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { slides: [], reason: 'not-pptx' }
+  }
+  try {
+    const slidePaths = await resolveSlidePaths(zip)
+    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxShapeGeometrySeedSlide[] = []
+    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
+      const entry = zip.file(slidePaths[slideIndex]!)
+      if (!entry) continue
+      const xml = await entry.async('string')
+      const spans = listShapeSpans(xml)
+      const shapes: PptxShapeGeometry[] = []
+      for (let sourceIndex = 0; sourceIndex < spans.length; sourceIndex += 1) {
+        const geometry = readShapeGeometry(spans[sourceIndex]!.block)
+        if (!geometry) continue
+        shapes.push({ sourceIndex, ...geometry })
+      }
+      slides.push({ slideIndex, shapes })
+    }
+    return { slides }
+  } catch {
+    return { slides: [], reason: 'zip-failed' }
+  }
+}
+
+function setPptxAttrValue(openTag: string, name: string, value: string): string {
+  const self = openTag.endsWith('/>')
+  const base = openTag.replace(/\s*\/?>$/, '').replace(new RegExp(`\\s${name}="[^"]*"`), '')
+  return `${base} ${name}="${value}"${self ? '/>' : '>'}`
+}
+
+function rewriteShapeGeometry(block: string, edit: PptxShapeGeometryEdit): string | null {
+  const spPr = new RegExp(`<${P}spPr\\b[^>]*>[\\s\\S]*?<\\/${P}spPr>`).exec(block)?.[0]
+  const scope = spPr ?? block
+  const xfrm = new RegExp(`<${P}xfrm\\b[^>]*>[\\s\\S]*?<\\/${P}xfrm>`).exec(scope)?.[0]
+  if (!xfrm) return null
+  const off = new RegExp(`<${P}off\\b[^>]*\\/>`).exec(xfrm)?.[0]
+  const ext = new RegExp(`<${P}ext\\b[^>]*\\/>`).exec(xfrm)?.[0]
+  if (!off || !ext) return null
+  const curX = parsePptxTagNumber(off, 'x')
+  const curY = parsePptxTagNumber(off, 'y')
+  const curW = parsePptxTagNumber(ext, 'cx')
+  const curH = parsePptxTagNumber(ext, 'cy')
+  if (curX === undefined || curY === undefined || curW === undefined || curH === undefined) return null
+  const nextX = setPptxAttrValue(off, 'x', String(Math.round(edit.x ?? curX)))
+  const nextY = setPptxAttrValue(nextX, 'y', String(Math.round(edit.y ?? curY)))
+  const nextW = setPptxAttrValue(ext, 'cx', String(Math.round(edit.width ?? curW)))
+  const nextH = setPptxAttrValue(nextW, 'cy', String(Math.round(edit.height ?? curH)))
+  const nextXfrm = xfrm.replace(off, nextY).replace(ext, nextH)
+  const nextScope = scope.replace(xfrm, nextXfrm)
+  if (!spPr) return nextScope
+  return block.replace(spPr, nextScope)
+}
+
+/** 改写指定形状的位置与尺寸（单位 EMU，无 DOM 环境）。 */
+export async function patchPptxShapeGeometry(
+  data: Uint8Array,
+  edits: readonly PptxShapeGeometryEdit[],
+): Promise<PptxShapeGeometryPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedShapes: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  for (const edit of edits) {
+    if (
+      !Number.isInteger(edit.slideIndex) ||
+      edit.slideIndex < 0 ||
+      edit.slideIndex >= slidePaths.length
+    ) {
+      return { bytes: null, reason: 'slide-missing' }
+    }
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      const value = edit[key]
+      if (value === undefined) continue
+      const limit = 100000000
+      if (!Number.isFinite(value) || value < -limit || value > limit) {
+        return { bytes: null, reason: 'invalid-geometry' }
+      }
+      if ((key === 'width' || key === 'height') && value <= 0) {
+        return { bytes: null, reason: 'invalid-geometry' }
+      }
+    }
+  }
+  try {
+    const xmlBySlide = new Map<number, string>()
+    let changedShapes = 0
+    for (const edit of edits) {
+      let xml = xmlBySlide.get(edit.slideIndex)
+      if (xml === undefined) {
+        const entry = zip.file(slidePaths[edit.slideIndex]!)
+        if (!entry) return { bytes: null, reason: 'slide-missing' }
+        xml = await entry.async('string')
+      }
+      const spans = listShapeSpans(xml)
+      const span = spans[edit.sourceIndex]
+      if (!span) return { bytes: null, reason: 'shape-missing' }
+      const nextBlock = rewriteShapeGeometry(span.block, edit)
+      if (nextBlock === null) return { bytes: null, reason: 'shape-missing' }
+      if (nextBlock !== span.block) {
+        changedShapes += 1
+        xml = xml.slice(0, span.start) + nextBlock + xml.slice(span.end)
+      }
+      xmlBySlide.set(edit.slideIndex, xml)
+    }
+    for (const [slideIndex, xml] of xmlBySlide) zip.file(slidePaths[slideIndex]!, xml)
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedShapes }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}

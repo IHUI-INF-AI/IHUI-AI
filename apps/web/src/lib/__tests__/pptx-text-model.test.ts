@@ -8,8 +8,10 @@ import {
   addPptxBlankSlide,
   appendPptxTextBoxes,
   duplicatePptxSlide,
+  extractPptxShapeGeometrySeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
+  patchPptxShapeGeometry,
   patchPptxTableCells,
   patchPptxTextBlocks,
   patchPptxTextStyles,
@@ -449,5 +451,57 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     ])
     expect(badColor.bytes).toBeNull()
     expect(badColor.reason).toBe('invalid-style')
+  })
+
+  it('读取并改写形状位置与尺寸，保留文字与其他形状', async () => {
+    const original = await makePptx()
+    const seed = await extractPptxShapeGeometrySeed(original)
+    expect(seed.slides[0]!.shapes).toEqual([
+      { sourceIndex: 0, x: 0, y: 0, width: 1000000, height: 1000000 },
+      { sourceIndex: 1, x: 0, y: 0, width: 12192000, height: 6858000 },
+      { sourceIndex: 2, x: 0, y: 0, width: 12192000, height: 6858000 },
+    ])
+    expect(seed.slides[1]!.shapes).toEqual([
+      { sourceIndex: 0, x: 0, y: 0, width: 12192000, height: 6858000 },
+    ])
+    const patched = await patchPptxShapeGeometry(original, [
+      { slideIndex: 0, sourceIndex: 0, x: 100000, y: 200000, width: 800000, height: 600000 },
+      { slideIndex: 1, sourceIndex: 0, x: 50 },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedShapes).toBe(2)
+    const round = await extractPptxShapeGeometrySeed(patched.bytes!)
+    expect(round.slides[0]!.shapes[0]).toEqual({
+      sourceIndex: 0,
+      x: 100000,
+      y: 200000,
+      width: 800000,
+      height: 600000,
+    })
+    expect(round.slides[1]!.shapes[0]).toEqual({
+      sourceIndex: 0,
+      x: 50,
+      y: 0,
+      width: 12192000,
+      height: 6858000,
+    })
+    const textSeed = await extractPptxTextSeed(patched.bytes!)
+    expect(textSeed.slides[0]!.blocks[0]!.text).toBe('旧标题')
+    expect(textSeed.slides[1]!.blocks[0]!.text).toBe('第二页内容')
+    const badShape = await patchPptxShapeGeometry(original, [
+      { slideIndex: 0, sourceIndex: 9, x: 0 },
+    ])
+    expect(badShape.bytes).toBeNull()
+    expect(badShape.reason).toBe('shape-missing')
+    const badGeometry = await patchPptxShapeGeometry(original, [
+      { slideIndex: 0, sourceIndex: 0, width: -5 },
+    ])
+    expect(badGeometry.bytes).toBeNull()
+    expect(badGeometry.reason).toBe('invalid-geometry')
+    const badSlide = await patchPptxShapeGeometry(original, [
+      { slideIndex: 9, sourceIndex: 0, x: 0 },
+    ])
+    expect(badSlide.bytes).toBeNull()
+    expect(badSlide.reason).toBe('slide-missing')
   })
 })
