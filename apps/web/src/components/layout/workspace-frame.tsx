@@ -60,7 +60,7 @@ export function WorkspaceToolbar({
       data-workspace-toolbar=""
       className={cn(
         WORKSPACE_TOOLBAR_CLASS,
-        sticky && 'bg-background/95 sticky top-0 z-sticky backdrop-blur',
+        sticky && 'bg-background sticky top-0 z-sticky',
         className,
       )}
       {...props}
@@ -236,7 +236,7 @@ export function WorkspaceScrollArea({
           aria-label={t('backToTop')}
           data-tooltip={t('backToTop')}
           onClick={handleBackToTop}
-          className="bg-background/95 text-foreground border-line-container hover:bg-background absolute right-4 bottom-4 z-10 flex border shadow-elevation-sm backdrop-blur"
+          className="bg-background text-foreground border-line-container hover:bg-background absolute right-4 bottom-4 z-10 flex border shadow-elevation-sm"
         >
           <ArrowUp className="h-4 w-4" aria-hidden="true" />
         </Button>

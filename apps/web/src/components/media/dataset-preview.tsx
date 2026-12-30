@@ -155,7 +155,7 @@ export function DatasetPreview({ src, name, ext, className }: DatasetPreviewProp
       ) : (
         <div className="max-h-[520px] overflow-auto rounded-md border border-line-container bg-background">
           <table className="w-full border-collapse text-left text-label">
-            <thead className="sticky top-0 bg-muted/90 backdrop-blur">
+            <thead className="sticky top-0 bg-muted">
               <tr>
                 {table.columns.map((column, index) => (
                   <th

@@ -4333,7 +4333,7 @@ function embedRender(el,target){
     node.className="mp-embed-chip";
     node.textContent=label||"Open";
     if(href&&/^https?:|^\/a\//i.test(href)){node.href=href;node.target="_blank";node.rel="noreferrer"}
-    node.style.cssText="position:absolute;top:8px;right:8px;z-index:2;padding:3px 9px;border-radius:var(--radius-md,6px);font:500 11px/1.4 system-ui,sans-serif;background:rgba(15,23,42,.78);color:#f8fafc;text-decoration:none;backdrop-filter:blur(6px)";
+    node.style.cssText="position:absolute;top:8px;right:8px;z-index:2;padding:3px 9px;border-radius:var(--radius-md,6px);font:500 11px/1.4 system-ui,sans-serif;background:#0f172a;color:#f8fafc;text-decoration:none";
     if(root.host&&typeof getComputedStyle==="function"&&getComputedStyle(root.host).position==="static")root.host.style.position="relative";
     chipEl=node;
     root.appendChild(node);

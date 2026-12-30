@@ -171,7 +171,7 @@ export function SqlitePreview({ src, name, ext, className }: SqlitePreviewProps)
           ) : (
             <div className="max-h-[480px] overflow-auto">
               <table className="w-full border-collapse text-left text-label">
-                <thead className="sticky top-0 bg-muted/90 backdrop-blur">
+                <thead className="sticky top-0 bg-muted">
                   <tr>
                     {columns.map((column, index) => (
                       <th

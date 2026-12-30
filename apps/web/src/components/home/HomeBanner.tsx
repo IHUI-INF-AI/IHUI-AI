@@ -102,7 +102,7 @@ export function HomeBanner() {
             />
             <div className="relative z-10 flex h-full items-center gap-4 px-5 py-4 min-[640px]:gap-8 min-[640px]:px-8 min-[640px]:py-5">
               <div className="min-w-0 flex-1">
-                <div className="flex w-fit items-center gap-2 rounded-md bg-white/10 px-2 py-1 text-label font-medium leading-none text-white/85 backdrop-blur-sm">
+                <div className="flex w-fit items-center gap-2 rounded-md bg-white/10 px-2 py-1 text-label font-medium leading-none text-white/85">
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{`0${idx + 1} / 0${SLIDES.length}`}</span>
                 </div>
@@ -129,8 +129,8 @@ export function HomeBanner() {
                 aria-hidden="true"
               >
                 <span className="absolute right-1 top-1/2 h-24 w-24 -translate-y-1/2 rotate-12 rounded-2xl border border-line-inverse bg-white/[0.04] min-[640px]:right-4 min-[640px]:h-28 min-[640px]:w-28" />
-                <span className="absolute right-4 top-1/2 h-20 w-20 -translate-y-1/2 -rotate-6 rounded-2xl border border-line-inverse bg-white/[0.06] shadow-elevation-sm backdrop-blur-sm min-[640px]:right-9 min-[640px]:h-24 min-[640px]:w-24" />
-                <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-white shadow-elevation-sm backdrop-blur-md min-[640px]:h-14 min-[640px]:w-14">
+                <span className="absolute right-4 top-1/2 h-20 w-20 -translate-y-1/2 -rotate-6 rounded-2xl border border-line-inverse bg-white/[0.06] shadow-elevation-sm min-[640px]:right-9 min-[640px]:h-24 min-[640px]:w-24" />
+                <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-white shadow-elevation-sm min-[640px]:h-14 min-[640px]:w-14">
                   <Icon className="h-6 w-6 min-[640px]:h-7 min-[640px]:w-7" aria-hidden="true" />
                 </span>
                 <span className="absolute right-0 top-3 h-2 w-2 rotate-45 rounded-md bg-white/40" />

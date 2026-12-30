@@ -187,7 +187,7 @@ export function ModelDetailDrawer({
         type="button"
         aria-label={t('close')}
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-black/35 backdrop-blur-[1px]"
+        className="absolute inset-0 cursor-default bg-black/35"
       />
       <aside
         role="dialog"
