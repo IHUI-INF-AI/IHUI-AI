@@ -8455,7 +8455,7 @@ function inactiveStagedPublicVariantPlans(route, plan) {
   }
   // 切流速度优化：顶部常用页/核心页保留全部语言桶，长尾静态页只保底中文默认桶 + 英文桶，
   // 其余语种桶交给切流后的活跃色增量预热；任务量约减半，切流等待从数分钟压到分钟级。
-  const isPriorityRoute = route === '/' || route === '/login' || PREWARM_TOP_ROUTES.has(route) || INACTIVE_TARGET_PRIORITY_ROUTES.includes(route)
+  const isPriorityRoute = route === '/' || route === '/login' || PREWARM_TOP_ROUTES.has(route)
   for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
     for (const lang of ['zh', 'en']) {
       if (!isPriorityRoute && !(locale === 'en' && lang === 'en')) continue
@@ -9532,10 +9532,14 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   // 其余暂存原始 HTML 保留给切流后活跃色增量水合，避免切流等待门被数千页重压缩拖到分钟级。
   const allPublicStaged = [...bucket.entries.values()].filter((staged) => staged && staged.key)
   const publicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_PUBLIC_MAX || 0)
-  const publicPrehydrateMax = publicPrehydrateMaxRaw > 0 ? Math.floor(publicPrehydrateMaxRaw) : Math.min(allPublicStaged.length, 600)
+  const publicPrehydrateMax = publicPrehydrateMaxRaw > 0 ? Math.floor(publicPrehydrateMaxRaw) : Math.min(allPublicStaged.length, 180)
   // 下载页与首页/定价/资讯全语言桶置顶：无论路由排序如何，切流瞬间这些高频页在所有语言下都已就绪，
   // 不会出现下载页某种语言首访退回按需水合而慢几百毫秒。
-  const hotPublicStaged = allPublicStaged.filter((staged) => /\/download\//.test(String(staged.key)) || /\/\||\/(faq|pricing|news)(\/|\||$)/.test(String(staged.key)))
+  const hotPublicStaged = allPublicStaged.filter((staged) => {
+    const key = String(staged.key)
+    const url = String(staged.url || '')
+    return url === '/' || url === '/login' || /\/download\//.test(key) || /\/\||\/(faq|pricing|news|docs|models)(\/|\||$)/.test(key)
+  })
   const hotPublicKeys = new Set(hotPublicStaged.map((staged) => staged.key))
   const publicItems = [...hotPublicStaged, ...allPublicStaged.filter((staged) => !hotPublicKeys.has(staged.key))].slice(0, publicPrehydrateMax)
   const allDynamicStaged = [...bucket.dynamicEntries.entries()]
@@ -9545,12 +9549,14 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   const isCoreDynamic = ([descriptor]) => coreDynamicRoutes.has(String(dynamicLinesOf(descriptor)[1] || ''))
   const coreDynamicItems = allDynamicStaged.filter(isCoreDynamic)
   const coreDynamicSet = new Set(coreDynamicItems.map(([descriptor]) => descriptor))
+  const coreDefaultDynamicItems = coreDynamicItems.filter(isDefaultDynamic)
+  const coreOtherDynamicItems = coreDynamicItems.filter((item) => !isDefaultDynamic(item))
   const defaultDynamicItems = allDynamicStaged.filter((item) => !coreDynamicSet.has(item[0]) && isDefaultDynamic(item))
   const preferredDynamicSet = new Set([...coreDynamicItems, ...defaultDynamicItems].map(([descriptor]) => descriptor))
-  const dynamicPriorityOrdered = [...coreDynamicItems, ...defaultDynamicItems, ...allDynamicStaged.filter(([descriptor]) => !preferredDynamicSet.has(descriptor))]
+  const dynamicPriorityOrdered = [...coreDefaultDynamicItems, ...defaultDynamicItems, ...coreOtherDynamicItems, ...allDynamicStaged.filter(([descriptor]) => !preferredDynamicSet.has(descriptor))]
   // 切流速度优化：默认只预水合核心动态外壳 + 默认中文桶等优先桶，其余桶切流后增量水合。
   const dynamicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_DYNAMIC_MAX || 0)
-  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : Math.min(dynamicPriorityOrdered.length, 400)
+  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : Math.min(dynamicPriorityOrdered.length, 120)
   const dynamicItems = dynamicPriorityOrdered.slice(0, dynamicPrehydrateMax)
   const preparedPublic = new Map()
   const preparedDynamic = new Map()
@@ -9878,7 +9884,16 @@ function prewarmInactiveWebTarget() {
   const warmRoutesRaw = Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_PREWARM_MAX_ROUTES || 0)
   const warmRoutesMax = warmRoutesRaw > 0 ? Math.floor(warmRoutesRaw) : 0
   const allWarmRoutes = inactiveTargetWarmRoutes()
-  const routes = warmRoutesMax > 0 ? allWarmRoutes.slice(0, warmRoutesMax) : allWarmRoutes
+  const prewarmScopeRaw = String(process.env.IHUI_LOCAL_EDGE_PREWARM_SCOPE || 'critical').trim().toLowerCase()
+  const criticalRouteSet = new Set([
+    ...INACTIVE_TARGET_CORE_PUBLIC_ROUTES,
+    ...INACTIVE_TARGET_APP_SHELL_CORE_ROUTES,
+    ...INACTIVE_TARGET_PRIORITY_ROUTES,
+    ...PREWARM_TOP_ROUTES,
+    '/', '/login',
+  ])
+  const scopedWarmRoutes = prewarmScopeRaw === 'full' ? allWarmRoutes : allWarmRoutes.filter((route) => criticalRouteSet.has(route))
+  const routes = warmRoutesMax > 0 ? scopedWarmRoutes.slice(0, warmRoutesMax) : scopedWarmRoutes
   const routeTasks = []
   for (const route of routes) {
     const stagePlan = inactiveStagedPlan(route)
@@ -9898,7 +9913,7 @@ function prewarmInactiveWebTarget() {
       }
       addDynamicTask(stagePlan.key, stagePlan.headers)
       // 顶部/核心路由保留全部 11 个语言/币种桶；长尾外壳只切流前铺默认中文与英文桶，其余切流后增量预热。
-      const isPriorityShell = route === '/' || route === '/login' || PREWARM_TOP_ROUTES.has(route) || INACTIVE_TARGET_PRIORITY_ROUTES.includes(route)
+      const isPriorityShell = route === '/' || route === '/login' || PREWARM_TOP_ROUTES.has(route)
       const shellBucketIndexes = isPriorityShell ? [0, 1, 4, 8, 9, 10, 2, 3, 6, 5, 7] : [0, 1]
       for (const bucketIndex of shellBucketIndexes) {
         const bucket = APP_SHELL_PREWARM_BUCKETS[bucketIndex]
