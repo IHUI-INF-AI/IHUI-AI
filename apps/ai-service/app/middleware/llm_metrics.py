@@ -388,6 +388,8 @@ _QUOTA_MARKERS: tuple[str, ...] = (
     "余额不足",
     "欠费",
     "额度耗尽",
+    "额度用尽",
+    "额度已用尽",
     # 2026-09-21 直连 DashScope 抓到的真实英文文案:{"error":{"type":"Arrearage","code":"Arrearage",
     # "message":"Access denied, please make sure your account is in good standing…#overdue-payment"}}。
     # 收录 message 片段是为了经代理转发后只剩文案、丢掉 code 字段的场景仍能判出来。
