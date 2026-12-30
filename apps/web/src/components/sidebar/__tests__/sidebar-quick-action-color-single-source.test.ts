@@ -333,7 +333,7 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     expect(SIDEBAR_USER_ROW_SRC).not.toContain('itemClassName: SIDEBAR_MENU_GROUP_GAP_CLASS')
   })
 
-  it('⑮ 任务卡三处下拉菜单与批量操作条也接入侧栏菜单规范', () => {
+  it('⑮ 任务卡下拉菜单（含更多菜单子菜单）与批量操作条也接入侧栏菜单规范', () => {
     const menuEntryCount = countMatches(
       SIDEBAR_CHAT_HISTORY_SRC,
       /<(?:DropdownMenuItem|DropdownMenuSubTrigger)\b/g,
@@ -342,7 +342,11 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     expect(
       countMatches(SIDEBAR_CHAT_HISTORY_SRC, /SIDEBAR_MENU_POPUP_ITEM_CLASS/g),
     ).toBeGreaterThanOrEqual(menuEntryCount)
-    expect(countMatches(SIDEBAR_CHAT_HISTORY_SRC, /<DropdownMenuContent\b/g)).toBe(3)
+    // 行内菜单与任务列表头部「更多」菜单各一个顶层浮层；分组筛选/排序/导出/压缩走子菜单浮层。
+    expect(countMatches(SIDEBAR_CHAT_HISTORY_SRC, /<DropdownMenuContent\b/g)).toBe(2)
+    expect(
+      countMatches(SIDEBAR_CHAT_HISTORY_SRC, /<DropdownMenuSubContent\b/g),
+    ).toBeGreaterThanOrEqual(4)
     expect(
       countMatches(SIDEBAR_CHAT_HISTORY_SRC, /SIDEBAR_MENU_POPUP_LIST_CLASS/g),
     ).toBeGreaterThanOrEqual(5)
@@ -410,22 +414,30 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     expect(MOVE_TO_GROUP_DIALOG_SRC).not.toContain("'mr-1 flex shrink-0")
   })
 
-  it('⑰ 任务卡头部计数徽章与图标簇分离：窄侧栏内图标可折行，排序按钮不再被裁到侧栏外', () => {
+  it('⑰ 任务卡头部固定四枚按钮，分组筛选与排序收进更多菜单：窄侧栏不再冒出第五枚图标或被裁切', () => {
     expect(SIDEBAR_CHAT_HISTORY_SRC).toContain('data-testid="conversation-total-badge"')
     expect(SIDEBAR_CHAT_HISTORY_SRC).toContain('gap-x-1 gap-y-1 px-1 pb-1')
     expect(SIDEBAR_CHAT_HISTORY_SRC).toContain(
       'ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1',
     )
     expect(SIDEBAR_CHAT_HISTORY_SRC).not.toContain('ml-auto flex shrink-0 items-center gap-1')
-    // 四个头部开关与文件夹筛选器仍共用共享 icon-xs 档，不再手写 20px/14px。
+    // 头部顶层只保留四枚共享 icon-xs 按钮：搜索/收藏/多选/更多。
     for (const testid of [
       'conversation-search-toggle',
       'conversation-favorites-filter',
       'conversation-select-toggle',
-      'conversation-folder-filter',
-      'conversation-sort-toggle',
+      'conversation-more-actions',
     ]) {
       expect(SIDEBAR_CHAT_HISTORY_SRC).toContain(`data-testid="${testid}"`)
     }
+    // 文件夹筛选与排序只作为「更多」菜单内的子菜单入口，不再作为头部顶层图标冒出第五枚。
+    const moreIndex = SIDEBAR_CHAT_HISTORY_SRC.indexOf('data-testid="conversation-more-actions"')
+    const folderIndex = SIDEBAR_CHAT_HISTORY_SRC.indexOf('data-testid="conversation-folder-filter"')
+    const sortIndex = SIDEBAR_CHAT_HISTORY_SRC.indexOf('data-testid="conversation-sort-toggle"')
+    expect(moreIndex).toBeGreaterThan(0)
+    expect(folderIndex).toBeGreaterThan(moreIndex)
+    expect(sortIndex).toBeGreaterThan(folderIndex)
+    expect(SIDEBAR_CHAT_HISTORY_SRC).toContain('data-testid="conversation-sort-pinned-first"')
+    expect(SIDEBAR_CHAT_HISTORY_SRC).toContain('data-testid="conversation-sort-by-time"')
   })
 })
