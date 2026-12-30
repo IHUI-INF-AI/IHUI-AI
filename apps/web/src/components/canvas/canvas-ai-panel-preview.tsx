@@ -50,7 +50,7 @@ function ChatPreview() {
             <div
               key={index}
               style={{ width: row.bubble }}
-              className="ml-auto flex shrink-0 flex-col gap-1.5 rounded-md border border-line-divider bg-muted-soft/60 px-2.5 py-1.5"
+              className="ml-auto flex shrink-0 flex-col gap-1.5 rounded-2xl border border-line-divider bg-muted-soft/60 px-2.5 py-1.5"
             >
               {row.lines.map((line, lineIndex) => (
                 <span
