@@ -53,14 +53,17 @@ describe('侧栏布局偏好(宽度 + 折叠态)跨设备同步路由', () => {
   const layoutGet = () =>
     region(`server.get('/settings/sidebar-layout'`, `server.put('/settings/sidebar-layout'`)
   const layoutPut = () =>
-    region(`server.put('/settings/sidebar-layout'`, `server.get('/settings/devices'`)
+    region(`server.put('/settings/sidebar-layout'`, `server.patch('/settings/sidebar-layout'`)
+  const layoutPatch = () =>
+    region(`server.patch('/settings/sidebar-layout'`, `server.get('/settings/devices'`)
   const layoutSchema = () =>
     region('const sidebarLayoutSchema', `server.get('/settings/sidebar-nav'`)
 
   it('GET 读取独立 layout 键并回传 layout/exists(与 customNav 互不覆盖)', () => {
     expect(layoutGet()).toContain('SIDEBAR_LAYOUT_KEY')
     expect(layoutGet()).toContain('layout, exists: row !== undefined')
-    expect(layoutGet()).toContain('sidebarLayoutSchema.safeParse')
+    // 读取兼容历史越界值（100..400），交给前端按当前 UI 档位归一后回写；写入仍严格。
+    expect(layoutGet()).toContain('sidebarLayoutStoredSchema.safeParse')
   })
 
   it('PUT 校验后用同一 sidebar 偏好组落库 layout 键,坏参数 400', () => {
@@ -71,10 +74,31 @@ describe('侧栏布局偏好(宽度 + 折叠态)跨设备同步路由', () => {
     expect(layoutPut()).toContain('upsertUserPreference')
   })
 
-  it('schema 只做安全边界校验(width + collapsed),不接受缺字段', () => {
-    expect(layoutSchema()).toContain('SIDEBAR_LAYOUT_WIDTH_MIN')
-    expect(layoutSchema()).toContain('SIDEBAR_LAYOUT_WIDTH_MAX')
-    expect(layoutSchema()).toContain('collapsed: z.boolean()')
+  it('PATCH 只合并变化字段并回传完整 layout，另一台设备的字段不被覆盖', () => {
+    const patch = layoutPatch()
+    expect(patch).toContain('sidebarLayoutPatchSchema.safeParse')
+    expect(patch).toContain('sidebarLayoutStoredSchema.safeParse')
+    expect(patch).toContain('status(400)')
+    expect(patch).toContain('mergeUserPreferenceJson')
+    expect(patch).toContain('parsed.data.width ?? baseWidth')
+    expect(patch).toContain('parsed.data.collapsed ?? stored?.collapsed ?? false')
+    expect(patch).toContain('layout: merged, exists: true')
+    // 读旧值→合并→落库必须在同一事务内并带 advisory lock，防跨实例并发丢字段。
+    const queriesSrc = readSrc('apps/api/src/db/user-preferences-queries.ts')
+    expect(queriesSrc).toContain('pg_advisory_xact_lock')
+    expect(queriesSrc).toContain('db.transaction(async (tx) => {')
+  })
+
+  it('schema 写入边界统一引用设计令牌，读取兼容旧档位，PATCH 至少带一个字段', () => {
+    const schema = layoutSchema()
+    expect(src).toContain('const SIDEBAR_LAYOUT_WIDTH_MIN = rnGeometry.drawerWidth')
+    expect(src).toContain('const SIDEBAR_LAYOUT_WIDTH_MAX = rnGeometry.sidebarMaxWidth')
+    expect(schema).toContain('SIDEBAR_LAYOUT_WIDTH_MIN')
+    expect(schema).toContain('SIDEBAR_LAYOUT_WIDTH_MAX')
+    expect(schema).toContain('collapsed: z.boolean()')
+    expect(schema).toContain('sidebarLayoutStoredSchema')
+    expect(schema).toContain('sidebarLayoutPatchSchema')
+    expect(schema).toContain('.refine(')
   })
 })
 

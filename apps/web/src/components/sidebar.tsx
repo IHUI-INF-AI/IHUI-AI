@@ -38,7 +38,7 @@ import { rnGeometry } from '@ihui/design-tokens'
  * 一处,三端同时生效。
  *
  * - `drawerWidth`           160:展开态默认宽度(下限恒等于它,不另列档)
- * - `sidebarMaxWidth`       180:桌面拖拽上限
+ * - `sidebarMaxWidth`       220:桌面拖拽上限
  * - `sidebarCollapsedWidth`  60:折叠态宽度(只显图标)
  *
  * ⚠️ 仍保留在 barrel 原位置:scripts/check-sidebar-width-consistency.mjs 守门脚本

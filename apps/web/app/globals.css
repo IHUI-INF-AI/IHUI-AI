@@ -1946,6 +1946,17 @@ iframe::-webkit-scrollbar {
   [data-sidebar-resize-handle] .resize-handle-line {
     opacity: 1;
   }
+  /* 触屏命中区扩到 32px（透明伪元素仅扩可拖范围，不改可见细线与桌面 12px 命中区）：
+     原 12px 命中区在手机上要很准才能抓住；伪元素以手柄中心为轴左右各 16px，内线位置不变。 */
+  [data-sidebar-resize-handle]::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2rem;
+    transform: translateX(-50%);
+  }
 }
 /* hover 命中区 / 键盘聚焦 / 拖拽中:线条完全显现并带蓝色光晕(明暗统一) */
 .group:hover .resize-handle-line,

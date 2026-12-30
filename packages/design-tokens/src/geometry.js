@@ -90,11 +90,11 @@ export const GEOMETRY_PX = {
    */
   drawerWidth: 160,
   /**
-   * 桌面侧栏可拖拽上限 180:与 `drawerWidth` 同族。此前 web `sidebar.tsx` 单写
-   * `SIDEBAR_MAX_WIDTH = 180`,是侧栏宽度里第二份真相(拖到 180 后 RN/小程序无对应值,
-   * 改档时也没人知道要一起改)。web 拖拽只钳到本档,视觉仍与抽屉默认宽同族。
+   * 桌面侧栏可拖拽上限 220(2026-12-31 从 180 放宽):与 `drawerWidth` 同族。
+   * 默认/最小仍锁定 160,上限只给需要更宽菜单的桌面用户;此前 160→180 仅 20px 空间几乎不可调。
+   * 三端消费本档,web 拖拽只钳到本档,服务端写入边界也直接引用本档,不再各写一套数字。
    */
-  sidebarMaxWidth: 180,
+  sidebarMaxWidth: 220,
   /**
    * 侧栏/抽屉折叠态宽 60:此前 web 常量、`apps/web/app/globals.css` 平板区间(640-1023px)、
    * `tokens.css --sidebar-collapsed-width` 三处各写一遍,2026-09-09 已实测漂成 54。

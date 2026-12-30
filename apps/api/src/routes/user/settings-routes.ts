@@ -20,6 +20,7 @@ import { setCodeIndexEgressOptOut } from '../../services/code-index-egress-conse
 import {
   findUserPreferences,
   upsertUserPreference,
+  mergeUserPreferenceJson,
   deleteUserPreferencesByGroup,
   deleteUserPreference,
   USER_PREFERENCE_GROUPS,
@@ -35,6 +36,7 @@ import {
 import { findMyLessons } from '../../db/learn-queries.js'
 import { parsePagination } from './_shared.js'
 import { isUuidString } from '../../utils/uuid.js'
+import { rnGeometry } from '@ihui/design-tokens'
 
 /** 内存导出内容缓存(taskId → content + 过期时间),进程重启后失效。 */
 export const exportContentStore = new Map<
@@ -523,14 +525,39 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // 2026-12-30:侧栏宽度/折叠偏好跨设备同步。单独占同一 sidebar 偏好组下的 layout 键，
-  // 与 customNav 互不覆盖；宽高只做安全边界校验（100..400），UI 侧仍按几何档 160..180 夹紧。
+  // 与 customNav 互不覆盖。2026-12-31 起写入边界直接引用设计令牌（160..220），
+  // 客户端用 PATCH 只提交变化字段，服务端合并后回传完整布局，避免两台设备整包互相覆盖。
   const SIDEBAR_LAYOUT_KEY = 'layout'
-  const SIDEBAR_LAYOUT_WIDTH_MIN = 100
-  const SIDEBAR_LAYOUT_WIDTH_MAX = 400
+  const SIDEBAR_LAYOUT_WIDTH_MIN = rnGeometry.drawerWidth
+  const SIDEBAR_LAYOUT_WIDTH_MAX = rnGeometry.sidebarMaxWidth
+  // 读取侧兼容历史脏值（旧安全边界 100..400），交给前端按当前 UI 档位归一后回写修复。
+  const SIDEBAR_LAYOUT_LEGACY_WIDTH_MIN = 100
+  const SIDEBAR_LAYOUT_LEGACY_WIDTH_MAX = 400
   const sidebarLayoutSchema = z.object({
     width: z.number().int().min(SIDEBAR_LAYOUT_WIDTH_MIN).max(SIDEBAR_LAYOUT_WIDTH_MAX),
     collapsed: z.boolean(),
   })
+  const sidebarLayoutStoredSchema = z.object({
+    width: z
+      .number()
+      .int()
+      .min(SIDEBAR_LAYOUT_LEGACY_WIDTH_MIN)
+      .max(SIDEBAR_LAYOUT_LEGACY_WIDTH_MAX),
+    collapsed: z.boolean(),
+  })
+  const sidebarLayoutPatchSchema = z
+    .object({
+      width: z
+        .number()
+        .int()
+        .min(SIDEBAR_LAYOUT_WIDTH_MIN)
+        .max(SIDEBAR_LAYOUT_WIDTH_MAX)
+        .optional(),
+      collapsed: z.boolean().optional(),
+    })
+    .refine((v) => v.width !== undefined || v.collapsed !== undefined, {
+      message: '至少提供一个要更新的字段',
+    })
 
   server.get('/settings/sidebar-nav', async (request, reply) => {
     const { list } = await findUserPreferences(request.userId!, SIDEBAR_NAV_GROUP)
@@ -586,7 +613,7 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
     let layout: { width: number; collapsed: boolean } | null = null
     if (row?.value) {
       try {
-        const parsed = sidebarLayoutSchema.safeParse(JSON.parse(row.value))
+        const parsed = sidebarLayoutStoredSchema.safeParse(JSON.parse(row.value))
         if (parsed.success) layout = parsed.data
       } catch {
         layout = null
@@ -605,6 +632,36 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
       JSON.stringify(parsed.data),
     )
     return reply.send(success({ layout: parsed.data, exists: true }))
+  })
+
+  server.patch('/settings/sidebar-layout', async (request, reply) => {
+    const parsed = sidebarLayoutPatchSchema.safeParse(request.body ?? {})
+    if (!parsed.success) return reply.status(400).send(error(400, '参数错误'))
+    // 读旧值→合并→落库放在带 advisory lock 的同一事务里，跨实例并发 PATCH 不丢字段。
+    const merged = await mergeUserPreferenceJson<{
+      width: number
+      collapsed: boolean
+    }>(request.userId!, SIDEBAR_NAV_GROUP, SIDEBAR_LAYOUT_KEY, (currentValue) => {
+      let stored: { width: number; collapsed: boolean } | null = null
+      if (currentValue) {
+        try {
+          const existing = sidebarLayoutStoredSchema.safeParse(JSON.parse(currentValue))
+          if (existing.success) stored = existing.data
+        } catch {
+          stored = null
+        }
+      }
+      // 历史脏宽度在合并时按当前写入边界收口；只改一个字段时另一个字段保留服务端现值。
+      const baseWidth = Math.min(
+        SIDEBAR_LAYOUT_WIDTH_MAX,
+        Math.max(SIDEBAR_LAYOUT_WIDTH_MIN, stored?.width ?? SIDEBAR_LAYOUT_WIDTH_MIN),
+      )
+      return {
+        width: parsed.data.width ?? baseWidth,
+        collapsed: parsed.data.collapsed ?? stored?.collapsed ?? false,
+      }
+    })
+    return reply.send(success({ layout: merged, exists: true }))
   })
 
   server.get('/settings/devices', async (request, reply) => {

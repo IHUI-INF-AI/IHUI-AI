@@ -345,6 +345,9 @@ export interface SidebarLayoutPreference {
   collapsed: boolean
 }
 
+/** 局部更新只提交本次变化字段，服务端与已有值合并，避免跨设备整包覆盖。 */
+export type SidebarLayoutPreferencePatch = Partial<SidebarLayoutPreference>
+
 /** 读取侧边栏布局偏好;data.layout 为 null 表示从未设置。 */
 export async function getSidebarLayoutPreference(): Promise<
   ApiResult<{ layout: SidebarLayoutPreference | null; exists: boolean }>
@@ -354,15 +357,15 @@ export async function getSidebarLayoutPreference(): Promise<
   )
 }
 
-/** 写入侧边栏布局偏好(整体覆盖)。 */
+/** 写入侧边栏布局偏好（PATCH 分字段合并，响应返回合并后的完整布局）。 */
 export async function updateSidebarLayoutPreference(
-  layout: SidebarLayoutPreference,
+  patch: SidebarLayoutPreferencePatch,
 ): Promise<ApiResult<{ layout: SidebarLayoutPreference; exists: boolean }>> {
   return fetchApi<{ layout: SidebarLayoutPreference; exists: boolean }>(
     '/api/settings/sidebar-layout',
     {
-      method: 'PUT',
-      body: JSON.stringify(layout),
+      method: 'PATCH',
+      body: JSON.stringify(patch),
     },
   )
 }
