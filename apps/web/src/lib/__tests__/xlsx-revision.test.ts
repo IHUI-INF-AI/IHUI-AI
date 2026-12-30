@@ -952,6 +952,22 @@ describe('extractXlsxEditorSeed', () => {
     expect(seed.sheets[0]!.rowHeights).toEqual({ 2: 32 })
   })
 
+  it('RN 底座链路：自动筛选开启与关闭写回后种子读出或移除筛选区域', async () => {
+    const bytes = makeWorkbook()
+    const filtered = await patchXlsxSheetSizes(bytes, [
+      { sheet: '成绩', colWidths: {}, rowHeights: {}, autoFilter: 'A1:C3' },
+    ])
+    expect(filtered.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(filtered.bytes!)
+    expect(seed.sheets[0]!.autoFilter).toBe('A1:C3')
+    expect(seed.sheets[1]!.autoFilter).toBeUndefined()
+    const cleared = await patchXlsxSheetSizes(filtered.bytes!, [
+      { sheet: '成绩', colWidths: {}, rowHeights: {}, autoFilter: null },
+    ])
+    const round = await extractXlsxEditorSeed(cleared.bytes!)
+    expect(round.sheets[0]!.autoFilter).toBeUndefined()
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')

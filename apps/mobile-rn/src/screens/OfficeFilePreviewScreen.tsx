@@ -974,6 +974,7 @@ export function OfficeFilePreviewScreen() {
     rowHeights: Record<number, number>
     frozenRows: number
     frozenCols: number
+    autoFilter: string | null
   }): void => {
     const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
     if (!sheet) return
@@ -983,6 +984,7 @@ export function OfficeFilePreviewScreen() {
       rowHeights: { ...next.rowHeights },
       frozenRows: next.frozenRows,
       frozenCols: next.frozenCols,
+      autoFilter: next.autoFilter,
     }
     setXlsxSeed({
       ...xlsxSeed,
@@ -994,6 +996,7 @@ export function OfficeFilePreviewScreen() {
               rowHeights: next.rowHeights,
               frozenRows: next.frozenRows,
               frozenCols: next.frozenCols,
+              autoFilter: next.autoFilter ?? undefined,
             }
           : item,
       ),
@@ -1018,6 +1021,28 @@ export function OfficeFilePreviewScreen() {
         axis === 'row' ? ((sheet.frozenRows ?? 0) > 0 ? 0 : 1) : (sheet.frozenRows ?? 0),
       frozenCols:
         axis === 'col' ? ((sheet.frozenCols ?? 0) > 0 ? 0 : 1) : (sheet.frozenCols ?? 0),
+      autoFilter: sheet.autoFilter ?? null,
+    })
+  }
+
+  const toggleXlsxAutoFilter = (): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    let nextAutoFilter: string | null = null
+    if (!sheet.autoFilter) {
+      const width = sheet.rows[0]?.length ?? 0
+      if (sheet.rows.length === 0 || width === 0) {
+        setSaveError('当前工作表没有数据，无法开启筛选')
+        return
+      }
+      nextAutoFilter = `A1:${xlsxCellRef(sheet.rows.length - 1, width - 1)}`
+    }
+    applyXlsxSheetSize({
+      colWidths: { ...(sheet.colWidths ?? {}) },
+      rowHeights: { ...(sheet.rowHeights ?? {}) },
+      frozenRows: sheet.frozenRows ?? 0,
+      frozenCols: sheet.frozenCols ?? 0,
+      autoFilter: nextAutoFilter,
     })
   }
 
@@ -1032,6 +1057,7 @@ export function OfficeFilePreviewScreen() {
       rowHeights: { ...(sheet.rowHeights ?? {}) },
       frozenRows: sheet.frozenRows ?? 0,
       frozenCols: sheet.frozenCols ?? 0,
+      autoFilter: sheet.autoFilter ?? null,
     })
   }
 
@@ -1047,6 +1073,7 @@ export function OfficeFilePreviewScreen() {
       rowHeights,
       frozenRows: sheet.frozenRows ?? 0,
       frozenCols: sheet.frozenCols ?? 0,
+      autoFilter: sheet.autoFilter ?? null,
     })
   }
 
@@ -2325,6 +2352,13 @@ export function OfficeFilePreviewScreen() {
                   {(xlsxSeed.sheets[xlsxSheetIndex]!.frozenCols ?? 0) > 0
                     ? '取消冻结首列'
                     : '冻结首列'}
+                </Text>
+              </Button>
+            ) : null}
+            {xlsxSeed.sheets[xlsxSheetIndex] ? (
+              <Button variant="bare" size="auto" onPress={toggleXlsxAutoFilter}>
+                <Text className="text-sm text-primary">
+                  {xlsxSeed.sheets[xlsxSheetIndex]!.autoFilter ? '关闭筛选' : '开启筛选'}
                 </Text>
               </Button>
             ) : null}
