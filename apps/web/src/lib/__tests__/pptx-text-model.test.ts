@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import JSZip from 'jszip'
 import {
+  addPptxBlankSlide,
   appendPptxTextBoxes,
   duplicatePptxSlide,
   extractPptxTextSeed,
@@ -370,5 +371,42 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     const bad = await removePptxSlide(original, 9)
     expect(bad.bytes).toBeNull()
     expect(bad.reason).toBe('slide-missing')
+  })
+
+  it('新增空白页后在末尾多出一页无文本页面，并登记关系与条目', async () => {
+    const original = await makePptx()
+    const added = await addPptxBlankSlide(original)
+    expect(added.reason).toBeUndefined()
+    expect(added.newSlideIndex).toBe(2)
+    expect(added.bytes).toBeTruthy()
+    const seed = await extractPptxTextSeed(added.bytes!)
+    expect(seed.slides).toHaveLength(3)
+    expect(seed.slides[2]!.blocks).toEqual([])
+    expect(seed.slides[2]!.tables).toEqual([])
+    const zip = await JSZip.loadAsync(added.bytes!)
+    expect(zip.file('ppt/slides/slide3.xml')).toBeTruthy()
+    const pres = await zip.file('ppt/presentation.xml')!.async('string')
+    expect(pres).toContain('id="258"')
+    expect(pres).toContain('r:id="rId3"')
+    const rels = await zip.file('ppt/_rels/presentation.xml.rels')!.async('string')
+    expect(rels).toContain('Target="slides/slide3.xml"')
+  })
+
+  it('新增空白页继承现有页的版式关系', async () => {
+    const original = await makePptx()
+    const zip = await JSZip.loadAsync(original)
+    zip.file(
+      'ppt/slides/_rels/slide2.xml.rels',
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" ' +
+        'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" ' +
+        'Target="../slideLayouts/slideLayout1.xml"/></Relationships>',
+    )
+    const withLayout = await zip.generateAsync({ type: 'uint8array' })
+    const added = await addPptxBlankSlide(withLayout)
+    expect(added.bytes).toBeTruthy()
+    const next = await JSZip.loadAsync(added.bytes!)
+    const rels = await next.file('ppt/slides/_rels/slide3.xml.rels')?.async('string')
+    expect(rels).toContain('slideLayout1.xml')
   })
 })

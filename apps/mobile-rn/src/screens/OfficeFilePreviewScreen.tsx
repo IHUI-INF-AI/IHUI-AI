@@ -111,6 +111,7 @@ import {
 } from '@ihui/shared/utils/docx-revision'
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
 import {
+  addPptxBlankSlide,
   appendPptxTextBoxes,
   duplicatePptxSlide,
   extractPptxTextSeed,
@@ -278,6 +279,7 @@ export function OfficeFilePreviewScreen() {
   const [pptxSlideOrder, setPptxSlideOrder] = useState<number[] | null>(null)
   const [pptxDuplicates, setPptxDuplicates] = useState<{ key: number; slideIndex: number }[]>([])
   const [pptxRemovedSlides, setPptxRemovedSlides] = useState<number[]>([])
+  const [pptxAddedBlankSlides, setPptxAddedBlankSlides] = useState(0)
   const [tableIndex, setTableIndex] = useState(0)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
@@ -327,6 +329,7 @@ export function OfficeFilePreviewScreen() {
     setPptxSlideOrder(null)
     setPptxDuplicates([])
     setPptxRemovedSlides([])
+    setPptxAddedBlankSlides(0)
     setTableIndex(0)
     setLinkFromId(null)
     setViewIndex(0)
@@ -1715,7 +1718,8 @@ export function OfficeFilePreviewScreen() {
       pptxDeletedBlocks.size === 0 &&
       pptxSlideOrder === null &&
       pptxDuplicates.length === 0 &&
-      pptxRemovedSlides.length === 0
+      pptxRemovedSlides.length === 0 &&
+      pptxAddedBlankSlides === 0
     ) {
       return
     }
@@ -1774,6 +1778,14 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    for (let index = 0; index < pptxAddedBlankSlides; index += 1) {
+      const patched = await addPptxBlankSlide(nextBytes)
+      if (!patched.bytes) {
+        setSaveError('演示文稿新增空白页失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
     if (pptxRemovedSlides.length > 0) {
       const sorted = [...new Set(pptxRemovedSlides)].sort((a, b) => b - a)
       for (const index of sorted) {
@@ -1799,7 +1811,8 @@ export function OfficeFilePreviewScreen() {
         pptxDeletedBlocks.size > 0 ||
         pptxSlideOrder !== null ||
         pptxDuplicates.length > 0 ||
-        pptxRemovedSlides.length > 0
+        pptxRemovedSlides.length > 0 ||
+        pptxAddedBlankSlides > 0
       setOfficeBytes(nextBytes)
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
@@ -1808,6 +1821,7 @@ export function OfficeFilePreviewScreen() {
       setPptxSlideOrder(null)
       setPptxDuplicates([])
       setPptxRemovedSlides([])
+      setPptxAddedBlankSlides(0)
       if (needsRefresh) {
         const refreshed = await extractPptxTextSeed(nextBytes)
         if (refreshed.slides.length > 0) setPptxSeed(refreshed)
@@ -1823,6 +1837,7 @@ export function OfficeFilePreviewScreen() {
     pptxSlideOrder,
     pptxDuplicates,
     pptxRemovedSlides,
+    pptxAddedBlankSlides,
     saveBytes,
   ])
 
@@ -1951,6 +1966,20 @@ export function OfficeFilePreviewScreen() {
       }
       setPptxRemovedSlides((current) => [...current, slideIndex])
     }
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const markPptxBlankSlideAdded = (): void => {
+    setPptxAddedBlankSlides((current) => current + 1)
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const undoPptxBlankSlideAdded = (): void => {
+    setPptxAddedBlankSlides((current) => Math.max(0, current - 1))
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -2123,7 +2152,8 @@ export function OfficeFilePreviewScreen() {
     pptxDeletedBlocks.size > 0 ||
     pptxSlideOrder !== null ||
     pptxDuplicates.length > 0 ||
-    pptxRemovedSlides.length > 0
+    pptxRemovedSlides.length > 0 ||
+    pptxAddedBlankSlides > 0
 
   const bitableViewType = activeView?.type ?? 'grid'
   const kanbanGroups =
@@ -3622,6 +3652,21 @@ export function OfficeFilePreviewScreen() {
               </Text>
             </Button>
           </View>
+          <View className="flex-row items-center gap-1">
+            <Button variant="bare" size="auto" onPress={markPptxBlankSlideAdded}>
+              <Text className="text-sm text-primary">＋ 新增空白页</Text>
+            </Button>
+          </View>
+          {pptxAddedBlankSlides > 0 ? (
+            <View className="flex-row items-center justify-between">
+              <Text className="text-xs text-muted-foreground">
+                {`已标记新增 ${pptxAddedBlankSlides} 页空白幻灯片（保存后生效）`}
+              </Text>
+              <Button variant="bare" size="auto" onPress={undoPptxBlankSlideAdded}>
+                <Text className="text-xs text-destructive">撤销</Text>
+              </Button>
+            </View>
+          ) : null}
           {pptxDuplicates.length > 0 ? (
             <View className="gap-1">
               {pptxDuplicates.map((item) => (

@@ -800,81 +800,90 @@ export async function duplicatePptxSlide(
         )
       }
     }
-    const relsEntry = zip.file('ppt/_rels/presentation.xml.rels')
-    const presentationEntry = zip.file('ppt/presentation.xml')
-    if (!relsEntry || !presentationEntry) return { bytes: null, reason: 'no-slides' }
-    const relsXml = await relsEntry.async('string')
-    const presentationXml = await presentationEntry.async('string')
-    let maxRelId = 0
-    for (const m of relsXml.matchAll(/\bId="rId(\d+)"/g)) {
-      const num = Number(m[1])
-      if (Number.isFinite(num) && num > maxRelId) maxRelId = num
-    }
-    const newRelId = `rId${maxRelId + 1}`
-    const relationship =
-      `<Relationship Id="${newRelId}" ` +
-      'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" ' +
-      `Target="slides/slide${newNumber}.xml"/>`
-    let nextRelsXml: string
-    if (relsXml.includes('</Relationships>')) {
-      nextRelsXml = relsXml.replace('</Relationships>', `${relationship}</Relationships>`)
-    } else if (/<Relationships\b[^>]*\/>/.test(relsXml)) {
-      nextRelsXml = relsXml.replace(
-        /<Relationships\b([^>]*)\/>/,
-        `<Relationships$1>${relationship}</Relationships>`,
-      )
-    } else {
-      return { bytes: null, reason: 'zip-failed' }
-    }
-    const listMatch =
-      /<(?:[A-Za-z0-9_]+:)?sldIdLst\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?sldIdLst>/.exec(
-        presentationXml,
-      )
-    if (!listMatch || listMatch.index === undefined) return { bytes: null, reason: 'no-slides' }
-    const inner = listMatch[1] ?? ''
-    let sldIdPrefix = ''
-    let relAttr = 'r:id'
-    let maxSldId = 255
-    let first = true
-    for (const m of inner.matchAll(/<([A-Za-z0-9_]+:)?sldId\b[^>]*\/?>/g)) {
-      const tag = m[0]
-      if (first) {
-        sldIdPrefix = m[1] ?? ''
-        const attrMatch = /\b([A-Za-z0-9_]+:id)="[^"]*"/.exec(tag)
-        if (attrMatch?.[1]) relAttr = attrMatch[1]
-        first = false
-      }
-      const idMatch = /\bid="(\d+)"/.exec(tag)
-      const num = Number(idMatch?.[1] ?? 0)
-      if (Number.isFinite(num) && num > maxSldId) maxSldId = num
-    }
-    const newSldId = `<${sldIdPrefix}sldId id="${maxSldId + 1}" ${relAttr}="${newRelId}"/>`
-    const closeTagMatch = /<\/([A-Za-z0-9_]+:)?sldIdLst>/.exec(listMatch[0])
-    const closeTag = closeTagMatch?.[0] ?? '</p:sldIdLst>'
-    const nextList =
-      listMatch[0].slice(0, listMatch[0].length - closeTag.length) + newSldId + closeTag
-    const nextPresentationXml =
-      presentationXml.slice(0, listMatch.index) +
-      nextList +
-      presentationXml.slice(listMatch.index + listMatch[0].length)
-    const ctEntry = zip.file('[Content_Types].xml')
-    if (ctEntry) {
-      const ctXml = await ctEntry.async('string')
-      const partName = `/${newPath}`
-      if (!ctXml.includes(`PartName="${partName}"`) && ctXml.includes('</Types>')) {
-        const override =
-          `<Override PartName="${partName}" ` +
-          'ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>'
-        zip.file('[Content_Types].xml', ctXml.replace('</Types>', `${override}</Types>`))
-      }
-    }
-    zip.file('ppt/_rels/presentation.xml.rels', nextRelsXml)
-    zip.file('ppt/presentation.xml', nextPresentationXml)
+    const registered = await registerSlidePart(zip, newNumber)
+    if (!registered.ok) return { bytes: null, reason: registered.reason }
     const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
     return { bytes, newSlideIndex: slidePaths.length }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
+}
+
+async function registerSlidePart(
+  zip: JSZip,
+  slideNumber: number,
+): Promise<{ ok: true } | { ok: false; reason: PptxTextSeedReason | 'zip-failed' }> {
+  const relsEntry = zip.file('ppt/_rels/presentation.xml.rels')
+  const presentationEntry = zip.file('ppt/presentation.xml')
+  if (!relsEntry || !presentationEntry) return { ok: false, reason: 'no-slides' }
+  const relsXml = await relsEntry.async('string')
+  const presentationXml = await presentationEntry.async('string')
+  let maxRelId = 0
+  for (const m of relsXml.matchAll(/\bId="rId(\d+)"/g)) {
+    const num = Number(m[1])
+    if (Number.isFinite(num) && num > maxRelId) maxRelId = num
+  }
+  const newRelId = `rId${maxRelId + 1}`
+  const relationship =
+    `<Relationship Id="${newRelId}" ` +
+    'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" ' +
+    `Target="slides/slide${slideNumber}.xml"/>`
+  let nextRelsXml: string
+  if (relsXml.includes('</Relationships>')) {
+    nextRelsXml = relsXml.replace('</Relationships>', `${relationship}</Relationships>`)
+  } else if (/<Relationships\b[^>]*\/>/.test(relsXml)) {
+    nextRelsXml = relsXml.replace(
+      /<Relationships\b([^>]*)\/>/,
+      `<Relationships$1>${relationship}</Relationships>`,
+    )
+  } else {
+    return { ok: false, reason: 'zip-failed' }
+  }
+  const listMatch =
+    /<(?:[A-Za-z0-9_]+:)?sldIdLst\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_]+:)?sldIdLst>/.exec(
+      presentationXml,
+    )
+  if (!listMatch || listMatch.index === undefined) return { ok: false, reason: 'no-slides' }
+  const inner = listMatch[1] ?? ''
+  let sldIdPrefix = ''
+  let relAttr = 'r:id'
+  let maxSldId = 255
+  let first = true
+  for (const m of inner.matchAll(/<([A-Za-z0-9_]+:)?sldId\b[^>]*\/?>/g)) {
+    const tag = m[0]
+    if (first) {
+      sldIdPrefix = m[1] ?? ''
+      const attrMatch = /\b([A-Za-z0-9_]+:id)="[^"]*"/.exec(tag)
+      if (attrMatch?.[1]) relAttr = attrMatch[1]
+      first = false
+    }
+    const idMatch = /\bid="(\d+)"/.exec(tag)
+    const num = Number(idMatch?.[1] ?? 0)
+    if (Number.isFinite(num) && num > maxSldId) maxSldId = num
+  }
+  const newSldId = `<${sldIdPrefix}sldId id="${maxSldId + 1}" ${relAttr}="${newRelId}"/>`
+  const closeTagMatch = /<\/([A-Za-z0-9_]+:)?sldIdLst>/.exec(listMatch[0])
+  const closeTag = closeTagMatch?.[0] ?? '</p:sldIdLst>'
+  const nextList =
+    listMatch[0].slice(0, listMatch[0].length - closeTag.length) + newSldId + closeTag
+  const nextPresentationXml =
+    presentationXml.slice(0, listMatch.index) +
+    nextList +
+    presentationXml.slice(listMatch.index + listMatch[0].length)
+  const ctEntry = zip.file('[Content_Types].xml')
+  if (ctEntry) {
+    const ctXml = await ctEntry.async('string')
+    const partName = `/ppt/slides/slide${slideNumber}.xml`
+    if (!ctXml.includes(`PartName="${partName}"`) && ctXml.includes('</Types>')) {
+      const override =
+        `<Override PartName="${partName}" ` +
+        'ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>'
+      zip.file('[Content_Types].xml', ctXml.replace('</Types>', `${override}</Types>`))
+    }
+  }
+  zip.file('ppt/_rels/presentation.xml.rels', nextRelsXml)
+  zip.file('ppt/presentation.xml', nextPresentationXml)
+  return { ok: true }
 }
 
 export type PptxSlideRemoveReason = PptxTextSeedReason | 'slide-missing' | 'last-slide'
@@ -963,6 +972,90 @@ export async function removePptxSlide(
     zip.file('ppt/presentation.xml', nextPresentationXml)
     const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
     return { bytes, removedSlideIndex: slideIndex }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
+export interface PptxSlideAddResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxTextSeedReason | 'zip-failed'
+  /** 新空白页在演示文稿中的页码（0 基，追加在末尾）。 */
+  readonly newSlideIndex?: number
+}
+
+const PPTX_BLANK_SLIDE_XML =
+  '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ' +
+  'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ' +
+  'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">' +
+  '<p:cSld><p:spTree>' +
+  '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>' +
+  '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/>' +
+  '<a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' +
+  '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>'
+
+async function readSlideLayoutTarget(zip: JSZip): Promise<string | undefined> {
+  for (const name of Object.keys(zip.files)) {
+    if (!/^ppt\/slides\/_rels\/slide\d+\.xml\.rels$/.test(name)) continue
+    const entry = zip.file(name)
+    if (!entry) continue
+    const rels = await entry.async('string')
+    for (const match of rels.matchAll(/<Relationship\b[^>]*>/g)) {
+      const tag = match[0]
+      const type = /\bType="([^"]+)"/.exec(tag)?.[1] ?? ''
+      if (!type.endsWith('/slideLayout')) continue
+      const target = /\bTarget="([^"]+)"/.exec(tag)?.[1]
+      if (target) return target
+    }
+  }
+  return undefined
+}
+
+/**
+ * 在演示文稿末尾新增一页空白幻灯片：写入最小空白页 XML，若现有页带版式关系则继承同一版式，
+ * 并登记演示文稿关系、content-types 与 sldIdLst 条目。
+ */
+export async function addPptxBlankSlide(data: Uint8Array): Promise<PptxSlideAddResult> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  try {
+    let maxNumber = 0
+    for (const name of Object.keys(zip.files)) {
+      const m = /^ppt\/slides\/slide(\d+)\.xml$/.exec(name)
+      if (m) {
+        const num = Number(m[1])
+        if (Number.isFinite(num) && num > maxNumber) maxNumber = num
+      }
+    }
+    const newNumber = maxNumber + 1
+    zip.file(`ppt/slides/slide${newNumber}.xml`, PPTX_BLANK_SLIDE_XML)
+    const layoutTarget = await readSlideLayoutTarget(zip)
+    if (layoutTarget) {
+      zip.file(
+        `ppt/slides/_rels/slide${newNumber}.xml.rels`,
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" ' +
+          'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" ' +
+          `Target="${layoutTarget}"/></Relationships>`,
+      )
+    }
+    const registered = await registerSlidePart(zip, newNumber)
+    if (!registered.ok) return { bytes: null, reason: registered.reason }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, newSlideIndex: slidePaths.length }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
