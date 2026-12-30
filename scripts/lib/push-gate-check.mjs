@@ -20,8 +20,10 @@ import {
   RULES as DESKTOP_SHELL_RULES,
   SHELL_CSS_FILE,
   isShellHtmlFile,
+  isShellScriptFile,
   validateShellCss,
   validateShellHtml,
+  validateShellScript,
 } from '../check-desktop-shell-controls-single-source.mjs'
 import {
   RULES as MINIAPP_FORM_RULES,
@@ -35,6 +37,7 @@ import {
   countStaticControls,
   isScannedStaticHtml,
   isScannedStaticTs,
+  isStaticHtmlWrapperFile,
   validateStaticControlsSource,
 } from '../check-static-html-controls-single-source.mjs'
 import {
@@ -1008,13 +1011,27 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
   // 缺少登记(删除未记账)同样拒 —— 失效方向是多要一次定向说明,不是放回潮。
   checkDeletionResurrection({ changed, diffBase, newrev, cwd, env, errors, stats })
   const snap = new Snapshot({ cwd, env, newrev, oldrev: diffBase || null })
+  let shellAllTextsPromise = null
+  const getShellAllTexts = async () => {
+    if (!shellAllTextsPromise) {
+      const shellPaths = [...snap.paths].filter(
+        (p) => isShellHtmlFile(p) || isShellScriptFile(p) || p === SHELL_CSS_FILE,
+      )
+      const loaded = await Promise.all(
+        shellPaths.map(async (p) => [p, await snap.readNew(p)]),
+      )
+      shellAllTextsPromise = Object.fromEntries(loaded.filter(([, text]) => text != null))
+    }
+    return shellAllTextsPromise
+  }
   let rnRangeChanged = false
   const removedEntries = []
   try {
     let staticControlsSource = null
     const staticChanged = changed.some(
       ({ status, file }) =>
-        (status !== 'D' && (isScannedStaticTs(file) || isScannedStaticHtml(file))) ||
+        (status !== 'D' &&
+          (isScannedStaticTs(file) || isScannedStaticHtml(file) || isStaticHtmlWrapperFile(file))) ||
         file === STATIC_CONTROLS_SOURCE_REL,
     )
     if (staticChanged) {
@@ -1052,12 +1069,17 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
         errors.push(
           `桌面静态壳表单控件单源红线 ${file}:shell-controls.css 是静态壳 button/input/textarea/select 唯一基座,禁止删除`,
         )
-      } else if (status !== 'D' && (isShellHtmlFile(file) || file === SHELL_CSS_FILE)) {
+      } else if (
+        status !== 'D' &&
+        (isShellHtmlFile(file) || isShellScriptFile(file) || file === SHELL_CSS_FILE)
+      ) {
         const shellText = await snap.readNew(file)
         if (shellText != null) {
           const shellIssues = isShellHtmlFile(file)
-            ? validateShellHtml(shellText)
-            : validateShellCss(shellText)
+            ? validateShellHtml(shellText, { scriptTexts: await getShellAllTexts() })
+            : file === SHELL_CSS_FILE
+              ? validateShellCss(shellText)
+              : validateShellScript(file, shellText, await getShellAllTexts())
           for (const issue of shellIssues) {
             const rule = DESKTOP_SHELL_RULES.find((r) => r.id === issue.id)
             errors.push(
@@ -1066,7 +1088,10 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
           }
         }
       }
-      if (status !== 'D' && (isScannedStaticTs(file) || isScannedStaticHtml(file))) {
+      if (
+        status !== 'D' &&
+        (isScannedStaticTs(file) || isScannedStaticHtml(file) || isStaticHtmlWrapperFile(file))
+      ) {
         const staticText = await snap.readNew(file)
         if (staticText != null) {
           if (!staticControlsSource) {

@@ -20,6 +20,33 @@ button:disabled,input:disabled,textarea:disabled,select:disabled{cursor:not-allo
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}`
 
 /**
+ * 生成带作用域的共享控件基座 CSS。扩展 content script 注入第三方页面时不能使用全局裸标签
+ * 选择器(会污染宿主页面),传入容器选择器(可逗号分隔多个)后逐选择器加上作用域前缀,
+ * 既保持同一份基座规则,又不影响宿主页面其它控件。
+ */
+export function staticHtmlControlsScopedCss(scopeSelector: string): string {
+  const scopes = String(scopeSelector)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (scopes.length === 0) return STATIC_HTML_CONTROLS_CSS
+  return STATIC_HTML_CONTROLS_CSS.split('\n')
+    .map((line) => {
+      const match = /^([^{}]+)\{([\s\S]*)\}$/.exec(line.trim())
+      if (!match) return line
+      const selectors = match[1]
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      const scoped = scopes
+        .flatMap((scope) => selectors.map((selector) => `${scope} ${selector}`))
+        .join(',')
+      return `${scoped}{${match[2]}}`
+    })
+    .join('\n')
+}
+
+/**
  * 生成共享控件基座的 <style> 标签。需要 CSP nonce 的页面(如制品查看器外壳)传入 nonce,
  * 其余页面无需传参。
  */

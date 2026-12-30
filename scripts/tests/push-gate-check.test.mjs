@@ -572,7 +572,7 @@ test('桌面静态壳表单控件未继承 shell-controls.css 基座 → 推送�
       repo,
       {
         'apps/desktop/src-tauri/shell/shell-controls.css':
-          'input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\ninput:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\n',
+          'button { font: inherit; cursor: pointer; }\nbutton:disabled { cursor: not-allowed; }\nbutton:focus-visible { outline: 2px solid var(--accent); }\ninput, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\ninput:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\n',
       },
       'base shell css',
     )
@@ -615,7 +615,7 @@ test('桌面静态壳表单控件未继承 shell-controls.css 基座 → 推送�
       repo,
       {
         'apps/desktop/src-tauri/shell/shell-controls.css':
-          'input, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\ninput:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\n',
+          'button { font: inherit; cursor: pointer; }\nbutton:disabled { cursor: not-allowed; }\nbutton:focus-visible { outline: 2px solid var(--accent); }\ninput, textarea, select { appearance: none; font: inherit; -webkit-app-region: no-drag; }\ninput:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); }\n',
         'apps/desktop/src-tauri/shell/desktop-hud.html':
           '<html><head><link rel="stylesheet" href="shell-controls.css" /><style>.command-input{}</style></head><body><input class="command-input" /></body></html>\n',
       },

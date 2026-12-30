@@ -26,6 +26,7 @@ import {
   type ToolbarPlacement,
 } from '../../src/content/position-memory'
 import { ELEVATION_CSS, RADIUS_CSS_PX } from '@ihui/design-tokens'
+import { staticHtmlControlsScopedCss } from '@ihui/shared/design/static-html-controls'
 
 type ToolbarAction = 'translate' | 'highlight' | 'vocab' | 'send'
 
@@ -285,6 +286,8 @@ export function ensureContentStyles(doc: Document): void {
       }
       .ihui-tx { animation: ihui-tx-fade 240ms ease-out; }
       @keyframes ihui-tx-fade { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: translateY(0); } }
+      /* 控件基座(字体继承/可点击指针/禁用态/键盘焦点环)来自共享唯一真相源,按扩展容器加作用域,不污染宿主页面。 */
+      ${staticHtmlControlsScopedCss(`#${TOOLBAR_ID}, .ihui-ctx-popup`)}
       #${TOOLBAR_ID} button,
       .ihui-ctx-popup .ihui-ctx-btn {
         appearance: none;
@@ -293,8 +296,6 @@ export function ensureContentStyles(doc: Document): void {
         border: 1px solid var(--color-line-selected);
         border-radius: ${RADIUS_CSS_PX.md};
         padding: 4px 8px;
-        font: inherit;
-        cursor: pointer;
         transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
       }
       #${TOOLBAR_ID} button:hover,
@@ -308,15 +309,9 @@ export function ensureContentStyles(doc: Document): void {
         background: var(--color-accent-strong) !important;
         transform: scale(0.96);
       }
-      #${TOOLBAR_ID} button:focus-visible,
-      .ihui-ctx-popup .ihui-ctx-btn:focus-visible {
-        outline: 2px solid var(--color-info);
-        outline-offset: 1px;
-      }
       #${TOOLBAR_ID} button:disabled,
       .ihui-ctx-popup .ihui-ctx-btn:disabled {
         opacity: 0.55;
-        cursor: not-allowed;
       }
       .ihui-ctx-popup {
         position: fixed;

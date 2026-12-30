@@ -59,8 +59,8 @@ export const RULES = [
   },
   {
     id: 'S4',
-    label: '制品 HTML 包装器/运行时注入器未接入共享控件基座',
-    fix: '调用 @ihui/shared/design/static-html-controls 的 ensureStaticHtmlControlsStyleTag() 或 staticHtmlControlsStyleTag() 注入共享基座',
+    label: '制品 HTML 包装器/运行时注入器/扩展内容脚本未接入共享控件基座',
+    fix: '调用 @ihui/shared/design/static-html-controls 的 ensureStaticHtmlControlsStyleTag()、staticHtmlControlsStyleTag() 或扩展场景的 staticHtmlControlsScopedCss() 注入共享基座',
   },
 ]
 
@@ -81,6 +81,8 @@ export const STATIC_TS_HTML_WRAPPERS = {
   'apps/api/src/services/relay-magpie-artifacts-shell.ts': '制品查看器外壳页(动态创建整套按钮/输入控件)',
   'apps/api/src/services/relay-magpie-artifacts-share-shell.ts':
     '分享页查看器外壳注入(动态创建按钮/输入控件)',
+  'apps/extension/entrypoints/content/content-toolbar.tsx':
+    '扩展 content script 向第三方页面注入工具栏与查词弹层(动态创建按钮/样式表,必须使用共享基座加作用域)',
 }
 
 /** 明确的内容数据/生成页豁免(有原因、只按整文件生效;其余文件新增裸控件即红)。 */
@@ -129,6 +131,10 @@ export function isScannedStaticHtml(file) {
   return HTML_SCAN_RE.test(f) && !TEST_PATH_RE.test(f)
 }
 
+export function isStaticHtmlWrapperFile(file) {
+  return String(file).replace(/\\/g, '/') in STATIC_TS_HTML_WRAPPERS
+}
+
 function stripJsComments(text) {
   return String(text)
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -157,7 +163,9 @@ export function containsRawStaticControl(html) {
 function usesInjectedStyle(body) {
   return (
     body.includes('static-html-controls') &&
-    /\b(?:staticHtmlControlsStyleTag|ensureStaticHtmlControlsStyleTag)\s*\(/.test(body)
+    /\b(?:staticHtmlControlsStyleTag|ensureStaticHtmlControlsStyleTag|staticHtmlControlsScopedCss)\s*\(/.test(
+      body,
+    )
   )
 }
 
@@ -221,11 +229,15 @@ export function countStaticControls(file, text, source) {
 
 function loadFaceTexts(root, face) {
   const all = listFaceFiles(root, face, { paths: SCAN_PATHS })
-  const matched = all.filter((p) => isScannedStaticTs(p) || isScannedStaticHtml(p))
-  if (matched.length === 0) {
+  const matched = new Set(all.filter((p) => isScannedStaticTs(p) || isScannedStaticHtml(p)))
+  for (const wrapperFile of Object.keys(STATIC_TS_HTML_WRAPPERS)) {
+    matched.add(wrapperFile)
+  }
+  const matchedList = [...matched]
+  if (matchedList.length === 0) {
     throw new Undetermined(`面=${face} 在服务端/静态 HTML 扫描面下枚举不到任何文件`)
   }
-  const rels = [...new Set([...matched, STATIC_CONTROLS_SOURCE_REL])]
+  const rels = [...new Set([...matchedList, STATIC_CONTROLS_SOURCE_REL])]
   const map = readBatchFiles(root, face, rels, (rel) => faceSpecOf(face, rel))
   const texts = {}
   let missing = 0
@@ -461,6 +473,22 @@ function selfTest() {
         "import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'\nconst x = `<head>${staticHtmlControlsStyleTag()}</head>`",
       ).length,
       want: 0,
+    },
+    {
+      name: '扩展内容脚本用作用域共享基座 → 通过',
+      got: validateStaticHtmlWrapper(
+        'apps/extension/entrypoints/content/content-toolbar.tsx',
+        "import { staticHtmlControlsScopedCss } from '@ihui/shared/design/static-html-controls'\nconst css = staticHtmlControlsScopedCss('#toolbar, .popup')",
+      ).length,
+      want: 0,
+    },
+    {
+      name: '扩展内容脚本手写按钮基座未接共享源 → S4',
+      got: validateStaticHtmlWrapper(
+        'apps/extension/entrypoints/content/content-toolbar.tsx',
+        'const css = `#toolbar button{cursor:pointer}`',
+      )[0]?.id,
+      want: 'S4',
     },
     {
       name: '普通服务文件不在包装器清单中不误报 → 通过',
