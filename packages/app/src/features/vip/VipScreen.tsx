@@ -160,8 +160,7 @@ export function VipScreen({
             {introduce ? (
               <Button
                 variant="ghost"
-                size="xs"
-                className="h-auto"
+                size="auto"
                 onPress={introduce.onPress}
                 style={styles.introduceRow}
                 accessibilityLabel={introduce.label}

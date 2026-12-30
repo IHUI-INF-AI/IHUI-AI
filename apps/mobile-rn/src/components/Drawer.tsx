@@ -1770,12 +1770,11 @@ export function Drawer(props: DrawerProps) {
                       {customOpen ? (
                         <Button
                           variant="ghost"
-                          size="xs"
+                          size="default"
                           onPress={openAllFunctions}
                           accessibilityLabel={t('drawer.customEmptyHint')}
                           style={{
                             alignSelf: 'stretch',
-                            height: rnSpacing['2xs'] * 18,
                             paddingHorizontal: rnSpacing['sm-loose'],
                             columnGap: rnSpacing['sm-loose'],
                             justifyContent: 'flex-start',

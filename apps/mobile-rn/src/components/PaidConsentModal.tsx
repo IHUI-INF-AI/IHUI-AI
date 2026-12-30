@@ -347,8 +347,7 @@ export function PaidConsentModal(): React.JSX.Element | null {
       {allChannels.length > requiredKeys.length ? (
         <Button
           variant="ghost"
-          size="xs"
-          className="h-auto"
+          size="auto"
           onPress={() => setShowAll((prev) => !prev)}
           style={styles.expandBtn}
           accessibilityLabel={showAll ? '只看本次需要的模型' : '展开全部付费模型'}

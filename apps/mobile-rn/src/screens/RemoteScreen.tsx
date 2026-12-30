@@ -21,7 +21,15 @@ import {
 import { Button, CARD_PADDING, Tappable, Refreshable, cardSurface } from '@ihui/ui-native'
 import { useIsFocused, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { ChevronRight, KeyRound, Monitor, Power, QrCode, RefreshCw, Smartphone } from 'lucide-react-native'
+import {
+  ChevronRight,
+  KeyRound,
+  Monitor,
+  Power,
+  QrCode,
+  RefreshCw,
+  Smartphone,
+} from 'lucide-react-native'
 import {
   ICON_SIZES,
   rnRadius,
@@ -487,11 +495,10 @@ export function RemoteScreen() {
             {hostRunning && !a11yReady ? (
               <Button
                 variant="ghost"
-                size="xs"
+                size="auto"
                 onPress={() => void openAccessibilitySettings()}
                 style={{
                   alignSelf: 'stretch',
-                  height: 'auto',
                   paddingHorizontal: 0,
                   paddingVertical: 0,
                   justifyContent: 'flex-start',
@@ -514,11 +521,10 @@ export function RemoteScreen() {
                 </Text>
                 <Button
                   variant="ghost"
-                  size="xs"
+                  size="auto"
                   onPress={() => void openBatterySettings()}
                   style={{
                     alignSelf: 'stretch',
-                    height: 'auto',
                     paddingHorizontal: 0,
                     paddingVertical: 0,
                     justifyContent: 'flex-start',

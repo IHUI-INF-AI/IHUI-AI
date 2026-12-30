@@ -160,8 +160,12 @@ export function SecuritySettingsScreen(
           </View>
         ))}
         {footerLink ? (
-          <Button variant="ghost" size="sm" className="h-auto"
- style={styles.footerLink} onPress={footerLink.onPress}>
+          <Button
+            variant="ghost"
+            size="auto"
+            style={styles.footerLink}
+            onPress={footerLink.onPress}
+          >
             <Text style={styles.footerLinkText}>{footerLink.label}</Text>
           </Button>
         ) : null}

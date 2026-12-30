@@ -512,8 +512,7 @@ export default function SecurityCenterScreen() {
 
         <Button
           variant="ghost"
-          size="xs"
-          className="h-auto"
+          size="auto"
           style={styles.linkRow}
           onPress={() => navigation.navigate('SecuritySettings')}
           accessibilityLabel={t('securityCenter.openSwitches')}

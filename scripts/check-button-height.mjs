@@ -87,6 +87,8 @@ const ROOTS = [
   'apps/desktop/src',
   'packages/ui-react/src',
   'apps/miniapp-taro/src',
+  'apps/mobile-rn/src',
+  'packages/app/src',
 ]
 const EXCLUDE_FILE = 'packages/ui-react/src/components/button.tsx' // size 档位定义文件
 // 兜底表必须与 button.tsx 的 size 表同名同数(2026-12-13 补 2xs):

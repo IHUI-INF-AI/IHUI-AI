@@ -165,8 +165,7 @@ export default function DistributionCompanyScreen() {
 
         <Button
           variant="secondary"
-          size="lg"
-          className="h-auto"
+          size="auto"
           style={styles.linkRow}
           onPress={() => navigation.navigate('Distribution')}
         >
@@ -174,8 +173,7 @@ export default function DistributionCompanyScreen() {
         </Button>
         <Button
           variant="secondary"
-          size="lg"
-          className="h-auto"
+          size="auto"
           style={styles.linkRow}
           onPress={() => navigation.navigate('Withdraw')}
         >

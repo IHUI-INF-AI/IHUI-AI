@@ -838,8 +838,7 @@ export function ProfileScreen() {
                     </Tappable>
                     <Button
                       variant="ghost"
-                      size="xs"
-                      className="h-auto"
+                      size="auto"
                       style={styles.levelIntroLink}
                       onPress={() => setLevelIntroVisible(true)}
                       accessibilityLabel={t('profile.levelIntro')}
@@ -871,8 +870,7 @@ export function ProfileScreen() {
                         </View>
                         <Button
                           variant="ghost"
-                          size="xs"
-                          className="h-auto"
+                          size="auto"
                           style={styles.membershipUpgradeLink}
                           onPress={() => rootNav?.navigate('Vip')}
                           accessibilityLabel={t(
@@ -1697,7 +1695,9 @@ function TextTabContent({ list }: TextTabProps): React.JSX.Element {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   if (list.length === 0) {
-    return <EmptyState title={t('profile.emptyTextCat')} icon={FileText} colorScheme={resolvedTheme} />
+    return (
+      <EmptyState title={t('profile.emptyTextCat')} icon={FileText} colorScheme={resolvedTheme} />
+    )
   }
   return (
     <View>
@@ -1739,7 +1739,9 @@ function ImageTabContent({ list, onPreview }: ImageTabProps): React.JSX.Element 
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   if (list.length === 0) {
-    return <EmptyState title={t('profile.emptyImageCat')} icon={ImageIcon} colorScheme={resolvedTheme} />
+    return (
+      <EmptyState title={t('profile.emptyImageCat')} icon={ImageIcon} colorScheme={resolvedTheme} />
+    )
   }
   return (
     <FlatList
@@ -1869,7 +1871,9 @@ function AudioTabContent({ list }: AudioTabProps): React.JSX.Element {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   if (list.length === 0) {
-    return <EmptyState title={t('profile.emptyAudioCat')} icon={Music} colorScheme={resolvedTheme} />
+    return (
+      <EmptyState title={t('profile.emptyAudioCat')} icon={Music} colorScheme={resolvedTheme} />
+    )
   }
   return (
     <FlatList

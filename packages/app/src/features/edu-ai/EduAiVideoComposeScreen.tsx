@@ -182,8 +182,7 @@ function UrlRow({
   return (
     <Button
       variant="ghost"
-      size="xs"
-      className="h-auto"
+      size="auto"
       style={[styles.linkRow, { paddingHorizontal: 0 }]}
       onPress={() => {
         void openExternal(url)
