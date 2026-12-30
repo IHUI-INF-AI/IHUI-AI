@@ -3856,11 +3856,18 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               </details>
             ) : null}
 
-            <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-extras">
-              <div className="mb-2 text-label font-medium text-foreground">
-                {t('extrasSection')}
-              </div>
-              <div className="space-y-3 text-size-badge">
+            <details
+              className="group mb-4 rounded-lg bg-muted/20 p-3"
+              data-testid="doc-edit-extras"
+            >
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-label [&::-webkit-details-marker]:hidden">
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                  aria-hidden
+                />
+                <span className="font-medium text-foreground">{t('extrasSection')}</span>
+              </summary>
+              <div className="mt-3 space-y-3 text-size-badge">
                 <div>
                   <div className="mb-1 text-muted-foreground">
                     {t('commentsSection')}（{extras.comments.length}）
@@ -4094,7 +4101,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   </div>
                 ) : null}
               </div>
-            </div>
+            </details>
 
             <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-controls">
               <div className="mb-2 flex flex-wrap items-center gap-2 text-label">

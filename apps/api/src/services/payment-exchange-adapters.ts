@@ -10,8 +10,8 @@
  *   密码或 API Key，也不做代提币自动化。
  * - 凭据未配置或协议未接通 ⇒ isAvailable() === false ⇒ 渠道不进入渠道清单（自动隐藏，fail-closed），
  *   页面不会出现点进去不能用的按钮。
- * - 本文件只负责「登记 + 配置探针 + 出渠道条目」；真实下单/查单/回调验签在协议对接阶段
- *   基于官方文档补本文件的执行体，并补测试钉住。
+ * - 本文件只负责「登记 + 配置探针 + 出渠道条目」；币安支付的签名/请求体构造/响应解析已收口在
+ *   payment-binance-pay-protocol.ts（单一真相源，见配套单测），企业 KYB 商户凭据到位后再由本文件接入执行体。
  */
 import type { PaymentChannelDescriptor } from './payment-channels.js'
 
