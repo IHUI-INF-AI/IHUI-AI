@@ -65,7 +65,7 @@ const STATE_HINT_KEY: Record<RealtimeVoiceState, string> = {
 
 /** 状态色:状态点与声纹共用一组,光色即状态只在这里定义一次。深色胶囊上取亮一档。 */
 const STATE_TONE: Record<RealtimeVoiceState, { dot: string; wave: string }> = {
-  idle: { dot: 'bg-background/60', wave: 'bg-background/40' },
+  idle: { dot: 'bg-line-inverse', wave: 'bg-line-inverse/80' },
   connecting: { dot: 'bg-amber-400', wave: 'bg-amber-400/80' },
   listening: { dot: 'bg-emerald-400', wave: 'bg-emerald-400' },
   thinking: { dot: 'bg-sky-400', wave: 'bg-sky-400' },
@@ -242,7 +242,7 @@ export function RealtimeVoiceDialog({
         className="pointer-events-auto flex w-full flex-col gap-1.5 rounded-2xl bg-foreground px-2.5 py-2 text-background shadow-elevation-xl ring-1 ring-line-inverse"
       >
         <div className="flex w-full items-center gap-2">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-background/10 text-emerald-400">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-line-inverse/20 text-emerald-400">
             <AudioLines className="h-4 w-4" aria-hidden />
           </span>
 
@@ -314,7 +314,7 @@ export function RealtimeVoiceDialog({
               disabled={voice.state === 'connecting'}
               className={cn(
                 'shrink-0 hover:bg-background/10 hover:text-background disabled:opacity-40',
-                typing ? 'bg-background/15 text-background' : 'text-background/70',
+                typing ? 'bg-line-inverse/30 text-background' : 'text-background/70',
               )}
               onClick={() => {
                 setDraftNotice('')
@@ -454,7 +454,7 @@ export function RealtimeVoiceDialog({
 
         {voice.backgroundWatchEnabled ? (
           <div
-            className="mt-1.5 flex w-full flex-col gap-1 rounded-xl border border-background/15 bg-background/5 px-2 py-1.5"
+            className="mt-1.5 flex w-full flex-col gap-1 rounded-xl border border-line-inverse/30 bg-line-inverse/10 px-2 py-1.5"
             data-testid="realtime-voice-background-action"
           >
             <div className="flex w-full items-center gap-1.5">

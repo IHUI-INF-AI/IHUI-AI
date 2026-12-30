@@ -30,6 +30,7 @@ describe('WorkspaceToolbar 工作区统一工具栏', () => {
     const stickyBar = sticky.container.querySelector('[data-workspace-toolbar]') as HTMLElement
     expect(stickyBar.className).toContain('sticky')
     expect(stickyBar.className).toContain('top-0')
-    expect(stickyBar.className).toContain('backdrop-blur')
+    expect(stickyBar.className).toContain('bg-background')
+    expect(stickyBar.className).not.toContain('backdrop-blur')
   })
 })

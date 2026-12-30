@@ -285,7 +285,7 @@ function MiniCard({ item }: { item: CardItem }) {
           onImageError={image.onError}
         />
         {item.showTagOnCover && (
-          <span className="absolute left-1.5 top-1.5 rounded bg-card/90 px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] text-label font-semibold tracking-wider text-foreground/80">
+          <span className="absolute left-1.5 top-1.5 rounded bg-card px-1.5 py-[calc(var(--spacing-2xs)_-_1px)] text-label font-semibold tracking-wider text-foreground/80">
             {item.tag}
           </span>
         )}

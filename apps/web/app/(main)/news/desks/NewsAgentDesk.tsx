@@ -137,7 +137,7 @@ export function NewsAgentDesk() {
               <span
                 className={cn(
                   'flex h-7 w-7 items-center justify-center rounded-lg',
-                  active ? 'bg-background/12 text-background' : 'bg-muted text-foreground',
+                  active ? 'bg-line-inverse/24 text-background' : 'bg-muted text-foreground',
                 )}
               >
                 {item.icon}

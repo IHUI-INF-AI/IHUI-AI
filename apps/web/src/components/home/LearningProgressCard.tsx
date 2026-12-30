@@ -74,7 +74,7 @@ export function LearningProgressCard() {
                 {t('progressEmpty')}
               </span>
             </span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-card/70 text-muted-foreground transition-colors group-hover:bg-card group-hover:text-foreground">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted-soft text-muted-foreground transition-colors group-hover:bg-card group-hover:text-foreground">
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </span>
           </Link>

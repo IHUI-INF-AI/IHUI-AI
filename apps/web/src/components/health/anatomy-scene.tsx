@@ -438,7 +438,7 @@ export default function AnatomyScene({
 
       {selection && marker && labelText ? (
         <Html position={marker} center style={{ pointerEvents: 'none' }} zIndexRange={[20, 0]}>
-          <div className="whitespace-nowrap rounded-md bg-background/95 px-2.5 py-1 text-label font-medium text-foreground shadow-elevation-sm">
+          <div className="whitespace-nowrap rounded-md bg-muted-soft px-2.5 py-1 text-label font-medium text-foreground shadow-elevation-sm">
             {labelText}
           </div>
         </Html>

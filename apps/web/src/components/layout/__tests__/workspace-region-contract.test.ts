@@ -1400,7 +1400,8 @@ describe('「工作区」= [data-workspace-card] 内容容器(术语定死契约
       join(REPO_ROOT, 'apps', 'web', 'src', 'components', 'layout', 'workspace-frame.tsx'),
       'utf8',
     )
-    expect(frame).toContain('sticky top-0 z-sticky backdrop-blur')
+    expect(frame).toContain("sticky && 'bg-background sticky top-0 z-sticky'")
+    expect(frame).not.toContain('backdrop-blur')
   })
 
   it('68 页面级吸顶工具条统一使用 z-sticky 语义层级', () => {

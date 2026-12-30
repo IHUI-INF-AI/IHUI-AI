@@ -89,6 +89,7 @@ describe('Web 远程连接稳定性接线锁', () => {
     expect(trigger).toContain('size="icon"')
     expect(trigger).toContain('Ellipsis')
     expect(trigger).toContain('rounded-lg')
+    expect(trigger).not.toContain('backdrop-blur')
     expect(trigger).not.toContain('rounded-full')
     expect(trigger).not.toContain('SlidersHorizontal')
     expect(panel).toContain('!panelOpen && <MobileDockTrigger')

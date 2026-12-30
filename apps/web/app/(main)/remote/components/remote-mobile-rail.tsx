@@ -30,7 +30,7 @@ export function MobileDockTrigger({ onOpen }: MobileDockTriggerProps) {
       aria-expanded={false}
       data-testid="remote-mobile-menu-trigger"
       onClick={onOpen}
-      className="pointer-events-auto absolute right-1.5 top-1/2 z-[82] flex -translate-y-1/2 items-center justify-center rounded-lg bg-[#0b0e14]/75 text-white/90 shadow-elevation-xl ring-1 ring-white/15 backdrop-blur-sm transition-[background-color,transform,color] duration-150 hover:bg-[#171b24]/90 hover:text-white active:scale-90"
+      className="pointer-events-auto absolute right-1.5 top-1/2 z-[82] flex -translate-y-1/2 items-center justify-center rounded-lg bg-[#0b0e14] text-white/90 shadow-elevation-xl ring-1 ring-white/15 transition-[background-color,transform,color] duration-150 hover:bg-[#171b24] hover:text-white active:scale-90"
     >
       <Ellipsis strokeWidth={2.5} />
     </Button>

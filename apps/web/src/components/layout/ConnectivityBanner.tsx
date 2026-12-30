@@ -26,7 +26,7 @@ import { FloatingBanner } from './FloatingBanner'
 /** 未确认档延迟展示宽限：短暂抖动在宽限内恢复就不弹横幅，避免误报“连不上服务器”。 */
 export const UNCONFIRMED_BANNER_DELAY_MS = 8_000
 
-/** 三档语义前景(只作用于图标):玻璃底是统一一档,差异不靠换底色。 */
+/** 三档语义前景(只作用于图标):实底是统一一档,差异不靠换底色。 */
 const KIND_TONE = {
   offline: 'var(--color-danger)',
   slow: 'var(--color-warning-amber-text)',

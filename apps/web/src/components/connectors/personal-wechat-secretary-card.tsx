@@ -310,7 +310,7 @@ export function PersonalWechatSecretaryCard() {
               </div>
               <div className="space-y-1">
                 <p className="text-label text-muted-foreground">{t('oneTimeHint')}</p>
-                <code className="block break-all rounded-md bg-background/70 px-3 py-2 text-label">
+                <code className="block break-all rounded-md bg-muted-soft px-3 py-2 text-label">
                   {token}
                 </code>
               </div>
@@ -326,7 +326,7 @@ export function PersonalWechatSecretaryCard() {
                     {copied ? t('copiedLabel') : t('copyCommand')}
                   </Button>
                 </div>
-                <pre className="whitespace-pre-wrap break-all rounded-md bg-background/70 px-3 py-2 text-label leading-relaxed">
+                <pre className="whitespace-pre-wrap break-all rounded-md bg-muted-soft px-3 py-2 text-label leading-relaxed">
                   {installCommand}
                 </pre>
               </div>

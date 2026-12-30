@@ -94,7 +94,7 @@ export function NewsSearchResults({
           onClick={onItemSelect}
           className="flex items-center gap-3 rounded-xl bg-foreground px-3.5 py-3 text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-background/15">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted-soft">
             <Sparkles className="h-4 w-4" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">

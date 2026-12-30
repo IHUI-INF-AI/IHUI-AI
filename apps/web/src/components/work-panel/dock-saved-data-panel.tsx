@@ -149,7 +149,7 @@ export function DockSavedDataPanel({
   if (loading) {
     return (
       <div
-        className="mt-2 rounded-xl border border-line-container bg-background/60 p-3 text-size-badge text-muted-foreground"
+        className="mt-2 rounded-xl border border-line-container bg-muted-soft p-3 text-size-badge text-muted-foreground"
         data-testid="dock-saved-data-panel"
       >
         {t('savedDataLoading')}
@@ -160,7 +160,7 @@ export function DockSavedDataPanel({
   if (loadError) {
     return (
       <div
-        className="mt-2 rounded-xl border border-line-container bg-background/60 p-3"
+        className="mt-2 rounded-xl border border-line-container bg-muted-soft p-3"
         role="alert"
         data-testid="dock-saved-data-panel"
       >
@@ -180,7 +180,7 @@ export function DockSavedDataPanel({
 
   return (
     <div
-      className="mt-2 space-y-3 rounded-xl border border-line-container bg-background/60 p-3"
+      className="mt-2 space-y-3 rounded-xl border border-line-container bg-muted-soft p-3"
       data-testid="dock-saved-data-panel"
     >
       {feedback ? (

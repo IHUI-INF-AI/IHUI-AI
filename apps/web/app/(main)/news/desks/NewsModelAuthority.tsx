@@ -160,7 +160,7 @@ export function NewsModelAuthority({
                   {sourceRanks.map(([id, rank]) => (
                     <span
                       key={id}
-                      className="rounded-md bg-background/70 px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground"
+                      className="rounded-md bg-muted-soft px-1.5 py-0.5 text-size-badge tabular-nums text-muted-foreground"
                     >
                       {SOURCE_LABEL[id]} #{rank.rank}
                     </span>

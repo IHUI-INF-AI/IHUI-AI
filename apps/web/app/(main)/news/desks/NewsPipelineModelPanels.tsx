@@ -40,7 +40,7 @@ function splitModels(input: string): string[] {
 function StepStatCard({ stat }: { stat: NewsModelStepStats }) {
   const rate = stat.recentSuccessRate
   return (
-    <div className="space-y-1.5 rounded-lg bg-background/70 p-3">
+    <div className="space-y-1.5 rounded-lg bg-muted-soft p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-body-sm font-semibold">
           {NEWS_MODEL_STEP_LABELS[stat.step] ?? stat.step}
@@ -185,12 +185,12 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
           </p>
         ) : statsLoading && !stats ? (
           <div
-            className="h-20 animate-pulse rounded-xl bg-background/60"
+            className="h-20 animate-pulse rounded-xl bg-muted-soft"
             role="status"
             aria-label="正在加载模型调用统计"
           />
         ) : visibleSteps.length === 0 ? (
-          <div className="space-y-2 rounded-xl bg-background/60 px-3 py-3">
+          <div className="space-y-2 rounded-xl bg-muted-soft px-3 py-3">
             <p className="text-caption text-muted-foreground">
               暂无模型调用记录，也未配置步骤模型。配置模型并运行流水线后，这里会显示每一步的实时表现。
             </p>
@@ -261,7 +261,7 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
             {comparison.entries.map((entry) => (
               <div
                 key={entry.model}
-                className="grid grid-cols-2 gap-2 rounded-xl bg-background/70 px-3 py-2 text-caption sm:grid-cols-4 lg:grid-cols-7"
+                className="grid grid-cols-2 gap-2 rounded-xl bg-muted-soft px-3 py-2 text-caption sm:grid-cols-4 lg:grid-cols-7"
               >
                 <span className="truncate font-medium" data-tooltip={entry.model}>
                   #{entry.rank} {entry.model}

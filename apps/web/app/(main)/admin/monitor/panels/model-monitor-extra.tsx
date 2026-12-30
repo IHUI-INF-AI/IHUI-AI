@@ -1650,7 +1650,7 @@ function RealtimeThroughputChart({ series }: { series: LiveConnectivityReport['r
               />
             </svg>
           </span>
-          <StatusPill toneClassName="relative gap-1.5 border border-line-container bg-shell-panel/85 text-size-badge text-muted-foreground font-normal whitespace-normal">
+          <StatusPill toneClassName="relative gap-1.5 border border-line-container bg-shell-panel text-size-badge text-muted-foreground font-normal whitespace-normal">
             <LivePulse />
             <span className="font-medium text-foreground">{t('listening')}</span>
             <span className="text-muted-foreground/70">·</span>

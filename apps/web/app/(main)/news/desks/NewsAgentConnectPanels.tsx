@@ -108,7 +108,7 @@ export function NewsAgentMcpPanel() {
         <summary className="cursor-pointer text-body-sm font-medium text-foreground">
           {t('mcpCurlLabel')}
         </summary>
-        <NewsAgentCopyBlock value={curl} className="mt-2.5 bg-card/70" dense />
+        <NewsAgentCopyBlock value={curl} className="mt-2.5 bg-muted-soft" dense />
       </details>
     </section>
   )
@@ -170,7 +170,7 @@ export function NewsAgentRssPanel({ directory }: { directory: NewsFeedsDirectory
                 <p className="mt-0.5 line-clamp-2 text-caption leading-relaxed text-muted-foreground">
                   {stream.description}
                 </p>
-                <NewsAgentCopyBlock value={url} className="mt-2 bg-card/70" dense />
+                <NewsAgentCopyBlock value={url} className="mt-2 bg-muted-soft" dense />
               </div>
             )
           })}
@@ -184,12 +184,12 @@ export function NewsAgentRssPanel({ directory }: { directory: NewsFeedsDirectory
         <div className="rounded-xl bg-muted/35 p-3">
           <p className="text-caption font-semibold text-foreground">{t('rssOpmlTitle')}</p>
           <p className="mt-0.5 text-caption text-muted-foreground">{t('rssOpmlDesc')}</p>
-          <NewsAgentCopyBlock value={opml} className="mt-2 bg-card/70" dense />
+          <NewsAgentCopyBlock value={opml} className="mt-2 bg-muted-soft" dense />
         </div>
         <div className="rounded-xl bg-muted/35 p-3">
           <p className="text-caption font-semibold text-foreground">{t('rssTopicTitle')}</p>
           <p className="mt-0.5 text-caption text-muted-foreground">{t('rssTopicDesc')}</p>
-          <NewsAgentCopyBlock value={topicDir} className="mt-2 bg-card/70" dense />
+          <NewsAgentCopyBlock value={topicDir} className="mt-2 bg-muted-soft" dense />
         </div>
       </div>
     </section>
