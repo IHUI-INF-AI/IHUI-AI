@@ -19,7 +19,7 @@
  * 令牌只经单源 `publish-mobile-ipa.mjs` 的 githubToken() 读取（env 优先→凭据目录），绝不打印。
  * 退出码：0 正常（含无事可做）/ 2 未判定（缺令牌、网络/API 失败）。
  */
-import { readFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { githubToken } from './publish-mobile-ipa.mjs'
@@ -34,8 +34,21 @@ const MAX_CANCELS_PER_RUN = 80
 const OFFICIAL_WAIT_MS = 8 * 60 * 1000
 const ACTIVE = new Set(['queued', 'pending', 'waiting', 'requested', 'in_progress'])
 
+const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
+const STATE_LOG = join(STATE_DIR, 'actions-queue-relief.log')
+
+function stateLog(msg) {
+  try {
+    mkdirSync(STATE_DIR, { recursive: true })
+    appendFileSync(STATE_LOG, `[${new Date().toISOString()}] ${msg}\n`, 'utf8')
+  } catch {
+    /* 状态日志失败不影响疏导本身 */
+  }
+}
+
 function log(msg) {
   console.info(`[${TAG}] ${msg}`)
+  stateLog(msg)
 }
 
 async function gh(token, path, init = {}) {
@@ -190,7 +203,9 @@ async function main() {
     )
     return 0
   } catch (e) {
-    console.error(`[${TAG}] 未判定:${String(e?.message || e).slice(0, 300)}`)
+    const msg = `未判定:${String(e?.message || e).slice(0, 300)}`
+    console.error(`[${TAG}] ${msg}`)
+    stateLog(msg)
     return 2
   }
 }
