@@ -158,6 +158,7 @@ import {
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
   patchPptxImages,
+  patchPptxImageGeometry,
   patchPptxImageLifecycle,
   patchPptxImageTransform,
   patchPptxAnimations,
@@ -730,6 +731,9 @@ export function OfficeFilePreviewScreen() {
   const [pptxImageTransformEdits, setPptxImageTransformEdits] = useState<
     Map<string, { rotation: number; crop: PptxImageCrop }>
   >(new Map())
+  const [pptxImageGeometryEdits, setPptxImageGeometryEdits] = useState<
+    Map<string, { x?: number; y?: number; width?: number; height?: number }>
+  >(new Map())
   const [pptxActiveImageKey, setPptxActiveImageKey] = useState<string | null>(null)
   const [pptxImageBusyKey, setPptxImageBusyKey] = useState<string | null>(null)
   const [pptxImageLifecycleOps, setPptxImageLifecycleOps] = useState<PptxImageLifecycleOp[]>([])
@@ -872,6 +876,7 @@ export function OfficeFilePreviewScreen() {
     setPptxImageEdits(new Map())
     setPptxImageLifecycleOps([])
     setPptxImageTransformEdits(new Map())
+    setPptxImageGeometryEdits(new Map())
     setPptxActiveImageKey(null)
     setPptxLayerEdits(new Map())
     setPptxShapeGroupSeed(new Map())
@@ -981,6 +986,7 @@ export function OfficeFilePreviewScreen() {
         setPptxImageEdits(new Map())
     setPptxImageLifecycleOps([])
         setPptxImageTransformEdits(new Map())
+    setPptxImageGeometryEdits(new Map())
         setPptxActiveImageKey(null)
         setPptxLayerEdits(new Map())
         const groupSeed = await extractPptxShapeGroupSeed(bytes)
@@ -3204,6 +3210,7 @@ export function OfficeFilePreviewScreen() {
       pptxImageEdits.size === 0 &&
       pptxImageLifecycleOps.length === 0 &&
       pptxImageTransformEdits.size === 0 &&
+      pptxImageGeometryEdits.size === 0 &&
       pptxLayerEdits.size === 0 &&
       pptxGroupOps.size === 0 &&
       pptxTransitionEdits.size === 0 &&
@@ -3435,6 +3442,30 @@ export function OfficeFilePreviewScreen() {
           patched.reason === 'invalid-transform'
             ? '图片旋转或裁剪参数无效'
             : '演示文稿图片旋转裁剪写回失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
+    const liveImageGeometryEdits: {
+      slideIndex: number
+      imageIndex: number
+      x?: number
+      y?: number
+      width?: number
+      height?: number
+    }[] = []
+    for (const [key, geometry] of pptxImageGeometryEdits) {
+      const [slideIndex, imageIndex] = key.split(':').map(Number)
+      if (slideIndex === undefined || imageIndex === undefined) continue
+      if (pptxRemovedSlides.includes(slideIndex)) continue
+      liveImageGeometryEdits.push({ slideIndex, imageIndex, ...geometry })
+    }
+    if (liveImageGeometryEdits.length > 0) {
+      const patched = await patchPptxImageGeometry(nextBytes, liveImageGeometryEdits)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-geometry' ? '图片位置或尺寸无效' : '演示文稿图片位置尺寸写回失败',
         )
         return
       }
@@ -3693,6 +3724,7 @@ export function OfficeFilePreviewScreen() {
       setPptxImageEdits(new Map())
     setPptxImageLifecycleOps([])
       setPptxImageTransformEdits(new Map())
+    setPptxImageGeometryEdits(new Map())
       setPptxActiveImageKey(null)
       setPptxLayerEdits(new Map())
       setPptxGroupSelection(new Map())
@@ -3728,6 +3760,7 @@ export function OfficeFilePreviewScreen() {
         liveColorEdits.length > 0 ||
         liveImageEdits.length > 0 ||
         liveImageTransformEdits.length > 0 ||
+        liveImageGeometryEdits.length > 0 ||
         pptxImageLifecycleOps.length > 0 ||
         liveLayerEdits.length > 0 ||
         liveGroupEdits.length > 0 ||
@@ -3785,6 +3818,7 @@ export function OfficeFilePreviewScreen() {
     pptxShapeColorEdits,
     pptxImageEdits,
     pptxImageLifecycleOps,
+    pptxImageGeometryEdits,
     pptxImageTransformEdits,
     pptxLayerEdits,
     pptxGroupOps,
@@ -4084,6 +4118,42 @@ export function OfficeFilePreviewScreen() {
     } finally {
       setPptxImageBusyKey(null)
     }
+  }
+
+  const pptxImageGeometryOf = (
+    key: string,
+  ): { x: number; y: number; width: number; height: number } => {
+    const info = pptxImageSeed.get(key)
+    const edit = pptxImageGeometryEdits.get(key)
+    return {
+      x: edit?.x ?? info?.x ?? 914400,
+      y: edit?.y ?? info?.y ?? 914400,
+      width: edit?.width ?? info?.width ?? 1828800,
+      height: edit?.height ?? info?.height ?? 1828800,
+    }
+  }
+
+  const adjustPptxImageGeometry = (
+    slideIndex: number,
+    imageIndex: number,
+    patch: { x?: number; y?: number; width?: number; height?: number },
+  ): void => {
+    const key = `${slideIndex}:${imageIndex}`
+    const base = pptxImageGeometryOf(key)
+    const next = {
+      x: patch.x ?? base.x,
+      y: patch.y ?? base.y,
+      width: Math.max(91440, patch.width ?? base.width),
+      height: Math.max(91440, patch.height ?? base.height),
+    }
+    setPptxImageGeometryEdits((current) => {
+      const map = new Map(current)
+      map.set(key, next)
+      return map
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
   }
 
   const pptxImageTransformOf = (
@@ -5206,6 +5276,7 @@ export function OfficeFilePreviewScreen() {
     pptxImageEdits.size > 0 ||
     pptxImageLifecycleOps.length > 0 ||
     pptxImageTransformEdits.size > 0 ||
+    pptxImageGeometryEdits.size > 0 ||
     pptxLayerEdits.size > 0 ||
     pptxGroupOps.size > 0 ||
     pptxTransitionEdits.size > 0 ||
@@ -7957,6 +8028,8 @@ export function OfficeFilePreviewScreen() {
                         const transformEdited = pptxImageTransformEdits.has(imageKey)
                         const active = pptxActiveImageKey === imageKey
                         const transform = pptxImageTransformOf(imageKey)
+                        const geometry = pptxImageGeometryOf(imageKey)
+                        const geometryStep = 91440
                         const crop = transform.crop
                         const percent = (value: number): string => `${Math.round(value * 100)}%`
                         return (
@@ -8006,6 +8079,99 @@ export function OfficeFilePreviewScreen() {
                             </View>
                             {active ? (
                               <View className="gap-1 rounded-md border border-border p-2">
+                                <View className="flex-row flex-wrap items-center gap-1">
+                                  <Text className="text-xs text-muted-foreground">
+                                    {`位置 ${(geometry.x / 914400).toFixed(1)},${(geometry.y / 914400).toFixed(1)} 尺寸 ${(geometry.width / 914400).toFixed(1)}×${(geometry.height / 914400).toFixed(1)} 英寸`}
+                                  </Text>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() =>
+                                      adjustPptxImageGeometry(imageSlide, imageIndex, {
+                                        x: Math.max(0, geometry.x - geometryStep),
+                                      })
+                                    }
+                                  >
+                                    <Text className="text-xs text-primary">左移</Text>
+                                  </Button>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() =>
+                                      adjustPptxImageGeometry(imageSlide, imageIndex, {
+                                        x: geometry.x + geometryStep,
+                                      })
+                                    }
+                                  >
+                                    <Text className="text-xs text-primary">右移</Text>
+                                  </Button>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() =>
+                                      adjustPptxImageGeometry(imageSlide, imageIndex, {
+                                        y: Math.max(0, geometry.y - geometryStep),
+                                      })
+                                    }
+                                  >
+                                    <Text className="text-xs text-primary">上移</Text>
+                                  </Button>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() =>
+                                      adjustPptxImageGeometry(imageSlide, imageIndex, {
+                                        y: geometry.y + geometryStep,
+                                      })
+                                    }
+                                  >
+                                    <Text className="text-xs text-primary">下移</Text>
+                                  </Button>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() =>
+                                      adjustPptxImageGeometry(imageSlide, imageIndex, {
+                                        width: geometry.width - geometryStep,
+                                      })
+                                    }
+                                  >
+                                    <Text className="text-xs text-primary">变窄</Text>
+                                  </Button>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() =>
+                                      adjustPptxImageGeometry(imageSlide, imageIndex, {
+                                        width: geometry.width + geometryStep,
+                                      })
+                                    }
+                                  >
+                                    <Text className="text-xs text-primary">变宽</Text>
+                                  </Button>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() =>
+                                      adjustPptxImageGeometry(imageSlide, imageIndex, {
+                                        height: geometry.height - geometryStep,
+                                      })
+                                    }
+                                  >
+                                    <Text className="text-xs text-primary">变矮</Text>
+                                  </Button>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() =>
+                                      adjustPptxImageGeometry(imageSlide, imageIndex, {
+                                        height: geometry.height + geometryStep,
+                                      })
+                                    }
+                                  >
+                                    <Text className="text-xs text-primary">变高</Text>
+                                  </Button>
+                                </View>
                                 <View className="flex-row flex-wrap items-center gap-1">
                                   <Text className="text-xs text-muted-foreground">
                                     {`旋转 ${transform.rotation}°`}

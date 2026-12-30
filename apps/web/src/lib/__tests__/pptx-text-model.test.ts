@@ -16,6 +16,7 @@ import {
   patchPptxAnimations,
   patchPptxChartObjects,
   patchPptxImageLifecycle,
+  patchPptxImageGeometry,
   patchPptxRichTextRuns,
   patchPptxSlideLayouts,
   extractPptxShapeColorSeed,
@@ -1372,5 +1373,30 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     const blocks = (await extractPptxTextSeed(ungrouped.bytes!)).slides[0]!.blocks
     expect(blocks.map((block) => block.text)).toContain('甲')
     expect(blocks.map((block) => block.text)).toContain('乙')
+  })
+
+  it('改写图片位置与尺寸并保留旋转裁剪', async () => {
+    const original = await makePptx()
+    const transformed = await patchPptxImageTransform(original, [
+      { slideIndex: 1, imageIndex: 0, rotation: 30, crop: { left: 0.1, top: 0.2 } },
+    ])
+    const moved = await patchPptxImageGeometry(transformed.bytes!, [
+      { slideIndex: 1, imageIndex: 0, x: 1234567, y: 2345678, width: 3000000, height: 2000000 },
+    ])
+    expect(moved.reason).toBeUndefined()
+    expect(moved.changedImages).toBe(1)
+    const round = (await extractPptxImageSeed(moved.bytes!)).slides[1]!.images[0]!
+    expect(round).toMatchObject({
+      x: 1234567,
+      y: 2345678,
+      width: 3000000,
+      height: 2000000,
+      rotation: 30,
+      crop: { left: 0.1, top: 0.2, right: 0, bottom: 0 },
+    })
+    const bad = await patchPptxImageGeometry(original, [
+      { slideIndex: 1, imageIndex: 0, width: 0 },
+    ])
+    expect(bad.reason).toBe('invalid-geometry')
   })
 })
