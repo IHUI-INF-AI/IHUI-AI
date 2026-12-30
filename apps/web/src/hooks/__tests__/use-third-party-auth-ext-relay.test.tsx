@@ -111,6 +111,10 @@ describe('通用 OAuth 回调成功 → 扩展发送端接线(DBG-66)', () => {
       refreshToken: 'rt-1',
       expiresIn: 3600,
     })
+    // 第三方回调没有自动登录勾选框：成功后必须回填一次服务端登录偏好。
+    expect(
+      h.fetchApi.mock.calls.some(([url]) => String(url).includes('/api/auth/login-preferences')),
+    ).toBe(true)
   })
 
   it('回调失败(后端拒绝):不向扩展发送', async () => {
