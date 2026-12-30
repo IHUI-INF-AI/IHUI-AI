@@ -32,3 +32,14 @@ if command -v node >/dev/null 2>&1 && [ -f scripts/check-live-doc-merge-recall.m
     printf '%s\n' "[post-merge] ⚠️ 活文档可能有已结清行被合并带回,见上方点名" >&2
 fi
 
+# 关键修复在位探测(2026-12-31):普通 git merge 绕开 git-sync-converge 的合并后强校验,
+# 曾把「统一 Tooltip 悬停切换不弹」的修复整笔回滚丢出 main(原提交 15d5175db6)。
+# 判据单源 = scripts/data/critical-invariants.json(经 check-critical-invariants.mjs 读);
+# 只警告不阻塞(post-merge 退出码不影响合并结果);全部在位时零输出,不制造噪音。
+if command -v node >/dev/null 2>&1 && [ -f scripts/security/check-critical-invariants.mjs ]; then
+  _ci_out=$("${IHUI_NODE}" scripts/security/check-critical-invariants.mjs 2>&1) || {
+    printf '%s\n' "$_ci_out" >&2
+    printf '%s\n' "[post-merge] ⚠️ 上面点名的是『关键修复在位清单』里被这次合并弄丢的修复:照每条 why 从被合并掉的那笔提交重新落回(清单 scripts/data/critical-invariants.json)" >&2
+  }
+fi
+
