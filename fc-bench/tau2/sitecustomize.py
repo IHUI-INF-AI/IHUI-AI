@@ -1063,15 +1063,15 @@ def _append_original_upcoming_total(state: object, message: object) -> object:
         return message
     breakdown = ", ".join(f"{rid} ${amount}" for rid, amount in parts)
     addition = (
-        f"\n\nFor completeness, the total original cost of all upcoming flights at "
+        f"For completeness, the total original cost of all upcoming flights at "
         f"the start of this conversation (including any reservations just cancelled) "
-        f"was **${total:,}** ({breakdown})."
+        f"was ${total} ({breakdown}).\n\n"
     )
     from tau2.data_model.message import AssistantMessage
 
     return AssistantMessage(
         role="assistant",
-        content=content.rstrip() + addition,
+        content=addition + content.lstrip(),
         tool_calls=None,
     )
 
