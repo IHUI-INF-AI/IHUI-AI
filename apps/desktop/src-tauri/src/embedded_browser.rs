@@ -337,7 +337,7 @@ fn webview_debug_port() -> Option<String> {
     }
     let base = std::env::var("LOCALAPPDATA").ok()?;
     let file = std::path::Path::new(&base)
-        .join("com.ihui.desktop")
+        .join(crate::app_identity::get())
         .join("webview-debug-port.txt");
     let p = std::fs::read_to_string(file).ok()?;
     if valid(&p) {

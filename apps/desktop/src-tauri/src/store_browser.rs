@@ -314,7 +314,7 @@ fn secret_dir() -> Option<PathBuf> {
     }
     // 无同步盘时回落到应用数据目录（云端号池登录后回写 seed 的默认落点）。
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-        let pb = PathBuf::from(local).join("com.ihui.desktop");
+        let pb = PathBuf::from(local).join(crate::app_identity::get());
         if pb.is_dir() {
             return Some(pb);
         }

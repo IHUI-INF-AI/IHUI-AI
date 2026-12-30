@@ -407,16 +407,17 @@ fn clamp_wait_secs(raw: Option<u64>) -> u64 {
         .unwrap_or(CONFIRM_WAIT_SECS)
 }
 
-/// 审计落点目录名:必须等于 tauri.conf.json 的 identifier(单测钉住)。
-/// 原来硬编码 `ihui-desktop`,与 `com.ihui.desktop` 不符 —— 用户按"应用数据
-/// 目录"去找审计会找不到(2026-12-05 修)。
-const AUDIT_DIR_NAME: &str = "com.ihui.desktop";
+/// 审计落点目录名:取运行期 tauri.conf.json 的 identifier(dev 壳落自己的数据目录，
+/// 不写生产目录；单测在运行期标识未注入时按打包标识兜底)。
+pub(crate) fn audit_dir_name() -> &'static str {
+    crate::app_identity::get()
+}
 
 pub(crate) fn audit_new_path() -> Option<std::path::PathBuf> {
     let appdata = std::env::var("APPDATA").ok()?;
     Some(
         std::path::Path::new(&appdata)
-            .join(AUDIT_DIR_NAME)
+            .join(audit_dir_name())
             .join("agent-confirm-audit.jsonl"),
     )
 }
@@ -7456,7 +7457,7 @@ mod tests {
             serde_json::from_str(include_str!("../tauri.conf.json")).expect("tauri.conf.json 可解析");
         assert_eq!(
             conf["identifier"].as_str().unwrap_or_default(),
-            AUDIT_DIR_NAME
+            audit_dir_name()
         );
     }
 

@@ -143,6 +143,7 @@ pub mod remote;
 // 路径经 resolve_store_path 拒绝对路径/`..` 并 canonicalize 断言落在 app_data_dir(见模块文档)。
 mod store_path;
 // 2026-12-29 立:跨重装自动登录凭据持久层(DPAPI 加密,落 %APPDATA%\IHUI-AI,不随卸载删)。
+mod app_identity;
 mod auth_recovery_store;
 
 // G4(2026-11-26):跨设备执行器的本机托管 —— 桌面端一键开关本机常驻执行器。
@@ -8821,10 +8822,32 @@ pub(crate) fn startup_trace_enabled() -> bool {
 }
 
 #[cfg(target_os = "windows")]
-pub(crate) fn startup_trace(stage: &str) {
-    if !startup_trace_enabled() {
+static STARTUP_TRACE_APP_ID: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+#[cfg(target_os = "windows")]
+static STARTUP_TRACE_PENDING: std::sync::Mutex<Vec<(u128, u128, String)>> =
+    std::sync::Mutex::new(Vec::new());
+
+/// 运行期标识就绪后调用（`context.config().identifier`）：先补写此前缓存的启动阶段，
+/// 之后所有追踪统一落 `%LOCALAPPDATA%\{identifier}\logs\`。dev 壳因此绝不会把
+/// 启动日志写进生产 `com.ihui.desktop` 目录（G-921 隔离要求）。
+#[cfg(target_os = "windows")]
+pub(crate) fn set_startup_trace_identifier(identifier: &str) {
+    if STARTUP_TRACE_APP_ID.set(identifier.to_string()).is_err() {
         return;
     }
+    let pending = {
+        let mut q = STARTUP_TRACE_PENDING
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        std::mem::take(&mut *q)
+    };
+    for (ms, cpu_ms, stage) in pending {
+        write_startup_trace_line(ms, cpu_ms, &stage);
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn write_startup_trace_line(ms: u128, cpu_ms: u128, stage: &str) {
     use std::io::Write;
     let dir = match std::env::var_os("IHUI_TRACE_DIR") {
         Some(custom) if !custom.is_empty() => std::path::PathBuf::from(custom),
@@ -8832,7 +8855,12 @@ pub(crate) fn startup_trace(stage: &str) {
             let Some(local) = std::env::var_os("LOCALAPPDATA") else {
                 return;
             };
-            std::path::PathBuf::from(local).join("com.ihui.desktop").join("logs")
+            let Some(identifier) = STARTUP_TRACE_APP_ID.get() else {
+                return;
+            };
+            std::path::PathBuf::from(local)
+                .join(identifier)
+                .join("logs")
         }
     };
     let _ = std::fs::create_dir_all(&dir);
@@ -8841,42 +8869,57 @@ pub(crate) fn startup_trace(stage: &str) {
         .append(true)
         .open(dir.join("startup-timing.log"))
     {
-        let ms = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis())
-            .unwrap_or(0);
-        // 内核态 + 用户态 CPU 毫秒数：负载高的机器上墙钟会被调度放大，CPU 读数才能分清
-        // 是「我们自己算得久」还是「被别的进程挤占」。
-        let (cpu_user_ms, cpu_kernel_ms) = unsafe {
-            use windows::Win32::Foundation::FILETIME;
-            use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
-            let mut creation = FILETIME::default();
-            let mut exit = FILETIME::default();
-            let mut kernel = FILETIME::default();
-            let mut user = FILETIME::default();
-            if GetProcessTimes(
-                GetCurrentProcess(),
-                &mut creation,
-                &mut exit,
-                &mut kernel,
-                &mut user,
-            )
-            .is_ok()
-            {
-                let to_ms = |t: FILETIME| {
-                    (((t.dwHighDateTime as u64) << 32) | t.dwLowDateTime as u64) / 10_000
-                };
-                (to_ms(user), to_ms(kernel))
-            } else {
-                (0, 0)
-            }
-        };
-        let _ = writeln!(
-            file,
-            "{ms} {stage} [cpu={}ms]",
-            cpu_user_ms + cpu_kernel_ms
-        );
+        let _ = writeln!(file, "{ms} {stage} [cpu={cpu_ms}ms]");
     }
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn startup_trace(stage: &str) {
+    if !startup_trace_enabled() {
+        return;
+    }
+    let ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    // 内核态 + 用户态 CPU 毫秒数：负载高的机器上墙钟会被调度放大，CPU 读数才能分清
+    // 是「我们自己算得久」还是「被别的进程挤占」。必须在调用当场采样，不能等补写。
+    let cpu_ms = unsafe {
+        use windows::Win32::Foundation::FILETIME;
+        use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
+        let mut creation = FILETIME::default();
+        let mut exit = FILETIME::default();
+        let mut kernel = FILETIME::default();
+        let mut user = FILETIME::default();
+        if GetProcessTimes(
+            GetCurrentProcess(),
+            &mut creation,
+            &mut exit,
+            &mut kernel,
+            &mut user,
+        )
+        .is_ok()
+        {
+            let to_ms = |t: FILETIME| -> u128 {
+                (((t.dwHighDateTime as u64) << 32) | t.dwLowDateTime as u64) as u128 / 10_000
+            };
+            to_ms(user) + to_ms(kernel)
+        } else {
+            0
+        }
+    };
+    // 运行期 identifier 还没从 Tauri 配置取到（generate_context 之前）时先缓存，
+    // 避免像旧实现那样写死生产标识、把 dev 日志写进生产目录。
+    if STARTUP_TRACE_APP_ID.get().is_none() {
+        let mut q = STARTUP_TRACE_PENDING
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if q.len() < 64 {
+            q.push((ms, cpu_ms, stage.to_string()));
+        }
+        return;
+    }
+    write_startup_trace_line(ms, cpu_ms, stage);
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -8988,6 +9031,9 @@ pub fn run() {
         }
     }
     let app_identifier = context.config().identifier.clone();
+    crate::app_identity::set(&app_identifier);
+    #[cfg(target_os = "windows")]
+    set_startup_trace_identifier(&app_identifier);
     // 三十五压（冷启动外链环境保活预热）：拿到 identifier 后立刻起后台 STA 线程创建
     // dock-profile 环境并**保持存活+持续抽消息**（不 drop），把 WebView2 浏览器进程与
     // preflight/纯原生主窗创建重叠；主线程随后 add_child 复用热进程，避免底层浏览器冷启。

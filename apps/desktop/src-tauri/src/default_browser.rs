@@ -355,7 +355,7 @@ fn inbox_dir() -> Option<PathBuf> {
     let base = std::env::var_os("LOCALAPPDATA")?;
     Some(
         PathBuf::from(base)
-            .join("com.ihui.desktop")
+            .join(crate::app_identity::get())
             .join("url-inbox"),
     )
 }

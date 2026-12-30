@@ -876,7 +876,7 @@ fn persisted_theme_path(label: &str) -> std::path::PathBuf {
     let base = std::env::var_os("APPDATA")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::PathBuf::from("."));
-    base.join("com.ihui.desktop")
+    base.join(crate::app_identity::get())
         .join(format!("ui-theme-{label}.json"))
 }
 

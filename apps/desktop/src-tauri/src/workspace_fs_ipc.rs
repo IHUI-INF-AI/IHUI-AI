@@ -196,7 +196,7 @@ fn root_store_path() -> Option<PathBuf> {
     let base = std::env::var_os("APPDATA")?;
     Some(
         PathBuf::from(base)
-            .join("com.ihui.desktop")
+            .join(crate::app_identity::get())
             .join("workspace-root.json"),
     )
 }
