@@ -1040,6 +1040,30 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
   // 缺少登记(删除未记账)同样拒 —— 失效方向是多要一次定向说明,不是放回潮。
   checkDeletionResurrection({ changed, diffBase, newrev, cwd, env, errors, stats })
   const snap = new Snapshot({ cwd, env, newrev, oldrev: diffBase || null })
+  // 2026-12-31 立(原生 title 提示彻底根治):推送接收端按新树全文复核改动文件,
+  // 防止旧功能分支回潮/旁路提交把浏览器原生 title 提示带回;判据单源复用
+  // check-native-title-tooltip.mjs 的 scanNativeTitleSource。
+  const nativeTitleCandidates = changed.filter(
+    ({ status, file }) => status !== 'D' && /\.(ts|tsx|js|jsx|html)$/.test(file),
+  )
+  if (nativeTitleCandidates.length) {
+    const { scanNativeTitleSource } = await import('../check-native-title-tooltip.mjs')
+    let nativeTitleCount = 0
+    for (const { file } of nativeTitleCandidates) {
+      let src
+      try {
+        src = await snap.readNew(file)
+      } catch {
+        continue
+      }
+      if (typeof src !== 'string') continue
+      for (const f of scanNativeTitleSource(src, file)) {
+        nativeTitleCount += 1
+        errors.push(`原生 title tooltip 红线 ${file}:${f.line} ${f.snippet}`)
+      }
+    }
+    stats.nativeTitle = nativeTitleCount
+  }
   // 2026-12-30 立(桌面端双版本根治):单版本铁律在推送中继接收端再守一道。
   // 客户端 pre-commit / commit-tree / --no-verify 可能绕开本地门;接收端直接从推送
   // 目标提交读取 Launcher、更新链、安装器与 e2e 文本,复用唯一判据库 validateDesktopSingleVersion。

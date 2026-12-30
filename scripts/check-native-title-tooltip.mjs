@@ -37,7 +37,8 @@
  *   node scripts/check-native-title-tooltip.mjs             (全量扫描, 有违规 exit 1)
  */
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
-import { extname, join, relative } from 'node:path'
+import { extname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
 import { gitRaw, stagedAddedLines } from './lib/face-reader.mjs'
 
@@ -431,6 +432,15 @@ function scanSanitizerNativeTitle(src) {
   return findings
 }
 
+export function scanNativeTitleSource(src, file) {
+  return [
+    ...(JSX_SCAN_EXTS.has(extname(file)) ? scanFile(src) : []),
+    ...(extname(file) === '.ts' ? scanHtmlStringTitle(src) : []),
+    ...scanDynamicDomTitle(src),
+    ...scanSanitizerNativeTitle(src),
+  ]
+}
+
 if (process.argv.includes('--self-test')) {
   const cases = [
     ["const el = document.createElement('button')\nel.title = 'x'\n", 1, 'element .title 赋值'],
@@ -553,6 +563,9 @@ function getStagedFiles() {
   }
 }
 
+const isDirectRun = Boolean(process.argv[1]) && resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase()
+
+if (isDirectRun) {
 console.log(`${C.cyan}${C.bold}[原生 title tooltip 守门] 扫描 HTML title= 违规...${C.reset}`)
 console.log(
   `${C.dim}规则: hover 提示必须用项目 <Tooltip>(@/components/feedback), 禁用原生 HTML title 属性与动态 DOM .title=/setAttribute('title')${C.reset}`,
@@ -750,5 +763,6 @@ if (anyViolation) {
 } else {
   console.log(`${C.green}${C.bold}✅ 所有守门检查通过${C.reset}`)
   process.exit(0)
+}
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
