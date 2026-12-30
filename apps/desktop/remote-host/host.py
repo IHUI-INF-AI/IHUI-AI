@@ -1556,6 +1556,14 @@ def draw_cursor(
 _HYBRID_CORE_MASKS: tuple[int, int] | None = None
 
 
+def _host_has_system_cursor() -> bool:
+    """被控端是否自带真实系统鼠标：桌面系统由被控端叠真实光标，无系统光标设备才交控制端画虚拟光标。"""
+    override = os.environ.get("IHUI_HOST_SYSTEM_CURSOR")
+    if override is not None:
+        return override.strip().lower() not in ("0", "false", "no", "off")
+    return sys.platform.startswith("win") or sys.platform == "darwin" or sys.platform.startswith("linux")
+
+
 def _hybrid_core_masks() -> tuple[int, int]:
     """返回大小核 Windows 上的（能效核掩码，性能核掩码）；非大小核返回 (0, 0)。
 
@@ -1688,9 +1696,15 @@ def _prepare_cv2(cv2_module) -> None:
         pass
 
 
+def _resize_rgb_band(cv2_module, band, out_w: int, half_out_h: int):
+    return cv2_module.resize(band, (out_w, half_out_h), interpolation=cv2_module.INTER_LINEAR)
+
+
 def _resize_convert_band(cv2_module, band, out_w: int, half_out_h: int):
-    small = cv2_module.resize(band, (out_w, half_out_h), interpolation=cv2_module.INTER_LINEAR)
-    return cv2_module.cvtColor(small, cv2_module.COLOR_RGB2YUV_I420)
+    return cv2_module.cvtColor(
+        _resize_rgb_band(cv2_module, band, out_w, half_out_h),
+        cv2_module.COLOR_RGB2YUV_I420,
+    )
 
 
 def _can_parallel_scale(frame, out_w: int, out_h: int) -> bool:
@@ -1707,38 +1721,66 @@ def _can_parallel_scale(frame, out_w: int, out_h: int) -> bool:
     )
 
 
-def _scale_to_i420_parallel(frame, out_w: int, out_h: int, pool, cv2_module):
-    """上下各半屏并行缩放+转 I420，两半按字节写进同一份目标缓冲，与整帧单线程逐字节一致。
-
-    按字节偏移拼接而非按整行：目标高度可能是 804 这类只有 4 的倍数、色度平面半行
-    跨界的尺寸，必须用字节区间才能严格对齐。
-    """
-    in_half = frame.shape[0] // 2
+def _assemble_i420_bands(top, bot, out_w: int, out_h: int):
+    """把上下两条半屏 I420 按字节拼回整帧；目标高度可能只有 4 的倍数，色度面半行跨界必须按字节对齐。"""
+    top = top.reshape(-1)
+    bot = bot.reshape(-1)
     out_half = out_h // 2
     u_half = (out_w // 2) * (out_half // 2)
     y_full = out_w * out_h
     u_full = (out_w // 2) * (out_h // 2)
+    y_half = out_w * out_half
+    v_full = y_full + u_full
     yuv = np.empty((out_h * 3 // 2, out_w), dtype=np.uint8)
     flat = yuv.reshape(-1)
+    flat[0:y_half] = top[0:y_half]
+    flat[y_half:y_full] = bot[0:y_half]
+    flat[y_full : y_full + u_half] = top[y_half : y_half + u_half]
+    flat[y_full + u_half : y_full + 2 * u_half] = bot[y_half : y_half + u_half]
+    flat[v_full : v_full + u_half] = top[y_half + u_half : y_half + 2 * u_half]
+    flat[v_full + u_half : v_full + 2 * u_half] = bot[
+        y_half + u_half : y_half + 2 * u_half
+    ]
+    return yuv
+
+
+def _scale_to_i420_parallel(frame, out_w: int, out_h: int, pool, cv2_module):
+    """上下各半屏并行缩放+转 I420，与整帧单线程逐字节一致。"""
+    in_half = frame.shape[0] // 2
+    out_half = out_h // 2
     top_f = pool.submit(
         _resize_convert_band, cv2_module, frame[:in_half], out_w, out_half
     )
     bot_f = pool.submit(
         _resize_convert_band, cv2_module, frame[in_half:], out_w, out_half
     )
-    top = top_f.result().reshape(-1)
-    bot = bot_f.result().reshape(-1)
-    y_half = out_w * out_half
-    flat[0:y_half] = top[0:y_half]
-    flat[y_half:y_full] = bot[0:y_half]
-    flat[y_full : y_full + u_half] = top[y_half : y_half + u_half]
-    flat[y_full + u_half : y_full + 2 * u_half] = bot[y_half : y_half + u_half]
-    v_full = y_full + u_full
-    flat[v_full : v_full + u_half] = top[y_half + u_half : y_half + 2 * u_half]
-    flat[v_full + u_half : v_full + 2 * u_half] = bot[
-        y_half + u_half : y_half + 2 * u_half
-    ]
-    return yuv
+    return _assemble_i420_bands(top_f.result(), bot_f.result(), out_w, out_h)
+
+
+def _scale_cursor_to_i420_parallel(
+    frame, out_w: int, out_h: int, pool, cv2_module, scale: float, monitor: int, draw_cursor_fn
+):
+    """真实系统光标路径：半屏并行缩放 → 整帧叠真实光标 → 半屏并行转 I420。
+
+    与先整帧缩放、再叠光标、再转色的单线程管线逐字节一致；光标可能跨半屏边界，
+    所以必须在整帧缩放完成后、转色之前统一叠一次。
+    """
+    in_half = frame.shape[0] // 2
+    out_half = out_h // 2
+    top_f = pool.submit(_resize_rgb_band, cv2_module, frame[:in_half], out_w, out_half)
+    bot_f = pool.submit(_resize_rgb_band, cv2_module, frame[in_half:], out_w, out_half)
+    small = np.empty((out_h, out_w, 3), dtype=np.uint8)
+    small[:out_half] = top_f.result()
+    small[out_half:] = bot_f.result()
+    if draw_cursor_fn is not None:
+        draw_cursor_fn(small, scale=scale, inplace=True, monitor=monitor)
+    cvt_top_f = pool.submit(
+        cv2_module.cvtColor, small[:out_half], cv2_module.COLOR_RGB2YUV_I420
+    )
+    cvt_bot_f = pool.submit(
+        cv2_module.cvtColor, small[out_half:], cv2_module.COLOR_RGB2YUV_I420
+    )
+    return _assemble_i420_bands(cvt_top_f.result(), cvt_bot_f.result(), out_w, out_h)
 
 
 def requested_fps(value, fallback: int = 60) -> int:
@@ -2322,16 +2364,24 @@ class CapturePipeline:
                     need_cvt = True
                     if need_scale:
                         yuv = None
-                        if (
-                            self.client_cursor
-                            and prep_pool is not None
-                            and _can_parallel_scale(frame, out_w, out_h)
-                        ):
+                        if prep_pool is not None and _can_parallel_scale(frame, out_w, out_h):
                             _t_pv = time.perf_counter()
                             try:
-                                yuv = _scale_to_i420_parallel(
-                                    frame, out_w, out_h, prep_pool, cv2
-                                )
+                                if self.client_cursor:
+                                    yuv = _scale_to_i420_parallel(
+                                        frame, out_w, out_h, prep_pool, cv2
+                                    )
+                                else:
+                                    yuv = _scale_cursor_to_i420_parallel(
+                                        frame,
+                                        out_w,
+                                        out_h,
+                                        prep_pool,
+                                        cv2,
+                                        scale,
+                                        self.monitor,
+                                        draw_cursor,
+                                    )
                                 cvt_ms += (time.perf_counter() - _t_pv) * 1000.0
                                 need_cvt = False
                             except Exception as exc:  # noqa: BLE001 - 并行失败回退单线程
@@ -5591,7 +5641,9 @@ async def run(
                 req_width = int(req_width) if req_width is not None else None
                 req_monitor = max(0, int(event.get("monitor") or 0))
                 active_input_monitor["index"] = req_monitor
-                want_client_cursor = bool(event.get("clientCursor"))
+                # 光标模式由被控端能力决定：本机有真实系统鼠标时必须由被控端叠真实光标，
+                # 控制端只能在没有系统光标的设备（未来非电脑被控端）上声明虚拟光标。
+                want_client_cursor = bool(event.get("clientCursor")) and not _host_has_system_cursor()
                 # 新 AVCC 控制端明确声明能按需请求关键帧，才允许关掉每秒周期 IDR；
                 # 老页面不声明必须继续周期性发 IDR，否则重配/丢帧后的解码器永远等不到关键帧。
                 want_keyframe_req = bool(event.get("keyframeReq")) and not want_fmp4
@@ -6272,11 +6324,13 @@ def main() -> int:
         # 登录成功的入口排最前（稳定排序），启动即连可用入口，不再先撞失效直连
         endpoints.sort(key=lambda item: 0 if item[0].rstrip("/") == login_base.rstrip("/") else 1)
 
+    system_cursor_flag = "1" if _host_has_system_cursor() else "0"
+
     def build_urls(ws_base: str, ws_token: str) -> list[str]:
         base = (
             f"{ws_base.rstrip('/')}/ws/remote?role=host&token={ws_token}"
             f"&deviceId={quote(args.device_id)}&name={quote(args.name)}"
-            f"&platform=windows&width={w}&height={h}&lanes={lanes}"
+            f"&platform=windows&systemCursor={system_cursor_flag}&width={w}&height={h}&lanes={lanes}"
             f"&mac={quote(mac_addr)}&broadcast={quote(bcast_addr)}"
         )
         return [f"{base}&lane={i}" for i in range(lanes)]

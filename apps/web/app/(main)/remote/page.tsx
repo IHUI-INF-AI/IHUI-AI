@@ -167,13 +167,26 @@ export default function RemotePage() {
   const videoRef = React.useRef<HTMLVideoElement>(null)
   // 触摸/鼠标坐标统一相对外层画面容器算：canvas 与 video 两种渲染面共用一套手势
   const surfaceRef = React.useRef<HTMLDivElement>(null)
-  // 手机上手指按下去看不到指针在哪，等于闭着眼点；这里在画面里画一枚本地光标，
-  // 手指/触控板推到哪它就出现在哪，被控端那层系统光标由被控端自己合成。
+  // 虚拟光标只给没有系统真实鼠标的被控设备使用：被控电脑有真实光标时由被控端叠进画面，
+  // 控制端（手机/电脑）都不再画自己的箭头，避免两个鼠标位置不一致。
   const cursorRef = React.useRef<HTMLDivElement>(null)
+  const virtualCursorRef = React.useRef(false)
+  const [virtualCursor, setVirtualCursor] = React.useState(false)
   // 手机浏览器里「全屏」必须由用户手势发起，脚本不能自己调，所以挂在触摸落下那一刻。
   // 布局本身已经按 immersive 铺满整屏，全屏 API 只是额外把地址栏也收掉；
   // 拿不到权限时画面照样满屏，不会退回半屏。
   const rootRef = React.useRef<HTMLDivElement>(null)
+  // 被控端能力在 paired / host_online 里到达：同步更新 ref（供紧随其后的 start 使用）与界面显示。
+  const applyHostCursorCapability = React.useCallback((hasSystemCursor: boolean) => {
+    const virtual = !hasSystemCursor
+    virtualCursorRef.current = virtual
+    setVirtualCursor(virtual)
+  }, [])
+  React.useEffect(() => {
+    if (virtualCursor) return
+    const el = cursorRef.current
+    if (el) el.style.visibility = 'hidden'
+  }, [virtualCursor])
   // 旋转兜底态的根节点是 fixed：工作区卡片已是封闭画框(isolate+translateZ(0))，卡内 fixed 的包含块
   // 变成卡片而非视口 —— 写死 100vh/100vw 会让旋转后的画面按卡片原点伸出右下角、被 overflow-hidden 裁掉。
   // 量卡片自身尺寸：未旋转宽 = 卡片高、未旋转高 = 卡片宽，绕左上角顺时针转 90° 后正好铺满工作区卡片。
@@ -709,6 +722,7 @@ export default function RemotePage() {
     sendStartRef,
     startSentAt,
     transportRef,
+    virtualCursorRef,
     wsRef,
     flushMse,
     setLatency,
@@ -757,6 +771,7 @@ export default function RemotePage() {
     transportRef,
     onFrame,
     playAudioChunk,
+    applyHostCursorCapability,
     sendStart,
     setLinkState,
     setupMse,
@@ -1035,6 +1050,7 @@ export default function RemotePage() {
     videoRef,
     surfaceRef,
     cursorRef,
+    virtualCursorRef,
     cssRotateRef,
     touchModeRef,
     transportRef,
@@ -1412,7 +1428,7 @@ export default function RemotePage() {
             size="auto"
             type="button"
             onClick={refreshDevices}
-            className="items-center gap-1.5 border border-line-container-strong px-3 py-1 text-inherit text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
+            className="items-center gap-1.5 rounded-md border border-line-container-strong px-3 py-1 text-inherit text-[length:inherit] hover:bg-black/5 dark:hover:bg-white/5"
           >
             {tr('refreshDevicesLabel')}
           </Button>

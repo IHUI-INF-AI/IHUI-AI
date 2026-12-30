@@ -30,7 +30,7 @@ export function RemoteOverlays({ cursorRef, game, mini, floating }: RemoteOverla
       {mini && <RemoteMiniWindow {...mini} />}
       {/* 手机横屏操作台：右侧常驻工具栏 + 分组控制中心面板（操作 / 画面 / 工具 / 连接） */}
       <RemoteFloatingPanel {...floating} />
-      {/* 本地光标：手指/触控板推到哪它就出现在哪，让「点哪里」看得见 */}
+      {/* 虚拟光标：仅被控端没有系统真实鼠标时显示；被控电脑直接显示被控端叠的真实光标 */}
       <div
         ref={cursorRef}
         aria-hidden

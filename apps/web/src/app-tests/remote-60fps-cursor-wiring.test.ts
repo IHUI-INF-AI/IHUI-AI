@@ -17,16 +17,22 @@ describe('远程控制 60 帧 + 单光标接线锁（2026-12-29 李总实报）'
     expect(src).not.toMatch(/\bfps:\s*30\b/)
   })
 
-  it('触屏端声明 clientCursor，且切换画质/首连会要求被控端按新参数重建', () => {
+  it('光标模式按被控端有无系统鼠标决定，不再按控制端是否触屏切光标', () => {
     const signaling = read('apps/web/app/(main)/remote/use-remote-p2p-signaling.ts')
-    expect(signaling).toContain('clientCursor: isCoarsePointerDevice()')
+    expect(signaling).toContain('clientCursor: virtualCursorRef.current')
+    expect(signaling).not.toContain('isCoarsePointerDevice')
     expect(signaling).toContain('rebuild: true')
     const page = read('apps/web/app/(main)/remote/page.tsx')
+    expect(page).toContain('applyHostCursorCapability')
+    expect(page).toContain('virtualCursorRef')
     expect(page).not.toMatch(/\bfps:\s*30\b/)
     expect(page).toMatch(/fps:\s*QUALITY_PRESETS\.uhd\.fps/)
     expect(page).toContain('sendStart(true, true)')
     const control = read('apps/web/app/(main)/remote/use-remote-control-handler.ts')
+    expect(control).toContain('msg.hasSystemCursor !== false')
     expect(control).toContain('sendStart(true, true)')
+    const gestures = read('apps/web/app/(main)/remote/use-remote-gestures.ts')
+    expect(gestures).toContain('if (!virtualCursorRef.current)')
   })
 
   it('触控光标用绝对 mouse_move 同步同一坐标，不再用相对 mouse_rel 造成两个落点', () => {
@@ -35,10 +41,12 @@ describe('远程控制 60 帧 + 单光标接线锁（2026-12-29 李总实报）'
     expect(gestures).toContain("sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })")
   })
 
-  it('被控端按当前推流显示器换算坐标，并在触屏端接管光标时跳过系统光标叠加', () => {
+  it('被控端按自身系统光标能力决定是否跳过系统光标叠加，并覆盖并行准备两条路径', () => {
     const host = read('apps/desktop/remote-host/host.py')
     expect(host).toContain('def monitor_point(')
     expect(host).toContain('def monitor_bounds(')
+    expect(host).toContain('def _host_has_system_cursor(')
+    expect(host).toContain('_scale_cursor_to_i420_parallel(')
     expect(host).toContain('client_cursor')
     expect(host).toContain('if not self.client_cursor:')
     expect(host).toMatch(/os\.environ\.get\("IHUI_REMOTE_P2P",\s*"1"\)/)

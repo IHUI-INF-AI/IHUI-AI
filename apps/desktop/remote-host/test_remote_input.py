@@ -94,7 +94,19 @@ class P2PDefaultTests(unittest.TestCase):
 
 
 class ClientCursorSkipTests(unittest.TestCase):
-    def test_all_capture_paths_skip_system_cursor_for_touch_clients(self) -> None:
+    def test_cursor_mode_follows_host_system_cursor_capability_not_controller_pointer(self) -> None:
+        with mock.patch.dict(os.environ, {"IHUI_HOST_SYSTEM_CURSOR": "1"}):
+            self.assertTrue(host._host_has_system_cursor())
+        with mock.patch.dict(os.environ, {"IHUI_HOST_SYSTEM_CURSOR": "0"}):
+            self.assertFalse(host._host_has_system_cursor())
+        source = inspect.getsource(host)
+        self.assertIn(
+            'want_client_cursor = bool(event.get("clientCursor")) and not _host_has_system_cursor()',
+            source,
+        )
+        self.assertIn("&platform=windows&systemCursor={system_cursor_flag}", source)
+
+    def test_all_capture_paths_skip_system_cursor_when_host_has_no_system_cursor(self) -> None:
         methods = [
             host.CapturePipeline._run_inner,
             host.Fmp4Pipeline._encode_one,
@@ -220,6 +232,38 @@ class CaptureZeroCopyTests(unittest.TestCase):
         src = inspect.getsource(host.CapturePipeline._run_inner)
         self.assertIn("initializer=_raise_current_thread_priority", src)
         self.assertIn("_scale_to_i420_parallel(", src)
+        self.assertIn("_scale_cursor_to_i420_parallel(", src)
+
+    def test_parallel_real_cursor_path_matches_full_frame_pipeline(self) -> None:
+        try:
+            import cv2 as cv2_mod
+            import numpy as np_mod
+        except Exception:  # noqa: BLE001
+            self.skipTest("需要 OpenCV 与 numpy")
+        from concurrent.futures import ThreadPoolExecutor
+
+        rng = np_mod.random.default_rng(456)
+        frame = rng.integers(0, 256, size=(160, 320, 3), dtype=np_mod.uint8)
+        out_w, out_h = 240, 60
+        scale = out_w / 320
+        calls = []
+
+        def draw_stub(img, scale=1.0, inplace=False, monitor=0):
+            calls.append((scale, inplace, monitor, tuple(img.shape)))
+            # 故意让光标跨过上下半屏边界（out_half=30），验证先整帧叠光标再并行转色。
+            img[20:42, 10:50] = np_mod.array([255, 0, 0], dtype=np_mod.uint8)
+            return img
+
+        small = cv2_mod.resize(frame, (out_w, out_h), interpolation=cv2_mod.INTER_LINEAR)
+        draw_stub(small, scale=scale, inplace=True, monitor=0)
+        ref = cv2_mod.cvtColor(small, cv2_mod.COLOR_RGB2YUV_I420)
+        with mock.patch.object(host, "np", np_mod):
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                got = host._scale_cursor_to_i420_parallel(
+                    frame, out_w, out_h, pool, cv2_mod, scale, 0, draw_stub
+                )
+        self.assertEqual(len(calls), 2)  # 参考管线 1 次 + 并行管线 1 次
+        self.assertTrue(np_mod.array_equal(got, ref))
 
     def test_static_frame_reuses_converted_i420_and_new_frame_always_reconverts(self) -> None:
         source = inspect.getsource(host.CapturePipeline._run_inner)

@@ -39,6 +39,8 @@ interface DeviceRoom {
   deviceId: string
   name: string
   platform: string
+  /** 被控端是否有真实系统鼠标：桌面系统由被控端叠真实光标，无系统光标设备才由控制端画虚拟光标 */
+  hasSystemCursor: boolean
   width: number | null
   height: number | null
   connectedAt: number
@@ -268,12 +270,24 @@ export function listOnlineDevices(userId: string, options: { includeOffline?: bo
   return list
 }
 
+function hasSystemCursorForPlatform(platform: string, declared?: string): boolean {
+  const raw = String(declared ?? '').trim().toLowerCase()
+  if (raw) return !['0', 'false', 'no', 'off'].includes(raw)
+  const p = platform.trim().toLowerCase()
+  return p === 'windows' || p === 'win32' || p === 'darwin' || p === 'macos' || p === 'linux'
+}
+
 /** 把控制端挂到某台设备；返回是否挂上。 */
 function attachViewer(binding: ViewerBinding, socket: WebSocket, room: DeviceRoom): void {
   room.viewers.add(socket)
   binding.room = room
   pendingViewers.delete(socket)
-  sendJson(socket, { type: 'paired', hostOnline: true, deviceId: room.deviceId })
+  sendJson(socket, {
+    type: 'paired',
+    hostOnline: true,
+    deviceId: room.deviceId,
+    hasSystemCursor: room.hasSystemCursor,
+  })
   sendJson(room.socket, { type: 'viewer_joined' })
 }
 
@@ -542,6 +556,10 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
 
         const name = text(query.name, '桌面端')
         const platform = text(query.platform, 'windows')
+        const hasSystemCursor = hasSystemCursorForPlatform(
+          platform,
+          text(query.systemCursor, ''),
+        )
         const map = userDeviceMap(userId)
         const prev = map.get(deviceId)
         if (prev && prev.socket !== socket) {
@@ -565,6 +583,7 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           deviceId,
           name,
           platform,
+          hasSystemCursor,
           width: num(query.width),
           height: num(query.height),
           connectedAt: Date.now(),
@@ -606,7 +625,13 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
         const existingViewers = new Set(room.viewers)
         drainPendingViewers(userId, room)
         for (const viewer of existingViewers) {
-          if (viewer.readyState === 1) sendJson(viewer, { type: 'host_online', deviceId })
+          if (viewer.readyState === 1) {
+            sendJson(viewer, {
+              type: 'host_online',
+              deviceId,
+              hasSystemCursor: room.hasSystemCursor,
+            })
+          }
         }
         if (room.viewers.size > 0) sendJson(socket, { type: 'viewer_joined' })
         // 被控端断线重连时，原控制端仍挂在房间里；它不会因为被控端换连接而重新发 start。
