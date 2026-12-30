@@ -9517,6 +9517,13 @@ function loadStagedPrepManifestOverride(targetColor, sha) {
 }
 
 async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, isCancelled, onProgress) {
+  // 2026-12-30 极致提速：minimal 预热档直接跳过切流前预水合（不再等预构建清单最多 60s，
+  // 也不做 6~14s 的整页预压缩），切流后按需水合并由边缘回源兜底；实测跳过时切流健康门禁照常通过。
+  const prewarmScopeNow = String(process.env.IHUI_LOCAL_EDGE_PREWARM_SCOPE || 'minimal').trim().toLowerCase()
+  if (prewarmScopeNow === 'minimal' && process.env.IHUI_LOCAL_EDGE_FORCE_PREHYDRATE !== '1') {
+    console.log(`${new Date().toISOString()} staged prehydrate skipped: minimal 模式跳过切流前预水合（切流后按需水合） ${targetColor}:${sha.slice(0, 10)}`)
+    return { publicPrepared: 0, dynamicPrepared: 0, skipped: true }
+  }
   let manifestOverride = loadStagedPrepManifestOverride(targetColor, sha)
   // 备色预热与切流前预构建并行：预热跑得快时目标色预构建清单可能还没落盘，等它最多 60 秒再预水合。
   for (let i = 0; !manifestOverride && i < 60 && !isCancelled(); i++) {

@@ -3515,15 +3515,21 @@ function Build-Web {
                     if ($LASTEXITCODE -eq 0 -and $rmDiff.Count -eq 0) { $needRouteMapSync = $false }
                 } catch { $needRouteMapSync = $true }
             }
+            $routeMapCacheRestored = $false
             if (-not $needRouteMapSync -and (Test-Path -LiteralPath $routeMapCacheA) -and (Test-Path -LiteralPath $routeMapCacheB)) {
                 try {
                     Copy-Item -LiteralPath $routeMapCacheA -Destination $routeMapTargetA -Force -ErrorAction Stop
                     Copy-Item -LiteralPath $routeMapCacheB -Destination $routeMapTargetB -Force -ErrorAction Stop
+                    $routeMapCacheRestored = $true
                     Log '[BUILD-TIME] route-map-sync=0s(跳过: 路由/词库/共享屏源码未变,复用上次生成映射)'
                 } catch {
                     Log "[BUILD-TIME] WARN 路由映射缓存恢复失败,回退重算:$($_.Exception.Message)"
                     $needRouteMapSync = $true
                 }
+            }
+            if (-not $needRouteMapSync -and -not $routeMapCacheRestored) {
+                # 首次运行还没有生成缓存：必须至少生成一次落缓存，绝不能静默用仓库里可能落后于生成器的提交版。
+                $needRouteMapSync = $true
             }
             if ($needRouteMapSync -and $nodeExe -and $CleanBuildWt -and (Test-Path -LiteralPath (Join-Path $CleanBuildWt 'scripts\gen-route-i18n-map.mjs')) -and -not (Test-Path -LiteralPath (Join-Path $CleanBuildWt '.git'))) {
                 try {
