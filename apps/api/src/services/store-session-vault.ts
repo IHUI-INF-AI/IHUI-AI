@@ -167,7 +167,8 @@ export function buildStoreCookieHeader(
       // fetch 的 Header 只接受 Latin-1：允许 0x20-0xFF（浏览器 Cookie 里的 UTF-8 字节就落在这段），
       // 只跳过真正的控制字符/损坏残留，避免把合法票据整条丢掉。
       if (!/^[\x20-\xff]+$/.test(c.name) || !/^[\x20-\xff]*$/.test(c.value)) return false
-      if (!includeExpired && typeof c.expires === 'number' && c.expires > 0 && c.expires <= nowSec) return false
+      if (!includeExpired && typeof c.expires === 'number' && c.expires > 0 && c.expires <= nowSec)
+        return false
       const d = normalizeDomain(c.domain)
       if (!d) return false
       const domainOk =
@@ -504,6 +505,113 @@ function mergeStoreCookies(
   return { cookies: merged.cookies as StoreCookie[], changed: merged.changed }
 }
 
+/**
+ * 快手开放平台用 `passToken/account_global_token` 换一次性 `localTicket`，再走 STS 换取新的
+ * `accountToken`；不续期时账号接口会在约一天内失效（表现为 `/rest/account` 401）。
+ */
+async function renewKuaishouSnapshot(
+  snapshot: StoreSessionSnapshot,
+  deps: StoreProbeDeps,
+): Promise<{ ok: boolean; changed: boolean; cookies: StoreCookie[]; detail: string }> {
+  const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
+  const userAgent =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+  const request = async (
+    url: string,
+    cookies: StoreCookie[],
+    path: string,
+    referer: string,
+  ): Promise<{ status: number; body: Record<string, unknown>; headers: Headers }> => {
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        Cookie: buildStoreCookieHeader(cookies, 'open.kuaishou.com', path, nowSec),
+        'User-Agent': userAgent,
+        Accept: 'application/json, text/plain, */*',
+        Referer: referer,
+      },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    const text = await res.text()
+    let body: Record<string, unknown> = {}
+    try {
+      const parsed: unknown = JSON.parse(text)
+      if (parsed && typeof parsed === 'object') body = parsed as Record<string, unknown>
+    } catch {
+      body = {}
+    }
+    return { status: res.status, body, headers: res.headers }
+  }
+  try {
+    const first = await request(
+      'https://open.kuaishou.com/account/account_token',
+      snapshot.cookies ?? [],
+      '/account/account_token',
+      'https://open.kuaishou.com/console',
+    )
+    const data = first.body.data
+    const ticket =
+      data && typeof data === 'object' ? (data as Record<string, unknown>).localTicket : undefined
+    const resultCode = Number(first.body.result)
+    if (first.status !== 200 || resultCode !== 1 || typeof ticket !== 'string' || !ticket) {
+      const reason = String(first.body.error_msg ?? first.body.msg ?? '')
+      return {
+        ok: false,
+        changed: false,
+        cookies: snapshot.cookies ?? [],
+        detail:
+          `account_token result=${String(first.body.result ?? first.status)} ${reason}`.trim(),
+      }
+    }
+    let cookies = snapshot.cookies ?? []
+    let changed = false
+    const mergeFirst = mergeStoreCookies(
+      cookies,
+      readSetCookieHeaders(first.headers),
+      'open.kuaishou.com',
+      '/account/account_token',
+      nowSec,
+    )
+    cookies = mergeFirst.cookies
+    changed = changed || mergeFirst.changed
+    const stsPath = '/rest/portal/account/sts'
+    const second = await request(
+      `https://open.kuaishou.com${stsPath}?ticket=${encodeURIComponent(ticket)}`,
+      cookies,
+      stsPath,
+      'https://open.kuaishou.com/console',
+    )
+    const mergeSecond = mergeStoreCookies(
+      cookies,
+      readSetCookieHeaders(second.headers),
+      'open.kuaishou.com',
+      stsPath,
+      nowSec,
+    )
+    cookies = mergeSecond.cookies
+    changed = changed || mergeSecond.changed
+    const ok = second.status === 200 && Number(second.body.result) === 1
+    return {
+      ok,
+      changed,
+      cookies,
+      detail: ok
+        ? 'account_token/sts ok'
+        : `sts result=${String(second.body.result ?? second.status)} ${String(second.body.error_msg ?? second.body.msg ?? '')}`.trim(),
+    }
+  } catch (error) {
+    return {
+      ok: false,
+      changed: false,
+      cookies: snapshot.cookies ?? [],
+      detail: `快手续期失败：${(error as Error).message.slice(0, 120)}`,
+    }
+  }
+}
+
 /** 华为 AGC 的访问令牌只有约 1 小时寿命，必须主动 POST 刷新；探活 GET 不会延长它。 */
 export async function renewStoreSnapshotTokens(
   platform: StorePlatform,
@@ -511,13 +619,24 @@ export async function renewStoreSnapshotTokens(
   deps: StoreProbeDeps = {},
 ): Promise<{ ok: boolean; changed: boolean; cookies: StoreCookie[]; detail: string }> {
   const unchanged = { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
+  if (platform.providerCode === 'kuaishou-open') {
+    return renewKuaishouSnapshot(snapshot, deps)
+  }
   if (platform.providerCode !== 'huawei-agc') return unchanged
   const url = 'https://svc-drcn.developer.huawei.com/codeserver/oauth2/v1/refreshAccessToken'
   const csrf = deriveHuaweiCsrf(snapshot.cookies ?? [])
   if (!csrf) return { ...unchanged, ok: false, detail: '缺少 csrfToken，无法刷新华为令牌' }
   const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
-  const cookieHeader = buildStoreCookieHeader(snapshot.cookies ?? [], 'svc-drcn.developer.huawei.com', '/', nowSec)
-  const hdDate = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+  const cookieHeader = buildStoreCookieHeader(
+    snapshot.cookies ?? [],
+    'svc-drcn.developer.huawei.com',
+    '/',
+    nowSec,
+  )
+  const hdDate = new Date()
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '')
   const fetchImpl = deps.fetchImpl ?? fetch
   const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
   try {
@@ -568,7 +687,11 @@ export async function renewStoreSnapshotTokens(
         : `${String(body.returnCode ?? res.status)} ${String(body.description ?? '')}`.trim(),
     }
   } catch (error) {
-    return { ...unchanged, ok: false, detail: `刷新失败：${(error as Error).message.slice(0, 120)}` }
+    return {
+      ...unchanged,
+      ok: false,
+      detail: `刷新失败：${(error as Error).message.slice(0, 120)}`,
+    }
   }
 }
 
@@ -1058,7 +1181,11 @@ export async function runStoreSessionKeepaliveOnce(
       nowSec: Math.floor(now.getTime() / 1000),
     })
     if (renewed.ok && renewed.changed) {
-      effective = { ...snapshot, cookies: renewed.cookies, renewedAt: Math.floor(now.getTime() / 1000) }
+      effective = {
+        ...snapshot,
+        cookies: renewed.cookies,
+        renewedAt: Math.floor(now.getTime() / 1000),
+      }
       refreshed += 1
     } else if (!renewed.ok) {
       refreshFailed += 1
@@ -1135,5 +1262,3 @@ export async function probeStoreSessionNow(
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-
