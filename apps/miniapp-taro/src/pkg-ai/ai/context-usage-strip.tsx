@@ -17,7 +17,6 @@ import {
 } from '@ihui/shared/utils'
 import type { SegmentLabelKey } from '@ihui/types'
 import { buildLedgerRows, formatLedgerPercent, tokenizerText } from './chat-cap-text'
-import { Button } from '@ihui/ui-native'
 
 /**
  * 上下文占用归因条(小程序消费端)— 消费共享引擎 computeContextAttribution,
@@ -138,8 +137,7 @@ export default function ContextUsageStrip({
   }
 
   return (
-    <Button
-      variant="bare"
+    <View
       className="ctx-usage flex-col items-stretch justify-start"
       hoverClass="opacity-60"
       onClick={() => setExpanded((v) => !v)}
@@ -171,8 +169,7 @@ export default function ContextUsageStrip({
             const open = openSegment === seg.key
             return (
               <View key={seg.key}>
-                <Button
-                  variant="bare"
+                <View
                   className="ctx-usage-row"
                   hoverClass="opacity-60"
                   onClick={(e) => {
@@ -199,7 +196,7 @@ export default function ContextUsageStrip({
                   <Text className="ctx-usage-num ctx-usage-num-dim">
                     {seg.observed ? formatShare(seg.share) : '—'}
                   </Text>
-                </Button>
+                </View>
                 {!seg.observed ? (
                   <Text className="ctx-usage-note">
                     {seg.unobservedCode === 'server-only'
@@ -237,8 +234,7 @@ export default function ContextUsageStrip({
               上方的估算归因仍照旧 —— "查询失败静默回退现有估算"的落点就在这里。 */}
           {contextLedger ? (
             <View className="ctx-usage-ledger">
-              <Button
-                variant="bare"
+              <View
                 className="ctx-usage-ledger-head"
                 hoverClass="opacity-60"
                 onClick={(e) => {
@@ -258,7 +254,7 @@ export default function ContextUsageStrip({
                     ? tt('ai.contextLedger.collapse', '收起')
                     : tt('ai.contextLedger.expand', '展开')}
                 </Text>
-              </Button>
+              </View>
               {ledgerExpanded ? (
                 <View className="ctx-usage-ledger-panel">
                   {ledgerRows.map((row) => (
@@ -293,7 +289,7 @@ export default function ContextUsageStrip({
           ) : null}
         </View>
       ) : null}
-    </Button>
+    </View>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

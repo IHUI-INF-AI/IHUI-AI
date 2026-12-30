@@ -236,7 +236,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
 
   const headerNode = (
     <View className="nav-bar safe-area-bottom" style={{ background: 'transparent' }}>
-      <Button variant="bare" className="nav-left" onClick={openModelDrawer} hoverClass="opacity-60">
+      <View variant="bare" className="nav-left" onClick={openModelDrawer} hoverClass="opacity-60">
         {/* 对齐 RN ChatScreen modelBar 的「{模型}: {当前模型}」:选择器此前没有字段名,只有值 */}
         <Text
           style={{
@@ -254,7 +254,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           color="var(--color-muted-foreground)"
           className="nav-arrow"
         />
-      </Button>
+      </View>
       {/* 顶栏标题位(共享屏 header 第一行是产品名,本端此前整块缺失):
           与共享屏同一视觉层级——标题居左组与入口组之间、弱化字号。
           取共享屏同一个键,端内不再自立标题文案。 */}
@@ -264,45 +264,42 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
       <View className="nav-right">
         {/* 无限画布入口(2026-12-27):与 Web AI 面板画布按钮、RN 聊天画布入口同一能力;
             小程序此前只有跳转壳、没有任何可见入口,画布实际打不开。 */}
-        <Button
-          variant="bare"
+                <Button
+          size="xs"
+          variant="ghost"
           ariaLabel="无限画布"
           hoverClass="opacity-60"
           onClick={() => Taro.navigateTo({ url: '/pkg-mirror3/agent-canvas/index' })}
-        >
-          <Text style={{ fontSize: taroType.strong.fontSize, fontWeight: FONT_WEIGHTS.semibold }}>
-            画布
-          </Text>
-        </Button>
+        >画布</Button>
         {agent ? (
-          <Button
-            variant="bare"
+                    <Button
+            size="xs"
+            variant="ghost"
             hoverClass="opacity-60"
             onClick={() => setAgentDrawerVisible(true)}
-          >
-            <Text className="nav-agent">{agent.name}</Text>
-          </Button>
+          ><Text className="nav-agent">{agent.name}</Text></Button>
         ) : null}
-        <Button variant="bare" hoverClass="opacity-60" onClick={() => setAgentTipVisible(true)}>
-          <Text
-            className="nav-history"
-            style={{ fontSize: taroType.strong.fontSize, fontWeight: FONT_WEIGHTS.semibold }}
-          >
-            ?
-          </Text>
-        </Button>
-        <Button
-          variant="bare"
+                <Button
+          size="icon-xs"
+          variant="ghost"
+          hoverClass="opacity-60"
+          onClick={() => setAgentTipVisible(true)}
+        >?</Button>
+                <Button
+          size="icon-xs"
+          variant="ghost"
+          className="mr-[var(--spacing-sm)]"
           ariaLabel={t('ai.history.title')}
           hoverClass="opacity-60"
           onClick={() => setHistoryDrawerVisible(true)}
-        >
-          <Image src={fileIcon} className="nav-history w-[30rpx] h-[30rpx]" mode="aspectFit" />
-        </Button>
+        ><Image src={fileIcon} className="w-[30rpx] h-[30rpx]" mode="aspectFit" /></Button>
         {messages.length ? (
-          <Button variant="bare" hoverClass="opacity-60" onClick={clearChat}>
-            <Text className="nav-clear">{t('ai.clear')}</Text>
-          </Button>
+                    <Button
+            size="xs"
+            variant="ghost"
+            hoverClass="opacity-60"
+            onClick={clearChat}
+          >{t('ai.clear')}</Button>
         ) : null}
       </View>
     </View>
@@ -347,20 +344,14 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
       {selectedMaterial ? (
         <View className="material-tag">
           <Text className="material-tag-text">{selectedMaterial.title}</Text>
-          <Button
-            variant="bare"
+                    <Button
+            size="icon-xs"
+            variant="ghost"
             ariaLabel={t('a11y.closeTag')}
             ariaRole="button"
             hoverClass="opacity-60"
             onClick={() => setSelectedMaterial(null)}
-          >
-            <LineIcon
-              name="x"
-              size={32}
-              color="var(--color-muted-foreground)"
-              className="material-tag-close"
-            />
-          </Button>
+          ><LineIcon name="x" size={32} color="var(--color-muted-foreground)" /></Button>
         </View>
       ) : null}
 
@@ -615,14 +606,13 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         }}
       />
       {thinking ? (
-        <Button
-          variant="bare"
-          className="send-btn"
-          onClick={stopGeneration}
+                <Button
+          size="sm"
+          variant="default"
+          className="ml-[var(--spacing-sm)]"
           hoverClass="opacity-60"
-        >
-          <Text>{t('ai.stop')}</Text>
-        </Button>
+          onClick={stopGeneration}
+        >{t('ai.stop')}</Button>
       ) : null}
     </View>
   )
@@ -770,19 +760,14 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               }}
             >{o.label}</Button>
           ))}
-                    <Button
-            size="xs"
-            variant="ghost"
-            className="mt-[10px] self-start"
-            hoverClass="opacity-60"
-            onClick={() => {
-              onWithdrawQuestion()
-            }}
-          >{pendingQuestion.allowCustom
-  ? pendingQuestion.allowMultiple
-    ? '可多选 / 自行输入,也可关闭'
-    : '可自行输入,也可关闭'
-  : '关闭'}</Button>
+                                  <Button
+                size="icon-xs"
+                variant="ghost"
+                ariaLabel={t('a11y.close')}
+                ariaRole="button"
+                hoverClass="opacity-60"
+                onClick={() => setReasoningPopupVisible(false)}
+              ><LineIcon name="x" size={32} color="var(--color-muted-foreground)" /></Button>
         </View>
       ) : null}
       {reasoningPopupVisible ? (
@@ -946,22 +931,13 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
           <View className="msg-item assistant">
             <View className="avatar assistant">{t('ai.chatMessageItem.ai')}</View>
             <View className="bubble">
-              <Button
-                variant="bare"
+                            <Button
+                size="xs"
+                variant="ghost"
+                className="justify-start"
                 hoverClass="opacity-60"
                 onClick={() => setStreamActivityExpanded((v: boolean) => !v)}
-              >
-                <Text
-                  className="bubble-text"
-                  style={{
-                    fontSize: taroType.label.fontSize,
-                    color: 'var(--color-muted-foreground)',
-                  }}
-                >
-                  {t('ai.stream.title')} ({streamActivities.length}){' '}
-                  {streamActivityExpanded ? t('ai.chatMessageItem.collapse') : t('ai.tishi.view')}
-                </Text>
-              </Button>
+              >{t('ai.stream.title')} ({streamActivities.length}){' '}{streamActivityExpanded ? t('ai.chatMessageItem.collapse') : t('ai.tishi.view')}</Button>
               {streamActivityExpanded ? (
                 <View style={{ marginTop: 'var(--spacing-xs)' }}>
                   {streamActivities.map((a: { id: string; text: string }) => (

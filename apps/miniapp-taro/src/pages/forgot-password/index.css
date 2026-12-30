@@ -147,14 +147,6 @@
 }
 
 /* ===== 密码可见性切换(PasswordVisibilityToggle 组件用,对齐 RN eyeBtn/eyeText) ===== */
-.password-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--spacing-sm) var(--spacing-xs);
-  flex-shrink: 0;
-}
-
 .password-toggle-label {
   font-size: var(--text-body);
   color: var(--color-muted-foreground);

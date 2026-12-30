@@ -29,23 +29,9 @@
   font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
 }
-.nav-clear {
-  font-size: var(--text-body-sm);
-  color: var(--color-muted-foreground);
-}
 .msg-list {
   flex: 1;
   padding: var(--spacing-md) var(--spacing-lg);
-}
-/* D20 留尾2:加载更早消息入口(顶部居中,弱化视觉,不与气泡抢注意力) */
-.load-earlier {
-  display: flex;
-  justify-content: center;
-  padding: var(--spacing-xs) 0 var(--spacing-sm);
-}
-.load-earlier-text {
-  font-size: var(--text-label);
-  color: var(--color-muted-foreground);
 }
 .welcome {
   text-align: center;
@@ -144,19 +130,6 @@
   border-radius: var(--radius-md);
   font-size: var(--text-body);
 }
-.send-btn {
-  margin-left: var(--spacing-sm);
-  padding: 0 var(--spacing-lg);
-  height: var(--spacing-4xl);
-  line-height: 80rpx;
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-  border-radius: var(--radius-md);
-  font-size: var(--text-body);
-}
-.send-btn.disabled {
-  opacity: 0.5;
-}
 
 .nav-left {
   display: flex;
@@ -209,14 +182,6 @@
   flex: 1;
   font-size: var(--text-label);
   color: var(--color-primary);
-}
-.material-tag-close {
-  width: var(--spacing-xl);
-  height: var(--spacing-xl);
-  line-height: 40rpx;
-  text-align: center;
-  font-size: var(--text-title);
-  color: var(--color-muted-foreground);
 }
 
 .drawer-header {
@@ -382,13 +347,6 @@
   line-height: 1.6;
 }
 
-/* 历史入口按钮(对齐原 ai_assistant.vue 导航栏历史图标) */
-.nav-history {
-  font-size: var(--text-title);
-  padding: 0 var(--spacing-xs-loose);
-  margin-right: var(--spacing-sm);
-  color: var(--color-muted-foreground);
-}
 
 /* 历史对话抽屉列表(对齐原 ai_assistant.vue 历史抽屉) */
 .history-list {

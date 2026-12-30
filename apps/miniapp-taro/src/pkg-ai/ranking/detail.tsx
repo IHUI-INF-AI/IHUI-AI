@@ -300,8 +300,7 @@ export default function RankingDetailPage() {
 
           {/* 官方网址(点击复制 + "点击复制"提示) */}
           {data.url ? (
-            <Button
-              variant="bare"
+            <View
               className="field-card flex-col items-stretch justify-start"
               onClick={() => onCopyUrl(data.url!)}
               hoverClass="opacity-60"
@@ -311,7 +310,7 @@ export default function RankingDetailPage() {
                 <Text className="field-value link-value">{data.url}</Text>
               </View>
               <Text className="copy-hint">{tt('ranking.detail.copyHint', '点击复制')}</Text>
-            </Button>
+            </View>
           ) : null}
 
           {/* 详细介绍文本:context(RN contextBox 形态) */}
@@ -347,8 +346,7 @@ export default function RankingDetailPage() {
                   const name = pick(raw, ['name', 'title'])
                   return (
                     <ThemeRoot key={String(it.id)}>
-                      <Button
-                        variant="bare"
+                      <View
                         className="drawer-item"
                         onClick={() => {
                           const itemId = it.id
@@ -359,7 +357,7 @@ export default function RankingDetailPage() {
                         hoverClass="opacity-60"
                       >
                         <Text className="drawer-item-text">{name || '-'}</Text>
-                      </Button>
+                      </View>
                     </ThemeRoot>
                   )
                 })}

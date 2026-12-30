@@ -31,12 +31,13 @@ export default function PasswordVisibilityToggle({
   const tt = useTt()
   return (
     <Button
-      variant="bare"
+      size={label ? 'xs' : 'icon'}
+      variant="ghost"
       ariaRole="button"
       ariaLabel={
         visible ? tt('a11y.hidePassword', '隐藏密码') : tt('a11y.showPassword', '显示密码')
       }
-      className="password-toggle"
+      className="shrink-0"
       onClick={onToggle}
       hoverClass="opacity-60"
     >

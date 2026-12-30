@@ -13,6 +13,7 @@
  * 判据:页面只传数据;本文件的组件不读写页面 state,也不发任何网络请求。
  */
 import { View, Text, Image } from '@tarojs/components'
+import { Button } from '@ihui/ui-native'
 import type { ReactNode } from 'react'
 
 import LineIcon from '@/components/LineIcon'
@@ -20,7 +21,6 @@ import { IntelligentAssistant } from '@/components'
 import BusinessFormCard, { type BusinessFormCardProps } from '@/components/BusinessFormCard'
 import { aizhsUrl } from '@/constants/icon-urls'
 import { taroType } from '@ihui/design-tokens'
-import { Button } from '@ihui/ui-native'
 
 const tishiIcon = aizhsUrl('remote-images/tishi_icon.png')
 const recordBackIcon = '/pkg-ai/assets/record_back.png'
@@ -61,21 +61,17 @@ export function ChatListHeader({
       {/* D20 留尾2:加载更早消息入口(仅服务端回放且首页 hasMore=true 时出现;
           失败不清已回放内容,入口保留可重试;前插后不强制滚底,不拽走阅读位置) */}
       {earlierHasMore ? (
-        <Button
-          variant="bare"
-          className="load-earlier"
-          onClick={onLoadEarlier}
+                <Button
+          size="xs"
+          variant="ghost"
+          className="w-full"
           hoverClass="opacity-60"
-        >
-          <Text className="load-earlier-text">
-            {loadingEarlier ? t('ai.chat.earlierLoading') : t('ai.chat.loadEarlier')}
-          </Text>
-        </Button>
+          onClick={onLoadEarlier}
+        >{loadingEarlier ? t('ai.chat.earlierLoading') : t('ai.chat.loadEarlier')}</Button>
       ) : null}
       {/* 智能体引导说明(对齐原 ai_assistant.vue tishi_block + tishi_box,仅选中智能体时显示) */}
       {agent ? (
-        <Button
-          variant="bare"
+        <View
           className="tishi-block"
           onClick={onToggleTishi}
           hoverClass="opacity-60"
@@ -97,7 +93,7 @@ export function ChatListHeader({
           <Text className="tishi-block-text">
             {tishiShow ? t('ai.tishi.close') : t('ai.tishi.view')} {t('ai.tishi.title')}
           </Text>
-        </Button>
+        </View>
       ) : null}
       {agent && tishiShow && agent.prologue ? (
         <View className="tishi-box">

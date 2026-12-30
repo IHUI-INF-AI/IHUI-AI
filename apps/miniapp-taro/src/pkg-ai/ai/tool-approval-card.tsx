@@ -125,47 +125,44 @@ export default function ToolApprovalCard({
             <Text className="tac-args-label">{texts.scopeLabel}</Text>
             <View className="tac-scope-row">
               {tiers.map((tier) => (
-                <Button
-                  variant="bare"
+                                <Button
+                  size="sm"
+                  variant={scope === tier.scope ? 'default' : 'secondary'}
+                  className="flex-1"
                   key={tier.scope}
-                  className={scope === tier.scope ? 'tac-scope-btn is-active' : 'tac-scope-btn'}
                   hoverClass="tac-hover"
                   data-testid={`tool-approval-scope-${tier.scope}`}
                   onClick={() => setScope(tier.scope)}
-                >
-                  <Text>{tier.label}</Text>
-                </Button>
+                >{tier.label}</Button>
               ))}
             </View>
           </View>
 
           <View className="tac-actions">
-            <Button
-              variant="bare"
-              className="tac-reject"
+                        <Button
+              size="sm"
+              variant="destructive-outline"
+              className="flex-1"
               hoverClass="tac-hover"
               data-testid="tool-approval-reject"
               onClick={() => {
                 if (sending) return
                 onDecision(buildRejectPayload(request))
               }}
-            >
-              <LineIcon name="x-error" size={28} color="var(--color-danger)" />
-              <Text>{texts.reject}</Text>
-            </Button>
-            <Button
-              variant="bare"
-              className="tac-approve"
+            ><LineIcon name="x-error" size={28} color="var(--color-danger)" />
+              <Text className="text-xs font-medium text-destructive">{texts.reject}</Text></Button>
+                        <Button
+              size="sm"
+              variant="default"
+              className="flex-1"
               hoverClass="tac-hover"
               data-testid="tool-approval-approve"
               onClick={() => {
                 if (sending) return
                 onDecision(buildApprovePayload(request, scope))
               }}
-            >
-              <LineIcon name="check-success" size={28} color="var(--color-cta-foreground)" />
-              <Text>{sending ? texts.statusSending : texts.approve}</Text>
-            </Button>
+            ><LineIcon name="check-success" size={28} color="var(--color-cta-foreground)" />
+              <Text className="text-xs font-medium text-[var(--color-cta-foreground)]">{sending ? texts.statusSending : texts.approve}</Text></Button>
           </View>
         </View>
       ) : null}
@@ -197,8 +194,7 @@ export default function ToolApprovalCard({
                 </View>
                 {/* §30:被拒/未生效的条目必须留着人工放行口子,且这一行不在卡内 —— 关掉卡还在 */}
                 {offersManualOverride(record) ? (
-                  <Button
-                    variant="bare"
+                  <View
                     className="tac-override"
                     hoverClass="tac-hover"
                     data-testid={`tool-approval-override-${record.approvalId}`}
@@ -209,7 +205,7 @@ export default function ToolApprovalCard({
                   >
                     <Text className="tac-override-label">{texts.manualOverride}</Text>
                     <Text className="tac-override-desc">{texts.manualOverrideDesc}</Text>
-                  </Button>
+                  </View>
                 ) : null}
               </View>
             )

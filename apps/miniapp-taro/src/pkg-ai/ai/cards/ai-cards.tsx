@@ -261,7 +261,8 @@ function TerminalTaskItem({
         <View className="ai-card-term-output-wrap">
           <Text className="ai-card-term-output">{task.output}</Text>
           <Button
-            variant="bare"
+            size="icon-xs"
+            variant="secondary"
             className="ai-card-term-copy"
             onClick={copyOutput}
             hoverClass="opacity-60"
@@ -349,14 +350,13 @@ function InjectionRow({
           <Text className="ai-card-term-duration">{item.count}</Text>
         ) : null}
         {item.fullText ? (
-          <Button
-            variant="bare"
-            className="ai-card-term-duration"
+                    <Button
+            size="xs"
+            variant="ghost"
+            className="ml-[var(--spacing-xs)]"
             hoverClass="opacity-60"
             onClick={() => setOpen((v) => !v)}
-          >
-            <Text>{open ? t('ai.cards.injection.collapse') : t('ai.cards.injection.expand')}</Text>
-          </Button>
+          >{open ? t('ai.cards.injection.collapse') : t('ai.cards.injection.expand')}</Button>
         ) : null}
       </View>
       {item.fullText && open ? <Text className="ai-card-term-output">{item.fullText}</Text> : null}
@@ -608,8 +608,7 @@ export function StreamActivityCards({
   if (total === 0) return null
   return (
     <View className="ai-card-root">
-      <Button
-        variant="bare"
+      <View
         className="ai-card-root-head"
         onClick={onToggleExpand}
         hoverClass="opacity-60"
@@ -624,7 +623,7 @@ export function StreamActivityCards({
           color="var(--color-muted-foreground)"
           className="ai-card-root-chevron"
         />
-      </Button>
+      </View>
       {expanded ? (
         <View className="ai-card-root-body">
           <PlanStepsCard steps={planSteps} />
