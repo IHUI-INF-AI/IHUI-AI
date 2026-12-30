@@ -1030,8 +1030,10 @@ export function InfiniteCanvasWorkbench() {
   // 画布样式由文档里的「画布样式」节点决定;节点改动后容器圆角与点阵立即跟着变。
   const stylePreset = canvasStylePresetOfDocument(doc)
   const activityLeft = paletteOpen && !dockPanels ? 260 : 12
-  // 点阵比默认稍疏、颜色更淡,只做空间参照,不形成脏背景。
+  // 点阵比默认稍疏、用低对比中性灰:50% 视野下隐约可见,只做空间参照,不形成脏背景。
   const dotGap = Math.round(stylePreset.gridGap * 1.25)
+  const dotSize = Math.max(1.25, stylePreset.gridSize * 1.5)
+  const dotColor = 'color-mix(in srgb, var(--color-muted-foreground) 24%, transparent)'
 
   return (
     <CanvasWorkbenchContext.Provider value={ctx}>
@@ -1133,8 +1135,8 @@ export function InfiniteCanvasWorkbench() {
               <Background
                 variant={BackgroundVariant.Dots}
                 gap={dotGap}
-                size={stylePreset.gridSize}
-                color="var(--color-line-divider)"
+                size={dotSize}
+                color={dotColor}
               />
               {!stylePreset.hideMiniMap && <CanvasMinimap />}
             </ReactFlow>

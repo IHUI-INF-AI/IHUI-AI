@@ -181,7 +181,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
                 <CanvasNodeTypeIcon type={node.type} className="h-3.5 w-3.5 shrink-0" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-size-caption font-medium leading-tight text-foreground">
+                <div className="truncate text-size-label font-medium leading-tight text-foreground">
                   {node.title}
                 </div>
                 {!isAiPanel && liveZoom && (
