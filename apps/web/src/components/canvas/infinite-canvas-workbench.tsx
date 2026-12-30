@@ -1086,7 +1086,7 @@ export function InfiniteCanvasWorkbench() {
               Math.round(doc.viewport.x),
               Math.round(doc.viewport.y),
             ].join(':')}
-            className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-line-container/80 bg-shell-panel"
+            className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-line-container bg-shell-panel"
           >
             <ReactFlow
               nodes={rfNodes}

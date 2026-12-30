@@ -66,6 +66,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
   // 只订阅「是否达到放大阈值」这个布尔值:平移画布时不再每帧重渲染 28 张节点卡片。
   const liveZoom = useStore((state) => isCanvasNodeLive(false, state.transform[2]))
   const overviewZoom = useStore((state) => state.transform[2] < 0.4)
+  const detailZoom = useStore((state) => state.transform[2] >= 0.85)
   const node = data.node
   if (!node) return null
   const aiActive = Boolean(data.aiActive)
@@ -138,12 +139,12 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
         style={{ borderRadius: 'var(--canvas-node-radius, var(--radius-lg))' }}
         className={cn(
           'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border text-foreground motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150',
-          overview ? 'border-line-container/80 bg-card' : 'bg-card',
+          overview ? 'border-line-container bg-card' : 'border-line-container bg-card',
           selected
             ? 'border-line-focus shadow-elevation-sm ring-1 ring-line-focus/40'
             : aiActive
               ? 'border-line-selected shadow-elevation-sm ring-1 ring-line-selected/40'
-              : !overview && 'border-line-container/80 hover:border-line-container-strong',
+              : !overview && 'hover:border-line-container-strong',
         )}
       >
         {overview ? (
@@ -163,15 +164,15 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
                 <span className="h-1.5 w-14 rounded-xs bg-muted-foreground/25" />
               </div>
               <div className="flex min-h-0 flex-1 flex-col justify-center gap-2">
-                <span className="h-1.5 w-full rounded-xs bg-muted" />
-                <span className="h-1.5 w-4/5 rounded-xs bg-muted" />
-                <span className="h-1.5 w-3/5 rounded-xs bg-muted" />
+                <span className="h-1.5 w-full rounded-xs bg-muted-foreground/20" />
+                <span className="h-1.5 w-4/5 rounded-xs bg-muted-foreground/15" />
+                <span className="h-1.5 w-3/5 rounded-xs bg-muted-foreground/15" />
               </div>
             </div>
           )
         ) : (
           <>
-            <div className="canvas-node-drag-handle flex h-9 shrink-0 cursor-grab items-center gap-1.5 border-b border-line-divider/60 bg-card px-2.5 transition-colors group-hover:bg-muted-soft/40 active:cursor-grabbing">
+            <div className="canvas-node-drag-handle flex h-9 shrink-0 cursor-grab items-center gap-1.5 border-b border-line-divider bg-card px-2.5 transition-colors group-hover:bg-muted-soft/40 active:cursor-grabbing">
               <span
                 className={cn(
                   'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm',
@@ -234,7 +235,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
             </div>
             <div className="min-h-0 flex-1 overflow-hidden">
               {isAiPanel ? (
-                <CanvasAiPanelNodeBody node={node} live={live} />
+                <CanvasAiPanelNodeBody node={node} live={live} detail={detailZoom} />
               ) : isSurface ? (
                 <CanvasSurfaceNodeBody node={node} live={live} />
               ) : isAction ? (
