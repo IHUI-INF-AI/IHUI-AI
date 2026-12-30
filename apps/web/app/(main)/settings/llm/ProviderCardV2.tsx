@@ -422,7 +422,7 @@ export function ProviderCardV2({
               type="button"
               variant="ghost"
               size="xs"
-              className="shrink-0 whitespace-nowrap px-2 text-label"
+              className="shrink-0 px-2 text-label"
               onClick={() => onAddModel(provider)}
             >
               <Plus className="mr-1 h-3 w-3 shrink-0" />
@@ -590,7 +590,7 @@ export function ProviderCardV2({
                 <Button
                   variant="outline"
                   size="xs"
-                  className="shrink-0 whitespace-nowrap px-2 text-label"
+                  className="shrink-0 px-2 text-label"
                   onClick={() => testProvMut.mutate()}
                   disabled={testProvMut.isPending || !provider.hasApiKey}
                 >
@@ -608,7 +608,7 @@ export function ProviderCardV2({
                 <Button
                   variant="outline"
                   size="xs"
-                  className="shrink-0 whitespace-nowrap px-2 text-label"
+                  className="shrink-0 px-2 text-label"
                   onClick={() => syncMut.mutate()}
                   disabled={syncMut.isPending || !provider.hasApiKey}
                 >
@@ -625,7 +625,7 @@ export function ProviderCardV2({
               <Button
                 variant="outline"
                 size="xs"
-                className="shrink-0 whitespace-nowrap px-2 text-label"
+                className="shrink-0 px-2 text-label"
                 onClick={() => {
                   setShowUpstream((s) => !s)
                   if (!showUpstream && upstreamModels.length === 0) fetchMut.mutate()
@@ -638,7 +638,7 @@ export function ProviderCardV2({
             <Button
               variant="outline"
               size="xs"
-              className="shrink-0 whitespace-nowrap px-2 text-label"
+              className="shrink-0 px-2 text-label"
               onClick={() => onEditProvider(provider)}
             >
               <Edit3 className="mr-1 h-3 w-3 shrink-0" />

@@ -186,7 +186,7 @@ export default function VoiceSttPage() {
               variant="outline"
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full flex-col items-center justify-center rounded-md border-2 border-dashed border-line-container py-10 text-center transition-colors hover:border-line-container-strong hover:bg-accent"
+              className="flex w-full flex-col items-center rounded-md border-2 border-dashed border-line-container py-10 text-center transition-colors hover:border-line-container-strong hover:bg-accent"
             >
               <Upload className="h-8 w-8 text-muted-foreground" />
               <span className="text-body font-medium">{t('selectFile')}</span>

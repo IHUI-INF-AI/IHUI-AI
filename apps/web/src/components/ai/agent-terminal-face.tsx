@@ -98,7 +98,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
           type="button"
           onClick={refresh}
           aria-label={t('agentTerminal.refresh')}
-          className="ml-auto inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="ml-auto inline-flex items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
         </Button>

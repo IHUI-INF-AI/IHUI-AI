@@ -135,7 +135,7 @@ export default function TeamPage() {
             closeDialog()
             setOpen(true)
           }}
-          className="shrink-0 whitespace-nowrap"
+          className="shrink-0"
         >
           <Plus className="h-4 w-4 shrink-0" />
           <span className="whitespace-nowrap">{t('invite')}</span>

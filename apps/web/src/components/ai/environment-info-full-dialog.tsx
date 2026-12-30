@@ -63,7 +63,7 @@ export function EnvironmentInfoFullDialog() {
           size="sm"
           type="button"
           onClick={() => closeFullView()}
-          className=" inline-flex items-center justify-center rounded-md bg-foreground px-4 text-label font-medium text-background transition-opacity hover:opacity-90"
+          className="inline-flex items-center rounded-md bg-foreground px-4 text-label font-medium text-background transition-opacity hover:opacity-90"
           data-testid="env-full-close"
         >
           {tcommon('close')}

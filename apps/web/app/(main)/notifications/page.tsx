@@ -237,7 +237,7 @@ export default function NotificationsPage() {
               size="sm"
               onClick={() => readAllMut.mutate()}
               disabled={unread === 0 || readAllMut.isPending}
-              className="shrink-0 whitespace-nowrap"
+              className="shrink-0"
             >
               {readAllMut.isPending ? (
                 <Loading iconOnly size="md" className="mr-1.5 h-4 w-4 shrink-0" />
@@ -344,7 +344,7 @@ export default function NotificationsPage() {
               size="sm"
               onClick={resetFilters}
               aria-label={t('resetFilters')}
-              className="shrink-0 whitespace-nowrap text-muted-foreground"
+              className="shrink-0 text-muted-foreground"
             >
               <RotateCcw className="mr-1.5 h-3.5 w-3.5 shrink-0" />
               {t('resetFilters')}

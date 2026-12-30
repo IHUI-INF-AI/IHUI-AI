@@ -351,7 +351,7 @@ export function SourceControlPanel() {
           disabled={committing || !commitMessage.trim()}
           aria-busy={committing}
           aria-label={t('sourceControl.commit')}
-          className="mt-1 flex w-full items-center justify-center gap-1 rounded-md bg-foreground py-1 text-label text-background hover:bg-foreground/90 disabled:opacity-50"
+          className="mt-1 flex w-full items-center gap-1 rounded-md bg-foreground py-1 text-label text-background hover:bg-foreground/90 disabled:opacity-50"
         >
           {committing ? (
             <Loading iconOnly size="md" className="h-3.5 w-3.5" />

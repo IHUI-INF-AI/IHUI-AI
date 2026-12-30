@@ -301,7 +301,7 @@ export function WebMasterComposer({
             data-testid="master-composer-voice"
             aria-label={t('voiceRealtime')}
             onClick={() => setVoiceOpen(true)}
-            className="inline-flex items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground"
           >
             <Mic className="h-4 w-4" aria-hidden="true" />
           </Button>

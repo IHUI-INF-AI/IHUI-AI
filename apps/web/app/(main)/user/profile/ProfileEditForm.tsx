@@ -74,7 +74,7 @@ export function ProfileEditForm({ form, onSubmit, isSubmitting, saved, errorMsg 
             type="button"
             variant="outline"
             onClick={() => setPhoneModalOpen(true)}
-            className="shrink-0 whitespace-nowrap"
+            className="shrink-0"
           >
             {t('changePhone')}
           </Button>
@@ -123,7 +123,7 @@ export function ProfileEditForm({ form, onSubmit, isSubmitting, saved, errorMsg 
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={isSubmitting} className="shrink-0 whitespace-nowrap">
+        <Button type="submit" disabled={isSubmitting} className="shrink-0">
           {isSubmitting ? (
             <>
               <Loading iconOnly size="md" className="mr-1.5 h-4 w-4 shrink-0" />

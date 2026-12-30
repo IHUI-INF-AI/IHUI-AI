@@ -117,7 +117,7 @@ export function AiTerminalDock() {
               type="button"
               onClick={handleNew}
               aria-label={t('terminalDock.newSession')}
-              className="inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="inline-flex items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <Plus className="h-3.5 w-3.5" />
             </Button>
@@ -129,7 +129,7 @@ export function AiTerminalDock() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t('terminalDock.collapse')}
-              className="inline-flex items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="inline-flex items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               <ChevronDown className="h-3.5 w-3.5" />
             </Button>

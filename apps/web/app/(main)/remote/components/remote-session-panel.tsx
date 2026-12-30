@@ -9,7 +9,6 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
 import {
-  Check,
   Clipboard,
   FolderUp,
   Gamepad2,
@@ -107,16 +106,13 @@ export function RemoteSessionPanel({
                   onClick={() => onApplyQuality(key)}
                   aria-pressed={active}
                   className={
-                    'flex flex-col items-start justify-start gap-0.5 rounded-md border px-2.5 py-2 text-left text-body transition-colors ' +
+                    'flex flex-col items-start justify-start gap-0.5 rounded-md border border-line-container px-2.5 py-2 text-left text-body hover:bg-white/10 ' +
                     (active
-                      ? 'border-white/60 bg-white/20 text-white'
-                      : 'border-white/10 bg-white/[0.03] text-white/85 hover:bg-white/10')
+                      ? 'border-line-inverse dark:border-line-container bg-white/20'
+                      : 'border-line-inverse dark:border-line-container')
                   }
                 >
-                  <span className="flex w-full items-center justify-between gap-2">
-                    <span className="font-medium">{t(preset.labelKey)}</span>
-                    {active ? <Check className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
-                  </span>
+                  <span className="font-medium">{t(preset.labelKey)}</span>
                   <span className="text-label text-white/65">
                     {t('fpsBitrate', { fps: preset.fps, bitrate: preset.bitrateMbps })}
                   </span>
@@ -143,7 +139,7 @@ export function RemoteSessionPanel({
             variant="bare"
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center justify-center rounded-md bg-white px-3 text-body font-medium text-black hover:bg-white/90"
+            className="inline-flex items-center rounded-md bg-white px-3 text-body font-medium text-black hover:bg-white/90"
           >
             <FolderUp className="h-4 w-4" />
             {t('chooseFileToPc')}
@@ -291,7 +287,7 @@ export function RemoteSessionPanel({
             type="button"
             onClick={onPushClipboard}
             disabled={!can('clipboard')}
-            className="inline-flex items-center justify-center rounded-md border border-line-inverse px-0 text-body hover:bg-white/10 disabled:opacity-40 dark:border-line-container"
+            className="inline-flex items-center rounded-md border border-line-inverse px-0 text-body hover:bg-white/10 disabled:opacity-40 dark:border-line-container"
           >
             <Clipboard className="h-4 w-4" />
             {can('clipboard') ? t('pushClipboardShort') : t('clipboardUnsupported')}

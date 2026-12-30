@@ -116,7 +116,7 @@ export default function OrderDetailPage() {
         <Button
           variant="ghost"
           size="sm"
-          className="whitespace-nowrap"
+          
           onClick={() => navigateBackOr(router, '/orders')}
         >
           <ArrowLeft className="mr-1.5 h-4 w-4 shrink-0" />
@@ -166,7 +166,7 @@ export default function OrderDetailPage() {
 
   return (
     <div className="px-4 py-4 mx-auto max-w-2xl space-y-4">
-      <Button variant="ghost" size="sm" className="whitespace-nowrap" onClick={() => navigateBackOr(router, '/orders')}>
+      <Button variant="ghost" size="sm"  onClick={() => navigateBackOr(router, '/orders')}>
         <ArrowLeft className="mr-1.5 h-4 w-4 shrink-0" />
         {tc('back')}
       </Button>
@@ -269,7 +269,7 @@ export default function OrderDetailPage() {
         <div className="flex shrink-0 flex-nowrap gap-3">
           <Button
             variant="outline"
-            className="shrink-0 whitespace-nowrap"
+            className="shrink-0"
             onClick={() => router.push(`/learn/payment/confirm?orderNo=${order.orderNo}`)}
           >
             {t('pay')}
@@ -278,7 +278,7 @@ export default function OrderDetailPage() {
             variant="ghost"
             onClick={() => cancelMut.mutate()}
             disabled={cancelMut.isPending}
-            className="shrink-0 whitespace-nowrap text-destructive hover:bg-destructive/10 hover:text-destructive"
+            className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
             {cancelMut.isPending && <Loading iconOnly size="md" className="mr-1.5 h-4 w-4 shrink-0" />}
             {tc('cancel')}

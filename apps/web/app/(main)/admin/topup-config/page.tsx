@@ -297,7 +297,7 @@ export default function AdminTopupConfigPage() {
               size="sm"
               variant="outline"
               onClick={addTier}
-              className="shrink-0 whitespace-nowrap"
+              className="shrink-0"
             >
               <Plus className="h-3 w-3" /> {translate('addRule')}
             </Button>

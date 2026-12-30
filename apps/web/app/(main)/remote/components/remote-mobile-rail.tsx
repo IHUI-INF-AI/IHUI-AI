@@ -171,7 +171,7 @@ export function MobileDockRail({
         type="button"
         aria-label={t('collapseDock')}
         onClick={onCollapse}
-        className="flex w-full shrink-0 items-center justify-center rounded-md text-white/45 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
+        className="flex w-full shrink-0 items-center rounded-md text-white/45 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
       >
         <ChevronRight className="h-4 w-4" />
       </Button>
