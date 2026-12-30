@@ -120,4 +120,31 @@ describe('WebMasterTasksPanel 拆分后的交互接线', () => {
     fireEvent.click(screen.getByRole('button', { name: '看全部' }))
     expect(screen.getByText(t('masterTasks.hierarchyTitle'))).toBeTruthy()
   })
+
+  it('按状态组筛选时收起层级卡，只按筛选口径展示层级内匹配任务', () => {
+    const parent = { ...run('succeeded'), goal: '已成功的总管父任务' }
+    const child = {
+      ...run('running'),
+      id: 'run-child',
+      parentRunId: parent.id,
+      goal: '正在跑的层级子任务',
+    }
+    const hierarchy: MasterHierarchyView = {
+      parent,
+      children: [{ run: child, steps: [] }],
+    }
+    render(
+      <WebMasterTasksPanel
+        t={t}
+        runs={[parent, child]}
+        hierarchy={hierarchy}
+        statusGroup="active"
+        showStats={false}
+      />,
+    )
+
+    expect(screen.queryByText(t('masterTasks.hierarchyTitle'))).toBeNull()
+    expect(screen.getByText('正在跑的层级子任务')).toBeTruthy()
+    expect(screen.queryByText('已成功的总管父任务')).toBeNull()
+  })
 })

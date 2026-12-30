@@ -53,10 +53,16 @@ export function useWebMasterTasks({
   const sorted = useMemo(() => sortTaskRuns(runs), [runs])
   const stats = useMemo(() => countTaskStats(runs), [runs])
   const hierarchyIds = useMemo(() => collectHierarchyIds(hierarchy), [hierarchy])
+  // 按状态组筛选时，层级内任务也按同一口径参与筛选：不再把子任务藏进层级树里。
+  const effectiveHierarchyIds = useMemo(
+    () => (statusGroup ? new Set<string>() : hierarchyIds),
+    [hierarchyIds, statusGroup],
+  )
   const trimmedQuery = query.trim().toLowerCase()
   const visible = useMemo(
-    () => filterTaskRuns({ sorted, hierarchyIds, statusGroup, trimmedQuery }),
-    [hierarchyIds, sorted, statusGroup, trimmedQuery],
+    () =>
+      filterTaskRuns({ sorted, hierarchyIds: effectiveHierarchyIds, statusGroup, trimmedQuery }),
+    [effectiveHierarchyIds, sorted, statusGroup, trimmedQuery],
   )
   const groups = useMemo(() => groupTaskRuns(visible, t), [visible, t])
 
