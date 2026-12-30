@@ -61,7 +61,8 @@ export const RULES = [
 /** 明确的内容数据/生成页豁免(有原因、只按整文件生效;其余文件新增裸控件即红)。 */
 export const STATIC_TS_FRAGMENT_COVERED_BY = {
   // 报告正文片段(工具条里的筛选 input/button)由文档组装器在 <head> 注入共享基座
-  'packages/shared/src/reports/report-views.ts': 'packages/shared/src/reports/agent-trace-report.ts',
+  'packages/shared/src/reports/report-views.ts':
+    'packages/shared/src/reports/agent-trace-report.ts',
 }
 
 const STATIC_TS_COVERING_DOCUMENTS = new Set(Object.values(STATIC_TS_FRAGMENT_COVERED_BY))
@@ -74,19 +75,23 @@ export const STATIC_TS_EXEMPTIONS = {
   'packages/shared/src/data/blog/index.ts': '博客文章正文(内容数据,含 HTML 示例)',
 }
 
-const SCAN_PATHS = [
+export const STATIC_HTML_SCAN_PATHS = [
   'apps/api/src',
   'packages/shared/src',
   'apps/web/src/gen-ui/preview',
   'apps/web/public',
+  'apps/extension/entrypoints',
+  'apps/miniapp-taro/src',
   'apps/desktop/src-tauri/offline',
   'deploy/oneclick',
 ]
 
+const SCAN_PATHS = STATIC_HTML_SCAN_PATHS
+
 const TS_SCAN_RE =
   /^(?:apps\/api\/src|packages\/shared\/src|apps\/web\/src\/gen-ui\/preview)\/.+\.ts$/
 const HTML_SCAN_RE =
-  /^(?:apps\/api\/src\/.+\.(?:html|htm)|apps\/web\/public\/(?!offline\/).+\.(?:html|htm)|apps\/web\/public\/sw\.js|apps\/desktop\/src-tauri\/offline\/index\.html|deploy\/oneclick\/.+\.(?:html|htm))$/
+  /^(?:apps\/api\/src\/.+\.(?:html|htm)|apps\/web\/public\/.+\.(?:html|htm)|apps\/web\/public\/sw\.js|apps\/desktop\/src-tauri\/offline\/index\.html|deploy\/oneclick\/.+\.(?:html|htm)|apps\/extension\/entrypoints\/.+\.(?:html|htm)|apps\/miniapp-taro\/src\/.+\.(?:html|htm))$/
 const TEST_PATH_RE = /\/(?:__tests__|tests?)\/|\.(?:test|spec)\./
 
 export function isScannedStaticTs(file) {
@@ -118,6 +123,11 @@ function hasRawControlTagInsensitive(html) {
   return /<(?:button|input|textarea|select)\b/i.test(html)
 }
 
+/** 同步脚本与守门共用:去掉 HTML 注释后是否含原生控件标签。 */
+export function containsRawStaticControl(html) {
+  return hasRawControlTagInsensitive(stripHtmlComments(html))
+}
+
 /** 检查文本是否接入了共享基座注入器。 */
 function usesInjectedStyle(body) {
   return body.includes('static-html-controls') && /\bstaticHtmlControlsStyleTag\s*\(/.test(body)
@@ -141,8 +151,7 @@ export function validateStaticGenerator(file, text) {
 export function validateStaticHtml(file, text, source) {
   const f = String(file).replace(/\\/g, '/')
   if (!isScannedStaticHtml(f)) return []
-  const body = stripHtmlComments(text)
-  if (!hasRawControlTagInsensitive(body)) return []
+  if (!containsRawStaticControl(text)) return []
   const block = readStaticControlsBlock(text)
   if (!block || block.duplicate || !block.css) return [{ id: 'S2' }]
   if (block.version !== source.version) return [{ id: 'S2' }]
@@ -250,7 +259,10 @@ function tally(texts, source) {
 }
 
 function selfTest() {
-  const fixture = { version: 'v1', css: 'button,input,textarea,select{font:inherit}\nbutton{cursor:pointer}\nbutton:disabled,input:disabled,textarea:disabled,select:disabled{cursor:not-allowed}\nbutton:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}' }
+  const fixture = {
+    version: 'v1',
+    css: 'button,input,textarea,select{font:inherit}\nbutton{cursor:pointer}\nbutton:disabled,input:disabled,textarea:disabled,select:disabled{cursor:not-allowed}\nbutton:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid currentColor;outline-offset:2px}',
+  }
   const block = renderStaticControlsBlock(fixture)
   const cases = [
     {
@@ -263,17 +275,24 @@ function selfTest() {
     },
     {
       name: 'TS 生成页含原生控件未注入 → S1',
-      got: validateStaticGenerator('apps/api/src/routes/landing.ts', 'const x = `<button>ok</button>`')[0]?.id,
+      got: validateStaticGenerator(
+        'apps/api/src/routes/landing.ts',
+        'const x = `<button>ok</button>`',
+      )[0]?.id,
       want: 'S1',
     },
     {
       name: 'TS 注释中的控件标签不算',
-      got: validateStaticGenerator('apps/api/src/routes/landing.ts', '// <input />\nconst x = 1').length,
+      got: validateStaticGenerator('apps/api/src/routes/landing.ts', '// <input />\nconst x = 1')
+        .length,
       want: 0,
     },
     {
       name: 'TS 内容数据豁免文件不拦',
-      got: validateStaticGenerator('apps/api/src/services/gen-app-planner.ts', 'const x = `<button>ok</button>`').length,
+      got: validateStaticGenerator(
+        'apps/api/src/services/gen-app-planner.ts',
+        'const x = `<button>ok</button>`',
+      ).length,
       want: 0,
     },
     {
@@ -286,47 +305,95 @@ function selfTest() {
     },
     {
       name: '报告文档组装器漏注入 → S1',
-      got: validateStaticGenerator('packages/shared/src/reports/agent-trace-report.ts', "const x = '<head>'" )[0]?.id,
+      got: validateStaticGenerator(
+        'packages/shared/src/reports/agent-trace-report.ts',
+        "const x = '<head>'",
+      )[0]?.id,
       want: 'S1',
     },
     {
       name: '报告正文片段由组装器统一覆盖 → 片段本身不误报',
-      got: validateStaticGenerator('packages/shared/src/reports/report-views.ts', "const x = '<button>ok</button>'").length,
+      got: validateStaticGenerator(
+        'packages/shared/src/reports/report-views.ts',
+        "const x = '<button>ok</button>'",
+      ).length,
       want: 0,
     },
     {
       name: '静态 HTML 含控件且块在样式之前 → 通过',
-      got: validateStaticHtml('deploy/oneclick/start.html', `<head>${block}<style>.x{}</style></head><button>ok</button>`, fixture).length,
+      got: validateStaticHtml(
+        'deploy/oneclick/start.html',
+        `<head>${block}<style>.x{}</style></head><button>ok</button>`,
+        fixture,
+      ).length,
       want: 0,
     },
     {
       name: '静态 HTML 含控件但无基座块 → S2',
-      got: validateStaticHtml('deploy/oneclick/start.html', '<head><style>.x{}</style></head><button>ok</button>', fixture)[0]?.id,
+      got: validateStaticHtml(
+        'deploy/oneclick/start.html',
+        '<head><style>.x{}</style></head><button>ok</button>',
+        fixture,
+      )[0]?.id,
       want: 'S2',
     },
     {
       name: '静态 HTML 基座块内容漂移 → S2',
-      got: validateStaticHtml('deploy/oneclick/start.html', `<head>${block.replace('button{cursor:pointer}', 'button{cursor:default}')}<style>.x{}</style></head><button>ok</button>`, fixture)[0]?.id,
+      got: validateStaticHtml(
+        'deploy/oneclick/start.html',
+        `<head>${block.replace('button{cursor:pointer}', 'button{cursor:default}')}<style>.x{}</style></head><button>ok</button>`,
+        fixture,
+      )[0]?.id,
       want: 'S2',
     },
     {
       name: '静态 HTML 基座块位于页面样式之后 → S2',
-      got: validateStaticHtml('deploy/oneclick/start.html', `<head><style>.x{}</style>${block}</head><button>ok</button>`, fixture)[0]?.id,
+      got: validateStaticHtml(
+        'deploy/oneclick/start.html',
+        `<head><style>.x{}</style>${block}</head><button>ok</button>`,
+        fixture,
+      )[0]?.id,
       want: 'S2',
     },
     {
       name: '静态 HTML 重复基座块 → S2',
-      got: validateStaticHtml('deploy/oneclick/start.html', `<head>${block}${block}</head><button>ok</button>`, fixture)[0]?.id,
+      got: validateStaticHtml(
+        'deploy/oneclick/start.html',
+        `<head>${block}${block}</head><button>ok</button>`,
+        fixture,
+      )[0]?.id,
       want: 'S2',
     },
     {
+      name: 'apps/web/public/offline 下的静态页纳入扫描且缺基座 → S2',
+      got: validateStaticHtml(
+        'apps/web/public/offline/index.html',
+        '<head><style>.x{}</style></head><button>重试</button>',
+        fixture,
+      )[0]?.id,
+      want: 'S2',
+    },
+    {
+      name: '扩展入口 HTML 纳入扫描且同步基座后通过',
+      got: validateStaticHtml(
+        'apps/extension/entrypoints/popup/index.html',
+        `<head>${block}</head><button>ok</button>`,
+        fixture,
+      ).length,
+      want: 0,
+    },
+    {
       name: '静态 HTML 无控件不要求基座',
-      got: validateStaticHtml('deploy/oneclick/start.html', '<div>no controls</div>', fixture).length,
+      got: validateStaticHtml('deploy/oneclick/start.html', '<div>no controls</div>', fixture)
+        .length,
       want: 0,
     },
     {
       name: '基座源缺聚焦环 → S3',
-      got: validateStaticControlsSource({ version: 'v1', css: fixture.css.replace(/button:focus-visible[\s\S]*$/, '') })[0]?.id,
+      got: validateStaticControlsSource({
+        version: 'v1',
+        css: fixture.css.replace(/button:focus-visible[\s\S]*$/, ''),
+      })[0]?.id,
       want: 'S3',
     },
     {
@@ -338,7 +405,10 @@ function selfTest() {
   let pass = 0
   for (const c of cases) {
     if (c.got === c.want) pass += 1
-    else console.error(`  ✗ 自检失败:${c.name} 期望 ${JSON.stringify(c.want)} 实得 ${JSON.stringify(c.got)}`)
+    else
+      console.error(
+        `  ✗ 自检失败:${c.name} 期望 ${JSON.stringify(c.want)} 实得 ${JSON.stringify(c.got)}`,
+      )
   }
   console.log(`自检:${pass}/${cases.length} 例通过`)
   return pass === cases.length
