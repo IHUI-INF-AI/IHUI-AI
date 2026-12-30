@@ -2185,3 +2185,117 @@ export async function patchPptxShapeLayer(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
+
+/** 幻灯片页面尺寸（EMU；1 英寸 = 914400 EMU）。 */
+export interface PptxSlideSize {
+  readonly cx: number
+  readonly cy: number
+  readonly type?: string
+}
+
+export interface PptxSlideSizeSeed {
+  readonly size: PptxSlideSize | null
+  readonly reason?: PptxTextSeedReason | 'presentation-missing' | 'slide-size-missing'
+}
+
+export type PptxSlideSizePatchReason =
+  | PptxTextSeedReason
+  | 'presentation-missing'
+  | 'slide-size-missing'
+  | 'invalid-size'
+
+export interface PptxSlideSizePatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxSlideSizePatchReason
+}
+
+const PPTX_MAX_SLIDE_EMU = 51206400
+
+function readPresentationSlideSizeTag(xml: string): string | null {
+  return new RegExp(`<${P}sldSz\\b[^>]*\\/?>`).exec(xml)?.[0] ?? null
+}
+
+/** 读取演示文稿页面尺寸。 */
+export async function extractPptxSlideSizeSeed(data: Uint8Array): Promise<PptxSlideSizeSeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { size: null, reason: 'not-pptx' }
+  }
+  try {
+    const entry = zip.file('ppt/presentation.xml')
+    if (!entry) return { size: null, reason: 'presentation-missing' }
+    const xml = await entry.async('string')
+    const tag = readPresentationSlideSizeTag(xml)
+    if (!tag) return { size: null, reason: 'slide-size-missing' }
+    const cx = parsePptxTagNumber(tag, 'cx')
+    const cy = parsePptxTagNumber(tag, 'cy')
+    if (cx === undefined || cy === undefined || cx <= 0 || cy <= 0) {
+      return { size: null, reason: 'slide-size-missing' }
+    }
+    const type = /\btype="([^"]+)"/.exec(tag)?.[1]
+    return { size: { cx, cy, ...(type ? { type } : {}) } }
+  } catch {
+    return { size: null, reason: 'zip-failed' }
+  }
+}
+
+/** 改写幻灯片页面尺寸（只改 presentation.xml 的 sldSz，与 Web 端口径一致，不缩放已有形状）。 */
+export async function patchPptxSlideSize(
+  data: Uint8Array,
+  size: { cx: number; cy: number },
+): Promise<PptxSlideSizePatchResult> {
+  const cx = Math.round(Number(size.cx))
+  const cy = Math.round(Number(size.cy))
+  if (
+    !Number.isFinite(cx) ||
+    !Number.isFinite(cy) ||
+    cx <= 0 ||
+    cy <= 0 ||
+    cx > PPTX_MAX_SLIDE_EMU ||
+    cy > PPTX_MAX_SLIDE_EMU
+  ) {
+    return { bytes: null, reason: 'invalid-size' }
+  }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  try {
+    const entry = zip.file('ppt/presentation.xml')
+    if (!entry) return { bytes: null, reason: 'presentation-missing' }
+    const xml = await entry.async('string')
+    const tag = readPresentationSlideSizeTag(xml)
+    let nextXml: string
+    if (tag) {
+      let nextTag = setPptxAttrValue(tag, 'cx', String(cx))
+      nextTag = setPptxAttrValue(nextTag, 'cy', String(cy))
+      nextXml = xml.replace(tag, nextTag)
+    } else {
+      const openMatch = new RegExp(`<${P}presentation\\b[^>]*>`).exec(xml)
+      if (!openMatch) return { bytes: null, reason: 'presentation-missing' }
+      const sldSz = `<p:sldSz cx="${cx}" cy="${cy}"/>`
+      const closeIndex = xml.lastIndexOf('</')
+      const notesIndex = xml.search(new RegExp(`<${P}notesSz\\b`))
+      const sldIdLstClose = new RegExp(`<\\/${P}sldIdLst>`).exec(xml)
+      if (sldIdLstClose && sldIdLstClose.index !== undefined) {
+        const insertAt = sldIdLstClose.index + sldIdLstClose[0].length
+        nextXml = `${xml.slice(0, insertAt)}${sldSz}${xml.slice(insertAt)}`
+      } else if (notesIndex >= 0) {
+        nextXml = `${xml.slice(0, notesIndex)}${sldSz}${xml.slice(notesIndex)}`
+      } else if (closeIndex > 0) {
+        nextXml = `${xml.slice(0, closeIndex)}${sldSz}${xml.slice(closeIndex)}`
+      } else return { bytes: null, reason: 'presentation-missing' }
+    }
+    zip.file('ppt/presentation.xml', nextXml)
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}

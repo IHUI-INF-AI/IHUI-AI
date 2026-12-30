@@ -11,12 +11,14 @@ import {
   extractPptxImageSeed,
   extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
+  extractPptxSlideSizeSeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
   patchPptxImages,
   patchPptxShapeColors,
   patchPptxShapeGeometry,
   patchPptxShapeLayer,
+  patchPptxSlideSize,
   patchPptxTableCells,
   patchPptxTextBlocks,
   patchPptxTextStyles,
@@ -656,5 +658,41 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     ])
     expect(badShape.bytes).toBeNull()
     expect(badShape.reason).toBe('shape-missing')
+  })
+
+  it('读取并改写幻灯片尺寸，缺失 sldSz 时自动补齐', async () => {
+    const original = await makePptx()
+    const seed = await extractPptxSlideSizeSeed(original)
+    expect(seed.reason).toBeUndefined()
+    expect(seed.size).toEqual({ cx: 12192000, cy: 6858000 })
+    const patched = await patchPptxSlideSize(original, { cx: 9144000, cy: 6858000 })
+    expect(patched.bytes).toBeTruthy()
+    const round = await extractPptxSlideSizeSeed(patched.bytes!)
+    expect(round.size).toEqual({ cx: 9144000, cy: 6858000 })
+    const textSeed = await extractPptxTextSeed(patched.bytes!)
+    expect(textSeed.slides[0]!.blocks[0]?.text).toBe('旧标题')
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const presentation = await zip.file('ppt/presentation.xml')!.async('string')
+    expect(presentation).toContain('cx="9144000"')
+    expect(presentation).toContain('cy="6858000"')
+    const zipNoSize = await JSZip.loadAsync(original)
+    const originalPresentation = await zipNoSize.file('ppt/presentation.xml')!.async('string')
+    zipNoSize.file(
+      'ppt/presentation.xml',
+      originalPresentation.replace(/<p:sldSz\b[^>]*\/>/, ''),
+    )
+    const noSizeBytes = await zipNoSize.generateAsync({ type: 'uint8array' })
+    const missing = await extractPptxSlideSizeSeed(noSizeBytes)
+    expect(missing.size).toBeNull()
+    expect(missing.reason).toBe('slide-size-missing')
+    const inserted = await patchPptxSlideSize(noSizeBytes, { cx: 12192000, cy: 7620000 })
+    expect(inserted.bytes).toBeTruthy()
+    expect((await extractPptxSlideSizeSeed(inserted.bytes!)).size).toEqual({
+      cx: 12192000,
+      cy: 7620000,
+    })
+    const bad = await patchPptxSlideSize(original, { cx: 0, cy: 6858000 })
+    expect(bad.bytes).toBeNull()
+    expect(bad.reason).toBe('invalid-size')
   })
 })

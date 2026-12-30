@@ -128,12 +128,14 @@ import {
   extractPptxImageSeed,
   extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
+  extractPptxSlideSizeSeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
   patchPptxImages,
   patchPptxShapeColors,
   patchPptxShapeGeometry,
   patchPptxShapeLayer,
+  patchPptxSlideSize,
   patchPptxTableCells,
   patchPptxTextBlocks,
   patchPptxTextStyles,
@@ -152,6 +154,7 @@ import {
   type PptxShapeGeometryEdit,
   type PptxShapeGeometrySeed,
   type PptxShapeLayerEdit,
+  type PptxSlideSize,
   type PptxTextSeed,
   type PptxTextStyleEdit,
   type PptxTextStyleInfo,
@@ -439,6 +442,10 @@ export function OfficeFilePreviewScreen() {
   const [pptxImageEdits, setPptxImageEdits] = useState<Map<string, string>>(new Map())
   const [pptxImageBusyKey, setPptxImageBusyKey] = useState<string | null>(null)
   const [pptxLayerEdits, setPptxLayerEdits] = useState<Map<string, number>>(new Map())
+  const [pptxSlideSizeSeed, setPptxSlideSizeSeed] = useState<PptxSlideSize | null>(null)
+  const [pptxSlideSizeEdit, setPptxSlideSizeEdit] = useState<{ cx: number; cy: number } | null>(
+    null,
+  )
   const [pptxActiveShapeKey, setPptxActiveShapeKey] = useState<string | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -509,6 +516,8 @@ export function OfficeFilePreviewScreen() {
     setPptxImageSeed(new Map())
     setPptxImageEdits(new Map())
     setPptxLayerEdits(new Map())
+    setPptxSlideSizeSeed(null)
+    setPptxSlideSizeEdit(null)
     setPptxActiveShapeKey(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -580,6 +589,9 @@ export function OfficeFilePreviewScreen() {
         setPptxImageSeed(pptxImageMapOf(imageSeed))
         setPptxImageEdits(new Map())
         setPptxLayerEdits(new Map())
+        const sizeSeed = await extractPptxSlideSizeSeed(bytes)
+        setPptxSlideSizeSeed(sizeSeed.size)
+        setPptxSlideSizeEdit(null)
         setPptxActiveShapeKey(null)
       } else {
         const text = await response.text()
@@ -2679,6 +2691,18 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    if (pptxSlideSizeEdit) {
+      const patched = await patchPptxSlideSize(nextBytes, pptxSlideSizeEdit)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-size'
+            ? '页面尺寸超出允许范围'
+            : '演示文稿页面尺寸设置失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
     for (const item of pptxDuplicates) {
       const patched = await duplicatePptxSlide(nextBytes, item.slideIndex)
       if (!patched.bytes) {
@@ -2731,6 +2755,7 @@ export function OfficeFilePreviewScreen() {
       setPptxShapeColorEdits(new Map())
       setPptxImageEdits(new Map())
       setPptxLayerEdits(new Map())
+      setPptxSlideSizeEdit(null)
       setPptxActiveShapeKey(null)
       setPptxNewBoxes([])
       setPptxDeletedBlocks(new Map())
@@ -2759,6 +2784,10 @@ export function OfficeFilePreviewScreen() {
         const refreshedImages = await extractPptxImageSeed(nextBytes)
         setPptxImageSeed(pptxImageMapOf(refreshedImages))
       }
+      if (pptxSlideSizeEdit) {
+        const refreshedSize = await extractPptxSlideSizeSeed(nextBytes)
+        setPptxSlideSizeSeed(refreshedSize.size)
+      }
     }
   }, [
     pptxSeed,
@@ -2769,6 +2798,7 @@ export function OfficeFilePreviewScreen() {
     pptxShapeColorEdits,
     pptxImageEdits,
     pptxLayerEdits,
+    pptxSlideSizeEdit,
     pptxCellEdits,
     pptxNewBoxes,
     pptxDeletedBlocks,
@@ -2892,6 +2922,24 @@ export function OfficeFilePreviewScreen() {
       else next.set(key, value)
       return next
     })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const updatePptxSlideSize = (patch: { cx?: number; cy?: number }): void => {
+    const base =
+      pptxSlideSizeEdit ??
+      (pptxSlideSizeSeed ? { cx: pptxSlideSizeSeed.cx, cy: pptxSlideSizeSeed.cy } : null)
+    if (!base) return
+    const clamp = (value: number): number =>
+      Math.max(914400, Math.min(51206400, Math.round(value)))
+    const next = {
+      cx: patch.cx !== undefined ? clamp(patch.cx) : base.cx,
+      cy: patch.cy !== undefined ? clamp(patch.cy) : base.cy,
+    }
+    if (next.cx === base.cx && next.cy === base.cy) return
+    setPptxSlideSizeEdit(next)
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -5366,6 +5414,73 @@ export function OfficeFilePreviewScreen() {
                 </View>
               ))}
             </View>
+          ) : null}
+          {pptxSlideSizeSeed || pptxSlideSizeEdit ? (
+            (() => {
+              const size =
+                pptxSlideSizeEdit ??
+                (pptxSlideSizeSeed ? { cx: pptxSlideSizeSeed.cx, cy: pptxSlideSizeSeed.cy } : null)
+              if (!size) return null
+              const inchW = (size.cx / 914400).toFixed(1)
+              const inchH = (size.cy / 914400).toFixed(1)
+              const step = 457200
+              return (
+                <View className="flex-row flex-wrap items-center gap-1">
+                  <Text className="text-xs text-muted-foreground">
+                    {`页面尺寸 ${inchW}×${inchH} 英寸`}
+                  </Text>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => updatePptxSlideSize({ cx: 12192000, cy: 6858000 })}
+                  >
+                    <Text className="text-xs text-primary">16:9 宽屏</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => updatePptxSlideSize({ cx: 9144000, cy: 6858000 })}
+                  >
+                    <Text className="text-xs text-primary">4:3 标准</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => updatePptxSlideSize({ cx: 12192000, cy: 7620000 })}
+                  >
+                    <Text className="text-xs text-primary">16:10 宽屏</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => updatePptxSlideSize({ cx: size.cx - step })}
+                  >
+                    <Text className="text-xs text-primary">宽-</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => updatePptxSlideSize({ cx: size.cx + step })}
+                  >
+                    <Text className="text-xs text-primary">宽+</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => updatePptxSlideSize({ cy: size.cy - step })}
+                  >
+                    <Text className="text-xs text-primary">高-</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => updatePptxSlideSize({ cy: size.cy + step })}
+                  >
+                    <Text className="text-xs text-primary">高+</Text>
+                  </Button>
+                </View>
+              )
+            })()
           ) : null}
           {pptxSeed.slides.length === 0 ? (
             <Text className="text-sm text-muted-foreground">该演示文稿没有可编辑文本</Text>
