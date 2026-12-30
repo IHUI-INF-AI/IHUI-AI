@@ -139,17 +139,19 @@ export function QuestionCard({
         />
       ) : null}
       <div className="mt-2 flex gap-2">
-        <Button size="auto" variant="bare"
+        <Button
+          size="xs"
+          variant="default"
           type="button"
-          className="gap-0 px-2 py-1 bg-cta text-cta-foreground disabled:opacity-50"
           onClick={onSubmit}
           disabled={!canSubmit || !sessionId}
         >
           {submitting ? t('chat.questionSubmitting') : t('chat.questionSubmit')}
         </Button>
-        <Button size="auto" variant="bare"
+        <Button
+          size="xs"
+          variant="outline"
           type="button"
-          className="gap-0 px-2 py-1 border border-line-container disabled:opacity-50"
           onClick={onWithdraw}
           disabled={submitting}
         >

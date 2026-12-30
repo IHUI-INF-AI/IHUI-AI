@@ -15,7 +15,7 @@ afterEach(() => {
   cleanup()
 })
 
-describe('CanvasAiPanelPreview · 画布总览轻量示意', () => {
+describe('CanvasAiPanelPreview · 画布总览内容缩略预览', () => {
   it('按组件用途映射到对应预览形态', () => {
     expect(aiPanelPreviewKindOf('chat')).toBe('chat')
     expect(aiPanelPreviewKindOf('goal')).toBe('goal')
@@ -49,19 +49,24 @@ describe('CanvasAiPanelPreview · 画布总览轻量示意', () => {
     )
   })
 
-  it('AI 对话也走同一套内容型预览,不再在总览态常驻真实输入框', () => {
+  it('AI 对话总览展示真实对话缩略内容,且不挂载输入交互', () => {
     render(<CanvasAiPanelPreview tab="chat" />)
     const preview = screen.getByTestId('canvas-ai-preview-chat')
     expect(preview.getAttribute('data-preview-kind')).toBe('chat')
     expect(preview.getAttribute('aria-hidden')).toBe('true')
+    expect(preview.textContent).toContain('整理成周报')
   })
 
-  it('总览预览是纯装饰占位,不包含真实业务文本', () => {
-    render(<CanvasAiPanelPreview tab="tasks" />)
-    const preview = screen.getByTestId('canvas-ai-preview-tasks')
-    expect(preview.getAttribute('data-preview-kind')).toBe('steps')
-    expect(preview.getAttribute('aria-hidden')).toBe('true')
-    expect(preview.textContent).toBe('')
+  it('27 个面板都有实质内容文本,不再是空白骨架占位', () => {
+    for (const { key } of AI_PANEL_TOOL_TABS) {
+      const { container, unmount } = render(<CanvasAiPanelPreview tab={key} />)
+      const preview = container.querySelector(`[data-testid="canvas-ai-preview-${key}"]`)
+      expect(preview, key).not.toBeNull()
+      const text = preview?.textContent?.replace(/\s+/g, '') ?? ''
+      expect(text.length, key).toBeGreaterThanOrEqual(8)
+      expect(text, key).not.toBe('暂无内容')
+      unmount()
+    }
   })
 
   it('每个 AI 面板 tab 都有独立的内容缩略变体,避免多张卡片共用同一骨架', () => {
@@ -76,7 +81,7 @@ describe('CanvasAiPanelPreview · 画布总览轻量示意', () => {
     expect(new Set(htmls).size).toBe(AI_PANEL_TOOL_TABS.length)
   })
 
-  it('预览占位只用中性灰弱对比语义令牌,禁止纯黑前景填充回潮', () => {
+  it('预览只用中性灰弱对比语义令牌,并禁止胶囊形圆角回潮', () => {
     const source = readFileSync(
       resolve(process.cwd(), 'src/components/canvas/canvas-ai-panel-preview.tsx'),
       'utf8',
@@ -84,5 +89,6 @@ describe('CanvasAiPanelPreview · 画布总览轻量示意', () => {
     expect(source).not.toMatch(/\b(?:bg|text|fill|stroke|border|ring)-(?:foreground|primary)\b/)
     expect(source).not.toMatch(/\b(?:bg|text)-muted-foreground(?![/\w-])/)
     expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab)\s*\(/)
+    expect(source).not.toMatch(/\brounded-(?:full|pill)\b/)
   })
 })

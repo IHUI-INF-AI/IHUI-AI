@@ -84,10 +84,11 @@ export default function SearchPage() {
           disabled={loading}
           aria-label={t('common.search')}
         />
-        <Button size="auto" variant="bare"
+        <Button
+          size="sm"
+          variant="outline"
           type="submit"
           disabled={loading || !query.trim()}
-          className="gap-0 px-3 py-2 text-xs border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {t('common.search')}
         </Button>
