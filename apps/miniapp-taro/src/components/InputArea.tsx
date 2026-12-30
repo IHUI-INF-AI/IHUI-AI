@@ -936,14 +936,13 @@ export default function InputArea({
         <View className="flex items-center mr-sm flex-shrink-0">
           {/* 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈 */}
           <Button
-            size="auto"
+            size="icon-lg"
             variant="bare"
             ariaRole="button"
             ariaLabel={t(mode === 'text' ? 'aiMultimodal.audioMode' : 'aiMultimodal.textMode')}
-            className={`  flex items-center justify-center rounded-md ${mode === 'voice' ? 'text-primary' : 'text-muted-foreground'}`}
+            className={mode === 'voice' ? 'text-primary' : 'text-muted-foreground'}
             onClick={toggleMode}
             hoverClass="opacity-60"
-            style={{ width: rpx(72), height: rpx(72) }}
           >
             {/* 文字态 = 切到语音(Mic)/ 语音态 = 切回文字(Keyboard),与 RN 同一对字形;
                 取色沿用本 View 上原有的 text-primary / text-muted-foreground 两态 */}
@@ -1007,14 +1006,13 @@ export default function InputArea({
           {mode === 'text' ? (
             // 开关钮载体 = 矢量(AGENTS §4「UI 图标一律用矢量图标库,禁止 emoji 充当图标」);命中盒 w-9 h-9 / 圆角档 rounded-md / 开合两态色档与原字符实现同档,墨迹取本文件既有具名档 ⇒ 不新增端内数字
             <Button
-              size="auto"
+              size="icon-xl"
               variant="bare"
               ariaRole="button"
               ariaLabel={t('common.actions')}
-              className={`  flex items-center justify-center rounded-md ${showEmoji ? 'text-primary' : 'text-muted-foreground'}`}
+              className={showEmoji ? 'text-primary' : 'text-muted-foreground'}
               hoverClass="opacity-60"
               onClick={toggleEmoji}
-              style={{ minWidth: rpx(80), minHeight: rpx(80) }}
             >
               <LineIcon
                 name="smile"
@@ -1026,14 +1024,13 @@ export default function InputArea({
           <View className="flex flex-col items-center ml-xs">
             {/* 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈 */}
             <Button
-              size="auto"
+              size="icon-lg"
               variant="bare"
               ariaRole="button"
               ariaLabel={t('a11y.addAttachment')}
-              className="flex items-center justify-center rounded-md text-muted-foreground"
+              className="text-muted-foreground"
               onClick={handleUploadToggle}
               hoverClass="opacity-60"
-              style={{ width: rpx(72), height: rpx(72) }}
             >
               {/* 与 RN `PlusButton`(附件槽位)同字形:lucide Plus */}
               <LineIcon name="plus" size={toUnit(INPUT_AREA_GLYPH_MD_PX)} />
@@ -1047,12 +1044,11 @@ export default function InputArea({
         {mode === 'text' ? (
           // active:bg-primary 在 weapp 端为死样式(:active 伪类对 View 不生效),改用 hoverClass 按压反馈
           <Button
-            size="auto"
-            variant="bare"
-            className={`ml-sm px-lg  leading-9 rounded-md text-body flex-shrink-0 ${canSend ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground'}`}
+            size="default"
+            variant={canSend ? 'default' : 'tertiary'}
+            className="ml-sm flex-shrink-0"
             onClick={handleSend}
             hoverClass="opacity-60"
-            style={{ height: rpx(72) }}
           >
             <Text>{t('messageInput.send')}</Text>
           </Button>
