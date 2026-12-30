@@ -2882,6 +2882,47 @@ function Get-CleanBuildWebDir {
     }
 }
 
+$script:InlinedProbeCache = $null
+function Initialize-BuildInlinedProbeCache {
+    param([string]$ArtifactDir, [string]$EnvFile, [string[]]$ExtraValues = @())
+    $script:InlinedProbeCache = $null
+    try {
+        $vals = [System.Collections.Generic.List[string]]::new()
+        if (Test-Path -LiteralPath $EnvFile) {
+            foreach ($line in @(Get-Content -LiteralPath $EnvFile -Encoding UTF8 -ErrorAction Stop)) {
+                if ($line -match '^\s*NEXT_PUBLIC_([A-Z0-9_]+)\s*=\s*(.*)$') {
+                    $v = $Matches[2].Trim().Trim('"').Trim("'")
+                    if ($v.Length -ge 12 -and $v -notmatch '[${}\s]') { $vals.Add($v) }
+                }
+            }
+        }
+        foreach ($ev in $ExtraValues) { if ($ev) { $t = "$ev".Trim(); if ($t.Length -ge 8) { $vals.Add($t) } } }
+        $unique = @($vals | Select-Object -Unique)
+        if ($unique.Count -eq 0) { return }
+        $staticRoot = Join-Path $ArtifactDir 'static'
+        $scanRoot = if (Test-Path -LiteralPath $staticRoot) { $staticRoot } else { $ArtifactDir }
+        if (-not (Test-Path -LiteralPath $scanRoot)) { return }
+        $node = Resolve-NodeExe
+        $helper = Join-Path $PSScriptRoot 'scan-build-inlined.mjs'
+        if (-not $node -or -not (Test-Path -LiteralPath $helper)) { return }
+        $specFile = Join-Path $env:TEMP "ihui-inline-spec-$PID.json"
+        try {
+            (@{ root = $scanRoot; values = $unique } | ConvertTo-Json -Compress) | Set-Content -LiteralPath $specFile -Encoding utf8 -NoNewline
+            $raw = (& $node $helper $specFile 2>$null | Out-String).Trim()
+            if (-not $raw) { return }
+            $j = $raw | ConvertFrom-Json -ErrorAction Stop
+            if ($j.ok) {
+                $ht = @{}
+                foreach ($p in $j.hits.PSObject.Properties) { $ht[$p.Name] = [bool]$p.Value }
+                $script:InlinedProbeCache = @{ ok = $true; files = [int]$j.files; hits = $ht }
+                Log "[INLINE-SCAN] 一次扫描完成 files=$($j.files) values=$($unique.Count)"
+            }
+        } finally {
+            Remove-Item -LiteralPath $specFile -Force -ErrorAction SilentlyContinue
+        }
+    } catch { Log "[INLINE-SCAN] WARN 预扫描失败(回退原扫描):$($_.Exception.Message)" }
+}
+
 function Test-CleanBuildEnvInlined {
     <#
       判"这一份产物到底把 .env.production 里的 NEXT_PUBLIC_* 烘进去了没有",返回三态:
@@ -2914,6 +2955,14 @@ function Test-CleanBuildEnvInlined {
         }
     } catch { return @('undetermined', "env 读取失败:$($_.Exception.Message)") }
     if ($vals.Count -eq 0) { return @('undetermined', 'env 里没有可作探针的 NEXT_PUBLIC_* 值(全被长度/字符门槛挡掉)') }
+    if ($script:InlinedProbeCache -and $script:InlinedProbeCache.ok) {
+        foreach ($v in $vals) {
+            if ($script:InlinedProbeCache.hits.ContainsKey($v) -and $script:InlinedProbeCache.hits[$v]) {
+                return @('ok', "命中 1 个候选值(预扫描 $($script:InlinedProbeCache.files) 个 js)")
+            }
+        }
+        return @('absent', "$($vals.Count) 个 NEXT_PUBLIC_* 候选值在预扫描的 $($script:InlinedProbeCache.files) 个 js 里**逐字一个都没有**")
+    }
     $staticRoot = Join-Path $ArtifactDir 'static'
     $scanRoot = if (Test-Path -LiteralPath $staticRoot) { $staticRoot } else { $ArtifactDir }
     $js = @()
@@ -2958,6 +3007,12 @@ function Test-RequiredKeyInlined {
         }
         }
         if (-not $val) { return @('absent', "$Key 没有非空值 ⇒ 这一维根本不会被烘进产物") }
+        if ($script:InlinedProbeCache -and $script:InlinedProbeCache.ok) {
+            if ($script:InlinedProbeCache.hits.ContainsKey($val) -and $script:InlinedProbeCache.hits[$val]) {
+                return @('ok', "命中 1 个候选值(预扫描 $($script:InlinedProbeCache.files) 个 js)")
+            }
+            return @('absent', "$Key 的期望值未在预扫描的 $($script:InlinedProbeCache.files) 个 js 中命中")
+        }
         $staticRoot = Join-Path $ArtifactDir 'static'
         $scanRoot = if (Test-Path -LiteralPath $staticRoot) { $staticRoot } else { $ArtifactDir }
         $js = @(Get-ChildItem -LiteralPath $scanRoot -Recurse -Filter *.js -File -ErrorAction Stop)
@@ -3841,6 +3896,16 @@ function Build-Web {
             $ok = ($exitCode -eq 0) -and (Test-Path "$bwd\.next-$DistDir\BUILD_ID")
             Update-DeployLockHeartbeat      # try 结束再续一次:上一行之后还要跑 Tail 读日志与判定
             if ($ok) {
+                # 2026-12-31 极致提速：先把产物 JS 一次扫描完（替代下面 3 次全量 Select-String，原耗 ~9s）。
+                $__apkPreVal = ''
+                try {
+                    $__apkPreFile = Join-Path $Root 'scripts\data\mobile-download-leg.json'
+                    if (Test-Path -LiteralPath $__apkPreFile) {
+                        $__apkPreJ = Get-Content -LiteralPath $__apkPreFile -Raw | ConvertFrom-Json
+                        if ($__apkPreJ.downloadUrl) { $__apkPreVal = [string]$__apkPreJ.downloadUrl }
+                    }
+                } catch { }
+                Initialize-BuildInlinedProbeCache -ArtifactDir "$bwd\.next-$DistDir" -EnvFile (Join-Path $bwd '.env.production') -ExtraValues @($__apkPreVal)
                 # 必需键单独问一次(判据与三态见 Test-RequiredKeyInlined 头注):上面那道探针是
                 # "至少一个 NEXT_PUBLIC_* 命中",管不住"某一个特定的键缺席"。WS 基址缺席的失效
                 # 形态是最安静的一种 —— 页面照常打开、换票照常 200,只有通知通道整条不通,
@@ -6929,6 +6994,16 @@ if ($webBg) {
     # 不占版本切换关键路径，失败只 WARN(与原先可选腿语义一致)。命令直接走 pnpm.cmd，
     # 不经过 node 再 spawn cmd，避免后台服务账号下子进程挂起。
     if (-not $dryrun -and $CleanBuildWt -and (Test-Path -LiteralPath (Join-Path $CleanBuildWt 'apps\extension\package.json'))) {
+        $extAfterChanged = $true
+        if ($prevBuilt -match '^[0-9a-f]{7,40}$' -and $buildSha -match '^[0-9a-f]{7,40}$') {
+            try {
+                $ed = @(& git -C $Root diff --name-only "$prevBuilt..$buildSha" -- apps/extension 2>$null | Where-Object { "$_".Trim() })
+                if ($LASTEXITCODE -eq 0 -and $ed.Count -eq 0) { $extAfterChanged = $false }
+            } catch { }
+        }
+        if (-not $extAfterChanged) {
+            Log '[EXT-AFTER] 扩展源码未变化，跳过切流后补建(0s)'
+        } else {
         try {
             $extRefreshPnpm = Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd'
             $extRefreshNode = Resolve-NodeExe
@@ -6972,6 +7047,7 @@ if ($webBg) {
                 Remove-Item -LiteralPath $extOut, $extErr -Force -ErrorAction SilentlyContinue
             }
         } catch { Log "[EXT-AFTER] WARN 扩展切流后补建异常(不阻断):$($_.Exception.Message)" }
+        }
     }
 
     # ── router 在位保障(首次从单实例迁入蓝绿时才需要动作)───────────────────────
