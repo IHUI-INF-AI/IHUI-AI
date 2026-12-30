@@ -40,6 +40,7 @@ export function UpdatePrompt() {
     status,
     restarting,
     restart,
+    deferAutoRestart,
     rollbackNotice,
     dismissRollbackNotice,
     downloadPercent,
@@ -91,11 +92,12 @@ export function UpdatePrompt() {
   React.useEffect(() => () => hideUpdateMini(), [])
   const readyVisible = visible && !minimized
   const handleLater = React.useCallback(() => {
+    deferAutoRestart?.()
     setMinimized(true)
     showUpdateMini(() => {
       void restartRef.current()
     })
-  }, [])
+  }, [deferAutoRestart])
 
   if (!readyVisible && !bootstrap && !rollbackNotice && !showProgress) return null
 
@@ -282,7 +284,7 @@ export function UpdatePrompt() {
               size="auto"
               type="button"
               onClick={dismissRollbackNotice}
-              className="flex shrink-0 border border-line-container text-foreground hover:bg-muted"
+              className="flex shrink-0 items-center justify-center border border-line-container text-foreground transition-colors hover:bg-muted"
               style={actionStyle}
             >
               {t('rollbackNoticeDismiss')}
@@ -345,7 +347,7 @@ export function UpdatePrompt() {
               type="button"
               onClick={handleLater}
               aria-label={t('later')}
-              className="flex shrink-0 hover:bg-muted/60"
+              className="flex shrink-0 items-center justify-center transition-colors hover:bg-muted/60"
               style={laterStyle}
             >
               {t('later')}

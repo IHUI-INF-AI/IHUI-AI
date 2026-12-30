@@ -24,6 +24,9 @@ const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000
 // 失败后自动退避重试，直到下载校验就绪。与后端 stage 锁配合，重复调用不会并发写盘。
 const STAGE_RETRY_BASE_MS = 15 * 1000
 const STAGE_RETRY_MAX_MS = 5 * 60 * 1000
+// 就绪后无需用户点“立即重启”：留出短暂提示时间，自动保存草稿并交棒 Launcher 切版本。
+// 用户若在胶囊上点“一会再说”，则取消这一轮自动重启（可再点侧栏重启胶囊手动交棒）。
+const AUTO_RESTART_DELAY_MS = 5 * 1000
 
 const EMPTY: UpdateV2Status = {
   supported: false,
@@ -44,9 +47,9 @@ const EMPTY: UpdateV2Status = {
  * - 检查/暂存都在后台自动进行；下载阶段只把后端已 emit 的百分比接到一条细进度条上，
  *   不弹窗、不抢焦点；只有 ready 才出“立即重启”胶囊。
  * - 每次挂载先读本地 ready（WebView 重载不丢），再联网校准。
- * - 可用更新自动 stage（用户不用点“下载”），stage 成功后仍只等用户点重启。
- * - ready 后自动把主窗口带到前台，让更新胶囊第一时间可见；每个版本只唤起一次。
- * - 点击重启先广播 desktop-before-close 给工作区保存草稿，再交棒给 Launcher。
+ * - 可用更新自动 stage；就绪后默认自动保存草稿并交棒 Launcher 重启，无需用户点击。
+ * - ready 后把主窗口带到前台提示；每个版本只唤起一次；自动重启前给用户点“一会再说”的机会。
+ * - 重启前广播 desktop-before-close 给工作区保存草稿，再交棒给 Launcher。
  */
 export function useUpdateReady() {
   const [status, setStatus] = React.useState<UpdateV2Status>(EMPTY)
@@ -64,6 +67,12 @@ export function useUpdateReady() {
   const mounted = React.useRef(true)
   const lastReadyProbe = React.useRef(0)
   const presentedVersion = React.useRef<string | null>(null)
+  const autoRestartAttempted = React.useRef<string | null>(null)
+  const autoRestartDeferred = React.useRef<string | null>(null)
+  const readyKey =
+    status.supported && status.ready && status.available
+      ? `${status.kind}:${status.available}`
+      : null
 
   const presentReadyWindow = React.useCallback((local: UpdateV2Status) => {
     if (!local.ready || !local.available) return
@@ -246,6 +255,22 @@ export function useUpdateReady() {
     }
   }, [restarting])
 
+  const deferAutoRestart = React.useCallback(() => {
+    if (readyKey) autoRestartDeferred.current = readyKey
+  }, [readyKey])
+
+  React.useEffect(() => {
+    if (!readyKey) return
+    if (autoRestartAttempted.current === readyKey) return
+    if (autoRestartDeferred.current === readyKey) return
+    const timer = window.setTimeout(() => {
+      if (autoRestartDeferred.current === readyKey) return
+      autoRestartAttempted.current = readyKey
+      void restart()
+    }, AUTO_RESTART_DELAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [readyKey, restart])
+
   const prepareRollback = React.useCallback(async () => {
     try {
       const next = await updateV2Rollback()
@@ -265,6 +290,7 @@ export function useUpdateReady() {
     status,
     restarting,
     restart,
+    deferAutoRestart,
     prepareRollback,
     rollbackNotice,
     dismissRollbackNotice,

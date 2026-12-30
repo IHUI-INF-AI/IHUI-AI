@@ -16,6 +16,8 @@ const bridge = vi.hoisted(() => {
     reason: '',
   }
   return {
+    base,
+    restart: vi.fn<() => Promise<void>>(),
     stage: vi.fn<() => Promise<void>>(),
     check: vi.fn(async () => ({
       ...base,
@@ -32,7 +34,7 @@ vi.mock('@/lib/tauri-bridge', () => ({
   bringMainWindowToFront: vi.fn(async () => {}),
   updateV2Check: bridge.check,
   updateV2Ready: bridge.ready,
-  updateV2Restart: vi.fn(async () => {}),
+  updateV2Restart: bridge.restart,
   updateV2Rollback: vi.fn(async () => bridge.ready()),
   updateV2TakeRollbackNotice: vi.fn(async () => null),
   updateV2Stage: bridge.stage,
@@ -65,6 +67,48 @@ describe('useUpdateReady 下载失败自动重试', () => {
       await vi.advanceTimersByTimeAsync(15_000)
     })
     expect(bridge.stage).toHaveBeenCalledTimes(2)
+    unmount()
+  })
+
+  it('ready 后无需点击：5 秒自动保存草稿并交棒重启', async () => {
+    vi.useFakeTimers()
+    const ready = { ...bridge.base, available: '1.45.9', kind: 'update' as const, ready: true }
+    bridge.ready.mockResolvedValue(ready as never)
+    bridge.check.mockResolvedValue(ready as never)
+
+    const { unmount } = renderHook(() => useUpdateReady())
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(bridge.restart).not.toHaveBeenCalled()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000)
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300)
+    })
+    expect(bridge.restart).toHaveBeenCalledTimes(1)
+    unmount()
+  })
+
+  it('点“一会再说”后取消本轮自动重启', async () => {
+    vi.useFakeTimers()
+    const ready = { ...bridge.base, available: '1.45.9', kind: 'update' as const, ready: true }
+    bridge.ready.mockResolvedValue(ready as never)
+    bridge.check.mockResolvedValue(ready as never)
+
+    const { result, unmount } = renderHook(() => useUpdateReady())
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    act(() => {
+      result.current.deferAutoRestart()
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000)
+    })
+    expect(bridge.restart).not.toHaveBeenCalled()
     unmount()
   })
 })
