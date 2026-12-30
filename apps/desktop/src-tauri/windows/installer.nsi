@@ -856,76 +856,25 @@ Section Install
   Delete "$INSTDIR\${MAINBINARYNAME}.exe"
   Rename "$INSTDIR\versions\${VERSION}\launcher\ihui-launcher.exe" "$INSTDIR\${MAINBINARYNAME}.exe"
   RMDir /r "$INSTDIR\versions\${VERSION}\launcher"
-  ; 覆盖安装保留一次回退代际：把旧 state.json 的 current/previous 读出来，
-  ; 升级/降级时 previous=旧 current；**同版本重装时 previous 必须保留旧 previous**，
-  ; 否则 0.1.93(previous=0.1.92) 原地重装会变成 previous=0.1.93，把可回退代际弄丢。
-  ; pending/updates 属于上一轮更新事务，由本次显式安装重置。
-  StrCpy $R6 ""
-  StrCpy $R5 ""
-  ${If} ${FileExists} "$INSTDIR\state.json"
-    ClearErrors
-    FileOpen $0 "$INSTDIR\state.json" r
-    ${IfNot} ${Errors}
-      ${Do}
-        ClearErrors
-        FileRead $0 $R9
-        ${If} ${Errors}
-          ${Break}
-        ${EndIf}
-        ${StrLoc} $R4 $R9 '"current": "' ">"
-        ${If} $R4 != ""
-          StrCpy $R9 $R9 "" $R4
-          StrCpy $R9 $R9 "" 12
-          ${StrLoc} $R4 $R9 '"' ">"
-          ${If} $R4 != ""
-            StrCpy $R6 $R9 $R4
-          ${EndIf}
-        ${Else}
-          ${StrLoc} $R4 $R9 '"previous": "' ">"
-          ${If} $R4 != ""
-            StrCpy $R9 $R9 "" $R4
-            StrCpy $R9 $R9 "" 13
-            ${StrLoc} $R4 $R9 '"' ">"
-            ${If} $R4 != ""
-              StrCpy $R5 $R9 $R4
-            ${EndIf}
-          ${EndIf}
-        ${EndIf}
-      ${Loop}
-      FileClose $0
-    ${EndIf}
-  ${EndIf}
-  ${If} $R6 == ""
-    StrCpy $R7 "null"
-  ${ElseIf} $R6 == "${VERSION}"
-    ${If} $R5 != ""
-      StrCpy $R7 '"$R5"'
-    ${Else}
-      StrCpy $R7 "null"
-    ${EndIf}
-  ${Else}
-    StrCpy $R7 '"$R6"'
-  ${EndIf}
-  ; 保留旧 state 作为 .bak：新 state 万一写坏，Launcher 回退到的是**上一份真实状态**，
-  ; 不是更早某次更新留下的任意备份。
-  ${If} $R6 != ""
-    ClearErrors
-    CopyFiles /SILENT "$INSTDIR\state.json" "$INSTDIR\state.json.bak"
-  ${EndIf}
+  ; 单版本铁律：安装器不再保留 previous 回退代际。旧 state.json 的版本指针不再续写，
+  ; 本次安装版本成为唯一 current；pending/updates 属于上一轮更新事务，由本次显式安装重置。
   ClearErrors
-  ; 先写 .tmp，再用 MoveFileEx(REPLACE_EXISTING|WRITE_THROUGH) 原子替换。
-  ; 直接以 "w" 打开 state.json 会在截断后写失败时留下半截 JSON，Launcher 只能回退旧 .bak，
-  ; 严重时会把 previous 指到错误代际。安装器这条路径同样必须原子。
+  ; 先写 .tmp，再用 MoveFileEx(REPLACE_EXISTING|WRITE_THROUGH) 原子替换，避免半截 JSON。
   FileOpen $0 "$INSTDIR\state.json.tmp" w
   ${If} ${Errors}
     !insertmacro IHUI_INSTALL_WARN "state.json.tmp 写入失败，Launcher 可能无法定位当前版本"
   ${Else}
-    FileWrite $0 '{$\r$\n  "schema": 1,$\r$\n  "current": "${VERSION}",$\r$\n  "previous": $R7,$\r$\n  "pending": null,$\r$\n  "fail_count": 0,$\r$\n  "last_good_at": 0,$\r$\n  "bad": null$\r$\n}$\r$\n'
+    FileWrite $0 '{$\r$\n  "schema": 1,$\r$\n  "current": "${VERSION}",$\r$\n  "previous": null,$\r$\n  "pending": null,$\r$\n  "fail_count": 0,$\r$\n  "last_good_at": 0,$\r$\n  "bad": null$\r$\n}$\r$\n'
     FileClose $0
     System::Call 'kernel32::MoveFileExW(w "$INSTDIR\state.json.tmp", w "$INSTDIR\state.json", i 0x9) i .R8'
     ${If} $R8 == 0
       !insertmacro IHUI_INSTALL_WARN "state.json 原子替换失败，旧状态保持不变"
       Delete "$INSTDIR\state.json.tmp"
+    ${Else}
+      ; 备份与新主文件一致：旧 .bak 不能再指向即将被删除的旧版本目录。
+      Delete "$INSTDIR\state.json.bak"
+      ClearErrors
+      CopyFiles /SILENT "$INSTDIR\state.json" "$INSTDIR\state.json.bak"
     ${EndIf}
   ${EndIf}
   ClearErrors
@@ -939,6 +888,22 @@ Section Install
   Delete "$INSTDIR\update-ready.json"
   Delete "$INSTDIR\rollback-notice.json"
   Delete "$INSTDIR\pending-update.json"
+  ; 单版本铁律：versions/ 下除本次安装版本外全部删除（含旧 current/previous/bad/暂存目录）。
+  FindFirst $0 $1 "$INSTDIR\versions\*"
+  ${Do}
+    ${If} $1 == ""
+      ${Break}
+    ${EndIf}
+    ${If} $1 != "${VERSION}"
+      RMDir /r "$INSTDIR\versions\$1"
+    ${EndIf}
+    ClearErrors
+    FindNext $0 $1
+    ${If} ${Errors}
+      ${Break}
+    ${EndIf}
+  ${Loop}
+  FindClose $0
   ; 升级/重装会重置版本目录；旧下载暂存包已无意义，顺手清掉避免占盘。
   RMDir /r "$INSTDIR\updates"
 

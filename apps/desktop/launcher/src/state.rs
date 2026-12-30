@@ -5,7 +5,10 @@
 //! 版本指针状态机（Launcher 与桌面壳共用的唯一真相源）。
 //!
 //! 设计约束：
+//! - 单版本铁律：`versions/` 在稳定态只允许存在 `state.current` 一个版本目录。
 //! - `state.json` 是切换真相源；`versions/<ver>/ihui-app.exe` 是载荷。
+//! - 新版本下载解压暂存在 `updates/staged/<ver>/`，绝不提前放进 `versions/`；
+//!   启动/重启交接时才搬入 `versions/<ver>`，健康确认后清空 previous 并删除旧目录。
 //! - 写入必须原子：临时文件 + MoveFileEx(REPLACE_EXISTING)，并保留 `.bak`。
 //! - 跨进程写入用 `state.lock` 文件锁（Launcher 与壳都可能改 pending）。
 //! - 版本号只允许 `[0-9A-Za-z.-]{1,64}`，禁止路径穿越。
@@ -23,6 +26,8 @@ pub const STATE_TMP: &str = "state.json.tmp";
 pub const STATE_LOCK: &str = "state.lock";
 pub const SCHEMA: u32 = 1;
 pub const VERSIONS_DIR: &str = "versions";
+pub const UPDATES_DIR: &str = "updates";
+pub const STAGED_DIR: &str = "staged";
 pub const APP_EXE: &str = "ihui-app.exe";
 
 /// 一次启动时的切换结果（用于日志/事件；不是持久状态）。
@@ -144,8 +149,10 @@ impl State {
         Some(Switch { from, to: pending })
     }
 
-    /// 壳进程活过健康窗口：记账成功，清空连续失败计数。
+    /// 壳进程活过健康窗口：记账成功、清空连续失败计数，并立即结束回退代际。
+    /// 单版本铁律：健康确认后 previous 必须清空，随后 cleanup_versions 会删除旧目录。
     pub fn mark_healthy(&mut self) {
+        self.previous = None;
         self.fail_count = 0;
         self.last_good_at = now_secs();
     }
@@ -198,6 +205,65 @@ pub fn app_exe(root: &Path, version: &str) -> Option<PathBuf> {
     version_dir(root, version).map(|dir| dir.join(APP_EXE))
 }
 
+/// 更新暂存目录：`updates/staged/<ver>`。它不算“已安装版本”，
+/// 不进入 `versions/`，只有重启交接前才搬进去，保证磁盘稳定态只有一个版本。
+pub fn staged_version_dir(root: &Path, version: &str) -> Option<PathBuf> {
+    if !is_safe_version(version) {
+        return None;
+    }
+    Some(
+        root.join(UPDATES_DIR)
+            .join(STAGED_DIR)
+            .join(version),
+    )
+}
+
+/// 更新暂存载荷 exe 路径；版本号非法时返回 None。
+pub fn staged_app_exe(root: &Path, version: &str) -> Option<PathBuf> {
+    staged_version_dir(root, version).map(|dir| dir.join(APP_EXE))
+}
+
+/// 把已校验的暂存载荷从 `updates/staged/<ver>` 搬入 `versions/<ver>`。
+/// 返回 `Ok(true)` 表示目标已就绪（原本已在 versions 或刚搬入），
+/// `Ok(false)` 表示既没有已安装目录也没有可搬的暂存载荷。
+pub fn promote_staged_payload(root: &Path, version: &str) -> io::Result<bool> {
+    if !is_safe_version(version) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("illegal version: {version}"),
+        ));
+    }
+    if app_exe(root, version)
+        .map(|p| p.is_file())
+        .unwrap_or(false)
+    {
+        return Ok(true);
+    }
+    let staged = staged_version_dir(root, version).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("illegal version: {version}"),
+        )
+    })?;
+    if !staged.join(APP_EXE).is_file() {
+        return Ok(false);
+    }
+    let final_dir = version_dir(root, version).ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("illegal version: {version}"),
+        )
+    })?;
+    if let Some(parent) = final_dir.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    if final_dir.exists() {
+        fs::remove_dir_all(&final_dir)?;
+    }
+    fs::rename(&staged, &final_dir)?;
+    Ok(true)
+}
+
 pub fn is_safe_version(version: &str) -> bool {
     if version.is_empty() || version.len() > 64 {
         return false;
@@ -239,7 +305,9 @@ pub fn list_payload_versions(root: &Path) -> io::Result<Vec<String>> {
         .collect())
 }
 
-/// 清理不再需要的版本目录：保留 current / previous / pending / bad。
+/// 清理不再需要的版本目录：稳定态只保留 `current`（单版本铁律）。
+/// `previous` 仅在十秒启动健康观察窗内保留用于失败回退，健康确认后 `mark_healthy()`
+/// 会清空它并在这里删掉旧目录；`bad` 只在 state 里留版本号抑制重复下载，目录立即删除。
 /// 被占用（例如旧进程还在跑）的目录删不掉只记日志，不报错。
 pub fn cleanup_versions(root: &Path, state: &State) -> io::Result<Vec<String>> {
     let mut keep = Vec::new();
@@ -248,9 +316,6 @@ pub fn cleanup_versions(root: &Path, state: &State) -> io::Result<Vec<String>> {
         keep.push(v.clone());
     }
     if let Some(v) = &state.pending {
-        keep.push(v.clone());
-    }
-    if let Some(v) = &state.bad {
         keep.push(v.clone());
     }
     let mut removed = Vec::new();
@@ -523,7 +588,7 @@ mod tests {
     }
 
     #[test]
-    fn cleanup_keeps_current_previous_pending_bad() {
+    fn cleanup_keeps_only_active_versions_and_removes_bad_dir() {
         let dir = tempdir().unwrap();
         for v in ["0.1.90", "0.1.91", "0.1.92", "0.1.93", "0.1.94"] {
             fs::create_dir_all(version_dir(dir.path(), v).unwrap()).unwrap();
@@ -534,10 +599,51 @@ mod tests {
         state.bad = Some("0.1.92".into());
         fs::create_dir_all(version_dir(dir.path(), "0.1.95").unwrap()).unwrap();
         let removed = cleanup_versions(dir.path(), &state).unwrap();
-        assert_eq!(removed, vec!["0.1.90".to_string(), "0.1.91".to_string()]);
-        for v in ["0.1.92", "0.1.93", "0.1.94", "0.1.95"] {
+        assert_eq!(
+            removed,
+            vec![
+                "0.1.90".to_string(),
+                "0.1.91".to_string(),
+                "0.1.92".to_string()
+            ]
+        );
+        for v in ["0.1.93", "0.1.94", "0.1.95"] {
             assert!(version_dir(dir.path(), v).unwrap().exists());
         }
+        assert!(!version_dir(dir.path(), "0.1.92").unwrap().exists());
+    }
+
+    #[test]
+    fn healthy_clears_previous_then_cleanup_leaves_single_version() {
+        let dir = tempdir().unwrap();
+        for v in ["0.1.93", "0.1.94"] {
+            fs::create_dir_all(version_dir(dir.path(), v).unwrap()).unwrap();
+            fs::write(app_exe(dir.path(), v).unwrap(), b"fake").unwrap();
+        }
+        let mut state = State::new("0.1.94");
+        state.previous = Some("0.1.93".into());
+        state.mark_healthy();
+        assert!(state.previous.is_none());
+        assert!(!state.request_manual_rollback());
+        let removed = cleanup_versions(dir.path(), &state).unwrap();
+        assert_eq!(removed, vec!["0.1.93".to_string()]);
+        assert!(!version_dir(dir.path(), "0.1.93").unwrap().exists());
+        assert!(version_dir(dir.path(), "0.1.94").unwrap().exists());
+    }
+
+    #[test]
+    fn promote_staged_payload_moves_into_versions_only() {
+        let dir = tempdir().unwrap();
+        let staged = staged_version_dir(dir.path(), "0.1.95").unwrap();
+        fs::create_dir_all(&staged).unwrap();
+        fs::write(staged.join(APP_EXE), b"fake").unwrap();
+        assert!(!version_dir(dir.path(), "0.1.95").unwrap().exists());
+        assert!(promote_staged_payload(dir.path(), "0.1.95").unwrap());
+        assert!(!staged.exists());
+        assert!(app_exe(dir.path(), "0.1.95").unwrap().is_file());
+        // 幂等：已安装时返回 true 且不重复搬运。
+        assert!(promote_staged_payload(dir.path(), "0.1.95").unwrap());
+        assert!(!promote_staged_payload(dir.path(), "0.1.96").unwrap());
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
