@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TooltipProvider } from '@radix-ui/react-tooltip'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -54,9 +56,7 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
     renderLauncher()
     const button = await screen.findByTestId('topbar-xiaofang-launcher')
     expect(button.getAttribute('data-topbar-lead')).toBe('')
-    await waitFor(() =>
-      expect(button.getAttribute('aria-label')).toBe('打开小方 · Ctrl+Alt+Space'),
-    )
+    await waitFor(() => expect(button.getAttribute('aria-label')).toBe('打开小方 · Ctrl+Alt+Space'))
     expect(button.getAttribute('data-state')).toBe('closed')
     expect(button.getAttribute('aria-expanded')).toBe('false')
 
@@ -79,6 +79,41 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
     fireEvent.click(button)
     await waitFor(() => expect(h.action).toHaveBeenCalledWith('stop'))
     expect(h.toggle).not.toHaveBeenCalled()
+  })
+
+  it('五语言界面统一使用小方/Xiaofang,不混入英文别名', () => {
+    const expected: Record<string, string> = {
+      'zh-CN': '小方',
+      'zh-TW': '小方',
+      en: 'Xiaofang',
+      ja: 'Xiaofang',
+      ko: 'Xiaofang',
+    }
+    let repoRoot = process.cwd()
+    while (!existsSync(resolve(repoRoot, 'packages/i18n/messages/web/en.json'))) {
+      const parent = dirname(repoRoot)
+      if (parent === repoRoot) break
+      repoRoot = parent
+    }
+    for (const [locale, brand] of Object.entries(expected)) {
+      const file = resolve(repoRoot, 'packages/i18n/messages/web', `${locale}.json`)
+      const messages = JSON.parse(readFileSync(file, 'utf8')) as {
+        nav?: Record<string, string>
+        shortcutHelp?: { desc?: Record<string, string> }
+      }
+      for (const key of [
+        'desktopXiaofangOpen',
+        'desktopXiaofangHide',
+        'desktopXiaofangLauncherStop',
+      ]) {
+        const value = messages.nav?.[key] ?? ''
+        expect(value, `${locale} ${key}`).toContain(brand)
+        expect(value, `${locale} ${key}`).not.toMatch(/\bdive\b/i)
+      }
+      const shortcut = messages.shortcutHelp?.desc?.ctrlAltH ?? ''
+      expect(shortcut, `${locale} shortcutHelp`).toContain(brand)
+      expect(shortcut, `${locale} shortcutHelp`).not.toMatch(/\bdive\b/i)
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -160,7 +160,7 @@ export async function runDesktopHudAction(action: string): Promise<boolean> {
   }
 }
 
-/** 侧栏 Xiaofang 启动钮状态(对齐官方 Codex 底部启动器:打开/隐藏/停止三态)。 */
+/** 顶部标签栏 Xiaofang 启动钮状态(打开/隐藏/停止三态)。 */
 export interface DesktopXiaofangLauncherState {
   visible: boolean
   working: boolean
@@ -204,7 +204,7 @@ export async function getDesktopXiaofangLauncherState(): Promise<DesktopXiaofang
 }
 
 /**
- * 点击侧栏 Xiaofang 启动钮:隐藏时打开协作条输入器(不自动开麦),可见时收起。
+ * 点击顶部标签栏 Xiaofang 启动钮:隐藏时打开协作条输入器(不自动开麦),可见时收起。
  * 真正开始语音仍由 HUD 内的麦克风按钮触发,避免一打开就抢麦克风。
  */
 export async function toggleDesktopXiaofangLauncher(): Promise<DesktopXiaofangLauncherState | null> {
@@ -212,14 +212,14 @@ export async function toggleDesktopXiaofangLauncher(): Promise<DesktopXiaofangLa
 }
 
 /**
- * @deprecated 第一百二十三批起侧栏启动钮与快捷键只开关协作条,不再用本地事件直接开麦;
+ * @deprecated 第一百二十三批起启动钮与快捷键只开关协作条,不再用本地事件直接开麦;
  * 保留兼容导出避免破坏外部引用,新代码请用 `toggleDesktopXiaofangLauncher`。
  */
 export const DESKTOP_VOICE_WAKE_EVENT = 'ihui:desktop-voice-wake'
 
 /**
  * @deprecated 保留旧调用兼容:广播本地事件并让 HUD 执行 wake。
- * 官方模型下入口只开关协作条,真正开麦由 HUD 里的麦克风按钮触发。
+ * 该兼容入口只开关协作条,真正开麦由 HUD 里的麦克风按钮触发。
  */
 export async function wakeDesktopVoice(): Promise<boolean> {
   if (typeof window !== 'undefined') {

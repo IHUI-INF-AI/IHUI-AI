@@ -59,9 +59,9 @@ struct HudState {
     dismissed: bool,
     /// 语音已结束、但电脑控制还在活跃窗口内:等活跃窗口结束且仍空闲时由后台定时自动收起 HUD。
     auto_hide_when_idle: bool,
-    /// 麦克风静音态(外部对标产品 同款随时静音/恢复,不断开语音会话)。
+    /// 麦克风静音态(随时静音/恢复,不断开语音会话)。
     muted: bool,
-    /// Windows 等价官方 Mac 的 Cmd+D:true 表示打字模式(HUD 文字框打开、麦克风静音、回车走 VoiceStream 文字回合)。
+    /// Ctrl+Alt+D 打字模式切换:true 表示打字模式(HUD 文字框打开、麦克风静音、回车走 VoiceStream 文字回合)。
     typing_mode: bool,
     /// 进入打字模式前用户正在用的前台窗口句柄(仅 Windows),切回语音时把焦点还回去。
     typing_prev_foreground: isize,
@@ -107,7 +107,7 @@ static HUD_MOVE_SEQ: AtomicU64 = AtomicU64::new(0);
 static HUD_SNAP_WORKER_STARTED: AtomicBool = AtomicBool::new(false);
 /// 当前真正注册在系统里的协作条全局快捷键(用于改键时安全注销旧键)。
 static HUD_SHORTCUT: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
-/// Windows 等价官方 Mac 的 Cmd+D:语音会话进行中随时在语音/打字之间切换(固定键,不走改键存储)。
+/// Ctrl+Alt+D:语音会话进行中随时在语音/打字之间切换(固定键,不走改键存储)。
 pub const DEFAULT_HUD_MODE_SHORTCUT: &str = "Ctrl+Alt+D";
 
 /// 语音已结束且之前因电脑仍在操作而保留 HUD,等操作活跃窗口结束且没有急停/接管/等待确认时再自动收起。
@@ -134,7 +134,7 @@ fn can_switch_input_mode(voice_state: &str) -> bool {
     matches!(voice_state, "listening" | "thinking" | "speaking")
 }
 
-/// 待命时也能先用打字开场(官方 Windows/Mac 打字请求入口),连接中/出错时不抢焦点。
+/// 待命时也能先用打字开场,连接中/出错时不抢焦点。
 fn can_open_typing_mode(voice_state: &str) -> bool {
     voice_state == "idle" || can_switch_input_mode(voice_state)
 }
@@ -384,7 +384,7 @@ fn xiaofang_working() -> bool {
         || status.get("awaiting").and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// 侧栏 Xiaofang 启动钮状态快照(对齐官方 Codex:visible/working 决定提示与动作)。
+/// 顶部标签栏 Xiaofang 启动钮状态快照(visible/working 决定提示与动作)。
 fn launcher_snapshot(app: &AppHandle) -> Value {
     let mut snapshot = current_snapshot();
     snapshot["visible"] = json!(hud_window_visible(app));

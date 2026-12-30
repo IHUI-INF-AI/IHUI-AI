@@ -10449,7 +10449,7 @@ pub fn run() {
             {
                 log::warn!("[desktop-hud] 注册全局快捷键 {hud_shortcut} 失败: {error}");
             }
-            // Ctrl+Alt+D:语音会话进行中随时在语音/打字之间切换(Windows 等价官方 Mac 的 Cmd+D)。
+            // Ctrl+Alt+D:语音会话进行中随时在语音/打字之间切换。
             // 固定键,不走设置存储;与上方打开/收起快捷键冲突或系统占用时只记日志,不影响启动。
             if let Err(error) = desktop_hud_window::install_hud_mode_shortcut(
                 app.handle(),
