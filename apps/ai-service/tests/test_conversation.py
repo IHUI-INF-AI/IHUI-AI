@@ -932,6 +932,67 @@ async def test_master_cooling_or_quota_exhausted_switches_immediately(
 
 
 @pytest.mark.asyncio
+async def test_stream_fallback_keeps_cooling_error_over_later_paid_block(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """所有候选都失败时，最终报错要保留真正的冷却恢复时间，不能被队尾付费拦截覆盖。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services import conversation as conv_mod
+    from app.services import master_model_tier as tier_mod
+
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+    async def fake_astream(messages, model=None, **kwargs):
+        if False:  # pragma: no cover - 让函数保持异步生成器形状
+            yield {}
+        yield {"type": "error", "message": "litellm.RateLimitError: 模型服务当前繁忙"}
+
+    async def fake_complete(messages, model=None, **kwargs):
+        if model == "candidate-cooling":
+            return {
+                "error": True,
+                "error_message": (
+                    "litellm.BadGatewayError: 号池 3 个可用账号都在冷却/额度用尽中,"
+                    "最近恢复时间 2026/12/30 12:34:56"
+                ),
+            }
+        return {
+            "error": True,
+            "error_message": (
+                "PaidChannelNotAuthorizedError: 平台付费模型「step-5」尚未获得管理员授权，已拦截"
+            ),
+        }
+
+    monkeypatch.setattr(llm_gateway, "astream", fake_astream)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+
+    async def _noop(_token: str) -> None:
+        return None
+
+    result = await conv_mod._stream_round(
+        [{"role": "user", "content": "你好"}],
+        "primary-busy",
+        {
+            "tools": [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "list_agents",
+                        "parameters": {"type": "object", "properties": {}},
+                    },
+                }
+            ]
+        },
+        _noop,
+        fallback_models=["candidate-cooling", "candidate-paid"],
+    )
+    assert result.get("error") is True
+    assert "最近恢复时间 2026/12/30 12:34:56" in result["error_message"]
+    assert "PaidChannelNotAuthorized" not in result["error_message"]
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
+@pytest.mark.asyncio
 async def test_master_primary_timeout_goes_straight_to_fallback_without_retry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -94,12 +94,18 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         // 通道刚断时发送失败，下一次状态回调会清理探针
       }
     }
+    const rttSamples: number[] = []
     input.onmessage = (ev: MessageEvent) => {
       if (typeof ev.data !== 'string') return
       try {
         const msg = JSON.parse(ev.data) as { type?: string; t?: number }
         if (msg.type === '__rtt_pong' && typeof msg.t === 'number') {
-          setLatency(Math.max(0, Math.round(performance.now() - msg.t)))
+          rttSamples.push(Math.max(0, Math.round(performance.now() - msg.t)))
+          if (rttSamples.length > 3) rttSamples.shift()
+          // 取最近 3 次的中位数：偶发一次调度毛刺不把显示数字顶到两位数，
+          // 真实持续变慢时两次采样内仍会如实反映。
+          const sorted = [...rttSamples].sort((a, b) => a - b)
+          setLatency(sorted[Math.floor((sorted.length - 1) / 2)])
         }
       } catch {
         // 非协议消息忽略
@@ -140,9 +146,10 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         setLinkState('p2p')
         // 直连成功后用 DataChannel 探针显示真实 UDP 往返延迟，避免继续拿
         // 中继 WS ping 的几百毫秒数字误导用户；新采样前先清掉旧的中继读数。
+        rttSamples.length = 0
         setLatency(null)
         probeRtt()
-        rttTimer = window.setInterval(probeRtt, 2000)
+        rttTimer = window.setInterval(probeRtt, 1000)
       } else {
         stopRttProbe()
         if (st === 'failed' || st === 'closed') {

@@ -41,7 +41,7 @@ export function CanvasViewDock({
       data-testid="canvas-view-dock"
       role="toolbar"
       aria-label={t('viewDockAria')}
-      className="absolute bottom-3 left-3 z-20 flex items-center gap-0.5 rounded-full border border-line-container/80 bg-card/85 p-1 text-foreground shadow-elevation-sm backdrop-blur-md"
+      className="absolute bottom-3 left-3 z-20 flex items-center gap-0.5 rounded-full border border-line-container/90 bg-card/90 p-1 text-foreground shadow-elevation-md backdrop-blur-md"
     >
       <Tooltip content={t('undo')}>
         <Button
@@ -54,7 +54,7 @@ export function CanvasViewDock({
           disabled={!canUndo}
           onClick={onUndo}
         >
-          <Undo2 className="h-3.5 w-3.5" />
+          <Undo2 className="h-4 w-4" />
         </Button>
       </Tooltip>
       <Tooltip content={t('redo')}>
@@ -68,7 +68,7 @@ export function CanvasViewDock({
           disabled={!canRedo}
           onClick={onRedo}
         >
-          <Redo2 className="h-3.5 w-3.5" />
+          <Redo2 className="h-4 w-4" />
         </Button>
       </Tooltip>
 
@@ -84,7 +84,7 @@ export function CanvasViewDock({
           className="rounded-full"
           onClick={onZoomOut}
         >
-          <ZoomOut className="h-3.5 w-3.5" />
+          <ZoomOut className="h-4 w-4" />
         </Button>
       </Tooltip>
       <span
@@ -103,7 +103,7 @@ export function CanvasViewDock({
           className="rounded-full"
           onClick={onZoomIn}
         >
-          <ZoomIn className="h-3.5 w-3.5" />
+          <ZoomIn className="h-4 w-4" />
         </Button>
       </Tooltip>
 
@@ -119,7 +119,7 @@ export function CanvasViewDock({
           className="rounded-full"
           onClick={onFitView}
         >
-          <Maximize className="h-3.5 w-3.5" />
+          <Maximize className="h-4 w-4" />
         </Button>
       </Tooltip>
     </div>

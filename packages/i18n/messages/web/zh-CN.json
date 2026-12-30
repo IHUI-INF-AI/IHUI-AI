@@ -22494,8 +22494,7 @@
     "realtimeVoiceDraftSent": "已把主输入框草稿发给语音助手",
     "realtimeVoiceTypePlaceholder": "输入文字，按回车发送",
     "realtimeVoiceSendText": "发送文字",
-    "realtimeVoiceNoDraft": "输入框里还没有草稿"
-,
+    "realtimeVoiceNoDraft": "输入框里还没有草稿",
     "promptPreset": {
       "entry": "预设提示词",
       "title": "预设提示词",
@@ -22511,7 +22510,12 @@
       "saving": "正在保存…",
       "done": "完成",
       "error": "切换预设提示词失败，请稍后重试",
-      "unavailable": "还没安装预设提示词插件，先在插件市场安装后再用。"
+      "unavailable": "还没安装预设提示词插件，先在插件市场安装后再用。",
+      "otherAppsTitle": "去其他程序使用",
+      "otherWorkBuddy": "打开 WorkBuddy",
+      "otherDesktop": "打开智汇AI 桌面端",
+      "otherClients": "全部其他客户端",
+      "otherAppsHint": "一键唤起本机对应程序；未安装时会打开接入说明。接入网关的程序都会自动套用当前公共预设，「不设置」只影响本应用。"
     }
   },
   "chatHistory": {

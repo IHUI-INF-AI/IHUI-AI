@@ -641,8 +641,8 @@ if (!process.env.HUSKY_SKIP_WEB_FORM_CONTROLS) {
   }
 }
 
-// 0e4a. 桌面静态壳控件单源(2026-12-30 立,李总定案「彻底根治」)────────────────────────
-// apps/desktop/src-tauri/shell/ 无法用 React 组件;所有原生 button/input/textarea/select 必须加载并继承
+// 0e4a. 桌面静态壳表单控件单源(2026-12-30 立,李总定案「彻底根治」)────────────────────────
+// apps/desktop/src-tauri/shell/ 无法用 React 组件;所有原生 input/textarea/select 必须加载并继承
 // shell-controls.css 唯一基座,页面只保留自身视觉样式;零例外,推送接收端与 guardian 同判据硬拦。
 if (!process.env.HUSKY_SKIP_DESKTOP_SHELL_CONTROLS) {
   try {
@@ -653,8 +653,8 @@ if (!process.env.HUSKY_SKIP_DESKTOP_SHELL_CONTROLS) {
     })
   } catch {
     console.error(
-      '❌ Pre-commit 桌面静态壳控件单源守门失败:壳页面里的 button/input/textarea/select 没有走 shell-controls.css 唯一基座。' +
-        '确保页面 head 在第一个 <style> 之前加载 shell-controls.css;基座规则(外观重置/字体继承/指针与禁用态/可拖拽区关闭/聚焦环)只保留在 shell-controls.css,页面只写自身视觉样式;推送接收端会再次硬拦。',
+      '❌ Pre-commit 桌面静态壳表单控件单源守门失败:壳页面里的 input/textarea/select 没有走 shell-controls.css 唯一基座。' +
+        '确保页面 head 在第一个 <style> 之前加载 shell-controls.css;基座规则(外观重置/字体继承/可拖拽区关闭/聚焦环)只保留在 shell-controls.css,页面只写自身视觉样式;推送接收端会再次硬拦。',
     )
     process.exit(1)
   }
@@ -676,6 +676,27 @@ if (!process.env.HUSKY_SKIP_MINIAPP_FORM_CONTROLS) {
     console.error(
       '❌ Pre-commit 小程序表单控件单源守门失败:输入控件必须走 FocusField(FocusInput/FocusTextarea → 共享 Input),选择器必须走 FormPicker,开关/单选/复选必须走 @ihui/ui-native 共享组件。' +
         '禁止直接 import @tarojs/components 的 Input/Textarea/Picker/Switch/Checkbox/Radio/Group/Slider/PickerView,也禁止绕开 FocusField 直接引 @ihui/ui-native Input;推送接收端会再次硬拦。',
+    )
+    process.exit(1)
+  }
+}
+
+// 0e4a3. 服务端/静态 HTML 控件单源(2026-12-30 立,李总定案「彻底根治」)────────────────────
+// 分享页/制品外壳/导出页/报告/静态预览/oneclick/下载页等不走 React 的静态 HTML:
+// TS 字符串页必须调用 @ihui/shared/design/static-html-controls 的 staticHtmlControlsStyleTag(),
+// 独立 .html 文件由 scripts/sync-static-html-controls.mjs 同步同一基座并校验零漂移;零基线,推送接收端同判据硬拦。
+if (!process.env.HUSKY_SKIP_STATIC_HTML_CONTROLS) {
+  try {
+    execSync('node scripts/check-static-html-controls-single-source.mjs --staged', {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      windowsHide: true,
+    })
+  } catch {
+    console.error(
+      '❌ Pre-commit 服务端/静态 HTML 控件单源守门失败:静态 HTML 页里的原生 button/input/textarea/select 未走共享控件基座。' +
+        'TS 生成页请导入并调用 @ihui/shared/design/static-html-controls 的 staticHtmlControlsStyleTag();' +
+        '独立 .html 文件请运行 node scripts/sync-static-html-controls.mjs 同步基座块(须在第一个 <style> 之前);推送接收端会再次硬拦。',
     )
     process.exit(1)
   }

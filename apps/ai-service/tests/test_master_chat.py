@@ -3342,6 +3342,21 @@ def test_humanize_relay_error_body_explains_channel_missing() -> None:
         assert "未配置上游渠道" not in humanized["final_response"]
 
 
+def test_humanize_cooling_error_shows_earliest_recovery_time() -> None:
+    """号池整池冷却时告诉用户预计恢复时刻，而不是笼统的『稍后重试』。"""
+    from app.api.v1 import master_chat as module
+
+    humanized = module._humanize_llm_failure({
+        "final_response": (
+            "[LLM 调用失败] 号池 3 个可用账号都在冷却/额度用尽中,"
+            "最近恢复时间 2026/12/30 12:34:56"
+        ),
+    })
+    assert humanized["llm_error"]["kind"] == "rate_limit"
+    assert "预计 12:34:56 恢复" in humanized["final_response"]
+    assert "后台已经自动切换过其它可用模型" in humanized["final_response"]
+
+
 # ── 往期档案起手资料（2026-12-22 立，对标 Trae 宝全局助理）──────────────────
 
 

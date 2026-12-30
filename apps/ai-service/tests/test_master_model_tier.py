@@ -197,6 +197,8 @@ def test_master_fallback_chain_is_ordered_and_deduped() -> None:
     assert chain[1] == "loomy/spark-x2.6"
     assert chain[2] == "workbuddy/hy4flash-free"
     assert chain[3] == "raccoon/sn-sensenova-6-9-flash"
+    # step-5 是平台付费模型，零付费口径下必被拦截，不能再把队尾错误盖住真实冷却原因。
+    assert "step-5" not in chain
     assert all("openrouter/" not in m or not m.endswith(":free") for m in chain)
     # 2026-12-30：除默认主模型外，个人池未共享的 doubao/person-* 别名已移出自动链。
     assert not any(

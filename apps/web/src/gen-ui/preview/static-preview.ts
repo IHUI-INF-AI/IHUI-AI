@@ -14,6 +14,7 @@
 
 import type { CompiledColumn, CompiledCrud } from '../spec/compile'
 import type { CrudSpec } from '../spec/schema'
+import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
 import { formatNumber } from '@ihui/shared/utils/date-utils'
 import { escapeHtml } from '@ihui/shared/utils/escape-html'
 
@@ -171,6 +172,7 @@ export function renderPreviewHtml({
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
+${staticHtmlControlsStyleTag()}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(compiled.title)} · gen-ui 预览</title>

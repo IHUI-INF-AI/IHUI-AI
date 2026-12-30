@@ -2496,6 +2496,28 @@ async def _stream_round(
         primary_error = ""
         last_result: dict[str, Any] = {}
         emitted = ""
+        actionable_error = ""
+
+        def _remember_actionable_error(message: str) -> None:
+            """整链都失败时，别让队尾的付费拦截/空回包掩盖真正的冷却或额度原因。"""
+            nonlocal actionable_error
+            raw = str(message or "")
+            if "最近恢复时间" in raw and "最近恢复时间" not in actionable_error:
+                actionable_error = raw
+                return
+            if actionable_error:
+                return
+            low = raw.lower()
+            if (
+                any(marker in low for marker in _MODEL_COOLDOWN_FAILURE_MARKERS)
+                or is_quota_exhaustion_error(raw)
+                or "429" in low
+                or "rate limit" in low
+                or "rate_limit" in low
+                or "余额" in raw
+                or "额度" in raw
+            ):
+                actionable_error = raw
         try:
             result = await asyncio.wait_for(
                 _consume(model, skip_gateway_fallback=True),
@@ -2523,6 +2545,7 @@ async def _stream_round(
             _result_unusable_reason(result, needs_tools=needs_tools)
             or "主模型与降级候选均失败"
         )
+        _remember_actionable_error(primary_error)
         last_result = result
         emitted = str(result.get("content") or "")
         logger.warning(
@@ -2563,6 +2586,7 @@ async def _stream_round(
                     candidate,
                     str(exc)[:160],
                 )
+                _remember_actionable_error(str(last_result.get("error_message") or ""))
                 continue
             if not isinstance(alt, dict):
                 mark_master_model_unhealthy(candidate)
@@ -2596,6 +2620,7 @@ async def _stream_round(
                     candidate,
                     str(last_result.get("error_message") or "")[:160],
                 )
+                _remember_actionable_error(str(last_result.get("error_message") or ""))
                 continue
             mark_master_model_healthy(candidate)
             fallback_content = alt.get("content", "")
@@ -2626,7 +2651,8 @@ async def _stream_round(
         )
         failure["error"] = True
         failure["error_message"] = str(
-            failure.get("error_message")
+            actionable_error
+            or failure.get("error_message")
             or primary_error
             or "主模型与降级候选均失败"
         )

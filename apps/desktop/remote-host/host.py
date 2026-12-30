@@ -2667,8 +2667,9 @@ def load_aiortc():
             _AIORTC = False
     return _AIORTC or None
 
-# 单段负载 32KB：SCTP 单条消息上限 64KB 量级，留足余量；大帧切成多段并发发。
-P2P_SEG = 64 * 1024 - 16
+# 单段负载 4KB：控制在 SCTP 单轮突发窗口以内，控制面 ping/pong 插队时最多
+# 只等当前这一小片发完，不被整帧 60~480KB 堵在身后；接收端按分片头照常重组。
+P2P_SEG = 4 * 1024 - 16
 
 
 class P2PSession:
@@ -2685,6 +2686,7 @@ class P2PSession:
         # 改由后台 drain_loop 每片 yield 一次，让主循环继续把采集帧搬进队列，稳定 60 帧。
         self._outbox: deque[bytes] = deque()
         self._outbox_bytes = 0
+        self._sent_since_yield = 0
 
     @property
     def active(self) -> bool:
@@ -2703,6 +2705,7 @@ class P2PSession:
         self.pc = None
         self._outbox.clear()
         self._outbox_bytes = 0
+        self._sent_since_yield = 0
         for ch in (v, i):
             try:
                 if ch is not None:
@@ -2736,9 +2739,23 @@ class P2PSession:
                 # WS ping/pong 的几百毫秒误导用户；探针不注入任何键鼠事件。
                 if isinstance(event, dict) and event.get("type") == "__rtt_ping":
                     try:
-                        ch.send(json.dumps({"type": "__rtt_pong", "t": event.get("t")}))
+                        payload = json.dumps({"type": "__rtt_pong", "t": event.get("t")})
+                        # 控制消息插到数据通道队列最前：视频分片在发送时不会挡住 ping/pong，
+                        # pong 最多只等当前正在发的一小片（P2P_SEG=4KB）发完就轮到它。
+                        transport = getattr(ch, "transport", None)
+                        queue = getattr(transport, "_data_channel_queue", None)
+                        if queue is not None and hasattr(queue, "appendleft"):
+                            data = payload.encode("utf8")
+                            ch._addBufferedAmount(len(data))
+                            queue.appendleft((ch, 51, data))
+                            asyncio.ensure_future(transport._data_channel_flush())
+                        else:
+                            ch.send(payload)
                     except Exception:  # noqa: BLE001
-                        pass
+                        try:
+                            ch.send(json.dumps({"type": "__rtt_pong", "t": event.get("t")}))
+                        except Exception:  # noqa: BLE001
+                            pass
                     return
                 try:
                     self.on_input(event)
@@ -2843,11 +2860,11 @@ class P2PSession:
             if not self._outbox:
                 await asyncio.sleep(0.003)
                 continue
-            # 背压节流：aiortc 通道里还压着较多数据就先别继续灌，并真正睡 2ms 把 CPU/GIL
-            # 让给采集编码线程；否则关键帧期间后台任务空转会把编码从 60 帧拖到 40 帧。
+            # 背压节流：aiortc 通道里还压着较多数据就先别继续灌，避免发送队列堆成
+            # 几百毫秒的长队；16KB 上限让视频端到端排队保持在单帧量级。
             try:
-                if int(getattr(ch, "bufferedAmount", 0) or 0) > 512 * 1024:
-                    await asyncio.sleep(0.003)
+                if int(getattr(ch, "bufferedAmount", 0) or 0) > 16 * 1024:
+                    await asyncio.sleep(0.001)
                     continue
             except Exception:  # noqa: BLE001
                 pass
@@ -2864,8 +2881,14 @@ class P2PSession:
                 self._outbox_bytes = 0
                 await asyncio.sleep(0.01)
                 continue
-            # 每片后睡 2ms（最高约 64Mbps，仍高于原画 30Mbps），确保编码线程有稳定时间片。
-            await asyncio.sleep(0.002)
+            # 每发 2 片（8KB，约 2ms 视频量）真正睡 1ms 把 CPU/GIL 让给采集编码线程；
+            # 4KB 消息做不到每片都睡 1ms（那样上限只有 32Mbps，贴太近会掉帧）。
+            self._sent_since_yield += 1
+            if self._sent_since_yield >= 2:
+                self._sent_since_yield = 0
+                await asyncio.sleep(0.001)
+            else:
+                await asyncio.sleep(0)
 
 
 def pick_avcc_lane(pending: list[int], cursor: int = 0) -> int:
@@ -5037,12 +5060,38 @@ def ensure_p2p_firewall() -> None:
         # 绝对路径：被控端可能由 PATH 被裁剪的宿主进程拉起，裸 "netsh" 会 NotFound
         netsh = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "netsh.exe")
         out = subprocess.run(
-            [netsh, "advfirewall", "firewall", "show", "rule", f"name={FIREWALL_RULE}"],
+            [netsh, "advfirewall", "firewall", "show", "rule", f"name={FIREWALL_RULE}", "verbose"],
             capture_output=True,
             timeout=10,
             creationflags=0x08000000,  # CREATE_NO_WINDOW：后台静默，不弹控制台
         )
-        if FIREWALL_RULE in _decode_console(out.stdout or b""):
+        text = _decode_console(out.stdout or b"")
+        if FIREWALL_RULE in text:
+            # 只看规则名会被旧规则骗过去：曾出现同名规则绑定到 sandbox_runtime 的
+            # python.exe，导致真实被控端进程的入站 UDP 全被丢弃、手机永远卡在中继。
+            # 这里必须核对规则里的 Program 就是当前解释器（或显式 Any）才算放行。
+            program = ""
+            for line in text.splitlines():
+                key, sep, value = line.partition(":")
+                if sep and key.strip().lower() == "program":
+                    program = value.strip().strip('"')
+                    break
+            if program.lower() == "any" or (
+                program
+                and os.path.normcase(os.path.normpath(program))
+                == os.path.normcase(os.path.normpath(sys.executable))
+            ):
+                return
+            if not program and sys.executable.lower() in text.lower():
+                return
+            print(
+                f"[host] 防火墙规则 {FIREWALL_RULE} 绑定的程序是 {program or '未知'}，"
+                f"不是当前被控端 {sys.executable}，P2P 入站 UDP 仍会被丢弃。\n"
+                "       管理员 PowerShell 执行一次即可修正：\n"
+                f'       netsh advfirewall firewall set rule name="{FIREWALL_RULE}" '
+                f'new program="{sys.executable}"',
+                flush=True,
+            )
             return
     except (OSError, subprocess.SubprocessError):
         return
@@ -5096,6 +5145,13 @@ def main() -> int:
     install_nonblocking_stdio()
     raise_process_priority()
     enable_high_resolution_timer()
+    # Python 默认 GIL 切换间隔是 5ms：编码/采集线程持有 GIL 时，主事件循环回
+    # ping/pong 最多会被拖 5ms 以上，尾延迟冲上两位数。压到 1ms 让控制通道
+    # 及时插队，同时仍给编码线程足够的切换窗口维持 60 帧。
+    try:
+        sys.setswitchinterval(0.001)
+    except Exception:  # noqa: BLE001
+        pass
     # 启动即更新共享内存心跳，便于守护区分“启动很慢但还活着”和“从未启动”；
     # 真正的事件循环心跳由 serve_forever 的常驻协程按 0.5 秒续写。
     touch_loop_heartbeat()

@@ -18,6 +18,57 @@ export interface RemoteStats {
   height: number
 }
 
+export interface RemotePoint {
+  x: number
+  y: number
+}
+
+/** 画面按 object-fit: contain 绘制后的真实可见矩形（已扣掉四周黑边）。 */
+export function fitRemoteContentRect(
+  rect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
+  videoWidth: number,
+  videoHeight: number,
+) {
+  const boxWidth = Math.max(0, rect.width)
+  const boxHeight = Math.max(0, rect.height)
+  if (!videoWidth || !videoHeight || boxWidth <= 0 || boxHeight <= 0) {
+    return {
+      left: rect.left,
+      top: rect.top,
+      width: Math.max(1, boxWidth),
+      height: Math.max(1, boxHeight),
+    }
+  }
+  const scale = Math.min(boxWidth / videoWidth, boxHeight / videoHeight)
+  const width = videoWidth * scale
+  const height = videoHeight * scale
+  return {
+    left: rect.left + (boxWidth - width) / 2,
+    top: rect.top + (boxHeight - height) / 2,
+    width,
+    height,
+  }
+}
+
+/**
+ * 把视口鼠标坐标换算成被控端 0~1 归一化坐标。
+ * canvas/video 在窄屏会按 contain 出现上下或左右黑边，不能拿完整元素矩形归一化，
+ * 否则点画面顶部会落到桌面中间，底部按钮也会点偏；落在黑边上的点夹到画面边缘。
+ */
+export function normalizeRemotePoint(
+  clientX: number,
+  clientY: number,
+  rect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
+  videoWidth: number,
+  videoHeight: number,
+): RemotePoint {
+  const box = fitRemoteContentRect(rect, videoWidth, videoHeight)
+  return {
+    x: Math.min(1, Math.max(0, (clientX - box.left) / box.width)),
+    y: Math.min(1, Math.max(0, (clientY - box.top) / box.height)),
+  }
+}
+
 export interface HostStatus {
   connected: boolean
   sessionActive: boolean

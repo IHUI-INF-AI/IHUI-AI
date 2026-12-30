@@ -1757,9 +1757,19 @@ def _humanize_llm_failure(data: dict[str, Any]) -> dict[str, Any]:
             "当前模型的上游渠道暂时没接通，后台会自动切换备用模型；"
             "如果连续出现，请管理员检查账号池渠道配置。"
         )
-    elif "429" in low or "rate limit" in low or "quota" in low or "余额" in raw or "额度" in raw:
+    elif "429" in low or "rate limit" in low or "quota" in low or "余额" in raw or "额度" in raw or "都在冷却" in raw:
         kind = "rate_limit"
-        tip = "模型服务当前被限流（免费额度用尽或并发过高）。稍等一会儿再问一次；后台会自动尝试其它可用模型。"
+        recover_match = re.search(
+            r"最近恢复时间\s*\d{4}/\d{1,2}/\d{1,2}\s+(\d{1,2}:\d{2}(?::\d{2})?)",
+            raw,
+        )
+        if recover_match:
+            tip = (
+                f"免费账号池暂时都在冷却或额度用尽，预计 {recover_match.group(1)} 恢复。"
+                "后台已经自动切换过其它可用模型；到点再问一次即可，不用改配置。"
+            )
+        else:
+            tip = "模型服务当前被限流（免费额度用尽或并发过高）。稍等一会儿再问一次；后台会自动尝试其它可用模型。"
     elif "timeout" in low or "timed out" in low or "超时" in raw:
         kind = "timeout"
         tip = "模型响应超时，通常是网络或上游拥堵。请重试一次；连续超时说明这条链路需要换模型。"

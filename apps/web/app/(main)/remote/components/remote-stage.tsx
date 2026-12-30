@@ -1,11 +1,18 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import * as React from 'react'
-import { GAME_KEY_MAP, type Phase, type RemoteStats, type TouchMode } from '../remote-shared'
+import {
+  GAME_KEY_MAP,
+  fitRemoteContentRect,
+  normalizeRemotePoint,
+  type Phase,
+  type RemoteStats,
+  type TouchMode,
+} from '../remote-shared'
 
 interface RemoteStageProps {
   immersive: boolean
@@ -44,12 +51,32 @@ export function RemoteStage(props: RemoteStageProps) {
     tr,
   } = props
 
-  const normalized = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    return {
-      x: (e.clientX - rect.left) / Math.max(1, rect.width),
-      y: (e.clientY - rect.top) / Math.max(1, rect.height),
-    }
+  const pressedButtonsRef = React.useRef<Set<string>>(new Set())
+  const pressedKeysRef = React.useRef<Set<string>>(new Set())
+
+  const activeMediaSize = () => {
+    const video = videoRef.current
+    const canvas = canvasRef.current
+    const width =
+      transport === 'fmp4'
+        ? video?.videoWidth || stats.width
+        : canvas?.width || stats.width
+    const height =
+      transport === 'fmp4'
+        ? video?.videoHeight || stats.height
+        : canvas?.height || stats.height
+    return { width, height }
+  }
+
+  const pointFromEvent = (e: React.PointerEvent<HTMLDivElement>) => {
+    const { width, height } = activeMediaSize()
+    return normalizeRemotePoint(
+      e.clientX,
+      e.clientY,
+      e.currentTarget.getBoundingClientRect(),
+      width,
+      height,
+    )
   }
 
   const buttonName = (button: number): string => {
@@ -58,6 +85,17 @@ export function RemoteStage(props: RemoteStageProps) {
     if (button === 3) return 'back'
     if (button === 4) return 'forward'
     return 'left'
+  }
+
+  const releasePressed = () => {
+    for (const button of pressedButtonsRef.current) {
+      sendInput({ type: 'mouse_button', button, down: false })
+    }
+    pressedButtonsRef.current.clear()
+    for (const code of pressedKeysRef.current) {
+      sendInput({ type: 'key', code, down: false })
+    }
+    pressedKeysRef.current.clear()
   }
 
   return (
@@ -70,77 +108,114 @@ export function RemoteStage(props: RemoteStageProps) {
           >
             {/* 缩放/平移只作用于本地画面，被控端分辨率不变；canvas 的 getBoundingClientRect
                 会反映变换后的尺寸，所以触摸坐标归一化在放大后依然是准的 */}
+            {/* eslint-disable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions -- 整屏远程桌面需要直接接管鼠标与键盘输入 */}
             <div
               ref={surfaceRef}
+              role="application"
+              tabIndex={0}
               className={
-                immersive
+                (immersive
                   ? 'absolute inset-x-0 flex items-center justify-center ' +
                     (isPhoneUi ? 'inset-y-0' : 'top-[53px] bottom-[57px]')
-                  : 'relative origin-center'
+                  : 'relative origin-center') + ' touch-none select-none outline-none'
               }
               style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+              onPointerEnter={(e) => {
+                // 指针进入画面时只重置基准位置，避免「移出再移入」产生一次大跳
+                if (e.pointerType === 'mouse') lastMouseRef.current = { x: e.clientX, y: e.clientY }
+              }}
+              onPointerMove={(e) => {
+                if (e.pointerType !== 'mouse') return
+                if (touchModeRef.current === 'vpointer') {
+                  const { width, height } = activeMediaSize()
+                  const box = fitRemoteContentRect(
+                    e.currentTarget.getBoundingClientRect(),
+                    width,
+                    height,
+                  )
+                  const last = lastMouseRef.current
+                  lastMouseRef.current = { x: e.clientX, y: e.clientY }
+                  if (!last) return
+                  const dx = (e.clientX - last.x) / Math.max(1, box.width)
+                  const dy = (e.clientY - last.y) / Math.max(1, box.height)
+                  if (dx !== 0 || dy !== 0) sendInput({ type: 'mouse_rel', dx, dy })
+                  return
+                }
+                const p = pointFromEvent(e)
+                sendInput({ type: 'mouse_move', x: p.x, y: p.y })
+              }}
+              onPointerDown={(e) => {
+                if (e.pointerType !== 'mouse') return
+                const button = buttonName(e.button)
+                e.currentTarget.focus({ preventScroll: true })
+                try {
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                } catch {
+                  // 某些旧 WebView 不支持指针捕获，仍可正常按下/抬起
+                }
+                pressedButtonsRef.current.add(button)
+                if (touchModeRef.current === 'vpointer') {
+                  // 虚拟鼠标：按下不改光标位置，只在当前光标处按键
+                  lastMouseRef.current = { x: e.clientX, y: e.clientY }
+                  sendInput({ type: 'mouse_button', button, down: true })
+                  return
+                }
+                const p = pointFromEvent(e)
+                sendInput({ type: 'mouse_move', x: p.x, y: p.y })
+                sendInput({ type: 'mouse_button', button, down: true })
+              }}
+              onPointerUp={(e) => {
+                if (e.pointerType !== 'mouse') return
+                const button = buttonName(e.button)
+                if (pressedButtonsRef.current.delete(button)) {
+                  sendInput({ type: 'mouse_button', button, down: false })
+                }
+                try {
+                  if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                    e.currentTarget.releasePointerCapture(e.pointerId)
+                  }
+                } catch {
+                  // 已自动释放
+                }
+              }}
+              onPointerCancel={(e) => {
+                if (e.pointerType !== 'mouse') return
+                for (const button of pressedButtonsRef.current) {
+                  sendInput({ type: 'mouse_button', button, down: false })
+                }
+                pressedButtonsRef.current.clear()
+              }}
+              onLostPointerCapture={() => {
+                // 拖拽中切窗/失焦时指针捕获会丢，必须把按下的键补发抬起，避免远端卡键
+                for (const button of pressedButtonsRef.current) {
+                  sendInput({ type: 'mouse_button', button, down: false })
+                }
+                pressedButtonsRef.current.clear()
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+              onBlur={releasePressed}
+              onKeyDown={(e) => {
+                e.preventDefault()
+                const code = gameKeys ? (GAME_KEY_MAP[e.code] ?? e.code) : e.code
+                pressedKeysRef.current.add(code)
+                sendInput({ type: 'key', code, down: true })
+              }}
+              onKeyUp={(e) => {
+                e.preventDefault()
+                const code = gameKeys ? (GAME_KEY_MAP[e.code] ?? e.code) : e.code
+                pressedKeysRef.current.delete(code)
+                sendInput({ type: 'key', code, down: false })
+              }}
             >
               <canvas
                 ref={canvasRef}
-                tabIndex={0}
-                className="block h-auto w-full touch-none outline-none"
+                className="pointer-events-none block h-auto w-full touch-none outline-none"
                 style={{
                   display: transport === 'fmp4' ? 'none' : 'block',
                   aspectRatio: stats.width > 0 ? `${stats.width} / ${stats.height}` : '16 / 9',
                   ...(immersive
                     ? { width: '100%', height: '100%', objectFit: 'contain' as const }
                     : {}),
-                }}
-                onMouseEnter={(e) => {
-                  // 指针进入画面时只重置基准位置，避免「移出再移入」产生一次大跳
-                  lastMouseRef.current = { x: e.clientX, y: e.clientY }
-                }}
-                onMouseMove={(e) => {
-                  if (touchModeRef.current === 'vpointer') {
-                    const rect = e.currentTarget.getBoundingClientRect()
-                    const last = lastMouseRef.current
-                    lastMouseRef.current = { x: e.clientX, y: e.clientY }
-                    if (!last) return
-                    const dx = (e.clientX - last.x) / (rect.width || 1)
-                    const dy = (e.clientY - last.y) / (rect.height || 1)
-                    if (dx !== 0 || dy !== 0) sendInput({ type: 'mouse_rel', dx, dy })
-                    return
-                  }
-                  const p = normalized(e)
-                  sendInput({ type: 'mouse_move', x: p.x, y: p.y })
-                }}
-                onMouseDown={(e) => {
-                  if (touchModeRef.current === 'vpointer') {
-                    // 虚拟鼠标：按下不改光标位置，只在当前光标处按键
-                    lastMouseRef.current = { x: e.clientX, y: e.clientY }
-                    sendInput({ type: 'mouse_button', button: buttonName(e.button), down: true })
-                    e.currentTarget.focus()
-                    return
-                  }
-                  const p = normalized(e)
-                  sendInput({ type: 'mouse_move', x: p.x, y: p.y })
-                  sendInput({ type: 'mouse_button', button: buttonName(e.button), down: true })
-                  e.currentTarget.focus()
-                }}
-                onMouseUp={(e) => {
-                  sendInput({ type: 'mouse_button', button: buttonName(e.button), down: false })
-                }}
-                onContextMenu={(e) => e.preventDefault()}
-                onKeyDown={(e) => {
-                  e.preventDefault()
-                  sendInput({
-                    type: 'key',
-                    code: gameKeys ? (GAME_KEY_MAP[e.code] ?? e.code) : e.code,
-                    down: true,
-                  })
-                }}
-                onKeyUp={(e) => {
-                  e.preventDefault()
-                  sendInput({
-                    type: 'key',
-                    code: gameKeys ? (GAME_KEY_MAP[e.code] ?? e.code) : e.code,
-                    down: false,
-                  })
                 }}
               />
               {/* 手机端没有 WebCodecs，画面由 MSE 播 fMP4；video 与 canvas 共用同一套手势层 */}
@@ -149,7 +224,7 @@ export function RemoteStage(props: RemoteStageProps) {
                 playsInline
                 muted
                 autoPlay
-                className="block h-auto w-full touch-none outline-none"
+                className="pointer-events-none block h-auto w-full touch-none outline-none"
                 style={{
                   display: transport === 'fmp4' ? 'block' : 'none',
                   aspectRatio: stats.width > 0 ? `${stats.width} / ${stats.height}` : '16 / 9',
@@ -159,6 +234,7 @@ export function RemoteStage(props: RemoteStageProps) {
                 }}
               />
             </div>
+            {/* eslint-enable jsx-a11y/no-noninteractive-tabindex, jsx-a11y/no-noninteractive-element-interactions */}
             {phase !== 'streaming' && (
               <div className="font-[weight:inherit] pointer-events-none absolute inset-0 flex items-center justify-center text-body text-white/50">
                 {phase === 'idle' ? tr('clickStartHint') : tr('waitingPicture')}
@@ -167,3 +243,4 @@ export function RemoteStage(props: RemoteStageProps) {
           </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
