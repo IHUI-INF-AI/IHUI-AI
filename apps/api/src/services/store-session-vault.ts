@@ -1272,10 +1272,12 @@ async function renewSamsungSnapshot(
   const runStep = async (
     path: string,
     headers: Record<string, string>,
+    body?: string,
   ): Promise<{ ok: boolean; text: string; status: number; detail?: string }> => {
     const url = `https://${host}${path}`
     const res = await fetchImpl(url, {
-      method: 'GET',
+      method: body === undefined ? 'GET' : 'POST',
+      ...(body === undefined ? {} : { body }),
       headers: {
         Cookie: buildStoreCookieHeader(current, host, path, nowSec),
         'User-Agent': BROWSER_UA,
@@ -1314,6 +1316,30 @@ async function renewSamsungSnapshot(
     if (!page.text.includes('getApplicationCount.as')) {
       return { ...unchanged, ok: false, detail: '后台首页落回登录页' }
     }
+    // 三星后台每 10 分钟由前端 POST /member/updateSellerSession.as 延长服务端会话；
+    // 只刷页面不会明确续期，必须调用官方延长接口，否则会话仍会到期退出。
+    const session = await runStep(
+      '/member/updateSellerSession.as',
+      {
+        Accept: 'application/json, text/javascript, */*; q=0.01',
+        'X-Requested-With': 'XMLHttpRequest',
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+      },
+      'ssdummy=',
+    )
+    if (!session.ok) {
+      return { ...unchanged, ok: false, cookies: current, changed, detail: `会话续期 ${session.detail ?? `HTTP ${session.status}`}` }
+    }
+    let sessionResult = ''
+    try {
+      const parsed = JSON.parse(session.text) as Record<string, unknown>
+      sessionResult = typeof parsed.result === 'string' ? parsed.result : ''
+    } catch {
+      return { ...unchanged, ok: false, cookies: current, changed, detail: '会话续期接口返回非 JSON' }
+    }
+    if (sessionResult !== 'success' && sessionResult !== 'wait') {
+      return { ...unchanged, ok: false, cookies: current, changed, detail: `会话续期未通过（${sessionResult || 'unknown'}）` }
+    }
     const count = await runStep('/main/getApplicationCount.as', {
       Accept: 'application/json, text/javascript, */*; q=0.01',
       'X-Requested-With': 'XMLHttpRequest',
@@ -1351,7 +1377,7 @@ async function renewSamsungSnapshot(
       ok: true,
       changed,
       cookies: current,
-      detail: `dashboard=ok apps=${String(countBody.total)} notices=${noticeCount}`,
+      detail: `session=${sessionResult} dashboard=ok apps=${String(countBody.total)} notices=${noticeCount}`,
     }
   } catch (error) {
     return { ...unchanged, ok: false, cookies: current, changed, detail: `续期失败：${(error as Error).message.slice(0, 120)}` }
