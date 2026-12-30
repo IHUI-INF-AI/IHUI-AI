@@ -47,7 +47,7 @@
 
 ### X Layer（OKX 链）USDT / USDC
 
-新增链上网络 `XLAYER_USDT`、`XLAYER_USDC`（X Layer 主网 chainId 196，OKX 提币到 X Layer 的 USDT 为 USDT0）：合约地址已通过 X Layer 主网 RPC 实测核对（USDT0 `0x779D…3736` 符号 USD₮0、USDC `0x74b7…6d22` 符号 USDC，均 6 位小数；过渡期旧 Wrapped USDT `0x1e4a…d41d` 一并兼容识别）。配置读取 `XLAYER_RPC_URL`、`USDT_XLAYER_ADDRESS`、`USDC_XLAYER_ADDRESS`、`XLAYER_CONFIRM_MIN`（默认 12）；地址或节点未配置时渠道自动隐藏。下单、RPC 到账检测与取证、后台渠道开关、智能推荐、Web 付款面板（EIP-681 chainId=196 钱包直付链接）、OKLink 浏览器链接、公开收款地址与充值说明均已打通；无需海外企业或交易所商户号，用户从币安/欧易提币即可到账。
+新增链上网络 `XLAYER_USDT`、`XLAYER_USDC`（X Layer 主网 chainId 196，OKX 提币到 X Layer 的 USDT 为 USDT0）：合约地址已通过 X Layer 主网 RPC 实测核对（USDT0 `0x779D…3736` 符号 USD₮0、USDC `0x74b7…6d22` 符号 USDC，均 6 位小数；过渡期旧 Wrapped USDT `0x1e4a…d41d` 一并兼容识别）。配置读取 `XLAYER_RPC_URL`、`USDT_XLAYER_ADDRESS`、`USDC_XLAYER_ADDRESS`、`XLAYER_CONFIRM_MIN`（默认 12）；地址或节点未配置时渠道自动隐藏。下单、RPC 到账检测与取证、后台渠道开关、智能推荐、Web 付款面板（EIP-681 chainId=196 钱包直付链接）、OKLink 浏览器链接、公开收款地址与充值说明均已打通；无需海外企业或交易所商户号，用户从币安/欧易提币即可到账。公开可用性端点与渠道清单口径一致（地址合法且确认节点已配置才 available=true）；后台链上渠道页新增「链上确认节点未配置」提示，避免开启开关后用户端仍看不到渠道。
 
 ### 上下文是否贯通
 

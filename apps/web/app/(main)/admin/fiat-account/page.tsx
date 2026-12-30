@@ -108,6 +108,12 @@ interface UsdtConfig {
   polygonUsdcAddress: string | null
   xlayerUsdtAddress: string | null
   xlayerUsdcAddress: string | null
+  chainQueryReady?: {
+    trc20: boolean
+    erc20: boolean
+    polygonUsdc: boolean
+    xlayer: boolean
+  }
 }
 
 export default function AdminFiatAccountPage() {
@@ -459,6 +465,15 @@ export default function AdminFiatAccountPage() {
                           : network === 'XLAYER_USDC'
                             ? 'USDC（X Layer）'
                             : `USDT（${network}）`
+                    const nodeReady = usdtConfig.chainQueryReady
+                      ? network === 'ERC20'
+                        ? usdtConfig.chainQueryReady.erc20
+                        : network === 'POLYGON_USDC'
+                          ? usdtConfig.chainQueryReady.polygonUsdc
+                          : network === 'XLAYER_USDT' || network === 'XLAYER_USDC'
+                            ? usdtConfig.chainQueryReady.xlayer
+                            : true
+                      : true
                     return (
                       <div
                         key={network}
@@ -473,6 +488,9 @@ export default function AdminFiatAccountPage() {
                             {address
                               ? translate('usdtAddressReady')
                               : translate('usdtAddressMissing')}
+                            {enabled && address && !nodeReady
+                              ? ' · 链上确认节点未配置（节点配置前该渠道不会对用户显示）'
+                              : ''}
                           </div>
                         </div>
                         <Button

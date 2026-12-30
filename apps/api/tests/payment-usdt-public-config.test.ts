@@ -53,6 +53,8 @@ const origErc = process.env.USDT_ERC20_ADDRESS
 const origPoly = process.env.USDC_POLYGON_ADDRESS
 const origXlUsdt = process.env.USDT_XLAYER_ADDRESS
 const origXlUsdc = process.env.USDC_XLAYER_ADDRESS
+const origPolyRpc = process.env.POLYGON_RPC_URL
+const origXlRpc = process.env.XLAYER_RPC_URL
 
 afterEach(() => {
   if (origTron === undefined) delete process.env.USDT_TRC20_ADDRESS
@@ -65,6 +67,10 @@ afterEach(() => {
   else process.env.USDT_XLAYER_ADDRESS = origXlUsdt
   if (origXlUsdc === undefined) delete process.env.USDC_XLAYER_ADDRESS
   else process.env.USDC_XLAYER_ADDRESS = origXlUsdc
+  if (origPolyRpc === undefined) delete process.env.POLYGON_RPC_URL
+  else process.env.POLYGON_RPC_URL = origPolyRpc
+  if (origXlRpc === undefined) delete process.env.XLAYER_RPC_URL
+  else process.env.XLAYER_RPC_URL = origXlRpc
 })
 
 let server: FastifyInstance
@@ -141,6 +147,10 @@ describe('GET /payment/usdt/public-config — 两臂钉桩(有值可用 / 空值
 
     const polygonSample = '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359'
     process.env.USDC_POLYGON_ADDRESS = polygonSample
+    delete process.env.POLYGON_RPC_URL
+    body = await getPublicConfig()
+    expect(body.data.networks.POLYGON_USDC.available).toBe(false)
+    process.env.POLYGON_RPC_URL = 'https://polygon-rpc.example'
     body = await getPublicConfig()
     expect(body.data.networks.POLYGON_USDC.available).toBe(true)
     const res = await server.inject({ method: 'GET', url: '/api/payment/usdt/public-config' })
@@ -157,6 +167,11 @@ describe('GET /payment/usdt/public-config — 两臂钉桩(有值可用 / 空值
     const sample = '0x26e359a5c69cf903d8709a286f5fd2d7554579dd'
     process.env.USDT_XLAYER_ADDRESS = sample
     process.env.USDC_XLAYER_ADDRESS = '0xbad'
+    delete process.env.XLAYER_RPC_URL
+    body = await getPublicConfig()
+    expect(body.data.networks.XLAYER_USDT.available).toBe(false)
+
+    process.env.XLAYER_RPC_URL = 'https://rpc.xlayer.tech'
     body = await getPublicConfig()
     expect(body.data.networks.XLAYER_USDT.available).toBe(true)
     expect(body.data.networks.XLAYER_USDC.available).toBe(false)

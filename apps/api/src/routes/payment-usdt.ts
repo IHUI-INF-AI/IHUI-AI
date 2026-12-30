@@ -38,6 +38,9 @@ import {
   confirmUsdtPaymentWithOnChainCheck,
   isTronAddress,
   isErc20Address,
+  isErc20ChainQueryConfigured,
+  isPolygonChainQueryConfigured,
+  isXLayerChainQueryConfigured,
 } from '../services/payment-usdt-service.js'
 
 // =============================================================================
@@ -299,7 +302,18 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
     async (_request, reply) => {
       try {
         const config = await getUsdtPaymentConfig()
-        return reply.send(success(config))
+        return reply.send(
+          success({
+            ...config,
+            // 链上确认节点是否已配置：后台据此提示运维「节点未配置时该渠道不会对用户显示」
+            chainQueryReady: {
+              trc20: true,
+              erc20: isErc20ChainQueryConfigured(),
+              polygonUsdc: isPolygonChainQueryConfigured(),
+              xlayer: isXLayerChainQueryConfigured(),
+            },
+          }),
+        )
       } catch (e) {
         _request.log.error(e)
         return reply.status(500).send(error(500, '查询配置失败'))
@@ -350,15 +364,21 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
               },
               POLYGON_USDC: {
                 available:
-                  !!config.polygonUsdcAddress && isErc20Address(config.polygonUsdcAddress),
+                  !!config.polygonUsdcAddress &&
+                  isErc20Address(config.polygonUsdcAddress) &&
+                  isPolygonChainQueryConfigured(),
               },
               XLAYER_USDT: {
                 available:
-                  !!config.xlayerUsdtAddress && isErc20Address(config.xlayerUsdtAddress),
+                  !!config.xlayerUsdtAddress &&
+                  isErc20Address(config.xlayerUsdtAddress) &&
+                  isXLayerChainQueryConfigured(),
               },
               XLAYER_USDC: {
                 available:
-                  !!config.xlayerUsdcAddress && isErc20Address(config.xlayerUsdcAddress),
+                  !!config.xlayerUsdcAddress &&
+                  isErc20Address(config.xlayerUsdcAddress) &&
+                  isXLayerChainQueryConfigured(),
               },
             },
           }),
