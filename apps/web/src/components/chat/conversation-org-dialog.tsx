@@ -120,14 +120,13 @@ export function ConversationOrgDialog({
             {folders.length > 0 && (
               <div className="flex flex-wrap gap-1">
                 {folders.map((f) => (
-                  <Button size="auto"
+                  <Button
+                    size="auto"
                     variant="bare"
                     key={f}
                     type="button"
                     onClick={() => setFolderInput(f)}
-                    className={cn('inline-flex max-w-full items-center rounded-md border border-line-container px-1.5 py-0.5 text-size-caption transition-colors',
-                      'hover:bg-muted',
-                    )}
+                    className="h-7 max-w-full rounded-md border border-line-container px-2 text-size-caption transition-colors hover:bg-muted"
                   >
                     <span className="min-w-0 truncate">{f}</span>
                   </Button>
@@ -154,7 +153,7 @@ export function ConversationOrgDialog({
                   <span
                     key={tag}
                     data-testid="org-tag-chip"
-                    className="inline-flex h-5 min-w-0 items-center gap-0.5 rounded-md bg-muted px-1.5 text-size-caption"
+                    className="inline-flex h-7 min-w-0 items-center gap-1 rounded-md bg-muted pl-2 pr-0.5 text-size-caption"
                   >
                     <span className="min-w-0 truncate">{tag}</span>
                     <Button
@@ -164,9 +163,9 @@ export function ConversationOrgDialog({
                       onClick={() => setTags((prev) => prev.filter((x) => x !== tag))}
                       aria-label={t('removeTagAria', { tag })}
                       data-testid={`org-tag-remove-${tag}`}
-                      className="shrink-0 hover:bg-accent"
+                      className="shrink-0"
                     >
-                      <X className="h-3 w-3" />
+                      <X />
                     </Button>
                   </span>
                 ))}
