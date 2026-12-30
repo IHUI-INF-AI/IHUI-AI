@@ -8672,7 +8672,18 @@
       "reasonLabel": "Adjustment reason",
       "reasonPlaceholder": "Campaign credit / commission payout / error correction",
       "adjusting": "Adjusting…",
-      "confirmAdjustBtn": "Confirm adjustment"
+      "confirmAdjustBtn": "Confirm adjustment",
+      "tabUsdtChannels": "On-chain Channels",
+      "usdtChannelsTitle": "USDT On-chain Channel Switches",
+      "usdtChannelsDesc": "Once a network is turned off, the channel is hidden on the user side and direct order calls are rejected.",
+      "usdtChannelOn": "Enabled",
+      "usdtChannelOff": "Disabled",
+      "usdtAddressReady": "Collection address configured",
+      "usdtAddressMissing": "Collection address missing (this channel cannot receive payments)",
+      "usdtRateLine": "Current rate: 1 USDT = {{rate}} CNY",
+      "usdtSaveSuccess": "On-chain channel switches updated",
+      "usdtSaveFailed": "Failed to update on-chain channels, please retry",
+      "usdtLoadFailed": "Failed to load on-chain channel configuration"
     },
     "backupJobs": {
       "statusPending": "Queued",
@@ -22494,29 +22505,7 @@
     "realtimeVoiceDraftSent": "Composer draft sent to the voice assistant",
     "realtimeVoiceTypePlaceholder": "Type a message and press Enter",
     "realtimeVoiceSendText": "Send text",
-    "realtimeVoiceNoDraft": "No draft in the composer yet",
-    "promptPreset": {
-      "entry": "Prompt preset",
-      "title": "Prompt preset",
-      "desc": "Pick a prompt preset. Pool chat models and WorkBuddy apply it right away; this app keeps its own system prompt and appends the preset. Choose “Not set” to append nothing in this app.",
-      "current": "Current prompt preset",
-      "loading": "Loading prompt presets…",
-      "loadingShort": "Loading…",
-      "empty": "No prompt presets available yet",
-      "disabledOption": "Not set",
-      "custom": "Custom prompt preset",
-      "applied": "Prompt preset switched to “{name}”",
-      "turnOff": "Prompt preset set to Not set",
-      "saving": "Saving…",
-      "done": "Done",
-      "error": "Couldn't switch prompt preset. Please try again.",
-      "unavailable": "The prompt preset plugin isn't installed yet. Install it from the plugin market first.",
-      "otherAppsTitle": "Use in another app",
-      "otherWorkBuddy": "Open WorkBuddy",
-      "otherDesktop": "Open IHUI AI desktop",
-      "otherClients": "All other clients",
-      "otherAppsHint": "Opens the matching app on this device; if it isn't installed, setup instructions open instead. Every gateway client uses the current shared preset automatically; “Not set” only affects this app."
-    }
+    "realtimeVoiceNoDraft": "No draft in the composer yet"
   },
   "chatHistory": {
     "moveToGroup": "Move to group",
@@ -45712,7 +45701,6 @@
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
     "titleAria": "Canvas title",
-    "viewDockAria": "Canvas view controls",
     "undo": "Undo",
     "redo": "Redo",
     "zoomOut": "Zoom out",
