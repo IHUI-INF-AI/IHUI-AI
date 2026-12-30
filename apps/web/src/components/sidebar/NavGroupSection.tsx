@@ -6,12 +6,13 @@
 
 import { ChevronDown } from '@/components/icons/lucide-safe'
 import * as React from 'react'
+import { SIDEBAR_SECTION_CHEVRON_CLASS } from '@/lib/nav-styles'
 import { cn } from '@/lib/utils'
 
 import { NavLink } from './NavLink'
 import { ExpandableNavItem } from './ExpandableNavItem'
+import { SidebarMenuItem } from './SidebarMenuItem'
 import type { NavItem, RegisterRef } from './types'
-import { TapTarget } from '@ihui/ui-react'
 
 /**
  * 折叠动画时长(G-815942 立):档位与卸载延时是同一件事的两个投影,所以只许这一份定义 ——
@@ -205,15 +206,16 @@ const NavGroupSection = React.memo(function NavGroupSection({
   // 可折叠分组(展开态 + 有 label)
   return (
     <div className={isFirst ? '' : 'pt-2'}>
-      <TapTarget
+      <SidebarMenuItem
         type="button"
+        variant="section"
         onClick={handleToggle}
         aria-expanded={open}
         aria-controls={contentId}
         aria-label={groupLabel}
         data-testid={`nav-group-${group.label}-toggle`}
         data-sidebar-expanded-only
-        className="group/grp flex h-9 w-full items-center gap-2 rounded-md px-2.5 py-2 section-title-sm tracking-wider text-muted-foreground/60 transition-colors hover:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+        className="group/grp"
       >
         <span
           className={cn(
@@ -226,7 +228,7 @@ const NavGroupSection = React.memo(function NavGroupSection({
         </span>
         <ChevronDown
           className={cn(
-            'ml-auto h-4 w-4 shrink-0 transition-all',
+            SIDEBAR_SECTION_CHEVRON_CLASS,
             group.label === 'hotGroupLabel'
               ? 'text-destructive'
               : 'text-muted-foreground/40 group-hover/grp:text-muted-foreground',
@@ -235,7 +237,7 @@ const NavGroupSection = React.memo(function NavGroupSection({
           )}
           aria-hidden="true"
         />
-      </TapTarget>
+      </SidebarMenuItem>
       {/*
         分组折叠动画(2026-07-20 立):用 CSS grid-template-rows 0fr↔1fr 现代方案。
         优势 vs max-height:
