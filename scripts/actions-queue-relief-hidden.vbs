@@ -27,7 +27,7 @@ End If
 
 raw = shell.Environment("Process").Item("IHUI_NODE_BIN") & ""
 If Len(Trim(raw)) = 0 Then
-    ' Task Scheduler 的精简环境里 PATH 可能不含 node.exe ⇒ 先找固定安装位
+    ' Task Scheduler  PATH  node.exe  
     If fso.FileExists("C:\Program Files\nodejs\node.exe") Then
         nodeBin = "C:\Program Files\nodejs\node.exe"
     Else
