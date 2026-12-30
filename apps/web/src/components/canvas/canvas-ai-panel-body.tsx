@@ -204,7 +204,7 @@ export const CanvasAiPanelNodeBody = React.memo(
       }
       return (
         <div className="flex h-full flex-col bg-card px-3 pb-2.5 pt-1.5 text-left">
-          <div className="flex items-center justify-between gap-2 text-size-badge font-medium text-muted-foreground/80">
+          <div className="flex items-center justify-between gap-2 text-size-badge font-medium text-muted-foreground/95">
             <span className="truncate">{spec.group}</span>
             <Maximize2
               aria-hidden="true"
@@ -214,7 +214,7 @@ export const CanvasAiPanelNodeBody = React.memo(
           <div className="mt-1 min-h-0 flex-1 overflow-hidden">
             <CanvasAiPanelPreview tab={tab} framed={false} />
           </div>
-          <p className="mt-1.5 line-clamp-2 shrink-0 text-size-caption leading-snug text-muted-foreground/90">
+          <p className="mt-1.5 line-clamp-2 shrink-0 text-size-caption leading-snug text-muted-foreground/95">
             {spec.description}
           </p>
           {runSummaryNode}

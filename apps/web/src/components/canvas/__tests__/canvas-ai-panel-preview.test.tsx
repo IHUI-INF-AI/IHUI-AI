@@ -105,16 +105,19 @@ describe('CanvasAiPanelPreview · 画布总览内容缩略预览', () => {
     expect(low).toEqual([])
   })
 
-  it('节点卡片副标题文字对比度不低于 90% 灰阶', () => {
-    const source = readFileSync(
-      resolve(process.cwd(), 'src/components/canvas/canvas-node-card.tsx'),
-      'utf8',
-    )
-    const low = source.split('\n').filter((line) => {
-      if (!/text-size-(?:badge|caption|label)/.test(line)) return false
-      const match = line.match(/text-muted-foreground\/(\d+)/)
-      return match ? Number(match[1]) < 90 : false
-    })
-    expect(low).toEqual([])
+  it('节点卡片与 AI 面板详情体文字对比度不低于 90% 灰阶', () => {
+    const files = [
+      'src/components/canvas/canvas-node-card.tsx',
+      'src/components/canvas/canvas-ai-panel-body.tsx',
+    ]
+    for (const file of files) {
+      const source = readFileSync(resolve(process.cwd(), file), 'utf8')
+      const low = source.split('\n').filter((line) => {
+        if (!/text-size-(?:badge|caption|label)/.test(line)) return false
+        const match = line.match(/text-muted-foreground\/(\d+)/)
+        return match ? Number(match[1]) < 90 : false
+      })
+      expect(low, file).toEqual([])
+    }
   })
 })
