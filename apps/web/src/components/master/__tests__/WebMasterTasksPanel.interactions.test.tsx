@@ -147,4 +147,23 @@ describe('WebMasterTasksPanel 拆分后的交互接线', () => {
     expect(screen.getByText('正在跑的层级子任务')).toBeTruthy()
     expect(screen.queryByText('已成功的总管父任务')).toBeNull()
   })
+
+  it('按状态筛选为空时给空态「看全部」按钮，点击清掉筛选', () => {
+    const onClearStatusGroup = vi.fn()
+    render(
+      <WebMasterTasksPanel
+        t={t}
+        runs={[run('succeeded')]}
+        statusGroup="active"
+        filteredHint="没有「在跑」的任务"
+        showStats={false}
+        showAllLabel="看全部"
+        onClearStatusGroup={onClearStatusGroup}
+      />,
+    )
+
+    expect(screen.getByText('没有「在跑」的任务')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '看全部' }))
+    expect(onClearStatusGroup).toHaveBeenCalledTimes(1)
+  })
 })

@@ -8,7 +8,6 @@ import { useTranslations } from 'next-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Star, Store } from 'lucide-react'
 import { Input, Button, Card, CardContent } from '@ihui/ui-react'
-import { Tooltip } from '@/components/feedback'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
@@ -258,16 +257,15 @@ export function PluginMarketPanel() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <Tooltip content={item.name}>
-                          <a
-                            href={item.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="block truncate text-label font-medium underline-offset-2 hover:underline"
-                          >
-                            {item.name}
-                          </a>
-                        </Tooltip>
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          title={item.name}
+                          className="block truncate text-label font-medium underline-offset-2 hover:underline"
+                        >
+                          {item.name}
+                        </a>
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption text-muted-foreground">
                           <span className="rounded bg-muted px-1.5 py-0.5">
                             {item.source === 'github' ? 'GitHub' : 'npm'}
@@ -299,11 +297,12 @@ export function PluginMarketPanel() {
                 ) : (
                   <div className="min-h-9" />
                 )}
-                <Tooltip content={item.installSpec}>
-                  <code className="block truncate rounded bg-muted/70 px-1.5 py-0.5 text-caption text-muted-foreground">
-                    {item.installSpec}
-                  </code>
-                </Tooltip>
+                <code
+                  title={item.installSpec}
+                  className="block truncate rounded bg-muted/70 px-1.5 py-0.5 text-caption text-muted-foreground"
+                >
+                  {item.installSpec}
+                </code>
               </div>
             )
           })}

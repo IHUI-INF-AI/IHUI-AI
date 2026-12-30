@@ -45616,7 +45616,7 @@
     "gotIt": "Got it",
     "emptyAskAiLabel": "Ask the Master what to do",
     "emptyAskAiPrompt": "My Master task list is empty. Based on the run ledger, tell me how to get started: if nothing has been dispatched yet, give me one minimal, ready-to-dispatch task; if tasks were dispatched but the list was cleared, tell me how to find them again.",
-    "filteredHint": "No “{label}” tasks. Click “View all” above to see every task.",
+    "filteredHint": "No “{label}” tasks.",
     "controlSummary": "Stuck task? Control it precisely by ID",
     "loadFailed": "Could not load tasks. Check your connection and try again",
     "clearMemoryFailed": "Could not clear the conversation history",

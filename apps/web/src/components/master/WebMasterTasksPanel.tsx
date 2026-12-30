@@ -39,8 +39,10 @@ interface WebMasterTasksPanelProps {
   showStats?: boolean
   searchable?: boolean
   grouped?: boolean
-  /** 搜索无结果时「看全部」按钮文案；宿主不传就不出按钮，保持旧调用兼容。 */
+  /** 搜索无结果或按状态筛选为空时「看全部」按钮文案；宿主不传就不出按钮，保持旧调用兼容。 */
   showAllLabel?: string
+  /** 按状态组筛选为空时直接清掉筛选；不传则只显示提示文字。 */
+  onClearStatusGroup?: () => void
   onRefresh?: () => void
   onInspect?: (run: MasterRunView) => void
   onSelectRun?: (run: MasterRunView) => void
@@ -68,6 +70,7 @@ export function WebMasterTasksPanel({
   searchable = false,
   grouped = false,
   showAllLabel,
+  onClearStatusGroup,
   onRefresh,
   onInspect,
   onSelectRun,
@@ -216,7 +219,14 @@ export function WebMasterTasksPanel({
               </div>
             ) : null}
             {model.groupEmpty && filteredHint ? (
-              <p className="py-6 text-center text-body text-muted-foreground">{filteredHint}</p>
+              <div className="flex flex-col items-center gap-3 py-10 text-center">
+                <p className="text-body text-muted-foreground">{filteredHint}</p>
+                {onClearStatusGroup && showAllLabel ? (
+                  <Button variant="outline" size="sm" type="button" onClick={onClearStatusGroup}>
+                    {showAllLabel}
+                  </Button>
+                ) : null}
+              </div>
             ) : null}
 
             {grouped ? (

@@ -15,8 +15,7 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, ChevronUp } from '@/components/icons/lucide-safe'
-import { Compass } from 'lucide-react'
+import { ChevronDown, ChevronUp, Compass } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
 import {

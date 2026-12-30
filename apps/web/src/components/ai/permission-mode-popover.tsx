@@ -22,7 +22,7 @@ import {
   ShieldCheck,
   ShieldX,
   TriangleAlert,
-  type LucideIcon,
+  LucideIcon,
 } from 'lucide-react'
 import {
   setWorkspacePermission,
