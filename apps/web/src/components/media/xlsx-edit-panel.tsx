@@ -3864,7 +3864,8 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
               </div>
             ))}
             {sheetsSupported ? (
-              <Button size="auto"
+              <Button
+                size="auto"
                 type="button"
                 variant="bare"
                 aria-label={t('addSheetAria')}
@@ -4527,7 +4528,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
             </ToolButton>
             {autoFilterActive ? (
               <span
-                className="text-size-badge text-muted-foreground"
+                className="shrink-0 whitespace-nowrap text-size-badge text-muted-foreground"
                 data-testid="xlsx-edit-filter-count"
               >
                 {t('filterCount', {
