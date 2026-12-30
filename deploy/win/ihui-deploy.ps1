@@ -3646,6 +3646,12 @@ function Build-Web {
                     }
                     # 2026-12-31:经结果包装器启动 tsc,退出码落盘 ⇒ next build 完成后可继续后续阶段,
                     # 由切流前置闸在换流前 fail-closed 校验结果(类型检查不再占构建收尾空等)。
+                    # 防泄漏兜底(先于新包装器启动):把上一轮遗留的 tsc 包装器整树清掉 —— 结果文件本轮马上重建,
+                    # 旧包装器已无意义;防再出现「挂死 → 每轮攒一对 ~400MB 孤儿」(2026-12-31 实测 15 对 6.5GB)。
+                    try {
+                        $oldTscWraps = @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction Stop | Where-Object { $_.CommandLine -and $_.CommandLine -match 'run-tsc-with-result\.mjs' })
+                        foreach ($ow in $oldTscWraps) { try { & taskkill /PID $([int]$ow.ProcessId) /T /F 2>&1 | Out-Null } catch { } }
+                    } catch { }
                     $tscWrapper = Join-Path $PSScriptRoot 'run-tsc-with-result.mjs'
                     if (Test-Path -LiteralPath $tscWrapper) {
                         $tscWrapperUsed = $true
@@ -3661,7 +3667,10 @@ function Build-Web {
                     }
                     # 2026-12-24 稳产优先:构建只提到 AboveNormal(仍高于并发会话的 Normal),不得与线上服务同为 High;
                     # 实测构建 23 个 High 子进程与生产服务平权抢核时,活跃色 /health 探针偶发 3s 超时。
-                    try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal } catch { }
+                    # 2026-12-31 回退 01:46 的 BelowNormal:高并发部署负载下被饿死(CPU 停涨、永久卡住,
+                    # 每轮积一对 wrapper+tsc 孤儿 ≈400MB,实测 02:52~06:35 攒了 15 对、6.5GB;与 G-204 门 98
+                    # 「BelowNormal 被饿到 83s 仍未完」同型教训)——恢复 AboveNormal(仍低于线上服务)。
+                    try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
                 } catch {
                     Log "[TYPE-PARALLEL] WARN 启动 tsc 失败(回退 Next 内置串行类型检查):$($_.Exception.Message)"
                     $tscProc = $null

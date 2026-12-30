@@ -153,8 +153,7 @@ export function ConnectedAccountsScreen({
             {L.refresh ? (
               <Button
                 variant="ghost"
-                size="auto"
-                style={styles.refresh}
+                size="xs"
                 onPress={onRefresh}
                 disabled={loading}
                 accessibilityLabel={L.refresh}
@@ -262,7 +261,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    refresh: { paddingVertical: rnSpacing['2xs'], paddingHorizontal: rnSpacing.xs },
     link: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.semibold,

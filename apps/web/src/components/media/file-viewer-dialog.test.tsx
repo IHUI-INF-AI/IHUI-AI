@@ -235,6 +235,9 @@ describe('FileViewerDialog', () => {
     expect(header?.className).toContain('flex-row')
     expect(header?.className).toContain('@container')
     expect(header?.className).not.toContain('flex-wrap')
+    // 2026-12-31 方案 A：标题栏定高 44px 单行，文件信息一行内联（细线图标 + 文件名 + 类型/大小）。
+    expect(header?.className).toContain('h-11')
+    expect(header?.textContent).toContain('DOCX')
     expect(header?.textContent).toContain('项目A · 12 KB')
     expect(screen.getByTestId('file-viewer-print').querySelector('span')?.className).toContain(
       '@[560px]:inline',

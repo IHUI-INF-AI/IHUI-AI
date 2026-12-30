@@ -404,10 +404,10 @@ function NavShareImageButton({ onPress, a11yLabel }: { onPress: () => void; a11y
   return (
     <Button
       variant="ghost"
+      size="icon-lg"
       onPress={onPress}
       hitSlop={{ top: rnSpacing['xs-loose'], bottom: rnSpacing['xs-loose'], left: rnSpacing.sm, right: rnSpacing.sm}}
       accessibilityLabel={a11yLabel}
-      style={navShareStyles.btn}
     >
       <Animated.Image
         source={ShareZhuanmiImage}
@@ -421,10 +421,6 @@ function NavShareImageButton({ onPress, a11yLabel }: { onPress: () => void; a11y
     </Button>
   )
 }
-
-const navShareStyles = StyleSheet.create({
-  btn: { paddingHorizontal: rnSpacing['xs-loose'], alignItems: 'center', justifyContent: 'center' },
-})
 
 export function HomeScreen() {
   const materialHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.tall)

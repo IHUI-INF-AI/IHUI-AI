@@ -23,7 +23,6 @@ import {
   rnRadiusFor,
   rnType,
   rnSpacing,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import { formatShortDuration } from '@ihui/shared/utils'
 import { tokens } from '../theme/active-tokens'
@@ -74,8 +73,7 @@ export function VoiceBubble({
     <View style={styles.row}>
       <Button
         variant={isUser ? 'inverse' : 'default'}
-        size="sm"
-        style={styles.playBtn}
+        size="icon"
         onPress={onToggle}
         hitSlop={6}
         accessibilityLabel={status.playing ? t('chat.voicePause') : t('chat.voicePlay')}
@@ -110,9 +108,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing['sm-loose'],
     minWidth: rnSpacing['2xs'] * 74,
-  },
-  playBtn: {
-    width: rnControlHeight.compact,
   },
   bars: {
     flexDirection: 'row',

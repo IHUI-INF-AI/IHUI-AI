@@ -838,7 +838,7 @@ export function ProfileScreen() {
                     </Tappable>
                     <Button
                       variant="ghost"
-                      size="auto"
+                      size="xs"
                       style={styles.levelIntroLink}
                       onPress={() => setLevelIntroVisible(true)}
                       accessibilityLabel={t('profile.levelIntro')}
@@ -870,7 +870,7 @@ export function ProfileScreen() {
                         </View>
                         <Button
                           variant="ghost"
-                          size="auto"
+                          size="xs"
                           style={styles.membershipUpgradeLink}
                           onPress={() => rootNav?.navigate('Vip')}
                           accessibilityLabel={t(
@@ -1965,23 +1965,14 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
           <View style={styles.audioPlayer}>
             <Button
               variant="default"
-              size="default"
+              size="icon-lg"
               onPress={togglePlay}
-              style={styles.audioPlayBtn}
               accessibilityLabel={status.playing ? t('player.pause') : t('player.play')}
             >
               {status.playing ? (
-                <Pause
-                  size={ICON_SIZES.md}
-                  color={tokens.brand.ctaForeground}
-                  style={{ marginLeft: rnSpacing['2xs'] }}
-                />
+                <Pause size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
               ) : (
-                <Play
-                  size={ICON_SIZES.md}
-                  color={tokens.brand.ctaForeground}
-                  style={{ marginLeft: rnSpacing['2xs'] }}
-                />
+                <Play size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
               )}
             </Button>
             {/* 进度条(对齐 Uniapp 行 166-175 原生 <slider> 可拖动)。
@@ -2003,10 +1994,9 @@ function AudioItem({ item }: { item: AudioContent }): React.JSX.Element {
             <Text style={styles.audioTime}>{formatAudioTime(status.currentTime)}</Text>
             <Button
               variant="tertiary"
-              size="sm"
+              size="icon"
               hitSlop={2}
               onPress={onDownload}
-              style={styles.audioDownloadBtn}
               accessibilityLabel={t('profile.downloadAudio')}
               disabled={downloading}
             >
@@ -2246,9 +2236,8 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
           </View>
           <Button
             variant="overlay-soft"
-            size="default"
+            size="icon-lg"
             onPress={onClose}
-            style={styles.videoModalClose}
             accessibilityLabel={t('common.close')}
           >
             <X size={ICON_SIZES.md} color={rnCssLight.white98} />
@@ -2441,8 +2430,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing['2xs'],
-    paddingVertical: rnSpacing['2xs'],
-    paddingLeft: rnSpacing.xs,
   },
   levelIntroText: {
     fontSize: rnType.caption.size,
@@ -2482,7 +2469,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing['2xs'],
-    paddingVertical: rnSpacing['2xs'],
   },
   membershipUpgradeText: {
     fontSize: rnType.caption.size,
@@ -2647,9 +2633,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing['sm-loose'],
   },
-  audioPlayBtn: {
-    width: rnSpacing['2xs'] * 18,
-  },
   audioPlayIcon: {
     fontSize: ICON_SIZES.md,
     lineHeight: rnType.title.lineHeight,
@@ -2668,9 +2651,6 @@ const styles = StyleSheet.create({
     minWidth: rnSpacing['2xs'] * 19,
     textAlign: 'right',
   },
-  audioDownloadBtn: {
-    width: rnSpacing['3xl'],
-  },
   audioDownloadIcon: {
     fontSize: ICON_SIZES.md,
     color: tokens.text.secondary,
@@ -2685,10 +2665,6 @@ const styles = StyleSheet.create({
   videoModalContent: {
     alignItems: 'center',
     gap: rnSpacing.lg,
-  },
-  // 视频弹层关闭钮:与预览浮层同一 overlay-soft 变体与圆角,这里只留定宽(高度由 md 档给)
-  videoModalClose: {
-    width: rnSpacing['4xl'],
   },
   // ── 视频空态(对齐 Uniapp video-popup,无有效视频源时弹窗内提示) ──
   videoEmptyState: {
