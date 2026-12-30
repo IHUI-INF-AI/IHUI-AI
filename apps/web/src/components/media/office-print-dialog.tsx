@@ -393,7 +393,15 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
 
   return (
     <>
-      <Dialog open={open && !!source} onOpenChange={(next) => (next ? undefined : onClose())}>
+      <Dialog
+        open={open && !!source}
+        onOpenChange={(next) => {
+          if (next) return
+          // 全屏预览打开时，点预览层的遮罩/关闭按钮属于 Radix 弹窗「外部点击」：吞掉这次关闭请求，只让预览层自己收
+          if (previewOpen) return
+          onClose()
+        }}
+      >
         <DialogContent
           className="max-w-3xl gap-0 overflow-hidden p-0"
           data-ihui-print-dialog=""
