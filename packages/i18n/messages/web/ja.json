@@ -22494,8 +22494,7 @@
     "realtimeVoiceDraftSent": "入力欄の下書きを音声アシスタントに送信しました",
     "realtimeVoiceTypePlaceholder": "メッセージを入力して Enter で送信",
     "realtimeVoiceSendText": "テキストを送信",
-    "realtimeVoiceNoDraft": "入力欄にまだ下書きがありません"
-,
+    "realtimeVoiceNoDraft": "入力欄にまだ下書きがありません",
     "promptPreset": {
       "entry": "プロンプトプリセット",
       "title": "プロンプトプリセット",
@@ -22511,7 +22510,12 @@
       "saving": "保存中…",
       "done": "完了",
       "error": "プロンプトプリセットの切り替えに失敗しました。後でもう一度お試しください。",
-      "unavailable": "プロンプトプリセットプラグインが未インストールです。先にプラグインマーケットからインストールしてください。"
+      "unavailable": "プロンプトプリセットプラグインが未インストールです。先にプラグインマーケットからインストールしてください。",
+      "otherAppsTitle": "別のアプリで使う",
+      "otherWorkBuddy": "WorkBuddy を開く",
+      "otherDesktop": "IHUI AI デスクトップを開く",
+      "otherClients": "その他のクライアント",
+      "otherAppsHint": "この端末の対応アプリを開きます。未インストールの場合は接続ガイドを開きます。ゲートウェイに接続するアプリは現在の共通プリセットを自動で適用し、「未設定」はこのアプリだけに適用されます。"
     }
   },
   "chatHistory": {

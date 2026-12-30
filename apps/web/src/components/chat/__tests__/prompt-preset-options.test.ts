@@ -5,6 +5,10 @@ import {
   isPromptPresetUnset,
   PROMPT_OVERRIDE_AGENT,
 } from '../prompt-preset-options'
+import {
+  PROMPT_PRESET_DESKTOP_APPS,
+  PROMPT_PRESET_OTHER_CLIENTS_HREF,
+} from '../prompt-preset-other-apps'
 
 describe('prompt-preset-options', () => {
   it('选预设时写入正文与 id 并启用,同时只为本应用追加 append 模式', () => {
@@ -84,5 +88,13 @@ describe('prompt-preset-options', () => {
     expect('agents' in next).toBe(false)
     expect(activePromptPresetId(next, true)).toBe('p001')
     expect(isPromptPresetUnset(next)).toBe(false)
+  })
+
+  it('其他程序入口覆盖 WorkBuddy、桌面端与全部其他客户端接入说明', () => {
+    expect(PROMPT_PRESET_DESKTOP_APPS.map((app) => app.id)).toEqual(['workbuddy', 'desktop'])
+    expect(PROMPT_PRESET_DESKTOP_APPS[0].href).toBe('workbuddy://home')
+    expect(PROMPT_PRESET_DESKTOP_APPS[1].href).toBe('ihui://open')
+    expect(PROMPT_PRESET_DESKTOP_APPS.every((app) => app.fallbackHref.startsWith('/'))).toBe(true)
+    expect(PROMPT_PRESET_OTHER_CLIENTS_HREF).toBe('/docs/manual/developer-access#other-clients')
   })
 })

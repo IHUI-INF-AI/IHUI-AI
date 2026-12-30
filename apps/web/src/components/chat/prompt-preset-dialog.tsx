@@ -5,7 +5,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, FileText } from 'lucide-react'
+import { ChevronRight, ExternalLink, FileText } from 'lucide-react'
 import {
   Button,
   Dialog,
@@ -33,6 +33,10 @@ import {
   isPromptPresetUnset,
   PROMPT_OVERRIDE_PLUGIN,
 } from './prompt-preset-options'
+import {
+  PROMPT_PRESET_DESKTOP_APPS,
+  PROMPT_PRESET_OTHER_CLIENTS_HREF,
+} from './prompt-preset-other-apps'
 
 const BASE = '/api/admin/relay/plugin-market'
 const INSTALLED_KEY = ['admin', 'relay', 'plugin-market-installed'] as const
@@ -152,6 +156,26 @@ export function PromptPresetDialog({
     !appUnset &&
     (!currentPresetId || !presets.some((p) => p.id === currentPresetId))
 
+  // 自定义协议没有回调：唤起来了页面会切后台；1.2 秒后还在前台就兜底打开接入说明。
+  const launchDesktopApp = React.useCallback((href: string, fallbackHref: string) => {
+    let leftPage = false
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') leftPage = true
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    try {
+      window.location.href = href
+    } catch {
+      // 未知协议可能直接抛错，下面仍走兜底
+    }
+    window.setTimeout(() => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      if (!leftPage && document.visibilityState === 'visible') {
+        window.open(fallbackHref, '_blank', 'noopener,noreferrer')
+      }
+    }, 1200)
+  }, [])
+
   const choosePreset = async (value: string) => {
     if (!isAdmin || !plugin || savingId) return
     setError('')
@@ -269,6 +293,37 @@ export function PromptPresetDialog({
               </p>
             ) : null}
             {error ? <p className="text-caption text-destructive">{error}</p> : null}
+            <div className="space-y-1.5 rounded-md bg-muted/40 p-2.5">
+              <div className="flex items-center gap-1.5 text-caption font-medium">
+                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                {t('otherAppsTitle')}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {PROMPT_PRESET_DESKTOP_APPS.map((app) => (
+                  <Button
+                    key={app.id}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    data-testid={`prompt-preset-open-${app.id}`}
+                    onClick={() => launchDesktopApp(app.href, app.fallbackHref)}
+                  >
+                    {t(app.labelKey)}
+                  </Button>
+                ))}
+                <Button asChild size="sm" variant="outline">
+                  <a
+                    href={PROMPT_PRESET_OTHER_CLIENTS_HREF}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-testid="prompt-preset-open-clients"
+                  >
+                    {t('otherClients')}
+                  </a>
+                </Button>
+              </div>
+              <p className="text-caption text-muted-foreground">{t('otherAppsHint')}</p>
+            </div>
           </div>
         )}
         <DialogFooter>

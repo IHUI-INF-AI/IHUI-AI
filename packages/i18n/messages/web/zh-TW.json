@@ -22494,8 +22494,7 @@
     "realtimeVoiceDraftSent": "已把主輸入框草稿傳給語音助理",
     "realtimeVoiceTypePlaceholder": "輸入文字，按 Enter 傳送",
     "realtimeVoiceSendText": "傳送文字",
-    "realtimeVoiceNoDraft": "輸入框裡還沒有草稿"
-,
+    "realtimeVoiceNoDraft": "輸入框裡還沒有草稿",
     "promptPreset": {
       "entry": "預設提示詞",
       "title": "預設提示詞",
@@ -22511,7 +22510,12 @@
       "saving": "正在儲存…",
       "done": "完成",
       "error": "切換預設提示詞失敗，請稍後重試",
-      "unavailable": "還沒安裝預設提示詞外掛，先在插件市場安裝後再用。"
+      "unavailable": "還沒安裝預設提示詞外掛，先在插件市場安裝後再用。",
+      "otherAppsTitle": "去其他程式使用",
+      "otherWorkBuddy": "開啟 WorkBuddy",
+      "otherDesktop": "開啟智匯AI 桌面端",
+      "otherClients": "全部其他用戶端",
+      "otherAppsHint": "一鍵喚起本機對應程式；未安裝時會開啟接入說明。接入閘道的程式都會自動套用目前公共預設，「不設定」只影響本應用。"
     }
   },
   "chatHistory": {
