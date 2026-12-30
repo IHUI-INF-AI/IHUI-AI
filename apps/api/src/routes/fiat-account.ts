@@ -46,10 +46,12 @@ const usdtRechargeSchema = z.object({
       'XLAYER_USDC',
       'BSC_USDT',
       'BSC_USDC',
+      'BASE_USDC',
+      'ARBITRUM_USDC',
     ],
     {
       message:
-        '链上网络仅支持 TRC20、ERC20、ERC20_USDC、POLYGON_USDC、XLAYER_USDT、XLAYER_USDC、BSC_USDT 或 BSC_USDC',
+        '链上网络仅支持 TRC20、ERC20、ERC20_USDC、POLYGON_USDC、XLAYER_USDT、XLAYER_USDC、BSC_USDT、BSC_USDC、BASE_USDC 或 ARBITRUM_USDC',
     },
   ),
 })

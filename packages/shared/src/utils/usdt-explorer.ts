@@ -16,6 +16,8 @@ export function usdtTxExplorerUrl(network: string, txHash: string): string {
   if (network === 'BSC_USDT' || network === 'BSC_USDC') {
     return `https://bscscan.com/tx/${txHash}`
   }
+  if (network === 'BASE_USDC') return `https://basescan.org/tx/${txHash}`
+  if (network === 'ARBITRUM_USDC') return `https://arbiscan.io/tx/${txHash}`
   return `https://etherscan.io/tx/${txHash}`
 }
 
@@ -29,6 +31,8 @@ export function usdtAddressExplorerUrl(network: string, address: string): string
   if (network === 'BSC_USDT' || network === 'BSC_USDC') {
     return `https://bscscan.com/address/${address}`
   }
+  if (network === 'BASE_USDC') return `https://basescan.org/address/${address}`
+  if (network === 'ARBITRUM_USDC') return `https://arbiscan.io/address/${address}`
   return `https://etherscan.io/address/${address}`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
