@@ -45629,7 +45629,7 @@
     "statusRunning": "실행 중",
     "statusBlocked": "대기 중",
     "statusFailed": "실패",
-    "statusSucceeded": "완료",
+    "statusSucceeded": "성공",
     "statusEndedOther": "기타 결과",
     "filterOnly": "「{label}」 작업만 보기",
     "viewAll": "전체 보기",

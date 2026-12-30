@@ -45624,7 +45624,7 @@
     "statusRunning": "Running",
     "statusBlocked": "Blocked",
     "statusFailed": "Failed",
-    "statusSucceeded": "Done",
+    "statusSucceeded": "Succeeded",
     "statusEndedOther": "Other outcomes",
     "filterOnly": "Only showing “{label}” tasks",
     "viewAll": "View all",

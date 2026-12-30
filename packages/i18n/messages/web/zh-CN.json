@@ -45639,7 +45639,7 @@
     "statusRunning": "在跑",
     "statusBlocked": "卡住",
     "statusFailed": "失败",
-    "statusSucceeded": "已完成",
+    "statusSucceeded": "已成功",
     "statusEndedOther": "其他结局",
     "filterOnly": "只看「{label}」的任务",
     "viewAll": "看全部",

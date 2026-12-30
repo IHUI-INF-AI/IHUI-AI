@@ -45629,7 +45629,7 @@
     "statusRunning": "実行中",
     "statusBlocked": "保留中",
     "statusFailed": "失敗",
-    "statusSucceeded": "完了",
+    "statusSucceeded": "成功",
     "statusEndedOther": "その他",
     "filterOnly": "「{label}」のタスクのみ表示",
     "viewAll": "すべて表示",
