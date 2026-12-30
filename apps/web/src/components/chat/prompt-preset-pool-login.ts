@@ -118,7 +118,7 @@ function lastNonEmptyLine(text: string): string {
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean)
-  return lines.length ? lines[lines.length - 1] : ''
+  return lines.length ? (lines.at(-1) ?? '') : ''
 }
 
 /** 解析桌面端写回结果：以脚本 --json 的 ok 为准，缺 JSON 时退回退出码与 stderr。 */

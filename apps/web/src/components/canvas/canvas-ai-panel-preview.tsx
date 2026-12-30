@@ -39,7 +39,7 @@ function ChatPreview() {
       </div>
       <div className="mt-auto flex items-center gap-2 rounded-md border border-line-divider bg-card p-1.5">
         <span className="h-2 flex-1 rounded-lg bg-muted-foreground/15" />
-        <span className="h-4 w-4 shrink-0 rounded-sm bg-muted-foreground/25" />
+        <span className="h-4 w-4 shrink-0 rounded-xs bg-muted-foreground/25" />
       </div>
     </div>
   )

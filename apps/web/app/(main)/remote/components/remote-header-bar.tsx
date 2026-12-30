@@ -26,6 +26,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { Button, Loading } from '@ihui/ui-react'
+import { Tooltip } from '@/components/feedback'
 
 import type { Phase, RemoteStats } from '../remote-shared'
 import type { SessionMenu } from './remote-session-panel'
@@ -138,12 +139,12 @@ export function RemoteHeaderBar({
           {t('connectDevice')}
         </Button>
       ) : (
+        <Tooltip content={t('disconnect')}>
         <Button
           variant="immersive"
           type="button"
           onClick={onDisconnect}
           aria-label={t('disconnect')}
-          title={t('disconnect')}
           // 浅色待机顶栏切到沉浸黑底时文字会从深色变白色；禁用过渡，避免页面在后台/合成器暂停时颜色停在中途变成黑字看不见。
           style={{ transition: 'none' }}
           className={
@@ -156,6 +157,7 @@ export function RemoteHeaderBar({
           <Power className="h-4 w-4" />
           <span className="max-md:hidden">{t('disconnect')}</span>
         </Button>
+        </Tooltip>
       )}
       {immersive && (
         <Button
@@ -254,36 +256,38 @@ export function RemoteHeaderBar({
         <div
           className={(isPhoneUi ? 'hidden' : 'flex') + ' shrink-0 items-center gap-0.5 2xl:gap-1'}
         >
+          <Tooltip content={t('quality')}>
           <Button
             variant="immersive"
             type="button"
             onClick={() => onToggleSessionMenu('quality')}
             aria-label={t('quality')}
-            title={t('quality')}
             aria-expanded={sessionMenu === 'quality'}
             className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
           >
             <SlidersHorizontal className="h-4 w-4" />
             <span className="hidden 2xl:inline">{t('quality')}</span>
           </Button>
+          </Tooltip>
+          <Tooltip content={t('fileTransfer')}>
           <Button
             variant="immersive"
             type="button"
             onClick={() => onToggleSessionMenu('files')}
             aria-label={t('fileTransfer')}
-            title={t('fileTransfer')}
             aria-expanded={sessionMenu === 'files'}
             className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
           >
             <FolderUp className="h-4 w-4" />
             <span className="hidden 2xl:inline">{t('files')}</span>
           </Button>
+          </Tooltip>
+          <Tooltip content={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}>
           <Button
             variant="immersive"
             type="button"
             onClick={onToggleClipboard}
             aria-label={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}
-            title={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}
             aria-pressed={clipboardOn}
             className={
               'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-white/10 ' +
@@ -295,12 +299,13 @@ export function RemoteHeaderBar({
             <Clipboard className="h-4 w-4" />
             <span className="hidden 2xl:inline">{t('clipboard')}</span>
           </Button>
+          </Tooltip>
+          <Tooltip content={audioOn ? t('closeSound') : t('openSound')}>
           <Button
             variant="immersive"
             type="button"
             onClick={onToggleAudio}
             aria-label={audioOn ? t('closeSound') : t('openSound')}
-            title={audioOn ? t('closeSound') : t('openSound')}
             aria-pressed={audioOn}
             className={
               'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-white/10 ' +
@@ -312,22 +317,24 @@ export function RemoteHeaderBar({
             {audioOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             <span className="hidden 2xl:inline">{t('sound')}</span>
           </Button>
+          </Tooltip>
+          <Tooltip content={t('more')}>
           <Button
             variant="immersive"
             type="button"
             onClick={() => onToggleSessionMenu('more')}
             aria-label={t('more')}
-            title={t('more')}
             aria-expanded={sessionMenu === 'more'}
             className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
           >
             <MoreHorizontal className="h-4 w-4" />
             <span className="hidden 2xl:inline">{t('more')}</span>
           </Button>
+          </Tooltip>
         </div>
       )}
+      <Tooltip content={fullStats || undefined}>
       <span
-        title={fullStats || undefined}
         className={
           'font-[weight:inherit] inline-flex min-w-0 items-center gap-1.5 text-body ' +
           (immersive
@@ -358,6 +365,7 @@ export function RemoteHeaderBar({
           </>
         ) : null}
       </span>
+      </Tooltip>
       {children}
     </div>
   )
