@@ -4334,6 +4334,44 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }
 
+  const updatePptxAnimationAt = (
+    slideIndex: number,
+    index: number,
+    patch: Partial<PptxAnimationEditItem>,
+  ): void => {
+    const current = animationsOfSlide(slideIndex)
+    if (!current[index]) return
+    const next = current.map((item, i) => (i === index ? { ...item, ...patch } : item))
+    setPptxAnimationEdits((map) => {
+      const copy = new Map(map)
+      copy.set(slideIndex, next)
+      return copy
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const pptxAnimationTriggerLabel = (trigger: PptxAnimationInfo['trigger']): string =>
+    trigger === 'onClick' ? '点击时' : trigger === 'withPrevious' ? '与上一动画同时' : '上一动画之后'
+
+  const cyclePptxAnimationTrigger = (slideIndex: number, index: number): void => {
+    const item = animationsOfSlide(slideIndex)[index]
+    if (!item) return
+    const order = ['onClick', 'withPrevious', 'afterPrevious'] as const
+    const next = order[(order.indexOf(item.trigger) + 1) % order.length]!
+    updatePptxAnimationAt(slideIndex, index, { trigger: next })
+  }
+
+  const cyclePptxAnimationDuration = (slideIndex: number, index: number): void => {
+    const item = animationsOfSlide(slideIndex)[index]
+    if (!item) return
+    const order = [300, 500, 800, 1000, 2000, 3000]
+    const currentIndex = order.indexOf(item.durationMs)
+    const next = order[(currentIndex + 1) % order.length]!
+    updatePptxAnimationAt(slideIndex, index, { durationMs: next })
+  }
+
   const updatePptxSlideSize = (patch: { cx?: number; cy?: number }): void => {
     const base =
       pptxSlideSizeEdit ??
@@ -7413,8 +7451,11 @@ export function OfficeFilePreviewScreen() {
                 pptxLayoutSeed?.slides.find((item) => item.slideIndex === slide.slideIndex)
                   ?.currentLayoutPath
               const slideLayoutName =
-                pptxLayoutSeed?.layouts.find((item) => item.layoutPath === slideLayoutPath)?.name ??
-                '未知版式'
+                pptxLayoutSeed?.layouts.find((item) => item.layoutPath === slideLayoutPath)
+                  ?.name ?? '未知版式'
+              const slideLayoutPlaceholderCount =
+                pptxLayoutSeed?.layouts.find((item) => item.layoutPath === slideLayoutPath)
+                  ?.placeholderCount ?? 0
               const slideAnimations = animationsOfSlide(slide.slideIndex)
               const activeShapeSource = (() => {
                 const activeKey = pptxActiveShapeKey
@@ -7548,7 +7589,7 @@ export function OfficeFilePreviewScreen() {
                   {pptxLayoutSeed && pptxLayoutSeed.layouts.length > 0 ? (
                     <View className="flex-row flex-wrap items-center gap-1">
                       <Text className="text-xs text-muted-foreground">
-                        {`版式：${slideLayoutName}`}
+                        {`版式：${slideLayoutName}（${slideLayoutPlaceholderCount} 个占位符）`}
                       </Text>
                       <Button
                         variant="bare"
@@ -7591,26 +7632,52 @@ export function OfficeFilePreviewScreen() {
                       >
                         <Text className="text-xs text-primary">＋飞入</Text>
                       </Button>
-                      {slideAnimations
-                        .filter((item) => item.sourceIndex === activeShapeSource)
-                        .map((item) => (
-                          <Button
-                            key={`anim-${item.effect}`}
-                            variant="bare"
-                            size="auto"
-                            onPress={() =>
-                              removePptxSlideAnimation(
-                                slide.slideIndex,
-                                activeShapeSource,
-                                item.effect,
-                              )
-                            }
+                      {slideAnimations.map((item, animationIndex) =>
+                        item.sourceIndex === activeShapeSource ? (
+                          <View
+                            key={`anim-${animationIndex}-${item.effect}`}
+                            className="flex-row flex-wrap items-center gap-1"
                           >
-                            <Text className="text-xs text-destructive">
-                              {`清除${pptxAnimationEffectLabel(item.effect)}`}
-                            </Text>
-                          </Button>
-                        ))}
+                            <Button
+                              variant="bare"
+                              size="auto"
+                              onPress={() =>
+                                cyclePptxAnimationTrigger(slide.slideIndex, animationIndex)
+                              }
+                            >
+                              <Text className="text-xs text-primary">
+                                {pptxAnimationTriggerLabel(item.trigger)}
+                              </Text>
+                            </Button>
+                            <Button
+                              variant="bare"
+                              size="auto"
+                              onPress={() =>
+                                cyclePptxAnimationDuration(slide.slideIndex, animationIndex)
+                              }
+                            >
+                              <Text className="text-xs text-primary">
+                                {`${Math.round(item.durationMs / 100) / 10} 秒`}
+                              </Text>
+                            </Button>
+                            <Button
+                              variant="bare"
+                              size="auto"
+                              onPress={() =>
+                                removePptxSlideAnimation(
+                                  slide.slideIndex,
+                                  activeShapeSource,
+                                  item.effect,
+                                )
+                              }
+                            >
+                              <Text className="text-xs text-destructive">
+                                {`清除${pptxAnimationEffectLabel(item.effect)}`}
+                              </Text>
+                            </Button>
+                          </View>
+                        ) : null,
+                      )}
                     </View>
                   ) : null}
                   <View className="gap-1">
