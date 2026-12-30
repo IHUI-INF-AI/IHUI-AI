@@ -32,7 +32,6 @@ import {
 } from '@ihui/shared/ui/empty-state-spec'
 import {
   SCREEN_STATES_STATE_BTN_PAD_X_PX,
-  SCREEN_STATES_STATE_BTN_PAD_Y_PX,
   SCREEN_STATES_STATE_MIN_HEIGHT_PX,
 } from '@ihui/shared/ui/screen-states-spec'
 import {
@@ -65,12 +64,10 @@ import './ScreenStates.taro.css'
  */
 
 const toRpx = (px: number): string => `${px * 2}rpx`
-/** 状态按钮内边距与 RN 同取 spec token(纵向 10 / 横向 20 逻辑 px)。 */
+/** 状态按钮横向内边距与 RN 同取 spec token(20 逻辑 px)；纵向内边距由共享 Button 主钮默认档提供。 */
 const stateBtnBoxStyle: CSSProperties = {
   paddingLeft: toRpx(SCREEN_STATES_STATE_BTN_PAD_X_PX),
   paddingRight: toRpx(SCREEN_STATES_STATE_BTN_PAD_X_PX),
-  paddingTop: toRpx(SCREEN_STATES_STATE_BTN_PAD_Y_PX),
-  paddingBottom: toRpx(SCREEN_STATES_STATE_BTN_PAD_Y_PX),
 }
 const STATE_BTN_TEXT_STYLE: CSSProperties = {
   fontSize: taroType.body.fontSize,
