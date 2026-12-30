@@ -821,7 +821,8 @@ export function OfficeFilePreviewScreen() {
       for (const tableIndex of tableIndexes) {
         const baseTable = docxSeed.tables.find((item) => item.sourceIndex === tableIndex)
         if (!baseTable) continue
-        const rows = docxTableEdits.get(tableIndex)?.rows ?? baseTable.rows
+        const textEdit = docxTableEdits.get(tableIndex)
+        const rows = textEdit?.rows ?? baseTable.rows
         const colCount = rows[0]?.length ?? 0
         let hasStyle = false
         const cellStyles: (DocxTableCellStyle | null | undefined)[][] = rows.map(() =>
@@ -839,6 +840,8 @@ export function OfficeFilePreviewScreen() {
         tables.push({
           tableIndex,
           rows,
+          ...(textEdit?.rowOrigins ? { rowOrigins: textEdit.rowOrigins } : {}),
+          ...(textEdit?.colOrigins ? { colOrigins: textEdit.colOrigins } : {}),
           ...(hasStyle ? { cellStyles } : {}),
         })
       }
@@ -989,9 +992,137 @@ export function OfficeFilePreviewScreen() {
     )
     setDocxTableEdits((current) => {
       const next = new Map(current)
-      next.set(sourceIndex, { tableIndex: sourceIndex, rows })
+      const prev = next.get(sourceIndex)
+      const nextEdit: DocxTableEdit = {
+        ...(prev ?? { tableIndex: sourceIndex }),
+        tableIndex: sourceIndex,
+        rows,
+      }
+      next.set(sourceIndex, nextEdit)
       return next
     })
+  }
+
+  const docxTableRowsForEdit = (tableIndex: number): string[][] => {
+    const edit = docxTableEdits.get(tableIndex)
+    if (edit) return edit.rows.map((row) => [...row])
+    const base = docxSeed?.tables.find((item) => item.sourceIndex === tableIndex)
+    return base ? base.rows.map((row) => [...row]) : []
+  }
+
+  const docxTableOriginsForEdit = (
+    tableIndex: number,
+  ): { rowOrigins: (number | null)[]; colOrigins: (number | null)[] } => {
+    const edit = docxTableEdits.get(tableIndex)
+    const rows = docxTableRowsForEdit(tableIndex)
+    const colCount = rows[0]?.length ?? 0
+    return {
+      rowOrigins: edit?.rowOrigins ? [...edit.rowOrigins] : rows.map((_, index) => index),
+      colOrigins: edit?.colOrigins
+        ? [...edit.colOrigins]
+        : Array.from({ length: colCount }, (_, index) => index),
+    }
+  }
+
+  const commitDocxTableStructure = (
+    tableIndex: number,
+    rows: string[][],
+    rowOrigins: (number | null)[],
+    colOrigins: (number | null)[],
+  ): void => {
+    setDocxTableEdits((current) => {
+      const next = new Map(current)
+      next.set(tableIndex, { tableIndex, rows, rowOrigins, colOrigins })
+      return next
+    })
+    setDocxActiveCell(null)
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const migrateDocxCellStylesForRowDelete = (tableIndex: number, rowIndex: number): void => {
+    setDocxTableCellStyleEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, DocxTableCellStyle>()
+      for (const [key, style] of current) {
+        const [t, r, c] = key.split(':').map(Number)
+        if (t !== tableIndex) {
+          next.set(key, style)
+          continue
+        }
+        if (r === rowIndex) continue
+        next.set(`${t}:${r! > rowIndex ? r! - 1 : r}:${c}`, style)
+      }
+      return next
+    })
+  }
+
+  const migrateDocxCellStylesForColDelete = (tableIndex: number, colIndex: number): void => {
+    setDocxTableCellStyleEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, DocxTableCellStyle>()
+      for (const [key, style] of current) {
+        const [t, r, c] = key.split(':').map(Number)
+        if (t !== tableIndex) {
+          next.set(key, style)
+          continue
+        }
+        if (c === colIndex) continue
+        next.set(`${t}:${r}:${c! > colIndex ? c! - 1 : c}`, style)
+      }
+      return next
+    })
+  }
+
+  const addDocxTableRow = (tableIndex: number): void => {
+    const table = docxSeed?.tables.find((item) => item.sourceIndex === tableIndex)
+    if (!table) return
+    const rows = docxTableRowsForEdit(tableIndex)
+    const cols = rows[0]?.length ?? 0
+    if (cols === 0) return
+    const { rowOrigins, colOrigins } = docxTableOriginsForEdit(tableIndex)
+    rows.push(new Array<string>(cols).fill(''))
+    rowOrigins.push(null)
+    commitDocxTableStructure(tableIndex, rows, rowOrigins, colOrigins)
+  }
+
+  const addDocxTableColumn = (tableIndex: number): void => {
+    const table = docxSeed?.tables.find((item) => item.sourceIndex === tableIndex)
+    if (!table) return
+    const rows = docxTableRowsForEdit(tableIndex)
+    if (rows.length === 0) return
+    const { rowOrigins, colOrigins } = docxTableOriginsForEdit(tableIndex)
+    for (const row of rows) row.push('')
+    colOrigins.push(null)
+    commitDocxTableStructure(tableIndex, rows, rowOrigins, colOrigins)
+  }
+
+  const deleteDocxTableRow = (tableIndex: number, rowIndex: number): void => {
+    const rows = docxTableRowsForEdit(tableIndex)
+    if (rows.length <= 1) {
+      setSaveError('表格至少保留一行')
+      return
+    }
+    const { rowOrigins, colOrigins } = docxTableOriginsForEdit(tableIndex)
+    rows.splice(rowIndex, 1)
+    rowOrigins.splice(rowIndex, 1)
+    migrateDocxCellStylesForRowDelete(tableIndex, rowIndex)
+    commitDocxTableStructure(tableIndex, rows, rowOrigins, colOrigins)
+  }
+
+  const deleteDocxTableColumn = (tableIndex: number, colIndex: number): void => {
+    const rows = docxTableRowsForEdit(tableIndex)
+    const cols = rows[0]?.length ?? 0
+    if (cols <= 1) {
+      setSaveError('表格至少保留一列')
+      return
+    }
+    const { rowOrigins, colOrigins } = docxTableOriginsForEdit(tableIndex)
+    for (const row of rows) row.splice(colIndex, 1)
+    colOrigins.splice(colIndex, 1)
+    migrateDocxCellStylesForColDelete(tableIndex, colIndex)
+    commitDocxTableStructure(tableIndex, rows, rowOrigins, colOrigins)
   }
 
   const saveXlsx = useCallback(async () => {
@@ -3502,7 +3633,44 @@ export function OfficeFilePreviewScreen() {
                   >
                     <Text className="text-xs text-primary">右对齐</Text>
                   </Button>
+                  {table.merges.length === 0 ? (
+                    <>
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() => addDocxTableRow(table.sourceIndex)}
+                      >
+                        <Text className="text-xs text-primary">＋ 末尾加行</Text>
+                      </Button>
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() => addDocxTableColumn(table.sourceIndex)}
+                      >
+                        <Text className="text-xs text-primary">＋ 末尾加列</Text>
+                      </Button>
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() =>
+                          deleteDocxTableRow(table.sourceIndex, docxActiveCell.row)
+                        }
+                      >
+                        <Text className="text-xs text-destructive">删除当前行</Text>
+                      </Button>
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() =>
+                          deleteDocxTableColumn(table.sourceIndex, docxActiveCell.col)
+                        }
+                      >
+                        <Text className="text-xs text-destructive">删除当前列</Text>
+                      </Button>
+                    </>
+                  ) : null}
                 </View>
+
               ) : null}
               {table.rows.flatMap((row, rowIndex) =>
                 row.map((cell, colIndex) => (

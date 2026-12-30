@@ -2722,6 +2722,32 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     })
     expect(round.tables[0]!.rows[0]).toEqual(['项目', '数量', '金额'])
   })
+
+  it('RN 办公编辑底座：DOCX 表格删除中间行并末尾新增行列后写回读回', async () => {
+    const bytes = await makeTableDocx()
+    const seed = await extractDocxEditorSeed(bytes)
+    const table = seed.tables[0]!
+    const rows = table.rows.map((row) => [...row])
+    const rowOrigins: (number | null)[] = rows.map((_, index) => index)
+    rows.splice(1, 1)
+    rowOrigins.splice(1, 1)
+    rows.push(['新行1', '新行2', '新行3'])
+    rowOrigins.push(null)
+    const colOrigins: (number | null)[] = table.colWidths.map((_, index) => index)
+    for (const row of rows) row.push('')
+    colOrigins.push(null)
+    const patched = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: table.sourceIndex, rows, rowOrigins, colOrigins }],
+    })
+    expect(patched.bytes).toBeTruthy()
+    const round = await extractDocxEditorSeed(patched.bytes!)
+    const rt = round.tables[0]!
+    expect(rt.rowCount).toBe(3)
+    expect(rt.colCount).toBe(4)
+    expect(rt.rows[0]).toEqual(['项目', '数量', '金额', ''])
+    expect(rt.rows[1]).toEqual(['办公椅', '4', '600', ''])
+    expect(rt.rows[2]).toEqual(['新行1', '新行2', '新行3', ''])
+  })
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
