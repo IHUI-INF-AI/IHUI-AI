@@ -130,7 +130,7 @@ export function MindNoteEditPanel({ file, name, onClose, onSaved }: MindNoteEdit
       <div
         role="alert"
         data-testid="mindnote-edit-error"
-        className="m-4 rounded-md border border-destructive/20 bg-destructive/5 px-3 py-3 text-body text-destructive"
+        className="m-4 rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-3 text-body text-destructive"
       >
         思维笔记文件格式无效，无法编辑。
       </div>

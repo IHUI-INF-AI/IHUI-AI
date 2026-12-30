@@ -513,7 +513,7 @@ function DetailsContent() {
                 options={METHODS.map((m) => ({
                   value: m.id,
                   className: cn(
-                    'flex w-full items-center gap-3 rounded-lg border border-line-container px-3 py-2.5 text-body transition-colors',
+                    'flex w-full items-center gap-3 rounded-md border border-line-container px-3 py-2.5 text-body transition-colors',
                     method === m.id ? 'border-line-selected bg-primary/5' : 'hover:bg-accent',
                   ),
                   labelClassName: 'flex flex-1 items-center text-body',

@@ -49,7 +49,14 @@ export function MasterAcceptanceCard({
     <View
       testID="master-acceptance-card"
       accessibilityLabel={t('master.acceptance.title')}
-      style={[styles.card, { backgroundColor: tk.surface.muted, borderColor: tk.line.container }]}
+      style={[
+        styles.card,
+        {
+          backgroundColor: tk.surface.muted,
+          borderColor: tk.line.container,
+          borderWidth: StyleSheet.hairlineWidth,
+        },
+      ]}
     >
       <View style={styles.head}>
         <Text style={[styles.title, { color: tk.text.primary }]}>
@@ -90,7 +97,6 @@ export function MasterAcceptanceCard({
 const styles = StyleSheet.create({
   card: {
     maxWidth: '86%',
-    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: rnRadiusFor.chip,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
