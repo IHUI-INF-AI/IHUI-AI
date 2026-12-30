@@ -9,15 +9,18 @@ export const PROMPT_OVERRIDE_AGENT = 'ihui-app'
 type JsonRecord = Record<string, unknown>
 
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as JsonRecord)
-    : {}
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as JsonRecord) : {}
+}
+
+function appOverride(options: unknown): JsonRecord {
+  const byAgent = asRecord(asRecord(options).prompts_by_agent)
+  return asRecord(byAgent[PROMPT_OVERRIDE_AGENT])
 }
 
 /**
- * 生成保存给提示词覆盖插件的新 options:
- * - 选预设:写入 system_prompt / preset_id 并启用;关闭:只把 enabled 置 false;
- * - 为本应用(ihui-app)固定写入 mode: append,WorkBuddy 等其它客户端仍沿用公共 mode(replace);
+ * 生成保存给预设提示词覆盖插件的新 options:
+ * - 选预设:写入 system_prompt / preset_id 并启用，本应用(ihui-app)走 append 继承公共预设；
+ * - 不设置:只清掉本应用的提示词覆盖(写入空 system_prompt)，插件公共预设与 WorkBuddy 保持不动；
  * - 保留原有其他字段与 agents 白名单;若原来限定了客户端名单,把 ihui-app 补进名单避免被挡。
  */
 export function buildPromptOverrideOptions(
@@ -27,9 +30,15 @@ export function buildPromptOverrideOptions(
   const prev = asRecord(prevOptions)
   const prevByAgent = asRecord(prev.prompts_by_agent)
   const prevSelf = asRecord(prevByAgent[PROMPT_OVERRIDE_AGENT])
+  const nextSelf: JsonRecord = { ...prevSelf, mode: 'append' }
+  if (preset) {
+    delete nextSelf.system_prompt
+  } else {
+    nextSelf.system_prompt = ''
+  }
   const promptsByAgent: JsonRecord = {
     ...prevByAgent,
-    [PROMPT_OVERRIDE_AGENT]: { ...prevSelf, mode: 'append' },
+    [PROMPT_OVERRIDE_AGENT]: nextSelf,
   }
   const prevAgents = Array.isArray(prev.agents) ? prev.agents : []
   const agents =
@@ -42,7 +51,7 @@ export function buildPromptOverrideOptions(
     prompts_by_agent: promptsByAgent,
   }
   if (!preset) {
-    return { ...base, enabled: false }
+    return base
   }
   return {
     ...base,
@@ -52,9 +61,19 @@ export function buildPromptOverrideOptions(
   }
 }
 
-/** 从插件 options 读出当前选中的提示词预设 id;未启用返回空串 */
+/** 本应用是否明确选择了「不设置预设提示词」 */
+export function isPromptPresetUnset(options: unknown): boolean {
+  const self = appOverride(options)
+  return (
+    Object.prototype.hasOwnProperty.call(self, 'system_prompt') &&
+    typeof self.system_prompt === 'string' &&
+    self.system_prompt.trim() === ''
+  )
+}
+
+/** 从插件 options 读出当前选中的预设提示词 id;未启用或本应用选择「不设置」返回空串 */
 export function activePromptPresetId(options: unknown, enabled: boolean): string {
-  if (!enabled) return ''
+  if (!enabled || isPromptPresetUnset(options)) return ''
   const value = asRecord(options).preset_id
   return typeof value === 'string' ? value : ''
 }

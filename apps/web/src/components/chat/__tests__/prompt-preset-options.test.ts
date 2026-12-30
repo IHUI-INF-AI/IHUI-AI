@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildPromptOverrideOptions,
   activePromptPresetId,
+  isPromptPresetUnset,
   PROMPT_OVERRIDE_AGENT,
 } from '../prompt-preset-options'
 
@@ -14,7 +15,10 @@ describe('prompt-preset-options', () => {
       mode: 'replace',
       agents: [],
       strip_tags: ['content_policy'],
-      prompts_by_agent: { workbuddy: { mode: 'replace' } },
+      prompts_by_agent: {
+        workbuddy: { mode: 'replace' },
+        [PROMPT_OVERRIDE_AGENT]: { mode: 'append', system_prompt: '' },
+      },
     }
     const next = buildPromptOverrideOptions(prev, { id: 'p002', text: 'Jeli prompt' })
     expect(next.enabled).toBe(true)
@@ -30,15 +34,40 @@ describe('prompt-preset-options', () => {
     expect(prev.system_prompt).toBe('old')
   })
 
-  it('关闭时只关闭开关,不丢原来选中的预设正文', () => {
-    const next = buildPromptOverrideOptions(
-      { enabled: true, preset_id: 'p002', system_prompt: 'Jeli prompt', mode: 'replace' },
-      null,
-    )
-    expect(next.enabled).toBe(false)
+  it('选「不设置」只清掉本应用的附加提示词,不动插件公共预设与 WorkBuddy', () => {
+    const prev = {
+      enabled: true,
+      preset_id: 'p002',
+      system_prompt: 'Jeli prompt',
+      mode: 'replace',
+      prompts_by_agent: { [PROMPT_OVERRIDE_AGENT]: { mode: 'append' } },
+    }
+    const next = buildPromptOverrideOptions(prev, null)
+    expect(next.enabled).toBe(true)
     expect(next.preset_id).toBe('p002')
     expect(next.system_prompt).toBe('Jeli prompt')
-    expect(activePromptPresetId(next, false)).toBe('')
+    expect(next.prompts_by_agent).toEqual({
+      [PROMPT_OVERRIDE_AGENT]: { mode: 'append', system_prompt: '' },
+    })
+    expect(isPromptPresetUnset(next)).toBe(true)
+    expect(activePromptPresetId(next, true)).toBe('')
+  })
+
+  it('从「不设置」再选预设时恢复继承公共预设,不会被空提示词挡住', () => {
+    const prev = {
+      enabled: true,
+      preset_id: 'p002',
+      system_prompt: 'Jeli prompt',
+      prompts_by_agent: { [PROMPT_OVERRIDE_AGENT]: { mode: 'append', system_prompt: '' } },
+    }
+    const next = buildPromptOverrideOptions(prev, { id: 'p001', text: '海鸥' })
+    expect(next.prompts_by_agent).toEqual({ [PROMPT_OVERRIDE_AGENT]: { mode: 'append' } })
+    expect(isPromptPresetUnset(next)).toBe(false)
+    expect(activePromptPresetId(next, true)).toBe('p001')
+  })
+
+  it('未启用时视为不设置', () => {
+    expect(activePromptPresetId({ preset_id: 'p002' }, false)).toBe('')
   })
 
   it('原有客户端白名单不含 ihui-app 时自动补入,避免本应用被挡', () => {
@@ -54,5 +83,6 @@ describe('prompt-preset-options', () => {
     const next = buildPromptOverrideOptions({}, { id: 'p001', text: '海鸥' })
     expect('agents' in next).toBe(false)
     expect(activePromptPresetId(next, true)).toBe('p001')
+    expect(isPromptPresetUnset(next)).toBe(false)
   })
 })

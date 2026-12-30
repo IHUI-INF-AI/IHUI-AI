@@ -22497,35 +22497,21 @@
     "realtimeVoiceNoDraft": "No draft in the composer yet"
 ,
     "promptPreset": {
-      "entry": "Prompt"
-,
-      "title": "Switch prompt"
-,
-      "desc": "Pick a preset. Pool models and WorkBuddy use it right away; this app keeps its own system prompt and appends this preset."
-,
-      "current": "Current prompt"
-,
-      "loading": "Loading prompts…"
-,
-      "loadingShort": "Loading…"
-,
-      "empty": "No prompt presets available yet"
-,
-      "disabledOption": "Turn off prompt"
-,
-      "custom": "Custom prompt"
-,
-      "applied": "Prompt switched to “{name}”"
-,
-      "turnOff": "Prompt turned off"
-,
-      "saving": "Saving…"
-,
-      "done": "Done"
-,
-      "error": "Couldn't switch prompt. Please try again."
-,
-      "unavailable": "The prompt override plugin isn't installed yet. Install it from the plugin market first."
+      "entry": "Prompt preset",
+      "title": "Prompt preset",
+      "desc": "Pick a prompt preset. Pool chat models and WorkBuddy apply it right away; this app keeps its own system prompt and appends the preset. Choose “Not set” to append nothing in this app.",
+      "current": "Current prompt preset",
+      "loading": "Loading prompt presets…",
+      "loadingShort": "Loading…",
+      "empty": "No prompt presets available yet",
+      "disabledOption": "Not set",
+      "custom": "Custom prompt preset",
+      "applied": "Prompt preset switched to “{name}”",
+      "turnOff": "Prompt preset set to Not set",
+      "saving": "Saving…",
+      "done": "Done",
+      "error": "Couldn't switch prompt preset. Please try again.",
+      "unavailable": "The prompt preset plugin isn't installed yet. Install it from the plugin market first."
     }
   },
   "chatHistory": {

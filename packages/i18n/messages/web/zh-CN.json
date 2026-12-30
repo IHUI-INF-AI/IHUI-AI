@@ -22497,35 +22497,21 @@
     "realtimeVoiceNoDraft": "输入框里还没有草稿"
 ,
     "promptPreset": {
-      "entry": "提示词"
-,
-      "title": "切换提示词"
-,
-      "desc": "选一套提示词，号池模型和 WorkBuddy 立即生效；本应用保留原有系统提示词并追加这套提示词。"
-,
-      "current": "当前提示词"
-,
-      "loading": "正在读取提示词列表…"
-,
-      "loadingShort": "读取中…"
-,
-      "empty": "还没有可用的提示词预设"
-,
-      "disabledOption": "关闭提示词"
-,
-      "custom": "自定义提示词"
-,
-      "applied": "提示词已切换为「{name}」"
-,
-      "turnOff": "提示词已关闭"
-,
-      "saving": "正在保存…"
-,
-      "done": "完成"
-,
-      "error": "切换失败，请稍后重试"
-,
-      "unavailable": "还没安装提示词切换插件，先在插件市场安装后再用。"
+      "entry": "预设提示词",
+      "title": "预设提示词",
+      "desc": "选一套预设提示词，号池对话模型和 WorkBuddy 立即生效；本应用保留原有系统提示词并追加这套预设提示词。选择「不设置」则本应用不追加任何预设提示词。",
+      "current": "当前预设提示词",
+      "loading": "正在读取预设提示词…",
+      "loadingShort": "读取中…",
+      "empty": "还没有可用的预设提示词",
+      "disabledOption": "不设置",
+      "custom": "自定义预设提示词",
+      "applied": "预设提示词已切换为「{name}」",
+      "turnOff": "已设为不设置预设提示词",
+      "saving": "正在保存…",
+      "done": "完成",
+      "error": "切换预设提示词失败，请稍后重试",
+      "unavailable": "还没安装预设提示词插件，先在插件市场安装后再用。"
     }
   },
   "chatHistory": {
