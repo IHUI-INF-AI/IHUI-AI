@@ -175,21 +175,13 @@ export default function ChatMessageItem({
             {onRegenerate ? (
               <View className="px-md pb-sm">
                 <SharedButton
-                  size="auto"
-                  variant="bare"
-                  className="inline-flex items-center"
+                  size="xs"
+                  variant="ghost"
                   onClick={() => onRegenerate(msg)}
                   hoverClass="opacity-60"
                 >
-                  <LineIcon
-                    name="refresh-cw"
-                    size={24}
-                    color="var(--color-destructive)"
-                    style={{ marginRight: `${rpx(6)}` }}
-                  />
-                  <Text className="text-label text-destructive">
-                    {t('ai.chatMessageItem.retry')}
-                  </Text>
+                  <LineIcon name="refresh-cw" size={24} color="var(--color-destructive)" />
+                  <Text className="text-destructive">{t('ai.chatMessageItem.retry')}</Text>
                 </SharedButton>
               </View>
             ) : null}
@@ -222,8 +214,8 @@ export default function ChatMessageItem({
       renderIcon={({ name, size, color, className, style, onClick }) =>
         isIconName(name) ? (
           <SharedButton
-            size="auto"
-            variant="bare"
+            size="icon-xs"
+            variant="ghost"
             ariaLabel={t('common.actions')}
             ariaRole="button"
             hoverClass="opacity-60"

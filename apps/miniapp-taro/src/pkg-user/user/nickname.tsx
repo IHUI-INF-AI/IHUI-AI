@@ -147,15 +147,13 @@ export default function Nickname() {
             onInput={onInput}
           />
           <SharedButton
-            size="auto"
-            variant="bare"
-            className="nick-random"
+            size="xs"
+            variant="tertiary"
+            className="self-end mt-[16rpx]"
             hoverClass="opacity-60"
             onClick={fillRandom}
           >
-            <Text className="nick-random-text">
-              {tt('user.nickname.randomNickname', '🎲 随机推荐昵称')}
-            </Text>
+            {tt('user.nickname.randomNickname', '🎲 随机推荐昵称')}
           </SharedButton>
         </View>
 
@@ -173,10 +171,10 @@ export default function Nickname() {
         </View>
 
         <SharedButton
-          size="auto"
-          variant="bare"
+          size="lg"
+          variant="default"
           hoverClass="opacity-60"
-          className={`nick-submit${canSubmit ? '' : ' disabled'}`}
+          className="mt-[8rpx] w-full"
           disabled={!canSubmit}
           onClick={onSubmit}
         >

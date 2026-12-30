@@ -284,14 +284,13 @@ export default function BusinessCardEditPage() {
             </View>
 
             <SharedButton
-              size="auto"
-              variant="bare"
+              size="lg"
+              variant="default"
               hoverClass="opacity-60"
-              className="rounded-md bg-cta text-cta-foreground text-title"
+              className="w-full"
               loading={saving}
               disabled={saving}
               onClick={() => void onSave()}
-              style={{ height: rpx(80) }}
             >
               {t('businessCardEditor.save')}
             </SharedButton>

@@ -151,10 +151,7 @@ export default function ContactPage() {
         {contactItems.length > 0 ? (
           <View className="bg-card rounded-lg overflow-hidden mb-[24rpx]">
             {contactItems.map((item, idx) => (
-              <SharedButton
-                size="auto"
-                variant="ghost"
-
+              <View
                 key={item.key}
                 className={`flex items-center p-[28rpx]${idx > 0 ? ' mt-[16rpx]' : ''}`}
                 onClick={() =>
@@ -184,7 +181,7 @@ export default function ContactPage() {
                     ? tt('about.contact.callBtn', '拨打')
                     : tt('about.contact.copyBtn', '复制')}
                 </Text>
-              </SharedButton>
+              </View>
             ))}
           </View>
         ) : (
@@ -196,10 +193,7 @@ export default function ContactPage() {
 
         {info.address ? (
           <View className="bg-card rounded-lg overflow-hidden mb-[24rpx]">
-            <SharedButton
-              size="auto"
-              variant="ghost"
-
+            <View
               className="flex items-center p-[28rpx]"
               onClick={() => openLocation(info.address)}
               hoverClass="opacity-60"
@@ -220,7 +214,7 @@ export default function ContactPage() {
               <Text className="text-body text-primary flex-shrink-0">
                 {tt('about.contact.copyBtn', '复制')}
               </Text>
-            </SharedButton>
+            </View>
           </View>
         ) : null}
 
@@ -246,12 +240,11 @@ export default function ContactPage() {
         {info.phone ? (
           <View className="pt-[16rpx] pb-[16rpx]">
             <SharedButton
-              size="auto"
-              variant="bare"
+              size="lg"
+              variant="default"
               hoverClass="opacity-60"
-              className="w-full bg-primary text-[var(--color-primary-foreground)] text-title font-semibold rounded-md m-none border-line-container after:border-0"
+              className="w-full"
               onClick={() => call(info.phone)}
-              style={{ height: rpx(80), lineHeight: rpx(80) }}
             >
               {tt('about.contact.callNow', '立即拨打客服')}
             </SharedButton>

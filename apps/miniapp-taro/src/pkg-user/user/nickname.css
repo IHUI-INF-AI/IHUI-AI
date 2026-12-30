@@ -64,18 +64,6 @@
 .nick-placeholder {
   color: var(--color-text-tertiary);
 }
-.nick-random {
-  margin-top: var(--spacing-sm);
-  display: flex;
-  justify-content: flex-end;
-}
-.nick-random-text {
-  padding: var(--spacing-xs-loose) var(--spacing-md);
-  font-size: var(--text-body);
-  color: var(--color-primary);
-  background: var(--color-muted);
-  border-radius: var(--radius-xl);
-}
 .nick-rules {
   margin-bottom: var(--spacing-md);
   padding: var(--spacing-md);
@@ -94,24 +82,5 @@
   font-size: var(--text-label);
   line-height: 1.9;
   color: var(--color-text-tertiary);
-}
-.nick-submit {
-  margin: var(--spacing-xs) 0 0;
-  width: 100%;
-  height: 80rpx;
-  line-height: 80rpx;
-  text-align: center;
-  background: var(--color-cta);
-  color: var(--color-cta-foreground);
-  font-size: var(--text-title);
-  font-weight: var(--font-weight-semibold);
-  border-radius: var(--radius-xl);
-  padding: 0;
-}
-.nick-submit::after {
-  border: none;
-}
-.nick-submit.disabled {
-  opacity: 0.6;
 }
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

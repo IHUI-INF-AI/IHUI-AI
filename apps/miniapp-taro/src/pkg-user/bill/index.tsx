@@ -240,15 +240,13 @@ export default function Bill() {
             </Text>
           </View>
           <SharedButton
-            size="auto"
-            variant="bare"
-            className="shrink-0 rounded-md bg-[var(--color-surface-light)] px-[28rpx] py-[12rpx]"
+            size="xs"
+            variant="secondary"
+            className="shrink-0"
             hoverClass="opacity-60"
             onClick={() => void onSubscribe()}
           >
-            <Text className="text-body-sm leading-[normal] font-medium text-primary">
-              {tt('bill.subscribe', '订阅')}
-            </Text>
+            <Text className="font-medium text-primary">{tt('bill.subscribe', '订阅')}</Text>
           </SharedButton>
         </View>
 
@@ -318,22 +316,19 @@ export default function Bill() {
                   ) : null}
                   {ledger && due > 0 ? (
                     <SharedButton
-                      size="auto"
-                      variant="ghost"
-                      className={`mt-[20rpx] rounded-md bg-primary py-[16rpx] text-center ${
+                      size="lg"
+                      variant="default"
+                      className={`mt-[20rpx] w-full ${
                         payingId === item.id ? 'opacity-50' : ''
                       }`}
-
                       hoverClass="opacity-60"
                       onClick={() => void onPay(item)}
                     >
-                      <Text className="text-body font-semibold text-[var(--color-surface-light)]">
-                        {payingId === item.id
-                          ? tt('bill.paying', '支付中…')
-                          : tt('bill.payOnline', '在线缴纳 ¥{amount}', {
-                              amount: due.toLocaleString(),
-                            })}
-                      </Text>
+                      {payingId === item.id
+                        ? tt('bill.paying', '支付中…')
+                        : tt('bill.payOnline', '在线缴纳 ¥{amount}', {
+                            amount: due.toLocaleString(),
+                          })}
                     </SharedButton>
                   ) : null}
                 </View>
@@ -384,12 +379,10 @@ export default function Bill() {
         {/* 底部说明 */}
         <View className="mt-[32rpx] px-[40rpx] text-center">
           <SharedButton
-            size="auto"
-            variant="bare"
-            className="rounded-md border border-line-container text-body-sm text-foreground"
+            size="default"
+            variant="outline"
             hoverClass="opacity-60"
             onClick={() => void onSubscribe()}
-            style={{ height: rpx(72), lineHeight: rpx(72) }}
           >
             {tt('bill.enableArrearsRemind', '开启欠费提醒')}
           </SharedButton>
