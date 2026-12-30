@@ -103,6 +103,22 @@ describe('Web 远程连接稳定性接线锁', () => {
     expect(read('page.tsx')).toContain('visible: isPhoneUi && (immersive || Boolean(pairCode)')
   })
 
+  it('远控组件 className 拼接不丢分隔空格，避免选中态底色失效导致图标文字看不见', () => {
+    const componentsDir = path.join(remoteDir, 'components')
+    const broken: string[] = []
+    for (const file of fs.readdirSync(componentsDir).filter((f) => f.endsWith('.tsx'))) {
+      const lines = fs.readFileSync(path.join(componentsDir, file), 'utf8').split(/\r?\n/)
+      lines.forEach((line, index) => {
+        const match = line.match(/'\s*\+\s*$/)
+        if (match?.index && /\S/.test(line[match.index - 1] ?? '')) {
+          broken.push(`${file}:${index + 1}`)
+        }
+      })
+    }
+    expect(broken).toEqual([])
+    expect(read('components/remote-mobile-ui.tsx')).toContain("'bg-white text-black")
+  })
+
   it('移动端「退出远控」挂在菜单里并经 WebView 桥接返回原生，不再叠悬浮返回键', () => {
     const page = read('page.tsx')
     expect(page).toContain(
