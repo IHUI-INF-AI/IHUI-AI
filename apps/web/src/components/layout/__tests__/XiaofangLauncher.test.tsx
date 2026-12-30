@@ -12,6 +12,13 @@ const h = vi.hoisted(() => ({
   state: vi.fn(),
   toggle: vi.fn(),
   action: vi.fn(),
+  peek: vi.fn(
+    (
+      rect: { left: number; top: number; width: number; height: number },
+      env: { instant?: boolean },
+    ) =>
+      `${env.instant ? 'peek-start-instant' : 'peek-start'}:${Math.round(rect.left)},${Math.round(rect.top)},${Math.round(rect.width)},${Math.round(rect.height)}`,
+  ),
 }))
 
 const LABELS: Record<string, string> = {
@@ -26,6 +33,7 @@ vi.mock('next-intl', () => ({
 }))
 
 vi.mock('@/lib/desktop-hud-voice', () => ({
+  buildXiaofangPeekAction: h.peek,
   getDesktopXiaofangLauncherState: h.state,
   toggleDesktopXiaofangLauncher: h.toggle,
   runDesktopHudAction: h.action,
@@ -46,12 +54,16 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
     h.state.mockReset()
     h.toggle.mockReset()
     h.action.mockReset()
+    h.peek.mockClear()
     h.action.mockResolvedValue(true)
   })
 
-  afterEach(() => cleanup())
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
 
-  it('收起态呈现动效核心,点击调用 wake 直接开麦交给小方自动化', async () => {
+  it('收起态呈现精修方块与四根声波细条(不再有发光光环/黑圆盘),点击调用 wake 直接开麦交给小方自动化', async () => {
     h.state.mockResolvedValue({
       visible: false,
       working: false,
@@ -65,8 +77,11 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
     expect(button.getAttribute('data-state')).toBe('closed')
     expect(button.getAttribute('data-auto-ready')).toBe('true')
     expect(button.getAttribute('aria-expanded')).toBe('false')
-    expect(button.querySelector('.xiaofang-launcher-halo')).not.toBeNull()
-    expect(button.querySelectorAll('.xiaofang-bar')).toHaveLength(4)
+    expect(button.className).toContain('xiaofang-entry')
+    expect(button.className).not.toContain('rounded-full')
+    expect(button.querySelector('.xiaofang-launcher-halo')).toBeNull()
+    expect(button.querySelector('.xiaofang-launcher-ping')).toBeNull()
+    expect(button.querySelectorAll('.xiaofang-entry-bar')).toHaveLength(4)
 
     fireEvent.click(button)
     await waitFor(() => expect(button.getAttribute('data-state')).toBe('visible'))
@@ -145,6 +160,118 @@ describe('顶栏 Xiaofang 启动钮(桌面端搜索按钮前面第一个)', () =
     fireEvent.click(button)
     await waitFor(() => expect(h.action).toHaveBeenCalledWith('stop'))
     expect(h.toggle).not.toHaveBeenCalled()
+  })
+
+  it('鼠标悬停停留约 0.14 秒才向桌面壳发 peek-start 唤出真实协作条,离开立即发 peek-cancel', async () => {
+    h.state.mockResolvedValue({
+      visible: false,
+      working: false,
+      shortcut: 'Ctrl+Alt+H',
+      computerEnabled: true,
+    })
+    renderLauncher()
+    const button = await screen.findByTestId('topbar-xiaofang-launcher')
+    await waitFor(() => expect(button.getAttribute('data-auto-ready')).toBe('true'))
+    h.action.mockClear()
+
+    fireEvent.pointerEnter(button, { pointerType: 'mouse' })
+    await new Promise((resolve) => setTimeout(resolve, 70))
+    expect(h.peek).not.toHaveBeenCalled()
+
+    await new Promise((resolve) => setTimeout(resolve, 130))
+    await waitFor(() => expect(h.peek).toHaveBeenCalledTimes(1))
+    const [rect, env] = h.peek.mock.calls[0]
+    expect(rect).toHaveProperty('width')
+    expect(rect).toHaveProperty('height')
+    expect(env.instant).toBe(false)
+    await waitFor(() =>
+      expect(h.action).toHaveBeenCalledWith(expect.stringMatching(/^peek-start:/)),
+    )
+
+    h.action.mockClear()
+    fireEvent.pointerLeave(button)
+    expect(h.action).toHaveBeenCalledWith('peek-cancel')
+  })
+
+  it('鼠标快速扫过顶栏不触发悬停唤出,也不发取消动作', async () => {
+    h.state.mockResolvedValue({
+      visible: false,
+      working: false,
+      shortcut: 'Ctrl+Alt+H',
+      computerEnabled: true,
+    })
+    renderLauncher()
+    const button = await screen.findByTestId('topbar-xiaofang-launcher')
+    await waitFor(() => expect(button.getAttribute('data-auto-ready')).toBe('true'))
+    h.action.mockClear()
+
+    fireEvent.pointerEnter(button, { pointerType: 'mouse' })
+    fireEvent.pointerLeave(button)
+    await new Promise((resolve) => setTimeout(resolve, 190))
+    expect(h.peek).not.toHaveBeenCalled()
+    expect(h.action).not.toHaveBeenCalled()
+  })
+
+  it('减弱动效偏好下悬停仍唤出真实协作条,但要求桌面壳直接落位不播窗口动画', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query.includes('prefers-reduced-motion'),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    )
+    h.state.mockResolvedValue({
+      visible: false,
+      working: false,
+      shortcut: 'Ctrl+Alt+H',
+      computerEnabled: true,
+    })
+    renderLauncher()
+    const button = await screen.findByTestId('topbar-xiaofang-launcher')
+    await waitFor(() => expect(button.getAttribute('data-auto-ready')).toBe('true'))
+    h.action.mockClear()
+
+    fireEvent.pointerEnter(button, { pointerType: 'mouse' })
+    await waitFor(() => expect(h.peek).toHaveBeenCalledTimes(1), { timeout: 600 })
+    const [, env] = h.peek.mock.calls[0]
+    expect(env.instant).toBe(true)
+    await waitFor(() =>
+      expect(h.action).toHaveBeenCalledWith(expect.stringMatching(/^peek-start-instant:/)),
+    )
+    fireEvent.pointerLeave(button)
+  })
+
+  it('协作条已显示或电脑控制未开启时,悬停不再重复唤出', async () => {
+    h.state.mockResolvedValue({
+      visible: true,
+      working: false,
+      shortcut: 'Ctrl+Alt+H',
+      computerEnabled: true,
+    })
+    renderLauncher()
+    const button = await screen.findByTestId('topbar-xiaofang-launcher')
+    await waitFor(() => expect(button.getAttribute('data-state')).toBe('visible'))
+    h.action.mockClear()
+    fireEvent.pointerEnter(button, { pointerType: 'mouse' })
+    await new Promise((resolve) => setTimeout(resolve, 190))
+    expect(h.peek).not.toHaveBeenCalled()
+    expect(h.action).not.toHaveBeenCalled()
+    cleanup()
+
+    h.state.mockResolvedValue({
+      visible: false,
+      working: false,
+      shortcut: 'Ctrl+Alt+H',
+      computerEnabled: false,
+    })
+    renderLauncher()
+    const disabledButton = await screen.findByTestId('topbar-xiaofang-launcher')
+    await waitFor(() => expect(disabledButton.getAttribute('data-auto-ready')).toBe('false'))
+    fireEvent.pointerEnter(disabledButton, { pointerType: 'mouse' })
+    await new Promise((resolve) => setTimeout(resolve, 190))
+    expect(h.peek).not.toHaveBeenCalled()
   })
 
   it('Web/RN/小程序五语言界面统一使用小方/Xiaofang,不混入英文别名', () => {

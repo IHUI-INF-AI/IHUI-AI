@@ -28,7 +28,28 @@
       user-select: none;
       -webkit-user-select: none;
     }
-    body { display: flex; align-items: center; justify-content: center; padding: 8px; }
+    body { display: flex; align-items: center; justify-content: center; padding: 0; }
+    /* 悬停预览过渡表层:仅在窗口形变期间显示,随窗口尺寸由小方块连续过渡到真实协作条,结束后淡出。 */
+    .peek-surface {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: none;
+      border-radius: 6px;
+      border: 1px solid rgba(124, 58, 237, 0.16);
+      background: linear-gradient(180deg, rgb(234, 229, 244) 0%, rgb(230, 224, 242) 100%);
+      box-shadow: 0 1px 2px rgba(31, 25, 48, 0.12);
+      pointer-events: none;
+      opacity: 1;
+      will-change: inset, border-radius, opacity;
+    }
+    body.hud-peek-morph .peek-surface { display: block; }
+    body.hud-peek-morph .hud { opacity: 0; }
+    /* 窗口一被缩到方块大小就先呈现雾紫灰过渡表层,首帧不闪过被裁切的协作条;窗口尺寸是常态时规则不生效。 */
+    @media (max-width: 100px) {
+      .peek-surface { display: block; }
+      .hud { opacity: 0; }
+    }
     .hud {
       width: 564px;
       height: 56px;
@@ -344,6 +365,7 @@
   </style>
 </head>
 <body>
+  <div class="peek-surface" id="peek-surface" aria-hidden="true"></div>
   <div class="hud" id="hud" data-phase="idle" data-tauri-drag-region>
     <div class="orb" id="orb" aria-hidden="true">
       <span class="orb-ring" id="orb-ring"></span>

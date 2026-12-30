@@ -7,9 +7,11 @@
 /**
  * 顶部标签栏 Xiaofang 启动钮(平台独占:Windows 桌面端)。
  *
- * 顶部标签栏小方启动器的交互约定:
+ * 顶部标签栏小方启动器的交互约定(第一百二十六批):
  *  - 图标放在顶部标签栏最左侧(搜索按钮前面第一个),不占侧栏底部头像行;
- *  - 收起态做成主色核心 + 旋转光环 + 呼吸脉冲 + 声波条律动,在一排图标里一眼可辨;
+ *  - 默认态是精修雾紫灰方块,沿用顶栏 36×36 圆角基线,不发光、不画黑圆盘;
+ *  - 鼠标悬停停留约 0.14 秒后,由桌面壳把真实协作条 HUD 从方块位置自然展开到顶部目标位置(单一真相源);
+ *    指针可继续移入操作 HUD,移出后收起;快速扫过不触发;HUD 已显示或工作中不重复唤出;
  *  - 收起态点击直接复用 desktop_hud_action('wake') 唤醒小方并自动开麦,把后续操作交给 AI;
  *    电脑控制未开启时先打开本机桌面操控设置,不绕过安全开关;
  *  - 可见态点击收起协作条;工作中点击急停;悬停提示带当前快捷键。
@@ -22,6 +24,7 @@ import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { TOPBAR_BTN_BASE } from '@/lib/nav-styles'
 import {
+  buildXiaofangPeekAction,
   getDesktopXiaofangLauncherState,
   runDesktopHudAction,
   toggleDesktopXiaofangLauncher,
@@ -35,15 +38,77 @@ const INITIAL_STATE: DesktopXiaofangLauncherState = {
   computerEnabled: true,
 }
 
+/** 悬停意图停留时长:约 0.14 秒,避免鼠标快速扫过顶栏时误唤出协作条。 */
+const HOVER_PEEK_DELAY_MS = 140
+
 export function XiaofangLauncher() {
   const t = useTranslations('nav')
   const [state, setState] = React.useState<DesktopXiaofangLauncherState>(INITIAL_STATE)
   const aliveRef = React.useRef(true)
+  const stateRef = React.useRef(state)
+  const buttonRef = React.useRef<HTMLButtonElement | null>(null)
+  const hoverTimerRef = React.useRef<number | null>(null)
+  const hoveringRef = React.useRef(false)
+  const peekStartedRef = React.useRef(false)
+
+  stateRef.current = state
 
   const refresh = React.useCallback(async () => {
     const next = await getDesktopXiaofangLauncherState()
     if (aliveRef.current && next) setState(next)
   }, [])
+
+  const clearHoverTimer = React.useCallback(() => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current)
+      hoverTimerRef.current = null
+    }
+  }, [])
+
+  const requestPeek = React.useCallback(() => {
+    const button = buttonRef.current
+    if (!button) return
+    const rect = button.getBoundingClientRect()
+    const reduceMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    peekStartedRef.current = true
+    void runDesktopHudAction(
+      buildXiaofangPeekAction(rect, {
+        screenX: window.screenX ?? 0,
+        screenY: window.screenY ?? 0,
+        devicePixelRatio: window.devicePixelRatio || 1,
+        instant: reduceMotion,
+      }),
+    )
+  }, [])
+
+  const cancelPeekIfNeeded = React.useCallback(() => {
+    if (!peekStartedRef.current) return
+    peekStartedRef.current = false
+    void runDesktopHudAction('peek-cancel')
+  }, [])
+
+  const handlePointerEnter = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType === 'touch') return
+    hoveringRef.current = true
+    const current = stateRef.current
+    if (current.working || current.visible || !current.computerEnabled) return
+    clearHoverTimer()
+    hoverTimerRef.current = window.setTimeout(() => {
+      hoverTimerRef.current = null
+      if (!hoveringRef.current) return
+      const latest = stateRef.current
+      if (latest.working || latest.visible || !latest.computerEnabled) return
+      requestPeek()
+    }, HOVER_PEEK_DELAY_MS)
+  }
+
+  const handlePointerLeave = () => {
+    hoveringRef.current = false
+    clearHoverTimer()
+    cancelPeekIfNeeded()
+  }
 
   React.useEffect(() => {
     aliveRef.current = true
@@ -52,10 +117,18 @@ export function XiaofangLauncher() {
     return () => {
       aliveRef.current = false
       window.clearInterval(timer)
+      clearHoverTimer()
+      if (peekStartedRef.current) {
+        peekStartedRef.current = false
+        void runDesktopHudAction('peek-cancel')
+      }
     }
-  }, [refresh])
+  }, [refresh, clearHoverTimer])
 
   const handleClick = async () => {
+    hoveringRef.current = false
+    clearHoverTimer()
+    cancelPeekIfNeeded()
     if (state.working) {
       await runDesktopHudAction('stop')
       const next = await getDesktopXiaofangLauncherState()
@@ -90,6 +163,7 @@ export function XiaofangLauncher() {
   return (
     <Tooltip content={hint} side="bottom">
       <Button
+        ref={buttonRef}
         variant="bare"
         size="icon-lg"
         type="button"
@@ -99,27 +173,24 @@ export function XiaofangLauncher() {
         data-topbar-lead=""
         data-state={state.working ? 'working' : state.visible ? 'visible' : 'closed'}
         data-auto-ready={state.computerEnabled ? 'true' : 'false'}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+        onPointerCancel={handlePointerLeave}
         onClick={() => void handleClick()}
         className={cn(
           TOPBAR_BTN_BASE,
-          'xiaofang-launcher relative isolate overflow-visible rounded-full border-0 bg-primary p-0 text-primary-foreground shadow-none transition-transform duration-200 hover:scale-105 hover:bg-primary/90 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100',
-          state.working && 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+          'xiaofang-entry relative overflow-visible rounded-md p-0 motion-reduce:transition-none',
+          state.working && 'xiaofang-entry--working',
         )}
       >
-        <span aria-hidden="true" className="xiaofang-launcher-halo" />
-        <span aria-hidden="true" className="xiaofang-launcher-ping" />
-        <span
-          aria-hidden="true"
-          className="xiaofang-launcher-ping xiaofang-launcher-ping-delayed"
-        />
         {state.working ? (
           <Square className="relative z-[1] h-3.5 w-3.5 fill-current" />
         ) : (
-          <span className="xiaofang-bars" aria-hidden="true">
-            <span className="xiaofang-bar" />
-            <span className="xiaofang-bar" />
-            <span className="xiaofang-bar" />
-            <span className="xiaofang-bar" />
+          <span className="xiaofang-entry-bars" aria-hidden="true">
+            <span className="xiaofang-entry-bar" />
+            <span className="xiaofang-entry-bar" />
+            <span className="xiaofang-entry-bar" />
+            <span className="xiaofang-entry-bar" />
           </span>
         )}
       </Button>

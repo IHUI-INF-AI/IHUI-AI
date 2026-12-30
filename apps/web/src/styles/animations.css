@@ -3693,68 +3693,101 @@
   pointer-events: none;
 }
 
-/* ============ 顶栏小方全自动启动钮(2026-12-31) ============
-   视觉语言:主色圆形核心 + 旋转流光外环 + 呼吸扩散脉冲 + 声波条律动,
-   让它在顶栏一排灰色图标里一眼可辨。旋转/扩散复用既有 spin / ring-expand,
-   仅新增声波条 keyframes;颜色全部走语义令牌,不新增色值。 */
-.xiaofang-launcher {
-  --xiaofang-accent: var(--color-primary);
-  --xiaofang-halo: var(--color-ai-input-glow, var(--color-primary));
-}
-
-.xiaofang-launcher[data-state='working'] {
-  --xiaofang-accent: var(--color-destructive);
-  --xiaofang-halo: var(--color-destructive);
-}
-
-.xiaofang-launcher-halo {
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  pointer-events: none;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg 48deg,
-    color-mix(in srgb, var(--xiaofang-halo) 55%, transparent) 140deg,
-    var(--xiaofang-halo) 200deg,
-    color-mix(in srgb, var(--xiaofang-halo) 55%, transparent) 260deg,
-    transparent 312deg 360deg
+/* ============ 顶栏小方入口(2026-12-31 第一百二十六批) ============
+   默认态:精修雾紫灰方块,沿用顶栏 36×36 rounded-md 基线;不用发光边框、渐变遮罩或彩色光环。
+   悬停停留后由桌面壳把真实协作条 HUD 从方块位置展开过去,这里只负责入口本体的克制质感与声波微律动。 */
+.xiaofang-entry {
+  --xiaofang-tile-bg: color-mix(in srgb, var(--color-brand-ai) 8%, var(--color-secondary));
+  --xiaofang-tile-bg-hover: color-mix(in srgb, var(--color-brand-ai) 11%, var(--color-secondary));
+  --xiaofang-tile-bg-active: color-mix(in srgb, var(--color-brand-ai) 13%, var(--color-secondary));
+  --xiaofang-tile-fg: color-mix(in srgb, var(--color-brand-ai) 48%, var(--color-muted-foreground));
+  --xiaofang-tile-fg-hover: color-mix(
+    in srgb,
+    var(--color-brand-ai) 56%,
+    var(--color-muted-foreground)
   );
-  -webkit-mask: radial-gradient(
-    farthest-side,
-    transparent calc(100% - 2px),
-    var(--color-foreground) calc(100% - 1.5px)
+  --xiaofang-tile-line: color-mix(in srgb, var(--color-brand-ai) 15%, transparent);
+  --xiaofang-tile-line-hover: color-mix(in srgb, var(--color-brand-ai) 24%, transparent);
+  --xiaofang-tile-sheen: color-mix(in srgb, var(--color-card) 72%, transparent);
+  background: var(--xiaofang-tile-bg);
+  color: var(--xiaofang-tile-fg);
+  box-shadow:
+    inset 0 0 0 1px var(--xiaofang-tile-line),
+    inset 0 1px 0 0 var(--xiaofang-tile-sheen);
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    transform 160ms ease;
+}
+
+.xiaofang-entry:hover {
+  background: var(--xiaofang-tile-bg-hover);
+  color: var(--xiaofang-tile-fg-hover);
+  box-shadow:
+    inset 0 0 0 1px var(--xiaofang-tile-line-hover),
+    inset 0 1px 0 0 var(--xiaofang-tile-sheen);
+}
+
+.xiaofang-entry:active {
+  background: var(--xiaofang-tile-bg-active);
+  transform: scale(0.96);
+}
+
+.xiaofang-entry:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--xiaofang-tile-line-hover),
+    0 0 0 2px color-mix(in srgb, var(--color-brand-ai) 30%, transparent);
+}
+
+.xiaofang-entry[data-state='working'],
+.xiaofang-entry--working {
+  --xiaofang-tile-bg: color-mix(in srgb, var(--color-destructive) 11%, var(--color-secondary));
+  --xiaofang-tile-bg-hover: color-mix(
+    in srgb,
+    var(--color-destructive) 15%,
+    var(--color-secondary)
   );
-  mask: radial-gradient(
-    farthest-side,
-    transparent calc(100% - 2px),
-    var(--color-foreground) calc(100% - 1.5px)
+  --xiaofang-tile-bg-active: color-mix(
+    in srgb,
+    var(--color-destructive) 17%,
+    var(--color-secondary)
   );
-  animation: spin 3.2s linear infinite;
+  --xiaofang-tile-fg: var(--color-destructive);
+  --xiaofang-tile-fg-hover: var(--color-destructive);
+  --xiaofang-tile-line: color-mix(in srgb, var(--color-destructive) 22%, transparent);
+  --xiaofang-tile-line-hover: color-mix(in srgb, var(--color-destructive) 30%, transparent);
 }
 
-.xiaofang-launcher[data-state='visible'] .xiaofang-launcher-halo {
-  animation-duration: 2s;
+.dark .xiaofang-entry {
+  --xiaofang-tile-bg: color-mix(in srgb, var(--color-brand-ai) 14%, var(--color-secondary));
+  --xiaofang-tile-bg-hover: color-mix(in srgb, var(--color-brand-ai) 19%, var(--color-secondary));
+  --xiaofang-tile-bg-active: color-mix(in srgb, var(--color-brand-ai) 22%, var(--color-secondary));
+  --xiaofang-tile-fg: color-mix(in srgb, var(--color-brand-ai) 40%, var(--color-foreground));
+  --xiaofang-tile-fg-hover: color-mix(in srgb, var(--color-brand-ai) 48%, var(--color-foreground));
+  --xiaofang-tile-line: color-mix(in srgb, var(--color-brand-ai) 24%, transparent);
+  --xiaofang-tile-line-hover: color-mix(in srgb, var(--color-brand-ai) 34%, transparent);
+  --xiaofang-tile-sheen: color-mix(in srgb, var(--color-brand-ai-foreground) 10%, transparent);
 }
 
-.xiaofang-launcher[data-state='working'] .xiaofang-launcher-halo {
-  animation-duration: 1.15s;
+.dark .xiaofang-entry[data-state='working'],
+.dark .xiaofang-entry--working {
+  --xiaofang-tile-bg: color-mix(in srgb, var(--color-destructive) 18%, var(--color-secondary));
+  --xiaofang-tile-bg-hover: color-mix(
+    in srgb,
+    var(--color-destructive) 23%,
+    var(--color-secondary)
+  );
+  --xiaofang-tile-bg-active: color-mix(
+    in srgb,
+    var(--color-destructive) 26%,
+    var(--color-secondary)
+  );
+  --xiaofang-tile-line: color-mix(in srgb, var(--color-destructive) 32%, transparent);
+  --xiaofang-tile-line-hover: color-mix(in srgb, var(--color-destructive) 40%, transparent);
 }
 
-.xiaofang-launcher-ping {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  pointer-events: none;
-  border: 1.5px solid var(--xiaofang-halo);
-  animation: ring-expand 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-.xiaofang-launcher-ping-delayed {
-  animation-delay: 1.2s;
-}
-
-.xiaofang-bars {
+.xiaofang-entry-bars {
   position: relative;
   z-index: 1;
   display: inline-flex;
@@ -3764,42 +3797,44 @@
   height: 16px;
 }
 
-.xiaofang-bar {
+.xiaofang-entry-bar {
   display: block;
-  width: 2.5px;
-  border-radius: 50%;
+  width: 2px;
+  border-radius: 999px;
   background: currentColor;
   transform-origin: center;
-  animation: xiaofang-bar-bounce 1.15s ease-in-out infinite;
+  animation: xiaofang-entry-wave 2.6s ease-in-out infinite;
 }
 
-.xiaofang-bar:nth-child(1) {
+.xiaofang-entry-bar:nth-child(1) {
   height: 8px;
-  animation-delay: -0.46s;
+  animation-delay: -1.7s;
 }
 
-.xiaofang-bar:nth-child(2) {
-  height: 15px;
-  animation-delay: -0.28s;
+.xiaofang-entry-bar:nth-child(2) {
+  height: 14px;
+  animation-delay: -1.25s;
 }
 
-.xiaofang-bar:nth-child(3) {
-  height: 11px;
-  animation-delay: -0.62s;
+.xiaofang-entry-bar:nth-child(3) {
+  height: 10px;
+  animation-delay: -0.8s;
 }
 
-.xiaofang-bar:nth-child(4) {
+.xiaofang-entry-bar:nth-child(4) {
   height: 7px;
-  animation-delay: -0.12s;
+  animation-delay: -0.35s;
 }
 
-@keyframes xiaofang-bar-bounce {
+@keyframes xiaofang-entry-wave {
   0%,
   100% {
-    transform: scaleY(0.42);
+    transform: scaleY(0.72);
+    opacity: 0.72;
   }
   50% {
     transform: scaleY(1);
+    opacity: 1;
   }
 }
 
@@ -3808,14 +3843,17 @@
     animation: none;
   }
 
-  .xiaofang-launcher-halo,
-  .xiaofang-launcher-ping,
-  .xiaofang-bar {
-    animation: none;
+  .xiaofang-entry {
+    transition: none;
   }
 
-  .xiaofang-launcher-ping {
-    display: none;
+  .xiaofang-entry:active {
+    transform: none;
+  }
+
+  .xiaofang-entry-bar {
+    animation: none;
+    opacity: 1;
   }
 }
 

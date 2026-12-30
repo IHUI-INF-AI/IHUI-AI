@@ -919,6 +919,18 @@
   - 收起态点击复用既有 `desktop_hud_action('wake')` 直接唤醒小方并自动开麦（`DesktopVoiceWakeHost` 以 `autoStart` 打开实时语音胶囊），不再停留在仅展开待命输入器；可见态点击仍收起，工作中点击仍急停。
   - `launcher-status` 快照既有的 `computer.enabled` 由 `desktop-hud-voice.ts` 解析为 `computerEnabled`；电脑控制关闭时点击顶栏按钮先打开本机「桌面操控设置」，不绕过本机安全开关。
 - **验证**：Web 定向单测 3 文件 **24 passed**（`XiaofangLauncher.test.tsx` 5、`desktop-hud-voice.test.ts` 14、`topbar-workarea-align-contract.test.ts` 5）；本地开发页面真实顶栏渲染核对圆形主色核心、紫色旋转光晕/扩散脉冲与 4 根声波条均生效（`getComputedStyle`：halo `spin 3.2s`、ping `ring-expand`、光晕色 `rgb(139, 92, 246)`）；未触碰生产客户端。
+
+### 第一百二十六批：顶栏小方入口改为悬停唤出真实协作条并自然形变（2026-12-31）
+
+- **起因**：李总否决紫色光环、黑圆盘和自造 hover 胶囊/卡片，要求默认态是克制的高级灰方块，鼠标移入后直接唤出项目已有的真实原生协作条 HUD，且展开与收起整个过程要自然、连续地动态变化。
+- **实现**：
+  - `XiaofangLauncher.tsx`：入口改为精修雾紫灰方块（复用 `TOPBAR_BTN_BASE` 36×36 圆角基线，无光环/脉冲/黑圆盘）；鼠标悬停停留约 140ms 后读取按钮矩形和 `window.screenX/Y`、`devicePixelRatio`，经 `buildXiaofangPeekAction` 生成 `peek-start[-instant]:x,y,w,h` 调桌面壳；指针离开或卸载时发 `peek-cancel`；快速扫过、HUD 已显示、工作中、电脑控制关闭均不唤出；点击原有 `wake`/`settings`/`toggle`/`stop` 逻辑保持不变；`prefers-reduced-motion` 时改发 `peek-start-instant`。
+  - `animations.css`：新增 `.xiaofang-entry*`（雾紫灰底为 `brand-ai` 8% 混 `secondary`，内描边 15%、顶部内高光、hover 11% 底与 24% 描边、active 13% 与轻按缩放、working 走 `destructive` 语义色；四根 2px 声波细条 2.6s 低幅呼吸，reduced-motion 全部静态），删除旧旋转光环/扩散脉冲/粗声波条样式。
+  - `desktop-hud-voice.ts`：新增纯函数 `buildXiaofangPeekAction`（DPR 夹在 1–4，矩形边界 16–240），把网页 CSS 矩形换算成桌面壳物理像素起点。
+  - `desktop_hud_window.rs`：新增 `HudRect`、`parse_peek_start`、`interpolate_hud_rect`（中心+宽高线性插值）、缓出/缓入缓出曲线；`hud_full_bounds` 统一算目标物理矩形，`set_hud_window_rect` 同步设位置与尺寸，`place_window_on_monitor` 正常唤起时恢复 580×72；新增 `peek-start`/`peek-start-instant`/`peek-cancel`/`peek-hold` 动作与 `HUD_PEEK_*` 状态机；展开 360ms（ease-out-cubic）、收起 220ms（ease-in-out-cubic）约 16ms 一帧 `SetWindowPos`；收起结束隐藏并还原完整目标 bounds；指针观察线程在动画结束后判定：光标在目标 HUD 或入口方块内保持，离开两者且网页标记已离开超过 140ms 才收起；点中 HUD（`pointerdown` 发 `peek-hold`）或正常唤起（`show_hud_composer`/`ensure_hud_window`）会把预览升格为正常协作条；`hide_hud_window` 清理预览态、跳过临时位置记角并在隐藏态还原目标 bounds；Moved 吸附在预览期间跳过；建窗加 `.visible(false)` 并在建窗成功/失败/取消分支正确开始或清理预览；`current_snapshot` 增加 `peek` 字段驱动 HUD 过渡层。
+  - `desktop-hud.html` / `desktop-hud.js`：`.hud` 前新增单一 `peek-surface` 过渡表层（不复制第二套 HUD UI），`resize` 时按窗口宽度/高度连续插值：内缩 0→8px、圆角 6→28px、雾紫灰→石墨深色、边框/阴影同步过渡；`.hud` 在进度 0.34–0.80 淡入，表层在 0.80–1.00 淡出；`window.__ihuiPeekMorph` 供 Rust 在显示首帧前立即切换，快照 `peek` 字段兜底；`pointerdown` 捕获阶段发 `peek-hold`；`@media (max-width:100px)` 保证首次懒建窗时首帧直接呈现雾紫灰表层而不是被裁切的协作条；`body` padding 改为 0（580×72 居中 564×56 与原 padding 8 等价）。
+  - 测试：`XiaofangLauncher.test.tsx` 更新为方块断言并新增悬停延迟、快速扫过、减弱动效、已显示/未开启不重复唤出四类用例；`desktop-hud-voice.test.ts` 新增 DPR/负坐标副屏/instant/异常值边界用例；Rust 新增解析、连续插值与状态清理单测。
+- **验证**：Web 定向单测 2 文件 **26 passed**（`XiaofangLauncher.test.tsx` 9、`desktop-hud-voice.test.ts` 17）；Rust `desktop_hud_window::tests` **23 passed**；`node --check apps/desktop/src-tauri/shell/desktop-hud.js` 通过；真实桌面窗口形变观感需在开发端独立实例构建后按眼见为实复核（全程未触碰生产客户端正式版）。
 ## 3. 仍未补齐的差距(不藏着)
 
 按对"像目标体验一样顺手"的影响排序:
@@ -930,7 +942,7 @@
 ### 3.1 剩余项收尾清单(第一百二十一批现读,不把未做写成已完成)
 
 已收尾、不再是待办:
-- 桌面小方启动器与语音入口：第一百二十三批把入口收敛为顶部标签栏三态图标启动器（打开/隐藏/停止小方 + 快捷键提示），只开关协作条，HUD 里圆形麦克风按钮才启动语音；第一百二十四批迁到顶部标签栏搜索按钮前第一位（`apps/web/src/components/layout/XiaofangLauncher.tsx`），侧栏头像行旧入口已移除；定向单测 3 文件 11 passed、Rust `desktop_hud_window::tests` 20 passed；开发端隔离实例真实截图与点击开关 HUD 已验证（启动器 x=566 在搜索 x=606 之前）。第一百二十二批的侧栏「唤醒语音」大按钮方案已撤下。第一百二十五批升级为带旋转 AI 光晕/扩散脉冲/声波条律动的全自动入口：收起态点击直接 `wake` 自动开麦交给 AI（电脑控制未开启先打开本机设置），可见态收起、工作中急停；定向单测 3 文件 24 passed。
+- 桌面小方启动器与语音入口：第一百二十三批把入口收敛为顶部标签栏三态图标启动器（打开/隐藏/停止小方 + 快捷键提示），只开关协作条，HUD 里圆形麦克风按钮才启动语音；第一百二十四批迁到顶部标签栏搜索按钮前第一位（`apps/web/src/components/layout/XiaofangLauncher.tsx`），侧栏头像行旧入口已移除；定向单测 3 文件 11 passed、Rust `desktop_hud_window::tests` 20 passed；开发端隔离实例真实截图与点击开关 HUD 已验证（启动器 x=566 在搜索 x=606 之前）。第一百二十二批的侧栏「唤醒语音」大按钮方案已撤下。第一百二十五批升级为带旋转 AI 光晕/扩散脉冲/声波条律动的全自动入口：收起态点击直接 `wake` 自动开麦交给 AI（电脑控制未开启先打开本机设置），可见态收起、工作中急停；定向单测 3 文件 24 passed。第一百二十六批按李总“高级灰方块 + 悬停直接用真实顶部协作条 + 自然动态变化”的要求，撤掉光环/黑圆盘与自造 hover 卡片，入口改为精修雾紫灰方块，悬停停留约 140ms 由桌面壳把同一个原生 HUD 窗口从方块位置/尺寸 360ms 展开到顶部目标矩形，指针可移入操作，移出 220ms 收回，点中即升格为正常协作条；Web 定向单测 2 文件 26 passed、Rust `desktop_hud_window::tests` 23 passed。
 - 模型速度设置页文案与第 9 行收口: 第一百二十一批把设置页“只作用于实时语音、不改网页文字对话”旧说明更新为覆盖实时语音、总管文字对话与总管 Agent 单聊（定义固定模型/显式选择仍优先、不改写作助手等独立工具、不提供付费档），web `desktop-custom-instructions.test.ts` 12 passed；对照表第 9 行据此标为“已对齐”。
 - 总管 Agent 单聊模型速度最快档: 第一百二十批在 `agent-chat-model.ts` 最快档时条件写 `model_speed`，`agent_chat.py` 新增 `_resolve_agent_model`（定义模型 > 显式 model > 复用 `_master_model_for(... "fastest")` 免费快档 > 部署默认）；ai-service 11 passed、web 11 passed；边界是定义固定模型时仍按定义执行、独立写作助手等其它入口尚未逐一接入。
 - 总管文字对话模型速度最快档: 第一百一十九批让 `buildMasterChatPayload` 仅在桌面设置为 `fastest` 时写 `model_speed`，`use-master-chat-send.ts` 复用 `loadDesktopModelSpeed` 读取，`master_chat.py` 在未显式指定模型时经 `resolve_master_model("fast", tier_models=...)` 走既有免费快档；shared 17 passed、web 10 passed、ai-service 3 passed；边界是总管 Agent 单聊与其它文字入口尚未逐一接入。

@@ -28,6 +28,7 @@
   var BAR_WEIGHTS = [0.32, 0.55, 0.78, 0.94, 1, 0.9, 0.72, 0.5, 0.3];
 
   var hud = document.getElementById('hud');
+  var peekSurface = document.getElementById('peek-surface');
   var stateLabel = document.getElementById('state-label');
   var stateSub = document.getElementById('state-sub');
   var modeChip = document.getElementById('mode-chip');
@@ -97,6 +98,83 @@
     }
     return internals.invoke(cmd, args || {});
   }
+
+  // 悬停形变过渡:窗口从 36×36 方块展开到 580×72 协作条期间,过渡表层随窗口尺寸连续插值;
+  // 这只负责形变期的视觉衔接,真正的协作条 UI 仍是下面这一个 .hud,不复制第二套。
+  var PEEK_START_SIZE = 36;
+  var PEEK_FULL_WIDTH = 580;
+  var PEEK_FULL_HEIGHT = 72;
+  var PEEK_LIGHT_TOP = [234, 229, 244];
+  var PEEK_LIGHT_BOTTOM = [230, 224, 242];
+  var PEEK_LIGHT_BORDER = [124, 58, 237];
+  var PEEK_DARK_TOP = [42, 46, 56];
+  var PEEK_DARK_BOTTOM = [20, 23, 30];
+  var PEEK_DARK_BORDER = [255, 255, 255];
+  var peekMorphActive = false;
+
+  function mixChannel(from, to, t) {
+    return Math.round(from + (to - from) * t);
+  }
+
+  function clamp01(value) {
+    return value < 0 ? 0 : value > 1 ? 1 : value;
+  }
+
+  function mixRgb(from, to, t) {
+    return [
+      mixChannel(from[0], to[0], t),
+      mixChannel(from[1], to[1], t),
+      mixChannel(from[2], to[2], t)
+    ];
+  }
+
+  function refreshPeekMorph(forcedProgress) {
+    if (!peekMorphActive || !peekSurface) return;
+    var width = window.innerWidth || PEEK_FULL_WIDTH;
+    var height = window.innerHeight || PEEK_FULL_HEIGHT;
+    var widthProgress = (width - PEEK_START_SIZE) / (PEEK_FULL_WIDTH - PEEK_START_SIZE);
+    var heightProgress = (height - PEEK_START_SIZE) / (PEEK_FULL_HEIGHT - PEEK_START_SIZE);
+    var progress = typeof forcedProgress === 'number'
+      ? clamp01(forcedProgress)
+      : clamp01(Math.min(widthProgress, heightProgress));
+    var top = mixRgb(PEEK_LIGHT_TOP, PEEK_DARK_TOP, progress);
+    var bottom = mixRgb(PEEK_LIGHT_BOTTOM, PEEK_DARK_BOTTOM, progress);
+    var border = mixRgb(PEEK_LIGHT_BORDER, PEEK_DARK_BORDER, progress);
+    var borderAlpha = 0.16 + (0.12 - 0.16) * progress;
+    var inset = 8 * progress;
+    var radius = 6 + 22 * progress;
+    peekSurface.style.inset = inset.toFixed(2) + 'px';
+    peekSurface.style.borderRadius = radius.toFixed(2) + 'px';
+    peekSurface.style.border = '1px solid rgba(' + border[0] + ', ' + border[1] + ', ' + border[2] + ', ' + borderAlpha.toFixed(3) + ')';
+    peekSurface.style.background = 'linear-gradient(180deg, rgb(' + top[0] + ', ' + top[1] + ', ' + top[2] + ') 0%, rgb(' + bottom[0] + ', ' + bottom[1] + ', ' + bottom[2] + ') 100%)';
+    peekSurface.style.boxShadow = progress < 0.5
+      ? '0 1px 2px rgba(31, 25, 48, 0.12)'
+      : '0 14px 38px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16)';
+    var hudOpacity = clamp01((progress - 0.34) / 0.46);
+    var surfaceOpacity = 1 - clamp01((progress - 0.8) / 0.2);
+    hud.style.opacity = hudOpacity.toFixed(3);
+    peekSurface.style.opacity = surfaceOpacity.toFixed(3);
+  }
+
+  function setPeekMorph(active, forceStart) {
+    if (!peekSurface || !hud) return;
+    peekMorphActive = !!active;
+    if (peekMorphActive) {
+      document.body.classList.add('hud-peek-morph');
+      peekSurface.style.display = 'block';
+      // 刚展开时 WebView2 可能还没消化完窗口缩放,先强制按起点画一帧,避免用旧 580 宽度算成终态闪一下。
+      refreshPeekMorph(forceStart === true ? 0 : undefined);
+      return;
+    }
+    document.body.classList.remove('hud-peek-morph');
+    peekSurface.style.display = 'none';
+    peekSurface.style.opacity = '';
+    hud.style.opacity = '';
+  }
+
+  // Rust 在展开/收起的第一时间用 eval 直接改写过渡态,不必等 100ms 轮询首帧。
+  window.__ihuiPeekMorph = setPeekMorph;
+  window.addEventListener('resize', refreshPeekMorph);
 
   /**
    * 语音直达本地口令:用户刚说的话若命中确定层口令,就地在 HUD 执行(仍走完整安全内核),
@@ -253,6 +331,7 @@
   function applySnapshot(snap) {
     if (!snap || typeof snap !== 'object') return;
     snapshot = snap;
+    setPeekMorph(snap.peek === true);
     var phase = derivePhase(snap);
     var computer = snap.computer || {};
     currentPhase = phase;
@@ -620,6 +699,11 @@
     window.setTimeout(function () { btnWake.disabled = false; }, 1200);
   });
   btnResume.addEventListener('click', function () { fireAction('resume'); });
+  // 悬停预览一旦被点中,立即晋升为正常协作条:之后不再因鼠标离开而自动收起。
+  document.addEventListener('pointerdown', function () {
+    if (previewMode) return;
+    bridgeInvoke('desktop_hud_action', { action: 'peek-hold' }).catch(function () {});
+  }, true);
   // 外部对标产品 支持暂停后按回车恢复;HUD 聚焦且不在输入框/命令栏时,回车直接复用 resume 动作。
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || event.repeat) return;

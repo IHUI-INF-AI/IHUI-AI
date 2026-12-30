@@ -101,6 +101,8 @@ static HUD_IDLE_REAPER_STARTED: AtomicBool = AtomicBool::new(false);
 /// HUD 建窗进行中标志:WebView2 建窗时的嵌套消息泵会再次泵到语音状态更新,若不拦住会
 /// 在窗口尚未注册前递归进入 `builder.build()` 并卡死主线程(语音面板一直停在"正在接通")。
 static HUD_CREATING: AtomicBool = AtomicBool::new(false);
+/// 建窗进行中又收到正常唤起(而非悬停预览):建窗完成后即便最初是悬停触发也必须显示出来。
+static HUD_SHOW_AFTER_BUILD: AtomicBool = AtomicBool::new(false);
 /// 拖动 HUD 时的 Moved 序号:单后台观察线程等停稳约 180ms 后吸附到最近的顶部锚点,
 /// 不每个 Windows 移动事件都新建线程,也不在拖动过程中跟系统抢位置。
 static HUD_MOVE_SEQ: AtomicU64 = AtomicU64::new(0);
@@ -109,6 +111,105 @@ static HUD_SNAP_WORKER_STARTED: AtomicBool = AtomicBool::new(false);
 static HUD_SHORTCUT: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
 /// Ctrl+Alt+D:语音会话进行中随时在语音/打字之间切换(固定键,不走改键存储)。
 pub const DEFAULT_HUD_MODE_SHORTCUT: &str = "Ctrl+Alt+D";
+
+/// 顶栏小方入口悬停唤出真实协作条时的窗口形变状态(第一百二十六批):
+/// 悬停不是网页仿制卡片,而是同一个 HUD 窗口从方块位置/尺寸自然展开到正常目标位置。
+static HUD_PEEK_ACTIVE: AtomicBool = AtomicBool::new(false);
+static HUD_PEEK_ANIMATING: AtomicBool = AtomicBool::new(false);
+static HUD_PEEK_HOVER_LEFT: AtomicBool = AtomicBool::new(false);
+static HUD_PEEK_INSTANT: AtomicBool = AtomicBool::new(false);
+static HUD_PEEK_SEQ: AtomicU64 = AtomicU64::new(0);
+static HUD_PEEK_ORIGIN: LazyLock<Mutex<Option<HudRect>>> = LazyLock::new(|| Mutex::new(None));
+static HUD_PEEK_TARGET: LazyLock<Mutex<Option<HudRect>>> = LazyLock::new(|| Mutex::new(None));
+
+const HUD_PEEK_EXPAND_MS: u64 = 360;
+const HUD_PEEK_COLLAPSE_MS: u64 = 220;
+const HUD_PEEK_FRAME_MS: u64 = 16;
+const HUD_PEEK_OUTSIDE_GRACE_MS: u64 = 140;
+
+/// 协作条窗口矩形(物理像素)。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct HudRect {
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+}
+
+impl HudRect {
+    fn center(self) -> (f64, f64) {
+        (
+            self.x as f64 + self.w as f64 / 2.0,
+            self.y as f64 + self.h as f64 / 2.0,
+        )
+    }
+
+    fn from_center(cx: f64, cy: f64, w: f64, h: f64) -> Self {
+        let width = w.round().max(1.0);
+        let height = h.round().max(1.0);
+        Self {
+            x: (cx - width / 2.0).round() as i32,
+            y: (cy - height / 2.0).round() as i32,
+            w: width as i32,
+            h: height as i32,
+        }
+    }
+}
+
+/// 解析网页小方入口发来的 `peek-start:<x>,<y>,<w>,<h>` / `peek-start-instant:...`:
+/// 返回起点物理像素矩形以及是否跳过窗口动画(减弱动效偏好)。
+fn parse_peek_start(raw: &str) -> Option<(HudRect, bool)> {
+    let trimmed = raw.trim();
+    let (body, instant) = if let Some(rest) = trimmed.strip_prefix("peek-start-instant:") {
+        (rest, true)
+    } else if let Some(rest) = trimmed.strip_prefix("peek-start:") {
+        (rest, false)
+    } else {
+        return None;
+    };
+    let parts: Vec<&str> = body.split(',').map(str::trim).collect();
+    if parts.len() != 4 {
+        return None;
+    }
+    let x: i32 = parts[0].parse().ok()?;
+    let y: i32 = parts[1].parse().ok()?;
+    let w: i32 = parts[2].parse().ok()?;
+    let h: i32 = parts[3].parse().ok()?;
+    if !(-200_000..=200_000).contains(&x) || !(-200_000..=200_000).contains(&y) {
+        return None;
+    }
+    if !(16..=240).contains(&w) || !(16..=240).contains(&h) {
+        return None;
+    }
+    Some((HudRect { x, y, w, h }, instant))
+}
+
+fn ease_out_cubic(t: f64) -> f64 {
+    let x = 1.0 - t.clamp(0.0, 1.0);
+    1.0 - x * x * x
+}
+
+fn ease_in_out_cubic(t: f64) -> f64 {
+    let t = t.clamp(0.0, 1.0);
+    if t < 0.5 {
+        4.0 * t * t * t
+    } else {
+        let x = -2.0 * t + 2.0;
+        1.0 - x * x * x / 2.0
+    }
+}
+
+/// 以「中心点 + 宽高」做线性插值,保证从任意起点矩形到真实协作条目标矩形都连续、不跳角。
+fn interpolate_hud_rect(from: HudRect, to: HudRect, progress: f64) -> HudRect {
+    let t = progress.clamp(0.0, 1.0);
+    let (from_cx, from_cy) = from.center();
+    let (to_cx, to_cy) = to.center();
+    let cx = from_cx + (to_cx - from_cx) * t;
+    let cy = from_cy + (to_cy - from_cy) * t;
+    let w = from.w as f64 + (to.w as f64 - from.w as f64) * t;
+    let h = from.h as f64 + (to.h as f64 - from.h as f64) * t;
+    HudRect::from_center(cx, cy, w, h)
+}
 
 /// 语音已结束且之前因电脑仍在操作而保留 HUD,等操作活跃窗口结束且没有急停/接管/等待确认时再自动收起。
 fn should_auto_hide_hud(voice_state: &str, auto_hide_when_idle: bool, busy_or_paused: bool) -> bool {
@@ -357,6 +458,7 @@ fn current_snapshot() -> Value {
         "voiceTranscript": st.voice_transcript,
         "voiceCommandSeq": st.voice_command_seq,
         "dismissed": st.dismissed,
+        "peek": HUD_PEEK_ACTIVE.load(Ordering::SeqCst),
         "actionSpeed": speed.as_str(),
         "actionSpeedLabel": speed.label(),
         "pointerSpeed": settings.pointer_speed.as_str(),
@@ -387,7 +489,10 @@ fn xiaofang_working() -> bool {
 /// 顶部标签栏 Xiaofang 启动钮状态快照(visible/working 决定提示与动作)。
 fn launcher_snapshot(app: &AppHandle) -> Value {
     let mut snapshot = current_snapshot();
-    snapshot["visible"] = json!(hud_window_visible(app));
+    let peek_active = HUD_PEEK_ACTIVE.load(Ordering::SeqCst);
+    // 悬停预览不算"协作条已打开":入口仍按收起态显示,点击继续走 wake 升格为正常协作条并开麦。
+    snapshot["visible"] = json!(hud_window_visible(app) && !peek_active);
+    snapshot["peeking"] = json!(peek_active);
     snapshot["working"] = json!(xiaofang_working());
     snapshot
 }
@@ -526,14 +631,20 @@ pub(crate) fn exclude_from_capture(_win: &tauri::WebviewWindow) -> Result<(), St
     Ok(())
 }
 
-fn place_window_on_monitor(app: &AppHandle, win: &tauri::WebviewWindow) {
+/// 计算协作条正常显示时的完整物理像素矩形(含显示器缩放与用户记忆的左/中/右贴角)。
+fn hud_full_bounds(app: &AppHandle) -> Option<HudRect> {
     let monitor = app
         .get_webview_window("main")
         .and_then(|main| main.current_monitor().ok().flatten())
         .or_else(|| app.primary_monitor().ok().flatten());
-    let (px, py) = match monitor {
+    match monitor {
         Some(monitor) => {
-            let scale = monitor.scale_factor();
+            let raw_scale = monitor.scale_factor();
+            let scale = if raw_scale.is_finite() && raw_scale > 0.0 {
+                raw_scale
+            } else {
+                1.0
+            };
             let pos = *monitor.position();
             let size = *monitor.size();
             let corner = crate::desktop_xiaofang_settings::hud_corner();
@@ -548,18 +659,408 @@ fn place_window_on_monitor(app: &AppHandle, win: &tauri::WebviewWindow) {
                 HUD_TOP_MARGIN,
                 corner,
             );
-            (px, py)
+            Some(HudRect {
+                x: px,
+                y: py,
+                w: (HUD_WIDTH * scale).round() as i32,
+                h: (HUD_HEIGHT * scale).round() as i32,
+            })
         }
-        None => (80, 24),
+        None => Some(HudRect {
+            x: 80,
+            y: 24,
+            w: HUD_WIDTH.round() as i32,
+            h: HUD_HEIGHT.round() as i32,
+        }),
+    }
+}
+
+/// 统一设置协作条窗口位置与尺寸(物理像素):正常唤起恢复完整 580×72,悬停形变时逐帧调用。
+#[cfg(target_os = "windows")]
+fn set_hud_window_rect(win: &tauri::WebviewWindow, rect: HudRect) -> Result<(), String> {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER};
+    let hwnd = win
+        .hwnd()
+        .map_err(|e| format!("读取 HUD 窗口句柄失败: {e}"))?;
+    // SAFETY: 句柄来自当前 HUD 窗口,只调整位置和尺寸,不改 Z 序也不激活窗口。
+    unsafe {
+        let _ = SetWindowPos(
+            HWND(hwnd.0),
+            None,
+            rect.x,
+            rect.y,
+            rect.w.max(1),
+            rect.h.max(1),
+            SWP_NOZORDER | SWP_NOACTIVATE,
+        );
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "windows"))]
+fn set_hud_window_rect(win: &tauri::WebviewWindow, rect: HudRect) -> Result<(), String> {
+    win.set_size(tauri::PhysicalSize::new(
+        rect.w.max(1) as u32,
+        rect.h.max(1) as u32,
+    ))
+    .map_err(|e| format!("调整 HUD 窗口尺寸失败: {e}"))?;
+    win.set_position(PhysicalPosition::new(rect.x, rect.y))
+        .map_err(|e| format!("调整 HUD 窗口位置失败: {e}"))
+}
+
+fn place_window_on_monitor(app: &AppHandle, win: &tauri::WebviewWindow) {
+    if let Some(rect) = hud_full_bounds(app) {
+        // 悬停预览会把窗口缩成 36×36,正常唤起必须同时恢复 580×72 尺寸而不只是挪位置。
+        let _ = set_hud_window_rect(win, rect);
+    }
+}
+
+fn peek_origin_rect() -> Option<HudRect> {
+    HUD_PEEK_ORIGIN.lock().ok().and_then(|guard| *guard)
+}
+
+fn peek_target_rect() -> Option<HudRect> {
+    HUD_PEEK_TARGET.lock().ok().and_then(|guard| *guard)
+}
+
+fn set_peek_rects(origin: Option<HudRect>, target: Option<HudRect>) {
+    if let Ok(mut guard) = HUD_PEEK_ORIGIN.lock() {
+        *guard = origin;
+    }
+    if let Ok(mut guard) = HUD_PEEK_TARGET.lock() {
+        *guard = target;
+    }
+}
+
+fn next_peek_seq() -> u64 {
+    HUD_PEEK_SEQ.fetch_add(1, Ordering::SeqCst) + 1
+}
+
+/// 清空悬停预览状态;bump_seq 为真时让正在跑的形变/指针观察线程立即退出。
+fn clear_hud_peek_state(bump_seq: bool) {
+    HUD_PEEK_ACTIVE.store(false, Ordering::SeqCst);
+    HUD_PEEK_ANIMATING.store(false, Ordering::SeqCst);
+    HUD_PEEK_HOVER_LEFT.store(false, Ordering::SeqCst);
+    HUD_PEEK_INSTANT.store(false, Ordering::SeqCst);
+    if bump_seq {
+        HUD_PEEK_SEQ.fetch_add(1, Ordering::SeqCst);
+    }
+    set_peek_rects(None, None);
+}
+
+/// 开始悬停预览:只在协作条隐藏、语音空闲、电脑控制未忙/未暂停时进入,避免打断正在进行的对话或自动化。
+fn start_hud_peek_preview(app: &AppHandle, origin: HudRect, instant: bool) {
+    if HUD_PEEK_ACTIVE.load(Ordering::SeqCst) || hud_window_visible(app) {
+        return;
+    }
+    let state_ready = HUD_STATE
+        .lock()
+        .map(|st| st.voice_state == "idle" && !st.typing_mode && !st.background_watching)
+        .unwrap_or(false);
+    if !state_ready || computer_busy_or_paused() {
+        return;
+    }
+    let Some(target) = hud_full_bounds(app) else {
+        return;
     };
-    let _ = win.set_position(PhysicalPosition::new(px, py));
+    let origin = HudRect {
+        x: origin.x,
+        y: origin.y,
+        w: origin.w.clamp(16, 240),
+        h: origin.h.clamp(16, 240),
+    };
+    let seq = next_peek_seq();
+    set_peek_rects(Some(origin), Some(target));
+    HUD_PEEK_HOVER_LEFT.store(false, Ordering::SeqCst);
+    HUD_PEEK_INSTANT.store(instant, Ordering::SeqCst);
+    HUD_PEEK_ANIMATING.store(!instant, Ordering::SeqCst);
+    HUD_PEEK_ACTIVE.store(true, Ordering::SeqCst);
+    spawn_hud_peek_watcher(app.clone(), seq);
+    ensure_hud_window_for_peek(app);
+}
+
+/// 网页鼠标离开小方入口:不在强行收起,只标记"已离开";真正是否收起由指针是否已移进 HUD 决定。
+fn cancel_hud_peek_from_web(app: &AppHandle) {
+    if !HUD_PEEK_ACTIVE.load(Ordering::SeqCst) {
+        return;
+    }
+    HUD_PEEK_HOVER_LEFT.store(true, Ordering::SeqCst);
+    let visible = app
+        .get_webview_window(HUD_WINDOW_LABEL)
+        .and_then(|win| win.is_visible().ok())
+        .unwrap_or(false);
+    // 窗口还没显示(首次建窗未完成或已隐藏):鼠标已移走就直接取消,别让懒建窗完再突然冒出协作条。
+    if !visible && !HUD_PEEK_ANIMATING.load(Ordering::SeqCst) {
+        let target = peek_target_rect();
+        clear_hud_peek_state(true);
+        if let (Some(win), Some(rect)) = (app.get_webview_window(HUD_WINDOW_LABEL), target) {
+            let _ = set_hud_window_rect(&win, rect);
+            let _ = win.eval("window.__ihuiPeekMorph&&window.__ihuiPeekMorph(false)");
+        }
+    }
+}
+
+/// 悬停预览被点中/被正常唤起:升格为正常协作条,保留窗口在完整目标矩形并清掉过渡表层。
+fn settle_hud_peek(app: &AppHandle) -> bool {
+    if !HUD_PEEK_ACTIVE.load(Ordering::SeqCst) {
+        return false;
+    }
+    let target = peek_target_rect();
+    clear_hud_peek_state(true);
+    if let Ok(mut st) = HUD_STATE.lock() {
+        st.dismissed = false;
+        st.auto_hide_when_idle = false;
+        st.hide_on_action_end = false;
+    }
+    if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
+        if let Some(rect) = target {
+            let _ = set_hud_window_rect(&win, rect);
+        }
+        let _ = win.eval("window.__ihuiPeekMorph&&window.__ihuiPeekMorph(false)");
+    }
+    true
+}
+
+/// 把已存在的协作条窗口放到悬停起点,先显示再逐帧展开到真实目标矩形;instant 时直接落到目标。
+fn begin_hud_peek_on_window(app: &AppHandle, win: &tauri::WebviewWindow) {
+    let Some(origin) = peek_origin_rect() else {
+        clear_hud_peek_state(true);
+        return;
+    };
+    let Some(target) = peek_target_rect() else {
+        clear_hud_peek_state(true);
+        return;
+    };
+    let seq = HUD_PEEK_SEQ.load(Ordering::SeqCst);
+    let instant = HUD_PEEK_INSTANT.load(Ordering::SeqCst);
+    // 鼠标在懒建窗期间已离开入口、也不在目标区域:直接放弃显示,别把过期的悬停补出来。
+    if HUD_PEEK_HOVER_LEFT.load(Ordering::SeqCst)
+        && !cursor_inside_rect(origin)
+        && !cursor_inside_rect(target)
+    {
+        clear_hud_peek_state(true);
+        return;
+    }
+    // 隐藏态先缩到方块起点,再显示;避免先以 580×72 闪一帧再缩回去。
+    let _ = set_hud_window_rect(win, origin);
+    let morph_script = if instant {
+        "window.__ihuiPeekMorph&&window.__ihuiPeekMorph(true)"
+    } else {
+        // 动画路径:窗口尺寸事件可能晚于 eval 到达,先强制按起点(进度 0)画过渡表层。
+        "window.__ihuiPeekMorph&&window.__ihuiPeekMorph(true,true)"
+    };
+    let _ = win.eval(morph_script);
+    let _ = crate::browser_pip_window::apply_pip_window_styles(win);
+    let _ = crate::browser_pip_window::show_pip_window_without_activating(win);
+    if instant {
+        let _ = set_hud_window_rect(win, target);
+        let _ = win.eval("window.__ihuiPeekMorph&&window.__ihuiPeekMorph(true)");
+        HUD_PEEK_ANIMATING.store(false, Ordering::SeqCst);
+        return;
+    }
+    HUD_PEEK_ANIMATING.store(true, Ordering::SeqCst);
+    spawn_hud_peek_motion(app.clone(), origin, target, None, seq, true);
+}
+
+fn hide_hud_window_native(win: &tauri::WebviewWindow) {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE};
+        if let Ok(hwnd) = win.hwnd() {
+            // SAFETY: 句柄来自当前 HUD 窗口,只在自身句柄上隐藏窗口。
+            unsafe {
+                let _ = ShowWindow(HWND(hwnd.0), SW_HIDE);
+            }
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = win.hide();
+    }
+}
+
+/// 协作条窗口形变线程:约 60fps 改窗口位置和尺寸,由 HUD 页面 resize 事件同步驱动过渡表层。
+/// expand=false 时到终点后隐藏窗口、还原完整目标 bounds、清掉过渡表层并退出预览态。
+fn spawn_hud_peek_motion(
+    app: AppHandle,
+    from: HudRect,
+    to: HudRect,
+    hidden_restore: Option<HudRect>,
+    seq: u64,
+    expanding: bool,
+) {
+    let spawned = std::thread::Builder::new()
+        .name("ihui-hud-peek-motion".into())
+        .spawn(move || {
+            let duration_ms = if expanding {
+                HUD_PEEK_EXPAND_MS
+            } else {
+                HUD_PEEK_COLLAPSE_MS
+            };
+            let started = Instant::now();
+            loop {
+                if seq != HUD_PEEK_SEQ.load(Ordering::SeqCst)
+                    || !HUD_PEEK_ACTIVE.load(Ordering::SeqCst)
+                {
+                    return;
+                }
+                let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) else {
+                    if expanding {
+                        clear_hud_peek_state(true);
+                    }
+                    return;
+                };
+                let elapsed_ms = started.elapsed().as_millis() as u64;
+                let progress = (elapsed_ms as f64 / duration_ms as f64).clamp(0.0, 1.0);
+                let eased = if expanding {
+                    ease_out_cubic(progress)
+                } else {
+                    ease_in_out_cubic(progress)
+                };
+                let rect = if progress >= 1.0 {
+                    to
+                } else {
+                    interpolate_hud_rect(from, to, eased)
+                };
+                let _ = set_hud_window_rect(&win, rect);
+                if progress >= 1.0 {
+                    if expanding {
+                        if HUD_PEEK_ACTIVE.load(Ordering::SeqCst)
+                            && seq == HUD_PEEK_SEQ.load(Ordering::SeqCst)
+                        {
+                            // 展开到底再按真实窗口尺寸校准一次终态,不依赖最后一次 resize 事件是否送达。
+                            let _ = win.eval("window.__ihuiPeekMorph&&window.__ihuiPeekMorph(true)");
+                            HUD_PEEK_ANIMATING.store(false, Ordering::SeqCst);
+                        }
+                    } else {
+                        hide_hud_window_native(&win);
+                        if let Some(restore) = hidden_restore {
+                            let _ = set_hud_window_rect(&win, restore);
+                        }
+                        let _ = win.eval("window.__ihuiPeekMorph&&window.__ihuiPeekMorph(false)");
+                        clear_hud_peek_state(true);
+                    }
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(HUD_PEEK_FRAME_MS));
+            }
+        });
+    if spawned.is_err() {
+        log::warn!("[desktop-hud] 启动悬停形变线程失败");
+        if expanding {
+            HUD_PEEK_ANIMATING.store(false, Ordering::SeqCst);
+        } else {
+            clear_hud_peek_state(true);
+        }
+    }
+}
+
+/// 鼠标已离开且不在 HUD 上:从完整目标矩形收回到小方入口方块位置,结束后隐藏。
+fn start_hud_peek_collapse(app: &AppHandle, seq: u64) -> bool {
+    if seq != HUD_PEEK_SEQ.load(Ordering::SeqCst) || !HUD_PEEK_ACTIVE.load(Ordering::SeqCst) {
+        return true;
+    }
+    if HUD_PEEK_ANIMATING.swap(true, Ordering::SeqCst) {
+        return false;
+    }
+    let Some(target) = peek_target_rect() else {
+        clear_hud_peek_state(true);
+        return true;
+    };
+    let origin = peek_origin_rect().unwrap_or(target);
+    let collapse_seq = next_peek_seq();
+    HUD_PEEK_ANIMATING.store(true, Ordering::SeqCst);
+    spawn_hud_peek_motion(
+        app.clone(),
+        target,
+        origin,
+        Some(target),
+        collapse_seq,
+        false,
+    );
+    true
+}
+
+#[cfg(target_os = "windows")]
+fn cursor_inside_rect(rect: HudRect) -> bool {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+    let mut point = POINT::default();
+    // SAFETY: GetCursorPos 只写调用方提供的栈上 POINT。
+    if unsafe { GetCursorPos(&mut point) }.is_err() {
+        return false;
+    }
+    point.x >= rect.x
+        && point.x < rect.x.saturating_add(rect.w)
+        && point.y >= rect.y
+        && point.y < rect.y.saturating_add(rect.h)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn cursor_inside_rect(_rect: HudRect) -> bool {
+    false
+}
+
+/// 悬停预览指针观察线程:展开/收起动画期间不插手;稳定后光标移进 HUD 就一直保留,
+/// 光标在 HUD 外且网页确认已离开入口超过 140ms 就自动收回到小方入口。
+fn spawn_hud_peek_watcher(app: AppHandle, seq: u64) {
+    let spawned = std::thread::Builder::new()
+        .name("ihui-hud-peek-watch".into())
+        .spawn(move || {
+            let mut outside_since: Option<Instant> = None;
+            loop {
+                std::thread::sleep(Duration::from_millis(70));
+                if seq != HUD_PEEK_SEQ.load(Ordering::SeqCst)
+                    || !HUD_PEEK_ACTIVE.load(Ordering::SeqCst)
+                {
+                    return;
+                }
+                if HUD_PEEK_ANIMATING.load(Ordering::SeqCst) {
+                    outside_since = None;
+                    continue;
+                }
+                let Some(target) = peek_target_rect() else {
+                    continue;
+                };
+                // 光标还停在顶栏小方入口上、或已经移进展开后的协作条区域,都算仍在悬停;
+                // 悬停窗口刚出现在按钮位置时会接管命中测试,网页 pointerleave 先到,
+                // 所以不能只看网页标记,必须用真实指针位置兜住"还没离开入口"的情况。
+                let origin = peek_origin_rect().unwrap_or(target);
+                let visible = app
+                    .get_webview_window(HUD_WINDOW_LABEL)
+                    .and_then(|win| win.is_visible().ok())
+                    .unwrap_or(false);
+                if !visible {
+                    outside_since = None;
+                    continue;
+                }
+                // 以真实指针几何为准:还在入口方块或协作条区域内就保持;两者都离开才计时收起。
+                // 这样即使网页 pointerleave 与预览启动 IPC 竞态、标记没来得及置上,也不会把预览永久卡在桌面。
+                if cursor_inside_rect(target) || cursor_inside_rect(origin) {
+                    outside_since = None;
+                    continue;
+                }
+                let since = *outside_since.get_or_insert_with(Instant::now);
+                if since.elapsed() >= Duration::from_millis(HUD_PEEK_OUTSIDE_GRACE_MS) {
+                    if start_hud_peek_collapse(&app, seq) {
+                        return;
+                    }
+                }
+            }
+        });
+    if spawned.is_err() {
+        log::warn!("[desktop-hud] 启动悬停指针观察线程失败");
+    }
 }
 
 fn show_existing_hud(app: &AppHandle) {
     if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
+        // 先摆好完整 580×72 再做显示样式,避免上一轮悬停收起的 36×36 尺寸残留。
+        place_window_on_monitor(app, &win);
         let _ = crate::browser_pip_window::apply_pip_window_styles(&win);
         let _ = crate::browser_pip_window::show_pip_window_without_activating(&win);
-        place_window_on_monitor(app, &win);
     }
 }
 
@@ -618,15 +1119,39 @@ fn ensure_hud_idle_reaper(app: &AppHandle) {
 }
 
 /// 确保 HUD 窗口存在并显示(不抢焦点)。每次语音活跃态进入时调用。
+/// 若当前还处于悬停预览态,先把它升格成正常协作条,不让两种显示态互相打架。
 fn ensure_hud_window(app: &AppHandle) {
+    let _ = settle_hud_peek(app);
+    ensure_hud_window_inner(app, false);
+}
+
+/// 确保原生协作条窗口存在并把它按悬停起点展开(网页悬停唤出真实 HUD 的入口)。
+fn ensure_hud_window_for_peek(app: &AppHandle) {
+    ensure_hud_window_inner(app, true);
+}
+
+fn ensure_hud_window_inner(app: &AppHandle, for_peek: bool) {
     ensure_hud_idle_reaper(app);
-    if app.get_webview_window(HUD_WINDOW_LABEL).is_some() {
+    if let Some(existing) = app.get_webview_window(HUD_WINDOW_LABEL) {
+        if for_peek {
+            let peek_wanted = HUD_PEEK_ACTIVE.load(Ordering::SeqCst)
+                && peek_origin_rect().is_some()
+                && peek_target_rect().is_some();
+            if peek_wanted {
+                begin_hud_peek_on_window(app, &existing);
+            }
+            return;
+        }
         show_existing_hud(app);
         return;
     }
     if HUD_CREATING.swap(true, Ordering::SeqCst) {
+        if !for_peek {
+            HUD_SHOW_AFTER_BUILD.store(true, Ordering::SeqCst);
+        }
         return;
     }
+    HUD_SHOW_AFTER_BUILD.store(false, Ordering::SeqCst);
     let build_app = app.clone();
     // WebView2 必须在 UI 线程建窗。关键：本函数会被同步命令 `desktop_hud_voice_update`
     // 在 UI 线程上直接调用，此时 `run_on_main_thread` 会内联执行闭包，`builder.build()` 的
@@ -639,9 +1164,18 @@ fn ensure_hud_window(app: &AppHandle) {
             let main_app = build_app.clone();
             let queued = build_app.run_on_main_thread(move || {
         let build_app = main_app;
-        if build_app.get_webview_window(HUD_WINDOW_LABEL).is_some() {
+        if let Some(existing) = build_app.get_webview_window(HUD_WINDOW_LABEL) {
             HUD_CREATING.store(false, Ordering::SeqCst);
-            show_existing_hud(&build_app);
+            if for_peek {
+                let peek_wanted = HUD_PEEK_ACTIVE.load(Ordering::SeqCst)
+                    && peek_origin_rect().is_some()
+                    && peek_target_rect().is_some();
+                if peek_wanted {
+                    begin_hud_peek_on_window(&build_app, &existing);
+                }
+            } else {
+                show_existing_hud(&build_app);
+            }
             return;
         }
         #[cfg(target_os = "windows")]
@@ -663,7 +1197,8 @@ fn ensure_hud_window(app: &AppHandle) {
         .focused(false)
         .decorations(false)
         .transparent(true)
-        .shadow(false);
+        .shadow(false)
+        .visible(false);
 
         if let Some(dir) = hud_profile_dir(&build_app) {
             builder = builder.data_directory(dir);
@@ -682,13 +1217,23 @@ fn ensure_hud_window(app: &AppHandle) {
 
         match builder.build() {
             Ok(win) => {
-                let _ = crate::browser_pip_window::apply_pip_window_styles(&win);
-                let _ = crate::browser_pip_window::show_pip_window_without_activating(&win);
-                place_window_on_monitor(&build_app, &win);
+                let peek_wanted = HUD_PEEK_ACTIVE.load(Ordering::SeqCst)
+                    && peek_origin_rect().is_some()
+                    && peek_target_rect().is_some();
+                let show_after_build = HUD_SHOW_AFTER_BUILD.swap(false, Ordering::SeqCst);
                 install_hud_snap_on_move(&build_app, &win);
                 if let Err(error) = exclude_from_capture(&win) {
                     log::warn!("[desktop-hud] {error}");
                 }
+                if peek_wanted {
+                    begin_hud_peek_on_window(&build_app, &win);
+                } else if !for_peek || show_after_build {
+                    // 隐藏态先摆到目标位置再显示,避免建窗后先在默认位置闪一帧再跳过去。
+                    place_window_on_monitor(&build_app, &win);
+                    let _ = crate::browser_pip_window::apply_pip_window_styles(&win);
+                    let _ = crate::browser_pip_window::show_pip_window_without_activating(&win);
+                }
+                // for_peek 且悬停已取消、也没有正常唤起请求:保持隐藏窗口,等下一次唤起再显示。
                 #[cfg(target_os = "windows")]
                 if !previous_foreground.0.is_null() {
                     // SAFETY: 句柄来自建窗前的前台窗口,只做一次前台还原。
@@ -704,15 +1249,27 @@ fn ensure_hud_window(app: &AppHandle) {
             Err(error) => {
                 log::error!("[desktop-hud] 创建协作条窗口失败: {error}");
                 HUD_CREATING.store(false, Ordering::SeqCst);
+                HUD_SHOW_AFTER_BUILD.store(false, Ordering::SeqCst);
+                if HUD_PEEK_ACTIVE.load(Ordering::SeqCst) {
+                    clear_hud_peek_state(true);
+                }
             }
         }
             });
             if queued.is_err() {
                 HUD_CREATING.store(false, Ordering::SeqCst);
+                HUD_SHOW_AFTER_BUILD.store(false, Ordering::SeqCst);
+                if HUD_PEEK_ACTIVE.load(Ordering::SeqCst) {
+                    clear_hud_peek_state(true);
+                }
             }
         });
     if spawned.is_err() {
         HUD_CREATING.store(false, Ordering::SeqCst);
+        HUD_SHOW_AFTER_BUILD.store(false, Ordering::SeqCst);
+        if HUD_PEEK_ACTIVE.load(Ordering::SeqCst) {
+            clear_hud_peek_state(true);
+        }
     }
 }
 
@@ -763,6 +1320,10 @@ fn snap_hud_to_nearest_corner(
     app: &AppHandle,
     win: &tauri::WebviewWindow,
 ) -> Result<(), String> {
+    // 悬停形变期间窗口位置/尺寸本来就该在变,吸附逻辑必须让路,否则会抢位置。
+    if HUD_PEEK_ACTIVE.load(Ordering::SeqCst) || HUD_PEEK_ANIMATING.load(Ordering::SeqCst) {
+        return Ok(());
+    }
     if !win.is_visible().unwrap_or(false) {
         return Ok(());
     }
@@ -845,6 +1406,9 @@ fn install_hud_snap_on_move(app: &AppHandle, win: &tauri::WebviewWindow) {
     let app = app.clone();
     win.on_window_event(move |event| {
         if matches!(event, tauri::WindowEvent::Moved(_)) {
+            if HUD_PEEK_ACTIVE.load(Ordering::SeqCst) || HUD_PEEK_ANIMATING.load(Ordering::SeqCst) {
+                return;
+            }
             HUD_MOVE_SEQ.fetch_add(1, Ordering::SeqCst);
             ensure_hud_snap_worker(&app);
         }
@@ -855,6 +1419,11 @@ fn hide_hud_window(app: &AppHandle) {
     if let Ok(mut st) = HUD_STATE.lock() {
         st.hide_on_action_end = false;
     }
+    let was_peek = HUD_PEEK_ACTIVE.load(Ordering::SeqCst);
+    let peek_restore = if was_peek { peek_target_rect() } else { None };
+    if was_peek {
+        clear_hud_peek_state(true);
+    }
     let app = app.clone();
     // 同步命令在 UI 线程执行,直接在这里调 `win.hide()` / 读显示器会阻塞主事件循环
     // (实测点“结束对话”触发 desktop_hud_voice_close 后主进程 Responding=false、全部 IPC 卡死)。
@@ -864,20 +1433,17 @@ fn hide_hud_window(app: &AppHandle) {
         .name("ihui-hud-hide".into())
         .spawn(move || {
             if let Some(win) = app.get_webview_window(HUD_WINDOW_LABEL) {
-                remember_hud_corner(&app, &win);
-                #[cfg(target_os = "windows")]
-                {
-                    use windows::Win32::Foundation::HWND;
-                    use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE};
-                    if let Ok(hwnd) = win.hwnd() {
-                        unsafe {
-                            let _ = ShowWindow(HWND(hwnd.0), SW_HIDE);
-                        }
-                    }
+                // 悬停预览不是用户拖到角落的协作条,别把临时起点位置记成贴角偏好。
+                if !was_peek {
+                    remember_hud_corner(&app, &win);
                 }
-                #[cfg(not(target_os = "windows"))]
-                {
-                    let _ = win.hide();
+                hide_hud_window_native(&win);
+                if let Some(rect) = peek_restore {
+                    // 隐藏态还原完整目标尺寸,下一次正常唤起不会卡在悬停时的 36×36。
+                    let _ = set_hud_window_rect(&win, rect);
+                }
+                if was_peek {
+                    let _ = win.eval("window.__ihuiPeekMorph&&window.__ihuiPeekMorph(false)");
                 }
             }
         });
@@ -1471,6 +2037,21 @@ pub async fn desktop_hud_action(app: AppHandle, action: String) -> Result<Value,
             Err(err) => Err(format!("看屏截帧失败[{}]: {}", err.code, err.message)),
         };
     }
+    // 第一百二十六批:顶栏小方入口悬停唤出真实协作条(同一原生 HUD 窗口形变展开/收起/晋升)。
+    if lower == "peek-cancel" {
+        cancel_hud_peek_from_web(&app);
+        return Ok(current_snapshot());
+    }
+    if lower == "peek-hold" {
+        let _ = settle_hud_peek(&app);
+        return Ok(current_snapshot());
+    }
+    if lower.starts_with("peek-start:") || lower.starts_with("peek-start-instant:") {
+        let (origin, instant) =
+            parse_peek_start(raw).ok_or_else(|| "协作条悬停起点无效".to_string())?;
+        start_hud_peek_preview(&app, origin, instant);
+        return Ok(current_snapshot());
+    }
     match lower.as_str() {
         "stop" => {
             crate::desktop_computer::stop();
@@ -2002,6 +2583,64 @@ mod tests {
         assert_eq!(explicit["changedOnly"], true);
         assert!(watch_frame_params("watch-frame:bad").is_none());
         assert!(watch_frame_params("show").is_none());
+    }
+
+    #[test]
+    fn parse_peek_start_reads_physical_rect_and_instant_flag() {
+        let (rect, instant) = parse_peek_start("peek-start:120,48,72,72").expect("normal peek");
+        assert_eq!(rect, HudRect { x: 120, y: 48, w: 72, h: 72 });
+        assert!(!instant);
+        let (rect, instant) =
+            parse_peek_start("peek-start-instant:-1920,24,54,54").expect("instant peek");
+        assert_eq!(rect, HudRect { x: -1920, y: 24, w: 54, h: 54 });
+        assert!(instant);
+        assert!(parse_peek_start("peek-start:1,2,3").is_none());
+        assert!(parse_peek_start("peek-start:1,2,999,36").is_none());
+        assert!(parse_peek_start("peek-start:bad,2,36,36").is_none());
+        assert!(parse_peek_start("peek-cancel").is_none());
+    }
+
+    #[test]
+    fn peek_interpolation_moves_center_and_size_continuously() {
+        let origin = HudRect { x: 566, y: 10, w: 36, h: 36 };
+        let target = HudRect { x: 670, y: 14, w: 580, h: 72 };
+        assert_eq!(interpolate_hud_rect(origin, target, 0.0), origin);
+        assert_eq!(interpolate_hud_rect(origin, target, 1.0), target);
+        let mid = interpolate_hud_rect(origin, target, 0.5);
+        assert_eq!(mid.w, 308);
+        assert_eq!(mid.h, 54);
+        // 中心从入口方块中心线性移到协作条中心,不会先跳到屏幕角落再展开。
+        let (origin_cx, origin_cy) = origin.center();
+        let (target_cx, target_cy) = target.center();
+        let (mid_cx, mid_cy) = mid.center();
+        assert!((mid_cx - (origin_cx + target_cx) / 2.0).abs() <= 0.5);
+        assert!((mid_cy - (origin_cy + target_cy) / 2.0).abs() <= 0.5);
+        let early = interpolate_hud_rect(origin, target, ease_out_cubic(0.1));
+        assert!(early.w > origin.w && early.w < mid.w);
+        assert!((ease_out_cubic(0.0) - 0.0).abs() < 1e-9);
+        assert!((ease_out_cubic(1.0) - 1.0).abs() < 1e-9);
+        assert!((ease_in_out_cubic(0.5) - 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn clear_peek_state_resets_flags_and_invalidates_running_threads() {
+        set_peek_rects(
+            Some(HudRect { x: 1, y: 2, w: 36, h: 36 }),
+            Some(HudRect { x: 3, y: 4, w: 580, h: 72 }),
+        );
+        HUD_PEEK_ACTIVE.store(true, Ordering::SeqCst);
+        HUD_PEEK_ANIMATING.store(true, Ordering::SeqCst);
+        HUD_PEEK_HOVER_LEFT.store(true, Ordering::SeqCst);
+        HUD_PEEK_INSTANT.store(true, Ordering::SeqCst);
+        let before = HUD_PEEK_SEQ.load(Ordering::SeqCst);
+        clear_hud_peek_state(true);
+        assert!(!HUD_PEEK_ACTIVE.load(Ordering::SeqCst));
+        assert!(!HUD_PEEK_ANIMATING.load(Ordering::SeqCst));
+        assert!(!HUD_PEEK_HOVER_LEFT.load(Ordering::SeqCst));
+        assert!(!HUD_PEEK_INSTANT.load(Ordering::SeqCst));
+        assert!(peek_origin_rect().is_none());
+        assert!(peek_target_rect().is_none());
+        assert_eq!(HUD_PEEK_SEQ.load(Ordering::SeqCst), before + 1);
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -15,6 +15,7 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: invokeMock }))
 vi.mock('@/lib/api-base-url', () => ({ isTauriRuntime: isTauriMock }))
 
 import {
+  buildXiaofangPeekAction,
   captureDesktopWatchFrame,
   getDesktopXiaofangLauncherState,
   nextDesktopWatchDisplayIndex,
@@ -416,6 +417,54 @@ describe('HUD 本地口令命中事件桥', () => {
       codec: 'h264',
       keyframe: true,
     })
+  })
+})
+
+describe('顶栏小方入口悬停唤出协作条的 peek 起点构建', () => {
+  it('按窗口屏幕坐标与设备像素比换算成物理像素矩形', () => {
+    expect(
+      buildXiaofangPeekAction(
+        { left: 120.4, top: 8, width: 36, height: 36 },
+        { screenX: 100, screenY: 50, devicePixelRatio: 2 },
+      ),
+    ).toBe('peek-start:441,116,72,72')
+    // 负坐标副屏 + 125% 缩放:起点仍落在该屏物理坐标,不被夹成 0。
+    expect(
+      buildXiaofangPeekAction(
+        { left: 40, top: 10, width: 36, height: 36 },
+        { screenX: -1920, screenY: 0, devicePixelRatio: 1.25 },
+      ),
+    ).toBe('peek-start:-2350,13,45,45')
+  })
+
+  it('减弱动效偏好改用 peek-start-instant 直接落位真实协作条', () => {
+    expect(
+      buildXiaofangPeekAction(
+        { left: 0, top: 0, width: 36, height: 36 },
+        { screenX: 0, screenY: 0, devicePixelRatio: 1, instant: true },
+      ),
+    ).toBe('peek-start-instant:0,0,36,36')
+  })
+
+  it('设备像素比异常时回落到 1,过大时夹到 4,并限制矩形边界', () => {
+    expect(
+      buildXiaofangPeekAction(
+        { left: 10, top: 20, width: 36, height: 36 },
+        { screenX: 0, screenY: 0, devicePixelRatio: 0 },
+      ),
+    ).toBe('peek-start:10,20,36,36')
+    expect(
+      buildXiaofangPeekAction(
+        { left: 10, top: 20, width: 36, height: 36 },
+        { screenX: 0, screenY: 0, devicePixelRatio: Number.NaN },
+      ),
+    ).toBe('peek-start:10,20,36,36')
+    expect(
+      buildXiaofangPeekAction(
+        { left: 10, top: 20, width: 500, height: 1 },
+        { screenX: 0, screenY: 0, devicePixelRatio: 9 },
+      ),
+    ).toBe('peek-start:40,80,240,16')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

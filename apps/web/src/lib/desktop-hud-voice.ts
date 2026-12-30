@@ -169,6 +169,43 @@ export interface DesktopXiaofangLauncherState {
   computerEnabled: boolean
 }
 
+/** 顶栏小方入口在网页里的可视矩形(CSS 像素,相对主窗内容区左上角)。 */
+export interface XiaofangPeekRect {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+/** 把网页 CSS 坐标换算成桌面壳需要的物理像素起点所依赖的窗口环境。 */
+export interface XiaofangPeekEnvironment {
+  screenX: number
+  screenY: number
+  devicePixelRatio: number
+  /** 减弱动效偏好:直接落到真实协作条,不播窗口形变动画。 */
+  instant?: boolean
+}
+
+/**
+ * 生成悬停唤出协作条的 `peek-start` 动作字符串:
+ * 桌面壳按「起点矩形 → 真实协作条目标矩形」做窗口形变展开,两侧共用同一个真实 HUD。
+ */
+export function buildXiaofangPeekAction(
+  rect: XiaofangPeekRect,
+  env: XiaofangPeekEnvironment,
+): string {
+  const rawDpr =
+    Number.isFinite(env.devicePixelRatio) && env.devicePixelRatio > 0 ? env.devicePixelRatio : 1
+  const dpr = Math.min(4, Math.max(1, rawDpr))
+  const screenX = Number.isFinite(env.screenX) ? env.screenX : 0
+  const screenY = Number.isFinite(env.screenY) ? env.screenY : 0
+  const x = Math.round((screenX + rect.left) * dpr)
+  const y = Math.round((screenY + rect.top) * dpr)
+  const width = Math.min(240, Math.max(16, Math.round(rect.width * dpr)))
+  const height = Math.min(240, Math.max(16, Math.round(rect.height * dpr)))
+  return `${env.instant ? 'peek-start-instant' : 'peek-start'}:${x},${y},${width},${height}`
+}
+
 function parseLauncherState(raw: unknown): DesktopXiaofangLauncherState | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const record = raw as Record<string, unknown>
