@@ -912,6 +912,20 @@ describe('extractXlsxEditorSeed', () => {
     expect(round.sheets[0]!.merges).toBeUndefined()
   })
 
+  it('RN 底座链路：字号、字体颜色与自动换行写回后种子读出对应摘要', async () => {
+    const bytes = makeWorkbook()
+    const styled = await patchXlsxCellStyles(bytes, [
+      { sheet: '成绩', ref: 'A1', patch: { fontSize: 16, color: 'FF0000', wrap: true } },
+    ])
+    expect(styled.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(styled.bytes!)
+    expect(seed.sheets[0]!.styles![0]![0]).toMatchObject({
+      fontSize: 16,
+      color: 'FF0000',
+      wrap: true,
+    })
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')
