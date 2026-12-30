@@ -175,7 +175,7 @@ export function NewsAgentPlayground() {
           type="button"
           onClick={() => void run()}
           disabled={loading}
-          className="items-center gap-1.5 rounded-md bg-foreground px-3.5 text-caption font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-55"
+          className="gap-1.5 rounded-md bg-foreground px-3.5 text-caption font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-55"
         >
           <Play className="h-3.5 w-3.5" aria-hidden />
           {loading ? t('playground.running') : t('playground.run')}
@@ -206,7 +206,7 @@ export function NewsAgentPlayground() {
               variant="bare"
               type="button"
               onClick={() => void copyResult()}
-              className="ml-auto items-center gap-1 rounded-md bg-card px-2 py-1 text-badge font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="ml-auto gap-1 rounded-md bg-card px-2 py-1 text-badge font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               {copied ? (
                 <Check className="h-3 w-3 text-emerald-600" aria-hidden />

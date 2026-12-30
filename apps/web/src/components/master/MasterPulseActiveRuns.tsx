@@ -111,7 +111,7 @@ export function MasterPulseActiveRuns({
                   onClick={() => toggleTalk(run.id)}
                   aria-label={t('talkAria', { name: agentName })}
                   aria-expanded={talkRunId === run.id}
-                  className="flex shrink-0 items-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
+                  className="flex shrink-0 rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
                 >
                   <MessageSquare className="h-3 w-3" aria-hidden />
                 </Button>
@@ -122,7 +122,7 @@ export function MasterPulseActiveRuns({
                   disabled={busyThis}
                   onClick={() => controlRun(run.id, 'pause')}
                   aria-label={t('pauseAria', { name: agentName })}
-                  className="flex shrink-0 items-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
+                  className="flex shrink-0 rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
                 >
                   {busyThis ? (
                     <Loading iconOnly size="md" className="h-3 w-3" />
@@ -137,7 +137,7 @@ export function MasterPulseActiveRuns({
                   disabled={busyThis}
                   onClick={() => controlRun(run.id, 'stop')}
                   aria-label={t('stopAria', { name: agentName })}
-                  className="flex shrink-0 items-center rounded-md text-master-red transition hover:bg-master-surface disabled:opacity-40"
+                  className="flex shrink-0 rounded-md text-master-red transition hover:bg-master-surface disabled:opacity-40"
                 >
                   <Square className="h-3 w-3" aria-hidden />
                 </Button>
@@ -147,7 +147,7 @@ export function MasterPulseActiveRuns({
                   type="button"
                   onClick={() => askWhyRun(run.id, agentName)}
                   aria-label={t('whyAria', { name: agentName })}
-                  className="flex shrink-0 items-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink"
+                  className="flex shrink-0 rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink"
                 >
                   <CircleHelp className="h-3 w-3" aria-hidden />
                 </Button>

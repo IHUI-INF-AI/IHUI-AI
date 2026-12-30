@@ -345,7 +345,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
             variant="bare"
             type="button"
             onClick={() => setReportOpen((v) => !v)}
-            className="items-center gap-1.5 rounded-md px-2.5 py-1.5 text-label text-violet-600 transition-colors hover:bg-violet-500/10 dark:text-violet-200"
+            className="gap-1.5 rounded-md px-2.5 py-1.5 text-label text-violet-600 transition-colors hover:bg-violet-500/10 dark:text-violet-200"
           >
             <Send className="h-3.5 w-3.5" />
             {t('radarReportOpen')}
@@ -355,7 +355,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="items-center rounded-md border border-line-container text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+            className="rounded-md border border-line-container text-label text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
           >
             {loading ? (
               <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -469,7 +469,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
             <Button
               type="submit"
               disabled={reportBusy || !reportUrl.trim()}
-              className="items-center rounded-md bg-cta text-size-badge text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="rounded-md bg-cta text-size-badge text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {reportBusy ? (
                 <Loading iconOnly size="md" className="h-3 w-3" />
@@ -630,7 +630,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                       size="auto"
                       type="button"
                       onClick={() => setExpanded(expanded === offer.id ? null : offer.id)}
-                      className="items-center gap-1 text-size-badge text-muted-foreground hover:text-foreground"
+                      className="gap-1 text-size-badge text-muted-foreground hover:text-foreground"
                     >
                       <ChevronDown
                         className={cn(
@@ -656,7 +656,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                         size="auto"
                         type="button"
                         onClick={() => tryDeepLink(offer)}
-                        className="items-center gap-1 text-size-badge font-medium text-primary hover:underline"
+                        className="gap-1 text-size-badge font-medium text-primary hover:underline"
                       >
                         {t('radarOpenClient')}
                         <ExternalLink className="h-2.5 w-2.5" />
@@ -704,7 +704,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                           }
                           setClaimTarget(offer)
                         }}
-                        className="items-center gap-1 rounded-md px-2 py-1 text-size-badge text-violet-200 transition-colors hover:bg-violet-500/10"
+                        className="gap-1 rounded-md px-2 py-1 text-size-badge text-violet-200 transition-colors hover:bg-violet-500/10"
                         data-testid="free-token-agent-claim"
                       >
                         <Bot className="h-3 w-3" />
@@ -716,7 +716,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
                       type="button"
                       onClick={() => void toggleClaim(offer)}
                       disabled={busyId === offer.id}
-                      className={cn('items-center gap-1 rounded-md px-2 py-1 text-size-badge transition-colors disabled:opacity-50',
+                      className={cn('gap-1 rounded-md px-2 py-1 text-size-badge transition-colors disabled:opacity-50',
                         offer.claimed
                           ? 'border border-line-container text-muted-foreground hover:text-foreground'
                           : 'bg-cta text-cta-foreground hover:bg-cta/90',

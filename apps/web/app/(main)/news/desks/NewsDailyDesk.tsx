@@ -195,7 +195,7 @@ export function NewsDailyDesk({
                   variant="bare"
                   type="button"
                   onClick={() => void handleCopy()}
-                  className="items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
+                  className="gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
                 >
                   {copied ? (
                     <Check className="h-3.5 w-3.5" aria-hidden />
@@ -210,7 +210,7 @@ export function NewsDailyDesk({
                   variant="bare"
                   type="button"
                   onClick={() => void handleCopyLink()}
-                  className="items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
+                  className="gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
                 >
                   {linkCopied ? (
                     <Check className="h-3.5 w-3.5" aria-hidden />
@@ -562,7 +562,7 @@ export function NewsDailyDesk({
                       type="button"
                       onClick={() => setOpenMonths((prev) => ({ ...prev, [group.key]: !open }))}
                       aria-expanded={open}
-                      className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-caption font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      className="flex w-full justify-between rounded-md px-2.5 py-1.5 text-caption font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                     >
                       <span>{group.key}</span>
                       <span className="flex items-center gap-1 text-badge font-normal">

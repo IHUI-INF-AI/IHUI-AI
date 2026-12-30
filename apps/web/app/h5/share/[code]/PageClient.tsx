@@ -206,7 +206,7 @@ export default function H5SharePage(): React.JSX.Element {
                         variant="bare"
                         size="auto"
                         type="button"
-                        className="flex w-full items-center justify-between text-label text-muted-foreground"
+                        className="flex w-full justify-between text-label text-muted-foreground"
                         onClick={() => setThinkingOpen((open) => !open)}
                         aria-expanded={thinkingOpen}
                       >

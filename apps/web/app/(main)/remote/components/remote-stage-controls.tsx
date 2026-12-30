@@ -219,7 +219,7 @@ export function RemoteStageControls({
               type="button"
               onClick={sendCompose}
               disabled={!compose.trim()}
-              className="flex shrink-0 items-center gap-1.5 rounded-md bg-white px-3.5 text-label font-semibold text-black transition-[opacity,transform] active:scale-95 disabled:opacity-40"
+              className="flex shrink-0 gap-1.5 rounded-md bg-white px-3.5 text-label font-semibold text-black transition-[opacity,transform] active:scale-95 disabled:opacity-40"
             >
               <Send className="h-3.5 w-3.5" />
               {tr('send')}
@@ -230,7 +230,7 @@ export function RemoteStageControls({
               type="button"
               aria-label={tr('closeKeyboard')}
               onClick={() => setKeyboardOpen(false)}
-              className="flex shrink-0 items-center rounded-md bg-white/[0.06] text-white/65 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-95"
+              className="flex shrink-0 rounded-md bg-white/[0.06] text-white/65 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-95"
             >
               <X className="h-4 w-4" />
             </Button>
@@ -243,7 +243,7 @@ export function RemoteStageControls({
                 key={key.label}
                 type="button"
                 onClick={key.run}
-                className="flex min-w-10 shrink-0 items-center rounded-md bg-white/[0.07] px-3 text-label font-medium text-white/85 transition-colors hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
+                className="flex min-w-10 shrink-0 rounded-md bg-white/[0.07] px-3 text-label font-medium text-white/85 transition-colors hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
               >
                 {key.label}
               </Button>

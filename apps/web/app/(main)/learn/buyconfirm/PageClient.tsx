@@ -110,7 +110,7 @@ function BuyConfirmContent() {
           size="auto"
           type="button"
           onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}
-          className="items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {tc('back')}
@@ -126,7 +126,7 @@ function BuyConfirmContent() {
         size="auto"
         type="button"
         onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}
-        className="items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {tc('back')}
@@ -202,7 +202,7 @@ function BuyConfirmContent() {
                   key={m}
                   type="button"
                   onClick={() => setPayMethod(m)}
-                  className={cn('flex w-full items-center justify-between rounded-md border border-line-container px-3 py-2 text-body transition-colors',
+                  className={cn('flex w-full justify-between rounded-md border border-line-container px-3 py-2 text-body transition-colors',
                     payMethod === m
                       ? 'border-line-selected bg-primary/5 text-foreground'
                       : 'border-line-container text-muted-foreground hover:text-foreground',

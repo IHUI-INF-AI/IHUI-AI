@@ -851,7 +851,7 @@ export function CdpBrowserView({
         variant="bare"
         type="button"
         onClick={() => setDevToolsOpen((o) => !o)}
-        className="absolute right-2 top-2 z-20 items-center gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-size-badge text-muted-foreground shadow-elevation-sm transition-colors hover:bg-accent hover:text-foreground"
+        className="absolute right-2 top-2 z-20 gap-1 rounded-md border border-line-container bg-background px-2 py-1 text-size-badge text-muted-foreground shadow-elevation-sm transition-colors hover:bg-accent hover:text-foreground"
         aria-label={t('devTools')}
       >
         <span className="font-mono font-semibold">{'</>'}</span>

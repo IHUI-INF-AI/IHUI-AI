@@ -274,7 +274,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
                     variant="bare"
                     size="auto"
                     type="button"
-                    className="flex flex-1 items-center gap-2 text-left"
+                    className="flex flex-1 gap-2 text-left"
                     onClick={() => toggleExpand(g.group_id)}
                   >
                     <ChevronRight

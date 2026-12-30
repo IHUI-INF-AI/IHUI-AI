@@ -43,7 +43,7 @@ export function NewsResetCrossTimeline({ overview, onSwitchProvider }: Props) {
               variant="bare"
               type="button"
               onClick={() => onSwitchProvider(item.provider)}
-              className="flex w-full items-center rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted"
+              className="flex w-full rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted"
             >
               <span className="w-16 shrink-0 text-caption tabular-nums text-muted-foreground">
                 {dayLabel(item.day, locale, t('resetMonitor.timeTbd'))}

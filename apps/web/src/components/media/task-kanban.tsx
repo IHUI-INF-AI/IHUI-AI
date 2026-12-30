@@ -248,7 +248,7 @@ function TaskKanbanCard({
             type="button"
             onClick={() => onCancel(task.task_id)}
             disabled={cancelling}
-            className="items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+            className="gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
             data-testid={`kanban-cancel-${task.task_id || task.id}`}
           >
             {cancelling ? (

@@ -152,7 +152,7 @@ export function AiPaidPolicyCard() {
             variant="bare"
             type="button"
             onClick={() => (expanded ? setExpanded(false) : openEditor())}
-            className="items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-label text-foreground hover:bg-muted"
+            className="gap-1 rounded-md border border-line-container px-2.5 py-1 text-label text-foreground hover:bg-muted"
           >
             {expanded ? t('collapse') : t('configure')}
             {expanded ? (

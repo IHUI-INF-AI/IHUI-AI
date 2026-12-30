@@ -300,7 +300,7 @@ export function QueueInteractionBar({
       <Button
         variant="bare"
         type="button"
-        className="flex w-full items-center px-3 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/40"
+        className="flex w-full px-3 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/40"
         aria-expanded={expanded}
         aria-label={t(expanded ? 'collapseQueue' : 'expandQueue')}
         data-queue-header=""

@@ -363,7 +363,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
             type="button"
             onClick={() => void publish()}
             disabled={busy === 'publish'}
-            className="items-center gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-body font-medium text-white disabled:opacity-50"
+            className="gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-body font-medium text-white disabled:opacity-50"
           >
             {busy === 'publish' ? (
               <Loading iconOnly size="md" className="h-4 w-4" />
@@ -429,7 +429,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   type="button"
                   onClick={() => void generate()}
                   disabled={busy === 'generate'}
-                  className="items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-body font-medium text-white disabled:opacity-50"
+                  className="gap-2 rounded-xl bg-slate-900 px-4 py-2 text-body font-medium text-white disabled:opacity-50"
                 >
                   {busy === 'generate' ? (
                     <Loading iconOnly size="md" className="h-4 w-4" />
@@ -481,7 +481,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                 type="button"
                 onClick={() => void saveBasic()}
                 disabled={busy === 'basic'}
-                className="items-center gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-body font-medium text-white disabled:opacity-50"
+                className="gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-body font-medium text-white disabled:opacity-50"
               >
                 {busy === 'basic' ? (
                   <Loading iconOnly size="md" className="h-4 w-4" />
@@ -582,7 +582,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     size="auto"
                     type="button"
                     onClick={() => void loadTab('analytics')}
-                    className="font-[weight:inherit] items-center gap-1 text-label text-slate-500 hover:text-slate-800 [&_svg]:size-3.5"
+                    className="font-[weight:inherit] gap-1 text-label text-slate-500 hover:text-slate-800 [&_svg]:size-3.5"
                   >
                     <RefreshCw
                       className={cn('h-3.5 w-3.5', busy === 'load-analytics' && 'animate-spin')}
@@ -764,7 +764,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                       setUserId('')
                     })
                   }
-                  className="items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-body font-medium text-white"
+                  className="gap-2 rounded-xl bg-slate-900 px-4 py-2 text-body font-medium text-white"
                 >
                   <Plus className="h-4 w-4" />
                   添加数据协作者
@@ -952,7 +952,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                                         { refresh: false },
                                       )
                                     }
-                                    className="font-[weight:inherit] items-center gap-1 rounded-lg border border-line-container-strong bg-white px-2.5 py-1 text-label text-slate-700 disabled:opacity-40 [&_svg]:size-3"
+                                    className="font-[weight:inherit] gap-1 rounded-lg border border-line-container-strong bg-white px-2.5 py-1 text-label text-slate-700 disabled:opacity-40 [&_svg]:size-3"
                                   >
                                     {busy === `save-notify-${draftKey}` ? (
                                       <Loading iconOnly size="md" className="h-3 w-3" />
@@ -1054,7 +1054,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                   size="auto"
                   type="button"
                   onClick={() => void loadTab('versions')}
-                  className="font-[weight:inherit] items-center gap-1 text-label text-slate-500 hover:text-slate-800 [&_svg]:size-3.5"
+                  className="font-[weight:inherit] gap-1 text-label text-slate-500 hover:text-slate-800 [&_svg]:size-3.5"
                 >
                   <RefreshCw
                     className={cn('h-3.5 w-3.5', busy === 'load-versions' && 'animate-spin')}
@@ -1168,7 +1168,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     type="button"
                     onClick={() => void saveCode()}
                     disabled={busy === 'code-save'}
-                    className="items-center gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-body font-medium text-white disabled:opacity-50"
+                    className="gap-2 rounded-xl bg-[var(--gen-primary,#0f766e)] px-4 py-2 text-body font-medium text-white disabled:opacity-50"
                   >
                     {busy === 'code-save' ? (
                       <Loading iconOnly size="md" className="h-4 w-4" />
@@ -1193,7 +1193,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                     size="auto"
                     type="button"
                     onClick={() => void loadTab('code')}
-                    className="font-[weight:inherit] items-center gap-1 text-label text-slate-500 hover:text-slate-800 [&_svg]:size-3.5"
+                    className="font-[weight:inherit] gap-1 text-label text-slate-500 hover:text-slate-800 [&_svg]:size-3.5"
                   >
                     <RefreshCw
                       className={cn('h-3.5 w-3.5', busy === 'load-code' && 'animate-spin')}
@@ -1247,7 +1247,7 @@ export function AppSettings({ app, onRefresh }: { app: GenAppDetail; onRefresh: 
                             type="button"
                             onClick={() => void compileCode(block.blockId)}
                             disabled={busy === `code-compile-${block.blockId}`}
-                            className="font-[weight:inherit] items-center gap-1 rounded-lg border border-line-container px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50 disabled:opacity-50 [&_svg]:size-3"
+                            className="font-[weight:inherit] gap-1 rounded-lg border border-line-container px-3 py-1.5 text-label text-slate-600 hover:bg-slate-50 disabled:opacity-50 [&_svg]:size-3"
                           >
                             {busy === `code-compile-${block.blockId}` && (
                               <Loading iconOnly size="md" className="h-3 w-3" />

@@ -282,7 +282,7 @@ export function UpdatePrompt() {
               size="auto"
               type="button"
               onClick={dismissRollbackNotice}
-              className="flex shrink-0 items-center border border-line-container text-foreground transition-colors hover:bg-muted"
+              className="flex shrink-0 border border-line-container text-foreground transition-colors hover:bg-muted"
               style={actionStyle}
             >
               {t('rollbackNoticeDismiss')}
@@ -345,7 +345,7 @@ export function UpdatePrompt() {
               type="button"
               onClick={handleLater}
               aria-label={t('later')}
-              className="flex shrink-0 items-center transition-colors hover:bg-muted/60"
+              className="flex shrink-0 transition-colors hover:bg-muted/60"
               style={laterStyle}
             >
               {t('later')}

@@ -76,7 +76,7 @@ export function MobileVoiceFab({ className }: { className?: string }) {
           // 底部输入框里 —— 桌面浏览器视口下测不出来(那种页面底部没有输入框),
           // 手机真机上一眼就是「输入框右下角多了个黑圆」而不是语音入口。
           // 抬到 11rem(176px,高于输入框 160px 的顶边)+ z-50,保证浮在输入框之上。
-          'group fixed bottom-[11rem] right-4 z-50 flex aspect-square items-center rounded-md',
+          'group fixed bottom-[11rem] right-4 z-50 flex aspect-square rounded-md',
           'min-[640px]:hidden',
           className,
         )}

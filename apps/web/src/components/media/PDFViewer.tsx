@@ -412,7 +412,7 @@ export function PDFViewer({
                   onClick={() => void runAiReview()}
                   disabled={aiReviewBusy || aiFullReviewBusy || !pageState.pdfPage}
                   aria-label={tv('aiReviewPageTooltip')}
-                  className="flex items-center rounded-md text-size-caption transition-colors disabled:opacity-60"
+                  className="flex rounded-md text-size-caption transition-colors disabled:opacity-60"
                 >
                   {aiReviewBusy ? (
                     <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -433,7 +433,7 @@ export function PDFViewer({
                   onClick={() => void runFullAiReview()}
                   disabled={aiReviewBusy || aiFullReviewBusy}
                   aria-label={tv('aiReviewFullBtn')}
-                  className="flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                  className="flex gap-1 rounded-md px-2 py-1 text-size-caption font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
                 >
                   {aiFullReviewBusy ? (
                     <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -519,7 +519,7 @@ export function PDFViewer({
                     data-annotation-focused={focusedAnnotationId === pin.id ? 'true' : undefined}
                     className={cn(
                       '',
-                      'pointer-events-auto flex min-w-7 items-center gap-1 rounded-md px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-line-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus',
+                      'pointer-events-auto flex min-w-7 gap-1 rounded-md px-1.5 text-size-badge font-semibold text-white shadow-elevation-md ring-2 ring-line-inverse transition-transform hover:scale-105 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus',
                       pin.status === 'resolved' ? 'bg-emerald-600' : 'bg-violet-600',
                       focusedAnnotationId === pin.id && 'ring-2 ring-line-selected',
                     )}

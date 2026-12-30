@@ -227,7 +227,7 @@ export function HomeCategoryChips({
               aria-pressed={active}
               onClick={() => onToggleCategory(c.categoryId)}
               className={cn(
-                'items-center gap-1.5 rounded-md border px-3 py-1 text-body transition-colors',
+                'gap-1.5 rounded-md border px-3 py-1 text-body transition-colors',
                 active
                   ? 'border-line-selected bg-cta text-cta-foreground'
                   : 'border-line-container bg-card text-foreground hover:bg-secondary/60',

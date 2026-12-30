@@ -180,7 +180,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                     variant="bare"
                     type="button"
                     onClick={() => void connect(d.deviceId)}
-                    className="font-[weight:inherit] flex w-full items-center gap-3 rounded-md p-2 text-left text-body transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                    className="font-[weight:inherit] flex w-full gap-3 rounded-md p-2 text-left text-body transition-colors hover:bg-black/5 dark:hover:bg-white/5"
                   >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
                       <MonitorSmartphone className="h-5 w-5" />
@@ -219,7 +219,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                           type="button"
                           disabled={busy || Boolean(active)}
                           onClick={() => openConfirm(d.deviceId, action)}
-                          className="items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+                          className="gap-1 rounded-md border border-line-container px-2 py-0.5 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                         >
                           {actionIcon(action)}
                           {tr(POWER_ACTION_KEYS[action])}
@@ -247,7 +247,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                         type="button"
                         disabled={cancellingId === active.requestId}
                         onClick={() => void cancelPower(d.deviceId, active.requestId)}
-                        className="items-center gap-1 rounded-md border border-line-container-strong px-2 py-0.5 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+                        className="gap-1 rounded-md border border-line-container-strong px-2 py-0.5 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                       >
                         <X className="h-3.5 w-3.5" />
                         {cancellingId === active.requestId
@@ -307,7 +307,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                   type="button"
                   disabled={!phraseMatched || Boolean(powerBusyId)}
                   onClick={() => void onConfirmPower()}
-                  className="items-center rounded-md border border-line-container-strong py-1 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+                  className="rounded-md border border-line-container-strong py-1 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                 >
                   <Zap className="h-3.5 w-3.5" />
                   {powerBusyId
@@ -320,7 +320,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                   type="button"
                   disabled={Boolean(powerBusyId)}
                   onClick={closeConfirm}
-                  className="items-center gap-1 rounded-md py-1 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+                  className="gap-1 rounded-md py-1 text-label text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                 >
                   {tr('powerConfirmCancel')}
                 </Button>
@@ -365,7 +365,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
                       type="button"
                       onClick={() => void wakeDevice(k)}
                       disabled={Boolean(blocked) || wakings}
-                      className="ml-auto shrink-0 items-center rounded-md border border-line-container-strong text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+                      className="ml-auto shrink-0 rounded-md border border-line-container-strong text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
                     >
                       {wakings ? (
                         <RefreshCw className="h-4 w-4 animate-spin" />
@@ -430,7 +430,7 @@ export function RemoteDeviceSections(props: RemoteDeviceSectionsProps) {
               type="button"
               onClick={() => connectWithCode(pairCode)}
               disabled={!/^[A-Z0-9]{6,10}$/.test(pairCode.trim().toUpperCase())}
-              className="items-center rounded-md border border-line-container-strong text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
+              className="rounded-md border border-line-container-strong text-[length:inherit] hover:bg-black/5 disabled:opacity-50 dark:hover:bg-white/5"
             >
               {tr('connectWithCode')}
             </Button>

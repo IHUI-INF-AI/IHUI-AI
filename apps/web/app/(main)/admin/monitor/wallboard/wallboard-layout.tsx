@@ -154,7 +154,7 @@ export function WallboardLayout({ headerExtra }: { headerExtra: React.ReactNode 
                 onClick={() => void toggleDutyMode()}
                 aria-pressed={dutyMode}
                 aria-label={dutyMode ? t('exitDutyMode') : t('dutyMode')}
-                className="flex items-center gap-1 rounded-md border border-line-container bg-muted/60 px-1.5 py-0.5 text-size-badge text-foreground transition-colors hover:bg-muted"
+                className="flex gap-1 rounded-md border border-line-container bg-muted/60 px-1.5 py-0.5 text-size-badge text-foreground transition-colors hover:bg-muted"
               >
                 {dutyMode ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
                 <span className="wb-src-name">{dutyMode ? t('exitDutyMode') : t('dutyMode')}</span>

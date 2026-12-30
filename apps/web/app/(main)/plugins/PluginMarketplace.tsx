@@ -425,7 +425,7 @@ export function PluginMarketplace() {
                 aria-pressed={status === tab.key}
                 onClick={() => updatePrefs({ status: status === tab.key ? 'all' : tab.key })}
                 className={cn(
-                  'items-center gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+                  'gap-1 rounded-md px-2.5 py-1 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
                   status === tab.key
                     ? 'bg-foreground/10 text-foreground'
                     : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -628,7 +628,7 @@ function PluginCardActions({
           disabled={!isInstalled}
           aria-label={isPinned ? unpinLabel : pinLabel}
           className={cn(
-            'flex items-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+            'flex rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
             isPinned
               ? 'text-amber-500 hover:bg-amber-500/10'
               : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -655,7 +655,7 @@ function PluginCardActions({
           }}
           aria-label={isInstalled ? uninstallLabel : installLabel}
           className={cn(
-            'flex items-center rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+            'flex rounded-md transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
             isInstalled
               ? 'text-emerald-500 hover:bg-emerald-500/10'
               : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -911,7 +911,7 @@ function MarketPluginCard({
             aria-pressed={isAddedToChat}
             onClick={onAddToChat}
             className={cn(
-              'flex-1 items-center gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+              'flex-1 gap-1 rounded-md border px-2.5 text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
               isAddedToChat
                 ? 'bg-cta/10 text-primary'
                 : 'border-line-divider bg-background text-foreground hover:bg-accent',
@@ -938,7 +938,7 @@ function MarketPluginCard({
                 onRecordClick()
                 onInvoke()
               }}
-              className="shrink-0 items-center gap-1 rounded-md bg-cta text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
+              className="shrink-0 gap-1 rounded-md bg-cta text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90 [&>span]:translate-y-[var(--text-vcenter-offset)]"
             >
               <Zap className="h-3.5 w-3.5" />
               <span>{invokeLabel}</span>

@@ -89,7 +89,7 @@ export function RemoteTerminalPanel({
           variant="outline"
           type="submit"
           disabled={!input.trim()}
-          className="items-center rounded-md border border-line-inverse dark:border-line-container-strong text-white hover:bg-white/10 disabled:opacity-40"
+          className="rounded-md border border-line-inverse dark:border-line-container-strong text-white hover:bg-white/10 disabled:opacity-40"
           size="sm"
         >
           {t('terminalExecute')}

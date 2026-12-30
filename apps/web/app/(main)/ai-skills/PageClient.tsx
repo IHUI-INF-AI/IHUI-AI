@@ -189,7 +189,7 @@ export default function AiSkillsPageClient() {
           <Button
             type="button"
             onClick={() => setImportOpen(true)}
-            className="items-center rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90"
+            className="rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90"
           >
             <Upload className="h-3.5 w-3.5" />
             {td('importBtn')}

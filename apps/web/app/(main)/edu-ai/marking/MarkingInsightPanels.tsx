@@ -221,7 +221,7 @@ export function MarkingHistoryPanel() {
                   size="auto"
                   type="button"
                   onClick={() => void toggleDetail(rec.id)}
-                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                  className="flex min-w-0 flex-1 gap-2 text-left"
                 >
                   <ChevronDown
                     className={cn(

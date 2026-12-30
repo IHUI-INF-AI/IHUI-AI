@@ -151,7 +151,7 @@ export function HomeBanner() {
             role="tab"
             aria-selected={idx === current}
             onClick={() => goTo(idx)}
-            className="flex h-5 items-center px-0.5"
+            className="flex h-5 px-0.5"
             aria-label={t('switchTo', { index: idx + 1 })}
           >
             <span

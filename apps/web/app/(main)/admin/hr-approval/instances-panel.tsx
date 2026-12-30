@@ -201,7 +201,7 @@ export function InstancesPanel() {
         />
         <Button
           variant="outline"
-          className="items-center rounded-md border border-line-container hover:bg-muted disabled:opacity-50"
+          className="rounded-md border border-line-container hover:bg-muted disabled:opacity-50"
           disabled={escalateMut.isPending}
           onClick={() => escalateMut.mutate()}
         >

@@ -69,7 +69,7 @@ export function ClearConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="items-center gap-2 rounded-lg bg-master-green px-4 py-2 text-size-label font-medium text-master-green-foreground hover:bg-master-green disabled:opacity-60"
+            className="gap-2 rounded-lg bg-master-green px-4 py-2 text-size-label font-medium text-master-green-foreground hover:bg-master-green disabled:opacity-60"
           >
             {busy && <Loading iconOnly size="md" className="h-3.5 w-3.5" />}
             {busy ? t('clearing') : t('clearAction')}

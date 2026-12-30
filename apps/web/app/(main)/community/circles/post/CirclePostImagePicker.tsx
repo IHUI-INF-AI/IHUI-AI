@@ -68,7 +68,7 @@ export function CirclePostImagePicker({
             type="button"
             onClick={onPickImage}
             disabled={uploading}
-            className="flex aspect-square flex-col items-center gap-1 rounded-md bg-muted/50 text-label text-muted-foreground transition-colors hover:bg-muted"
+            className="flex aspect-square flex-col gap-1 rounded-md bg-muted/50 text-label text-muted-foreground transition-colors hover:bg-muted"
           >
             {uploading ? (
               <Loading iconOnly size="md" className="h-5 w-5" />

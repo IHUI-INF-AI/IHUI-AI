@@ -127,7 +127,7 @@ export function AgentTraceViewer({ trace }: AgentTraceViewerProps) {
                 size="auto"
                 type="button"
                 onClick={() => toggleIteration(idx)}
-                className="flex w-full items-center justify-between px-4 py-3 text-left"
+                className="flex w-full justify-between px-4 py-3 text-left"
               >
                 <div className="flex items-center gap-2">
                   <span

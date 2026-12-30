@@ -103,7 +103,7 @@ export function MasterPulseHeader({
             onClick={() => void onToggleNotify()}
             aria-pressed={notifyOn}
             aria-label={notifyOn ? t('notifyOffAria') : t('notifyOnAria')}
-            className="flex items-center rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
+            className="flex rounded-md text-master-ink-subtle transition hover:bg-master-soft hover:text-master-ink"
           >
             {notifyOn ? (
               <Bell className="h-3.5 w-3.5" aria-hidden />

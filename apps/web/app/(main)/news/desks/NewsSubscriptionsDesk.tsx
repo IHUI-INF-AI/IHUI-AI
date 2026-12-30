@@ -145,7 +145,7 @@ export function NewsSubscriptionsDesk() {
                 type="button"
                 onClick={refresh}
                 aria-label={t('subscriptionDesk.refreshAria')}
-                className="items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} aria-hidden />
               </Button>

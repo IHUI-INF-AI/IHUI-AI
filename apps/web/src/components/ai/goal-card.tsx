@@ -408,7 +408,7 @@ export function GoalCard() {
                 type="button"
                 data-testid="goal-blocker-add"
                 onClick={handleAddBlocker}
-                className="flex shrink-0 items-center rounded-md border border-line-container transition-colors hover:bg-accent"
+                className="flex shrink-0 rounded-md border border-line-container transition-colors hover:bg-accent"
               >
                 <Plus className="h-3 w-3" />
                 {t('blockerAdd')}
@@ -422,7 +422,7 @@ export function GoalCard() {
               type="button"
               data-testid="goal-continue"
               onClick={handleContinue}
-              className="flex items-center rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90"
+              className="flex rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90"
             >
               <Zap className="h-3 w-3" />
               {t('continue')}
@@ -435,7 +435,7 @@ export function GoalCard() {
                 onClick={() => {
                   void handleResume()
                 }}
-                className="flex items-center rounded-md border border-line-container text-label transition-colors hover:bg-accent"
+                className="flex rounded-md border border-line-container text-label transition-colors hover:bg-accent"
               >
                 <Play className="h-3 w-3" />
                 {t('resume')}
@@ -448,7 +448,7 @@ export function GoalCard() {
                 onClick={() => {
                   void handlePause()
                 }}
-                className="flex items-center rounded-md border border-line-container text-label transition-colors hover:bg-accent"
+                className="flex rounded-md border border-line-container text-label transition-colors hover:bg-accent"
               >
                 <Pause className="h-3 w-3" />
                 {t('pause')}
@@ -459,7 +459,7 @@ export function GoalCard() {
               type="button"
               data-testid="goal-done"
               onClick={() => setStatus('done')}
-              className="flex items-center rounded-md border border-line-container text-label transition-colors hover:bg-accent"
+              className="flex rounded-md border border-line-container text-label transition-colors hover:bg-accent"
             >
               <CheckCircle2 className="h-3 w-3" />
               {t('done')}

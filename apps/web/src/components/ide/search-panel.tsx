@@ -271,7 +271,7 @@ export function SearchPanel() {
               variant="bare"
               key={f.id}
               onClick={() => setFileType(f.id)}
-              className={cn('flex items-center gap-1 rounded-md px-1.5 py-0.5 text-label transition-colors',
+              className={cn('flex gap-1 rounded-md px-1.5 py-0.5 text-label transition-colors',
                 fileType === f.id
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:bg-muted/50',

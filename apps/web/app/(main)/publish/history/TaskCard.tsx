@@ -48,7 +48,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
           size="auto"
           type="button"
           onClick={() => onToggle(task.id)}
-          className="flex w-full items-center gap-3 text-left"
+          className="flex w-full gap-3 text-left"
         >
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">

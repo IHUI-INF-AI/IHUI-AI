@@ -232,7 +232,7 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
                 size="auto"
                 type="button"
                 onClick={() => onChange(g.group)}
-                className="flex flex-1 items-center justify-between gap-2 px-2 py-1.5 text-left"
+                className="flex flex-1 justify-between gap-2 px-2 py-1.5 text-left"
               >
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
                   <ChevronRight className="h-3 w-3 shrink-0" />

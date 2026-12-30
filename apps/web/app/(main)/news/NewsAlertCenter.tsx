@@ -27,7 +27,7 @@ export function NewsAlertCenter() {
         onClick={() => setOpen(true)}
         aria-label={tAiNews('newsDeskTools.alertAria')}
         data-tooltip={tAiNews('newsDeskTools.alert')}
-        className="shrink-0 items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        className="shrink-0 rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <Bell className="h-3.5 w-3.5" aria-hidden />
       </Button>

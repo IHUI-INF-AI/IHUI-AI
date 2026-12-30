@@ -217,7 +217,7 @@ export function AppDataManager({
             variant="bare"
             size="auto"
             onClick={onBack}
-            className="items-center gap-1 text-label font-medium text-slate-500 hover:text-slate-900 [&_svg]:size-3.5"
+            className="gap-1 text-label font-medium text-slate-500 hover:text-slate-900 [&_svg]:size-3.5"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             {t('backToApp')}
@@ -255,7 +255,7 @@ export function AppDataManager({
             variant="bare"
             type="button"
             onClick={() => void load()}
-            className="items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
+            className="gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
             {t('refresh')}
@@ -314,7 +314,7 @@ export function AppDataManager({
               variant="bare"
               type="button"
               onClick={() => void load()}
-              className="items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
+              className="gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body font-medium text-slate-700 hover:bg-slate-50"
             >
               <RefreshCw className="h-4 w-4" />
               {t('reload')}
@@ -374,7 +374,7 @@ export function AppDataManager({
                           type="button"
                           disabled={busy === record.id}
                           onClick={() => void review(record, 'approved')}
-                          className="font-[weight:inherit] items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-label text-emerald-700 disabled:opacity-50"
+                          className="font-[weight:inherit] gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-label text-emerald-700 disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           {t('approve')}
@@ -384,7 +384,7 @@ export function AppDataManager({
                           type="button"
                           disabled={busy === record.id}
                           onClick={() => void review(record, 'rejected')}
-                          className="font-[weight:inherit] items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-label text-rose-700 disabled:opacity-50"
+                          className="font-[weight:inherit] gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-label text-rose-700 disabled:opacity-50"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           {t('reject')}

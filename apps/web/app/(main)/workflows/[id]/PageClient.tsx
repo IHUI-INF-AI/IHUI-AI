@@ -481,7 +481,7 @@ export default function WorkflowDetailPage() {
         size="auto"
         type="button"
         onClick={() => router.push('/workflows')}
-        className="items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}

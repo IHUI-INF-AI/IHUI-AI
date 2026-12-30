@@ -766,7 +766,7 @@ export function Leaderboard({ entries }: Props) {
                           setActiveVendor(null)
                           setActiveSlice('all')
                         }}
-                        className="items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary transition-colors hover:bg-cta/20"
+                        className="gap-1 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary transition-colors hover:bg-cta/20"
                       >
                         {t('leaderboard.clearFilter')}
                       </Button>

@@ -72,7 +72,7 @@ function ToolCallItem({ call, isLast }: { call: ToolCallEvent; isLast: boolean }
           size="auto"
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="flex w-full items-center gap-2 text-left"
+          className="flex w-full gap-2 text-left"
         >
           <Icon
             className={cn(

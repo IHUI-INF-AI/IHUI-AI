@@ -211,7 +211,7 @@ export default function GenUiAuditLedgerPage() {
           type="button"
           onClick={() => void query.refetch()}
           disabled={query.isFetching}
-          className="font-[weight:inherit] items-center rounded-md border border-line-container text-muted-foreground hover:bg-muted disabled:opacity-50"
+          className="font-[weight:inherit] rounded-md border border-line-container text-muted-foreground hover:bg-muted disabled:opacity-50"
         >
           {query.isFetching ? (
             <Loading iconOnly size="md" className="h-4 w-4" />
@@ -256,7 +256,7 @@ export default function GenUiAuditLedgerPage() {
             data-testid="gen-ui-ledger-patrol-run"
             onClick={() => runPatrol.mutate()}
             disabled={runPatrol.isPending}
-            className="font-[weight:inherit] items-center rounded-md border border-line-container text-muted-foreground hover:bg-muted disabled:opacity-50"
+            className="font-[weight:inherit] rounded-md border border-line-container text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             {runPatrol.isPending ? (
               <Loading iconOnly size="md" className="h-4 w-4" />

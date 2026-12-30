@@ -191,7 +191,7 @@ export default function MomentLocalMedia({
                         variant="bare"
                         size="auto"
                         type="button"
-                        className="mt-1 items-center gap-1 self-start text-primary hover:underline disabled:opacity-50"
+                        className="mt-1 gap-1 self-start text-primary hover:underline disabled:opacity-50"
                         onClick={() => void loadFile(file)}
                         disabled={loadingName === file.name}
                       >

@@ -106,7 +106,7 @@ export function CheckpointHistoryPanel({
                           hasDiff && setExpanded((prev) => toggleSetValue(prev, cp.id))
                         }
                         className={cn(
-                          'flex min-w-0 items-center gap-1 text-left text-body font-medium',
+                          'flex min-w-0 gap-1 text-left text-body font-medium',
                           hasDiff && 'cursor-pointer hover:text-primary',
                         )}
                       >

@@ -240,7 +240,7 @@ export default function EduAiMarkingPage() {
             aria-selected={tab === key}
             onClick={() => setTab(key)}
             className={cn(
-              'flex-1 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-label transition-colors',
+              'flex-1 gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-label transition-colors',
               tab === key
                 ? 'bg-card font-medium text-foreground shadow-elevation-sm'
                 : 'text-muted-foreground hover:text-foreground',

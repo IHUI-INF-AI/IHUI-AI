@@ -345,7 +345,7 @@ export default function ModelRecordPage() {
                               aria-label={copied ? t('modelRecordCopied') : t('modelRecordCopy')}
                               className={
                                 copied
-                                  ? 'ml-0.5 items-center gap-1 rounded-md px-1.5 text-size-caption font-normal text-emerald-600 transition-colors dark:text-emerald-400'
+                                  ? 'ml-0.5 gap-1 rounded-md px-1.5 text-size-caption font-normal text-emerald-600 transition-colors dark:text-emerald-400'
                                   : 'ml-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
                               }
                             >

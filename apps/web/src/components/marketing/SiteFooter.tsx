@@ -485,7 +485,7 @@ export function SiteFooter({ className }: { className?: string }) {
                 aria-expanded={showIcons}
                 aria-controls="site-footer-ecosystem-panel"
                 onClick={() => setShowIcons((v) => !v)}
-                className="items-center gap-1 rounded-md bg-muted px-2.5 py-1 text-size-caption font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+                className="gap-1 rounded-md bg-muted px-2.5 py-1 text-size-caption font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
               >
                 {showIcons
                   ? t('collapseIcons')

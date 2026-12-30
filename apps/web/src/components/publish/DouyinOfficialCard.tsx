@@ -123,7 +123,7 @@ export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Pro
                 variant="bare"
                 size="auto"
                 type="button"
-                className="items-center gap-1 text-label text-muted-foreground hover:text-foreground disabled:opacity-50"
+                className="gap-1 text-label text-muted-foreground hover:text-foreground disabled:opacity-50"
                 onClick={onRefresh}
                 disabled={refreshing}
               >

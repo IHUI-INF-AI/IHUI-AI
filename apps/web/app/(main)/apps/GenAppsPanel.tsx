@@ -179,7 +179,7 @@ export function GenAppsPanel() {
               setTrashOpen(next)
               if (next) void loadTrash()
             }}
-            className="items-center rounded-md border border-line-container text-caption hover:bg-accent"
+            className="rounded-md border border-line-container text-caption hover:bg-accent"
           >
             <ArchiveRestore className="h-4 w-4" />
             {t('trash')}
@@ -250,7 +250,7 @@ export function GenAppsPanel() {
                     type="button"
                     disabled={busyId === item.id}
                     onClick={() => void onRestore(item.id)}
-                    className="items-center rounded-md border border-line-container text-caption hover:bg-accent disabled:opacity-50"
+                    className="rounded-md border border-line-container text-caption hover:bg-accent disabled:opacity-50"
                   >
                     {busyId === item.id ? (
                       <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -396,8 +396,7 @@ export function GenAppsPanel() {
                 type="button"
                 disabled={loadingMore}
                 onClick={() => void load(page + 1)}
-                className="items-center"
-              >
+                >
                 {loadingMore ? <Loading iconOnly size="md" className="h-4 w-4" /> : null}
                 {loadingMore ? tc('loading') : t('loadMore')}
               </Button>

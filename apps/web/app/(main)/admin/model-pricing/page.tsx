@@ -118,7 +118,7 @@ export default function ModelPricingPage() {
               variant="bare"
               type="button"
               onClick={() => refetch()}
-              className="items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body transition hover:bg-muted"
+              className="gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body transition hover:bg-muted"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               {tc('retry')}

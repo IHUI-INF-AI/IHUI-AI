@@ -336,10 +336,10 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
             )}
             <span>{tw('siteInfoTitle')}</span>
           </div>
-          <div className="mt-1.5 break-all font-mono text-xs text-muted-foreground">
+          <div className="font-[weight:inherit] mt-1.5 break-all font-mono text-label text-muted-foreground">
             {siteOrigin || tw('siteInfoUnknownOrigin')}
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          <p className="font-[weight:inherit] mt-2 text-label leading-relaxed text-muted-foreground">
             {isSecure === true
               ? tw('siteInfoSecure')
               : isSecure === false
@@ -386,7 +386,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
               onMouseEnter={() => setActiveIndex(index)}
               onClick={() => navigateNormalized(item.url)}
               className={cn(
-                'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors',
+                'flex w-full gap-2 rounded-md px-2 py-1.5 text-left transition-colors',
                 activeIndex === index ? 'bg-muted' : 'hover:bg-muted/60',
               )}
             >
@@ -396,7 +396,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
                 <History aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
               )}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs text-foreground">{item.title}</span>
+                <span className="font-[weight:inherit] block truncate text-label text-foreground">{item.title}</span>
                 <span className="block truncate text-size-badge text-muted-foreground">
                   {item.url}
                 </span>
@@ -424,7 +424,7 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
                   onMouseEnter={() => setActiveIndex(suggestItems.length)}
                   onClick={() => navigateNormalized(query, true)}
                   className={cn(
-                    'flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-foreground transition-colors',
+                    'font-[weight:inherit] flex min-w-0 flex-1 gap-2 rounded-md px-2 py-1.5 text-left text-label text-foreground transition-colors',
                     activeIndex === suggestItems.length ? 'bg-muted' : 'hover:bg-muted/60',
                   )}
                 >
@@ -463,3 +463,4 @@ export const WorkPanelAddressField = React.memo(function WorkPanelAddressField({
     </div>
   )
 })
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

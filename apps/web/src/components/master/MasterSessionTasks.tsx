@@ -92,7 +92,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
           size="auto"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
-          className="min-w-0 items-center gap-1.5 text-size-caption leading-none text-master-ink-muted transition-colors hover:text-master-ink [&_svg]:size-3"
+          className="min-w-0 gap-1.5 text-size-caption leading-none text-master-ink-muted transition-colors hover:text-master-ink [&_svg]:size-3"
         >
           <Activity className="h-3 w-3 shrink-0 text-master-gold" aria-hidden />
           <span className="truncate">{t('taskCount', { count: runs.length })}</span>
