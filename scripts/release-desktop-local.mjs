@@ -21,6 +21,7 @@ import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync 
 import path from 'node:path';
 import { planArtifactInvariant } from './lib/desktop-artifact-invariant.mjs';
 import { judgeUpdaterKeyPairing } from './lib/updater-key-pairing.mjs';
+import { proveUpdaterKeyPairingBySign } from './lib/updater-key-sign-proof.mjs';
 // MSVC 工具链注入判据**单源**在 scripts/lib/msvc-env.mjs(立因/三态见该文件头注):
 // 本机 `C:\Program Files\Git\usr\bin` 在系统 PATH 里且带 GNU coreutils 的 `link.exe`,
 // 未加载 MSVC 的 shell 里 cargo 在链接阶段就撞上它。这里是"调用点",自己一份都不抄(§0.6)。
@@ -123,14 +124,30 @@ const key = readFileSync(keyPath, 'utf8').trim();
 // 私钥内嵌公钥、同目录 .pub、conf 里的 pubkey 三方互不配对。判据住在
 // scripts/lib/updater-key-pairing.mjs(纯函数,单测钉住三种失效形态)。
 const pairing = judgeUpdaterKeyPairing({ confPubkey: conf.plugins?.updater?.pubkey, secretText: key });
-if (pairing.verdict !== 'ok') {
-  const what = pairing.verdict === 'orphan' ? '不是配置信任的那把钥匙' : '无法判定是否配对';
-  console.error(`ERROR: 更新签名密钥与 ${CONF} 的 plugins.updater.pubkey ${what}\n  ${pairing.reason}`);
-  console.error('  出路:换成与信任锚配对的私钥(在用的那把只在 CI secrets.DESKTOP_TAURI_PRIVATE_KEY),或修正配置里的 pubkey;别用孤儿钥匙出包。');
-  process.exit(pairing.verdict === 'orphan' ? 1 : 2);
-}
-console.log(`✓ 签名钥匙配对自证:${pairing.reason}`);
 const pwd = readFileSync(path.join(process.env.USERPROFILE || '', '.tauri/ihui-updater-password.txt'), 'utf8').trim();
+if (pairing.verdict === 'ok') {
+  console.log(`✓ 签名钥匙配对自证:${pairing.reason}`);
+} else {
+  // 2026-12-30:官方加密私钥(158 字节 EdScB2)的密文段被上面这条“内嵌公钥偏移”判据当成明文公钥读,
+  // 把配对的钥匙误报成 orphan(实测读到 1a504b9e… 而 conf 信任 d67ea113…/keynum 6179…)。
+  // 失败方向不放松:改让私钥真签一个探针文件、再用 conf 的信任公钥验签(单源 desktop-updater-sig-verify),
+  // 真签真验通过才算配对;拿错钥匙/签不动/验不过一律照旧拦下。
+  const proof = proveUpdaterKeyPairingBySign({
+    keyText: key,
+    password: pwd,
+    confPubkey: conf.plugins?.updater?.pubkey,
+    cwd: DESKTOP,
+  });
+  if (proof.ok) {
+    console.log(`✓ 签名钥匙配对自证:${proof.detail}(旧判据 ${pairing.verdict} 系加密私钥格式误读,以真签真验为准)`);
+  } else {
+    const what = pairing.verdict === 'orphan' ? '不是配置信任的那把钥匙' : '无法判定是否配对';
+    console.error(`ERROR: 更新签名密钥与 ${CONF} 的 plugins.updater.pubkey ${what}\n  ${pairing.reason}`);
+    console.error(`  真签真验也未通过:${proof.reason}`);
+    console.error('  出路:换成与信任锚配对的私钥(在用的那把只在 CI secrets.DESKTOP_TAURI_PRIVATE_KEY),或修正配置里的 pubkey;别用孤儿钥匙出包。');
+    process.exit(pairing.verdict === 'orphan' ? 1 : 2);
+  }
+}
 // MSVC 工具链注入(判据单源,见上方 import 的注释)。三态(§0.3):取不到 ⇒ 显式「未判定」+ exit 2,
 // 绝不静默回落成"裸 env 硬跑" —— 那一跑的报错是一个指向 GNU `link.exe` 的费解信息。
 //
