@@ -276,7 +276,8 @@ export function PasswordLoginForm({
 
   const runLogin = React.useCallback(async () => {
     setError(null)
-    if (!account.trim()) {
+    const normalizedAccount = account.trim()
+    if (!normalizedAccount) {
       setError(t('auth.invalidAccount'))
       return
     }
@@ -293,7 +294,7 @@ export function PasswordLoginForm({
     setSubmitting(true)
     try {
       const result: ApiResult<LoginResult> = await apiClient.loginByAccount(
-        account,
+        normalizedAccount,
         password,
         captchaEnabled ? captcha : undefined,
         enableCredentialPersistence ? rememberPassword : undefined,
@@ -310,14 +311,14 @@ export function PasswordLoginForm({
       // - 未勾选:只记账号,并清掉旧口令记录
       // - 「保持登录」独立决定 refresh token 的寿命
       if (enableCredentialPersistence) {
-        saveLoginHistory(account)
+        saveLoginHistory(normalizedAccount)
         saveAutoLogin(!!rememberPassword)
         if (savePassword) {
-          const saved = await saveRememberedCredentialsWithPassword(account, password)
+          const saved = await saveRememberedCredentialsWithPassword(normalizedAccount, password)
           setSavePassword(saved)
           saveRememberPasswordPreference(saved)
         } else {
-          saveRememberedCredentials(account, '')
+          saveRememberedCredentials(normalizedAccount, '')
           saveRememberPasswordPreference(false)
         }
       }
