@@ -77,6 +77,11 @@ function writeRecoveryToken(token: string | null): Promise<void> {
       await invokeRecovery('auth_recovery_clear')
       return
     }
+    // 本机瞬时 I/O 占用(杀软扫描/系统更新/备份)会让单次写入失败;恢复凭据是
+    // "重装/更新后还能自动登录"的唯一副本,失败必须重试一次再放弃。
+    // 旧壳无该命令时 invokeRecovery 已标记 IPC 不可用,不再重复调用。
+    const first = await invokeRecovery<boolean>('auth_recovery_write', { token })
+    if (first === true || recoveryIpcUnavailable) return
     await invokeRecovery('auth_recovery_write', { token })
   })
 }

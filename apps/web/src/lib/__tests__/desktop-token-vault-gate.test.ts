@@ -133,6 +133,24 @@ describe('桌面 vault 启用判据 + 跨重装恢复凭据', () => {
     expect(mocks.invoke).not.toHaveBeenCalled()
   })
 
+  it('恢复凭据写入遇到瞬时失败会重试一次并成功', async () => {
+    let writeAttempts = 0
+    mocks.invoke.mockImplementation(async (cmd: string, args?: { token?: string }) => {
+      if (cmd !== 'auth_recovery_write') return null
+      writeAttempts += 1
+      if (writeAttempts === 1) throw new Error('EBUSY: file is being used by another process')
+      return Boolean(args?.token)
+    })
+    await setDesktopRefreshToken('rt-retry')
+    expect(writeAttempts).toBe(2)
+  })
+
+  it('旧版桌面壳没有恢复命令时写入不重复调用 IPC', async () => {
+    mocks.invoke.mockRejectedValue(new Error('Command auth_recovery_write not found'))
+    await setDesktopRefreshToken('rt-old-shell')
+    expect(mocks.invoke).toHaveBeenCalledTimes(1)
+  })
+
   it('旧版桌面壳无恢复命令:静默降级为 null 且不再反复调 IPC', async () => {
     mocks.invoke.mockRejectedValue(new Error('Command auth_recovery_read not found'))
     await expect(getDesktopRefreshToken()).resolves.toBeNull()
