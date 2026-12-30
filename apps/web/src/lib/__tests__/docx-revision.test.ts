@@ -2779,6 +2779,30 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     expect(round2.tables[0]!.repeatHeader).toBe(false)
     expect(round2.tables[0]!.tableAlign).toBe('center')
   })
+
+  it('RN 办公编辑底座：DOCX 表格边框与内边距写回读回', async () => {
+    const bytes = await makeTableDocx()
+    const seed = await extractDocxEditorSeed(bytes)
+    const table = seed.tables[0]!
+    const rows = table.rows.map((row) => [...row])
+    const borders = { top: true, right: true, bottom: true, left: true, insideH: true, insideV: true }
+    const patched = await patchDocxTables(bytes, {
+      tables: [
+        { tableIndex: table.sourceIndex, rows, tableBorders: borders, cellPadding: 180 },
+      ],
+    })
+    expect(patched.bytes).toBeTruthy()
+    const round = await extractDocxEditorSeed(patched.bytes!)
+    expect(round.tables[0]!.tableBorders).toEqual(borders)
+    expect(round.tables[0]!.cellPadding).toBe(180)
+    const cleared = await patchDocxTables(patched.bytes!, {
+      tables: [{ tableIndex: table.sourceIndex, rows, tableBorders: null, cellPadding: null }],
+    })
+    expect(cleared.bytes).toBeTruthy()
+    const round2 = await extractDocxEditorSeed(cleared.bytes!)
+    expect(round2.tables[0]!.tableBorders).toBeNull()
+    expect(round2.tables[0]!.cellPadding).toBeNull()
+  })
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

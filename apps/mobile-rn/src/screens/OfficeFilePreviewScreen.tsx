@@ -115,6 +115,7 @@ import {
   type DocxParagraphTextStyleEdit,
   type DocxTableCellStyle,
   type DocxTableAlign,
+  type DocxTableBorders,
   type DocxTableEdit,
 } from '@ihui/shared/utils/docx-revision'
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
@@ -889,6 +890,12 @@ export function OfficeFilePreviewScreen() {
           ...(textEdit?.repeatHeader !== undefined
             ? { repeatHeader: textEdit.repeatHeader }
             : {}),
+          ...(textEdit?.tableBorders !== undefined
+            ? { tableBorders: textEdit.tableBorders }
+            : {}),
+          ...(textEdit?.cellPadding !== undefined
+            ? { cellPadding: textEdit.cellPadding }
+            : {}),
           ...(hasStyle ? { cellStyles } : {}),
         })
       }
@@ -1092,7 +1099,12 @@ export function OfficeFilePreviewScreen() {
 
   const patchDocxTableLevel = (
     tableIndex: number,
-    patch: { tableAlign?: DocxTableAlign | null; repeatHeader?: boolean },
+    patch: {
+      tableAlign?: DocxTableAlign | null
+      repeatHeader?: boolean
+      tableBorders?: DocxTableBorders | null
+      cellPadding?: number | null
+    },
   ): void => {
     const base = docxSeed?.tables.find((item) => item.sourceIndex === tableIndex)
     if (!base) return
@@ -1105,6 +1117,43 @@ export function OfficeFilePreviewScreen() {
     setDirty(true)
     setSaveHint('')
     setSaveError('')
+  }
+
+  const docxTableEffectiveBorders = (tableIndex: number): DocxTableBorders | null => {
+    const table = docxSeed?.tables.find((item) => item.sourceIndex === tableIndex)
+    if (!table) return null
+    const edit = docxTableEdits.get(tableIndex)
+    return edit?.tableBorders !== undefined ? edit.tableBorders : table.tableBorders
+  }
+
+  const docxTableEffectivePadding = (tableIndex: number): number => {
+    const table = docxSeed?.tables.find((item) => item.sourceIndex === tableIndex)
+    if (!table) return 108
+    const edit = docxTableEdits.get(tableIndex)
+    return (edit?.cellPadding !== undefined ? edit.cellPadding : table.cellPadding) ?? 108
+  }
+
+  const toggleDocxTableBorders = (tableIndex: number): void => {
+    const borders = docxTableEffectiveBorders(tableIndex)
+    const allOn =
+      borders !== null &&
+      borders.top &&
+      borders.right &&
+      borders.bottom &&
+      borders.left &&
+      borders.insideH &&
+      borders.insideV
+    patchDocxTableLevel(tableIndex, {
+      tableBorders: allOn
+        ? null
+        : { top: true, right: true, bottom: true, left: true, insideH: true, insideV: true },
+    })
+  }
+
+  const adjustDocxTableCellPadding = (tableIndex: number, delta: number): void => {
+    const base = docxTableEffectivePadding(tableIndex)
+    const next = Math.max(0, Math.min(720, base + delta))
+    patchDocxTableLevel(tableIndex, { cellPadding: next })
   }
 
   const migrateDocxCellStylesForRowDelete = (tableIndex: number, rowIndex: number): void => {
@@ -3704,6 +3753,43 @@ export function OfficeFilePreviewScreen() {
                       ? '取消标题行重复'
                       : '标题行跨页重复'}
                   </Text>
+                </Button>
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onPress={() => toggleDocxTableBorders(table.sourceIndex)}
+                >
+                  <Text className="text-xs text-primary">
+                    {(() => {
+                      const borders = docxTableEffectiveBorders(table.sourceIndex)
+                      return borders &&
+                        borders.top &&
+                        borders.right &&
+                        borders.bottom &&
+                        borders.left &&
+                        borders.insideH &&
+                        borders.insideV
+                        ? '清除边框设置'
+                        : '设置表格边框'
+                    })()}
+                  </Text>
+                </Button>
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onPress={() => adjustDocxTableCellPadding(table.sourceIndex, -60)}
+                >
+                  <Text className="text-xs text-primary">内边距-</Text>
+                </Button>
+                <Text className="text-xs text-muted-foreground">
+                  {`内边距 ${Math.round(docxTableEffectivePadding(table.sourceIndex) / 20)} 磅`}
+                </Text>
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onPress={() => adjustDocxTableCellPadding(table.sourceIndex, 60)}
+                >
+                  <Text className="text-xs text-primary">内边距+</Text>
                 </Button>
               </View>
               {docxActiveCell && docxActiveCell.tableIndex === table.sourceIndex ? (
