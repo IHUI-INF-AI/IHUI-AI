@@ -3223,7 +3223,7 @@ function Build-Web {
     # 无缓存基准恒为 compile 31.5s / next build 47.4s。本仓每轮几乎都有新提交(i18n 词包改动尤其伤),
     # 期望值只是打平、尾部还更差 ⇒ **默认关闭**,换成确定性口径;跨轮保活代码保留,
     # 需要连续重发同一 sha 时设 IHUI_TURBO_FS_CACHE=1 即可吃到 15s 热构建。
-    if (-not $env:IHUI_TURBO_FS_CACHE) { $env:IHUI_TURBO_FS_CACHE = '1' }
+    if (-not $env:IHUI_TURBO_FS_CACHE) { $env:IHUI_TURBO_FS_CACHE = '0' }
     # 2026-12-23:安卓下载地址/版本从唯一真源注入(next build 编译期静态内联,同 deploy/local-prod/build-web-safely.ps1)。
     # 生产 apps/web/.env.production 由人工维护,曾长期残留已删实体 /apk/ihui-ai-latest.apk ⇒ 官网构建产物写死死链 404;
     # 进程级 env 优先于 .env.production 文件,构建前覆写这一组键即可,不改生产 env 文件。
