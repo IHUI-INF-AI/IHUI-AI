@@ -35,6 +35,18 @@ export async function readLoginPreferences(userId: string): Promise<LoginPrefere
   return parseLoginPreferences(list)
 }
 
+/**
+ * 读取用户是否显式存过「自动登录」偏好：true/false，未存过返回 null。
+ * 登录签发需要区分「用户明确关掉」与「从未选择」——后者必须沿用改造前的 30 天行为，
+ * 否则扫码/验证码/第三方等不传 autoLogin 的登录会把老用户和新用户一并降成会话态。
+ */
+export async function readStoredAutoLoginPreference(userId: string): Promise<boolean | null> {
+  const { list } = await findUserPreferences(userId, SECURITY_GROUP)
+  const row = list.find((r) => r.key === 'autoLogin')
+  if (!row) return null
+  return row.value === '1'
+}
+
 export async function saveAutoLoginPreference(userId: string, autoLogin: boolean): Promise<void> {
   await upsertUserPreference(userId, SECURITY_GROUP, 'autoLogin', autoLogin ? '1' : '0')
 }
@@ -42,7 +54,8 @@ export async function saveAutoLoginPreference(userId: string, autoLogin: boolean
 /**
  * 解析本次登录应不应该发长期凭证：
  * - 调用方显式传入（账号密码登录页的勾选）→ 以本次选择为准并落库；
- * - 未传（扫码/验证码/第三方/续期）→ 读取该用户已保存的偏好。
+ * - 未传（扫码/验证码/第三方/续期）→ 读取该用户已保存的偏好；
+ *   从未保存过偏好时默认 30 天，保持与改造前一致，不能把老用户/新绑定的扫码登录降成会话态。
  */
 export async function resolveLoginRemember(
   userId: string,
@@ -57,8 +70,8 @@ export async function resolveLoginRemember(
     return explicitAutoLogin
   }
   try {
-    const prefs = await readLoginPreferences(userId)
-    return prefs.autoLogin
+    const stored = await readStoredAutoLoginPreference(userId)
+    return stored ?? true
   } catch {
     // 读偏好失败时按「保持登录」兜底，避免一次库抖动把已有用户全部踢成会话态。
     return true
