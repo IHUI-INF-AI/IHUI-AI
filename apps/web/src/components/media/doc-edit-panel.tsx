@@ -3491,6 +3491,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   <Button
                                     type="button"
                                     variant="bare"
+                                    size="icon-xs"
                                     onClick={() =>
                                       setTableCellColor(
                                         table,
@@ -3502,7 +3503,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     data-tooltip={t('colorDefault')}
                                     aria-label={t('colorDefault')}
                                     data-testid={`doc-edit-table-cell-color-clear-${table.sourceIndex}`}
-                                    className="h-auto rounded-md px-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    className="rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                                   >
                                     <X className="h-4 w-4" aria-hidden="true" />
                                   </Button>

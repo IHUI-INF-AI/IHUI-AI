@@ -423,7 +423,7 @@ export default function WikiPage() {
               placeholder="新建知识库名称"
             />
             <Button
-              size="sm"
+              size="icon"
               aria-label="新建知识库"
               onClick={() => void handleCreateSpace()}
               disabled={saving}
@@ -476,7 +476,7 @@ export default function WikiPage() {
                   placeholder={activePage ? '新建子页面标题' : '新建页面标题'}
                 />
                 <Button
-                  size="sm"
+                  size="icon"
                   aria-label="新建页面"
                   onClick={() => void handleCreatePage()}
                   disabled={saving}

@@ -1578,7 +1578,7 @@ export function BitableGrid({
             <div className="relative">
               <Button
                 variant="outline"
-                size="sm"
+                size="icon"
                 aria-label={t('bitableChangeIcon')}
                 data-testid="bitable-table-icon"
                 onClick={() => setIconPickerOpen((open) => !open)}
@@ -4149,7 +4149,7 @@ export function BitableGrid({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
+                    size="icon"
                     data-testid="bitable-calendar-prev"
                     aria-label={t('bitableCalendarPrev')}
                     onClick={() => setCalendarMonth(shiftCalendarMonthKey(calendarMonthKey, -1))}
@@ -4168,7 +4168,7 @@ export function BitableGrid({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
+                    size="icon"
                     data-testid="bitable-calendar-next"
                     aria-label={t('bitableCalendarNext')}
                     onClick={() => setCalendarMonth(shiftCalendarMonthKey(calendarMonthKey, 1))}

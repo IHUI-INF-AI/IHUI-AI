@@ -166,7 +166,7 @@ export function ConversationOrgDialog({
                       onClick={() => setTags((prev) => prev.filter((x) => x !== tag))}
                       aria-label={t('removeTagAria', { tag })}
                       data-testid={`org-tag-remove-${tag}`}
-                      className="shrink-0 p-[calc(var(--spacing-2xs)_-_1px)] hover:bg-accent"
+                      className="shrink-0 hover:bg-accent"
                     >
                       <X className="h-3 w-3" />
                     </Button>

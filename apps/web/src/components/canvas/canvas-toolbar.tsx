@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Loading, Button, Input } from '@ihui/ui-react'
+import type { ComponentProps } from 'react'
 import type { CanvasSyncState } from '@ihui/shared/canvas'
 import { Tooltip } from '@/components/feedback'
 import {
@@ -90,6 +91,15 @@ function syncChip(
   }
 }
 
+type ToolbarIconButtonProps = Omit<ComponentProps<typeof Button>, 'size'> & {
+  compact: boolean
+}
+
+/** 工具栏图标按钮:紧凑态 28(icon-xs),常规态 32(icon),均走 Button 单一尺寸档 */
+function ToolbarIconButton({ compact, ...props }: ToolbarIconButtonProps) {
+  return compact ? <Button size="icon-xs" {...props} /> : <Button size="icon" {...props} />
+}
+
 /**
  * 无限画布顶部工具栏(极简专业工具风):
  * 只保留侧栏开关、画布标题、同步状态、更多菜单与保存;
@@ -115,7 +125,6 @@ export function CanvasToolbar({
   const tu = useTranslations('canvasUi')
   const tc = useTranslations('common')
   const chip = syncChip(dirty, hasProject, sync, t)
-  const controlSize = compact ? 'icon-xs' : 'icon'
   const emphasizedSave = dirty || sync.status === 'error' || sync.status === 'conflict'
 
   const saveButtonIcon = sync.saving ? (
@@ -126,16 +135,16 @@ export function CanvasToolbar({
 
   const sidebarToggle = (
     <Tooltip content={paletteOpen ? t('collapseSidebar') : t('expandSidebar')}>
-      <Button
+      <ToolbarIconButton
         type="button"
-        size={controlSize}
+        compact={compact}
         variant={paletteOpen ? 'secondary' : 'icon-muted'}
         className="shrink-0"
         aria-label={paletteOpen ? t('collapseSidebar') : t('expandSidebar')}
         onClick={onTogglePalette}
       >
         <PanelLeft className="h-4 w-4" />
-      </Button>
+      </ToolbarIconButton>
     </Tooltip>
   )
 
@@ -172,16 +181,16 @@ export function CanvasToolbar({
   const moreMenu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
+        <ToolbarIconButton
           type="button"
-          size={controlSize}
+          compact={compact}
           variant="icon-muted"
           aria-label={tc('moreActions')}
           data-testid="canvas-toolbar-more"
           className="shrink-0"
         >
           <MoreHorizontal className="h-4 w-4" />
-        </Button>
+        </ToolbarIconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
@@ -211,9 +220,9 @@ export function CanvasToolbar({
   const saveButton = compact ? (
     <Tooltip content={t('save')}>
       <span className="inline-flex">
-        <Button
+        <ToolbarIconButton
           type="button"
-          size={controlSize}
+          compact={compact}
           variant={emphasizedSave ? 'default' : 'icon-muted'}
           aria-label={t('save')}
           data-testid="canvas-save"
@@ -222,7 +231,7 @@ export function CanvasToolbar({
           disabled={sync.saving}
         >
           {saveButtonIcon}
-        </Button>
+        </ToolbarIconButton>
       </span>
     </Tooltip>
   ) : (

@@ -53,6 +53,7 @@ const SKIP_DIRS = new Set([
   'coverage',
   'e2e',
   'tests',
+  '__tests__',
   'public',
   'scripts',
   '.turbo',
@@ -75,13 +76,13 @@ const FIXED_BOX_OR_PADDING =
 const SHARED_SIZE_TOKEN =
   /iconButtonClasses|ICON_BUTTON_(?:SIZES|SIZE|BASE_CLASS)|icon-(?:3xs|2xs|xs|sm|lg|xl)\b|\bicon\b/
 const ALLOWED_NON_BUTTON_CONTROLS: readonly RegExp[] = [
-  /^app\/\(main\)\/admin\/users\/UserDialog\.tsx button /, // 头像上传遮罩层(absolute inset-0 整层,不是图标按钮)
+  /^app\/\(main\)\/admin\/users\/UserDialog\.tsx Button /, // 头像上传遮罩层(absolute inset-0 整层,不是图标按钮)
   /^app\/\(main\)\/learn\/me\/my-resources\/page\.tsx Link /, // 资源封面媒体链接(整块渐变封面,不是按钮容器)
   /^app\/\(main\)\/remote\/components\/remote-mobile-rail\.tsx Button /, // 远程移动轨竖向把手 / 收起条
   /^src\/components\/ai\/ai-side-panel\.tsx TapTarget /, // 桌面端可拖拽 AI 悬浮球(48/56 触控 FAB)
   /^src\/components\/ai\/progress-sections\/overview-section\.tsx div /, // 16px 复制摘要微型动作
-  /^src\/components\/chat\/mobile-voice-fab\.tsx button /, // 手机语音悬浮球(48px FAB)
-  /^src\/components\/ide\/status-bar\.tsx button /, // IDE 状态栏 12px 内联状态项
+  /^src\/components\/chat\/mobile-voice-fab\.tsx Button /, // 手机语音悬浮球(48px FAB)
+  /^src\/components\/ide\/status-bar\.tsx Button /, // IDE 状态栏 12px 内联状态项
   /^src\/components\/media\/office-preview\.tsx Button /, // Office 批注编号定位点(16px pin)
 ]
 const ALLOWED_BUTTON_CLASS_OVERRIDES: readonly RegExp[] = [
