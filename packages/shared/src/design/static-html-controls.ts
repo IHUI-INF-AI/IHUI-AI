@@ -34,7 +34,7 @@ export function staticHtmlControlsScopedCss(scopeSelector: string): string {
     .map((line) => {
       const match = /^([^{}]+)\{([\s\S]*)\}$/.exec(line.trim())
       if (!match) return line
-      const selectors = match[1]
+      const selectors = (match[1] ?? '')
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
