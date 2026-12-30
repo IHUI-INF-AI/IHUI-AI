@@ -135,6 +135,7 @@ import {
   extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
   extractPptxSlideSizeSeed,
+  extractPptxSpeakerNotesSeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
   patchPptxImages,
@@ -142,6 +143,7 @@ import {
   patchPptxShapeGeometry,
   patchPptxShapeLayer,
   patchPptxSlideSize,
+  patchPptxSpeakerNotes,
   patchPptxTableCells,
   patchPptxTextBlocks,
   patchPptxTextStyles,
@@ -163,6 +165,8 @@ import {
   type PptxShapeGeometrySeed,
   type PptxShapeLayerEdit,
   type PptxSlideSize,
+  type PptxSpeakerNotesEdit,
+  type PptxSpeakerNotesSeed,
   type PptxTextSeed,
   type PptxTextStyleEdit,
   type PptxTextStyleInfo,
@@ -277,6 +281,12 @@ function pptxChartTypeLabel(type: PptxChartData['chartType']): string {
   if (type === 'radar') return '雷达图'
   if (type === 'bubble') return '气泡图'
   return '图表'
+}
+
+function pptxNotesMapOf(seed: PptxSpeakerNotesSeed): Map<number, string> {
+  const map = new Map<number, string>()
+  for (const slide of seed.slides) map.set(slide.slideIndex, slide.text)
+  return map
 }
 
 async function pickPptxImageDataUrl(): Promise<string | null> {
@@ -478,6 +488,8 @@ export function OfficeFilePreviewScreen() {
   )
   const [pptxChartSeed, setPptxChartSeed] = useState<Map<string, PptxChartInfo>>(new Map())
   const [pptxChartEdits, setPptxChartEdits] = useState<Map<string, PptxChartData>>(new Map())
+  const [pptxNotesSeed, setPptxNotesSeed] = useState<Map<number, string>>(new Map())
+  const [pptxNotesEdits, setPptxNotesEdits] = useState<Map<number, string>>(new Map())
   const [pptxChartDraft, setPptxChartDraft] = useState<{
     chartKey: string
     kind: 'title' | 'series' | 'value'
@@ -560,6 +572,8 @@ export function OfficeFilePreviewScreen() {
     setPptxChartSeed(new Map())
     setPptxChartEdits(new Map())
     setPptxChartDraft(null)
+    setPptxNotesSeed(new Map())
+    setPptxNotesEdits(new Map())
     setPptxActiveShapeKey(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -638,6 +652,9 @@ export function OfficeFilePreviewScreen() {
         setPptxChartSeed(pptxChartMapOf(chartSeed))
         setPptxChartEdits(new Map())
         setPptxChartDraft(null)
+        const notesSeed = await extractPptxSpeakerNotesSeed(bytes)
+        setPptxNotesSeed(pptxNotesMapOf(notesSeed))
+        setPptxNotesEdits(new Map())
         setPptxActiveShapeKey(null)
       } else {
         const text = await response.text()
@@ -2769,6 +2786,19 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    const liveNotesEdits: PptxSpeakerNotesEdit[] = []
+    for (const [slideIndex, text] of pptxNotesEdits) {
+      if (pptxRemovedSlides.includes(slideIndex)) continue
+      liveNotesEdits.push({ slideIndex, text })
+    }
+    if (liveNotesEdits.length > 0) {
+      const patched = await patchPptxSpeakerNotes(nextBytes, liveNotesEdits)
+      if (!patched.bytes) {
+        setSaveError('演示文稿演讲者备注写回失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
     for (const item of pptxDuplicates) {
       const patched = await duplicatePptxSlide(nextBytes, item.slideIndex)
       if (!patched.bytes) {
@@ -2824,6 +2854,7 @@ export function OfficeFilePreviewScreen() {
       setPptxSlideSizeEdit(null)
       setPptxChartEdits(new Map())
       setPptxChartDraft(null)
+      setPptxNotesEdits(new Map())
       setPptxActiveShapeKey(null)
       setPptxNewBoxes([])
       setPptxDeletedBlocks(new Map())
@@ -2842,7 +2873,8 @@ export function OfficeFilePreviewScreen() {
         liveColorEdits.length > 0 ||
         liveImageEdits.length > 0 ||
         liveLayerEdits.length > 0 ||
-        liveChartEdits.length > 0
+        liveChartEdits.length > 0 ||
+        liveNotesEdits.length > 0
       ) {
         const refreshedStyles = await extractPptxTextStyleSeed(nextBytes)
         setPptxStyleSeed(pptxStyleMapOf(refreshedStyles))
@@ -2854,6 +2886,8 @@ export function OfficeFilePreviewScreen() {
         setPptxImageSeed(pptxImageMapOf(refreshedImages))
         const refreshedCharts = await extractPptxChartSeed(nextBytes)
         setPptxChartSeed(pptxChartMapOf(refreshedCharts))
+        const refreshedNotes = await extractPptxSpeakerNotesSeed(nextBytes)
+        setPptxNotesSeed(pptxNotesMapOf(refreshedNotes))
       }
       if (pptxSlideSizeEdit) {
         const refreshedSize = await extractPptxSlideSizeSeed(nextBytes)
@@ -2872,6 +2906,7 @@ export function OfficeFilePreviewScreen() {
     pptxSlideSizeEdit,
     pptxChartSeed,
     pptxChartEdits,
+    pptxNotesEdits,
     pptxCellEdits,
     pptxNewBoxes,
     pptxDeletedBlocks,
@@ -3080,6 +3115,22 @@ export function OfficeFilePreviewScreen() {
       setPptxChartData(draft.chartKey, { ...data, series })
     }
     setPptxChartDraft(null)
+    setSaveError('')
+  }
+
+  const pptxNotesOf = (slideIndex: number): string =>
+    pptxNotesEdits.has(slideIndex)
+      ? (pptxNotesEdits.get(slideIndex) ?? '')
+      : (pptxNotesSeed.get(slideIndex) ?? '')
+
+  const updatePptxSpeakerNotes = (slideIndex: number, text: string): void => {
+    setPptxNotesEdits((current) => {
+      const next = new Map(current)
+      next.set(slideIndex, text)
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
     setSaveError('')
   }
 
@@ -3455,6 +3506,26 @@ export function OfficeFilePreviewScreen() {
         const mapped = oldToNew.get(slideIndex)
         if (mapped === undefined) continue
         next.set(`${mapped}:${chartIndex}`, data)
+      }
+      return next
+    })
+    setPptxNotesSeed((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, string>()
+      for (const [slideIndex, text] of current) {
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(mapped, text)
+      }
+      return next
+    })
+    setPptxNotesEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, string>()
+      for (const [slideIndex, text] of current) {
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(mapped, text)
       }
       return next
     })
@@ -5701,6 +5772,17 @@ export function OfficeFilePreviewScreen() {
                         </Text>
                       </Button>
                     </View>
+                  </View>
+                  <View className="gap-1">
+                    <Text className="text-xs text-muted-foreground">演讲者备注</Text>
+                    <Input
+                      plain
+                      multiline
+                      className="min-h-16 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                      value={pptxNotesOf(slide.slideIndex)}
+                      onChangeText={(text) => updatePptxSpeakerNotes(slide.slideIndex, text)}
+                      placeholder="输入本页演讲者备注，可换行"
+                    />
                   </View>
                   {slideShapeKeys.length > 0 ? (
                     <View className="flex-row flex-wrap items-center gap-1">

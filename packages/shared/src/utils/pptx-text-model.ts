@@ -2360,3 +2360,299 @@ export async function extractPptxChartSeed(data: Uint8Array): Promise<PptxChartS
     return { slides: [], reason: 'zip-failed' }
   }
 }
+
+export interface PptxSpeakerNotesSlide {
+  readonly slideIndex: number
+  readonly notesPath: string | null
+  readonly text: string
+}
+
+export interface PptxSpeakerNotesSeed {
+  readonly slides: readonly PptxSpeakerNotesSlide[]
+  readonly reason?: PptxTextSeedReason
+}
+
+export interface PptxSpeakerNotesEdit {
+  readonly slideIndex: number
+  readonly text: string
+}
+
+export type PptxSpeakerNotesPatchReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'notes-failed'
+
+export interface PptxSpeakerNotesPatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxSpeakerNotesPatchReason
+  readonly changedNotes?: number
+}
+
+async function findSlideNotesRel(
+  zip: JSZip,
+  slidePath: string,
+): Promise<{ path: string; relsXml: string } | null> {
+  const relsFile = zip.file(slideRelsPathOf(slidePath))
+  if (!relsFile) return null
+  const relsXml = await relsFile.async('string')
+  for (const match of relsXml.matchAll(/<Relationship\b[^>]*>/g)) {
+    const tag = match[0]
+    const type = /\bType="([^"]+)"/.exec(tag)?.[1] ?? ''
+    if (!type.endsWith('/notesSlide')) continue
+    const target = /\bTarget="([^"]+)"/.exec(tag)?.[1]
+    if (!target) continue
+    return { path: resolveRelTarget(slidePath, target.replace(/&amp;/g, '&')), relsXml }
+  }
+  return null
+}
+
+function notesBodyBlockOf(xml: string): ShapeSpan | null {
+  const spans = listShapeSpans(xml)
+  let fallback: ShapeSpan | null = null
+  for (const span of spans) {
+    if (!findTxBody(span.block)) continue
+    const phTag = new RegExp(`<${P}ph\\b[^>]*>`).exec(span.block)?.[0] ?? ''
+    const type = /\btype="([^"]+)"/.exec(phTag)?.[1] ?? ''
+    if (['sldNum', 'hdr', 'ftr', 'dt', 'sldImg'].includes(type)) continue
+    if (type === 'body') return span
+    if (!fallback) fallback = span
+  }
+  return fallback
+}
+
+function notesShapeXml(id: number, text: string): string {
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="备注占位符 ${id - 1}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>${rewriteShapeBody('', text)}</p:txBody></p:sp>`
+}
+
+function buildNotesSlideXml(text: string): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:notes xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${notesShapeXml(2, text)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`
+}
+
+function buildNotesMasterXml(): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:notesMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:notesStyle/></p:notesMaster>`
+}
+
+function rewriteNotesXml(notesXml: string, text: string): string | null {
+  const span = notesBodyBlockOf(notesXml)
+  if (span) {
+    const nextBlock = rewriteShapeTextBlock(span.block, text)
+    if (nextBlock === null) return null
+    return notesXml.slice(0, span.start) + nextBlock + notesXml.slice(span.end)
+  }
+  const spTreeClose = new RegExp(`<\\/${P}spTree>`).exec(notesXml)
+  if (!spTreeClose || spTreeClose.index === undefined) return buildNotesSlideXml(text)
+  let maxId = 1
+  for (const match of notesXml.matchAll(/<[A-Za-z0-9_:]*cNvPr\b[^>]*\bid="(\d+)"/g)) {
+    maxId = Math.max(maxId, Number(match[1]))
+  }
+  return `${notesXml.slice(0, spTreeClose.index)}${notesShapeXml(maxId + 1, text)}${notesXml.slice(spTreeClose.index)}`
+}
+
+async function ensureContentTypeOverride(
+  zip: JSZip,
+  partName: string,
+  contentType: string,
+): Promise<void> {
+  const entry = zip.file('[Content_Types].xml')
+  if (!entry) return
+  const xml = await entry.async('string')
+  if (xml.includes(`PartName="${partName}"`)) return
+  const override = `<Override PartName="${partName}" ContentType="${contentType}"/>`
+  const next = xml.includes('</Types>')
+    ? xml.replace('</Types>', `${override}</Types>`)
+    : `${xml}${override}`
+  zip.file('[Content_Types].xml', next)
+}
+
+async function addRelationshipToXml(
+  relsXml: string,
+  type: string,
+  target: string,
+): Promise<{ relsXml: string; rid: string }> {
+  let maxRid = 0
+  const used = new Set<string>()
+  for (const match of relsXml.matchAll(/\bId="([^"]+)"/g)) {
+    const id = match[1] ?? ''
+    used.add(id)
+    const numeric = /^rId(\d+)$/.exec(id)
+    if (numeric?.[1]) maxRid = Math.max(maxRid, Number(numeric[1]))
+  }
+  let next = maxRid + 1
+  while (used.has(`rId${next}`)) next += 1
+  const rid = `rId${next}`
+  const relation = `<Relationship Id="${rid}" Type="${type}" Target="${target}"/>`
+  const nextXml = relsXml.includes('</Relationships>')
+    ? relsXml.replace('</Relationships>', `${relation}</Relationships>`)
+    : `${relsXml}${relation}`
+  return { relsXml: nextXml, rid }
+}
+
+async function ensureNotesMasterPath(zip: JSZip): Promise<{ path: string; created: boolean }> {
+  const existing = Object.keys(zip.files).find((path) =>
+    /^ppt\/notesMasters\/notesMaster\d+\.xml$/.test(path),
+  )
+  if (existing) return { path: existing, created: false }
+  const path = 'ppt/notesMasters/notesMaster1.xml'
+  zip.file(path, buildNotesMasterXml())
+  await ensureContentTypeOverride(
+    zip,
+    '/ppt/notesMasters/notesMaster1.xml',
+    'application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml',
+  )
+  return { path, created: true }
+}
+
+async function registerNotesMasterInPresentation(zip: JSZip, masterPath: string): Promise<void> {
+  const presEntry = zip.file('ppt/presentation.xml')
+  const relsEntry = zip.file('ppt/_rels/presentation.xml.rels')
+  if (!presEntry || !relsEntry) return
+  const relsXml = await relsEntry.async('string')
+  if (relsXml.includes('notesMaster')) return
+  const target = relativeTargetFromSlide('ppt/presentation.xml', masterPath)
+  const added = await addRelationshipToXml(
+    relsXml,
+    'http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster',
+    target,
+  )
+  zip.file('ppt/_rels/presentation.xml.rels', added.relsXml)
+  const presXml = await presEntry.async('string')
+  if (presXml.includes('notesMasterIdLst')) return
+  const list = `<p:notesMasterIdLst><p:notesMasterId r:id="${added.rid}"/></p:notesMasterIdLst>`
+  const sldMasterClose = new RegExp(`<\\/${P}sldMasterIdLst>`).exec(presXml)
+  if (sldMasterClose && sldMasterClose.index !== undefined) {
+    const at = sldMasterClose.index + sldMasterClose[0].length
+    zip.file('ppt/presentation.xml', `${presXml.slice(0, at)}${list}${presXml.slice(at)}`)
+    return
+  }
+  const open = new RegExp(`<${P}presentation\\b[^>]*>`).exec(presXml)
+  if (!open || open.index === undefined) return
+  const at = open.index + open[0].length
+  zip.file('ppt/presentation.xml', `${presXml.slice(0, at)}${list}${presXml.slice(at)}`)
+}
+
+/** 读取每页演讲者备注文本（无备注页时返回空字符串）。 */
+export async function extractPptxSpeakerNotesSeed(
+  data: Uint8Array,
+): Promise<PptxSpeakerNotesSeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { slides: [], reason: 'not-pptx' }
+  }
+  try {
+    const slidePaths = await resolveSlidePaths(zip)
+    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxSpeakerNotesSlide[] = []
+    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
+      const slidePath = slidePaths[slideIndex]!
+      const rel = await findSlideNotesRel(zip, slidePath)
+      let notesPath: string | null = null
+      let text = ''
+      if (rel) {
+        const notesFile = zip.file(rel.path)
+        if (notesFile) {
+          notesPath = rel.path
+          const notesXml = await notesFile.async('string')
+          const body = notesBodyBlockOf(notesXml)
+          if (body) {
+            const tx = findTxBody(body.block)
+            if (tx) text = txBodyParagraphText(tx.body)
+          }
+        }
+      }
+      slides.push({ slideIndex, notesPath, text })
+    }
+    return { slides }
+  } catch {
+    return { slides: [], reason: 'zip-failed' }
+  }
+}
+
+/** 改写每页演讲者备注文本；无备注页时自动创建 notesSlide、relationships 与 notesMaster。 */
+export async function patchPptxSpeakerNotes(
+  data: Uint8Array,
+  edits: readonly PptxSpeakerNotesEdit[],
+): Promise<PptxSpeakerNotesPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedNotes: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  for (const edit of edits) {
+    if (
+      !Number.isInteger(edit.slideIndex) ||
+      edit.slideIndex < 0 ||
+      edit.slideIndex >= slidePaths.length
+    ) {
+      return { bytes: null, reason: 'slide-missing' }
+    }
+  }
+  try {
+    let changedNotes = 0
+    let nextNotesNum = 0
+    for (const name of Object.keys(zip.files)) {
+      const match = /^ppt\/notesSlides\/notesSlide(\d+)\.xml$/.exec(name)
+      if (match) nextNotesNum = Math.max(nextNotesNum, Number(match[1]))
+    }
+    for (const edit of edits) {
+      const slidePath = slidePaths[edit.slideIndex]!
+      const rel = await findSlideNotesRel(zip, slidePath)
+      if (rel) {
+        const notesFile = zip.file(rel.path)
+        if (!notesFile) return { bytes: null, reason: 'notes-failed' }
+        const notesXml = await notesFile.async('string')
+        const nextXml = rewriteNotesXml(notesXml, edit.text)
+        if (nextXml === null) return { bytes: null, reason: 'notes-failed' }
+        if (nextXml !== notesXml) {
+          zip.file(rel.path, nextXml)
+          changedNotes += 1
+        }
+        continue
+      }
+      const master = await ensureNotesMasterPath(zip)
+      if (master.created) await registerNotesMasterInPresentation(zip, master.path)
+      nextNotesNum += 1
+      const notesPath = `ppt/notesSlides/notesSlide${nextNotesNum}.xml`
+      zip.file(notesPath, buildNotesSlideXml(edit.text))
+      await ensureContentTypeOverride(
+        zip,
+        `/${notesPath}`,
+        'application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml',
+      )
+      const notesRelsPath = `ppt/notesSlides/_rels/notesSlide${nextNotesNum}.xml.rels`
+      const slideTarget = relativeTargetFromSlide(notesPath, slidePath)
+      const masterTarget = relativeTargetFromSlide(notesPath, master.path)
+      zip.file(
+        notesRelsPath,
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="${slideTarget}"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesMaster" Target="${masterTarget}"/></Relationships>`,
+      )
+      const slideRelsPath = slideRelsPathOf(slidePath)
+      const slideRelsXml =
+        (await zip.file(slideRelsPath)?.async('string')) ??
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>'
+      const added = await addRelationshipToXml(
+        slideRelsXml,
+        'http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide',
+        relativeTargetFromSlide(slidePath, notesPath),
+      )
+      zip.file(slideRelsPath, added.relsXml)
+      changedNotes += 1
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedNotes }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}

@@ -13,6 +13,7 @@ import {
   extractPptxShapeColorSeed,
   extractPptxShapeGeometrySeed,
   extractPptxSlideSizeSeed,
+  extractPptxSpeakerNotesSeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
   patchPptxImages,
@@ -20,6 +21,7 @@ import {
   patchPptxShapeGeometry,
   patchPptxShapeLayer,
   patchPptxSlideSize,
+  patchPptxSpeakerNotes,
   patchPptxTableCells,
   patchPptxTextBlocks,
   patchPptxTextStyles,
@@ -155,6 +157,24 @@ async function makePptx(): Promise<Uint8Array> {
     </Relationships>`,
   )
   zip.file('ppt/charts/chart1.xml', chartXml())
+  zip.file(
+    'ppt/slides/_rels/slide1.xml.rels',
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide1.xml"/>
+    </Relationships>`,
+  )
+  zip.file(
+    'ppt/notesSlides/notesSlide1.xml',
+    `<p:notes xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"
+      xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+      xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+      <p:cSld><p:spTree>
+        <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>
+        <p:sp><p:nvSpPr><p:cNvPr id="2" name="备注占位符"/><p:cNvSpPr/><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>
+          <p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="zh-CN"/><a:t>旧备注内容</a:t></a:r></a:p></p:txBody></p:sp>
+      </p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
+    </p:notes>`,
+  )
   zip.file('ppt/media/image1.png', new Uint8Array([0x89, 0x50, 0x4e, 0x47]))
   return zip.generateAsync({ type: 'uint8array' })
 }
@@ -782,5 +802,42 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     ])
     expect(missing.bytes).toBeNull()
     expect(missing.reason).toBe('chart-missing')
+  })
+
+  it('读取并改写演讲者备注，无备注页时自动创建备注页与备注母版', async () => {
+    const original = await makePptx()
+    const seed = await extractPptxSpeakerNotesSeed(original)
+    expect(seed.slides[0]).toEqual({
+      slideIndex: 0,
+      notesPath: 'ppt/notesSlides/notesSlide1.xml',
+      text: '旧备注内容',
+    })
+    expect(seed.slides[1]).toEqual({ slideIndex: 1, notesPath: null, text: '' })
+    const patched = await patchPptxSpeakerNotes(original, [
+      { slideIndex: 0, text: '新备注第一行\n第二行' },
+      { slideIndex: 1, text: '第二页新备注' },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedNotes).toBe(2)
+    const round = await extractPptxSpeakerNotesSeed(patched.bytes!)
+    expect(round.slides[0]!.text).toBe('新备注第一行\n第二行')
+    expect(round.slides[1]!.notesPath).toBe('ppt/notesSlides/notesSlide2.xml')
+    expect(round.slides[1]!.text).toBe('第二页新备注')
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const slide2Rels = await zip.file('ppt/slides/_rels/slide2.xml.rels')!.async('string')
+    expect(slide2Rels).toContain('notesSlide2.xml')
+    expect(zip.file('ppt/notesSlides/_rels/notesSlide2.xml.rels')).toBeTruthy()
+    expect(zip.file('ppt/notesMasters/notesMaster1.xml')).toBeTruthy()
+    const presentationRels = await zip.file('ppt/_rels/presentation.xml.rels')!.async('string')
+    expect(presentationRels).toContain('notesMaster1.xml')
+    const presentation = await zip.file('ppt/presentation.xml')!.async('string')
+    expect(presentation).toContain('notesMasterIdLst')
+    const textSeed = await extractPptxTextSeed(patched.bytes!)
+    expect(textSeed.slides[0]!.blocks[0]?.text).toBe('旧标题')
+    const cleared = await patchPptxSpeakerNotes(patched.bytes!, [{ slideIndex: 1, text: '' }])
+    expect((await extractPptxSpeakerNotesSeed(cleared.bytes!)).slides[1]!.text).toBe('')
+    const bad = await patchPptxSpeakerNotes(original, [{ slideIndex: 9, text: 'x' }])
+    expect(bad.bytes).toBeNull()
+    expect(bad.reason).toBe('slide-missing')
   })
 })
