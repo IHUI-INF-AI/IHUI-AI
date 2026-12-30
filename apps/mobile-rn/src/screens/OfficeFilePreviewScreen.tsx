@@ -947,6 +947,8 @@ export function OfficeFilePreviewScreen() {
       bold?: boolean
       italic?: boolean
       underline?: boolean
+      fontSize?: number
+      color?: string
       align?: 'left' | 'center' | 'right' | 'justify'
       fill?: string
       wrap?: boolean
@@ -962,6 +964,14 @@ export function OfficeFilePreviewScreen() {
     if (patch.underline !== undefined) {
       if (patch.underline) nextStyle.underline = true
       else delete nextStyle.underline
+    }
+    if (patch.fontSize !== undefined) {
+      if (patch.fontSize) nextStyle.fontSize = patch.fontSize
+      else delete nextStyle.fontSize
+    }
+    if (patch.color !== undefined) {
+      if (patch.color) nextStyle.color = patch.color.toUpperCase()
+      else delete nextStyle.color
     }
     if (patch.align !== undefined) {
       if (patch.align) nextStyle.align = patch.align
@@ -2313,6 +2323,52 @@ export function OfficeFilePreviewScreen() {
               >
                 <Text className="text-sm text-primary">
                   {xlsxActiveCellStyle?.fill === 'FFF2CC' ? '清除填充' : '黄色填充'}
+                </Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() =>
+                  patchXlsxActiveCellStyle({
+                    fontSize: Math.min(72, (xlsxActiveCellStyle?.fontSize ?? 12) + 2),
+                  })
+                }
+              >
+                <Text className="text-sm text-primary">字号+</Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() => {
+                  const currentSize = xlsxActiveCellStyle?.fontSize ?? 12
+                  if (currentSize <= 6) return
+                  patchXlsxActiveCellStyle({ fontSize: Math.max(6, currentSize - 2) })
+                }}
+              >
+                <Text className="text-sm text-primary">字号-</Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() =>
+                  patchXlsxActiveCellStyle({
+                    color: xlsxActiveCellStyle?.color === 'FF0000' ? null : 'FF0000',
+                  })
+                }
+              >
+                <Text className="text-sm text-primary">
+                  {xlsxActiveCellStyle?.color === 'FF0000' ? '清除字色' : '红字'}
+                </Text>
+              </Button>
+              <Button
+                variant="bare"
+                size="auto"
+                onPress={() =>
+                  patchXlsxActiveCellStyle({ wrap: !(xlsxActiveCellStyle?.wrap === true) })
+                }
+              >
+                <Text className="text-sm text-primary">
+                  {xlsxActiveCellStyle?.wrap ? '取消换行' : '自动换行'}
                 </Text>
               </Button>
               <Button

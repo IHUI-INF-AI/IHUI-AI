@@ -77,6 +77,10 @@
 
 新增链上网络 `OPTIMISM_USDC`、`AVALANCHE_USDC`（均为 6 位小数原生 USDC）：Optimism chainId 10，合约 `0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85`；Avalanche C-Chain chainId 43114，合约 `0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E`。公共节点 `https://optimism-rpc.publicnode.com`、`https://avalanche-c-chain-rpc.publicnode.com` 实测区块高度、合约 decimals=6 与按收款地址过滤日志均可用；配置读取 `USDC_OPTIMISM_ADDRESS` + `OPTIMISM_RPC_URL`、`USDC_AVALANCHE_ADDRESS` + `AVALANCHE_RPC_URL`。下单、扫描、取证、渠道清单、监控打点、后台开关与环境变量提示、EIP-681 钱包直付链接（chainId 10 / 43114）、Optimistic Etherscan / Snowtrace 浏览器链接、CSV 导出、公开收款地址、充值帮助页与文档全部同步，后台线上启用列表已包含全部 12 条链。
 
+### 后台人工核对、订单筛选与节点健康检测
+
+后台 USDT 渠道页展示最近链上充值订单，支持按“全部 / 待支付 / 已到账 / 已过期”筛选，订单交易哈希可直接跳转对应区块浏览器；管理员可粘贴用户交易哈希，经二次确认后走与用户端相同的链上取证链路核对入账（不信任客户端金额，已确认订单幂等返回），新增管理员接口 `POST /api/admin/payment/usdt/orders/:id/verify-tx`。另新增 `GET /api/admin/payment/usdt/chain-health` 节点连通性检测：按 RPC 环境变量去重并发调用各 EVM 节点 `eth_blockNumber`，返回配置状态、连通性、区块高度与耗时，后台一键展示；线上实测 11 个 EVM 渠道全部可达。用户付款面板同时提供收款地址浏览器核验链接与“复制全部支付信息”（网络/币种/金额/地址/订单号）。
+
 ### 上下文是否贯通
 
 推荐响应携带渠道 code、名称、kind、可用性与原因文本；订单状态接口带订单号与状态，用户可在付款面板复制订单号交给客服，跨页与失败交接上下文完整。

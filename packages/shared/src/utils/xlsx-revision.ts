@@ -2068,6 +2068,10 @@ export interface XlsxEditorSeedCellStyle {
   readonly bold?: boolean
   readonly italic?: boolean
   readonly underline?: boolean
+  /** 字号（磅）。 */
+  readonly fontSize?: number
+  /** 字体颜色的 RGB 十六进制（不含 #，如 "FF0000"）。 */
+  readonly color?: string
   readonly align?: 'left' | 'center' | 'right' | 'justify'
   /** 纯色填充的 RGB 十六进制（不含 #，如 "FFF2CC"）。 */
   readonly fill?: string
@@ -2121,6 +2125,8 @@ function summarizeSeedCellStyle(
     bold?: boolean
     italic?: boolean
     underline?: boolean
+    fontSize?: number
+    color?: string
     align?: 'left' | 'center' | 'right' | 'justify'
     fill?: string
     wrap?: boolean
@@ -2130,6 +2136,16 @@ function summarizeSeedCellStyle(
     if (/<i\b(?![^>]*\bval="(?:0|false)")/.test(font)) summary.italic = true
     const underline = /<u\b([^>]*?)\/?>/.exec(font)
     if (underline && !/\bval="none"/.test(underline[1] ?? '')) summary.underline = true
+    const sizeMatch = /<sz\b[^>]*\bval="([0-9.]+)"/.exec(font)
+    if (sizeMatch) {
+      const size = Number(sizeMatch[1])
+      if (Number.isFinite(size) && size > 0) summary.fontSize = size
+    }
+    const colorMatch = /<color\b[^>]*\brgb="([0-9A-Fa-f]{6,8})"/.exec(font)
+    if (colorMatch) {
+      const raw = colorMatch[1]!
+      summary.color = (raw.length === 8 ? raw.slice(2) : raw).toUpperCase()
+    }
   }
   if (fill && /<patternFill\b[^>]*\bpatternType="solid"/.test(fill)) {
     const rgb = /<fgColor\b[^>]*\brgb="([0-9A-Fa-f]{6,8})"/.exec(fill)?.[1]
