@@ -8,6 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
   FileDiff,
+  ChevronRight,
   ImagePlus,
   Redo2,
   RefreshCw,
@@ -2457,8 +2458,15 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
           </div>
         ) : (
           <div className="mx-auto w-full max-w-4xl">
-            <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-page-layout">
-              <div className="mb-2 flex flex-wrap items-center gap-2 text-label">
+            <details
+              className="group mb-4 rounded-lg bg-muted/20 p-3"
+              data-testid="doc-edit-page-layout"
+            >
+              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-label [&::-webkit-details-marker]:hidden">
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                  aria-hidden
+                />
                 <Settings2 className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="font-medium text-foreground">{t('pageSection')}</span>
                 {pageLayoutPatch ? (
@@ -2466,8 +2474,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                     {t('modified')}
                   </span>
                 ) : null}
-              </div>
-              <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md bg-muted/40 px-2 py-2 text-label text-foreground">
+              </summary>
+              <div className="mb-3 mt-3 flex flex-wrap items-center gap-3 rounded-md bg-muted/40 px-2 py-2 text-label text-foreground">
                 <Checkbox
                   checked={insertSectionBreak}
                   onChange={setInsertSectionBreak}
@@ -3069,7 +3077,7 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                 ) : null}
               </div>
               <p className="mt-2 text-size-badge text-muted-foreground">{t('pageHint')}</p>
-            </div>
+            </details>
             {tables.length > 0 ? (
               <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-tables">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

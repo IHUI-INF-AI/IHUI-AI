@@ -13,6 +13,7 @@ import {
   ArrowDown,
   ArrowUp,
   Bold,
+  ChevronRight,
   ClipboardPaste,
   Copy,
   FileText,
@@ -4205,61 +4206,67 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                     </div>
                   </div>
 
-                  <div
-                    className="flex flex-wrap items-center gap-2 rounded-md bg-muted/20 px-3 py-2"
+                  <details
+                    className="group rounded-md bg-muted/20 px-3 py-2"
                     data-testid="pptx-edit-slide-size-card"
                   >
-                    <span className="text-label font-medium text-foreground">
-                      {t('slideSizeLabel')}
-                    </span>
-                    <NativeSelect
-                      value={activeSlidePreset}
-                      onChange={(event) => {
-                        const preset = SLIDE_SIZE_PRESETS.find(
-                          (item) => item.id === event.target.value,
-                        )
-                        if (!preset) return
-                        setSlideSizeDraft(
-                          Math.abs(preset.cx - originalSlideSize.cx) <= 1 &&
-                            Math.abs(preset.cy - originalSlideSize.cy) <= 1
-                            ? null
-                            : { cx: preset.cx, cy: preset.cy },
-                        )
-                      }}
-                      aria-label={t('slideSizeLabel')}
-                      data-testid="pptx-edit-slide-size"
-                      className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
-                    >
-                      {activeSlidePreset === 'custom' ? (
-                        <option value="custom">{t('slideSizeCustom')}</option>
+                    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-label [&::-webkit-details-marker]:hidden">
+                      <ChevronRight
+                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                        aria-hidden
+                      />
+                      <span className="font-medium text-foreground">{t('slideSizeLabel')}</span>
+                      {slideSizeChanges > 0 ? (
+                        <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                          {t('modifiedLabel')}
+                        </span>
                       ) : null}
-                      {SLIDE_SIZE_PRESETS.map((preset) => (
-                        <option key={preset.id} value={preset.id}>
-                          {t(preset.labelKey)}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                    {slideSizeChanges > 0 ? (
-                      <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                        {t('modifiedLabel')}
-                      </span>
-                    ) : null}
-                    <span className="text-size-badge text-muted-foreground">
-                      {t('slideSizeHint')}
-                    </span>
-                    {slideSizeChanges > 0 ? (
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        onClick={() => setSlideSizeDraft(null)}
-                        className="ml-auto gap-1"
-                        data-testid="pptx-edit-slide-size-reset"
+                    </summary>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <NativeSelect
+                        value={activeSlidePreset}
+                        onChange={(event) => {
+                          const preset = SLIDE_SIZE_PRESETS.find(
+                            (item) => item.id === event.target.value,
+                          )
+                          if (!preset) return
+                          setSlideSizeDraft(
+                            Math.abs(preset.cx - originalSlideSize.cx) <= 1 &&
+                              Math.abs(preset.cy - originalSlideSize.cy) <= 1
+                              ? null
+                              : { cx: preset.cx, cy: preset.cy },
+                          )
+                        }}
+                        aria-label={t('slideSizeLabel')}
+                        data-testid="pptx-edit-slide-size"
+                        className="h-7 rounded-md border border-line-container bg-background px-1.5 text-label text-foreground outline-none focus-visible:border-line-focus"
                       >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        {t('slideSizeReset')}
-                      </Button>
-                    ) : null}
-                  </div>
+                        {activeSlidePreset === 'custom' ? (
+                          <option value="custom">{t('slideSizeCustom')}</option>
+                        ) : null}
+                        {SLIDE_SIZE_PRESETS.map((preset) => (
+                          <option key={preset.id} value={preset.id}>
+                            {t(preset.labelKey)}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                      <span className="text-size-badge text-muted-foreground">
+                        {t('slideSizeHint')}
+                      </span>
+                      {slideSizeChanges > 0 ? (
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => setSlideSizeDraft(null)}
+                          className="ml-auto gap-1"
+                          data-testid="pptx-edit-slide-size-reset"
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          {t('slideSizeReset')}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </details>
 
                   <div
                     className="flex flex-wrap items-center gap-2 rounded-md bg-muted/20 px-3 py-2 text-label text-foreground"
@@ -4324,19 +4331,23 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                     </Button>
                   </div>
 
-                  <div
-                    className="rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
+                  <details
+                    className="group rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
                     data-testid={`pptx-edit-background-card-${activeNumber}`}
                   >
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-label">
-                        <span className="font-medium text-foreground">{t('slideBackground')}</span>
-                        {activeBackgroundModified ? (
-                          <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                            {t('modifiedLabel')}
-                          </span>
-                        ) : null}
-                      </div>
+                    <summary className="flex cursor-pointer list-none items-center gap-1.5 text-label [&::-webkit-details-marker]:hidden">
+                      <ChevronRight
+                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                        aria-hidden
+                      />
+                      <span className="font-medium text-foreground">{t('slideBackground')}</span>
+                      {activeBackgroundModified ? (
+                        <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                          {t('modifiedLabel')}
+                        </span>
+                      ) : null}
+                    </summary>
+                    <div className="mb-1.5 mt-2 flex items-center justify-end gap-2">
                       <div className="flex items-center gap-1">
                         <Button
                           variant="ghost"
@@ -4406,21 +4417,25 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                         aria-hidden
                       />
                     </div>
-                  </div>
+                  </details>
 
-                  <div
-                    className="rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
+                  <details
+                    className="group rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
                     data-testid={`pptx-edit-transition-card-${activeNumber}`}
                   >
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-label">
-                        <span className="font-medium text-foreground">{t('transitionEffect')}</span>
-                        {activeTransitionModified ? (
-                          <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                            {t('modifiedLabel')}
-                          </span>
-                        ) : null}
-                      </div>
+                    <summary className="flex cursor-pointer list-none items-center gap-1.5 text-label [&::-webkit-details-marker]:hidden">
+                      <ChevronRight
+                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                        aria-hidden
+                      />
+                      <span className="font-medium text-foreground">{t('transitionEffect')}</span>
+                      {activeTransitionModified ? (
+                        <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                          {t('modifiedLabel')}
+                        </span>
+                      ) : null}
+                    </summary>
+                    <div className="mb-1.5 mt-2 flex items-center justify-end gap-2">
                       <div className="flex items-center gap-1">
                         <Button
                           variant="ghost"
@@ -4544,7 +4559,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                         {t('transitionAutoAdvanceUnit')}
                       </label>
                     </div>
-                  </div>
+                  </details>
 
                   <div
                     className="rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
@@ -4571,19 +4586,23 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                     </p>
                   </div>
 
-                  <div
-                    className="rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
+                  <details
+                    className="group rounded-md bg-muted/20 px-3 py-2 text-label text-muted-foreground"
                     data-testid={`pptx-edit-notes-card-${activeNumber}`}
                   >
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-label">
-                        <span className="font-medium text-foreground">{t('speakerNotes')}</span>
-                        {activeNotesModified ? (
-                          <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
-                            {t('modifiedLabel')}
-                          </span>
-                        ) : null}
-                      </div>
+                    <summary className="flex cursor-pointer list-none items-center gap-1.5 text-label [&::-webkit-details-marker]:hidden">
+                      <ChevronRight
+                        className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                        aria-hidden
+                      />
+                      <span className="font-medium text-foreground">{t('speakerNotes')}</span>
+                      {activeNotesModified ? (
+                        <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+                          {t('modifiedLabel')}
+                        </span>
+                      ) : null}
+                    </summary>
+                    <div className="mb-1.5 mt-2 flex items-center justify-end gap-2">
                       <div className="flex items-center gap-1">
                         {activeNotesModified ? (
                           <Button
@@ -4630,7 +4649,7 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
                       data-testid={`pptx-edit-notes-${activeNumber}`}
                       className="min-h-14 resize-y font-sans text-label leading-5"
                     />
-                  </div>
+                  </details>
 
                   {speakerNotesOpen ? (
                     <PptxSpeakerNotesPanel
