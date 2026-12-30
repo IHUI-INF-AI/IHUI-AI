@@ -380,6 +380,14 @@ function collectViolationsInSource(src, validSizes, rel = '<memory>') {
       conflict.push(`size="${size}" 与 className 的 h-auto 冲突(h-auto 吃掉档位高度→塌成扁条)`)
     if (iconSize && looseClasses.includes('justify-start'))
       conflict.push(`size="${size}" 的图标钮被 className 的 justify-start 推偏(图标须居中)`)
+    const inlineStyle =
+      cleanTag.match(/\bstyle\s*=\s*\{\{([\s\S]*?)\}\}/)?.[1] ?? ''
+    if (
+      size !== 'auto' &&
+      /(?:^|[,;\s])(?:width|height|minWidth|minHeight|maxWidth|maxHeight)\s*:/.test(inlineStyle)
+    ) {
+      conflict.push('内联 style 固定宽高与 size 档冲突(固定尺寸改走四档,内容自适应必须显式 size="auto")')
+    }
     if (usesIconConst)
       conflict.push(
         'className 引用 ICON_BUTTON_* 尺寸常量(Button 尺寸必须走 size 档位;常量只给原生 <button>/<IconButton>)',
@@ -727,6 +735,19 @@ async function runSelfTest() {
       '包装按钮 ShareButton 固定 sm 档 + h-auto 必红',
       wrapperRed.length === 1 && wrapperRed[0].bad.some((b) => b.includes('h-auto')),
     )
+    const inlineRed = collectViolationsInSource(
+      '<Button size="icon-xs" style={{ width: 32, height: 28 }} />',
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck(
+      '非 auto 档按钮用内联 style 固定宽高必红',
+      inlineRed.length === 1 && inlineRed[0].bad.some((b) => b.includes('内联 style')),
+    )
+    const inlineOk = collectViolationsInSource(
+      '<Button size="auto" style={{ width: 32, height: 28 }} />',
+      new Set(['xs', 'sm', 'default', 'lg', 'auto', 'icon-xs', 'icon', 'icon-lg', 'icon-xl']),
+    )
+    ck('显式 auto 档允许内联自定义几何', inlineOk.length === 0)
 
     // ── 5 非 Button 元素必绿(拦了即误伤) ──
     ck(
