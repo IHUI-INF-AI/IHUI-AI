@@ -894,46 +894,51 @@ const Sidebar = React.memo(function Sidebar({
           <ScrollEdgeFades scrollRef={navRef} />
         </div>
         {desktopFooter}
-        {/* 右侧拖拽手柄:展开/折叠态均显示(折叠态可拖拽展开)。
+        {/* 右侧拖拽手柄:仅宽视口（≥1024）桌面展开/折叠态显示。
+            窄视口（<1024）桌面侧栏被 CSS 锁成 60px 图标条，拖拽/键盘都已禁用；
+            此时若仍渲染手柄，会留下一个无操作却可 Tab 聚焦的 separator，还会用 12px
+            透明命中区挡住右缘（约 6px）下方原本可点的正文内容 ⇒ 直接不挂载。
             外层 w-3(12px)为透明命中区,right-[-6px] 让命中区居中跨越 aside 右边缘(左右各 6px)。
             内层 w-0.5(0.5px)可见细线,left-[calc(50%-0.25px)] -translate-x-1/2 让线居中在命中区中心,正好与 aside 右边缘重合。
             0.5px 线在 2x DPR 高分屏渲染为 1 物理像素,更纤细精致;子像素 calc 避免 1px 线在奇数像素容器中模糊。
             默认 opacity:0 完全隐藏,仅 hover 或拖拽时显现渐变色。
             2026-12-30 命中区 8px→12px 更好抓;双击复位默认宽;拖动中在手柄右侧显示当前宽度读数气泡。 */}
-        <div
-          onPointerDown={(e) => handleResizeStart(e, 'desktop')}
-          onDoubleClick={(e) => {
-            e.preventDefault()
-            handleResetWidth('desktop')
-          }}
-          className="group absolute right-[-6px] top-0 bottom-0 z-20 w-3 cursor-col-resize touch-none select-none"
-        >
+        {!isNarrowViewport && (
           <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label={tc('resize')}
-            // 折叠态实际值是 60（< 展开态下限 160），valmin 必须跟着切，否则 valuenow<valuemin 是非法 ARIA
-            aria-valuemin={effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_MIN_WIDTH}
-            aria-valuemax={SIDEBAR_MAX_WIDTH}
-            aria-valuenow={effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth}
-            aria-valuetext={`${effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth}px`}
-            tabIndex={0}
-            onKeyDown={(e) => handleSeparatorKeyDown(e, effectiveCollapsed, !isNarrowViewport)}
-            className={cn(
-              'absolute left-[calc(50%-0.25px)] top-0 bottom-0 w-0.5 -translate-x-1/2 resize-handle-line',
-              isResizing && 'is-resizing',
+            onPointerDown={(e) => handleResizeStart(e, 'desktop')}
+            onDoubleClick={(e) => {
+              e.preventDefault()
+              handleResetWidth('desktop')
+            }}
+            className="group absolute right-[-6px] top-0 bottom-0 z-20 w-3 cursor-col-resize touch-none select-none"
+          >
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={tc('resize')}
+              // 折叠态实际值是 60（< 展开态下限 160），valmin 必须跟着切，否则 valuenow<valuemin 是非法 ARIA
+              aria-valuemin={effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_MIN_WIDTH}
+              aria-valuemax={SIDEBAR_MAX_WIDTH}
+              aria-valuenow={effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth}
+              aria-valuetext={`${effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth}px`}
+              tabIndex={0}
+              onKeyDown={(e) => handleSeparatorKeyDown(e, effectiveCollapsed, !isNarrowViewport)}
+              className={cn(
+                'absolute left-[calc(50%-0.25px)] top-0 bottom-0 w-0.5 -translate-x-1/2 resize-handle-line',
+                isResizing && 'is-resizing',
+              )}
+            />
+            {isResizing && (
+              <span
+                aria-hidden="true"
+                data-sidebar-width-readout=""
+                className="pointer-events-none absolute left-full top-1/2 z-30 ml-2 -translate-y-1/2 whitespace-nowrap rounded-md border border-line-divider bg-card px-1.5 py-0.5 text-size-badge tabular-nums text-foreground shadow-elevation-md"
+              >
+                {effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth}px
+              </span>
             )}
-          />
-          {isResizing && (
-            <span
-              aria-hidden="true"
-              data-sidebar-width-readout=""
-              className="pointer-events-none absolute left-full top-1/2 z-30 ml-2 -translate-y-1/2 whitespace-nowrap rounded-md border border-line-divider bg-card px-1.5 py-0.5 text-size-badge tabular-nums text-foreground shadow-elevation-md"
-            >
-              {effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth}px
-            </span>
-          )}
-        </div>
+          </div>
+        )}
       </aside>
 
       {/* 移动端抽屉遮罩 */}
@@ -1025,7 +1030,9 @@ const Sidebar = React.memo(function Sidebar({
               <span
                 aria-hidden="true"
                 data-sidebar-width-readout=""
-                className="pointer-events-none absolute left-full top-1/2 z-30 ml-2 -translate-y-1/2 whitespace-nowrap rounded-md border border-line-divider bg-card px-1.5 py-0.5 text-size-badge tabular-nums text-foreground shadow-elevation-md"
+                // 移动抽屉本身 overflow-hidden：气泡必须朝抽屉内侧（右缘往左）摆，
+                // 放 left-full 会被抽屉裁掉，用户看不到读数。
+                className="pointer-events-none absolute right-full top-1/2 z-30 mr-2 -translate-y-1/2 whitespace-nowrap rounded-md border border-line-divider bg-card px-1.5 py-0.5 text-size-badge tabular-nums text-foreground shadow-elevation-md"
               >
                 {sidebarWidth}px
               </span>
