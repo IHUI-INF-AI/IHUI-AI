@@ -126,8 +126,8 @@ export default function FloatBox({
       >
         {/* 展开/收起箭头 — 对齐原项目 float-arrow */}
         <Button
-          size="auto"
-          variant="bare"
+          size="icon-xl"
+          variant="ghost"
           ariaRole="button"
           ariaLabel={isOpen ? tt('a11y.collapse', '折叠') : tt('a11y.expand', '展开')}
           style={{
@@ -135,12 +135,6 @@ export default function FloatBox({
             left: isOpen ? '-161rpx' : '-37rpx',
             top: '50%',
             transform: 'translateY(-50%)',
-            width: 'var(--spacing-xl)',
-            height: `${rpx(100)}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'transparent',
             zIndex: 10000,
             transition: 'left 0.3s',
           }}

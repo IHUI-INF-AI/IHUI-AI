@@ -4,7 +4,7 @@
 
 import { View, Text } from '@tarojs/components'
 import { useState, type CSSProperties } from 'react'
-import { taroType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
+import { rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '@/utils/rpx'
 import { Button } from '@ihui/ui-native'
 
@@ -43,31 +43,6 @@ const styles: Record<string, CSSProperties> = {
     padding: `${rpx(taroSpacing['2xs'])} 0`,
     border: '1px solid var(--color-line-container)',
   },
-  barItem: {
-    flex: 1,
-    margin: '0 6rpx',
-    height: `${rpx(56)}`,
-    borderRadius: rnRadius.lg,
-    color: 'var(--color-muted-foreground)',
-    fontSize: taroType.body.fontSize,
-    fontWeight: FONT_WEIGHTS.regular,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as CSSProperties,
-  barItemSelect: {
-    flex: 1,
-    margin: '0 6rpx',
-    height: `${rpx(56)}`,
-    borderRadius: rnRadius.md,
-    color: 'var(--color-foreground)',
-    fontSize: taroType.body.fontSize,
-    fontWeight: FONT_WEIGHTS.bold,
-    background: 'var(--color-card)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as CSSProperties,
 }
 
 /**
@@ -88,10 +63,14 @@ export default function StudyBar({ barList, onChange, className = '' }: StudyBar
         <View style={styles.colorCont}>
           {barList.map((item, index) => (
             <Button
-              size="auto"
-              variant="bare"
+              size="xs"
+              variant="ghost"
               key={item.id}
-              style={selectIndex === index ? styles.barItemSelect : styles.barItem}
+              className={`flex-1 mx-[6rpx] text-body ${
+                selectIndex === index
+                  ? 'bg-card text-foreground font-bold'
+                  : 'text-muted-foreground'
+              }`}
               onClick={() => handleSelect(item, index)}
               hoverClass="opacity-60"
             >
