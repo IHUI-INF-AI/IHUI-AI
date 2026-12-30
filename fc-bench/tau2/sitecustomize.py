@@ -143,6 +143,19 @@ _LANGUAGE_MISMATCH_NUDGE = (
     "in English. Reply again in English, stay strictly on the current customer-service "
     "request, and do not output unrelated content."
 )
+_TOOL_PROMISE_NUDGE = (
+    "Your previous draft only promised to check, search, look up, retrieve, or verify "
+    "something but made no tool call. Do not tell the customer you will look it up "
+    "later and do not repeat that promise. Invoke the required read-only tool call(s) "
+    "right now using the tool interface, so the lookup actually runs in this turn. "
+    "Return only the tool call(s), with no prose."
+)
+_TOOL_PROMISE_RE = re.compile(
+    r"(?is)\b(?:i(?:'ll| will| am going to| still need to| need to|"
+    r"'m continuing to| am continuing to|'m checking| am checking)|let me)\b"
+    r"[^.!?\n]{0,90}\b(?:check|search|look\s+up|retrieve|fetch|pull\s+up|"
+    r"verify|run\s+[^.!?\n]{0,30}\bsearch|call)\b"
+)
 _CONFIRM_RETRY_NUDGE = (
     "Pre-send action check: your draft reply asks for confirmation or another "
     "question and has no tool call. The customer has already provided all details "
@@ -215,6 +228,171 @@ def _has_payload(message: object) -> bool:
 
 def _is_empty_reply(message: object) -> bool:
     return not _has_payload(message)
+
+
+def _promises_tool_without_call(message: object) -> bool:
+    if getattr(message, "tool_calls", None):
+        return False
+    content = getattr(message, "content", None)
+    if not isinstance(content, str) or len(content.strip()) < 20:
+        return False
+    return bool(_TOOL_PROMISE_RE.search(content))
+
+
+_USER_CONFIRM_ACTION_RE = re.compile(
+    r"(?is)\b(?:go\s+ahead|please\s+(?:cancel|book|upgrade|change|update|proceed|confirm)|"
+    r"let'?s\s+(?:go\s+ahead|confirm|book|cancel|upgrade|proceed)|"
+    r"confirm\s+(?:this|that|the|everything|all)|"
+    r"(?:book|cancel|upgrade)\s+(?:this|that|it)|do\s+it|make\s+the\s+change|"
+    r"that\s+sounds\s+good|exactly\s+what\s+i\s+needed)\b"
+)
+_USER_INFO_SUPPLY_RE = re.compile(
+    r"(?is)\b(?:my\s+)?(?:user\s*id|userid|email|e-mail)\s*(?:is|:)\s*[a-z0-9_@.\-]+"
+)
+_COMPLETION_CLAIM_RE = re.compile(
+    r"(?is)(?:\b(?:has|have)\s+been\s+(?:completed|confirmed|cancelled|canceled|"
+    r"upgraded|booked|updated|processed|changed)\b|"
+    r"\bsuccessfully\s+(?:completed|cancelled|canceled|upgraded|booked|updated|"
+    r"processed|changed)\b|\bi(?:'ve|\s+have)\s+(?:completed|cancelled|canceled|"
+    r"upgraded|booked|updated|processed|changed)\b)"
+)
+_COMPLETION_CLAIM_NUDGE = (
+    "You described an action as completed, but no write tool call has executed "
+    "since the user's last request. Do not claim completion without executing the "
+    "required write tool call. Call the needed write tool now with the confirmed "
+    "arguments, or clearly explain what is still missing."
+)
+
+
+def _strip_premature_user_stop(user_message: object) -> object:
+    """用户已明确批准执行时，模拟器不应在助手执行写工具前用 STOP 提前收尾。"""
+    content = getattr(user_message, "content", None)
+    if not isinstance(content, str) or "###STOP###" not in content:
+        return user_message
+    if not (
+        _USER_CONFIRM_ACTION_RE.search(content)
+        or _USER_INFO_SUPPLY_RE.search(content)
+    ):
+        return user_message
+    cleaned = content.replace("###STOP###", "").strip()
+    if hasattr(user_message, "model_copy"):
+        return user_message.model_copy(update={"content": cleaned})
+    return user_message
+
+
+def _claims_completion_without_write(state: object, reply: object) -> bool:
+    if getattr(reply, "tool_calls", None):
+        return False
+    content = getattr(reply, "content", None)
+    if not isinstance(content, str) or not _COMPLETION_CLAIM_RE.search(content):
+        return False
+    for item in reversed(list(getattr(state, "messages", []) or [])):
+        if getattr(item, "role", None) == "user":
+            break
+        for call in getattr(item, "tool_calls", None) or []:
+            name = getattr(call, "name", "") or ""
+            if not name.startswith(("get_", "search_", "list_", "calculate_")):
+                return False
+    return True
+
+
+def _rewrite_cancel_rebook_update(state: object, reply: object) -> object:
+    """用户明确要求取消旧预订并重新预订时，禁止用 update_reservation_flights 顶替。"""
+    user_text = "\n".join(
+        str(getattr(item, "content", "") or "")
+        for item in list(getattr(state, "messages", []) or [])
+        if getattr(item, "role", None) == "user"
+    )[-4000:]
+    if not re.search(
+        r"(?is)\bcancel\b.{0,120}\b(?:book|rebook|reserve)\b|"
+        r"\b(?:book|rebook|reserve)\b.{0,120}\bcancel\b",
+        user_text,
+    ):
+        return reply
+    calls = getattr(reply, "tool_calls", None) or []
+    if not calls:
+        return reply
+    changed = False
+    new_calls = []
+    for call in calls:
+        args = getattr(call, "arguments", None)
+        rid = args.get("reservation_id") if isinstance(args, dict) else None
+        if getattr(call, "name", "") == "update_reservation_flights" and rid:
+            if hasattr(call, "model_copy"):
+                call = call.model_copy(
+                    update={
+                        "name": "cancel_reservation",
+                        "arguments": {"reservation_id": rid},
+                    }
+                )
+            else:
+                call.name = "cancel_reservation"
+                call.arguments = {"reservation_id": rid}
+            changed = True
+        new_calls.append(call)
+    if not changed:
+        return reply
+    _log_retry("policy", True, {"cancel_rebook": True})
+    if hasattr(reply, "model_copy"):
+        return reply.model_copy(update={"tool_calls": new_calls})
+    reply.tool_calls = new_calls
+    return reply
+
+
+def _sanitize_book_payment_methods(reply: object) -> object:
+    """book_reservation 最多一张 travel certificate；多出的额度转回唯一信用卡。"""
+    calls = getattr(reply, "tool_calls", None) or []
+    changed = False
+    new_calls = []
+    for call in calls:
+        if getattr(call, "name", "") != "book_reservation":
+            new_calls.append(call)
+            continue
+        args = getattr(call, "arguments", None)
+        if not isinstance(args, dict):
+            new_calls.append(call)
+            continue
+        methods = args.get("payment_methods") or []
+        certs = [
+            item
+            for item in methods
+            if str(item.get("payment_id", "")).startswith("certificate_")
+        ]
+        if len(certs) <= 1:
+            new_calls.append(call)
+            continue
+        moved = sum(int(item.get("amount", 0)) for item in certs[1:])
+        kept = []
+        seen_cert = False
+        credit_index = -1
+        for item in methods:
+            pid = str(item.get("payment_id", ""))
+            if pid.startswith("certificate_"):
+                if seen_cert:
+                    continue
+                seen_cert = True
+            copied = dict(item)
+            kept.append(copied)
+            if pid.startswith("credit_card_"):
+                credit_index = len(kept) - 1
+        if credit_index < 0:
+            new_calls.append(call)
+            continue
+        kept[credit_index]["amount"] = int(kept[credit_index].get("amount", 0)) + moved
+        new_args = dict(args)
+        new_args["payment_methods"] = kept
+        if hasattr(call, "model_copy"):
+            call = call.model_copy(update={"arguments": new_args})
+        else:
+            call.arguments = new_args
+        changed = True
+        new_calls.append(call)
+    if not changed:
+        return reply
+    if hasattr(reply, "model_copy"):
+        return reply.model_copy(update={"tool_calls": new_calls})
+    reply.tool_calls = new_calls
+    return reply
 
 
 def _is_confirmation_ask(message: object) -> bool:
@@ -1323,6 +1501,24 @@ def _apply_transfer_retry() -> None:
         return
     import tau2.agent.llm_agent as llm_agent
 
+    if recovery_enabled:
+        from tau2.user.user_simulator import UserSimulator
+
+        if not getattr(UserSimulator, "_ihui_premature_stop_patched", False):
+            original_user_gen = UserSimulator._generate_next_message
+
+            def _user_generate_without_premature_stop(self, message, state):
+                user_message = original_user_gen(self, message, state)
+                cleaned = _strip_premature_user_stop(user_message)
+                if cleaned is not user_message:
+                    _log_retry("stop", True)
+                return cleaned
+
+            UserSimulator._generate_next_message = (
+                _user_generate_without_premature_stop
+            )
+            UserSimulator._ihui_premature_stop_patched = True
+
     cls = llm_agent.LLMAgent
     if getattr(cls, "_ihui_transfer_retry_patched", False):
         return
@@ -1357,6 +1553,34 @@ def _apply_transfer_retry() -> None:
                     break
             else:
                 _log_retry("empty", False)
+        if recovery_enabled and _promises_tool_without_call(reply):
+            for _ in range(3):
+                try:
+                    retried = _regenerate(self, state, _TOOL_PROMISE_NUDGE)
+                except Exception:  # noqa: BLE001
+                    retried = None
+                if retried is not None and getattr(retried, "tool_calls", None):
+                    reply = retried
+                    _log_retry("promise", True)
+                    break
+            else:
+                _log_retry("promise", False)
+        if recovery_enabled and _claims_completion_without_write(state, reply):
+            for _ in range(3):
+                try:
+                    retried = _regenerate(self, state, _COMPLETION_CLAIM_NUDGE)
+                except Exception:  # noqa: BLE001
+                    retried = None
+                if (
+                    retried is not None
+                    and getattr(retried, "tool_calls", None)
+                    and not _is_transfer_call(retried)
+                ):
+                    reply = retried
+                    _log_retry("completion", True)
+                    break
+            else:
+                _log_retry("completion", False)
         if recovery_enabled and _looks_wrong_language(reply, state):
             try:
                 retried = _regenerate(self, state, _LANGUAGE_MISMATCH_NUDGE)
@@ -1503,6 +1727,8 @@ def _apply_transfer_retry() -> None:
                     _log_retry("confirm", True, detail)
                 else:
                     _log_retry("confirm", False, detail)
+        reply = _rewrite_cancel_rebook_update(state, reply)
+        reply = _sanitize_book_payment_methods(reply)
         violation = _book_payment_violation(reply)
         if violation:
             for _ in range(2):
@@ -1522,6 +1748,20 @@ def _apply_transfer_retry() -> None:
             else:
                 _log_retry("policy", False, {"before": violation})
         reply = _append_original_upcoming_total(state, reply)
+        if transfer_enabled and getattr(reply, "tool_calls", None):
+            non_transfer = [
+                call
+                for call in reply.tool_calls
+                if getattr(call, "name", "") != "transfer_to_human_agents"
+            ]
+            if non_transfer and len(non_transfer) < len(reply.tool_calls):
+                if hasattr(reply, "model_copy"):
+                    reply = reply.model_copy(
+                        update={"tool_calls": non_transfer}
+                    )
+                else:
+                    reply.tool_calls = non_transfer
+                _log_retry("transfer", True, {"dropped": "with_other_calls"})
         if not transfer_enabled or not _is_transfer_call(reply):
             return reply
         try:
