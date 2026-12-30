@@ -1966,6 +1966,11 @@ NVENC_FMP4_OPTS = {
     "rc": "cbr",
     "zerolatency": "1",
     "delay": "0",
+    # 周期内刷新替代每秒一次的大 IDR 关键帧：把刷新宏块摊到后续帧里，避免 379KB
+    # 关键帧在 30Mbps 通道上每 1 秒制造一次 32~77ms 到达缺口；首帧仍是正常 IDR，
+    # 新控制端接入/断线重建仍能立即解码。同时禁用场景切换强插 IDR，防止桌面换窗回潮。
+    "intra-refresh": "1",
+    "sc_threshold": "0",
 }
 
 
@@ -2716,9 +2721,10 @@ class P2PSession:
             try:
                 # aiortc 的 pc.close() 在底层 DTLS/SCTP 已半死时可能永不返回；不设上限会卡住
                 # 整个 run() 清理路径，表现为画面停住后再也不重连、编码线程空转 60fps。
-                await asyncio.wait_for(pc.close(), timeout=2.0)
+                # 正常关闭在百毫秒内完成，0.6 秒仍不返回就放弃旧连接，缩短断开重连的停顿。
+                await asyncio.wait_for(pc.close(), timeout=0.6)
             except asyncio.TimeoutError:
-                print("[host] P2P 关闭超时（2s），放弃旧连接继续重建", flush=True)
+                print("[host] P2P 关闭超时（0.6s），放弃旧连接继续重建", flush=True)
             except Exception as exc:  # noqa: BLE001
                 pass
 
@@ -2861,10 +2867,10 @@ class P2PSession:
                 await asyncio.sleep(0.003)
                 continue
             # 背压节流：aiortc 通道里还压着较多数据就先别继续灌，避免发送队列堆成
-            # 几百毫秒的长队；24KB 约为 30Mbps 下 6ms 视频量，既防住长队又给关键帧
-            # 留出突发窗口（16KB 时每秒关键帧会被限成 30Mbps 上限，造成 47ms+ 缺口）。
+            # 几百毫秒的长队；16KB 约为 30Mbps 下 4ms 视频量。秒级大关键帧已由
+            # NVENC 帧内刷新摊平，这里保持最紧的排队上限，把往返延迟压在个位数。
             try:
-                if int(getattr(ch, "bufferedAmount", 0) or 0) > 24 * 1024:
+                if int(getattr(ch, "bufferedAmount", 0) or 0) > 16 * 1024:
                     await asyncio.sleep(0.001)
                     continue
             except Exception:  # noqa: BLE001
@@ -2882,12 +2888,11 @@ class P2PSession:
                 self._outbox_bytes = 0
                 await asyncio.sleep(0.01)
                 continue
-            # 每发 3 片（12KB，约 3ms 30Mbps 视频量）才真正睡 1ms 把 CPU/GIL 让给
-            # 采集编码线程；旧值每 2 片睡 1ms 实际把突发吞吐限成 ~64Mbps（Windows 定时器
-            # 粒度下更低），1 秒一次的关键帧会被拖成 47~77ms 到达缺口。片间仍 sleep(0)
-            # 逐次让出事件循环，既保证控制面 ping/pong 插队又不堵关键帧。
+            # 每发 2 片（8KB，约 2ms 30Mbps 视频量）真正睡 1ms 把 CPU/GIL 让给采集编码
+            # 线程，片间 sleep(0) 逐次让出事件循环，保证控制面 ping/pong 插队优先；
+            # 关键帧大块已由帧内刷新摊平，不需要再放大发送批次。
             self._sent_since_yield += 1
-            if self._sent_since_yield >= 3:
+            if self._sent_since_yield >= 2:
                 self._sent_since_yield = 0
                 await asyncio.sleep(0.001)
             else:

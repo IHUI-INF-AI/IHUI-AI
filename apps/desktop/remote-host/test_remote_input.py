@@ -164,7 +164,10 @@ class CaptureZeroCopyTests(unittest.TestCase):
     def test_fmp4_uses_p4_keyframe_preset_with_one_second_gop(self) -> None:
         # p1 的 IDR 约 344KB，要多拆一段串行发；p4 编得动且关键帧更小，
         # 同时保留 1 秒 GOP 保证断线重连/随机访问恢复速度，不能退回 p1 或放大 GOP。
+        # 用帧内刷新替代每秒大 IDR、禁用场景切换强插 IDR，避免 379KB 关键帧拖出缺口。
         self.assertEqual(host.NVENC_FMP4_OPTS.get("preset"), "p4")
+        self.assertEqual(host.NVENC_FMP4_OPTS.get("intra-refresh"), "1")
+        self.assertEqual(host.NVENC_FMP4_OPTS.get("sc_threshold"), "0")
         source = inspect.getsource(host.Fmp4Pipeline._make_writer)
         self.assertIn('nvenc_opts["g"] = str(max(1, self.fps))', source)
 
@@ -252,9 +255,9 @@ class P2POutboxTests(unittest.TestCase):
 
     def test_drain_loop_has_real_yield_and_channel_backpressure(self) -> None:
         source = inspect.getsource(host.P2PSession.drain_loop)
-        self.assertIn("24 * 1024", source)
+        self.assertIn("16 * 1024", source)
         self.assertIn("await asyncio.sleep(0.001)", source)
-        self.assertIn("_sent_since_yield >= 3", source)
+        self.assertIn("_sent_since_yield >= 2", source)
 
     def test_close_times_out_when_transport_close_hangs(self) -> None:
         class _HangingPC:
@@ -265,8 +268,9 @@ class P2POutboxTests(unittest.TestCase):
         session.pc = _HangingPC()
         started = time.monotonic()
         asyncio.run(asyncio.wait_for(session.close(), timeout=5.0))
-        self.assertLess(time.monotonic() - started, 4.0)
+        self.assertLess(time.monotonic() - started, 1.5)
         self.assertIsNone(session.pc)
+        self.assertIn("timeout=0.6", inspect.getsource(host.P2PSession.close))
 
     def test_spare_lane_failure_keeps_main_fast_direct(self) -> None:
         self.assertTrue(host.preserve_p2p_on_lane_failure(1, True, True))
