@@ -3369,7 +3369,7 @@ function Build-Web {
         if ($gateWaited) { Update-DeployLockHeartbeat }
     }
     # 2026-12-18 提速:非阻塞 dist 包(shared/auth/ui-react,web 按 src 消费)转入后台,与 next build/tsc 并行。
-    $distBgProc = $null; $distBgCfg = ''; $distBgLog = ''; $distBgStdout = ''; $distBgStderr = ''
+    $distBgProc = $null; $distBgCfg = ''; $distBgLog = ''; $distBgStdout = ''; $distBgStderr = ''; $distHandedOff = $false
     $distAsyncPkgsActual = @($script:DistBuildOrder | Where-Object { $_ -in $script:DistAsyncPkgs })
     if ($distAsyncPkgsActual.Count -gt 0) {
         try {
@@ -4029,28 +4029,16 @@ function Build-Web {
                     Publish-DownloadsSurface -SourceWebDir $bwd -TargetWebDir $WebDir
                 }
                 if ($distBgProc) {
-                    Log '[DIST-ASYNC] next build 已成功,回收后台 dist 重建结果...'
-                    # 2026-12-21 根治等待挂死:后台 dist 重建同样用无阻塞轮询,不再用阻塞 WaitForExit。
-                    $distBgDeadline = [DateTime]::UtcNow.AddMinutes(15)
-                    while (-not $distBgProc.HasExited -and [DateTime]::UtcNow -lt $distBgDeadline) {
-                        Update-DeployLockHeartbeat
-                        Start-Sleep -Milliseconds 250
+                    # 2026-12-31 极致提速:next build 已从 70~97s 压到 50s(持久缓存编译 25s),若在切流前
+                    # 死等后台 dist(实测 41s)会把缓存收益全吃掉。这里只交接句柄,继续让 dist 与
+                    # 灰度镜像/静态搬运/目标启动/边缘预构建并行;Web 切换完成后、扩展补建与 API 切换前
+                    # 再由 Complete-PendingDistAsync 回收并校验(失败照样阻断后续,不降级验收)。
+                    $script:PendingDistAsync = [pscustomobject]@{
+                        Proc = $distBgProc; Log = $distBgLog; Err = $distBgStderr; Cfg = $distBgCfg; StartedAt = [DateTime]::UtcNow
                     }
-                    if (-not $distBgProc.HasExited) {
-                        try { & taskkill /PID $distBgProc.Id /T /F 2>&1 | Out-Null } catch {}
-                        throw '后台非阻塞 dist 重建超时(15分钟),拒绝交换'
-                    }
-                    if ($distBgLog -and (Test-Path -LiteralPath $distBgLog)) {
-                        Get-Content -LiteralPath $distBgLog -ErrorAction SilentlyContinue | ForEach-Object { if ("$_".Trim()) { Log "[DIST-ASYNC] $_" } }
-                    }
-                    if ($distBgProc.ExitCode -ne 0) {
-                        if ($distBgStderr -and (Test-Path -LiteralPath $distBgStderr)) {
-                            Get-Content -LiteralPath $distBgStderr -Tail 8 -ErrorAction SilentlyContinue | ForEach-Object { Log "[DIST-ASYNC-ERR] $_" }
-                        }
-                        throw "后台非阻塞 dist 重建失败(exit=$($distBgProc.ExitCode)),拒绝交换"
-                    }
+                    $distHandedOff = $true
                     $distBgProc = $null
-                    Log '[DIST-ASYNC] 后台非阻塞 dist 重建全部完成并通过校验'
+                    Log '[DIST-ASYNC] next build 已完成;后台 dist 继续并行,等 Web 切流后再回收(不占切流关键路径)'
                 }
                 Ok "next build 完成 -> .next-$DistDir"; return
             }
@@ -4078,19 +4066,50 @@ function Build-Web {
         if ($null -eq $prevApkUrl) { Remove-Item Env:\NEXT_PUBLIC_DOWNLOAD_APK_URL -ErrorAction SilentlyContinue } else { $env:NEXT_PUBLIC_DOWNLOAD_APK_URL = $prevApkUrl }
         if ($null -eq $prevApkVer) { Remove-Item Env:\NEXT_PUBLIC_DOWNLOAD_APK_VERSION -ErrorAction SilentlyContinue } else { $env:NEXT_PUBLIC_DOWNLOAD_APK_VERSION = $prevApkVer }
         if ($null -eq $prevApkDate) { Remove-Item Env:\NEXT_PUBLIC_DOWNLOAD_APK_RELEASE_DATE -ErrorAction SilentlyContinue } else { $env:NEXT_PUBLIC_DOWNLOAD_APK_RELEASE_DATE = $prevApkDate }
-        if ($distBgProc) {
-            try {
-                if (-not $distBgProc.HasExited) {
-                    Log "[DIST-ASYNC] 构建未成功,终止仍在运行的后台 dist 重建(pid=$($distBgProc.Id))"
-                    & taskkill /PID $distBgProc.Id /T /F 2>&1 | Out-Null
-                }
-            } catch { }
-            $distBgProc = $null
-        }
-        foreach ($__bgTmp in @($distBgCfg, $distBgStdout, $distBgStderr)) {
-            if ($__bgTmp -and (Test-Path -LiteralPath $__bgTmp)) { Remove-Item -LiteralPath $__bgTmp -Force -ErrorAction SilentlyContinue }
+        if (-not $distHandedOff) {
+            if ($distBgProc) {
+                try {
+                    if (-not $distBgProc.HasExited) {
+                        Log "[DIST-ASYNC] 构建未成功,终止仍在运行的后台 dist 重建(pid=$($distBgProc.Id))"
+                        & taskkill /PID $distBgProc.Id /T /F 2>&1 | Out-Null
+                    }
+                } catch { }
+                $distBgProc = $null
+            }
+            foreach ($__bgTmp in @($distBgCfg, $distBgStdout, $distBgStderr)) {
+                if ($__bgTmp -and (Test-Path -LiteralPath $__bgTmp)) { Remove-Item -LiteralPath $__bgTmp -Force -ErrorAction SilentlyContinue }
+            }
         }
     }
+}
+
+# 2026-12-31:回收交接给主流程的后台 dist 重建(Web 切流完成后、扩展补建/API 切换前调用)。
+function Complete-PendingDistAsync {
+    $p = $script:PendingDistAsync
+    if (-not $p) { return }
+    $script:PendingDistAsync = $null
+    $proc = $p.Proc
+    Log '[DIST-ASYNC] Web 已切流,回收后台 dist 重建结果...'
+    $distBgDeadline = [DateTime]::UtcNow.AddMinutes(15)
+    while ($proc -and -not $proc.HasExited -and [DateTime]::UtcNow -lt $distBgDeadline) {
+        Update-DeployLockHeartbeat
+        Start-Sleep -Milliseconds 200
+    }
+    if ($proc -and -not $proc.HasExited) {
+        try { & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null } catch {}
+        throw '后台非阻塞 dist 重建超时(15分钟),拒绝继续'
+    }
+    if ($p.Log -and (Test-Path -LiteralPath $p.Log)) {
+        Get-Content -LiteralPath $p.Log -ErrorAction SilentlyContinue | ForEach-Object { if ("$_".Trim()) { Log "[DIST-ASYNC] $_" } }
+    }
+    if ($proc -and $proc.ExitCode -ne 0) {
+        if ($p.Err -and (Test-Path -LiteralPath $p.Err)) {
+            Get-Content -LiteralPath $p.Err -Tail 8 -ErrorAction SilentlyContinue | ForEach-Object { Log "[DIST-ASYNC-ERR] $_" }
+        }
+        throw "后台非阻塞 dist 重建失败(exit=$($proc.ExitCode)),拒绝继续"
+    }
+    foreach ($__p in @($p.Cfg, $p.Log, $p.Err)) { if ($__p -and (Test-Path -LiteralPath $__p)) { Remove-Item -LiteralPath $__p -Force -ErrorAction SilentlyContinue } }
+    Log '[DIST-ASYNC] 后台非阻塞 dist 重建全部完成并通过校验'
 }
 
 # ── 目录替换:先拷到不存在的临时目录,再改名换上(DBG-78 / DBG-79)──────────────
@@ -7008,6 +7027,7 @@ if ($webBg) {
         Fail "web 蓝绿切换失败 ⇒ 未切流,旧实例仍在服务(线上无损)" -Detail ($bgOut -join '; ') -Reason "web-bluegreen rc=$bgRc"
     }
     Log "OK    web 蓝绿切换完成且健康(切换期间 8801 未断监听)"
+    Complete-PendingDistAsync
 
     # ── ①b 扩展产物切流后补建(2026-12-31 极致提速)────────────────────────────
     # 扩展构建+下载同步原在 web prebuild 关键路径(实测 11~15s)；切流成功后再同步补跑，
