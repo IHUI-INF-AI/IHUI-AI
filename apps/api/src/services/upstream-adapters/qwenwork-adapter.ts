@@ -14,6 +14,8 @@
  * - 健康检查:GET /api/v2/quota/usage(200 = 凭据有效,不消耗对话配额);
  * - 刷新:POST /api/v1/deviceToken/refresh,body {refresh_token},返回 device_token/
  *   refresh_token/expires_at(无效 refresh_token 实测 401 INVALID_REFRESH_TOKEN);
+ * - 模型清单:GET /api/desktop/chat-modes(真实令牌实测 200,16 个模型,catalog[].key/
+ *   i18n.display_name/price_factor/max_input_tokens/is_vl/format/harness)。
  * - 多端共用同一枚轮换 refreshToken:号池登记为 client-first,不抢刷;本机客户端续期后
  *   重新捕获回灌(见 relay-account-pool-scheduler.ts 与 relay-client-session-mirror.ts)。
  *
@@ -29,8 +31,10 @@ import { isCreditFailure } from './failure-classify.js'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
+  ModelListCallOptions,
   NormalizedChatRequest,
   QuotaCallOptions,
+  RelayModelListResult,
   RelayQuotaResult,
   RelayUpstreamAdapter,
   StreamState,
@@ -43,6 +47,7 @@ const DEFAULT_API_ORIGIN = 'https://gateway.qwenwork.cn'
 const PATH_ACCOUNT_CONTEXT = '/api/v1/adapter/user/account-context'
 const PATH_QUOTA = '/api/v2/quota/usage'
 const PATH_REFRESH = '/api/v1/deviceToken/refresh'
+const PATH_CHAT_MODES = '/api/desktop/chat-modes'
 const USER_AGENT = 'qoderwork/2.9.4'
 const CLIENT_VERSION = '2.9.4'
 
@@ -266,6 +271,89 @@ export const qwenworkAdapter: RelayUpstreamAdapter = {
 
   refreshTokenSupported: true,
   quotaSupported: true,
+
+  /**
+   * 模型目录:GET /api/desktop/chat-modes(桌面端 chat-modes-v2 同一接口)。
+   * 实测返回 {schema_version:2, catalog:[{key,i18n.display_name{zh,en},enable,format,
+   * harness,price_factor,max_input_tokens,is_vl,is_reasoning,source,tags,...}]}。
+   * 永不抛,取不到/结构不符归 ok:false;上游 enable=false 的条目跳过。
+   */
+  async listModelsDetailed(
+    ctx: AdapterAccountContext,
+    opts?: ModelListCallOptions,
+  ): Promise<RelayModelListResult> {
+    if (!ctx.credentials.token) return { ok: false, error: '千问办公账号缺少访问令牌' }
+    try {
+      const res = await resolveFetchImpl(opts ?? {})(
+        `${resolveQwenworkApiOrigin(ctx)}${PATH_CHAT_MODES}`,
+        { method: 'GET', headers: buildHeaders(ctx), ...(opts?.signal ? { signal: opts.signal } : {}) },
+      )
+      const text = await res.text().catch(() => '')
+      if (!res.ok) {
+        return {
+          ok: false,
+          error: `千问办公模型目录 HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}`,
+        }
+      }
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(text)
+      } catch {
+        return { ok: false, error: '千问办公模型目录响应不是合法 JSON' }
+      }
+      const root = asRecord(parsed)
+      const catalog = Array.isArray(root?.['catalog']) ? (root!['catalog'] as unknown[]) : null
+      if (!catalog) return { ok: false, error: '千问办公模型目录响应缺少 catalog 数组' }
+      const models: NonNullable<RelayModelListResult['models']> = []
+      const seen = new Set<string>()
+      for (const item of catalog) {
+        const rec = asRecord(item)
+        if (!rec || rec['enable'] === false) continue
+        const id = typeof rec['key'] === 'string' ? rec['key'].trim() : ''
+        if (!id || seen.has(id)) continue
+        seen.add(id)
+        const i18n = asRecord(rec['i18n'])
+        const displayName = asRecord(i18n?.['display_name'])
+        const zh = typeof displayName?.['zh'] === 'string' ? displayName['zh'].trim() : ''
+        const en = typeof displayName?.['en'] === 'string' ? displayName['en'].trim() : ''
+        const entry: NonNullable<RelayModelListResult['models']>[number] = {
+          id,
+          name: zh || en || id,
+        }
+        const factor = rec['price_factor']
+        if (typeof factor === 'number' && Number.isFinite(factor) && factor >= 0) {
+          entry.pointsMultiplier = factor
+        }
+        const ctxLen = rec['max_input_tokens']
+        if (typeof ctxLen === 'number' && Number.isFinite(ctxLen) && ctxLen > 0) {
+          entry.contextLength = Math.trunc(ctxLen)
+        }
+        if (typeof rec['is_vl'] === 'boolean') entry.supportsVision = rec['is_vl']
+        const rawMeta = Object.fromEntries(
+          Object.entries({
+            format: rec['format'],
+            harness: rec['harness'],
+            price_factor: rec['price_factor'],
+            is_reasoning: rec['is_reasoning'],
+            is_vl: rec['is_vl'],
+            source: rec['source'],
+            tags: rec['tags'],
+            context_config: rec['context_config'],
+            model_params: rec['model_params'],
+            mode_revision: rec['mode_revision'],
+          }).filter(([, v]) => v !== undefined),
+        )
+        if (Object.keys(rawMeta).length > 0) entry.rawMetadata = rawMeta
+        models.push(entry)
+      }
+      if (models.length === 0) {
+        return { ok: false, error: '千问办公模型目录没有可用(enabled)模型，拒绝据此清空' }
+      }
+      return { ok: true, scope: 'upstream-account', models }
+    } catch (e) {
+      return { ok: false, error: `千问办公模型目录取不到: ${errorMessage(e)}` }
+    }
+  },
 
   /** 刷新令牌:POST /api/v1/deviceToken/refresh(响应轮换 refresh_token) */
   async refreshToken(

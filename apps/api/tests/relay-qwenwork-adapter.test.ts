@@ -114,6 +114,57 @@ describe('qwenwork adapter: 刷新与失败分类', () => {
     expect(__test__.safeApiOrigin('http://gateway.qwenwork.cn')).toBeNull()
   })
 
+  it('模型目录解析 chat-modes catalog 的 key/展示名/倍率/窗口/视觉能力', async () => {
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+      schema_version: 2,
+      catalog: [
+        {
+          key: 'flash',
+          enable: true,
+          format: 'openai/chat-completions',
+          harness: 'oc',
+          price_factor: 0.1,
+          max_input_tokens: 1000000,
+          is_vl: true,
+          is_reasoning: true,
+          i18n: { display_name: { zh: '标准', en: 'Standard' } },
+        },
+        {
+          key: 'pro',
+          enable: true,
+          price_factor: 1,
+          max_input_tokens: 1000000,
+          is_vl: false,
+          i18n: { display_name: { en: 'Pro' } },
+        },
+        { key: 'disabled-one', enable: false, price_factor: 0 },
+        { key: 'flash', enable: true, price_factor: 99 },
+      ],
+    }), { status: 200 }))
+    const r = await qwenworkAdapter.listModelsDetailed!(ctx(), { fetchImpl: fetchImpl as unknown as typeof fetch })
+    expect(r.ok).toBe(true)
+    expect(r.models).toHaveLength(2)
+    expect(r.models![0]).toMatchObject({
+      id: 'flash',
+      name: '标准',
+      pointsMultiplier: 0.1,
+      contextLength: 1000000,
+      supportsVision: true,
+    })
+    expect(r.models![1]).toMatchObject({ id: 'pro', name: 'Pro', pointsMultiplier: 1, supportsVision: false })
+    const [url] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://gateway.qwenwork.cn/api/desktop/chat-modes')
+  })
+
+  it('模型目录缺 catalog 或全禁用时返回 ok:false，不据此清空', async () => {
+    const bad = vi.fn(async () => new Response('{}', { status: 200 }))
+    const r1 = await qwenworkAdapter.listModelsDetailed!(ctx(), { fetchImpl: bad as unknown as typeof fetch })
+    expect(r1.ok).toBe(false)
+    const empty = vi.fn(async () => new Response(JSON.stringify({ catalog: [{ key: 'x', enable: false }] }), { status: 200 }))
+    const r2 = await qwenworkAdapter.listModelsDetailed!(ctx(), { fetchImpl: empty as unknown as typeof fetch })
+    expect(r2.ok).toBe(false)
+  })
+
   it('extractContextQuota 解析套餐与余量', () => {
     const r = __test__.extractContextQuota({
       data: { quota: { remaining: 12, used: 3, total: 15 }, plan: { name: '个人标准版' } },
