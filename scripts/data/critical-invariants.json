@@ -114,6 +114,67 @@
       ],
       "why": "画板编辑面板元素列表按钮必须走共享 Button variant=\"bare\"(守门 check-web-button-single-source --full);画板第七刀并发合并再次把修复回退成裸 button,锚点升级到只能由共享 Button 版本产出的类串,列入关键修复清单防再回退。",
       "since": "2026-12-29"
+    },
+    {
+      "path": "packages/ui-react/src/components/tooltip.tsx",
+      "mustContain": [
+        "disableHoverableContent = true",
+        "disableHoverableContent={disableHoverableContent}",
+        "悬停切换气泡不弹的根因修复"
+      ],
+      "why": "统一 Tooltip 悬停切换不弹的根因修复(2026-12-30):三处 Provider 必须保持关闭 Radix 可悬停内容宽限区(disableHoverableContent),否则指针一次跳到相邻按钮会吞掉首下 pointermove。该修复曾被并发回滚整笔丢出 main 一次,列入关键修复清单防再丢。",
+      "since": "2026-12-31"
+    },
+    {
+      "path": "apps/web/src/components/__tests__/tooltip-hover-transit.test.ts",
+      "mustContain": [
+        "统一 Tooltip 悬停切换不吞首次移动(disableHoverableContent 回归锁)",
+        "disableHoverableContent={disableHoverableContent}"
+      ],
+      "why": "Tooltip 悬停切换回归锁文件本身必须仍在:它钉住三处 Provider 不打开宽限区;该文件曾随修复提交一起被并发回滚删掉过一次。",
+      "since": "2026-12-31"
+    },
+    {
+      "path": "apps/web/src/components/feedback/Dropdown.tsx",
+      "mustContain": [
+        "tooltip?: React.ReactNode",
+        "tooltipSide?: 'top' | 'right' | 'bottom' | 'left'"
+      ],
+      "why": "Dropdown 触发件的可选统一气泡入参(2026-12-30):折叠条二级菜单/头像按钮靠它走全站统一 Tooltip,而不是落回全局自动提示层。",
+      "since": "2026-12-31"
+    },
+    {
+      "path": "apps/web/src/components/sidebar/SidebarRailActions.tsx",
+      "mustContain": [
+        "tooltip={action.label}"
+      ],
+      "why": "折叠条二级菜单按钮必须传统一气泡(tooltip={action.label}),2026-12-30 补齐;该修复曾被并发回滚整笔丢出 main。",
+      "since": "2026-12-31"
+    },
+    {
+      "path": "apps/web/src/components/sidebar/SidebarUserRow.tsx",
+      "mustContain": [
+        "collapsed ? (showAuthed ? (user?.nickname ?? 'User') : tc('login')) : undefined"
+      ],
+      "why": "折叠态头像/登录图标悬停必须走统一右侧气泡(2026-12-30 补齐),展开态不给气泡。",
+      "since": "2026-12-31"
+    },
+    {
+      "path": "apps/web/src/components/ai/workspace-selector.tsx",
+      "mustContain": [
+        "悬停提示走全站统一 Tooltip 气泡",
+        "<Tooltip content={triggerLabel}>"
+      ],
+      "why": "工作区选择按钮悬停提示走全站统一气泡(2026-12-30 补齐),此前靠全局自动提示层兜底。",
+      "since": "2026-12-31"
+    },
+    {
+      "path": ".husky/pre-push",
+      "mustContain": [
+        "IHUI_PUSH_FETCH_TIMEOUT:-40"
+      ],
+      "why": "双远端预检 fetch 超时默认 12s 实测必误报(经 ssh.github.com:443 抓一次 main 约 13s),把正常推送拦成『双远端 main 都取不到』;2026-12-31 抬到 40s,防被回退。",
+      "since": "2026-12-31"
     }
   ]
 }

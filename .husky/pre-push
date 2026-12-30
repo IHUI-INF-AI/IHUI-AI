@@ -69,7 +69,10 @@ if [ "$IS_MAIN_PUSH" -eq 1 ] && [ -n "$PUSH_REFS" ]; then
   _pf_local=$(printf '%s\n' "$PUSH_REFS" | awk 'NF>=4 && ($1=="refs/heads/main" || $3=="refs/heads/main") && $2 !~ /^0+$/ {print $2; exit}')
   [ -z "$_pf_local" ] && _pf_local=$(git rev-parse HEAD 2>/dev/null || true)
   if [ -n "$_pf_local" ]; then
-    _pf_fetch_timeout="${IHUI_PUSH_FETCH_TIMEOUT:-12}"
+    # 2026-12-31 根治:默认 12s 实测必误报 —— 在 Git Bash 里经 ssh.github.com:443 抓 main 一次约 13s
+    # (两条并行也要 ~13s),12s 超时会让预检判「双远端 main 都取不到」把正常推送拦死;抬到 40s,
+    # 仍可用 IHUI_PUSH_FETCH_TIMEOUT 覆盖。
+    _pf_fetch_timeout="${IHUI_PUSH_FETCH_TIMEOUT:-40}"
     _pf_origin_ok=0; _pf_github_ok=0; _pf_github_pid=""
     # GitHub 已在服务端冷却期（网络抖动实测 ETIMEDOUT）时不再每轮白等固定超时；
     # 冷却状态由接收端 hook 写 .ihui-agent/state/push-gate-peer-cooldown.json，接收端仍会复核。
