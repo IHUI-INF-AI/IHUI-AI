@@ -33,6 +33,10 @@ const CONVERSATION_FOLDER_ADMIN_SRC = readFileSync(
   join(HERE, '..', '..', 'chat', 'conversation-folder-admin.tsx'),
   'utf8',
 )
+const CONVERSATION_ORG_DIALOG_SRC = readFileSync(
+  join(HERE, '..', '..', 'chat', 'conversation-org-dialog.tsx'),
+  'utf8',
+)
 const SIDEBAR_RAIL_ACTIONS_SRC = readFileSync(join(HERE, '..', 'SidebarRailActions.tsx'), 'utf8')
 const CUSTOM_NAV_SORTABLE_LIST_SRC = readFileSync(
   join(HERE, '..', 'CustomNavSortableList.tsx'),
@@ -386,6 +390,18 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
     )
     expect(CONVERSATION_FOLDER_ADMIN_SRC).not.toContain('as="tap"')
     expect(CONVERSATION_FOLDER_ADMIN_SRC).not.toContain('inline-flex shrink-0 items-center')
+    expect(CONVERSATION_FOLDER_ADMIN_SRC).not.toContain('IconDeleteButton')
+    expect(CONVERSATION_FOLDER_ADMIN_SRC).toContain('<Trash2 />')
+
+    expect(CUSTOM_NAV_SECTION_SRC).not.toContain('SIDEBAR_QUICK_ICON_CLASS')
+    expect(CUSTOM_NAV_SECTION_SRC).toContain('SIDEBAR_ICON_ACTION_CLASS')
+    expect(CUSTOM_NAV_SECTION_SRC).not.toContain('<Plus className="h-4')
+    expect(CUSTOM_NAV_SECTION_SRC).not.toContain('flex shrink-0 items-center justify-center')
+
+    expect(CONVERSATION_ORG_DIALOG_SRC).not.toContain('h-3 w-3')
+    expect(CONVERSATION_ORG_DIALOG_SRC).not.toContain('h-5 min-w-0')
+    expect(CONVERSATION_ORG_DIALOG_SRC).toContain('h-7 min-w-0 items-center gap-1')
+    expect(CONVERSATION_ORG_DIALOG_SRC).toContain('h-7 max-w-full rounded-md border')
 
     expect(MOVE_TO_GROUP_DIALOG_SRC).toContain(
       'flex h-9 items-center gap-1 overflow-hidden rounded-md border pr-1',
