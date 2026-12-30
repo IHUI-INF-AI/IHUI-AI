@@ -255,10 +255,7 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
             reconnectTimerRef.current = 0
             void connectRef.current()
           }, delay)
-          return
         }
-        setPhase('error')
-        setMessage((prev) => prev || tr('connectionClosed', { code: e.code }))
       }
     },
     [onMessage, sendStart, tr],
@@ -351,8 +348,9 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
   // 由这里按当前模式分发到票据连接或同一枚协助码连接，避免连接码模式被误切回票据。
   React.useEffect(() => {
     connectRef.current = async (targetDeviceId?: string) => {
-      if (connectModeRef.current === 'pair' && lastPairCodeRef.current) {
-        connectWithCodeRef.current(lastPairCodeRef.current)
+      if (connectModeRef.current === 'pair') {
+        // 连接码模式永远不走登录票据，否则格式错误/丢码时会被偷偷切到票据连接。
+        if (lastPairCodeRef.current) connectWithCodeRef.current(lastPairCodeRef.current)
         return
       }
       await connect(targetDeviceId)

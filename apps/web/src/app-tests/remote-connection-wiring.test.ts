@@ -58,5 +58,23 @@ describe('Web 远程连接稳定性接线锁', () => {
     expect(page).toContain("document.visibilityState !== 'hidden'")
     expect(page).not.toContain('pongSilent > 8000')
   })
+
+  it('P2P 假死且中继已断时自动整链重连，不在连接码模式停在死胡同', () => {
+    const page = read('page.tsx')
+    const hook = read('use-remote-connection.ts')
+    const handler = read('use-remote-control-handler.ts')
+    // P2P 看门狗判断 WS 也不在时必须回到 waiting 并走统一 connectRef，而非永久 error。
+    expect(page).not.toContain("setMessage(tr('p2pDeadRetry'))")
+    expect(page).toContain('curWs.readyState === WebSocket.CLOSING')
+    expect(page).toContain('void connectRef.current(targetDeviceIdRef.current || undefined)')
+    // 页面切后台时冻结定时器不应误杀健康 P2P，回前台先给真帧宽限。
+    expect(page).toContain("if (document.visibilityState === 'hidden') return")
+    expect(page).toContain('if (linkRef.current === \'p2p\') lastDcAtRef.current = Date.now()')
+    // 连接码模式缺码时绝不能回落到票据连接逻辑。
+    expect(hook).toContain("if (connectModeRef.current === 'pair') {")
+    // p2p_answer 协商失败要释放旧连接并恢复中继推流，触发后续自动重试。
+    expect(handler).toContain('cur.pc.close()')
+    expect(handler).toContain('sendStart(true, true)')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

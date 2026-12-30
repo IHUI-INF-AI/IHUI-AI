@@ -263,6 +263,16 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
             if (p2pRef.current?.pc === cur.pc) {
               p2pRef.current = null
               setLinkState('relay')
+              // 协商失败也要释放旧连接并立刻恢复中继推流；关掉的 pc 会触发
+              // onconnectionstatechange → fallback 自动按退避重新打洞，不能只留空壳。
+              try {
+                cur.video.close()
+                cur.input.close()
+                cur.pc.close()
+              } catch {
+                // 已经关了
+              }
+              sendStart(true, true)
             }
           })
         return

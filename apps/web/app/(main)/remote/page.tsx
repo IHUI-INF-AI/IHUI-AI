@@ -357,6 +357,8 @@ export default function RemotePage() {
   const lastAttemptAtRef = React.useRef(0)
   const sendStartRef = React.useRef<(force?: boolean, rebuild?: boolean) => void>(() => {})
   const connectRef = React.useRef<(targetDeviceId?: string) => Promise<void>>(async () => {})
+  const trRef = React.useRef(tr)
+  trRef.current = tr
 
   // ── P2P 打洞（2026-12-07）──
   // 浏览器原生 WebRTC：信令走现有 WS 通道，视频帧与控制事件走 DataChannel（UDP 直连）。
@@ -382,6 +384,9 @@ export default function RemotePage() {
   React.useEffect(() => {
     const timer = window.setInterval(() => {
       if (linkRef.current !== 'p2p') return
+      // 后台标签页浏览器会冻结/节流定时器，回前台时 lastDcAtRef 已经过时；
+      // 此时直接按假死拆直连会把刚恢复的正常直连误杀成 30 帧中继。
+      if (document.visibilityState === 'hidden') return
       if (Date.now() - lastDcAtRef.current < 3500) return
       const p2p = p2pRef.current
       p2pRef.current = null
@@ -398,11 +403,18 @@ export default function RemotePage() {
       } catch {
         // 已经关了
       }
-      // 2026-12-09：P2P 真断且中继也不在了（服务端可能先关了中继 WS）⇒
-      // 必须显式告诉人，别静默冻屏让用户对着最后一帧猜。
-      if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
-        setPhase('error')
-        setMessage(tr('p2pDeadRetry'))
+      // 2026-12-09：P2P 真断且中继 WS 也不在了（服务端可能先关了中继 WS）⇒
+      // 不能停在 error 让连接码模式巡检放弃重试；立刻按当前模式自动重连。
+      const curWs = wsRef.current
+      const wsDead =
+        !curWs ||
+        curWs.readyState === WebSocket.CLOSED ||
+        curWs.readyState === WebSocket.CLOSING
+      if (wsDead) {
+        setPhase('waiting')
+        setMessage(trRef.current('reconnectInProgress'))
+        lastAttemptAtRef.current = Date.now()
+        void connectRef.current(targetDeviceIdRef.current || undefined)
       }
     }, 1000)
     return () => window.clearInterval(timer)
@@ -541,13 +553,14 @@ export default function RemotePage() {
 
   // 回前台/网络恢复时立刻自愈：WebView 在后台会暂停或节流定时器，回到前台若
   // 此时连接已断或画面已静默，不等下一个定时器节拍，马上换票重连。
-  const trRef = React.useRef(tr)
-  trRef.current = tr
   React.useEffect(() => {
     const wake = () => {
       if (document.visibilityState === 'hidden') return
       if (manualCloseRef.current) return
       if (phaseRef.current === 'idle' || phaseRef.current === 'connecting') return
+      // 切后台期间 DataChannel 的帧时间可能停在旧值，回前台先给 3.5 秒真帧宽限，
+      // 避免 P2P 看门狗在页面刚恢复时把健康直连误判为假死。
+      if (linkRef.current === 'p2p') lastDcAtRef.current = Date.now()
       const cur = wsRef.current
       const wsDead =
         !cur || cur.readyState === WebSocket.CLOSED || cur.readyState === WebSocket.CLOSING
