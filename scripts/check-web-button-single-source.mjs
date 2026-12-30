@@ -290,6 +290,24 @@ function scanTsx(rel, text, sink) {
       hint: rel.startsWith('packages/ui-react/src/') ? FAMILY_ROOT_HINT : null,
     })
   }
+  // 动态 DOM 按钮同样必须走共享 Button 基座(buttonVariants)或等价共享样式入口;
+  // Web/共享基座不得再手抄一套按钮外观类名。扩展 content script 的注入样式由静态控件门覆盖。
+  if (rel.startsWith('apps/web/') || rel.startsWith('packages/ui-react/')) {
+    const dynRe = /\bdocument\.createElement\(\s*['"]button['"]\s*\)/g
+    while ((m = dynRe.exec(masked))) {
+      if (/\bbuttonVariants\s*\(/.test(masked)) continue
+      const line = lineAt(masked, m.index)
+      if (EXEMPT_RE.test(rawLines[line - 1] ?? '') || EXEMPT_RE.test(rawLines[line - 2] ?? ''))
+        continue
+      sink.push({
+        file: rel,
+        line,
+        kind: 'dynamicRawButton',
+        value: 'document.createElement(\'button\') 缺少 buttonVariants 共享基座',
+        hint: '动态创建的按钮请用 cn(buttonVariants({ variant: \'bare\', size: \'auto\' }), ...) 获取共享基座类名',
+      })
+    }
+  }
 }
 
 /**
