@@ -1204,6 +1204,12 @@ describe('xlsx 公式重算引擎', () => {
       A2: 20,
       A3: 30,
       B1: '文本',
+      C1: '甲',
+      C2: '乙',
+      C3: '丙',
+      D1: 100,
+      D2: 200,
+      D3: 300,
       '说明!A1': '跨表',
     }
     const ctx = {
@@ -1222,6 +1228,16 @@ describe('xlsx 公式重算引擎', () => {
     expect(evaluateXlsxFormula('A1/0', ctx)).toBe('#DIV/0!')
     expect(evaluateXlsxFormula('IFERROR(A1/0,99)', ctx)).toBe(99)
     expect(evaluateXlsxFormula('LEFT(B1,1)&RIGHT(B1,1)', ctx)).toBe('文本文本'.slice(0, 1) + '本')
+    expect(evaluateXlsxFormula('VLOOKUP("乙",C1:D3,2,FALSE)', ctx)).toBe(200)
+    expect(evaluateXlsxFormula('HLOOKUP(20,A1:A3,1,FALSE)', ctx)).toBe('#N/A')
+    expect(evaluateXlsxFormula('INDEX(D1:D3,2)', ctx)).toBe(200)
+    expect(evaluateXlsxFormula('MATCH("丙",C1:C3,0)', ctx)).toBe(3)
+    expect(evaluateXlsxFormula('SUMIFS(D1:D3,C1:C3,"<>乙")', ctx)).toBe(400)
+    expect(evaluateXlsxFormula('COUNTIFS(C1:C3,"*")', ctx)).toBe(3)
+    expect(evaluateXlsxFormula('AVERAGEIF(C1:C3,"甲",D1:D3)', ctx)).toBe(100)
+    expect(evaluateXlsxFormula('MEDIAN(A1:A3)', ctx)).toBe(20)
+    expect(evaluateXlsxFormula('LARGE(D1:D3,2)', ctx)).toBe(200)
+    expect(evaluateXlsxFormula('SMALL(D1:D3,2)', ctx)).toBe(200)
   })
 
   it('重算工作簿公式并写回缓存值，跨表与循环引用可控', async () => {

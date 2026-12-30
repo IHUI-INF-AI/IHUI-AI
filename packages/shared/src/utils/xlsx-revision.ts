@@ -2646,6 +2646,8 @@ export type XlsxComputedValue = number | string | boolean | null
 interface XlsxRangeValue {
   readonly __xlsxRange: true
   readonly values: readonly XlsxComputedValue[]
+  readonly rows?: number
+  readonly cols?: number
 }
 
 type XlsxEvalValue = XlsxComputedValue | XlsxRangeValue
@@ -2849,7 +2851,7 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
         if (values.length > 50000) return '#REF!'
       }
     }
-    return { __xlsxRange: true, values }
+    return { __xlsxRange: true, values, rows: Math.abs(end.row - start.row) + 1, cols: Math.abs(end.col - start.col) + 1 }
   }
 
   const callFunction = (name: string, args: readonly XlsxEvalValue[]): XlsxComputedValue => {
@@ -2930,6 +2932,130 @@ export function evaluateXlsxFormula(formula: string, context: XlsxFormulaContext
           if (n !== null) total += n
         })
         return total
+      }
+      case 'AVERAGEIF': {
+        const range = args[0]
+        if (!range || !isRangeValue(range)) return '#VALUE!'
+        const sumRange = args[2] && isRangeValue(args[2]) ? args[2].values : range.values
+        let total = 0
+        let count = 0
+        range.values.forEach((value, index) => {
+          if (!matchCriteria(value, scalar(args, 1))) return
+          const n = xlsxToNumber(sumRange[index] ?? null)
+          if (n !== null) { total += n; count += 1 }
+        })
+        return count > 0 ? total / count : '#DIV/0!'
+      }
+      case 'SUMIFS':
+      case 'AVERAGEIFS': {
+        const target = args[0]
+        if (!target || !isRangeValue(target)) return '#VALUE!'
+        let total = 0
+        let count = 0
+        for (let index = 0; index < target.values.length; index += 1) {
+          let matched = true
+          for (let argIndex = 1; argIndex + 1 < args.length; argIndex += 2) {
+            const range = args[argIndex]
+            if (!range || !isRangeValue(range)) return '#VALUE!'
+            if (!matchCriteria(range.values[index] ?? null, scalar(args, argIndex + 1))) { matched = false; break }
+          }
+          if (!matched) continue
+          const n = xlsxToNumber(target.values[index] ?? null)
+          if (n !== null) { total += n; count += 1 }
+        }
+        return name === 'AVERAGEIFS' ? (count > 0 ? total / count : '#DIV/0!') : total
+      }
+      case 'COUNTIFS': {
+        if (args.length < 2) return '#VALUE!'
+        const first = args[0]
+        if (!first || !isRangeValue(first)) return '#VALUE!'
+        let count = 0
+        for (let index = 0; index < first.values.length; index += 1) {
+          let matched = true
+          for (let argIndex = 0; argIndex + 1 < args.length; argIndex += 2) {
+            const range = args[argIndex]
+            if (!range || !isRangeValue(range)) return '#VALUE!'
+            if (!matchCriteria(range.values[index] ?? null, scalar(args, argIndex + 1))) { matched = false; break }
+          }
+          if (matched) count += 1
+        }
+        return count
+      }
+      case 'MEDIAN': {
+        const list = nums()
+        if (!list || list.length === 0) return '#NUM!'
+        const sorted = [...list].sort((a, b) => a - b)
+        const mid = Math.floor(sorted.length / 2)
+        return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2
+      }
+      case 'LARGE':
+      case 'SMALL': {
+        const range = args[0]
+        if (!range || !isRangeValue(range)) return '#VALUE!'
+        const list = range.values.filter((value): value is number => typeof value === 'number').sort((a, b) => (name === 'LARGE' ? b - a : a - b))
+        const k = Math.trunc(xlsxToNumber(scalar(args, 1)) ?? 0)
+        return k >= 1 && k <= list.length ? list[k - 1]! : '#NUM!'
+      }
+      case 'INDEX': {
+        const range = args[0]
+        if (!range || !isRangeValue(range)) return '#VALUE!'
+        const rows = range.rows ?? range.values.length
+        const cols = range.cols ?? 1
+        const row = Math.trunc(xlsxToNumber(scalar(args, 1)) ?? 0)
+        const col = args.length > 2 ? Math.trunc(xlsxToNumber(scalar(args, 2)) ?? 0) : 1
+        if (row < 0 || col < 0 || row > rows || col > cols) return '#REF!'
+        if (row === 0 && col > 0) return range.values[(col - 1) % cols] ?? '#REF!'
+        if (col === 0 && row > 0) return range.values[(row - 1) * cols] ?? '#REF!'
+        return range.values[(row - 1) * cols + (col - 1)] ?? '#REF!'
+      }
+      case 'MATCH': {
+        const lookup = scalar(args, 0)
+        const range = args[1]
+        if (!range || !isRangeValue(range)) return '#VALUE!'
+        const mode = args.length > 2 ? xlsxToNumber(scalar(args, 2)) ?? 1 : 1
+        if (mode === 0) {
+          const index = range.values.findIndex((value) => compareValues(value, lookup) === 0)
+          return index >= 0 ? index + 1 : '#N/A'
+        }
+        let best = -1
+        for (let index = 0; index < range.values.length; index += 1) {
+          const cmp = compareValues(range.values[index] ?? null, lookup)
+          if (mode > 0 ? cmp <= 0 : cmp >= 0) best = index
+        }
+        return best >= 0 ? best + 1 : '#N/A'
+      }
+      case 'VLOOKUP': {
+        const lookup = scalar(args, 0)
+        const table = args[1]
+        if (!table || !isRangeValue(table)) return '#VALUE!'
+        const rows = table.rows ?? table.values.length
+        const cols = table.cols ?? 1
+        const col = Math.trunc(xlsxToNumber(scalar(args, 2)) ?? 0)
+        if (col < 1 || col > cols) return '#REF!'
+        const approx = args.length > 3 ? scalar(args, 3) !== false && scalar(args, 3) !== 0 : true
+        let found = -1
+        for (let r = 0; r < rows; r += 1) {
+          const key = table.values[r * cols] ?? null
+          const cmp = compareValues(key, lookup)
+          if (cmp === 0) { found = r; break }
+          if (approx && cmp < 0) found = r
+        }
+        return found >= 0 ? table.values[found * cols + (col - 1)] ?? null : '#N/A'
+      }
+      case 'HLOOKUP': {
+        const lookup = scalar(args, 0)
+        const table = args[1]
+        if (!table || !isRangeValue(table)) return '#VALUE!'
+        const rows = table.rows ?? table.values.length
+        const cols = table.cols ?? 1
+        const row = Math.trunc(xlsxToNumber(scalar(args, 2)) ?? 0)
+        if (row < 1 || row > rows) return '#REF!'
+        for (let c = 0; c < cols; c += 1) {
+          if (compareValues(table.values[c] ?? null, lookup) === 0) {
+            return table.values[(row - 1) * cols + c] ?? null
+          }
+        }
+        return '#N/A'
       }
       default: return '#NAME?'
     }

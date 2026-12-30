@@ -4818,6 +4818,8 @@ export async function extractPptxSlideHiddenSeed(data: Uint8Array): Promise<Pptx
 export interface PptxLayoutInfo {
   readonly layoutPath: string
   readonly name: string
+  /** 版式内占位符数量（p:ph），用于界面展示版式结构概览。 */
+  readonly placeholderCount: number
   readonly masterPath?: string
 }
 
@@ -4887,7 +4889,12 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
           break
         }
       }
-      layouts.push({ layoutPath, name: name || `版式 ${index + 1}`, ...(masterPath ? { masterPath } : {}) })
+      layouts.push({
+        layoutPath,
+        name: name || `版式 ${index + 1}`,
+        placeholderCount: (xml.match(new RegExp(`<${P}ph\\b`, 'g')) ?? []).length,
+        ...(masterPath ? { masterPath } : {}),
+      })
     }
     const slides: PptxLayoutSeedSlide[] = []
     for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {

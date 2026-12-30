@@ -34,6 +34,12 @@
 - `xlsx-revision.test.ts`：48/48（新增公式引擎/重算/图表对象）
 - 三项合计：**161/161 通过**；RN `tsc --noEmit` 涉及共享文件与办公屏无新增错误；ESLint 办公屏仍为存量 7 条 `react/jsx-key`。
 
+### 第四轮小步补齐
+- **XLSX 公式库扩展**：新增 SUMIFS / COUNTIFS / AVERAGEIF / AVERAGEIFS / VLOOKUP / HLOOKUP / INDEX / MATCH / MEDIAN / LARGE / SMALL 求值，并补充对应单测断言。
+- **PPTX 动画编辑界面**：每条动画可循环切换触发方式（点击时 / 与上一动画同时 / 上一动画之后）与时长（0.3/0.5/0.8/1/2/3 秒），复用 `patchPptxAnimations` 已有能力。
+- **PPTX 版式概览**：`extractPptxLayoutSeed` 为每个版式返回占位符数量（`placeholderCount`），RN 版式行显示「版式名（N 个占位符）」。
+- 复跑结果：三项合并单测仍为 **162/162 通过**；RN `tsc --noEmit` 涉及文件无新增错误；ESLint 仍为存量 7 条 `react/jsx-key`。
+
 ### 仍未彻底完成（如实留档）
 1. `PROJECT_PLAN.md` 4 项外部阻塞不变：O51 安卓推送凭据与真机、RP-21 真人扫码配对、RP-22 真机布局走查、RP-23 云主机内核弱网复测（缺 CAP_NET_ADMIN）。
 2. **PPTX 嵌套组合**：组合/取消组合与层级仍只支持第一层普通形状，嵌套组合内调整未补齐；母版/版式仅切换关系，未做版式内容可视化预览。
