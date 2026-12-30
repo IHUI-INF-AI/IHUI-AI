@@ -304,7 +304,6 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     productAddBtn: {
-      paddingHorizontal: rnSpacing.sm,
     },
     productAddText: {
       fontSize: rnType.body.size,

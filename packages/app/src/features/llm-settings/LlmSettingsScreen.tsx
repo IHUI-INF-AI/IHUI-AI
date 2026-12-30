@@ -1071,15 +1071,13 @@ function createStyles(tk: AppThemeTokens) {
     },
     cardActionsLeft: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, flex: 1 },
     minorBtn: {
-      gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
     },
     minorBtnText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
-    linkBtn: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
+    linkBtn: { flexDirection: 'row', alignItems: 'center', },
     linkText: {
       fontSize: rnType.label.size,
       color: tk.brand.cta,

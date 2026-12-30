@@ -554,7 +554,6 @@ function createStyles(tk: AppThemeTokens) {
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     searchGrow: { flex: 1 },
     cta: {
-      gap: rnSpacing.xs,
     },
     ctaText: {
       fontSize: rnType.body.size,
@@ -570,8 +569,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     selectBox: {
-      gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
     },
     selectValue: {
       flexShrink: 1,
@@ -634,8 +631,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     recordActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     copyBtn: {
-      gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
     },
     copyText: {

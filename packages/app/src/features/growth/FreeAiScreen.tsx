@@ -223,7 +223,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'flex-start',
-      gap: rnSpacing['2xs'],
       paddingVertical: rnSpacing['2xs'],
       minHeight: rnSpacing['3xl'],
     },
@@ -266,7 +265,6 @@ function createStyles(tk: AppThemeTokens) {
     },
 
     cta: {
-      gap: rnSpacing['2xs'],
     },
     ctaText: {
       fontSize: rnType.body.size,
@@ -278,7 +276,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: rnSpacing['2xs'],
       minHeight: rnSpacing['2xs'] * 18,
     },
     radarLinkText: {

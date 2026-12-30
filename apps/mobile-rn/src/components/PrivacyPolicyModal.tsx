@@ -262,7 +262,6 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacing.sm,
   } as ViewStyle,
   agreeButton: {
-    gap: rnSpacing['xs-loose'],
   } as ViewStyle,
   disagreeText: {
     fontSize: BUTTON_FONT_SIZE,

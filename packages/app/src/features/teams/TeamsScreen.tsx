@@ -359,7 +359,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     enterBtn: {
-      paddingHorizontal: rnSpacing['md-loose'],
     },
     enterBtnText: {
       fontSize: rnType.bodySm.size,

@@ -641,7 +641,6 @@ function createStyles(tk: AppThemeTokens) {
       // (=9/18px),web 早已落 18;此处此前压着 rnSpacing.xl(20) ⇒ 同一颗按钮手机端宽 2px,门 128 读成
       // "仅小程序档 18 / 仅 RN 档 20"。按上一版注释的本意落到 18/9(本文件既有风格即为裸数值:
       // fontSize 26 / width 64 / paddingVertical 9),三端同形。
-      paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,
       paddingVertical: SCREEN_STATES_STATE_BTN_PAD_Y_PX,
     },
     stateBtnText: {
@@ -654,7 +653,6 @@ function createStyles(tk: AppThemeTokens) {
     // 这里只留布局(上间距与图标-文字 gap),不写描边/内衬。
     stateAskBtn: {
       marginTop: rnSpacing['xs-loose'],
-      gap: rnSpacing.xs,
     },
     stateAskText: {
       fontSize: rnType.strong.size,

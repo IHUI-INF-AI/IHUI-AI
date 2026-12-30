@@ -153,7 +153,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.surface.light,
     },
     useBtn: {
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     useText: {
       fontSize: rnType.body.size,

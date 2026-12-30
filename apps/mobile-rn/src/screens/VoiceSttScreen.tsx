@@ -287,7 +287,6 @@ const styles = StyleSheet.create({
   field: { gap: rnSpacing['xs-loose'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   primaryBtn: {
-    gap: rnSpacing['xs-loose'],
   },
   primaryBtnText: {
     fontSize: rnType.strong.size,

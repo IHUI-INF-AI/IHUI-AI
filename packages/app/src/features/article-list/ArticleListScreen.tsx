@@ -649,7 +649,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     storyToggle: {
-      gap: rnSpacing.xs,
     },
     storyToggleText: {
       fontSize: rnType.caption.size,

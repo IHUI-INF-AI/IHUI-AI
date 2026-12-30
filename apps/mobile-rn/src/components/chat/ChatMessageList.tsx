@@ -171,11 +171,9 @@ const styles = StyleSheet.create({
   msgAlertRetry: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rnSpacing.xs,
     alignSelf: 'flex-start',
     marginHorizontal: rnSpacing.sm,
     marginBottom: rnSpacing.sm,
-    paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
   msgAlertRetryText: {

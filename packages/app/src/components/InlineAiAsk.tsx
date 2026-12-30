@@ -74,7 +74,6 @@ export function InlineAiAsk({
 const styles = StyleSheet.create({
   wrap: {
     alignSelf: 'flex-start',
-    gap: rnSpacing.xs,
   },
   label: {
     fontSize: rnType.label.size,

@@ -577,7 +577,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     qrLinkBtn: {
-      paddingHorizontal: rnSpacing.md,
     },
     qrLinkText: {
       fontSize: rnType.caption.size,
@@ -604,7 +603,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     qrActionBtn: {
       flexGrow: 1,
-      paddingHorizontal: rnSpacing.md,
     },
     qrActionDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     qrActionText: {

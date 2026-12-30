@@ -414,7 +414,6 @@ function createStyles(tk: AppThemeTokens) {
       // 2026-12-14 收编:原黑底+品牌强调字+强调描边三色叠在一颗钮上,
       // 与其余次按钮不同脸;形状统一取 secondary/medium(40)。
       marginTop: rnSpacing.sm,
-      gap: rnSpacing.xs,
     },
     requestBtnText: {
       fontSize: rnType.label.size,
@@ -442,7 +441,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
     secondaryBtn: {
-      paddingHorizontal: rnSpacing.md,
     },
     secondaryBtnText: {
       fontSize: rnType.label.size,

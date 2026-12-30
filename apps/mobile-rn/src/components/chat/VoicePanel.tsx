@@ -75,7 +75,6 @@ const styles = StyleSheet.create({
   },
   realtimeBtn: {
     marginTop: rnSpacing['xs-loose'],
-    gap: rnSpacing.xs,
   },
   realtimeBtnText: {
     fontSize: rnType.strong.size,
@@ -85,7 +84,6 @@ const styles = StyleSheet.create({
   // ── D126 语音回合「按住说话」──
   talkBtn: {
     marginTop: rnSpacing.sm,
-    gap: rnSpacing.xs,
   },
   turnNoteText: {
     marginTop: rnSpacing.xs,

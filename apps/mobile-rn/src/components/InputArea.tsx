@@ -108,7 +108,6 @@ import {
   INPUT_AREA_SHELL_PADDING_V_PX,
   INPUT_AREA_INPUT_MAX_HEIGHT_PX,
   INPUT_AREA_CLOSE_HIT_SLOP_PX,
-  INPUT_AREA_IN_SHELL_BTN_PX,
   INPUT_AREA_THUMB_PX,
 } from '@ihui/shared/ui/input-area-spec'
 import { Button, AppImage, Loading, Tappable, useSendPlaneMotion } from '@ihui/ui-native'
@@ -540,7 +539,10 @@ export function InputArea({
       style={styles.sendInShell}
       onPressIn={sendPlaneMotion.pressIn}
       onPressOut={sendPlaneMotion.pressOut}
-      onPress={() => { sendPlaneMotion.launch(); handleSubmit() }}
+      onPress={() => {
+        sendPlaneMotion.launch()
+        handleSubmit()
+      }}
       disabled={!canSend}
       accessibilityRole="button"
       accessibilityLabel={sendLabel ?? 'send'}
@@ -548,7 +550,9 @@ export function InputArea({
       {loading ? (
         <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
       ) : (
-        <Animated.View style={sendPlaneMotion.style}><Send size={ICON_SIZES.md} color={tokens.brand.ctaForeground} /></Animated.View>
+        <Animated.View style={sendPlaneMotion.style}>
+          <Send size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
+        </Animated.View>
       )}
     </Button>
   )
@@ -584,7 +588,7 @@ export function InputArea({
     <View style={styles.modelRow}>
       <Button
         variant="ghost"
-        size="default"
+        size="sm"
         style={styles.catChip}
         onPress={onOpenModelSelect}
         onLongPress={onOpenModelConfig}
@@ -1041,7 +1045,10 @@ export function InputArea({
             style={styles.sendButton}
             onPressIn={sendPlaneMotion.pressIn}
             onPressOut={sendPlaneMotion.pressOut}
-            onPress={() => { sendPlaneMotion.launch(); handleSubmit() }}
+            onPress={() => {
+              sendPlaneMotion.launch()
+              handleSubmit()
+            }}
             disabled={!canSend}
             accessibilityRole="button"
             accessibilityLabel={sendLabel ?? 'send'}
@@ -1049,7 +1056,9 @@ export function InputArea({
             {loading ? (
               <Loading size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
             ) : (
-              <Animated.View style={sendPlaneMotion.style}><Send size={ICON_SIZES.md} color={tokens.brand.ctaForeground} /></Animated.View>
+              <Animated.View style={sendPlaneMotion.style}>
+                <Send size={ICON_SIZES.md} color={tokens.brand.ctaForeground} />
+              </Animated.View>
             )}
           </Button>
         )
@@ -1314,15 +1323,12 @@ const styles = StyleSheet.create({
   catChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rnSpacing.xs,
     // 160 = Web 模型触发钮 max-w-40(160px)同值;语音笔记已移入 + 面板后
     // 工具条只余 加号/语音/模型/发送,360dp 宽仍放得下,常见模型名不必过早省略。
     maxWidth: CAT_CHIP_MAX_WIDTH_PX,
     minWidth: rnSpacing['2xs'] * 42,
     // 余量不足时允许模型钮先缩,内部 Text 省略;固定操作键不参与压缩。
     flexShrink: 1,
-    height: INPUT_AREA_IN_SHELL_BTN_PX,
-    paddingHorizontal: INPUT_AREA_STACK_GAP_PX,
   },
   catChipText: {
     // web 触发钮 text-sm(14) 同源档,取输入字号表;font-medium → 500
@@ -1355,9 +1361,6 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   },
   sendInShell: {
-    width: MASTER_COMPOSER_SPEC.toolbar.control,
-    height: MASTER_COMPOSER_SPEC.toolbar.control,
-    paddingHorizontal: 0,
   },
 
   inputColumn: {
@@ -1380,14 +1383,12 @@ const styles = StyleSheet.create({
     marginRight: rnSpacing.xs,
     fontVariant: ['tabular-nums'],
   },
-  // 清除钮（对齐 Web 文本区右上角 Brush，24 方钮、卡片底遮字）：移动端无 hover 常显。
+  // 清除钮（对齐 Web 文本区右上角 Brush，28 方钮、卡片底遮字）：移动端无 hover 常显。
   // button-exempt: 输入区绝对定位清除钮需用卡片底遮住下方文字，位置与遮字底色由输入区布局决定
   clearInTextRow: {
     position: 'absolute',
     right: MASTER_COMPOSER_SPEC.input.clearRight,
     top: MASTER_COMPOSER_SPEC.input.clearTop,
-    width: MASTER_COMPOSER_SPEC.input.clearButton,
-    height: MASTER_COMPOSER_SPEC.input.clearButton,
     backgroundColor: tokens.surface.card,
   },
   // 字符计数（对齐 Web 右下角 badge：10px、60% 墨色、卡片底，右侧避开滚动条）。
@@ -1415,9 +1416,8 @@ const styles = StyleSheet.create({
   },
   // 发送按钮(默认变体,框外)
   sendButton: {
-    width: rnSpacing['2xs'] * 22,
-    // 角色档 control(按钮)→ sm(4)。44dp 边长的半数是 22,所以本档不是正圆;
-    // 小程序端同位发送钮本就是 rounded-lg/rounded-md 一族,从未取过 12。
+    width: rnSpacing['4xl'],
+    // 角色档 control(按钮)→ sm(4)。40dp 与 lg 高度同值,保证方形发送钮。
     // 同 sendInShell:主 CTA 实底走 brand.cta,不得取端内自造的 gray[900]
     marginLeft: INPUT_AREA_STACK_GAP_PX,
   },

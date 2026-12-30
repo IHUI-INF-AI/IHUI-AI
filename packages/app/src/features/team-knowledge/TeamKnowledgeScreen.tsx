@@ -656,7 +656,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     textarea: { minHeight: rnSpacing['2xs'] * 48},
     primaryBtn: {
-      gap: rnSpacing.xs,
     },
     primaryBtnText: {
       fontSize: rnType.bodySm.size,
@@ -665,7 +664,6 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     outlineBtn: {
-      gap: rnSpacing.xs,
     },
     outlineBtnText: {
       fontSize: rnType.bodySm.size,

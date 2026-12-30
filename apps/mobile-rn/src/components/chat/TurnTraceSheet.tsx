@@ -412,7 +412,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   inspectorBtn: {
-    gap: rnSpacing.xs,
   },
   inspectorText: {
     fontSize: rnType.caption.size,

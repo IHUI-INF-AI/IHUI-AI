@@ -271,7 +271,6 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
     textarea: { minHeight: rnSpacing['2xs'] * 60, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
     categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
     primaryBtn: {
-      gap: rnSpacing['xs-loose'],
     },
     primaryBtnText: {
       fontSize: rnType.strong.size,

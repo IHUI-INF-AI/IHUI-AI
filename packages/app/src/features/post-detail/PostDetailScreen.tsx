@@ -294,7 +294,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     statRow: { flexDirection: 'row', gap: rnSpacing.md, marginTop: rnSpacing.lg },
     statBtn: {
-      gap: rnSpacing.xs,
     },
     statStatic: {
       gap: rnSpacing.xs,

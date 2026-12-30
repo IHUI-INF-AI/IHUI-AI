@@ -498,7 +498,6 @@ const styles = StyleSheet.create({
     // 2026-12-14 收编:原手写 1.5px 品牌强调描边 + 卡底,与其余次按钮不是一张脸;
     // 形状统一取 secondary/touch(44,正好等于 NAVBAR_ROW_HEIGHT_PX),只留宽度与内边距。
     minWidth: NAVBAR_SIDE_PLACEHOLDER_PX,
-    paddingHorizontal: rnSpacing.sm,
   },
   joinButtonText: {
     fontSize: NAVBAR_ACTION_LABEL_FONT_PX,
@@ -507,7 +506,6 @@ const styles = StyleSheet.create({
   },
   rightTextBtn: {
     ...navbarActionBoxStyle((px: number) => px),
-    paddingHorizontal: rnSpacing['xs-loose'],
     justifyContent: 'center',
     flexShrink: 0,
   },

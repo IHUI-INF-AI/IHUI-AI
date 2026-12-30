@@ -141,7 +141,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     ctaRow: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
     cta: {
-      gap: rnSpacing['2xs'],
     },
     ctaText: {
       fontSize: rnType.label.size,
@@ -150,7 +149,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     ghost: {
-      gap: rnSpacing['2xs'],
     },
     ghostText: {
       fontSize: rnType.label.size,

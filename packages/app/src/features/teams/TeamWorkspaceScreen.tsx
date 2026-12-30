@@ -514,7 +514,6 @@ function createStyles(tk: AppThemeTokens) {
       ...badgeTextStyle,
     },
     textBtn: {
-      paddingHorizontal: rnSpacing.sm,
     },
     textBtnText: {
       fontSize: rnType.label.size,

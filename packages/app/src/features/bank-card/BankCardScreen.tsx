@@ -497,7 +497,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.md },
-    confirmCancel: { paddingVertical: rnSpacing['2xs'], paddingHorizontal: rnSpacing.sm },
+    confirmCancel: { paddingVertical: rnSpacing['2xs'], },
     confirmDeleteText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,

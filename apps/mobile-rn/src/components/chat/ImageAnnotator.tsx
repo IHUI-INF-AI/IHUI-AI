@@ -193,7 +193,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
   },
   toolBtn: {
-    gap: rnSpacing.xs,
   },
   toolBtnText: {
     fontSize: rnType.bodySm.size,

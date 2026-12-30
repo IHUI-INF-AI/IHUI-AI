@@ -275,7 +275,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     submitButton: {
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     submitButtonDisabled: { opacity: 0.5 },
     submitText: {

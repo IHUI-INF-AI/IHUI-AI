@@ -570,7 +570,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: rnSpacing.xs,
     },
     chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     chipText: {
@@ -681,7 +680,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
     },
   })
 }

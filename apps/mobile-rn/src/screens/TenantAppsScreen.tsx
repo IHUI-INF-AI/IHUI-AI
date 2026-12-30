@@ -429,7 +429,6 @@ const styles = StyleSheet.create({
   meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
 actionRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   action: {
-    paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.xs,
   },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },

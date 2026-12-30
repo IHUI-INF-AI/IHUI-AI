@@ -260,7 +260,6 @@ const styles = StyleSheet.create({
   input: { color: tokens.text.primary, fontSize: rnType.body.size },
   textarea: { minHeight: rnSpacing['2xs'] * 60, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
   primaryBtn: {
-    gap: rnSpacing['xs-loose'],
   },
   primaryBtnText: {
     fontSize: rnType.strong.size,

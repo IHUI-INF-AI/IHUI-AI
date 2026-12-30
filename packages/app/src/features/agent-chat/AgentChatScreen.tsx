@@ -192,7 +192,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     sendBtn: {
-      paddingHorizontal: rnSpacing['md-loose'],
     },
 
     sendBtnText: {

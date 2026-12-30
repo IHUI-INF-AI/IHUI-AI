@@ -144,7 +144,6 @@ function createStyles(tk: AppThemeTokens) {
     // 购买按钮槽位:只留 flex-start 布局档,金底/圆角/内距走共享 Button 的 vip 变体
     purchaseBtnSlot: {
       alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     card: {
       ...cardSurface(tk),

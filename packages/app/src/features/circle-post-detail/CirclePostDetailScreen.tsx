@@ -317,7 +317,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     commentDelete: {
       alignSelf: 'flex-start',
-      gap: rnSpacing['2xs'],
       marginTop: rnSpacing.xs,
     },
     inputRow: {

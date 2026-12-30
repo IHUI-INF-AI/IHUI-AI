@@ -517,7 +517,6 @@ function createStyles(tk: AppThemeTokens) {
     entryRow: { flexDirection: 'row', gap: rnSpacing.sm },
     entryBtn: {
       flex: 1,
-      gap: rnSpacing.xs,
     },
     entryText: {
       fontSize: rnType.label.size,

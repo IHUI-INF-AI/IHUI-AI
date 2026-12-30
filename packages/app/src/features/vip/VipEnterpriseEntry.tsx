@@ -89,7 +89,6 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: rnSpacing.xs,
     },
     btnText: {
       fontSize: rnType.label.size,

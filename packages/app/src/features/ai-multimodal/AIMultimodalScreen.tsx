@@ -289,7 +289,6 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
     },
     clearBtn: {
-      paddingHorizontal: rnSpacing.md,
     },
     clearText: { color: tk.text.medium, fontSize: rnType.body.size },
   })

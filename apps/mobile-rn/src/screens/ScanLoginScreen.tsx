@@ -308,7 +308,6 @@ const styles = StyleSheet.create({
   },
   // 相机取景层反色取消钮:半透明黑底/白描边走共享 Button overlay 变体,这里只留横向内距
   cancelButton: {
-    paddingHorizontal: rnSpacing.xl,
   },
   cancelButtonText: {
     color: CAMERA_TEXT,

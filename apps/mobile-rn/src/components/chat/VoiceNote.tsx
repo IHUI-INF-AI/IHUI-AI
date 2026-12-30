@@ -740,11 +740,8 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.sm,
   },
   primaryBtn: {
-    gap: rnSpacing.xs,
-    paddingHorizontal: rnSpacing['sm-loose'],
   },
   stopBtn: {
-    gap: rnSpacing.xs,
   },
   primaryBtnText: {
     fontSize: rnType.label.size,
