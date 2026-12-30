@@ -8,6 +8,8 @@
  * 纯函数、无 React 依赖：Web 与 RN 共用；文件为 JSON（version=1），元素列表扁平存储。
  */
 
+import { rnRadius } from '@ihui/design-tokens'
+
 export type BoardElementType = 'note' | 'text' | 'rect'
 
 export interface BoardElement {
@@ -431,7 +433,7 @@ export function boardToSvg(doc: BoardDoc): string {
               })
               .join('')}</text>`
           : ''
-      return `<g><rect x="${svgCoord(element.x)}" y="${svgCoord(element.y)}" width="${svgCoord(element.w)}" height="${svgCoord(element.h)}" rx="6" fill="${fill}" stroke="#D1D5DB"/>${textXml}</g>`
+      return `<g><rect x="${svgCoord(element.x)}" y="${svgCoord(element.y)}" width="${svgCoord(element.w)}" height="${svgCoord(element.h)}" rx="${rnRadius.md}" fill="${fill}" stroke="#D1D5DB"/>${textXml}</g>`
     })
     .join('')
 

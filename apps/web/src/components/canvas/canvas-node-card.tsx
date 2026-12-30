@@ -215,7 +215,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
                   data-testid="canvas-node-ai-badge"
                   data-ai-badge={aiBadgeText}
                   aria-label={aiBadgeAria}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-muted px-1 py-0.5 text-size-badge font-medium text-foreground"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted px-1 py-0.5 text-size-badge font-medium text-foreground"
                 >
                   <span
                     aria-hidden="true"

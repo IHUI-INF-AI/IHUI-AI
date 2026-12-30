@@ -84,6 +84,7 @@ export function RemoteStageControls({
             immersive
               ? isPhoneUi
                 ? 'hidden'
+                /* 豁免类别:方向性边缘影 —— 沉浸黑底操作条贴屏幕底边上浮，需要向上的边缘投影；投影档位表只有向下投影，无方向性档 */
                 : 'font-[weight:inherit] fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-end gap-1.5 border-t border-white/10 bg-[#0b0e14] px-3 py-2 text-xs text-white shadow-[0_-4px_16px_rgba(0,0,0,0.35)] xl:absolute xl:z-20'
               : 'font-[weight:inherit] flex flex-wrap items-center justify-end gap-2 text-label'
           }

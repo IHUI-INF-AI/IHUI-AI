@@ -47,7 +47,14 @@ export function MasterUndoBar({
     <View style={styles.wrap}>
       <Tappable
         testID="master-undo-bar"
-        style={[styles.bar, { backgroundColor: tk.surface.muted, borderColor: tk.line.container }]}
+        style={[
+          styles.bar,
+          {
+            backgroundColor: tk.surface.muted,
+            borderColor: tk.line.container,
+            borderWidth: StyleSheet.hairlineWidth,
+          },
+        ]}
         onPress={() => void handleUndo()}
         accessibilityRole="button"
         accessibilityLabel={`${t('master.undo.latest', { summary })}；${
@@ -80,7 +87,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
-    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: rnRadiusFor.chip,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
