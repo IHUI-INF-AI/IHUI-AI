@@ -56,7 +56,7 @@ export function RemoteEmptyState({ suggest, busy, loading, onAddSuggestion, onMa
             type="button"
             onClick={onAddSuggestion}
             disabled={busy || loading}
-            className="flex items-center rounded-md bg-cta text-body text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="flex items-center rounded-md bg-cta text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {busy || loading ? (
               <Loading iconOnly size="sm" />

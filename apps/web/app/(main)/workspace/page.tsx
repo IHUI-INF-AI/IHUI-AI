@@ -206,7 +206,7 @@ export default function WorkspacePage() {
                   }
                   void refetch()
                 }}
-                className="text-label text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 {t('retry')}

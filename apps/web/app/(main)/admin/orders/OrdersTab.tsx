@@ -495,7 +495,6 @@ export function OrdersTab({
                 refundTime: '',
               })
             }
-            className="text-label"
           >
             {t('reset')}
           </Button>

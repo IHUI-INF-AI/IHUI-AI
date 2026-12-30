@@ -246,7 +246,7 @@ export function GithubConfigDialog() {
           type="button"
           onClick={() => closeGithubConfig()}
           disabled={busy !== null}
-          className="inline-flex items-center rounded-md border border-line-container text-label text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+          className="inline-flex items-center rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
           data-testid="github-token-cancel"
         >
           {tcommon('cancel')}
@@ -288,7 +288,7 @@ export function GithubConfigDialog() {
               type="button"
               onClick={() => void handleClear()}
               disabled={busy !== null}
-              className="inline-flex shrink-0 items-center rounded-md border border-line-container text-label text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+              className="inline-flex shrink-0 items-center rounded-md border border-line-container text-foreground transition-colors hover:bg-accent disabled:opacity-50"
               data-testid="github-token-clear"
             >
               {busy === 'clear' && <Loading iconOnly size="md" className="h-3 w-3" />}

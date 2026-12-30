@@ -86,7 +86,7 @@ export function NotificationCenter({
         </div>
         <div className="flex items-center gap-1">
           {onMarkAllRead && unreadCount > 0 && (
-            <Button variant="ghost" size="sm" className="text-label" onClick={onMarkAllRead}>
+            <Button variant="ghost" size="sm"  onClick={onMarkAllRead}>
               <CheckCheck className="mr-1 h-3.5 w-3.5" />
               {tn('markAllRead')}
             </Button>

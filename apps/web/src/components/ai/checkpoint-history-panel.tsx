@@ -133,7 +133,7 @@ export function CheckpointHistoryPanel({
                       <Button
                         variant="ghost"
                         size="xs"
-                        className="mt-1 text-label text-muted-foreground hover:text-primary"
+                        className="mt-1 text-muted-foreground hover:text-primary"
                         onClick={() => setConfirmTarget({ id: cp.id, scope })}
                         data-testid={`checkpoint-restore-${cp.id}`}
                       >

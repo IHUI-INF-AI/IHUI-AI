@@ -257,7 +257,6 @@ export function ImportAccountDialog({
                   type="button"
                   variant="outline"
                   size="xs"
-                  className="text-label"
                   onClick={() => fileRef.current?.click()}
                 >
                   <FileText className="mr-1 h-3 w-3" />

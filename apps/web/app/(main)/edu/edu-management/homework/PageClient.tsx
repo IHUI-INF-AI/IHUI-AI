@@ -596,7 +596,6 @@ export default function HomeworkPage() {
                           <Button
                             variant="outline"
                             size="xs"
-                            className="text-label"
                             onClick={() => {
                               setGradingSubmission(s)
                               setGradeOpen(true)

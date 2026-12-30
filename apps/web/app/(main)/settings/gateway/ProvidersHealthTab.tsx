@@ -216,7 +216,7 @@ export function ProvidersHealthTab() {
           size="xs"
           variant="ghost"
           onClick={() => refetch()}
-          className="shrink-0 text-label"
+          className="shrink-0"
           disabled={isFetching}
         >
           <RefreshCw className={`mr-1 h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
@@ -255,7 +255,6 @@ export function ProvidersHealthTab() {
                       syncMutation.isPending ||
                       syncStatus?.is_syncing === true
                     }
-                    className="text-label"
                   >
                     {dryRunMutation.isPending ? (
                       <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
@@ -271,7 +270,6 @@ export function ProvidersHealthTab() {
                 variant="outline"
                 onClick={() => syncMutation.mutate()}
                 disabled={syncMutation.isPending || syncStatus?.is_syncing === true}
-                className="text-label"
               >
                 {syncMutation.isPending || syncStatus?.is_syncing ? (
                   <Loading iconOnly size="md" className="mr-1 h-3.5 w-3.5" />
@@ -532,7 +530,6 @@ function ProviderRow({
               variant="ghost"
               onClick={onSync}
               disabled={isSyncing}
-              className="text-label"
             >
               {isSyncing ? (
                 <Loading iconOnly size="md" className="h-3.5 w-3.5" />

@@ -145,7 +145,7 @@ export function MemoryCards() {
           type="button"
           data-testid="memory-add"
           onClick={handleAdd}
-          className="flex shrink-0 items-center rounded-md border border-line-container text-label transition-colors hover:bg-accent"
+          className="flex shrink-0 items-center rounded-md border border-line-container transition-colors hover:bg-accent"
         >
           <Plus className="h-3 w-3" />
           {t('add')}

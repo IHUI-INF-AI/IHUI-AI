@@ -343,7 +343,6 @@ export function BulkImportExportDialog({ open, onClose }: Props) {
                   type="button"
                   variant="outline"
                   size="xs"
-                  className="text-label"
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <Upload className="mr-1 h-3 w-3" />

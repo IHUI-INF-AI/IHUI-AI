@@ -149,7 +149,6 @@ export function RefundsTab({
                           <Button
                             variant="outline"
                             size="xs"
-                            className="text-label"
                             onClick={() => onApprove(r)}
                           >
                             <CheckCircle2 className="mr-1 h-3 w-3" />

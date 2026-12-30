@@ -3304,7 +3304,7 @@ export function WebWorkPanel() {
             variant="icon-muted"
             aria-label={tw('zoomResetAria', { percent: zoomPct })}
             onClick={() => void applyZoom('reset')}
-            className="min-w-12 text-label tabular-nums"
+            className="min-w-12 tabular-nums"
           >
             {zoomPct}%
           </Button>

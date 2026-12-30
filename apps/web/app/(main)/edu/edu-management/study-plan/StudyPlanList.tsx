@@ -116,7 +116,6 @@ export function StudyPlanList({
                         <Button
                           size="xs"
                           variant="outline"
-                          className="text-label"
                           onClick={(e) => {
                             e.stopPropagation()
                             onAutoSplit(plan.id)
@@ -129,7 +128,6 @@ export function StudyPlanList({
                       <Button
                         size="xs"
                         variant="ghost"
-                        className="text-label"
                         onClick={(e) => {
                           e.stopPropagation()
                           onEditPlan(plan)

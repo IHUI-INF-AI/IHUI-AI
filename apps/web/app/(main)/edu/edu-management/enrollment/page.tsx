@@ -428,7 +428,6 @@ export default function EnrollmentPage() {
                               <Button
                                 variant="outline"
                                 size="xs"
-                                className="text-label"
                                 onClick={() => handleNextStatus(lead)}
                                 disabled={updateLeadStatus.isPending}
                               >
@@ -553,7 +552,7 @@ export default function EnrollmentPage() {
                                 <Button
                                   variant="outline"
                                   size="xs"
-                                  className="text-label text-green-600"
+                                  className="text-green-600"
                                   onClick={() => handleUpdateTrialStatus(t.id, 'confirmed')}
                                   disabled={updateTrialStatus.isPending}
                                 >
@@ -565,7 +564,7 @@ export default function EnrollmentPage() {
                                 <Button
                                   variant="outline"
                                   size="xs"
-                                  className="text-label text-blue-600"
+                                  className="text-blue-600"
                                   onClick={() => handleUpdateTrialStatus(t.id, 'completed')}
                                   disabled={updateTrialStatus.isPending}
                                 >
@@ -577,7 +576,7 @@ export default function EnrollmentPage() {
                                 <Button
                                   variant="ghost"
                                   size="xs"
-                                  className="text-label text-red-500"
+                                  className="text-red-500"
                                   onClick={() => handleUpdateTrialStatus(t.id, 'cancelled')}
                                   disabled={updateTrialStatus.isPending}
                                 >

@@ -208,7 +208,7 @@ export default function ComputerUsePage() {
           <Button
             onClick={openPage}
             disabled={busy || !url.trim()}
-            className="inline-flex items-center rounded-md bg-cta text-body text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+            className="inline-flex items-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
           >
             {busy ? (
               <Loading iconOnly size="md" className="h-4 w-4" />
@@ -326,7 +326,7 @@ export default function ComputerUsePage() {
             <Button
               onClick={typeIntoSelected}
               disabled={busy || !openInfo || !typeText.trim()}
-              className="ml-auto inline-flex items-center rounded-md bg-cta text-body text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+              className="ml-auto inline-flex items-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
             >
               <Keyboard className="h-4 w-4" /> {t('type')}
             </Button>

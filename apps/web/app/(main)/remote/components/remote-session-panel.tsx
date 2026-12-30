@@ -159,7 +159,7 @@ export function RemoteSessionPanel({
                 variant="outline"
                 type="button"
                 onClick={onDownloadFile}
-                className="inline-flex shrink-0 items-center rounded-md border border-line-inverse dark:border-line-container-strong text-body hover:bg-white/10"
+                className="inline-flex shrink-0 items-center rounded-md border border-line-inverse dark:border-line-container-strong hover:bg-white/10"
               >
                 {t('retrieve')}
               </Button>

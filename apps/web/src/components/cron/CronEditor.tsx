@@ -136,7 +136,6 @@ export function CronEditor({ value, onChange }: CronEditorProps) {
               <Button
                 size="xs"
                 variant="ghost"
-                className="text-label"
                 onClick={trySwitchToVisual}
               >
                 {t('switchToVisual')}

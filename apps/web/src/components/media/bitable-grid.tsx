@@ -1617,7 +1617,7 @@ export function BitableGrid({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-label text-muted-foreground"
+                    className="text-muted-foreground"
                     onClick={() => {
                       patch((current) => setBitableTableIcon(current, table.id, ''))
                       setIconPickerOpen(false)

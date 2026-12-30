@@ -240,7 +240,6 @@ export function NewsInfoTable(props: Props) {
                 browse: '',
               })
             }
-            className="text-label"
           >
             {tc('reset')}
           </Button>

@@ -331,7 +331,7 @@ export default function PageClient({
                   <Button
                     disabled={busy || !folderRoot.trim()}
                     onClick={() => void addFolder()}
-                    className="font-[weight:inherit] rounded-md text-body"
+                    className="font-[weight:inherit] rounded-md"
                   >
                     {t('registerFolder')}
                   </Button>
@@ -339,7 +339,7 @@ export default function PageClient({
                     variant="outline"
                     disabled={busy || !(folders?.folders.length ?? 0)}
                     onClick={() => void scanAllFolders()}
-                    className="font-[weight:inherit] rounded-md text-body transition-colors hover:bg-accent"
+                    className="font-[weight:inherit] rounded-md transition-colors hover:bg-accent"
                   >
                     {t('scanFolders')}
                   </Button>
@@ -432,7 +432,7 @@ export default function PageClient({
             <Button
               disabled={busy || !docPath.trim() || !docContent.trim()}
               onClick={() => void addDocument()}
-              className="font-[weight:inherit] rounded-md text-body"
+              className="font-[weight:inherit] rounded-md"
             >
               {t('add')}
             </Button>
@@ -440,7 +440,7 @@ export default function PageClient({
               variant="outline"
               disabled={busy || !docPath.trim()}
               onClick={() => void removeDocument()}
-              className="font-[weight:inherit] rounded-md text-body transition-colors hover:bg-accent"
+              className="font-[weight:inherit] rounded-md transition-colors hover:bg-accent"
             >
               {t('remove')}
             </Button>
@@ -494,7 +494,7 @@ export default function PageClient({
               variant="outline"
               disabled={busy || !deep?.results.length}
               onClick={() => void runFuse()}
-              className="font-[weight:inherit] rounded-md text-body transition-colors hover:bg-accent"
+              className="font-[weight:inherit] rounded-md transition-colors hover:bg-accent"
             >
               {t('fuse')}
             </Button>

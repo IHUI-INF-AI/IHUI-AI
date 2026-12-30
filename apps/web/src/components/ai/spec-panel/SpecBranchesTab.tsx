@@ -61,7 +61,7 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
           variant="outline"
           type="button"
           onClick={p.refreshBranches}
-          className="flex shrink-0 items-center rounded-md border border-line-container bg-background text-label text-foreground hover:bg-muted/60"
+          className="flex shrink-0 items-center rounded-md border border-line-container bg-background text-foreground hover:bg-muted/60"
           size="xs"
         >
           <History className="h-3 w-3" />

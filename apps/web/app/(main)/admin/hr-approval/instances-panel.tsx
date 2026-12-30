@@ -201,7 +201,7 @@ export function InstancesPanel() {
         />
         <Button
           variant="outline"
-          className="inline-flex items-center rounded-md border border-line-container text-body hover:bg-muted disabled:opacity-50"
+          className="inline-flex items-center rounded-md border border-line-container hover:bg-muted disabled:opacity-50"
           disabled={escalateMut.isPending}
           onClick={() => escalateMut.mutate()}
         >
@@ -221,7 +221,7 @@ export function InstancesPanel() {
           />
         </label>
         <Button
-          className="rounded-md bg-cta text-body text-cta-foreground disabled:opacity-50"
+          className="rounded-md bg-cta text-cta-foreground disabled:opacity-50"
           disabled={submitMut.isPending}
           onClick={() => submitMut.mutate()}
         >

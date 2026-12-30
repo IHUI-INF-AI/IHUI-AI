@@ -500,7 +500,6 @@ export default function AttendancePage() {
                                 <Button
                                   variant="outline"
                                   size="xs"
-                                  className="text-label"
                                   onClick={() => handleCheckOut(r)}
                                   disabled={checkOutMutation.isPending}
                                 >
@@ -512,7 +511,6 @@ export default function AttendancePage() {
                                 <Button
                                   variant="outline"
                                   size="xs"
-                                  className="text-label"
                                   onClick={() => {
                                     setCheckInOpen(true)
                                   }}
@@ -524,7 +522,7 @@ export default function AttendancePage() {
                               <Button
                                 variant="ghost"
                                 size="xs"
-                                className="text-label text-red-500"
+                                className="text-red-500"
                                 onClick={() => {
                                   void confirmDialog({
                                     title: t('deleteAction'),
@@ -896,7 +894,6 @@ export default function AttendancePage() {
                                 <Button
                                   variant="outline"
                                   size="xs"
-                                  className="text-label"
                                   onClick={() => {
                                     setApprovingLeave(l)
                                     setApproveOpen(true)
@@ -909,7 +906,7 @@ export default function AttendancePage() {
                               <Button
                                 variant="ghost"
                                 size="xs"
-                                className="text-label text-red-500"
+                                className="text-red-500"
                                 onClick={() => handleDeleteLeave(l.id)}
                                 disabled={deleteLeaveMutation.isPending}
                               >

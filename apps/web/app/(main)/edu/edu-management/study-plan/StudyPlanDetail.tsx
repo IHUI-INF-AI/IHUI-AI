@@ -185,7 +185,6 @@ export function StudyPlanDetail({
                   <Button
                     size="xs"
                     variant="outline"
-                    className="text-label"
                     onClick={() => onAutoSplit(selectedPlan.id)}
                   >
                     <FileText className="mr-1 h-3 w-3" />
@@ -196,21 +195,19 @@ export function StudyPlanDetail({
                 <Button
                   size="xs"
                   variant="outline"
-                  className="text-label"
                   onClick={() => onEditPlan(selectedPlan)}
                 >
                   {t('edit')}
                 </Button>
               )}
               {/* Completion stats & Progress timeline */}
-              <Button size="xs" variant="outline" className="text-label" onClick={onOpenStats}>
+              <Button size="xs" variant="outline"  onClick={onOpenStats}>
                 <BarChart3 className="mr-1 h-3 w-3" />
                 {t('completionStats')}
               </Button>
               <Button
                 size="xs"
                 variant="outline"
-                className="text-label"
                 onClick={onOpenTimeline}
                 disabled={!selectedPlan}
               >
@@ -442,7 +439,6 @@ export function StudyPlanDetail({
                             <Button
                               variant="ghost"
                               size="xs"
-                              className="text-label"
                               onClick={() => onEditItem(item)}
                             >
                               {t('edit')}
@@ -461,7 +457,6 @@ export function StudyPlanDetail({
                             <Button
                               variant="ghost"
                               size="xs"
-                              className="text-label"
                               onClick={() => onEditItem(item)}
                             >
                               {t('addNotes')}
@@ -469,7 +464,6 @@ export function StudyPlanDetail({
                             <Button
                               variant="ghost"
                               size="xs"
-                              className="text-label"
                               onClick={() => onAddSubItem(item.id)}
                             >
                               <Plus className="mr-1 h-3 w-3" />

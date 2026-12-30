@@ -308,7 +308,6 @@ export default function KouboPage() {
                     variant="ghost"
                     size="xs"
                     onClick={downloadAllArticles}
-                    className="text-label"
                   >
                     <Copy className="h-3 w-3" />
                     {t('downloadAll')}

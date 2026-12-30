@@ -531,7 +531,6 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
               <Button
                 size="xs"
                 variant="ghost"
-                className="text-label"
                 onClick={() => {
                   setCompleting(k)
                 }}
@@ -715,7 +714,6 @@ export function buildAccountColumns(ctx: AccountColumnsContext): Column<AccountR
             <Button
               size="xs"
               variant="ghost"
-              className="text-label"
               onClick={() => openClaimDialog([k.id], claimed ? 'release' : 'claim')}
             >
               {claimed ? tf('releaseAction') : tf('claimAction')}

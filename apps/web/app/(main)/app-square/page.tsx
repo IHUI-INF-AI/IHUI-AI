@@ -158,7 +158,7 @@ export default function AppSquarePage() {
           />
           <Button
             onClick={() => void load(1)}
-            className="bg-slate-900 text-body text-white shadow-none hover:bg-slate-900/90 hover:text-white"
+            className="bg-slate-900 text-white shadow-none hover:bg-slate-900/90 hover:text-white"
           >
             {t('search')}
           </Button>

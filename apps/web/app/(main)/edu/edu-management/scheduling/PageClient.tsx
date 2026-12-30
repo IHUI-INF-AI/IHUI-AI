@@ -620,7 +620,6 @@ export default function SchedulingPage() {
                             <Button
                               variant="ghost"
                               size="xs"
-                              className="text-label"
                               onClick={() => {
                                 setEditingRule(r)
                                 setRuleOpen(true)
@@ -631,7 +630,7 @@ export default function SchedulingPage() {
                             <Button
                               variant="ghost"
                               size="xs"
-                              className="text-label text-red-500"
+                              className="text-red-500"
                               onClick={() => void handleDeleteRuleRow(r.id)}
                             >
                               {t('actions.delete')}
@@ -747,7 +746,6 @@ export default function SchedulingPage() {
                             <Button
                               variant="ghost"
                               size="xs"
-                              className="text-label"
                               onClick={() => {
                                 setEditingTeacherSchedule(s)
                                 setTeacherScheduleOpen(true)
@@ -758,7 +756,7 @@ export default function SchedulingPage() {
                             <Button
                               variant="ghost"
                               size="xs"
-                              className="text-label text-red-500"
+                              className="text-red-500"
                               onClick={() => void handleDeleteTeacherScheduleRow(s.id)}
                             >
                               {t('actions.delete')}
@@ -864,7 +862,6 @@ export default function SchedulingPage() {
                                 <Button
                                   variant="outline"
                                   size="xs"
-                                  className="text-label"
                                   onClick={() => void handleApproveChange(c.id, 'approve')}
                                 >
                                   <CheckCircle2 className="mr-1 h-3 w-3 text-green-500" />
@@ -873,7 +870,6 @@ export default function SchedulingPage() {
                                 <Button
                                   variant="outline"
                                   size="xs"
-                                  className="text-label"
                                   onClick={() => void handleApproveChange(c.id, 'reject')}
                                 >
                                   <XCircle className="mr-1 h-3 w-3 text-red-500" />

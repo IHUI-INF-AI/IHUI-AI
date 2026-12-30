@@ -588,7 +588,6 @@ export default function FinancePage() {
                               <Button
                                 variant="ghost"
                                 size="xs"
-                                className="text-label"
                                 onClick={() => {
                                   setEditingTuition(item)
                                   setTuitionDialogOpen(true)

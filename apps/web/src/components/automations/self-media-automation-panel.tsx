@@ -361,7 +361,7 @@ export default function SelfMediaAutomationPanel() {
                     variant="outline"
                     size="xs"
                     onClick={() => handleUseExample(ex)}
-                    className="mt-auto text-label"
+                    className="mt-auto"
                   >
                     {t('useRefTemplate')}
                   </Button>
@@ -533,7 +533,6 @@ export default function SelfMediaAutomationPanel() {
                         size="xs"
                         onClick={cancelEdit}
                         disabled={saving !== null}
-                        className="text-label"
                       >
                         {t('cancel')}
                       </Button>
@@ -542,7 +541,6 @@ export default function SelfMediaAutomationPanel() {
                         size="xs"
                         onClick={() => saveEdit(task)}
                         disabled={saving !== null}
-                        className="text-label"
                       >
                         {saving === 'saving' ? (
                           <Loading iconOnly size="md" className="h-3 w-3" />
@@ -561,7 +559,6 @@ export default function SelfMediaAutomationPanel() {
                       size="xs"
                       onClick={() => handleTrigger(task)}
                       disabled={task.running || isTriggering}
-                      className="text-label"
                     >
                       {isTriggering ? (
                         <Loading iconOnly size="md" className="h-3 w-3" />
@@ -574,7 +571,6 @@ export default function SelfMediaAutomationPanel() {
                       variant="ghost"
                       size="xs"
                       onClick={() => startEdit(task)}
-                      className="text-label"
                     >
                       <Settings2 className="h-3 w-3" />
                       {t('configure')}
@@ -584,7 +580,6 @@ export default function SelfMediaAutomationPanel() {
                       size="xs"
                       onClick={() => handleToggle(task)}
                       disabled={isToggling}
-                      className="text-label"
                     >
                       <Power className="h-3 w-3" />
                       {task.config.enabled ? t('disable') : t('enable')}

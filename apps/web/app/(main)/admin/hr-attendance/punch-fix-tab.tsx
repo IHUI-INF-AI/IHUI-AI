@@ -303,7 +303,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
           />
         </label>
         <Button
-          className="font-[weight:inherit] rounded-md bg-cta text-body text-cta-foreground disabled:opacity-50"
+          className="font-[weight:inherit] rounded-md bg-cta text-cta-foreground disabled:opacity-50"
           disabled={submit.isPending}
           onClick={() => submit.mutate()}
         >
