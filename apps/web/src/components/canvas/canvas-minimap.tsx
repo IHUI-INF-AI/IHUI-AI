@@ -22,9 +22,7 @@ const MINIMAP_MARKER_FILL = 'color-mix(in srgb, var(--color-muted-foreground) 34
 
 function CanvasMinimapMarker({ x, y, width, height, selected }: MiniMapNodeProps) {
   const diameter =
-    Math.min(width, height) *
-    MINIMAP_MARKER_SCALE *
-    (selected ? MINIMAP_MARKER_SELECTED_SCALE : 1)
+    Math.min(width, height) * MINIMAP_MARKER_SCALE * (selected ? MINIMAP_MARKER_SELECTED_SCALE : 1)
   return (
     <circle
       cx={x + width / 2}
@@ -182,22 +180,22 @@ export function CanvasMinimap() {
         >
           <div className="h-full w-full overflow-hidden rounded-md">
             <MiniMap
-            pannable
-            zoomable
-            nodeComponent={CanvasMinimapMarker}
-            nodeStrokeWidth={0}
-            nodeBorderRadius={2}
-            ariaLabel={t('minimap')}
-            style={{
-              width: 128,
-              height: 80,
-              position: 'static',
-              margin: 0,
-              background: 'transparent',
-            }}
-            className="!bg-transparent [&_.react-flow__minimap-mask]:!fill-transparent [&_.react-flow__minimap-mask]:stroke-muted-foreground/40 [&_.react-flow__minimap-mask]:[stroke-width:1px] [&_svg]:block"
-            maskColor="transparent"
-          />
+              pannable
+              zoomable
+              nodeComponent={CanvasMinimapMarker}
+              nodeStrokeWidth={0}
+              nodeBorderRadius={2}
+              ariaLabel={t('minimap')}
+              style={{
+                width: 128,
+                height: 80,
+                position: 'static',
+                margin: 0,
+                background: 'transparent',
+              }}
+              className="!bg-transparent [&_.react-flow__minimap-mask]:!fill-transparent [&_.react-flow__minimap-mask]:stroke-muted-foreground/40 [&_.react-flow__minimap-mask]:[stroke-width:1px] [&_svg]:block"
+              maskColor="transparent"
+            />
           </div>
         </div>
 
