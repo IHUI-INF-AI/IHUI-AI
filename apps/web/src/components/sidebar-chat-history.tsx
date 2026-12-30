@@ -1447,17 +1447,21 @@ function SidebarChatHistoryContent({
         aria-label={t('title')}
         className="w-full rounded-lg bg-card p-1.5"
       >
-        {/* 2026-12-22 实测补：侧栏被总管工作区挤到 144px 时，右侧「计数 + 3 枚图标」共 101px
-            会把标题压成「任…」。改 flex-wrap：宽屏仍单行左右分布；窄到放不下时图标簇
-            折到第二行右对齐，标题至少完整可读。 */}
-        <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
+        {/* 2026-12-30 实测补：160px 窄侧栏里任务卡内宽仅 132px，计数徽章 + 4 枚 28px 图标
+            （有分组时 5 枚）再塞进一个 shrink-0 图标簇会横向溢出，最右排序按钮被裁到卡片外。
+            计数徽章单独留在标题行，图标簇自身可折行并贴右对齐：宽侧栏仍单行，窄侧栏自动换行，
+            横向/纵向间距都只认 4px（gap-1），按钮不再越界。 */}
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span className="min-w-0 truncate">{tc('history')}</span>
-          <span className="ml-auto flex shrink-0 items-center gap-1">
-            {total > 0 && (
-              <span className="rounded-md bg-muted px-2 py-1 text-size-badge font-medium whitespace-nowrap tabular-nums leading-none text-muted-foreground">
-                {total}
-              </span>
-            )}
+          {total > 0 && (
+            <span
+              data-testid="conversation-total-badge"
+              className="shrink-0 rounded-md bg-muted px-2 py-1 text-size-badge font-medium whitespace-nowrap tabular-nums leading-none text-muted-foreground"
+            >
+              {total}
+            </span>
+          )}
+          <span className="ml-auto flex min-w-0 max-w-full shrink-0 flex-wrap items-center justify-end gap-1">
             {/* V3 #62:搜索开关(收起态放大镜,激活态 X + 高亮;展开的输入框渲染在标题行下方) */}
             <Button
               variant="bare"
@@ -1467,10 +1471,7 @@ function SidebarChatHistoryContent({
               aria-expanded={searchOpen}
               data-testid="conversation-search-toggle"
               onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-              className={cn(
-                'flex hover:bg-accent',
-                searchOpen && 'bg-muted text-primary',
-              )}
+              className={cn('flex hover:bg-accent', searchOpen && 'bg-muted text-primary')}
             >
               {searchOpen ? <X /> : <Search />}
             </Button>
@@ -1483,10 +1484,7 @@ function SidebarChatHistoryContent({
               aria-pressed={favoriteOnly}
               data-testid="conversation-favorites-filter"
               onClick={() => setFavoriteOnly((v) => !v)}
-              className={cn(
-                'flex hover:bg-accent',
-                favoriteOnly && 'bg-muted text-primary',
-              )}
+              className={cn('flex hover:bg-accent', favoriteOnly && 'bg-muted text-primary')}
             >
               <Star className={cn(favoriteOnly && 'fill-current')} />
             </Button>
