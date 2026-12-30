@@ -148,6 +148,7 @@ vi.mock('@/components/common/ErrorState', () => ({
   ),
 }))
 vi.mock('@ihui/ui-react', () => ({
+  Loading: () => <div data-testid="loading" />,
   Card: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   CardHeader: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   CardTitle: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,

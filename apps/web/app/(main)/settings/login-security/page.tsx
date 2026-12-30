@@ -142,6 +142,7 @@ export default function LoginSecurityPage() {
   })
   const [loading, setLoading] = React.useState(true)
   const [saving, setSaving] = React.useState(false)
+  const savingRef = React.useRef(false)
 
   // MFA 状态
   const [mfaStatus, setMfaStatus] = React.useState<MfaStatusData | null>(null)
@@ -187,6 +188,28 @@ export default function LoginSecurityPage() {
     })()
     return () => {
       active = false
+    }
+  }, [allow])
+
+  // 多设备偏好同步：切回设置页时重新拉取服务端偏好，避免另一端已修改后本页仍显示旧开关；
+  // 正在保存时跳过，防止覆盖用户刚切换的状态。
+  React.useEffect(() => {
+    if (!allow) return
+    let active = true
+    const syncPrefsOnReturn = () => {
+      if (document.visibilityState !== 'visible' || savingRef.current) return
+      void fetchLoginPreferences()
+        .then((p) => {
+          if (active && !savingRef.current) setPrefs(p)
+        })
+        .catch(() => null)
+    }
+    window.addEventListener('focus', syncPrefsOnReturn)
+    document.addEventListener('visibilitychange', syncPrefsOnReturn)
+    return () => {
+      active = false
+      window.removeEventListener('focus', syncPrefsOnReturn)
+      document.removeEventListener('visibilitychange', syncPrefsOnReturn)
     }
   }, [allow])
 
@@ -238,10 +261,12 @@ export default function LoginSecurityPage() {
   }
 
   const update = async (next: Partial<LoginPreferences>) => {
+    savingRef.current = true
     setSaving(true)
     const merged = { ...prefs, ...next }
     setPrefs(merged)
     const saved = await saveLoginPreferences(next)
+    savingRef.current = false
     setSaving(false)
     if (saved) {
       setPrefs(saved)
