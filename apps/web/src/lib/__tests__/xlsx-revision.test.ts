@@ -900,6 +900,18 @@ describe('extractXlsxEditorSeed', () => {
     expect(seed.sheets[1]!.styles).toBeUndefined()
   })
 
+  it('RN 底座链路：合并单元格写回后种子读出合并区域，取消合并后字段消失', async () => {
+    const bytes = makeWorkbook()
+    const merged = await patchXlsxMerges(bytes, [{ sheet: '成绩', merges: ['A1:B1', 'C2:C3'] }])
+    expect(merged.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(merged.bytes!)
+    expect(seed.sheets[0]!.merges).toEqual(['A1:B1', 'C2:C3'])
+    expect(seed.sheets[1]!.merges).toBeUndefined()
+    const cleared = await patchXlsxMerges(merged.bytes!, [{ sheet: '成绩', merges: [] }])
+    const round = await extractXlsxEditorSeed(cleared.bytes!)
+    expect(round.sheets[0]!.merges).toBeUndefined()
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')
