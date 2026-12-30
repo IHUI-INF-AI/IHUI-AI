@@ -81,6 +81,7 @@ import {
   patchXlsxCells,
   patchXlsxCellStyles,
   patchXlsxMerges,
+  patchXlsxSheetSizes,
   patchXlsxSheetStructure,
   xlsxCellRef,
   type XlsxCellEdit,
@@ -88,6 +89,7 @@ import {
   type XlsxEditorSeed,
   type XlsxEditorSeedCellStyle,
   type XlsxMergeEdit,
+  type XlsxSheetSizeEdit,
   type XlsxStylePatch,
 } from '@ihui/shared/utils/xlsx-revision'
 import {
@@ -198,6 +200,7 @@ export function OfficeFilePreviewScreen() {
   const [xlsxStyleEdits, setXlsxStyleEdits] = useState<Map<string, XlsxCellStyleEdit>>(new Map())
   const [xlsxMergeEdits, setXlsxMergeEdits] = useState<Map<string, XlsxMergeEdit>>(new Map())
   const [xlsxMergeAnchor, setXlsxMergeAnchor] = useState<{ row: number; col: number } | null>(null)
+  const [xlsxSizeEdits, setXlsxSizeEdits] = useState<Map<string, XlsxSheetSizeEdit>>(new Map())
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -240,6 +243,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxStyleEdits(new Map())
     setXlsxMergeEdits(new Map())
     setXlsxMergeAnchor(null)
+    setXlsxSizeEdits(new Map())
     setPptxSeed(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -522,6 +526,7 @@ export function OfficeFilePreviewScreen() {
       xlsxEdits.size === 0 &&
       xlsxStyleEdits.size === 0 &&
       xlsxMergeEdits.size === 0 &&
+      xlsxSizeEdits.size === 0 &&
       !hasStructureChange
     ) {
       return
@@ -549,6 +554,14 @@ export function OfficeFilePreviewScreen() {
               ? '至少保留一张可见工作表'
               : '工作表结构写回失败',
         )
+        return
+      }
+      nextBytes = patched.bytes
+    }
+    if (xlsxSizeEdits.size > 0) {
+      const patched = await patchXlsxSheetSizes(nextBytes, Array.from(xlsxSizeEdits.values()))
+      if (!patched.bytes) {
+        setSaveError('冻结窗格写回失败')
         return
       }
       nextBytes = patched.bytes
@@ -594,6 +607,7 @@ export function OfficeFilePreviewScreen() {
       setXlsxStyleEdits(new Map())
       setXlsxMergeEdits(new Map())
       setXlsxMergeAnchor(null)
+      setXlsxSizeEdits(new Map())
     }
   }, [
     xlsxSeed,
@@ -606,6 +620,7 @@ export function OfficeFilePreviewScreen() {
     xlsxHiddenEdits,
     xlsxStyleEdits,
     xlsxMergeEdits,
+    xlsxSizeEdits,
     saveBytes,
   ])
 
@@ -704,6 +719,12 @@ export function OfficeFilePreviewScreen() {
         next.delete(name)
         return next
       })
+      setXlsxSizeEdits((current) => {
+        if (!current.has(name)) return current
+        const next = new Map(current)
+        next.delete(name)
+        return next
+      })
       if (xlsxAddedSheets.includes(name)) {
         setXlsxAddedSheets((current) => current.filter((item) => item !== name))
       } else {
@@ -790,6 +811,14 @@ export function OfficeFilePreviewScreen() {
       return changed ? next : current
     })
     setXlsxMergeEdits((current) => {
+      if (!current.has(oldName)) return current
+      const existing = current.get(oldName)!
+      const next = new Map(current)
+      next.delete(oldName)
+      next.set(newName, { ...existing, sheet: newName })
+      return next
+    })
+    setXlsxSizeEdits((current) => {
       if (!current.has(oldName)) return current
       const existing = current.get(oldName)!
       const next = new Map(current)
@@ -930,6 +959,38 @@ export function OfficeFilePreviewScreen() {
     setXlsxMergeEdits((current) => {
       const next = new Map(current)
       next.set(sheet.name, { sheet: sheet.name, merges })
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const toggleXlsxFrozen = (axis: 'row' | 'col'): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    const nextFrozenRows =
+      axis === 'row' ? ((sheet.frozenRows ?? 0) > 0 ? 0 : 1) : (sheet.frozenRows ?? 0)
+    const nextFrozenCols =
+      axis === 'col' ? ((sheet.frozenCols ?? 0) > 0 ? 0 : 1) : (sheet.frozenCols ?? 0)
+    const edit: XlsxSheetSizeEdit = {
+      sheet: sheet.name,
+      colWidths: { ...(sheet.colWidths ?? {}) },
+      rowHeights: { ...(sheet.rowHeights ?? {}) },
+      frozenRows: nextFrozenRows,
+      frozenCols: nextFrozenCols,
+    }
+    setXlsxSeed({
+      ...xlsxSeed,
+      sheets: xlsxSeed.sheets.map((item, i) =>
+        i === xlsxSheetIndex
+          ? { ...item, frozenRows: nextFrozenRows, frozenCols: nextFrozenCols }
+          : item,
+      ),
+    })
+    setXlsxSizeEdits((current) => {
+      const next = new Map(current)
+      next.set(sheet.name, edit)
       return next
     })
     setDirty(true)
@@ -1246,6 +1307,7 @@ export function OfficeFilePreviewScreen() {
     xlsxEdits.size > 0 ||
     xlsxStyleEdits.size > 0 ||
     xlsxMergeEdits.size > 0 ||
+    xlsxSizeEdits.size > 0 ||
     xlsxAddedSheets.length > 0 ||
     xlsxDeletedSheets.length > 0 ||
     xlsxRenames.size > 0 ||
@@ -2193,6 +2255,24 @@ export function OfficeFilePreviewScreen() {
               >
                 <Text className="text-sm text-primary">
                   {xlsxSeed.sheets[xlsxSheetIndex]!.hidden ? '取消隐藏' : '隐藏工作表'}
+                </Text>
+              </Button>
+            ) : null}
+            {xlsxSeed.sheets[xlsxSheetIndex] ? (
+              <Button variant="bare" size="auto" onPress={() => toggleXlsxFrozen('row')}>
+                <Text className="text-sm text-primary">
+                  {(xlsxSeed.sheets[xlsxSheetIndex]!.frozenRows ?? 0) > 0
+                    ? '取消冻结首行'
+                    : '冻结首行'}
+                </Text>
+              </Button>
+            ) : null}
+            {xlsxSeed.sheets[xlsxSheetIndex] ? (
+              <Button variant="bare" size="auto" onPress={() => toggleXlsxFrozen('col')}>
+                <Text className="text-sm text-primary">
+                  {(xlsxSeed.sheets[xlsxSheetIndex]!.frozenCols ?? 0) > 0
+                    ? '取消冻结首列'
+                    : '冻结首列'}
                 </Text>
               </Button>
             ) : null}

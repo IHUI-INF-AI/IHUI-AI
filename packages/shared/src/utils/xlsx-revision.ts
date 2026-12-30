@@ -2085,6 +2085,14 @@ export interface XlsxEditorSeedSheet {
   readonly styles?: readonly (readonly (XlsxEditorSeedCellStyle | null)[])[]
   /** 工作表已有的合并区域（A1 引用，如 "A1:B2"）；无合并时不返回该字段。 */
   readonly merges?: readonly string[]
+  /** 自定义列宽（像素），键为 0 开始的列号；无自定义列宽时不返回该字段。 */
+  readonly colWidths?: Readonly<Record<number, number>>
+  /** 自定义行高（像素），键为 1 开始的行号；无自定义行高时不返回该字段。 */
+  readonly rowHeights?: Readonly<Record<number, number>>
+  /** 冻结行数；未冻结时不返回该字段。 */
+  readonly frozenRows?: number
+  /** 冻结列数；未冻结时不返回该字段。 */
+  readonly frozenCols?: number
   /** 工作表是否被隐藏（workbook.xml 中 state 为 hidden / veryHidden）。 */
   readonly hidden?: boolean
 }
@@ -2173,6 +2181,60 @@ function readSeedSheetMerges(xml: string): string[] {
     if (ref) merges.push(ref)
   }
   return merges
+}
+
+interface XlsxSeedSheetSizes {
+  readonly colWidths?: Record<number, number>
+  readonly rowHeights?: Record<number, number>
+  readonly frozenRows?: number
+  readonly frozenCols?: number
+}
+
+/** 读取工作表自定义列宽/行高（换算为与 patchXlsxSheetSizes 同口径的像素）与冻结窗格。 */
+function readSeedSheetSizes(xml: string): XlsxSeedSheetSizes {
+  const colWidths: Record<number, number> = {}
+  let hasColWidths = false
+  for (const match of xml.matchAll(/<col\b[^>]*\/?>/g)) {
+    const tag = match[0]
+    const min = Number(/\bmin="(\d+)"/.exec(tag)?.[1])
+    const maxRaw = /\bmax="(\d+)"/.exec(tag)?.[1]
+    const max = Number(maxRaw ?? (Number.isFinite(min) ? min : 0))
+    const width = Number(/\bwidth="([0-9.]+)"/.exec(tag)?.[1])
+    if (!Number.isInteger(min) || min < 1 || !Number.isInteger(max) || max < min) continue
+    if (!Number.isFinite(width) || width <= 0) continue
+    const cappedMax = Math.min(max, min + 200)
+    const pixels = Math.max(1, Math.round(width * 6))
+    for (let col = min - 1; col < cappedMax; col += 1) {
+      colWidths[col] = pixels
+      hasColWidths = true
+    }
+  }
+  const rowHeights: Record<number, number> = {}
+  let hasRowHeights = false
+  for (const match of xml.matchAll(/<row\b[^>]*>/g)) {
+    const tag = match[0]
+    const row = Number(/\br="(\d+)"/.exec(tag)?.[1])
+    const ht = Number(/\bht="([0-9.]+)"/.exec(tag)?.[1])
+    if (!Number.isInteger(row) || row < 1) continue
+    if (!Number.isFinite(ht) || ht <= 0) continue
+    rowHeights[row] = Math.max(1, Math.round(ht / 0.75))
+    hasRowHeights = true
+  }
+  let frozenRows = 0
+  let frozenCols = 0
+  const paneMatch = /<pane\b[^>]*\/?>/.exec(xml)
+  if (paneMatch && /\bstate="frozen"/.test(paneMatch[0])) {
+    const ySplit = Number(/\bySplit="([0-9.]+)"/.exec(paneMatch[0])?.[1] ?? 0)
+    const xSplit = Number(/\bxSplit="([0-9.]+)"/.exec(paneMatch[0])?.[1] ?? 0)
+    frozenRows = Number.isFinite(ySplit) ? Math.max(0, Math.trunc(ySplit)) : 0
+    frozenCols = Number.isFinite(xSplit) ? Math.max(0, Math.trunc(xSplit)) : 0
+  }
+  return {
+    ...(hasColWidths ? { colWidths } : {}),
+    ...(hasRowHeights ? { rowHeights } : {}),
+    ...(frozenRows > 0 ? { frozenRows } : {}),
+    ...(frozenCols > 0 ? { frozenCols } : {}),
+  }
 }
 
 function readSeedSheetCells(
@@ -2295,11 +2357,13 @@ export async function extractXlsxEditorSeed(
     )
     const merges = readSeedSheetMerges(sheetXml)
     const hasStyles = styles.some((line) => line.some((cell) => cell !== null))
+    const sizes = readSeedSheetSizes(sheetXml)
     sheets.push({
       name,
       rows,
       ...(hasStyles ? { styles } : {}),
       ...(merges.length > 0 ? { merges } : {}),
+      ...sizes,
       ...(hiddenSheetNames.has(name) ? { hidden: true } : {}),
     })
   }
