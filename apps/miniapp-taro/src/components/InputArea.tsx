@@ -17,10 +17,10 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import voiceRecorder from '@/utils/voice-recorder'
 
-import { cn, rnRadiusFor, taroGeometry, taroType } from '@ihui/design-tokens'
+import { cn, rnRadiusFor, taroGeometry } from '@ihui/design-tokens'
+import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
 
-// 放大钮内缩 / 语音钮间距 —— 唯一源在 @ihui/shared/ui/input-area-spec(与 RN 端同档);
-// 本文件只做 rpx 换算。两侧的同族裸 6 必须同枚提交进 spec,漏一侧就是台账 +1(上一轮的 23→24)。
+// 输入区几何唯一源 @ihui/shared/ui/input-area-spec(与 RN 端同档);本文件只做 rpx 换算。
 import {
   INPUT_AREA_FANGDA_TOP_PX,
   INPUT_AREA_VOICE_BTN_GAP_PX,
@@ -36,13 +36,15 @@ import {
   INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX,
   INPUT_AREA_ATTACHMENT_BADGE_FONT_PX,
   INPUT_AREA_ATTACHMENT_BADGE_LINE_PX,
-  INPUT_AREA_VIDEO_THUMB_W_PX,
-  INPUT_AREA_VIDEO_THUMB_H_PX,
+  INPUT_AREA_THUMB_PX,
   INPUT_AREA_GLYPH_MD_PX,
   INPUT_AREA_CONTROL_GLYPH_PX,
   INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX,
   INPUT_AREA_THUMB_GLYPH_PX,
   INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX,
+  INPUT_AREA_CONTAINER_PADDING_X_PX,
+  INPUT_AREA_INPUT_PADDING_X_PX,
+  INPUT_AREA_INPUT_FONT_PX,
 } from '@ihui/shared/ui/input-area-spec'
 
 // O81 票⑤(2026-09-26):本组件原先把 9 个 UI 图标位指向 aizhs.top 的 CDN 位图。
@@ -329,19 +331,18 @@ export default function InputArea({
     [onKeyboardHeightChange],
   )
 
-  // 全屏放大样式(对齐原项目 .input_area_active:top:120rpx bottom:112rpx)
-  // 放大态 + isShowIcon 时底偏移走 spec(=292rpx);基础那支 rpx(112) 留在端内做字面量 ——
-  // 56 这一档两端共享(RN 折叠 FAB 盒同为 56),收编它会把共用档变成"仅 RN 档",台账不减反增。
+  // 全屏放大样式(对齐原项目 .input_area_active:top/bottom 由共享 spec 统一档位决定):
+  // 基础底偏移与顶偏移同取共享 48 档,展开加号面板时取共享可视上限 148 档;
+  // 不再保留端内 112rpx 裸值,避免几何集合在两端再分叉。
   const fangdaStyle: CSSProperties = isFangdaActive
     ? {
         position: 'fixed',
         top: toUnit(INPUT_AREA_AI_HOME_OVERLAY_TOP_PX),
         left: 0,
         right: 0,
-        // 放大浮层距底:基础档 112rpx(=56)只在小程序这一侧(本组件 fixed 全屏浮层;RN 走 Modal 无此层)
-        // ⇒ 台账里它是 A 组「仅小程序 56」,属"另一端无此元素"。故意不收进表:56 不是
-        // design-tokens 间距档成员,收编只能新造一枚只服务单端的常量(那是单端档的另一种形态)。
-        bottom: isShowIcon ? toUnit(INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX) : rpx(112),
+        bottom: isShowIcon
+          ? toUnit(INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX)
+          : toUnit(INPUT_AREA_AI_HOME_OVERLAY_TOP_PX),
         zIndex: 999,
         background: 'var(--color-card)',
         padding: '0',
@@ -421,7 +422,7 @@ export default function InputArea({
         style={
           {
             bottom: `${inputBottom}px`,
-            padding: `${rpx(10)} ${rpx(20)} ${rpx(20)}`,
+            padding: `${rpx(12)} ${toUnit(INPUT_AREA_CONTAINER_PADDING_X_PX)} ${rpx(20)}`,
             top: 'auto',
             ...fangdaStyle,
           } as CSSProperties
@@ -494,8 +495,8 @@ export default function InputArea({
                       <View
                         style={{
                           position: 'relative',
-                          width: toUnit(INPUT_AREA_VIDEO_THUMB_W_PX),
-                          height: toUnit(INPUT_AREA_VIDEO_THUMB_H_PX),
+                          width: toUnit(INPUT_AREA_THUMB_PX),
+                          height: toUnit(INPUT_AREA_THUMB_PX),
                         }}
                       >
                         <Video
@@ -507,20 +508,22 @@ export default function InputArea({
                           controls={false}
                           autoplay={false}
                           showFullscreenBtn={false}
-                          objectFit="contain"
+                          objectFit="cover"
                           style={{
-                            width: toUnit(INPUT_AREA_VIDEO_THUMB_W_PX),
-                            height: toUnit(INPUT_AREA_VIDEO_THUMB_H_PX),
+                            width: toUnit(INPUT_AREA_THUMB_PX),
+                            height: toUnit(INPUT_AREA_THUMB_PX),
                             borderRadius: rnRadiusFor.card,
                           }}
                         />
                       </View>
                     ) : item.fileType === 'document' ? (
                       /* 文档缩略占位:与 RN `thumbDoc` 里的 lucide FileText 同字形、
-                         同墨迹档(INPUT_AREA_THUMB_GLYPH_PX),占位盒仍是 .imgs-list-item-img 类臂 */
+                         同墨迹档(INPUT_AREA_THUMB_GLYPH_PX),占位盒仍为 72×72 共享缩略盒 */
                       <View
                         className="imgs-list-item-img"
                         style={{
+                          width: toUnit(INPUT_AREA_THUMB_PX),
+                          height: toUnit(INPUT_AREA_THUMB_PX),
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -529,7 +532,15 @@ export default function InputArea({
                         <LineIcon name="file-text" size={toUnit(INPUT_AREA_THUMB_GLYPH_PX)} />
                       </View>
                     ) : (
-                      <Image src={item.imgUrl} className="imgs-list-item-img" mode="heightFix" />
+                      <Image
+                        src={item.imgUrl}
+                        className="imgs-list-item-img"
+                        mode="aspectFill"
+                        style={{
+                          width: toUnit(INPUT_AREA_THUMB_PX),
+                          height: toUnit(INPUT_AREA_THUMB_PX),
+                        }}
+                      />
                     )}
                     {/* 附件类型角标:文档/视频(对齐 messageInput.document/video) */}
                     {item.fileType === 'document' || item.fileType === 'video' ? (
@@ -538,7 +549,7 @@ export default function InputArea({
                           position: 'absolute',
                           right: 0,
                           bottom: 0,
-                          padding: `${rpx(2)} ${rpx(10)}`,
+                          padding: `0 ${rpx(12)}`,
                           fontSize: toUnit(INPUT_AREA_ATTACHMENT_BADGE_FONT_PX),
                           lineHeight: toUnit(INPUT_AREA_ATTACHMENT_BADGE_LINE_PX),
                           background: 'var(--color-scrim)',
@@ -642,20 +653,18 @@ export default function InputArea({
                       ? 'none'
                       : toUnit(INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX),
                     padding: textareaPadding,
-                    // 字号 36rpx(=18)与行高 40rpx(=20)留在端内:两档都两端共享(RN 框外发送钮
-                    // 字形/删除角标盒取 18,图标墨迹取 20),把小程序这一侧收进表会把共用档翻成
-                    // "仅 RN 档"(台账 23→24 那一型);ai-home 18 与 RN 卡片 14 的字号分叉待裁决
-                    fontSize: taroType.subtitle.fontSize,
+                    // 正文字号统一走共享 INPUT_AREA_INPUT_FONT_PX(14),行高取主输入卡共享档
+                    // MASTER_COMPOSER_SPEC.input.lineHeight(19.25,与 Web/RN 同源),最小高 48 同共享档。
+                    fontSize: toUnit(INPUT_AREA_INPUT_FONT_PX),
                     color: 'var(--color-foreground)',
-                    lineHeight: rpx(40),
+                    lineHeight: toUnit(MASTER_COMPOSER_SPEC.input.lineHeight),
                     flex: 1,
-                    // 同语音钮高度:22 档收敛到两端共用 24(48rpx)
-                    minHeight: rpx(48),
+                    minHeight: toUnit(INPUT_AREA_INPUT_MIN_HEIGHT_PX),
                   } as CSSProperties
                 }
                 value={value}
                 placeholder={placeholder || t('messageInput.placeholder')}
-                placeholderStyle={`color: var(--color-muted-foreground); font-size: ${taroType.subtitle.fontSize};`}
+                placeholderStyle={`color: var(--color-muted-foreground); font-size: ${toUnit(INPUT_AREA_INPUT_FONT_PX)};`}
                 maxlength={maxLength}
                 autoFocus={autoFocus}
                 autoHeight
@@ -778,10 +787,8 @@ export default function InputArea({
                 className="search-right"
                 style={{
                   position: 'absolute',
-                  // right: 6rpx(=3)—— 本处是"3"在小程序侧的唯一出处;RN 侧的 3 是波形条 gap / width,
-                  // 不同元素巧合同值。若本处改指具名档,小程序侧 3 消失 ⇒ 台账当场多一条「仅 RN 3」
-                  // 假分叉(同类机制见 INPUT_AREA_VOICE_BTN_GAP_PX 的注),故留端内并在此留痕。
-                  right: rpx(6),
+                  // 统一到两端共用的 4(8rpx)档,替换原先只服务本端的 3(6rpx)。
+                  right: rpx(8),
                   bottom: 'calc(50% - 26rpx)',
                   display: 'flex',
                   justifyContent: 'space-around',
@@ -911,24 +918,26 @@ export default function InputArea({
 
         {mode === 'text' ? (
           <View
-            className="flex-1 bg-muted rounded-md px-md py-sm flex items-center"
+            className="flex-1 bg-muted rounded-md py-sm flex items-center"
             // 输入行最小高 = INPUT_AREA_INPUT_MIN_HEIGHT_PX(48) —— 与 RN 卡片输入行 MIN_INPUT_HEIGHT
-            // 同一枚档。收编前 className 写 `min-h-10`(=40,Tailwind 刻度),两端同元素差 8px;
-            // 且 `min-h-*` 不在几何维的刻度档正则里 ⇒ 该值此前根本没进读数面(门 128 读成"仅 RN 档 48")。
-            style={{ minHeight: toUnit(INPUT_AREA_INPUT_MIN_HEIGHT_PX) }}
+            // 同一枚档;横向内衬统一取 INPUT_AREA_INPUT_PADDING_X_PX(12,与 RN input 横距同档)。
+            style={{
+              minHeight: toUnit(INPUT_AREA_INPUT_MIN_HEIGHT_PX),
+              paddingLeft: toUnit(INPUT_AREA_INPUT_PADDING_X_PX),
+              paddingRight: toUnit(INPUT_AREA_INPUT_PADDING_X_PX),
+            }}
           >
             <Textarea
               className="w-full text-body text-foreground dark:text-muted-foreground bg-transparent"
               // 默认变体输入框上限 = INPUT_AREA_INPUT_MAX_HEIGHT_PX(148 = 6 行),
               // 与 RN 卡片式 MAX_INPUT_HEIGHT 同一枚档;收编前写 rpx(240)=120 是漏侧漂移(详见 import 注)。
               style={{
-                minHeight: rpx(40),
                 maxHeight: toUnit(INPUT_AREA_INPUT_MAX_HEIGHT_PX),
                 width: '100%',
               }}
               value={value}
               placeholder={placeholder || t('messageInput.placeholder')}
-              placeholderStyle={`color: var(--color-muted-foreground); font-size: ${taroType.body.fontSize};`}
+              placeholderStyle={`color: var(--color-muted-foreground); font-size: ${toUnit(INPUT_AREA_INPUT_FONT_PX)};`}
               maxlength={maxLength}
               autoFocus={autoFocus}
               autoHeight

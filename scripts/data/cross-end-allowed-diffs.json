@@ -1,26 +1,5 @@
 {
   "version": 1,
   "note": "RN↔小程序允许差异登记表(2026-11-02 立)。每条形如 component × key × platform × owner × 到期日:check-cross-end-ui-parity 只对未登记 / 已到期 / 超量 / 条目坏的差异报红;已登记且在期内的差异只记账不报红。到期项会在下一次检查时重新报红,防止白名单腐化。key=geometry|radius|elementRadius 时 count 是该族实测差异处数,不得写成无限额度;key=platform:<capability> 时登记宿主能力差异,不带 count。",
-  "entries": [
-    {
-      "component": "InputArea",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 20,
-      "reason": "小程序端已恢复维护(2026-12-24 李总定案),InputArea 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "门 128 全量档现读：小程序单侧 [1,3,5,14,18,20,24,32,56,60,90,106.5,146,250]，RN 单侧 [8,12,13,40,72,160]，共 20 处；额度由 21 收紧到 20，仍待逐档收敛，到期复核。"
-    },
-    {
-      "component": "ModelConfigDialog",
-      "key": "geometry",
-      "platform": "miniapp",
-      "owner": "李春川",
-      "expires": "2027-03-31",
-      "count": 1,
-      "reason": "小程序端已恢复维护(2026-12-24 李总定案),ModelConfigDialog 的小程序历史实现与 Web/RN 的盒档/圆角分叉按平台边界暂登记,到期前须逐档收敛;不得再按弃用端豁免",
-      "evidence": "2026-12-29 门 128 现读：两端开关统一改用共享 Switch、RN 音色下拉内衬改用共享档、RN 采样数字输入高度统一 32 后，几何仅剩小程序单侧 [37]（方形上传图块与 RN 虚线卡的结构分叉），额度由 4 收紧到 1，仍待结构裁决后收敛，到期复核。"
-    }
-  ]
+  "entries": []
 }

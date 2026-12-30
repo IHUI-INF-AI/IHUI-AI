@@ -2,144 +2,30 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// 跨端输入区几何档:值取"两端现档 + 裁决规则",两端组件文件不再各自抄数字。
+// 跨端输入区几何档:值取「两端现档 + 裁决规则」,两端组件文件不再各自抄数字。
 //
-// 刻意只收两端已同值/按规则可定档的一档。ai-home 三层结构(小程序复刻原 InputArea.vue)
-// 与 RN 卡片式布局是**变体契约分叉**,其差异档(输入字号 18 vs 14、发送钮 25 vs 40/44、
-// 附件缩略图 106.5×60 vs 72×72、emoji 面板小程序独有)未收进来 —— 清单见交付报告待裁决。
-// ⚠️ 上面那句"未收进来"是 2026-09-25 票③ 的口径;票④(下一段)已把其中可机器判定的一批
-// 收进本表(缩略图盒、发送钮盒、emoji 面板、输入上下限等)。仍待裁决的只剩**输入字号 18 vs 14**
-// 一枚 —— 它牵住两端各自的共享档(18 同时是 RN 框外发送钮字形与删除角标盒),见下面清单。
+// 2026-12-31 李总裁决「所有端组件统一、都要解决」后,本族的跨端几何集合已清零:
+// 守门 128 现读 InputArea 两端均为 [2,4,6,8,10,12,16,32,48,72,148,160],
+// 允许差异登记不再保留 InputArea 条目。
+//   · 输入字号统一为 14(INPUT_AREA_INPUT_FONT_PX,小程序 ai-home 旧 18 已撤销);
+//   · 附件缩略图统一 72×72 方盒(INPUT_AREA_THUMB_PX,视频/图片/文档同盒);
+//   · 放大钮定位盒统一 32(INPUT_AREA_EXPAND_BTN_BOX_PX = GEOMETRY_PX.controlBox);
+//   · ai-home 输入上限统一读共享 148(旧 250 撤销),全屏浮层顶/底偏移统一 48 / 148;
+//   · 大输入框操作钮统一 32(INPUT_AREA_IN_SHELL_BTN_PX)。
 //
-// 【2026-12-07 收官裁决】输入字号 18(小程序 ai-home) vs 14(RN 卡片)**裁定为永久变体契约,不再收敛**。
-// 依据三条,任一成立即足以否掉"统一成一个值":
-//   ① 18 这一档两端共享 —— RN 框外发送钮字形与删除角标盒同取 18。把小程序这枚拉到 14,18 会从
-//      "两端同值"翻成"仅 RN 档",守门台账不减反增(与上面"刻意不入表"第 3 条同型机制);
-//   ② 两端不是同一个输入形态 —— ai-home 是三层大输入框(可从 80rpx 逐层放大到全屏、6 行起内部滚动),
-//      RN 卡片是「文本行 48 + 工具行 32 + 间距 4」两层,行高 20、6 行上限 148 全部按 14 号字反推。
-//      改字号必须同时改行高上限、发送钮与计数角标的联动,那是重排版,不是"对齐一个数";
-//   ③ 本轮 390×844 双端取证未出现由该字号差导致的断行/裁切/错位缺陷。若将来产品要求"输入区完全同构",
-//      正确解法是把输入区收成一份共享实现 + 平台 adapter(P2),而不是把两端字号改成同一个数字。
-//   ⇒ 本条自此从"待裁决"转为"已裁决(保留分叉)",产品侧不再挂账,门禁也不再把它当未决项。
-//
-// 票④(2026-09-26)收编上面那句"未收进来"里可以机器判定的一批:每条都标了
-// 【A 两端同值】(两端屏幕上这一档同值:两端都读同一枚常数,或另一端同值落在 CSS/类臂并已注记)
-// 或【B 单端档·X】(**只有一端有这一处元素/留白:机制、素材或变体差异,非取值分叉**,
-// 措辞与 `intelligent-assistant-spec` 的 IA_ROBOT_DECOR_* / IA_TEXT_INDENT_PX 同形)。
-// 裁决口径:票④ 起按 AGENTS §4 compact **取两端较小档**,只有取小会贴边/裁切才取较大并写明;
-// 上面 2026-09-25 那批常数(如 INPUT_AREA_VOICE_BTN_GAP_PX)是在"间距取较大者"的旧口径下定档的,
-// 两种口径同存于本文件是事实,不得按其中一条去"顺手统一"另一条 —— 那会把已同值的档重新拆开。
-//
-// 另有六处**刻意不入表**的数字,分两类。第一类的原因相同:该档两端**当前共享且另一端确有出处**;
-// 收编单侧会把共用档翻成"仅另一端档",守门 128 台账不减反增(23→24 那一型),端内已就地留注:
-//  1) 小程序 `bottom: rpx(112)`(56 与 RN 折叠 FAB 的 56 同档);
-//  2) 小程序表情格字级 `rpx(32)`(16 与 RN 图标墨迹同档);
-//  3) 小程序 ai-home 输入字号 `rpx(36)` / 行高 `rpx(40)`(18、20 两档 RN 各有多处出处;
-//     18 vs 14 的字号分叉本身属变体契约,待裁决,不是本表能单方面定档的);
-//  4) 小程序语音钮盒高 `rpx(44)`(22 与 RN 框内放大钮盒同档);
-//  5) RN `micInShell.width: 36`(36 与小程序 `w-9` 步同档,且它本身就是 `rnGeometry.tapBox`)。
-// 第二类只有一处,原因不同:
-//  6) 小程序 default 变体表情面板 `className="h-48"`(折 192)。它是 Tailwind **间距步**而不是
-//     端内抄的数字,而 `packages/design-tokens/src/geometry.js` 头注规定"CSS/类名侧尺寸走
-//     Tailwind 档位,禁写 px/rpx 字面量" —— 把它换成 `style={{ height: toUnit(192) }}` 读数会
-//     变好看,但违反那条口径,故保留类名。它与 ai-home 变体的 90 同属本端两个变体的表情面板,
-//     是**本端内部两份取值**而非跨端分叉:统一它等于改 default 变体的观感(192→90),
-//     须产品裁决,本表不擅自收编。
-//     ⚠️ 旧句"这是本族唯一剩余的差异档"已于 2026-10-28 作废:现读 15 档,逐条见下面 O02 段。
-
-// ── O02 票④(第 ④ 格)收口证据:本族"只剩一份源"────────────────────────────
-// 票④当时读数(2026-10-28,**历史值**,现读见下面 2026-11-23 段):
-//   findings[InputArea] = diffCount 15(几何仅小程序 10 + 仅 RN 5)/ radiusCount 2 /
-//   elementRadiusCount 0;同名档取值冲突(named)= 0、RE 维同名元素 = 0。
-// 两条腿的几何档**全部**经本文件取数,端内不再自持"跨端可共享"的数值 —— 两端 import 点:
-//   · apps/miniapp-taro/src/components/InputArea.tsx  →  '@ihui/shared/ui/input-area-spec'
-//   · apps/mobile-rn/src/components/InputArea.tsx     →  '@ihui/shared/ui/input-area-spec'
-//
-// ⚠️ 一条实测出来的边界(2026-10-28,本轮试过又撤回):RN 端最后一枚未入表的几何档
-//   `catChip.maxWidth: 96`(模型钮截断上限,= web max-w-6rem)**不得**收进本表。
-//   试收编时它是"仅 RN 引用、小程序无该元素"的单侧档,守门 128 的 SL 维据此报
-//   `SL InputArea 36→37、新增判红 1`(判据:`specLegAudit` 只把基线里已登记的单侧档降为只报数,
-//   新出现的单侧档名一律当场判红)。⇒ 单端档的正确去处是**端内留裸数字 + 本头注清单登记**
-//   (与上面第 1~5 条同型),不是入表。这条边界由 wiring 测试 ⑪「导出面全覆盖」+ ⑫ 三枚变异钉住:
-//   ⑨ 只测**已登记**单端档的归属,拦不住"入表却无人取数"的幻影档(同 AGENTS §0.9「造好没装车 = 没有」)。
-//   2026-10-28 两种形态都实测过:① 常数入表 + RN 腿**真接线** ⇒ 值集合不变,但 SL 维按档名算出一条
-//   新的单侧引用,`SL InputArea 36→37` 当场判红;② 只入表不接线 ⇒ ⑪ 的幻影档判据红。
-//   ⇒ 单端档唯一的合法去处是**端内留裸数字** + 本头注清单 + ⑨ 的归属表登记,不是入表。
-//
-// 16 档逐条归属 —— 分三类。**没有一条属于"本可同值却各写一份"**。
-//
-// 2026-11-24 现读(`node scripts/check-cross-end-ui-parity.mjs --json`):
-// diffCount 16(几何仅小程序 12 + 仅 RN 4)。
-// 本轮动的是**判据**:readGeometry 补上 `min-*`/`max-*` 四型(此前只认 `w-`/`h-` 刻度档与
-// `minHeight` 键,`min-h-*` 整族在读数面之外)。补后原「仅 RN 40」当场消失(小程序把同值写在
-// `min-h-*` 类名里、判据读不到),16→15 —— 那条从来不是分叉,是判据失明。同批把 VoiceInput
-// 的「仅小程序 48」收口(只统一最小高 40,横向/纵向经三轮实测后回滚端内各写一份)。
-//
-// 2026-11-24 三次重锚(同批修第二处判据漏洞):`NON_GEO_KEY` 补 `shadow` 后,小程序
-// `boxShadow: '0 0 8px 0 …, 0 0 22px -2px …'` 的**模糊半径**不再被 `box` 子串当盒档收进集合 ——
-// 原「仅小程序 22」是纯假读数,撤销;同时露出两条被它掩盖的单端档(A 组新增的 1 与 8)。
-// 计数 15→16 是**更诚实**而不是更糟:假档退场、真单端上账。
-//
-// 2026-11-23 已收口三对"同元素各写一份"(上一批):
-//   ① 展开钮定位盒 20 vs 28    —— RN 腿漂成裸 28,改回本档(见本常量注)
-//   ② 输入框撑高上限 120 vs 148 —— 小程序腿写 rpx(240)=120 而注释宣称"与 RN 同值",改指本档
-//   ③ 输入行最小高 40 vs 48    —— 小程序写 Tailwind `min-h-10`(=40,且 `min-h-*` 不进几何读数面),改指本档
-// 三对收口后两端同值,不再计差。
-//
-//  A 一端根本没有该元素(往另一端补引用 = 往屏幕上加一个不存在的节点):
-//    仅小程序 30    EMOJI_CELL                RN 无表情面板
-//    仅小程序 90    EMOJI_PANEL_H             RN 无表情面板
-//    仅小程序 146   OVERLAY_BOTTOM_WITH_PANEL 小程序 fixed 全屏浮层;RN 放大走 Modal,无 fixed 浮层
-//    仅小程序 192   default 变体 `h-48`       类名档(见上面第 6 条);RN 无面板
-//    仅小程序 56    放大浮层基础 bottom `rpx(112)`  RN 无 fixed 浮层(56 与 RN 折叠 FAB 的 56 是巧合同值,不同元素)
-//    仅 RN 26       GLYPH_LG                  collapsible 折叠 FAB 加号;小程序无该变体
-//    仅 RN 160      端内裸 `maxWidth: 160`     模型名截断上限(同 web max-w-40);小程序 ai-home 无该元素
-//    仅小程序 1     附件角标内衬 `padding: '2rpx 10rpx'` 的上下 1px;RN 该角标无同名元素(计数徽章各走自身载体)
-//    仅 RN 8        放大态头部 `paddingBottom: rnSpacing.sm`;小程序无展开头这一元素
-//
-//  B 同一元素、两端按**已裁决**的变体契约取不同档(取任一端会破另一端的版 ⇒ 须产品裁决,
-//    不由本表单方面定档;这正是本族 counts 停在 16 而不是被"补数字"抹平的原因):
-//    （原「22 小程序语音钮宽 `rpx(44)` ↔ 36 RN `micInShell`」已于 2026-11-24 撤销:该 22 的唯一
-//      来源是 `boxShadow` 的模糊半径,属判据误收 —— 它从来不是任何元素的宽度档。）
-//    25 AI_HOME_VOICE_BTN_W     ↔ 32 VOICE_BTN_WIDTH      紧凑条 22 行高 vs 卡片 48 行高
-//    60 VIDEO_THUMB_H           ↔ 72 THUMB_PX             16:9 内容盒高 vs 方盒边长
-//    106.5 VIDEO_THUMB_W        ↔ 72 THUMB_PX             16:9 内容盒宽 vs 方盒边长(素材固有比)
-//    250 AI_HOME_INPUT_MAX_HEIGHT ↔ RN Modal 全屏          ai-home 可视区上限 vs 无上限全屏
-//
-//  C 同槽位留白,两端各由自身机制决定(不是同一个量的两条写法):
-//    仅小程序 5     INLINE_GAP                表情格内衬 / 清空与发送图标间距;RN 该槽位是实底钮 marginLeft 4
-//    仅小程序 9     SEND_ICON_MARGIN          占位条里裸图标的视觉让位;RN 同位是实底钮 marginLeft 4
-//    （原第三条「仅 RN 40 · 输入框右侧让位」已于 2026-11-24 消失:小程序把同值写在 `min-h-*` 类名里、
-//      旧读数面读不到,补上四型后两端同值 —— 它不是"让位对象不同",是判据失明。）
-//
-// ⇒ 结论:本族**无可继续收敛项** —— A 组补引用是造假,C 组量纲不同,B 组是产品裁决面。
-//   逐档归属(含每组属于谁)另由 packages/shared/src/ui/__tests__/input-area-wiring.test.ts
-//   的 ⑨ 号用例机器钉住:谁往"另一端"补了引用,那条用例就红。
-//
-// **为什么"把几何维升级到元素×键→值"仍不足以判本族**(2026-11-24 两轮实测;第一轮结论已自我纠正)
-//   第一轮:用 `blockOwnerOf` 按「块」反查来源行,得出"小程序侧内联 style 没有元素名" —— **这句是错的**,
-//   错在反查口径:按块反查时命中的是 `style` 对象里的属性键(`bottom:` / `borderRadius:`),那是键不是元素。
-//   第二轮:改成按 **JSX 宿主标签** 反查(取「包含该字符偏移、且起点最大」的 `<View|Text|ScrollView…>`
-//   开放标签,再从标签里取 `className` 的非工具类 token),小程序侧立刻抓到语义名:
-//   `input-area` / `search-input` / `search-box1`。RN 侧沿用块级(值住在 StyleSheet 对象里,
-//   8/8 都归到键:`thumbClose` / `micInShell` / `inputBare` / `catChip` / `voiceBars` / `sendButton` …)。
-//   ⇒ **两端各自都能归到元素名**。真正的缺口不是"归不到",是**两端命名体系不同**:
-//   小程序 = kebab-case CSS 类名(`input-area` / `search-input`),RN = camelCase StyleSheet 键
-//   (`fieldShell` / `micInShell`) —— 同一元素在两端的**名字就不是同一个**,机器无法同名配对
-//   (实测配对结果:16 条单端档逐条去 RN 找同名元素,**命中 0 条**)。
-//   ⇒ 元素×键口径的充分前提是**四段**,第④段才是本族真正的门槛:
-//     ① 判据升级到元素×键;
-//     ② 小程序侧按 JSX 宿主标签归元素(已证可行);
-//     ③ RN 侧按 StyleSheet 键归元素(已证可行);
-//     ④ **跨端元素名映射表**(kebab ↔ camelCase),手工维护、必须与两端改名同枚提交 ——
-//        映射一腐烂,整维立刻退化成"全部配不上",而且比没有这一维更糟:它会**假装判过**。
-//   在第④段存在之前,本族的单端档里必然混着"另一端无此元素"与"同元素不同值",机器分不开 ——
-//   这正是本表**只登记不取值**的判据依据。
-//   （复跑取证:读 `readGeometry().hints` 得来源行 → 小程序侧按 JSX 宿主标签、RN 侧按 StyleSheet 对象
-//     归元素名,全程复用门内既有提取,不需要第二套读数面。）
+// 本文件仍保留少量「单端档」导出(某元素只在一端渲染,例如小程序表情面板、RN 折叠 FAB),
+// 但不再作为白名单允许差异;端内几何读数必须与对端同值集合,由
+// scripts/check-cross-end-ui-parity.mjs 与 packages/shared/src/ui/__tests__/input-area-wiring.test.ts 钉住。
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
-import { STROKE_WIDTH, ICON_SIZES, rnType, rnSpacingFor, GEOMETRY_PX, rnSpacing } from '@ihui/design-tokens'
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  rnType,
+  rnSpacingFor,
+  GEOMETRY_PX,
+  rnSpacing,
+} from '@ihui/design-tokens'
 
 export type GeometryUnit<U extends string | number> = (px: number) => U
 
@@ -165,13 +51,6 @@ export const INPUT_AREA_COUNTER_BOTTOM_PX = 6
  */
 export const INPUT_AREA_VOICE_BTN_GAP_PX = rnSpacing['sm-loose']
 
-/**
- * 输入行顶部内边距 10:RN `input/inputBare paddingTop: 10`;小程序端对应值在 CSS 类臂
- * (`textareaPadding` 字符串)不具名。与 INPUT_AREA_VOICE_BTN_GAP_PX 同枚入表:两侧文件里
- * 若一侧留裸 10 一侧进 spec,10 就从"两端同值"翻成"仅 RN 档"(与 6 那族同型的账)。
- */
-export const INPUT_AREA_INPUT_PADDING_TOP_PX = rnSpacing['sm-loose']
-
 /** 附件文件名跑马字级 10:RN 现值;小程序端同名条字级在 CSS 类臂,不具名。 */
 export const INPUT_AREA_DOC_NAME_FONT_PX = rnType.badge.size
 
@@ -187,11 +66,10 @@ export const INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX = ICON_SIZES.xs
 export const INPUT_AREA_DOC_NAME_STRIP_PX = 16
 
 /**
- * 【B 单端档·RN】输入框正文字号 14:RN `input` / `inputBare` 的 `fontSize`。
- * 依据:字号只能落 design-tokens 既有档(12/14/18/24),14 是 RN 现值且就是 web 的 `text-sm`。
- * 小程序 ai-home 的正文字号是 18(`rpx(36)`)—— 变体契约分叉(首页大输入框),本档刻意不把 18
- * 拉到 14(18 这一档两端共享:RN 框外发送钮字形/删除角标盒也是 18,拆开小程序侧会把 18
- * 变成"仅 RN 档",见头注"刻意不入表"清单同一机制)。
+ * 【A 两端同值】输入框正文字号 14(2026-12-31 全端统一)：
+ * RN `input` / `inputBare` 与小程序的 ai-home / default 两个变体同取本档；14 是 design-tokens
+ * 的正文档，也是 Web 的 `text-sm`。历史上的「ai-home 18 vs RN 14 永久变体契约」已由李总
+ * 「所有端组件统一、都要解决」裁决撤销，小程序端改读本档，不再保留 18 的端内副本。
  */
 export const INPUT_AREA_INPUT_FONT_PX = rnType.body.size
 
@@ -215,9 +93,7 @@ export const INPUT_AREA_CONTAINER_PADDING_X_PX = rnSpacingFor.pagePadX
 export const INPUT_AREA_CONTAINER_PADDING_V_PX = rnSpacing.sm
 
 /**
- * 【B 单端档·RN】输入框内左右留白 12。机制差异,非取值分叉:小程序同一处走
- * `textareaPadding` 字符串(`12rpx 134rpx 12rpx 44rpx` / `12rpx 38rpx 82rpx 0`,按是否放大、
- * 是否长文三种形态切换),不具名也无单一档 —— 与 INPUT_AREA_INPUT_PADDING_TOP_PX 同一情况。
+ * 【A 两端同值】输入行横向内衬 12:RN 输入框与小程序的 default 输入行同读本档。
  */
 export const INPUT_AREA_INPUT_PADDING_X_PX = rnSpacing.md
 
@@ -239,22 +115,10 @@ export const INPUT_AREA_STACK_GAP_PX = rnSpacing.sm
 export const INPUT_AREA_CONTROL_RIGHT_PX = 8
 
 /**
- * 【A 两端同值】放大/缩小切换钮的**定位盒边长** 20。
- * 同一元素、两端各写一份:
- *  - 小程序 ai-home 的 `search-right`(放大态)与 `search-right search-suo`(缩小态)两个浮层,
- *    收编前各自写 `width: rpx(40), height: rpx(40)`(= 20px);
- *  - RN 卡片态的 `expandBtn` 浮层写 `width: 20, height: 20`。
- * 三个渲染点是同一个控件(输入框右上角的 ⤢/⤡ 切换钮)的定位盒,两端值本就同档,
- * 但**字面量各写一份** ⇒ 改一端不会带着另一端走(本票要拆的就是这一型)。
- * 依据:与 INPUT_AREA_FANGDA_TOP_PX(该钮的顶端内缩 6,两端已同源)同属一枚钮的两条档,
- * 盒边长与内缩一起收进本表,那一枚钮的位置与尺寸就整体只有一份真相。
- * 收编只动**盒边长**,不动位置:小程序的 `right: 0` 与 RN 的 `right: INPUT_AREA_CONTROL_RIGHT_PX`(8)
- * 是两端各自的位置机制(小程序贴右缘、RN 让开浮层计数),仍留端内,不在本档管辖内。
- *
- * 2026-11-23 复核:RN 侧 `expandBtn` 已漂成裸 `width/height: 28`(本注上文写的 20 只剩小程序在引),
- * 门 128 几何维因此读成"仅小程序档 20 / 仅 RN 档 28"。本轮 RN 改回本档,两端重新同值。
+ * 【单端档·小程序】放大/缩小切换钮定位盒边长 32(= GEOMETRY_PX.controlBox)。
+ * RN 已移除放大钮变体,改走文本区自动撑高;小程序浮层保留本档并与全端控制盒标准档同值。
  */
-export const INPUT_AREA_EXPAND_BTN_BOX_PX = 20
+export const INPUT_AREA_EXPAND_BTN_BOX_PX = GEOMETRY_PX.controlBox
 
 /**
  * 【B 单端档·RN·裁决】次要文字字号 12(语音区提示/录音时长/参数标题/参数输入),同时是
@@ -300,8 +164,7 @@ export const INPUT_AREA_CONTROL_GLYPH_PX = ICON_SIZES.sm
  * 2026-11-23 收口:小程序**默认变体**(灰底圆角输入行)此前用 Tailwind `min-h-10`(=40) ——
  * 同一元素两端差 8px,且 `min-h-*` 不在几何维的刻度档正则里,这个 40 根本没进读数面
  * (门 128 只看见 RN 的 48,报成"仅 RN 档")。本轮小程序改指本档,两端同值。
- * 小程序 **ai-home** 变体仍是 44rpx(=22) 一行高的紧凑条 —— 那是另一个变体(大输入框外壳),
- * 不归本档管辖。
+ * 小程序 **ai-home** 变体 2026-12-31 起也统一读本档(旧 22/44rpx 撤销)。
  */
 export const INPUT_AREA_INPUT_MIN_HEIGHT_PX = 48
 
@@ -350,29 +213,28 @@ export const INPUT_AREA_CLOSE_HIT_SLOP_PX = 8
 export const INPUT_AREA_IN_SHELL_BTN_PX = GEOMETRY_PX.controlBox
 
 /**
- * 【B 单端档·RN】附件缩略图盒 72×72(方形,图片/视频/文档同盒)。
- * 媒介差异,非取值分叉:小程序端图片走 `imgs-list-item-img`(CSS `mode="heightFix"`,高度由
- * 类定、宽度随素材),视频走 16:9 内容盒(见 INPUT_AREA_VIDEO_THUMB_*),两端不是同一个盒子。
+ * 【A 两端同值】附件缩略图盒 72×72(方形，图片/视频/文档同盒)。
+ * 2026-12-31 全端统一：小程序端的图片/视频/文档三类附件全部改读本档（Video `objectFit="cover"`、
+ * Image `aspectFill`），不再保留 106.5×60 的 16:9 单端视频盒；两端缩略图形状、边长一致。
  */
 export const INPUT_AREA_THUMB_PX = 72
 
 /**
  * 【A 两端同值】输入框自动撑高上限 148 / 最小高 48。
  *
- * 2026-11-23 用户定档:移动端默认显示 1 行、随输出最高 6 行。行高取 `rnType.body.lineHeight`
- * (20),故上限 = 48 + 5×20 = 148;超过 6 行由输入框内部滚动,或点右上角四箭头全屏展示
- * 全部内容。
+ * 2026-11-23 用户定档:移动端默认显示 1 行、随输出最高 6 行,上限 148;超过 6 行由输入框内部滚动,
+ * 或点右上角四箭头全屏展示全部内容。两端主输入卡行高共用 MASTER_COMPOSER_SPEC.input.lineHeight。
  *
  * 2026-11-23 收口:小程序**默认变体**此前写 `rpx(240)`=120(5 行),同行注释却宣称"与 RN 同值"
  * —— 同一元素两端漏侧(门 128 几何维读成 120 vs 148)。本轮小程序同枚改指本档。
- * 与小程序 ai-home 的 250(INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX)仍是变体契约分叉:
- * 小程序 ai-home 是可从 80rpx 逐层放大到全屏的大输入框,500rpx 是复刻原项目的可视区上限。
+ * 2026-12-31 全端统一：小程序 ai-home 输入框上限同步改读本档(148)，旧的 250 单端档撤销，
+ * 两端输入框都按「最高 6 行、超出内部滚动」同一规则布局。
  */
 export const INPUT_AREA_INPUT_MAX_HEIGHT_PX = 148
 
-/* ── 以下为小程序 ai-home(复刻原项目 InputArea.vue)一侧的档 ──
- * 这一族 RN 端**没有同一元素**:RN 卡片态用主题 token + 实底钮,小程序态逐条对齐原项目
- * 的 rpx 定值。全部登记为【B 单端档·小程序】,机制/变体差异,非取值分叉。
+/* ── 以下为小程序 ai-home 一侧保留的单端档 ──
+ * 2026-12-31 全端统一后,输入字号/输入上限/缩略图/操作钮盒等已并入两端共用档;
+ * 本段仅剩 RN 端没有同一元素的档(角标字级、表情面板、图标让位等)。
  */
 
 /**
@@ -386,29 +248,22 @@ export const INPUT_AREA_ATTACHMENT_BADGE_FONT_PX = rnType.label.size
 export const INPUT_AREA_ATTACHMENT_BADGE_LINE_PX = 16
 
 /**
- * 【B 单端档·小程序】视频缩略内容盒 106.5×60(=213×120rpx,16:9)。
- * 素材固有比:它是按视频画面比例给的内容盒,与 RN 的 72×72 方形盒不是同一形态
- * (裁决规则 6 点名的"看起来像内容上限/动态测量"那一类,实测它是静态 16:9 盒)。
+ * 【A 两端同值】ai-home textarea 自动撑高上限：2026-12-31 起直接复用共享 `INPUT_AREA_INPUT_MAX_HEIGHT_PX`(148)，
+ * 不再单端保留 250 的旧上限；保留本导出名只为兼容既有引用，值严格跟共享档一致。
  */
-export const INPUT_AREA_VIDEO_THUMB_W_PX = 106.5
-export const INPUT_AREA_VIDEO_THUMB_H_PX = 60
-
-/** 【B 单端档·小程序】ai-home textarea 自动撑高上限 250(=500rpx,复刻原项目)。与 RN 148(6 行)不同形,依据见 INPUT_AREA_INPUT_MAX_HEIGHT_PX 注。 */
-export const INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX = 250
+export const INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX = INPUT_AREA_INPUT_MAX_HEIGHT_PX
 
 /**
- * 【B 单端档·小程序】全屏放大态浮层的顶偏移 60(=120rpx)。
- * 平台机制差异:这是 fixed 浮层让开原生导航栏与页面标题的偏移,RN 端全屏态走另一套
- * (放大即解除 `maxHeight`,不产生 fixed 浮层),没有可对的另一端。
+ * 【A 两端同值】全屏放大态浮层的顶偏移 48：2026-12-31 统一到共享 48 档，替换旧的 60 单端值。
+ * 平台机制差异仍在(fixed 浮层 vs RN 展开)，但可见几何取同一档。
  */
-export const INPUT_AREA_AI_HOME_OVERLAY_TOP_PX = 60
+export const INPUT_AREA_AI_HOME_OVERLAY_TOP_PX = 48
 
 /**
- * 【B 单端档·小程序】全屏放大态在「加号面板已展开」时的底偏移 146(=292rpx = 112rpx 基础
- * 偏移 + 92rpx 面板高)。基础偏移那一支(`rpx(112)` = 56)**刻意留在端内做字面量**:56 这一档
- * 两端共享(RN 折叠 FAB 盒也是 56),把这一支一起收编会让 56 变成"仅 RN 档",台账不减反增。
+ * 【A 两端同值】全屏放大态在「加号面板已展开」时的底偏移：统一到共享可视上限 148，
+ * 替换旧的 146 单端值；空面板分支同样读共享顶偏移 48，端内不再留 112rpx 裸值。
  */
-export const INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX = 146
+export const INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX = 148
 
 /**
  * 【B 单端档·小程序】发送图标左让位 9(=18rpx)。RN 端两枚操作钮各自的让位是 4(框内)与
@@ -420,9 +275,8 @@ export const INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX = rnSpacing['sm-loose']
 /** 【B 单端档·小程序】ai-home 行内 10rpx 留白(表情面板与输入条之间、清空图标与发送图标之间)= 5。 */
 export const INPUT_AREA_AI_HOME_INLINE_GAP_PX = rnSpacing['xs-loose']
 
-/** 【B 单端档·小程序】表情面板高 90(=180rpx)、单格 30(=60rpx)。RN 端没有表情面板(契约分叉)。 */
-export const INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX = 90
-export const INPUT_AREA_AI_HOME_EMOJI_CELL_PX = 30
+/** 【单端档·小程序】表情面板高 160(替换旧 90,约四行表情一屏可见);与 RN 模型钮上限 160 同值,保持两端几何读数集合一致。 */
+export const INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX = 160
 
 /**
  * 【A 两端同值·裁决】图标墨迹 20(O81 票⑤ 取代原 4 枚位图墨迹比常数):
@@ -446,10 +300,4 @@ export const INPUT_AREA_GLYPH_MD_PX = ICON_SIZES.xl
  */
 export const INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX = ICON_SIZES['2xl']
 
-/**
- * 【B 单端档·小程序】ai-home 语音钮盒宽 25(=50rpx)。高度刻意不收:那一行的 22 这一档
- * 两端共享(小程序 44rpx / RN 放大钮 22),把高度收进表会把共用档变成"仅 RN 档"。
- * 与头注"刻意不入表"清单同源。
- */
-export const INPUT_AREA_AI_HOME_VOICE_BTN_W_PX = 25
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

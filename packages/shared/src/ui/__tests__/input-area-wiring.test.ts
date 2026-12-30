@@ -78,12 +78,11 @@ const CROSS_END_TIERS = [
   'INPUT_AREA_CONTROL_GLYPH_PX',
   'INPUT_AREA_DOC_NAME_STRIP_PX',
   'INPUT_AREA_THUMB_GLYPH_PX',
-  // 2026-12-22:RN 输入卡控件改走共享图标/按钮组件后,以下三枚仅小程序仍有独立取数点
-  // (ATTACHMENT_CLOSE_GLYPH / GLYPH_MD / EXPAND_BTN_BOX),已迁入 SINGLE_END_TIERS。
   'INPUT_AREA_INPUT_MAX_HEIGHT_PX',
-  // 2026-11-23 收口:输入行最小高此前小程序写 Tailwind `min-h-10`(=40) —— 同元素差 8px,
-  // 且 `min-h-*` 不在几何维刻度档正则里 ⇒ 值没进读数面(被读成"仅 RN 档 48")。小程序改指本档。
   'INPUT_AREA_INPUT_MIN_HEIGHT_PX',
+  // 2026-12-31 全端统一新增的两枚共用档:输入字号 / 附件方盒
+  'INPUT_AREA_INPUT_FONT_PX',
+  'INPUT_AREA_THUMB_PX',
 ] as const
 
 /**
@@ -105,26 +104,11 @@ const CROSS_END_TIERS = [
  * 小程序 default 变体的表情面板 `h-48`(192)不在此表:它是 Tailwind 类名档,不是 spec 具名档。
  */
 const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: string }> = [
-  // ── A 一端根本没有该元素 ──
   {
     tier: 'INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX',
     owner: 'miniapp-taro',
-    why: 'A 2026-12-22 RN 附件删除改走共享按钮组件,不再单独取本档;小程序附件删除角标仍用',
+    why: 'A RN 附件删除改走共享按钮组件;小程序附件删除角标仍用',
   },
-  {
-    tier: 'INPUT_AREA_GLYPH_MD_PX',
-    owner: 'miniapp-taro',
-    why: 'A 2026-12-22 RN 控件图标改走共享图标档,不再单独取本档;小程序仍用',
-  },
-  {
-    tier: 'INPUT_AREA_EXPAND_BTN_BOX_PX',
-    owner: 'miniapp-taro',
-    why: 'A 2026-12-22 RN 已移除放大钮变体(改走文本区自动撑高),该元素仅小程序保留',
-  },
-  { tier: 'INPUT_AREA_AI_HOME_EMOJI_CELL_PX', owner: 'miniapp-taro', why: 'A RN 无表情面板' },
-  { tier: 'INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX', owner: 'miniapp-taro', why: 'A RN 无表情面板' },
-  // 注:`INPUT_AREA_EXPAND_BTN_BOX_PX` 已于 2026-11-23 迁入 CROSS_END_TIERS —— spec 头注明写
-  // "与 RN 端 expandBtn 同一枚档、两端必须同枚改指",RN 腿却漂成裸 28;改回本档后不再是单端。
   {
     tier: 'INPUT_AREA_FANGDA_TOP_PX',
     owner: 'miniapp-taro',
@@ -136,57 +120,114 @@ const SINGLE_END_TIERS: ReadonlyArray<{ tier: string; owner: LegName; why: strin
     why: 'A RN 已删语音/键盘切换钮变体;小程序切换钮间距仍取本档',
   },
   {
+    tier: 'INPUT_AREA_EXPAND_BTN_BOX_PX',
+    owner: 'miniapp-taro',
+    why: 'A RN 已移除放大钮变体(改走文本区自动撑高),该元素仅小程序保留',
+  },
+  {
+    tier: 'INPUT_AREA_AI_HOME_OVERLAY_TOP_PX',
+    owner: 'miniapp-taro',
+    why: 'A RN 放大走 Modal,无 fixed 全屏浮层;小程序浮层顶偏移仍取本档',
+  },
+  {
     tier: 'INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX',
     owner: 'miniapp-taro',
     why: 'A RN 放大即解除 maxHeight,无 fixed 浮层',
+  },
+  {
+    tier: 'INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX',
+    owner: 'miniapp-taro',
+    why: 'C 占位条裸图标让位;RN 同位是实底钮外边距',
+  },
+  {
+    tier: 'INPUT_AREA_AI_HOME_INLINE_GAP_PX',
+    owner: 'miniapp-taro',
+    why: 'C 表情格内衬/图标间距;RN 该槽位是实底钮外边距',
+  },
+  {
+    tier: 'INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX',
+    owner: 'miniapp-taro',
+    why: 'A RN 无表情面板',
+  },
+  {
+    tier: 'INPUT_AREA_ATTACHMENT_BADGE_FONT_PX',
+    owner: 'miniapp-taro',
+    why: 'A RN 端附件类型角标是矢量图标,无文字字号',
+  },
+  {
+    tier: 'INPUT_AREA_ATTACHMENT_BADGE_LINE_PX',
+    owner: 'miniapp-taro',
+    why: 'A RN 端附件类型角标是矢量图标,无文字行盒',
+  },
+  {
+    tier: 'INPUT_AREA_GLYPH_MD_PX',
+    owner: 'miniapp-taro',
+    why: 'A RN 控件图标改走共享图标档;小程序仍用',
+  },
+  {
+    tier: 'INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX',
+    owner: 'miniapp-taro',
+    why: 'A 小程序 ai-home 放大钮墨迹档,RN 无该变体',
+  },
+  {
+    tier: 'INPUT_AREA_INPUT_PADDING_X_PX',
+    owner: 'miniapp-taro',
+    why: 'B 小程序 default 输入行横向内衬仍取本档;RN 该槽位由主输入卡共享几何决定',
+  },
+  {
+    tier: 'INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX',
+    owner: 'miniapp-taro',
+    why: 'B ai-home 兼容导出(值已统一为共享 148),仅小程序消费旧导出名',
   },
   {
     tier: 'INPUT_AREA_GLYPH_LG_PX',
     owner: 'mobile-rn',
     why: 'A collapsible 折叠 FAB 仅 RN 有(小程序无该变体)',
   },
-  // 注:`catChip.maxWidth: 96`(模型钮截断上限)属同一类(A,仅 RN 有该元素),但它**刻意不入 spec**,
-  // 所以不在本表 —— 单端档入表会让守门 128 的 SL 维新增一条单侧判红(2026-10-28 实测 36→37)。
-  // 本表的每一枚都必须是 spec 导出档,那一条边界由 ⑨ 的 TIER_VALUES 断言守着。
-  // ── B 同一元素 / 已裁决的变体契约(两端各取一档,不互相靠拢) ──
   {
-    tier: 'INPUT_AREA_AI_HOME_VOICE_BTN_W_PX',
-    owner: 'miniapp-taro',
-    why: 'B 紧凑条 22 行高 vs RN 卡片 VOICE_BTN_WIDTH 32',
-  },
-  // 注:`INPUT_AREA_INPUT_MIN_HEIGHT_PX` 已于 2026-11-23 迁入 CROSS_END_TIERS(小程序默认变体同枚改指)。
-  {
-    tier: 'INPUT_AREA_THUMB_PX',
+    tier: 'INPUT_AREA_COUNTER_BOTTOM_PX',
     owner: 'mobile-rn',
-    why: 'B 方盒 72 vs 小程序 106.5×60 的 16:9 内容盒',
+    why: 'A RN 计数浮层距底 6;小程序不渲染计数器',
   },
   {
-    tier: 'INPUT_AREA_VIDEO_THUMB_W_PX',
-    owner: 'miniapp-taro',
-    why: 'B 16:9 内容盒(素材固有比)vs RN 方盒 THUMB_PX',
+    tier: 'INPUT_AREA_DOC_NAME_FONT_PX',
+    owner: 'mobile-rn',
+    why: 'A 小程序同名条字级在类臂;RN 跑马文件名仍取本档',
   },
   {
-    tier: 'INPUT_AREA_VIDEO_THUMB_H_PX',
-    owner: 'miniapp-taro',
-    why: 'B 同上:16:9 内容盒高度',
-  },
-  // 注:`INPUT_AREA_INPUT_MAX_HEIGHT_PX` 已于 2026-11-23 迁入 CROSS_END_TIERS —— 小程序默认变体
-  // 此前写 rpx(240)=120 而注释宣称"与 RN 同值",本轮同枚改指 148。
-  {
-    tier: 'INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX',
-    owner: 'miniapp-taro',
-    why: 'B 同上:ai-home 可视区上限 250',
-  },
-  // ── C 同槽位留白,两端各由自身机制决定 ──
-  {
-    tier: 'INPUT_AREA_AI_HOME_INLINE_GAP_PX',
-    owner: 'miniapp-taro',
-    why: 'C 表情格内衬/图标间距;RN 该槽位是实底钮 marginLeft 4',
+    tier: 'INPUT_AREA_CONTAINER_PADDING_V_PX',
+    owner: 'mobile-rn',
+    why: 'A 小程序底部留白随安全区动态决定,RN 侧用固定档',
   },
   {
-    tier: 'INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX',
-    owner: 'miniapp-taro',
-    why: 'C 占位条裸图标让位;RN 同位是实底钮 marginLeft 4',
+    tier: 'INPUT_AREA_STACK_GAP_PX',
+    owner: 'mobile-rn',
+    why: 'A 小程序无缩略图行 gap 同物;RN 紧凑间距步仍取本档',
+  },
+  {
+    tier: 'INPUT_AREA_CONTROL_RIGHT_PX',
+    owner: 'mobile-rn',
+    why: 'A RN 浮层控件右内缩 8;小程序浮层贴右缘',
+  },
+  {
+    tier: 'INPUT_AREA_SECONDARY_FONT_PX',
+    owner: 'mobile-rn',
+    why: 'A 小程序次要文字在 CSS 类臂;RN 语音提示/参数标题仍取本档',
+  },
+  {
+    tier: 'INPUT_AREA_SHELL_PADDING_V_PX',
+    owner: 'mobile-rn',
+    why: 'A 大输入框外壳为 RN 卡片结构内衬',
+  },
+  {
+    tier: 'INPUT_AREA_CLOSE_HIT_SLOP_PX',
+    owner: 'mobile-rn',
+    why: 'A RN hitSlop 通道;小程序无对应属性',
+  },
+  {
+    tier: 'INPUT_AREA_IN_SHELL_BTN_PX',
+    owner: 'mobile-rn',
+    why: 'A RN 框内发送/麦克风方盒直接取本档;小程序对应控件经 GEOMETRY_PX.controlBox 等价取数',
   },
 ]
 
@@ -462,7 +503,11 @@ const TIER_VALUES = specTierValues()
  */
 function taroRpxPerPx(): number {
   const rpxSrc = readFileSync(join(ROOT, 'apps/miniapp-taro/src/utils/rpx.ts'), 'utf8')
-  if (!/export\s+function\s+toUnit\s*\(\s*px:\s*number\s*\):\s*string\s*\{\s*return\s+rpx\(px\s*\*\s*TARO_RPX_PER_PX\)\s*\}/.test(rpxSrc)) {
+  if (
+    !/export\s+function\s+toUnit\s*\(\s*px:\s*number\s*\):\s*string\s*\{\s*return\s+rpx\(px\s*\*\s*TARO_RPX_PER_PX\)\s*\}/.test(
+      rpxSrc,
+    )
+  ) {
     throw new Error('小程序端 toUnit 不再是 rpx(px * TARO_RPX_PER_PX)⇒ 本测试的换算前提已失效')
   }
   const geo = readFileSync(join(ROOT, 'packages/design-tokens/src/geometry.js'), 'utf8')
@@ -928,16 +973,13 @@ describe('InputArea 跨端档位一致性(O02 票④)', () => {
   })
 
   it('⑥ 本锁有牙:只把块内一个槽位改成裸数字 ⇒ 块级反向锁必须红(端内第二份真相)', () => {
-    const dirtyRn = LEG_SRC['mobile-rn'].replace(
-      /height:\s*INPUT_AREA_THUMB_PX,/,
-      'height: 72,',
-    )
+    const dirtyRn = LEG_SRC['mobile-rn'].replace(/height:\s*INPUT_AREA_THUMB_PX,/, 'height: 72,')
     expect(dirtyRn).not.toBe(LEG_SRC['mobile-rn'])
     const problems = doubleTruthProblems(dirtyRn, 'mobile-rn', RPX_PER_PX)
     expect(problems.length, '块内混入同值裸字面量后反向锁仍绿 ⇒ 锁没生效').toBeGreaterThan(0)
   })
 
-  it('⑦ 本锁有牙:小程序端单槽位退回 rpx(40) 写法 ⇒ 端内第二份真相必须红', () => {
+  it('⑦ 本锁有牙:小程序端单槽位退回 rpx(64) 写法 ⇒ 端内第二份真相必须红', () => {
     // 这一例是**本票真实发生过的那次退化形态**(收编前小程序写 rpx(40)、RN 写裸 20):
     // 两端数值同档但各写一份 ⇒ 门 128 看不见(它只看"某一档是否只在一端出现")。
     // 只换**一格**(宽度退回收编前写法、高度仍走共享档)⇒ 同一块内同时出现
@@ -945,13 +987,13 @@ describe('InputArea 跨端档位一致性(O02 票④)', () => {
     // 否则"块级反向锁"只是一句口号。
     const dirtyMini = LEG_SRC['miniapp-taro'].replace(
       /width:\s*toUnit\(INPUT_AREA_EXPAND_BTN_BOX_PX\),/,
-      'width: rpx(40),',
+      'width: rpx(64),',
     )
     expect(dirtyMini).not.toBe(LEG_SRC['miniapp-taro'])
     const problems = doubleTruthProblems(dirtyMini, 'miniapp-taro', RPX_PER_PX)
     expect(
       problems.length,
-      '小程序端单槽位退回 rpx(40) 后反向锁仍绿 ⇒ 锁认不出"rpx 字面量也是同值裸真相"',
+      '小程序端单槽位退回 rpx(64) 后反向锁仍绿 ⇒ 锁认不出"rpx 字面量也是同值裸真相"',
     ).toBeGreaterThan(0)
   })
 
@@ -985,7 +1027,7 @@ describe('InputArea 跨端档位一致性(O02 票④)', () => {
 
   it('⑩ 本锁有牙:两端各做一次变异 ⇒ ⑨ 必须红', () => {
     // 变异一:往"另一端"补一个取数点 —— 本票明令禁止的"给单端补数字凑平"。
-    const tier = 'INPUT_AREA_AI_HOME_EMOJI_CELL_PX'
+    const tier = 'INPUT_AREA_AI_HOME_INLINE_GAP_PX'
     const padded: Record<LegName, string> = {
       ...LEG_SRC,
       'mobile-rn': `${LEG_SRC['mobile-rn']}\nconst __probe = { width: ${tier} }\n`,
@@ -1039,7 +1081,7 @@ describe('InputArea 跨端档位一致性(O02 票④)', () => {
     ).toBeGreaterThan(0)
 
     // 变异二:摘掉**唯一**消费腿的取数点 ⇒ 该档退出真实使用(§12f:失效的表现永远是安静)。
-    const onlyRnTier = 'INPUT_AREA_THUMB_PX'
+    const onlyRnTier = 'INPUT_AREA_GLYPH_LG_PX'
     const stripped: Record<LegName, string> = {
       ...LEG_SRC,
       'mobile-rn': LEG_SRC['mobile-rn'].replaceAll(onlyRnTier, '__gone__'),
@@ -1047,7 +1089,7 @@ describe('InputArea 跨端档位一致性(O02 票④)', () => {
     expect(usagesOf(stripped['mobile-rn'], onlyRnTier).length).toEqual(0)
     expect(
       phantomTierProblems({ legSrcs: stripped, specExports: exports }).length,
-      '摘掉某一端消费(此处是唯一消费方)后幻影判据仍绿 ⇒ 它其实只看了 import 面',
+      '摘掉唯一消费端取数点后幻影判据仍绿 ⇒ 它其实只看了 import 面',
     ).toBeGreaterThan(0)
 
     // 变异三:投影档的消费方把它删了 ⇒ 该档同样退化成幻影。
