@@ -129,12 +129,12 @@ export function RemoteCommandsPanel({ open, commands, onClose, onRemove, onSave 
           />
           {t('dangerConfirmLabel')}
         </label>
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           onClick={() => void submit()}
           disabled={!canSave}
-          className="h-auto flex w-full items-center justify-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           {t('saveCommand')}

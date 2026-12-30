@@ -625,14 +625,12 @@ export function ContextUsageRing({
                 <p className="text-size-caption text-muted-foreground">{t('noConversation')}</p>
               ) : (
                 <div className="grid grid-cols-2 gap-1.5">
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     type="button"
                     onClick={() => handleCompress(200000)}
                     disabled={compressDisabled}
-                    className={cn(
-                      'h-auto',
-                      'inline-flex items-center justify-center gap-1 rounded-md border border-line-container bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
+                    className={cn('inline-flex items-center justify-center gap-1 rounded-md border border-line-container bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
                       'hover:bg-accent hover:text-accent-foreground',
                       'disabled:cursor-not-allowed disabled:opacity-50',
                       // 2026-07-19 中文 + 图标垂直对齐
@@ -646,14 +644,12 @@ export function ContextUsageRing({
                     )}
                     <span>{t('compressTo200k')}</span>
                   </Button>
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     type="button"
                     onClick={() => handleCompress(1000000)}
                     disabled={compressDisabled}
-                    className={cn(
-                      'h-auto',
-                      'inline-flex items-center justify-center gap-1 rounded-md border border-line-container bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
+                    className={cn('inline-flex items-center justify-center gap-1 rounded-md border border-line-container bg-card px-2 py-1.5 text-size-caption font-medium transition-colors',
                       'hover:bg-accent hover:text-accent-foreground',
                       'disabled:cursor-not-allowed disabled:opacity-50',
                       '[&>span]:translate-y-[var(--text-vcenter-offset)]',

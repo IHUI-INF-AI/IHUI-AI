@@ -391,15 +391,13 @@ export function TaskDetailDialog({
                     const isLegal = legalTargets.includes(status)
                     const isSelected = transitionTo === status
                     return (
-                      <Button
+                      <Button size="auto"
                         variant="bare"
                         key={status}
                         type="button"
                         disabled={!isLegal}
                         onClick={() => setTransitionTo(status)}
-                        className={cn(
-                          'h-auto',
-                          'inline-flex items-center rounded-md px-2 py-1 text-label font-medium transition-colors',
+                        className={cn('inline-flex items-center rounded-md px-2 py-1 text-label font-medium transition-colors',
                           isSelected
                             ? STATUS_BADGE_CLASS[status]
                             : isLegal

@@ -243,14 +243,14 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                           : 'border-transparent hover:bg-muted/40',
                       )}
                     >
-                      <Button
+                      <Button size="auto"
                         variant="bare"
                         type="button"
                         role="option"
                         aria-selected={active}
                         disabled={blocked}
                         onClick={() => void choose(option.value)}
-                        className="flex h-auto w-full flex-col items-start justify-start gap-0.5 rounded-md px-2.5 pb-1 pt-2 text-left transition-colors"
+                        className="flex w-full flex-col items-start justify-start gap-0.5 rounded-md px-2.5 pb-1 pt-2 text-left transition-colors"
                       >
                         <span className="flex items-center gap-1.5">
                           <span className="text-body font-medium">{option.label}</span>
@@ -262,13 +262,13 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                           {option.hint}
                         </span>
                       </Button>
-                      <Button
+                      <Button size="auto"
                         variant="bare"
                         type="button"
                         aria-label={t('chooseModel', { label: option.label })}
                         disabled={blocked}
                         onClick={() => openModelChooser(option.value)}
-                        className="flex h-auto w-full items-center justify-between gap-2 rounded-md px-2.5 pb-2 pt-1 text-left text-label text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                        className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 pb-2 pt-1 text-left text-label text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
                       >
                         <Tooltip content={tierModels[option.value] ?? ''}>
                           <span className="min-w-0 truncate">

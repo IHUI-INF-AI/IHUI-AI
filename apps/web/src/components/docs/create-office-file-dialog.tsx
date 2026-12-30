@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -228,7 +229,7 @@ export function CreateOfficeFileDialog({
               const Icon = option.icon
               const active = option.kind === kind
               return (
-                <Button
+                <Button size="auto"
                   key={option.kind}
                   type="button"
                   variant="bare"
@@ -238,7 +239,7 @@ export function CreateOfficeFileDialog({
                     setKind(option.kind)
                     setTemplateId('blank')
                   }}
-                  className={`h-auto justify-start gap-2 whitespace-normal rounded-md border p-3 text-left font-normal transition-colors ${
+                  className={`justify-start gap-2 whitespace-normal rounded-md border p-3 text-left font-normal transition-colors ${
                     active
                       ? 'border-primary bg-primary/5'
                       : 'border-line-container hover:bg-muted/50'
@@ -260,13 +261,13 @@ export function CreateOfficeFileDialog({
             <div className="grid gap-1.5" data-testid="create-office-template-picker">
               <span className="text-label font-medium">{t('templateLabel')}</span>
               <div className="grid grid-cols-2 gap-2">
-                <Button
+                <Button size="auto"
                   type="button"
                   variant="bare"
                   aria-pressed={templateId === 'blank'}
                   data-testid="create-office-template-blank"
                   onClick={() => selectTemplate('blank')}
-                  className={`h-auto justify-start whitespace-normal rounded-md border px-3 py-2 text-left font-normal transition-colors ${
+                  className={`justify-start whitespace-normal rounded-md border px-3 py-2 text-left font-normal transition-colors ${
                     templateId === 'blank'
                       ? 'border-primary bg-primary/5'
                       : 'border-line-container hover:bg-muted/50'
@@ -277,14 +278,14 @@ export function CreateOfficeFileDialog({
                 {kindTemplates.map((item) => {
                   const active = templateId === item.id
                   return (
-                    <Button
+                    <Button size="auto"
                       key={item.id}
                       type="button"
                       variant="bare"
                       aria-pressed={active}
                       data-testid={`create-office-template-${item.id}`}
                       onClick={() => selectTemplate(item.id)}
-                      className={`h-auto justify-start whitespace-normal rounded-md border px-3 py-2 text-left font-normal transition-colors ${
+                      className={`justify-start whitespace-normal rounded-md border px-3 py-2 text-left font-normal transition-colors ${
                         active
                           ? 'border-primary bg-primary/5'
                           : 'border-line-container hover:bg-muted/50'
@@ -373,3 +374,4 @@ export function CreateOfficeFileDialog({
     </Dialog>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -144,13 +144,11 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
                     advice: t(meta.adviceKey),
                   })}
                 >
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     key={kind}
                     type="button"
-                    className={cn(
-                      'h-auto',
-                      'shrink-0 cursor-pointer rounded-md bg-muted/60 px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
+                    className={cn('shrink-0 cursor-pointer rounded-md bg-muted/60 px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
                       meta.tone,
                     )}
                     data-testid={`subagent-batch-failure-dist-${kind}`}
@@ -183,13 +181,11 @@ export function AgentTaskSubagentBatch(props: AgentTaskSubagentBatchProps) {
               const label = t(sourceMeta.labelKey)
               return (
                 <Tooltip content={t('subagentUi.sourceBadgeTitle', { label, count })}>
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     key={source}
                     type="button"
-                    className={cn(
-                      'h-auto',
-                      'shrink-0 cursor-pointer rounded-md border border-line-divider px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
+                    className={cn('shrink-0 cursor-pointer rounded-md border border-line-divider px-1 py-0.5 tabular-nums transition-colors hover:bg-muted',
                       sourceMeta.tone,
                     )}
                     data-testid={`subagent-batch-failure-source-dist-${source}`}

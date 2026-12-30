@@ -41,13 +41,13 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             role="tablist"
             aria-label={t('approvalsAria')}
           >
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               role="tab"
               aria-selected={ctx.approvalTab === 'pending'}
               onClick={() => ctx.switchApprovalTab('pending')}
-              className={`h-auto inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-size-caption transition ${
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-size-caption transition ${
                 ctx.approvalTab === 'pending'
                   ? 'bg-master-soft-3 text-master-ink-muted'
                   : 'text-master-ink-subtle hover:bg-master-canvas'
@@ -74,12 +74,12 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
               {t('tabHistory')}
             </TapTarget>
           </div>
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={() => void ctx.reload()}
             disabled={ctx.loading}
-            className="h-auto inline-flex items-center gap-1.5 rounded-md border border-line-container bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${ctx.loading ? 'animate-spin' : ''}`} />
             {t('refresh')}
@@ -94,11 +94,11 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             className="mb-3"
             action={
               ctx.approvalApiCount < ctx.approvalTotal ? (
-                <Button
+                <Button size="auto"
                   variant="bare"
                   type="button"
                   onClick={() => ctx.setApprovalLimit(ctx.approvalLimit + 20)}
-                  className="h-auto rounded-md bg-master-surface px-2 py-1 text-size-caption text-master-gold"
+                  className="rounded-md bg-master-surface px-2 py-1 text-size-caption text-master-gold"
                 >
                   {t('loadMore')}
                 </Button>
@@ -166,13 +166,13 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
                     )}
                   </div>
                   {ctx.approvalTab === 'pending' && (
-                    <Button
+                    <Button size="auto"
                       variant="bare"
                       type="button"
                       onClick={() => {
                         ctx.setApproval(item)
                       }}
-                      className="h-auto rounded-md border border-line-container bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-3"
+                      className="rounded-md border border-line-container bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-3"
                     >
                       {t('goConfirm')}
                     </Button>

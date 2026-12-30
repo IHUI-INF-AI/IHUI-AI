@@ -229,16 +229,14 @@ export function ArtifactTurnBadge({ turn, messageId, className }: ArtifactTurnBa
   const t = useTranslations('artifactTurn')
   return (
     <Tooltip content={t('jumpToOrigin')}>
-      <Button
+      <Button size="auto"
         variant="bare"
         type="button"
         data-testid="artifact-turn-badge"
         data-turn={turn}
         aria-label={t('jumpToOrigin')}
         onClick={() => jumpToMessageOrigin(messageId)}
-        className={cn(
-          'h-auto',
-          'inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container bg-muted/40 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+        className={cn('inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container bg-muted/40 px-1.5 py-0.5 text-size-badge font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
           className,
         )}
       >

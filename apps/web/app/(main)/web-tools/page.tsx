@@ -145,7 +145,7 @@ export default function WebToolsPage() {
           {tools.map((k) => {
             const Icon = TOOL_ICONS[k]
             return (
-              <Button
+              <Button size="auto"
                 variant="bare"
                 key={k}
                 type="button"
@@ -153,9 +153,7 @@ export default function WebToolsPage() {
                   setTool(k)
                   setError(null)
                 }}
-                className={cn(
-                  'h-auto',
-                  'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body font-medium',
+                className={cn('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body font-medium',
                   tool === k
                     ? 'bg-cta text-cta-foreground'
                     : 'bg-muted text-muted-foreground hover:bg-accent',

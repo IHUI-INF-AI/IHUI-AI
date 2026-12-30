@@ -36,12 +36,10 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
   return (
     <div className="flex items-center gap-3 px-3 py-1.5 text-label">
       <div className="flex items-center gap-1">
-        <Button
+        <Button size="auto"
           variant="bare"
           onClick={() => setDiffViewMode('split')}
-          className={cn(
-            'h-auto',
-            'flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors',
+          className={cn('flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors',
             diffViewMode === 'split'
               ? 'bg-muted text-foreground'
               : 'text-muted-foreground hover:text-foreground',
@@ -50,12 +48,10 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
           <Columns2 className="h-3.5 w-3.5" />
           <span>{t('diffStats.split')}</span>
         </Button>
-        <Button
+        <Button size="auto"
           variant="bare"
           onClick={() => setDiffViewMode('unified')}
-          className={cn(
-            'h-auto',
-            'flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors',
+          className={cn('flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors',
             diffViewMode === 'unified'
               ? 'bg-muted text-foreground'
               : 'text-muted-foreground hover:text-foreground',
@@ -101,10 +97,10 @@ export function DiffStatsBar({ filter = 'all', onFilterChange, onCommit }: DiffS
         </div>
       )}
       {onCommit && (
-        <Button
+        <Button size="auto"
           variant="bare"
           onClick={onCommit}
-          className="h-auto ml-auto flex items-center gap-1 rounded-md bg-foreground px-2 py-0.5 text-background transition-colors hover:bg-foreground/90"
+          className="ml-auto flex items-center gap-1 rounded-md bg-foreground px-2 py-0.5 text-background transition-colors hover:bg-foreground/90"
         >
           <GitCommit className="h-3 w-3" />
           <span>{t('diffStats.commit')}</span>

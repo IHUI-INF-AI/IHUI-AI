@@ -26,14 +26,12 @@ export function MemoryScopeTabs({ active, onChange }: MemoryScopeTabsProps) {
   return (
     <div className="flex items-center gap-1 rounded-lg border bg-muted/30 p-1">
       {TABS.map((tab) => (
-        <Button
+        <Button size="auto"
           variant="bare"
           key={tab.value}
           type="button"
           onClick={() => onChange(tab.value)}
-          className={cn(
-            'h-auto',
-            'whitespace-nowrap min-[768px]:shrink-0 rounded-md border px-3 py-1.5 text-label font-medium transition-colors',
+          className={cn('whitespace-nowrap min-[768px]:shrink-0 rounded-md border px-3 py-1.5 text-label font-medium transition-colors',
             active === tab.value
               ? 'border-line-container bg-card text-foreground'
               : 'border-transparent text-muted-foreground hover:bg-accent/50 hover:text-foreground',

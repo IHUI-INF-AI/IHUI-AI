@@ -383,7 +383,7 @@ export function FileMentionPopover({
           const DimIcon = View.icon
           const active = dim.id === activeDim.id
           return (
-            <Button
+            <Button size="auto"
               variant="bare"
               key={dim.id}
               type="button"
@@ -391,9 +391,7 @@ export function FileMentionPopover({
               aria-selected={active}
               data-testid={'mention-dimension-tab-' + dim.labelNs + '.' + dim.labelKey}
               onClick={() => setActiveDimension(dim.id)}
-              className={cn(
-                'h-auto',
-                'inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-label transition-colors',
+              className={cn('inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-label transition-colors',
                 active
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:bg-accent/50',

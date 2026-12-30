@@ -149,10 +149,10 @@ export function ToolApprovalBanner({ event, onResolve }: ToolApprovalBannerProps
       </pre>
       <div className="mt-2 flex items-center gap-1.5">
         {APPROVAL_BUTTON_KINDS.map((kind) => (
-          <Button variant="bare"
+          <Button size="auto" variant="bare"
             key={kind}
             type="button"
-            className={`h-auto gap-0 ${BUTTON_BY_KIND[kind].className}`}
+            className={`gap-0 ${BUTTON_BY_KIND[kind].className}`}
             data-testid={`tool-approval-${kind}`}
             onClick={() => fire(kind)}
           >

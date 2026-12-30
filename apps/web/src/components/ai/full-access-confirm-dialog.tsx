@@ -121,23 +121,21 @@ export function FullAccessConfirmDialog({
       description={t('firstTimeConfirmDesc')}
       footer={
         <>
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={onCancel}
-            className="h-auto rounded-md border border-line-container bg-foreground/5 px-4 py-2 text-body font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
+            className="rounded-md border border-line-container bg-foreground/5 px-4 py-2 text-body font-medium text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
           >
             {t('firstTimeConfirmCancel')}
           </Button>
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={handleConfirm}
             disabled={!acknowledged}
             data-testid="full-access-confirm-button"
-            className={cn(
-              'h-auto',
-              'rounded-md px-4 py-2 text-body font-medium transition-colors',
+            className={cn('rounded-md px-4 py-2 text-body font-medium transition-colors',
               acknowledged
                 ? 'bg-amber-500 text-white hover:bg-amber-600'
                 : 'cursor-not-allowed bg-muted text-muted-foreground/50',

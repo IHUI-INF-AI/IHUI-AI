@@ -131,13 +131,11 @@ export function EventFeedTab() {
 
       {/* 支柱过滤 */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           onClick={() => setPillarFilter(null)}
-          className={cn(
-            'h-auto',
-            'rounded-md border border-line-container px-2 py-1 text-label transition-colors',
+          className={cn('rounded-md border border-line-container px-2 py-1 text-label transition-colors',
             pillarFilter === null
               ? 'border-line-selected bg-cta text-cta-foreground'
               : 'border-line-container bg-muted/40 text-muted-foreground hover:bg-muted',
@@ -146,14 +144,12 @@ export function EventFeedTab() {
           {t('events.filterAll')}
         </Button>
         {PILLAR_ORDER.map((p) => (
-          <Button
+          <Button size="auto"
             variant="bare"
             key={p}
             type="button"
             onClick={() => setPillarFilter(p)}
-            className={cn(
-              'h-auto',
-              'rounded-md border border-line-container px-2 py-1 text-label transition-colors',
+            className={cn('rounded-md border border-line-container px-2 py-1 text-label transition-colors',
               pillarFilter === p
                 ? 'border-line-selected bg-cta text-cta-foreground'
                 : cn('hover:opacity-80', pillarStyle(p)),

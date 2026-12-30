@@ -50520,6 +50520,7 @@
     "chartTypeLine": "折线图",
     "chartTypePie": "饼图",
     "chartTypeArea": "面积图",
+    "chartTypeScatter": "散点图",
     "chartTitleLabel": "图表标题",
     "chartTitlePlaceholder": "输入图表标题",
     "chartRangeLabel": "数据区域",

@@ -74,10 +74,10 @@ export default function MessagesPage() {
         <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs text-center">
           {error}
         </div>
-        <Button variant="bare"
+        <Button size="auto" variant="bare"
           type="button"
           onClick={() => void load()}
-          className="h-auto gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+          className="gap-0 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
         >
           {t('common.retry')}
         </Button>
@@ -90,10 +90,10 @@ export default function MessagesPage() {
       <div className="flex items-center justify-between pb-2">
         <h3 className="m-0 text-sm font-semibold">{t('apps.messages')}</h3>
         {unreadCount > 0 ? (
-          <Button variant="bare"
+          <Button size="auto" variant="bare"
             type="button"
             onClick={onMarkAll}
-            className="h-auto gap-0 text-xs text-primary bg-transparent border-none cursor-pointer hover:underline py-1 px-1"
+            className="gap-0 text-xs text-primary bg-transparent border-none cursor-pointer hover:underline py-1 px-1"
           >
             {t('notification.markAllRead')}({formatUnreadBadgeText(unreadCount)})
           </Button>

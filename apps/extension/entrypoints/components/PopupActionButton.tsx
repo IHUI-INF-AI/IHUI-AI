@@ -40,12 +40,12 @@ export function PopupActionButton({
   ariaLabel,
 }: PopupActionButtonProps) {
   return (
-    <Button
+    <Button size="auto"
       variant="bare"
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`h-auto gap-0 ${BTN_BASE} ${VARIANT_CLASS[variant]}`}
+      className={`gap-0 ${BTN_BASE} ${VARIANT_CLASS[variant]}`}
       aria-label={ariaLabel || label}
       data-ihui-action={label}
     >

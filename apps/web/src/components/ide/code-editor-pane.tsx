@@ -375,12 +375,10 @@ export function CodeEditorPane() {
                 </Button>
                 {/* 行级归因开关:开启时 AI 行/改后行整行着色,关闭时清空 decoration */}
                 <Tooltip content={t('codeEditor.attributionToggle')}>
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     onClick={() => setAttributionEnabled((v) => !v)}
-                    className={cn(
-                      'h-auto',
-                      'flex items-center gap-0.5 rounded-md px-1 py-0.5 text-label',
+                    className={cn('flex items-center gap-0.5 rounded-md px-1 py-0.5 text-label',
                       attributionEnabled
                         ? 'text-foreground hover:bg-muted'
                         : 'text-muted-foreground hover:bg-muted',

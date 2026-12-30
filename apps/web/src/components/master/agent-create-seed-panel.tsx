@@ -52,7 +52,7 @@ export function AgentCreateSeedPanel({
       </div>
       <div className="mt-2 flex flex-wrap gap-1">
         {templates.map((template) => (
-          <Button
+          <Button size="auto"
             variant="bare"
             key={template.id}
             type="button"
@@ -60,7 +60,7 @@ export function AgentCreateSeedPanel({
               setOneLiner(template.oneLiner)
               applySeed(seedAgentDraft(template.oneLiner, draftT))
             }}
-            className="h-auto rounded-md border border-line-container bg-master-canvas px-2 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
+            className="rounded-md border border-line-container bg-master-canvas px-2 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
           >
             {template.label}
           </Button>

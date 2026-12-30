@@ -45,13 +45,13 @@ export function QuickActionButton({
   }
 
   return (
-    <Button
+    <Button size="auto"
       variant="bare"
       disabled={isDisabled}
       {...buttonProps}
       type="button"
       className={cn(
-        'inline-flex h-auto max-w-full items-center gap-1.5 rounded-md bg-background px-3 py-1.5 text-left text-label font-medium text-foreground/80 transition-all',
+        'inline-flex max-w-full items-center gap-1.5 rounded-md bg-background px-3 py-1.5 text-left text-label font-medium text-foreground/80 transition-all',
         SHARED_QUICK_ACTION_BORDER_CLASS,
         isDisabled ? 'cursor-not-allowed opacity-50' : 'hover:bg-accent hover:text-foreground',
         'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',

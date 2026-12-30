@@ -210,7 +210,11 @@ export function shouldUseSyncProxy(url: string, proxyUrl: string | undefined): b
   return Boolean(proxyUrl) && !isLoopbackUrl(url)
 }
 
-async function fetchWithTimeout(url: string, init?: RequestInit): Promise<Response> {
+async function fetchWithTimeout(
+  url: string,
+  init?: RequestInit,
+  timeoutMs: number = FETCH_TIMEOUT_MS,
+): Promise<Response> {
   // 对间歇性连接抖动做 3 次指数退避重试(github.com 等路由抖动时首连失败、
   // 稍后即通;一次重试不足以覆盖持续 20-60s 的抖动窗口)。
   //
@@ -235,13 +239,13 @@ async function fetchWithTimeout(url: string, init?: RequestInit): Promise<Respon
           url,
           { ...init, dispatcher } as RequestInit & { dispatcher?: unknown },
           {
-            timeoutMs: FETCH_TIMEOUT_MS,
+            timeoutMs,
             label,
             fetchImpl: undiciFetch as unknown as FetchDeadlineImpl,
           },
         )
       }
-      return await fetchWithinDeadline(url, init ?? {}, { timeoutMs: FETCH_TIMEOUT_MS, label })
+      return await fetchWithinDeadline(url, init ?? {}, { timeoutMs, label })
     } catch (err) {
       lastErr = err
     }
@@ -414,46 +418,70 @@ async function fetchGitHubApiFallback(
   })
 }
 
-async function fetchRssXml(url: string, sourceCode: string): Promise<FetchedFeedItem[]> {
-  let items: FetchedFeedItem[]
-  try {
-    const res = await fetchWithTimeout(url, {
+// RSS 源响应体往往较大且上游限速/流式慢(实测 leiphone 711KB,机器人 UA 下要 10s+),
+// 20s 默认超时会在响应体消费阶段被打断;RSS 单独给 45s。
+const RSS_FETCH_TIMEOUT_MS = 45_000
+
+async function fetchRssXmlOnce(url: string, sourceCode: string): Promise<FetchedFeedItem[]> {
+  const res = await fetchWithTimeout(
+    url,
+    {
       headers: {
         Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml',
-        'User-Agent': 'IHUI-AI-Feed/1.0 (+https://aizhs.top)',
+        // 浏览器 UA:不少媒体源对脚本 UA 直接 403 / 限速(实测 leiphone 对脚本 UA 慢 3 倍且 403)
+        'User-Agent': UA,
       },
-    })
-    if (!res.ok) throw new Error(`RSS XML ${url} 返回 ${res.status}`)
-    const xml = await res.text()
-    const feed = await rssParser.parseString(xml)
-    items = (feed.items ?? []).map((item, idx) => ({
-      sourceCode,
-      platformItemId: toSafeStr(item.guid ?? item.link ?? idx).slice(0, 128),
-      title: toSafeStr(item.title).slice(0, 500),
-      summary: toSafeStr(item.contentSnippet ?? item.content).slice(0, 2000) || null,
-      url: toSafeStr(item.link) || null,
-      coverUrl: item.enclosure?.url ? toSafeStr(item.enclosure.url) : null,
-      author: toSafeStr(item.creator ?? item.author).slice(0, 200) || null,
-      currentRank: idx + 1,
-      currentHot: null,
-      publishTime: item.isoDate
-        ? new Date(item.isoDate)
-        : item.pubDate
-          ? new Date(item.pubDate)
-          : null,
-    }))
-  } catch (primaryErr) {
-    // GitHub 源兜底:atom 抓取失败时降级到官方 API(仅 github.com 源触发,其余抛回原错误)
-    const fallback = await fetchGitHubApiFallback(url, sourceCode).catch((fbErr) => {
-      throw new Error(
-        `RSS XML ${url} 失败(${(primaryErr as Error).message});` +
-          `GitHub API 兜底亦失败(${(fbErr as Error).message})`,
-      )
-    })
-    if (fallback) return fallback
-    throw primaryErr
+    },
+    RSS_FETCH_TIMEOUT_MS,
+  )
+  if (!res.ok) throw new Error(`RSS XML ${url} 返回 ${res.status}`)
+  const xml = await res.text()
+  const feed = await rssParser.parseString(xml)
+  return (feed.items ?? []).map((item, idx) => ({
+    sourceCode,
+    platformItemId: toSafeStr(item.guid ?? item.link ?? idx).slice(0, 128),
+    title: toSafeStr(item.title).slice(0, 500),
+    summary: toSafeStr(item.contentSnippet ?? item.content).slice(0, 2000) || null,
+    url: toSafeStr(item.link) || null,
+    coverUrl: item.enclosure?.url ? toSafeStr(item.enclosure.url) : null,
+    author: toSafeStr(item.creator ?? item.author).slice(0, 200) || null,
+    currentRank: idx + 1,
+    currentHot: null,
+    publishTime: item.isoDate
+      ? new Date(item.isoDate)
+      : item.pubDate
+        ? new Date(item.pubDate)
+        : null,
+  }))
+}
+
+async function fetchRssXml(url: string, sourceCode: string): Promise<FetchedFeedItem[]> {
+  let lastErr: unknown
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      return await fetchRssXmlOnce(url, sourceCode)
+    } catch (primaryErr) {
+      lastErr = primaryErr
+      const msg = errorMessage(primaryErr)
+      // 上游偶发截断导致 XML 解析失败(如 "Unclosed root tag")⇒ 重抓一次;
+      // HTTP 状态/超时类错误已由 fetchWithTimeout 内部退避重试,不再叠加。
+      const parseLike = !/返回 \d+|未完成|超时|fetch failed|aborted|timeout/i.test(msg)
+      if (attempt < 2 && parseLike) {
+        await sleep(500)
+        continue
+      }
+      // GitHub 源兜底:atom 抓取失败时降级到官方 API(仅 github.com 源触发,其余返回 null)
+      const fallback = await fetchGitHubApiFallback(url, sourceCode).catch((fbErr) => {
+        throw new Error(
+          `RSS XML ${url} 失败(${msg});` +
+            `GitHub API 兜底亦失败(${(fbErr as Error).message})`,
+        )
+      })
+      if (fallback) return fallback
+      throw primaryErr
+    }
   }
-  return items
+  throw lastErr
 }
 
 /**
@@ -556,6 +584,248 @@ async function fetchToutiaoHotBoard(
     currentHot: parseHotValue(raw.HotValue),
     publishTime: new Date(),
   }))
+}
+
+/**
+ * 国内热榜直连适配器(源 sourceType='hotlist', 2026-12-30 根治 skipped)。
+ *
+ * 背景:生产从未配置 DAILYHOT_API_URL,6 个国内热榜源整轮 skipped(管理端显示"跳过");
+ * 公共 DailyHotApi 实例早已失效,本地也没有部署。这里改为采集器直接抓各平台公开榜单
+ * 接口(均实测免鉴权可达),数据落到与 DailyHotApi 同形的 FetchedFeedItem,不依赖外部服务。
+ * 返回 null 表示该 sourceCode 暂无直连适配 ⇒ 回落到原 DAILYHOT_API_URL / skipped 逻辑。
+ */
+export async function fetchDirectHotlist(sourceCode: string): Promise<FetchedFeedItem[] | null> {
+  switch (sourceCode) {
+    case 'weibo':
+      return fetchWeiboHot(sourceCode)
+    case 'zhihu':
+      return fetchZhihuHot(sourceCode)
+    case '36kr':
+      return fetch36KrHot(sourceCode)
+    case 'juejin':
+      return fetchJuejinHot(sourceCode)
+    case 'v2ex':
+      return fetchV2exHot(sourceCode)
+    case 'bilibili':
+      return fetchBilibiliHot(sourceCode)
+    default:
+      return null
+  }
+}
+
+async function fetchWeiboHot(sourceCode: string): Promise<FetchedFeedItem[]> {
+  const res = await fetchWithTimeout('https://weibo.com/ajax/side/hotSearch', {
+    headers: { Accept: 'application/json', 'User-Agent': UA, Referer: 'https://weibo.com/' },
+  })
+  if (!res.ok) throw new Error(`Weibo HotSearch 返回 ${res.status}`)
+  const json = (await res.json()) as {
+    data?: { realtime?: Array<{ word?: string; num?: number; is_ad?: number }> }
+  }
+  const list = json.data?.realtime ?? []
+  return list
+    .filter((raw) => Boolean(raw.word) && !raw.is_ad)
+    .map((raw, idx) => {
+      const word = String(raw.word).trim()
+      return {
+        sourceCode,
+        platformItemId: word.slice(0, 128),
+        title: word.slice(0, 500),
+        summary: null,
+        url: `https://s.weibo.com/weibo?q=${encodeURIComponent(`#${word}#`)}`,
+        coverUrl: null,
+        author: '微博',
+        currentRank: idx + 1,
+        currentHot: parseHotValue(raw.num),
+        publishTime: new Date(),
+      }
+    })
+}
+
+async function fetchZhihuHot(sourceCode: string): Promise<FetchedFeedItem[]> {
+  const res = await fetchWithTimeout('https://api.zhihu.com/topstory/hot-lists/total?limit=50', {
+    headers: { Accept: 'application/json', 'User-Agent': UA, Referer: 'https://www.zhihu.com/hot' },
+  })
+  if (!res.ok) throw new Error(`Zhihu HotList 返回 ${res.status}`)
+  const json = (await res.json()) as {
+    data?: Array<{
+      card_id?: string
+      target?: { id?: string | number; title?: string; url?: string; excerpt?: string }
+    }>
+  }
+  const list = json.data ?? []
+  return list
+    .filter((row) => Boolean(row.target?.title))
+    .map((row, idx) => {
+      const target = row.target ?? {}
+      const rawUrl = target.url ? String(target.url) : ''
+      // API 域名链接转成站内可点地址(question/answer 两类都按 questions 前缀给)
+      const webUrl = rawUrl.replace(/^https?:\/\/api\.zhihu\.com\//, 'https://www.zhihu.com/')
+      const qid = rawUrl.match(/\/questions\/(\d+)/)?.[1]
+      return {
+        sourceCode,
+        // JSON 大整数 id 会丢精度,优先用 card_id / URL 里的原始数字串
+        platformItemId: String(row.card_id ?? qid ?? idx).slice(0, 128),
+        title: String(target.title ?? '').slice(0, 500),
+        summary: target.excerpt ? String(target.excerpt).slice(0, 2000) : null,
+        url: webUrl || null,
+        coverUrl: null,
+        author: '知乎',
+        currentRank: idx + 1,
+        currentHot: null,
+        publishTime: new Date(),
+      }
+    })
+}
+
+async function fetch36KrHot(sourceCode: string): Promise<FetchedFeedItem[]> {
+  const res = await fetchWithTimeout('https://gateway.36kr.com/api/mis/nav/home/nav/rank/hot', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'User-Agent': UA,
+      Referer: 'https://www.36kr.com/',
+    },
+    body: JSON.stringify({
+      partner_id: 'wap',
+      param: { siteId: 1, platformId: 2 },
+      timestamp: Date.now(),
+    }),
+  })
+  if (!res.ok) throw new Error(`36Kr HotRank 返回 ${res.status}`)
+  const json = (await res.json()) as {
+    data?: {
+      hotRankList?: Array<{
+        itemId?: string | number
+        templateMaterial?: {
+          widgetTitle?: string
+          widgetImage?: string
+          authorName?: string
+          statRead?: number
+          publishTime?: number
+        }
+      }>
+    }
+  }
+  const list = json.data?.hotRankList ?? []
+  return list
+    .filter((row) => Boolean(row.templateMaterial?.widgetTitle))
+    .map((row, idx) => {
+      const m = row.templateMaterial ?? {}
+      return {
+        sourceCode,
+        platformItemId: String(row.itemId ?? idx).slice(0, 128),
+        title: String(m.widgetTitle ?? '').slice(0, 500),
+        summary: null,
+        url: row.itemId ? `https://www.36kr.com/p/${row.itemId}` : null,
+        coverUrl: m.widgetImage ? String(m.widgetImage) : null,
+        author: m.authorName ? String(m.authorName).slice(0, 200) : '36氪',
+        currentRank: idx + 1,
+        currentHot: parseHotValue(m.statRead),
+        publishTime: m.publishTime ? new Date(m.publishTime) : null,
+      }
+    })
+}
+
+async function fetchJuejinHot(sourceCode: string): Promise<FetchedFeedItem[]> {
+  const res = await fetchWithTimeout(
+    'https://api.juejin.cn/content_api/v1/content/article_rank?category_id=1&type=hot&aid=2608&uuid=7000000000000000000',
+    { headers: { Accept: 'application/json', 'User-Agent': UA, Referer: 'https://juejin.cn/' } },
+  )
+  if (!res.ok) throw new Error(`Juejin HotRank 返回 ${res.status}`)
+  const json = (await res.json()) as {
+    data?: Array<{
+      content?: { content_id?: string; title?: string; brief?: string }
+      content_counter?: { view?: number; hot_rank?: number }
+      author?: { name?: string }
+    }>
+  }
+  const list = json.data ?? []
+  return list
+    .filter((row) => Boolean(row.content?.title))
+    .map((row, idx) => {
+      const content = row.content ?? {}
+      const id = content.content_id ?? ''
+      return {
+        sourceCode,
+        platformItemId: String(id || idx).slice(0, 128),
+        title: String(content.title ?? '').slice(0, 500),
+        summary: content.brief ? String(content.brief).slice(0, 2000) : null,
+        url: id ? `https://juejin.cn/post/${id}` : null,
+        coverUrl: null,
+        author: row.author?.name ? String(row.author.name).slice(0, 200) : '掘金',
+        currentRank: idx + 1,
+        currentHot: parseHotValue(row.content_counter?.hot_rank ?? row.content_counter?.view),
+        publishTime: new Date(),
+      }
+    })
+}
+
+async function fetchV2exHot(sourceCode: string): Promise<FetchedFeedItem[]> {
+  const res = await fetchWithTimeout('https://www.v2ex.com/api/topics/hot.json', {
+    headers: { Accept: 'application/json', 'User-Agent': UA },
+  })
+  if (!res.ok) throw new Error(`V2EX HotTopics 返回 ${res.status}`)
+  const list = (await res.json()) as Array<{
+    id?: number
+    title?: string
+    url?: string
+    content?: string
+    replies?: number
+    member?: { username?: string }
+    created?: number
+  }>
+  if (!Array.isArray(list)) return []
+  return list
+    .filter((raw) => Boolean(raw.title))
+    .map((raw, idx) => ({
+      sourceCode,
+      platformItemId: String(raw.id ?? idx).slice(0, 128),
+      title: String(raw.title ?? '').slice(0, 500),
+      summary: raw.content ? String(raw.content).slice(0, 2000) : null,
+      url: raw.url ? String(raw.url) : null,
+      coverUrl: null,
+      author: raw.member?.username ? String(raw.member.username).slice(0, 200) : 'V2EX',
+      currentRank: idx + 1,
+      currentHot: parseHotValue(raw.replies),
+      publishTime: raw.created ? new Date(raw.created * 1000) : null,
+    }))
+}
+
+async function fetchBilibiliHot(sourceCode: string): Promise<FetchedFeedItem[]> {
+  const res = await fetchWithTimeout('https://api.bilibili.com/x/web-interface/popular?ps=20&pn=1', {
+    headers: { Accept: 'application/json', 'User-Agent': UA, Referer: 'https://www.bilibili.com/' },
+  })
+  if (!res.ok) throw new Error(`Bilibili Popular 返回 ${res.status}`)
+  const json = (await res.json()) as {
+    data?: {
+      list?: Array<{
+        aid?: number
+        bvid?: string
+        title?: string
+        pic?: string
+        desc?: string
+        owner?: { name?: string }
+        stat?: { view?: number }
+        pubdate?: number
+      }>
+    }
+  }
+  const list = json.data?.list ?? []
+  return list
+    .filter((raw) => Boolean(raw.title))
+    .map((raw, idx) => ({
+      sourceCode,
+      platformItemId: String(raw.bvid ?? raw.aid ?? idx).slice(0, 128),
+      title: String(raw.title ?? '').slice(0, 500),
+      summary: raw.desc ? String(raw.desc).slice(0, 2000) : null,
+      url: raw.bvid ? `https://www.bilibili.com/video/${raw.bvid}` : null,
+      coverUrl: raw.pic ? String(raw.pic).replace(/^http:/, 'https:') : null,
+      author: raw.owner?.name ? String(raw.owner.name).slice(0, 200) : '哔哩哔哩',
+      currentRank: idx + 1,
+      currentHot: parseHotValue(raw.stat?.view),
+      publishTime: raw.pubdate ? new Date(raw.pubdate * 1000) : null,
+    }))
 }
 
 async function callLlm(
@@ -970,17 +1240,35 @@ export async function collectAllSources(): Promise<CollectResult> {
     let status = 'success'
 
     try {
-      if (src.sourceType === 'hotlist' && dailyHotUrl) {
-        // endpoint 智能拼接:
-        // - 完整 URL(http(s)://开头)直接用
-        // - 相对路径(如 /news/weibo)拼接到 dailyHotUrl
-        // - null/undefined 走默认 ${dailyHotUrl}/news
-        const url = src.endpoint
-          ? src.endpoint.startsWith('http')
-            ? src.endpoint
-            : new URL(src.endpoint, dailyHotUrl).toString()
-          : `${dailyHotUrl}/news`
-        items = await fetchDailyHotApi(url, src.sourceCode)
+      if (src.sourceType === 'hotlist') {
+        // 2026-12-30:优先走内置直连适配(不依赖 DAILYHOT_API_URL);无适配时再回落 DailyHotApi
+        const direct = await fetchDirectHotlist(src.sourceCode)
+        if (direct) {
+          items = direct
+        } else if (dailyHotUrl) {
+          // endpoint 智能拼接:
+          // - 完整 URL(http(s)://开头)直接用
+          // - 相对路径(如 /news/weibo)拼接到 dailyHotUrl
+          // - null/undefined 走默认 ${dailyHotUrl}/news
+          const url = src.endpoint
+            ? src.endpoint.startsWith('http')
+              ? src.endpoint
+              : new URL(src.endpoint, dailyHotUrl).toString()
+            : `${dailyHotUrl}/news`
+          items = await fetchDailyHotApi(url, src.sourceCode)
+        } else {
+          details.push({ sourceCode: src.sourceCode, status: 'skipped', count: 0 })
+          await db
+            .update(aiFeedSource)
+            .set({
+              lastFetchAt: new Date(),
+              lastFetchStatus: 'skipped',
+              lastFetchCount: 0,
+              updatedAt: new Date(),
+            })
+            .where(eq(aiFeedSource.id, src.id))
+          continue
+        }
       } else if (src.sourceType === 'rss') {
         // RSS 分支只抓原生 RSS/Atom feed，不再依赖 RSSHub 转码。
         if (

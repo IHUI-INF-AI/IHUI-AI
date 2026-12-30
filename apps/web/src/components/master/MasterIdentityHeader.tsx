@@ -237,12 +237,12 @@ export function MasterIdentityHeader({
             >
               {saving ? t('identitySaving') : t('identitySave')}
             </MasterButton>
-            <Button
+            <Button size="auto"
               variant="tertiary"
               type="button"
               disabled={saving}
               onClick={cancelEdit}
-              className="h-auto rounded-md px-3 py-1.5 text-size-caption disabled:opacity-40"
+              className="rounded-md px-3 py-1.5 text-size-caption disabled:opacity-40"
             >
               {t('identityCancel')}
             </Button>

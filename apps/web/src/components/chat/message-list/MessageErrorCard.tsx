@@ -255,12 +255,12 @@ export function MessageErrorCard({
       ) : onRetry ? (
         // 非额度错误:仅保留重试按钮(沿用既有 message-retry-${id} 契约)
         <div className="px-3 pb-2 pt-0.5">
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={onRetry}
             data-testid={`message-retry-${messageId}`}
-            className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-size-caption text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           >
             <RefreshCw className="h-3 w-3" aria-hidden="true" />
             <span>{t('retry')}</span>

@@ -72,15 +72,13 @@ export function WorkbenchWelcome({ onPrefill }: WorkbenchWelcomeProps) {
             button 自身的语义已足够,grid 仅负责视觉排布。 */}
         <div className="grid grid-cols-2 gap-2">
           {cards.map((c) => (
-            <Button
+            <Button size="auto"
               variant="bare"
               key={c.id}
               type="button"
               draggable={false}
               onClick={() => onPrefill(c.text)}
-              className={cn(
-                'h-auto',
-                'group flex items-start gap-2.5 rounded-md bg-card px-3 py-2.5 text-left',
+              className={cn('group flex items-start gap-2.5 rounded-md bg-card px-3 py-2.5 text-left',
                 SHARED_QUICK_ACTION_BORDER_CLASS,
                 'transition-colors hover:bg-accent/60',
                 'motion-reduce:transition-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',

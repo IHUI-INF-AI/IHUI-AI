@@ -67,7 +67,7 @@ export function MemoryCards() {
           const Icon = CATEGORY_ICON[cat]
           const count = entries.filter((e) => e.category === cat).length
           return (
-            <Button
+            <Button size="auto"
               variant="bare"
               key={cat}
               type="button"
@@ -75,9 +75,7 @@ export function MemoryCards() {
               aria-selected={active === cat}
               data-testid={`memory-tab-${cat}`}
               onClick={() => setActive(cat)}
-              className={cn(
-                'h-auto',
-                'flex items-center gap-1 rounded-md px-2 py-1 text-label transition-colors',
+              className={cn('flex items-center gap-1 rounded-md px-2 py-1 text-label transition-colors',
                 active === cat
                   ? 'bg-accent font-medium text-accent-foreground'
                   : 'text-muted-foreground hover:bg-accent/50 hover:text-accent-foreground',
@@ -154,13 +152,13 @@ export function MemoryCards() {
       </div>
 
       {/* 复制该类目 YAML(发送链路 #Rule 展开即用同一序列化) */}
-      <Button
+      <Button size="auto"
         variant="bare"
         type="button"
         data-testid="memory-copy-yaml"
         onClick={() => void handleCopyYaml()}
         disabled={items.length === 0}
-        className="h-auto flex w-full items-center justify-center gap-1 rounded-md border border-line-container px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-1 rounded-md border border-line-container px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Copy className="h-3 w-3" />
         {t('copyYaml')}

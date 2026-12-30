@@ -156,16 +156,14 @@ export function IntegrationsPanel() {
         <div className="flex items-center gap-1.5">
           <Icon className="h-3.5 w-3.5" />
           <span className="font-medium">{t(ch)}</span>
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             data-testid={`integrations-${ch}-toggle`}
             onClick={() => updateChannel(ch, { enabled: !cfg.enabled })}
             aria-pressed={cfg.enabled}
             // @allow-rounded-full 通道开关胶囊(aria-pressed toggle,豁免 2 Switch 语义)
-            className={cn(
-              'h-auto',
-              'ml-auto rounded-md border border-line-container px-2 py-0.5 transition-colors',
+            className={cn('ml-auto rounded-md border border-line-container px-2 py-0.5 transition-colors',
               cfg.enabled
                 ? 'bg-accent font-medium text-accent-foreground'
                 : 'text-muted-foreground hover:bg-accent/50',
@@ -180,16 +178,14 @@ export function IntegrationsPanel() {
           {AGENT_HOOK_EVENTS.map((ev) => {
             const on = cfg.events.includes(ev)
             return (
-              <Button
+              <Button size="auto"
                 variant="bare"
                 key={ev}
                 type="button"
                 data-testid={`integrations-${ch}-event-${ev}`}
                 aria-pressed={on}
                 onClick={() => toggleChannelEvent(ch, ev as AgentHookEvent)}
-                className={cn(
-                  'h-auto',
-                  'rounded-md border border-line-container px-1.5 py-0.5 text-size-badge transition-colors',
+                className={cn('rounded-md border border-line-container px-1.5 py-0.5 text-size-badge transition-colors',
                   on
                     ? 'bg-accent font-medium text-accent-foreground'
                     : 'text-muted-foreground hover:bg-accent/50',

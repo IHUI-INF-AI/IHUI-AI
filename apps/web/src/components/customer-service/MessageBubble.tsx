@@ -62,11 +62,11 @@ export function MessageBubble({ message, isSelf }: Props) {
       />
       <div className={cn('flex max-w-[75%] flex-col', isSelf ? 'items-end' : 'items-start')}>
         {message.type === 'image' ? (
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={() => setZoomed(true)}
-            className="h-auto block max-h-48 overflow-hidden rounded-md"
+            className="block max-h-48 overflow-hidden rounded-md px-4 py-2"
           >
             <Image
               src={toMediaImageUrl(message.content)}

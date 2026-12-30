@@ -26,14 +26,12 @@ export function AgentPill({ name, status, onClick, active }: AgentPillProps) {
   const interactive = !!onClick
 
   return (
-    <Button
+    <Button size="auto"
       variant="bare"
       type="button"
       onClick={onClick}
       disabled={!interactive}
-      className={cn(
-        'h-auto',
-        'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2.5 py-1 text-label font-medium transition-colors',
+      className={cn('inline-flex items-center gap-1.5 rounded-md border border-line-container px-2.5 py-1 text-label font-medium transition-colors',
         active
           ? 'outline outline-1 outline-line-selected bg-primary/10 text-primary'
           : 'border-line-container bg-card text-foreground',

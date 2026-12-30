@@ -210,14 +210,14 @@ export function InputStatusSlot({
       {notice}
       {others.length > 0 && (
         <div className="flex justify-end">
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             ref={badgeRef}
             data-testid="input-status-slot-badge"
             aria-label={t('statusSlot.moreNotices', { count: others.length })}
             onClick={() => setPanelOpen((v) => !v)}
-            className="group h-auto rounded-md p-0"
+            className="group rounded-md p-0"
           >
             <CountBadge toneClassName="bg-muted text-muted-foreground transition-colors group-hover:text-foreground">
               +{others.length}

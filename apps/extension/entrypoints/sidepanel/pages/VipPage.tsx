@@ -69,10 +69,10 @@ export default function VipPage() {
               </div>
             </dl>
           ) : null}
-          <Button variant="bare"
+          <Button size="auto" variant="bare"
             type="button"
             onClick={() => openInWeb('/vip')}
-            className="h-auto gap-0 mt-1 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
+            className="gap-0 mt-1 px-3 py-1.5 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors self-start"
           >
             {t('page.vip.upgrade')} ↗
           </Button>

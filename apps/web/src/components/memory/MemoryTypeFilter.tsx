@@ -27,14 +27,12 @@ export function MemoryTypeFilter({ active, onChange }: MemoryTypeFilterProps) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {CHIPS.map((chip) => (
-        <Button
+        <Button size="auto"
           variant="bare"
           key={chip.value}
           type="button"
           onClick={() => onChange(chip.value)}
-          className={cn(
-            'h-auto',
-            'rounded-md border border-line-container px-2.5 py-1 text-label font-medium transition-colors',
+          className={cn('rounded-md border border-line-container px-2.5 py-1 text-label font-medium transition-colors',
             active === chip.value
               ? 'border-line-container bg-card text-foreground'
               : 'border-transparent bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground',

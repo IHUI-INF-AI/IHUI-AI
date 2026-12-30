@@ -678,10 +678,10 @@ export function BatchScanLoginDialog({
             <div className="space-y-2">
               <label className="text-body font-medium">{t('accounts.batchScanModeLabel')}</label>
               <div className="grid grid-cols-2 gap-2">
-                <Button
+                <Button size="auto"
                   type="button"
                   variant={mode === 'internal' ? 'default' : 'outline'}
-                  className="h-auto flex-col gap-1 py-2"
+                  className="flex-col gap-1 py-2"
                   onClick={() => {
                     modeRef.current = 'internal'
                     setMode('internal')
@@ -690,10 +690,10 @@ export function BatchScanLoginDialog({
                   <Monitor className="h-4 w-4" />
                   <span className="text-label">{t('accounts.batchScanModeInternal')}</span>
                 </Button>
-                <Button
+                <Button size="auto"
                   type="button"
                   variant={mode === 'external' ? 'default' : 'outline'}
-                  className="h-auto flex-col gap-1 py-2"
+                  className="flex-col gap-1 py-2"
                   onClick={() => {
                     modeRef.current = 'external'
                     setMode('external')

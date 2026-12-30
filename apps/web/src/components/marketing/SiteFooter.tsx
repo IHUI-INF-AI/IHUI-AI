@@ -176,12 +176,12 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
   // - 微信号 QR 的"点击复制"行为提示放在 aria-label 中(屏幕阅读器可读,鼠标 hover 不再弹)
   const trigger =
     qr.action === 'copy' ? (
-      <Button
+      <Button size="auto"
         variant="bare"
         type="button"
         data-unified-tooltip="true"
         onClick={handleCopy}
-        className="h-auto px-0 py-0 gap-0 justify-start cursor-pointer transition-opacity hover:opacity-80"
+        className="px-0 py-0 gap-0 justify-start cursor-pointer transition-opacity hover:opacity-80"
         aria-label={t('copyWechatAria', { value: qr.copyValue ?? '' })}
       >
         <QrImage src={toMediaImageUrl(qr.src)} alt={t(qr.altKey)} size="xs" loading="lazy" />

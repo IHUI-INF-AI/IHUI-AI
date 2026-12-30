@@ -295,10 +295,10 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
           <span>{getStatusText(status)}</span>
         </span>
         <span className="flex-1" />
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
-          className="h-auto gap-0 bg-transparent border border-line-container rounded-md px-2 py-1 text-xs cursor-pointer text-muted-foreground shrink-0"
+          className="gap-0 bg-transparent border border-line-container rounded-md px-2 py-1 text-xs cursor-pointer text-muted-foreground shrink-0"
           onClick={handleClear}
           disabled={status === 'running'}
         >
@@ -342,10 +342,10 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
             </div>
             {/* W6:审批按钮。缺 approvalId 时降级只读并给出提示 */}
             <div className="flex items-center gap-1.5 mt-2">
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
-                className="h-auto gap-0 bg-cta text-cta-foreground border-none rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="gap-0 bg-cta text-cta-foreground border-none rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 onClick={() => void handleApproval('approve')}
                 disabled={
                   !permission.approvalId ||
@@ -356,10 +356,10 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
               >
                 {t('agent.approve')}
               </Button>
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
-                className="h-auto gap-0 bg-destructive text-white border-none rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="gap-0 bg-destructive text-white border-none rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 onClick={() => void handleApproval('reject')}
                 disabled={
                   !permission.approvalId ||
@@ -454,20 +454,20 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
           data-testid="agent-runtime-input"
         />
         {status === 'running' ? (
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
-            className="h-auto gap-0 bg-destructive text-white border-none rounded-md px-3.5 py-1.5 text-xs font-medium cursor-pointer shrink-0 self-stretch"
+            className="gap-0 bg-destructive text-white border-none rounded-md px-3.5 py-1.5 text-xs font-medium cursor-pointer shrink-0 self-stretch"
             onClick={handleStop}
             data-testid="agent-runtime-stop"
           >
             {t('agent.stop')}
           </Button>
         ) : (
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
-            className="h-auto gap-0 bg-cta text-cta-foreground border-none rounded-md px-3.5 py-1.5 text-xs font-medium cursor-pointer shrink-0 self-stretch"
+            className="gap-0 bg-cta text-cta-foreground border-none rounded-md px-3.5 py-1.5 text-xs font-medium cursor-pointer shrink-0 self-stretch"
             onClick={handleSend}
             disabled={!input.trim()}
             data-testid="agent-runtime-send"

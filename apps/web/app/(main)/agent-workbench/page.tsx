@@ -270,13 +270,11 @@ export default function AgentWorkbenchPage() {
               >
                 <GitBranch className="h-3.5 w-3.5" /> 管理
               </Button>
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={() => setViewMode('runtime')}
-                className={cn(
-                  'h-auto',
-                  'flex items-center gap-1 rounded-md px-2.5 py-1 text-label transition-colors',
+                className={cn('flex items-center gap-1 rounded-md px-2.5 py-1 text-label transition-colors',
                   viewMode === 'runtime'
                     ? 'bg-cta text-cta-foreground'
                     : 'text-muted-foreground hover:text-foreground',

@@ -84,11 +84,11 @@ export function RemoteChannelBar({
         )}
       </div>
       <div className="flex items-center gap-1.5">
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           onClick={onRefresh}
-          className="h-auto font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="font-[weight:inherit] flex items-center gap-1 rounded-md px-2 py-1 text-label text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} />
           {t('refresh')}

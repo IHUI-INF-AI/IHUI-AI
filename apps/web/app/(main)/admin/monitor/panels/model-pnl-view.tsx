@@ -1787,11 +1787,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <span>
               {t('staleNotice', { seconds: staleSeconds, time: fmtClock(data?.generatedAt) })}
             </span>
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               onClick={() => void query.refetch()}
-              className="ml-auto h-auto rounded-md border border-line-container px-2 py-0.5 text-size-badge text-warning-text hover:bg-warning/15"
+              className="ml-auto rounded-md border border-line-container px-2 py-0.5 text-size-badge text-warning-text hover:bg-warning/15"
             >
               {t('retryNow')}
             </Button>
@@ -1803,11 +1803,11 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <span>
               {t('loadFailed', { message: toFriendlyOr(query.error, t('fallbackError')) })}
             </span>
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               onClick={() => void query.refetch()}
-              className="ml-auto h-auto rounded-md bg-destructive/10 px-2 py-0.5 text-size-badge text-danger-text"
+              className="ml-auto rounded-md bg-destructive/10 px-2 py-0.5 text-size-badge text-danger-text"
             >
               {t('retry')}
             </Button>

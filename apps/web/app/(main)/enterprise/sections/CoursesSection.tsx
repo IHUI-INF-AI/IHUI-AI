@@ -52,13 +52,11 @@ export function CoursesSection() {
         {phaseList.map(({ phase, id, icon: Icon }, i) => {
           const active = activePhase === id
           return (
-            <Button
+            <Button size="auto"
               variant="bare"
               key={id}
               onClick={() => setActivePhase(id)}
-              className={cn(
-                'h-auto',
-                'flex items-center gap-2 rounded-md border border-line-container px-3 py-2 text-body transition-colors',
+              className={cn('flex items-center gap-2 rounded-md border border-line-container px-3 py-2 text-body transition-colors',
                 active
                   ? 'outline outline-1 outline-line-selected bg-primary/5 text-primary'
                   : 'hover:bg-accent',

@@ -66,7 +66,7 @@ export function PptxBeautifyPanel({
         {PPTX_BEAUTIFY_THEMES.map((item) => {
           const active = item.id === themeId
           return (
-            <Button
+            <Button size="auto"
               variant="bare"
               key={item.id}
               type="button"
@@ -75,8 +75,8 @@ export function PptxBeautifyPanel({
               data-testid={`pptx-beautify-theme-${item.id}`}
               className={
                 active
-                  ? 'block h-auto w-full rounded-md border border-line-selected bg-primary/5 p-2 text-left ring-1 ring-primary'
-                  : 'block h-auto w-full rounded-md border border-line-divider bg-transparent p-2 text-left hover:bg-muted/40'
+                  ? 'block w-full rounded-md border border-line-selected bg-primary/5 p-2 text-left ring-1 ring-primary'
+                  : 'block w-full rounded-md border border-line-divider bg-transparent p-2 text-left hover:bg-muted/40'
               }
             >
               <span
@@ -137,13 +137,13 @@ export function PptxBeautifyPanel({
         <p className="mt-0.5 text-size-badge text-muted-foreground">{t('templateHint')}</p>
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {PPTX_SLIDE_TEMPLATES.map((template) => (
-            <Button
+            <Button size="auto"
               variant="bare"
               key={template.id}
               type="button"
               onClick={() => onInsertTemplate(template.id, themeId)}
               data-testid={`pptx-template-${template.id}`}
-              className="group block h-auto w-full rounded-md border border-line-divider bg-transparent p-2 text-left hover:border-line-selected hover:bg-muted/30"
+              className="group block w-full rounded-md border border-line-divider bg-transparent p-2 text-left hover:border-line-selected hover:bg-muted/30"
             >
               <span
                 className="flex h-14 flex-col justify-center gap-1 overflow-hidden rounded border border-line-divider px-2"

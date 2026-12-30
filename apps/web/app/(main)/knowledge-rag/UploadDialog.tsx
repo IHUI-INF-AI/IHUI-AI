@@ -128,13 +128,11 @@ export function UploadDialog({
         </DialogHeader>
 
         <div className="flex gap-1 rounded-md bg-muted/40 p-1">
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={() => setMode('file')}
-            className={cn(
-              'h-auto',
-              'flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-body transition-colors',
+            className={cn('flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-body transition-colors',
               mode === 'file'
                 ? 'bg-background font-medium shadow-elevation-sm'
                 : 'text-muted-foreground hover:text-foreground',
@@ -143,13 +141,11 @@ export function UploadDialog({
             <Upload className="h-3.5 w-3.5" />
             {t('modeFile')}
           </Button>
-          <Button
+          <Button size="auto"
             variant="bare"
             type="button"
             onClick={() => setMode('text')}
-            className={cn(
-              'h-auto',
-              'flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-body transition-colors',
+            className={cn('flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-body transition-colors',
               mode === 'text'
                 ? 'bg-background font-medium shadow-elevation-sm'
                 : 'text-muted-foreground hover:text-foreground',

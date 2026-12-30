@@ -113,10 +113,10 @@ export function QuestionCard({
         {question.options.map((opt) => {
           const checked = selectedOptionIds.includes(opt.id)
           return (
-            <Button variant="bare"
+            <Button size="auto" variant="bare"
               key={opt.id}
               type="button"
-              className={`h-auto gap-0 block w-full text-left px-2 py-1 rounded-md border border-line-container ${
+              className={`gap-0 block w-full text-left px-2 py-1 rounded-md border border-line-container ${
                 checked ? 'border-line-selected bg-cta/10' : 'border-line-container'
               }`}
               onClick={() => onToggleOption(opt.id)}
@@ -139,17 +139,17 @@ export function QuestionCard({
         />
       ) : null}
       <div className="mt-2 flex gap-2">
-        <Button variant="bare"
+        <Button size="auto" variant="bare"
           type="button"
-          className="h-auto gap-0 px-2 py-1 rounded-md bg-cta text-cta-foreground disabled:opacity-50"
+          className="gap-0 px-2 py-1 rounded-md bg-cta text-cta-foreground disabled:opacity-50"
           onClick={onSubmit}
           disabled={!canSubmit || !sessionId}
         >
           {submitting ? t('chat.questionSubmitting') : t('chat.questionSubmit')}
         </Button>
-        <Button variant="bare"
+        <Button size="auto" variant="bare"
           type="button"
-          className="h-auto gap-0 px-2 py-1 rounded-md border border-line-container disabled:opacity-50"
+          className="gap-0 px-2 py-1 rounded-md border border-line-container disabled:opacity-50"
           onClick={onWithdraw}
           disabled={submitting}
         >

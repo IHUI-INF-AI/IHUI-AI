@@ -170,14 +170,12 @@ export default function AppSquarePage() {
           {SORTS.map((item) => {
             const Icon = item.icon
             return (
-              <Button
+              <Button size="auto"
                 variant="bare"
                 key={item.key}
                 type="button"
                 onClick={() => setSort(item.key)}
-                className={cn(
-                  'h-auto',
-                  'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-label font-medium transition',
+                className={cn('inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-label font-medium transition',
                   sort === item.key
                     ? 'bg-slate-900 text-white'
                     : 'text-slate-500 hover:bg-slate-50',

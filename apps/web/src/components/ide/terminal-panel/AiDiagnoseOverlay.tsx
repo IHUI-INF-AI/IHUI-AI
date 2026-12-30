@@ -89,10 +89,10 @@ export function AiDiagnoseOverlay({
                   {result.fixCommand}
                 </code>
                 <Tooltip content={t('terminalPanel.autoFixTitle')}>
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     type="button"
-                    className="h-auto flex shrink-0 items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-size-badge text-accent-foreground transition-colors hover:bg-accent/80"
+                    className="flex shrink-0 items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-size-badge text-accent-foreground transition-colors hover:bg-accent/80"
                     onClick={onAutoFix}
                   >
                     <AutoFixIcon className="h-2.5 w-2.5" />

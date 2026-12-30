@@ -940,14 +940,14 @@ export function OfficePreview({
               }
             >
               <span className="inline-flex">
-                <Button
+                <Button size="auto"
                   variant="bare"
                   type="button"
                   data-testid="office-ai-full-review"
                   onClick={() => void runOfficeFullReview()}
                   disabled={aiReviewBusy || reviewPayload.blocks.length === 0}
                   aria-label={tv('aiReviewFullBtn')}
-                  className="h-auto flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
+                  className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-violet-700 transition-colors hover:bg-violet-50 disabled:opacity-60 dark:text-violet-300 dark:hover:bg-violet-950/40"
                 >
                   {aiReviewBusy ? (
                     <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -998,12 +998,12 @@ export function OfficePreview({
           )}
           {status === 'lazy' && (
             <div className="flex items-center justify-center p-6">
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 data-testid="office-lazy-btn"
                 onClick={() => void load()}
-                className="h-auto rounded-md border border-line-container px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="rounded-md border border-line-container px-2.5 py-1 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <span>{t('officeLazyLoad')}</span>
               </Button>

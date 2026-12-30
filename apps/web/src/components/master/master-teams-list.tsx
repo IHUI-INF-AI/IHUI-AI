@@ -80,11 +80,11 @@ export function MasterTeamsList({
           <div className="mb-2 flex items-start gap-2 rounded-md bg-master-soft-2 p-3 text-size-label text-master-red">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span className="min-w-0 flex-1">{error}</span>
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               onClick={() => void load()}
-              className="h-auto shrink-0 p-0 underline"
+              className="shrink-0 p-0 underline"
             >
               {t('teamsRetry')}
             </Button>
@@ -150,12 +150,12 @@ export function MasterTeamsList({
             const active = row.team.status === 'active'
             return (
               <li key={row.team.id}>
-                <Button
+                <Button size="auto"
                   type="button"
                   variant="bare"
                   disabled={!active}
                   onClick={() => void openTeam(row)}
-                  className={`h-auto flex w-full items-center justify-start gap-2 rounded-md px-2 py-2 text-left transition ${
+                  className={`flex w-full items-center justify-start gap-2 rounded-md px-2 py-2 text-left transition ${
                     active ? 'hover:bg-master-soft-2' : 'opacity-70'
                   }`}
                 >

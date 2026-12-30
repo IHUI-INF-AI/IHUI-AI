@@ -125,12 +125,12 @@ export function SamplingParamsPanel({
             {conversationId ? t('scopeSession') : t('scopeDefault')}
           </p>
           {conversationId && (
-            <Button
+            <Button size="auto"
               variant="bare"
               type="button"
               data-testid="sampling-promote-defaults"
               onClick={() => promoteToDefaults(conversationId)}
-              className="h-auto px-0 py-0 gap-0 justify-start shrink-0 text-size-caption font-medium text-primary hover:underline"
+              className="px-0 py-0 gap-0 justify-start shrink-0 text-size-caption font-medium text-primary hover:underline"
             >
               {t('promoteToDefaults')}
             </Button>

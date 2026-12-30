@@ -180,11 +180,11 @@ export function SpecAuditPanel({
       )}
 
       {integrity && (integrity.status === 'missing' || integrity.status === 'stale') ? (
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           data-testid="gen-ui-audit-reconcile"
-          className="h-auto rounded-md bg-amber-50 px-2 py-1 text-size-caption text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+          className="rounded-md bg-amber-50 px-2 py-1 text-size-caption text-amber-800 hover:bg-amber-100 disabled:opacity-50"
           disabled={reconciling}
           onClick={onReconcile}
         >

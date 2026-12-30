@@ -194,12 +194,12 @@ export function DiffFileList({
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-0.5">
             {onMarkAllReviewed && (
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={onMarkAllReviewed}
                 disabled={reviewedCount >= diffFiles.length}
-                className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
                 data-testid="diff-review-mark-all"
               >
                 <ListChecks className="h-3 w-3" aria-hidden />
@@ -207,11 +207,11 @@ export function DiffFileList({
               </Button>
             )}
             {onClearReviewed && reviewedCount > 0 && (
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={onClearReviewed}
-                className="h-auto inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground"
+                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition-colors hover:bg-muted/60 hover:text-foreground"
                 data-testid="diff-review-clear"
               >
                 <EyeOff className="h-3 w-3" aria-hidden />

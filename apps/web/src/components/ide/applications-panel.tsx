@@ -147,13 +147,11 @@ export function ApplicationsPanel() {
             {(Object.keys(TYPE_META) as ConfigType[]).map((typeKey) => {
               const Icon = TYPE_META[typeKey].icon
               return (
-                <Button
+                <Button size="auto"
                   variant="bare"
                   key={typeKey}
                   onClick={() => setForm({ ...form, type: typeKey })}
-                  className={cn(
-                    'h-auto',
-                    'flex items-center gap-1 rounded-md px-1.5 py-0.5 text-label transition-colors',
+                  className={cn('flex items-center gap-1 rounded-md px-1.5 py-0.5 text-label transition-colors',
                     form.type === typeKey
                       ? 'bg-muted text-foreground'
                       : 'text-muted-foreground hover:bg-muted/50',
@@ -174,10 +172,10 @@ export function ApplicationsPanel() {
           />
           <div className="flex justify-end gap-1">
             <CloseButton aria-label={t('applications.cancel')} onClick={() => setShowForm(false)} />
-            <Button
+            <Button size="auto"
               variant="bare"
               onClick={submitForm}
-              className="h-auto flex items-center gap-1 rounded-md bg-foreground px-2 py-1 text-label text-background hover:bg-foreground/90"
+              className="flex items-center gap-1 rounded-md bg-foreground px-2 py-1 text-label text-background hover:bg-foreground/90"
             >
               <Check className="h-3 w-3" />
               <span>{t('applications.add')}</span>

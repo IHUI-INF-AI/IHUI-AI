@@ -67,10 +67,10 @@ export default function PointsPage() {
     return (
       <div className="m-2 bg-destructive/10 text-destructive px-2.5 py-2 ui-card rounded-lg border border-line-danger text-xs">
         <div className="mb-2">{error}</div>
-        <Button variant="bare"
+        <Button size="auto" variant="bare"
           type="button"
           onClick={load}
-          className="h-auto gap-0 px-2 py-1 rounded-md border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
+          className="gap-0 px-2 py-1 rounded-md border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
         >
           {t('common.retry')}
         </Button>
@@ -93,19 +93,19 @@ export default function PointsPage() {
                 {fmt(data.balanceCents)}
               </div>
               {data.todaySignedIn ? (
-                <Button variant="bare"
+                <Button size="auto" variant="bare"
                   type="button"
                   disabled
-                  className="h-auto gap-0 mt-1 px-3 py-1 text-xs rounded-md border border-line-container bg-muted/50 text-muted-foreground cursor-not-allowed"
+                  className="gap-0 mt-1 px-3 py-1 text-xs rounded-md border border-line-container bg-muted/50 text-muted-foreground cursor-not-allowed"
                 >
                   <Check className="h-3.5 w-3.5 inline-block -mt-0.5" aria-hidden />{' '}
                   {t('page.points.todaySigned')}
                 </Button>
               ) : (
-                <Button variant="bare"
+                <Button size="auto" variant="bare"
                   type="button"
                   onClick={onSignIn}
-                  className="h-auto gap-0 mt-1 px-3 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
+                  className="gap-0 mt-1 px-3 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors"
                 >
                   {t('page.points.signIn')}
                 </Button>

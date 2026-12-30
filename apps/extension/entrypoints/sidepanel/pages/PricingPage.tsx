@@ -53,10 +53,10 @@ export default function PricingPage() {
             <CardContent className="p-4 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold">{l.levelName}</span>
-                <Button variant="bare"
+                <Button size="auto" variant="bare"
                   type="button"
                   onClick={() => openInWeb('/vip')}
-                  className="h-auto gap-0 px-2.5 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors shrink-0"
+                  className="gap-0 px-2.5 py-1 text-xs rounded-md border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50 transition-colors shrink-0"
                 >
                   {t('page.pricing.open')} ↗
                 </Button>

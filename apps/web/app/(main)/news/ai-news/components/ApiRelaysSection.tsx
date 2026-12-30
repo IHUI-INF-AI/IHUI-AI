@@ -415,11 +415,11 @@ export function ApiRelaysSection() {
                       </span>
                     ) : null}
                   </div>
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     type="button"
                     onClick={() => handleRelayImport(relay.baseUrl, name)}
-                    className="h-auto inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary transition-colors hover:bg-cta/20"
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-primary/10 px-2 py-1 text-size-badge font-medium text-primary transition-colors hover:bg-cta/20"
                   >
                     <Zap className="h-2.5 w-2.5" />
                     <span>{t('import')}</span>

@@ -84,11 +84,11 @@ export function RegistryDefinitionList({
           <option value="deleted">{t('statusDeleted')}</option>
           <option value="">{t('statusAll')}</option>
         </NativeSelect>
-        <Button
+        <Button size="auto"
           variant="bare"
           type="button"
           onClick={() => void ctx.reload()}
-          className="h-auto rounded-md border border-line-container bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
+          className="rounded-md border border-line-container bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2"
         >
           {t('refresh')}
         </Button>
@@ -105,14 +105,14 @@ export function RegistryDefinitionList({
               {filtersActive ? t('noMatch') : t('empty')}
             </p>
             {filtersActive && (
-              <Button
+              <Button size="auto"
                 variant="bare"
                 type="button"
                 onClick={() => {
                   ctx.setQuery('')
                   ctx.setStatus('active')
                 }}
-                className={`mt-3 inline-flex h-auto items-center rounded-md border border-line-container bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 ${MASTER_FOCUS_RING}`}
+                className={`mt-3 inline-flex items-center rounded-md border border-line-container bg-master-surface px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 ${MASTER_FOCUS_RING}`}
               >
                 {t('clearFilters')}
               </Button>

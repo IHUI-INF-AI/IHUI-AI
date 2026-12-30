@@ -430,14 +430,12 @@ export function AgentTaskCenter({
             <section className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center rounded-lg bg-muted/30 p-1">
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     type="button"
                     onClick={() => changeMode('current')}
                     data-testid="agent-task-mode-current"
-                    className={cn(
-                      'h-auto',
-                      'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium transition-colors',
+                    className={cn('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium transition-colors',
                       !historyMode
                         ? 'bg-background text-foreground shadow-elevation-sm'
                         : 'text-muted-foreground hover:text-foreground',
@@ -450,14 +448,12 @@ export function AgentTaskCenter({
                       </span>
                     ) : null}
                   </Button>
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     type="button"
                     onClick={() => changeMode('history')}
                     data-testid="agent-task-mode-history"
-                    className={cn(
-                      'h-auto',
-                      'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium transition-colors',
+                    className={cn('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium transition-colors',
                       historyMode
                         ? 'bg-background text-foreground shadow-elevation-sm'
                         : 'text-muted-foreground hover:text-foreground',
@@ -622,12 +618,12 @@ export function AgentTaskCenter({
               <p className="text-label font-medium">{t('examplesLabel')}</p>
               <div className="flex flex-wrap gap-1.5">
                 {[t('example1'), t('example2'), t('example3')].map((example) => (
-                  <Button
+                  <Button size="auto"
                     variant="bare"
                     key={example}
                     type="button"
                     onClick={() => setGoal(example)}
-                    className="h-auto rounded-md border border-line-container bg-muted/30 px-2.5 py-1 text-caption text-muted-foreground hover:border-line-container-strong hover:text-foreground"
+                    className="rounded-md border border-line-container bg-muted/30 px-2.5 py-1 text-caption text-muted-foreground hover:border-line-container-strong hover:text-foreground"
                   >
                     {example}
                   </Button>
