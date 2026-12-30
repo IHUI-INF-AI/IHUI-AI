@@ -357,11 +357,11 @@ const Sidebar = React.memo(function Sidebar({
     return () => cancelAnimationFrame(raf)
   }, [mobileOpen, mobileMounted])
 
-  // 桌面端展开态拖拽调整宽度(范围 = SIDEBAR_MIN_WIDTH..SIDEBAR_MAX_WIDTH,即几何档
-  // drawerWidth..sidebarMaxWidth;2026-08-01 下限由 130 收到与默认宽同值),localStorage 持久化。
+  // 桌面端展开态拖拽调整宽度(范围 = SIDEBAR_MIN_WIDTH..SIDEBAR_MAX_WIDTH,由几何档统一:
+  // 默认 140、下限 120、上限 140,2026-12-31 李总收窄),localStorage 持久化。
   // 2026-07-22 修复首屏 width 闪烁(2026-08-01 修订,根治残留闪烁):
   // - layout.tsx inline script 在 React hydrate 前同步预设 :root --sidebar-width CSS 变量
-  //   (读 localStorage sidebar-width,范围 drawerWidth..sidebarMaxWidth,fallback = drawerWidth),
+  //   (读 localStorage sidebar-width,范围 sidebarMinWidth..sidebarMaxWidth,fallback = drawerWidth),
   //   首帧 aside width = 预设值。
   // - aside 元素 width 用 `var(--sidebar-width, ${SIDEBAR_WIDTH}px)` 模板插值(SSR/CSR 字节级一致;
   //   fallback 取几何档,不写字面量 —— 改档一处生效),
@@ -371,7 +371,7 @@ const Sidebar = React.memo(function Sidebar({
   // - 拖拽时 setSidebarWidth + useEffect 同步 CSS 变量保留(运行时宽度变化仍平滑过渡)。
   const [sidebarWidth, setSidebarWidth] = React.useState(SIDEBAR_WIDTH)
   const [isResizing, setIsResizing] = React.useState(false)
-  // 首次云端布局落地（新设备/清缓存后恢复）不做 160→云端宽度 的 0.2s 展开动画：
+  // 首次云端布局落地（新设备/清缓存后恢复）不做 140→云端宽度 的 0.2s 展开动画：
   // 远端值到达时先禁用一帧宽度过渡，rAF 后再恢复；后续折叠/拖拽仍走正常 0.2s。
   const [suppressWidthTransition, setSuppressWidthTransition] = React.useState(false)
   const sidebarWidthRef = React.useRef(sidebarWidth)
@@ -1100,6 +1100,8 @@ const Sidebar = React.memo(function Sidebar({
         <SidebarHeaderMemo
           variant="desktop"
           collapsed={effectiveCollapsed}
+          // 完整头部需 80 logo + 4 间距 + 36 按钮 + 16 左右内边距 = 136px；140 档下差 4px 处切紧凑槽。
+          narrow={!effectiveCollapsed && sidebarWidth < SIDEBAR_MAX_WIDTH - 4}
           onToggleCollapse={handleToggleCollapse}
           // 全断点（含手机 <640）统一在侧栏头部渲染收回/打开按钮；窄视口点击打开抽屉。
           canToggle={canToggleCollapsed}
