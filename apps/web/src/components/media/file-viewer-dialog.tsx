@@ -343,11 +343,15 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   const openPrint = async () => {
     if (!blob || !target) return
     const ext = previewExtOf(target.name)
-    if (isSpreadsheetEditExt(ext)) {
+    // xlsb 不在在线编辑面(isSpreadsheetEditExt=false)，但同样是 SheetJS 能读的工作簿，
+    // 打印走同一套表格打印稿；漏掉这一支会掉进下方分支直接 return，点「打印」毫无反应。
+    const spreadsheetPrintExt =
+      ext === 'xlsb' ? 'xlsb' : isSpreadsheetEditExt(ext) ? spreadsheetExtOf(target.name) : null
+    if (spreadsheetPrintExt) {
       setPrintPreparing(true)
       try {
         const bytes = new Uint8Array(await blob.arrayBuffer())
-        const { sheets } = await readSpreadsheetModel(bytes, spreadsheetExtOf(target.name))
+        const { sheets } = await readSpreadsheetModel(bytes, spreadsheetPrintExt)
         const input = buildSpreadsheetPrintInput(target.name, sheets, sheets[0]?.name)
         setPrintSource({ kind: 'spreadsheet', fileName: target.name, input })
         setPrintOpen(true)

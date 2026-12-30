@@ -400,5 +400,21 @@ describe('多格式表格读取模型', () => {
     ])
     expect(filterSpreadsheetRowIndexes(sheet, { 1: ['不存在'] })).toEqual([0])
   })
+
+  it('xlsb 二进制工作簿也能读出表格模型供打印（与 xlsx 同一套打印输入）', async () => {
+    const book = XLSX.utils.book_new()
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ['项目', '金额'],
+      ['差旅', 120],
+    ])
+    XLSX.utils.book_append_sheet(book, sheet, '费用')
+    const xlsb = new Uint8Array(
+      XLSX.write(book, { type: 'array', bookType: 'xlsb' }) as ArrayBuffer,
+    )
+    const { sheets } = await readSpreadsheetModel(xlsb, 'xlsb')
+    expect(sheets.map((s) => s.name)).toEqual(['费用'])
+    expect(sheets[0]?.rows[0]?.[0]).toBe('项目')
+    expect(String(sheets[0]?.rows[1]?.[1])).toBe('120')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -14,6 +14,9 @@ export type PrintPaper = 'A4' | 'A3' | 'Letter'
 export type PrintOrientation = 'portrait' | 'landscape'
 export type PrintDuplex = 'simplex' | 'vertical' | 'horizontal'
 
+/** 单次打印任务页数上限（与前端 print-pages.ts 的 MAX_PRINT_PAGES 同值）。 */
+export const MAX_PRINT_PAGES = 200
+
 export function normalizePrintDuplex(value: unknown): PrintDuplex {
   return value === 'vertical' || value === 'horizontal' ? value : 'simplex'
 }
@@ -329,7 +332,7 @@ export async function printImagePages(
 ): Promise<{ pages: number; dryRun: boolean }> {
   if (process.platform !== 'win32') throw new Error('当前系统不支持本机直连打印')
   if (job.pages.length === 0) throw new Error('没有可打印的页面')
-  if (job.pages.length > 60) throw new Error('一次最多打印 60 页')
+  if (job.pages.length > MAX_PRINT_PAGES) throw new Error(`一次最多打印 ${MAX_PRINT_PAGES} 页`)
   const copies = Math.max(1, Math.min(99, Math.trunc(job.copies || 1)))
   const printer = job.printer.trim()
   if (!printer) throw new Error('请选择打印机')

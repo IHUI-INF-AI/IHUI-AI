@@ -60,7 +60,9 @@ const PAPER_MM: Readonly<Record<PrintPaper, readonly [number, number]>> = {
   Letter: [215.9, 279.4],
 }
 
-const MAX_PRINT_PAGES = 60
+/** 单次打印的页数上限（与 API /api/office/print 的 MAX_PRINT_PAGES 同值，超过会被 400 拒收）。
+ *  60 页会挡掉合同/论文/长报告这类常见文档；放到 200 页，配合 96MiB 的打印请求体上限。 */
+const MAX_PRINT_PAGES = 200
 const MAX_IMAGE_WIDTH = 1400
 const JPEG_QUALITY = 0.84
 
