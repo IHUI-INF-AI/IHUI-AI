@@ -31066,7 +31066,7 @@
     "adminRelayInsights": "運營洞察",
     "adminNavAgentTools": "Agent 工具鏈",
     "adminRelayEnterprise": "企業合規",
-    "adminRelayPlugins": "外掛",
+    "adminRelayPlugins": "外掛市場",
     "adminRelayCapacity": "容量與趨勢",
     "adminRelayAlertRules": "告警規則",
     "adminRelayPeakPricing": "分時倍率",
@@ -46346,7 +46346,6 @@
   },
   "remoteUi": {
     "controlCenter": "控制中心",
-    "exitRemote": "退出遠控",
     "tabControl": "操作",
     "tabView": "畫面",
     "tabTools": "工具",

@@ -31056,7 +31056,7 @@
     "adminRelayInsights": "インサイト",
     "adminNavAgentTools": "Agent ツールチェーン",
     "adminRelayEnterprise": "エンタープライズ",
-    "adminRelayPlugins": "プラグイン",
+    "adminRelayPlugins": "プラグインマーケット",
     "adminRelayCapacity": "キャパシティとトレンド",
     "adminRelayAlertRules": "アラートルール",
     "adminRelayPeakPricing": "時間帯別倍率",
@@ -46336,7 +46336,6 @@
   },
   "remoteUi": {
     "controlCenter": "コントロールセンター",
-    "exitRemote": "リモート操作を終了",
     "tabControl": "操作",
     "tabView": "画面",
     "tabTools": "ツール",

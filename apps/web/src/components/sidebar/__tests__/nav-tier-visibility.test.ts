@@ -60,7 +60,7 @@ describe('侧边栏简洁模式:可见项计量', () => {
     expect(simplified).toBe(14)
   })
 
-  it('AI 域清单四档全隐藏后收掉 27 项(收敛没让档位判据失效)', () => {
+  it('AI 域清单四档全隐藏后收掉 26 项(收敛没让档位判据失效)', () => {
     // 30 = 网关后台 5(/models 的 relayOps 子项:channels/trajectory/prompts/eval + available-channels;
     //        2026-12-07 十二个假数据页 308 到真实现后,原本 14 枚 relayOps 子项只剩这 5 枚)
     //      + 高级 AI 工具 16(15 子项 + 父项 /memory,含 2026-12-03 新增 /forge)
@@ -86,13 +86,15 @@ describe('侧边栏简洁模式:可见项计量', () => {
     // 〔2026-12-23 页面治理〕摘除旧 /agent-canvas(experimental 档)→ 52。
     // 〔2026-12-24 全站页面体检〕12-23 21:24 补回的 /ai-career、/rea-capabilities 两条入口未标档,
     // 实跑读数:全量 55、四档全隐藏后可见 28、收掉 27(此前本处仍写 54/27/27,已按实测更新)。
+    // 〔2026-12-31 对齐现值〕/personas 已标 adminOnly：role 过滤先剔除 1 项，普通用户全量 54→53；
+    // 该组四档全隐藏同时少收 1 项，可见 28→27，收掉数仍为 26(relayOps 5 + advancedAi 整组 13 + experimental 8)。
     // 〔2026-12-24〕下线 /voices(experimental 档):全量 55→54、收掉 27→26,可见 28 不变。
-    expect(full).toBe(54)
+    expect(full).toBe(53)
     // 〔2026-12-23〕/personas 先被 role 过滤,不再计入档位差集:29→28;
     // 摘除 /agent-canvas → 27;12-24 复测收掉数仍为 27(新增两条未标档,不影响差集);
     // 下线 /voices 后收掉数 27→26。
     expect(full - simplified).toBe(26)
-    expect(simplified).toBe(28)
+    expect(simplified).toBe(27)
   })
 
   it('个人域清单不受档位影响(全是用户自己的东西,一个都没标档)', () => {
