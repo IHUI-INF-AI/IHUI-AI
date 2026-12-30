@@ -108,14 +108,30 @@ const TOOLTIP_HOVER_MOTION_CLASS = cn(
  */
 const TooltipProviderPresenceContext = React.createContext(false)
 
-/** 全局 Provider:默认延迟 300ms(与旧 feedback 壳一致);调用点可传 delayDuration 覆盖。 */
+/**
+ * 全局 Provider:默认延迟 300ms(与旧 feedback 壳一致);调用点可传 delayDuration 覆盖。
+ * 2026-12-30(悬停切换气泡不弹的根因修复):默认关闭 Radix 的「可悬停内容」宽限区
+ * (disableHoverableContent)。根因:宽限区在离开触发件时把 provider 级
+ * isPointerInTransitRef 置 true,要等 document 冒泡末端的 pointermove 出界才清;而触发件
+ * 自己的 onPointerMove(React 根容器监听)先于它执行。指针从上一个按钮一次跳到下一个
+ * 按钮时,落在新触发件上的第一下 pointermove 读到 transit=true 被吞(onTriggerEnter
+ * 不执行),鼠标若就此停住就再没有第二次机会 —— 实测「展开→AI总管」单次跳转 2.5s
+ * 不弹,再动 1px 立刻弹。我们的气泡内容本身是 pointer-events-none 的纯展示件,指针
+ * 永远进不了内容,宽限区没有可保留的交互对象;关闭后 transit 标志恒为 false,进入新
+ * 触发件的第一下移动就能触发。调用点显式传 disableHoverableContent={false} 可逐处覆写。
+ */
 function TooltipProvider({
   delayDuration = 300,
+  disableHoverableContent = true,
   ...props
 }: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Provider>) {
   return (
     <TooltipProviderPresenceContext.Provider value={true}>
-      <TooltipPrimitive.Provider delayDuration={delayDuration} {...props} />
+      <TooltipPrimitive.Provider
+        delayDuration={delayDuration}
+        disableHoverableContent={disableHoverableContent}
+        {...props}
+      />
     </TooltipProviderPresenceContext.Provider>
   )
 }
@@ -310,7 +326,12 @@ function TooltipWithContent({
   return hasProvider ? (
     root
   ) : (
-    <TooltipPrimitive.Provider delayDuration={delayDuration ?? 300} skipDelayDuration={0}>
+    // 无外层 Provider 的本地兜底 Provider 同样关闭宽限区(理由见 TooltipProvider 注释)。
+    <TooltipPrimitive.Provider
+      delayDuration={delayDuration ?? 300}
+      skipDelayDuration={0}
+      disableHoverableContent
+    >
       {root}
     </TooltipPrimitive.Provider>
   )
@@ -328,7 +349,7 @@ function Tooltip(props: TooltipWithContentProps | TooltipRootProps): React.React
   return hasProvider ? (
     root
   ) : (
-    <TooltipPrimitive.Provider delayDuration={300} skipDelayDuration={0}>
+    <TooltipPrimitive.Provider delayDuration={300} skipDelayDuration={0} disableHoverableContent>
       {root}
     </TooltipPrimitive.Provider>
   )
