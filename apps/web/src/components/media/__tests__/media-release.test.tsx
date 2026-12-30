@@ -5,7 +5,7 @@
 // @vitest-environment jsdom
 // G-856 验收:多媒体预览「切离即暂停、解码失败只收口当前项」。
 // 票面判据:新增用例断言"切换到第 2 项后第 1 项的 video 元素 paused=true"(本文件第①例);
-// 另补 media-release 两个消费臂(VideoPlayer 失活/卸载、LivePlayer 失活)防出口语义漂移。
+// 另补 media-release 两个消费臂(Html5VideoPlayer 失活/卸载、LivePlayer 失活)防出口语义漂移。
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
 import { render } from '@testing-library/react'
@@ -18,7 +18,7 @@ vi.mock('next-intl', () => ({
 }))
 
 import { FilePreview } from '../FilePreview'
-import { VideoPlayer } from '../VideoPlayer'
+import { Html5VideoPlayer } from '../Html5VideoPlayer'
 import { LivePlayer } from '../LivePlayer'
 
 const GALLERY = [
@@ -84,14 +84,14 @@ describe('G-856 切离即暂停(media-release 三臂)', () => {
     expect(video.getAttribute('src')).toBe(proxied('https://example.com/b.mp4'))
   })
 
-  it('② VideoPlayer 失活(active=false)⇒ 只暂停,源保留可续播', () => {
-    const view = render(<VideoPlayer src="https://example.com/a.mp4" />)
+  it('② Html5VideoPlayer 失活(active=false)⇒ 只暂停,源保留可续播', () => {
+    const view = render(<Html5VideoPlayer src="https://example.com/a.mp4" />)
     const video = view.container.querySelector('video')!
     expect(video).not.toBeNull()
     const pauseSpy = emulatePlaybackState(video)
     expect(video.paused).toBe(false)
 
-    view.rerender(<VideoPlayer src="https://example.com/a.mp4" active={false} />)
+    view.rerender(<Html5VideoPlayer src="https://example.com/a.mp4" active={false} />)
 
     // 「隐藏/暂时离开」档:pause() 且元素上仍有 src —— 回到 true 即可续播。
     // (回归锁:effect 清理曾在此处误走释放路径摘掉 src,见 media-release 卸载旗注释)
@@ -100,8 +100,8 @@ describe('G-856 切离即暂停(media-release 三臂)', () => {
     expect(video.getAttribute('src')).toBe(proxied('https://example.com/a.mp4'))
   })
 
-  it('③ VideoPlayer 卸载 ⇒ 暂停 + 摘源 + 复位(解码资源真正交回)', () => {
-    const view = render(<VideoPlayer src="https://example.com/a.mp4" />)
+  it('③ Html5VideoPlayer 卸载 ⇒ 暂停 + 摘源 + 复位(解码资源真正交回)', () => {
+    const view = render(<Html5VideoPlayer src="https://example.com/a.mp4" />)
     const video = view.container.querySelector('video')!
     emulatePlaybackState(video)
 

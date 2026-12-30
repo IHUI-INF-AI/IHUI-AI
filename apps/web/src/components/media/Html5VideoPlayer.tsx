@@ -14,7 +14,7 @@ import { useMediaRelease } from './media-release'
 import { toMediaStreamUrl } from '@/lib/media-proxy'
 import { Input, TapTarget, Button } from '@ihui/ui-react'
 
-interface VideoPlayerProps {
+interface Html5VideoPlayerProps {
   src: string
   poster?: string
   autoPlay?: boolean
@@ -34,10 +34,14 @@ interface VideoPlayerProps {
  * G-856 纪律①(与 G-751 的 ImageViewer 同源):状态↔源配对。
  * 失败态按**这一项的源**存档,不做全局 `error` —— 队列里换到别的一项时,
  * 旧的一项失败不许把新的一项染成失败,新的一项也不许继承旧的终态。
+ *
+ * 命名边界(2026-12-31 统一):这是 Web 端 HTML5 `<video>` 平台实现,与 RN/小程序共用的
+ * `VideoPlayerCore` 不是同一视图层(Web 原生渲染红线禁止引 RN 视图层),故文件名与导出名
+ * 显式区分,避免跨端同名误配;两端的舞台比例/圆角/控件几何仍以共享规格为准。
  */
 type DecodeStatus = 'loading' | 'ready' | 'error'
 
-export function VideoPlayer({
+export function Html5VideoPlayer({
   src,
   poster,
   autoPlay = false,
@@ -46,7 +50,7 @@ export function VideoPlayer({
   muted = false,
   className,
   active = true,
-}: VideoPlayerProps) {
+}: Html5VideoPlayerProps) {
   const t = useTranslations('a11y')
   const ref = React.useRef<HTMLVideoElement>(null)
   // CSP media-src 为 'self' blob:(无 https: 通配)⇒ 外部 http(s) 源必须走同源代理。

@@ -11,7 +11,7 @@ import { Loading, QuickActionButton } from '@ihui/ui-react'
 import { BrandSlogan } from '@/components/brand/BrandSlogan'
 import { Xiaofang } from '@/components/brand/Xiaofang'
 
-interface EmptyStateProps {
+interface ChatEmptyStateProps {
   isLoading?: boolean
   loadingLabel?: string
   emptyTitle: string
@@ -49,7 +49,7 @@ export function emptyStateLayout(height: number): {
 }
 
 /** 空状态:引导模板 + 加载/标题提示(2026-07-28 立)。 */
-export function EmptyState({
+export function ChatEmptyState({
   isLoading,
   loadingLabel,
   emptyTitle,
@@ -60,7 +60,7 @@ export function EmptyState({
   onTemplateSelect,
   brandSlogan,
   t,
-}: EmptyStateProps) {
+}: ChatEmptyStateProps) {
   const pathname = usePathname()
   // P2-11(2026-12-04):按当前路由给 3 条可直接执行的业务提示;通用五连提示词按钮
   // 已于 2026-12-27 按李总要求整体删除,不再保留默认兜底组。

@@ -3,12 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 装车证明:搜索段间「既不画线,也不留占位空 div」(AGENTS.md §4 禁纯分隔线)。
-// 2026-12-18 收编:SearchBar 不再自建第二套下拉层(PortalPanel 已删),历史/热门/联想三段
+// 2026-12-18 收编:SearchPanel 不再自建第二套下拉层(PortalPanel 已删),历史/热门/联想三段
 // 统一挂在唯一 SearchInput 的 panelExtra 上 —— 面板本体(顶部下滑)由共享组件提供,
 // 段间节奏由面板自己的间距档给,段内不得再出现任何线/占位节点。
 // 断言面(裸 DOM 匹配器,本包未装 @testing-library/jest-dom):
 // ① search-suggestions 模块不得再导出 SectionDivider(线或 spacer 一旦回来就红);
-// ② SearchBar 只把三段交给 SearchInput 的 panelExtra,自己不再渲染第二个浮层;
+// ② SearchPanel 只把三段交给 SearchInput 的 panelExtra,自己不再渲染第二个浮层;
 // ③ panelExtra 的直接子节点**只有**两个 role="group" 分段,带发丝尺寸 h-px/w-px、背景色档 bg-*、
 //    单边描边 border-*、divide-* 也红;
 // ④ 分组语义由 role="group" + 与可见段标题同文的无障碍名承载,段内不得有 separator;
@@ -25,7 +25,7 @@ vi.mock('next-intl', () => ({
   useTranslations: (_ns: string) => (key: string) => key,
 }))
 
-// 唯一搜索框退化成受控 input:契约是「SearchBar 把三段交给 panelExtra,不自建浮层」,
+// 唯一搜索框退化成受控 input:契约是「SearchPanel 把三段交给 panelExtra,不自建浮层」,
 // 面板本体(顶部下滑 Sheet)属共享组件,不在本票射程。
 vi.mock('@ihui/ui-react/search-input', () => ({
   SearchInput: (props: {
@@ -56,7 +56,7 @@ vi.mock('@ihui/ui-react/search-input', () => ({
 
 import * as SearchSuggestions from '../search-suggestions'
 import { HistorySection, PopularSection } from '../search-suggestions'
-import { SearchBar } from '../SearchBar'
+import { SearchPanel } from '../SearchPanel'
 
 /** 段间节点的合法形状:只有分组本身,不带任何"线"的书写形态 */
 const HAIRLINE_OR_BORDER_CLASS = /h-px|w-px|(^|\s)bg-|(^|\s)border-|(^|\s)divide-/
@@ -79,8 +79,8 @@ describe('search-suggestions 段间分隔', () => {
     expect(Object.prototype.hasOwnProperty.call(SearchSuggestions, 'SectionDivider')).toBe(false)
   })
 
-  it('SearchBar 不自建第二套浮层:三段只经 panelExtra 交给唯一 SearchInput', () => {
-    render(<SearchBar history={['alpha']} suggestions={[]} />)
+  it('SearchPanel 不自建第二套浮层:三段只经 panelExtra 交给唯一 SearchInput', () => {
+    render(<SearchPanel history={['alpha']} suggestions={[]} />)
 
     // 页面里只有唯一搜索框本身,没有第二个下拉容器
     expect(screen.getAllByTestId('search-input')).toHaveLength(1)
@@ -93,7 +93,7 @@ describe('search-suggestions 段间分隔', () => {
   })
 
   it('panelExtra 内只有两个分组,无第三种节点/线/单边 border', () => {
-    render(<SearchBar history={['alpha']} suggestions={[]} />)
+    render(<SearchPanel history={['alpha']} suggestions={[]} />)
     const panelExtra = captured()?.panelExtra
     expect(panelExtra).toBeTruthy()
 

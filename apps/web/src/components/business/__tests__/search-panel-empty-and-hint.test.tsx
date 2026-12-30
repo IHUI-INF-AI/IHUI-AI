@@ -73,7 +73,7 @@ import {
   dedupePopular,
   panelHintFor,
 } from '../search-suggestions'
-import { SearchBar } from '../SearchBar'
+import { SearchPanel } from '../SearchPanel'
 
 type CapturedProps = { panelExtra?: React.ReactNode; panelHint?: string }
 const captured = () => (globalThis as { __searchInputProps?: CapturedProps }).__searchInputProps
@@ -143,9 +143,9 @@ describe('历史段只铺几行', () => {
   })
 })
 
-describe('SearchBar 把空态与提示接到唯一搜索框上', () => {
+describe('SearchPanel 把空态与提示接到唯一搜索框上', () => {
   it('静默态且无历史无热门:panelExtra 给"输入关键词"提示,panelHint 不含 ↑↓', () => {
-    render(<SearchBar history={[]} popular={[]} suggestions={[]} />)
+    render(<SearchPanel history={[]} popular={[]} suggestions={[]} />)
     const props = captured()
     expect(props?.panelHint).not.toContain('↑↓')
 
@@ -156,7 +156,7 @@ describe('SearchBar 把空态与提示接到唯一搜索框上', () => {
   })
 
   it('有历史时不给空态:panelExtra 出分组且提示含 ↑↓', () => {
-    render(<SearchBar history={['alpha']} suggestions={[]} />)
+    render(<SearchPanel history={['alpha']} suggestions={[]} />)
     const props = captured()
     expect(props?.panelHint).toContain('↑↓')
 

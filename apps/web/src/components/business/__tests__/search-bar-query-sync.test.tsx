@@ -54,32 +54,32 @@ vi.mock('@ihui/ui-react/search-input', () => ({
   ),
 }))
 
-import { SearchBar } from '../SearchBar'
+import { SearchPanel } from '../SearchPanel'
 
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
 })
 
-describe('SearchBar 地址栏查询词回显', () => {
+describe('SearchPanel 地址栏查询词回显', () => {
   it('带 q 直达搜索页时输入框回显当前查询词', () => {
-    render(<SearchBar query="钱包" history={[]} popular={[]} suggestions={[]} />)
+    render(<SearchPanel query="钱包" history={[]} popular={[]} suggestions={[]} />)
     const input = screen.getByTestId('search-input') as HTMLInputElement
     expect(input.value).toBe('钱包')
   })
 
   it('用户输入不被同值 query 覆盖，地址栏切到新查询词时同步', () => {
     const { rerender } = render(
-      <SearchBar query="钱包" history={[]} popular={[]} suggestions={[]} />,
+      <SearchPanel query="钱包" history={[]} popular={[]} suggestions={[]} />,
     )
     const input = screen.getByTestId('search-input') as HTMLInputElement
     fireEvent.change(input, { target: { value: '证书' } })
     expect(input.value).toBe('证书')
 
-    rerender(<SearchBar query="钱包" history={[]} popular={[]} suggestions={[]} />)
+    rerender(<SearchPanel query="钱包" history={[]} popular={[]} suggestions={[]} />)
     expect(input.value).toBe('证书')
 
-    rerender(<SearchBar query="考勤" history={[]} popular={[]} suggestions={[]} />)
+    rerender(<SearchPanel query="考勤" history={[]} popular={[]} suggestions={[]} />)
     expect(input.value).toBe('考勤')
   })
 })

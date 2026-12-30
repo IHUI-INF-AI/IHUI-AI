@@ -121,7 +121,7 @@ const SOURCE_FILES = [
   'src/components/chat/message-list/use-message-list-derivations.ts',
   'src/components/chat/message-list/use-message-list-scroll.ts',
   'src/components/chat/message-list/use-message-list-search.ts',
-  'src/components/chat/message-list/EmptyState.tsx',
+  'src/components/chat/message-list/ChatEmptyState.tsx',
 ] as const
 
 // ── 工具:点分路径取值 ──────────────────────────────────────────────────────

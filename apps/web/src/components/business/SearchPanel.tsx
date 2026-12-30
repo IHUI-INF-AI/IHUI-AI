@@ -24,7 +24,7 @@ import {
   panelHintFor,
 } from './search-suggestions'
 
-interface SearchBarProps {
+interface SearchPanelProps {
   placeholder?: string
   /** 外部查询词(如地址栏 q):带词直达或前进/后退时回显到输入框,不覆盖用户正在输入的内容 */
   query?: string
@@ -45,7 +45,7 @@ interface SearchBarProps {
   hideTrigger?: boolean
 }
 
-export function SearchBar({
+export function SearchPanel({
   placeholder,
   query,
   onSearch,
@@ -59,7 +59,7 @@ export function SearchBar({
   open: openProp,
   onOpenChange,
   hideTrigger = false,
-}: SearchBarProps) {
+}: SearchPanelProps) {
   const t = useTranslations('common')
   const resolvedPlaceholder = placeholder ?? t('searchPlaceholder')
   const [value, setValue] = React.useState(query ?? '')

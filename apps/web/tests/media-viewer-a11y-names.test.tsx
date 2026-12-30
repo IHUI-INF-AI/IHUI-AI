@@ -68,7 +68,7 @@ vi.mock('@ihui/ui-react', () => {
 })
 
 import { ImageViewer } from '../src/components/media/ImageViewer'
-import { VideoPlayer } from '../src/components/media/VideoPlayer'
+import { Html5VideoPlayer } from '../src/components/media/Html5VideoPlayer'
 
 const MEDIA_DIR = resolve(__dirname, '../src/components/media')
 
@@ -92,9 +92,9 @@ describe('ImageViewer 图标钮可访问名', () => {
   })
 })
 
-describe('VideoPlayer 图标钮可访问名跟随播放/静音状态', () => {
+describe('Html5VideoPlayer 图标钮可访问名跟随播放/静音状态', () => {
   it('未自动播放(playing=false)时标签为"播放",静音按钮为"静音"', () => {
-    render(<VideoPlayer src="/v.mp4" />)
+    render(<Html5VideoPlayer src="/v.mp4" />)
     const labels = labelOfAllButtons()
     expect(labels.every((l) => l.length > 0)).toBe(true)
     expect(labels).toContain('播放')
@@ -105,7 +105,7 @@ describe('VideoPlayer 图标钮可访问名跟随播放/静音状态', () => {
   })
 
   it('autoPlay(playing=true)时标签为"暂停";muted 时静音标签翻转为"取消静音"', () => {
-    render(<VideoPlayer src="/v.mp4" autoPlay muted />)
+    render(<Html5VideoPlayer src="/v.mp4" autoPlay muted />)
     const labels = labelOfAllButtons()
     expect(labels).toContain('暂停')
     expect(labels).not.toContain('播放')
@@ -133,8 +133,8 @@ describe('其余媒体组件与复制按钮(渲染依赖过重,退化为源码�
     expect(src).toContain("t('fullscreen')")
   })
 
-  it('VideoPlayer 源码同样保持两态三元(防有人改回静态标签)', () => {
-    const src = read('VideoPlayer.tsx')
+  it('Html5VideoPlayer 源码同样保持两态三元(防有人改回静态标签)', () => {
+    const src = read('Html5VideoPlayer.tsx')
     expect(src).toContain("{playing ? t('pause') : t('play')}")
     expect(src).toContain("{mutedState ? t('unmute') : t('mute')}")
   })

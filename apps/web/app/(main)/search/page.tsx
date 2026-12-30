@@ -10,7 +10,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
-import { SearchBar } from '@/components/business'
+import { SearchPanel } from '@/components/business'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { withPageLoadingSuspense } from '@/components/common/PageSuspense'
@@ -115,7 +115,7 @@ function SearchContent() {
 
   return (
     <PageShell className="mx-auto w-full max-w-5xl space-y-5">
-      <SearchBar
+      <SearchPanel
         placeholder={tc('search')}
         query={q}
         onSearch={handleSearch}

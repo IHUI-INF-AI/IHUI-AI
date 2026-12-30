@@ -11,7 +11,7 @@
  */
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
-import { EmptyState, emptyStateLayout } from '../EmptyState'
+import { ChatEmptyState, emptyStateLayout } from '../ChatEmptyState'
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -25,19 +25,19 @@ const BASE = {
   t: (key: string) => key,
 }
 
-describe('EmptyState · 平台口号', () => {
+describe('ChatEmptyState · 平台口号', () => {
   it('brandSlogan 存在时渲染口号', () => {
-    render(<EmptyState {...BASE} brandSlogan="智汇AI · 不止于办公" showTemplates={false} />)
+    render(<ChatEmptyState {...BASE} brandSlogan="智汇AI · 不止于办公" showTemplates={false} />)
     expect(screen.getByRole('img', { name: '智汇AI · 不止于办公' })).toBeTruthy()
   })
 
   it('未传 brandSlogan 时不渲染口号(异常空态不冒品牌话术)', () => {
-    render(<EmptyState {...BASE} showTemplates={false} />)
+    render(<ChatEmptyState {...BASE} showTemplates={false} />)
     expect(screen.queryByRole('img', { name: '智汇AI · 不止于办公' })).toBeNull()
   })
 
   it('通用空态不渲染总结/翻译/解释/代码/润色五个提示词按钮', () => {
-    render(<EmptyState {...BASE} onTemplateSelect={() => {}} />)
+    render(<ChatEmptyState {...BASE} onTemplateSelect={() => {}} />)
     for (const label of ['总结', '翻译', '解释', '代码', '润色']) {
       expect(screen.queryByRole('button', { name: label })).toBeNull()
     }
@@ -48,7 +48,7 @@ describe('EmptyState · 平台口号', () => {
  * 空态三档布局(2026-12-10):88% 浮窗的消息区约 700 高,纯居中会让上下各留 180px 空洞,
  * 欢迎块改贴上方 10% 起步;矮容器仍居中,360 档仍 compact。
  */
-describe('EmptyState · 高度三档布局', () => {
+describe('ChatEmptyState · 高度三档布局', () => {
   it('矮容器(360)→ compact,隐去吉祥物档', () => {
     expect(emptyStateLayout(360)).toEqual({ compact: false, tall: false, padTop: 0 })
     expect(emptyStateLayout(300)).toEqual({ compact: true, tall: false, padTop: 0 })
@@ -70,10 +70,10 @@ describe('EmptyState · 高度三档布局', () => {
 })
 
 /** 2026-12-22：总管开屏（今日总账 + 欢迎语）在中等高度下要走紧凑富内容档，别把正文裁半行。 */
-describe('EmptyState · denseExtra 富内容档', () => {
+describe('ChatEmptyState · denseExtra 富内容档', () => {
   it('denseExtra + extra 时挂 ihui-empty-rich 类', () => {
     const { container } = render(
-      <EmptyState {...BASE} showTemplates={false} denseExtra extra={<div>富内容</div>} />,
+      <ChatEmptyState {...BASE} showTemplates={false} denseExtra extra={<div>富内容</div>} />,
     )
     expect(container.querySelector('[data-testid="empty-state-box"]')?.className).toContain(
       'ihui-empty-rich',
@@ -82,7 +82,7 @@ describe('EmptyState · denseExtra 富内容档', () => {
 
   it('不传 denseExtra 时不挂类，其他调用方样式不受影响', () => {
     const { container } = render(
-      <EmptyState {...BASE} showTemplates={false} extra={<div>富内容</div>} />,
+      <ChatEmptyState {...BASE} showTemplates={false} extra={<div>富内容</div>} />,
     )
     expect(container.querySelector('[data-testid="empty-state-box"]')?.className).not.toContain(
       'ihui-empty-rich',
@@ -91,7 +91,7 @@ describe('EmptyState · denseExtra 富内容档', () => {
 
   it('加载中即使传了 denseExtra 也不挂类（保留加载态原有装饰）', () => {
     const { container } = render(
-      <EmptyState
+      <ChatEmptyState
         {...BASE}
         isLoading
         loadingLabel="加载中"

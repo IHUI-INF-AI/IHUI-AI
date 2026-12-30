@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { EmptyState } from '@/components/chat/message-list/EmptyState'
+import { ChatEmptyState } from '@/components/chat/message-list/ChatEmptyState'
 import { cn } from '@/lib/utils'
 import { useKeyedCopyFeedback } from '@/hooks/use-copy-feedback'
 import {
@@ -721,7 +721,7 @@ export function ChatFlowCanvas({
         className={cn('relative h-full min-h-0 w-full overflow-hidden', className)}
         data-testid="chat-flow-canvas-empty"
       >
-        <EmptyState
+        <ChatEmptyState
           isLoading={isLoading}
           loadingLabel={loadingLabel ?? t('loading')}
           emptyTitle={emptyTitle ?? t('empty')}
@@ -777,7 +777,12 @@ export function ChatFlowCanvas({
           transform: `translate3d(${transform.x}px, ${transform.y}px, 0) scale(${transform.scale})`,
         }}
       >
-        <div className={cn('relative flex flex-col gap-6 px-1 pb-8', compact ? 'pt-16' : 'pt-[calc(var(--spacing-6xl)_+_var(--spacing-3xl))]')}>
+        <div
+          className={cn(
+            'relative flex flex-col gap-6 px-1 pb-8',
+            compact ? 'pt-16' : 'pt-[calc(var(--spacing-6xl)_+_var(--spacing-3xl))]',
+          )}
+        >
           {hasMoreHistory && onLoadMoreHistory && (
             <div className="flex justify-center" data-flow-no-pan>
               <Button

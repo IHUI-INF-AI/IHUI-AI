@@ -48,7 +48,7 @@ import { buildVersionInfoByMessageId } from '@/lib/message-version-family-index'
 import { projectTurnOrdinals } from '@/lib/turn-deeplink'
 import { useFocusArtifactScroll } from '@/components/media/artifact-turn-badge'
 import { CanvasOverlay } from '@/components/chat/canvas-overlay'
-import { EmptyState } from './EmptyState'
+import { ChatEmptyState } from './ChatEmptyState'
 import { FallbackBanner } from './FallbackBanner'
 // D71 十态轮次状态徽章(2026-10-29 装车):`TurnStatusLine` 自 2026-09-28 建好起
 // 零生产消费(`TurnStatusBadge` 建好、词包五语言齐、单测全绿,用户屏幕上仍是空白)。
@@ -109,7 +109,7 @@ interface MessageListProps {
   emptyHint: string
   /** 空态附加内容(总管等宿主追加开屏提示;不改变空态主体与交互模板)。 */
   emptyExtra?: React.ReactNode
-  /** 附加内容较多时收紧空态装饰件(见 EmptyState denseExtra)。 */
+  /** 附加内容较多时收紧空态装饰件(见 ChatEmptyState denseExtra)。 */
   emptyExtraDense?: boolean
   /** 深链锚点失败时用 anchor-unresolved:空态不渲染「开始新任务」模板。 */
   emptyKind?: 'welcome' | 'anchor-unresolved'
@@ -274,9 +274,7 @@ export function MessageList({
   // **全部** assistant 消息逐个浅拷贝 —— 流式每帧消息对象全换新 ⇒ React.memo(MessageItem)
   // 整列击穿,所有历史消息连同 Markdown 每帧重渲染。改为按(显示开关 × 原消息对象)
   // 缓存剥离结果:旧消息对象不变就复用同一引用,只给新到/正在流式的对象生成新副本。
-  const strippedMessageCacheRef = React.useRef(
-    new Map<string, WeakMap<ChatMessage, ChatMessage>>(),
-  )
+  const strippedMessageCacheRef = React.useRef(new Map<string, WeakMap<ChatMessage, ChatMessage>>())
   const visibleProjectionCacheRef = React.useRef<VisibleProjectionCacheEntry | null>(null)
   const visibleMessages = React.useMemo(() => {
     const modeKey = `${showReasoning ? 1 : 0}:${showToolCalls ? 1 : 0}`
@@ -411,7 +409,11 @@ export function MessageList({
           prev.source[messages.length - 1]!.id === messages[messages.length - 1]!.id))
     ) {
       // 流式正文更新不改 id 序列与窗口态 ⇒ 轮次序号表原样复用，免每帧重建 Map。
-      turnOrdinalCacheRef.current = { source: messages, windowed: messagesTurnWindowed, map: prev.map }
+      turnOrdinalCacheRef.current = {
+        source: messages,
+        windowed: messagesTurnWindowed,
+        map: prev.map,
+      }
       return prev.map
     }
     const next = projectTurnOrdinals(messages, { windowed: messagesTurnWindowed })
@@ -628,9 +630,7 @@ export function MessageList({
     // 大字符串(千条消息≈几十 KB/帧,25fps 持续分配触发 GC)。改为逐项引用比较:
     // id/createdAt 均为字符串/数字原语且旧消息对象复用,命中缓存零字符串分配。
     let same =
-      cached !== null &&
-      cached.notices === notices &&
-      cached.ids.length === visibleMessages.length
+      cached !== null && cached.notices === notices && cached.ids.length === visibleMessages.length
     if (same && cached) {
       for (let i = 0; i < visibleMessages.length; i += 1) {
         const m = visibleMessages[i]!
@@ -921,13 +921,7 @@ export function MessageList({
       }
       const last = renderItems[renderItems.length - 1]
       const prevLast = prev.window[renderItems.length - 1]
-      if (
-        samePrefix &&
-        last &&
-        prevLast &&
-        last !== prevLast &&
-        last.id === prevLast.id
-      ) {
+      if (samePrefix && last && prevLast && last !== prevLast && last.id === prevLast.id) {
         const nextGroups = refreshPresentationGroupsTail(
           prev.groups,
           presentation.rows,
@@ -1076,7 +1070,7 @@ export function MessageList({
 
   if (messages.length === 0) {
     return (
-      <EmptyState
+      <ChatEmptyState
         isLoading={isLoading}
         loadingLabel={loadingLabel}
         emptyTitle={emptyTitle}

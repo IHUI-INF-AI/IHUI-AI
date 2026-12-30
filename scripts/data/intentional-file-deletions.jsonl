@@ -18319,3 +18319,6 @@
 {"reason":"旧外部对标文档退场：内容已中性化为自有桌面操控能力说明并迁移","pathB64":"ZG9jcy9hcmNoaXRlY3R1cmUvc2t5ZGl2ZS1vZmZpY2lhbC1wYXJpdHkubWQ="}
 {"path":"apps/api/tests/wallet-routes.real.test.ts","reason":"重构/清理已确认整文件有意删除，不在复活范围"}
 {"path":"apps/web/src/components/canvas/canvas-appearance.ts","reason":"重构/清理已确认整文件有意删除，不在复活范围"}
+{"path":"apps/web/src/components/business/SearchBar.tsx","reason":"跨端同名误配清理：Web 全局搜索面板改名 SearchPanel，旧文件随改名删除"}
+{"path":"apps/web/src/components/chat/message-list/EmptyState.tsx","reason":"跨端同名误配清理：Web 聊天空态改名 ChatEmptyState，旧文件随改名删除"}
+{"path":"apps/web/src/components/media/VideoPlayer.tsx","reason":"跨端同名误配清理：Web HTML5 播放器改名 Html5VideoPlayer，旧文件随改名删除"}

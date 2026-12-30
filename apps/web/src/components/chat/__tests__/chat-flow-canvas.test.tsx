@@ -46,8 +46,8 @@ vi.mock('@/components/ai/markdown-stream', () => ({
   },
 }))
 
-vi.mock('@/components/chat/message-list/EmptyState', () => ({
-  EmptyState: (props: { emptyTitle: string; emptyHint: string }) => (
+vi.mock('@/components/chat/message-list/ChatEmptyState', () => ({
+  ChatEmptyState: (props: { emptyTitle: string; emptyHint: string }) => (
     <div data-testid="flow-empty">
       {props.emptyTitle}:{props.emptyHint}
     </div>

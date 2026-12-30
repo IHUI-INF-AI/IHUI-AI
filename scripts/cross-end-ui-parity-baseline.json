@@ -5,26 +5,17 @@
   "webCounts": {
     "BusinessFormCard": 1,
     "Button": 7,
-    "EmptyState": 5,
-    "ScrollEdgeFades": 0,
-    "SearchBar": 4,
-    "VideoPlayer": 5
+    "ScrollEdgeFades": 0
   },
   "webRadiusCounts": {
     "BusinessFormCard": 0,
     "Button": 0,
-    "EmptyState": 1,
-    "ScrollEdgeFades": 0,
-    "SearchBar": 1,
-    "VideoPlayer": 1
+    "ScrollEdgeFades": 0
   },
   "webElementRadiusCounts": {
     "BusinessFormCard": 0,
     "Button": 0,
-    "EmptyState": 0,
-    "ScrollEdgeFades": 0,
-    "SearchBar": 0,
-    "VideoPlayer": 0
+    "ScrollEdgeFades": 0
   },
   "waivers": {},
   "webWaivers": {
@@ -35,18 +26,6 @@
     "CategoryBar": {
       "reason": "2026-11-30 复核、2026-12-12 改正归因:小程序 badge 20rpx=10、item 26rpx=13;Web badge `text-size-badge`=10(`@utility` 取 var(--text-badge)=10px)、item 13px 对应的是 `--text-body-sm`=13px —— 原文把 13px 归到 `text-size-caption`,而该 utility 取 var(--text-caption)=11px(`packages/design-tokens/src/styles/tailwind-text-aliases.css`),归因有误、数值本身仍逐值同(10/13)。门只在小程序侧读到 10/13、Web 侧 class 词表未解值,onlyMiniapp=[10,13] 是取词不对称而非视觉分叉。",
       "until": "2027-03-27"
-    },
-    "EmptyState": {
-      "reason": "web 空态是聊天流专属三层件(logo + 标题 + 模板 chips;现读 HEAD:apps/web/src/components/chat/message-list/EmptyState.tsx:47 56px logo rounded-xl,唯一消费点 MessageList.tsx:31),小程序同名件是通用一行文字空态、结构上没有 logo 层 ⇒ 单侧多元素,非档位分叉。",
-      "until": "2027-03-30"
-    },
-    "SearchBar": {
-      "reason": "两档都不是\"同元素取了不同档\":仅小程序 4 = web 输入井同值住在包 import 里(现读 git grep -n \"rounded-sm\" HEAD:packages/ui-react/src/components/search-input.tsx 命中 :26 searchInputWellClassName,本腿不跟 .tsx 包 import ⇒ 扩一跳即抵掉);仅 web 12 = 该组件多嵌一段联想面板(:187 rounded-xl bg-popover),小程序端不渲染任何下拉节点,补数字等于画一个不存在的面板。",
-      "until": "2027-03-30"
-    },
-    "VideoPlayer": {
-      "reason": "票 G-978049① 的复裁判据之二(带理由接管),不是为消红:舞台档三端已同值 —— 现读 `git show HEAD:apps/web/src/components/media/VideoPlayer.tsx` :122 `overflow-hidden rounded-lg`(=8)、`git show HEAD:apps/miniapp-taro/src/components/VideoPlayer.tsx` :69/:71 rounded-lg、`git show HEAD:apps/mobile-rn/src/components/VideoPlayer.tsx` :222 `borderRadius: rnRadius.lg`;本族 web 腿残档只有 6,来自 7 处自绘控制条 `rounded-md`(:172/:187/:193/:200/:207/:214/:224 —— 2026-12-15 复核:原先的 `rounded-sm`(4) 已按圆角单一源规范化,4px 档 2026-11-26 已从 RADIUS_STEPS 删除),而小程序走原生 `<Video controls>`(同文件 controls 引用 4 处、rounded-sm 0 处)⇒ 结构上没有这些节点,与主腿 `waivers.VideoPlayer` 是同一条理由的两面,不是同一元素取了不同档。档集合实测 mp=[8] / web=[6,8] / rn=[8]。禁止为凑集合给小程序补一层自绘控件(那是拿假节点抵数字)。",
-      "until": "2027-03-30"
     },
     "Button": {
       "reason": "2026-12-12 立:`badge-xs` 是 web 独占的微徽章档(`h-auto px-1.5 py-0.5 rounded-md text-size-caption`),由 web 侧 9 处逐字相同的真实写法收编而来(`handoff-package-card` 等,见 docs/GATEKEEPERS.md 第 343 项)。它引入的两个几何值 2/6 就是 `py-0.5`/`px-1.5`,不是新造刻度;RN 与小程序没有「微徽章」这一档的真实消费方,按 §4「没有消费方的档一律不开」不补数字对齐 —— 补数字属于为消红造第二个来源。若将来 RN 小程序出现微徽章需求,应先把该档提升进 `packages/design-tokens` 的 SHARED_BUTTON_SIZE_CLASSES 再同步三端,而不是各自加档。",

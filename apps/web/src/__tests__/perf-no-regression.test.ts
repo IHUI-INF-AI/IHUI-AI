@@ -79,7 +79,7 @@ describe('首屏性能修复不得回潮', () => {
   })
 
   it('AI 空态的档位判断留在 CSS 容器查询里,不再水合后测量再归位', () => {
-    const src = read('src/components/chat/message-list/EmptyState.tsx')
+    const src = read('src/components/chat/message-list/ChatEmptyState.tsx')
     const body = src
       .split('\n')
       .filter((line) => !line.trim().startsWith('//') && !line.trim().startsWith('*'))
@@ -193,19 +193,27 @@ describe('流式每个 token 不得重跑步骤子树与富锚点 AST(对标 Chr
     expect(src).toMatch(/a\.toolCallSummary !== b\.toolCallSummary/)
     expect(src).toMatch(/a\.toolCalls !== b\.toolCalls/)
     expect(src).toMatch(/a\.planSteps !== b\.planSteps/)
-    expect(src).toMatch(/for \(const key of Object\.keys\(next\) as Array<keyof MessageStepSectionsProps>\)/)
-    expect(src).toMatch(/export const MessageStepSections = React\.memo\(\s*MessageStepSectionsImpl,\s*messageStepSectionsPropsEqual,\s*\)/)
+    expect(src).toMatch(
+      /for \(const key of Object\.keys\(next\) as Array<keyof MessageStepSectionsProps>\)/,
+    )
+    expect(src).toMatch(
+      /export const MessageStepSections = React\.memo\(\s*MessageStepSectionsImpl,\s*messageStepSectionsPropsEqual,\s*\)/,
+    )
     expect(src).not.toMatch(/export function MessageStepSections\(/)
   })
 
   it('消息项组头/工具描述与常驻子组件都按稳定引用记忆化', () => {
     const item = read('src/components/chat/message-list/MessageItem.tsx')
-    expect(item).toMatch(/const stepsHeadline = React\.useMemo\(\(\) => \{[\s\S]*?describeToolCall\(/)
+    expect(item).toMatch(
+      /const stepsHeadline = React\.useMemo\(\(\) => \{[\s\S]*?describeToolCall\(/,
+    )
     expect(item).toMatch(/\}, \[streamingThis, m\.toolCalls, m\.planSteps, tStream\]\)/)
     const parts = read('src/components/chat/message-list/message-item-parts.tsx')
     expect(parts).toMatch(/export const MessageUsageMetrics = memo\(MessageUsageMetricsImpl\)/)
     const annotations = read('src/components/chat/message-list/d180-selection-annotations.tsx')
-    expect(annotations).toMatch(/export const SelectionAnnotationBar = React\.memo\(SelectionAnnotationBarImpl\)/)
+    expect(annotations).toMatch(
+      /export const SelectionAnnotationBar = React\.memo\(SelectionAnnotationBarImpl\)/,
+    )
     const selection = read('src/components/chat/message-list/message-item-selection-actions.tsx')
     expect(selection).toMatch(/export const SelectionActions = memo\(SelectionActionsImpl\)/)
   })
@@ -215,7 +223,10 @@ describe('流式每个 token 不得重跑步骤子树与富锚点 AST(对标 Chr
       path.resolve(root, '../../packages/shared/src/chat/rich-anchors.ts'),
       'utf8',
     )
-    const fn = shared.match(/export function hasRichAnchors\(input: string\): boolean \{[\s\S]*?\n\}/)?.[0] ?? ''
+    const fn =
+      shared.match(
+        /export function hasRichAnchors\(input: string\): boolean \{[\s\S]*?\n\}/,
+      )?.[0] ?? ''
     expect(fn).toMatch(/while \(cursor < input\.length\)/)
     expect(fn).toMatch(/input\.indexOf\('<', cursor\)/)
     expect(fn).toMatch(/STRICT_TAG_NAME\.test\(name\) && isRichAnchorTag\(name\)/)
@@ -234,26 +245,40 @@ describe('流式正文每帧不得新建插件数组或白算隐藏操作栏(对
 
   it('流式隐藏操作栏时不构建菜单项闭包,术语链接按 toolCalls 引用记忆化', () => {
     const item = read('src/components/chat/message-list/MessageItem.tsx')
-    expect(item).toMatch(/const actionBarVisible = !streamingThis && m\.content\.length > 0 && \(showTimestamps \|\| showUsage \|\| showActions\)/)
-    expect(item).toMatch(/const moreItems: MessageMoreMenuItem\[\] = \[\]\s*\n\s*if \(actionBarVisible\) \{/)
+    expect(item).toMatch(
+      /const actionBarVisible = !streamingThis && m\.content\.length > 0 && \(showTimestamps \|\| showUsage \|\| showActions\)/,
+    )
+    expect(item).toMatch(
+      /const moreItems: MessageMoreMenuItem\[\] = \[\]\s*\n\s*if \(actionBarVisible\) \{/,
+    )
     expect(item).toMatch(/\{actionBarVisible && \(/)
-    expect(item).not.toMatch(/\{!streamingThis && m\.content\.length > 0 && \(showTimestamps \|\| showUsage \|\| showActions\) && \(/)
+    expect(item).not.toMatch(
+      /\{!streamingThis && m\.content\.length > 0 && \(showTimestamps \|\| showUsage \|\| showActions\) && \(/,
+    )
   })
 })
 
 describe('流式每帧不得扫描批注 DOM 或空通知归属(对标 Chrome)', () => {
   it('批注层加载与锚定状态拆分,无批注时零 DOM 读取且状态引用稳定', () => {
     const src = read('src/components/ai/reply-annotation.tsx')
-    expect(src).toMatch(/React\.useLayoutEffect\(\(\) => \{\s*\n\s*reload\(\)\s*\n\s*\}, \[reload\]\)/)
-    expect(src).toMatch(/if \(annotations\.length === 0 \|\| !conversationId \|\| !containerRef\.current\) \{[\s\S]*?setStates\(\(prev\) => \(Object\.keys\(prev\)\.length === 0 \? prev : \{\}\)\)/)
+    expect(src).toMatch(
+      /React\.useLayoutEffect\(\(\) => \{\s*\n\s*reload\(\)\s*\n\s*\}, \[reload\]\)/,
+    )
+    expect(src).toMatch(
+      /if \(annotations\.length === 0 \|\| !conversationId \|\| !containerRef\.current\) \{[\s\S]*?setStates\(\(prev\) => \(Object\.keys\(prev\)\.length === 0 \? prev : \{\}\)\)/,
+    )
     expect(src).toMatch(/nextKeys\.every\(\(key\) => prev\[key\] === next\[key\]\)/)
-    expect(src).not.toMatch(/React\.useLayoutEffect\(\(\) => \{\s*\n\s*reload\(\)\s*\n\s*if \(!conversationId/)
+    expect(src).not.toMatch(
+      /React\.useLayoutEffect\(\(\) => \{\s*\n\s*reload\(\)\s*\n\s*if \(!conversationId/,
+    )
   })
 
   it('通知归属在空通知时直接返回共享空表,不遍历消息锚点', () => {
     const src = read('src/components/chat/message-list/MessageList.tsx')
     expect(src).toMatch(/const EMPTY_NOTICE_PLACEMENT: ReturnType<typeof placeNotices> = \{/)
-    expect(src).toMatch(/const noticePlacement = React\.useMemo\(\(\) => \{\s*\n\s*if \(notices\.length === 0\) return EMPTY_NOTICE_PLACEMENT/)
+    expect(src).toMatch(
+      /const noticePlacement = React\.useMemo\(\(\) => \{\s*\n\s*if \(notices\.length === 0\) return EMPTY_NOTICE_PLACEMENT/,
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -261,7 +286,9 @@ describe('流式每帧不得扫描批注 DOM 或空通知归属(对标 Chrome)',
 describe('隐藏态与派生订阅不得逐 token 空转(对标 Chrome)', () => {
   it('折叠的任务进度面板/工具面板不挂载重内层,关闭态不随流式 token 重渲染', () => {
     const pane = read('src/components/ai/agent-task-progress-pane.tsx')
-    expect(pane).toMatch(/export function AgentTaskProgressPane\(\)[\s\S]*?if \(!open\) return null[\s\S]*?return <AgentTaskProgressPaneInner \/>/)
+    expect(pane).toMatch(
+      /export function AgentTaskProgressPane\(\)[\s\S]*?if \(!open\) return null[\s\S]*?return <AgentTaskProgressPaneInner \/>/,
+    )
     expect(pane).toMatch(/function AgentTaskProgressPaneInner\(\)/)
     const tools = read('src/components/ai/ai-side-panel-tools.tsx')
     expect(tools).toMatch(
@@ -285,7 +312,9 @@ describe('隐藏态与派生订阅不得逐 token 空转(对标 Chrome)', () => 
 
   it('关闭的画布浮层不订阅消息流,上下文占用环流式期间按 250ms 采样', () => {
     const overlay = read('src/components/chat/canvas-overlay.tsx')
-    expect(overlay).toMatch(/export function CanvasOverlay\([\s\S]*?if \(!open\) return null[\s\S]*?return <CanvasOverlayInner \/>/)
+    expect(overlay).toMatch(
+      /export function CanvasOverlay\([\s\S]*?if \(!open\) return null[\s\S]*?return <CanvasOverlayInner \/>/,
+    )
     const ring = read('src/components/ai/context-usage-ring.tsx')
     expect(ring).toMatch(/useStreamingThrottledStoreMessages/)
     expect(ring).toMatch(/from '@\/hooks\/use-streaming-throttled-messages'/)
@@ -327,7 +356,9 @@ describe('多端通知/朗读/播报/版本族索引不得逐 token 空转(对�
 
   it('消息列表版本族位置一次线性建索引,禁止逐条 O(N²) 调用 versionFamilyPosition', () => {
     const list = read('src/components/chat/message-list/MessageList.tsx')
-    expect(list).toMatch(/buildVersionInfoByMessageId\(messages(?:, versionInfoCacheRef\.current)?\)/)
+    expect(list).toMatch(
+      /buildVersionInfoByMessageId\(messages(?:, versionInfoCacheRef\.current)?\)/,
+    )
     expect(list).not.toMatch(/versionFamilyPosition\(messages/)
     const helper = read('src/lib/message-version-family-index.ts')
     expect(helper).toMatch(/export function buildVersionInfoByMessageId/)
@@ -364,7 +395,9 @@ describe('消息列表流式渲染热路径与辅助面板节流(对标 Chrome)'
 
   it('消息列表派生的 TimelineEvent 按消息对象缓存,不再逐 token 全量 Date/ISO 解析', () => {
     const deriv = read('src/components/chat/message-list/use-message-list-derivations.ts')
-    expect(deriv).toMatch(/messageEventsCacheRef = React\.useRef<WeakMap<ChatMessage, TimelineEvent\[\]>>/)
+    expect(deriv).toMatch(
+      /messageEventsCacheRef = React\.useRef<WeakMap<ChatMessage, TimelineEvent\[\]>>/,
+    )
     expect(deriv).toMatch(/eventCache\.get\(m\)/)
     expect(deriv).not.toMatch(/timestamp: new Date\(m\.createdAt\)\.toISOString\(\),/)
   })
@@ -401,7 +434,9 @@ describe('聊天主体/顶栏/工具面板不得逐 token 重渲染或扫描(对
     expect(paneBody).toMatch(/useChat\(\{\s*subscribeMessages:\s*false\s*\}\)/)
     expect(paneBody).toMatch(/function ChatPaneBodyStream\b/)
     expect(paneBody).toMatch(/<ChatPaneBodyStream/)
-    expect(paneBody).not.toMatch(/useEffect\(\(\) => \{\s*patchCache\(conversationId, chatStore\.getState\(\)\.messages\)\s*\}, \[conversationId, messages/)
+    expect(paneBody).not.toMatch(
+      /useEffect\(\(\) => \{\s*patchCache\(conversationId, chatStore\.getState\(\)\.messages\)\s*\}, \[conversationId, messages/,
+    )
     expect(paneBody).toMatch(/chatStore\.subscribe\(\(state, prev\)/)
     const header = read('src/components/chat/workbench/workbench-pane-header.tsx')
     expect(header).toMatch(/useChat\(\{\s*subscribeMessages:\s*false\s*\}\)/)
@@ -421,7 +456,9 @@ describe('虚拟滚动测量回调不得每帧重建(对标 Chrome)', () => {
     expect(src).toMatch(/const measureItem = React\.useCallback\(\(id: string\) => \{/)
     expect(src).toMatch(/const cached = callbacks\.get\(id\)/)
     expect(src).toMatch(/scheduleScrollUpdateRef\.current\(\)/)
-    expect(src).not.toMatch(/const measureItem = React\.useCallback\(\s*\(id: string\) => \(el: HTMLElement \| null\) => \{/)
+    expect(src).not.toMatch(
+      /const measureItem = React\.useCallback\(\s*\(id: string\) => \(el: HTMLElement \| null\) => \{/,
+    )
   })
 })
 
@@ -429,7 +466,9 @@ describe('聊天持久化不得逐 token 同步写 localStorage(对标 Chrome)',
   it('chat store 接合并写盘,登出清盘前取消挂起写', () => {
     const chat = read('src/stores/chat.ts')
     expect(chat).toMatch(/CHAT_PERSIST_COALESCE_MS = 800/)
-    expect(chat).toMatch(/createCoalescedPersistStorage\(chatStorage, CHAT_PERSIST_COALESCE_MS, \{[\s\S]*?leading: true,[\s\S]*?dedupeStates: true,[\s\S]*?\}\)/)
+    expect(chat).toMatch(
+      /createCoalescedPersistStorage\(chatStorage, CHAT_PERSIST_COALESCE_MS, \{[\s\S]*?leading: true,[\s\S]*?dedupeStates: true,[\s\S]*?\}\)/,
+    )
     const helpers = read('src/stores/persist-helpers.ts')
     expect(helpers).toMatch(/export function createCoalescedPersistStorage/)
     expect(helpers).toMatch(/cancelCoalescedPersistWrites/)
@@ -447,7 +486,9 @@ describe('消息列表外观过滤与版本族索引不得击穿 memo(对标 Chr
     expect(list).toMatch(/strippedMessageCacheRef/)
     expect(list).toMatch(/new WeakMap<ChatMessage, ChatMessage>\(\)/)
     expect(list).toMatch(/buildVersionInfoByMessageId\(messages, versionInfoCacheRef\.current\)/)
-    expect(list).not.toMatch(/return projected\.map\(\(m\) => \{\s*if \(m\.role !== 'assistant'\) return m\s*const next = \{ \.\.\.m \}/)
+    expect(list).not.toMatch(
+      /return projected\.map\(\(m\) => \{\s*if \(m\.role !== 'assistant'\) return m\s*const next = \{ \.\.\.m \}/,
+    )
     const index = read('src/lib/message-version-family-index.ts')
     expect(index).toMatch(/previous\?: ReadonlyMap<string, MessageVersionInfo>/)
     expect(index).toMatch(/prev\.entries === entries/)
@@ -456,7 +497,9 @@ describe('消息列表外观过滤与版本族索引不得击穿 memo(对标 Chr
 describe('消息列表通知归属与画布订阅不得逐帧分配/重复订阅(对标 Chrome)', () => {
   it('通知归属缓存按 id/createdAt 逐项比较,不再每帧拼大字符串;画布节点脱离 messages 重复订阅', () => {
     const list = read('src/components/chat/message-list/MessageList.tsx')
-    expect(list).not.toMatch(/visibleMessages\.map\(\(m\) => `\$\{m\.id\}:\$\{m\.createdAt\}`\)\.join\('\|'\)/)
+    expect(list).not.toMatch(
+      /visibleMessages\.map\(\(m\) => `\$\{m\.id\}:\$\{m\.createdAt\}`\)\.join\('\|'\)/,
+    )
     expect(list).toMatch(/cached\.ids\[i\] !== m\.id \|\| cached\.ats\[i\] !== m\.createdAt/)
     const canvas = read('src/components/canvas/canvas-ai-panel-body.tsx')
     expect(canvas).toMatch(/useChat\(\{\s*subscribeMessages:\s*false\s*\}\)/)
@@ -491,7 +534,7 @@ describe('代码块语法高亮不得拉全量语言包(对标 Chrome)', () => {
     expect(md).toMatch(/import\('@\/components\/ai\/code-highlighter-light'\)/)
     const light = read('src/components/ai/code-highlighter-light.ts')
     expect(light).toContain('react-syntax-highlighter/dist/esm/prism-light')
-    expect(light).toContain("languages/prism/typescript")
+    expect(light).toContain('languages/prism/typescript')
     expect(light).toMatch(/SyntaxHighlighterLight\.registerLanguage\(name, lang\)/)
     expect(light).toMatch(/SyntaxHighlighterLight\.alias\(name, aliases\)/)
   })
@@ -511,7 +554,9 @@ describe('流式 Markdown 修复不得每帧全文重复拆行扫描(对标 Chro
 describe('流式 Markdown 稳定切分不得每帧全文拆行与四次全篇正则(对标 Chrome)', () => {
   it('切点扫描按 indexOf 逐行推进,围栏行 includes 预判,禁切闸按必需字符短路', () => {
     const src = read('src/lib/markdown-stable-split.ts')
-    expect(src).toMatch(/content\.includes\('\['\) && LINK_REFERENCE_DEFINITION_RE\.test\(content\)/)
+    expect(src).toMatch(
+      /content\.includes\('\['\) && LINK_REFERENCE_DEFINITION_RE\.test\(content\)/,
+    )
     expect(src).toMatch(/content\.includes\('\$'\) && DISPLAY_MATH_OPEN_RE\.test\(content\)/)
     expect(src).toMatch(/content\.includes\('\[\^'\) && FOOTNOTE_RE\.test\(content\)/)
     expect(src).toMatch(/content\.includes\('<'\) && BLOCK_HTML_RE\.test\(content\)/)
@@ -537,8 +582,12 @@ describe('消息项不得逐 token 重算折叠维度/全表查编辑影响/提�
     expect(item).toMatch(/\{isUser && editDialogOpen && \(\s*<MessageEditDialog/)
     expect(item).toMatch(/\{!isUser && !isSystem && aiEditDialogOpen && \(\s*<MessageAiEditDialog/)
     const actions = read('src/components/chat/message-list/use-message-item-actions.ts')
-    expect(actions).toMatch(/function hasFileChangesAfterMessage\(chatStore: ChatStore, messageId: string\)/)
-    expect(actions).toMatch(/setEditHasFileChangesAfter\(hasFileChangesAfterMessage\(chatStore, m\.id\)\)/)
+    expect(actions).toMatch(
+      /function hasFileChangesAfterMessage\(chatStore: ChatStore, messageId: string\)/,
+    )
+    expect(actions).toMatch(
+      /setEditHasFileChangesAfter\(hasFileChangesAfterMessage\(chatStore, m\.id\)\)/,
+    )
     expect(actions).not.toMatch(/const hasFileChangesAfter = \(\(\): boolean => \{/)
   })
 })
@@ -550,7 +599,9 @@ describe('消息选区监听不得每条消息各挂一个 document 监听(对�
     expect(actions).not.toMatch(/document\.removeEventListener\('selectionchange'/)
     const tracker = read('src/components/chat/message-list/message-selection-tracker.ts')
     expect(tracker).toMatch(/const listeners = new Map<HTMLElement, MessageSelectionListener>\(\)/)
-    expect(tracker).toMatch(/if \(listeners\.size === 1[\s\S]*?document\.addEventListener\('selectionchange', handleSelectionChange\)/)
+    expect(tracker).toMatch(
+      /if \(listeners\.size === 1[\s\S]*?document\.addEventListener\('selectionchange', handleSelectionChange\)/,
+    )
     expect(tracker).toMatch(/while \(current\) \{[\s\S]*?listeners\.has\(current as HTMLElement\)/)
     expect(tracker).toMatch(/previous\?\.\(null\)/)
   })
@@ -563,15 +614,21 @@ describe('流式尾消息不得每帧重投影整表结构(对标 Chrome)', () =
     expect(list).toMatch(/sameProjectionCoords\(prevLast, last\)/)
     expect(list).toMatch(/versionInfoProjectionCacheRef/)
     expect(list).toMatch(/turnOrdinalCacheRef/)
-    expect(list).toMatch(/if \(!sameIds\) ownedFormMessageIdsRef\.current = messages\.map\(\(m\) => m\.id\)/)
+    expect(list).toMatch(
+      /if \(!sameIds\) ownedFormMessageIdsRef\.current = messages\.map\(\(m\) => m\.id\)/,
+    )
   })
 
   it('聊天 Store 消息定位从尾部回扫,流式写入末条消息不再从头部全表查找', () => {
     const chat = read('src/stores/chat.ts')
     expect(chat).toMatch(/function findMessageIndexFromTail\(/)
     expect(chat).toMatch(/for \(let i = messages\.length - 1; i >= 0; i -= 1\)/)
-    expect(chat).toMatch(/appendToMessage: \(id, delta\) =>[\s\S]*?findMessageIndexFromTail\(s\.messages, id\)/)
-    expect(chat).toMatch(/appendReasoningToMessage: \(id, delta\) =>[\s\S]*?findMessageIndexFromTail\(s\.messages, id\)/)
+    expect(chat).toMatch(
+      /appendToMessage: \(id, delta\) =>[\s\S]*?findMessageIndexFromTail\(s\.messages, id\)/,
+    )
+    expect(chat).toMatch(
+      /appendReasoningToMessage: \(id, delta\) =>[\s\S]*?findMessageIndexFromTail\(s\.messages, id\)/,
+    )
     expect(chat).not.toMatch(/const idx = s\.messages\.findIndex\(\(m\) => m\.id === messageId\)/)
   })
 })
@@ -579,14 +636,22 @@ describe('轮次投影缓存不得流式每帧全量分轮分段(对标 Chrome)'
   it('等长前缀引用全同时只重建末段并复用前缀段,全量分轮仅作为结构翻转回退', () => {
     const src = read('src/components/chat/message-list/turn-presentation.ts')
     expect(src).toMatch(/interface CachedSegment \{[\s\S]*?readonly kind: Segment\['kind'\]/)
-    expect(src).toMatch(/function tryProjectTailUpdate\(messages: readonly ChatMessage\[\]\): PresentationProjection \| null/)
-    expect(src).toMatch(/if \(messages === prevMessages\) return projection\s*\n\s*const tailProjection = tryProjectTailUpdate\(messages\)\s*\n\s*if \(tailProjection\) return tailProjection\s*\n\s*\n\s*const flat: Array<\{ turnId: string; segment: Segment \}> = \[\]/)
-    expect(src).toMatch(/for \(let i = 0; i < total - 1; i \+= 1\) \{\s*\n\s*if \(messages\[i\] !== prevMessages\[i\]\) return null/)
+    expect(src).toMatch(
+      /function tryProjectTailUpdate\(messages: readonly ChatMessage\[\]\): PresentationProjection \| null/,
+    )
+    expect(src).toMatch(
+      /if \(messages === prevMessages\) return projection\s*\n\s*const tailProjection = tryProjectTailUpdate\(messages\)\s*\n\s*if \(tailProjection\) return tailProjection\s*\n\s*\n\s*const flat: Array<\{ turnId: string; segment: Segment \}> = \[\]/,
+    )
+    expect(src).toMatch(
+      /for \(let i = 0; i < total - 1; i \+= 1\) \{\s*\n\s*if \(messages\[i\] !== prevMessages\[i\]\) return null/,
+    )
     expect(src).toMatch(/if \(last === prevLast \|\| last\.id !== prevLast\.id\) return null/)
     expect(src).toMatch(/if \(shouldAggregateAssistantRun\(\[last\]\)\) return null/)
     expect(src).toMatch(/if \(isUnaggregatableAssistantMessage\(last\)\) return null/)
     expect(src).toMatch(/buildSegmentRows\(nextSegment, prevSeg\.turnId, prevSeg\.startRunIndex\)/)
-    expect(src).toMatch(/for \(let i = 0; i < lastIndex; i \+= 1\) \{[\s\S]*?reusedRows \+= seg\.rows\.length/)
+    expect(src).toMatch(
+      /for \(let i = 0; i < lastIndex; i \+= 1\) \{[\s\S]*?reusedRows \+= seg\.rows\.length/,
+    )
   })
 })
 describe('消息列表派生不得流式每帧全表重算 planSteps 与时间线事件(对标 Chrome)', () => {
@@ -595,30 +660,54 @@ describe('消息列表派生不得流式每帧全表重算 planSteps 与时间�
     expect(src).toMatch(/interface PlanStepsTailCache/)
     expect(src).toMatch(/interface TimelineTailCache/)
     expect(src).toMatch(/function buildPlanStepsForMessage\(/)
-    expect(src).toMatch(/const planStepsTailRef = React\.useRef<PlanStepsTailCache \| null>\(null\)/)
-    expect(src).toMatch(/samePrefix && last && last\.role === 'assistant' && last\.id === prevTail\.lastAssistantId/)
-    expect(src).toMatch(/structurallyEqualIgnoringKeyOrder\(prevSteps\[tailStart \+ i\], newTail\[i\]\)/)
-    expect(src).toMatch(/const derivedEventsTailRef = React\.useRef<TimelineTailCache \| null>\(null\)/)
-    expect(src).toMatch(/subAgentEventsCacheRef = React\.useRef<WeakMap<readonly SubAgentActivity\[\], TimelineEvent\[\]>>/)
+    expect(src).toMatch(
+      /const planStepsTailRef = React\.useRef<PlanStepsTailCache \| null>\(null\)/,
+    )
+    expect(src).toMatch(
+      /samePrefix && last && last\.role === 'assistant' && last\.id === prevTail\.lastAssistantId/,
+    )
+    expect(src).toMatch(
+      /structurallyEqualIgnoringKeyOrder\(prevSteps\[tailStart \+ i\], newTail\[i\]\)/,
+    )
+    expect(src).toMatch(
+      /const derivedEventsTailRef = React\.useRef<TimelineTailCache \| null>\(null\)/,
+    )
+    expect(src).toMatch(
+      /subAgentEventsCacheRef = React\.useRef<WeakMap<readonly SubAgentActivity\[\], TimelineEvent\[\]>>/,
+    )
     expect(src).toMatch(/msgEvents\.length === prevTail\.lastMessageCount/)
     expect(src).toMatch(/derivedEventsTailRef\.current\s*=\s*\n?\s*\{[\s\S]*?stable: stableEvents/)
-    expect(src).not.toMatch(/const assistantMsgs = messages\.filter\(\(m\) => m\.role === 'assistant'\)/)
+    expect(src).not.toMatch(
+      /const assistantMsgs = messages\.filter\(\(m\) => m\.role === 'assistant'\)/,
+    )
   })
 })
 describe('消息列表渲染不得流式每帧全量重建分组与消息下标表(对标 Chrome)', () => {
   it('窗口切片与消息下标 Map 按前缀引用复用,分组只刷新末组', () => {
     const list = read('src/components/chat/message-list/MessageList.tsx')
-    expect(list).toMatch(/const windowItemsCacheRef = React\.useRef<\{[\s\S]*?items: ChatMessage\[\]/)
+    expect(list).toMatch(
+      /const windowItemsCacheRef = React\.useRef<\{[\s\S]*?items: ChatMessage\[\]/,
+    )
     expect(list).toMatch(/if \(same\) return prev\.items/)
-    expect(list).toMatch(/const presentationGroupsCacheRef = React\.useRef<\{[\s\S]*?groups: PresentationGroup\[\]/)
+    expect(list).toMatch(
+      /const presentationGroupsCacheRef = React\.useRef<\{[\s\S]*?groups: PresentationGroup\[\]/,
+    )
     expect(list).toMatch(/if \(prev && prev\.window === renderItems\) return prev\.groups/)
     expect(list).toMatch(/refreshPresentationGroupsTail\(/)
-    expect(list).toMatch(/const realIndexCacheRef = React\.useRef<\{[\s\S]*?map: Map<string, number>/)
-    expect(list).toMatch(/realIndexCacheRef\.current = \{ messages: visibleMessages, map: prev\.map \}/)
+    expect(list).toMatch(
+      /const realIndexCacheRef = React\.useRef<\{[\s\S]*?map: Map<string, number>/,
+    )
+    expect(list).toMatch(
+      /realIndexCacheRef\.current = \{ messages: visibleMessages, map: prev\.map \}/,
+    )
     const units = read('src/components/chat/message-list/presentation-units.ts')
     expect(units).toMatch(/export function refreshPresentationGroupsTail\(/)
-    expect(units).toMatch(/if \(lastRow\.type === 'message'\) \{[\s\S]*?if \(lastRow\.message\.id !== last\.id\) return null/)
-    expect(units).toMatch(/if \(prevGroup\.container\.isExploring !== container\.isExploring\) return null/)
+    expect(units).toMatch(
+      /if \(lastRow\.type === 'message'\) \{[\s\S]*?if \(lastRow\.message\.id !== last\.id\) return null/,
+    )
+    expect(units).toMatch(
+      /if \(prevGroup\.container\.isExploring !== container\.isExploring\) return null/,
+    )
   })
 })
 describe('消息列表常驻旁挂组件不得随流式每帧重渲染(对标 Chrome)', () => {
@@ -654,6 +743,8 @@ describe('推理/工具帧刷新不得击穿正文答案块记忆化边界(对�
       /const toggleMessageExpanded = React\.useCallback\(\(\) => setMessageExpanded\(\(previous\) => !previous\), \[\]\)/,
     )
     expect(item).toMatch(/onToggleExpanded=\{toggleMessageExpanded\}/)
-    expect(item).not.toMatch(/onToggleExpanded=\{\(\) => setMessageExpanded\(\(previous\) => !previous\)\}/)
+    expect(item).not.toMatch(
+      /onToggleExpanded=\{\(\) => setMessageExpanded\(\(previous\) => !previous\)\}/,
+    )
   })
 })

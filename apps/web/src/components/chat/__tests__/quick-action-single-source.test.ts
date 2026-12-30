@@ -17,7 +17,7 @@ describe('快捷按钮单一实现与通用五连模板删除回归锁(2026-12-2
     expect(input).not.toContain('SHARED_QUICK_ACTION_BORDER_CLASS')
     expect(input).not.toContain('hover:bg-accent hover:text-foreground')
 
-    const empty = read('../message-list/EmptyState.tsx')
+    const empty = read('../message-list/ChatEmptyState.tsx')
     expect(empty).toContain('QuickActionButton')
     expect(empty).not.toContain('PromptTemplates')
 
@@ -52,7 +52,7 @@ describe('快捷按钮单一实现与通用五连模板删除回归锁(2026-12-2
     expect(existsSync(resolve(__dirname, '../../ai/prompt-templates.tsx'))).toBe(false)
     expect(existsSync(resolve(__dirname, '../prompt-template-data.ts'))).toBe(false)
 
-    const empty = read('../message-list/EmptyState.tsx')
+    const empty = read('../message-list/ChatEmptyState.tsx')
     for (const key of ['tplSummary', 'tplTranslate', 'tplExplain', 'tplCode', 'tplPolish']) {
       expect(empty).not.toContain(key)
     }

@@ -27,7 +27,7 @@ import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 
 import { MessageInput } from '@/components/chat/message-input'
-import { EmptyState } from '@/components/chat/message-list/EmptyState'
+import { ChatEmptyState } from '@/components/chat/message-list/ChatEmptyState'
 import { projectActiveMessages } from '@/lib/message-version-family'
 import { buildVersionInfoByMessageId } from '@/lib/message-version-family-index'
 import { cn } from '@/lib/utils'
@@ -268,7 +268,7 @@ export function ChatStreamPanel({
                 className={cn('relative h-full min-h-0 w-full overflow-hidden', 'min-h-0 flex-1')}
                 data-testid="chat-flow-canvas-empty"
               >
-                <EmptyState
+                <ChatEmptyState
                   isLoading={messageListProps?.isLoading}
                   loadingLabel={messageListProps?.loadingLabel ?? t('loading')}
                   emptyTitle={messageListProps?.emptyTitle ?? t('empty')}
@@ -287,7 +287,7 @@ export function ChatStreamPanel({
                 />
               </div>
             ) : showSyncEmpty ? (
-              <EmptyState
+              <ChatEmptyState
                 isLoading={messageListProps?.isLoading}
                 loadingLabel={messageListProps?.loadingLabel ?? t('loading')}
                 emptyTitle={messageListProps?.emptyTitle ?? t('empty')}

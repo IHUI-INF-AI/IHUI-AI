@@ -7,7 +7,7 @@
 import { useTranslations } from 'next-intl'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { ImageViewer, VideoPlayer } from '@/components/media'
+import { ImageViewer, Html5VideoPlayer } from '@/components/media'
 
 interface Props {
   lastImage: string | null
@@ -36,7 +36,7 @@ export function AiGenerationPreview({ lastImage, lastVideo, onClear }: Props) {
           </Button>
         </div>
         {lastImage && <ImageViewer src={lastImage} alt="generated" className="max-h-[480px]" />}
-        {lastVideo && <VideoPlayer src={lastVideo} className="aspect-video" />}
+        {lastVideo && <Html5VideoPlayer src={lastVideo} className="aspect-video" />}
       </CardContent>
     </Card>
   )
