@@ -57,6 +57,33 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
 
   const dropUntilKeyRef = React.useRef(false)
   const mseDropUntilKeyRef = React.useRef(false)
+  const lastDecoderRef = React.useRef<VideoDecoder | null>(null)
+  const lastKeyframeReqAtRef = React.useRef(0)
+
+  // 被控端 AVCC 已改用 intra-refresh，不再有每秒周期 IDR：解码器新配、丢参考或队列
+  // 超限时主动请求下一帧强制 IDR。P2P 就绪走 input 数据通道，否则走中继 WS；250ms
+  // 节流只保留一条在途请求，等待期间继续逐帧重试防止请求丢失后永久等不到关键帧。
+  const requestKeyframe = React.useCallback(() => {
+    const now = Date.now()
+    if (now - lastKeyframeReqAtRef.current < 250) return
+    lastKeyframeReqAtRef.current = now
+    const cur = p2pRef.current
+    try {
+      if (cur?.input?.readyState === 'open') {
+        cur.input.send(JSON.stringify({ type: '__keyframe_req' }))
+        return
+      }
+    } catch {
+      /* P2P 通道刚断，回落到 WS 请求 */
+    }
+    try {
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: 'keyframe_req' }))
+      }
+    } catch {
+      /* WS 也不可用时等下一帧重试 */
+    }
+  }, [p2pRef, wsRef])
 
   const handleVideoBinary = React.useCallback(
     (buffer: ArrayBuffer) => {
@@ -117,11 +144,20 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
       // 真正持续积压超过 4 秒才进入跳过态，等关键帧且队列回落安全线后恢复。
       const DECODE_QUEUE_MAX = 240
       const DECODE_QUEUE_RESUME = 60
+      if (lastDecoderRef.current !== decoder) {
+        // 刚配好（或主机重建管线换了）的新解码器必须先拿到 IDR，不能喂 delta。
+        lastDecoderRef.current = decoder
+        dropUntilKeyRef.current = true
+      }
       if (dropUntilKeyRef.current) {
-        if (!isKey || decoder.decodeQueueSize > DECODE_QUEUE_RESUME) return
+        if (!isKey || decoder.decodeQueueSize > DECODE_QUEUE_RESUME) {
+          requestKeyframe()
+          return
+        }
         dropUntilKeyRef.current = false
       } else if (decoder.decodeQueueSize > DECODE_QUEUE_MAX) {
         dropUntilKeyRef.current = true
+        requestKeyframe()
         return
       }
       const ptsMs = Number(view.getBigUint64(1, true))
@@ -136,11 +172,12 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
           }),
         )
       } catch {
-        // 个别坏帧不打断整条流，等下一个关键帧
+        // 个别坏帧不打断整条流，等关键帧并向被控端请求新 IDR
         dropUntilKeyRef.current = true
+        requestKeyframe()
       }
     },
-    [flushMse],
+    [flushMse, requestKeyframe],
   )
 
   /**

@@ -912,9 +912,11 @@ def avcc_nvenc_preset(bitrate_mbps: float) -> str:
     return "p4" if bitrate_mbps <= 12 else "p1"
 
 
-def avcc_nvenc_options(bitrate_mbps: float) -> dict[str, str]:
-    """AVCC 路径 NVENC 选项：保留每秒周期 IDR 供 WebCodecs 恢复，禁场景切换额外强插 IDR。"""
-    return {
+def avcc_nvenc_options(
+    bitrate_mbps: float, keyframe_request: bool = False
+) -> dict[str, str]:
+    """AVCC 路径 NVENC 选项：老控制端保留每秒周期 IDR，支持按需请求的新控制端才启用帧内刷新。"""
+    options = {
         "preset": avcc_nvenc_preset(bitrate_mbps),
         "tune": "ull",
         "rc": "cbr",
@@ -922,16 +924,31 @@ def avcc_nvenc_options(bitrate_mbps: float) -> dict[str, str]:
         "zerolatency": "1",
         "surfaces": "4",
         "g": "60",
-        # h264_nvenc 只认 no-scenecut；旧的 sc_threshold 会被 FFmpeg 静默忽略（PyAV UnusedOptionWarning）。
+        # 注意：h264_nvenc 只认 no-scenecut（布尔开关），sc_threshold 会被 FFmpeg 静默忽略；
+        # 禁场景切换额外强插大关键帧，避免除周期 IDR 外多出不可控尖峰。
         "no-scenecut": "1",
     }
+    if keyframe_request:
+        # 每秒一次的大 IDR（实测约 200KB）会在 P2P 通道上顶出 47ms 到达缺口；
+        # 新控制端声明 keyframeReq 后改 intra-refresh 把刷新宏块摊到后续帧里，首帧仍是 IDR，
+        # 之后由控制端按需请求 IDR（forced-idr 让 frame.pict_type=I 真正产出带 SPS/PPS 的 IDR）。
+        # 老控制端不会发请求，继续走上面的每秒周期 IDR，不能直接丢掉周期 IDR 导致旧页面黑屏。
+        options.update(
+            {
+                "intra-refresh": "1",
+                "forced-idr": "1",
+            }
+        )
+    return options
 
 
-def make_encoder(width: int, height: int, fps: int, bitrate_mbps: float):
+def make_encoder(
+    width: int, height: int, fps: int, bitrate_mbps: float, keyframe_request: bool = False
+):
     """优先 NVENC（RTX 上延迟最低），不行退回 libx264。"""
     load_media_modules()
     bitrate = int(bitrate_mbps * 1_000_000)
-    avcc_nvenc = avcc_nvenc_options(bitrate_mbps)
+    avcc_nvenc = avcc_nvenc_options(bitrate_mbps, keyframe_request)
     avcc_nvenc["g"] = str(max(1, fps))
     for name, options in (
         (
@@ -1555,10 +1572,13 @@ class CapturePipeline:
         monitor: int = 0,
         client_cursor: bool = False,
         p2p_direct: bool = False,
+        keyframe_request: bool = False,
     ):
         self.fps = requested_fps(fps)
         self.bitrate_mbps = float(bitrate_mbps)
         self.monitor = max(0, int(monitor))
+        # 新控制端声明 keyframeReq 才启用帧内刷新 + 按需强制 IDR；老页面仍用每秒周期 IDR。
+        self.keyframe_request = bool(keyframe_request)
         # 触控端自己在画面上叠一枚大光标；被控端再叠一层系统光标就会出现两个鼠标。
         # 由控制端 start.clientCursor 显式声明后，采集线程跳过系统光标叠加。
         self.client_cursor = bool(client_cursor)
@@ -1572,6 +1592,9 @@ class CapturePipeline:
         self.phase = "init"
         self.backend = ""
         self.sent_ready = False
+        # AVCC 改用帧内刷新后没有周期 IDR；解码器重配/丢参考/队列追不上时控制端发请求，
+        # 编码线程在下一帧把画面类型标成 I（配合 forced-idr=1）立即产出一个可按需恢复的 IDR。
+        self._keyframe_req = threading.Event()
         self.width = 0
         self.height = 0
         # 帧事件唤醒：主循环不再靠 20ms 定时轮询取帧（轮询会把 60fps 拆成 50 次/秒的成簇突发，
@@ -1624,6 +1647,18 @@ class CapturePipeline:
     def clear_wakeup(self) -> None:
         if self._wake is not None:
             self._wake.clear()
+
+    def request_keyframe(self) -> None:
+        """控制端解码器需要恢复时请求下一帧强制 IDR。"""
+        self._keyframe_req.set()
+
+    def _consume_keyframe_request(self, frame) -> bool:
+        """编码线程消费一次关键帧请求：把下一帧标记成 I 帧（AV_PICTURE_TYPE_I=1）。"""
+        if not self._keyframe_req.is_set():
+            return False
+        self._keyframe_req.clear()
+        frame.pict_type = 1
+        return True
 
     async def wait_frame(self, timeout: float) -> None:
         wake = self._wake
@@ -1736,7 +1771,9 @@ class CapturePipeline:
                 flush=True,
             )
         print(f"[host] 抓屏后端：DXGI {w}x{h}", flush=True)
-        ctx, _name = make_encoder(out_w, out_h, self.fps, bitrate_mbps)
+        ctx, _name = make_encoder(
+            out_w, out_h, self.fps, bitrate_mbps, keyframe_request=self.keyframe_request
+        )
         interval = 1.0 / self.fps
         pts = 0
         last_frame = first
@@ -1769,6 +1806,7 @@ class CapturePipeline:
                 try:
                     vf = av.VideoFrame.from_ndarray(yuv, format="yuv420p")
                     vf.pts = frame_pts
+                    self._consume_keyframe_request(vf)
                     for packet in ctx.encode(vf):
                         data = bytes(packet)
                         nalus = split_annexb(data)
@@ -1859,6 +1897,7 @@ class CapturePipeline:
                 vf = vf.reformat(width=out_w, height=out_h, format="yuv420p")
             vf.pts = pts
             pts += 1
+            self._consume_keyframe_request(vf)
             for packet in ctx.encode(vf):
                 data = bytes(packet)
                 nalus = split_annexb(data)
@@ -3645,7 +3684,16 @@ async def run(
     # 打洞通了帧和输入都切到 UDP，断了 send_unit 自然失败、回到 WS 老路。
     active_input_monitor = {"index": 0}
 
+    def request_pipeline_keyframe() -> None:
+        pipe = pipeline
+        if isinstance(pipe, CapturePipeline):
+            pipe.request_keyframe()
+
     def handle_input_event(event: dict) -> None:
+        # 控制端走 P2P input 通道发来的解码恢复关键帧请求：只触发编码器，不注入键鼠事件。
+        if isinstance(event, dict) and event.get("type") == "__keyframe_req":
+            request_pipeline_keyframe()
+            return
         # 输入坐标按当前正在推流的那块显示器换算；切换显示器时同步更新。
         apply_input(event, active_input_monitor["index"])
 
@@ -4219,6 +4267,7 @@ async def run(
                         req_monitor,
                         client_cursor=bool(spec.get("client_cursor")),
                         p2p_direct=direct_high,
+                        keyframe_request=bool(spec.get("keyframeReq")),
                     )
                 )
                 pipeline = newp
@@ -4626,6 +4675,9 @@ async def run(
                 # 服务端兑换协助码后会删除登记；立刻重新登记当前码，保证控制端哪怕
                 # 下一秒就断线重连，原码仍然有效，不会 4003。
                 queue_control(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
+            elif kind == "keyframe_req":
+                # 中继/普通 WS 路径的解码恢复请求（P2P 直连走 input 通道，不在主循环里）。
+                request_pipeline_keyframe()
             elif kind == "ping":
                 # 控制端每 2 秒一次；回执放独立控制队列，绝不阻塞主读循环（输入事件也在这条循环里）
                 queue_control(json.dumps({"type": "pong", "t": event.get("t")}))
@@ -4869,6 +4921,9 @@ async def run(
                 req_monitor = max(0, int(event.get("monitor") or 0))
                 active_input_monitor["index"] = req_monitor
                 want_client_cursor = bool(event.get("clientCursor"))
+                # 新 AVCC 控制端明确声明能按需请求关键帧，才允许关掉每秒周期 IDR；
+                # 老页面不声明必须继续周期性发 IDR，否则重配/丢帧后的解码器永远等不到关键帧。
+                want_keyframe_req = bool(event.get("keyframeReq")) and not want_fmp4
                 force_rebuild = bool(event.get("rebuild"))
                 # 观看端明确声明当前在 P2P 直连时才放开高码率档；老旧端/中继端不声明即为安全档。
                 want_direct = bool(event.get("direct"))
@@ -4887,6 +4942,7 @@ async def run(
                     "monitor": req_monitor,
                     "want_fmp4": want_fmp4,
                     "client_cursor": want_client_cursor,
+                    "keyframeReq": want_keyframe_req,
                     "direct": want_direct,
                 }
                 # 2026-12-29 生产实修：只要现有管线还在正常推流且屏幕尺寸没变，就沿用
@@ -4913,6 +4969,11 @@ async def run(
                             and isinstance(cur_pipe, Fmp4Pipeline) == want_fmp4
                             and getattr(cur_pipe, "monitor", 0) == req_monitor
                             and getattr(cur_pipe, "encode_width", None) == width_effective
+                            and (
+                                want_fmp4
+                                or bool(getattr(cur_pipe, "keyframe_request", False))
+                                == want_keyframe_req
+                            )
                             and (
                                 bool(getattr(cur_pipe, "p2p_direct", False)) == direct_high
                                 or req_bitrate <= RELAY_SAFE_BITRATE_MBPS
@@ -4974,6 +5035,7 @@ async def run(
                             req_monitor,
                             client_cursor=want_client_cursor,
                             p2p_direct=direct_high,
+                            keyframe_request=want_keyframe_req,
                         )
                     )
                     pipeline = new_pipe
