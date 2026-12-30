@@ -75,10 +75,10 @@ export default function ChatHistoryPage() {
         <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs text-center">
           {error}
         </div>
-        <Button size="auto" variant="bare"
+        <Button size="xs" variant="outline"
           type="button"
           onClick={() => void load()}
-          className="gap-0 px-3 py-1.5 text-xs border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+          
         >
           {t('common.retry')}
         </Button>
@@ -92,10 +92,10 @@ export default function ChatHistoryPage() {
         <h3 className="m-0 text-sm font-semibold">{t('chat.history')}</h3>
         <div className="flex items-center gap-1.5">
           {/* D28 会话导入入口:与「历史对话」同页,导入完成后回到本页即为刷新后的列表 */}
-          <Button size="auto" variant="bare"
+          <Button size="xs" variant="outline"
             type="button"
             onClick={() => navigate('/chat/import')}
-            className="gap-0 px-2 py-1 text-size-caption border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+            className="text-size-caption"
           >
             {t('conversationImport.entry')}
           </Button>
@@ -118,23 +118,23 @@ export default function ChatHistoryPage() {
               <div className="flex items-start justify-between gap-2">
                 <div className="font-medium text-sm flex-1 min-w-0 truncate">{c.title || '—'}</div>
                 <div className="shrink-0 flex items-center gap-1">
-                  <Button size="auto" variant="bare"
+                  <Button size="xs" variant="outline"
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
                       openItemInWeb(`/chat?conversationId=${encodeURIComponent(c.id)}`)
                     }}
-                    className="gap-0 shrink-0 px-2 py-1 text-size-caption border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+                    className="text-size-caption shrink-0"
                   >
                     {t('apps.openInWeb')}
                   </Button>
-                  <Button size="auto" variant="bare"
+                  <Button size="xs" variant="outline"
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation()
                       void onDelete(c.id)
                     }}
-                    className="gap-0 shrink-0 px-2 py-1 text-size-caption border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+                    className="text-size-caption shrink-0"
                   >
                     {t('common.delete')}
                   </Button>

@@ -1377,29 +1377,33 @@ export default function ChatPage() {
           style={{ display: isAdmin ? undefined : 'none' }}
           className={`inline-flex shrink-0 items-center rounded-md bg-muted p-0.5 ${isAdmin ? '' : 'hidden'}`}
         >
-          <Button size="auto" variant="bare"
+          <Button
+            size="xs"
+            variant="ghost"
             type="button"
             role="radio"
             aria-checked={poolScope === 'personal'}
             disabled={!hasPersonalModels}
             onClick={() => handlePoolScopeChange('personal')}
-            className={`gap-0 text-xs px-2 py-1 rounded-md border-0 transition-colors ${
+            className={`${
               poolScope === 'personal'
-                ? 'bg-card text-foreground font-medium'
-                : 'bg-transparent text-muted-foreground hover:text-foreground'
+                ? 'bg-card text-foreground font-medium hover:bg-card hover:text-foreground'
+                : 'bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground'
             } ${hasPersonalModels ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}
           >
             {t('chat.poolScopePersonal')}
           </Button>
-          <Button size="auto" variant="bare"
+          <Button
+            size="xs"
+            variant="ghost"
             type="button"
             role="radio"
             aria-checked={poolScope === 'ops'}
             onClick={() => handlePoolScopeChange('ops')}
-            className={`gap-0 text-xs px-2 py-1 rounded-md border-0 transition-colors ${
+            className={`${
               poolScope === 'ops'
-                ? 'bg-card text-foreground font-medium'
-                : 'bg-transparent text-muted-foreground hover:text-foreground'
+                ? 'bg-card text-foreground font-medium hover:bg-card hover:text-foreground'
+                : 'bg-transparent text-muted-foreground hover:bg-transparent hover:text-foreground'
             } cursor-pointer`}
           >
             {t('chat.poolScopePlatformOps')}

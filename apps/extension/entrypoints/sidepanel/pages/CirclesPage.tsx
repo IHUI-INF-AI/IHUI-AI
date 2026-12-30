@@ -59,10 +59,10 @@ export default function CirclesPage() {
         <div className="bg-destructive/10 text-destructive px-2.5 py-2 rounded-md border border-line-danger text-xs text-center">
           {error}
         </div>
-        <Button size="auto" variant="bare"
+        <Button size="xs" variant="outline"
           type="button"
           onClick={() => void load()}
-          className="gap-0 px-3 py-1.5 text-xs border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+          
         >
           {t('common.retry')}
         </Button>

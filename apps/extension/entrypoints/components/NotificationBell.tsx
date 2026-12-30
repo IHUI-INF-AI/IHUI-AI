@@ -75,9 +75,11 @@ export function NotificationBell({ initialCount = 0, onOpen }: NotificationBellP
   })
 
   return (
-    <Button size="auto" variant="bare"
+    <Button
+      size="icon-xs"
+      variant="bare"
       type="button"
-      className="gap-0 relative bg-transparent border-none cursor-pointer p-0.5 text-base leading-none text-inherit"
+      className="relative text-inherit"
       onClick={onOpen}
       aria-label="通知"
     >

@@ -347,9 +347,11 @@ function SidepanelInner() {
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button size="auto" variant="bare"
+              <Button
+                size="icon-xs"
+                variant="bare"
                 type="button"
-                className="gap-0 relative bg-transparent border-none cursor-pointer p-0.5 text-sm leading-none text-inherit shrink-0 hover:opacity-70"
+                className="relative shrink-0 text-inherit hover:opacity-70"
                 onClick={() => setVisible(true)}
                 aria-label={t('nav.notifications')}
               >

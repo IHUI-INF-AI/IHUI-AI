@@ -119,11 +119,11 @@ export default function ImageGenPage() {
           aria-label={t('apps.imageGen')}
           disabled={generating}
         />
-        <Button size="auto" variant="bare"
+        <Button size="sm" variant="default"
           type="button"
           onClick={() => void generate()}
           disabled={generating || !prompt.trim()}
-          className="gap-0 px-3 py-2 text-xs border border-line-container bg-cta text-cta-foreground cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+          className="disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {generating ? t('common.loading') : t('common.submit')}
         </Button>
