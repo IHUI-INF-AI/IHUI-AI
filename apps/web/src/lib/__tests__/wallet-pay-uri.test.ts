@@ -6,12 +6,14 @@ import { describe, expect, it } from 'vitest'
 import {
   BSC_USDC_CONTRACT,
   BSC_USDT_CONTRACT,
+  ERC20_USDC_CONTRACT,
   ETHEREUM_USDT_CONTRACT,
   POLYGON_USDC_CONTRACT,
   XLAYER_USDC_CONTRACT,
   XLAYER_USDT_CONTRACT,
   buildBscUsdcPayUri,
   buildBscUsdtPayUri,
+  buildErc20UsdcPayUri,
   buildErc20UsdtPayUri,
   buildPolygonUsdcPayUri,
   buildXLayerUsdcPayUri,
@@ -45,6 +47,16 @@ describe('ERC20 非托管钱包直付链接（EIP-681）', () => {
   it('金额为数字时与字符串一致', () => {
     expect(buildErc20UsdtPayUri('0xabc', 1.5)).toBe(
       `ethereum:${ETHEREUM_USDT_CONTRACT}@1/transfer?address=0xabc&uint256=1500000`,
+    )
+  })
+})
+
+describe('以太坊主网 USDC（ERC20）非托管钱包直付链接（EIP-681）', () => {
+  it('链接带 USDC ERC20 合约、主网 chainId 1 与精确金额(6 位小数)', () => {
+    const uri = buildErc20UsdcPayUri('0x26e359a5c69cf903d8709a286f5fd2d7554579dd', '12.34')
+    expect(ERC20_USDC_CONTRACT).toBe('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48')
+    expect(uri).toBe(
+      `ethereum:${ERC20_USDC_CONTRACT}@1/transfer?address=0x26e359a5c69cf903d8709a286f5fd2d7554579dd&uint256=12340000`,
     )
   })
 })

@@ -233,6 +233,15 @@ describe('真钱账户界面业务中文标签', () => {
     expect(billing).toContain('BNB Chain')
   })
 
+  it('以太坊 USDC 扩充：ERC20_USDC 接入下单与 EIP-681 直付', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    const walletUri = read('src/lib/wallet-pay-uri.ts')
+    expect(userPage).toContain('ERC20_USDC')
+    expect(userPage).toContain('usdc_erc20')
+    expect(userPage).toContain('buildErc20UsdcPayUri')
+    expect(walletUri).toContain('USDC_CONTRACT_ADDRESSES.ERC20')
+  })
+
   it('USDT 充值记录等附加面板接口异常不拖垮真钱账户主数据加载', () => {
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain("'/api/payment/usdt/orders?page=1&pageSize=10'")

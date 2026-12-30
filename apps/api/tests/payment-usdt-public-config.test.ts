@@ -51,6 +51,8 @@ const ERC20_SAMPLE = '0xdAC17F958D2ee523a2206206994597C13D831ec7'
 const origTron = process.env.USDT_TRC20_ADDRESS
 const origErc = process.env.USDT_ERC20_ADDRESS
 const origPoly = process.env.USDC_POLYGON_ADDRESS
+const origErcUsdc = process.env.USDC_ERC20_ADDRESS
+const origErcRpc = process.env.ERC20_RPC_URL
 const origXlUsdt = process.env.USDT_XLAYER_ADDRESS
 const origXlUsdc = process.env.USDC_XLAYER_ADDRESS
 const origPolyRpc = process.env.POLYGON_RPC_URL
@@ -66,6 +68,10 @@ afterEach(() => {
   else process.env.USDT_ERC20_ADDRESS = origErc
   if (origPoly === undefined) delete process.env.USDC_POLYGON_ADDRESS
   else process.env.USDC_POLYGON_ADDRESS = origPoly
+  if (origErcUsdc === undefined) delete process.env.USDC_ERC20_ADDRESS
+  else process.env.USDC_ERC20_ADDRESS = origErcUsdc
+  if (origErcRpc === undefined) delete process.env.ERC20_RPC_URL
+  else process.env.ERC20_RPC_URL = origErcRpc
   if (origXlUsdt === undefined) delete process.env.USDT_XLAYER_ADDRESS
   else process.env.USDT_XLAYER_ADDRESS = origXlUsdt
   if (origXlUsdc === undefined) delete process.env.USDC_XLAYER_ADDRESS
@@ -99,7 +105,7 @@ async function getPublicConfig() {
     code: number
     data: {
       networks: Record<
-        'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC',
+        'TRC20' | 'ERC20' | 'ERC20_USDC' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC',
         { available: boolean }
       >
     }
@@ -213,6 +219,23 @@ describe('GET /payment/usdt/public-config — 两臂钉桩(有值可用 / 空值
     process.env.USDC_BSC_ADDRESS = sample
     body = await getPublicConfig()
     expect(body.data.networks.BSC_USDC.available).toBe(true)
+  })
+
+  it('ERC20_USDC:复用 ERC20_RPC_URL，仅地址+节点均就绪才 true', async () => {
+    const sample = '0x26e359a5c69cf903d8709a286f5fd2d7554579dd'
+    delete process.env.USDC_ERC20_ADDRESS
+    process.env.ERC20_RPC_URL = 'https://eth-rpc.example'
+    let body = await getPublicConfig()
+    expect(body.data.networks.ERC20_USDC.available).toBe(false)
+
+    process.env.USDC_ERC20_ADDRESS = sample
+    delete process.env.ERC20_RPC_URL
+    body = await getPublicConfig()
+    expect(body.data.networks.ERC20_USDC.available).toBe(false)
+
+    process.env.ERC20_RPC_URL = 'https://eth-rpc.example'
+    body = await getPublicConfig()
+    expect(body.data.networks.ERC20_USDC.available).toBe(true)
   })
 })
 

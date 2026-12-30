@@ -21,6 +21,9 @@ import {
 /** 以太坊主网 USDT（ERC20）合约地址（单一真相源 @ihui/shared/constants/payment）。 */
 export const ETHEREUM_USDT_CONTRACT = USDT_CONTRACT_ADDRESSES.ERC20
 
+/** 以太坊主网 USDC（ERC20）合约地址（单一真相源 @ihui/shared/constants/payment）。 */
+export const ERC20_USDC_CONTRACT = USDC_CONTRACT_ADDRESSES.ERC20
+
 /** Polygon PoS 网络 USDC 合约地址（单一真相源 @ihui/shared/constants/payment）。 */
 export const POLYGON_USDC_CONTRACT = USDC_CONTRACT_ADDRESSES.POLYGON
 
@@ -59,6 +62,11 @@ export function usdtAmountToMicroUnits(amount: string | number): string {
  */
 export function buildErc20UsdtPayUri(to: string, amountUsdt: string | number): string {
   return `ethereum:${ETHEREUM_USDT_CONTRACT}@1/transfer?address=${to}&uint256=${usdtAmountToMicroUnits(amountUsdt)}`
+}
+
+/** 以太坊主网 USDC（ERC20，chainId=1，6 位小数）的 EIP-681 `transfer` 链接。 */
+export function buildErc20UsdcPayUri(to: string, amountUsdc: string | number): string {
+  return `ethereum:${ERC20_USDC_CONTRACT}@1/transfer?address=${to}&uint256=${usdtAmountToMicroUnits(amountUsdc)}`
 }
 
 /**

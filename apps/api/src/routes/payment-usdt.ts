@@ -40,6 +40,7 @@ import {
   isTronAddress,
   isErc20Address,
   isErc20ChainQueryConfigured,
+  isErc20UsdcChainQueryConfigured,
   isPolygonChainQueryConfigured,
   isXLayerChainQueryConfigured,
   isBscChainQueryConfigured,
@@ -53,7 +54,7 @@ const createBodySchema = z.object({
   /** 充值金额(分,1 元 = 100 分) */
   amountCents: z.number().int().min(1, '充值金额必须大于 0'),
   /** 链网络 */
-  network: z.enum(['TRC20', 'ERC20', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC']),
+  network: z.enum(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC']),
 })
 
 const ordersQuerySchema = z.object({
@@ -66,7 +67,7 @@ const orderIdParamSchema = z.object({
 })
 
 const callbackParamSchema = z.object({
-  network: z.enum(['TRC20', 'ERC20', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC']),
+  network: z.enum(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC']),
 })
 
 const callbackBodySchema = z.object({
@@ -107,6 +108,7 @@ function withChainQueryReady<T extends object>(config: T) {
     chainQueryReady: {
       trc20: true,
       erc20: isErc20ChainQueryConfigured(),
+      erc20Usdc: isErc20UsdcChainQueryConfigured(),
       polygonUsdc: isPolygonChainQueryConfigured(),
       xlayer: isXLayerChainQueryConfigured(),
       bsc: isBscChainQueryConfigured(),
@@ -367,6 +369,12 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
               ERC20: {
                 available: !!config.erc20Address && isErc20Address(config.erc20Address),
               },
+              ERC20_USDC: {
+                available:
+                  !!config.erc20UsdcAddress &&
+                  isErc20Address(config.erc20UsdcAddress) &&
+                  isErc20UsdcChainQueryConfigured(),
+              },
               POLYGON_USDC: {
                 available:
                   !!config.polygonUsdcAddress &&
@@ -420,6 +428,10 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
           config.trc20Address && isTronAddress(config.trc20Address) ? config.trc20Address : null
         const ercAddress =
           config.erc20Address && isErc20Address(config.erc20Address) ? config.erc20Address : null
+        const erc20UsdcAddress =
+          config.erc20UsdcAddress && isErc20Address(config.erc20UsdcAddress)
+            ? config.erc20UsdcAddress
+            : null
         const polygonUsdcAddress =
           config.polygonUsdcAddress && isErc20Address(config.polygonUsdcAddress)
             ? config.polygonUsdcAddress
@@ -451,6 +463,11 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
               ERC20: {
                 address: ercAddress,
                 contract: USDT_CONTRACT_ADDRESSES.ERC20,
+                explorer: 'https://etherscan.io/address/',
+              },
+              ERC20_USDC: {
+                address: erc20UsdcAddress,
+                contract: USDC_CONTRACT_ADDRESSES.ERC20,
                 explorer: 'https://etherscan.io/address/',
               },
               POLYGON_USDC: {

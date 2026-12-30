@@ -4,7 +4,7 @@
 
 /**
  * 链上交易哈希 → 区块浏览器链接（单一真相源，Web 凭证展示与 CSV 导出共用）。
- * TRC20 用 tronscan，ERC20 用 etherscan，POLYGON_USDC 用 polygonscan；
+ * TRC20 用 tronscan，ERC20 / ERC20_USDC 用 etherscan，POLYGON_USDC 用 polygonscan，X Layer 用 OKLink，BSC 用 BscScan；
  * 平台只拼链接，不改写哈希原文。
  */
 export function usdtTxExplorerUrl(network: string, txHash: string): string {

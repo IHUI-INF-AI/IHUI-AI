@@ -169,7 +169,10 @@ const CAPABILITY_APP_ACTION_HANDLERS: Record<
           orderId: row.orderId,
           network: row.network,
           coin:
-            row.network === 'POLYGON_USDC' || row.network === 'XLAYER_USDC' || row.network === 'BSC_USDC'
+            row.network === 'POLYGON_USDC' ||
+            row.network === 'ERC20_USDC' ||
+            row.network === 'XLAYER_USDC' ||
+            row.network === 'BSC_USDC'
               ? 'USDC'
               : 'USDT',
           amount: row.amount,

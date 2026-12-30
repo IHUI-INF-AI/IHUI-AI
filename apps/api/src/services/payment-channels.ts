@@ -70,6 +70,7 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       isTronAddress,
       isErc20Address,
       isErc20ChainQueryConfigured,
+      isErc20UsdcChainQueryConfigured,
       isPolygonChainQueryConfigured,
       isXLayerChainQueryConfigured,
       isBscChainQueryConfigured,
@@ -84,6 +85,11 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       Boolean(cfg.erc20Address) &&
       isErc20Address(cfg.erc20Address as string) &&
       isErc20ChainQueryConfigured()
+    const erc20UsdcAvailable =
+      cfg.supportedNetworks.includes('ERC20_USDC') &&
+      Boolean(cfg.erc20UsdcAddress) &&
+      isErc20Address(cfg.erc20UsdcAddress as string) &&
+      isErc20UsdcChainQueryConfigured()
     const polygonUsdcAvailable =
       cfg.supportedNetworks.includes('POLYGON_USDC') &&
       Boolean(cfg.polygonUsdcAddress) &&
@@ -125,6 +131,15 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       kind: 'crypto',
       available: ercAvailable,
       note: ercAvailable ? note : 'USDT（ERC20）链上确认服务暂不可用，可先使用 TRC20',
+    })
+    channels.push({
+      code: 'usdc_erc20',
+      name: 'USDC（ERC20）',
+      kind: 'crypto',
+      available: erc20UsdcAvailable,
+      note: erc20UsdcAvailable
+        ? usdcNote
+        : 'USDC（ERC20）收款地址或公共节点未配置',
     })
     channels.push({
       code: 'usdc_polygon',
@@ -177,6 +192,13 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       kind: 'crypto',
       available: false,
       note: 'USDT 收款配置读取失败，请稍后重试',
+    })
+    channels.push({
+      code: 'usdc_erc20',
+      name: 'USDC（ERC20）',
+      kind: 'crypto',
+      available: false,
+      note: 'USDC 收款配置读取失败，请稍后重试',
     })
     channels.push({
       code: 'usdc_polygon',

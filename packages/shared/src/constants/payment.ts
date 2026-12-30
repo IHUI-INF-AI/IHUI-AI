@@ -17,8 +17,9 @@ export const USDT_CONTRACT_ADDRESSES = {
   ERC20: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
 } as const
 
-/** 平台收款所用的 USDC 代币合约（按网络，多币种扩展）。 */
+/** 平台收款所用的 USDC 代币合约（按网络，多币种扩展；以太坊主网 USDC 为 6 位小数）。 */
 export const USDC_CONTRACT_ADDRESSES = {
+  ERC20: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
   POLYGON: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
 } as const
 
@@ -53,6 +54,7 @@ export const PAYMENT_METHOD_LABELS: Readonly<Record<string, string>> = {
   usdt: 'USDT',
   usdt_trc20: 'USDT（TRC20）',
   usdt_erc20: 'USDT（ERC20）',
+  usdc_erc20: 'USDC（ERC20）',
   usdc_polygon: 'USDC（Polygon）',
   usdt_xlayer: 'USDT（X Layer）',
   usdc_xlayer: 'USDC（X Layer）',

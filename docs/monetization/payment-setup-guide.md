@@ -205,13 +205,14 @@ Binance 主要用于加密货币提现，不需要项目环境变量。地址分
 | USDT-TRC20 | 服务端 env `USDT_TRC20_ADDRESS`（`getUsdtPaymentConfig` 读取） | 创建 TRC20 充值订单 |
 | USDT-ERC20 | 服务端 env `USDT_ERC20_ADDRESS`（同上）+ `ERC20_RPC_URL`（公共 JSON-RPC 节点）或 `ETHERSCAN_API_KEY` | 创建 ERC20 充值订单 |
 | USDC-Polygon | 服务端 env `USDC_POLYGON_ADDRESS` + `POLYGON_RPC_URL`（公共节点，如 `https://polygon-bor-rpc.publicnode.com`；`polygon-rpc.com` 现已要 API key 不可用） | 创建 Polygon USDC 充值订单 |
+| USDC-ERC20 | 服务端 env `USDC_ERC20_ADDRESS` + `ERC20_RPC_URL`（与 ERC20 USDT 共用公共节点；以太坊主网 USDC 合约 `0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48`，6 位小数） | 创建以太坊主网 USDC 充值订单 |
 | USDT-X Layer | 服务端 env `USDT_XLAYER_ADDRESS` + `XLAYER_RPC_URL`（如 `https://rpc.xlayer.tech,https://xlayerrpc.okx.com`；公共节点 eth_getLogs 单次上限 100 块，代码已按 100 块/片分批扫描） | 创建 X Layer USDT（USDT0，兼容旧 Wrapped USDT）充值订单 |
 | USDC-X Layer | 服务端 env `USDC_XLAYER_ADDRESS` + `XLAYER_RPC_URL`（同上） | 创建 X Layer USDC 充值订单 |
 | USDT-BNB Chain | 服务端 env `USDT_BSC_ADDRESS` + `BSC_RPC_URL`（公共节点，如 `https://bsc-rpc.publicnode.com`；BEP20 合约 `0x55d398326f99059fF775485246999027B3197955`，18 位小数） | 创建 BNB Smart Chain USDT 充值订单 |
 | USDC-BNB Chain | 服务端 env `USDC_BSC_ADDRESS` + `BSC_RPC_URL`（同上；BEP20 合约 `0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d`，18 位小数） | 创建 BNB Smart Chain USDC 充值订单 |
 
 > 公开收款地址不从 `wallet-secrets.json` 读取——该文件只存私钥（gitignored）。各链收款地址由服务端 env 注入，**禁止加 `NEXT_PUBLIC_` 前缀**（会被内联进前端 bundle）。同一把 EVM 地址可同时用于 ERC20 / Polygon / X Layer / BNB Chain 收款（各链通用 `0x` 地址）。
-> 链上渠道为 fail-closed：对应地址或节点未配置时，用户端自动隐藏该渠道且下单接口拒单；确认数阈值可用 `USDT_CONFIRM_TRC20_MIN` / `USDT_CONFIRM_ERC20_MIN` / `POLYGON_CONFIRM_MIN` / `XLAYER_CONFIRM_MIN` / `BSC_CONFIRM_MIN` 调整。后台真钱账户优化台「链上渠道」页会显示节点是否就绪。
+> 链上渠道为 fail-closed：对应地址或节点未配置时，用户端自动隐藏该渠道且下单接口拒单；确认数阈值可用 `USDT_CONFIRM_TRC20_MIN` / `USDT_CONFIRM_ERC20_MIN` / `USDC_ERC20_CONFIRM_MIN` / `POLYGON_CONFIRM_MIN` / `XLAYER_CONFIRM_MIN` / `BSC_CONFIRM_MIN` 调整。后台真钱账户优化台「链上渠道」页会显示节点是否就绪。
 
 ### 4.9 支付宝个人环境变量
 

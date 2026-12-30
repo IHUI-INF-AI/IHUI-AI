@@ -11,6 +11,7 @@ export type FiatPayMethod =
   | 'alipay'
   | 'usdt_trc20'
   | 'usdt_erc20'
+  | 'usdc_erc20'
   | 'usdc_polygon'
   | 'usdt_xlayer'
   | 'usdc_xlayer'
@@ -29,6 +30,7 @@ const FIAT_PAY_METHODS: ReadonlySet<string> = new Set([
   'alipay',
   'usdt_trc20',
   'usdt_erc20',
+  'usdc_erc20',
   'usdc_polygon',
   'usdt_xlayer',
   'usdc_xlayer',
@@ -84,6 +86,10 @@ export function recommendFiatPayMethod(
   const erc20 = available.find((item) => item.code === 'usdt_erc20')
   if (erc20) {
     return { code: erc20.code, name: erc20.name, reason: '当前唯一可用的链上渠道' }
+  }
+  const erc20Usdc = available.find((item) => item.code === 'usdc_erc20')
+  if (erc20Usdc) {
+    return { code: erc20Usdc.code, name: erc20Usdc.name, reason: '当前唯一可用的链上渠道' }
   }
   const usdc = available.find((item) => item.code === 'usdc_polygon')
   if (usdc) {

@@ -68,6 +68,7 @@ describe('USDT 充值记录 CSV 导出', () => {
     expect(usdtTxExplorerUrl('XLAYER_USDC', 'x2')).toBe('https://www.oklink.com/x-layer/tx/x2')
     expect(usdtTxExplorerUrl('BSC_USDT', 'b1')).toBe('https://bscscan.com/tx/b1')
     expect(usdtTxExplorerUrl('BSC_USDC', 'b2')).toBe('https://bscscan.com/tx/b2')
+    expect(usdtTxExplorerUrl('ERC20_USDC', 'e2')).toBe('https://etherscan.io/tx/e2')
   })
 
   it('USDC 订单行标注 USDC 币种并走对应浏览器链接', () => {
@@ -92,6 +93,11 @@ describe('USDT 充值记录 CSV 导出', () => {
         network: 'BSC_USDC',
         txHash: '0xbscusdc',
       },
+      {
+        ...confirmed,
+        network: 'ERC20_USDC',
+        txHash: '0xerc20usdc',
+      },
     ])
     expect(csv).toContain('"币种"')
     expect(csv).toContain('"USDC"')
@@ -100,6 +106,8 @@ describe('USDT 充值记录 CSV 导出', () => {
     expect(csv).toContain('https://www.oklink.com/x-layer/tx/0xlayerusdc')
     expect(csv).toContain('https://bscscan.com/tx/0xbscusdc')
     expect(csv).toContain('"USDC","BSC_USDC","100.000123"')
+    expect(csv).toContain('"USDC","ERC20_USDC","100.000123"')
+    expect(csv).toContain('https://etherscan.io/tx/0xerc20usdc')
     expect(csv).not.toContain('"USDT","BSC_USDC"')
     expect(csv).not.toContain('"USDT","XLAYER_USDC"')
   })

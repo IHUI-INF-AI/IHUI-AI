@@ -23,6 +23,7 @@ vi.mock('../src/services/payment-usdt-service.js', () => ({
     supportedNetworks: [
       'TRC20',
       'ERC20',
+      'ERC20_USDC',
       'POLYGON_USDC',
       'XLAYER_USDT',
       'XLAYER_USDC',
@@ -31,6 +32,7 @@ vi.mock('../src/services/payment-usdt-service.js', () => ({
     ],
     trc20Address: 'TMtTpPEMduWurHLi6Fe8XjfcP5Y5AMMnbG',
     erc20Address: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+    erc20UsdcAddress: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
     polygonUsdcAddress: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
     xlayerUsdtAddress: '0x26e359a5c69cf903d8709a286f5fd2d7554579dd',
     xlayerUsdcAddress: '0x26e359a5c69cf903d8709a286f5fd2d7554579dd',
@@ -41,6 +43,7 @@ vi.mock('../src/services/payment-usdt-service.js', () => ({
   isTronAddress: (a: string) => /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a),
   isErc20Address: (a: string) => /^0x[0-9a-fA-F]{40}$/.test(a),
   isErc20ChainQueryConfigured: () => true,
+  isErc20UsdcChainQueryConfigured: () => true,
   isPolygonChainQueryConfigured: () => true,
   isXLayerChainQueryConfigured: () => true,
   isBscChainQueryConfigured: () => true,
@@ -57,6 +60,12 @@ describe('支付渠道统一清单 listFiatRechargeChannels', () => {
     expect(byCode.wechat).toMatchObject({ kind: 'fiat', available: false })
     expect(byCode.usdt_trc20).toMatchObject({ kind: 'crypto', available: true })
     expect(byCode.usdt_erc20).toMatchObject({ kind: 'crypto', available: true })
+    expect(byCode.usdc_erc20).toMatchObject({
+      kind: 'crypto',
+      available: true,
+      name: 'USDC（ERC20）',
+    })
+    expect(byCode.usdc_erc20.note).toContain('1 USDC = 7.00 元')
     expect(byCode.usdc_polygon).toMatchObject({
       kind: 'crypto',
       available: true,

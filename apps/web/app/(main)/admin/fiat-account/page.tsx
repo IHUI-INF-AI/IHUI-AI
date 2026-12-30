@@ -105,6 +105,7 @@ interface UsdtConfig {
   supportedNetworks: string[]
   trc20Address: string | null
   erc20Address: string | null
+  erc20UsdcAddress: string | null
   polygonUsdcAddress: string | null
   xlayerUsdtAddress: string | null
   xlayerUsdcAddress: string | null
@@ -113,6 +114,7 @@ interface UsdtConfig {
   chainQueryReady?: {
     trc20: boolean
     erc20: boolean
+    erc20Usdc: boolean
     polygonUsdc: boolean
     xlayer: boolean
     bsc: boolean
@@ -140,7 +142,7 @@ export default function AdminFiatAccountPage() {
   const [adjustBusy, setAdjustBusy] = React.useState(false)
   const [usdtConfig, setUsdtConfig] = React.useState<UsdtConfig | null>(null)
   const [usdtBusy, setUsdtBusy] = React.useState<
-    '' | 'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC'
+    '' | 'TRC20' | 'ERC20' | 'ERC20_USDC' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC'
   >('')
 
   React.useEffect(() => {
@@ -188,7 +190,7 @@ export default function AdminFiatAccountPage() {
   }, [tab, appliedKeyword, refreshToken, loadOverview, toast, translate])
 
   const toggleUsdtNetwork = async (
-    network: 'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC',
+    network: 'TRC20' | 'ERC20' | 'ERC20_USDC' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC',
   ) => {
     if (!usdtConfig || usdtBusy) return
     const enabled = usdtConfig.supportedNetworks.includes(network)
@@ -448,44 +450,50 @@ export default function AdminFiatAccountPage() {
                       {translate('usdtChannelsDesc')}
                     </p>
                   </div>
-                  {(['TRC20', 'ERC20', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC'] as const).map((network) => {
+                  {(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC'] as const).map((network) => {
                     const enabled = usdtConfig.supportedNetworks.includes(network)
                     const address =
                       network === 'TRC20'
                         ? usdtConfig.trc20Address
                         : network === 'ERC20'
                           ? usdtConfig.erc20Address
-                          : network === 'POLYGON_USDC'
-                            ? usdtConfig.polygonUsdcAddress
-                            : network === 'XLAYER_USDT'
-                              ? usdtConfig.xlayerUsdtAddress
-                              : network === 'XLAYER_USDC'
-                                ? usdtConfig.xlayerUsdcAddress
-                                : network === 'BSC_USDT'
-                                  ? usdtConfig.bscUsdtAddress
-                                  : usdtConfig.bscUsdcAddress
+                          : network === 'ERC20_USDC'
+                            ? usdtConfig.erc20UsdcAddress
+                            : network === 'POLYGON_USDC'
+                              ? usdtConfig.polygonUsdcAddress
+                              : network === 'XLAYER_USDT'
+                                ? usdtConfig.xlayerUsdtAddress
+                                : network === 'XLAYER_USDC'
+                                  ? usdtConfig.xlayerUsdcAddress
+                                  : network === 'BSC_USDT'
+                                    ? usdtConfig.bscUsdtAddress
+                                    : usdtConfig.bscUsdcAddress
                     const networkLabel =
-                      network === 'POLYGON_USDC'
-                        ? 'USDC（Polygon）'
-                        : network === 'XLAYER_USDT'
-                          ? 'USDT（X Layer）'
-                          : network === 'XLAYER_USDC'
-                            ? 'USDC（X Layer）'
-                            : network === 'BSC_USDT'
-                              ? 'USDT（BNB Chain）'
-                              : network === 'BSC_USDC'
-                                ? 'USDC（BNB Chain）'
-                                : `USDT（${network}）`
+                      network === 'ERC20_USDC'
+                        ? 'USDC（ERC20）'
+                        : network === 'POLYGON_USDC'
+                          ? 'USDC（Polygon）'
+                          : network === 'XLAYER_USDT'
+                            ? 'USDT（X Layer）'
+                            : network === 'XLAYER_USDC'
+                              ? 'USDC（X Layer）'
+                              : network === 'BSC_USDT'
+                                ? 'USDT（BNB Chain）'
+                                : network === 'BSC_USDC'
+                                  ? 'USDC（BNB Chain）'
+                                  : `USDT（${network}）`
                     const nodeReady = usdtConfig.chainQueryReady
                       ? network === 'ERC20'
                         ? usdtConfig.chainQueryReady.erc20
-                        : network === 'POLYGON_USDC'
-                          ? usdtConfig.chainQueryReady.polygonUsdc
-                          : network === 'XLAYER_USDT' || network === 'XLAYER_USDC'
-                            ? usdtConfig.chainQueryReady.xlayer
-                            : network === 'BSC_USDT' || network === 'BSC_USDC'
-                              ? usdtConfig.chainQueryReady.bsc
-                              : true
+                        : network === 'ERC20_USDC'
+                          ? usdtConfig.chainQueryReady.erc20Usdc
+                          : network === 'POLYGON_USDC'
+                            ? usdtConfig.chainQueryReady.polygonUsdc
+                            : network === 'XLAYER_USDT' || network === 'XLAYER_USDC'
+                              ? usdtConfig.chainQueryReady.xlayer
+                              : network === 'BSC_USDT' || network === 'BSC_USDC'
+                                ? usdtConfig.chainQueryReady.bsc
+                                : true
                       : true
                     return (
                       <div

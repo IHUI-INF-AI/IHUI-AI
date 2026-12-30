@@ -47,6 +47,7 @@ export function buildUsdtOrdersCsv(records: ReadonlyArray<UsdtOrderCsvInput>): s
     const paid = Number(order.amountPaid)
     const coin =
       order.network === 'POLYGON_USDC' ||
+      order.network === 'ERC20_USDC' ||
       order.network === 'XLAYER_USDC' ||
       order.network === 'BSC_USDC'
         ? 'USDC'

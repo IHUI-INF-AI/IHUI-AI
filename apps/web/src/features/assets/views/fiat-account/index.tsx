@@ -42,6 +42,7 @@ import {
   buildErc20UsdtPayUri,
   buildBscUsdcPayUri,
   buildBscUsdtPayUri,
+  buildErc20UsdcPayUri,
   buildPolygonUsdcPayUri,
   buildXLayerUsdcPayUri,
   buildXLayerUsdtPayUri,
@@ -134,6 +135,7 @@ interface UsdtCreateData {
   network:
     | 'TRC20'
     | 'ERC20'
+    | 'ERC20_USDC'
     | 'POLYGON_USDC'
     | 'XLAYER_USDT'
     | 'XLAYER_USDC'
@@ -151,6 +153,7 @@ interface UsdtPaymentRecord {
   network:
     | 'TRC20'
     | 'ERC20'
+    | 'ERC20_USDC'
     | 'POLYGON_USDC'
     | 'XLAYER_USDT'
     | 'XLAYER_USDC'
@@ -169,12 +172,18 @@ interface UsdtPaymentRecord {
 
 /** 该网络是否收 USDC 币种（其余链上渠道收 USDT）。 */
 function isUsdcNetwork(network: string): boolean {
-  return network === 'POLYGON_USDC' || network === 'XLAYER_USDC' || network === 'BSC_USDC'
+  return (
+    network === 'POLYGON_USDC' ||
+    network === 'ERC20_USDC' ||
+    network === 'XLAYER_USDC' ||
+    network === 'BSC_USDC'
+  )
 }
 
 /** 链上网络的中文展示名（付款标题/提示用）。 */
 function onchainNetworkLabel(network: string): string {
   if (network === 'POLYGON_USDC') return 'Polygon'
+  if (network === 'ERC20_USDC') return 'ERC20'
   if (network === 'XLAYER_USDT' || network === 'XLAYER_USDC') return 'X Layer'
   if (network === 'BSC_USDT' || network === 'BSC_USDC') return 'BNB Chain'
   return network
@@ -184,6 +193,7 @@ function onchainNetworkLabel(network: string): string {
 function onchainNetworkStepLabel(network: string): string {
   if (network === 'TRC20') return 'TRC20（波场）'
   if (network === 'ERC20') return 'ERC20（以太坊）'
+  if (network === 'ERC20_USDC') return 'ERC20（以太坊）'
   if (network === 'POLYGON_USDC') return 'Polygon（Polygon PoS）'
   if (network === 'XLAYER_USDT' || network === 'XLAYER_USDC') return 'X Layer（OKX）'
   if (network === 'BSC_USDT' || network === 'BSC_USDC') return 'BNB Smart Chain（币安链）'
@@ -430,6 +440,7 @@ export default function FiatAccountView() {
       if (
         payMethod === 'usdt_trc20' ||
         payMethod === 'usdt_erc20' ||
+        payMethod === 'usdc_erc20' ||
         payMethod === 'usdc_polygon' ||
         payMethod === 'usdt_xlayer' ||
         payMethod === 'usdc_xlayer' ||
@@ -441,7 +452,9 @@ export default function FiatAccountView() {
             ? 'TRC20'
             : payMethod === 'usdt_erc20'
               ? 'ERC20'
-              : payMethod === 'usdc_polygon'
+              : payMethod === 'usdc_erc20'
+                ? 'ERC20_USDC'
+                : payMethod === 'usdc_polygon'
                 ? 'POLYGON_USDC'
                 : payMethod === 'usdt_xlayer'
                   ? 'XLAYER_USDT'
@@ -782,6 +795,7 @@ export default function FiatAccountView() {
                   </div>
                 </div>
                 {usdtOrder.network === 'ERC20' ||
+                usdtOrder.network === 'ERC20_USDC' ||
                 usdtOrder.network === 'POLYGON_USDC' ||
                 usdtOrder.network === 'XLAYER_USDT' ||
                 usdtOrder.network === 'XLAYER_USDC' ||
@@ -791,7 +805,12 @@ export default function FiatAccountView() {
                     <a
                       className="text-label text-primary underline-offset-2 hover:underline"
                       href={
-                        usdtOrder.network === 'POLYGON_USDC'
+                        usdtOrder.network === 'ERC20_USDC'
+                          ? buildErc20UsdcPayUri(
+                              usdtOrder.address,
+                              Number(usdtOrder.amount).toFixed(6),
+                            )
+                          : usdtOrder.network === 'POLYGON_USDC'
                           ? buildPolygonUsdcPayUri(
                               usdtOrder.address,
                               Number(usdtOrder.amount).toFixed(6),

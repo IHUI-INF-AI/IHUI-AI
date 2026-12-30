@@ -322,6 +322,25 @@ describe('createUsdtPayment — 「未配置」500与「格式非法」400 是�
     delete process.env.USDT_BSC_ADDRESS
     delete process.env.USDC_BSC_ADDRESS
   })
+
+  it('ERC20_USDC 未配置 ⇒ 500 指向 USDC_ERC20_ADDRESS;配置合法 ⇒ 放行落库', async () => {
+    const sample = '0x26e359a5c69cf903d8709a286f5fd2d7554579dd'
+    delete process.env.USDC_ERC20_ADDRESS
+    const err = await createUsdtPayment('u1', 1000, 'ERC20_USDC').catch(
+      (e) => e as Error & { statusCode?: number },
+    )
+    expect(err).toBeInstanceOf(Error)
+    if (!(err instanceof Error)) throw new Error('createUsdtPayment 未按预期抛错')
+    expect((err as { statusCode?: number }).statusCode).toBe(500)
+    expect(err.message).toContain('USDC_ERC20_ADDRESS')
+
+    process.env.USDC_ERC20_ADDRESS = sample
+    const r = await createUsdtPayment('u1', 1000, 'ERC20_USDC')
+    expect(r.address).toBe(sample)
+    expect(r.network).toBe('ERC20_USDC')
+    expect(mockInsertValues).toHaveBeenCalledTimes(1)
+    delete process.env.USDC_ERC20_ADDRESS
+  })
 })
 
 describe('取证侧第二调用点 — verifyErc20OnChain 与 verifyTrc20OnChain 同配方 fail-closed', () => {
