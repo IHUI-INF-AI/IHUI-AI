@@ -149,6 +149,13 @@ async function main() {
         out.recovered.push(code)
       } catch (e) {
         out.ok = false
+        // 恢复通知发送失败也把 down 标记收敛，避免每个同步节拍反复触发同一批通知。
+        state.providers[code] = {
+          ...prev,
+          down: false,
+          recoveredAtMs: now,
+          recoveryNotifyFailedAtMs: now,
+        }
         out.skipped.push(`${code}(恢复通知失败:${String(e).slice(0, 80)})`)
       }
     }

@@ -1168,6 +1168,196 @@ async function renewYybSnapshot(
   }
 }
 
+/**
+ * App Store Connect：登录后 dqsid 是约 30 分钟的短期页面票，真正的账号会话在同域
+ * myacinfo 等 Cookie 里；只要账号会话仍有效，请求 olympus/v1/session 会在 Set-Cookie
+ * 里签发新的 dqsid。只打 /apps 页面也能碰巧刷新，但该接口在短票过期后可能先回登录壳，
+ * 所以云端每轮先走会话接口换票，再交给通用探针做业务页验证。
+ */
+async function renewAppleSnapshot(
+  platform: StorePlatform,
+  snapshot: StoreSessionSnapshot,
+  deps: StoreProbeDeps,
+): Promise<StoreRenewResult> {
+  const unchanged = { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
+  const url = 'https://appstoreconnect.apple.com/olympus/v1/session'
+  const host = 'appstoreconnect.apple.com'
+  const path = '/olympus/v1/session'
+  const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
+  try {
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        Cookie: buildStoreCookieHeader(snapshot.cookies ?? [], host, path, nowSec),
+        'User-Agent': BROWSER_UA,
+        Accept: 'application/json, text/plain, */*',
+        'Accept-Language': 'zh-CN,zh;q=0.9',
+        Referer: 'https://appstoreconnect.apple.com/apps',
+      },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    const text = await res.text()
+    const merged = mergeStoreCookies(
+      snapshot.cookies ?? [],
+      readSetCookieHeaders(res.headers),
+      host,
+      path,
+      nowSec,
+    )
+    if (res.status === 401 || res.status === 403 || (res.status >= 300 && res.status < 400)) {
+      return {
+        ...unchanged,
+        ok: false,
+        detail:
+          res.status >= 300 && res.status < 400
+            ? `HTTP ${res.status} → ${res.headers.get('location') ?? '-'}`
+            : `HTTP ${res.status}`,
+      }
+    }
+    if (res.status < 200 || res.status >= 300) {
+      return { ...unchanged, ok: false, detail: `HTTP ${res.status}` }
+    }
+    let body: Record<string, unknown> = {}
+    try {
+      body = JSON.parse(text) as Record<string, unknown>
+    } catch {
+      return { ...unchanged, ok: false, detail: '会话接口返回非 JSON' }
+    }
+    const user = body.user as Record<string, unknown> | undefined
+    const provider = body.provider as Record<string, unknown> | undefined
+    if (!user || typeof user !== 'object' || !provider || !provider.providerId) {
+      const loginState = classifyStoreProbeResponse({
+        platform,
+        requestUrl: url,
+        status: res.status,
+        contentType: res.headers.get('content-type') ?? '',
+        bodySample: text.slice(0, 8192),
+      })
+      return {
+        ...unchanged,
+        ok: false,
+        detail: `会话接口未返回有效用户（${loginState}）`,
+      }
+    }
+    return {
+      ok: true,
+      changed: merged.changed,
+      cookies: merged.cookies,
+      detail: `session=ok provider=${String(provider.name ?? provider.providerId).slice(0, 80)}`,
+    }
+  } catch (error) {
+    return { ...unchanged, ok: false, detail: `续期失败：${(error as Error).message.slice(0, 120)}` }
+  }
+}
+
+/**
+ * 三星 Seller Portal：登录会话挂在服务端，单打 /member/getSellerDetail.as 不算页面活跃。
+ * 这里按真实浏览器打开后台首页时的调用顺序，依次访问首页、应用数量卡片和最新公告接口，
+ * 让每次巡检都形成一轮完整心跳，并合并响应里可能轮换的 Cookie。
+ */
+async function renewSamsungSnapshot(
+  snapshot: StoreSessionSnapshot,
+  deps: StoreProbeDeps,
+): Promise<StoreRenewResult> {
+  const unchanged = { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
+  const host = 'seller.samsungapps.com'
+  const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
+  let current = snapshot.cookies ?? []
+  let changed = false
+  const runStep = async (
+    path: string,
+    headers: Record<string, string>,
+  ): Promise<{ ok: boolean; text: string; status: number; detail?: string }> => {
+    const url = `https://${host}${path}`
+    const res = await fetchImpl(url, {
+      method: 'GET',
+      headers: {
+        Cookie: buildStoreCookieHeader(current, host, path, nowSec),
+        'User-Agent': BROWSER_UA,
+        'Accept-Language': 'zh-CN,zh;q=0.9',
+        Referer: 'https://seller.samsungapps.com/main/sellerMain.as',
+        ...headers,
+      },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    const merged = mergeStoreCookies(current, readSetCookieHeaders(res.headers), host, path, nowSec)
+    current = merged.cookies
+    changed = changed || merged.changed
+    const text = await res.text()
+    if (res.status === 401 || res.status === 403 || (res.status >= 300 && res.status < 400)) {
+      return {
+        ok: false,
+        text: '',
+        status: res.status,
+        detail:
+          res.status >= 300 && res.status < 400
+            ? `HTTP ${res.status} → ${res.headers.get('location') ?? '-'}`
+            : `HTTP ${res.status}`,
+      }
+    }
+    if (res.status < 200 || res.status >= 300) {
+      return { ok: false, text: '', status: res.status, detail: `HTTP ${res.status}` }
+    }
+    return { ok: true, text, status: res.status }
+  }
+  try {
+    const page = await runStep('/main/sellerMain.as', {
+      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    })
+    if (!page.ok) return { ...unchanged, ok: false, detail: `后台首页 ${page.detail ?? `HTTP ${page.status}`}` }
+    if (!page.text.includes('getApplicationCount.as')) {
+      return { ...unchanged, ok: false, detail: '后台首页落回登录页' }
+    }
+    const count = await runStep('/main/getApplicationCount.as', {
+      Accept: 'application/json, text/javascript, */*; q=0.01',
+      'X-Requested-With': 'XMLHttpRequest',
+    })
+    if (!count.ok) {
+      return { ...unchanged, ok: false, cookies: current, changed, detail: `应用数量 ${count.detail ?? `HTTP ${count.status}`}` }
+    }
+    let countBody: Record<string, unknown> = {}
+    try {
+      countBody = JSON.parse(count.text) as Record<string, unknown>
+    } catch {
+      return { ...unchanged, ok: false, cookies: current, changed, detail: '应用数量接口返回非 JSON' }
+    }
+    if (typeof countBody.total !== 'number' || typeof countBody.sale !== 'number') {
+      return { ...unchanged, ok: false, cookies: current, changed, detail: '应用数量接口未返回有效数据' }
+    }
+    const notices = await runStep('/main/getLatestNoticeList.as', {
+      Accept: 'application/json, text/javascript, */*; q=0.01',
+      'X-Requested-With': 'XMLHttpRequest',
+    })
+    if (!notices.ok) {
+      return { ...unchanged, ok: false, cookies: current, changed, detail: `最新公告 ${notices.detail ?? `HTTP ${notices.status}`}` }
+    }
+    let noticeCount = 0
+    try {
+      const parsed = JSON.parse(notices.text) as unknown
+      if (!Array.isArray(parsed)) {
+        return { ...unchanged, ok: false, cookies: current, changed, detail: '最新公告接口返回格式异常' }
+      }
+      noticeCount = parsed.length
+    } catch {
+      return { ...unchanged, ok: false, cookies: current, changed, detail: '最新公告接口返回非 JSON' }
+    }
+    return {
+      ok: true,
+      changed,
+      cookies: current,
+      detail: `dashboard=ok apps=${String(countBody.total)} notices=${noticeCount}`,
+    }
+  } catch (error) {
+    return { ...unchanged, ok: false, cookies: current, changed, detail: `续期失败：${(error as Error).message.slice(0, 120)}` }
+  }
+}
+
 /** 云端续期分发：有专门刷新链路的平台先换票再探活；没有实现的平台原样交给探活。 */
 export async function renewStoreSnapshotTokens(
   platform: StorePlatform,
@@ -1191,6 +1381,12 @@ export async function renewStoreSnapshotTokens(
   }
   if (platform.providerCode === 'alipay-open') {
     return renewAlipaySnapshot(snapshot, deps)
+  }
+  if (platform.providerCode === 'app-store-connect') {
+    return renewAppleSnapshot(platform, snapshot, deps)
+  }
+  if (platform.providerCode === 'samsung') {
+    return renewSamsungSnapshot(snapshot, deps)
   }
   return { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
 }
@@ -1467,16 +1663,19 @@ export async function saveStoreSessionSnapshot(
     savedAt: snapshot.savedAt ?? Math.floor(now.getTime() / 1000),
     renewedAt: Math.floor(now.getTime() / 1000),
   }
+  const wasDown = row.healthStatus === 'down'
   await db
     .update(aiRelayAccountPool)
     .set({
       cookiesEnc: encryptField(JSON.stringify(nextSnapshot)),
       // 写入新快照只代表凭据已更新，不代表已通过平台真实业务接口验证；
       // 必须留给后台保活巡检立即探活，避免“写入即 healthy”阻断巡检。
-      healthStatus: 'unknown',
+      // 但原本已判 down 的平台在重复回推无效快照时保持 down，避免 down→unknown→down
+      // 反复触发掉线告警、把邮箱刷爆；新登录快照通过探活后仍会立刻恢复 healthy。
+      healthStatus: wasDown ? 'down' : 'unknown',
       healthCheckedAt: null,
       lastRefreshAt: null,
-      lastErrorMessage: null,
+      lastErrorMessage: wasDown ? row.lastErrorMessage : null,
       updatedAt: now,
     })
     .where(eq(aiRelayAccountPool.id, row.id))
@@ -1485,10 +1684,10 @@ export async function saveStoreSessionSnapshot(
     summary: summarizeRow(
       {
         ...row,
-        healthStatus: 'unknown',
+        healthStatus: wasDown ? 'down' : 'unknown',
         healthCheckedAt: null,
         lastRefreshAt: null,
-        lastErrorMessage: null,
+        lastErrorMessage: wasDown ? row.lastErrorMessage : null,
       },
       platform,
       nextSnapshot,

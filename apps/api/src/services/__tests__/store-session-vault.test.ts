@@ -28,6 +28,8 @@ const oppo = storePlatformOf('oppo-store')!
 const honor = storePlatformOf('honor-store')!
 const yyb = storePlatformOf('yyb-store')!
 const kuaishou = storePlatformOf('kuaishou-open')!
+const apple = storePlatformOf('app-store-connect')!
+const samsung = storePlatformOf('samsung')!
 
 describe('store-session-vault 纯逻辑', () => {
   it('Cookie 头按域/路径/过期过滤并优先更具体路径', () => {
@@ -883,6 +885,159 @@ describe('OPPO / 荣耀云端续期', () => {
     expect(r.ok).toBe(false)
     expect(r.changed).toBe(false)
     expect(r.cookies.find((c) => c.name === 'authInfo')?.value).toBe('old-honor')
+  })
+
+  it('苹果会话接口 200 且带用户/provider 时判刷新成功并合并新 dqsid', async () => {
+    let called = ''
+    let referer = ''
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+      called = String(url)
+      referer = new Headers(init?.headers).get('referer') ?? ''
+      return new Response(
+        JSON.stringify({
+          user: { emailAddress: 'apple@example.com' },
+          provider: { providerId: 1, name: 'Example Corp' },
+        }),
+        {
+          status: 200,
+          headers: {
+            'content-type': 'application/json',
+            'set-cookie':
+              'dqsid=apple-new; Domain=.appstoreconnect.apple.com; Path=/; Max-Age=1800; Secure',
+          },
+        },
+      )
+    }) as typeof fetch
+    const r = await renewStoreSnapshotTokens(
+      apple,
+      {
+        cookies: [
+          {
+            name: 'dqsid',
+            value: 'apple-old',
+            domain: '.appstoreconnect.apple.com',
+            path: '/',
+            expires: 500,
+          },
+          { name: 'myacinfo', value: 'acct', domain: '.apple.com', path: '/' },
+        ],
+      },
+      { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(called).toBe('https://appstoreconnect.apple.com/olympus/v1/session')
+    expect(referer).toContain('appstoreconnect.apple.com/apps')
+    expect(r.ok).toBe(true)
+    expect(r.changed).toBe(true)
+    expect(r.cookies.find((c) => c.name === 'dqsid')?.value).toBe('apple-new')
+  })
+
+  it('苹果账号会话失效（登录跳转或无用户 JSON）时不把旧快照判成已刷新', async () => {
+    const redirectFetch = (async () =>
+      new Response('', {
+        status: 302,
+        headers: { location: 'https://idmsa.apple.com/appleauth/auth/signin' },
+      })) as typeof fetch
+    const r1 = await renewStoreSnapshotTokens(
+      apple,
+      { cookies: [{ name: 'myacinfo', value: 'old', domain: '.apple.com' }] },
+      { fetchImpl: redirectFetch, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(r1.ok).toBe(false)
+    expect(r1.changed).toBe(false)
+
+    const loginShellFetch = (async () =>
+      new Response(JSON.stringify({ user: null }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })) as typeof fetch
+    const r2 = await renewStoreSnapshotTokens(
+      apple,
+      { cookies: [{ name: 'myacinfo', value: 'old', domain: '.apple.com' }] },
+      { fetchImpl: loginShellFetch, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(r2.ok).toBe(false)
+    expect(r2.changed).toBe(false)
+  })
+
+  it('三星续期按后台首页→应用数量→最新公告顺序心跳并合并轮换 Cookie', async () => {
+    const called: string[] = []
+    const fetchImpl = (async (url: string | URL | Request) => {
+      const u = String(url)
+      called.push(new URL(u).pathname)
+      if (u.includes('/main/sellerMain.as')) {
+        return new Response('<script src="/js/seller.js"></script><a href="/main/getApplicationCount.as">', {
+          status: 200,
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
+            'set-cookie': 'SLRJSESSIONID=sam-new; Domain=.samsungapps.com; Path=/; Secure',
+          },
+        })
+      }
+      if (u.includes('/main/getApplicationCount.as')) {
+        return new Response(JSON.stringify({ sale: 1, total: 2, rejected: 0, registration: 1, validation: 0 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json;charset=utf-8' },
+        })
+      }
+      return new Response(JSON.stringify([{ id: 'notice-1', title: '公告' }]), {
+        status: 200,
+        headers: { 'content-type': 'application/json;charset=utf-8' },
+      })
+    }) as typeof fetch
+    const r = await renewStoreSnapshotTokens(
+      samsung,
+      {
+        cookies: [
+          { name: 'SLRJSESSIONID', value: 'sam-old', domain: '.samsungapps.com', path: '/' },
+        ],
+      },
+      { fetchImpl, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(called).toEqual([
+      '/main/sellerMain.as',
+      '/main/getApplicationCount.as',
+      '/main/getLatestNoticeList.as',
+    ])
+    expect(r.ok).toBe(true)
+    expect(r.changed).toBe(true)
+    expect(r.cookies.find((c) => c.name === 'SLRJSESSIONID')?.value).toBe('sam-new')
+    expect(r.detail).toContain('dashboard=ok')
+  })
+
+  it('三星后台首页落回登录页或应用数量返回登录 HTML 时判刷新失败且不改旧 Cookie', async () => {
+    const loginPageFetch = (async () =>
+      new Response('<html><body>请登录</body></html>', {
+        status: 200,
+        headers: { 'content-type': 'text/html' },
+      })) as typeof fetch
+    const r1 = await renewStoreSnapshotTokens(
+      samsung,
+      { cookies: [{ name: 'SLRJSESSIONID', value: 'sam-old', domain: '.samsungapps.com' }] },
+      { fetchImpl: loginPageFetch, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(r1.ok).toBe(false)
+    expect(r1.changed).toBe(false)
+    expect(r1.cookies.find((c) => c.name === 'SLRJSESSIONID')?.value).toBe('sam-old')
+
+    const htmlCountFetch = (async (url: string | URL | Request) => {
+      if (String(url).includes('/main/sellerMain.as')) {
+        return new Response('<script src="/main/getApplicationCount.as"></script>', {
+          status: 200,
+          headers: { 'content-type': 'text/html' },
+        })
+      }
+      return new Response('<html>账号登录</html>', {
+        status: 200,
+        headers: { 'content-type': 'text/html' },
+      })
+    }) as typeof fetch
+    const r2 = await renewStoreSnapshotTokens(
+      samsung,
+      { cookies: [{ name: 'SLRJSESSIONID', value: 'sam-old', domain: '.samsungapps.com' }] },
+      { fetchImpl: htmlCountFetch, nowSec: 1_000, timeoutMs: 1_000 },
+    )
+    expect(r2.ok).toBe(false)
+    expect(r2.changed).toBe(false)
   })
 })
 
