@@ -37,7 +37,7 @@ import {
   pickAvailableFiatPayMethod,
   recommendFiatPayMethod,
   type FiatPayMethod,
-} from '@/lib/fiat-recharge-channel'
+} from '@ihui/shared/utils/fiat-recharge-channel'
 import { buildErc20UsdtPayUri } from '@/lib/wallet-pay-uri'
 import { usdtTxExplorerUrl } from '@ihui/shared/utils/usdt-explorer'
 import type { PaymentChannelKind } from '@ihui/shared/constants/payment'

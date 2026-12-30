@@ -15,7 +15,10 @@ import {
   usdtPaymentStatusHint,
   usdtPaymentStatusLabel,
 } from '../src/lib/fiat-labels'
-import { pickAvailableFiatPayMethod, recommendFiatPayMethod } from '../src/lib/fiat-recharge-channel'
+import {
+  pickAvailableFiatPayMethod,
+  recommendFiatPayMethod,
+} from '@ihui/shared/utils/fiat-recharge-channel'
 
 const root = join(__dirname, '..')
 const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
@@ -102,6 +105,17 @@ describe('真钱账户界面业务中文标签', () => {
     expect(apiService).toContain('@ihui/shared/constants/payment')
     expect(apiService).not.toContain('const PAYMENT_METHOD_LABELS')
     expect(sharedPayment).toContain('USDT_CONTRACT_ADDRESSES')
+  })
+
+  it('渠道推荐逻辑沉淀到 shared，API 推荐端点同源可被智能体调用', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    const apiRoute = read('../../apps/api/src/routes/fiat-account.ts')
+    const sharedRecommend = read('../../packages/shared/src/utils/fiat-recharge-channel.ts')
+    expect(userPage).toContain('@ihui/shared/utils/fiat-recharge-channel')
+    expect(apiRoute).toContain('/recharge-recommendation')
+    expect(apiRoute).toContain('@ihui/shared/utils/fiat-recharge-channel')
+    expect(apiRoute).toContain('recommendFiatPayMethod')
+    expect(sharedRecommend).toContain('recommendFiatPayMethod')
   })
 
   it('智能推荐：法币优先 → TRC20 → ERC20 → 全未开通返回空，绝不推荐不可用渠道', () => {
