@@ -20,7 +20,7 @@ import {
   BarChart3,
   Mail,
   Sparkles,
-  LucideIcon,
+  type LucideIcon,
 } from 'lucide-react'
 
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
