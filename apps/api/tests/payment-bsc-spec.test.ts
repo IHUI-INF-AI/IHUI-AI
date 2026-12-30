@@ -9,6 +9,7 @@ import {
   BSC_CHAIN_ID,
   BSC_CONTRACT_ADDRESSES,
 } from '@ihui/shared/constants/payment'
+import { usdtPaymentChannelCode } from '../src/services/payment-usdt-service.js'
 
 const root = join(__dirname, '..')
 const service = readFileSync(join(root, 'src/services/payment-usdt-service.ts'), 'utf8')
@@ -36,6 +37,22 @@ describe('BNB Chain 链上支付规格锁', () => {
       expect(block, network).toContain('logBlockSpan: 2_000')
       expect(block, network).toContain('maxLogChunks: 40')
     }
+  })
+
+  it('链上渠道统一支付渠道代码并接入支付监控指标（监控大屏按渠道分账可见）', () => {
+    expect(usdtPaymentChannelCode('TRC20')).toBe('usdt_trc20')
+    expect(usdtPaymentChannelCode('ERC20')).toBe('usdt_erc20')
+    expect(usdtPaymentChannelCode('ERC20_USDC')).toBe('usdc_erc20')
+    expect(usdtPaymentChannelCode('POLYGON_USDC')).toBe('usdc_polygon')
+    expect(usdtPaymentChannelCode('XLAYER_USDT')).toBe('usdt_xlayer')
+    expect(usdtPaymentChannelCode('XLAYER_USDC')).toBe('usdc_xlayer')
+    expect(usdtPaymentChannelCode('BSC_USDT')).toBe('usdt_bsc')
+    expect(usdtPaymentChannelCode('BSC_USDC')).toBe('usdc_bsc')
+    expect(service).toContain('recordPaymentAttempt(channelCode)')
+    expect(service).toContain('recordPaymentSuccess(channelCode)')
+    expect(service).toContain('recordPaymentAmount(channelCode, amountMinorUnits)')
+    expect(service).toContain("recordPaymentSample(channelCode, 'attempt')")
+    expect(service).toContain("recordPaymentSample(channelCode, 'success')")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -49,6 +49,10 @@
 
 新增链上网络 `XLAYER_USDT`、`XLAYER_USDC`（X Layer 主网 chainId 196，OKX 提币到 X Layer 的 USDT 为 USDT0）：合约地址已通过 X Layer 主网 RPC 实测核对（USDT0 `0x779D…3736` 符号 USD₮0、USDC `0x74b7…6d22` 符号 USDC，均 6 位小数；过渡期旧 Wrapped USDT `0x1e4a…d41d` 一并兼容识别）。配置读取 `XLAYER_RPC_URL`、`USDT_XLAYER_ADDRESS`、`USDC_XLAYER_ADDRESS`、`XLAYER_CONFIRM_MIN`（默认 12）；地址或节点未配置时渠道自动隐藏。下单、RPC 到账检测与取证、后台渠道开关、智能推荐、Web 付款面板（EIP-681 chainId=196 钱包直付链接）、OKLink 浏览器链接、公开收款地址与充值说明均已打通；无需海外企业或交易所商户号，用户从币安/欧易提币即可到账。公开可用性端点与渠道清单口径一致（地址合法、后台渠道开关开启且确认节点已配置才 available=true；后台关闭渠道后公开端点同步返回 false，与用户端隐藏、下单拒单同源）；后台链上渠道页新增「链上确认节点未配置」提示，避免开启开关后用户端仍看不到渠道。实测 X Layer 公共节点 eth_getLogs 单次区间上限为 100 块（超出报 -32602），已将 X Layer 两个网络改为 100 块/片、最多 200 片向前扫描并加源码锁测试，避免公共节点下到账检测全失败。
 
+### 与模拟炒币、监控大屏的连通关系
+
+模拟炒币（量化交易大屏 / AI 自动化炒币模拟盘）位于资产页独立标签，使用虚拟 100,000 模拟 USDT 与公共行情，按既有规则与真钱账户、智汇值完全隔离（策略与服务不读取真钱账户表，测试守护隔离）；它不接支付渠道、不使用真钱充值资金，仅入口同属资产页。监控方面，运营大屏的今日已支付订单数/成交额从 orders 表统计，真钱链上充值确认后会把对应 orderType=11 订单更新为 paid，因此会计入总览；本轮另把链上渠道接入支付监控指标：下单成功按渠道记 `recordPaymentAttempt` / `recordPaymentSample(attempt)`，真实确认入账后记 `recordPaymentSuccess` / `recordPaymentAmount` / `recordPaymentSample(success)`，统一渠道码 usdt_trc20/usdt_erc20/usdc_erc20/usdc_polygon/usdt_xlayer/usdc_xlayer/usdt_bsc/usdc_bsc，监控大屏支付面板的按渠道金额、成功率、异常等指标可统计到链上充值（幂等重放不重复计数）。
+
 ### 后台链上渠道汇率可视化编辑
 
 后台真钱账户优化台「链上渠道」页新增汇率编辑输入框与「保存汇率」按钮，运营人员可直接把界面上的当前汇率（1 USDT / USDC 折合人民币）改为新值并提交 `PATCH /api/admin/payment/usdt/config` 的 `rate` 字段，无需手调接口；前端校验必须为大于 0 的有效数字，保存成功后回填最新配置并提示「汇率已保存」，失败回显原因；五语言语言包同步补齐汇率编辑相关文案（简中/繁中/英/日/韩）。

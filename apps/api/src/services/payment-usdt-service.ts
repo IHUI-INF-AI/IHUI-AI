@@ -49,6 +49,12 @@ import type { UsdtPayment } from '@ihui/database'
 import { generateOrderNumber } from '../utils/crypto-random.js'
 import { config } from '../config/index.js'
 import { creditFiatRecharge } from './fiat-account-service.js'
+import {
+  recordPaymentAttempt,
+  recordPaymentSuccess,
+  recordPaymentAmount,
+  recordPaymentSample,
+} from '../plugins/business-metrics.js'
 
 // =============================================================================
 // 常量
@@ -192,6 +198,24 @@ const EVM_NETWORK_SPECS: Record<EvmUsdtNetwork, EvmNetworkSpec> = {
     logBlockSpan: 2_000,
     maxLogChunks: 40,
   },
+}
+
+/**
+ * 链上网络 → 统一支付渠道代码（与 order-service 的 paymentMethod 词表一致）。
+ * 供支付指标打点与渠道统计使用，确保链上充值同样出现在监控大屏支付面板。
+ */
+export function usdtPaymentChannelCode(network: string): string {
+  const map: Record<string, string> = {
+    TRC20: 'usdt_trc20',
+    ERC20: 'usdt_erc20',
+    ERC20_USDC: 'usdc_erc20',
+    POLYGON_USDC: 'usdc_polygon',
+    XLAYER_USDT: 'usdt_xlayer',
+    XLAYER_USDC: 'usdc_xlayer',
+    BSC_USDT: 'usdt_bsc',
+    BSC_USDC: 'usdc_bsc',
+  }
+  return map[(network || '').toUpperCase()] ?? 'usdt'
 }
 
 /** 金额精确匹配容差(USDT 6-8 位小数,浮点比较误差容限) */
@@ -808,6 +832,11 @@ export async function createUsdtPayment(
       { statusCode: 503 },
     )
   }
+
+  // 支付监控指标：链上渠道下单成功计入 attempt（与微信/支付宝同口径，供监控大屏支付面板按 channel 展示）
+  const channelCode = usdtPaymentChannelCode(upperNetwork)
+  recordPaymentAttempt(channelCode)
+  recordPaymentSample(channelCode, 'attempt')
 
   return {
     orderId,
@@ -1770,6 +1799,16 @@ export async function confirmUsdtPayment(
   if (!result.confirmed) {
     return { orderId, status: 'confirmed', tokensCredited: 0, fiatCreditedCents: 0 }
   }
+
+  // 支付监控指标：仅在本次真实完成入账时计数（幂等重放不重复计入）
+  const channelCode = usdtPaymentChannelCode(order.network)
+  const amountMinorUnits =
+    result.fiatCreditedCents !== undefined && result.fiatCreditedCents > 0
+      ? result.fiatCreditedCents
+      : result.tokensCredited
+  recordPaymentSuccess(channelCode)
+  recordPaymentAmount(channelCode, amountMinorUnits)
+  recordPaymentSample(channelCode, 'success')
 
   return {
     orderId,
