@@ -56,6 +56,8 @@ export function useSidebarLayoutSync({
   // 旧实现清掉计时器就把这次改动丢了，云端仍是旧值、下次挂载会被旧值覆盖。卸载时用它补发。
   const dirtyRef = React.useRef<{ snapshot: SidebarLayoutSnapshot; key: string } | null>(null)
   const uploadInFlightRef = React.useRef(false)
+  // 可见性/联网触发的远端拉取序号：只认最后一次请求，且响应回来时本机基线必须仍与发起时一致。
+  const pullSeqRef = React.useRef(0)
   // 上传代际：采纳外部布局/切换账号后旧请求即使晚到，也不得把已同步基线改回旧值（否则会再补传一次甚至回写旧宽度）。
   const uploadGenerationRef = React.useRef(0)
   // 跨标签 storage 同步来的布局是另一标签已经落盘的值，标记为已同步可避免本标签再发一次幂等 PUT；
@@ -127,6 +129,7 @@ export function useSidebarLayoutSync({
     let fetchedOk = false
     // 换号/重新登录:上一位用户的同步基线不能沿用到新账号,在途旧请求的结果也作废。
     uploadGenerationRef.current += 1
+    pullSeqRef.current += 1
     syncedKeyRef.current = null
     pendingUploadRef.current = null
     dirtyRef.current = null
@@ -243,8 +246,11 @@ export function useSidebarLayoutSync({
         return
       }
       if (!allowPull) return
+      const pullSeq = ++pullSeqRef.current
+      const baselineKey = localKey
       void getSidebarLayoutPreference()
         .then((res) => {
+          if (pullSeq !== pullSeqRef.current) return
           if (!res?.success) return
           const remote = parseSidebarLayoutPreference(res.data?.layout, minWidth, maxWidth)
           if (!remote) return
@@ -253,7 +259,8 @@ export function useSidebarLayoutSync({
             width: widthRef.current,
             collapsed: collapsedRef.current,
           })
-          if (nowKey !== syncedKeyRef.current) return // 拉取途中本地又改了
+          // 拉取期间本地布局被改过、已经上传成功，或接受了其他更新 ⇒ 这份响应已过期，丢弃。
+          if (nowKey !== baselineKey || syncedKeyRef.current !== baselineKey) return
           if (key === syncedKeyRef.current) return
           lastSeenKeyRef.current = key
           syncedKeyRef.current = key

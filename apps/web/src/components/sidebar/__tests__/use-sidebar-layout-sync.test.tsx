@@ -354,6 +354,56 @@ describe('useSidebarLayoutSync', () => {
     expect(mocks.update).not.toHaveBeenCalled()
   })
 
+  it('慢的可见性拉取回来前本地已改并上传成功：不拿旧远端覆盖新布局', async () => {
+    mocks.get.mockResolvedValueOnce({
+      success: true,
+      data: { layout: { width: 160, collapsed: false }, exists: true },
+    })
+    let resolvePull: ((value: unknown) => void) | undefined
+    mocks.get.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolvePull = resolve
+      }),
+    )
+    mocks.update.mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplyRemote = vi.fn()
+    const { rerender } = renderHook(
+      ({ width, collapsed }: { width: number; collapsed: boolean }) =>
+        useSidebarLayoutSync({
+          userId: 'u1',
+          width,
+          collapsed,
+          ...BASE_OPTIONS,
+          onApplyRemote,
+        }),
+      { initialProps: { width: 160, collapsed: false } },
+    )
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(1))
+    await flush(20)
+    onApplyRemote.mockClear()
+
+    act(() => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        value: 'visible',
+      })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2))
+
+    rerender({ width: 174, collapsed: false })
+    await flush(560)
+    expect(mocks.update).toHaveBeenCalledWith({ width: 174, collapsed: false })
+    await act(async () => {
+      resolvePull?.({
+        success: true,
+        data: { layout: { width: 160, collapsed: false }, exists: true },
+      })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(onApplyRemote).not.toHaveBeenCalled()
+  })
+
   it('初次拉取在途时收到另一标签布局：不被随后返回的旧远端盖回去', async () => {
     let resolveGet: ((value: unknown) => void) | undefined
     mocks.get.mockReturnValue(
