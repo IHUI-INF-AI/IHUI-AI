@@ -191,12 +191,15 @@ export default function FiatAccountView() {
     if (txType) txQs.set('source', txType)
     const [sumRes, txRes, orderRes, wdRes, cardRes, usdtRes] = await Promise.all([
       fetchApi<FiatSummary>('/api/fiat-account/summary'),
+      // 除账户汇总外均为附加面板数据：单路失败记 null，不拖垮真钱账户主数据加载
       fetchApi<{ items: FiatTx[]; total: number }>(
         `/api/fiat-account/transactions?${txQs.toString()}`,
+      ).catch(() => null),
+      fetchApi<RechargeOrder[]>('/api/fiat-account/recharge-orders').catch(() => null),
+      fetchApi<FiatWithdrawal[]>('/api/fiat-account/withdrawals').catch(() => null),
+      fetchApi<BankCard[] | { items?: BankCard[] }>('/api/zhihui-value/bank-cards').catch(
+        () => null,
       ),
-      fetchApi<RechargeOrder[]>('/api/fiat-account/recharge-orders'),
-      fetchApi<FiatWithdrawal[]>('/api/fiat-account/withdrawals'),
-      fetchApi<BankCard[] | { items?: BankCard[] }>('/api/zhihui-value/bank-cards'),
       // USDT 充值记录属附加信息：单路失败记 null，不拖垮真钱账户主数据加载
       fetchApi<{ records: UsdtPaymentRecord[] }>(
         '/api/payment/usdt/orders?page=1&pageSize=10',
@@ -205,8 +208,8 @@ export default function FiatAccountView() {
     if (!sumRes.success) throw new Error(errorText(sumRes, '加载真钱账户失败'))
     setSummary(sumRes.data)
     setPayMethod((prev) => pickAvailableFiatPayMethod(sumRes.data.channels, prev) ?? prev)
-    setTxs(txRes.success ? txRes.data.items : [])
-    setTxTotal(txRes.success ? txRes.data.total : 0)
+    setTxs(txRes && txRes.success ? txRes.data.items : [])
+    setTxTotal(txRes && txRes.success ? txRes.data.total : 0)
     const records = usdtRes && usdtRes.success ? usdtRes.data.records : []
     setUsdtRecords(records)
     // 刷新/重进页面时自动恢复未过期的待支付 USDT 订单，不用重新下单
@@ -224,13 +227,13 @@ export default function FiatAccountView() {
             },
       )
     }
-    const nextOrders = orderRes.success ? orderRes.data : []
+    const nextOrders = orderRes && orderRes.success ? orderRes.data : []
     setOrders(nextOrders)
     setRechargeOrderNo(
       (prev) => prev || nextOrders.find((item) => item.refundableCents > 0)?.orderNo || '',
     )
-    setWithdrawals(wdRes.success ? wdRes.data : [])
-    const rawCards = cardRes.success ? cardRes.data : []
+    setWithdrawals(wdRes && wdRes.success ? wdRes.data : [])
+    const rawCards = cardRes && cardRes.success ? cardRes.data : []
     const nextCards = (Array.isArray(rawCards) ? rawCards : rawCards.items || []).filter(
       (c) => !c.readOnly,
     )
