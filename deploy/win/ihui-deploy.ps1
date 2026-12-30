@@ -3540,7 +3540,8 @@ function Build-Web {
             $bldErr = Join-Path $env:TEMP "ihui-next-build-$PID-try$try-err.log"
             $tscOut = Join-Path $env:TEMP "ihui-tsc-$PID-try$try-out.log"
             $tscErr = Join-Path $env:TEMP "ihui-tsc-$PID-try$try-err.log"
-            Remove-Item -LiteralPath $bldOut, $bldErr, $tscOut, $tscErr -Force -ErrorAction SilentlyContinue
+            $tscResultPath = Join-Path (Split-Path -Parent $CleanBuildWt) '.cache\apps-web-build.tsc-result.json'
+            Remove-Item -LiteralPath $bldOut, $bldErr, $tscOut, $tscErr, $tscResultPath -Force -ErrorAction SilentlyContinue
             # 2026-12-18 提速:0.8s 先产出路由类型,让独立 tsc 能立刻与 next build 并行,不再等编译完。
             if ($nodeExe) {
                 $tgOut = Join-Path $env:TEMP "ihui-typegen-$PID-try$try-out.log"
@@ -3625,7 +3626,7 @@ function Build-Web {
             }
             $buildSw = [Diagnostics.Stopwatch]::StartNew()
             $tscProc = $null
-            $tscExit = 0; $tscTimedOut = $false; $tscMs = 0
+            $tscExit = 0; $tscTimedOut = $false; $tscMs = 0; $tscHandedOff = $false; $tscWrapperUsed = $false
             $tscBuildInfo = Join-Path (Split-Path -Parent $CleanBuildWt) '.cache\apps-web-build.tsbuildinfo'
             if ($nodeExe) {
                 # 2026-12-21 提速:生产构建并行类型检查走 tsconfig.build.json(排除 src/app 下的
@@ -3643,9 +3644,20 @@ function Build-Web {
                             foreach ($gl in @($biGuardOut)) { if ("$gl".Trim()) { Log "[TYPE-PARALLEL] $("$gl".Trim())" } }
                         } catch { Log "[TYPE-PARALLEL] WARN buildinfo 预检异常(交给 tsc 自愈):$_" }
                     }
-                    $tscProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '-p', 'tsconfig.build.json', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
-                        -WorkingDirectory $bwd -NoNewWindow -PassThru `
-                        -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
+                    # 2026-12-31:经结果包装器启动 tsc,退出码落盘 ⇒ next build 完成后可继续后续阶段,
+                    # 由切流前置闸在换流前 fail-closed 校验结果(类型检查不再占构建收尾空等)。
+                    $tscWrapper = Join-Path $PSScriptRoot 'run-tsc-with-result.mjs'
+                    if (Test-Path -LiteralPath $tscWrapper) {
+                        $tscWrapperUsed = $true
+                        Remove-Item -LiteralPath $tscResultPath -Force -ErrorAction SilentlyContinue
+                        $tscProc = Start-Process -FilePath $nodeExe -ArgumentList @($tscWrapper, '--result', $tscResultPath, '--buildinfo', $tscBuildInfo) `
+                            -WorkingDirectory $bwd -NoNewWindow -PassThru `
+                            -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
+                    } else {
+                        $tscProc = Start-Process -FilePath $nodeExe -ArgumentList '--max-old-space-size=8192', 'node_modules/typescript/bin/tsc', '-p', 'tsconfig.build.json', '--noEmit', '--incremental', '--tsBuildInfoFile', $tscBuildInfo, '--pretty', 'false' `
+                            -WorkingDirectory $bwd -NoNewWindow -PassThru `
+                            -RedirectStandardOutput $tscOut -RedirectStandardError $tscErr
+                    }
                     # 2026-12-24 稳产优先:构建只提到 AboveNormal(仍高于并发会话的 Normal),不得与线上服务同为 High;
                     # 实测构建 23 个 High 子进程与生产服务平权抢核时,活跃色 /health 探针偶发 3s 超时。
                     try { $tscProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch { }
@@ -3689,7 +3701,7 @@ function Build-Web {
                         try { $tscEarlyExit = $tscProc.ExitCode } catch { $tscEarlyExit = 1 }
                         if ($tscEarlyExit -ne 0) {
                             $tscEarlyText = (@(Get-Content $tscOut, $tscErr -ErrorAction SilentlyContinue) -join "`n")
-                            if ($tscEarlyText -match 'TS6053') {
+                            if ($tscEarlyText -match 'TS6053' -and -not $tscWrapperUsed) {
                                 $tscEarlySkipped = $true
                             } else {
                                 $tscEarlyFail = $true
@@ -3795,6 +3807,13 @@ function Build-Web {
             if ($tscProc) {
                 if ($exitCode -ne 0) {
                     try { if (-not $tscProc.HasExited) { $tscProc.Kill($true) } } catch {}
+                } elseif ($tscWrapperUsed -and -not $tscProc.HasExited) {
+                    $script:PendingTsc = [pscustomobject]@{ Proc = $tscProc; ResultPath = $tscResultPath; Out = $tscOut; Err = $tscErr }
+                    $tscHandedOff = $true
+                    $tscProc = $null
+                    $tscExit = 0
+                    $tscMs = -1
+                    Log '[TYPE-PARALLEL] next build 已完成,类型检查仍在并行;结果接入切流前置闸,换流前 fail-closed 校验(不空等收尾)'
                 } else {
                     $tscSw = [Diagnostics.Stopwatch]::StartNew()
                     # 2026-12-21 根治等待挂死:与 next build 同样改为无阻塞 HasExited 轮询。
@@ -3816,7 +3835,7 @@ function Build-Web {
             } else { $tscExit = 0 }
             # 增量缓存跨轮复用时,若上一轮存在的源码文件本轮被删,TS 会拿旧文件表报 TS6053(假性缺文件);
             # 识别到就删掉 .cache 里的 buildinfo 重跑一次全新全量类型检查,不让缓存陈旧误杀/误放。
-            if ($exitCode -eq 0 -and $tscExit -ne 0 -and -not $tscTimedOut) {
+            if ($exitCode -eq 0 -and $tscExit -ne 0 -and -not $tscTimedOut -and -not $tscWrapperUsed) {
                 $tscRawText = (@(Get-Content $tscOut, $tscErr -ErrorAction SilentlyContinue) -join "`n")
                 if ($tscRawText -match 'TS6053') {
                     Log "[TYPE-PARALLEL] 增量类型缓存引用了已删文件(TS6053),清缓存后全新复检"
@@ -3845,7 +3864,8 @@ function Build-Web {
                     $tscMs += $rSw.ElapsedMilliseconds
                 }
             }
-            Log "[BUILD-TIME] next build=$([math]::Round($buildMs / 1000, 1))s typecheck=$([math]::Round($tscMs / 1000, 1))s tscExit=$tscExit$(if ($tscTimedOut) { ' (timeout)' } else { '' })$(if ($tscEarlyFail) { ' early-abort' } else { '' })"
+            $tscDurLabel = if ($tscHandedOff) { 'pending' } else { "$([math]::Round($tscMs / 1000, 1))s" }
+            Log "[BUILD-TIME] next build=$([math]::Round($buildMs / 1000, 1))s typecheck=$tscDurLabel tscExit=$tscExit$(if ($tscTimedOut) { ' (timeout)' } else { '' })$(if ($tscEarlyFail) { ' early-abort' } else { '' })"
             $tscFailGate = $tscEarlyFail -or ($exitCode -eq 0 -and ($tscTimedOut -or $tscExit -ne 0))
             $tscErrLines = @()
             if ($tscFailGate) {
@@ -3892,7 +3912,11 @@ function Build-Web {
                 try { $bldAllText = (@(Get-Content $bldOut, $bldErr -ErrorAction SilentlyContinue) -join "`n") } catch {}
             }
             try {
+                if ($tscHandedOff) {
+                Remove-Item -LiteralPath $bldOut, $bldErr -Force -ErrorAction SilentlyContinue
+            } else {
                 Remove-Item -LiteralPath $bldOut, $bldErr, $tscOut, $tscErr -Force -ErrorAction SilentlyContinue
+            }
             } catch {}
             if ($tscFailGate) {
                 foreach ($l in $tscErrLines) { Log "[typecheck-err] $l" }
@@ -4110,6 +4134,24 @@ function Complete-PendingDistAsync {
     }
     foreach ($__p in @($p.Cfg, $p.Log, $p.Err)) { if ($__p -and (Test-Path -LiteralPath $__p)) { Remove-Item -LiteralPath $__p -Force -ErrorAction SilentlyContinue } }
     Log '[DIST-ASYNC] 后台非阻塞 dist 重建全部完成并通过校验'
+}
+
+# 2026-12-31:Web 已切流后回收延后类型检查结果并留痕清理(换流前已由前置闸 fail-closed 校验)。
+function Complete-PendingTsc {
+    $p = $script:PendingTsc
+    if (-not $p) { return }
+    $script:PendingTsc = $null
+    $res = $null
+    if ($p.ResultPath -and (Test-Path -LiteralPath $p.ResultPath)) {
+        try { $res = Get-Content -LiteralPath $p.ResultPath -Raw -Encoding utf8 | ConvertFrom-Json } catch { $res = $null }
+    }
+    if (-not $res -or [int]$res.exitCode -ne 0) {
+        throw "切流后回收类型检查结果异常(exit=$(if ($res) { $res.exitCode } else { 'missing' })),拒绝继续"
+    }
+    Log "[TYPE-PARALLEL] 切流前类型检查已通过(tsc 总耗时 $([math]::Round(([double]$res.ms) / 1000, 1))s$(if ($res.retried) { ',含TS6053复检' } else { '' }),不再阻塞构建收尾)"
+    foreach ($f in @($p.Out, $p.Err)) {
+        if ($f -and (Test-Path -LiteralPath $f)) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
+    }
 }
 
 # ── 目录替换:先拷到不存在的临时目录,再改名换上(DBG-78 / DBG-79)──────────────
@@ -6871,6 +6913,7 @@ if ($webBg) {
     # 切流前零等待优化：目标色已健康、旧色仍全量服务时，先把目标色 JS/CSS 合并包预构建到独立清单，
     # 不触碰当前活跃色 manifest，切流后立即提升，避免切流后 6~26 秒退回原始分片。预构建脚本恒返回 0，不影响对照闸结论。
     $edgePreScript = Join-Path $Root 'deploy\win\edge-bundle-prebuild.mjs'
+    $edgeBaseGateCmd = ''
     $edgeTargetPort = [int]$WebBgPorts[$webTarget]
     if ($bgGate -and (Test-Path -LiteralPath $edgePreScript) -and ($buildSha -match '^[0-9a-f]{7,40}$') -and $edgeTargetPort -gt 0) {
         $edgePreSha = $buildSha.ToLowerInvariant()
@@ -6885,6 +6928,23 @@ if ($webBg) {
             $edgeWarmWaitCmd = ('"{0}" "{1}" --color {2} --sha {3}' -f $bgNode, $edgeWarmWaitScript, $webTarget, $edgePreSha)
             $bgGate = "$edgePreCmd && $edgeWarmWaitCmd && $edgeBaseGateCmd"
             Log "[EDGE-PREBUILD] 切流前等待目标色全量预热:target=$webTarget sha=$($edgePreSha.Substring(0,[Math]::Min(10,$edgePreSha.Length)))"
+        }
+    }
+    if ($script:PendingTsc) {
+        $tscWaitScript = Join-Path $Root 'deploy\win\wait-tsc-result.mjs'
+        if (Test-Path -LiteralPath $tscWaitScript) {
+            $tscWaitCmd = ('"{0}" "{1}" --result "{2}" --timeout 1200' -f $bgNode, $tscWaitScript, $script:PendingTsc.ResultPath)
+            if ($bgGate -and $edgeBaseGateCmd -and $bgGate.EndsWith($edgeBaseGateCmd)) {
+                $bgGate = $bgGate.Substring(0, $bgGate.Length - $edgeBaseGateCmd.Length) + $tscWaitCmd + ' && ' + $edgeBaseGateCmd
+            } elseif ($bgGate) {
+                $bgGate = "$tscWaitCmd && $bgGate"
+            } else {
+                $bgGate = $tscWaitCmd
+            }
+            Log '[TYPE-PARALLEL] 类型检查结果已接入切流前置闸(边缘预构建之后、换流前 fail-closed 校验)'
+        } else {
+            Log '[TYPE-PARALLEL] WARN 缺少 wait-tsc-result.mjs ⇒ 无法延后校验'
+            $script:PendingTsc = $null
         }
     }
     $bgGateArgs = @()
@@ -7028,6 +7088,7 @@ if ($webBg) {
     }
     Log "OK    web 蓝绿切换完成且健康(切换期间 8801 未断监听)"
     Complete-PendingDistAsync
+    Complete-PendingTsc
 
     # ── ①b 扩展产物切流后补建(2026-12-31 极致提速)────────────────────────────
     # 扩展构建+下载同步原在 web prebuild 关键路径(实测 11~15s)；切流成功后再同步补跑，
