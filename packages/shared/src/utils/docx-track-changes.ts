@@ -8,7 +8,7 @@
  * 在修订稿副本上写入 w:ins / w:del（删除段落保留原段落样式并转成 w:delText）。
  */
 
-import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
+import { decodeHtmlEntities } from './html-entities'
 import JSZip from 'jszip'
 import { computeHunkDiff } from './hunk-diff'
 

@@ -16,8 +16,8 @@
  * 文本框(`w:txbxContent`)内容按原样保留；正文与表格仍可编辑写回。
  */
 
-import { escapeHtml } from '@ihui/shared/utils/escape-html'
-import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
+import { escapeHtml } from './escape-html'
+import { decodeHtmlEntities } from './html-entities'
 import type JSZip from 'jszip'
 import { computeHunkDiff } from './hunk-diff'
 import { markDocxParagraphDeleted, markDocxParagraphInserted } from './docx-track-changes'
