@@ -153,7 +153,7 @@ export function CanvasMinimap() {
           data-testid="canvas-minimap-panel"
           aria-hidden={!open}
           className={cn(
-            'absolute bottom-8 right-0 z-10 h-[90px] w-[138px] overflow-hidden rounded-lg border border-line-container/70 bg-card/70 p-1 shadow-elevation-sm backdrop-blur-md motion-safe:transition-[opacity,transform] motion-safe:duration-150 motion-reduce:transition-none',
+            'absolute bottom-8 right-0 z-10 h-[90px] w-[138px] overflow-hidden rounded-lg border border-line-container/80 bg-card/70 p-1 shadow-elevation-md backdrop-blur-md motion-safe:transition-[opacity,transform] motion-safe:duration-150 motion-reduce:transition-none',
             open
               ? 'visible scale-100 opacity-100'
               : 'invisible pointer-events-none translate-x-1 scale-95 opacity-0',
@@ -165,7 +165,7 @@ export function CanvasMinimap() {
             nodeColor={(node) =>
               node.selected
                 ? 'var(--color-muted-foreground)'
-                : 'var(--color-line-container-strong)'
+                : 'color-mix(in srgb, var(--color-muted-foreground) 55%, transparent)'
             }
             nodeStrokeWidth={0}
             nodeBorderRadius={2}

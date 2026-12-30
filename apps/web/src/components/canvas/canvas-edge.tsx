@@ -108,6 +108,7 @@ export const CanvasEdge = React.memo(function CanvasEdge({
         strokeWidth={aiActive ? 2 : highlighted ? 1.75 : 1.25}
         strokeOpacity={highlighted || aiActive ? 1 : 0.9}
         strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
         pointerEvents="none"
       />
       {aiActive ? (
@@ -131,6 +132,7 @@ export const CanvasEdge = React.memo(function CanvasEdge({
           strokeWidth={aiActive ? 1.9 : highlighted ? 1.75 : 1.25}
           strokeLinecap="round"
           strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
           pointerEvents="none"
         />
       ) : null}

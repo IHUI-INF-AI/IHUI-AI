@@ -135,7 +135,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
         style={{ borderRadius: 'var(--canvas-node-radius, var(--radius-lg))' }}
         className={cn(
           'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border text-foreground motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150',
-          overview ? 'border-line-container/60 bg-muted-soft/40' : 'bg-card',
+          overview ? 'border-line-container/60 bg-muted' : 'bg-card',
           selected
             ? 'border-line-focus shadow-elevation-sm ring-1 ring-line-focus/40'
             : aiActive
@@ -144,10 +144,10 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
         )}
       >
         {overview ? (
-          <div className="flex h-full w-full items-center justify-center bg-muted-soft/30 p-1.5">
+          <div className="flex h-full w-full items-center justify-center p-1.5">
             <span
               aria-hidden="true"
-              className="inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground/45"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground/55"
             >
               <CanvasNodeTypeIcon type={node.type} className="h-3.5 w-3.5 shrink-0" />
             </span>
