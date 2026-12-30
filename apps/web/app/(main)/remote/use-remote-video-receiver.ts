@@ -28,6 +28,7 @@ interface RemoteVideoReceiverContext {
   sendStartRef: { current: (force?: boolean, rebuild?: boolean) => void }
   startSentAt: { current: number }
   transportRef: { current: 'avcc' | 'fmp4' }
+  virtualCursorRef: { current: boolean }
   wsRef: { current: WebSocket | null }
   flushMse: () => void
   setLatency: (value: number | null) => void
@@ -49,6 +50,7 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
     sendStartRef,
     startSentAt,
     transportRef,
+    virtualCursorRef,
     wsRef,
     flushMse,
     setLatency,
@@ -238,6 +240,7 @@ export function useRemoteVideoReceiver(ctx: RemoteVideoReceiverContext) {
     sendStartRef,
     startSentAt,
     transportRef,
+    virtualCursorRef,
     wsRef,
     onDcUnit,
     setLatency,

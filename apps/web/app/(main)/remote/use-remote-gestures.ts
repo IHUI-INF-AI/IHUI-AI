@@ -12,6 +12,7 @@ interface RemoteGesturesContext {
   videoRef: { current: HTMLVideoElement | null }
   surfaceRef: { current: HTMLDivElement | null }
   cursorRef: { current: HTMLDivElement | null }
+  virtualCursorRef: { current: boolean }
   cssRotateRef: { current: boolean }
   touchModeRef: { current: TouchMode }
   transportRef: { current: 'avcc' | 'fmp4' }
@@ -30,6 +31,7 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
     videoRef,
     surfaceRef,
     cursorRef,
+    virtualCursorRef,
     cssRotateRef,
     touchModeRef,
     transportRef,
@@ -141,6 +143,11 @@ export function useRemoteGestures(ctx: RemoteGesturesContext) {
     const placeCursor = (x: number, y: number) => {
       const el = cursorRef.current
       if (!el) return
+      // 被控电脑有真实系统鼠标：不画控制端自己的箭头，画面里只留被控端叠的真实光标。
+      if (!virtualCursorRef.current) {
+        el.style.visibility = 'hidden'
+        return
+      }
       // 工作区卡片是封闭画框(isolate+translateZ(0))：卡片内 position:fixed 的包含块是卡片（而非视口），
       // 而 getBoundingClientRect 给的是视口坐标 → 两个分支都先减去卡片原点，得卡内坐标再摆位。
       const host = el.closest('[data-workspace-card]')

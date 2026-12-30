@@ -116,6 +116,7 @@ describe('远程控制转发 /ws/remote', () => {
     const paired = JSON.parse(String(await viewerInbox.next()))
     expect(paired.type).toBe('paired')
     expect(paired.hostOnline).toBe(true)
+    expect(paired.hasSystemCursor).toBe(true)
 
     const joined = JSON.parse(String(await hostInbox.next()))
     expect(joined.type).toBe('viewer_joined')
@@ -133,6 +134,24 @@ describe('远程控制转发 /ws/remote', () => {
 
     host.close()
     viewer.close()
+  })
+
+  it('无系统光标被控端向控制端声明 hasSystemCursor=false', async () => {
+    const host = await open(
+      `${base}?role=host&token=u-90&deviceId=d90&platform=android&systemCursor=0`,
+    )
+    const hostInbox = collect(host)
+    await hostInbox.next() // host_ready
+
+    const viewer = await open(`${base}?role=viewer&token=u-90&deviceId=d90`)
+    const viewerInbox = collect(viewer)
+    const paired = JSON.parse(String(await viewerInbox.next()))
+    expect(paired.type).toBe('paired')
+    expect(paired.hostOnline).toBe(true)
+    expect(paired.hasSystemCursor).toBe(false)
+
+    viewer.close()
+    host.close()
   })
 
   it('跨账号不可见', async () => {

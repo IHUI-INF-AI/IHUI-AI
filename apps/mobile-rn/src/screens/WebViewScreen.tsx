@@ -26,7 +26,7 @@ import { canStepBackInAdminHistory } from '../lib/webview-history'
 import { lockRemoteLandscape, restorePortraitOrientation } from '../lib/remote-orientation'
 import { useWebviewLoadWatchdog } from '../hooks/use-webview-load-watchdog'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BackChevron, PageShell } from '@ihui/rn-app'
+import { PageShell } from '@ihui/rn-app'
 
 // react-native-webview 的类型把带 ref 的 props 折叠成 never,这里按运行时能力声明句柄
 type WebViewHandle = {
@@ -465,12 +465,8 @@ export function WebViewScreen({
       {/* immersive：整屏交给被控画面，系统状态栏（时间/电量）也一并隐藏，
           回到普通页面时组件卸载即自动恢复（2026-12-09 真机：状态栏压在画面顶部） */}
       {immersive ? <StatusBar hidden /> : null}
-      {/* immersive：远程控制这类画面要独占屏幕，标题栏会压掉一条画面，直接用浮动返回键 */}
-      {immersive ? (
-        <View className="absolute left-3 top-3 z-10 rounded-md bg-black/50 p-1">
-          <BackChevron onPress={handleBack} label={t('common.back')} colorScheme={resolvedTheme} />
-        </View>
-      ) : null}
+      {/* 远控退出入口已统一收进 H5 右侧小菜单的「退出远控」（经 webview-bridge 回到本屏 goBack），
+          不再在画面左上角常驻悬浮返回键遮画面；系统返回手势/返回键仍由 BackHandler 接管。 */}
 
       <View className="flex-1">
         <WebView

@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 
 // 跨端模型配置弹窗几何档 —— 值取"两端现档 + 裁决规则",两端组件文件不再各自抄裸数字。
 //
@@ -48,8 +48,9 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
  *   几何剩余 1 处:仅小程序 37(MODEL_CONFIG_UPLOAD_TILE_PX,方形上传图块;RN 同槽是虚线卡+
  *   标签在卡内,属未决结构分叉)。采样数字输入高度 32 已由 RN 侧覆盖为
  *   `SAMPLING_NUMBER_INPUT_HEIGHT_PX` 同档,不再作为差异档。
- *   圆角剩余 1 处:仅小程序 12(采样参数主面板 `--radius-panel`,RN 同槽在共享 `Sheet` 内,
- *   门只扫组件本文件故读不到 RN 侧 12;RN 音色下拉已补 `rounded-md` 与小程序 6 对齐)。
+ *   圆角已真收敛:主面板统一取设计令牌 `rnRadiusFor.panel`(12)——小程序经本表
+ *   `modelConfigPanelStyle(toUnit)` 出口落位,RN 由共享 `Sheet` 消费同一角色档;组件内不再
+ *   各写 `var(--radius-xl)` / `rounded-xl`,门不再读到单端圆角分叉。
  *
  * 本轮已真收敛:
  *   - 两端开关统一改用共享 `@ihui/ui-native` `Switch`,共用 `@ihui/shared/ui/switch-spec` 几何档,
@@ -63,8 +64,7 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
  *   - 上传控件外盒 37 vs RN 虚线卡 80(标签在块外/块内,需产品裁决);
  *   - RN `selecter` 变体(2/32)与录音弹窗(RECORD_* 64/24)只有 RN 本组件渲染,
  *     小程序走 `Selecter.taro` 与 `Taro.chooseMessageFile`,属单侧能力差异;
- *   - 采样参数主面板圆角 12 在 RN 侧由共享 `Sheet` 承载,门 128 仅扫组件文件故登记未匹配,
- *     不为此在 RN 组件内重复声明面板圆角。
+ *   - (无)圆角分叉已收敛,主面板圆角统一由 `modelConfigPanelStyle` / 共享 `Sheet` 取同一角色档。
  */
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
@@ -317,6 +317,16 @@ export function modelConfigMenuRowStyle<U extends string | number>(
   toUnit: GeometryUnit<U>,
 ): { paddingTop: U; paddingBottom: U } {
   return { paddingTop: toUnit(padY), paddingBottom: toUnit(padY) }
+}
+
+/**
+ * 采样参数主面板圆角:唯一源仍是 `@ihui/design-tokens` 的 `rnRadiusFor.panel`(12),
+ * 本出口只做平台单位换算(小程序 rpx / RN dp 1:1),不另存圆角数字。
+ */
+export function modelConfigPanelStyle<U extends string | number>(
+  toUnit: GeometryUnit<U>,
+): { borderRadius: U } {
+  return { borderRadius: toUnit(rnRadiusFor.panel) }
 }
 
 /** 上传虚线卡(RN 独有形态):只有宽度是档,高度由"标记盒 + 单行标签"撑出。 */

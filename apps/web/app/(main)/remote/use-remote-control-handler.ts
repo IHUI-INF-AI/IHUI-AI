@@ -68,6 +68,7 @@ interface RemoteControlHandlerContext {
   transportRef: { current: 'avcc' | 'fmp4' }
   onFrame: (frame: VideoFrame) => void
   playAudioChunk: (b64: string) => void
+  applyHostCursorCapability: (hasSystemCursor: boolean) => void
   sendStart: (force?: boolean, rebuild?: boolean) => void
   setLinkState: (next: 'relay' | 'trying' | 'p2p') => void
   setupMse: (codec: string) => void
@@ -100,6 +101,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
     transportRef,
     onFrame,
     playAudioChunk,
+    applyHostCursorCapability,
     sendStart,
     setLinkState,
     setupMse,
@@ -232,6 +234,9 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
           closeP2P()
           setMessage(tr('waitingHost'))
         } else {
+          // 老服务端不带 hasSystemCursor 时按桌面被控端处理（显示真实系统光标），
+          // 只有明确上报无系统光标的设备才启用控制端虚拟光标。
+          applyHostCursorCapability(msg.hasSystemCursor !== false)
           // 被控端可能在我们连上之后才进来，这时必须补发一次 start，
           // 否则最早的 start 会被服务端直接丢掉（被控端还不在房间里）。
           // rebuild=true：若被控端还挂着旧参数管线（如 30fps），连接首帧就纠正到 60fps。
@@ -247,6 +252,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         return
       }
       if (kind === 'host_online') {
+        applyHostCursorCapability(msg.hasSystemCursor !== false)
         // 被控端上线：旧直连已随上一轮连接失效，先清掉再立刻补发 start 并重新打洞
         closeP2P()
         setMessage('')
