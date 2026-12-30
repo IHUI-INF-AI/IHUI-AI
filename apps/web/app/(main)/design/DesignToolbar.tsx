@@ -292,12 +292,6 @@ export function DesignToolbar({
                   aria-label={title}
                   aria-pressed={isSelected}
                   style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    width: 32,
-                    height: 28,
-                    padding: 0,
                     border: '1px solid var(--border)',
                     borderRadius: rnRadius.md,
                     background: isSelected ? 'var(--accent-soft, rgba(0,0,0,0.06))' : 'transparent',
