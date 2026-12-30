@@ -225,6 +225,8 @@ export type SidebarChatHistoryProps = {
   collapsed: boolean
   /** D53 注意力覆盖表(可选,派生输入,不碰 store) */
   attentionById?: ConversationAttentionById
+  /** 移动端抽屉传入:选中会话/点新建后收起抽屉,避免抽屉继续盖住聊天区 */
+  onCloseMobile?: () => void
 }
 
 /** 折叠态零 Hook 早退:侧栏折叠时不订阅查询/Store,按需分包也不会被拉取 */
@@ -233,7 +235,11 @@ export function SidebarChatHistory(props: SidebarChatHistoryProps) {
   return <SidebarChatHistoryContent {...props} collapsed={false} />
 }
 
-function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHistoryProps) {
+function SidebarChatHistoryContent({
+  collapsed,
+  attentionById,
+  onCloseMobile,
+}: SidebarChatHistoryProps) {
   const t = useTranslations('chatHistory')
   const tc = useTranslations('aiChat')
   // D188:运行中徽标文案复用 shared taskStatus.activityRunning(既有词汇,不新建键)
@@ -621,10 +627,14 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
     // 不再被旧实现的 400ms 全局锁吞掉(点了另一条会话没反应)。
     if (useChatStore.getState().conversationId === item.id) {
       openPanel()
+      // 2026-12-30 修复:移动端抽屉里点当前会话也要收起抽屉,否则聊天区被抽屉盖住
+      onCloseMobile?.()
       return
     }
     useChatStore.getState().setConversationId(item.id)
     openPanel()
+    // 2026-12-30 修复:移动端抽屉选择会话后收起抽屉(桌面调用方不传,无副作用)
+    onCloseMobile?.()
   }
 
   const handleDeleteClick = (e: React.MouseEvent, id: string) => {

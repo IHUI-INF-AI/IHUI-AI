@@ -671,6 +671,26 @@ describe('D187/D188/D189/D190:侧栏补格四票(挂载级,语言包真值)', ()
     expect(h.setConversationIdSpy).not.toHaveBeenCalled()
   })
 
+  it('2026-12-30:选中会话后收起移动抽屉(点当前会话也收起)', async () => {
+    const onCloseMobile = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <TooltipProvider>
+        <QueryClientProvider client={client}>
+          <SidebarChatHistory collapsed={false} onCloseMobile={onCloseMobile} />
+        </QueryClientProvider>
+      </TooltipProvider>,
+    )
+    fireEvent.click(await screen.findByText(TITLE_B))
+    expect(h.setConversationIdSpy).toHaveBeenCalledWith(ID_B)
+    expect(onCloseMobile).toHaveBeenCalledTimes(1)
+
+    h.chatState!.conversationId = ID_B
+    fireEvent.click(screen.getByText(TITLE_B))
+    expect(h.openPanelSpy).toHaveBeenCalled()
+    expect(onCloseMobile).toHaveBeenCalledTimes(2)
+  })
+
   it('2026-12-30:行右键直接打开同一份「⋯」菜单', async () => {
     renderSidebar()
     await screen.findByText(TITLE_A)

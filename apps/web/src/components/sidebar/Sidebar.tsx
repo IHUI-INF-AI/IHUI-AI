@@ -646,7 +646,12 @@ const Sidebar = React.memo(function Sidebar({
         <SidebarQuickActionsMemo collapsed={collapsedState} onCloseMobile={onCloseMobile} />
 
         {/* 侧边栏任务列表卡片(展开态显示;折叠态不挂载,不拉取按需分包) */}
-        {!collapsedState && <SidebarChatHistoryMemo collapsed={false} />}
+        {!collapsedState && (
+          <SidebarChatHistoryMemo
+            collapsed={false}
+            onCloseMobile={scope === 'mobile' ? onCloseMobile : undefined}
+          />
+        )}
 
         {/* 2026-12-18 李总定稿侧栏顺序:自定义 → 下方菜单栏(主导航首格「全部功能」与各域入口) */}
         {/* 自定义栏(2026-10-16 立):登录态专属,未登录时组件内部返回 null */}
