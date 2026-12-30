@@ -74,7 +74,7 @@ interface OfficePrintDialogProps {
 }
 
 const SELECT_CLASS =
-  'h-8 rounded-md border border-line-container bg-background px-2 text-label text-foreground shadow-none outline-none focus-visible:ring-2 focus-visible:ring-line-selected'
+  'h-9 rounded-md border border-line-container bg-background px-2.5 text-label text-foreground shadow-none outline-none focus-visible:ring-2 focus-visible:ring-line-selected'
 
 function kindTitle(kind: OfficePrintSource['kind'], t: (key: string) => string): string {
   switch (kind) {
@@ -320,20 +320,29 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
   return (
     <Dialog open={open && !!source} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent
-        className="max-w-xl"
+        className="max-w-2xl"
         data-ihui-print-dialog=""
         data-testid={
           source?.kind === 'spreadsheet' ? 'spreadsheet-print-dialog' : 'office-print-dialog'
         }
       >
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-title">
-            <Printer className="h-4 w-4" />
-            {title}
+          <DialogTitle className="flex items-center gap-2.5 text-title">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+              <Printer className="h-4 w-4" />
+            </span>
+            <span className="flex min-w-0 flex-col gap-1">
+              <span className="truncate">{title}</span>
+              {fileName ? (
+                <span className="truncate text-size-badge font-normal text-muted-foreground">
+                  {fileName}
+                </span>
+              ) : null}
+            </span>
           </DialogTitle>
         </DialogHeader>
-        <div className="mt-3 space-y-3 text-label">
-          <section className="space-y-2 rounded-md bg-muted/30 p-3">
+        <div className="mt-1 space-y-4 text-label">
+          <section className="space-y-2.5 rounded-lg border border-line-container bg-muted/30 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium">{t('printer')}</span>
               <Button
@@ -414,7 +423,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
             )}
           </section>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3">
             <label className="flex flex-col gap-1">
               <span className="text-muted-foreground">{t('paper')}</span>
               <NativeSelect
@@ -474,9 +483,6 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 <option value="horizontal">{t('duplexShort')}</option>
               </NativeSelect>
             </label>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <label className="flex flex-col gap-1">
               <span className="text-muted-foreground">{t('pageRange')}</span>
               <NativeSelect
@@ -695,7 +701,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
             </label>
           ) : null}
 
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-container pt-3">
             <Button variant="ghost" size="sm" disabled={busyAny} onClick={onClose}>
               {t('cancel')}
             </Button>
