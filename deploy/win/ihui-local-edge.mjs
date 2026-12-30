@@ -8315,7 +8315,9 @@ const INACTIVE_TARGET_WARM_INTERVAL_MS = 2000
 // 切流前留给目标色预热的窗口实测只有 14~20 秒；4 路只能暖 84~141 条，排在后面的对比/用例/社区页
 // 切流后首访还要新进程现编译路由，实测 1.7~2.7 秒。20 核机器上提高到 8 路并优先公开内容页，
 // 让切流前把公开导航真的会点到的内容路由全部编译好。
-const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 32) || 32)
+// 2026-12-30 实测：并发 32 会把冷启动目标色压到单页超时（首屏/登录/定价等 32 条 15s 超时 → 闸永不放行）；
+// 回到 16 路并配合 30s 超时，既稳又快。
+const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 16) || 16)
 // 注意:/dl/desktop 及其查询参数是安装包 302 分流入口(上游探测可达秒级/超时),由 DESKTOP_LEG_PREWARM_PATHS 单独预热，绝不并入页面渲染预热队列。
 const INACTIVE_TARGET_CORE_PUBLIC_ROUTES = [
   '/', '/login', '/pricing', '/news', '/models', '/docs', '/use-cases', '/compare', '/community',
@@ -9516,9 +9518,8 @@ function loadStagedPrepManifestOverride(targetColor, sha) {
 
 async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, isCancelled, onProgress) {
   let manifestOverride = loadStagedPrepManifestOverride(targetColor, sha)
-  // 备色预热与切流前预构建并行：预热跑得快时目标色预构建清单可能还没落盘；切流速度优先，
-  // 最多等 5 秒，清单未就绪则跳过预水合直接把原始暂存落盘，切流后由活跃色按需水合，避免白等 60 秒。
-  for (let i = 0; !manifestOverride && i < 5 && !isCancelled(); i++) {
+  // 备色预热与切流前预构建并行：预热跑得快时目标色预构建清单可能还没落盘，等它最多 60 秒再预水合。
+  for (let i = 0; !manifestOverride && i < 60 && !isCancelled(); i++) {
     if (i === 0) {
       console.log(`${new Date().toISOString()} staged prehydrate waiting for prebuild manifests ${targetColor}:${sha.slice(0, 10)}`)
     }
@@ -9533,7 +9534,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   // 其余暂存原始 HTML 保留给切流后活跃色增量水合，避免切流等待门被数千页重压缩拖到分钟级。
   const allPublicStaged = [...bucket.entries.values()].filter((staged) => staged && staged.key)
   const publicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_PUBLIC_MAX || 0)
-  const publicPrehydrateMax = publicPrehydrateMaxRaw > 0 ? Math.floor(publicPrehydrateMaxRaw) : Math.min(allPublicStaged.length, 90)
+  const publicPrehydrateMax = publicPrehydrateMaxRaw > 0 ? Math.floor(publicPrehydrateMaxRaw) : Math.min(allPublicStaged.length, 180)
   // 下载页与首页/定价/资讯全语言桶置顶：无论路由排序如何，切流瞬间这些高频页在所有语言下都已就绪，
   // 不会出现下载页某种语言首访退回按需水合而慢几百毫秒。
   const hotPublicStaged = allPublicStaged.filter((staged) => {
@@ -9557,7 +9558,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   const dynamicPriorityOrdered = [...coreDefaultDynamicItems, ...defaultDynamicItems, ...coreOtherDynamicItems, ...allDynamicStaged.filter(([descriptor]) => !preferredDynamicSet.has(descriptor))]
   // 切流速度优化：默认只预水合核心动态外壳 + 默认中文桶等优先桶，其余桶切流后增量水合。
   const dynamicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_DYNAMIC_MAX || 0)
-  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : Math.min(dynamicPriorityOrdered.length, 60)
+  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : Math.min(dynamicPriorityOrdered.length, 120)
   const dynamicItems = dynamicPriorityOrdered.slice(0, dynamicPrehydrateMax)
   const preparedPublic = new Map()
   const preparedDynamic = new Map()
@@ -9969,7 +9970,7 @@ function prewarmInactiveWebTarget() {
         const task = tasks[cursor++]
         let result = { reachable: false, ok: false, timedOut: false }
         for (let attempt = 0; attempt < 20 && !isCancelled(); attempt++) {
-          result = await requestInactiveTargetRoute(port, task.route, task.headers ? { capture: true, headers: task.headers, timeoutMs: 15000 } : { timeoutMs: 15000 })
+          result = await requestInactiveTargetRoute(port, task.route, task.headers ? { capture: true, headers: task.headers, timeoutMs: 30000 } : { timeoutMs: 30000 })
           if (result.ok || result.reachable || result.timedOut) break
           // 目标色实例可能刚被拉起尚未监听：只对连接失败做短重试；HTTP 5xx 或超时不重试，避免单条慢路由卡住全局队列。
           await new Promise((r) => setTimeout(r, 300))

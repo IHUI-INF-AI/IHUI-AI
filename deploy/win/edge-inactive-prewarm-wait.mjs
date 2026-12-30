@@ -67,6 +67,12 @@ while (true) {
     const ok = Number(state.ok || 0)
     const fail = Number(state.fail || 0)
     const produced = Number(state.staged || 0) + Number(state.prepared || 0)
+    // 任一页面预热失败都不放行切流；但 completed=true 后失败名单已定型，等待不会自愈，
+    // 必须快速 exit 1 让部署环进入失败重试，不能把整轮部署白挂到 30 分钟超时。
+    if (state.completed === true && state.stopped !== true && total > 0 && processed >= total && fail > 0) {
+      log(`failed target=${color}:${sha.slice(0, 10)} ok=${ok}/${total} fail=${fail} staged=${state.staged || 0} prepared=${state.prepared || 0} cost=${elapsed.toFixed(1)}s -> block cutover`)
+      process.exit(1)
+    }
     // 任一页面预热失败都不放行切流：2026-12-25 博客正文缺失导致 144 条路由 SSR 报错，
     // 旧闸只看 processed 跑满就放行，会把带错版本切给用户。fail>0 一律等修复或超时阻断。
     const fullyDone = state.completed === true && state.stopped !== true

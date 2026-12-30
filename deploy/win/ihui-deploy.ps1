@@ -3123,8 +3123,14 @@ function Build-Web {
             $env:CI = '1'
             # 主仓位于启用 pnpm 入口守卫的仓库内，必须走受守卫的 corepack 入口（会正常持锁并通过 preinstall 校验）；
             # 直呼 tools\npm-global\pnpm.cmd 会绕过守卫导致每次部署都 preinstall 失败、白等十几秒且永远不落安装指纹。
-            $rootInstallCorepack = Join-Path (Split-Path (Resolve-NodeExe) -Parent) 'corepack.cmd'
-            if (Test-Path -LiteralPath $rootInstallCorepack) {
+            $rootInstallCorepack = ''
+            foreach ($corepackCand in @(
+                (Join-Path (Split-Path (Resolve-NodeExe) -Parent) 'corepack.cmd'),
+                (Join-Path $DevEnvRoot 'runtimes\node\corepack.cmd')
+            )) {
+                if ($corepackCand -and (Test-Path -LiteralPath $corepackCand)) { $rootInstallCorepack = $corepackCand; break }
+            }
+            if ($rootInstallCorepack) {
                 $rootLines = @($null | & $rootInstallCorepack pnpm install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
             } else {
                 $rootLines = @($null | & (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') install --frozen-lockfile --config.confirm-modules-purge=false 2>&1 | ForEach-Object { "$_" })
