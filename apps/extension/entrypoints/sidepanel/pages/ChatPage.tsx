@@ -1487,10 +1487,12 @@ export default function ChatPage() {
           {error}
           {/* G-152(WorkBuddy 一手对齐):错误必须带**动作**,只说"请稍后重试"等于让用户自己重打 */}
           {retryText ? (
-            <Button size="auto" variant="bare"
+            <Button
+              size="xs"
+              variant="link"
               type="button"
               data-testid="retry-last-turn"
-              className="gap-0 ml-2 px-1.5 py-px text-size-caption text-destructive hover:bg-destructive/10"
+              className="ml-2 text-destructive hover:text-destructive"
               onClick={() => {
                 setError('')
                 void onSend(retryText)

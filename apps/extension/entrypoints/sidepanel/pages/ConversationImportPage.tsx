@@ -32,7 +32,7 @@ import {
   type ConversationImportParseResult,
   type ConversationImportSource,
 } from '@ihui/api-client'
-import { Button, Card, CardContent, Checkbox, Input } from '@ihui/ui-react'
+import { Button, Card, CardContent, Checkbox, Input, TapTarget } from '@ihui/ui-react'
 import { useI18n } from '../../../src/i18n'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
 import {
@@ -247,8 +247,7 @@ export default function ConversationImportPage() {
             {IMPORT_SOURCES.map((s) => {
               const active = source === s.value
               return (
-                <Button size="auto"
-                  variant="bare"
+                <TapTarget
                   key={s.value}
                   type="button"
                   data-testid="import-source-card"
@@ -259,7 +258,7 @@ export default function ConversationImportPage() {
                     setOutcome(null)
                     setPreview(null)
                   }}
-                  className={`gap-0 flex flex-col items-start gap-1 rounded-md border border-line-container px-2 py-2 text-left transition-colors ${
+                  className={`flex flex-col items-start gap-1 rounded-md border border-line-container px-2 py-2 text-left transition-colors ${
                     active
                       ? 'border-line-selected bg-primary/5 text-foreground'
                       : 'border-line-container text-muted-foreground hover:bg-muted/50'
@@ -267,7 +266,7 @@ export default function ConversationImportPage() {
                 >
                   <span className="w-full text-xs font-medium truncate">{t(s.labelKey)}</span>
                   <span className="line-clamp-2 text-size-badge leading-tight">{t(s.hintKey)}</span>
-                </Button>
+                </TapTarget>
               )
             })}
           </div>

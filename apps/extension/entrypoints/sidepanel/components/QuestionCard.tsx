@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useI18n } from '../../../src/i18n'
-import { Button, Textarea } from '@ihui/ui-react'
+import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 
 /**
  * 扩展侧栏「AI 主动提问」卡(2026-11-13 立)。
@@ -113,10 +113,10 @@ export function QuestionCard({
         {question.options.map((opt) => {
           const checked = selectedOptionIds.includes(opt.id)
           return (
-            <Button size="auto" variant="bare"
+            <TapTarget
               key={opt.id}
               type="button"
-              className={`gap-0 block w-full text-left px-2 py-1 rounded-md border border-line-container ${
+              className={`block w-full text-left px-2 py-1 rounded-md border border-line-container ${
                 checked ? 'border-line-selected bg-cta/10' : 'border-line-container'
               }`}
               onClick={() => onToggleOption(opt.id)}
@@ -124,7 +124,7 @@ export function QuestionCard({
               aria-pressed={checked}
             >
               {opt.label}
-            </Button>
+            </TapTarget>
           )
         })}
       </div>

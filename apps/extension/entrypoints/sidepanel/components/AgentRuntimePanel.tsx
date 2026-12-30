@@ -457,20 +457,22 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
           data-testid="agent-runtime-input"
         />
         {status === 'running' ? (
-          <Button size="auto"
-            variant="bare"
+          <Button
+            size="lg"
+            variant="destructive"
             type="button"
-            className="gap-0 bg-destructive text-white border-none px-3.5 py-1.5 text-xs font-medium cursor-pointer shrink-0 self-stretch"
+            className="shrink-0"
             onClick={handleStop}
             data-testid="agent-runtime-stop"
           >
             {t('agent.stop')}
           </Button>
         ) : (
-          <Button size="auto"
-            variant="bare"
+          <Button
+            size="lg"
+            variant="default"
             type="button"
-            className="gap-0 bg-cta text-cta-foreground border-none px-3.5 py-1.5 text-xs font-medium cursor-pointer shrink-0 self-stretch"
+            className="shrink-0"
             onClick={handleSend}
             disabled={!input.trim()}
             data-testid="agent-runtime-send"
