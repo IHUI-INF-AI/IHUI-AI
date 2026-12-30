@@ -15,7 +15,7 @@ describe('远程控制 P2P 直连真实延迟接线锁', () => {
     expect(src).toContain('setLatency')
   })
 
-  it('同网段快连优先不带 STUN，超时再回退 STUN 公网打洞', () => {
+  it('同网段快连优先不带 STUN，超时再回退国内可达 STUN 公网打洞', () => {
     const src = read('use-remote-p2p-signaling.ts')
     expect(src).toContain('runAttempt(true)')
     expect(src).toContain('iceServers: fastLan')
@@ -23,12 +23,21 @@ describe('远程控制 P2P 直连真实延迟接线锁', () => {
     expect(src).toContain("type: 'p2p_offer'")
     expect(src).toContain('}, 1200)')
     expect(src).toContain('upgradeToWan()')
+    expect(src).toContain('stun:stun.chat.bilibili.com:3478')
+    expect(src).not.toContain('stun.cloudflare.com')
+    expect(src).not.toContain('stun.l.google.com')
+    expect(src).toContain('fastLan ? 120 : 1500')
     const host = fs.readFileSync(
       path.resolve(__dirname, '../../../desktop/remote-host/host.py'),
       'utf8',
     )
     expect(host).toContain('p2p_stun_urls(fast_lan)')
+    expect(host).toContain('asyncio.to_thread(p2p_stun_urls, fast_lan)')
     expect(host).toContain('event.get("fast")')
+    expect(host).toContain('https://dns.alidns.com/resolve?name=')
+    expect(host).not.toContain('stun.cloudflare.com')
+    expect(host).toContain('198.18.0.0/15')
+    expect(host).toContain('stun-route-warm')
   })
 
   it('直连接管后中继心跳的 pong 不覆盖真实直连延迟', () => {

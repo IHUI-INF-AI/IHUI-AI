@@ -27,12 +27,14 @@ import ctypes
 import faulthandler
 import hashlib
 import io
+import ipaddress
 import json
 import os
 import queue
 import re
 import secrets
 import socket
+import struct
 import subprocess
 import sys
 import threading
@@ -2687,12 +2689,89 @@ def load_aiortc():
 P2P_SEG = 4 * 1024 - 16
 
 
+_STUN_SERVERS = (
+    ("stun.chat.bilibili.com", 3478),
+    ("stun.miwifi.com", 3478),
+    ("stun.douyucdn.cn", 18000),
+)
+_STUN_SERVER_CACHE = {"url": "", "expires": 0.0}
+
+
+def _is_usable_stun_ip(value: str) -> bool:
+    """过滤掉代理 TUN 伪造地址(198.18.0.0/15)和内网地址：它们参与 STUN 会超时 5 秒。"""
+    try:
+        addr = ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    return addr.version == 4 and not (
+        addr.is_private
+        or addr.is_loopback
+        or addr.is_link_local
+        or addr.is_multicast
+        or addr.is_unspecified
+        or addr in ipaddress.ip_network("198.18.0.0/15")
+    )
+
+
+def _stun_ipv4_from_doh(host_name: str) -> list[str]:
+    """用阿里 DoH 查真实 IP，绕开本机代理 TUN 把域名解析成 198.18.x.x 假地址。"""
+    try:
+        req = urllib.request.Request(
+            f"https://dns.alidns.com/resolve?name={host_name}&type=A",
+            headers={"Accept": "application/dns-json", "User-Agent": "ihui-remote-host"},
+        )
+        with urllib.request.urlopen(req, timeout=1.2) as resp:
+            payload = json.loads(resp.read().decode("utf-8", "ignore"))
+        answers = payload.get("Answer") if isinstance(payload, dict) else None
+        ips = [
+            str(item.get("data") or "")
+            for item in answers or []
+            if isinstance(item, dict) and item.get("type") == 1
+        ]
+        return [ip for ip in ips if _is_usable_stun_ip(ip)]
+    except Exception:  # noqa: BLE001 - DoH 不可用时宁可不带 STUN，也不让建连卡 5 秒
+        return []
+
+
+def _stun_probe_ipv4(ip: str, port: int, timeout: float = 0.6) -> bool:
+    """先探一次 STUN Binding，确认可达再交给 aiortc，避免收集阶段等满 5 秒超时。"""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.settimeout(timeout)
+            txid = secrets.token_bytes(12)
+            request = struct.pack("!HHI12s", 0x0001, 0, 0x2112A442, txid)
+            sock.sendto(request, (ip, port))
+            data, _ = sock.recvfrom(256)
+            return len(data) >= 20 and data[:2] == b"\x01\x01"
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _public_stun_url() -> str:
+    now = time.time()
+    if now < float(_STUN_SERVER_CACHE.get("expires") or 0.0):
+        return str(_STUN_SERVER_CACHE.get("url") or "")
+    url = ""
+    for host_name, port in _STUN_SERVERS:
+        for ip in _stun_ipv4_from_doh(host_name)[:3]:
+            if _stun_probe_ipv4(ip, port):
+                url = f"stun:{ip}:{port}"
+                break
+        if url:
+            break
+    _STUN_SERVER_CACHE["url"] = url
+    _STUN_SERVER_CACHE["expires"] = now + (600.0 if url else 30.0)
+    return url
+
+
 def p2p_stun_urls(fast_lan: bool) -> list[str]:
     """快连尝试（控制端判断可能同网段）不查 STUN，候选毫秒级收齐立即回 answer；
-    走公网/蜂窝时才带 STUN 做 NAT 穿透，避免 STUN 超时拖慢直连接管。"""
+    走公网/蜂窝时才用可达的国内免费 STUN 做 NAT 穿透。aiortc 只认第一个 STUN，
+    且海外/被代理 TUN 劫持的域名会等满 5 秒，所以这里用 DoH 真 IP + 预探测选路。"""
     if fast_lan:
         return []
-    return ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"]
+    url = _public_stun_url()
+    return [url] if url else []
 
 
 class P2PSession:
@@ -2808,7 +2887,11 @@ class P2PSession:
         async with self._offer_lock:
             await self.close()
             fast_lan = bool(event.get("fast"))
-            stun_urls = p2p_stun_urls(fast_lan)
+            if fast_lan:
+                stun_urls = p2p_stun_urls(fast_lan)
+            else:
+                # DoH 查真实 STUN IP + 预探测放到工作线程，别阻塞主循环收帧/心跳。
+                stun_urls = await asyncio.to_thread(p2p_stun_urls, fast_lan)
             cfg = RTCConfiguration(
                 iceServers=[RTCIceServer(urls=stun_urls)] if stun_urls else []
             )
@@ -5241,6 +5324,9 @@ def main() -> int:
     parser.add_argument("--device-id", default="windows-desktop")
     args = parser.parse_args()
     p2p_enabled = remote_p2p_enabled()
+    if p2p_enabled:
+        # 启动后台预热 STUN 选路缓存，首次接到打洞请求时无需再等 DoH/探测。
+        threading.Thread(target=_public_stun_url, daemon=True, name="stun-route-warm").start()
     # 防火墙检测会起 netsh 子进程，放到后台线程，绝不阻塞启动/心跳；P2P 默认开启，
     # 同网段直连是大延迟场景（经云端中转几百毫秒）下唯一能做到几十毫秒手感的链路。
     if p2p_enabled:

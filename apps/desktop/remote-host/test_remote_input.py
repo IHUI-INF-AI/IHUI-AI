@@ -293,15 +293,25 @@ class P2POutboxTests(unittest.TestCase):
         self.assertIsNone(session.pc)
         self.assertIn("timeout=0.6", inspect.getsource(host.P2PSession.close))
 
-    def test_fast_lan_offer_skips_stun_and_wan_keeps_stun(self) -> None:
-        self.assertEqual(host.p2p_stun_urls(True), [])
-        self.assertIn("stun:stun.cloudflare.com:3478", host.p2p_stun_urls(False))
+    def test_fast_lan_offer_skips_stun_and_wan_resolves_domestic_stun(self) -> None:
+        with mock.patch.object(host, "_public_stun_url", return_value="stun:106.13.248.6:3478"):
+            self.assertEqual(host.p2p_stun_urls(True), [])
+            self.assertEqual(host.p2p_stun_urls(False), ["stun:106.13.248.6:3478"])
+        self.assertFalse(host._is_usable_stun_ip("198.18.0.1"))
+        self.assertFalse(host._is_usable_stun_ip("192.168.1.244"))
+        self.assertFalse(host._is_usable_stun_ip("127.0.0.1"))
+        self.assertTrue(host._is_usable_stun_ip("106.13.248.6"))
         source = inspect.getsource(host.P2PSession.handle_offer)
         self.assertIn('event.get("fast")', source)
         self.assertIn("p2p_stun_urls(fast_lan)", source)
+        self.assertIn("asyncio.to_thread(p2p_stun_urls, fast_lan)", source)
         self.assertIn("if not fast_lan:", source)
         self.assertIn("_offer_lock", inspect.getsource(host.P2PSession.__init__))
         self.assertIn("self.pc is pc", source)
+        self.assertNotIn("stun.cloudflare.com", inspect.getsource(host.p2p_stun_urls))
+        self.assertIn("198.18.0.0/15", inspect.getsource(host._is_usable_stun_ip))
+        self.assertIn("dns.alidns.com/resolve", inspect.getsource(host._stun_ipv4_from_doh))
+        self.assertIn("stun-route-warm", inspect.getsource(host.main))
 
     def test_spare_lane_failure_keeps_main_fast_direct(self) -> None:
         self.assertTrue(host.preserve_p2p_on_lane_failure(1, True, True))

@@ -66,9 +66,18 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         pc = new RTCPeerConnection({
           // 快连尝试不带 STUN：同网段/同 Wi-Fi 下 host 候选毫秒级收齐、立即交换 SDP，
           // 直连从 6~9 秒压到 1 秒内；1.2 秒没连上再走带 STUN 的公网打洞，不丢蜂窝可用性。
+          // STUN 只用国内可达的免费服务：海外 STUN 在部分网络超时会把收集拖满 3 秒。
           iceServers: fastLan
             ? []
-            : [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }],
+            : [
+                {
+                  urls: [
+                    'stun:stun.chat.bilibili.com:3478',
+                    'stun:stun.miwifi.com:3478',
+                    'stun:stun.douyucdn.cn:18000',
+                  ],
+                },
+              ],
         })
       } catch {
         if (fastLan) {
@@ -225,8 +234,8 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
       void (async () => {
         try {
           await pc.setLocalDescription(await pc.createOffer())
-          const waitMs = fastLan ? 300 : 3000
-          const stepMs = fastLan ? 20 : 100
+          const waitMs = fastLan ? 120 : 1500
+          const stepMs = fastLan ? 20 : 50
           const deadline = Date.now() + waitMs
           while (pc.iceGatheringState !== 'complete' && Date.now() < deadline) {
             await new Promise((r) => setTimeout(r, stepMs))
