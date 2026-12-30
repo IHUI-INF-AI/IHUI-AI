@@ -794,7 +794,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     viewSubordinatesBtn: {
       marginLeft: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
     },
     viewSubordinatesText: {
       fontSize: rnType.badge.size,

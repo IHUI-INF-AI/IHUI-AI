@@ -115,7 +115,6 @@ const styles = StyleSheet.create({
   },
   historyBtn: {
     paddingVertical: rnSpacing['md-loose'],
-    paddingHorizontal: rnSpacing.xl,
   },
   historyBtnText: {
     fontSize: rnType.body.size,

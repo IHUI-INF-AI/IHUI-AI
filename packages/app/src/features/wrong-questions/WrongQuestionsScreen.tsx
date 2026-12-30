@@ -388,7 +388,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     actions: { flexDirection: 'row', gap: rnSpacing.lg, paddingTop: rnSpacing.xs },
     actionBtn: {
-      gap: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
     },
     actionText: {

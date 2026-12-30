@@ -460,8 +460,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       color: tk.text.secondary,
     },
     logoutBtn: {
-      gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing['md-loose'],
     },
     logoutText: {
       fontSize: rnType.body.size,

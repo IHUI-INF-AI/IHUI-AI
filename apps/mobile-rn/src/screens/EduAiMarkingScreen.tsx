@@ -412,7 +412,6 @@ const styles = StyleSheet.create({
   },
   quickPickBtn: {
     flex: 1,
-    gap: rnSpacing.xs,
   },
   quickPickLabel: {
     fontSize: rnType.label.size,

@@ -676,8 +676,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     badgeTextInactive: { color: tk.text.secondary },
     actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     primaryBtn: {
-      gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing['md-loose'],
     },
     primaryBtnText: {
       fontSize: rnType.bodySm.size,
@@ -686,8 +684,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       color: tk.brand.ctaForeground,
     },
     outlineBtn: {
-      gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing.md,
     },
     outlineBtnText: {
       fontSize: rnType.bodySm.size,
@@ -709,7 +705,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     secondaryBtn: {
       alignSelf: 'center',
-      paddingHorizontal: rnSpacing['md-loose'],
     },
     secondaryBtnText: {
       fontSize: rnType.bodySm.size,
@@ -756,7 +751,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     linkBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
     },
     linkBtnText: {

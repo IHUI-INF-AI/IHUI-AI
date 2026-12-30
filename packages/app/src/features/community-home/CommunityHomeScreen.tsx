@@ -181,8 +181,6 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
     },
     postsBtn: {
-      gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing.md,
       marginTop: rnSpacing.xs,
     },
     searchRow: {

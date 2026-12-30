@@ -305,9 +305,7 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'flex-start',
-      gap: rnSpacing.xs,
       marginTop: rnSpacing.xs,
-      paddingHorizontal: 0,
     },
     sessionText: {
       fontSize: rnType.caption.size,
@@ -324,7 +322,6 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       maxWidth: '64%',
     },
     actionBtn: {
-      gap: rnSpacing.xs,
     },
     actionText: {
       fontSize: rnType.label.size,
@@ -345,7 +342,6 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       flexShrink: 1,
     },
     refreshBtn: {
-      gap: rnSpacing.xs,
     },
     refreshText: {
       fontSize: rnType.label.size,

@@ -195,7 +195,7 @@ function createStyles(tk: AppThemeTokens) {
       letterSpacing: TYPE_TRACKING.stamp,
       color: tk.success.deepText,
     },
-    copyBtn: { paddingHorizontal: rnSpacing.md },
+    copyBtn: { },
     copyText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,

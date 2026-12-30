@@ -254,7 +254,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
     },
     smsBtn: {
-      paddingHorizontal: rnSpacing.md,
     },
     smsBtnText: {
       fontSize: rnType.body.size,

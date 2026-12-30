@@ -641,7 +641,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     pickButton: {
-      gap: rnSpacing['xs-loose'],
     },
     pickButtonText: {
       fontSize: rnType.bodySm.size,
@@ -674,7 +673,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     commitButton: {
-      gap: rnSpacing['xs-loose'],
     },
     commitButtonText: {
       fontSize: rnType.bodySm.size,
@@ -704,7 +702,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     resultActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
     resultBtn: {
-      gap: rnSpacing.xs,
     },
     resultBtnText: {
       fontSize: rnType.label.size,

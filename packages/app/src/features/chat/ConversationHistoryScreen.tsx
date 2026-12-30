@@ -275,7 +275,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     retry: {
-      paddingHorizontal: rnSpacing.sm,
     },
     retryText: {
       fontSize: rnType.label.size,

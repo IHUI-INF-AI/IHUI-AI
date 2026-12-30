@@ -349,7 +349,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     buyBtn: {
-      gap: rnSpacing.xs,
     },
     buyBtnText: {
       fontSize: rnType.body.size,
@@ -362,7 +361,6 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'tertiary'),
     },
     minorBtn: {
-      paddingHorizontal: rnSpacing.md,
     },
     minorBtnText: {
       fontSize: rnType.body.size,

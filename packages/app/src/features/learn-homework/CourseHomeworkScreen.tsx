@@ -367,7 +367,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     cancelBtn: {
-      paddingHorizontal: rnSpacing.md,
     },
     cancelText: {
       fontSize: rnType.label.size,
@@ -375,7 +374,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     submitBtn: {
-      gap: rnSpacing.xs,
     },
     submitBtnDisabled: {
       opacity: 0.5,

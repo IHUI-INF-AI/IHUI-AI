@@ -569,7 +569,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: { color: tk.text.primary, fontSize: rnType.body.size },
     button: {
-      gap: rnSpacing['xs-loose'],
     },
     buttonText: {
       fontSize: rnType.strong.size,
@@ -578,8 +577,6 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'primary'),
     },
     secondaryButton: {
-      paddingHorizontal: rnSpacing.md,
-      gap: rnSpacing.xs,
     },
     secondaryButtonText: {
       fontSize: rnType.label.size,
@@ -587,7 +584,7 @@ function createStyles(tk: AppThemeTokens) {
       color: buttonForeground(tk, 'outline'),
     },
     /** 纯图标按钮:沿用所在按钮族的描边/底色,宽度收成方形(2026-11-23 用户定档) */
-    iconSquare: { width: rnSpacing['4xl'], paddingHorizontal: rnSpacing.none, justifyContent: 'center' },
+    iconSquare: { width: rnSpacing['4xl'], justifyContent: 'center' },
     actionGrow: { flexGrow: 1 },
     actionsRow: {
       flexDirection: 'row',
@@ -611,7 +608,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     memberMeta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight, color: tk.text.secondary },
-    memberRemoveBtn: { paddingHorizontal: rnSpacing.sm },
+    memberRemoveBtn: { },
     memberRemoveText: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
@@ -672,8 +669,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
     },
     smallButton: {
-      paddingHorizontal: rnSpacing.md,
-      gap: rnSpacing.xs,
     },
     smallButtonText: {
       fontSize: rnType.label.size,

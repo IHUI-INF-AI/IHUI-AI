@@ -887,7 +887,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     // 文字右缘对齐列表「清空」/底栏提示的 20 内容线;悬停底向外多留 4 作呼吸(仍距卡片边 16)
-    paddingHorizontal: rnSpacing.xs,
     marginRight: -rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
   },

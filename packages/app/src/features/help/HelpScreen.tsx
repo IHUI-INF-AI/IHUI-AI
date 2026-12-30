@@ -342,7 +342,6 @@ function createStyles(tk: AppThemeTokens) {
     footerBtn: {
       alignSelf: 'center',
       marginTop: rnSpacing.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     footerBtnText: {
       fontSize: rnType.body.size,

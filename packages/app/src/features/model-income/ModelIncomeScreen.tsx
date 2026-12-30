@@ -582,7 +582,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
       marginTop: rnSpacing.sm,
-      paddingHorizontal: 0,
       paddingVertical: rnSpacing.sm,
     },
     cashEntryLabel: {
@@ -669,7 +668,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     allRow: {
       alignSelf: 'flex-end',
-      paddingHorizontal: 0,
       paddingVertical: rnSpacing.sm,
       marginTop: rnSpacing.xs,
     },

@@ -608,7 +608,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     detailBtn: {
       alignSelf: 'flex-start',
-      paddingHorizontal: rnSpacing.sm,
     },
     detailText: {
       fontSize: rnType.label.size,

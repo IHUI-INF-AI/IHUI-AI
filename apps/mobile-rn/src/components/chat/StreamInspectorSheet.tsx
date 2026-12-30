@@ -300,7 +300,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
   },
   action: {
-    gap: rnSpacing.xs,
   },
   actionText: {
     fontSize: rnType.caption.size,

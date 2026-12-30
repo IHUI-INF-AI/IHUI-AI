@@ -189,7 +189,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     statSpacer: { flex: 1 },
     followBtn: {
-      paddingHorizontal: rnSpacing['md-loose'],
     },
     followBtnText: {
       fontSize: rnType.body.size,

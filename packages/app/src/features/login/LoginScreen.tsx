@@ -1767,7 +1767,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontWeight: FONT_WEIGHTS.medium,
     },
     sendCodeBtn: {
-      paddingHorizontal: rnSpacing.md,
     },
     sendCodeBtnText: {
       fontSize: rnType.body.size,
@@ -1843,7 +1842,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     },
     historyClear: {
       paddingVertical: rnSpacing['sm-loose'],
-      paddingHorizontal: rnSpacing['md-loose'],
       alignItems: 'center',
     },
     historyClearText: {
@@ -1874,7 +1872,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       backgroundColor: OAUTH_BRAND_COLORS.wechat,
       alignItems: 'center',
       justifyContent: 'center',
-      gap: rnSpacing['sm-loose'],
     },
     wechatLoginBtnText: {
       color: OAUTH_BUTTON_FOREGROUND,

@@ -502,8 +502,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     /* 上传 */
     uploadBtn: {
-      gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.md,
     },
     uploadBtnText: {
       fontSize: rnType.label.size,
@@ -530,7 +528,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     actionBtn: {
-      gap: rnSpacing.xs,
     },
     actionBtnText: {
       fontSize: rnType.caption.size,

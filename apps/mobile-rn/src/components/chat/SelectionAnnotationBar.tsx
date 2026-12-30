@@ -45,7 +45,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.xs,
   },
   trigger: {
-    gap: rnSpacing.xs,
   },
   badge: {
     minWidth: rpx(28),

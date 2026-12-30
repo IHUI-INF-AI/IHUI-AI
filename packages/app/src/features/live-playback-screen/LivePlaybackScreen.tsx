@@ -222,7 +222,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['sm-loose'],
     },
     playBtn: {
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     playBtnText: {
       color: tk.brand.ctaForeground,

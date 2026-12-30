@@ -449,7 +449,6 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
       textAlign: 'center',
     },
     refreshBtn: {
-      gap: rnSpacing.xs,
     },
     refreshBtnText: {
       color: tk.brand.ctaForeground,
@@ -527,7 +526,6 @@ function createQrStyles(tk: ReturnType<typeof getTokens>) {
     cornerBR: { bottom: rnSpacing.none, right: rnSpacing.none, borderLeftWidth: 0, borderTopWidth: 0 },
     // 相机取景层反色取消钮:半透明黑底/白描边走共享 Button overlay 变体,这里只留横向内距
     camCancel: {
-      paddingHorizontal: rnSpacing.xl,
     },
     camCancelText: {
       color: CAMERA_TEXT,

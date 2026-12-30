@@ -530,7 +530,6 @@ function makeStyles() {
       backgroundColor: rnCssLight.surfaceLight,
     },
     outlineBtn: {
-      gap: rnSpacing['xs-loose'],
     },
     outlineBtnText: {
       fontSize: rnType.bodySm.size,
@@ -538,7 +537,6 @@ function makeStyles() {
       color: buttonForeground(tokens, 'outline'),
     },
     primaryBtn: {
-      gap: rnSpacing['xs-loose'],
     },
     primaryBtnText: {
       fontSize: rnType.body.size,
@@ -546,7 +544,6 @@ function makeStyles() {
       color: buttonForeground(tokens, 'primary'),
     },
     dangerBtn: {
-      gap: rnSpacing['xs-loose'],
     },
     dangerText: {
       fontSize: rnType.bodySm.size,

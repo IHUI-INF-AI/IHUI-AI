@@ -360,7 +360,6 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   guideBtn: {
-    paddingHorizontal: rnSpacing['xs-loose'],
   },
   opBtn: {
     padding: rnSpacing['2xs'],

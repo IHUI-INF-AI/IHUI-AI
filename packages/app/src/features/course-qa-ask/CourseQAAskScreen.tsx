@@ -108,7 +108,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    backBtn: { marginTop: rnSpacing.sm, gap: rnSpacing.xs },
+    backBtn: { marginTop: rnSpacing.sm, },
     backBtnText: {
       color: tk.text.primary,
       fontSize: rnType.body.size,

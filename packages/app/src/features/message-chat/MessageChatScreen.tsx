@@ -204,7 +204,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     sendBtn: {
-      paddingHorizontal: rnSpacing.lg,
     },
     sendText: {
       color: tk.brand.ctaForeground,

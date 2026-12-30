@@ -360,7 +360,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.strong.size,
     },
     primaryBtn: {
-      gap: rnSpacing.xs,
     },
     primaryBtnText: {
       fontSize: rnType.bodySm.size,

@@ -301,7 +301,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     button: {
-      gap: rnSpacing.xs,
     },
     buttonText: {
       fontSize: rnType.label.size,

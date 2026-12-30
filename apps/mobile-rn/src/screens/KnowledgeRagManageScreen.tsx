@@ -379,7 +379,6 @@ const styles = StyleSheet.create({
   selectAll: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   selectAllText: { fontSize: rnType.bodySm.size, color: tokens.text.primary },
   dangerButton: {
-    gap: rnSpacing.xs,
   },
   dangerButtonText: {
     fontSize: rnType.label.size,

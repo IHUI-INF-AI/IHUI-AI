@@ -199,7 +199,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    rejectBtn: { paddingHorizontal: rnSpacing.md },
+    rejectBtn: { },
     rejectText: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -207,7 +207,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     deleteBtn: {
       justifyContent: 'center',
-      paddingHorizontal: rnSpacing.sm,
     },
     deleteText: {
       fontSize: rnType.body.size,

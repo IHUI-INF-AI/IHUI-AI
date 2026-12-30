@@ -44,7 +44,6 @@ function createStyles(tk: AppThemeTokens) {
     btn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: rnSpacing.xs,
     },
     btnText: {
       fontSize: rnType.bodySm.size,

@@ -163,7 +163,6 @@ function createAvatarStyles(tk: AppThemeTokens) {
     avatarActions: { flexDirection: 'row', gap: rnSpacing.sm },
     avatarActionBtn: {
       flex: 1,
-      paddingHorizontal: rnSpacing.lg,
     },
     avatarActionPrimaryText: {
       fontSize: rnType.body.size,

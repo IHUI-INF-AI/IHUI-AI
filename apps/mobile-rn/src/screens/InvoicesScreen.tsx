@@ -331,7 +331,6 @@ function makeStyles() {
       lineHeight: rnType.bodySm.lineHeight,
     },
     applyBtn: {
-      gap: rnSpacing.xs,
     },
     applyBtnText: {
       fontSize: rnType.label.size,
