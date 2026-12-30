@@ -292,6 +292,36 @@ describe('createUsdtPayment — 「未配置」500与「格式非法」400 是�
     expect((err as { statusCode?: number }).statusCode).toBe(500)
     expect(err.message).toContain('USDC_XLAYER_ADDRESS')
   })
+
+  it('BSC_USDT / BSC_USDC 未配置 ⇒ 500 指向各自 env;配置合法 ⇒ 放行落库', async () => {
+    const sample = '0x26e359a5c69cf903d8709a286f5fd2d7554579dd'
+    delete process.env.USDT_BSC_ADDRESS
+    delete process.env.USDC_BSC_ADDRESS
+    const errUsdt = await createUsdtPayment('u1', 1000, 'BSC_USDT').catch(
+      (e) => e as Error & { statusCode?: number },
+    )
+    expect(errUsdt).toBeInstanceOf(Error)
+    if (!(errUsdt instanceof Error)) throw new Error('createUsdtPayment 未按预期抛错')
+    expect((errUsdt as { statusCode?: number }).statusCode).toBe(500)
+    expect(errUsdt.message).toContain('USDT_BSC_ADDRESS')
+    const errUsdc = await createUsdtPayment('u1', 1000, 'BSC_USDC').catch(
+      (e) => e as Error & { statusCode?: number },
+    )
+    expect(errUsdc).toBeInstanceOf(Error)
+    if (!(errUsdc instanceof Error)) throw new Error('createUsdtPayment 未按预期抛错')
+    expect((errUsdc as { statusCode?: number }).statusCode).toBe(500)
+    expect(errUsdc.message).toContain('USDC_BSC_ADDRESS')
+    expect(mockInsertValues).not.toHaveBeenCalled()
+
+    process.env.USDT_BSC_ADDRESS = sample
+    process.env.USDC_BSC_ADDRESS = sample
+    const r = await createUsdtPayment('u1', 1000, 'BSC_USDT')
+    expect(r.address).toBe(sample)
+    expect(r.network).toBe('BSC_USDT')
+    expect(mockInsertValues).toHaveBeenCalledTimes(1)
+    delete process.env.USDT_BSC_ADDRESS
+    delete process.env.USDC_BSC_ADDRESS
+  })
 })
 
 describe('取证侧第二调用点 — verifyErc20OnChain 与 verifyTrc20OnChain 同配方 fail-closed', () => {
@@ -342,6 +372,51 @@ describe('取证侧第二调用点 — verifyErc20OnChain 与 verifyTrc20OnChain
     expect(r.reason).toContain('格式非法')
     expect(r.reason).not.toContain(bad)
     expect(mockFetch).not.toHaveBeenCalled()
+  })
+
+  it('BSC_USDC 按 18 位小数解析链上金额并通过取证(防 6 位精度误判金额不一致)', async () => {
+    const to = '0x26e359a5c69cf903d8709a286f5fd2d7554579dd'
+    const amountRaw = (BigInt(1234) * 10n ** 16n).toString(16).padStart(64, '0')
+    const toTopic = '0x' + '0'.repeat(24) + to.slice(2).toLowerCase()
+    const fromTopic = '0x' + '0'.repeat(24) + '1'.repeat(40)
+    mockFetch.mockImplementation(async (_url: string, init?: { body?: string }) => {
+      const req = JSON.parse(init?.body ?? '{}') as { method?: string }
+      if (req.method === 'eth_getTransactionReceipt') {
+        return {
+          ok: true,
+          json: async () => ({
+            result: {
+              status: '0x1',
+              blockNumber: '0x100',
+              logs: [
+                {
+                  address: '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d',
+                  topics: [
+                    '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+                    fromTopic,
+                    toTopic,
+                  ],
+                  data: '0x' + amountRaw,
+                },
+              ],
+            },
+          }),
+        }
+      }
+      if (req.method === 'eth_blockNumber') {
+        return { ok: true, json: async () => ({ result: '0x200' }) }
+      }
+      return { ok: true, json: async () => ({ result: null }) }
+    })
+    process.env.BSC_RPC_URL = 'https://bsc-rpc.example'
+    try {
+      const r = await verifyUsdtOnChain('BSC_USDC', '0xbsctx', 12.34, to)
+      expect(r.verified).toBe(true)
+      expect(r.amountOnChain).toBeCloseTo(12.34, 6)
+      expect(r.confirmations).toBe(257)
+    } finally {
+      delete process.env.BSC_RPC_URL
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

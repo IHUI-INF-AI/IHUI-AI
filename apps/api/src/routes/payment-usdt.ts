@@ -21,6 +21,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import {
+  BSC_CONTRACT_ADDRESSES,
   USDC_CONTRACT_ADDRESSES,
   USDT_CONTRACT_ADDRESSES,
   XLAYER_CONTRACT_ADDRESSES,
@@ -41,6 +42,7 @@ import {
   isErc20ChainQueryConfigured,
   isPolygonChainQueryConfigured,
   isXLayerChainQueryConfigured,
+  isBscChainQueryConfigured,
 } from '../services/payment-usdt-service.js'
 
 // =============================================================================
@@ -51,7 +53,7 @@ const createBodySchema = z.object({
   /** 充值金额(分,1 元 = 100 分) */
   amountCents: z.number().int().min(1, '充值金额必须大于 0'),
   /** 链网络 */
-  network: z.enum(['TRC20', 'ERC20', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC']),
+  network: z.enum(['TRC20', 'ERC20', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC']),
 })
 
 const ordersQuerySchema = z.object({
@@ -64,7 +66,7 @@ const orderIdParamSchema = z.object({
 })
 
 const callbackParamSchema = z.object({
-  network: z.enum(['TRC20', 'ERC20', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC']),
+  network: z.enum(['TRC20', 'ERC20', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC']),
 })
 
 const callbackBodySchema = z.object({
@@ -107,6 +109,7 @@ function withChainQueryReady<T extends object>(config: T) {
       erc20: isErc20ChainQueryConfigured(),
       polygonUsdc: isPolygonChainQueryConfigured(),
       xlayer: isXLayerChainQueryConfigured(),
+      bsc: isBscChainQueryConfigured(),
     },
   }
 }
@@ -382,6 +385,18 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
                   isErc20Address(config.xlayerUsdcAddress) &&
                   isXLayerChainQueryConfigured(),
               },
+              BSC_USDT: {
+                available:
+                  !!config.bscUsdtAddress &&
+                  isErc20Address(config.bscUsdtAddress) &&
+                  isBscChainQueryConfigured(),
+              },
+              BSC_USDC: {
+                available:
+                  !!config.bscUsdcAddress &&
+                  isErc20Address(config.bscUsdcAddress) &&
+                  isBscChainQueryConfigured(),
+              },
             },
           }),
         )
@@ -417,6 +432,14 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
           config.xlayerUsdcAddress && isErc20Address(config.xlayerUsdcAddress)
             ? config.xlayerUsdcAddress
             : null
+        const bscUsdtAddress =
+          config.bscUsdtAddress && isErc20Address(config.bscUsdtAddress)
+            ? config.bscUsdtAddress
+            : null
+        const bscUsdcAddress =
+          config.bscUsdcAddress && isErc20Address(config.bscUsdcAddress)
+            ? config.bscUsdcAddress
+            : null
         return reply.send(
           success({
             networks: {
@@ -444,6 +467,16 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
                 address: xlayerUsdcAddress,
                 contract: XLAYER_CONTRACT_ADDRESSES.USDC,
                 explorer: 'https://www.oklink.com/x-layer/address/',
+              },
+              BSC_USDT: {
+                address: bscUsdtAddress,
+                contract: BSC_CONTRACT_ADDRESSES.USDT,
+                explorer: 'https://bscscan.com/address/',
+              },
+              BSC_USDC: {
+                address: bscUsdcAddress,
+                contract: BSC_CONTRACT_ADDRESSES.USDC,
+                explorer: 'https://bscscan.com/address/',
               },
             },
           }),

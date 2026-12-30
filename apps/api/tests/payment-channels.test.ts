@@ -20,12 +20,22 @@ vi.mock('../src/services/wechat-pay.js', () => ({
 
 vi.mock('../src/services/payment-usdt-service.js', () => ({
   getUsdtPaymentConfig: async () => ({
-    supportedNetworks: ['TRC20', 'ERC20', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC'],
+    supportedNetworks: [
+      'TRC20',
+      'ERC20',
+      'POLYGON_USDC',
+      'XLAYER_USDT',
+      'XLAYER_USDC',
+      'BSC_USDT',
+      'BSC_USDC',
+    ],
     trc20Address: 'TMtTpPEMduWurHLi6Fe8XjfcP5Y5AMMnbG',
     erc20Address: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
     polygonUsdcAddress: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359',
     xlayerUsdtAddress: '0x26e359a5c69cf903d8709a286f5fd2d7554579dd',
     xlayerUsdcAddress: '0x26e359a5c69cf903d8709a286f5fd2d7554579dd',
+    bscUsdtAddress: '0x26e359a5c69cf903d8709a286f5fd2d7554579dd',
+    bscUsdcAddress: '0x26e359a5c69cf903d8709a286f5fd2d7554579dd',
     rate: 7,
   }),
   isTronAddress: (a: string) => /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a),
@@ -33,6 +43,7 @@ vi.mock('../src/services/payment-usdt-service.js', () => ({
   isErc20ChainQueryConfigured: () => true,
   isPolygonChainQueryConfigured: () => true,
   isXLayerChainQueryConfigured: () => true,
+  isBscChainQueryConfigured: () => true,
 }))
 
 const { listFiatRechargeChannels } = await import('../src/services/payment-channels.js')
@@ -62,6 +73,17 @@ describe('支付渠道统一清单 listFiatRechargeChannels', () => {
       available: true,
       name: 'USDC（X Layer）',
     })
+    expect(byCode.usdt_bsc).toMatchObject({
+      kind: 'crypto',
+      available: true,
+      name: 'USDT（BNB Chain）',
+    })
+    expect(byCode.usdc_bsc).toMatchObject({
+      kind: 'crypto',
+      available: true,
+      name: 'USDC（BNB Chain）',
+    })
+    expect(byCode.usdc_bsc.note).toContain('1 USDC = 7.00 元')
 
     // 每条渠道都有可读中文说明，未开通渠道说明原因
     for (const c of channels) expect(c.note.length).toBeGreaterThan(0)

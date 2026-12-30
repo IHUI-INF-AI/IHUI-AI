@@ -32,6 +32,15 @@ export const XLAYER_CONTRACT_ADDRESSES = {
   USDC: '0x74b7F16337b8972027F6196A17a631aC6dE26d22',
 } as const
 
+/** BNB Smart Chain（chainId 56）上的收款代币合约（USDT / USDC 均为 18 位小数）。 */
+export const BSC_CONTRACT_ADDRESSES = {
+  USDT: '0x55d398326f99059fF775485246999027B3197955',
+  USDC: '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d',
+} as const
+
+/** BNB Smart Chain 主网 chainId（EIP-681 钱包付款链接使用）。 */
+export const BSC_CHAIN_ID = 56
+
 /** X Layer 主网 chainId（EIP-681 钱包付款链接使用）。 */
 export const XLAYER_CHAIN_ID = 196
 
@@ -47,6 +56,8 @@ export const PAYMENT_METHOD_LABELS: Readonly<Record<string, string>> = {
   usdc_polygon: 'USDC（Polygon）',
   usdt_xlayer: 'USDT（X Layer）',
   usdc_xlayer: 'USDC（X Layer）',
+  usdt_bsc: 'USDT（BNB Chain）',
+  usdc_bsc: 'USDC（BNB Chain）',
   bank_card: '银行卡',
   paypal: 'PayPal',
 }

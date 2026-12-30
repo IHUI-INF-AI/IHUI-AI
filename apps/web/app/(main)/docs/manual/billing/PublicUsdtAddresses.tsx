@@ -16,6 +16,8 @@ interface PublicUsdtAddressesData {
     POLYGON_USDC?: { address: string | null; contract: string; explorer: string }
     XLAYER_USDT?: { address: string | null; contract: string; explorer: string }
     XLAYER_USDC?: { address: string | null; contract: string; explorer: string }
+    BSC_USDT?: { address: string | null; contract: string; explorer: string }
+    BSC_USDC?: { address: string | null; contract: string; explorer: string }
   }
 }
 
@@ -51,6 +53,12 @@ export function PublicUsdtAddresses() {
       : []),
     ...(data.networks.XLAYER_USDC
       ? [{ label: 'USDC（X Layer）', info: data.networks.XLAYER_USDC }]
+      : []),
+    ...(data.networks.BSC_USDT
+      ? [{ label: 'USDT（BNB Chain）', info: data.networks.BSC_USDT }]
+      : []),
+    ...(data.networks.BSC_USDC
+      ? [{ label: 'USDC（BNB Chain）', info: data.networks.BSC_USDC }]
       : []),
   ].filter((row) => Boolean(row.info.address))
   if (rows.length === 0) return null

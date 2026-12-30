@@ -168,7 +168,10 @@ const CAPABILITY_APP_ACTION_HANDLERS: Record<
         items: records.map((row) => ({
           orderId: row.orderId,
           network: row.network,
-          coin: row.network === 'POLYGON_USDC' ? 'USDC' : 'USDT',
+          coin:
+            row.network === 'POLYGON_USDC' || row.network === 'XLAYER_USDC' || row.network === 'BSC_USDC'
+              ? 'USDC'
+              : 'USDT',
           amount: row.amount,
           amountPaid: row.amountPaid,
           status: row.status,

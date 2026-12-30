@@ -66,7 +66,14 @@ function userLabelOf(row: {
 export async function createFiatUsdtRecharge(
   userId: string,
   amountCents: number,
-  network: 'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC',
+  network:
+    | 'TRC20'
+    | 'ERC20'
+    | 'POLYGON_USDC'
+    | 'XLAYER_USDT'
+    | 'XLAYER_USDC'
+    | 'BSC_USDT'
+    | 'BSC_USDC',
 ) {
   if (!Number.isInteger(amountCents) || amountCents < 100) {
     throw new FiatAccountError('充值金额至少 1 元')
@@ -93,7 +100,11 @@ export async function createFiatUsdtRecharge(
               ? 'usdc_polygon'
               : network === 'XLAYER_USDT'
                 ? 'usdt_xlayer'
-                : 'usdc_xlayer',
+                : network === 'XLAYER_USDC'
+                  ? 'usdc_xlayer'
+                  : network === 'BSC_USDT'
+                    ? 'usdt_bsc'
+                    : 'usdc_bsc',
       orderType: FIAT_RECHARGE_ORDER_TYPE,
       targetTitle:
         network === 'POLYGON_USDC'
@@ -102,7 +113,11 @@ export async function createFiatUsdtRecharge(
             ? '真钱账户充值（USDT X Layer）'
             : network === 'XLAYER_USDC'
               ? '真钱账户充值（USDC X Layer）'
-              : `真钱账户充值（USDT ${network}）`,
+              : network === 'BSC_USDT'
+                ? '真钱账户充值（USDT BNB Chain）'
+                : network === 'BSC_USDC'
+                  ? '真钱账户充值（USDC BNB Chain）'
+                  : `真钱账户充值（USDT ${network}）`,
     })
   } catch (e) {
     // 订单凭证落库失败则撤销刚创建的待支付 USDT 单，避免无凭证悬空单。

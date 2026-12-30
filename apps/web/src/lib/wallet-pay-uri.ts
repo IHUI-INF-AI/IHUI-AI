@@ -10,6 +10,8 @@
  * 不发明各家私有 deep link，避免把用户引到打不开的链接。
  */
 import {
+  BSC_CHAIN_ID,
+  BSC_CONTRACT_ADDRESSES,
   USDC_CONTRACT_ADDRESSES,
   USDT_CONTRACT_ADDRESSES,
   XLAYER_CHAIN_ID,
@@ -26,19 +28,29 @@ export const POLYGON_USDC_CONTRACT = USDC_CONTRACT_ADDRESSES.POLYGON
 export const XLAYER_USDT_CONTRACT = XLAYER_CONTRACT_ADDRESSES.USDT0
 export const XLAYER_USDC_CONTRACT = XLAYER_CONTRACT_ADDRESSES.USDC
 
+/** BNB Smart Chain（chainId 56）上的 USDT / USDC 合约地址（均为 18 位小数）。 */
+export const BSC_USDT_CONTRACT = BSC_CONTRACT_ADDRESSES.USDT
+export const BSC_USDC_CONTRACT = BSC_CONTRACT_ADDRESSES.USDC
+
 /**
- * USDT（6 位小数）→ 最小单位整数字符串。
- * 纯字符串换算，不走 `amount * 1e6` 的浮点乘法，避免 1.23 这类值出现尾差。
+ * 代币数量 → 指定精度最小单位整数字符串（纯字符串换算，避免浮点尾差）。
+ * 注意：BNB Chain 上的 USDT/USDC 为 18 位小数，与以太坊/Polygon/X Layer 的 6 位不同。
  */
-export function usdtAmountToMicroUnits(amount: string | number): string {
-  const raw = typeof amount === 'number' ? amount.toFixed(6) : amount.trim()
+export function usdtAmountToUnits(amount: string | number, decimals: number): string {
+  const raw = typeof amount === 'number' ? amount.toFixed(decimals) : amount.trim()
   const negative = raw.startsWith('-')
   const body = negative ? raw.slice(1) : raw
   const [wholeRaw = '0', fracRaw = ''] = body.split('.')
   const whole = wholeRaw.replace(/\D/g, '').replace(/^0+(?=\d)/, '') || '0'
-  const frac = (fracRaw.replace(/\D/g, '') + '000000').slice(0, 6)
-  const micro = BigInt(whole) * 1_000_000n + BigInt(frac)
-  return (negative ? '-' : '') + micro.toString()
+  const frac = (fracRaw.replace(/\D/g, '') + '0'.repeat(decimals)).slice(0, decimals)
+  const unit = 10n ** BigInt(decimals)
+  const value = BigInt(whole) * unit + BigInt(frac || '0')
+  return (negative ? '-' : '') + value.toString()
+}
+
+/** USDT（6 位小数）→ 最小单位整数字符串（兼容既有调用方）。 */
+export function usdtAmountToMicroUnits(amount: string | number): string {
+  return usdtAmountToUnits(amount, 6)
 }
 
 /**
@@ -65,5 +77,15 @@ export function buildXLayerUsdtPayUri(to: string, amountUsdt: string | number): 
 /** X Layer 链上 USDC（chainId=196，6 位小数）的 EIP-681 `transfer` 链接。 */
 export function buildXLayerUsdcPayUri(to: string, amountUsdc: string | number): string {
   return `ethereum:${XLAYER_USDC_CONTRACT}@${XLAYER_CHAIN_ID}/transfer?address=${to}&uint256=${usdtAmountToMicroUnits(amountUsdc)}`
+}
+
+/** BNB Smart Chain 链上 USDT（chainId=56，18 位小数）的 EIP-681 `transfer` 链接。 */
+export function buildBscUsdtPayUri(to: string, amountUsdt: string | number): string {
+  return `ethereum:${BSC_USDT_CONTRACT}@${BSC_CHAIN_ID}/transfer?address=${to}&uint256=${usdtAmountToUnits(amountUsdt, 18)}`
+}
+
+/** BNB Smart Chain 链上 USDC（chainId=56，18 位小数）的 EIP-681 `transfer` 链接。 */
+export function buildBscUsdcPayUri(to: string, amountUsdc: string | number): string {
+  return `ethereum:${BSC_USDC_CONTRACT}@${BSC_CHAIN_ID}/transfer?address=${to}&uint256=${usdtAmountToUnits(amountUsdc, 18)}`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

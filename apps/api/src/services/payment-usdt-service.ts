@@ -36,6 +36,7 @@
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep as defaultSleep } from '@ihui/shared/utils/async'
 import {
+  BSC_CONTRACT_ADDRESSES,
   USDC_CONTRACT_ADDRESSES,
   USDT_CONTRACT_ADDRESSES,
   XLAYER_CONTRACT_ADDRESSES,
@@ -84,20 +85,28 @@ const XLAYER_USDT_CONTRACTS = [
 ] as const
 const XLAYER_USDC_CONTRACT = XLAYER_CONTRACT_ADDRESSES.USDC
 
-/** 支持的网络列表(多链多币种:TRC20/ERC20 收 USDT,POLYGON_USDC 收 USDC,XLAYER_* 收 USDT/USDC) */
+/** BNB Smart Chain 上的 USDT / USDC 合约(两者均为 18 位小数) */
+const BSC_USDT_CONTRACT = BSC_CONTRACT_ADDRESSES.USDT
+const BSC_USDC_CONTRACT = BSC_CONTRACT_ADDRESSES.USDC
+
+/** 支持的网络列表(多链多币种:TRC20/ERC20 收 USDT,POLYGON_USDC 收 USDC,XLAYER 与 BSC 系列收 USDT/USDC) */
 const SUPPORTED_NETWORKS = [
   'TRC20',
   'ERC20',
   'POLYGON_USDC',
   'XLAYER_USDT',
   'XLAYER_USDC',
+  'BSC_USDT',
+  'BSC_USDC',
 ] as const
 
-/** 每个 EVM 网络的链上配置(USDT-ERC20、USDC-Polygon、X Layer USDT/USDC 复用同一套 JSON-RPC 取证逻辑) */
-type EvmUsdtNetwork = 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC'
+/** 每个 EVM 网络的链上配置(USDT-ERC20、USDC-Polygon、X Layer 与 BNB Chain 的 USDT/USDC 复用同一套 JSON-RPC 取证逻辑) */
+type EvmUsdtNetwork = 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC'
 interface EvmNetworkSpec {
   network: EvmUsdtNetwork
   coin: 'USDT' | 'USDC'
+  /** 代币精度(链上 Transfer 日志金额需除以 10^decimals 换算成人读数量) */
+  decimals: number
   /** 该渠道认可的代币合约集合(首个为主合约;X Layer USDT 额外兼容过渡期旧合约) */
   contracts: readonly string[]
   /** 读取 JSON-RPC 节点列表的环境变量名 */
@@ -111,6 +120,7 @@ const EVM_NETWORK_SPECS: Record<EvmUsdtNetwork, EvmNetworkSpec> = {
   ERC20: {
     network: 'ERC20',
     coin: 'USDT',
+    decimals: 6,
     contracts: [ERC20_USDT_CONTRACT],
     rpcEnv: 'ERC20_RPC_URL',
     logBlockSpan: 2_000,
@@ -119,6 +129,7 @@ const EVM_NETWORK_SPECS: Record<EvmUsdtNetwork, EvmNetworkSpec> = {
   POLYGON_USDC: {
     network: 'POLYGON_USDC',
     coin: 'USDC',
+    decimals: 6,
     contracts: [POLYGON_USDC_CONTRACT],
     rpcEnv: 'POLYGON_RPC_URL',
     logBlockSpan: 2_000,
@@ -127,6 +138,7 @@ const EVM_NETWORK_SPECS: Record<EvmUsdtNetwork, EvmNetworkSpec> = {
   XLAYER_USDT: {
     network: 'XLAYER_USDT',
     coin: 'USDT',
+    decimals: 6,
     contracts: XLAYER_USDT_CONTRACTS,
     rpcEnv: 'XLAYER_RPC_URL',
     // 实测 X Layer 公共节点 eth_getLogs 上限 100 块/次（超出报 -32602 block range greater than 100 max）
@@ -136,10 +148,29 @@ const EVM_NETWORK_SPECS: Record<EvmUsdtNetwork, EvmNetworkSpec> = {
   XLAYER_USDC: {
     network: 'XLAYER_USDC',
     coin: 'USDC',
+    decimals: 6,
     contracts: [XLAYER_USDC_CONTRACT],
     rpcEnv: 'XLAYER_RPC_URL',
     logBlockSpan: 100,
     maxLogChunks: 200,
+  },
+  BSC_USDT: {
+    network: 'BSC_USDT',
+    coin: 'USDT',
+    decimals: 18,
+    contracts: [BSC_USDT_CONTRACT],
+    rpcEnv: 'BSC_RPC_URL',
+    logBlockSpan: 2_000,
+    maxLogChunks: 40,
+  },
+  BSC_USDC: {
+    network: 'BSC_USDC',
+    coin: 'USDC',
+    decimals: 18,
+    contracts: [BSC_USDC_CONTRACT],
+    rpcEnv: 'BSC_RPC_URL',
+    logBlockSpan: 2_000,
+    maxLogChunks: 40,
   },
 }
 
@@ -200,6 +231,11 @@ export function isPolygonChainQueryConfigured(): boolean {
 /** X Layer 链上确认能力是否已配置:配了公共节点 XLAYER_RPC_URL 即可(零成本)。 */
 export function isXLayerChainQueryConfigured(): boolean {
   return getEvmRpcUrls(EVM_NETWORK_SPECS.XLAYER_USDT).length > 0
+}
+
+/** BNB Chain 链上确认能力是否已配置:配了公共节点 BSC_RPC_URL 即可(零成本)。 */
+export function isBscChainQueryConfigured(): boolean {
+  return getEvmRpcUrls(EVM_NETWORK_SPECS.BSC_USDT).length > 0
 }
 
 /**
@@ -322,6 +358,8 @@ export function assertUsdtAddressFormat(network: string, address: string): void 
     POLYGON_USDC: 'USDC_POLYGON_ADDRESS',
     XLAYER_USDT: 'USDT_XLAYER_ADDRESS',
     XLAYER_USDC: 'USDC_XLAYER_ADDRESS',
+    BSC_USDT: 'USDT_BSC_ADDRESS',
+    BSC_USDC: 'USDC_BSC_ADDRESS',
   }
   if (net in EVM_FORMAT_NETWORKS) {
     if (isErc20Address(address)) return
@@ -359,6 +397,10 @@ interface UsdtPaymentConfig {
   xlayerUsdtAddress: string | null
   /** X Layer USDC 固定充值地址(从 env 读取) */
   xlayerUsdcAddress: string | null
+  /** BNB Chain USDT 固定充值地址(从 env 读取) */
+  bscUsdtAddress: string | null
+  /** BNB Chain USDC 固定充值地址(从 env 读取) */
+  bscUsdcAddress: string | null
 }
 
 interface CreateUsdtPaymentResult {
@@ -551,6 +593,8 @@ export async function getUsdtPaymentConfig(): Promise<UsdtPaymentConfig> {
     polygonUsdcAddress: process.env.USDC_POLYGON_ADDRESS ?? null,
     xlayerUsdtAddress: process.env.USDT_XLAYER_ADDRESS ?? null,
     xlayerUsdcAddress: process.env.USDC_XLAYER_ADDRESS ?? null,
+    bscUsdtAddress: process.env.USDT_BSC_ADDRESS ?? null,
+    bscUsdcAddress: process.env.USDC_BSC_ADDRESS ?? null,
   }
 }
 
@@ -645,7 +689,11 @@ export async function createUsdtPayment(
           ? config.polygonUsdcAddress
           : upperNetwork === 'XLAYER_USDT'
             ? config.xlayerUsdtAddress
-            : config.xlayerUsdcAddress
+            : upperNetwork === 'XLAYER_USDC'
+              ? config.xlayerUsdcAddress
+              : upperNetwork === 'BSC_USDT'
+                ? config.bscUsdtAddress
+                : config.bscUsdcAddress
   if (!address) {
     const envName =
       upperNetwork === 'TRC20'
@@ -656,7 +704,11 @@ export async function createUsdtPayment(
             ? 'USDC_POLYGON_ADDRESS'
             : upperNetwork === 'XLAYER_USDT'
               ? 'USDT_XLAYER_ADDRESS'
-              : 'USDC_XLAYER_ADDRESS'
+              : upperNetwork === 'XLAYER_USDC'
+                ? 'USDC_XLAYER_ADDRESS'
+                : upperNetwork === 'BSC_USDT'
+                  ? 'USDT_BSC_ADDRESS'
+                  : 'USDC_BSC_ADDRESS'
     throw Object.assign(
       new Error(`${upperNetwork} 充值地址未配置(请设置环境变量 ${envName})`),
       {
@@ -815,6 +867,20 @@ export async function checkUsdtPaymentStatus(orderId: string): Promise<UsdtPayme
     } else if (order.network === 'XLAYER_USDC') {
       detection = await checkEvmPaymentViaRpc(
         EVM_NETWORK_SPECS.XLAYER_USDC,
+        order.address,
+        expectedAmount,
+        sinceTimestamp,
+      )
+    } else if (order.network === 'BSC_USDT') {
+      detection = await checkEvmPaymentViaRpc(
+        EVM_NETWORK_SPECS.BSC_USDT,
+        order.address,
+        expectedAmount,
+        sinceTimestamp,
+      )
+    } else if (order.network === 'BSC_USDC') {
+      detection = await checkEvmPaymentViaRpc(
+        EVM_NETWORK_SPECS.BSC_USDC,
         order.address,
         expectedAmount,
         sinceTimestamp,
@@ -1352,6 +1418,22 @@ export async function verifyUsdtOnChain(
         address,
       )
     }
+    if (net === 'BSC_USDT') {
+      return await verifyEvmOnChainViaRpc(
+        EVM_NETWORK_SPECS.BSC_USDT,
+        txHash,
+        expectedAmount,
+        address,
+      )
+    }
+    if (net === 'BSC_USDC') {
+      return await verifyEvmOnChainViaRpc(
+        EVM_NETWORK_SPECS.BSC_USDC,
+        txHash,
+        expectedAmount,
+        address,
+      )
+    }
     return {
       verified: false,
       reason: `不支持的网络 ${network}`,
@@ -1605,7 +1687,11 @@ export async function confirmUsdtPayment(
 
     // 3. 记录流水(token_flows,opType=0 充值,幂等键 relatedOrderNo + opType)
     const coin =
-      order.network === 'POLYGON_USDC' || order.network === 'XLAYER_USDC' ? 'USDC' : 'USDT'
+      order.network === 'POLYGON_USDC' ||
+      order.network === 'XLAYER_USDC' ||
+      order.network === 'BSC_USDC'
+      ? 'USDC'
+      : 'USDT'
     await tx.insert(zhihuiValueTransactions).values({
       userId: updated.userId,
       type: 'earn',
@@ -1976,7 +2062,7 @@ function parseEvmTransferLog(spec: EvmNetworkSpec, log: EthLog, toTopic: string)
   if ((topics[2] ?? '').toLowerCase() !== toTopic) return null
   const data = log.data ?? ''
   if (!/^0x[0-9a-fA-F]{1,64}$/.test(data)) return null
-  return Number(BigInt(data)) / Math.pow(10, USDT_DECIMALS)
+  return Number(BigInt(data)) / Math.pow(10, spec.decimals)
 }
 
 /** 读取指定区块号的时间戳(毫秒) */
@@ -2085,7 +2171,9 @@ async function verifyEvmOnChainViaRpc(
       ? config.USDT_CONFIRM_ERC20_MIN
       : spec.network === 'POLYGON_USDC'
         ? (config.POLYGON_CONFIRM_MIN ?? 32)
-        : (config.XLAYER_CONFIRM_MIN ?? 12)
+        : spec.network === 'XLAYER_USDT' || spec.network === 'XLAYER_USDC'
+          ? (config.XLAYER_CONFIRM_MIN ?? 12)
+          : (config.BSC_CONFIRM_MIN ?? 15)
   const notFoundReason = '未在平台地址转入记录中找到该交易(可能绑定他人或地址错误)'
   const fail = (
     reason: string,
@@ -2121,7 +2209,7 @@ async function verifyEvmOnChainViaRpc(
   }
   if (!found) return fail(notFoundReason, null, null, null)
 
-  const amountOnChain = Number(totalRaw) / Math.pow(10, USDT_DECIMALS)
+  const amountOnChain = Number(totalRaw) / Math.pow(10, spec.decimals)
   if (Math.abs(amountOnChain - expectedAmount) > AMOUNT_EPS) {
     return fail(
       '链上实收金额与订单金额不一致(超付/少付),拒绝按客户端金额入账',

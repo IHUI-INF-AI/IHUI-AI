@@ -72,6 +72,7 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       isErc20ChainQueryConfigured,
       isPolygonChainQueryConfigured,
       isXLayerChainQueryConfigured,
+      isBscChainQueryConfigured,
     } = await import('./payment-usdt-service.js')
     const cfg = await getUsdtPaymentConfig()
     const trcAvailable =
@@ -98,6 +99,16 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       Boolean(cfg.xlayerUsdcAddress) &&
       isErc20Address(cfg.xlayerUsdcAddress as string) &&
       isXLayerChainQueryConfigured()
+    const bscUsdtAvailable =
+      cfg.supportedNetworks.includes('BSC_USDT') &&
+      Boolean(cfg.bscUsdtAddress) &&
+      isErc20Address(cfg.bscUsdtAddress as string) &&
+      isBscChainQueryConfigured()
+    const bscUsdcAvailable =
+      cfg.supportedNetworks.includes('BSC_USDC') &&
+      Boolean(cfg.bscUsdcAddress) &&
+      isErc20Address(cfg.bscUsdcAddress as string) &&
+      isBscChainQueryConfigured()
     const rate = Number.isFinite(cfg.rate) ? cfg.rate.toFixed(2) : String(cfg.rate)
     const note = `按当前 1 USDT = ${rate} 元折算，链上确认到账后进入真钱账户本金`
     const usdcNote = `按当前 1 USDC = ${rate} 元折算（与美元 1:1 锚定），链上确认到账后进入真钱账户本金`
@@ -138,6 +149,20 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       available: xlayerUsdcAvailable,
       note: xlayerUsdcAvailable ? usdcNote : 'USDC（X Layer）收款地址或公共节点未配置',
     })
+    channels.push({
+      code: 'usdt_bsc',
+      name: 'USDT（BNB Chain）',
+      kind: 'crypto',
+      available: bscUsdtAvailable,
+      note: bscUsdtAvailable ? note : 'USDT（BNB Chain）收款地址或公共节点未配置',
+    })
+    channels.push({
+      code: 'usdc_bsc',
+      name: 'USDC（BNB Chain）',
+      kind: 'crypto',
+      available: bscUsdcAvailable,
+      note: bscUsdcAvailable ? usdcNote : 'USDC（BNB Chain）收款地址或公共节点未配置',
+    })
   } catch {
     channels.push({
       code: 'usdt_trc20',
@@ -170,6 +195,20 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
     channels.push({
       code: 'usdc_xlayer',
       name: 'USDC（X Layer）',
+      kind: 'crypto',
+      available: false,
+      note: 'USDC 收款配置读取失败，请稍后重试',
+    })
+    channels.push({
+      code: 'usdt_bsc',
+      name: 'USDT（BNB Chain）',
+      kind: 'crypto',
+      available: false,
+      note: 'USDT 收款配置读取失败，请稍后重试',
+    })
+    channels.push({
+      code: 'usdc_bsc',
+      name: 'USDC（BNB Chain）',
       kind: 'crypto',
       available: false,
       note: 'USDC 收款配置读取失败，请稍后重试',

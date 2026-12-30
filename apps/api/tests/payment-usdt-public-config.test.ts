@@ -55,6 +55,9 @@ const origXlUsdt = process.env.USDT_XLAYER_ADDRESS
 const origXlUsdc = process.env.USDC_XLAYER_ADDRESS
 const origPolyRpc = process.env.POLYGON_RPC_URL
 const origXlRpc = process.env.XLAYER_RPC_URL
+const origBscUsdt = process.env.USDT_BSC_ADDRESS
+const origBscUsdc = process.env.USDC_BSC_ADDRESS
+const origBscRpc = process.env.BSC_RPC_URL
 
 afterEach(() => {
   if (origTron === undefined) delete process.env.USDT_TRC20_ADDRESS
@@ -71,6 +74,12 @@ afterEach(() => {
   else process.env.POLYGON_RPC_URL = origPolyRpc
   if (origXlRpc === undefined) delete process.env.XLAYER_RPC_URL
   else process.env.XLAYER_RPC_URL = origXlRpc
+  if (origBscUsdt === undefined) delete process.env.USDT_BSC_ADDRESS
+  else process.env.USDT_BSC_ADDRESS = origBscUsdt
+  if (origBscUsdc === undefined) delete process.env.USDC_BSC_ADDRESS
+  else process.env.USDC_BSC_ADDRESS = origBscUsdc
+  if (origBscRpc === undefined) delete process.env.BSC_RPC_URL
+  else process.env.BSC_RPC_URL = origBscRpc
 })
 
 let server: FastifyInstance
@@ -90,7 +99,7 @@ async function getPublicConfig() {
     code: number
     data: {
       networks: Record<
-        'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC',
+        'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC',
         { available: boolean }
       >
     }
@@ -179,6 +188,31 @@ describe('GET /payment/usdt/public-config — 两臂钉桩(有值可用 / 空值
     process.env.USDC_XLAYER_ADDRESS = sample
     body = await getPublicConfig()
     expect(body.data.networks.XLAYER_USDC.available).toBe(true)
+  })
+
+  it('BSC_USDT / BSC_USDC:地址合法且节点就绪才 true;缺节点/坏地址均 false', async () => {
+    const sample = '0x26e359a5c69cf903d8709a286f5fd2d7554579dd'
+    delete process.env.USDT_BSC_ADDRESS
+    delete process.env.USDC_BSC_ADDRESS
+    process.env.BSC_RPC_URL = 'https://bsc-rpc.example'
+    let body = await getPublicConfig()
+    expect(body.data.networks.BSC_USDT.available).toBe(false)
+    expect(body.data.networks.BSC_USDC.available).toBe(false)
+
+    process.env.USDT_BSC_ADDRESS = sample
+    process.env.USDC_BSC_ADDRESS = '0xbad'
+    delete process.env.BSC_RPC_URL
+    body = await getPublicConfig()
+    expect(body.data.networks.BSC_USDT.available).toBe(false)
+
+    process.env.BSC_RPC_URL = 'https://bsc-rpc.example'
+    body = await getPublicConfig()
+    expect(body.data.networks.BSC_USDT.available).toBe(true)
+    expect(body.data.networks.BSC_USDC.available).toBe(false)
+
+    process.env.USDC_BSC_ADDRESS = sample
+    body = await getPublicConfig()
+    expect(body.data.networks.BSC_USDC.available).toBe(true)
   })
 })
 

@@ -46,7 +46,11 @@ export function buildUsdtOrdersCsv(records: ReadonlyArray<UsdtOrderCsvInput>): s
   const lines = records.map((order) => {
     const paid = Number(order.amountPaid)
     const coin =
-      order.network === 'POLYGON_USDC' || order.network === 'XLAYER_USDC' ? 'USDC' : 'USDT'
+      order.network === 'POLYGON_USDC' ||
+      order.network === 'XLAYER_USDC' ||
+      order.network === 'BSC_USDC'
+        ? 'USDC'
+        : 'USDT'
     return [
       order.orderId,
       coin,

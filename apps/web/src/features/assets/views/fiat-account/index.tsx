@@ -40,6 +40,8 @@ import {
 } from '@ihui/shared/utils/fiat-recharge-channel'
 import {
   buildErc20UsdtPayUri,
+  buildBscUsdcPayUri,
+  buildBscUsdtPayUri,
   buildPolygonUsdcPayUri,
   buildXLayerUsdcPayUri,
   buildXLayerUsdtPayUri,
@@ -129,7 +131,14 @@ interface PaymentCreateData {
 interface UsdtCreateData {
   orderId: string
   address: string
-  network: 'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC'
+  network:
+    | 'TRC20'
+    | 'ERC20'
+    | 'POLYGON_USDC'
+    | 'XLAYER_USDT'
+    | 'XLAYER_USDC'
+    | 'BSC_USDT'
+    | 'BSC_USDC'
   amount: number
   expiresAt: string
   rate?: number
@@ -139,7 +148,14 @@ interface UsdtCreateData {
 interface UsdtPaymentRecord {
   orderId: string
   address: string
-  network: 'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC'
+  network:
+    | 'TRC20'
+    | 'ERC20'
+    | 'POLYGON_USDC'
+    | 'XLAYER_USDT'
+    | 'XLAYER_USDC'
+    | 'BSC_USDT'
+    | 'BSC_USDC'
   amount: string
   amountPaid: string
   txHash: string | null
@@ -153,13 +169,14 @@ interface UsdtPaymentRecord {
 
 /** 该网络是否收 USDC 币种（其余链上渠道收 USDT）。 */
 function isUsdcNetwork(network: string): boolean {
-  return network === 'POLYGON_USDC' || network === 'XLAYER_USDC'
+  return network === 'POLYGON_USDC' || network === 'XLAYER_USDC' || network === 'BSC_USDC'
 }
 
 /** 链上网络的中文展示名（付款标题/提示用）。 */
 function onchainNetworkLabel(network: string): string {
   if (network === 'POLYGON_USDC') return 'Polygon'
   if (network === 'XLAYER_USDT' || network === 'XLAYER_USDC') return 'X Layer'
+  if (network === 'BSC_USDT' || network === 'BSC_USDC') return 'BNB Chain'
   return network
 }
 
@@ -169,6 +186,7 @@ function onchainNetworkStepLabel(network: string): string {
   if (network === 'ERC20') return 'ERC20（以太坊）'
   if (network === 'POLYGON_USDC') return 'Polygon（Polygon PoS）'
   if (network === 'XLAYER_USDT' || network === 'XLAYER_USDC') return 'X Layer（OKX）'
+  if (network === 'BSC_USDT' || network === 'BSC_USDC') return 'BNB Smart Chain（币安链）'
   return network
 }
 
@@ -414,7 +432,9 @@ export default function FiatAccountView() {
         payMethod === 'usdt_erc20' ||
         payMethod === 'usdc_polygon' ||
         payMethod === 'usdt_xlayer' ||
-        payMethod === 'usdc_xlayer'
+        payMethod === 'usdc_xlayer' ||
+        payMethod === 'usdt_bsc' ||
+        payMethod === 'usdc_bsc'
       ) {
         const network =
           payMethod === 'usdt_trc20'
@@ -425,7 +445,11 @@ export default function FiatAccountView() {
                 ? 'POLYGON_USDC'
                 : payMethod === 'usdt_xlayer'
                   ? 'XLAYER_USDT'
-                  : 'XLAYER_USDC'
+                  : payMethod === 'usdc_xlayer'
+                    ? 'XLAYER_USDC'
+                    : payMethod === 'usdt_bsc'
+                      ? 'BSC_USDT'
+                      : 'BSC_USDC'
         const r = await fetchApi<UsdtCreateData>('/api/fiat-account/usdt/create', {
           method: 'POST',
           body: JSON.stringify({ amountCents, network }),
@@ -691,7 +715,7 @@ export default function FiatAccountView() {
                     : `用${selectedMethodName}充值`}
             </Button>
             <p className="text-label text-muted-foreground">
-              支持微信、支付宝及 USDT / USDC（TRC20、ERC20、Polygon、X Layer）
+              支持微信、支付宝及 USDT / USDC（TRC20、ERC20、Polygon、X Layer、BNB Chain）
               链上转账；银行卡、信用卡可在微信或支付宝收银台选择付款。到账后先进入真钱账户本金，再由你手动兑换智汇值。每笔
               链上到账均可在下方充值记录中按交易哈希在链上核验。
             </p>
@@ -760,7 +784,9 @@ export default function FiatAccountView() {
                 {usdtOrder.network === 'ERC20' ||
                 usdtOrder.network === 'POLYGON_USDC' ||
                 usdtOrder.network === 'XLAYER_USDT' ||
-                usdtOrder.network === 'XLAYER_USDC' ? (
+                usdtOrder.network === 'XLAYER_USDC' ||
+                usdtOrder.network === 'BSC_USDT' ||
+                usdtOrder.network === 'BSC_USDC' ? (
                   <div className="space-y-1">
                     <a
                       className="text-label text-primary underline-offset-2 hover:underline"
@@ -780,10 +806,20 @@ export default function FiatAccountView() {
                                   usdtOrder.address,
                                   Number(usdtOrder.amount).toFixed(6),
                                 )
-                              : buildErc20UsdtPayUri(
-                                  usdtOrder.address,
-                                  Number(usdtOrder.amount).toFixed(6),
-                                )
+                              : usdtOrder.network === 'BSC_USDT'
+                                ? buildBscUsdtPayUri(
+                                    usdtOrder.address,
+                                    Number(usdtOrder.amount).toFixed(6),
+                                  )
+                                : usdtOrder.network === 'BSC_USDC'
+                                  ? buildBscUsdcPayUri(
+                                      usdtOrder.address,
+                                      Number(usdtOrder.amount).toFixed(6),
+                                    )
+                                  : buildErc20UsdtPayUri(
+                                      usdtOrder.address,
+                                      Number(usdtOrder.amount).toFixed(6),
+                                    )
                       }
                     >
                       在 EVM 钱包中打开付款（自动带入金额）

@@ -66,6 +66,8 @@ describe('USDT 充值记录 CSV 导出', () => {
     expect(usdtTxExplorerUrl('POLYGON_USDC', 'p1')).toBe('https://polygonscan.com/tx/p1')
     expect(usdtTxExplorerUrl('XLAYER_USDT', 'x1')).toBe('https://www.oklink.com/x-layer/tx/x1')
     expect(usdtTxExplorerUrl('XLAYER_USDC', 'x2')).toBe('https://www.oklink.com/x-layer/tx/x2')
+    expect(usdtTxExplorerUrl('BSC_USDT', 'b1')).toBe('https://bscscan.com/tx/b1')
+    expect(usdtTxExplorerUrl('BSC_USDC', 'b2')).toBe('https://bscscan.com/tx/b2')
   })
 
   it('USDC 订单行标注 USDC 币种并走对应浏览器链接', () => {
@@ -80,11 +82,26 @@ describe('USDT 充值记录 CSV 导出', () => {
         network: 'XLAYER_USDT',
         txHash: '0xlayer',
       },
+      {
+        ...confirmed,
+        network: 'XLAYER_USDC',
+        txHash: '0xlayerusdc',
+      },
+      {
+        ...confirmed,
+        network: 'BSC_USDC',
+        txHash: '0xbscusdc',
+      },
     ])
     expect(csv).toContain('"币种"')
     expect(csv).toContain('"USDC"')
     expect(csv).toContain('https://polygonscan.com/tx/0xpoly')
     expect(csv).toContain('https://www.oklink.com/x-layer/tx/0xlayer')
+    expect(csv).toContain('https://www.oklink.com/x-layer/tx/0xlayerusdc')
+    expect(csv).toContain('https://bscscan.com/tx/0xbscusdc')
+    expect(csv).toContain('"USDC","BSC_USDC","100.000123"')
+    expect(csv).not.toContain('"USDT","BSC_USDC"')
+    expect(csv).not.toContain('"USDT","XLAYER_USDC"')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

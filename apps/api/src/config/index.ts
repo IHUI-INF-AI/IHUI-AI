@@ -310,6 +310,13 @@ const envSchema = z.object({
   USDC_XLAYER_ADDRESS: z.string().optional(),
   XLAYER_CONFIRM_MIN: z.coerce.number().int().min(0).default(12),
 
+  // BNB Smart Chain（币安链，chainId 56）：USDT/USDC 收款地址、公共 JSON-RPC 节点、确认数阈值。
+  // 地址或节点未配置 ⇒ 对应渠道自动隐藏（fail-closed）。两种代币均为 18 位小数。
+  BSC_RPC_URL: z.string().optional(),
+  USDT_BSC_ADDRESS: z.string().optional(),
+  USDC_BSC_ADDRESS: z.string().optional(),
+  BSC_CONFIRM_MIN: z.coerce.number().int().min(0).default(15),
+
   // 信任代理配置(2026-07-21 安全审计第十轮加固)
   // 严禁 `trustProxy: true` 一刀切 — 任意客户端可伪造 X-Forwarded-For 头绕过 IP 限流/IP 拉黑
   // 生产环境必须显式列出可信代理 IP/CIDR(逗号分隔),如:

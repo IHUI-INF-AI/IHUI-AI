@@ -14,6 +14,8 @@ export type FiatPayMethod =
   | 'usdc_polygon'
   | 'usdt_xlayer'
   | 'usdc_xlayer'
+  | 'usdt_bsc'
+  | 'usdc_bsc'
 
 interface FiatRechargeChannelOption {
   code: string
@@ -30,6 +32,8 @@ const FIAT_PAY_METHODS: ReadonlySet<string> = new Set([
   'usdc_polygon',
   'usdt_xlayer',
   'usdc_xlayer',
+  'usdt_bsc',
+  'usdc_bsc',
 ])
 
 function isFiatPayMethod(code: string): code is FiatPayMethod {
@@ -92,6 +96,14 @@ export function recommendFiatPayMethod(
   const xlayerUsdc = available.find((item) => item.code === 'usdc_xlayer')
   if (xlayerUsdc) {
     return { code: xlayerUsdc.code, name: xlayerUsdc.name, reason: '当前唯一可用的链上渠道' }
+  }
+  const bscUsdt = available.find((item) => item.code === 'usdt_bsc')
+  if (bscUsdt) {
+    return { code: bscUsdt.code, name: bscUsdt.name, reason: '当前唯一可用的链上渠道' }
+  }
+  const bscUsdc = available.find((item) => item.code === 'usdc_bsc')
+  if (bscUsdc) {
+    return { code: bscUsdc.code, name: bscUsdc.name, reason: '当前唯一可用的链上渠道' }
   }
   return null
 }

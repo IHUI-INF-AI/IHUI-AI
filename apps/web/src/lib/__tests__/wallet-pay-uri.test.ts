@@ -4,15 +4,20 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  BSC_USDC_CONTRACT,
+  BSC_USDT_CONTRACT,
   ETHEREUM_USDT_CONTRACT,
   POLYGON_USDC_CONTRACT,
   XLAYER_USDC_CONTRACT,
   XLAYER_USDT_CONTRACT,
+  buildBscUsdcPayUri,
+  buildBscUsdtPayUri,
   buildErc20UsdtPayUri,
   buildPolygonUsdcPayUri,
   buildXLayerUsdcPayUri,
   buildXLayerUsdtPayUri,
   usdtAmountToMicroUnits,
+  usdtAmountToUnits,
 } from '../wallet-pay-uri'
 
 describe('USDT 金额转最小单位（6 位小数）', () => {
@@ -68,6 +73,30 @@ describe('X Layer USDT / USDC 非托管钱包直付链接（EIP-681）', () => {
     expect(XLAYER_USDC_CONTRACT).toBe('0x74b7F16337b8972027F6196A17a631aC6dE26d22')
     expect(uri).toBe(
       `ethereum:${XLAYER_USDC_CONTRACT}@196/transfer?address=0x26e359a5c69cf903d8709a286f5fd2d7554579dd&uint256=1000000`,
+    )
+  })
+})
+
+describe('BNB Chain USDT / USDC 非托管钱包直付链接（EIP-681，18 位小数）', () => {
+  it('18 位小数金额换算精确，不走浮点尾差', () => {
+    expect(usdtAmountToUnits('12.34', 18)).toBe('12340000000000000000')
+    expect(usdtAmountToUnits(1, 18)).toBe('1000000000000000000')
+    expect(usdtAmountToUnits('0.000000000000000001', 18)).toBe('1')
+  })
+
+  it('USDT 链接带 BEP20 合约与 chainId 56', () => {
+    const uri = buildBscUsdtPayUri('0x26e359a5c69cf903d8709a286f5fd2d7554579dd', '12.34')
+    expect(BSC_USDT_CONTRACT).toBe('0x55d398326f99059fF775485246999027B3197955')
+    expect(uri).toBe(
+      `ethereum:${BSC_USDT_CONTRACT}@56/transfer?address=0x26e359a5c69cf903d8709a286f5fd2d7554579dd&uint256=12340000000000000000`,
+    )
+  })
+
+  it('USDC 链接带 BEP20 合约与 chainId 56', () => {
+    const uri = buildBscUsdcPayUri('0x26e359a5c69cf903d8709a286f5fd2d7554579dd', 1)
+    expect(BSC_USDC_CONTRACT).toBe('0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d')
+    expect(uri).toBe(
+      `ethereum:${BSC_USDC_CONTRACT}@56/transfer?address=0x26e359a5c69cf903d8709a286f5fd2d7554579dd&uint256=1000000000000000000`,
     )
   })
 })

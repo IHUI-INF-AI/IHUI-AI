@@ -218,6 +218,21 @@ describe('真钱账户界面业务中文标签', () => {
     expect(walletUri).toContain('XLAYER_CONTRACT_ADDRESSES')
   })
 
+  it('BNB Chain 扩充：USDT/USDC（BEP20，18 位小数）接入下单、提币指引与 EIP-681 钱包直付', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    const walletUri = read('src/lib/wallet-pay-uri.ts')
+    const billing = read('app/(main)/docs/manual/billing/page.tsx')
+    expect(userPage).toContain('BSC_USDT')
+    expect(userPage).toContain('BSC_USDC')
+    expect(userPage).toContain('usdt_bsc')
+    expect(userPage).toContain('usdc_bsc')
+    expect(userPage).toContain('buildBscUsdtPayUri')
+    expect(userPage).toContain('BNB Smart Chain（币安链）')
+    expect(walletUri).toContain('BSC_CONTRACT_ADDRESSES')
+    expect(walletUri).toContain('usdtAmountToUnits(amountUsdt, 18)')
+    expect(billing).toContain('BNB Chain')
+  })
+
   it('USDT 充值记录等附加面板接口异常不拖垮真钱账户主数据加载', () => {
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain("'/api/payment/usdt/orders?page=1&pageSize=10'")

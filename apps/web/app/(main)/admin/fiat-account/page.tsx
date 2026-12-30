@@ -108,11 +108,14 @@ interface UsdtConfig {
   polygonUsdcAddress: string | null
   xlayerUsdtAddress: string | null
   xlayerUsdcAddress: string | null
+  bscUsdtAddress: string | null
+  bscUsdcAddress: string | null
   chainQueryReady?: {
     trc20: boolean
     erc20: boolean
     polygonUsdc: boolean
     xlayer: boolean
+    bsc: boolean
   }
 }
 
@@ -137,7 +140,7 @@ export default function AdminFiatAccountPage() {
   const [adjustBusy, setAdjustBusy] = React.useState(false)
   const [usdtConfig, setUsdtConfig] = React.useState<UsdtConfig | null>(null)
   const [usdtBusy, setUsdtBusy] = React.useState<
-    '' | 'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC'
+    '' | 'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC'
   >('')
 
   React.useEffect(() => {
@@ -185,7 +188,7 @@ export default function AdminFiatAccountPage() {
   }, [tab, appliedKeyword, refreshToken, loadOverview, toast, translate])
 
   const toggleUsdtNetwork = async (
-    network: 'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC',
+    network: 'TRC20' | 'ERC20' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC',
   ) => {
     if (!usdtConfig || usdtBusy) return
     const enabled = usdtConfig.supportedNetworks.includes(network)
@@ -445,7 +448,7 @@ export default function AdminFiatAccountPage() {
                       {translate('usdtChannelsDesc')}
                     </p>
                   </div>
-                  {(['TRC20', 'ERC20', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC'] as const).map((network) => {
+                  {(['TRC20', 'ERC20', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC'] as const).map((network) => {
                     const enabled = usdtConfig.supportedNetworks.includes(network)
                     const address =
                       network === 'TRC20'
@@ -456,7 +459,11 @@ export default function AdminFiatAccountPage() {
                             ? usdtConfig.polygonUsdcAddress
                             : network === 'XLAYER_USDT'
                               ? usdtConfig.xlayerUsdtAddress
-                              : usdtConfig.xlayerUsdcAddress
+                              : network === 'XLAYER_USDC'
+                                ? usdtConfig.xlayerUsdcAddress
+                                : network === 'BSC_USDT'
+                                  ? usdtConfig.bscUsdtAddress
+                                  : usdtConfig.bscUsdcAddress
                     const networkLabel =
                       network === 'POLYGON_USDC'
                         ? 'USDC（Polygon）'
@@ -464,7 +471,11 @@ export default function AdminFiatAccountPage() {
                           ? 'USDT（X Layer）'
                           : network === 'XLAYER_USDC'
                             ? 'USDC（X Layer）'
-                            : `USDT（${network}）`
+                            : network === 'BSC_USDT'
+                              ? 'USDT（BNB Chain）'
+                              : network === 'BSC_USDC'
+                                ? 'USDC（BNB Chain）'
+                                : `USDT（${network}）`
                     const nodeReady = usdtConfig.chainQueryReady
                       ? network === 'ERC20'
                         ? usdtConfig.chainQueryReady.erc20
@@ -472,7 +483,9 @@ export default function AdminFiatAccountPage() {
                           ? usdtConfig.chainQueryReady.polygonUsdc
                           : network === 'XLAYER_USDT' || network === 'XLAYER_USDC'
                             ? usdtConfig.chainQueryReady.xlayer
-                            : true
+                            : network === 'BSC_USDT' || network === 'BSC_USDC'
+                              ? usdtConfig.chainQueryReady.bsc
+                              : true
                       : true
                     return (
                       <div
