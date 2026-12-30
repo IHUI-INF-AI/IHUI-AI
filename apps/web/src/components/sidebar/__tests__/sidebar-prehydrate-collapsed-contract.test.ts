@@ -46,10 +46,7 @@ const MODEL_SELECTOR_PARTS = readFileSync(
   join(WEB_ROOT, 'src', 'components', 'chat', 'model-selector-parts.tsx'),
   'utf8',
 )
-const USER_ROW = readFileSync(
-  join(HERE, '..', 'SidebarUserRow.tsx'),
-  'utf8',
-)
+const USER_ROW = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
 
 describe('桌面宽视口侧栏折叠根治(2026-12-27 服务端首屏 + 预水合兜底)', () => {
   it('① 内联脚本兜底:localStorage 旧偏好回写 cookie,折叠时(含只有 cookie)压窄宽度并打预水合折叠标记', () => {
@@ -68,17 +65,19 @@ describe('桌面宽视口侧栏折叠根治(2026-12-27 服务端首屏 + 预水�
   })
 
   it('③ CSS 复用同一套「默认拒绝」结构契约:展开专属整块隐藏 + nav 只留首图标 + 触发器居中', () => {
+    // 选择器可能被 Prettier 折行（2026-12-30 实测工作区版本已折行导致旧正则误红），
+    // 所以选择器段之间一律用 \s+ 匹配，不绑定单行排版。
     expect(CSS).toMatch(
-      /html\[data-sidebar-prehydrate-collapsed='true'\] aside\[data-main-sidebar\] \[data-sidebar-expanded-only\] \{\s*display:\s*none;\s*\}/,
+      /html\[data-sidebar-prehydrate-collapsed='true'\]\s+aside\[data-main-sidebar\]\s+\[data-sidebar-expanded-only\]\s*\{\s*display:\s*none;\s*\}/,
     )
     expect(CSS).toMatch(
-      /html\[data-sidebar-prehydrate-collapsed='true'\] aside\[data-main-sidebar\] nav a > :not\(svg\),\s*html\[data-sidebar-prehydrate-collapsed='true'\] aside\[data-main-sidebar\] nav button > :not\(svg\),/,
+      /html\[data-sidebar-prehydrate-collapsed='true'\]\s+aside\[data-main-sidebar\]\s+nav\s+a\s*>\s*:not\(svg\),\s*html\[data-sidebar-prehydrate-collapsed='true'\]\s+aside\[data-main-sidebar\]\s+nav\s+button\s*>\s*:not\(svg\),/,
     )
     expect(CSS).toMatch(
-      /html\[data-sidebar-prehydrate-collapsed='true'\] aside\[data-main-sidebar\] \[data-sidebar-header-expanded\] \{\s*justify-content:\s*center;\s*\}/,
+      /html\[data-sidebar-prehydrate-collapsed='true'\]\s+aside\[data-main-sidebar\]\s+\[data-sidebar-header-expanded\]\s*\{\s*justify-content:\s*center;\s*\}/,
     )
     expect(CSS).toMatch(
-      /html\[data-sidebar-prehydrate-collapsed='true'\] aside\[data-main-sidebar\] \[data-sidebar-rail-trigger\] \{[^}]*justify-content:\s*center;\s*\}/,
+      /html\[data-sidebar-prehydrate-collapsed='true'\]\s+aside\[data-main-sidebar\]\s+\[data-sidebar-rail-trigger\]\s*\{[^}]*justify-content:\s*center;\s*\}/,
     )
     // 预水合折叠规则必须在 @media 之外(桌面宽视口也生效):出现在 @media 块之后、大屏指挥台之前
     const at = CSS.indexOf("html[data-sidebar-prehydrate-collapsed='true']")

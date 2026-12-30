@@ -40,6 +40,7 @@ import {
   SIDEBAR_COLLAPSE_EVENT,
   SIDEBAR_KEY,
   parseSidebarCollapsed,
+  parseSidebarWidth,
   readStoredSidebarCollapsed,
   writeSidebarCollapsed,
 } from '@/lib/sidebar-preference'
@@ -377,12 +378,17 @@ const Sidebar = React.memo(function Sidebar({
       // 这里不设 CSS 变量,避免覆盖 inline script 预设值;state 变化会触发 effect 重新执行。
       try {
         const saved = window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY)
-        if (saved) {
-          const n = Number(saved)
-          if (Number.isFinite(n) && n >= SIDEBAR_MIN_WIDTH && n <= SIDEBAR_MAX_WIDTH) {
-            setSidebarWidth(n)
+        const parsed = parseSidebarWidth(saved, SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH)
+        if (parsed !== null) {
+          if (parsed !== sidebarWidth) {
+            setSidebarWidth(parsed)
             return // state 变化触发 effect 重新执行,届时设 CSS 变量
           }
+          // 值与当前 state 相同（例如存的就是默认宽 160）：setState 不会触发重跑，
+          // 这里直接把 CSS 变量对齐到当前实际宽度，避免窄视口残留展开态变量。
+          const effectiveSame = effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : parsed
+          document.documentElement.style.setProperty('--sidebar-width', `${effectiveSame}px`)
+          return
         }
       } catch {
         // localStorage 不可用
@@ -397,38 +403,71 @@ const Sidebar = React.memo(function Sidebar({
     document.documentElement.style.setProperty('--sidebar-width', `${effective}px`)
   }, [effectiveCollapsed, sidebarWidth])
 
+  // 拖拽收尾函数存一份：拖拽中组件被卸载（切到轻壳页等）时由下面 unmount effect 调一次，
+  // 把挂在 window 上的 pointermove/pointerup 监听摘干净，不留残留。
+  const resizeCleanupRef = React.useRef<(() => void) | null>(null)
+  React.useEffect(() => {
+    return () => {
+      resizeCleanupRef.current?.()
+    }
+  }, [])
+
   const handleResizeStart = React.useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
+    (e: React.PointerEvent<HTMLDivElement>, surface: 'desktop' | 'mobile') => {
       // 仅响应主键（触摸/笔的 button 为 0）；右键菜单不进入拖拽
       if (e.pointerType === 'mouse' && e.button !== 0) return
+      // 2026-12-30 修复：窄视口（<1024）桌面侧栏被 CSS 锁成 60px 折叠条，拖拽既改不了宽度，
+      // 更不能在这里翻折叠偏好 —— 旧实现对 effectiveCollapsed 调 onToggleCollapse，
+      // 窄视口擦到/拖一下（含手机抽屉与手机屏右缘 8px 手柄）就会把桌面端折叠偏好静默翻转并落盘。
+      if (surface === 'desktop' && isNarrowViewport) return
       e.preventDefault()
-      // 折叠态下拖拽手柄:先展开再开始 resize,实现"拖拽即展开"
-      // (平板视口 640-1023px CSS 强制 60px,toggle 无视觉变化,拖拽宽度也被 CSS 覆盖,无害)
-      if (effectiveCollapsed) {
+      // 桌面宽视口 + 用户折叠态：拖拽即展开（只改 collapsed，不改宽度偏好）
+      if (surface === 'desktop' && collapsed) {
         onToggleCollapse()
       }
       setIsResizing(true)
       const startX = e.clientX
       const startWidth = sidebarWidth
       let latest = startWidth
+      let latestClientX = startX
+      let raf = 0
       let finished = false
-      const onMove = (ev: PointerEvent) => {
-        const next = clampSidebarWidth(startWidth + (ev.clientX - startX))
+      const apply = () => {
+        raf = 0
+        const next = clampSidebarWidth(startWidth + (latestClientX - startX))
         if (next === latest) return
         latest = next
         setSidebarWidth(next)
+      }
+      // 拖动期间按帧合并 setState（一帧最多一次重渲染），避免每个 pointermove 都重渲整棵 Sidebar。
+      const onMove = (ev: PointerEvent) => {
+        latestClientX = ev.clientX
+        if (raf) return
+        raf = requestAnimationFrame(apply)
       }
       // pointerup / pointercancel 共用同一收尾：触屏被系统打断（pointercancel）时
       // 也必须退出拖拽态并摘掉全局监听，不能把 isResizing 与监听器留在窗口上。
       const finish = () => {
         if (finished) return
         finished = true
+        if (raf) {
+          cancelAnimationFrame(raf)
+          raf = 0
+          // 收尾把还没合帧的最后一段位移落一次，避免松手瞬间回跳
+          const last = clampSidebarWidth(startWidth + (latestClientX - startX))
+          if (last !== latest) {
+            latest = last
+            setSidebarWidth(last)
+          }
+        }
         setIsResizing(false)
         persistSidebarWidth(latest)
         window.removeEventListener('pointermove', onMove)
         window.removeEventListener('pointerup', finish)
         window.removeEventListener('pointercancel', finish)
+        resizeCleanupRef.current = null
       }
+      resizeCleanupRef.current = finish
       try {
         e.currentTarget.setPointerCapture?.(e.pointerId)
       } catch {
@@ -438,19 +477,21 @@ const Sidebar = React.memo(function Sidebar({
       window.addEventListener('pointerup', finish)
       window.addEventListener('pointercancel', finish)
     },
-    [sidebarWidth, effectiveCollapsed, onToggleCollapse],
+    [sidebarWidth, collapsed, isNarrowViewport, onToggleCollapse],
   )
 
   // 键盘可达（a11y）：宽度拖拽手柄可聚焦，← / → 逐档调节（Shift 大步长），
   // 折叠态首次按键先展开，与指针拖拽的"拖拽即展开"语义一致。
+  // allowExpand=false（窄视口折叠条 / 移动抽屉）时按键不翻折叠偏好。
   const handleSeparatorKeyDown = (
     e: React.KeyboardEvent<HTMLDivElement>,
     collapsedView: boolean,
+    allowExpand = true,
   ) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
     e.preventDefault()
     if (collapsedView) {
-      onToggleCollapse()
+      if (allowExpand) onToggleCollapse()
       return
     }
     const step = e.shiftKey ? 24 : 8
@@ -464,10 +505,8 @@ const Sidebar = React.memo(function Sidebar({
   React.useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key !== SIDEBAR_WIDTH_STORAGE_KEY) return
-      const n = Number(e.newValue)
-      if (Number.isFinite(n) && n >= SIDEBAR_MIN_WIDTH && n <= SIDEBAR_MAX_WIDTH) {
-        setSidebarWidth(Math.round(n))
-      }
+      const parsed = parseSidebarWidth(e.newValue, SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH)
+      if (parsed !== null) setSidebarWidth(parsed)
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
@@ -822,7 +861,10 @@ const Sidebar = React.memo(function Sidebar({
                 // fallback 也取几何档(不再写字面量 160px):inline script 被 CSP 拦或
                 // 尚未执行时,首帧宽度仍是三端同一个数 —— 改档一处即生效。
                 width: `var(--sidebar-width, ${SIDEBAR_WIDTH}px)`,
-                transition: isResizing ? 'none' : 'width 0.2s cubic-bezier(0.4,0,0.2,1)',
+                transition:
+                  isResizing || prefersReducedMotion()
+                    ? 'none'
+                    : 'width 0.2s cubic-bezier(0.4,0,0.2,1)',
               }
         }
       >
@@ -848,18 +890,20 @@ const Sidebar = React.memo(function Sidebar({
             0.5px 线在 2x DPR 高分屏渲染为 1 物理像素,更纤细精致;子像素 calc 避免 1px 线在奇数像素容器中模糊。
             默认 opacity:0 完全隐藏,仅 hover 或拖拽时显现渐变色。 */}
         <div
-          onPointerDown={handleResizeStart}
-          className="group absolute right-[-4px] top-0 bottom-0 z-20 w-2 cursor-col-resize"
+          onPointerDown={(e) => handleResizeStart(e, 'desktop')}
+          className="group absolute right-[-4px] top-0 bottom-0 z-20 w-2 cursor-col-resize touch-none select-none"
         >
           <div
             role="separator"
             aria-orientation="vertical"
             aria-label={tc('resize')}
-            aria-valuemin={SIDEBAR_MIN_WIDTH}
+            // 折叠态实际值是 60（< 展开态下限 160），valmin 必须跟着切，否则 valuenow<valuemin 是非法 ARIA
+            aria-valuemin={effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : SIDEBAR_MIN_WIDTH}
             aria-valuemax={SIDEBAR_MAX_WIDTH}
             aria-valuenow={effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth}
+            aria-valuetext={`${effectiveCollapsed ? SIDEBAR_COLLAPSED_WIDTH : sidebarWidth}px`}
             tabIndex={0}
-            onKeyDown={(e) => handleSeparatorKeyDown(e, effectiveCollapsed)}
+            onKeyDown={(e) => handleSeparatorKeyDown(e, effectiveCollapsed, !isNarrowViewport)}
             className={cn(
               'absolute left-[calc(50%-0.25px)] top-0 bottom-0 w-0.5 -translate-x-1/2 resize-handle-line',
               isResizing && 'is-resizing',
@@ -910,7 +954,9 @@ const Sidebar = React.memo(function Sidebar({
             width: sidebarWidth,
             transition: isResizing
               ? 'none'
-              : 'width 0.2s cubic-bezier(0.4,0,0.2,1), transform 0.2s ease-out',
+              : prefersReducedMotion()
+                ? 'transform 0.2s ease-out'
+                : 'width 0.2s cubic-bezier(0.4,0,0.2,1), transform 0.2s ease-out',
           }}
         >
           {/* collapsed 恒 false(2026-09-09 统一):抽屉 160px+ 宽恒展开布局,
@@ -928,8 +974,8 @@ const Sidebar = React.memo(function Sidebar({
             - 内层 w-0.5 可见细线,默认 opacity:0,hover/拖拽时显渐变色
             - 范围自动跟随 SIDEBAR_MIN_WIDTH-SIDEBAR_MAX_WIDTH(即几何档 drawerWidth..sidebarMaxWidth),跟 web 统一 */}
           <div
-            onPointerDown={handleResizeStart}
-            className="group absolute right-[-4px] top-0 bottom-0 z-20 w-2 cursor-col-resize"
+            onPointerDown={(e) => handleResizeStart(e, 'mobile')}
+            className="group absolute right-[-4px] top-0 bottom-0 z-20 w-2 cursor-col-resize touch-none select-none"
           >
             <div
               role="separator"
@@ -938,8 +984,9 @@ const Sidebar = React.memo(function Sidebar({
               aria-valuemin={SIDEBAR_MIN_WIDTH}
               aria-valuemax={SIDEBAR_MAX_WIDTH}
               aria-valuenow={sidebarWidth}
+              aria-valuetext={`${sidebarWidth}px`}
               tabIndex={0}
-              onKeyDown={(e) => handleSeparatorKeyDown(e, false)}
+              onKeyDown={(e) => handleSeparatorKeyDown(e, false, false)}
               className={cn(
                 'absolute left-[calc(50%-0.25px)] top-0 bottom-0 w-0.5 -translate-x-1/2 resize-handle-line',
                 isResizing && 'is-resizing',

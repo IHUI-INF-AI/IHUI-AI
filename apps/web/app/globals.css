@@ -2802,7 +2802,7 @@ html.ihui-wallpaper-boot[data-wallpaper='1'] [data-testid='ai-panel-root'] {
  * 现有 (max-width:1023px) 规则强制折成 60px，取 collapsed 档宽度变量同源。 */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .ai-panel-root[data-viewport-tablet-collapsed='true']:not(.ai-float-glow) {
-    left: calc(var(--sidebar-width, 160px) + 16px);
+    left: calc(var(--sidebar-width) + 16px);
   }
 }
 @media (max-width: 1023px) {
