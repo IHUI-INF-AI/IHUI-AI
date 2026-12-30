@@ -335,16 +335,12 @@ export function PathNav({
                   {idx > 0 && <span className="select-none text-muted-foreground/30">/</span>}
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button size="auto"
-                        variant="bare"
+                      <Button
+                        size="xs"
+                        variant={isLast ? 'secondary' : 'ghost'}
                         type="button"
                         onClick={() => onNavigate(bc.path)}
-                        className={cn(
-                          'h-6 max-w-[12rem] shrink-0 truncate px-1.5 text-label',
-                          isLast
-                            ? 'font-medium text-foreground'
-                            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                        )}
+                        className="max-w-[12rem] shrink-0 truncate"
                       >
                         {bc.label}
                       </Button>

@@ -76,25 +76,18 @@ function AxisChip({
   onClick: () => void
 }) {
   return (
-    <Button size="auto"
-      variant="bare"
+    <Button
+      size="xs"
+      variant={
+        selected ? (tone === 'danger' ? 'warning' : tone === 'safe' ? 'success' : 'secondary') : 'tertiary'
+      }
       type="button"
       role="radio"
       aria-checked={selected}
       disabled={disabled}
       onClick={onClick}
       data-testid={testId}
-      className={cn(
-        'h-6 px-1.5 text-size-badge font-medium',
-        'disabled:cursor-not-allowed disabled:opacity-60',
-        selected
-          ? tone === 'danger'
-            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
-            : tone === 'safe'
-              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-              : 'bg-primary/10 text-foreground'
-          : 'bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground',
-      )}
+      className="text-size-badge"
     >
       {label}
     </Button>
@@ -160,21 +153,16 @@ export function PermissionAxesPicker({ disabled }: { disabled?: boolean }) {
             explicit.sandboxMode === pair.sandboxMode &&
             explicit.approvalPolicy === pair.approvalPolicy
           return (
-            <Button size="auto"
-              variant="bare"
+            <Button
+              size="xs"
+              variant={selected ? 'secondary' : 'outline'}
               key={preset}
               type="button"
               onClick={() => setAxes({ ...APPROVAL_PRESETS[preset] })}
               disabled={disabled}
               aria-pressed={selected}
               data-testid={`permission-axes-preset-${preset}`}
-              className={cn(
-                'h-6 border border-line-container px-1.5 text-size-badge font-medium',
-                'disabled:cursor-not-allowed disabled:opacity-60',
-                selected
-                  ? 'border-line-selected bg-primary/5 text-foreground'
-                  : 'border-line-container text-muted-foreground hover:border-line-container-strong hover:bg-muted/40 hover:text-foreground',
-              )}
+              className="text-size-badge"
             >
               {presetText(preset, t)}
             </Button>

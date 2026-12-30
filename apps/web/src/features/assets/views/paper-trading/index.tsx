@@ -280,16 +280,13 @@ export default function PaperTradingView() {
               <Tooltip content={autoTitle}>
                 <span className="inline-flex">
                   <Button
-                    variant="bare"
+                    variant={acc.autoEnabled ? 'outline' : 'success'}
+                    size="xs"
                     type="button"
                     disabled={busy === 'auto'}
                     onClick={() => void toggleAuto()}
                     aria-label={autoTitle}
-                    className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-label font-medium transition-colors disabled:opacity-50 ${
-                      acc.autoEnabled
-                        ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
-                        : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
-                    }`}
+                    className={`gap-1.5${acc.autoEnabled ? ' border-line-danger bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive' : ''}`}
                   >
                     {acc.autoEnabled ? (
                       <Square className="h-3.5 w-3.5" />

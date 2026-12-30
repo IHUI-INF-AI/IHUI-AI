@@ -69,17 +69,13 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
           const on = term.terminal_id === activeId
           return (
             <Tooltip key={term.terminal_id} content={term.command}>
-              <Button size="auto"
-                variant="bare"
+              <Button
+                size="xs"
+                variant={on ? 'secondary' : 'ghost'}
                 type="button"
                 onClick={() => select(term.terminal_id)}
                 aria-pressed={on}
-                className={cn(
-                  'h-6 gap-1 px-1.5 text-label',
-                  on
-                    ? 'bg-card text-foreground'
-                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                )}
+                className="gap-1"
               >
                 <SquareTerminal className="h-3 w-3 shrink-0" />
                 <span className="max-w-[10rem] truncate">{term.command}</span>

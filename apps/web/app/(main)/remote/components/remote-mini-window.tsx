@@ -58,12 +58,13 @@ export function RemoteMiniWindow({ canvasRef, onInput, onClose }: RemoteMiniWind
           onInput({ type: 'mouse_wheel', delta: e.deltaY > 0 ? -1 : 1 })
         }}
       />
-      <Button size="auto"
-        variant="bare"
+      <Button
+        size="xs"
+        variant="immersive"
         type="button"
         onClick={onClose}
         aria-label="还原画面"
-        className="absolute right-1 top-1 h-6 gap-1 bg-black/60 px-1.5 text-size-badge text-white/80 hover:bg-black/80 hover:text-white"
+        className="absolute right-1 top-1 gap-1 text-size-badge"
       >
         <Maximize2 className="h-3 w-3" />
         还原

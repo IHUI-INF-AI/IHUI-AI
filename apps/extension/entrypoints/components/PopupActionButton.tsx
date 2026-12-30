@@ -24,7 +24,7 @@ interface PopupActionButtonProps {
 const VARIANT_MAP = {
   default: 'outline',
   primary: 'default',
-  danger: 'destructive-outline',
+  danger: 'outline',
 } as const
 
 export function PopupActionButton({
@@ -43,7 +43,7 @@ export function PopupActionButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="relative w-full justify-start text-left"
+      className={`relative w-full justify-start text-left${variant === 'danger' ? ' border-line-danger bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive' : ''}`}
       aria-label={ariaLabel || label}
       data-ihui-action={label}
     >

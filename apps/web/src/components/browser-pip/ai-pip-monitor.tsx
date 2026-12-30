@@ -974,10 +974,11 @@ export function AiPipMonitor({
           <div className="pointer-events-auto absolute inset-x-0 bottom-0 flex items-center gap-1.5 px-2 pb-2">
             {activeCheckpoint && phase === 'waiting' && (
               <Button
-                variant="bare"
+                variant="warning"
+                size="xs"
                 type="button"
                 onClick={onContinue}
-                className={`inline-flex h-7 flex-none items-center gap-1 rounded-md bg-amber-400 px-2.5 text-size-badge font-semibold text-[#1b1305] transition-colors hover:bg-amber-300 disabled:opacity-50 ${CONTINUE_GLOW_CLASS}`}
+                className={`flex-none gap-1 text-size-badge font-semibold ${CONTINUE_GLOW_CLASS}`}
                 disabled={resumeBusy}
               >
                 <Play className="h-2.5 w-2.5" />

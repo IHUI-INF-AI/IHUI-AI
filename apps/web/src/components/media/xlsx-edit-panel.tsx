@@ -3956,12 +3956,12 @@ export function XlsxEditPanel({
             ))}
             {sheetsSupported ? (
               <Button
-                size="auto"
+                size="xs"
                 type="button"
-                variant="bare"
+                variant="ghost"
                 aria-label={t('addSheetAria')}
                 onClick={addSheet}
-                className="h-6 gap-0.5 px-1.5 py-0 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="gap-0.5 text-size-badge text-muted-foreground"
               >
                 <Plus className="h-3 w-3" />
                 {t('sheetLabel')}

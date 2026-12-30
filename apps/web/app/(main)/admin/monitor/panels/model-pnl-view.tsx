@@ -2193,33 +2193,36 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     <option value="coverage">{t('sortCoverage')}</option>
                     <option value="name">{t('sortName')}</option>
                   </NativeSelect>
-                  <Button size="auto"
-                    variant="bare"
+                  <Button
+                    size="xs"
+                    variant="outline"
                     type="button"
                     disabled={sortKey === 'default'}
                     onClick={() => setSortDir((v) => (v === 'desc' ? 'asc' : 'desc'))}
-                    className="h-6 border border-line-container px-1.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                    className="text-size-badge"
                     data-tooltip={
                       sortKey === 'default' ? t('sortDirTitleDisabled') : t('sortDirTitleActive')
                     }
                   >
                     {sortDir === 'desc' ? t('sortDesc') : t('sortAsc')}
                   </Button>
-                  <Button size="auto"
-                    variant="bare"
+                  <Button
+                    size="xs"
+                    variant="outline"
                     type="button"
                     onClick={exportCsv}
-                    className="h-6 gap-1 border border-line-container px-1.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="gap-1 text-size-badge"
                     data-tooltip={t('exportTitle')}
                   >
                     <Download className="h-3 w-3" /> {t('exportButton')}
                   </Button>
-                  <Button size="auto"
-                    variant="bare"
+                  <Button
+                    size="xs"
+                    variant="outline"
                     type="button"
                     onClick={() => setDetailCollapsed((v) => !v)}
                     aria-expanded={!detailCollapsed}
-                    className="h-6 gap-1 border border-line-container px-1.5 text-size-badge text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="gap-1 text-size-badge"
                   >
                     {detailCollapsed ? t('expandModule') : t('collapseModule')}
                     <ChevronDown

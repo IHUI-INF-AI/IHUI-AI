@@ -406,19 +406,15 @@ function PlanStepItem({
     isThinking && expanded && explanation ? (
       <div className="flex justify-end">
         <Tooltip side="bottom" content={t('plan.copyReasoning')}>
-          <Button size="auto"
-            variant="bare"
+          <Button
+            size="xs"
+            variant="ghost"
             type="button"
             onClick={handleCopyReasoning}
             onMouseDown={(e) => e.stopPropagation()}
             aria-label={t('plan.copyReasoning')}
             data-testid={`${rootTestId}-copy-reasoning-${s.id}`}
-            className={cn(
-              'h-6 gap-1 px-1.5 text-label',
-              'text-muted-foreground/70',
-              'hover:bg-accent/60 hover:text-foreground',
-              ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-            )}
+            className="gap-1 text-size-badge text-muted-foreground"
           >
             {copied ? (
               <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden />

@@ -160,12 +160,13 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                 <div className="ml-auto flex items-center gap-1">
                   <Tooltip content={t('mergeToMain')}>
                     <span className="inline-flex shrink-0">
-                      <Button size="auto"
-                        variant="bare"
+                      <Button
+                        size="xs"
+                        variant="outline"
                         type="button"
                         onClick={() => void p.handleMergeBranch(b.name)}
                         disabled={p.branchLoading || b.status !== 'active'}
-                        className="flex shrink-0 whitespace-nowrap h-6 gap-1 border border-line-container bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
+                        className="shrink-0 gap-1 whitespace-nowrap text-size-badge"
                       >
                         <GitMerge className="h-3 w-3" />
                         <span>{t('mergeBranch')}</span>
@@ -174,12 +175,13 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                   </Tooltip>
                   <Tooltip content={t('compareMain')}>
                     <span className="inline-flex shrink-0">
-                      <Button size="auto"
-                        variant="bare"
+                      <Button
+                        size="xs"
+                        variant="outline"
                         type="button"
                         onClick={() => void p.handleDiffBranch(b.name)}
                         disabled={p.branchLoading}
-                        className="flex shrink-0 whitespace-nowrap h-6 gap-1 border border-line-container bg-background px-2 text-size-badge text-foreground hover:bg-muted/60 disabled:opacity-60"
+                        className="shrink-0 gap-1 whitespace-nowrap text-size-badge"
                       >
                         <GitCompare className="h-3 w-3" />
                         <span>{t('compareBranch')}</span>
@@ -188,12 +190,13 @@ export function SpecBranchesTab({ p }: { p: SpecPanelApi }) {
                   </Tooltip>
                   <Tooltip content={t('abandonBranch')}>
                     <span className="inline-flex shrink-0">
-                      <Button size="auto"
-                        variant="bare"
+                      <Button
+                        size="xs"
+                        variant="outline"
                         type="button"
                         onClick={() => void p.handleAbandonBranch(b.name)}
                         disabled={p.branchLoading || b.status !== 'active'}
-                        className="flex shrink-0 whitespace-nowrap h-6 gap-1 border border-line-container bg-background px-2 text-size-badge text-red-600 hover:bg-red-500/10 disabled:opacity-60"
+                        className="shrink-0 gap-1 whitespace-nowrap border-line-danger bg-transparent text-size-badge text-destructive hover:bg-destructive/10 hover:text-destructive"
                       >
                         <Square className="h-3 w-3" />
                         <span>{t('abandonAction')}</span>

@@ -368,12 +368,13 @@ export function AgentTaskPaneBody(props: AgentTaskPaneBodyProps) {
       {/* Phase 17: 跟随事件流按钮(2026-09-22 文案与对话列 chat.jumpToLatest 差异化,消同屏歧义) */}
       {showJumpToLatest && (
         <Tooltip content={t('followEvents')}>
-          <Button size="auto"
-            variant="bare"
+          <Button
+            size="xs"
+            variant="outline"
             type="button"
             onClick={jumpToLatest}
             aria-label={t('followEvents')}
-            className="absolute bottom-2 left-1/2 h-6 -translate-x-1/2 gap-0.5 border border-line-container-strong bg-popover px-2 text-size-badge text-muted-foreground shadow-elevation-sm transition-all hover:bg-accent hover:text-accent-foreground"
+            className="absolute bottom-2 left-1/2 -translate-x-1/2 gap-0.5 text-size-badge shadow-elevation-sm"
             data-testid="pane-jump-latest"
           >
             {/* 与对话列滚动按钮同字形族:跳到最新一律 ChevronDown,不用带竖杆的 ArrowDown */}

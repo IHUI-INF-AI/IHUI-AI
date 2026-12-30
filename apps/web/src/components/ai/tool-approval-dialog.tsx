@@ -684,19 +684,14 @@ export function ToolApprovalDialog() {
             >
               {SCOPE_OPTIONS.map((opt, index) => (
                 <Button
-                  variant="bare"
-                  size="auto"
+                  variant={scope === opt.value ? 'secondary' : 'outline'}
+                  size="xs"
                   key={opt.value}
                   type="button"
                   role="radio"
                   aria-checked={scope === opt.value}
                   onClick={() => setScope(opt.value)}
                   data-testid={`tool-approval-scope-${opt.value}`}
-                  className={`inline-flex h-7 items-center rounded-md border border-line-container px-2.5 text-label font-medium transition-colors ${
-                    scope === opt.value
-                      ? 'border-line-selected bg-primary/10 text-primary'
-                      : 'border-line-container bg-background text-muted-foreground hover:bg-accent'
-                  }`}
                 >
                   {t(SCOPE_LABEL_KEYS[index] ?? opt.labelKey)}
                 </Button>
@@ -708,18 +703,14 @@ export function ToolApprovalDialog() {
           {showGrantRule && (
             <div>
               <Button
-                variant="bare"
-                size="auto"
+                variant={grantRule ? 'secondary' : 'outline'}
+                size="xs"
                 type="button"
                 role="checkbox"
                 aria-checked={grantRule}
                 onClick={() => setGrantRule((v) => !v)}
                 data-testid="tool-approval-grant-rule"
-                className={`inline-flex h-7 items-center gap-1.5 rounded-md border border-line-container px-2.5 text-label font-medium transition-colors ${
-                  grantRule
-                    ? 'border-line-selected bg-primary/10 text-primary'
-                    : 'border-line-container bg-background text-muted-foreground hover:bg-accent'
-                }`}
+                className="gap-1.5"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {t('grantRuleToggle')}

@@ -166,18 +166,15 @@ export function AiTutorPanel({ chapterTitle, knowledgePoints }: AiTutorPanelProp
               const Icon = m.icon
               return (
                 <Button
-                  variant="bare"
+                  variant={active ? 'secondary' : 'outline'}
+                  size="sm"
                   key={m.value}
                   type="button"
                   onClick={() => {
                     setMode(m.value)
                     resetResults()
                   }}
-                  className={`flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container text-label font-medium leading-none transition-colors ${
-                    active
-                      ? 'border-line-selected bg-primary/10 text-primary'
-                      : 'border-line-container hover:bg-accent'
-                  }`}
+                  className="flex-1 gap-1.5"
                 >
                   <Icon className="h-3.5 w-3.5" />
                   <span>{t(m.labelKey)}</span>

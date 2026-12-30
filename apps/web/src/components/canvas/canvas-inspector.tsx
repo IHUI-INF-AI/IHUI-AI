@@ -187,18 +187,18 @@ export function CanvasInspector({
                 return (
                   <Tooltip key={option.value} content={t(option.labelKey)}>
                     <Button
-                      size="auto"
-                      variant="bare"
+                      size="icon-xs"
+                      variant="icon-muted"
                       type="button"
                       aria-label={t('accentOption', { label: t(option.labelKey) })}
                       aria-pressed={active}
                       onClick={() =>
                         store.updateNode(node.id, { accent: option.value }, { history: true })
                       }
-                      className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors ${
+                      className={`rounded-md border ${
                         active
                           ? 'border-line-focus bg-card'
-                          : 'border-transparent bg-transparent hover:border-line-container hover:bg-muted-soft'
+                          : 'border-transparent hover:border-line-container hover:bg-muted-soft'
                       }`}
                     >
                       <span className={`h-3 w-3 rounded-full ${option.dot}`} />

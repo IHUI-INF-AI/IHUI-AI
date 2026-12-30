@@ -247,13 +247,13 @@ export function VoiceInput({ onTranscript, disabled }: VoiceInputProps) {
         <TooltipTrigger asChild>
           <span className="inline-flex">
             <Button
-              variant={recording ? 'destructive' : error ? 'destructive-soft' : 'tertiary'}
+              variant={recording ? 'destructive' : error ? 'outline' : 'tertiary'}
               size="icon"
               type="button"
               onClick={toggle}
               disabled={disabled}
               aria-label={buttonTitle}
-              className="shrink-0"
+              className={`shrink-0${error && !recording ? ' border-line-danger bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive' : ''}`}
             >
             {error && !recording ? (
               <AlertTriangle className="h-4 w-4" />

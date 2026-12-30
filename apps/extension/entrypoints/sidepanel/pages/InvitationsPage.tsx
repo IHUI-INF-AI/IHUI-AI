@@ -55,9 +55,10 @@ export default function InvitationsPage() {
         <div className="mb-2">{error}</div>
         <Button
           size="xs"
-          variant="destructive-outline"
+          variant="outline"
           type="button"
           onClick={load}
+          className="border-line-danger bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive"
         >
           {t('common.retry')}
         </Button>

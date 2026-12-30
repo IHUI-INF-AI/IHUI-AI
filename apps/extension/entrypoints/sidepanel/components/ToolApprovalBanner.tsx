@@ -83,7 +83,7 @@ export function isApprovalResolvable(event: ToolApprovalEvent | null): boolean {
  */
 const BUTTON_BY_KIND: Record<
   ApprovalButtonKind,
-  { variant: 'default' | 'destructive-outline'; labelKey: string }
+  { variant: 'default' | 'outline'; labelKey: string; className?: string }
 > = {
   approve: {
     labelKey: 'agent.approve',
@@ -91,7 +91,8 @@ const BUTTON_BY_KIND: Record<
   },
   reject: {
     labelKey: 'agent.reject',
-    variant: 'destructive-outline',
+    variant: 'outline',
+    className: 'border-line-danger bg-transparent text-destructive hover:bg-destructive/10 hover:text-destructive',
   },
 }
 
@@ -156,6 +157,7 @@ export function ToolApprovalBanner({ event, onResolve }: ToolApprovalBannerProps
             variant={BUTTON_BY_KIND[kind].variant}
             key={kind}
             type="button"
+            className={BUTTON_BY_KIND[kind].className}
             data-testid={`tool-approval-${kind}`}
             onClick={() => fire(kind)}
           >
