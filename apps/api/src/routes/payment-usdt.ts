@@ -44,6 +44,7 @@ import {
   isPolygonChainQueryConfigured,
   isXLayerChainQueryConfigured,
   isBscChainQueryConfigured,
+  isUsdtTxHashFormat,
 } from '../services/payment-usdt-service.js'
 
 // =============================================================================
@@ -76,6 +77,10 @@ const callbackBodySchema = z.object({
   // P0 资金安全修复(2026-09-06):amountPaid 已不作为入账依据(仅提示),
   // 服务端以链上取证金额为准,故改为可选,兼容旧客户端回调。
   amountPaid: z.number().positive().optional(),
+})
+
+const submitTxBodySchema = z.object({
+  txHash: z.string().trim().min(10, '请输入交易哈希').max(100, '交易哈希过长'),
 })
 
 const adminOrdersQuerySchema = z.object({
@@ -205,6 +210,62 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
       } catch (e) {
         request.log.error(e)
         return reply.status(500).send(error(500, '查询订单详情失败'))
+      }
+    },
+  )
+
+  // ===== 3.1 POST /payment/usdt/order/:id/submit-tx — 用户提交已转交易哈希核对 =====
+  // 自动扫描漏单或订单过期后已付款的补救入口：只允许本人订单，服务端仍走
+  // verifyUsdtOnChain 校验收款地址/金额/确认数，不信任客户端金额；限流防滥用。
+  server.post(
+    '/payment/usdt/order/:id/submit-tx',
+    { preHandler: requireAuth, config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (request, reply) => {
+      const userId = request.userId
+      if (!userId) return reply.status(401).send(error(401, '未登录'))
+
+      const parsedParams = orderIdParamSchema.safeParse(request.params)
+      if (!parsedParams.success) {
+        return reply.status(400).send(error(400, parsedParams.error.issues[0]?.message ?? '参数错误'))
+      }
+      const parsedBody = submitTxBodySchema.safeParse(request.body)
+      if (!parsedBody.success) {
+        return reply.status(400).send(error(400, parsedBody.error.issues[0]?.message ?? '参数错误'))
+      }
+
+      try {
+        const record = await getUsdtPaymentDetail(parsedParams.data.id, userId)
+        if (!record) return reply.status(404).send(error(404, '订单不存在'))
+        if (record.status !== 'pending' && record.status !== 'expired') {
+          if (record.status === 'confirmed') {
+            return reply.send(
+              success({
+                orderId: record.orderId,
+                status: 'confirmed',
+                txHash: record.txHash,
+              }),
+            )
+          }
+          return reply.status(400).send(error(400, '订单当前状态不支持提交交易哈希'))
+        }
+        if (!isUsdtTxHashFormat(record.network, parsedBody.data.txHash)) {
+          const hint =
+            record.network === 'TRC20'
+              ? 'TRON 交易哈希应为 64 位十六进制字符（不含 0x 前缀）'
+              : 'EVM 交易哈希应为 0x 开头的 66 位十六进制字符'
+          return reply.status(400).send(error(400, `交易哈希格式不正确：${hint}`))
+        }
+        const result = await confirmUsdtPaymentWithOnChainCheck(
+          record.orderId,
+          parsedBody.data.txHash,
+        )
+        return reply.send(success(result))
+      } catch (e) {
+        const statusCode = (e as Error & { statusCode?: number }).statusCode ?? 500
+        request.log.error(e)
+        return reply
+          .status(statusCode)
+          .send(error(statusCode, (e as Error).message || '核对交易哈希失败'))
       }
     },
   )

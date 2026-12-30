@@ -49,6 +49,10 @@
 
 新增链上网络 `XLAYER_USDT`、`XLAYER_USDC`（X Layer 主网 chainId 196，OKX 提币到 X Layer 的 USDT 为 USDT0）：合约地址已通过 X Layer 主网 RPC 实测核对（USDT0 `0x779D…3736` 符号 USD₮0、USDC `0x74b7…6d22` 符号 USDC，均 6 位小数；过渡期旧 Wrapped USDT `0x1e4a…d41d` 一并兼容识别）。配置读取 `XLAYER_RPC_URL`、`USDT_XLAYER_ADDRESS`、`USDC_XLAYER_ADDRESS`、`XLAYER_CONFIRM_MIN`（默认 12）；地址或节点未配置时渠道自动隐藏。下单、RPC 到账检测与取证、后台渠道开关、智能推荐、Web 付款面板（EIP-681 chainId=196 钱包直付链接）、OKLink 浏览器链接、公开收款地址与充值说明均已打通；无需海外企业或交易所商户号，用户从币安/欧易提币即可到账。公开可用性端点与渠道清单口径一致（地址合法、后台渠道开关开启且确认节点已配置才 available=true；后台关闭渠道后公开端点同步返回 false，与用户端隐藏、下单拒单同源）；后台链上渠道页新增「链上确认节点未配置」提示，避免开启开关后用户端仍看不到渠道。实测 X Layer 公共节点 eth_getLogs 单次区间上限为 100 块（超出报 -32602），已将 X Layer 两个网络改为 100 块/片、最多 200 片向前扫描并加源码锁测试，避免公共节点下到账检测全失败。
 
+### 用户补交交易哈希核对入口
+
+新增登录用户专用接口 `POST /api/payment/usdt/order/:id/submit-tx` 与真钱账户付款面板「粘贴交易哈希核对入账」入口，用于自动扫描漏单、RPC 短暂故障或订单过期后才付款的补救：先按当前用户校验订单归属，再按网络校验哈希形态（TRON 为 64 位十六进制无 0x；EVM 为 0x + 64 位十六进制），最后由服务端 `confirmUsdtPaymentWithOnChainCheck` 走链上取证的收款地址、金额与确认数校验后才入账，不信任客户端金额；接口限流 10 次/分钟，confirmed 订单幂等返回，非 pending/expired 状态拒绝，过期订单仍走既有 SDB-44 过期补救通道。Web 面板展示核对原因反馈，核对通过后自动刷新真钱账户与充值记录。
+
 ### 以太坊主网 USDC（ERC20）
 
 新增链上网络 `ERC20_USDC`（以太坊主网 chainId 1，6 位小数）：合约 `0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48` 经以太坊主网公共节点 `https://ethereum-rpc.publicnode.com` 实测确认符号 USDC、精度 6 位。复用 `ERC20_RPC_URL` 与 `USDC_ERC20_ADDRESS` 配置，确认数阈值 `USDC_ERC20_CONFIRM_MIN` 默认 12；地址或节点未配置时渠道自动隐藏。下单、RPC 到账检测与取证、渠道清单、后台开关与节点就绪提示、智能推荐、Web 付款面板（EIP-681 chainId=1）、Etherscan 链接、CSV 导出、公开收款地址与部署文档均已同步。

@@ -903,6 +903,15 @@ def to_avcc(nalus) -> bytes:
     return b"".join(parts)
 
 
+def avcc_nvenc_preset(bitrate_mbps: float) -> str:
+    """按码率选 NVENC 预设：低码率 p4 压小 IDR 尖峰，原画高码率 p1 保 60 帧编码余量。"""
+    # 实测 8Mbps：p4 把帧间隔 99 分位从 47ms 压到 32ms、最大缺口 78→46ms，
+    # 50ms 以上缺口清零，RTT p50 2.1ms/p95 3.1~8.5ms；p1 关键帧偏大易在发送队列里顶出尖峰。
+    # 实测 30Mbps：p4 编码线程吃紧出现排队丢帧（57.7fps、RTT 255ms），p1 稳定 60.0fps，
+    # 所以只在 12Mbps 及以下档启用 p4，原画 30Mbps 保留 p1。
+    return "p4" if bitrate_mbps <= 12 else "p1"
+
+
 def make_encoder(width: int, height: int, fps: int, bitrate_mbps: float):
     """优先 NVENC（RTX 上延迟最低），不行退回 libx264。"""
     load_media_modules()
@@ -911,7 +920,7 @@ def make_encoder(width: int, height: int, fps: int, bitrate_mbps: float):
         (
             "h264_nvenc",
             {
-                "preset": "p1",
+                "preset": avcc_nvenc_preset(bitrate_mbps),
                 "tune": "ull",
                 "rc": "cbr",
                 "delay": "0",
@@ -941,7 +950,10 @@ def make_encoder(width: int, height: int, fps: int, bitrate_mbps: float):
             ctx.max_b_frames = 0
             ctx.options = options
             ctx.open()
-            print(f"[host] 编码器 {name} {width}x{height}@{fps} {bitrate_mbps}Mbps", flush=True)
+            print(
+                f"[host] 编码器 {name} {width}x{height}@{fps} {bitrate_mbps}Mbps preset={options.get('preset')}",
+                flush=True,
+            )
             return ctx, name
         except Exception as exc:  # noqa: BLE001 - 逐个尝试，最后才报错
             print(f"[host] {name} 不可用：{exc}", flush=True)

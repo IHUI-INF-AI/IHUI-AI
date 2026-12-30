@@ -168,6 +168,15 @@ interface UsdtPaymentRecord {
   confirmedAt: string | null
 }
 
+interface UsdtSubmitTxResult {
+  orderId: string
+  status: string
+  txHash?: string | null
+  tokensCredited?: number
+  fiatCreditedCents?: number
+  pendingReason?: string
+}
+
 /** 链上凭证跳转：与赞助页 CryptoDonation 同源浏览器（tronscan / etherscan / polygonscan / oklink），实现见 @ihui/shared/utils/usdt-explorer。 */
 
 /** 该网络是否收 USDC 币种（其余链上渠道收 USDT）。 */
@@ -233,6 +242,9 @@ export default function FiatAccountView() {
   const [payMethod, setPayMethod] = React.useState<FiatPayMethod>('wechat')
   const [usdtOrder, setUsdtOrder] = React.useState<UsdtCreateData | null>(null)
   const [usdtOrderStatus, setUsdtOrderStatus] = React.useState<'pending' | 'expired'>('pending')
+  const [usdtTxHash, setUsdtTxHash] = React.useState('')
+  const [usdtTxBusy, setUsdtTxBusy] = React.useState(false)
+  const [usdtTxFeedback, setUsdtTxFeedback] = React.useState<string | null>(null)
   const [usdtRecords, setUsdtRecords] = React.useState<UsdtPaymentRecord[]>([])
   const [exchangeYuan, setExchangeYuan] = React.useState('')
   const [withdrawSource, setWithdrawSource] = React.useState<'principal' | 'profit'>('principal')
@@ -473,6 +485,8 @@ export default function FiatAccountView() {
         }
         setUsdtOrderStatus('pending')
         setUsdtOrder(r.data)
+        setUsdtTxHash('')
+        setUsdtTxFeedback(null)
         toast.success('链上充值订单已创建，请按页面显示的金额转账')
         return
       }
@@ -503,6 +517,47 @@ export default function FiatAccountView() {
       toast.error(toFriendlyOr(e, '创建充值订单失败'))
     } finally {
       setBusy('')
+    }
+  }
+
+  const onSubmitUsdtTx = async () => {
+    const orderId = usdtOrder?.orderId
+    const txHash = usdtTxHash.trim()
+    if (!orderId || !txHash) {
+      toast.error('请粘贴交易哈希')
+      return
+    }
+    setUsdtTxBusy(true)
+    setUsdtTxFeedback(null)
+    try {
+      const r = await fetchApi<UsdtSubmitTxResult>(
+        `/api/payment/usdt/order/${encodeURIComponent(orderId)}/submit-tx`,
+        { method: 'POST', body: JSON.stringify({ txHash }) },
+      )
+      if (!r.success) {
+        const msg = errorText(r, '核对交易哈希失败')
+        setUsdtTxFeedback(msg)
+        toast.error(msg)
+        return
+      }
+      if (r.data.status === 'confirmed') {
+        setUsdtOrder(null)
+        setUsdtOrderStatus('pending')
+        setUsdtTxHash('')
+        setUsdtTxFeedback(null)
+        toast.success('链上核对通过，已记入真钱账户本金')
+        await refresh()
+        return
+      }
+      setUsdtTxFeedback(
+        r.data.pendingReason || '暂未通过链上核对，请确认交易成功并等待确认数满足后重试',
+      )
+    } catch (e) {
+      const msg = toFriendlyOr(e, '核对交易哈希失败')
+      setUsdtTxFeedback(msg)
+      toast.error(msg)
+    } finally {
+      setUsdtTxBusy(false)
     }
   }
 
@@ -898,6 +953,35 @@ export default function FiatAccountView() {
                     我已完成支付，刷新到账状态
                   </Button>
                 )}
+                <div className="space-y-1.5 rounded-md bg-muted/40 p-2.5">
+                  <div className="text-label text-muted-foreground">
+                    已转账但未自动到账？粘贴交易哈希核对入账
+                  </div>
+                  <div className="flex gap-2">
+                    <Input
+                      id="usdt-tx-hash"
+                      value={usdtTxHash}
+                      onChange={(e) => setUsdtTxHash(e.target.value)}
+                      placeholder="粘贴链上交易哈希（txHash）"
+                      aria-label="链上交易哈希"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={usdtTxBusy || !usdtTxHash.trim()}
+                      onClick={() => void onSubmitUsdtTx()}
+                    >
+                      {usdtTxBusy ? '核对中…' : '核对入账'}
+                    </Button>
+                  </div>
+                  {usdtTxFeedback ? (
+                    <p className="text-label text-destructive">{usdtTxFeedback}</p>
+                  ) : null}
+                  <p className="text-label text-muted-foreground">
+                    系统会链上校验收款地址、金额与确认数，不会仅凭哈希直接入账。
+                  </p>
+                </div>
               </div>
             ) : null}
           </CardContent>

@@ -355,6 +355,18 @@ export function isErc20Address(value: string): boolean {
 }
 
 /**
+ * 校验用户提交的交易哈希形态(按网络):
+ * - TRC20:波场交易哈希为 64 位十六进制(无 0x 前缀)
+ * - EVM 网络:0x + 64 位十六进制
+ * 只做形态校验,链上归属/金额/确认数仍由 verifyUsdtOnChain 服务端取证把关。
+ */
+export function isUsdtTxHashFormat(network: string, txHash: string): boolean {
+  const net = (network || '').toUpperCase()
+  if (net === 'TRC20') return /^[0-9a-fA-F]{64}$/.test(txHash)
+  return /^0x[0-9a-fA-F]{64}$/.test(txHash)
+}
+
+/**
  * 断言充值地址形态合法,不合法则抛 400。
  *
  * 为什么是 400 而不是「未配置」的 500:

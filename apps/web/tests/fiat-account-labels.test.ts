@@ -242,6 +242,14 @@ describe('真钱账户界面业务中文标签', () => {
     expect(walletUri).toContain('USDC_CONTRACT_ADDRESSES.ERC20')
   })
 
+  it('付款面板提供交易哈希补交核对入口（自动漏单/过期已付款补救）', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    expect(userPage).toContain('/submit-tx')
+    expect(userPage).toContain('onSubmitUsdtTx')
+    expect(userPage).toContain('已转账但未自动到账？粘贴交易哈希核对入账')
+    expect(userPage).toContain('不会仅凭哈希直接入账')
+  })
+
   it('USDT 充值记录等附加面板接口异常不拖垮真钱账户主数据加载', () => {
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain("'/api/payment/usdt/orders?page=1&pageSize=10'")

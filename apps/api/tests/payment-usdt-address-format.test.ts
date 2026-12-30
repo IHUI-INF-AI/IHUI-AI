@@ -38,8 +38,13 @@ vi.mock('../src/config/index.js', () => ({
   },
 }))
 
-const { isTronAddress, assertUsdtAddressFormat, createUsdtPayment, verifyUsdtOnChain } =
-  await import('../src/services/payment-usdt-service.js')
+const {
+  isTronAddress,
+  assertUsdtAddressFormat,
+  createUsdtPayment,
+  verifyUsdtOnChain,
+  isUsdtTxHashFormat,
+} = await import('../src/services/payment-usdt-service.js')
 
 /** 已上线的真实 TRC20 收款地址(前端 sponsor 页在用)—— 必须通过校验 */
 const REAL_TRON = 'TMtTpPEMduWurHLi6Fe8XjfcP5Y5AMMnbG'
@@ -75,6 +80,31 @@ function catchErr(fn: () => unknown): Error & { statusCode?: number } {
   }
   throw new Error('expected to throw, but did not')
 }
+
+describe('用户提交交易哈希形态校验(isUsdtTxHashFormat)', () => {
+  const hex64 = 'a'.repeat(64)
+  it('TRC20 只接受 64 位十六进制(无 0x)', () => {
+    expect(isUsdtTxHashFormat('TRC20', hex64)).toBe(true)
+    expect(isUsdtTxHashFormat('TRC20', '0x' + hex64)).toBe(false)
+    expect(isUsdtTxHashFormat('TRC20', 'a'.repeat(63))).toBe(false)
+  })
+
+  it('EVM 网络只接受 0x + 64 位十六进制', () => {
+    for (const network of [
+      'ERC20',
+      'ERC20_USDC',
+      'POLYGON_USDC',
+      'XLAYER_USDT',
+      'XLAYER_USDC',
+      'BSC_USDT',
+      'BSC_USDC',
+    ]) {
+      expect(isUsdtTxHashFormat(network, '0x' + hex64), network).toBe(true)
+      expect(isUsdtTxHashFormat(network, hex64), network).toBe(false)
+      expect(isUsdtTxHashFormat(network, '0x1234'), network).toBe(false)
+    }
+  })
+})
 
 describe('TRC20 充值地址格式校验(isTronAddress)', () => {
   it('正例:已上线的真实波场地址必须通过', () => {
