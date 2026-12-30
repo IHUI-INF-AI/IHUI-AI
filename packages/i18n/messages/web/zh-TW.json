@@ -8680,7 +8680,7 @@
       "usdtChannelOff": "已關閉",
       "usdtAddressReady": "收款地址已配置",
       "usdtAddressMissing": "收款地址未配置（該渠道無法收款）",
-      "usdtRateLine": "當前匯率：1 USDT = {{rate}} 元",
+      "usdtRateLine": "當前匯率：1 USDT = {rate} 元",
       "usdtSaveSuccess": "已更新鏈上渠道開關",
       "usdtSaveFailed": "更新鏈上渠道失敗，請重試",
       "usdtLoadFailed": "載入鏈上渠道設定失敗"

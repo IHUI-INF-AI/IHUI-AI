@@ -144,7 +144,7 @@ interface UsdtPaymentRecord {
   confirmedAt: string | null
 }
 
-/** 链上凭证跳转：与赞助页 CryptoDonation 同源浏览器（tronscan / etherscan），实现见 @/lib/usdt-explorer。 */
+/** 链上凭证跳转：与赞助页 CryptoDonation 同源浏览器（tronscan / etherscan），实现见 @ihui/shared/utils/usdt-explorer。 */
 
 const formatYuanPlain = moneyNumberFormatYuan
 const fmt = moneyNumberFormatMoney

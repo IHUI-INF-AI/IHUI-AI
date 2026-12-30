@@ -8680,7 +8680,7 @@
       "usdtChannelOff": "Disabled",
       "usdtAddressReady": "Collection address configured",
       "usdtAddressMissing": "Collection address missing (this channel cannot receive payments)",
-      "usdtRateLine": "Current rate: 1 USDT = {{rate}} CNY",
+      "usdtRateLine": "Current rate: 1 USDT = {rate} CNY",
       "usdtSaveSuccess": "On-chain channel switches updated",
       "usdtSaveFailed": "Failed to update on-chain channels, please retry",
       "usdtLoadFailed": "Failed to load on-chain channel configuration"

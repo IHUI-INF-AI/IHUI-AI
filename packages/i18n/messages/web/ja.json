@@ -8680,7 +8680,7 @@
       "usdtChannelOff": "無効",
       "usdtAddressReady": "受取アドレス設定済み",
       "usdtAddressMissing": "受取アドレス未設定（このチャネルは受取不可）",
-      "usdtRateLine": "現在のレート：1 USDT = {{rate}} 元",
+      "usdtRateLine": "現在のレート：1 USDT = {rate} 元",
       "usdtSaveSuccess": "オンチェーン決済スイッチを更新しました",
       "usdtSaveFailed": "オンチェーン決済の更新に失敗しました。再試行してください",
       "usdtLoadFailed": "オンチェーン決済設定の読み込みに失敗しました"
