@@ -73,6 +73,8 @@ test('右下角概览图默认隐藏为淡色触发点、靠近淡入悬浮小�
   assert.match(minimap, /onPointerEnter=/)
   assert.match(minimap, /MINIMAP_CLOSE_DELAY_MS/)
   assert.match(minimap, /color-mix\(in srgb, var\(--color-muted-foreground\)/)
+  assert.match(minimap, /nodeComponent=\{CanvasMinimapMarker\}/)
+  assert.match(minimap, /MINIMAP_MARKER_SCALE/)
   assert.doesNotMatch(minimap, /var\(--color-(?:foreground|primary)\)/)
   // 旧版常驻「概览」卡片标题/最小化按钮已移除,不再回潮成右下角大卡片
   assert.doesNotMatch(minimap, /canvas-minimap-collapse|canvas-minimap-expand/)
@@ -159,7 +161,9 @@ test('极简专业工具风画布:工具栏收口、左下视图胶囊与低倍�
   assert.match(nodeCard, /const overview = overviewZoom && !selected/)
   assert.match(nodeCard, /data-canvas-overview=/)
   assert.match(nodeCard, /!isAiPanel && liveZoom/)
-  assert.match(nodeCard, /overview \? \(|overview \? 'border-line-container\/60 bg-muted'/)
+  assert.match(nodeCard, /overview \? 'border-line-container\/80 bg-card'/)
+  assert.match(nodeCard, /<CanvasAiPanelPreview tab=\{aiPanelTab\} framed=\{false\}/)
+  assert.doesNotMatch(nodeCard, /overview \? '[^']*bg-muted'/)
 
   const edge = read('apps/web/src/components/canvas/canvas-edge.tsx')
   assert.match(edge, /var\(--color-line-container-strong\)/)

@@ -361,6 +361,11 @@ export function findCanvasMinimapContractViolations(content, file = WEB_MINIMAP)
     '概览图必须复用 React Flow MiniMap 渲染缩略映射,禁止另写第二套缩略实现',
   )
   markerHit(
+    'nodeComponent={CanvasMinimapMarker}',
+    'canvas-minimap-marker',
+    '概览图缩略节点必须经 CanvasMinimapMarker 收缩成小圆角标记点,禁止铺满节点形成密集灰块',
+  )
+  markerHit(
     'data-testid="canvas-minimap"',
     'canvas-minimap-root',
     '概览图缺少根容器 data-testid="canvas-minimap"',
@@ -590,7 +595,7 @@ function runSelfTest() {
   }
   const minimapSnippet = `<Panel data-testid="canvas-minimap-wrapper">
     <div data-testid="canvas-minimap" data-minimap-state="hidden" onPointerEnter={enter} onPointerLeave={leave}>
-      <div data-testid="canvas-minimap-panel"><MiniMap /></div>
+      <div data-testid="canvas-minimap-panel"><MiniMap nodeComponent={CanvasMinimapMarker} /></div>
       <button data-testid="canvas-minimap-trigger" aria-expanded={open} />
       {const timer = setTimeout(() => close(), 150)}
     </div>
@@ -620,25 +625,31 @@ function runSelfTest() {
     [
       WEB_MINIMAP,
       minimapSnippet.replace(
-        '<div data-testid="canvas-minimap-panel"><MiniMap /></div>',
-        '<div data-testid="canvas-minimap-panel"><MiniMap /><button data-testid="canvas-minimap-collapse" /></div>',
+        '<div data-testid="canvas-minimap-panel"><MiniMap nodeComponent={CanvasMinimapMarker} /></div>',
+        '<div data-testid="canvas-minimap-panel"><MiniMap nodeComponent={CanvasMinimapMarker} /><button data-testid="canvas-minimap-collapse" /></div>',
       ),
       ['canvas-minimap-legacy-controls'],
     ],
     [
       WEB_MINIMAP,
       minimapSnippet.replace(
-        '<div data-testid="canvas-minimap-panel"><MiniMap /></div>',
-        '<div data-testid="canvas-minimap-panel"><MiniMap /><button data-testid="canvas-minimap-expand" /></div>',
+        '<div data-testid="canvas-minimap-panel"><MiniMap nodeComponent={CanvasMinimapMarker} /></div>',
+        '<div data-testid="canvas-minimap-panel"><MiniMap nodeComponent={CanvasMinimapMarker} /><button data-testid="canvas-minimap-expand" /></div>',
       ),
       ['canvas-minimap-legacy-controls'],
     ],
     [
       WEB_MINIMAP,
-      minimapSnippet.replace('<MiniMap />', '<div />'),
-      ['canvas-minimap-reuse'],
+      minimapSnippet.replace('<MiniMap nodeComponent={CanvasMinimapMarker} />', '<div />'),
+      ['canvas-minimap-reuse', 'canvas-minimap-marker'],
+    ],
+    [
+      WEB_MINIMAP,
+      minimapSnippet.replace('<MiniMap nodeComponent={CanvasMinimapMarker} />', '<MiniMap />'),
+      ['canvas-minimap-marker'],
     ],
     [WORKBENCH_FILE, '<CanvasMinimap />', []],
+    [WORKBENCH_FILE, '<MiniMap nodeComponent={CanvasMinimapMarker} />', ['canvas-minimap-single-owner']],
     [WORKBENCH_FILE, '<MiniMap />', ['canvas-minimap-single-owner']],
     [WORKBENCH_FILE, '<div />', ['canvas-minimap-single-owner']],
     [toolbar, minimapSnippet, []],

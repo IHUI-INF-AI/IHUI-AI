@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { MiniMap, Panel } from '@xyflow/react'
+import { MiniMap, Panel, type MiniMapNodeProps } from '@xyflow/react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -15,13 +15,34 @@ import { cn } from '@/lib/utils'
 const MINIMAP_HOT_ZONE_PX = 88
 /** 鼠标移出后短暂缓冲再收起,避免掠过面板边缘时闪烁 */
 const MINIMAP_CLOSE_DELAY_MS = 150
+/** 缩略节点收成节点轮廓中央的小圆角标记,不再把整块节点面积铺满灰色 */
+const MINIMAP_MARKER_SCALE = 0.56
+const MINIMAP_MARKER_FILL = 'color-mix(in srgb, var(--color-muted-foreground) 26%, transparent)'
+
+function CanvasMinimapMarker({ x, y, width, height, selected }: MiniMapNodeProps) {
+  const markerWidth = width * MINIMAP_MARKER_SCALE
+  const markerHeight = height * MINIMAP_MARKER_SCALE
+  return (
+    <rect
+      x={x + (width - markerWidth) / 2}
+      y={y + (height - markerHeight) / 2}
+      width={markerWidth}
+      height={markerHeight}
+      rx={Math.max(1, Math.min(markerWidth, markerHeight) * 0.14)}
+      ry={Math.max(1, Math.min(markerWidth, markerHeight) * 0.14)}
+      style={{
+        fill: selected ? 'var(--color-muted-foreground)' : MINIMAP_MARKER_FILL,
+      }}
+    />
+  )
+}
 
 /**
  * 无限画布右下角概览图(2026-12-30 李总定规;同日按极简专业工具风重做):
  * - 默认隐藏,只在右下角留一个很淡的小圆点;
  * - 鼠标靠近或键盘聚焦时淡入一块无标题栏的磨砂小窗,移开自动收起;
  * - 点击小圆点可固定/取消固定,触屏与键盘也能稳定使用;
- * - 缩略映射复用 React Flow MiniMap,只显示中性灰块与当前视口细描边,不做整块灰蒙层。
+ * - 缩略映射复用 React Flow MiniMap,节点收成细小的中性灰圆角标记(选中加深),当前视口只留细描边,不再铺满灰块。
  */
 export function CanvasMinimap() {
   const t = useTranslations('canvasUi')
@@ -162,11 +183,7 @@ export function CanvasMinimap() {
           <MiniMap
             pannable
             zoomable
-            nodeColor={(node) =>
-              node.selected
-                ? 'var(--color-muted-foreground)'
-                : 'color-mix(in srgb, var(--color-muted-foreground) 55%, transparent)'
-            }
+            nodeComponent={CanvasMinimapMarker}
             nodeStrokeWidth={0}
             nodeBorderRadius={2}
             ariaLabel={t('minimap')}

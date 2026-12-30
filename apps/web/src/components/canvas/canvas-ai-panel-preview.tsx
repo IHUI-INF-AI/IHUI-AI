@@ -361,14 +361,21 @@ function PreviewBody({ kind }: { kind: PreviewKind }) {
 }
 
 /** 总览态节点正文的轻量示意预览:纯 CSS/SVG 占位,不挂载真实业务组件 */
-export function CanvasAiPanelPreview({ tab }: { tab: string }) {
+export function CanvasAiPanelPreview({
+  tab,
+  framed = true,
+}: {
+  tab: string
+  /** 低倍率总览直接铺满节点卡片时去掉外层灰底与内边距,避免缩小时仍呈现整块灰底 */
+  framed?: boolean
+}) {
   const kind = aiPanelPreviewKindOf(tab)
   return (
     <div
       data-testid={`canvas-ai-preview-${tab}`}
       data-preview-kind={kind}
       aria-hidden="true"
-      className="flex h-full min-h-0 rounded-lg bg-muted-soft p-2"
+      className={cn('flex h-full min-h-0', framed && 'rounded-lg bg-muted-soft p-2')}
     >
       <div className="min-h-0 min-w-0 flex-1">
         <PreviewBody kind={kind} />

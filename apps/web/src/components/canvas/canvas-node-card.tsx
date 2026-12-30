@@ -19,11 +19,13 @@ import {
   isCanvasNodeLive,
   type CanvasNode,
 } from '@ihui/shared/canvas'
+import { aiPanelTabOfNodeType } from '@ihui/shared/canvas/registry'
 import { useCanvasWorkbench } from './canvas-context'
 import { CanvasActionNodeBody } from './canvas-action-node-body'
 import { CanvasFileNodeBody } from './canvas-file-node-body'
 import { CanvasMediaNodeBody } from './canvas-media-node-body'
 import { CanvasAiPanelNodeBody } from './canvas-ai-panel-body'
+import { CanvasAiPanelPreview } from './canvas-ai-panel-preview'
 import { CanvasNodeTypeIcon } from './canvas-node-icon'
 import { CanvasSurfaceNodeBody } from './canvas-surface-node-body'
 import { CanvasWorkNodeBody } from './canvas-work-node-body'
@@ -81,6 +83,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
       : t('aiDoneNode')
   const spec = getCanvasNodeSpec(node.type)
   const isAiPanel = node.type.startsWith('ai-panel:')
+  const aiPanelTab = isAiPanel ? aiPanelTabOfNodeType(node.type) : null
   const isSurface = node.type === CANVAS_SURFACE_NODE_TYPE
   const isAction = node.type === CANVAS_ACTION_NODE_TYPE
   const isFile = node.type === CANVAS_FILE_NODE_TYPE
@@ -135,7 +138,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
         style={{ borderRadius: 'var(--canvas-node-radius, var(--radius-lg))' }}
         className={cn(
           'group relative flex h-full w-full flex-col overflow-hidden rounded-lg border text-foreground motion-safe:transition-[border-color,box-shadow] motion-safe:duration-150',
-          overview ? 'border-line-container/60 bg-muted' : 'bg-card',
+          overview ? 'border-line-container/80 bg-card' : 'bg-card',
           selected
             ? 'border-line-focus shadow-elevation-sm ring-1 ring-line-focus/40'
             : aiActive
@@ -144,14 +147,28 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
         )}
       >
         {overview ? (
-          <div className="flex h-full w-full items-center justify-center p-1.5">
-            <span
-              aria-hidden="true"
-              className="inline-flex h-5 w-5 items-center justify-center rounded-sm text-muted-foreground/55"
-            >
-              <CanvasNodeTypeIcon type={node.type} className="h-3.5 w-3.5 shrink-0" />
-            </span>
-          </div>
+          aiPanelTab ? (
+            <div className="h-full w-full overflow-hidden bg-card">
+              <CanvasAiPanelPreview tab={aiPanelTab} framed={false} />
+            </div>
+          ) : (
+            <div className="flex h-full w-full flex-col gap-2 overflow-hidden bg-card p-3">
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted-soft text-muted-foreground/70"
+                >
+                  <CanvasNodeTypeIcon type={node.type} className="h-3.5 w-3.5 shrink-0" />
+                </span>
+                <span className="h-1.5 w-14 rounded-xs bg-muted-foreground/25" />
+              </div>
+              <div className="flex min-h-0 flex-1 flex-col justify-center gap-2">
+                <span className="h-1.5 w-full rounded-xs bg-muted" />
+                <span className="h-1.5 w-4/5 rounded-xs bg-muted" />
+                <span className="h-1.5 w-3/5 rounded-xs bg-muted" />
+              </div>
+            </div>
+          )
         ) : (
           <>
             <div className="canvas-node-drag-handle flex h-9 shrink-0 cursor-grab items-center gap-1.5 border-b border-line-divider/60 bg-card px-2.5 transition-colors group-hover:bg-muted-soft/40 active:cursor-grabbing">
