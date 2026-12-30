@@ -114,6 +114,7 @@ import {
   type DocxParagraphTextStyle,
   type DocxParagraphTextStyleEdit,
   type DocxTableCellStyle,
+  type DocxTableAlign,
   type DocxTableEdit,
 } from '@ihui/shared/utils/docx-revision'
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
@@ -842,6 +843,10 @@ export function OfficeFilePreviewScreen() {
           rows,
           ...(textEdit?.rowOrigins ? { rowOrigins: textEdit.rowOrigins } : {}),
           ...(textEdit?.colOrigins ? { colOrigins: textEdit.colOrigins } : {}),
+          ...(textEdit?.tableAlign !== undefined ? { tableAlign: textEdit.tableAlign } : {}),
+          ...(textEdit?.repeatHeader !== undefined
+            ? { repeatHeader: textEdit.repeatHeader }
+            : {}),
           ...(hasStyle ? { cellStyles } : {}),
         })
       }
@@ -1032,10 +1037,28 @@ export function OfficeFilePreviewScreen() {
   ): void => {
     setDocxTableEdits((current) => {
       const next = new Map(current)
-      next.set(tableIndex, { tableIndex, rows, rowOrigins, colOrigins })
+      const prev = next.get(tableIndex) ?? { tableIndex }
+      next.set(tableIndex, { ...prev, tableIndex, rows, rowOrigins, colOrigins })
       return next
     })
     setDocxActiveCell(null)
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const patchDocxTableLevel = (
+    tableIndex: number,
+    patch: { tableAlign?: DocxTableAlign | null; repeatHeader?: boolean },
+  ): void => {
+    const base = docxSeed?.tables.find((item) => item.sourceIndex === tableIndex)
+    if (!base) return
+    setDocxTableEdits((current) => {
+      const next = new Map(current)
+      const prev = next.get(tableIndex) ?? { tableIndex, rows: base.rows }
+      next.set(tableIndex, { ...prev, ...patch })
+      return next
+    })
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -3505,6 +3528,48 @@ export function OfficeFilePreviewScreen() {
               <Text className="text-xs font-medium text-muted-foreground">
                 {`表格 ${table.sourceIndex + 1}（${table.rowCount} 行 × ${table.colCount} 列）`}
               </Text>
+              <View className="flex-row flex-wrap items-center gap-1">
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onPress={() => patchDocxTableLevel(table.sourceIndex, { tableAlign: 'left' })}
+                >
+                  <Text className="text-xs text-primary">整表左对齐</Text>
+                </Button>
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onPress={() =>
+                    patchDocxTableLevel(table.sourceIndex, { tableAlign: 'center' })
+                  }
+                >
+                  <Text className="text-xs text-primary">整表居中</Text>
+                </Button>
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onPress={() => patchDocxTableLevel(table.sourceIndex, { tableAlign: 'right' })}
+                >
+                  <Text className="text-xs text-primary">整表右对齐</Text>
+                </Button>
+                <Button
+                  variant="bare"
+                  size="auto"
+                  onPress={() =>
+                    patchDocxTableLevel(table.sourceIndex, {
+                      repeatHeader: !(
+                        docxTableEdits.get(table.sourceIndex)?.repeatHeader ?? table.repeatHeader
+                      ),
+                    })
+                  }
+                >
+                  <Text className="text-xs text-primary">
+                    {(docxTableEdits.get(table.sourceIndex)?.repeatHeader ?? table.repeatHeader)
+                      ? '取消标题行重复'
+                      : '标题行跨页重复'}
+                  </Text>
+                </Button>
+              </View>
               {docxActiveCell && docxActiveCell.tableIndex === table.sourceIndex ? (
                 <View className="flex-row flex-wrap items-center gap-1">
                   <Text className="text-xs text-muted-foreground">

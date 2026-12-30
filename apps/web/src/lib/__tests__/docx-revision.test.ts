@@ -2748,6 +2748,27 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     expect(rt.rows[1]).toEqual(['办公椅', '4', '600', ''])
     expect(rt.rows[2]).toEqual(['新行1', '新行2', '新行3', ''])
   })
+
+  it('RN 办公编辑底座：DOCX 表格整表居中与标题行跨页重复写回读回', async () => {
+    const bytes = await makeTableDocx()
+    const seed = await extractDocxEditorSeed(bytes)
+    const table = seed.tables[0]!
+    const rows = table.rows.map((row) => [...row])
+    const patched = await patchDocxTables(bytes, {
+      tables: [{ tableIndex: table.sourceIndex, rows, tableAlign: 'center', repeatHeader: true }],
+    })
+    expect(patched.bytes).toBeTruthy()
+    const round = await extractDocxEditorSeed(patched.bytes!)
+    expect(round.tables[0]!.tableAlign).toBe('center')
+    expect(round.tables[0]!.repeatHeader).toBe(true)
+    const toggled = await patchDocxTables(patched.bytes!, {
+      tables: [{ tableIndex: table.sourceIndex, rows, repeatHeader: false }],
+    })
+    expect(toggled.bytes).toBeTruthy()
+    const round2 = await extractDocxEditorSeed(toggled.bytes!)
+    expect(round2.tables[0]!.repeatHeader).toBe(false)
+    expect(round2.tables[0]!.tableAlign).toBe('center')
+  })
 })
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
