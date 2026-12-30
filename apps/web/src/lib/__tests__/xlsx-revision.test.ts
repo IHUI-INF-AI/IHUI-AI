@@ -987,6 +987,22 @@ describe('extractXlsxEditorSeed', () => {
     expect(round.sheets[0]!.hiddenCols).toBeUndefined()
   })
 
+  it('RN 底座链路：工作表保护开启与关闭写回后种子读出/移除保护标记', async () => {
+    const bytes = makeWorkbook()
+    const protectedBook = await patchXlsxSheetFeatures(bytes, [
+      { sheet: '成绩', protected: true },
+    ])
+    expect(protectedBook.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(protectedBook.bytes!)
+    expect(seed.sheets[0]!.protected).toBe(true)
+    expect(seed.sheets[1]!.protected).toBeUndefined()
+    const cleared = await patchXlsxSheetFeatures(protectedBook.bytes!, [
+      { sheet: '成绩', protected: false },
+    ])
+    const round = await extractXlsxEditorSeed(cleared.bytes!)
+    expect(round.sheets[0]!.protected).toBeUndefined()
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')

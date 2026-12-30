@@ -2099,6 +2099,8 @@ export interface XlsxEditorSeedSheet {
   readonly hiddenRows?: readonly number[]
   /** 被隐藏的列号（0 基，与 patchXlsxSheetFeatures.hiddenCols 同口径）；无隐藏列时不返回该字段。 */
   readonly hiddenCols?: readonly number[]
+  /** 工作表是否开启保护；未保护时不返回该字段。 */
+  readonly protected?: boolean
   /** 工作表是否被隐藏（workbook.xml 中 state 为 hidden / veryHidden）。 */
   readonly hidden?: boolean
 }
@@ -2280,6 +2282,12 @@ function readSeedSheetHidden(xml: string): XlsxSeedSheetHidden {
   }
 }
 
+function readSeedSheetProtected(xml: string): boolean {
+  const match = /<sheetProtection\b[^>]*\/?>/.exec(xml)
+  if (!match) return false
+  return !/\bsheet="(?:0|false)"/.test(match[0])
+}
+
 function readSeedSheetCells(
   xml: string,
   sharedStrings: readonly string[],
@@ -2402,6 +2410,7 @@ export async function extractXlsxEditorSeed(
     const hasStyles = styles.some((line) => line.some((cell) => cell !== null))
     const sizes = readSeedSheetSizes(sheetXml)
     const hiddenLayout = readSeedSheetHidden(sheetXml)
+    const isProtected = readSeedSheetProtected(sheetXml)
     sheets.push({
       name,
       rows,
@@ -2409,6 +2418,7 @@ export async function extractXlsxEditorSeed(
       ...(merges.length > 0 ? { merges } : {}),
       ...sizes,
       ...hiddenLayout,
+      ...(isProtected ? { protected: true } : {}),
       ...(hiddenSheetNames.has(name) ? { hidden: true } : {}),
     })
   }

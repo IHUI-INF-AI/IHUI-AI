@@ -1111,19 +1111,29 @@ export function OfficeFilePreviewScreen() {
     })
   }
 
-  const applyXlsxSheetHidden = (next: { hiddenRows: number[]; hiddenCols: number[] }): void => {
+  const applyXlsxSheetFeature = (next: {
+    hiddenRows: number[]
+    hiddenCols: number[]
+    protected: boolean
+  }): void => {
     const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
     if (!sheet) return
     const edit: XlsxSheetFeatureEdit = {
       sheet: sheet.name,
       hiddenRows: [...next.hiddenRows],
       hiddenCols: [...next.hiddenCols],
+      protected: next.protected,
     }
     setXlsxSeed({
       ...xlsxSeed,
       sheets: xlsxSeed.sheets.map((item, i) =>
         i === xlsxSheetIndex
-          ? { ...item, hiddenRows: next.hiddenRows, hiddenCols: next.hiddenCols }
+          ? {
+              ...item,
+              hiddenRows: next.hiddenRows,
+              hiddenCols: next.hiddenCols,
+              protected: next.protected,
+            }
           : item,
       ),
     })
@@ -1137,6 +1147,16 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }
 
+  const toggleXlsxProtected = (): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    applyXlsxSheetFeature({
+      hiddenRows: [...(sheet.hiddenRows ?? [])],
+      hiddenCols: [...(sheet.hiddenCols ?? [])],
+      protected: !(sheet.protected === true),
+    })
+  }
+
   const toggleXlsxActiveRowHidden = (): void => {
     const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
     if (!sheet || !xlsxActiveCell) return
@@ -1144,9 +1164,10 @@ export function OfficeFilePreviewScreen() {
     const modal = new Set(sheet.hiddenRows ?? [])
     if (modal.has(rowNumber)) modal.delete(rowNumber)
     else modal.add(rowNumber)
-    applyXlsxSheetHidden({
+    applyXlsxSheetFeature({
       hiddenRows: Array.from(modal).sort((a, b) => a - b),
       hiddenCols: [...(sheet.hiddenCols ?? [])],
+      protected: sheet.protected === true,
     })
   }
 
@@ -1157,27 +1178,30 @@ export function OfficeFilePreviewScreen() {
     const modal = new Set(sheet.hiddenCols ?? [])
     if (modal.has(col)) modal.delete(col)
     else modal.add(col)
-    applyXlsxSheetHidden({
+    applyXlsxSheetFeature({
       hiddenRows: [...(sheet.hiddenRows ?? [])],
       hiddenCols: Array.from(modal).sort((a, b) => a - b),
+      protected: sheet.protected === true,
     })
   }
 
   const unhideXlsxRow = (rowNumber: number): void => {
     const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
     if (!sheet) return
-    applyXlsxSheetHidden({
+    applyXlsxSheetFeature({
       hiddenRows: (sheet.hiddenRows ?? []).filter((item) => item !== rowNumber),
       hiddenCols: [...(sheet.hiddenCols ?? [])],
+      protected: sheet.protected === true,
     })
   }
 
   const unhideXlsxCol = (col: number): void => {
     const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
     if (!sheet) return
-    applyXlsxSheetHidden({
+    applyXlsxSheetFeature({
       hiddenRows: [...(sheet.hiddenRows ?? [])],
       hiddenCols: (sheet.hiddenCols ?? []).filter((item) => item !== col),
+      protected: sheet.protected === true,
     })
   }
 
@@ -2471,6 +2495,13 @@ export function OfficeFilePreviewScreen() {
               <Button variant="bare" size="auto" onPress={toggleXlsxAutoFilter}>
                 <Text className="text-sm text-primary">
                   {xlsxSeed.sheets[xlsxSheetIndex]!.autoFilter ? '关闭筛选' : '开启筛选'}
+                </Text>
+              </Button>
+            ) : null}
+            {xlsxSeed.sheets[xlsxSheetIndex] ? (
+              <Button variant="bare" size="auto" onPress={toggleXlsxProtected}>
+                <Text className="text-sm text-primary">
+                  {xlsxSeed.sheets[xlsxSheetIndex]!.protected ? '取消保护' : '保护工作表'}
                 </Text>
               </Button>
             ) : null}
