@@ -2458,6 +2458,31 @@ const STORE_PAGE_SCRIPT: &str = r#"
           .then(function () { window.__ihuiKeepaliveRunning = false; });
         return;
       }
+      // APKPure 开发者后台: /console/profile 未登录也返回 200 的 SPA 空壳 HTML，光看 fetch 状态
+      // 判不出来(2026-12-30 实测清 cookie 后仍 200)；改调后台自己的用户信息接口，响应里的
+      // is_user_login 才是真判据(已登录抓包确认 payload.userInfoResponse.is_user_login=true)。
+      if (location.hostname === "developer.apkpure.com") {
+        setTimeout(function () { window.__ihuiKeepaliveRunning = false; }, 60000);
+        fetch("https://developer.apkpure.com/api/v1/user/info?hl=en", { credentials: "include", cache: "no-store" })
+          .then(function (res) {
+            if (res.status === 401 || res.status === 403) {
+              window.__ihuiStoreSessionLost = true;
+              window.__ihuiStoreProbeState = "lost";
+              return null;
+            }
+            if (!res.ok) { window.__ihuiStoreProbeState = "unknown"; return null; }
+            return res.text();
+          })
+          .then(function (tx) {
+            if (tx === null) return;
+            var logged = tx.indexOf("\"is_user_login\":true") >= 0;
+            window.__ihuiStoreSessionLost = !logged;
+            window.__ihuiStoreProbeState = logged ? "alive" : "lost";
+          })
+          .catch(function () { window.__ihuiStoreProbeState = "unknown"; })
+          .then(function () { window.__ihuiKeepaliveRunning = false; });
+        return;
+      }
       var root = location.origin + "/";
       // 微信公众平台不能用固定 "/" 的本地假续期：用当前登录 Cookie 访问根路径，
       // 由平台 302 到最新 token 的控制台并刷新服务端会话；同时检查返回内容是否已变扫码页。
@@ -2569,25 +2594,29 @@ const STORE_PAGE_SCRIPT: &str = r#"
       var host = location.hostname || "";
       var RELOGIN_EMAIL = "ok502319984@gmail.com";
       var attempts = 0;
+      var clicked = false;
       function fire(el) {
-        try {
-          ["mousedown", "mouseup", "click"].forEach(function (t) {
-            el.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, view: window }));
-          });
-          if (typeof el.click === "function") el.click();
-        } catch (e) {}
+        // 只做一次原生 click():再叠加 dispatchEvent(mousedown/mouseup/click)会重复触发
+        // 按钮的 window.open,一次点击弹出一串 Google 授权标签把登录标签挤掉。
+        try { if (typeof el.click === "function") el.click(); } catch (e) {}
       }
       function textOf(el) {
         return String((el && (el.innerText || el.textContent || el.getAttribute("aria-label"))) || "");
       }
       function step() {
+        if (clicked) return; // 只点一次:重复点会反复 window.open 弹出一堆 Google 授权标签把登录标签挤掉
         if (++attempts > 72) return; // 最多约 3 分钟
         try {
           if (/(^|\.)apkpure\.com$/.test(host)) {
             if (location.pathname.indexOf("/login") === 0) {
               var els = document.querySelectorAll('button, a, div[role="button"], span[role="button"]');
               for (var i = 0; i < els.length; i++) {
-                if (textOf(els[i]).indexOf("使用 Google 账号登录") >= 0) { fire(els[i]); break; }
+                var t0 = textOf(els[i]);
+                if (t0.indexOf("使用 Google 账号登录") >= 0 || t0.indexOf("Login with Google") >= 0 || t0.indexOf("Continue with Google") >= 0 || t0.indexOf("Sign in with Google") >= 0) {
+                  clicked = true;
+                  fire(els[i]);
+                  break;
+                }
               }
             }
             return;
@@ -3407,38 +3436,256 @@ const GOOGLE_RELOGIN_HIT_JS: &str = r#"(function(){
   } catch (e) { return { kind: "error" }; }
 })()"#;
 
-/// 起一个最多跑 4 分钟的重登驱动:轮询 dock 标签,对 Google 授权页发 CDP 可信点击。
+/// Google 授权页「脚本点击」:直接由页面脚本点账号行 / 同意按钮。
+///
+/// 2026-12-30 二改:上一版用 cdp_mouse_click(进程内 CallDevToolsProtocolMethod 发
+/// Input.dispatchMouseEvent)实测每次都 5 秒超时(隐藏窗口/去诊断口都复现),而用
+/// 同一页面脚本 `el.click()` 点账号行(取文本含邮箱的最后一个可见节点,点它里面的
+/// [role=button] 或它自己)能正常跳到同意页、同意页也会自动放行——所以改回脚本点击。
+/// 返回 { kind: "account" | "consent" | "none" | "error" }。
+const GOOGLE_RELOGIN_CLICK_JS: &str = r#"(function(){
+  try {
+    var EMAIL = "ok502319984@gmail.com";
+    function textOf(el){ return String((el && (el.innerText || el.textContent || el.getAttribute("aria-label"))) || ""); }
+    var els = document.querySelectorAll('[role="button"], li, div');
+    var hit = null;
+    for (var i = 0; i < els.length; i++) {
+      if (els[i].offsetParent !== null && textOf(els[i]).indexOf(EMAIL) >= 0) hit = els[i];
+    }
+    if (hit) {
+      var btn = hit.querySelector('[role="button"]') || hit;
+      try { btn.click(); } catch (e) {}
+      if (btn !== hit) { try { hit.click(); } catch (e2) {} }
+      return { kind: "account" };
+    }
+    var nodes = document.querySelectorAll('button, a, div[role="button"], span[role="button"]');
+    for (var j = 0; j < nodes.length; j++) {
+      var t = textOf(nodes[j]).trim();
+      if ((t === "继续" || t === "允许" || t === "确认" || t === "Continue" || t === "Allow") && nodes[j].offsetParent !== null) {
+        try { nodes[j].click(); } catch (e3) {}
+        return { kind: "consent" };
+      }
+    }
+    return { kind: "none" };
+  } catch (e) { return { kind: "error" }; }
+})()"#;
+
+/// gsi/transform 页面上「拿凭证」:Google 在账号&同意之后把签好的一次性 ID 凭证(JWT)
+/// 放在页内联脚本 gis.provider.transform.bootstrap('base64...') 里(bootstrap 解码后
+/// 含 eyJ... 的 JWT 串)。GSI SDK 本该把它 postMessage 回 opener 页面,但 WebView2 里
+/// 弹窗是独立 dock 标签,SDK 在跨域 iframe 里注册的监听收不到宿主转发的 message,
+/// 所以直接在 transform 标签里把 JWT 抠出来,再回到 APKPure 页面上下文里调它的登录接口。
+const GS_TRANSFORM_JWT_JS: &str = r#"(function(){
+  try {
+    var ss = document.scripts;
+    for (var i = 0; i < ss.length; i++) {
+      var t = (!ss[i].src) && (ss[i].textContent || "");
+      if (!t) continue;
+      var m = /bootstrap\('([^']+)'\)/.exec(t);
+      if (!m) continue;
+      var bin = atob(m[1]);
+      var j = /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/.exec(bin);
+      if (j) return { jwt: j[0] };
+    }
+    return { jwt: "" };
+  } catch (e) { return { jwt: "", err: String(e) }; }
+})()"#;
+
+/// 在 APKPure 页面上下文里(带站点 Cookie)同步调 /auth/v3/google 建立登录会话。
+/// __JWT__ 由调用方替换成 JSON 字符串字面量。
+const APKPURE_GOOGLE_AUTH_JS: &str = r#"(function(){
+  try {
+    var x = new XMLHttpRequest();
+    x.open("POST", "https://i.apkpure.com/auth/v3/google", false);
+    x.withCredentials = true;
+    x.setRequestHeader("Content-Type", "application/json");
+    x.send(JSON.stringify({ credential: __JWT__, select_by: "auto" }));
+    var b = x.responseText || "";
+    // 实测 200 的响应体字面不一定是 "is_user_login":true(2026-12-30 06:23 已成功设置会话但被判 false)，
+    // 放宽为: 200 且没有明确 false/error 就算成功;真伪由随后 reload 的 console 页兜底。
+    var ok = x.status === 200 && (b.indexOf('"is_user_login":false') < 0 && !/error/i.test(b) || b.indexOf('"is_user_login":true') >= 0);
+    return { status: x.status, ok: ok, snip: b.slice(0, 240) };
+  } catch (e) { return { status: 0, ok: false, err: String(e) }; }
+})()"#;
+
+/// 起一个最多跑 4 分钟的重登驱动:轮询 dock 标签,对 Google 授权页发页面脚本点击。
 fn spawn_apkpure_relogin_driver(app: AppHandle) {
     if APKPURE_RELOGIN_DRIVER_RUNNING.swap(true, Ordering::SeqCst) {
         return;
     }
     tauri::async_runtime::spawn(async move {
+        log::info!("[store-browser] apkpure 重登: 驱动启动");
         let start = std::time::Instant::now();
         let mut last_key = String::new();
         let mut last_at: Option<std::time::Instant> = None;
         let mut clicks = 0u32;
+        let mut last_jwt_done = String::new();
+        let mut iters = 0u32;
         loop {
             tokio::time::sleep(Duration::from_millis(1500)).await;
+            iters += 1;
             if start.elapsed() > Duration::from_secs(240) {
                 break;
             }
-            let google_tab = crate::embedded_browser_dock::tab_urls(&app)
+            let tabs_now = crate::embedded_browser_dock::tab_urls(&app);
+            let tab_total = tabs_now.len();
+            // 重新武装页面脚本:重种回跳/登录页重载会把页面里的脚本清掉(window 标记丢失),
+            // 此时虽然 URL 带 __ihui_relogin=1 却没人去点 Google 登录——每轮补装一次(幂等)。
+            // 优先对登录页(重登动作发生在它身上);列表里同时有 console 标签时别选错成 console。
+            if let Some((aid, aurl)) = tabs_now
+                .iter()
+                .find(|(_, u)| u.contains("apkpure.com/login"))
+                .or_else(|| tabs_now.iter().find(|(_, u)| u.contains("apkpure.com")))
+                .cloned()
+            {
+                if let Some(awv) =
+                    app.get_webview(&crate::embedded_browser_dock::webview_label(aid))
+                {
+                    // 重种回跳入口(console/profile)302 到登录页后标记 __ihui_relogin=1 可能丢失,
+                    // 页面脚本只在带标记的 URL 上生效——这里补一次带标记的导航(不会再触发重种)。
+                    if aurl.contains("apkpure.com/login") && !aurl.contains("__ihui_relogin=1") {
+                        let _ = native_webview_eval_bounded(
+                            &awv,
+                            "try{location.href='https://apkpure.com/login?dev_next=%2F&hl=en&__ihui_relogin=1';}catch(e){}",
+                            Duration::from_secs(2),
+                        );
+                    } else if let Some(script) = store_page_script_for("apkpure") {
+                        let js = format!(
+                            "if(!window.__ihuiStoreKeepaliveInstalled){{ {} }}",
+                            script
+                        );
+                        let _ = native_webview_eval_bounded(&awv, &js, Duration::from_secs(2));
+                    }
+                }
+            }
+            // 优先非 transform 的授权页(账号选择/同意);只剩 transform 时取 id 最大(最新)的那个:
+            // 旧会话遗留的 transform 标签 bootstrap 已变成占位空串(取不到 JWT),别被它挡住。
+            let google_tab = tabs_now
                 .into_iter()
-                .find(|(_, u)| {
+                .filter(|(_, u)| {
                     let u = u.as_str();
                     u.contains("accounts.google.com") || u.contains("google.com/o/oauth2")
+                })
+                .collect::<Vec<_>>();
+            let google_tab = google_tab
+                .iter()
+                .find(|(_, u)| !u.contains("gsi/transform"))
+                .cloned()
+                .or_else(|| {
+                    google_tab
+                        .iter()
+                        .filter(|(_, u)| u.contains("gsi/transform"))
+                        .max_by_key(|(id, _)| *id)
+                        .cloned()
                 });
-            let Some((tab_id, _)) = google_tab else { continue; };
+            let Some((tab_id, gurl)) = google_tab else {
+                if iters % 10 == 0 {
+                    log::info!(
+                        "[store-browser] apkpure 重登驱动: 暂无 Google 授权页标签(dock 标签数={})",
+                        tab_total
+                    );
+                }
+                continue;
+            };
+            if iters % 6 == 0 {
+                log::info!(
+                    "[store-browser] apkpure 重登驱动: 轮询 tab={} url={}",
+                    tab_id,
+                    gurl.chars().take(70).collect::<String>()
+                );
+            }
             let Some(wv) =
                 app.get_webview(&crate::embedded_browser_dock::webview_label(tab_id))
             else {
                 continue;
             };
+            // 账号/同意流程走完、到 gsi/transform 时:取 JWT → 回 APKPure 页面调登录接口。
+            if gurl.contains("gsi/transform") {
+                let wv_jwt = wv.clone();
+                let res = tauri::async_runtime::spawn_blocking(move || {
+                    native_webview_eval_json_sync(
+                        &wv_jwt,
+                        GS_TRANSFORM_JWT_JS,
+                        Duration::from_millis(1500),
+                    )
+                })
+                .await
+                .ok()
+                .flatten();
+                let jwt = res
+                    .as_ref()
+                    .and_then(|v| v.get("jwt").and_then(|x| x.as_str()).map(|s| s.to_string()))
+                    .unwrap_or_default();
+                if jwt.len() < 100 || jwt == last_jwt_done {
+                    if iters % 4 == 0 {
+                        log::info!(
+                            "[store-browser] apkpure 重登: transform 取凭证 长度={} (res_none={})",
+                            jwt.chars().count(),
+                            res.is_none()
+                        );
+                    }
+                    continue;
+                }
+                // 只有换会话成功才把这串 JWT 记为已消费;失败(如代理闪断 status=0)下一轮继续重试,
+                // 免得首次失败后凭证白白过期。
+                let Some((atab, aurl)) = crate::embedded_browser_dock::tab_urls(&app)
+                    .into_iter()
+                    .find(|(id, u)| *id != tab_id && u.contains("apkpure.com"))
+                else {
+                    log::info!("[store-browser] apkpure 重登: 没找到 apkpure 页面标签可换会话");
+                    continue;
+                };
+                let Some(awv) =
+                    app.get_webview(&crate::embedded_browser_dock::webview_label(atab))
+                else {
+                    log::info!("[store-browser] apkpure 重登: apkpure 标签 {} 拿不到 webview", atab);
+                    continue;
+                };
+                let js = APKPURE_GOOGLE_AUTH_JS.replace(
+                    "__JWT__",
+                    &serde_json::to_string(&jwt).unwrap_or_else(|_| "\"\"".to_string()),
+                );
+                let awv_eval = awv.clone();
+                let out = tauri::async_runtime::spawn_blocking(move || {
+                    native_webview_eval_json_sync(&awv_eval, &js, Duration::from_millis(4000))
+                })
+                .await
+                .ok()
+                .flatten();
+                let ok = out.as_ref().and_then(|v| v.get("ok")).and_then(|v| v.as_bool()).unwrap_or(false);
+                let status = out.as_ref().and_then(|v| v.get("status")).and_then(|v| v.as_i64()).unwrap_or(0);
+                let err = out
+                    .as_ref()
+                    .and_then(|v| v.get("err").and_then(|e| e.as_str()).map(|s| s.to_string()))
+                    .unwrap_or_default();
+                let snip = out
+                    .as_ref()
+                    .and_then(|v| v.get("snip").and_then(|e| e.as_str()).map(|s| s.to_string()))
+                    .unwrap_or_default();
+                log::info!(
+                    "[store-browser] apkpure 重登: transform 凭证换会话 status={} ok={} err={} snip={} tab={}",
+                    status,
+                    ok,
+                    err,
+                    snip.replace('\n', " "),
+                    aurl.chars().take(80).collect::<String>()
+                );
+                if ok {
+                    last_jwt_done = jwt.clone();
+                    clicks += 1;
+                    let _ = awv.eval("location.href = 'https://developer.apkpure.com/console/profile'");
+                    log::info!(
+                        "[store-browser] apkpure 重登: 凭证已换到登录态，回开发者后台(第 {} 次)",
+                        clicks
+                    );
+                }
+                continue;
+            }
             let wv_eval = wv.clone();
             let hit = tauri::async_runtime::spawn_blocking(move || {
                 native_webview_eval_json_sync(
                     &wv_eval,
-                    GOOGLE_RELOGIN_HIT_JS,
+                    GOOGLE_RELOGIN_CLICK_JS,
                     Duration::from_millis(1500),
                 )
             })
@@ -3450,38 +3697,20 @@ fn spawn_apkpure_relogin_driver(app: AppHandle) {
             if kind != "account" && kind != "consent" {
                 continue;
             }
-            let x = hit.get("x").and_then(|v| v.as_f64()).unwrap_or(0.0);
-            let y = hit.get("y").and_then(|v| v.as_f64()).unwrap_or(0.0);
-            if !(x.is_finite() && y.is_finite()) || x <= 0.0 || y <= 0.0 {
-                continue;
-            }
-            let key = format!("{kind}:{:.0}:{:.0}", x, y);
             // 同一目标 3 秒内只点一次:页面还没跳转时不连点
             if last_at.map(|t| t.elapsed() < Duration::from_secs(3)).unwrap_or(false)
-                && key == last_key
+                && kind == last_key
             {
                 continue;
             }
-            last_key = key;
+            last_key = kind.to_string();
             last_at = Some(std::time::Instant::now());
             clicks += 1;
-            let res = crate::embedded_browser_agent_tools::cdp_mouse_click(
-                &wv,
-                x,
-                y,
-                &serde_json::json!({}),
-            )
-            .await;
-            match res {
-                Ok(()) => log::info!(
-                    "[store-browser] apkpure 重登: Google 授权页 CDP 可信点击 kind={} x={:.0} y={:.0}(第 {} 次)",
-                    kind, x, y, clicks
-                ),
-                Err(e) => log::warn!(
-                    "[store-browser] apkpure 重登: Google 授权页 CDP 点击失败 kind={} x={:.0} y={:.0}: {}",
-                    kind, x, y, e
-                ),
-            }
+            log::info!(
+                "[store-browser] apkpure 重登: Google 授权页脚本点击 kind={}(第 {} 次)",
+                kind,
+                clicks
+            );
         }
         APKPURE_RELOGIN_DRIVER_RUNNING.store(false, Ordering::SeqCst);
     });
@@ -3592,11 +3821,17 @@ fn keepalive_worker_loop(app: AppHandle) {
                         .map(|u| u.as_str().contains("__ihui_relogin=1"))
                         .unwrap_or(false);
                     if !on_relogin_page {
-                        let _ = native_webview_navigate(
+                        // 用页面脚本导航(与探针同一通道,后台标签也稳):CoreWebView2.Navigate
+                        // 在后台停靠标签上实测会交付成功但页面纹丝不动。
+                        let nav_ok = native_webview_eval_bounded(
                             &wv,
-                            "https://apkpure.com/login?dev_next=%2F&hl=en&__ihui_relogin=1",
+                            "try{location.href='https://apkpure.com/login?dev_next=%2F&hl=en&__ihui_relogin=1';}catch(e){}",
+                            Duration::from_secs(2),
                         );
-                        log::info!("[store-browser] apkpure 已掉线，自动打开登录页尝试重新登录");
+                        log::info!(
+                            "[store-browser] apkpure 已掉线，自动打开登录页尝试重新登录(nav_ok={})",
+                            nav_ok
+                        );
                     }
                     // 同时起 Google 授权页可信点击驱动:dock 把 Google 弹窗开成新标签后,
                     // 由 CDP 真鼠键点账号行/继续按钮(合成点击在 Google 页无效)。
