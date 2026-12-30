@@ -276,5 +276,27 @@ describe('FileViewerDialog', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
+
+  it('工作区预览里点「打印」打开打印弹窗时不会把查看器关掉', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(new Blob(['%PDF-1.4'], { type: 'application/pdf' }))
+    vi.mocked(fetchApi).mockResolvedValue({
+      success: true,
+      data: { supported: false, printers: [] },
+    })
+    const onClose = vi.fn()
+
+    render(
+      <FileViewerDialog
+        variant="workspace"
+        target={{ name: '季度报告.pdf', src: '/api/files/print-1' }}
+        onClose={onClose}
+      />,
+    )
+
+    await screen.findByTestId('universal-preview')
+    fireEvent.click(screen.getByTestId('file-viewer-print'))
+    expect(await screen.findByTestId('office-print-dialog')).toBeTruthy()
+    await waitFor(() => expect(onClose).not.toHaveBeenCalled())
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

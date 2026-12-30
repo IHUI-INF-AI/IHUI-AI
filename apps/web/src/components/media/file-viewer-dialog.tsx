@@ -126,6 +126,17 @@ interface Props {
 
 const formatBytes = formatFileSize
 
+/**
+ * 打印弹窗与文件查看器是两个并列的 Radix Dialog。workspace 形态的查看器是非模态的，
+ * Radix 会把「焦点移出查看器」判成外部交互并自动关闭查看器——打印弹窗打开时焦点
+ * 自动移进打印弹窗，查看器随即消失（用户看到点「打印」直接退回工作区首页）。
+ * 焦点/交互落在打印弹窗内时，明确拦下这次外部交互，不关闭查看器。
+ */
+function isInsidePrintDialog(target: EventTarget | null): boolean {
+  if (!(target instanceof Node)) return false
+  return !!document.querySelector('[data-ihui-print-dialog]')?.contains(target)
+}
+
 export function FileViewerDialog({ target, onClose, annotations, variant = 'dialog' }: Props) {
   const isWorkspace = variant === 'workspace'
   const t = useTranslations('docs.projectFiles')
@@ -373,6 +384,12 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
         <DialogContent
           overlayClassName={isWorkspace ? '!hidden' : undefined}
           portalContainer={isWorkspace ? workspaceHost : undefined}
+          onFocusOutside={(event) => {
+            if (isInsidePrintDialog(event.target)) event.preventDefault()
+          }}
+          onInteractOutside={(event) => {
+            if (isInsidePrintDialog(event.target)) event.preventDefault()
+          }}
           data-file-viewer-dialog=""
           data-testid={isWorkspace ? 'desktop-file-workspace' : undefined}
           data-workspace-portaled={isWorkspace && workspaceHost ? '1' : undefined}
@@ -474,7 +491,6 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         disabled={!blob}
                         onClick={() => setPanel((value) => (value === 'ai' ? null : 'ai'))}
                         aria-label={t('aiAnalyze')}
-
                       >
                         <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -496,7 +512,6 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         }
                         aria-label={t('minutesEntry')}
                         data-testid="file-viewer-minutes"
-
                       >
                         <FileText className="h-4 w-4" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -517,7 +532,6 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                           setPanel((value) => (value === 'revision' ? null : 'revision'))
                         }
                         aria-label={t('aiRevise')}
-
                       >
                         <MagicIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -536,7 +550,6 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         disabled={!blob}
                         onClick={() => setPanel((value) => (value === 'edit' ? null : 'edit'))}
                         aria-label={editLabel}
-
                       >
                         <Pencil className="h-4 w-4" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -556,7 +569,6 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         onClick={() => void openPrint()}
                         aria-label={t('print')}
                         data-testid="file-viewer-print"
-
                       >
                         {printPreparing ? (
                           <Loading iconOnly size="md" className="h-4 w-4" />
@@ -579,7 +591,6 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         onClick={() => setPanel((value) => (value === 'share' ? null : 'share'))}
                         aria-label={t('shareFile')}
                         data-testid="file-viewer-share"
-
                       >
                         <ShareGlyph className="h-4 w-4" aria-hidden />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -598,7 +609,6 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         setPanel((value) => (value === 'versions' ? null : 'versions'))
                       }
                       aria-label={t('versionHistory')}
-
                     >
                       <History className="h-4 w-4" />
                       <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -616,7 +626,6 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                         disabled={!blob}
                         onClick={continueInChat}
                         aria-label={t('aiContinueChat')}
-
                       >
                         <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                         <span className="font-[weight:inherit] hidden text-label sm:inline">
@@ -633,7 +642,6 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                       size="sm"
                       onClick={annotations.onOpen}
                       aria-label={t('annotations')}
-
                     >
                       <MessageSquare className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                       <span className="font-[weight:inherit] hidden text-label sm:inline">

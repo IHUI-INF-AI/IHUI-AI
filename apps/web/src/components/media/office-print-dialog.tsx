@@ -321,6 +321,7 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
     <Dialog open={open && !!source} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent
         className="max-w-xl"
+        data-ihui-print-dialog=""
         data-testid={
           source?.kind === 'spreadsheet' ? 'spreadsheet-print-dialog' : 'office-print-dialog'
         }
@@ -341,7 +342,6 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 type="button"
                 disabled={printersLoading || busyAny}
                 onClick={() => void loadPrinters()}
-
               >
                 <RefreshCw className={cn('h-3.5 w-3.5', printersLoading && 'animate-spin')} />
                 {t('refresh')}
@@ -705,7 +705,6 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               disabled={busyAny || !source}
               onClick={() => void printSystem()}
               data-testid="office-print-system"
-
             >
               {busy === 'system' ? (
                 <Loading iconOnly size="md" className="h-4 w-4" />
@@ -721,7 +720,6 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                 disabled={busyAny || !localReady}
                 onClick={() => void printLocal()}
                 data-testid="office-print-local"
-
               >
                 {busy === 'local' ? (
                   <Loading iconOnly size="md" className="h-4 w-4" />
