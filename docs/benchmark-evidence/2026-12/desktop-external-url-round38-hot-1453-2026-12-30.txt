@@ -1,0 +1,17 @@
+[round38] 1.45.3 隐藏常驻热链：隔离基准构建 bench1453（代码与 1.45.3 生产 exe 同源，未触碰李总正在运行的 1.45.2 正式进程）
+[method] 启动 --minimized，等待 20s（预暖池就绪、空闲主界面挂载完成），随后连续 8 次点击 http://127.0.0.1:18777/probe?tag=...，每次间隔 1s + ShowWindow(SW_HIDE) 隐藏 + 2s
+[clock] 轻量 Python socket 探针服务：在 accept() 返回瞬间记 time.time()*1000（不经过 HTTP handler 线程排队与 urllib 解析），发送前预热一次独立 /probe?tag=fastwarm
+[raw]
+CLICK 1 hit_ms=2.2
+CLICK 2 hit_ms=2.2
+CLICK 3 hit_ms=3.0
+CLICK 4 hit_ms=1.3
+CLICK 5 hit_ms=1.4
+CLICK 6 hit_ms=1.7
+CLICK 7 hit_ms=1.8
+CLICK 8 hit_ms=1.5
+SUMMARY8 [2.2, 2.2, 3.0, 1.3, 1.4, 1.7, 1.8, 1.5] med 1.8 max 3.0
+[summary] hit med=1.8ms min=1.3ms max=3.0ms n=8，8/8 全部个位数毫秒（第一次点击 2.2ms）
+[paint] 同轮 verify1453.py 独立抓图轮：hit=[2.0,2.1,2.1,1.6]ms med=2.0ms max=2.1ms；双 rAF 首绘口径仍受 ~33ms 帧间隔约束，不冒充个位数
+[prod] D:\software\智汇AI\versions\1.45.3\ihui-app.exe len=29317120 sha256=DDE51384CECD0BAE19AF07F80B42B626BD7A8859F4DCF7F9FBF6F4B1A7781677
+[screenshot] docs/benchmark-evidence/2026-12/desktop-external-url-round38-bench-1453-2026-12-30.png（2560x1344 真实窗口抓图，目标页绿色 HIT 居中、左侧图标栏+顶部标签栏+地址栏布局正常）

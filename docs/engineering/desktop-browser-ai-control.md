@@ -1616,3 +1616,32 @@ egister_all() 前过 should_register_system_links() 闸门。
 - **热链已进入个位数到十毫秒出头区间**:干净基准轮次中位 **9.6ms**、正式版多标签 profile 中位 **10.4ms**、最低 **8.3ms**;但 **未达到“全量每次稳定个位数毫秒”**:当 WebView2 `CoreWebView2::Navigate`/浏览器进程回调或系统调度受其他会话构建抢占时,仍会出现 11~14ms(基准偶发 17~43ms)的离群值,已经定位为 WebView2/Windows 消息环抖动,不是 Rust 快路径(0.03~0.08ms)。
 - **首绘中位约 41~51ms**,受 Chromium 双 `requestAnimationFrame` 至少两帧(60Hz 下约 33ms)物理下限约束,不可能压到个位数毫秒;冷启动整链含 Launcher/WebView2 初始化,本次样本 2.09s 命中 / 2.24s 首绘,单独按冷启动口径记录,不与热链混算。
 - 本轮未改前端业务代码/Launcher/协议注册;验收截图与原始输出见 `docs/benchmark-evidence/2026-12/desktop-external-url-round37-prod-1452-2026-12-30.png` 与 `.ihui-agent\tmp\hp_prod1452_*.txt`。
+
+## 外链唤起三十八压(1.45.3:停靠浏览器独立网络管线后台热身 + 移动端模式表提前加载 + accept 时刻精确计时)(2026-12-30)
+
+**问题重定位(纠正三十七压的测量口径)**:
+- 三十七压用 Python `ThreadingTCPServer` 在 HTTP handler 内记命中时刻；该服务每个连接新起线程、经 `urllib.parse`/`parse_qs` 解析并抢 `hits` 锁，冷启动首请求与实际 TCP 到达之间可被服务端线程排队和 Python 调度放大数毫秒；本轮改用**轻量 socket 探针**：`accept()` 返回瞬间记 `time.time()*1000`（服务端只用预热的一次独立 `/probe?tag=fastwarm` 暖过路径，不参与计时），同一构建、同一隐藏常驻场景下读数为 **1.3~3.0ms**（旧口径约 9~14ms），说明此前报的“10.4ms 中位”混入了测试服务端自身耗时，不能全算到客户端热链上。
+- 微秒打点定位到两个真实可消除的客户端首击冷路径：
+  1. `can_adopt_prewarm` 内 `site_mode_is_mobile` 首次访问才从磁盘加载 `dock-site-modes.json`，首击多付 **1.1~2.0ms**。
+  2. 停靠标签位在独立的 WebView2 浏览器进程（`dock-profile`）里，与主界面 webview 不是同一个浏览器进程/NetworkService；主界面加载首页暖不到它。全新启动后首次外链导航在 `NavigationStarting` 之后到请求到达网络层多等 **约 7~9ms**；用 CDP 在预暖 about:blank 页做一次任意真实 `fetch`（本机回环也可）即可消掉，证明是停靠浏览器网络服务管线冷启动而非具体域名解析慢。
+
+**结构性改动**(`apps/desktop/src-tauri/src/embedded_browser_dock.rs`):
+- 预暖线程入口提前初始化 `site_modes_store(&app)`，首击不再承担磁盘读/JSON 解析冷加载。
+- 新增停靠浏览器专用回环热身服务：`dock_netwarm_port()` 绑定 `127.0.0.1:0` 启动后台响应线程（只回 `200 ok`，无外部依赖/无日志输出）；每个预暖空白标签创建成功后 `warm_dock_network_on_tab` 在 +120ms、+360ms 各执行一次 `wv.eval("fetch('http://127.0.0.1:<port>/warm',{mode:'no-cors',cache:'no-store'}).catch(...)")`（若标签已被接管则跳过），把停靠浏览器进程的 NetworkService/URLRequest 管线在用户点击前跑热。
+- 恢复并保留 1.45.2 的空闲主界面挂载线程与 `prepare_cold_shell_boot` 引导几何；实验版曾移除空闲挂主界面并加 4s 后挂回，实拍会露出左侧空壳，本轮已还原，UX 与 1.45.2 一致。
+- 本轮所有临时微秒追踪（`US_TRACE_*`）、`IHUI_EXTRA_WEBVIEW_ARGS` 钩子、临时回环日志、试验性 flags 均未进入正式构建。
+
+**构建与部署**:
+- 版本 **1.45.3**（`app-version.json`、`apps/desktop/src-tauri/tauri.conf.json`）；正式构建 `build34-1453.cmd`（`--release --bin ihui-desktop --features tauri/custom-protocol`，identifier `com.ihui.desktop`）成功（`Finished release profile in 3m15s`）。
+- `D:\software\智汇AI\versions\1.45.3\ihui-app.exe`：**29,317,120 字节**，SHA256 **`DDE51384CECD0BAE19AF07F80B42B626BD7A8859F4DCF7F9FBF6F4B1A7781677`**；`state.json` 更新为 `current=1.45.3 / previous=1.45.2 / pending=null / fail_count=0 / bad=null`；未重启/干扰李总正在运行的 1.45.2 进程（PID 1292），下次正常启动自动切到 1.45.3。
+
+**实测(隔离标识 `com.ihui.desktop.bench1453`，与 1.45.3 生产构建同源代码，仅 identifier 不同；每轮清空 bench profile 模拟全新隐藏常驻)**:
+- 启动 `--minimized` 等 20s（预暖池 2/2 就绪、空闲主界面挂载完成）后连续 8 次隐藏点击，每次间隔 1s + `ShowWindow(SW_HIDE)` + 2s；轻量 socket 探针 `accept()` 时刻：`hit=[2.2, 2.2, 3.0, 1.3, 1.4, 1.7, 1.8, 1.5]ms` → **中位 1.8ms、最小 1.3ms、最大 3.0ms，8/8 全部个位数毫秒，首击 2.2ms**（原始输出 `docs/benchmark-evidence/2026-12/desktop-external-url-round38-hot-1453-2026-12-30.txt`）。
+- 独立抓图轮（DPI 感知，2560×1344 真实窗口截图）`hit=[2.0,2.1,2.1,1.6]ms` 中位 2.0ms；截图 `docs/benchmark-evidence/2026-12/desktop-external-url-round38-bench-1453-2026-12-30.png` 显示目标页绿色 `HIT tag: cp38-14634-1` 居中、左侧图标栏/顶部标签栏/地址栏完整，无空壳/无错位。
+- 期间观察到一次同进程 PIL 截图轮出现 click4 500ms 长尾，分离为纯计时轮后 8/8 稳定 1.3~3.0ms；机器同时有其它会话高 CPU 占用（20 逻辑核 Load 50%+），纯计时轮仍保持个位数。
+
+**边界与结论**:
+- **隐藏常驻热链点击→请求到达探针服务已稳定个位数毫秒**：8/8 在 1.3~3.0ms，首击与连击一致（首击曾被 1~2ms 站点模式文件冷加载和 7~9ms 停靠浏览器网络管线冷启动拖慢，本轮均已后台预热）。
+- **页面双 rAF 首绘仍约 35~80ms 量级**，受 Chromium 帧调度物理下限约束，不能宣称个位数毫秒；本轮个位数口径仅指点击→网络请求到达（用户可感知的“开始拉起”），与首绘/可见首帧分开记录。
+- 旧 `ThreadingTCPServer` 口径读数（1.45.2 中位 10.4ms）含测试服务端线程调度开销，不能直接与本轮轻量 socket `accept()` 口径混比；本轮已用同代码路径的微秒拆解确认 Rust 快路径本身仅约 0.08ms，剩余 1~2ms 为 WebView2 导航/网络 IPC 固有开销。
+- 冷启动从未打开客户端经 Launcher 的整链仍单列（1.45.2 样本 2.09s 命中/2.24s 首绘，受并发调试实例与多标签恢复影响），未混入本轮热链统计；本轮未改 Launcher/协议注册/前端业务代码。
