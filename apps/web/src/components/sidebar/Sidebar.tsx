@@ -147,6 +147,11 @@ const Sidebar = React.memo(function Sidebar({
   // 一个 effect 内切到折叠态,与旧版 CSS-only 行为相比只多了 header/任务列表的折叠化,无新闪烁。
   const isNarrowViewport = useMediaQuery('(max-width: 1023px)')
   const effectiveCollapsed = collapsed || isNarrowViewport
+  // 事件监听在挂载时只绑定一次，用 ref 读取当前折叠态与视口，避免闭包拿到旧值。
+  const collapsedStateRef = React.useRef(collapsed)
+  collapsedStateRef.current = collapsed
+  const isNarrowViewportRef = React.useRef(isNarrowViewport)
+  isNarrowViewportRef.current = isNarrowViewport
   // 2026-12-27 李总实报「侧边栏收回/打开按钮怎么跑到顶栏去了，难道不应该在左侧侧边栏里吗」：
   // 收回/打开按钮的唯一归属是侧边栏头部（60px 图标条内 logo 下方）。全断点（含 <640 手机）
   // 只要有 onOpenMobile 就渲染这枚按钮，窄视口点击打开现有移动抽屉；顶栏汉堡已移除，
@@ -221,10 +226,14 @@ const Sidebar = React.memo(function Sidebar({
   React.useEffect(() => {
     const onRequest = (e: Event) => {
       const want = (e as CustomEvent<boolean>).detail
-      if (typeof want === 'boolean') {
-        markLocalEditedRef.current()
-        setCollapsed(want)
-      }
+      if (typeof want !== 'boolean') return
+      // 窄视口(<1024)已经由 effectiveCollapsed 强制折叠成图标条：浏览器页自动收起时
+      // 不能顺手改写桌面端折叠偏好并上行云端（与拖拽/双击复位同规）。
+      if (isNarrowViewportRef.current && want) return
+      // 重复请求同一状态不声明本地编辑，避免无意义地丢弃在途远端布局。
+      if (want === collapsedStateRef.current) return
+      markLocalEditedRef.current()
+      setCollapsed(want)
     }
     window.addEventListener(SIDEBAR_COLLAPSE_EVENT, onRequest)
     return () => window.removeEventListener(SIDEBAR_COLLAPSE_EVENT, onRequest)
@@ -600,12 +609,15 @@ const Sidebar = React.memo(function Sidebar({
   const handleResetWidth = React.useCallback(
     (surface: 'desktop' | 'mobile') => {
       if (surface === 'desktop' && isNarrowViewport) return
-      markLocalEditedRef.current()
-      setSidebarWidth(SIDEBAR_WIDTH)
-      persistSidebarWidth(SIDEBAR_WIDTH)
+      // 已经是默认宽度时只闪读数气泡，不声明本地编辑（否则会丢弃在途远端布局/重复上行）。
+      if (sidebarWidth !== SIDEBAR_WIDTH) {
+        markLocalEditedRef.current()
+        setSidebarWidth(SIDEBAR_WIDTH)
+        persistSidebarWidth(SIDEBAR_WIDTH)
+      }
       flashWidthReadout()
     },
-    [isNarrowViewport, flashWidthReadout],
+    [isNarrowViewport, sidebarWidth, flashWidthReadout],
   )
 
   // 键盘可达（a11y）：宽度拖拽手柄可聚焦，← / → 逐档调节（Shift 大步长），

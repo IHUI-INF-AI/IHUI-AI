@@ -231,6 +231,8 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(SIDEBAR).toContain("handleResetWidth('desktop')")
     expect(SIDEBAR).toContain("handleResetWidth('mobile')")
     expect(SIDEBAR).toContain("if (surface === 'desktop' && isNarrowViewport) return")
+    // 已是默认宽度时双击复位只闪读数，不声明本地编辑也不重复写偏好（避免丢弃在途远端布局）。
+    expect(SIDEBAR).toContain('if (sidebarWidth !== SIDEBAR_WIDTH) {')
     // 拖动中读数气泡：桌面与移动各一份，且不拦截指针事件。
     expect(SIDEBAR.match(/data-sidebar-width-readout=""/g)?.length ?? 0).toBe(2)
     expect(SIDEBAR).toContain('pointer-events-none absolute left-full')
@@ -279,7 +281,10 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(SIDEBAR).toContain("e.key === 'Home'")
     expect(SIDEBAR).toContain("e.key === 'End'")
     expect(SIDEBAR).toContain('flashWidthReadout()')
-    expect(SIDEBAR).toContain('[isNarrowViewport, flashWidthReadout]')
+    expect(SIDEBAR).toContain('[isNarrowViewport, sidebarWidth, flashWidthReadout]')
+    // 程序化自动折叠：窄视口已强制折叠不再改桌面偏好；重复请求同态不声明本地编辑。
+    expect(SIDEBAR).toContain('if (isNarrowViewportRef.current && want) return')
+    expect(SIDEBAR).toContain('if (want === collapsedStateRef.current) return')
     expect(SIDEBAR.match(/\{showWidthReadout && \(/g)?.length ?? 0).toBe(2)
     // 键盘/双击复位的闪现气泡在开始拖拽时先清计时；窗口失焦按当前宽度收尾，避免拖拽态卡死。
     expect(SIDEBAR).toContain('clearWidthReadoutFlash()')
