@@ -146,7 +146,7 @@ function judgeIpaVersionDoc(input) {
 }
 
 /** GitHub API 头:env 有 token 用 env;否则问单源凭据目录(值绝不进日志/正文) */
-function githubToken(
+export function githubToken(
   env = process.env,
   readText = (p) => readFileSync(p, 'utf-8'),
   keyDir = resolveKeyDir,
@@ -199,7 +199,7 @@ function localProxyConnectProbe(port, targetHost = 'github.com:443', timeoutMs =
  * 只动 HTTPS(不注入 HTTP_PROXY):本地源站自证走 http://127.0.0.1,node24 的 env-proxy 会把
  * localhost 也塞进代理,那会把自证搞成第二条断腿。
  */
-async function applyEgressProxyEnv(
+export async function applyEgressProxyEnv(
   env = process.env,
   ports = EGRESS_PROXY_PORTS,
   probe = localProxyConnectProbe,
