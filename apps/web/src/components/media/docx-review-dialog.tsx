@@ -182,13 +182,14 @@ export function DocxReviewDialog({ open, onClose, file, name }: DocxReviewDialog
         className="max-h-[86vh] max-w-2xl overflow-y-auto"
         data-testid="docx-review-dialog"
       >
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2.5 text-title">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
-              <FileDiff className="h-4 w-4" />
-            </span>
-            <span className="truncate">{t('title')}</span>
-          </DialogTitle>
+        <DialogHeader className="items-center gap-1.5 space-y-0 border-b border-line-container px-8 pb-4 text-center">
+          <span
+            className="flex h-11 w-11 items-center justify-center rounded-lg bg-muted text-foreground"
+            aria-hidden="true"
+          >
+            <FileDiff className="h-5 w-5" />
+          </span>
+          <DialogTitle className="text-title font-semibold leading-snug">{t('title')}</DialogTitle>
         </DialogHeader>
 
         <div className="mt-1 space-y-4 text-label">

@@ -326,20 +326,17 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
           source?.kind === 'spreadsheet' ? 'spreadsheet-print-dialog' : 'office-print-dialog'
         }
       >
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2.5 text-title">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
-              <Printer className="h-4 w-4" />
-            </span>
-            <span className="flex min-w-0 flex-col gap-1">
-              <span className="truncate">{title}</span>
-              {fileName ? (
-                <span className="truncate text-size-badge font-normal text-muted-foreground">
-                  {fileName}
-                </span>
-              ) : null}
-            </span>
-          </DialogTitle>
+        <DialogHeader className="items-center gap-1.5 space-y-0 border-b border-line-container px-8 pb-4 text-center">
+          <span
+            className="flex h-11 w-11 items-center justify-center rounded-lg bg-muted text-foreground"
+            aria-hidden="true"
+          >
+            <Printer className="h-5 w-5" />
+          </span>
+          <DialogTitle className="text-title font-semibold leading-snug">{title}</DialogTitle>
+          {fileName ? (
+            <p className="max-w-full truncate text-size-badge text-muted-foreground">{fileName}</p>
+          ) : null}
         </DialogHeader>
         <div className="mt-1 space-y-4 text-label">
           <section className="space-y-2.5 rounded-lg border border-line-container bg-muted/30 p-3.5">
