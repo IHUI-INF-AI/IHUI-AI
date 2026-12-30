@@ -329,7 +329,7 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
       /'hover-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-1 pb-0',[\s\S]{0,600}?'px-2',/,
     )
     // 头/尾本来就靠对称 padding + items-center/justify-center 居中(head px-1 / footer px-2);nav 用回同档 px-2
-    expect(HEADER).toContain("'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-1 mx-0'")
+    expect(HEADER).toContain("'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-0 mx-0'")
     expect(USER_ROW).toContain("SIDEBAR_MENU_LIST_CLASS, 'px-2 pt-1 pb-2 bg-background'")
   })
 

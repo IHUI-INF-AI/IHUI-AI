@@ -204,7 +204,9 @@ export function SidebarHeader({
           // 折叠态 header 高度仍由内容撑开(36+4+36 + pt/pb);原先那条 border 只加 1px 且落在
           // 盒模型内,去掉后内容区从 43px 回到 44px,按钮 36px 依旧居中,
           // 「拉出按钮与用户行无重叠」那条守门不受影响(两者分处上下、间距以整屏计)。
-          'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-1 mx-0',
+          // 2026-12-31 间距收口:pb-1 → pb-0(契约 ⑬ 本已要求 pt-2 pb-0)。旧 pb-1 与 nav pt-1 叠成
+          // 8px,是全侧栏唯一一处非 4px 的行边界;去掉后展开按钮底到首个菜单项 4px,与其余行距同档。
+          'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-0 mx-0',
           isDesktop && 'cursor-move',
         )}
         onMouseDown={handleLogoMouseDown}
