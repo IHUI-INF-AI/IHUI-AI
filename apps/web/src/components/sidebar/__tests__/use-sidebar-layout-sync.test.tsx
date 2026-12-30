@@ -21,7 +21,7 @@ import { useSidebarLayoutSync } from '../use-sidebar-layout-sync'
 
 const BASE_OPTIONS = {
   minWidth: 160,
-  maxWidth: 180,
+  maxWidth: 220,
 }
 
 const flush = async (ms = 0) => {
@@ -170,7 +170,8 @@ describe('useSidebarLayoutSync', () => {
     rerender({ width: 170, collapsed: false })
     await flush(560)
     expect(mocks.update).toHaveBeenCalledTimes(1)
-    expect(mocks.update).toHaveBeenLastCalledWith({ width: 170, collapsed: false })
+    // 只改宽度：字段级 PATCH 只带 width，不带未变化的 collapsed。
+    expect(mocks.update).toHaveBeenLastCalledWith({ width: 170 })
 
     rerender({ width: 160, collapsed: false })
     await act(async () => {
@@ -178,7 +179,7 @@ describe('useSidebarLayoutSync', () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
     await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(2))
-    expect(mocks.update).toHaveBeenLastCalledWith({ width: 160, collapsed: false })
+    expect(mocks.update).toHaveBeenLastCalledWith({ width: 160 })
     expect(onApplyRemote).not.toHaveBeenCalled()
   })
 
@@ -393,7 +394,7 @@ describe('useSidebarLayoutSync', () => {
 
     rerender({ width: 174, collapsed: false })
     await flush(560)
-    expect(mocks.update).toHaveBeenCalledWith({ width: 174, collapsed: false })
+    expect(mocks.update).toHaveBeenCalledWith({ width: 174 })
     await act(async () => {
       resolvePull?.({
         success: true,
@@ -435,7 +436,8 @@ describe('useSidebarLayoutSync', () => {
       })
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
-    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith({ width: 172, collapsed: false }))
+    // 只收到另一标签的宽度变化：按宽度字段 PATCH 上行，远端未动的 collapsed 不重发。
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith({ width: 172 }))
     expect(onApplyRemote).not.toHaveBeenCalled()
   })
 
@@ -706,14 +708,14 @@ describe('useSidebarLayoutSync', () => {
       await vi.advanceTimersByTimeAsync(500)
     })
     expect(mocks.update).toHaveBeenCalledTimes(1)
-    expect(mocks.update).toHaveBeenLastCalledWith({ width: 170, collapsed: false })
+    expect(mocks.update).toHaveBeenLastCalledWith({ width: 170 })
 
     // 第一次失败后无需网络事件或用户改动，2s 退避后自动重试成功。
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2000)
     })
     expect(mocks.update).toHaveBeenCalledTimes(2)
-    expect(mocks.update).toHaveBeenLastCalledWith({ width: 170, collapsed: false })
+    expect(mocks.update).toHaveBeenLastCalledWith({ width: 170 })
   })
 
   it('云端越界宽度归一应用后自动回写一次归一值，避免云端长期保留脏档位', async () => {
@@ -734,13 +736,75 @@ describe('useSidebarLayoutSync', () => {
         }),
       { initialProps: { width: 160, collapsed: false } },
     )
-    await waitFor(() => expect(onApplyRemote).toHaveBeenCalledWith({ width: 160, collapsed: false }))
     await waitFor(() =>
-      expect(mocks.update).toHaveBeenCalledWith({ width: 160, collapsed: false }),
+      expect(onApplyRemote).toHaveBeenCalledWith({ width: 160, collapsed: false }),
     )
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith({ width: 160 }))
     rerender({ width: 160, collapsed: false })
     await flush(560)
     expect(mocks.update).toHaveBeenCalledTimes(1)
+  })
+
+  it('只折叠不改宽度发 collapsed 字段；服务端带回另一设备改的宽度并遵循本地未改字段', async () => {
+    mocks.get.mockResolvedValue({
+      success: true,
+      data: { layout: { width: 160, collapsed: false }, exists: true },
+    })
+    mocks.update.mockResolvedValue({
+      success: true,
+      data: { layout: { width: 196, collapsed: true }, exists: true },
+    })
+    const onApplyRemote = vi.fn()
+    const { rerender } = renderHook(
+      ({ width, collapsed }: { width: number; collapsed: boolean }) =>
+        useSidebarLayoutSync({
+          userId: 'u1',
+          width,
+          collapsed,
+          ...BASE_OPTIONS,
+          onApplyRemote,
+        }),
+      { initialProps: { width: 160, collapsed: false } },
+    )
+    await waitFor(() => expect(mocks.get).toHaveBeenCalled())
+    await flush(20)
+    onApplyRemote.mockClear()
+
+    rerender({ width: 160, collapsed: true })
+    await flush(560)
+    // 只改了折叠态，PATCH 绝不能顺手把 width 也发出去覆盖另一台设备刚拖的 196。
+    expect(mocks.update).toHaveBeenCalledTimes(1)
+    expect(mocks.update).toHaveBeenCalledWith({ collapsed: true })
+    expect(onApplyRemote).toHaveBeenCalledWith({ width: 196, collapsed: true })
+  })
+
+  it('组件卸载后 flushLocalLayout 仍补发拖拽最后一帧宽度', async () => {
+    mocks.get.mockResolvedValue({
+      success: true,
+      data: { layout: { width: 160, collapsed: false }, exists: true },
+    })
+    mocks.update.mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplyRemote = vi.fn()
+    const { result, unmount } = renderHook(() =>
+      useSidebarLayoutSync({
+        userId: 'u1',
+        width: 160,
+        collapsed: false,
+        ...BASE_OPTIONS,
+        onApplyRemote,
+      }),
+    )
+    await waitFor(() => expect(mocks.get).toHaveBeenCalled())
+    await flush(20)
+    mocks.update.mockClear()
+    onApplyRemote.mockClear()
+
+    unmount()
+    result.current.flushLocalLayout({ width: 208, collapsed: false })
+    expect(mocks.update).toHaveBeenCalledTimes(1)
+    expect(mocks.update).toHaveBeenCalledWith({ width: 208 })
+    await flush(20)
+    expect(onApplyRemote).not.toHaveBeenCalled()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

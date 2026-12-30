@@ -131,6 +131,10 @@ const Sidebar = React.memo(function Sidebar({
   const [collapsed, setCollapsed] = React.useState(initialCollapsed)
   // 用户亲手改布局时通知跨设备同步 hook 标记「本地优先」；挂载恢复/远端应用不经过这里。
   const markLocalEditedRef = React.useRef<() => void>(() => {})
+  // 拖拽中组件卸载时把最后一帧宽度直接交给同步层入队上传（不能只写 localStorage）。
+  const flushLocalLayoutRef = React.useRef<
+    (layout?: { width: number; collapsed: boolean }) => void
+  >(() => {})
   const onToggleCollapse = React.useCallback(() => {
     markLocalEditedRef.current()
     setCollapsed((c) => !c)
@@ -367,6 +371,12 @@ const Sidebar = React.memo(function Sidebar({
   // - 拖拽时 setSidebarWidth + useEffect 同步 CSS 变量保留(运行时宽度变化仍平滑过渡)。
   const [sidebarWidth, setSidebarWidth] = React.useState(SIDEBAR_WIDTH)
   const [isResizing, setIsResizing] = React.useState(false)
+  // 首次云端布局落地（新设备/清缓存后恢复）不做 160→云端宽度 的 0.2s 展开动画：
+  // 远端值到达时先禁用一帧宽度过渡，rAF 后再恢复；后续折叠/拖拽仍走正常 0.2s。
+  const [suppressWidthTransition, setSuppressWidthTransition] = React.useState(false)
+  const sidebarWidthRef = React.useRef(sidebarWidth)
+  sidebarWidthRef.current = sidebarWidth
+  const initialRemoteAppliedRef = React.useRef(false)
   // 系统「减少动态效果」偏好做成可订阅状态：旧实现只在渲染/effect 时静态读一次 matchMedia，
   // 用户在系统里切换偏好后已打开的页面不会跟着变，移动抽屉也仍会滑动 200ms。
   const [prefersReduced, setPrefersReduced] = React.useState(false)
@@ -404,6 +414,12 @@ const Sidebar = React.memo(function Sidebar({
       try {
         const saved = window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY)
         const parsed = parseSidebarWidth(saved, SIDEBAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH)
+        const normalized = parsed ?? SIDEBAR_WIDTH
+        // 本机脏值自愈：越界/带小数/空串等无法原样使用的宽度，在首帧就规范化写回，
+        // 不留着每次启动都回落或四舍五入（例如 175.5 每次重算成 176，旧 260 永远残留）。
+        if (saved !== null && saved !== String(normalized)) {
+          persistSidebarWidth(normalized)
+        }
         if (parsed !== null) {
           if (parsed !== sidebarWidth) {
             setSidebarWidth(parsed)
@@ -428,21 +444,25 @@ const Sidebar = React.memo(function Sidebar({
     document.documentElement.style.setProperty('--sidebar-width', `${effective}px`)
   }, [effectiveCollapsed, sidebarWidth])
 
-  // 侧栏宽度过渡时长单一真相源：展开/折叠时为 0.2s；拖拽中或用户偏好减少动效时为 0s。
-  // 依赖 --sidebar-width 的浮层（如 file-viewer-dialog 的 left）读取同一变量做 left 过渡，
-  // 折叠/展开时与侧栏 200ms 动画同步，拖拽时立即跟手不滞后。
+  // 侧栏宽度过渡时长单一真相源：展开/折叠时为 0.2s；拖拽中、首次远端布局落地或
+  // 用户偏好减少动效时为 0s。依赖 --sidebar-width 的浮层（如 file-viewer-dialog 的 left）
+  // 读取同一变量做 left 过渡，折叠/展开时与侧栏 200ms 动画同步，拖拽时立即跟手不滞后。
+  const sidebarMotionDisabled = isResizing || prefersReduced || suppressWidthTransition
   useIsoLayoutEffect(() => {
     const root = document.documentElement
-    root.style.setProperty(
-      '--sidebar-transition-duration',
-      isResizing || prefersReduced ? '0s' : '0.2s',
-    )
+    root.style.setProperty('--sidebar-transition-duration', sidebarMotionDisabled ? '0s' : '0.2s')
     // 拖拽途中侧栏卸载(切轻壳页等)必须还原全局过渡时长：否则变量永久停在 0s，
     // 文件预览等读取同一变量的浮层会丢失 left 过渡。
     return () => {
       root.style.setProperty('--sidebar-transition-duration', prefersReduced ? '0s' : '0.2s')
     }
-  }, [isResizing, prefersReduced])
+  }, [sidebarMotionDisabled, prefersReduced])
+  // 首次远端布局已在不带动画的一帧内落到 CSS 变量，然后恢复后续交互的 0.2s 过渡。
+  useIsoLayoutEffect(() => {
+    if (!suppressWidthTransition) return
+    const raf = requestAnimationFrame(() => setSuppressWidthTransition(false))
+    return () => cancelAnimationFrame(raf)
+  }, [suppressWidthTransition])
 
   // 拖拽收尾清理函数存一份：拖拽中组件被卸载（切到轻壳页等）或窗口缩到窄视口（<1024）
   // 时调用，只摘 window 监听、不碰组件 state（不能在卸载清理里 setState）；
@@ -584,7 +604,15 @@ const Sidebar = React.memo(function Sidebar({
         }
         if (persist) {
           // 没有真正拖出位移（单击手柄 / 拖回原宽）时不重复写偏好。
-          if (widthToPersist !== startWidth) persistSidebarWidth(widthToPersist)
+          if (widthToPersist !== startWidth) {
+            persistSidebarWidth(widthToPersist)
+            // 卸载时不能只写 localStorage：把最后一帧宽度同步交给云端队列，
+            // 否则下次挂载拉到旧远端值会把这段位移覆盖掉。
+            flushLocalLayoutRef.current?.({
+              width: widthToPersist,
+              collapsed: collapsedStateRef.current,
+            })
+          }
         } else {
           // 取消拖拽要真的还原：否则虽未写 localStorage，内存态仍会留在拖后宽度并在宽视口显形/被云同步上行。
           setSidebarWidth(startWidth)
@@ -664,6 +692,17 @@ const Sidebar = React.memo(function Sidebar({
   const userId = useAuthStore((s) => s.user?.id ?? null)
   const applyRemoteSidebarLayout = React.useCallback(
     (remote: { width: number; collapsed: boolean }) => {
+      // 首次云端布局落地（新设备/清缓存）直接跳到云端宽度，不播放 160→远端值展开动画；
+      // 之后的跨设备更新仍保留正常 0.2s 过渡。
+      if (!initialRemoteAppliedRef.current) {
+        initialRemoteAppliedRef.current = true
+        if (
+          sidebarWidthRef.current !== remote.width ||
+          collapsedStateRef.current !== remote.collapsed
+        ) {
+          setSuppressWidthTransition(true)
+        }
+      }
       setSidebarWidth(remote.width)
       setCollapsed(remote.collapsed)
       persistSidebarWidth(remote.width)
@@ -671,7 +710,10 @@ const Sidebar = React.memo(function Sidebar({
     },
     [],
   )
-  const { adoptExternalLayout, markLocalEdited } = useSidebarLayoutSync({
+  React.useEffect(() => {
+    initialRemoteAppliedRef.current = false
+  }, [userId])
+  const { adoptExternalLayout, markLocalEdited, flushLocalLayout } = useSidebarLayoutSync({
     userId,
     width: sidebarWidth,
     collapsed,
@@ -681,6 +723,7 @@ const Sidebar = React.memo(function Sidebar({
   })
   // 事件回调在提交后才执行，用 ref 保证它们总能拿到最新 hook 标记函数（无需重绑回调）。
   markLocalEditedRef.current = markLocalEdited
+  flushLocalLayoutRef.current = flushLocalLayout
 
   // 跨标签页同步（折叠 + 宽度）：另一标签改了折叠/宽度后本标签跟随（localStorage storage 事件），
   // 同时告知同步 hook 这是已落盘的外部值，不再重复 PUT 云端。
@@ -1051,8 +1094,7 @@ const Sidebar = React.memo(function Sidebar({
           width: effectiveCollapsed
             ? SIDEBAR_COLLAPSED_WIDTH
             : `var(--sidebar-width, ${SIDEBAR_WIDTH}px)`,
-          transition:
-            isResizing || prefersReduced ? 'none' : 'width 0.2s cubic-bezier(0.4,0,0.2,1)',
+          transition: sidebarMotionDisabled ? 'none' : 'width 0.2s cubic-bezier(0.4,0,0.2,1)',
         }}
       >
         <SidebarHeaderMemo
@@ -1131,7 +1173,7 @@ const Sidebar = React.memo(function Sidebar({
 
       {/* 移动端抽屉 — 2026-07-31 第十五次微调(用户反馈"侧边栏太宽,要跟 web 设定尺寸一样,可以拉伸"):
           - 宽度从 min(85vw, 320px) 改为复用 desktop 共享的 sidebarWidth state (默认 160px = SIDEBAR_WIDTH,
-            跟 web 桌面端默认宽度字节级一致),范围 160-180px = SIDEBAR_MIN_WIDTH-SIDEBAR_MAX_WIDTH
+            跟 web 桌面端默认宽度字节级一致),范围 160-220px = SIDEBAR_MIN_WIDTH-SIDEBAR_MAX_WIDTH
           - 复用 desktop handleResizeStart(pointermove/pointerup 兼容触屏,无需额外 touch 事件)
           - 加 resize 手柄(结构跟 desktop 一致:外层 w-2 命中区 + 内层 w-0.5 可见细线)
           - 跟 desktop aside 共享 sidebarWidth state + localStorage 持久化
@@ -1162,10 +1204,9 @@ const Sidebar = React.memo(function Sidebar({
           )}
           style={{
             width: sidebarWidth,
-            transition:
-              isResizing || prefersReduced
-                ? 'none'
-                : 'width 0.2s cubic-bezier(0.4,0,0.2,1), transform 0.2s ease-out',
+            transition: sidebarMotionDisabled
+              ? 'none'
+              : 'width 0.2s cubic-bezier(0.4,0,0.2,1), transform 0.2s ease-out',
           }}
         >
           <div

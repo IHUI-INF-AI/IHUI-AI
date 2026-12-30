@@ -258,9 +258,16 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
       'React.useEffect(() => {\n    resizeCleanupRef.current?.(false)\n  }, [isNarrowViewport])',
     )
     // 跨断点打断时组件仍在，只摘监听不够：还必须还原起拖宽度、退出拖拽态并清读数气泡，否则过渡时长/气泡永久卡在拖拽态。
-    expect(SIDEBAR).toContain(
+    expect(SIDEBAR).not.toContain(
       'if (widthToPersist !== startWidth) persistSidebarWidth(widthToPersist)',
     )
+    expect(SIDEBAR).toContain(
+      'if (widthToPersist !== startWidth) {\n            persistSidebarWidth(widthToPersist)',
+    )
+    // 拖拽中卸载不能只落盘 localStorage：最后一帧必须交给云端同步层补发，否则下次挂载被旧远端值覆盖。
+    expect(SIDEBAR).toContain('flushLocalLayoutRef.current?.({')
+    expect(SIDEBAR).toContain('width: widthToPersist,')
+    expect(SIDEBAR).toContain('collapsed: collapsedStateRef.current,')
     expect(SIDEBAR).toContain(
       '// 取消拖拽要真的还原：否则虽未写 localStorage，内存态仍会留在拖后宽度并在宽视口显形/被云同步上行。\n          setSidebarWidth(startWidth)\n          setIsResizing(false)\n          clearWidthReadoutFlash()',
     )
@@ -297,20 +304,24 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
   it('⑰ 跨标签 storage 同步不重复上云；浮层 left 与侧栏过渡同源', () => {
     // 跨标签 storage 事件应用另一标签已落盘的布局时，要告知同步 hook 已同步，避免再 PUT 一次云端。
     expect(SIDEBAR).toContain(
-      'const { adoptExternalLayout, markLocalEdited } = useSidebarLayoutSync({',
+      'const { adoptExternalLayout, markLocalEdited, flushLocalLayout } = useSidebarLayoutSync({',
     )
     expect(SIDEBAR).toContain('markLocalEditedRef.current = markLocalEdited')
+    expect(SIDEBAR).toContain('flushLocalLayoutRef.current = flushLocalLayout')
     expect(SIDEBAR).toContain('markLocalEditedRef.current()')
     expect(SIDEBAR).toContain('adoptExternalLayout({ width: parsed })')
     expect(SIDEBAR).toContain('adoptExternalLayout({ collapsed: parsed })')
     expect(SIDEBAR).toContain("'--sidebar-transition-duration'")
-    expect(SIDEBAR).toContain("isResizing || prefersReduced ? '0s' : '0.2s'")
+    expect(SIDEBAR).toContain("sidebarMotionDisabled ? '0s' : '0.2s'")
     expect(SIDEBAR).toContain("window.matchMedia('(prefers-reduced-motion: reduce)')")
     expect(SIDEBAR).toContain("mq.addEventListener?.('change', sync)")
     expect(SIDEBAR).toContain("mq.removeEventListener?.('change', sync)")
+    // 首次远端布局落地禁过渡：新设备恢复云端宽度不播放 160→云端 展开动画。
+    expect(SIDEBAR).toContain('setSuppressWidthTransition(true)')
+    expect(SIDEBAR).toContain('requestAnimationFrame(() => setSuppressWidthTransition(false))')
     // 减少动效时移动抽屉也不得保留 transform 0.2s 滑动（旧实现只去掉了 width，抽屉照滑）。
     expect(SIDEBAR).toContain(
-      "isResizing || prefersReduced\n                ? 'none'\n                : 'width 0.2s cubic-bezier(0.4,0,0.2,1), transform 0.2s ease-out'",
+      "transition: sidebarMotionDisabled\n              ? 'none'\n              : 'width 0.2s cubic-bezier(0.4,0,0.2,1), transform 0.2s ease-out',",
     )
     // file-viewer 等 fixed 浮层的 left 过渡读取同一时长变量：折叠/展开同步、拖拽时 0s 跟手。
     const FILE_VIEWER = readFileSync(
@@ -331,7 +342,7 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
       /'hover-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-1 pb-0',[\s\S]{0,600}?'px-2',/,
     )
     // 头/尾本来就靠对称 padding + items-center/justify-center 居中(head px-1 / footer px-2);nav 用回同档 px-2
-    expect(HEADER).toContain("'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-0 mx-0'")
+    expect(HEADER).toContain("'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-1 mx-0'")
     expect(USER_ROW).toContain("SIDEBAR_MENU_LIST_CLASS, 'px-2 pt-1 pb-2 bg-background'")
   })
 
@@ -382,15 +393,26 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     expect(SIDEBAR).toContain('flex min-h-0 flex-1 flex-col overflow-hidden')
     expect(SIDEBAR.match(/data-sidebar-resize-handle=""/g)).toHaveLength(2)
     expect(SIDEBAR).toContain('data-sidebar-desktop-handle=""')
-    expect(CSS).toContain("aside[data-main-sidebar] [data-sidebar-desktop-handle]")
-    expect(CSS).toMatch(/@media \(hover: none\), \(pointer: coarse\) \{[\s\S]{0,220}?\[data-sidebar-resize-handle\] \.resize-handle-line/)
+    expect(CSS).toContain('aside[data-main-sidebar] [data-sidebar-desktop-handle]')
+    expect(CSS).toMatch(
+      /@media \(hover: none\), \(pointer: coarse\) \{[\s\S]{0,220}?\[data-sidebar-resize-handle\] \.resize-handle-line/,
+    )
+    // 触屏命中区：透明伪元素把 12px 命中区扩到 32px（左右各 16px），细线/桌面命中区不变。
+    expect(CSS).toMatch(
+      /@media \(hover: none\), \(pointer: coarse\) \{[\s\S]{0,600}?\[data-sidebar-resize-handle\]::before \{[\s\S]{0,180}?width: 2rem;[\s\S]{0,80}?transform: translateX\(-50%\);[\s\S]{0,40}?\}/,
+    )
   })
 
-  it('㉒ 同步边界：无位移拖拽不写偏好、storage.clear 回默认、窄屏水合前手柄不占焦点', () => {
+  it('㉒ 同步边界：无位移拖拽不写偏好、本机脏宽度自愈、storage.clear 回默认、窄屏水合前手柄不占焦点', () => {
     expect(SIDEBAR).toContain(
       'if (latest !== startWidth) {\n          markEditedOnce()\n          persistSidebarWidth(latest)\n        }',
     )
-    expect(SIDEBAR).toContain('if (widthToPersist !== startWidth) persistSidebarWidth(widthToPersist)')
+    expect(SIDEBAR).toContain(
+      'if (widthToPersist !== startWidth) {\n            persistSidebarWidth(widthToPersist)',
+    )
+    // 首帧读到的越界/小数/空串宽度要规范化写回 localStorage，不留下每次启动重算的脏值。
+    expect(SIDEBAR).toContain('if (saved !== null && saved !== String(normalized)) {')
+    expect(SIDEBAR).toContain('persistSidebarWidth(normalized)')
     expect(SIDEBAR).toContain('const cleared = e.key === null || e.newValue === null')
   })
 })

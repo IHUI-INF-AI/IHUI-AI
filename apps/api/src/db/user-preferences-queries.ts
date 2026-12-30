@@ -152,6 +152,45 @@ export async function upsertUserPreference(
   return rows[0]
 }
 
+/**
+ * 事务内 advisory lock 串行化 JSON 偏好的读-改-写：调用方拿到当前原始值并返回合并后的
+ * 完整对象，锁内落库并回传对象，避免两个实例同时 PATCH 不同字段时后写覆盖前写。
+ * 仅用于需要跨进程原子合并的小 JSON 偏好，不做通用配置中心。
+ */
+export async function mergeUserPreferenceJson<T extends object>(
+  userId: string,
+  group: string,
+  key: string,
+  merge: (currentValue: string | null) => T,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtext(${`user_preference_merge:${userId}:${group}:${key}`}))`,
+    )
+    const [row] = await tx
+      .select({ value: userPreferences.value })
+      .from(userPreferences)
+      .where(
+        and(
+          eq(userPreferences.userId, userId),
+          eq(userPreferences.group, group),
+          eq(userPreferences.key, key),
+        ),
+      )
+      .limit(1)
+    const merged = merge(row?.value ?? null)
+    const value = JSON.stringify(merged)
+    await tx
+      .insert(userPreferences)
+      .values({ userId, group, key, value })
+      .onConflictDoUpdate({
+        target: [userPreferences.userId, userPreferences.group, userPreferences.key],
+        set: { value, updatedAt: new Date() },
+      })
+    return merged
+  })
+}
+
 /** 按 (userId, group, key) 删除单条。返回是否删除。 */
 export async function deleteUserPreference(
   userId: string,
