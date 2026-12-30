@@ -17,6 +17,7 @@
  *   S1 TS 静态 HTML 生成页含原生控件,却未注入共享控件基座
  *   S2 静态 HTML 页未同步共享控件基座 / 块在页面样式之后 / 内容漂移
  *   S3 共享控件基座源缺少 button/input/textarea/select 字体、指针、禁用态或聚焦环规则
+ *   S4 制品 HTML 包装器/运行时注入器未接入共享控件基座(包裹任意 HTML 或动态创建控件,不含字面标签)
  *
  * 三通道:pre-commit、guardian 全量档、推送中继接收端复用本脚本导出的判据。
  *
@@ -56,7 +57,31 @@ export const RULES = [
     label: '共享控件基座源缺少 button/input/textarea/select 字体、指针、禁用态或聚焦环规则',
     fix: '恢复 packages/shared/src/design/static-html-controls.ts 中 STATIC_HTML_CONTROLS_CSS 基座规则',
   },
+  {
+    id: 'S4',
+    label: '制品 HTML 包装器/运行时注入器未接入共享控件基座',
+    fix: '调用 @ihui/shared/design/static-html-controls 的 ensureStaticHtmlControlsStyleTag() 或 staticHtmlControlsStyleTag() 注入共享基座',
+  },
 ]
+
+/**
+ * 会包裹任意 HTML 或动态创建控件的制品 HTML 包装器/注入器(无字面 <button> 等标签,
+ * S1 查不到,必须逐个明确接入共享控件基座;新增包装器需登记到本表)。
+ */
+export const STATIC_TS_HTML_WRAPPERS = {
+  'apps/api/src/services/relay-magpie-artifacts.ts': 'HTML 片段包成完整文档(htmlFragment)',
+  'apps/api/src/services/relay-magpie-artifacts-runtime.ts':
+    '向任意制品 HTML 注入运行时脚本,包装页和脚本动态创建的控件都在这里放行产物',
+  'apps/api/src/services/relay-magpie-artifacts-jsx.ts': '独立 React 制品外壳(wrapStandaloneReactArtifact)',
+  'apps/api/src/services/relay-magpie-artifacts-og.ts': '制品分享页 Open Graph 元数据注入(injectArtifactOg)',
+  'apps/api/src/services/relay-magpie-artifacts-pwa.ts':
+    'PWA 离线兜底页与元数据注入(artifactAppWorkerJs / injectArtifactPwaHead)',
+  'apps/api/src/services/relay-magpie-artifacts-share-live.ts':
+    '分享页悬浮评论面板注入(injectShareCommentsWidget,动态创建按钮和文本框)',
+  'apps/api/src/services/relay-magpie-artifacts-shell.ts': '制品查看器外壳页(动态创建整套按钮/输入控件)',
+  'apps/api/src/services/relay-magpie-artifacts-share-shell.ts':
+    '分享页查看器外壳注入(动态创建按钮/输入控件)',
+}
 
 /** 明确的内容数据/生成页豁免(有原因、只按整文件生效;其余文件新增裸控件即红)。 */
 export const STATIC_TS_FRAGMENT_COVERED_BY = {
@@ -128,9 +153,20 @@ export function containsRawStaticControl(html) {
   return hasRawControlTagInsensitive(stripHtmlComments(html))
 }
 
-/** 检查文本是否接入了共享基座注入器。 */
+/** 检查文本是否接入了共享基座注入器(直接生成标签或幂等 ensure 包装均可)。 */
 function usesInjectedStyle(body) {
-  return body.includes('static-html-controls') && /\bstaticHtmlControlsStyleTag\s*\(/.test(body)
+  return (
+    body.includes('static-html-controls') &&
+    /\b(?:staticHtmlControlsStyleTag|ensureStaticHtmlControlsStyleTag)\s*\(/.test(body)
+  )
+}
+
+/** S4:制品 HTML 包装器/运行时注入器必须接入共享基座注入器。 */
+export function validateStaticHtmlWrapper(file, text) {
+  const f = String(file).replace(/\\/g, '/')
+  if (!(f in STATIC_TS_HTML_WRAPPERS)) return []
+  if (usesInjectedStyle(stripJsComments(text))) return []
+  return [{ id: 'S4' }]
 }
 
 /** S1:TS 静态 HTML 生成页(或承载片段基座的文档组装器)必须导入并调用共享注入函数。 */
@@ -176,9 +212,10 @@ export function validateStaticControlsSource(source) {
 }
 
 export function countStaticControls(file, text, source) {
-  const out = { S1: 0, S2: 0, S3: 0 }
+  const out = { S1: 0, S2: 0, S3: 0, S4: 0 }
   for (const issue of validateStaticGenerator(file, text)) out[issue.id] = 1
   for (const issue of validateStaticHtml(file, text, source)) out[issue.id] = 1
+  for (const issue of validateStaticHtmlWrapper(file, text)) out[issue.id] = 1
   return out
 }
 
@@ -399,6 +436,38 @@ function selfTest() {
     {
       name: '基座源完整 → 通过',
       got: validateStaticControlsSource(fixture).length,
+      want: 0,
+    },
+    {
+      name: '制品 HTML 包装器未接入共享基座 → S4',
+      got: validateStaticHtmlWrapper(
+        'apps/api/src/services/relay-magpie-artifacts-runtime.ts',
+        'export function injectArtifactRuntime(html){return `<head>${html}</head>`}',
+      )[0]?.id,
+      want: 'S4',
+    },
+    {
+      name: '制品 HTML 包装器调用 ensure 注入共享基座 → 通过',
+      got: validateStaticHtmlWrapper(
+        'apps/api/src/services/relay-magpie-artifacts-runtime.ts',
+        "import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'\nexport function f(h){return ensureStaticHtmlControlsStyleTag(h)}",
+      ).length,
+      want: 0,
+    },
+    {
+      name: '独立 React 制品外壳调用 static 标签注入共享基座 → 通过',
+      got: validateStaticHtmlWrapper(
+        'apps/api/src/services/relay-magpie-artifacts-jsx.ts',
+        "import { staticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'\nconst x = `<head>${staticHtmlControlsStyleTag()}</head>`",
+      ).length,
+      want: 0,
+    },
+    {
+      name: '普通服务文件不在包装器清单中不误报 → 通过',
+      got: validateStaticHtmlWrapper(
+        'apps/api/src/services/other-service.ts',
+        'export const x = "<head></head>"',
+      ).length,
       want: 0,
     },
   ]

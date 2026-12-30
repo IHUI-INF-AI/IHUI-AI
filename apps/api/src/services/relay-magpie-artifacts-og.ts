@@ -8,6 +8,7 @@
  */
 
 import { rnRadius } from '@ihui/design-tokens'
+import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
 
 export interface ArtifactOgMeta {
   title: string
@@ -165,7 +166,8 @@ export function artifactOgMetaTags(meta: ArtifactOgMeta): string {
 
 /** 将 Open Graph 元数据插入 HTML 的 </head> 前；没有 </head> 的文档保持不变。 */
 export function injectArtifactOg(html: string, meta: ArtifactOgMeta): string {
-  const tags = artifactOgMetaTags(meta)
   if (!/<\/head>/i.test(html)) return html
-  return html.replace(/<\/head>/i, `${tags}</head>`)
+  const tags = artifactOgMetaTags(meta)
+  const withControls = ensureStaticHtmlControlsStyleTag(html)
+  return withControls.replace(/<\/head>/i, `${tags}</head>`)
 }

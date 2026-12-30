@@ -9,6 +9,7 @@
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { ELEVATION_CSS } from '@ihui/design-tokens'
+import { ensureStaticHtmlControlsStyleTag } from '@ihui/shared/design/static-html-controls'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import {
   ArtifactError,
@@ -580,8 +581,8 @@ openHash();
 addEventListener("hashchange",openHash);
 })(document);`
   const tags = `<style id="magpie-share-comments-style">${css}</style><div id="magpie-share-comments" data-magpie-ui="1"></div><script>${js}</script>`
-  if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, (m) => `${tags}${m}`)
-  return `${html}${tags}`
+  const out = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, (m) => `${tags}${m}`) : `${html}${tags}`
+  return ensureStaticHtmlControlsStyleTag(out)
 }
 
 async function loadLiveShare(

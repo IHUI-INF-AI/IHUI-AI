@@ -12,6 +12,7 @@
  * staticHtmlControlsStyleTag() 注入,不得再各自手写 focus/disabled 基座。
  */
 export const STATIC_HTML_CONTROLS_VERSION = 'v1'
+export const STATIC_HTML_CONTROLS_ATTR = 'data-ihui-static-controls'
 
 export const STATIC_HTML_CONTROLS_CSS = `button,input,textarea,select{font:inherit}
 button{cursor:pointer}
@@ -26,4 +27,30 @@ export function staticHtmlControlsStyleTag(nonce?: string): string {
   const safeNonce = nonce ? nonce.replace(/[^A-Za-z0-9+/=_-]/g, '') : ''
   const nonceAttr = safeNonce ? ` nonce="${safeNonce}"` : ''
   return `<style data-ihui-static-controls="${STATIC_HTML_CONTROLS_VERSION}"${nonceAttr}>${STATIC_HTML_CONTROLS_CSS}</style>`
+}
+
+/** HTML 是否已经带有共享控件基座标签(防止包装器重复注入)。 */
+export function hasStaticHtmlControlsStyleTag(html: string): boolean {
+  return html.includes(`${STATIC_HTML_CONTROLS_ATTR}=`)
+}
+
+/**
+ * 幂等确保 HTML 文档/片段带共享控件基座,并放在 <head> 最前面(早于页面自有样式)。
+ * 供服务端把任意 HTML 包成文档或向 <head> 注入内容的包装器复用,避免动态控件绕过基座。
+ */
+export function ensureStaticHtmlControlsStyleTag(html: string, nonce?: string): string {
+  if (hasStaticHtmlControlsStyleTag(html)) return html
+  const tag = staticHtmlControlsStyleTag(nonce)
+  if (/<head\b[^>]*>/i.test(html)) {
+    return html.replace(/<head\b[^>]*>/i, (m) => `${m}${tag}`)
+  }
+  if (/<html\b[^>]*>/i.test(html)) {
+    return html.replace(/<html\b[^>]*>/i, (m) => `${m}<head>${tag}</head>`)
+  }
+  const doctype = /<!doctype[^>]*>/i.exec(html)
+  if (doctype) {
+    const index = doctype.index + doctype[0].length
+    return `${html.slice(0, index)}<head>${tag}</head>${html.slice(index)}`
+  }
+  return `${tag}${html}`
 }
