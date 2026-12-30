@@ -100,7 +100,7 @@ export function MoveToGroupDialog({
                 <div
                   key={folder}
                   className={cn(
-                    'flex items-center gap-1 overflow-hidden rounded-md border transition-colors',
+                    'flex h-9 items-center gap-1 overflow-hidden rounded-md border pr-1 transition-colors',
                     selected === folder && !newInput.trim()
                       ? 'border-line-selected bg-primary/5'
                       : 'border-line-container hover:bg-muted',
@@ -111,7 +111,7 @@ export function MoveToGroupDialog({
                     onClick={() => setSelected(folder)}
                     data-testid={`move-target-${folder}`}
                     className={cn(
-                      'min-w-0 flex-1 rounded-none',
+                      'h-full min-w-0 flex-1 rounded-none',
                       selected === folder && !newInput.trim() && 'text-foreground',
                     )}
                   >
@@ -130,7 +130,7 @@ export function MoveToGroupDialog({
                     data-testid={`move-dialog-pin-toggle-${folder}`}
                     onClick={() => onTogglePin(folder)}
                     className={cn(
-                      'mr-1 flex shrink-0 transition-colors hover:bg-accent hover:text-accent-foreground',
+                      'shrink-0 transition-colors hover:bg-accent hover:text-accent-foreground',
                       pinned ? 'text-primary' : 'text-muted-foreground',
                     )}
                   >

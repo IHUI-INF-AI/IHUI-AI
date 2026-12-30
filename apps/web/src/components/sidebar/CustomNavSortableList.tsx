@@ -80,7 +80,7 @@ function SortableCustomItem({
       />
       <div
         className={cn(
-          'absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 opacity-0 transition-opacity',
+          'absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-1 opacity-0 transition-opacity',
           'pointer-events-none group-hover/citem:pointer-events-auto has-[:focus-visible]:pointer-events-auto',
           'group-hover/citem:opacity-100 has-[:focus-visible]:opacity-100 touch-reveal',
           '[@media(hover:none)]:pointer-events-auto',
@@ -95,11 +95,11 @@ function SortableCustomItem({
             aria-label={dragLabel}
             data-testid={`nav-custom-drag-${item.href}`}
             className={cn(
-              'flex cursor-grab touch-none items-center justify-center rounded-md active:cursor-grabbing',
+              'cursor-grab touch-none active:cursor-grabbing',
               SIDEBAR_ICON_ACTION_CLASS,
             )}
           >
-            <GripVertical className="h-3.5 w-3.5" />
+            <GripVertical />
           </Button>
         </Tooltip>
         <Tooltip content={removeLabel}>
@@ -113,9 +113,9 @@ function SortableCustomItem({
             }}
             aria-label={removeLabel}
             data-testid={`nav-custom-remove-${item.href}`}
-            className={cn('flex items-center justify-center rounded-md', SIDEBAR_ICON_ACTION_CLASS)}
+            className={SIDEBAR_ICON_ACTION_CLASS}
           >
-            <X className="h-3.5 w-3.5" />
+            <X />
           </Button>
         </Tooltip>
       </div>
