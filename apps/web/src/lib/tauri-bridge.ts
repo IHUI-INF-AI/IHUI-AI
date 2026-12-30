@@ -735,7 +735,16 @@ export function onMaximizeChange(callback: (maximized: boolean) => void): () => 
     if (now - lastInvokeAt < THROTTLE_MS) return
     lastInvokeAt = now
     try {
-      const max = await win.isMaximized()
+      // 2026-12-31:plugin:window|is_maximized 在无边框主窗上会滞后/误报(false),
+      // 监听 Resized 更新图标必须问壳命令 window_display_state(Win32 IsZoomed 真值);
+      // 只有老壳没有这条命令时才退回插件 API。
+      let max: boolean
+      try {
+        const state = await invokeIpc<string>('window_display_state')
+        max = state === 'maximized' || state === 'fullscreen'
+      } catch {
+        max = await win.isMaximized()
+      }
       if (!cancelled) callback(max)
     } catch {
       /* ignore */
