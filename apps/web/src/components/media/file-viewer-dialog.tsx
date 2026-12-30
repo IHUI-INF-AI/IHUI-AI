@@ -127,14 +127,25 @@ interface Props {
 const formatBytes = formatFileSize
 
 /**
- * 打印弹窗与文件查看器是两个并列的 Radix Dialog。workspace 形态的查看器是非模态的，
- * Radix 会把「焦点移出查看器」判成外部交互并自动关闭查看器——打印弹窗打开时焦点
- * 自动移进打印弹窗，查看器随即消失（用户看到点「打印」直接退回工作区首页）。
- * 焦点/交互落在打印弹窗内时，明确拦下这次外部交互，不关闭查看器。
+ * 查看器(workspace 形态,非模态 Radix Dialog)会把「焦点/交互落到查看器 DOM 之外」判成外部交互并自动关闭。
+ * 从查看器里打开的浮层（打印弹窗、Word 审阅对比弹窗等）都被 Portal 挂在 document.body 上、位于查看器 DOM 之外：
+ * 焦点移进浮层、或点浮层里的按钮，都会被误判成"点到外面"把查看器连同刚打开的浮层一起关掉
+ * （用户看到点「打印」直接退回工作区首页）。落在查看器之外的浮层里的交互，一律拦下不关闭查看器。
  */
-function isInsidePrintDialog(target: EventTarget | null): boolean {
-  if (!(target instanceof Node)) return false
-  return !!document.querySelector('[data-ihui-print-dialog]')?.contains(target)
+const FLOATING_OVERLAY_SELECTOR = [
+  '[data-ihui-print-dialog]',
+  '[role="dialog"]',
+  '[role="alertdialog"]',
+  '[data-radix-popper-content-wrapper]',
+].join(',')
+
+function isInsideFloatingOverlay(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false
+  const overlay = target.closest(FLOATING_OVERLAY_SELECTOR)
+  if (!overlay) return false
+  // 查看器自身也是 role=dialog（在 [data-file-viewer-dialog] 内），只认查看器之外的浮层。
+  const viewer = document.querySelector('[data-file-viewer-dialog]')
+  return !viewer || !viewer.contains(overlay)
 }
 
 export function FileViewerDialog({ target, onClose, annotations, variant = 'dialog' }: Props) {
@@ -450,10 +461,10 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
           overlayClassName={isWorkspace ? '!hidden' : undefined}
           portalContainer={isWorkspace ? workspaceHost : undefined}
           onFocusOutside={(event) => {
-            if (isInsidePrintDialog(event.target)) event.preventDefault()
+            if (isInsideFloatingOverlay(event.target)) event.preventDefault()
           }}
           onInteractOutside={(event) => {
-            if (isInsidePrintDialog(event.target)) event.preventDefault()
+            if (isInsideFloatingOverlay(event.target)) event.preventDefault()
           }}
           data-file-viewer-dialog=""
           data-testid={isWorkspace ? 'desktop-file-workspace' : undefined}
