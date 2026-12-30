@@ -173,9 +173,8 @@ function AgentDetail({ id }: { id: string }) {
       <div className="flex items-center justify-between pb-2">
         <Button
           type="button"
-          variant="ghost"
+          variant="link"
           size="sm"
-          className="text-primary"
           onClick={() => navigate('/agents')}
           aria-label={t('common.back')}
         >
@@ -186,26 +185,16 @@ function AgentDetail({ id }: { id: string }) {
       <div className="flex gap-1">
         <Button
           type="button"
-          variant="ghost"
+          variant={activeTab === 'info' ? 'secondary' : 'ghost'}
           size="sm"
-          className={
-            activeTab === 'info'
-              ? 'rounded-none border-0 border-b-2 border-line-selected text-accent font-semibold px-3 py-1.5 text-xs'
-              : 'rounded-none border-0 border-b-2 border-transparent text-muted px-3 py-1.5 text-xs'
-          }
           onClick={() => setActiveTab('info')}
         >
           {t('agent.detailTab')}
         </Button>
         <Button
           type="button"
-          variant="ghost"
+          variant={activeTab === 'runtime' ? 'secondary' : 'ghost'}
           size="sm"
-          className={
-            activeTab === 'runtime'
-              ? 'rounded-none border-0 border-b-2 border-line-selected text-accent font-semibold px-3 py-1.5 text-xs'
-              : 'rounded-none border-0 border-b-2 border-transparent text-muted px-3 py-1.5 text-xs'
-          }
           onClick={() => setActiveTab('runtime')}
         >
           {t('nav.tabRuntime')}

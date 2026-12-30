@@ -105,10 +105,10 @@ export default function SettingsPage() {
         <CardContent>
           <Button
             type="button"
-            variant="outline"
+            variant="destructive-outline"
             size="sm"
             onClick={onLogout}
-            className="bg-destructive/10 text-destructive border-line-danger w-full"
+            className="w-full"
           >
             {t('auth.logout')}
           </Button>

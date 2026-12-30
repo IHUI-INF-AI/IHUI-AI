@@ -27,8 +27,7 @@ export default function NotificationPanel() {
           <div className="flex items-center gap-1.5">
             <Button
               size="xs"
-              variant="ghost"
-              className="border border-line-container text-size-caption text-inherit hover:bg-muted hover:text-inherit"
+              variant="outline"
               onClick={markAllRead}
               type="button"
             >
@@ -36,8 +35,7 @@ export default function NotificationPanel() {
             </Button>
             <Button
               size="xs"
-              variant="ghost"
-              className="border border-line-container text-size-caption text-inherit hover:bg-muted hover:text-inherit"
+              variant="outline"
               onClick={clearAll}
               type="button"
             >

@@ -297,9 +297,9 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
         <span className="flex-1" />
         <Button
           size="xs"
-          variant="ghost"
+          variant="outline"
           type="button"
-          className="shrink-0 border border-line-container text-muted-foreground hover:bg-transparent hover:text-muted-foreground"
+          className="shrink-0"
           onClick={handleClear}
           disabled={status === 'running'}
         >

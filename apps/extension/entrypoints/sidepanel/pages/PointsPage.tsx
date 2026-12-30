@@ -69,10 +69,9 @@ export default function PointsPage() {
         <div className="mb-2">{error}</div>
         <Button
           size="xs"
-          variant="ghost"
+          variant="destructive-outline"
           type="button"
           onClick={load}
-          className="border border-line-danger text-destructive hover:bg-destructive/10"
         >
           {t('common.retry')}
         </Button>
@@ -97,10 +96,10 @@ export default function PointsPage() {
               {data.todaySignedIn ? (
                 <Button
                   size="xs"
-                  variant="outline"
+                  variant="tertiary"
                   type="button"
                   disabled
-                  className="mt-1 bg-muted/50 text-muted-foreground"
+                  className="mt-1"
                 >
                   <Check className="h-3.5 w-3.5 inline-block -mt-0.5" aria-hidden />{' '}
                   {t('page.points.todaySigned')}
@@ -111,7 +110,7 @@ export default function PointsPage() {
                   variant="outline"
                   type="button"
                   onClick={onSignIn}
-                  className="mt-1 bg-card hover:bg-muted/50 hover:text-foreground"
+                  className="mt-1"
                 >
                   {t('page.points.signIn')}
                 </Button>

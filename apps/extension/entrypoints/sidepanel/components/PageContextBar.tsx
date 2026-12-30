@@ -105,10 +105,12 @@ export function PageContextBar({ onPick }: { onPick: (prompt: string) => void })
         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="truncate">{t('chat.pageAssist.looking', { page: page.label })}</span>
       </span>
-      <Button size="xs" variant="link"
+      <Button
+        size="xs"
+        variant="link"
         type="button"
         onClick={handlePick}
-        className="shrink-0 text-size-caption"
+        className="shrink-0"
         data-testid="ext-page-assist-analyze"
       >
         {t('chat.pageAssist.analyze')}

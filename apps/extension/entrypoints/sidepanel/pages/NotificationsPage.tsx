@@ -95,10 +95,9 @@ export default function NotificationsPage() {
         <div className="mb-2">{error}</div>
         <Button
           size="xs"
-          variant="ghost"
+          variant="destructive-outline"
           type="button"
           onClick={load}
-          className="border border-line-danger text-destructive hover:bg-destructive/10"
         >
           {t('common.retry')}
         </Button>

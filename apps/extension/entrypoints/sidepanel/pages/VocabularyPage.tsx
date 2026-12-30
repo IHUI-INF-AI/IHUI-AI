@@ -197,12 +197,7 @@ export default function VocabularyPage() {
               </ul>
             ) : null}
             <div className="mt-2">
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                onClick={onSave}
-                className="bg-transparent border-none text-primary cursor-pointer px-1.5 py-0.5"
+              <Button type="button" variant="link" size="sm" onClick={onSave}
               >
                 {t('vocab.saved')}
               </Button>
@@ -240,9 +235,8 @@ export default function VocabularyPage() {
                   </span>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="link"
                     size="sm"
-                    className="bg-transparent border-none text-primary cursor-pointer"
                     aria-label={`移除单词 ${e.word}`}
                     onClick={() => onRemove(e.word)}
                   >

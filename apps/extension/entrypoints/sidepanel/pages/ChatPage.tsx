@@ -1323,10 +1323,9 @@ export default function ChatPage() {
         <WorkspacePicker />
         <Button
           type="button"
-          variant="ghost"
+          variant="link"
           size="sm"
           onClick={onLogout}
-          className="bg-transparent border-none text-primary cursor-pointer"
         >
           {t('chat.exit')}
         </Button>
@@ -1447,7 +1446,7 @@ export default function ChatPage() {
                   type="button"
                   variant="ghost"
                   size="xs"
-                  className="mt-1 self-start text-muted-foreground"
+                  className="mt-1 self-start"
                   disabled={branching}
                   data-testid="branch-from-here"
                   onClick={() => void onBranch(m.id)}
@@ -1489,10 +1488,10 @@ export default function ChatPage() {
           {retryText ? (
             <Button
               size="xs"
-              variant="link"
+              variant="destructive-soft"
               type="button"
               data-testid="retry-last-turn"
-              className="ml-2 text-destructive hover:text-destructive"
+              className="ml-2"
               onClick={() => {
                 setError('')
                 void onSend(retryText)
