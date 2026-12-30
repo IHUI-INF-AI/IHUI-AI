@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { FileText, ChevronRight } from 'lucide-react'
+import { ChevronRight, FileText, KeyRound } from 'lucide-react'
 import { ExternalLink } from '@/components/icons/lucide-safe'
 import {
   Button,
@@ -50,6 +50,17 @@ import {
 } from './prompt-preset-other-apps'
 import type { PromptPresetGatewayAgent } from './prompt-preset-other-apps'
 import { PromptPresetIcon } from './prompt-preset-icons'
+import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
+import {
+  buildPromptPresetPoolAccountsUrl,
+  desktopInvokeErrorText,
+  parseRelayPoolLoginResult,
+  pickPromptPresetPoolAccounts,
+  resolvePromptPresetPoolClient,
+  type DesktopRelayPoolLoginResult,
+  type PromptPresetPoolAccountList,
+  type PromptPresetPoolProvider,
+} from './prompt-preset-pool-login'
 
 const BASE = '/api/admin/relay/plugin-market'
 const INSTALLED_KEY = ['admin', 'relay', 'plugin-market-installed'] as const
@@ -101,6 +112,28 @@ function usePromptPresets(isAdmin: boolean) {
       )
       if (!r.success) throw apiFailureToError(r)
       return r.data.items
+    },
+  })
+}
+
+/** 号池账号登录/切换：按所选客户端映射到号池平台，读当前管理员可见的号池账号。 */
+function usePromptPresetPoolAccounts(
+  provider: PromptPresetPoolProvider | null,
+  isAdmin: boolean,
+  open: boolean,
+  desktopRuntime: boolean,
+) {
+  return useQuery({
+    queryKey: ['admin', 'relay', 'account-pool', 'prompt-preset-pool-login', provider],
+    enabled: isAdmin && open && desktopRuntime && Boolean(provider),
+    staleTime: 30_000,
+    queryFn: async () => {
+      if (!provider) throw new Error('missing pool provider')
+      const r = await fetchApi<PromptPresetPoolAccountList>(
+        buildPromptPresetPoolAccountsUrl(provider),
+      )
+      if (!r.success) throw apiFailureToError(r)
+      return r.data
     },
   })
 }
@@ -176,6 +209,26 @@ export function PromptPresetDialog({
   )
   const selectedClient =
     clientChoices.find((choice) => choice.id === selectedClientId) ?? clientChoices[0]
+  const poolClient = selectedClient ? resolvePromptPresetPoolClient(selectedClient.id) : null
+  const poolProvider: PromptPresetPoolProvider | null =
+    poolClient && poolClient.localLoginSupported && poolClient.provider !== 'workbuddy'
+      ? poolClient.provider
+      : null
+  const [desktopRuntime, setDesktopRuntime] = React.useState(false)
+  React.useEffect(() => {
+    setDesktopRuntime(typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window)
+  }, [])
+  const poolAccountsQuery = usePromptPresetPoolAccounts(poolProvider, isAdmin, open, desktopRuntime)
+  const poolAccounts = React.useMemo(
+    () => (poolProvider ? pickPromptPresetPoolAccounts(poolAccountsQuery.data, poolProvider) : []),
+    [poolAccountsQuery.data, poolProvider],
+  )
+  const [poolAccountId, setPoolAccountId] = React.useState('')
+  const selectedPoolAccount =
+    poolAccounts.find((account) => account.id === poolAccountId) ??
+    poolAccounts.find((account) => account.isEnabled) ??
+    poolAccounts[0]
+  const [poolLoginBusy, setPoolLoginBusy] = React.useState(false)
   const [savingId, setSavingId] = React.useState('')
   const [error, setError] = React.useState('')
 
@@ -278,12 +331,46 @@ export function PromptPresetDialog({
     }
   }
 
-  const busy = Boolean(savingId)
+  const loginPoolAccount = async () => {
+    if (!desktopRuntime || !poolClient || !poolProvider || !selectedPoolAccount || poolLoginBusy) {
+      return
+    }
+    setPoolLoginBusy(true)
+    try {
+      const { invoke } = await import('@tauri-apps/api/core')
+      const result = await invoke<DesktopRelayPoolLoginResult>(
+        DESKTOP_COMMANDS.relayPoolLoginLocal,
+        {
+          provider: poolProvider,
+          uid: selectedPoolAccount.uid,
+          accountLabel: selectedPoolAccount.name,
+        },
+      )
+      const outcome = parseRelayPoolLoginResult(result)
+      if (!outcome.ok) throw new Error(outcome.message || t('poolLoginFailed'))
+      toast.success(
+        t('poolLoginSuccess', { name: selectedPoolAccount.name, client: poolClient.label }),
+      )
+    } catch (e) {
+      const raw = desktopInvokeErrorText(e, t('poolLoginFailed'))
+      const message = /not allowed|not found|unknown command/i.test(raw)
+        ? t('poolLoginNeedUpdate')
+        : raw
+      toast.error(message)
+    } finally {
+      setPoolLoginBusy(false)
+    }
+  }
+
+  const busy = Boolean(savingId) || poolLoginBusy
   const loading = pluginQuery.isLoading || presetsQuery.isLoading
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md" data-testid="prompt-preset-dialog">
+      <DialogContent
+        className="max-h-[90vh] max-w-md overflow-y-auto"
+        data-testid="prompt-preset-dialog"
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FileText className="h-4 w-4" aria-hidden="true" />
@@ -350,7 +437,7 @@ export function PromptPresetDialog({
             {presets.length === 0 && !presetsQuery.isLoading ? (
               <p className="text-caption text-muted-foreground">{t('empty')}</p>
             ) : null}
-            {busy ? (
+            {savingId ? (
               <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
                 <Loading />
                 <span>{t('saving')}</span>
@@ -463,6 +550,93 @@ export function PromptPresetDialog({
                       {t('clientCountHint', { count: clientChoices.length })}
                     </span>
                   </div>
+                  {poolClient ? (
+                    <div
+                      className="space-y-1.5 border-t border-line-divider pt-2"
+                      data-testid="prompt-preset-pool-login"
+                    >
+                      <div className="flex items-center gap-1.5 text-caption font-medium">
+                        <KeyRound
+                          className="h-3.5 w-3.5 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        {t('poolLoginTitle', { client: poolClient.label })}
+                      </div>
+                      {!poolClient.localLoginSupported ? (
+                        <p className="text-caption text-muted-foreground">
+                          {t('poolLoginWorkBuddyUnsupported')}
+                        </p>
+                      ) : !desktopRuntime ? (
+                        <p className="text-caption text-muted-foreground">
+                          {t('poolLoginDesktopOnly')}
+                        </p>
+                      ) : poolAccountsQuery.isLoading ? (
+                        <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
+                          <Loading />
+                          <span>{t('poolLoginLoading')}</span>
+                        </p>
+                      ) : poolAccountsQuery.isError ? (
+                        <p className="text-caption text-destructive">{t('poolLoginLoadFailed')}</p>
+                      ) : poolAccounts.length === 0 ? (
+                        <p className="text-caption text-muted-foreground">
+                          {t('poolLoginEmpty', { client: poolClient.label })}
+                        </p>
+                      ) : (
+                        <>
+                          <Select
+                            value={selectedPoolAccount?.id ?? ''}
+                            disabled={busy || !selectedPoolAccount}
+                            onValueChange={setPoolAccountId}
+                          >
+                            <SelectTrigger
+                              aria-label={t('poolAccountLabel')}
+                              data-testid="prompt-preset-pool-account-select"
+                              className="h-9 text-label"
+                            >
+                              <SelectValue placeholder={t('poolAccountPlaceholder')} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {poolAccounts.map((account) => (
+                                <SelectItem key={account.id} value={account.id}>
+                                  <span className="flex min-w-0 items-center gap-2">
+                                    <span className="truncate">{account.name}</span>
+                                    {account.isEnabled === false ? (
+                                      <span className="text-caption text-muted-foreground">
+                                        {t('poolAccountDisabled')}
+                                      </span>
+                                    ) : null}
+                                  </span>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              data-testid="prompt-preset-pool-login-btn"
+                              disabled={busy || !selectedPoolAccount}
+                              onClick={() => void loginPoolAccount()}
+                            >
+                              {poolLoginBusy
+                                ? t('poolLoginBusy')
+                                : t('poolLoginAction', { client: poolClient.label })}
+                            </Button>
+                            <span className="text-caption text-muted-foreground">
+                              {t('poolLoginHint')}
+                            </span>
+                          </div>
+                          {poolLoginBusy ? (
+                            <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
+                              <Loading />
+                              <span>{t('poolLoginBusyHint')}</span>
+                            </p>
+                          ) : null}
+                        </>
+                      )}
+                    </div>
+                  ) : null}
                 </>
               )}
               {agentStatusQuery.isError ? (

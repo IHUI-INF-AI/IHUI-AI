@@ -68,6 +68,8 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "default_browser_open_settings",
     // 2026-12-26:通过系统「打开方式」交来的本地文件读取(路径白名单校验在壳侧命令内)。
     "read_opened_local_file",
+    // 2026-12-30:号池账号写入本机客户端(桌面壳本地执行并弹原生确认,Web 只在桌面端使用)。
+    "relay_pool_login_local",
 ];
 
 #[derive(Debug, Serialize)]
@@ -121,7 +123,8 @@ mod tests {
         // 2026-12-26:并到 39 项(补 net_accel_status/enable/disable 三条网络加速开关)。
         // 2026-12-26:并到 40 项(补 read_opened_local_file,与 web 注册表 DESKTOP_COMMAND_VALUES 逐名一致)。
         // 2026-12-27:并到 41 项(补 net_accel_watch_8k 一键看 8K 在线视频)。
-        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "b57468d9");
+        // 2026-12-30:并到 42 项(补 relay_pool_login_local 号池账号写入本机客户端)。
+        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "2985e72b");
     }
 
     #[test]

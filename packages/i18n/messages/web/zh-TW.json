@@ -22540,7 +22540,23 @@
       "clientWorkBuddy": "WorkBuddy",
       "clientDesktop": "智匯AI 桌面端",
       "openClientGuide": "查看「{name}」接入說明",
-      "clientCountHint": "可選 {count} 個用戶端"
+      "clientCountHint": "可選 {count} 個用戶端",
+      "poolLoginTitle": "{client} 號池帳號登入 / 切換",
+      "poolLoginWorkBuddyUnsupported": "WorkBuddy 號池帳號在伺服器端獨立續期，不能寫回本機用戶端；請在 WorkBuddy 裡單獨登入。",
+      "poolLoginDesktopOnly": "本機寫回只能在智匯AI 桌面端裡使用；請在桌面端開啟這個彈窗再登入或切換。",
+      "poolLoginLoading": "正在讀取號池帳號…",
+      "poolLoginLoadFailed": "讀取號池帳號失敗，請稍後重試",
+      "poolLoginEmpty": "{client} 號池裡還沒有帳號",
+      "poolAccountLabel": "選擇號池帳號",
+      "poolAccountPlaceholder": "選擇要登入的帳號",
+      "poolAccountDisabled": "已停用",
+      "poolLoginAction": "登入到本機 {client}",
+      "poolLoginBusy": "正在寫入…",
+      "poolLoginBusyHint": "正在寫入本機用戶端，必要時會關閉並重新開啟，請稍候…",
+      "poolLoginSuccess": "已把「{name}」登入到本機 {client}",
+      "poolLoginFailed": "寫入本機用戶端失敗",
+      "poolLoginNeedUpdate": "目前桌面端版本還不支援本機登入，請先更新智匯AI 桌面端",
+      "poolLoginHint": "會先備份目前登入態，再寫入本機"
     }
   },
   "chatHistory": {

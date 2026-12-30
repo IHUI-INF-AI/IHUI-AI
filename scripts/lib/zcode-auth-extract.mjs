@@ -289,7 +289,7 @@ function decryptCredentialMap(credMap, key = deriveCipherKey()) {
  * 候选数据根:~/.zcode(本机实证);opts.roots 仅供测试注入。
  * opts.env 供服务身份(LocalSystem)下改指真实用户家目录(os.homedir() 会落到 systemprofile)。
  */
-function candidateRoots(opts = {}) {
+export function candidateRoots(opts = {}) {
   const raw =
     Array.isArray(opts.roots) && opts.roots.length > 0
       ? opts.roots

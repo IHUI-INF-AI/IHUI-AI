@@ -213,6 +213,8 @@ fn main() {
             // allow-read-opened-local-file 同批登记;2026-12-24 与 2026-12-26 两次
             // 重排该表时被整行删掉过,回归钉 capabilities-remote-invoke-registry 已接入 CHECK_ALL)。
             "read_opened_local_file",
+            // 2026-12-30:号池账号写入本机客户端(桌面端本地执行,壳侧原生确认闸)。
+            "relay_pool_login_local",
             "checkin_detect_trae_dir",
             "checkin_capture_jwts",
             "checkin_capture_qoder",

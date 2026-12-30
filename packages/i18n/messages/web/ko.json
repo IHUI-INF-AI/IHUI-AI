@@ -22540,7 +22540,23 @@
       "clientWorkBuddy": "WorkBuddy",
       "clientDesktop": "IHUI AI 데스크톱",
       "openClientGuide": "{name} 연결 안내 보기",
-      "clientCountHint": "선택 가능한 클라이언트 {count}개"
+      "clientCountHint": "선택 가능한 클라이언트 {count}개",
+      "poolLoginTitle": "{client} 풀 계정 로그인 / 전환",
+      "poolLoginWorkBuddyUnsupported": "WorkBuddy 풀 계정은 서버에서 독립적으로 갱신되며 로컬 클라이언트에 쓸 수 없습니다. WorkBuddy에서 별도로 로그인하세요.",
+      "poolLoginDesktopOnly": "로컬 클라이언트 쓰기는 IHUI AI 데스크톱 앱에서만 사용할 수 있습니다. 데스크톱 앱에서 이 대화상자를 열어 로그인하거나 전환하세요.",
+      "poolLoginLoading": "풀 계정을 불러오는 중…",
+      "poolLoginLoadFailed": "풀 계정을 불러오지 못했습니다. 잠시 후 다시 시도하세요.",
+      "poolLoginEmpty": "{client} 풀에 아직 계정이 없습니다",
+      "poolAccountLabel": "풀 계정 선택",
+      "poolAccountPlaceholder": "로그인할 계정 선택",
+      "poolAccountDisabled": "비활성화됨",
+      "poolLoginAction": "로컬 {client}에 로그인",
+      "poolLoginBusy": "쓰는 중…",
+      "poolLoginBusyHint": "로컬 클라이언트에 쓰는 중입니다. 필요하면 닫았다가 다시 열 수 있으니 잠시 기다리세요…",
+      "poolLoginSuccess": "「{name}」을(를) 로컬 {client}에 로그인했습니다",
+      "poolLoginFailed": "로컬 클라이언트에 쓰지 못했습니다",
+      "poolLoginNeedUpdate": "현재 데스크톱 버전은 아직 로컬 로그인을 지원하지 않습니다. IHUI AI 데스크톱 앱을 업데이트하세요.",
+      "poolLoginHint": "쓰기 전에 현재 로그인 상태를 백업합니다"
     }
   },
   "chatHistory": {

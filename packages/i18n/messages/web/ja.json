@@ -22540,7 +22540,23 @@
       "clientWorkBuddy": "WorkBuddy",
       "clientDesktop": "IHUI AI デスクトップ",
       "openClientGuide": "「{name}」接続ガイドを見る",
-      "clientCountHint": "{count} 個のクライアントを選択可能"
+      "clientCountHint": "{count} 個のクライアントを選択可能",
+      "poolLoginTitle": "{client} プールアカウントのログイン / 切り替え",
+      "poolLoginWorkBuddyUnsupported": "WorkBuddy のプールアカウントはサーバー側で独立して更新されるため、ローカルクライアントには書き込めません。WorkBuddy で個別にログインしてください。",
+      "poolLoginDesktopOnly": "ローカルクライアントへの書き込みは IHUI AI デスクトップアプリでのみ利用できます。デスクトップアプリでこのダイアログを開いてログインまたは切り替えを行ってください。",
+      "poolLoginLoading": "プールアカウントを読み込み中…",
+      "poolLoginLoadFailed": "プールアカウントの読み込みに失敗しました。後で再試行してください。",
+      "poolLoginEmpty": "{client} プールにはまだアカウントがありません",
+      "poolAccountLabel": "プールアカウントを選択",
+      "poolAccountPlaceholder": "ログインするアカウントを選択",
+      "poolAccountDisabled": "無効",
+      "poolLoginAction": "ローカルの {client} にログイン",
+      "poolLoginBusy": "書き込み中…",
+      "poolLoginBusyHint": "ローカルクライアントに書き込んでいます。必要に応じて再起動しますので、しばらくお待ちください…",
+      "poolLoginSuccess": "「{name}」をローカルの {client} にログインしました",
+      "poolLoginFailed": "ローカルクライアントへの書き込みに失敗しました",
+      "poolLoginNeedUpdate": "現在のデスクトップ版はローカルログインに対応していません。IHUI AI デスクトップアプリを更新してください。",
+      "poolLoginHint": "書き込み前に現在のログイン状態をバックアップします"
     }
   },
   "chatHistory": {
