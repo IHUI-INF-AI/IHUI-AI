@@ -1031,6 +1031,9 @@ class CheckinScheduler:
     def __init__(self) -> None:
         self._scheduler: AsyncIOScheduler | None = None
         self._started: bool = False
+        # 2026-12-31:建表重试耗尽后的后台自愈任务(每 60s 重试,成功后自动注册签到 cron,
+        # 不再要求"表恢复后人工重启服务";实测部署重启遇 DB 瞬时超时会永久丢签到 cron)。
+        self._ensure_retry_task: asyncio.Task[None] | None = None
         # WorkBuddy 本机重抽节流(秒):失败也等这么久再试,避免每轮都拉起无头 Chrome
         self._wb_extract_at: float = 0.0
         # WorkBuddy 客户端内存令牌扫描节流(秒)
@@ -1071,7 +1074,7 @@ class CheckinScheduler:
 
     # ===== 启停(lifespan 钩子) =====
 
-    async def start(self) -> None:
+    async def start(self, *, _from_retry: bool = False) -> None:
         """启动每日 00:05/08:05(非 Qoder)/10:05(Qoder)/补跑(CHECKIN_QODER_RETRY_TIMES,
         默认 11:00、12:30)定时任务(CHECKIN_CRON_ENABLED 控制全部 job;代码缺省 false,
         部署入口默认注入 true)。
@@ -1117,13 +1120,15 @@ class CheckinScheduler:
         if last_exc is not None:
             logger.critical(
                 "[checkin_scheduler] 签到建表重试耗尽,签到 cron 本轮不注册"
-                "(签到功能本轮不可用;表建出来后需重启服务才恢复)",
+                "(进入后台自动重试:每 60s 重试建表,成功后自动注册,无需人工重启)",
                 extra={
                     "event": "checkin_scheduler_degraded",
                     "max_attempts": _ENSURE_TABLES_MAX_ATTEMPTS,
                     "error_type": type(last_exc).__name__,
                 },
             )
+            if not _from_retry:
+                self._schedule_ensure_retry()
             return
         await self._restore_outbound_pause()
         # 分散槽位模式:CHECKIN_SPACED_MODE(默认开)。置真后 00:05/08:05/10:05/19:05
@@ -1302,8 +1307,46 @@ class CheckinScheduler:
                 " 重启切断的签到轮次不会被补跑"
             )
 
+    def _schedule_ensure_retry(self) -> None:
+        """2026-12-31:建表重试耗尽后挂一个轻量后台任务,每 60s 重试一次并自动完成注册。"""
+        try:
+            running = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        if self._ensure_retry_task is not None and not self._ensure_retry_task.done():
+            return
+
+        async def _retry() -> None:
+            while not self._started:
+                await asyncio.sleep(60)
+                try:
+                    await checkin_store.ensure_tables()
+                except Exception as e:  # noqa: BLE001 - 后台自愈周期继续重试
+                    logger.warning(
+                        "[checkin_scheduler] 后台重试建表仍失败(60s 后再试): %s",
+                        type(e).__name__,
+                    )
+                    continue
+                try:
+                    await self.start(_from_retry=True)
+                except Exception as e:  # noqa: BLE001 - 不杀死后台自愈任务
+                    logger.warning(
+                        "[checkin_scheduler] 后台重试启动调度失败(60s 后再试): %s",
+                        type(e).__name__,
+                    )
+
+        self._ensure_retry_task = running.create_task(_retry())
+
     async def stop(self) -> None:
         if not self._started:
+            retry_task = self._ensure_retry_task
+            self._ensure_retry_task = None
+            if retry_task is not None and not retry_task.done():
+                retry_task.cancel()
+                try:
+                    await retry_task
+                except asyncio.CancelledError:
+                    pass
             return
         # 先取消启动补偿后台任务(还在延迟睡眠就立刻结束;正在跑批则在下一个
         # await 点中断,_run_batch 的 finally 会释放批互斥)
