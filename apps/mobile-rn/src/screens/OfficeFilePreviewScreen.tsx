@@ -140,6 +140,7 @@ import {
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
   patchPptxImages,
+  patchPptxImageTransform,
   patchPptxShapeColors,
   patchPptxShapeGeometry,
   patchPptxShapeLayer,
@@ -158,8 +159,10 @@ import {
   type PptxChartInfo,
   type PptxChartSeed,
   type PptxImageInfo,
+  type PptxImageCrop,
   type PptxImageReplaceEdit,
   type PptxImageSeed,
+  type PptxImageTransformEdit,
   type PptxShapeColorEdit,
   type PptxShapeColorInfo,
   type PptxShapeColorSeed,
@@ -313,6 +316,15 @@ function pptxTableCellAlignLabel(align: PptxTableCellAlign | null | undefined): 
   if (align === 'center') return '居中'
   if (align === 'right') return '右对齐'
   return '左对齐'
+}
+
+const PPTX_EMPTY_CROP: PptxImageCrop = { left: 0, top: 0, right: 0, bottom: 0 }
+
+function pptxCropSideLabel(side: keyof PptxImageCrop): string {
+  if (side === 'left') return '左边'
+  if (side === 'top') return '上边'
+  if (side === 'right') return '右边'
+  return '下边'
 }
 
 async function pickPptxImageDataUrl(): Promise<string | null> {
@@ -506,6 +518,10 @@ export function OfficeFilePreviewScreen() {
   >(new Map())
   const [pptxImageSeed, setPptxImageSeed] = useState<Map<string, PptxImageInfo>>(new Map())
   const [pptxImageEdits, setPptxImageEdits] = useState<Map<string, string>>(new Map())
+  const [pptxImageTransformEdits, setPptxImageTransformEdits] = useState<
+    Map<string, { rotation: number; crop: PptxImageCrop }>
+  >(new Map())
+  const [pptxActiveImageKey, setPptxActiveImageKey] = useState<string | null>(null)
   const [pptxImageBusyKey, setPptxImageBusyKey] = useState<string | null>(null)
   const [pptxLayerEdits, setPptxLayerEdits] = useState<Map<string, number>>(new Map())
   const [pptxSlideSizeSeed, setPptxSlideSizeSeed] = useState<PptxSlideSize | null>(null)
@@ -601,6 +617,8 @@ export function OfficeFilePreviewScreen() {
     setPptxShapeColorEdits(new Map())
     setPptxImageSeed(new Map())
     setPptxImageEdits(new Map())
+    setPptxImageTransformEdits(new Map())
+    setPptxActiveImageKey(null)
     setPptxLayerEdits(new Map())
     setPptxSlideSizeSeed(null)
     setPptxSlideSizeEdit(null)
@@ -682,6 +700,8 @@ export function OfficeFilePreviewScreen() {
         const imageSeed = await extractPptxImageSeed(bytes)
         setPptxImageSeed(pptxImageMapOf(imageSeed))
         setPptxImageEdits(new Map())
+        setPptxImageTransformEdits(new Map())
+        setPptxActiveImageKey(null)
         setPptxLayerEdits(new Map())
         const sizeSeed = await extractPptxSlideSizeSeed(bytes)
         setPptxSlideSizeSeed(sizeSeed.size)
@@ -2654,6 +2674,7 @@ export function OfficeFilePreviewScreen() {
       pptxCellEdits.size === 0 &&
       pptxShapeColorEdits.size === 0 &&
       pptxImageEdits.size === 0 &&
+      pptxImageTransformEdits.size === 0 &&
       pptxLayerEdits.size === 0 &&
       pptxSlideSizeEdit === null &&
       pptxChartEdits.size === 0 &&
@@ -2817,6 +2838,30 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    const liveImageTransformEdits: PptxImageTransformEdit[] = []
+    for (const [key, transform] of pptxImageTransformEdits) {
+      const [slideIndex, imageIndex] = key.split(':').map(Number)
+      if (slideIndex === undefined || imageIndex === undefined) continue
+      if (pptxRemovedSlides.includes(slideIndex)) continue
+      liveImageTransformEdits.push({
+        slideIndex,
+        imageIndex,
+        rotation: transform.rotation,
+        crop: transform.crop,
+      })
+    }
+    if (liveImageTransformEdits.length > 0) {
+      const patched = await patchPptxImageTransform(nextBytes, liveImageTransformEdits)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-transform'
+            ? '图片旋转或裁剪参数无效'
+            : '演示文稿图片旋转裁剪写回失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
     if (pptxNewBoxes.length > 0) {
       const patched = await appendPptxTextBoxes(
         nextBytes,
@@ -2957,6 +3002,8 @@ export function OfficeFilePreviewScreen() {
       setPptxGeometryEdits(new Map())
       setPptxShapeColorEdits(new Map())
       setPptxImageEdits(new Map())
+      setPptxImageTransformEdits(new Map())
+      setPptxActiveImageKey(null)
       setPptxLayerEdits(new Map())
       setPptxSlideSizeEdit(null)
       setPptxChartEdits(new Map())
@@ -2981,6 +3028,7 @@ export function OfficeFilePreviewScreen() {
         liveGeometryEdits.length > 0 ||
         liveColorEdits.length > 0 ||
         liveImageEdits.length > 0 ||
+        liveImageTransformEdits.length > 0 ||
         liveLayerEdits.length > 0 ||
         liveChartEdits.length > 0 ||
         liveNotesEdits.length > 0 ||
@@ -3015,6 +3063,7 @@ export function OfficeFilePreviewScreen() {
     pptxGeometryEdits,
     pptxShapeColorEdits,
     pptxImageEdits,
+    pptxImageTransformEdits,
     pptxLayerEdits,
     pptxSlideSizeEdit,
     pptxChartSeed,
@@ -3134,6 +3183,70 @@ export function OfficeFilePreviewScreen() {
     } finally {
       setPptxImageBusyKey(null)
     }
+  }
+
+  const pptxImageTransformOf = (
+    key: string,
+  ): { rotation: number; crop: PptxImageCrop } => {
+    const info = pptxImageSeed.get(key)
+    const edit = pptxImageTransformEdits.get(key)
+    return {
+      rotation: edit?.rotation ?? info?.rotation ?? 0,
+      crop: edit?.crop ?? info?.crop ?? PPTX_EMPTY_CROP,
+    }
+  }
+
+  const setPptxImageTransform = (
+    slideIndex: number,
+    imageIndex: number,
+    next: { rotation: number; crop: PptxImageCrop },
+  ): void => {
+    const key = `${slideIndex}:${imageIndex}`
+    setPptxImageTransformEdits((current) => {
+      const map = new Map(current)
+      map.set(key, next)
+      return map
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const rotatePptxImage = (slideIndex: number, imageIndex: number, delta: number): void => {
+    const key = `${slideIndex}:${imageIndex}`
+    const current = pptxImageTransformOf(key)
+    let rotation = current.rotation + delta
+    while (rotation > 360) rotation -= 360
+    while (rotation < -360) rotation += 360
+    rotation = Math.round(rotation * 100) / 100
+    setPptxImageTransform(slideIndex, imageIndex, { rotation, crop: current.crop })
+  }
+
+  const adjustPptxImageCrop = (
+    slideIndex: number,
+    imageIndex: number,
+    side: keyof PptxImageCrop,
+    delta: number,
+  ): void => {
+    const key = `${slideIndex}:${imageIndex}`
+    const current = pptxImageTransformOf(key)
+    const opposite: keyof PptxImageCrop =
+      side === 'left' ? 'right' : side === 'right' ? 'left' : side === 'top' ? 'bottom' : 'top'
+    const maxSide = Math.max(0, Math.min(0.9, 0.98 - current.crop[opposite]))
+    const value = Math.round(Math.min(maxSide, Math.max(0, current.crop[side] + delta)) * 10000) / 10000
+    setPptxImageTransform(slideIndex, imageIndex, {
+      rotation: current.rotation,
+      crop: { ...current.crop, [side]: value },
+    })
+  }
+
+  const clearPptxImageCrop = (slideIndex: number, imageIndex: number): void => {
+    const key = `${slideIndex}:${imageIndex}`
+    const current = pptxImageTransformOf(key)
+    setPptxImageTransform(slideIndex, imageIndex, {
+      rotation: current.rotation,
+      crop: PPTX_EMPTY_CROP,
+    })
   }
 
   const shiftPptxShapeLayer = (slideIndex: number, sourceIndex: number, delta: number): void => {
@@ -3655,6 +3768,19 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+    setPptxImageTransformEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, { rotation: number; crop: PptxImageCrop }>()
+      for (const [key, transform] of current) {
+        const [slideIndex, imageIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined || imageIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${imageIndex}`, transform)
+      }
+      return next
+    })
+    setPptxActiveImageKey(null)
     setPptxLayerEdits((current) => {
       if (current.size === 0) return current
       const next = new Map<string, number>()
@@ -3834,6 +3960,7 @@ export function OfficeFilePreviewScreen() {
     pptxCellEdits.size > 0 ||
     pptxShapeColorEdits.size > 0 ||
     pptxImageEdits.size > 0 ||
+    pptxImageTransformEdits.size > 0 ||
     pptxLayerEdits.size > 0 ||
     pptxSlideSizeEdit !== null ||
     pptxChartEdits.size > 0 ||
@@ -6038,7 +6165,7 @@ export function OfficeFilePreviewScreen() {
                     </View>
                   ) : null}
                   {slideImageKeys.length > 0 ? (
-                    <View className="flex-row flex-wrap items-center gap-1">
+                    <View className="gap-1">
                       <Text className="text-xs text-muted-foreground">图片：</Text>
                       {slideImageKeys.map((imageKey) => {
                         const info = pptxImageSeed.get(imageKey)
@@ -6046,20 +6173,113 @@ export function OfficeFilePreviewScreen() {
                         const [imageSlide, imageIndex] = imageKey.split(':').map(Number)
                         if (imageSlide === undefined || imageIndex === undefined) return null
                         const pending = pptxImageEdits.has(imageKey)
+                        const transformEdited = pptxImageTransformEdits.has(imageKey)
+                        const active = pptxActiveImageKey === imageKey
+                        const transform = pptxImageTransformOf(imageKey)
+                        const crop = transform.crop
+                        const percent = (value: number): string => `${Math.round(value * 100)}%`
                         return (
-                          <Button
-                            key={imageKey}
-                            variant="bare"
-                            size="auto"
-                            disabled={pptxImageBusyKey === imageKey}
-                            onPress={() => {
-                              void replacePptxImage(imageSlide, imageIndex)
-                            }}
-                          >
-                            <Text className="text-xs text-primary">
-                              {`${info.name}${pending ? '（待保存）' : ''} · 替换图片`}
-                            </Text>
-                          </Button>
+                          <View key={imageKey} className="gap-1">
+                            <View className="flex-row flex-wrap items-center gap-1">
+                              <Button
+                                variant="bare"
+                                size="auto"
+                                onPress={() => setPptxActiveImageKey(active ? null : imageKey)}
+                              >
+                                <Text
+                                  className={
+                                    active
+                                      ? 'text-xs font-medium text-primary'
+                                      : 'text-xs text-muted-foreground'
+                                  }
+                                >
+                                  {`${info.name}${pending || transformEdited ? '（待保存）' : ''}`}
+                                </Text>
+                              </Button>
+                              <Button
+                                variant="bare"
+                                size="auto"
+                                disabled={pptxImageBusyKey === imageKey}
+                                onPress={() => {
+                                  void replacePptxImage(imageSlide, imageIndex)
+                                }}
+                              >
+                                <Text className="text-xs text-primary">替换图片</Text>
+                              </Button>
+                              <Button
+                                variant="bare"
+                                size="auto"
+                                onPress={() => setPptxActiveImageKey(active ? null : imageKey)}
+                              >
+                                <Text className="text-xs text-primary">
+                                  {active ? '收起调整' : '旋转裁剪'}
+                                </Text>
+                              </Button>
+                            </View>
+                            {active ? (
+                              <View className="gap-1 rounded-md border border-border p-2">
+                                <View className="flex-row flex-wrap items-center gap-1">
+                                  <Text className="text-xs text-muted-foreground">
+                                    {`旋转 ${transform.rotation}°`}
+                                  </Text>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() => rotatePptxImage(imageSlide, imageIndex, -15)}
+                                  >
+                                    <Text className="text-xs text-primary">左转 15°</Text>
+                                  </Button>
+                                  <Button
+                                    variant="bare"
+                                    size="auto"
+                                    onPress={() => rotatePptxImage(imageSlide, imageIndex, 15)}
+                                  >
+                                    <Text className="text-xs text-primary">右转 15°</Text>
+                                  </Button>
+                                </View>
+                                <View className="flex-row flex-wrap items-center gap-1">
+                                  <Text className="text-xs text-muted-foreground">
+                                    {`裁剪 左 ${percent(crop.left)} 上 ${percent(crop.top)} 右 ${percent(crop.right)} 下 ${percent(crop.bottom)}`}
+                                  </Text>
+                                  {(Object.keys(crop) as (keyof PptxImageCrop)[]).map((side) => (
+                                    <View
+                                      key={side}
+                                      className="flex-row items-center gap-1"
+                                    >
+                                      <Text className="text-xs text-muted-foreground">
+                                        {pptxCropSideLabel(side)}
+                                      </Text>
+                                      <Button
+                                        variant="bare"
+                                        size="auto"
+                                        onPress={() =>
+                                          adjustPptxImageCrop(imageSlide, imageIndex, side, -0.05)
+                                        }
+                                      >
+                                        <Text className="text-xs text-primary">减</Text>
+                                      </Button>
+                                      <Button
+                                        variant="bare"
+                                        size="auto"
+                                        onPress={() =>
+                                          adjustPptxImageCrop(imageSlide, imageIndex, side, 0.05)
+                                        }
+                                      >
+                                        <Text className="text-xs text-primary">加</Text>
+                                      </Button>
+                                    </View>
+                                  ))}
+                                </View>
+                                <Button
+                                  variant="bare"
+                                  size="auto"
+                                  onPress={() => clearPptxImageCrop(imageSlide, imageIndex)}
+                                >
+                                  <Text className="text-xs text-destructive">清除裁剪</Text>
+                                </Button>
+                              </View>
+                            ) : null}
+                          </View>
                         )
                       })}
                     </View>

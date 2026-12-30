@@ -18,6 +18,7 @@ import {
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
   patchPptxImages,
+  patchPptxImageTransform,
   patchPptxShapeColors,
   patchPptxShapeGeometry,
   patchPptxShapeLayer,
@@ -938,5 +939,43 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     ])
     expect(badCell.bytes).toBeNull()
     expect(badCell.reason).toBe('cell-missing')
+  })
+
+  it('改写图片旋转角度与裁剪范围并可清除', async () => {
+    const original = await makePptx()
+    const patched = await patchPptxImageTransform(original, [
+      { slideIndex: 1, imageIndex: 0, rotation: 45, crop: { left: 0.1, top: 0.05 } },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedImages).toBe(1)
+    let image = (await extractPptxImageSeed(patched.bytes!)).slides[1]!.images[0]!
+    expect(image.rotation).toBe(45)
+    expect(image.crop).toEqual({ left: 0.1, top: 0.05, right: 0, bottom: 0 })
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const xml = await zip.file('ppt/slides/slide2.xml')!.async('string')
+    expect(xml).toContain('rot="2700000"')
+    expect(xml).toContain('l="10000"')
+    expect(xml).toContain('t="5000"')
+    const updated = await patchPptxImageTransform(patched.bytes!, [
+      { slideIndex: 1, imageIndex: 0, rotation: 0, crop: { right: 0.2 } },
+    ])
+    image = (await extractPptxImageSeed(updated.bytes!)).slides[1]!.images[0]!
+    expect(image.rotation).toBeUndefined()
+    expect(image.crop).toEqual({ left: 0.1, top: 0.05, right: 0.2, bottom: 0 })
+    const cleared = await patchPptxImageTransform(updated.bytes!, [
+      { slideIndex: 1, imageIndex: 0, crop: null },
+    ])
+    image = (await extractPptxImageSeed(cleared.bytes!)).slides[1]!.images[0]!
+    expect(image.crop).toBeUndefined()
+    const badRotation = await patchPptxImageTransform(original, [
+      { slideIndex: 1, imageIndex: 0, rotation: Number.NaN },
+    ])
+    expect(badRotation.bytes).toBeNull()
+    expect(badRotation.reason).toBe('invalid-transform')
+    const badImage = await patchPptxImageTransform(original, [
+      { slideIndex: 1, imageIndex: 9, rotation: 15 },
+    ])
+    expect(badImage.bytes).toBeNull()
+    expect(badImage.reason).toBe('image-missing')
   })
 })

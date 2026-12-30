@@ -1741,6 +1741,14 @@ export type PptxImagePatchReason =
   | 'image-missing'
   | 'invalid-image'
 
+/** 图片裁剪比例（0..0.98，按边裁剪的比例）。 */
+export interface PptxImageCrop {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+}
+
 /** 幻灯片内一张图片的元信息（imageIndex 为该页第几个 `<p:pic>`，0 基）。 */
 export interface PptxImageInfo {
   readonly imageIndex: number
@@ -1751,6 +1759,10 @@ export interface PptxImageInfo {
   readonly y?: number
   readonly width?: number
   readonly height?: number
+  /** 旋转角度（度，顺时针为正，-360..360） */
+  readonly rotation?: number
+  /** 裁剪比例；无裁剪时省略 */
+  readonly crop?: PptxImageCrop
 }
 
 export interface PptxImageSeedSlide {
@@ -1842,6 +1854,30 @@ function rewritePictureEmbed(block: string, rid: string): string | null {
   return block.replace(blip, updated)
 }
 
+function readPictureRotation(block: string): number | undefined {
+  const xfrm = new RegExp(`<${P}xfrm\\b[^>]*>`).exec(block)?.[0]
+  if (!xfrm) return undefined
+  const raw = parsePptxTagNumber(xfrm, 'rot')
+  if (raw === undefined || raw === 0) return undefined
+  const degrees = Math.round((raw / 60000) * 100) / 100
+  return degrees === 0 ? undefined : degrees
+}
+
+function readPictureCrop(block: string): PptxImageCrop | undefined {
+  const blipFill = new RegExp(`<${P}blipFill\\b[^>]*>[\\s\\S]*?<\\/${P}blipFill>`).exec(block)?.[0]
+  if (!blipFill) return undefined
+  const tag = new RegExp(`<${P}srcRect\\b[^>]*\\/?>`).exec(blipFill)?.[0]
+  if (!tag) return undefined
+  const side = (name: string): number => {
+    const value = parsePptxTagNumber(tag, name)
+    if (value === undefined || !Number.isFinite(value) || value === 0) return 0
+    return Math.round(Math.min(0.98, Math.max(0, value / 100000)) * 10000) / 10000
+  }
+  const crop = { left: side('l'), top: side('t'), right: side('r'), bottom: side('b') }
+  if (crop.left === 0 && crop.top === 0 && crop.right === 0 && crop.bottom === 0) return undefined
+  return crop
+}
+
 /** 读取每页图片的元信息（名称、媒体路径、格式与位置尺寸）。 */
 export async function extractPptxImageSeed(data: Uint8Array): Promise<PptxImageSeed> {
   let zip: JSZip
@@ -1872,12 +1908,16 @@ export async function extractPptxImageSeed(data: Uint8Array): Promise<PptxImageS
           ? (mediaPath.split('.').pop() ?? '').toLowerCase()
           : 'unknown'
         const geometry = readShapeGeometry(block)
+        const rotation = readPictureRotation(block)
+        const crop = readPictureCrop(block)
         images.push({
           imageIndex,
           name: readPictureName(block, imageIndex),
           mediaPath,
           format,
           ...(geometry ?? {}),
+          ...(rotation !== undefined ? { rotation } : {}),
+          ...(crop ? { crop } : {}),
         })
       }
       slides.push({ slideIndex, images })
@@ -3159,6 +3199,164 @@ export async function patchPptxTableCellStyles(
     }
     const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
     return { bytes, changedCells }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
+export type PptxImageTransformReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'image-missing'
+  | 'invalid-transform'
+
+export interface PptxImageTransformEdit {
+  readonly slideIndex: number
+  readonly imageIndex: number
+  /** 旋转角度（度，顺时针为正）；不传保持原值 */
+  readonly rotation?: number
+  /** 裁剪比例（按边，0..0.98，可只传需要调整的边，其余沿用当前值）；null 清除全部裁剪 */
+  readonly crop?: Partial<PptxImageCrop> | null
+}
+
+export interface PptxImageTransformPatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxImageTransformReason
+  readonly changedImages?: number
+}
+
+function normalizeImageRotation(value: number): number {
+  return Math.round(Math.min(360, Math.max(-360, value)) * 100) / 100
+}
+
+function normalizeImageCrop(crop: Partial<PptxImageCrop> | null | undefined, base: PptxImageCrop): PptxImageCrop {
+  if (crop === null) return { left: 0, top: 0, right: 0, bottom: 0 }
+  const side = (value: number | undefined, fallback: number): number => {
+    if (value === undefined) return fallback
+    if (!Number.isFinite(value)) return fallback
+    return Math.round(Math.min(0.98, Math.max(0, value)) * 10000) / 10000
+  }
+  const left = side(crop?.left, base.left)
+  const top = side(crop?.top, base.top)
+  let right = side(crop?.right, base.right)
+  let bottom = side(crop?.bottom, base.bottom)
+  if (left + right > 0.98) right = Math.round((0.98 - left) * 10000) / 10000
+  if (top + bottom > 0.98) bottom = Math.round((0.98 - top) * 10000) / 10000
+  return { left, top, right: Math.max(0, right), bottom: Math.max(0, bottom) }
+}
+
+function rewritePictureTransform(
+  block: string,
+  edit: PptxImageTransformEdit,
+): string | null {
+  let next = block
+  if (edit.rotation !== undefined) {
+    if (!Number.isFinite(edit.rotation)) return null
+    const rotation = normalizeImageRotation(edit.rotation)
+    const spPrMatch = new RegExp(`<${P}spPr\\b[^>]*\\/>|<${P}spPr\\b[^>]*>[\\s\\S]*?<\\/${P}spPr>`).exec(
+      next,
+    )
+    if (!spPrMatch) return null
+    const spPr = spPrMatch[0]
+    if (spPr.endsWith('/>')) {
+      if (rotation !== 0) {
+        const open = spPr.replace(/\/>$/, '>')
+        next = next.replace(spPr, `${open}<a:xfrm rot="${Math.round(rotation * 60000)}"/></p:spPr>`)
+      }
+    } else {
+      const xfrmTag = new RegExp(`<${P}xfrm\\b[^>]*>`).exec(spPr)?.[0]
+      if (xfrmTag) {
+        const updatedXfrm =
+          rotation === 0
+            ? xfrmTag.replace(/\s+rot="[^"]*"/, '')
+            : setPptxAttrValue(xfrmTag, 'rot', String(Math.round(rotation * 60000)))
+        next = next.replace(spPr, spPr.replace(xfrmTag, updatedXfrm))
+      } else if (rotation !== 0) {
+        const openEnd = spPr.indexOf('>') + 1
+        next = next.replace(
+          spPr,
+          `${spPr.slice(0, openEnd)}<a:xfrm rot="${Math.round(rotation * 60000)}"/>${spPr.slice(openEnd)}`,
+        )
+      }
+    }
+  }
+  if (edit.crop !== undefined) {
+    const blipFill = new RegExp(`<${P}blipFill\\b[^>]*>[\\s\\S]*?<\\/${P}blipFill>`).exec(next)?.[0]
+    if (!blipFill) return null
+    const current = readPictureCrop(next) ?? { left: 0, top: 0, right: 0, bottom: 0 }
+    const crop = normalizeImageCrop(edit.crop, current)
+    const empty = crop.left === 0 && crop.top === 0 && crop.right === 0 && crop.bottom === 0
+    const existing = new RegExp(`<${P}srcRect\\b[^>]*\\/?>`).exec(blipFill)?.[0]
+    let nextFill = blipFill
+    if (empty) {
+      if (existing) nextFill = blipFill.replace(existing, '')
+    } else {
+      const tag = `<a:srcRect l="${Math.round(crop.left * 100000)}" t="${Math.round(crop.top * 100000)}" r="${Math.round(crop.right * 100000)}" b="${Math.round(crop.bottom * 100000)}"/>`
+      if (existing) {
+        nextFill = blipFill.replace(existing, tag)
+      } else {
+        const blip = new RegExp(`<${P}blip\\b[^>]*\\/?>`).exec(blipFill)?.[0]
+        if (blip) nextFill = blipFill.replace(blip, `${blip}${tag}`)
+        else {
+          const openEnd = blipFill.indexOf('>') + 1
+          nextFill = `${blipFill.slice(0, openEnd)}${tag}${blipFill.slice(openEnd)}`
+        }
+      }
+    }
+    if (nextFill !== blipFill) next = next.replace(blipFill, nextFill)
+  }
+  return next
+}
+
+/** 改写指定图片的旋转角度与裁剪范围（无 DOM 环境）。 */
+export async function patchPptxImageTransform(
+  data: Uint8Array,
+  edits: readonly PptxImageTransformEdit[],
+): Promise<PptxImageTransformPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedImages: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  try {
+    let changedImages = 0
+    for (const edit of edits) {
+      if (
+        !Number.isInteger(edit.slideIndex) ||
+        edit.slideIndex < 0 ||
+        edit.slideIndex >= slidePaths.length
+      ) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      const path = slidePaths[edit.slideIndex]!
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'slide-missing' }
+      const xml = await entry.async('string')
+      const spans = listPictureSpans(xml)
+      const span =
+        Number.isInteger(edit.imageIndex) && edit.imageIndex >= 0
+          ? spans[edit.imageIndex]
+          : undefined
+      if (!span) return { bytes: null, reason: 'image-missing' }
+      const replaced = rewritePictureTransform(span.block, edit)
+      if (replaced === null) return { bytes: null, reason: 'invalid-transform' }
+      if (replaced !== span.block) {
+        zip.file(path, xml.slice(0, span.start) + replaced + xml.slice(span.end))
+        changedImages += 1
+      }
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedImages }
   } catch {
     return { bytes: null, reason: 'zip-failed' }
   }
