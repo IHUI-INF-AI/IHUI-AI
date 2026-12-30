@@ -3,19 +3,31 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ComponentType } from 'react'
-import { ICON_SIZES, rnDarkTokens, rnLightTokens, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  ICON_SIZES,
+  rnDarkTokens,
+  rnLightTokens,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import { useAppColorScheme } from './color-scheme'
 import { Loading } from './loading'
 import { OptionChip } from './option-chip'
 
+// 与 Web QuickActionButton 逐项同值:px-3(12)/ py-1.5(6)/ gap-1.5(6)
 const QUICK_ACTION_CHIP_STYLE = {
-  paddingHorizontal: rnSpacing.sm,
-  paddingVertical: rnSpacing.xs,
+  paddingHorizontal: rnSpacing.md,
+  paddingVertical: rnSpacing['xs-loose'],
+  gap: rnSpacing['xs-loose'],
   maxWidth: '100%',
 } as const
 
+// 与 Web text-label + font-medium 同源:12 / 16 / 500
 const QUICK_ACTION_TEXT_STYLE = {
-  fontSize: rnType.body.size,
+  fontSize: rnType.label.size,
+  lineHeight: rnType.label.lineHeight,
+  fontWeight: FONT_WEIGHTS.medium,
   flexShrink: 1,
 } as const
 
@@ -73,7 +85,7 @@ export function QuickActionButton({
         busy ? (
           <Loading size="sm" color={tk.text.secondary} />
         ) : Icon ? (
-          <Icon size={ICON_SIZES.md} color={tk.text.secondary} />
+          <Icon size={ICON_SIZES.sm} color={tk.text.secondary} />
         ) : undefined
       }
       label={label}

@@ -16,6 +16,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, Compass } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
 
 import {
   MASTER_CAPABILITY_KEYS,
@@ -42,21 +43,22 @@ export function MasterCapabilityMapCard({ onPrompt }: { onPrompt: (prompt: strin
 
   return (
     <div className="mt-3 border-t border-line-divider pt-2.5" data-testid="master-capability-map">
-      <button
-        type="button"
+      <Button
+        variant="bare"
+        size="xs"
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={expanded}
         data-testid="master-capability-map-toggle"
-        className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-size-label font-medium text-master-ink hover:bg-master-soft"
+        className="rounded-md font-medium text-master-ink hover:bg-master-soft"
       >
-        <Compass className="h-3.5 w-3.5 text-master-ink-muted" aria-hidden />
+        <Compass className="h-4 w-4 text-master-ink-muted" aria-hidden />
         {expanded ? t('collapse') : t('expand')}
         {expanded ? (
-          <ChevronUp className="h-3.5 w-3.5 text-master-ink-muted" aria-hidden />
+          <ChevronUp className="h-4 w-4 text-master-ink-muted" aria-hidden />
         ) : (
-          <ChevronDown className="h-3.5 w-3.5 text-master-ink-muted" aria-hidden />
+          <ChevronDown className="h-4 w-4 text-master-ink-muted" aria-hidden />
         )}
-      </button>
+      </Button>
 
       {expanded ? (
         <div className="mt-2 space-y-1.5" data-testid="master-capability-map-list">
