@@ -196,7 +196,7 @@ export function WebMasterTasksPanel({
               </div>
             ) : null}
 
-            {hierarchy && !model.trimmedQuery ? (
+            {hierarchy && !model.trimmedQuery && !statusGroup ? (
               <WebMasterTasksHierarchy
                 t={t}
                 hierarchy={hierarchy}
