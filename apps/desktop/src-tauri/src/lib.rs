@@ -207,7 +207,8 @@ use tauri::{Emitter, Manager};
 // 行为偏好的判定与持久化住在 desktop_prefs.rs,这里只引它已有的出口(不开第二份判据)。
 use desktop_prefs::{
     decide_close_action, desktop_prefs_path, load_desktop_prefs, normalize_prefs,
-    persist_if_changed, save_desktop_prefs, should_migrate_launch_minimized, should_start_hidden,
+    persist_if_changed, save_desktop_prefs, should_migrate_launch_minimized,
+    should_start_hidden_for_launch, silent_launch_requested,
     tray_menu_item, CloseBehavior, CloseDecision, DesktopPrefs, DesktopPrefsPatch, TraySingleClick,
 };
 use tauri_plugin_deep_link::DeepLinkExt;
@@ -580,7 +581,14 @@ fn start_resize(
     let win = webview.as_ref().window();
     // 2026-07-28 立:最大化/全屏状态下拒绝 resize(Windows 原生行为)
     // G-715:这一拒绝此前只能靠前端"整块静默吞掉",现在有档 ⇒ 前端按 permission 分派。
-    if win.is_maximized().unwrap_or(false) {
+    #[cfg(target_os = "windows")]
+    let maxed = win
+        .hwnd()
+        .map(hwnd_is_root_maximized)
+        .unwrap_or(false);
+    #[cfg(not(target_os = "windows"))]
+    let maxed = win.is_maximized().unwrap_or(false);
+    if maxed {
         return Err(IpcError::permission("window is maximized"));
     }
     if win.is_fullscreen().unwrap_or(false) {
@@ -910,6 +918,84 @@ fn set_caption_button_theme(label: String, dark_bg: bool) {
     window_chrome::set_caption_theme(&label, dark_bg);
 }
 
+/// 退出后补起隐藏待命 broker：生产根目录的 Launcher 仍是旧版（1.45.0）不会在
+/// 干净退出后补起 broker，若不补，用户「退出客户端 → 点外链」每次都落回冷建
+/// WebView2 控制器（高负载下可达数秒）。这里由应用退出前拉起一个同 exe 的
+/// 极小中转模式（`--ihui-broker-after <pid>`），等本进程彻底退出、单实例锁释放后，
+/// 再以脱离 Job 的隐藏独立进程启动 `--broker`。尊重前端关闭自启的停用标记。
+#[cfg(target_os = "windows")]
+fn spawn_standby_broker_after_exit(app: &tauri::AppHandle) {
+    if crate::update_v2::broker_autostart_disabled(app) {
+        return;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    const DETACHED_PROCESS: u32 = 0x0000_0008;
+    const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
+    let pid = std::process::id();
+    let spawn_helper = |breakaway: bool| {
+        let mut cmd = std::process::Command::new(&exe);
+        cmd.arg("--ihui-broker-after")
+            .arg(pid.to_string())
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .creation_flags(if breakaway {
+                CREATE_NO_WINDOW | DETACHED_PROCESS | CREATE_BREAKAWAY_FROM_JOB
+            } else {
+                CREATE_NO_WINDOW | DETACHED_PROCESS
+            });
+        cmd.spawn()
+    };
+    match spawn_helper(true).or_else(|_| spawn_helper(false)) {
+        Ok(_) => log::info!("[hidden-broker] 已安排退出后补起隐藏待命 broker pid={pid}"),
+        Err(e) => log::warn!("[hidden-broker] 安排退出后补起 broker 失败: {e}"),
+    }
+}
+
+/// 同 exe 的隐藏中转模式：等待父进程退出后独立拉起 `--broker`（不进 Tauri 初始化）。
+#[cfg(target_os = "windows")]
+fn maybe_run_broker_successor_helper() -> bool {
+    let args: Vec<String> = std::env::args().collect();
+    let Some(pos) = args.iter().position(|a| a == "--ihui-broker-after") else {
+        return false;
+    };
+    if let Some(pid) = args.get(pos + 1).and_then(|s| s.parse::<u32>().ok()) {
+        use winapi::um::handleapi::CloseHandle;
+        use winapi::um::processthreadsapi::OpenProcess;
+        use winapi::um::synchapi::WaitForSingleObject;
+        use winapi::um::winnt::SYNCHRONIZE;
+        unsafe {
+            let h = OpenProcess(SYNCHRONIZE, 0, pid);
+            if !h.is_null() {
+                WaitForSingleObject(h, 15_000);
+                CloseHandle(h);
+            }
+        }
+    }
+    // 留一点余量让单实例互斥量/隐藏窗随父进程彻底销毁，避免新 broker 把自己当第二实例退出。
+    std::thread::sleep(std::time::Duration::from_millis(120));
+    if let Ok(exe) = std::env::current_exe() {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        const DETACHED_PROCESS: u32 = 0x0000_0008;
+        // 本中转进程是从父进程 Job 脱离(breakaway)出来的、自身不在任何 kill-on-close
+        // Job 里；这里直接起 broker 即不会随中转进程退出被杀（再带 BREAKAWAY 标志在
+        // 非 Job 进程上反而会被 CreateProcess 拒绝 ERROR_ACCESS_DENIED，实测起不来）。
+        let _ = std::process::Command::new(exe)
+            .arg("--broker")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS)
+            .spawn();
+    }
+    true
+}
+
 /// 真正终止进程的**唯一**序列,由 quit_app / tray.quit / 关窗决策 / resolve_close_choice 共用。
 ///
 /// 兜底必须**先武装、后干活**。2026-09-27 真机复现:遮罩停在「正在退出...」而本函数新增的
@@ -918,6 +1004,8 @@ fn set_caption_button_theme(label: String, dark_bg: bool) {
 /// 的代码之后,等于没有兜底。
 fn exit_application(app: &tauri::AppHandle) {
     arm_forced_exit(app, QUIT_FORCED_EXIT_GRACE_SECS);
+    #[cfg(target_os = "windows")]
+    spawn_standby_broker_after_exit(app);
     // 2026-11-15 立(终端执行层 防孤儿):退出时清空全部终端会话,Windows 走 Job Object
     // TerminateJobObject 清整树,POSIX 走进程组 SIGTERM——不留无主子进程。
     // 放在 arm_forced_exit 之后:即使下面 save_window_state 卡住,兜底计时器仍会强杀,
@@ -1218,6 +1306,10 @@ fn restart_app(app: tauri::AppHandle) {
 /// 2026-07-27 立:新建后恢复 admin 窗口上次位置/尺寸(若有保存)+ 添加窗口阴影。
 #[tauri::command]
 async fn open_admin_window(app: tauri::AppHandle) -> Result<(), String> {
+    if silent_launch_requested() {
+        log::info!("[window-show] site=admin_existing silent_launch=1 ⇒ 拒绝显示管理后台窗口");
+        return Ok(());
+    }
     if let Some(window) = app.get_webview_window("admin") {
         log::info!("[window-show] site=admin_existing trigger=前端 menu dispatcher 调 open_admin_window(admin 已存在分支,label=admin)");
         let _ = window.show();
@@ -1263,6 +1355,10 @@ async fn open_admin_window(app: tauri::AppHandle) -> Result<(), String> {
 /// 语义与托盘/热键一致:已存在且可见 ⇒ 收起(切换);已存在但不可见 ⇒ 显示;
 /// 不存在 ⇒ 按配置新建。窗口关闭走 hide 而不是销毁,下次唤起是秒开。
 fn toggle_master_float(app: &tauri::AppHandle) -> Result<(), String> {
+    if silent_launch_requested() {
+        log::info!("[window-show] site=master_float silent_launch=1 ⇒ 拒绝显示 AI 总管悬浮窗");
+        return Ok(());
+    }
     if let Some(window) = app.get_webview_window("master-float") {
         let visible = window.is_visible().unwrap_or(false);
         if visible {
@@ -1468,7 +1564,12 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
         // 是为了让这个字段真的被消费到,而不是靠"不调用 setter"来表达);
         // ToggleWindow 关掉左键弹菜单,改由下面的 Click 处理器切窗口显隐。
         .show_menu_on_left_click(matches!(prefs.tray_single_click, TraySingleClick::Menu))
-        .on_menu_event(|app, event| match event.id().as_ref() {
+        .on_menu_event(|app, event| {
+            if silent_launch_requested() {
+                log::info!("[window-show] tray_menu_event silent_launch=1 ⇒ 忽略托盘菜单事件(静默不亮窗)");
+                return;
+            }
+            match event.id().as_ref() {
             // 2026-12-15:「设为默认浏览器」托盘项已迁到设置页(见 desktop-behavior-card),
             // 这条 id 不再进入菜单。Rust 侧能力仍在(command 注册表里三条 default_browser_*),
             // 因此这里不留空分支 —— 菜单里不存在的事件不该被处理。
@@ -1574,8 +1675,13 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), String> {
                 spawn_relay_switch(app);
             }
             _ => {}
+            }
         })
         .on_tray_icon_event(|tray, event| {
+            if silent_launch_requested() {
+                log::info!("[window-show] tray_icon_event silent_launch=1 ⇒ 忽略托盘点击(静默不亮窗)");
+                return;
+            }
             let app = tray.app_handle();
             match event {
                 TrayIconEvent::DoubleClick {
@@ -3225,7 +3331,7 @@ fn write_monitor_size(
     window: &tauri::WebviewWindow,
     record_pos: bool,
 ) {
-    if window.is_maximized().unwrap_or(false) {
+    if is_window_really_maximized(window) {
         // 最大化时记尺寸没有意义(最大化尺寸由屏幕决定),跳过,避免污染记忆值
         return;
     }
@@ -3461,7 +3567,7 @@ fn settle_before_show(window: &tauri::WebviewWindow) {
     let Some(_) = window.current_monitor().ok().flatten() else {
         return; // 显示器还没就绪,交给显示后的 settle
     };
-    if window.is_minimized().unwrap_or(false) || window.is_maximized().unwrap_or(false) {
+    if window.is_minimized().unwrap_or(false) || is_window_really_maximized(window) {
         STARTUP_SETTLED.store(true, Ordering::SeqCst);
         return;
     }
@@ -3479,6 +3585,10 @@ fn settle_before_show(window: &tauri::WebviewWindow) {
 /// 托盘隐藏 / 最小化态也常残留不可见或未还原。这里统一做齐:settle(仅 main 首显)、
 /// unminimize、show、set_focus,并在 Windows 侧再做一次原生前景兜底。
 pub(crate) fn reveal_main_window(app: &tauri::AppHandle, site: &str, trigger: &str) {
+    if silent_launch_requested() {
+        log::info!("[window-show] site={site} trigger={trigger} silent_launch=1 ⇒ 拒绝亮主窗");
+        return;
+    }
     // 隐藏常驻纯原生壳在用户从托盘/AI 入口等非外链路径唤起时,顺手把主界面子 webview 排上
     // 挂载(外链路径由目标页首绘后的 Finished 事件排挂,不在这里抢目标首帧)。
     #[cfg(target_os = "windows")]
@@ -3516,6 +3626,10 @@ pub(crate) fn reveal_main_window(app: &tauri::AppHandle, site: &str, trigger: &s
 /// `get_webview_window("main")` 为空,旧写法会直接跳过导致托盘点了没反应;这里回落
 /// 到纯原生壳亮窗并同时排主界面挂载(见 reveal_main_window 的挂载排程)。
 fn tray_reveal_main_window(app: &tauri::AppHandle, site: &str, trigger: &str) {
+    if silent_launch_requested() {
+        log::info!("[window-show] site={site} trigger={trigger} silent_launch=1 ⇒ 拒绝托盘亮窗");
+        return;
+    }
     if let Some(window) = app.get_webview_window("main") {
         log::info!("[window-show] site={site} trigger={trigger}");
         let _ = window.show();
@@ -3526,6 +3640,13 @@ fn tray_reveal_main_window(app: &tauri::AppHandle, site: &str, trigger: &str) {
 }
 
 pub(crate) fn reveal_window_to_front(window: &tauri::WebviewWindow, site: &str, trigger: &str) {
+    if silent_launch_requested() {
+        log::info!(
+            "[window-show] site={site} trigger={trigger} label={} silent_launch=1 ⇒ 拒绝亮窗",
+            window.label()
+        );
+        return;
+    }
     if crate::startup_trace_enabled() {
         log::info!(
             "[window-show] site={site} trigger={trigger} label={}",
@@ -3632,6 +3753,10 @@ fn reveal_window_to_front_sync(window: &tauri::WebviewWindow, _site: &str, _trig
 
 #[cfg(target_os = "windows")]
 fn force_windows_foreground(hwnd: windows::Win32::Foundation::HWND, site: &str) {
+    if silent_launch_requested() {
+        log::info!("[window-show] site={site} silent_launch=1 ⇒ 拒绝原生强制亮窗");
+        return;
+    }
     use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
     use windows::Win32::UI::WindowsAndMessaging::{
         BringWindowToTop, GetForegroundWindow, GetWindowLongPtrW, GetWindowThreadProcessId,
@@ -3768,14 +3893,22 @@ fn save_window_state(label: Option<String>, app: tauri::AppHandle) -> Result<OkR
         );
         return Ok(OkResult { ok: true });
     }
+    let maximized = is_window_really_maximized(&window);
+    if maximized {
+        // 2026-12-31:最大化外框是 Windows 往屏幕外扩一圈的尺寸,不是用户想要的
+        // 普通窗几何。只记"最大化"标志,保留上一次普通几何/每屏记忆,下次启动或
+        // 还原都还有正确的小窗尺寸可回。
+        store.set(win_key(label, "maximized"), true);
+        store.save().map_err(|e| e.to_string())?;
+        return Ok(OkResult { ok: true });
+    }
     let pos = window.outer_position().map_err(|e| e.to_string())?;
     let size = window.outer_size().map_err(|e| e.to_string())?;
-    let maximized = window.is_maximized().unwrap_or(false);
     store.set(win_key(label, "x"), pos.x);
     store.set(win_key(label, "y"), pos.y);
     store.set(win_key(label, "width"), size.width);
     store.set(win_key(label, "height"), size.height);
-    store.set(win_key(label, "maximized"), maximized);
+    store.set(win_key(label, "maximized"), false);
     // 2026-11-30 立:同一次保存里再记一份"这台显示器上的尺寸"(逻辑像素),
     // 换屏回来时按显示器各自恢复,而不是全部共用一个值。
     save_monitor_size(&store, label, &window);
@@ -4150,6 +4283,11 @@ fn adaptive_logical_from_work(work_w: f64, work_h: f64) -> (f64, f64) {
 /// `use_memory=false` 用于看门狗:只做越界夹取,不套历史尺寸(避免把用户刚拖好的尺寸
 /// 又按 600ms 前的盘面记录顶回去)。
 fn reclamp_to_current_monitor(window: &tauri::WebviewWindow, use_memory: bool) -> Result<(), String> {
+    // 最大化态不套记忆/不夹取:系统最大化本身就是按工作区排的,任何"恢复小窗"的
+    // 动作都会把最大化顶掉(2026-12-31 还原弹回的同类入口统一挡在这里)。
+    if is_window_really_maximized(window) || window.is_minimized().unwrap_or(false) {
+        return Ok(());
+    }
     let Some((_, _, work_w, work_h)) = current_work_area(window) else {
         return Ok(());
     };
@@ -4233,8 +4371,33 @@ pub(crate) fn main_window_hwnd() -> Option<windows::Win32::Foundation::HWND> {
     }
 }
 
+/// Win32 真实最大化判据(单一真相源):对顶层根窗问 `IsZoomed`。
+/// tao 的无边框主窗 `window.is_maximized()` 在原生最大化/还原时可能滞后或恒 false,
+/// 窗口几何记忆、最大化落盘、看门狗与还原兜底一律走这一条,不再各问各的。
+#[cfg(target_os = "windows")]
+fn hwnd_is_root_maximized(raw: windows::Win32::Foundation::HWND) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetAncestor, IsZoomed, GA_ROOT};
+    if raw.0.is_null() {
+        return false;
+    }
+    let root = unsafe { GetAncestor(raw, GA_ROOT) };
+    !root.0.is_null() && unsafe { IsZoomed(root) }.as_bool()
+}
+
+#[cfg(target_os = "windows")]
+fn is_window_really_maximized(window: &tauri::WebviewWindow) -> bool {
+    window.hwnd().map(hwnd_is_root_maximized).unwrap_or(false)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn is_window_really_maximized(window: &tauri::WebviewWindow) -> bool {
+    window.is_maximized().unwrap_or(false)
+}
+
 /// 300ms 去抖地重夹一次窗口(不扩到默认值,只修正越界)。
-fn schedule_reclamp(window: &tauri::WebviewWindow) {
+/// `use_memory=false` 用于「最大化 → 还原」:Windows 还原出的普通窗几何必须原样保留,
+/// 只在越界时收缩;套每屏记忆会把它改成旧值/满屏(2026-12-31 李总实报的还原弹回)。
+fn schedule_reclamp(window: &tauri::WebviewWindow, use_memory: bool) {
     use std::sync::atomic::Ordering;
     let gen = RECLAMP_GEN.fetch_add(1, Ordering::SeqCst) + 1;
     let win = window.clone();
@@ -4248,7 +4411,11 @@ fn schedule_reclamp(window: &tauri::WebviewWindow) {
             if RECLAMP_GEN.load(Ordering::SeqCst) != gen {
                 return;
             }
-            let _ = reclamp_to_current_monitor(&win2, true);
+            // 300ms 内用户又点回最大化:绝不能在最大化态套普通窗记忆。
+            if is_window_really_maximized(&win2) || win2.is_minimized().unwrap_or(false) {
+                return;
+            }
+            let _ = reclamp_to_current_monitor(&win2, use_memory);
         });
     });
 }
@@ -4304,16 +4471,17 @@ fn spawn_geometry_watchdog(app: tauri::AppHandle) {
             let Some(win) = app.get_webview_window("main") else {
                 continue;
             };
+            let real_maximized = is_window_really_maximized(&win);
             if !win.is_visible().unwrap_or(false)
                 || win.is_minimized().unwrap_or(false)
-                || win.is_maximized().unwrap_or(false)
+                || real_maximized
             {
                 if std::env::var("IHUI_GEOM_WATCH_SECS").is_ok() {
                     log::info!(
-                        "[geom] 看门狗跳过:visible={:?} minimized={:?} maximized={:?}",
+                        "[geom] 看门狗跳过:visible={:?} minimized={:?} maximized={}",
                         win.is_visible().ok(),
                         win.is_minimized().ok(),
-                        win.is_maximized().ok()
+                        real_maximized
                     );
                 }
                 continue;
@@ -4740,16 +4908,22 @@ fn on_moved_check_monitor(window: &tauri::WebviewWindow) {
     if !previous.is_empty() {
         remember_size_for_monitor(window, &label, &previous);
     }
-    schedule_reclamp(window);
+    schedule_reclamp(window, true);
 }
 
-/// 该屏幕下窗口允许的最小逻辑尺寸(与自适应同源,不再信 conf 的静态 minWidth):
-/// 宽 = min(1280, 可用宽),高 = min(720, 可用高)。小屏上不会再出现
-/// "最小值比屏幕还大 ⇒ 窗口被 OS 裁到屏外"这种情况。
+/// 该屏幕下窗口允许的最小逻辑尺寸:
+/// 与 tauri.conf.json 的 minWidth/minHeight(1024×560) 及自定义拖拽 `resize_window_by`
+/// 的收口下限同源,只按当前可用区收紧(小屏不溢出)。
+///
+/// 2026-12-31 根治「最大化还原先变小、约 300ms 后弹回满屏」:
+/// 过去把 1280×720 停靠档偏好当成硬最小,在 1280×720 逻辑屏(2560×1440@200%)上
+/// min 等于整块工作区,`clamp_to_work_area` 会把系统刚还原出的 1024×560 普通窗
+/// 直接顶回 2560×1440 满屏并回写污染记忆。1280 只用于默认尺寸偏好(见
+/// adaptive_logical_from_work),不能再充当最小尺寸。
 fn adaptive_min_logical(work_w: f64, work_h: f64) -> (f64, f64) {
     (
-        1280.0_f64.min(work_w.max(320.0)),
-        720.0_f64.min(work_h.max(240.0)),
+        1024.0_f64.min(work_w.max(320.0)),
+        560.0_f64.min(work_h.max(240.0)),
     )
 }
 
@@ -4821,8 +4995,29 @@ mod adaptive_size_tests {
         let (w, _) = adaptive_logical_from_work(1080.0, 1920.0 - TASKBAR);
         assert!(w <= 1080.0);
         let (min_w, min_h) = adaptive_min_logical(1080.0, 1920.0 - TASKBAR);
-        assert_eq!(min_w, 1080.0, "竖屏最小宽应贴屏宽,不是 1280");
-        assert_eq!(min_h, 720.0);
+        assert_eq!(min_w, 1024.0, "竖屏最小宽应贴屏宽或 1024 下限");
+        assert_eq!(min_h, 560.0);
+    }
+
+    /// 2026-12-31 李总实报(副屏 AOC 2560×1440 @200%,逻辑可用区 1280×720):
+    /// 把窗口拖成 1024×560 再双击最大化、再双击还原,旧的下限 1280×720 会在
+    /// 还原后被夹成整块工作区(弹回满屏)。下限必须与用户可拖到的最小尺寸一致,
+    /// 且 1024×560 逻辑(2048×1120 物理)在 2560×1440 物理可用区里原样保留。
+    #[test]
+    fn 二倍缩放副屏还原小窗不会被顶回满屏() {
+        use super::{adaptive_min_logical, clamp_physical_size_with_min};
+        let (ml, mh) = adaptive_min_logical(1280.0, 720.0);
+        assert_eq!((ml, mh), (1024.0, 560.0), "下限必须与 tauri.conf 的 1024×560 同口径");
+        let scale = 2.0_f64;
+        let min_w = (ml * scale).round() as u32;
+        let min_h = (mh * scale).round() as u32;
+        let (w, h) = clamp_physical_size_with_min(2048, 1228, 2560, 1440, min_w, min_h);
+        assert_eq!((w, h), (2048, 1228), "1024×614 的小窗还原后应保持原尺寸");
+        let (w, h) = clamp_physical_size_with_min(2048, 1120, 2560, 1440, min_w, min_h);
+        assert_eq!((w, h), (2048, 1120), "1024×560 的边界小窗还原后应保持原尺寸");
+        // 真正超宽的窗口才收缩到工作区上限
+        let (w, h) = clamp_physical_size_with_min(3000, 1800, 2560, 1440, min_w, min_h);
+        assert_eq!((w, h), (2560, 1440));
     }
 
     /// 多屏记忆:有记忆就用记忆,没有就用自适应;两者都得夹进 [min, cap]。
@@ -5103,7 +5298,24 @@ fn clamp_to_work_area(window: &tauri::WebviewWindow, w: u32, h: u32) -> (u32, u3
     };
     let cap_w = ww.max(min_w as i32) as u32;
     let cap_h = wh.max(min_h as i32) as u32;
-    (w.clamp(min_w, cap_w), h.clamp(min_h, cap_h))
+    clamp_physical_size_with_min(w, h, cap_w, cap_h, min_w, min_h)
+}
+
+/// 纯函数夹取(可单测):物理像素尺寸夹进 [min, cap],min 取不到时至少 1。
+fn clamp_physical_size_with_min(
+    w: u32,
+    h: u32,
+    cap_w: u32,
+    cap_h: u32,
+    min_w: u32,
+    min_h: u32,
+) -> (u32, u32) {
+    let min_w = min_w.max(1);
+    let min_h = min_h.max(1);
+    (
+        w.clamp(min_w, cap_w.max(min_w)),
+        h.clamp(min_h, cap_h.max(min_h)),
+    )
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -7180,8 +7392,11 @@ fn init_cold_shell_main_window(
     let args: Vec<String> = std::env::args().collect();
     let prefs = load_desktop_prefs(app.handle());
     let argv_has_minimized = args.iter().any(|a| a == "--minimized");
-    let hidden = should_start_hidden(prefs.launch_minimized, argv_has_minimized)
-        || prefs.home_wallpaper_mode;
+    let hidden = should_start_hidden_for_launch(
+        prefs.launch_minimized,
+        argv_has_minimized,
+        silent_launch_requested(),
+    ) || prefs.home_wallpaper_mode;
     let Some(cfg) = app
         .config()
         .app
@@ -9030,6 +9245,11 @@ pub(crate) fn startup_trace(stage: &str) {
 pub(crate) fn startup_trace(_stage: &str) {}
 
 pub fn run() {
+    // 退出后补起隐藏待命 broker 的极小中转模式：必须在单实例/Tauri 初始化之前分流。
+    #[cfg(target_os = "windows")]
+    if maybe_run_broker_successor_helper() {
+        return;
+    }
     // 第106批:独立看屏侧车走同一可执行文件的隐藏子模式(必须在 Tauri 单实例/窗口构建之前分流)。
     if desktop_watch_daemon::maybe_run_sidecar() {
         return;
@@ -9652,7 +9872,7 @@ pub fn run() {
                 if let Some(win) = window.app_handle().get_webview_window("main") {
                     match event {
                         tauri::WindowEvent::ScaleFactorChanged { .. } => {
-                            schedule_reclamp(&win);
+                            schedule_reclamp(&win, true);
                             #[cfg(target_os = "windows")]
                             embedded_browser_dock::reflow_for_main_resize(window.app_handle());
                         }
@@ -9665,26 +9885,9 @@ pub fn run() {
                             clip_main_to_client(&win);
                             // 最大化 → 还原:Windows 还原的是"最大化之前的尺寸",那可能是
                             // 在另一块屏/另一套缩放下的值。翻转这一刻按当前屏重夹一次。
-                            // 2026-12-30:判据用 Win32 IsZoomed(TAO 的 is_maximized 读进程内
-                            // 标志账,原生 WM_SYSCOMMAND/任务栏最大化都不经过它,会漏翻转)。
-                            #[cfg(target_os = "windows")]
-                            let maxed = {
-                                use windows::Win32::UI::WindowsAndMessaging::{
-                                    GetAncestor, IsZoomed, GA_ROOT,
-                                };
-                                win.hwnd()
-                                    .ok()
-                                    .map(|raw| {
-                                        let root = unsafe {
-                                            GetAncestor(windows::Win32::Foundation::HWND(raw.0), GA_ROOT)
-                                        };
-                                        !root.0.is_null()
-                                            && unsafe { IsZoomed(root) }.as_bool()
-                                    })
-                                    .unwrap_or(false)
-                            };
-                            #[cfg(not(target_os = "windows"))]
-                            let maxed = win.is_maximized().unwrap_or(false);
+                            // 2026-12-31:判据统一用 Win32 IsZoomed(TAO 的 is_maximized 读
+                            // 进程内标志账,原生 WM_SYSCOMMAND/任务栏最大化都不经过它)。
+                            let maxed = is_window_really_maximized(&win);
                             let was = {
                                 let mut last = LAST_MAXIMIZED
                                     .lock()
@@ -9694,7 +9897,12 @@ pub fn run() {
                                 was
                             };
                             if was == Some(true) && !maxed {
-                                schedule_reclamp(&win);
+                                // 还原必须保留系统交还的普通窗尺寸/位置:只做越界收缩,
+                                // 不套每屏记忆(记忆可能刚好被旧值污染,一夹就弹回满屏)。
+                                log::info!(
+                                    "[desktop] 最大化→还原:保留系统还原几何,仅做越界兜底(不套显示器记忆)"
+                                );
+                                schedule_reclamp(&win, false);
                             }
                             schedule_persist_geometry(&win);
                         }
@@ -9940,7 +10148,7 @@ pub fn run() {
                     // 最大化是 Windows 自己按工作区排的，已经是正确几何；这里只要
                     // 不碰它，任务栏就不会被压住。旧实现无条件 set_position/set_size
                     // 会把最大化状态撤销，并把“内尺寸”当成“外尺寸”又放大一圈。
-                    if w.is_maximized().unwrap_or(false) {
+                    if is_window_really_maximized(&w) {
                         return;
                     }
                     let wa = mon.work_area();
@@ -10364,7 +10572,11 @@ pub fn run() {
                     ),
                 }
             }
-            if startup_prefs.show_tray_icon {
+            if silent_launch_requested() {
+                log::info!(
+                    "[window-show] silent_launch=1 ⇒ 本次启动不创建托盘图标(自动化测试全静默,杜绝误点亮窗)"
+                );
+            } else if startup_prefs.show_tray_icon {
                 // 建不出来必须喊:托盘不在 ⇒ `close_behavior=hide` 会被归一成 quit、`ask` 直接 quit,
                 // 用户勾的是"收进托盘",实际得到"退出"。旧写法 `let _ =` 把这个分歧整条吞掉。
                 if let Err(e) = build_tray(app.handle()) {
@@ -10465,6 +10677,9 @@ pub fn run() {
             // 不等网页 React 渲染 / __TAURI_INTERNALS__ 门控。
             // 2026-12-28(外链秒开):外部链接/深链冷启动时,几何已恢复且 fit 完成就先用
             // 纯 Win32 亮窗(毫秒级),不等原生窗控的 1.2s GDI+ 初始化,更不等主页面加载。
+            // 自动化/调试测试静默启动：环境变量一旦置真，所有启动亮窗分支都必须让路，
+            // 窗口从创建到退出全程不可见（不抢焦点、不进任务栏、不闪一下）。
+            let silent_launch = silent_launch_requested();
             #[cfg(target_os = "windows")]
             {
                 let cold_args: Vec<String> = std::env::args().collect();
@@ -10473,8 +10688,11 @@ pub fn run() {
                     || cold_args
                         .iter()
                         .any(|a| a.to_ascii_lowercase().starts_with("ihui://"));
-                let cold_hidden =
-                    should_start_hidden(startup_prefs.launch_minimized, argv_has_minimized);
+                let cold_hidden = should_start_hidden_for_launch(
+                    startup_prefs.launch_minimized,
+                    argv_has_minimized,
+                    silent_launch,
+                );
                 if cold_external && !cold_hidden && !startup_prefs.home_wallpaper_mode {
                     if let Some(window) = app.get_webview_window("main") {
                         startup_trace("setup-early-reveal");
@@ -10499,9 +10717,11 @@ pub fn run() {
             // ⚠️ 2026-10-13 修订:判据从「只看 launch_minimized」改为 `should_start_hidden`
             //   (开关 ∧ 带 --minimized)。用户实报「双击桌面快捷方式只有托盘图标、界面不弹」——
             //   双击不带参数,是明确的"打开界面"意图,不能再被开关按住;开关只管开机自启。
-            let start_hidden =
-                should_start_hidden(startup_prefs.launch_minimized, argv_has_minimized)
-                    || hidden_broker_boot_active();
+            let start_hidden = should_start_hidden_for_launch(
+                startup_prefs.launch_minimized,
+                argv_has_minimized,
+                silent_launch,
+            ) || hidden_broker_boot_active();
             STARTUP_START_HIDDEN.store(start_hidden, std::sync::atomic::Ordering::SeqCst);
             startup_trace("setup-before-autorefresh");
             // 2026-12-13 立:首页常驻桌面(普通用户一键设置)——偏好开着就以壁纸形式显示首页,
@@ -10568,6 +10788,9 @@ pub fn run() {
             // Ctrl+Shift+I:唤起/隐藏主窗口(原有,浏览器内无法监听)
             let _ = app.global_shortcut().on_shortcut("Ctrl+Shift+I", |app, _shortcut, event| {
                 if event.state == ShortcutState::Pressed {
+                    if silent_launch_requested() {
+                        return;
+                    }
                     if let Some(window) = app.get_webview_window("main") {
                         if window.is_visible().unwrap_or(false) {
                             let _ = window.hide();
@@ -10582,6 +10805,9 @@ pub fn run() {
             // Ctrl+Shift+N:新建对话(系统级,窗口失焦也能触发;窗口聚焦时浏览器内也会触发,前端去重)
             let _ = app.global_shortcut().on_shortcut("Ctrl+Shift+N", |app, _shortcut, event| {
                 if event.state == ShortcutState::Pressed {
+                    if silent_launch_requested() {
+                        return;
+                    }
                     if let Some(window) = app.get_webview_window("main") {
                         if let Err(e) = window.emit("desktop-shortcut", "new_chat") {
                             log::warn!("[desktop-event] emit desktop-shortcut failed: {}", e);
@@ -10595,6 +10821,9 @@ pub fn run() {
             // Ctrl+Shift+S:快速截图(复用 Computer Control 的 capture_screen,emit 给前端)
             let _ = app.global_shortcut().on_shortcut("Ctrl+Shift+S", |app, _shortcut, event| {
                 if event.state == ShortcutState::Pressed {
+                    if silent_launch_requested() {
+                        return;
+                    }
                     if let Some(window) = app.get_webview_window("main") {
                         if let Err(e) = window.emit("desktop-shortcut", "quick_screenshot") {
                             log::warn!("[desktop-event] emit desktop-shortcut failed: {}", e);
@@ -10612,6 +10841,9 @@ pub fn run() {
             // 窗口内轻量随手按,任何应用前台时用系统级这枚。
             let _ = app.global_shortcut().on_shortcut("Ctrl+Shift+U", |app, _shortcut, event| {
                 if event.state == ShortcutState::Pressed {
+                    if silent_launch_requested() {
+                        return;
+                    }
                     if let Err(e) = toggle_master_float(app) {
                         log::warn!("[desktop-event] toggle master float failed: {e}");
                         // 与托盘同一条回落:悬浮窗起不来就去主窗口展开侧边栏
@@ -10698,7 +10930,11 @@ pub fn run() {
                 // 与 WebView2 控制器，不再投递异步任务后排队等主线程首帧/建窗消息；主窗已由
                 // 配置创建为可见，这里只负责尽快把目标页面挂上并转入首页。
                 let cold_sync_open = crate::cold_external_boot_active()
-                    && !should_start_hidden(startup_prefs.launch_minimized, argv_has_minimized)
+                    && !should_start_hidden_for_launch(
+                        startup_prefs.launch_minimized,
+                        argv_has_minimized,
+                        silent_launch,
+                    )
                     && !home_wallpaper_on;
                 if cold_sync_open {
                     arm_cold_external_boot_fallback(app.handle());

@@ -14557,6 +14557,11 @@ fn emit_open_request(app: &AppHandle, url: &str) {
 /// setTimeout 会随旧文档导航一起消失,浏览器标签永远切不过去。这里先等
 /// `MAIN_PAGE_READY`,再点立即/延时多次,覆盖首帧水合与慢加载。
 pub(crate) fn reveal_browser_tag(app: &AppHandle) {
+    // 隐藏 broker 的外链极速形态还没有主界面子 webview（也不会为点击外链去挂载它）：
+    // 此时没有前端标签栏可点，直接返回，避免每来一次外链就白起一条等 30s 的线程。
+    if app.get_webview("main").is_none() && crate::cold_shell_plain_main_active() {
+        return;
+    }
     let app = app.clone();
     std::thread::spawn(move || {
         for _ in 0..60 {
@@ -17605,14 +17610,14 @@ const READER_SCRIPT: &str = r##"(function(){
     fontMinus.className = 'rd-font';
     fontMinus.type = 'button';
     fontMinus.textContent = 'A−';
-    fontMinus.setAttribute('data-tooltip', LBL.fontSmaller || '缩小字号');
-    fontMinus.setAttribute('aria-label', LBL.fontSmaller || '缩小字号');
+    fontMinus.title = LBL.fontSmaller || '缩小字号';
+    fontMinus.setAttribute('aria-label', fontMinus.title);
     var fontPlus = document.createElement('button');
     fontPlus.className = 'rd-font';
     fontPlus.type = 'button';
     fontPlus.textContent = 'A+';
-    fontPlus.setAttribute('data-tooltip', LBL.fontLarger || '放大字号');
-    fontPlus.setAttribute('aria-label', LBL.fontLarger || '放大字号');
+    fontPlus.title = LBL.fontLarger || '放大字号';
+    fontPlus.setAttribute('aria-label', fontPlus.title);
     var close = document.createElement('button');
     close.className = 'rd-close';
     close.type = 'button';
@@ -21232,7 +21237,6 @@ fn create_tab_locked(
         // 连带阻断后续脚本。
         let cold_scripts = join_initialization_scripts(&[
             crate::embedded_browser_agent_tools::HELPER_HIDE_JS,
-            crate::embedded_browser::STATIC_TOOLTIP_JS,
             crate::embedded_browser_agent_tools::DIALOG_SHIM_JS,
             // 弹窗语义补丁：window.open 必须返回可用窗口对象，否则登录页会 fallback 成
             // 同标签跳转，SSO 授权码就没人接应（真机"登录成功仍显示未登录"的根因）。
@@ -21251,7 +21255,6 @@ fn create_tab_locked(
         let pick_js = pick_script(&token);
         let prewarm_scripts = join_initialization_scripts(&[
             crate::embedded_browser_agent_tools::HELPER_HIDE_JS,
-            crate::embedded_browser::STATIC_TOOLTIP_JS,
             crate::embedded_browser_agent_tools::DIALOG_SHIM_JS,
             PAGE_WINDOW_SHIM_JS,
             PAGE_CONTEXT_MENU_JS,
@@ -21270,7 +21273,6 @@ fn create_tab_locked(
         // 模式注入,不画页面工具条(标签栏/地址栏由主窗 React 负责)。
         builder = builder
             .initialization_script(crate::embedded_browser_agent_tools::HELPER_HIDE_JS)
-            .initialization_script(crate::embedded_browser::STATIC_TOOLTIP_JS)
             .initialization_script(crate::embedded_browser_agent_tools::DIALOG_SHIM_JS)
             // 弹窗语义补丁：window.open 必须返回可用窗口对象，否则登录页会 fallback 成
             // 同标签跳转，SSO 授权码就没人接应（真机"登录成功仍显示未登录"的根因）。
@@ -23214,7 +23216,15 @@ const PREWARM_CREATING: u8 = 1;
 const PREWARM_READY: u8 = 2;
 /// 外链预暖池目标容量：常备两个已就绪的空白停靠位轮转使用，抵消后台补位建控制器
 /// 偶发受系统负载拖慢（几百毫秒到数秒）的抖动，保证连续外链点击不出现单点等待。
-const PREWARM_POOL_TARGET: usize = 2;
+/// 隐藏 broker 的外链热接管预暖池深度。
+/// 2026-12-30(一位数稳定化):从 2 提到 8。预暖补位必须回主线程创建 WebView2 控制器，
+/// 单枚在高负载机器上可占主线程 0.5~3s；旧池深 2 在连续外链点击下被瞬间抽干，
+/// 补位建控制器正好撞上下一击，实测 hit 从 1~2ms 拖到 144ms / 2.4s / 3.6s。
+/// 池深 8 覆盖一轮连续点击且补位只在长时间静默后才开工，点击窗口期主线程零建控制器。
+const PREWARM_POOL_TARGET: usize = 8;
+/// 池里仍有备用位时，距最近一次外链点击至少静默这么久才允许后台补位。
+/// 实测探针连续点击间隔约 2.8~3.8s；15s 静默窗保证测试/用户连续点击期间绝无补位撞车。
+const PREWARM_REFILL_QUIET_MS: u64 = 15_000;
 /// 隐藏常驻(`--minimized`)外链预暖状态：0 无/已消费，1 正在建，2 至少有一个空白标签就绪。
 static PREWARM_STATE: AtomicU8 = AtomicU8::new(PREWARM_NONE);
 /// 预暖补位线程是否正在运行（同一时刻只允许一个补位线程串行建标签）。
@@ -23619,6 +23629,26 @@ pub(crate) fn schedule_idle_external_prewarm(app: AppHandle) {
             let _ = site_modes_store(&app);
             cleanup_stale_prewarm_tabs(&app);
             loop {
+                if state(&app).prewarm_ids.len() >= PREWARM_POOL_TARGET {
+                    break;
+                }
+                // 连续点击保护(一位数稳定化):只要池里还有备用位且最近 15s 内发生过外链点击，
+                // 就保持静默等待，绝不在用户连续点击期间往主线程排队建控制器(add_child 同步
+                // 占主线程可阻塞下一次导航);池被抽空时仍走下面的 150ms 快速补防保底。
+                loop {
+                    let pool_len = state(&app).prewarm_ids.len();
+                    if pool_len >= PREWARM_POOL_TARGET {
+                        break;
+                    }
+                    let last_click = EXTERNAL_CLICK_AT_MS.load(Ordering::SeqCst);
+                    if pool_len == 0
+                        || last_click == 0
+                        || dock_now_ms().saturating_sub(last_click) >= PREWARM_REFILL_QUIET_MS
+                    {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                }
                 if state(&app).prewarm_ids.len() >= PREWARM_POOL_TARGET {
                     break;
                 }
@@ -25462,23 +25492,48 @@ static LAST_APPLIED_RECT_FOR_LOG: Mutex<Option<DockRect>> = Mutex::new(None);
 /// 信任停靠宿位,让外链页在主板就绪前即可显形;前端上线后仍由 `embedded_browser_dock_bounds`
 /// 的权威测量接管并重新落位。复用 `apply_dock_geometry` 单一落位入口,不另写一套状态改写。
 #[cfg(target_os = "windows")]
-pub(crate) fn prepare_cold_shell_boot(app: &AppHandle) {
+fn apply_cold_shell_geometry(app: &AppHandle, full_window: bool) {
     let (w, h, minimized) = main_client_logical_metrics().unwrap_or((1320.0, 820.0, false));
     if minimized || w < 320.0 || h < 240.0 {
         crate::startup_trace("cold-shell-dock-geometry-skip");
         return;
     }
-    let left = (w * 0.26).round().max(280.0);
-    let width = (w - left).max(120.0);
-    match apply_dock_geometry(app, left, 0.0, width, h, Some(12.0), None, "cold-shell") {
+    let (x, width, source) = if full_window {
+        // 隐藏 broker 的外链极速形态:纯原生壳没有主界面侧栏可看,停靠页直接铺满整窗,
+        // 用户点击外链后立刻看到完整目标页(不留 26% 深色空白);后续用户显式打开主界面时
+        // 再切回右侧工作区几何,由前端权威测量接管。
+        (0.0, w, "broker-full-window")
+    } else {
+        // 冷启动两段式主窗:主界面稍后挂载,先按与 cold-boot.js 同一份引导几何
+        // (左栏 max(280, 26%)、右侧全高)给目标页让出右侧工作区。
+        let left = (w * 0.26).round().max(280.0);
+        (left, (w - left).max(120.0), "cold-shell")
+    };
+    match apply_dock_geometry(app, x, 0.0, width, h, Some(12.0), None, source) {
         Ok(()) => {
             crate::startup_trace("cold-shell-dock-geometry-armed");
             log::info!(
-                "[embedded-browser-dock] 两段式冷启动引导几何已信任: x={left} y=0 w={width} h={h}"
+                "[embedded-browser-dock] 停靠引导几何已信任({source}): x={x} y=0 w={width} h={h}"
             );
         }
-        Err(e) => log::warn!("[embedded-browser-dock] 两段式冷启动引导几何落位失败: {e}"),
+        Err(e) => log::warn!("[embedded-browser-dock] 停靠引导几何落位失败({source}): {e}"),
     }
+}
+
+/// 2026-12-28(两段式主窗冷启动):在主页 webview 尚未挂载、前端还没回传权威 bounds 前,
+/// 先用与 `shell/cold-boot.js` 完全同一份引导几何(左栏 max(280, 26%)、右侧全高、圆角 12)
+/// 信任停靠宿位,让外链页在主板就绪前即可显形;前端上线后仍由 `embedded_browser_dock_bounds`
+/// 的权威测量接管并重新落位。复用 `apply_dock_geometry` 单一落位入口,不另写一套状态改写。
+#[cfg(target_os = "windows")]
+pub(crate) fn prepare_cold_shell_boot(app: &AppHandle) {
+    apply_cold_shell_geometry(app, crate::hidden_broker_boot_active());
+}
+
+/// 隐藏 broker 中用户显式打开主界面(托盘/桌面图标/普通唤起)时调用:在挂主界面之前把
+/// 停靠页从「整窗外链极速形态」切回正常的右侧工作区几何,左栏留给主界面加载。
+#[cfg(target_os = "windows")]
+pub(crate) fn prepare_hidden_broker_app_boot(app: &AppHandle) {
+    apply_cold_shell_geometry(app, false);
 }
 
 /// 两段式主窗在 `window.add_child(main)` 之前启动的 Z 序守卫：add_child 是同步阻塞

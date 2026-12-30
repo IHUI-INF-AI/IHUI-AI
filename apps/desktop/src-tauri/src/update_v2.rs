@@ -2253,6 +2253,14 @@ fn broker_autostart_disabled_marker(app: &AppHandle) -> Option<PathBuf> {
         .map(|dir| dir.join(BROKER_AUTOSTART_DISABLED_MARKER))
 }
 
+/// 用户是否已在前端关闭「开机自启/后台常驻」（退出补起 broker 也必须尊重同一判据）。
+#[cfg(windows)]
+pub(crate) fn broker_autostart_disabled(app: &AppHandle) -> bool {
+    broker_autostart_disabled_marker(app)
+        .map(|p| p.exists())
+        .unwrap_or(false)
+}
+
 /// 登录自启的注册表值必须指向稳定 Launcher，而不是 versions/<ver>/ihui-app.exe。
 ///
 /// 2026-12-30(外链常驻秒开代理):开机自启不再只服务「显示主窗」，而是默认拉起
@@ -2273,10 +2281,7 @@ pub fn sync_autostart(app: &AppHandle) {
     if app.config().identifier != "com.ihui.desktop" {
         return;
     }
-    if broker_autostart_disabled_marker(app)
-        .map(|p| p.exists())
-        .unwrap_or(false)
-    {
+    if broker_autostart_disabled(app) {
         return;
     }
     let Some(root) = install_root() else {
