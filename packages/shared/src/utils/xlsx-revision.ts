@@ -2103,6 +2103,8 @@ export interface XlsxEditorSeedSheet {
   readonly protected?: boolean
   /** 工作表标签颜色（RGB 十六进制，不含 #，如 "EF4444"）；无标签色时不返回该字段。 */
   readonly tabColor?: string
+  /** 工作表已有的数据验证规则（下拉列表等）；没有时不返回该字段。 */
+  readonly dataValidations?: readonly XlsxDataValidationRule[]
   /** 工作表是否被隐藏（workbook.xml 中 state 为 hidden / veryHidden）。 */
   readonly hidden?: boolean
 }
@@ -2299,6 +2301,52 @@ function readSeedSheetTabColor(xml: string): string | undefined {
   return (raw.length === 8 ? raw.slice(2) : raw).toUpperCase()
 }
 
+const XLSX_DATA_VALIDATION_OPS: readonly XlsxDataValidationOperator[] = [
+  'between',
+  'notBetween',
+  'equal',
+  'notEqual',
+  'greaterThan',
+  'lessThan',
+  'greaterThanOrEqual',
+  'lessThanOrEqual',
+]
+
+function readSeedSheetDataValidations(xml: string): XlsxDataValidationRule[] {
+  const block = /<dataValidations\b[^>]*>([\s\S]*?)<\/dataValidations>/.exec(xml)?.[1] ?? ''
+  const rules: XlsxDataValidationRule[] = []
+  for (const match of block.matchAll(
+    /<dataValidation\b([^>]*?)(?:\/>|>([\s\S]*?)<\/dataValidation>)/g,
+  )) {
+    const attrs = match[1] ?? ''
+    const inner = match[2] ?? ''
+    const typeRaw = /type="([^"]+)"/.exec(attrs)?.[1] ?? ''
+    const type: XlsxDataValidationType | null =
+      typeRaw === 'list' || typeRaw === 'whole' || typeRaw === 'decimal' || typeRaw === 'textLength'
+        ? typeRaw
+        : null
+    if (!type) continue
+    const range = decodeXmlEntities(/sqref="([^"]+)"/.exec(attrs)?.[1] ?? '').trim()
+    if (!range) continue
+    const formula1 = decodeXmlEntities(/<formula1>([\s\S]*?)<\/formula1>/.exec(inner)?.[1] ?? '')
+    if (!formula1.trim()) continue
+    const operatorRaw = /operator="([^"]+)"/.exec(attrs)?.[1]
+    const operator = XLSX_DATA_VALIDATION_OPS.find((item) => item === operatorRaw)
+    const formula2 = decodeXmlEntities(/<formula2>([\s\S]*?)<\/formula2>/.exec(inner)?.[1] ?? '')
+    const promptRaw = /prompt="([^"]*)"/.exec(attrs)?.[1]
+    rules.push({
+      range,
+      type,
+      ...(operator ? { operator } : {}),
+      formula1,
+      ...(formula2.trim() ? { formula2 } : {}),
+      ...(/allowBlank="(?:0|false)"/.exec(attrs) ? { allowBlank: false } : {}),
+      ...(promptRaw ? { prompt: decodeXmlEntities(promptRaw) } : {}),
+    })
+  }
+  return rules
+}
+
 function readSeedSheetCells(
   xml: string,
   sharedStrings: readonly string[],
@@ -2423,6 +2471,7 @@ export async function extractXlsxEditorSeed(
     const hiddenLayout = readSeedSheetHidden(sheetXml)
     const isProtected = readSeedSheetProtected(sheetXml)
     const tabColor = readSeedSheetTabColor(sheetXml)
+    const dataValidations = readSeedSheetDataValidations(sheetXml)
     sheets.push({
       name,
       rows,
@@ -2432,6 +2481,7 @@ export async function extractXlsxEditorSeed(
       ...hiddenLayout,
       ...(isProtected ? { protected: true } : {}),
       ...(tabColor ? { tabColor } : {}),
+      ...(dataValidations.length > 0 ? { dataValidations } : {}),
       ...(hiddenSheetNames.has(name) ? { hidden: true } : {}),
     })
   }

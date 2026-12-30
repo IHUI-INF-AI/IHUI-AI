@@ -87,6 +87,7 @@ import {
   xlsxCellRef,
   type XlsxCellEdit,
   type XlsxCellStyleEdit,
+  type XlsxDataValidationRule,
   type XlsxEditorSeed,
   type XlsxEditorSeedCellStyle,
   type XlsxMergeEdit,
@@ -140,6 +141,11 @@ function docxAlignLabel(align: DocxParagraphAlign): string {
   if (align === 'right') return '右对齐'
   if (align === 'justify') return '两端对齐'
   return '左对齐'
+}
+
+function xlsxDataValidationSummary(rule: XlsxDataValidationRule): string {
+  if (rule.type === 'list') return rule.formula1.replace(/^"|"$/g, '')
+  return `${rule.formula1}${rule.formula2 ? ` ~ ${rule.formula2}` : ''}`
 }
 
 function xlsxTabColorLabel(color: string | undefined): string {
@@ -232,6 +238,7 @@ export function OfficeFilePreviewScreen() {
   const [xlsxFeatureEdits, setXlsxFeatureEdits] = useState<Map<string, XlsxSheetFeatureEdit>>(
     new Map(),
   )
+  const [xlsxValidationDraft, setXlsxValidationDraft] = useState('')
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -279,6 +286,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxMergeAnchor(null)
     setXlsxSizeEdits(new Map())
     setXlsxFeatureEdits(new Map())
+    setXlsxValidationDraft('')
     setPptxSeed(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -766,6 +774,7 @@ export function OfficeFilePreviewScreen() {
       setXlsxMergeAnchor(null)
       setXlsxSizeEdits(new Map())
       setXlsxFeatureEdits(new Map())
+      setXlsxValidationDraft('')
     }
   }, [
     xlsxSeed,
@@ -1248,19 +1257,28 @@ export function OfficeFilePreviewScreen() {
   }
 
   const applyXlsxSheetFeature = (next: {
-    hiddenRows: number[]
-    hiddenCols: number[]
-    protected: boolean
-    tabColor: string | null
+    hiddenRows?: number[]
+    hiddenCols?: number[]
+    protected?: boolean
+    tabColor?: string | null
+    dataValidations?: XlsxDataValidationRule[]
   }): void => {
     const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
     if (!sheet) return
+    const merged = {
+      hiddenRows: next.hiddenRows ?? [...(sheet.hiddenRows ?? [])],
+      hiddenCols: next.hiddenCols ?? [...(sheet.hiddenCols ?? [])],
+      protected: next.protected ?? sheet.protected === true,
+      tabColor: next.tabColor === undefined ? (sheet.tabColor ?? null) : next.tabColor,
+      dataValidations: next.dataValidations ?? [...(sheet.dataValidations ?? [])],
+    }
     const edit: XlsxSheetFeatureEdit = {
       sheet: sheet.name,
-      hiddenRows: [...next.hiddenRows],
-      hiddenCols: [...next.hiddenCols],
-      protected: next.protected,
-      tabColor: next.tabColor,
+      hiddenRows: [...merged.hiddenRows],
+      hiddenCols: [...merged.hiddenCols],
+      protected: merged.protected,
+      tabColor: merged.tabColor,
+      dataValidations: merged.dataValidations,
     }
     setXlsxSeed({
       ...xlsxSeed,
@@ -1268,10 +1286,11 @@ export function OfficeFilePreviewScreen() {
         i === xlsxSheetIndex
           ? {
               ...item,
-              hiddenRows: next.hiddenRows,
-              hiddenCols: next.hiddenCols,
-              protected: next.protected,
-              tabColor: next.tabColor ?? undefined,
+              hiddenRows: merged.hiddenRows,
+              hiddenCols: merged.hiddenCols,
+              protected: merged.protected,
+              tabColor: merged.tabColor ?? undefined,
+              dataValidations: merged.dataValidations,
             }
           : item,
       ),
@@ -1284,6 +1303,44 @@ export function OfficeFilePreviewScreen() {
     setDirty(true)
     setSaveHint('')
     setSaveError('')
+  }
+
+  const addXlsxDataValidation = (): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet || !xlsxActiveCell) {
+      setSaveError('请先选中一个单元格')
+      return
+    }
+    const options = xlsxValidationDraft
+      .split(/[,，\n]/)
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0)
+    if (options.length === 0) {
+      setSaveError('请填写下拉选项，用逗号分隔')
+      return
+    }
+    const joined = options.join(',')
+    if (joined.length > 255) {
+      setSaveError('下拉选项总长度不能超过 255 个字符')
+      return
+    }
+    const ref = xlsxCellRef(xlsxActiveCell.row, xlsxActiveCell.col)
+    const existing = (sheet.dataValidations ?? []).filter((rule) => rule.range !== ref)
+    applyXlsxSheetFeature({
+      dataValidations: [
+        ...existing,
+        { range: ref, type: 'list', formula1: joined, allowBlank: true },
+      ],
+    })
+    setXlsxValidationDraft('')
+  }
+
+  const removeXlsxDataValidation = (range: string): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    applyXlsxSheetFeature({
+      dataValidations: (sheet.dataValidations ?? []).filter((rule) => rule.range !== range),
+    })
   }
 
   const toggleXlsxProtected = (): void => {
@@ -2829,6 +2886,36 @@ export function OfficeFilePreviewScreen() {
               </Button>
             ) : null}
           </View>
+          {xlsxSeed.sheets[xlsxSheetIndex] ? (
+            <View className="gap-1">
+              <View className="flex-row items-center gap-1">
+                <Input
+                  plain
+                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  value={xlsxValidationDraft}
+                  placeholder="当前单元格下拉选项（用逗号分隔）"
+                  onChangeText={setXlsxValidationDraft}
+                />
+                <Button variant="bare" size="auto" onPress={addXlsxDataValidation}>
+                  <Text className="text-sm text-primary">设为下拉</Text>
+                </Button>
+              </View>
+              {(xlsxSeed.sheets[xlsxSheetIndex]!.dataValidations ?? []).map((rule) => (
+                <View key={rule.range} className="flex-row items-center justify-between">
+                  <Text className="text-xs text-muted-foreground">
+                    {`下拉 ${rule.range}：${xlsxDataValidationSummary(rule)}`}
+                  </Text>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => removeXlsxDataValidation(rule.range)}
+                  >
+                    <Text className="text-xs text-destructive">清除</Text>
+                  </Button>
+                </View>
+              ))}
+            </View>
+          ) : null}
           {xlsxRenameDraft !== null && xlsxSeed.sheets[xlsxSheetIndex] ? (
             <View className="flex-row items-center gap-1">
               <Input

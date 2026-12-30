@@ -1019,6 +1019,41 @@ describe('extractXlsxEditorSeed', () => {
     expect(round.sheets[0]!.tabColor).toBeUndefined()
   })
 
+  it('RN 底座链路：单元格下拉列表写入后种子读回，清除后字段消失', async () => {
+    const bytes = makeWorkbook()
+    const validated = await patchXlsxSheetFeatures(bytes, [
+      {
+        sheet: '成绩',
+        dataValidations: [
+          { range: 'C2', type: 'list', formula1: '优秀,合格,待改进', allowBlank: true },
+          { range: 'B2', type: 'list', formula1: '高,中,低' },
+        ],
+      },
+    ])
+    expect(validated.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(validated.bytes!)
+    expect(seed.sheets[0]!.dataValidations).toEqual([
+      { range: 'C2', type: 'list', formula1: '"优秀,合格,待改进"' },
+      { range: 'B2', type: 'list', formula1: '"高,中,低"' },
+    ])
+    expect(seed.sheets[1]!.dataValidations).toBeUndefined()
+    const cleared = await patchXlsxSheetFeatures(validated.bytes!, [
+      {
+        sheet: '成绩',
+        dataValidations: [{ range: 'B2', type: 'list', formula1: '高,中,低' }],
+      },
+    ])
+    const round = await extractXlsxEditorSeed(cleared.bytes!)
+    expect(round.sheets[0]!.dataValidations).toEqual([
+      { range: 'B2', type: 'list', formula1: '"高,中,低"' },
+    ])
+    const removed = await patchXlsxSheetFeatures(cleared.bytes!, [
+      { sheet: '成绩', dataValidations: [] },
+    ])
+    const empty = await extractXlsxEditorSeed(removed.bytes!)
+    expect(empty.sheets[0]!.dataValidations).toBeUndefined()
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')
