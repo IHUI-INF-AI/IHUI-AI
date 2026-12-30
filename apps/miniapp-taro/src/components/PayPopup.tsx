@@ -205,9 +205,9 @@ export default function PayPopup({
             </Text>
             <View className="flex space-x-md">
               <Button
-                size="auto"
+                size="lg"
                 variant="ghost"
-                className={`flex-1 flex items-center justify-center py-md rounded-md border-2 ${
+                className={`flex-1 border-2 ${
                   paymentMethod === 'wechat'
                     ? 'border-line-selected bg-primary/10'
                     : 'border-line-container'
@@ -218,9 +218,9 @@ export default function PayPopup({
                 <Text className="text-body text-foreground">{tt('pay.wechat', '微信支付')}</Text>
               </Button>
               <Button
-                size="auto"
+                size="lg"
                 variant="ghost"
-                className={`flex-1 flex items-center justify-center py-md rounded-md border-2 ${
+                className={`flex-1 border-2 ${
                   paymentMethod === 'alipay'
                     ? 'border-line-selected bg-primary/10'
                     : 'border-line-container'
@@ -245,9 +245,9 @@ export default function PayPopup({
         <View className="flex space-x-md">
           {!isFree && !isLimitFree && !isPaid && (
             <Button
-              size="auto"
+              size="lg"
               variant="ghost"
-              className="flex-1 py-md rounded-md border border-line-selected bg-[var(--color-muted)] text-center"
+              className="flex-1 border border-line-selected bg-[var(--color-muted)]"
               onClick={onPay}
               hoverClass="opacity-60"
             >
@@ -256,9 +256,9 @@ export default function PayPopup({
           )}
           {isPaid && (
             <Button
-              size="auto"
+              size="lg"
               variant="ghost"
-              className={`flex-1 py-md rounded-md text-center pp-pay-button ${btnVariantClass} ${
+              className={`flex-1 pp-pay-button ${btnVariantClass} ${
                 isLoading ? 'pp-pay-button--loading' : ''
               }`}
               onClick={handlePay}

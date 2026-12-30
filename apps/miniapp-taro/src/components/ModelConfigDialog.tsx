@@ -701,10 +701,8 @@ export default function ModelConfigDialog({
 
           <View className="mcd-panel-footer">
             <Button
-              size="auto"
+              size="xs"
               variant="ghost"
-              className="mcd-btn-ghost"
-              style={{ padding: 'var(--spacing-xs) var(--spacing-sm)' }}
               hoverClass="opacity-60"
               onClick={resetAll}
             >
@@ -716,9 +714,8 @@ export default function ModelConfigDialog({
               <Text className="text-label text-foreground">{SAMPLING_DIALOG_COPY.resetAll}</Text>
             </Button>
             <Button
-              size="auto"
-              className="mcd-btn-primary"
-              style={{ padding: 'var(--spacing-xs) var(--spacing-md)' }}
+              size="xs"
+              variant="default"
               hoverClass="opacity-80"
               onClick={onClose}
             >

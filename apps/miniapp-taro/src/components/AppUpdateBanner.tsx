@@ -18,7 +18,7 @@ import { View, Text } from '@tarojs/components'
 import { useEffect, useState, useRef, type CSSProperties } from 'react'
 import { useLaunch } from '@tarojs/taro'
 import { useI18n } from '@/i18n'
-import { taroType, FONT_WEIGHTS, rnRadius, rnSpacing } from '@ihui/design-tokens'
+import { taroType, FONT_WEIGHTS, rnRadius } from '@ihui/design-tokens'
 import {
   applyAppUpdate,
   dismissAppUpdate,
@@ -132,30 +132,10 @@ function AppUpdateBanner() {
     fontSize: taroType.label.fontSize,
     lineHeight: '18px',
   }
-  const closeBtnStyle: CSSProperties = {
-    flexShrink: 0,
-    borderRadius: rnRadius.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'var(--color-muted)',
-  }
   const footerStyle: CSSProperties = {
     display: 'flex',
     flexDirection: 'row',
     justifyContent: 'flex-end',
-  }
-  const actionBtnStyle: CSSProperties = {
-    minWidth: 84,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingLeft: rnSpacing.lg,
-    paddingRight: rnSpacing.lg,
-    paddingTop: 8,
-    paddingBottom: 8,
-    borderRadius: rnRadius.lg,
-    backgroundColor: 'var(--color-primary)',
-    borderWidth: '2rpx',
-    borderColor: 'var(--color-line-container-strong)',
   }
   const actionTextStyle: CSSProperties = {
     color: 'var(--color-primary-foreground)',
@@ -182,8 +162,8 @@ function AppUpdateBanner() {
         </View>
         <Button
           size="icon-xs"
-          variant="ghost"
-          style={closeBtnStyle}
+          variant="tertiary"
+          className="shrink-0"
           hoverClass="opacity-60"
           onClick={handleClose}
           ariaRole="button"
@@ -193,8 +173,9 @@ function AppUpdateBanner() {
       </View>
       <View style={footerStyle}>
         <Button
-          size="auto"
-          style={{ ...actionBtnStyle }}
+          size="default"
+          variant="default"
+          style={{ minWidth: 84 }}
           hoverClass="opacity-80"
           onClick={handleUpdate}
         >

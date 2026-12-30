@@ -276,16 +276,14 @@ export default function QueueInteractionBar({
                       {item.text}
                     </Text>
                     <Button
-                      size="auto"
+                      size="xs"
                       variant="ghost"
-
                       data-testid={`queue-op-guide-${item.id}`}
                       ariaRole="button"
                       ariaLabel={t(qk('guideAria'))}
-                      className="ml-[8rpx] flex items-center rounded-md bg-primary/10 px-[16rpx]"
+                      className="ml-[8rpx] bg-primary/10"
                       hoverClass="opacity-60"
                       onClick={() => onGuide?.(item.id)}
-                      style={{ minHeight: rpx(56) }}
                     >
                       <Text className="text-caption text-primary">{t(qk('guide'))}</Text>
                     </Button>
