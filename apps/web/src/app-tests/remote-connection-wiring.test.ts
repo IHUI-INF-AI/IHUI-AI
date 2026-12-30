@@ -69,7 +69,7 @@ describe('Web 远程连接稳定性接线锁', () => {
     expect(page).toContain('void connectRef.current(targetDeviceIdRef.current || undefined)')
     // 页面切后台时冻结定时器不应误杀健康 P2P，回前台先给真帧宽限。
     expect(page).toContain("if (document.visibilityState === 'hidden') return")
-    expect(page).toContain('if (linkRef.current === \'p2p\') lastDcAtRef.current = Date.now()')
+    expect(page).toContain("if (linkRef.current === 'p2p') lastDcAtRef.current = Date.now()")
     // 连接码模式缺码时绝不能回落到票据连接逻辑。
     expect(hook).toContain("if (connectModeRef.current === 'pair') {")
     // p2p_answer 协商失败要释放旧连接并恢复中继推流，触发后续自动重试。
@@ -78,6 +78,32 @@ describe('Web 远程连接稳定性接线锁', () => {
     // 远控会话期间禁止直连探活把 fast 整页踢回 www。
     expect(page).toContain('DIRECT_KEEP_ROUTE_FLAG')
     expect(page).toContain("phase === 'streaming' || phase === 'waiting' || phase === 'connecting'")
+  })
+
+  it('移动端日常态只保留一枚小菜单按钮，旧右侧常驻工具栏已收口', () => {
+    const panel = read('components/remote-floating-panel.tsx')
+    const trigger = read('components/remote-mobile-rail.tsx')
+    expect(trigger).toContain('MobileDockTrigger')
+    expect(trigger).not.toContain('RailButton')
+    expect(panel).toContain('!panelOpen && <MobileDockTrigger')
+    expect(panel).not.toContain('compact')
+    expect(panel).toContain('data-testid="remote-exit-button"')
+    expect(panel).toContain("t('exitRemote')")
+  })
+
+  it('移动端「退出远控」挂在菜单里并经 WebView 桥接返回原生，不再叠悬浮返回键', () => {
+    const page = read('page.tsx')
+    expect(page).toContain(
+      "createWebviewBridgeEvent({ type: 'nav', action: 'back', status: 'ok' })",
+    )
+    expect(page).toContain('onExitRemote: exitRemote')
+    expect(page).toContain('runBackOr(router')
+    const rn = fs.readFileSync(
+      path.resolve(__dirname, '../../../mobile-rn/src/screens/WebViewScreen.tsx'),
+      'utf8',
+    )
+    expect(rn).toContain("parsed.type === 'nav' && parsed.action === 'back'")
+    expect(rn).not.toContain('<BackChevron')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

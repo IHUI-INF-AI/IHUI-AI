@@ -46322,6 +46322,7 @@
   },
   "remoteUi": {
     "controlCenter": "控制中心",
+    "exitRemote": "退出遠控",
     "tabControl": "操作",
     "tabView": "畫面",
     "tabTools": "工具",

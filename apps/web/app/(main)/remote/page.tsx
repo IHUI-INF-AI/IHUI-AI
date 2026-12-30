@@ -9,11 +9,17 @@
 'use client'
 
 import * as React from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
 
 import { isTauri } from '@/lib/tauri-bridge'
 import { DIRECT_KEEP_ROUTE_FLAG } from '@/lib/direct-route'
+import { runBackOr } from '@/lib/browser-back'
+import {
+  createWebviewBridgeEvent,
+  postWebviewBridgeEvent,
+} from '@ihui/shared/constants/webview-bridge'
 import { enqueueRemoteInput } from '@ihui/shared/constants/remote-connection'
 import {
   isValidRemotePairCode,
@@ -66,6 +72,7 @@ import { RemoteOverlays } from './components/remote-overlays'
 
 export default function RemotePage() {
   const tr = useTranslations('remoteUi')
+  const router = useRouter()
   const [phase, setPhase] = React.useState<Phase>('idle')
   const [message, setMessage] = React.useState('')
   const [stats, setStats] = React.useState<RemoteStats>({ fps: 0, kbps: 0, width: 0, height: 0 })
@@ -421,9 +428,7 @@ export default function RemotePage() {
       // 不能停在 error 让连接码模式巡检放弃重试；立刻按当前模式自动重连。
       const curWs = wsRef.current
       const wsDead =
-        !curWs ||
-        curWs.readyState === WebSocket.CLOSED ||
-        curWs.readyState === WebSocket.CLOSING
+        !curWs || curWs.readyState === WebSocket.CLOSED || curWs.readyState === WebSocket.CLOSING
       if (wsDead) {
         setPhase('waiting')
         setMessage(trRef.current('reconnectInProgress'))
@@ -814,6 +819,18 @@ export default function RemotePage() {
     setMessage,
     setPhase,
   })
+
+  // 移动端「退出远控」：与旧原生悬浮返回键同义——先断开并停流，再离开远控屏。
+  // 在智汇AI App 的 WebView 里通过统一桥通知原生 goBack（卸载本屏、恢复竖屏）；
+  // 普通手机浏览器没有桥，退回上一页，直接打开无站内历史时回首页。
+  const exitRemote = React.useCallback(() => {
+    const bridged = postWebviewBridgeEvent(
+      createWebviewBridgeEvent({ type: 'nav', action: 'back', status: 'ok' }),
+    )
+    disconnect()
+    if (bridged) return
+    runBackOr(router, () => router.replace('/'))
+  }, [disconnect, router])
 
   const sendInput = React.useCallback((event: unknown) => {
     // P2P 通了输入走 UDP 直连（延迟从几百毫秒降到几十毫秒），断了自动回落中继
@@ -1620,6 +1637,7 @@ export default function RemotePage() {
           latency,
           onPushClipboard: () => void pushClipboard(),
           onDisconnect: disconnect,
+          onExitRemote: exitRemote,
         }}
       />
     </div>

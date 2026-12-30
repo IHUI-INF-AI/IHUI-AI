@@ -46312,6 +46312,7 @@
   },
   "remoteUi": {
     "controlCenter": "제어 센터",
+    "exitRemote": "원격 제어 종료",
     "tabControl": "조작",
     "tabView": "화면",
     "tabTools": "도구",
