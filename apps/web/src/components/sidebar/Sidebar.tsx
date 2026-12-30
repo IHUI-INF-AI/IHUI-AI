@@ -13,6 +13,7 @@ import { useTranslations } from 'next-intl'
 import { cn, prefersReducedMotion } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 import { useSidebarLayoutSync } from './use-sidebar-layout-sync'
+import { resolveActiveNavScope } from './sidebar-scroll-scope'
 import { useNavigationStore, useOptimisticNavStore } from '@/stores/navigation'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useFocusTrap } from '@/hooks/use-focus-trap'
@@ -597,10 +598,15 @@ const Sidebar = React.memo(function Sidebar({
 
   React.useEffect(() => {
     if (!activeHref) return
-    // 桌面 / 移动两个 nav 选当前 visible 的那个来计算可见区域，并只用它自己的元素表
-    const isMobileVisible = mobileNavRef.current
-      ? mobileNavRef.current.getBoundingClientRect().width > 0
-      : false
+    // 桌面 / 移动两个 nav 选当前 visible 的那个来计算可见区域，并只用它自己的元素表。
+    // 2026-12-30 修复:移动抽屉挂载后常驻 DOM(移出屏幕仍占宽度),必须结合 mobileOpen
+    // 与窄视口判定可见性,否则桌面端会把激活项滚进隐藏的移动 nav。
+    const isMobileVisible =
+      resolveActiveNavScope({
+        mobileOpen: Boolean(mobileOpen),
+        isNarrowViewport,
+        mobileNavWidth: mobileNavRef.current?.getBoundingClientRect().width ?? 0,
+      }) === 'mobile'
     const nav = isMobileVisible ? mobileNavRef.current : navRef.current
     if (!nav) return
     const el = (isMobileVisible ? mobileItemRefs : desktopItemRefs).current.get(activeHref)
@@ -613,8 +619,9 @@ const Sidebar = React.memo(function Sidebar({
         behavior: prefersReducedMotion() ? 'auto' : 'smooth',
       })
     }
-    // effectiveCollapsed/moreExpanded 变化会让当前项位置移动（折叠展开展开「更多」），也要重新定位
-  }, [activeHref, effectiveCollapsed, moreExpanded])
+    // effectiveCollapsed/moreExpanded 变化会让当前项位置移动（折叠展开展开「更多」），
+    // 移动抽屉开合/窄视口切换同样要按当前可见的 nav 重新定位，也要重新计算。
+  }, [activeHref, effectiveCollapsed, moreExpanded, mobileOpen, isNarrowViewport])
 
   // collapsedState 参数:桌面 nav 传 effectiveCollapsed(视口强制折叠 + 用户偏好);
   // 移动抽屉恒传 false(2026-09-09 修复折叠偏好泄漏:抽屉 160px+ 宽,必须展开布局。
