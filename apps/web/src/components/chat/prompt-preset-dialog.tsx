@@ -15,7 +15,13 @@ import {
   DialogHeader,
   DialogTitle,
   Loading,
-  NativeSelect,
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError } from '@ihui/shared/utils'
@@ -32,6 +38,7 @@ import {
   buildPromptOverrideOptions,
   isPromptPresetUnset,
   PROMPT_OVERRIDE_PLUGIN,
+  resolvePromptPresetModelIcon,
 } from './prompt-preset-options'
 import {
   buildPromptPresetClientChoices,
@@ -39,12 +46,16 @@ import {
   PROMPT_PRESET_OTHER_CLIENTS_HREF,
 } from './prompt-preset-other-apps'
 import type { PromptPresetGatewayAgent } from './prompt-preset-other-apps'
+import { PromptPresetIcon } from './prompt-preset-icons'
 
 const BASE = '/api/admin/relay/plugin-market'
 const INSTALLED_KEY = ['admin', 'relay', 'plugin-market-installed'] as const
 const PRESETS_KEY = ['admin', 'relay', 'plugin-market-presets', PROMPT_OVERRIDE_PLUGIN] as const
 const DISABLED_VALUE = '__off__'
 const CUSTOM_VALUE = '__custom__'
+const SELECT_ITEM_CLASS = 'py-1.5 [&>span:last-child]:min-w-0 [&>span:last-child]:flex-1'
+const SELECT_VALUE_CLASS = 'flex min-w-0 flex-1 items-center'
+const SELECT_ROW_CLASS = 'flex w-full min-w-0 items-center gap-2'
 
 interface InstalledPlugin {
   name: string
@@ -289,29 +300,50 @@ export function PromptPresetDialog({
         ) : (
           <div className="space-y-2">
             <div className="text-caption text-muted-foreground">{t('current')}</div>
-            <NativeSelect
-              aria-label={t('title')}
-              data-testid="prompt-preset-select"
+            <Select
               value={currentValue}
               disabled={busy}
-              onChange={(e) => void choosePreset(e.target.value)}
+              onValueChange={(value) => void choosePreset(value)}
             >
-              {hasCustom ? (
-                <option value={CUSTOM_VALUE} disabled>
-                  {t('custom')}
-                </option>
-              ) : null}
-              <option value={DISABLED_VALUE}>{t('disabledOption')}</option>
-              {presetGroups.map(([group, list]) => (
-                <optgroup key={group} label={group}>
-                  {list.map((preset) => (
-                    <option key={preset.id} value={preset.id}>
-                      {preset.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </NativeSelect>
+              <SelectTrigger
+                aria-label={t('title')}
+                data-testid="prompt-preset-select"
+                className="h-9 text-label"
+              >
+                <SelectValue className={SELECT_VALUE_CLASS} placeholder={t('loadingShort')} />
+              </SelectTrigger>
+              <SelectContent>
+                {hasCustom ? (
+                  <SelectItem value={CUSTOM_VALUE} disabled className={SELECT_ITEM_CLASS}>
+                    <span className={SELECT_ROW_CLASS}>
+                      <PromptPresetIcon size={18} />
+                      <span className="truncate">{t('custom')}</span>
+                    </span>
+                  </SelectItem>
+                ) : null}
+                <SelectItem value={DISABLED_VALUE} className={SELECT_ITEM_CLASS}>
+                  <span className={SELECT_ROW_CLASS}>
+                    <PromptPresetIcon size={18} fallback="ban" />
+                    <span className="truncate">{t('disabledOption')}</span>
+                  </span>
+                </SelectItem>
+                {presetGroups.map(([group, list]) => (
+                  <SelectGroup key={group}>
+                    <SelectLabel className="px-2 py-1 text-caption font-medium text-muted-foreground">
+                      {group}
+                    </SelectLabel>
+                    {list.map((preset) => (
+                      <SelectItem key={preset.id} value={preset.id} className={SELECT_ITEM_CLASS}>
+                        <span className={SELECT_ROW_CLASS}>
+                          <PromptPresetIcon size={18} icon={resolvePromptPresetModelIcon(preset)} />
+                          <span className="truncate">{preset.name}</span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                ))}
+              </SelectContent>
+            </Select>
             {presets.length === 0 && !presetsQuery.isLoading ? (
               <p className="text-caption text-muted-foreground">{t('empty')}</p>
             ) : null}
@@ -337,38 +369,67 @@ export function PromptPresetDialog({
                 </p>
               ) : (
                 <>
-                  <NativeSelect
-                    aria-label={t('clientSelectLabel')}
-                    data-testid="prompt-preset-client-select"
+                  <Select
                     value={selectedClient?.id ?? ''}
                     disabled={busy || !selectedClient}
-                    onChange={(e) => setSelectedClientId(e.target.value)}
+                    onValueChange={setSelectedClientId}
                   >
-                    <optgroup label={t('clientDesktopGroup')}>
-                      {clientChoices
-                        .filter((choice) => choice.kind === 'launch')
-                        .map((choice) => (
-                          <option key={choice.id} value={choice.id}>
-                            {t(choice.labelKey)}
-                          </option>
-                        ))}
-                    </optgroup>
-                    {clientChoices.some((choice) => choice.kind === 'guide') ? (
-                      <optgroup
-                        label={t('clientGatewayGroup', {
-                          count: clientChoices.filter((choice) => choice.kind === 'guide').length,
-                        })}
-                      >
+                    <SelectTrigger
+                      aria-label={t('clientSelectLabel')}
+                      data-testid="prompt-preset-client-select"
+                      className="h-9 text-label"
+                    >
+                      <SelectValue
+                        className={SELECT_VALUE_CLASS}
+                        placeholder={t('clientSelectLoading')}
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectLabel className="px-2 py-1 text-caption font-medium text-muted-foreground">
+                          {t('clientDesktopGroup')}
+                        </SelectLabel>
                         {clientChoices
-                          .filter((choice) => choice.kind === 'guide')
+                          .filter((choice) => choice.kind === 'launch')
                           .map((choice) => (
-                            <option key={choice.id} value={choice.id}>
-                              {choice.label}
-                            </option>
+                            <SelectItem
+                              key={choice.id}
+                              value={choice.id}
+                              className={SELECT_ITEM_CLASS}
+                            >
+                              <span className={SELECT_ROW_CLASS}>
+                                <PromptPresetIcon icon={choice.icon} size={20} />
+                                <span className="truncate">{t(choice.labelKey)}</span>
+                              </span>
+                            </SelectItem>
                           ))}
-                      </optgroup>
-                    ) : null}
-                  </NativeSelect>
+                      </SelectGroup>
+                      {clientChoices.some((choice) => choice.kind === 'guide') ? (
+                        <SelectGroup>
+                          <SelectLabel className="px-2 py-1 text-caption font-medium text-muted-foreground">
+                            {t('clientGatewayGroup', {
+                              count: clientChoices.filter((choice) => choice.kind === 'guide')
+                                .length,
+                            })}
+                          </SelectLabel>
+                          {clientChoices
+                            .filter((choice) => choice.kind === 'guide')
+                            .map((choice) => (
+                              <SelectItem
+                                key={choice.id}
+                                value={choice.id}
+                                className={SELECT_ITEM_CLASS}
+                              >
+                                <span className={SELECT_ROW_CLASS}>
+                                  <PromptPresetIcon icon={choice.icon} size={20} />
+                                  <span className="truncate">{choice.label}</span>
+                                </span>
+                              </SelectItem>
+                            ))}
+                        </SelectGroup>
+                      ) : null}
+                    </SelectContent>
+                  </Select>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {selectedClient?.kind === 'launch' ? (
                       <Button

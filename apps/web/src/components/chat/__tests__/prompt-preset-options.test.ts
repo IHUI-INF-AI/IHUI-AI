@@ -4,6 +4,8 @@ import {
   activePromptPresetId,
   isPromptPresetUnset,
   PROMPT_OVERRIDE_AGENT,
+  resolvePromptPresetModelIcon,
+  resolvePromptPresetModelVendor,
 } from '../prompt-preset-options'
 import {
   buildPromptPresetClientChoices,
@@ -106,12 +108,59 @@ describe('prompt-preset-options', () => {
       { agent: 'codex', label: 'Codex' },
     ])
     expect(choices.map((item) => item.id)).toEqual(['workbuddy', 'desktop', 'claude-code', 'codex'])
-    expect(choices[0]).toMatchObject({ kind: 'launch', href: 'workbuddy://home' })
-    expect(choices[1]).toMatchObject({ kind: 'launch', href: 'ihui://open' })
+    expect(choices[0]).toMatchObject({
+      kind: 'launch',
+      href: 'workbuddy://home',
+      icon: { kind: 'asset', src: '/brands/ai-world/apps/workbuddy.svg' },
+    })
+    expect(choices[1]).toMatchObject({
+      kind: 'launch',
+      href: 'ihui://open',
+      icon: { kind: 'asset', src: '/brands/ai-world/apps/ihui-ai.svg' },
+    })
     expect(choices[2]).toMatchObject({
       kind: 'guide',
       label: 'Claude Code',
       href: PROMPT_PRESET_OTHER_CLIENTS_HREF,
+      icon: { kind: 'asset', src: '/brands/ai-world/apps/claude-code.svg' },
     })
+  })
+
+  it('客户端图标覆盖已有品牌图、统一品牌图标组件与首字母兜底', () => {
+    const choices = buildPromptPresetClientChoices([
+      { agent: 'opencode', label: 'OpenCode' },
+      { agent: 'tinycast', label: 'Tinycast' },
+      { agent: 'zed', label: 'Zed' },
+    ])
+    expect(choices.find((item) => item.id === 'opencode')?.icon).toEqual({
+      kind: 'brand',
+      vendor: 'opencode',
+    })
+    expect(choices.find((item) => item.id === 'tinycast')?.icon).toEqual({
+      kind: 'monogram',
+      text: 'T',
+    })
+    expect(choices.find((item) => item.id === 'zed')?.icon).toEqual({
+      kind: 'monogram',
+      text: 'Z',
+    })
+  })
+
+  it('模型类预设按文件名识别品牌厂商，通用人格预设不硬套模型图标', () => {
+    expect(resolvePromptPresetModelVendor({ id: 'p049', name: 'deepseekv4-1-flash-1214.md' })).toBe(
+      'deepseek',
+    )
+    expect(resolvePromptPresetModelVendor({ id: 'p017', name: 'Gemini-4-Argon.md' })).toBe('google')
+    expect(resolvePromptPresetModelVendor({ id: 'p023', name: 'Sonnet v2.md' })).toBe('anthropic')
+    expect(resolvePromptPresetModelVendor({ id: 'p029', name: 'glm-5-3-flash.md' })).toBe('zhipu')
+    expect(
+      resolvePromptPresetModelVendor({ id: 'p001', name: '01-海鸥3.0-全能技术操作员.txt' }),
+    ).toBeUndefined()
+    expect(
+      resolvePromptPresetModelIcon({ id: 'p049', name: 'deepseekv4-1-flash-1214.md' }),
+    ).toEqual({ kind: 'asset', src: '/brands/models/deepseek.svg' })
+    expect(
+      resolvePromptPresetModelIcon({ id: 'p001', name: '01-海鸥3.0-全能技术操作员.txt' }),
+    ).toBeUndefined()
   })
 })
