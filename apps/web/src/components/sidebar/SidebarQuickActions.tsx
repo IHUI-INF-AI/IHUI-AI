@@ -76,6 +76,12 @@ export function SidebarQuickActions({
   const masterPending = useMasterPendingCount()
   const masterActive = masterMode && aiPanelOpen
 
+  const isUnderPath = (base: string) => pathname === base || pathname.startsWith(`${base}/`)
+  // 2026-12-30 修复:此前 pluginActive 会把 /plugins-xxx 等前缀相近路由误判为当前入口。
+  const pluginActive = isUnderPath('/plugins')
+  const automationsActive = isUnderPath('/automations')
+  const artifactsActive = isUnderPath('/artifacts')
+
   // 新建任务 = 打开 AI 面板(若未开) + 新建会话。
   // 只派发 global-shortcut:new-chat 事件:streaming 门控 + 自动开面板 + 会话重置
   // 全部由 ai-side-panel 监听器单点收敛(DRY),侧边栏/Ctrl+Shift+N/桌面端快捷键行为完全一致。
@@ -198,13 +204,13 @@ export function SidebarQuickActions({
             <SidebarMenuItem
               href="/plugins"
               collapsed
-              active={pathname.startsWith('/plugins')}
+              active={pluginActive}
               prefetch={false}
               onPointerEnter={() => prefetch('/plugins')}
               onFocus={() => prefetch('/plugins')}
               onClick={onCloseMobile}
               aria-label={t('pluginMarket')}
-              aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
+              aria-current={pluginActive ? 'page' : undefined}
             >
               <Package className="h-5 w-5" />
             </SidebarMenuItem>
@@ -212,12 +218,12 @@ export function SidebarQuickActions({
         ) : (
           <SidebarMenuItem
             href="/plugins"
-            active={pathname.startsWith('/plugins')}
+            active={pluginActive}
             prefetch={false}
             onPointerEnter={() => prefetch('/plugins')}
             onFocus={() => prefetch('/plugins')}
             onClick={onCloseMobile}
-            aria-current={pathname.startsWith('/plugins') ? 'page' : undefined}
+            aria-current={pluginActive ? 'page' : undefined}
           >
             <Package className="h-5 w-5 shrink-0" />
             <span className="min-w-0 whitespace-nowrap text-left">{t('pluginMarket')}</span>
@@ -232,13 +238,13 @@ export function SidebarQuickActions({
             <SidebarMenuItem
               href="/automations"
               collapsed
-              active={pathname.startsWith('/automations')}
+              active={automationsActive}
               prefetch={false}
               onPointerEnter={() => prefetch('/automations')}
               onFocus={() => prefetch('/automations')}
               onClick={onCloseMobile}
               aria-label={t('automationsNav')}
-              aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
+              aria-current={automationsActive ? 'page' : undefined}
             >
               <Clock className="h-5 w-5" />
             </SidebarMenuItem>
@@ -246,12 +252,12 @@ export function SidebarQuickActions({
         ) : (
           <SidebarMenuItem
             href="/automations"
-            active={pathname.startsWith('/automations')}
+            active={automationsActive}
             prefetch={false}
             onPointerEnter={() => prefetch('/automations')}
             onFocus={() => prefetch('/automations')}
             onClick={onCloseMobile}
-            aria-current={pathname.startsWith('/automations') ? 'page' : undefined}
+            aria-current={automationsActive ? 'page' : undefined}
           >
             <Clock className="h-5 w-5 shrink-0" />
             <span className="min-w-0 whitespace-nowrap text-left">{t('automationsNav')}</span>
@@ -266,13 +272,13 @@ export function SidebarQuickActions({
             <SidebarMenuItem
               href="/artifacts"
               collapsed
-              active={pathname.startsWith('/artifacts')}
+              active={artifactsActive}
               prefetch={false}
               onPointerEnter={() => prefetch('/artifacts')}
               onFocus={() => prefetch('/artifacts')}
               onClick={onCloseMobile}
               aria-label={tart('navEntry')}
-              aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}
+              aria-current={artifactsActive ? 'page' : undefined}
             >
               <PackageOpen className="h-5 w-5" />
             </SidebarMenuItem>
@@ -280,12 +286,12 @@ export function SidebarQuickActions({
         ) : (
           <SidebarMenuItem
             href="/artifacts"
-            active={pathname.startsWith('/artifacts')}
+            active={artifactsActive}
             prefetch={false}
             onPointerEnter={() => prefetch('/artifacts')}
             onFocus={() => prefetch('/artifacts')}
             onClick={onCloseMobile}
-            aria-current={pathname.startsWith('/artifacts') ? 'page' : undefined}
+            aria-current={artifactsActive ? 'page' : undefined}
           >
             <PackageOpen className="h-5 w-5 shrink-0" />
             <span className="min-w-0 whitespace-nowrap text-left">{tart('navEntry')}</span>

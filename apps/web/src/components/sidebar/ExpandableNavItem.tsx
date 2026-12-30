@@ -90,7 +90,9 @@ const ExpandableNavItem = React.memo(function ExpandableNavItem({
   // 未读数 badge:/messages 子项显示未读私信/通知数(从 useNotificationStore 获取)
   const notifUnread = useNotificationStore((s) => s.unreadCount)
   const msgUnread = useNotificationStore(
-    (s) => s.notifications.filter((n) => n.type === 'message').length,
+    // 2026-12-30 修复:消息角标只数未读;此前 filter(type==='message').length 把已读也算进去,
+    // 读掉消息后角标不会减少。
+    (s) => s.notifications.filter((n) => n.type === 'message' && !n.isRead).length,
   )
   const getBadgeCount = (badge?: 'messages' | 'notification'): number => {
     if (badge === 'messages') return msgUnread
