@@ -233,13 +233,13 @@ export default function BusinessFormCard({
           ))}
           {fold.foldNeeded ? (
             <Button
-              variant="bare"
-              className="bfc-fold-btn"
+              size="xs"
+              variant="ghost"
               hoverClass="bfc-hover"
               data-attendees-expand={attendeesExpanded ? '' : '1'}
               onClick={() => setAttendeesExpanded((v) => !v)}
             >
-              <Text>
+              <Text className="text-xs text-muted-foreground">
                 {attendeesExpanded
                   ? tt('ai.businessForms.fold.collapse', '收起出席人')
                   : tt('ai.businessForms.fold.expand', `展开全部 {count} 位出席人`, {
@@ -267,29 +267,31 @@ export default function BusinessFormCard({
           </View>
           <View className="bfc-actions">
             <Button
-              variant="bare"
-              className="bfc-approve"
+              size="xs"
+              variant="default"
+              className="flex-1"
               hoverClass="bfc-hover"
               data-action="approve"
               data-form-submit-intent={submitIntent}
               onClick={handleApprove}
             >
               <LineIcon name="check-success" size={28} color="var(--color-cta-foreground)" />
-              <Text>
+              <Text className="text-[var(--color-cta-foreground)]">
                 {sending === true
                   ? tt('ai.businessForms.status.submitting', '提交中…')
                   : approveLabel}
               </Text>
             </Button>
             <Button
-              variant="bare"
-              className="bfc-reject"
+              size="xs"
+              variant="outline"
+              className="flex-1"
               hoverClass="bfc-hover"
               data-action="reject"
               onClick={handleReject}
             >
               <LineIcon name="x-error" size={28} color="var(--color-danger)" />
-              <Text>{tt('ai.businessForms.action.reject', '拒绝')}</Text>
+              <Text className="text-danger">{tt('ai.businessForms.action.reject', '拒绝')}</Text>
             </Button>
           </View>
         </View>

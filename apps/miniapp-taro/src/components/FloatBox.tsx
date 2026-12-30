@@ -170,18 +170,11 @@ export default function FloatBox({
           >
             {/* 赚米按钮(分享/推广)— 纯图标,无文字标签 */}
             <Button
-              variant="bare"
+              size="icon-xl"
+              variant="ghost"
               ariaRole="button"
               ariaLabel={tStatic('uiText.earnMoney')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: `${rpx(5)} 0`,
-                background: 'none',
-                border: 'none',
-                padding: `${ITEM_PADDING_Y} ${ITEM_PADDING_X}`,
-              }}
+              style={{ margin: `${rpx(5)} 0` }}
               onClick={handleShare}
               hoverClass="opacity-60"
             >
@@ -190,18 +183,11 @@ export default function FloatBox({
 
             {/* 客服按钮 — 纯图标,无文字标签 */}
             <Button
-              variant="bare"
+              size="icon-xl"
+              variant="ghost"
               ariaRole="button"
               ariaLabel={tStatic('uiText.customerService')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: `${rpx(5)} 0`,
-                background: 'none',
-                border: 'none',
-                padding: `${ITEM_PADDING_Y} ${ITEM_PADDING_X}`,
-              }}
+              style={{ margin: `${rpx(5)} 0` }}
               onClick={handleService}
               hoverClass="opacity-60"
             >
@@ -210,18 +196,11 @@ export default function FloatBox({
 
             {/* 反馈按钮 — 纯图标,无文字标签 */}
             <Button
-              variant="bare"
+              size="icon-xl"
+              variant="ghost"
               ariaRole="button"
               ariaLabel={tStatic('uiText.feedback')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: `${rpx(5)} 0`,
-                background: 'none',
-                border: 'none',
-                padding: `${ITEM_PADDING_Y} ${ITEM_PADDING_X}`,
-              }}
+              style={{ margin: `${rpx(5)} 0` }}
               onClick={handleFeedback}
               hoverClass="opacity-60"
             >

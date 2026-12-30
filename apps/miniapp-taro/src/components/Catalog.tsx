@@ -58,8 +58,7 @@ export default function Catalog({
       {chapters.map((chapter, idx) => {
         const active = chapter.id === currentId
         return (
-          <Button
-            variant="bare"
+          <View
             key={chapter.id}
             className={`flex py-[20rpx] px-md mb-sm rounded-md transition-colors ${
               active ? 'bg-primary/10' : 'bg-muted'
@@ -107,7 +106,7 @@ export default function Catalog({
                 )}
               </View>
             </View>
-          </Button>
+          </View>
         )
       })}
     </ScrollView>

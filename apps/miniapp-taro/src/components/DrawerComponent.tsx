@@ -481,8 +481,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                             )}
                             style={{ padding: 'var(--spacing-sm-loose) var(--spacing-md)' }}
                           >
-                            <Button
-                              variant="bare"
+                            <View
                               className="flex-1 min-w-[var(--spacing-none)]"
                               onClick={() => onChatItemClick?.(chat)}
                               hoverClass="opacity-60"
@@ -499,17 +498,15 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                               >
                                 {plainTitleText(chat.title) ?? DEFAULT_CONVERSATION_TITLE}
                               </Text>
-                            </Button>
+                            </View>
                             {onRemoveChat ? (
                               // 删除键载体 = 矢量(RN 端左滑删除同为矢量),文字 × 冒充图标已收口
                               <Button
-                                variant="bare"
+                                size="icon-xs"
+                                variant="ghost"
                                 ariaLabel={tt(drawerActionKey('delete'), '删除')}
                                 className="flex-shrink-0"
-                                style={{
-                                  marginLeft: 'var(--spacing-xs-loose)',
-                                  padding: '0 var(--spacing-xs)',
-                                }}
+                                style={{ marginLeft: 'var(--spacing-xs-loose)' }}
                                 hoverClass="opacity-60"
                                 onClick={(e) => {
                                   e.stopPropagation()
@@ -551,8 +548,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                   </Text>
                 </View>
                 {crossEndChats.map((chat) => (
-                  <Button
-                    variant="bare"
+                  <View
                     key={chat.id}
                     className="flex items-center"
                     style={{ padding: 'var(--spacing-sm-loose) var(--spacing-md)' }}
@@ -580,7 +576,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
                     >
                       {chat.source === 'rn' ? tt('sourceApp', 'App') : tt('sourceWeb', '网页')}
                     </Text>
-                  </Button>
+                  </View>
                 ))}
               </View>
             ) : null}

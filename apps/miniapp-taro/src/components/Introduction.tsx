@@ -41,13 +41,14 @@ export default function Introduction({
           <View className="flex flex-wrap">
             {agents.map((agent) => (
               <Button
-                variant="bare"
+                size="xs"
+                variant="brand-outline"
                 key={agent.id}
-                className="mr-sm mb-[12rpx] px-[20rpx] py-xs rounded-md border border-line-selected bg-primary/10"
+                className="mr-sm mb-[12rpx]"
                 onClick={() => onAgentClick?.(agent)}
                 hoverClass="opacity-60"
               >
-                <Text className="text-label text-primary">{agent.name}</Text>
+                {agent.name}
               </Button>
             ))}
           </View>
