@@ -602,7 +602,7 @@ export default function DrawerComponent(props: DrawerComponentProps) {
               <View className="flex items-center">
                 {/* 头像统一走共享 Avatar(与 RN Drawer 同一个组件、同一圆角角色),不再自绘 Image+radius。 */}
                 <Avatar
-                  size={24}
+                  size={28}
                   shape="square"
                   name={userinfo.nickname}
                   source={{ uri: userinfo.avatar || daixaodimingPng }}

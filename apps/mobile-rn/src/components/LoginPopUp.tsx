@@ -677,7 +677,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: LOGIN_POPUP_CLOSE_INSET_PX,
     right: LOGIN_POPUP_CLOSE_INSET_PX,
-    borderRadius: rnRadius['2xl'],
     alignItems: 'center',
     justifyContent: 'center',
   },

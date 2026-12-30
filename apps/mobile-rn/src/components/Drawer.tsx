@@ -222,7 +222,7 @@ const USER_MENU_BOTTOM_OFFSET = rnGeometry.tapBox + 12
 /** 横版品牌字标:web ThemeLogo mobile 变体 80×26(h-[26px]),同源 logo.svg 导出；高度与小程序共用单一源 */
 const HEADER_LOGO_WIDTH = 80
 /** UserRow 头像 28:web SidebarUserRow 头像 h-7 w-7 同源 */
-const USER_AVATAR_SIZE = 28
+const USER_AVATAR_SIZE = rnGeometry.tapBox - rnSpacing.sm
 
 // ── 导航分组配置(对齐 web nav-data.ts 信息架构;label 全走 i18n 既有键) ──
 
@@ -523,7 +523,7 @@ function BatchAction({ label, onPress }: { label: string; onPress: () => void })
  * 此前这里仍沿用旧 Web 的 12dp 分组间距、2dp 子项间距、28dp「更多」行高，
  * 与 Web 当前的 h-9(36px) + gap-1(4px) 单一节奏不一致；现按同一份 36/4 口径对齐。
  */
-const WEB_ROW_HEIGHT = 36
+const WEB_ROW_HEIGHT = rnGeometry.tapBox
 const WEB_ROW_PAD_X = rnSpacing['sm-loose']
 const WEB_ROW_GAP = rnSpacing['sm-loose']
 /** 分组/相邻菜单块之间统一 4dp（与 Web SIDEBAR_MENU_LIST_GAP_CLASS 的 gap-1 同值）。 */
@@ -1261,8 +1261,8 @@ export function Drawer(props: DrawerProps) {
                   与生产截图不符,已按 web 恢复。 */}
               <Tappable
                 onPress={handleLogoPress}
-                style={{ flex: 1, minWidth: rnSpacing.none }}
-                className="h-9 flex-row items-center active:opacity-60"
+                style={{ flex: 1, minWidth: rnSpacing.none, height: rnGeometry.tapBox }}
+                className="flex-row items-center active:opacity-60"
                 android_ripple={{ color: tokens.surface.muted }}
                 accessibilityRole="button"
                 accessibilityLabel={t('legal.backToHome')}
@@ -1941,10 +1941,10 @@ export function Drawer(props: DrawerProps) {
                 >
                   {userMenuItems.map(({ key, labelKey, Icon, onPress }) => (
                     <Tappable
-                      style={undefined}
+                      style={{ height: rnGeometry.tapBox }}
                       key={key}
                       onPress={onPress}
-                      className="h-9 flex-row items-center gap-2.5 rounded-md px-2.5 active:opacity-60"
+                      className="flex-row items-center gap-2.5 rounded-md px-2.5 active:opacity-60"
                       android_ripple={{ color: tokens.surface.muted }}
                     >
                       <Icon size={ICON_SIZES.md} color={tokens.text.secondary} />

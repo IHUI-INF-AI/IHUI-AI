@@ -5,6 +5,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { Check } from 'lucide-react'
 import {
   aiPanelPreviewKindOf,
   type CanvasAiPanelPreviewKind as PreviewKind,
@@ -56,7 +57,7 @@ function Tag({ children, strong = false }: { children: ReactNode; strong?: boole
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center whitespace-nowrap rounded-xs border px-1 py-0.5 text-size-badge leading-none',
+        'inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-1 py-0.5 text-size-badge leading-none',
         strong
           ? 'border-muted-foreground/25 bg-muted-soft text-muted-foreground/95'
           : 'border-line-divider bg-card text-muted-foreground/95',
@@ -79,7 +80,11 @@ function CheckSquare({ state = 'idle' }: { state?: CheckState }) {
             : 'border-line-divider bg-card',
       )}
     >
-      {state === 'done' ? '✓' : state === 'active' ? '·' : ''}
+      {state === 'done' ? (
+        <Check className="h-2 w-2" strokeWidth={2.5} aria-hidden="true" />
+      ) : state === 'active' ? (
+        <span className="h-1 w-1 rounded-full bg-current" />
+      ) : null}
     </span>
   )
 }
