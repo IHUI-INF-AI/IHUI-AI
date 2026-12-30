@@ -200,7 +200,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
         aria-expanded={open}
         disabled={blocked}
         onClick={() => (open ? close() : setOpen(true))}
-        className="inline-flex min-w-0 items-center gap-1 rounded-md px-2 text-title font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-w-0 items-center gap-1 rounded-md px-2 text-title font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-60"
       >
         <Gauge className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="max-w-40 truncate">
@@ -295,7 +295,7 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
                     setPickTier(null)
                     setQuery('')
                   }}
-                  className="inline-flex items-center gap-1 px-1.5 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="items-center gap-1 px-1.5 text-label text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t('backToTiers')}</span>

@@ -175,7 +175,7 @@ export default function AppSquarePage() {
                 key={item.key}
                 type="button"
                 onClick={() => setSort(item.key)}
-                className={cn('inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-label font-medium transition',
+                className={cn('items-center gap-1 rounded-md px-3 py-1.5 text-label font-medium transition',
                   sort === item.key
                     ? 'bg-slate-900 text-white'
                     : 'text-slate-500 hover:bg-slate-50',
@@ -243,7 +243,7 @@ export default function AppSquarePage() {
                 variant="outline"
                 disabled={loadingMore}
                 onClick={() => void load(page + 1)}
-                className="inline-flex items-center"
+                className="items-center"
               >
                 {loadingMore && <Loading iconOnly size="md" className="h-4 w-4" />}
                 {loadingMore ? t('loadingMore') : t('loadMore')}

@@ -446,7 +446,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
               data-testid="meeting-minutes-start"
               variant="brand-ai"
               type="button"
-              className="inline-flex items-center rounded text-size-caption"
+              className="items-center rounded text-size-caption"
               onClick={() => void run()}
             >
               <Sparkles className="h-3 w-3" />
@@ -624,7 +624,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                             data-testid={`meeting-minutes-todo-${index}`}
                             variant="outline"
                             type="button"
-                            className="ml-auto inline-flex items-center rounded border border-line-divider hover:bg-muted"
+                            className="ml-auto items-center rounded border border-line-divider hover:bg-muted"
                             onClick={() => openTodo(index, item)}
                           >
                             <ListTodo className="h-3 w-3" />
@@ -657,7 +657,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                               variant="brand-ai"
                               type="button"
                               disabled={todoBusy === index}
-                              className="inline-flex items-center rounded text-size-caption"
+                              className="items-center rounded text-size-caption"
                               onClick={() => void submitTodo(index, item)}
                             >
                               {todoBusy === index ? (
@@ -719,7 +719,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                 variant="outline"
                 type="button"
                 disabled={exporting}
-                className="ml-auto inline-flex items-center rounded border border-line-divider hover:bg-muted"
+                className="ml-auto items-center rounded border border-line-divider hover:bg-muted"
                 onClick={() => void exportWord()}
               >
                 {exporting ? (
@@ -733,7 +733,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                 data-testid="meeting-minutes-copy"
                 variant="outline"
                 type="button"
-                className="inline-flex items-center rounded border border-line-divider hover:bg-muted"
+                className="items-center rounded border border-line-divider hover:bg-muted"
                 onClick={() => void copy()}
               >
                 {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -743,7 +743,7 @@ export function MeetingMinutesPanel({ file, name, className, onClose }: MeetingM
                 data-testid="meeting-minutes-regenerate"
                 variant="outline"
                 type="button"
-                className="inline-flex items-center rounded border border-line-divider hover:bg-muted"
+                className="items-center rounded border border-line-divider hover:bg-muted"
                 onClick={() => void run()}
               >
                 <RefreshCw className="h-3 w-3" />

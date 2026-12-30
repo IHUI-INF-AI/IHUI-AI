@@ -63,7 +63,7 @@ export function EnvironmentInfoFullDialog() {
           size="sm"
           type="button"
           onClick={() => closeFullView()}
-          className="inline-flex items-center rounded-md bg-foreground px-4 text-label font-medium text-background transition-opacity hover:opacity-90"
+          className="items-center rounded-md bg-foreground px-4 text-label font-medium text-background transition-opacity hover:opacity-90"
           data-testid="env-full-close"
         >
           {tcommon('close')}
@@ -79,7 +79,7 @@ export function EnvironmentInfoFullDialog() {
             type="button"
             onClick={() => void fetchStatus(workspacePath)}
             disabled={loading || !workspacePath}
-            className="inline-flex items-center rounded-md border border-line-container text-size-caption text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
+            className="items-center rounded-md border border-line-container text-size-caption text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
             data-testid="env-full-refresh"
           >
             <RefreshCw className={cn('h-3 w-3', loading && 'animate-spin')} aria-hidden />

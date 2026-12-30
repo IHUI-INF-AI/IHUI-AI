@@ -220,7 +220,7 @@ export function AnnotationAnchorCapture({
               type="button"
               onClick={handleAdd}
               disabled={note.trim().length === 0 || state === 'added'}
-              className="inline-flex items-center rounded-md bg-cta text-size-badge text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="items-center rounded-md bg-cta text-size-badge text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
               data-action="add"
             >
               {t('addToTask')}

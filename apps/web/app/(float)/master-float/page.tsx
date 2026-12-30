@@ -116,7 +116,7 @@ export default function MasterFloatPage() {
               type="button"
               onClick={() => void minimizeWindow()}
               aria-label="最小化悬浮窗"
-              className="inline-flex items-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+              className="items-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
             >
               <Minus className="h-3.5 w-3.5" aria-hidden />
             </Button>
@@ -126,7 +126,7 @@ export default function MasterFloatPage() {
               type="button"
               onClick={() => void hideWindow()}
               aria-label="关闭悬浮窗"
-              className="inline-flex items-center rounded-md text-master-ink-faint transition-colors hover:bg-master-red-soft hover:text-master-red"
+              className="items-center rounded-md text-master-ink-faint transition-colors hover:bg-master-red-soft hover:text-master-red"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
             </Button>

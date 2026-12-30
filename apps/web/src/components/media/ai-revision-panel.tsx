@@ -537,7 +537,7 @@ export function AiRevisionPanel({
             type="button"
             onClick={() => void run()}
             disabled={running}
-            className="inline-flex items-center text-size-caption transition-colors disabled:opacity-50"
+            className="items-center text-size-caption transition-colors disabled:opacity-50"
           >
             {running ? (
               <Loading iconOnly size="md" className="h-3 w-3" />
@@ -841,7 +841,7 @@ export function AiRevisionPanel({
               type="button"
               onClick={() => void copyMerged()}
               disabled={accepted.size === 0}
-              className="inline-flex items-center rounded-md border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
+              className="items-center rounded-md border border-line-container text-size-caption hover:bg-muted disabled:opacity-40"
             >
               {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
               {copied ? t('reviseCopied') : t('reviseCopy')}

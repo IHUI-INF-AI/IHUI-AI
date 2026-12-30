@@ -182,7 +182,7 @@ export function CloudRunsView() {
           variant="outline"
           onClick={() => void loadList(data?.page ?? 1)}
           disabled={loading}
-          className="inline-flex items-center rounded-md border border-line-container transition hover:bg-muted disabled:opacity-40"
+          className="items-center rounded-md border border-line-container transition hover:bg-muted disabled:opacity-40"
         >
           {loading ? (
             <Loading iconOnly size="md" className="h-4 w-4" />

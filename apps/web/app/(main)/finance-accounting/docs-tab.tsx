@@ -408,7 +408,7 @@ export function DocsTab({
             <Button
               variant="bare"
               size="auto"
-              className="inline-flex items-center gap-0.5 text-size-caption underline"
+              className="items-center gap-0.5 text-size-caption underline"
               onClick={() => {
                 setLinkTarget({ kind: 'invoice', id: r.id })
                 setLinkVoucherId('')
@@ -486,7 +486,7 @@ export function DocsTab({
             <Button
               variant="bare"
               size="auto"
-              className="inline-flex items-center gap-0.5 text-size-caption underline"
+              className="items-center gap-0.5 text-size-caption underline"
               onClick={() => {
                 setLinkTarget({ kind: 'statement', id: s.id })
                 setLinkVoucherId('')

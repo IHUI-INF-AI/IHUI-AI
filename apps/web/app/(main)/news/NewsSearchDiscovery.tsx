@@ -56,7 +56,7 @@ export function NewsSearchDiscovery({
               variant="bare"
               type="button"
               onClick={onClearRecent}
-              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-caption text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="items-center gap-1 rounded-md px-1.5 py-0.5 text-caption text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <X className="h-3 w-3" aria-hidden />
               {t('clear')}

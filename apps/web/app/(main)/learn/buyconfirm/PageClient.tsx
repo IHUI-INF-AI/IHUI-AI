@@ -110,7 +110,7 @@ function BuyConfirmContent() {
           size="auto"
           type="button"
           onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {tc('back')}
@@ -126,7 +126,7 @@ function BuyConfirmContent() {
         size="auto"
         type="button"
         onClick={() => navigateBackOr(router, courseId ? `/learn/${courseId}` : '/learn')}
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {tc('back')}

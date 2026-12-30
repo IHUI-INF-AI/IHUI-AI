@@ -162,7 +162,7 @@ export function PermissionShortcutsModal({ open, onClose }: PermissionShortcutsM
           <Button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center rounded-md bg-cta text-label text-cta-foreground hover:bg-cta/90"
+            className="items-center rounded-md bg-cta text-label text-cta-foreground hover:bg-cta/90"
             data-testid="permission-shortcuts-close"
           >
             {t('shortcutsClose')}

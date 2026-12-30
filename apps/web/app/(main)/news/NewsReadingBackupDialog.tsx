@@ -27,7 +27,7 @@ export function NewsReadingBackupDialog() {
         onClick={() => setOpen(true)}
         aria-label={t('newsDeskTools.backupAria')}
         data-tooltip={t('newsDeskTools.backup')}
-        className="inline-flex shrink-0 items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        className="shrink-0 items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >
         <Archive className="h-3.5 w-3.5" aria-hidden />
       </Button>

@@ -248,7 +248,7 @@ function MasterProjectDialogBody({ onClose, guest }: { onClose: () => void; gues
                     aria-pressed={active}
                     onClick={() => selectProject(item.path)}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption transition',
+                      'items-center gap-1 rounded-md px-2 py-1 text-size-caption transition',
                       active
                         ? 'bg-master-ink text-master-ink-foreground'
                         : 'bg-master-soft text-master-ink-muted hover:text-master-ink',

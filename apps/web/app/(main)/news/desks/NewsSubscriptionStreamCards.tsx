@@ -70,7 +70,7 @@ export function NewsFeedStreamCard({
           variant="bare"
           type="button"
           onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
-          className="inline-flex items-center rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
+          className="items-center rounded-md bg-foreground px-2.5 text-caption font-medium text-background transition-opacity hover:opacity-90"
         >
           <SubscriptionCopyIcon active={copiedKey === copyKey} />
           {copiedKey === copyKey
@@ -163,7 +163,7 @@ export function NewsFeedTopicCard({
           type="button"
           aria-label={t('feedTopic.copyAria', { topic: topic.label, format: formatLabel })}
           onClick={() => onCopy(primary.url || resolveUrl(primary.path), copyKey)}
-          className="ml-0.5 inline-flex items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="ml-0.5 items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <SubscriptionCopyIcon active={copiedKey === copyKey} />
         </Button>

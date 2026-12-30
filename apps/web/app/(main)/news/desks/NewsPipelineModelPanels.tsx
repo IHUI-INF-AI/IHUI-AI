@@ -170,7 +170,7 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
             type="button"
             onClick={() => void loadStats()}
             disabled={statsLoading}
-            className="inline-flex items-center gap-1 rounded-md bg-background text-caption font-medium disabled:opacity-60"
+            className="items-center gap-1 rounded-md bg-background text-caption font-medium disabled:opacity-60"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', statsLoading && 'animate-spin')} aria-hidden />
             刷新统计
@@ -229,7 +229,7 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
             type="button"
             onClick={() => void handleCompare()}
             disabled={comparing}
-            className="inline-flex items-center rounded-md bg-foreground text-caption font-medium text-background disabled:opacity-60"
+            className="items-center rounded-md bg-foreground text-caption font-medium text-background disabled:opacity-60"
           >
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
             {comparing ? '正在对比…' : '开始对比'}

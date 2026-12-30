@@ -133,7 +133,7 @@ export function RemoteHeaderBar({
           variant="bare"
           type="button"
           onClick={onConnect}
-          className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-black text-body font-medium text-white hover:bg-black/80 dark:bg-white dark:text-black"
+          className="shrink-0 items-center whitespace-nowrap rounded-md bg-black text-body font-medium text-white hover:bg-black/80 dark:bg-white dark:text-black"
         >
           <Power className="h-4 w-4" />
           {t('connectDevice')}
@@ -148,7 +148,7 @@ export function RemoteHeaderBar({
           // 浅色待机顶栏切到沉浸黑底时文字会从深色变白色；禁用过渡，避免页面在后台/合成器暂停时颜色停在中途变成黑字看不见。
           style={{ transition: 'none' }}
           className={
-            'inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-line-container-strong px-4 text-body hover:bg-black/5 dark:hover:bg-white/5 ' +
+            'shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-line-container-strong px-4 text-body hover:bg-black/5 dark:hover:bg-white/5' +
             (immersive
               ? 'border-line-inverse dark:border-line-container-strong px-4 text-white hover:bg-white/10 max-md:border-line-inverse max-md:px-2 max-md:text-white max-md:hover:bg-white/10'
               : 'text-foreground')
@@ -263,7 +263,7 @@ export function RemoteHeaderBar({
             onClick={() => onToggleSessionMenu('quality')}
             aria-label={t('quality')}
             aria-expanded={sessionMenu === 'quality'}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
+            className="items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
           >
             <SlidersHorizontal className="h-4 w-4" />
             <span className="hidden 2xl:inline">{t('quality')}</span>
@@ -276,7 +276,7 @@ export function RemoteHeaderBar({
             onClick={() => onToggleSessionMenu('files')}
             aria-label={t('fileTransfer')}
             aria-expanded={sessionMenu === 'files'}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
+            className="items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
           >
             <FolderUp className="h-4 w-4" />
             <span className="hidden 2xl:inline">{t('files')}</span>
@@ -290,7 +290,7 @@ export function RemoteHeaderBar({
             aria-label={clipboardOn ? t('closeClipboardSync') : t('openClipboardSync')}
             aria-pressed={clipboardOn}
             className={
-              'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-white/10 ' +
+              'items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-white/10' +
               (clipboardOn
                 ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
                 : 'border-line-inverse dark:border-line-container-strong text-white')
@@ -308,7 +308,7 @@ export function RemoteHeaderBar({
             aria-label={audioOn ? t('closeSound') : t('openSound')}
             aria-pressed={audioOn}
             className={
-              'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-white/10 ' +
+              'items-center gap-1.5 rounded-md border border-line-container px-2 text-body hover:bg-white/10' +
               (audioOn
                 ? 'border-line-inverse dark:border-line-container bg-white/20 text-white'
                 : 'border-line-inverse dark:border-line-container-strong text-white')
@@ -325,7 +325,7 @@ export function RemoteHeaderBar({
             onClick={() => onToggleSessionMenu('more')}
             aria-label={t('more')}
             aria-expanded={sessionMenu === 'more'}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
+            className="items-center gap-1.5 rounded-md border border-line-inverse dark:border-line-container-strong px-2 text-body text-white hover:bg-white/10"
           >
             <MoreHorizontal className="h-4 w-4" />
             <span className="hidden 2xl:inline">{t('more')}</span>

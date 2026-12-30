@@ -294,7 +294,7 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
           variant="bare"
           size="auto"
           type="button"
-          className="inline-flex items-center gap-1 hover:text-slate-800"
+          className="items-center gap-1 hover:text-slate-800"
           onClick={() => {
             setReady(false)
             setReloadKey((key) => key + 1)

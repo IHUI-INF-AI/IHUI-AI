@@ -564,7 +564,7 @@ export function GenericCrudPage({
                       variant="bare"
                       size="auto"
                       onClick={() => toggleSort(column.key)}
-                      className="inline-flex items-center gap-1 uppercase hover:text-foreground"
+                      className="items-center gap-1 uppercase hover:text-foreground"
                     >
                       {column.header}
                       <span className="text-size-badge">

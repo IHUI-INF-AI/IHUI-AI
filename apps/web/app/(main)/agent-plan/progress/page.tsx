@@ -193,7 +193,7 @@ export default function AgentPlanProgressPage() {
           variant="bare"
           size="auto"
           onClick={backToList}
-          className="mb-4 inline-flex items-center gap-1.5 text-body text-muted-foreground transition hover:text-foreground"
+          className="mb-4 items-center gap-1.5 text-body text-muted-foreground transition hover:text-foreground"
         >
           <ChevronLeft className="h-4 w-4" /> {t('backToList')}
         </Button>
@@ -433,7 +433,7 @@ export default function AgentPlanProgressPage() {
         <Button
           onClick={() => void loadPlan(planId)}
           disabled={loading || !planId.trim()}
-          className="inline-flex items-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+          className="items-center rounded-md bg-cta text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
         >
           {loading ? (
             <Loading iconOnly size="md" className="h-4 w-4" />

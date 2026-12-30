@@ -511,7 +511,7 @@ function AllTrafficOverview({
           variant="bare"
           type="button"
           onClick={onOpenModels}
-          className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="ml-auto items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           {t('overviewOpenDetail')}
         </Button>
@@ -1086,7 +1086,7 @@ function BusinessFunnel({
           type="button"
           onClick={() => setCollapsed((v) => !v)}
           aria-expanded={!collapsed}
-          className="ml-auto inline-flex items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="ml-auto items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           {collapsed ? t('expandModule') : t('collapseModule')}
           <ChevronDown className={cn('h-3 w-3 transition-transform', !collapsed && 'rotate-180')} />
@@ -2209,7 +2209,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     variant="bare"
                     type="button"
                     onClick={exportCsv}
-                    className="inline-flex h-6 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="h-6 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     data-tooltip={t('exportTitle')}
                   >
                     <Download className="h-3 w-3" /> {t('exportButton')}
@@ -2219,7 +2219,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                     type="button"
                     onClick={() => setDetailCollapsed((v) => !v)}
                     aria-expanded={!detailCollapsed}
-                    className="inline-flex h-6 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="h-6 items-center gap-1 rounded-md border border-line-container px-1.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     {detailCollapsed ? t('expandModule') : t('collapseModule')}
                     <ChevronDown
@@ -2501,7 +2501,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                             variant="bare"
                             type="button"
                             onClick={() => setCostRowsExpanded((v) => !v)}
-                            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            className="items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                           >
                             {costRowsExpanded
                               ? t('collapseDetail')

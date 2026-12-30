@@ -43,7 +43,7 @@ export function ScheduleCard({
             variant="bare"
             type="button"
             onClick={() => onScheduleModeChange('now')}
-            className={cn('inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container px-3 py-2 text-body transition-colors',
+            className={cn('flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container px-3 py-2 text-body transition-colors',
               scheduleMode === 'now'
                 ? 'border-line-selected bg-primary/5 text-foreground'
                 : 'border-line-container text-muted-foreground hover:bg-accent',
@@ -56,7 +56,7 @@ export function ScheduleCard({
             variant="bare"
             type="button"
             onClick={() => onScheduleModeChange('schedule')}
-            className={cn('inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container px-3 py-2 text-body transition-colors',
+            className={cn('flex-1 items-center justify-center gap-1.5 rounded-md border border-line-container px-3 py-2 text-body transition-colors',
               scheduleMode === 'schedule'
                 ? 'border-line-selected bg-primary/5 text-foreground'
                 : 'border-line-container text-muted-foreground hover:bg-accent',

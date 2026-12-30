@@ -191,7 +191,7 @@ export function NewsTopicCard({
         type="button"
         onClick={onChronicle}
         aria-label={t('newsTopics.chronicleAria', { label })}
-        className="absolute bottom-2.5 right-3 inline-flex items-center gap-1 rounded-md bg-muted/70 px-2 py-1 text-badge font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-primary"
+        className="absolute bottom-2.5 right-3 items-center gap-1 rounded-md bg-muted/70 px-2 py-1 text-badge font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-primary"
       >
         <CalendarClock className="h-3 w-3" aria-hidden />
         {t('newsTopics.chronicle')}

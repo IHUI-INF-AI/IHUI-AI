@@ -163,7 +163,7 @@ export default function KnowledgeRagChunksPage() {
                       size="auto"
                       type="button"
                       onClick={() => toggle(c.id)}
-                      className="mt-2 inline-flex items-center gap-1 text-label text-primary transition-colors hover:underline"
+                      className="mt-2 items-center gap-1 text-label text-primary transition-colors hover:underline"
                     >
                       {isExpanded ? (
                         <>

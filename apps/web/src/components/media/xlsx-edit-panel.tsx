@@ -3810,7 +3810,7 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
                     onClick={() => switchSheet(sheet.id)}
                     onDoubleClick={() => startRename(sheet)}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge transition-colors',
+                      'items-center gap-1 rounded-md px-2 py-0.5 text-size-badge transition-colors',
                       sheet.id === activeSheet?.id
                         ? 'bg-primary/10 font-medium text-foreground'
                         : 'text-muted-foreground hover:bg-muted',

@@ -140,7 +140,7 @@ export function RemoteSessionPanel({
             variant="bare"
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center rounded-md bg-white px-3 text-body font-medium text-black hover:bg-white/90"
+            className="items-center rounded-md bg-white px-3 text-body font-medium text-black hover:bg-white/90"
           >
             <FolderUp className="h-4 w-4" />
             {t('chooseFileToPc')}
@@ -159,7 +159,7 @@ export function RemoteSessionPanel({
                 variant="outline"
                 type="button"
                 onClick={onDownloadFile}
-                className="inline-flex shrink-0 items-center rounded-md border border-line-inverse dark:border-line-container-strong hover:bg-white/10"
+                className="shrink-0 items-center rounded-md border border-line-inverse dark:border-line-container-strong hover:bg-white/10"
               >
                 {t('retrieve')}
               </Button>
@@ -238,7 +238,7 @@ export function RemoteSessionPanel({
             disabled={!can('privacy')}
             aria-pressed={privacyOn}
             className={
-              'inline-flex items-center justify-between gap-2 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 disabled:opacity-40 ' +
+              'items-center justify-between gap-2 rounded-md border border-line-container px-2.5 text-body hover:bg-white/10 disabled:opacity-40' +
               (privacyOn
                 ? 'border-line-inverse dark:border-line-container bg-white/20'
                 : 'border-line-inverse dark:border-line-container')
@@ -269,7 +269,7 @@ export function RemoteSessionPanel({
                     onClick={() => onApplyMonitor(m.index)}
                     aria-pressed={monitor === m.index}
                     className={
-                      'inline-flex items-center gap-1.5 rounded-md border border-line-container px-2 text-label hover:bg-white/10 [&_svg]:size-3.5 ' +
+                      'items-center gap-1.5 rounded-md border border-line-container px-2 text-label hover:bg-white/10 [&_svg]:size-3.5' +
                       (monitor === m.index
                         ? 'border-line-inverse dark:border-line-container bg-white/20'
                         : 'border-line-inverse dark:border-line-container')
@@ -289,7 +289,7 @@ export function RemoteSessionPanel({
             type="button"
             onClick={onPushClipboard}
             disabled={!can('clipboard')}
-            className="inline-flex items-center rounded-md border border-line-inverse px-0 text-body hover:bg-white/10 disabled:opacity-40 dark:border-line-container"
+            className="items-center rounded-md border border-line-inverse px-0 text-body hover:bg-white/10 disabled:opacity-40 dark:border-line-container"
           >
             <Clipboard className="h-4 w-4" />
             {can('clipboard') ? t('pushClipboardShort') : t('clipboardUnsupported')}

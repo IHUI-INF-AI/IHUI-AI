@@ -195,7 +195,7 @@ export function NewsDailyDesk({
                   variant="bare"
                   type="button"
                   onClick={() => void handleCopy()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
+                  className="items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
                 >
                   {copied ? (
                     <Check className="h-3.5 w-3.5" aria-hidden />
@@ -210,7 +210,7 @@ export function NewsDailyDesk({
                   variant="bare"
                   type="button"
                   onClick={() => void handleCopyLink()}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
+                  className="items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
                 >
                   {linkCopied ? (
                     <Check className="h-3.5 w-3.5" aria-hidden />

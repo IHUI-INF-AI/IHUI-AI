@@ -125,7 +125,7 @@ function ArtifactPathCard({
             type="button"
             onClick={() => void copy(filePath)}
             data-testid="tool-call-copy-path"
-            className="inline-flex shrink-0 items-center rounded-md border border-line-divider bg-background text-size-badge text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
+            className="shrink-0 items-center rounded-md border border-line-divider bg-background text-size-badge text-muted-foreground transition-colors hover:bg-muted/40 hover:text-foreground"
           >
             {copied ? <Check className="h-3 w-3 text-green-600" /> : <Copy className="h-3 w-3" />}
             <span>{copied ? t('pathCopied') : t('copyPath')}</span>

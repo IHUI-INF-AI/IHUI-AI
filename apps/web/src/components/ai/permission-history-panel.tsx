@@ -364,7 +364,7 @@ export function PermissionHistoryPanel({
             aria-label={t('resetSuppressedButton')}
             data-testid="reset-full-access-suppressed"
             className={cn(
-              'inline-flex items-center gap-0.5 text-size-badge font-medium',
+              'items-center gap-0.5 text-size-badge font-medium',
               'text-muted-foreground transition-colors hover:text-amber-600',
             )}
           >

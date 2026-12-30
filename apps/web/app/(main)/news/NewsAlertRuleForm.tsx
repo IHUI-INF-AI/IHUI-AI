@@ -235,7 +235,7 @@ export function NewsAlertRuleForm({
                 aria-checked={active}
                 onClick={() => toggleChannel(channel)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-body-sm font-medium transition-colors',
+                  'items-center gap-1.5 rounded-md px-3 py-1.5 text-body-sm font-medium transition-colors',
                   active
                     ? 'bg-foreground text-background'
                     : 'bg-background text-muted-foreground hover:text-foreground',

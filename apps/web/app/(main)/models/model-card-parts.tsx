@@ -79,7 +79,7 @@ export function FilterChip({
       onClick={onClick}
       className={cn(
         '',
-        'inline-flex items-center gap-1 rounded-md border border-line-container text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
+        'items-center gap-1 rounded-md border border-line-container text-label font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]',
         active
           ? 'border-line-selected bg-cta text-cta-foreground'
           : 'border-line-container bg-background text-muted-foreground hover:bg-accent hover:text-foreground',

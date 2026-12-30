@@ -41,7 +41,7 @@ export function CommunityPager({
         type="button"
         disabled={prevDisabled}
         onClick={() => onPageChange(page - 1)}
-        className="inline-flex items-center gap-1 rounded-md border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50"
+        className="items-center gap-1 rounded-md border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         {labels.prev}
@@ -52,7 +52,7 @@ export function CommunityPager({
         type="button"
         disabled={nextDisabled}
         onClick={() => onPageChange(page + 1)}
-        className="inline-flex items-center gap-1 rounded-md border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50"
+        className="items-center gap-1 rounded-md border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {labels.next}
         <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -141,7 +141,7 @@ export function LoginRequiredCard({
         onClick={() => {
           openLoginDialogOnce(pathname || '/community')
         }}
-        className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-cta text-body font-medium text-cta-foreground transition-opacity hover:opacity-90"
+        className="mt-2 items-center gap-1.5 rounded-md bg-cta text-body font-medium text-cta-foreground transition-opacity hover:opacity-90"
       >
         <LogIn className="h-4 w-4" aria-hidden="true" />
         {actionLabel}

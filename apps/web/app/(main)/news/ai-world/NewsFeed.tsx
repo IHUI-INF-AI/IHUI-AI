@@ -389,7 +389,7 @@ export function NewsFeed() {
             aria-pressed={onlyUnread}
             onClick={() => setOnlyUnread((v) => !v)}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-caption font-medium transition-colors',
+              'items-center gap-1.5 rounded-md px-2.5 py-1.5 text-caption font-medium transition-colors',
               onlyUnread
                 ? 'bg-foreground text-background'
                 : 'bg-muted/60 text-muted-foreground hover:text-foreground',
@@ -413,7 +413,7 @@ export function NewsFeed() {
                   aria-pressed={active}
                   onClick={() => setCategory(option.key)}
                   className={cn(
-                    'inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-caption transition-colors',
+                    'shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-caption transition-colors',
                     active
                       ? 'bg-foreground font-medium text-background'
                       : 'bg-muted/50 text-muted-foreground hover:bg-accent hover:text-foreground',

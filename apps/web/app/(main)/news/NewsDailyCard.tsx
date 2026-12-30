@@ -60,7 +60,7 @@ export function NewsDailyCard({ intelligence, onOpenDaily }: Props) {
             variant="bare"
             type="button"
             onClick={onOpenDaily}
-            className="relative mt-3 inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-caption font-medium text-white transition-colors hover:bg-white/20"
+            className="relative mt-3 items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-caption font-medium text-white transition-colors hover:bg-white/20"
           >
             {t('viewDailyReport')}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
@@ -73,7 +73,7 @@ export function NewsDailyCard({ intelligence, onOpenDaily }: Props) {
             variant="bare"
             type="button"
             onClick={onOpenDaily}
-            className="mt-3 inline-flex items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-caption font-medium text-white transition-colors hover:bg-white/20"
+            className="mt-3 items-center gap-1 rounded-lg bg-white/10 px-3 py-1.5 text-caption font-medium text-white transition-colors hover:bg-white/20"
           >
             {t('viewDaily')}
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />

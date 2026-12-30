@@ -31,7 +31,7 @@ export function AgentPill({ name, status, onClick, active }: AgentPillProps) {
       type="button"
       onClick={onClick}
       disabled={!interactive}
-      className={cn('inline-flex items-center gap-1.5 rounded-md border border-line-container px-2.5 py-1 text-label font-medium transition-colors',
+      className={cn('items-center gap-1.5 rounded-md border border-line-container px-2.5 py-1 text-label font-medium transition-colors',
         active
           ? 'outline outline-1 outline-line-selected bg-primary/10 text-primary'
           : 'border-line-container bg-card text-foreground',

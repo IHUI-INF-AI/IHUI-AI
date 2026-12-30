@@ -196,7 +196,7 @@ export function NewsTrendCard({ onSelectTopic, compact = false }: Props) {
                   type="button"
                   disabled={!onSelectTopic}
                   onClick={() => onSelectTopic?.(topic.slug)}
-                  className="group inline-flex items-center gap-1.5 rounded-md bg-muted/50 px-2.5 py-1 text-caption transition-colors enabled:hover:bg-muted disabled:cursor-default"
+                  className="group items-center gap-1.5 rounded-md bg-muted/50 px-2.5 py-1 text-caption transition-colors enabled:hover:bg-muted disabled:cursor-default"
                 >
                   <span className="font-medium text-foreground group-hover:text-primary">
                     {topic.label}

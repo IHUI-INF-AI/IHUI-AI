@@ -102,7 +102,7 @@ export default function WorkspacePage() {
           <Button
             variant="outline"
             type="button"
-            className="inline-flex items-center rounded-md border border-line-container text-label hover:bg-accent/50 disabled:opacity-50"
+            className="items-center rounded-md border border-line-container text-label hover:bg-accent/50 disabled:opacity-50"
             onClick={() => void handleExport()}
             disabled={ws.items.length === 0 || exporting}
           >

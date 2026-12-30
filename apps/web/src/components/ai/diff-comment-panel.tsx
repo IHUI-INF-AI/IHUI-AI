@@ -95,7 +95,7 @@ export function DiffCommentPanel({
           type="button"
           onClick={handleSubmit}
           disabled={!canSubmit}
-          className="inline-flex items-center rounded-md bg-cta text-size-badge text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
+          className="items-center rounded-md bg-cta text-size-badge text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-not-allowed disabled:opacity-50"
           data-testid="diff-comment-submit"
         >
           <CornerDownLeft className="h-2.5 w-2.5" />

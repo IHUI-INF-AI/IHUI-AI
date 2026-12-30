@@ -206,7 +206,7 @@ export function MemoryGraphPanel() {
           type="button"
           onClick={() => void handleSearch()}
           disabled={loading || !query.trim()}
-          className=" inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container bg-card px-2 text-label text-foreground transition-colors hover:bg-accent/40 disabled:opacity-50"
+          className="shrink-0 items-center gap-1 rounded-md border border-line-container bg-card px-2 text-label text-foreground transition-colors hover:bg-accent/40 disabled:opacity-50"
           data-testid="memory-graph-search"
         >
           {loading ? <Loading iconOnly size="md" className="h-3 w-3" /> : <Search className="h-3 w-3" />}

@@ -104,7 +104,7 @@ export default function ActivityDetailPage() {
           size="auto"
           type="button"
           onClick={() => router.push('/activities')}
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+          className="items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
@@ -130,7 +130,7 @@ export default function ActivityDetailPage() {
         size="auto"
         type="button"
         onClick={() => router.push('/activities')}
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         {t('backToList')}

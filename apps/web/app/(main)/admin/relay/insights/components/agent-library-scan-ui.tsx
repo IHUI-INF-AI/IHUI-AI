@@ -29,7 +29,7 @@ export function ScanTags({
       onClick={() => onOpen(report)}
       data-tooltip={t('title')}
       aria-label={t('aria', { name: report.name })}
-      className="inline-flex items-center gap-0.5 rounded bg-amber-500/10 px-1.5 py-0.5 text-label text-amber-600 hover:bg-amber-500/20"
+      className="items-center gap-0.5 rounded bg-amber-500/10 px-1.5 py-0.5 text-label text-amber-600 hover:bg-amber-500/20"
     >
       {warnings > 0 ? (
         <>

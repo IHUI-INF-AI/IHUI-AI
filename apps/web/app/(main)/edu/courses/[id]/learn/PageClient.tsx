@@ -145,7 +145,7 @@ export default function EduCourseLearnPage() {
           size="auto"
           type="button"
           onClick={() => router.push(`/learn/${id}`)}
-          className="inline-flex items-center gap-1 body-muted transition-colors hover:text-foreground"
+          className="items-center gap-1 body-muted transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {t('backToDetail')}

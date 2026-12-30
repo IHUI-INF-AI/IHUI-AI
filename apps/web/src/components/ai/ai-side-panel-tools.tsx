@@ -152,7 +152,7 @@ function WorkspacePanelTab() {
         disabled={!selectedNode}
         onClick={handleApply}
         className={cn(
-          'inline-flex items-center justify-center rounded-md text-label font-medium transition-colors',
+          'items-center justify-center rounded-md text-label font-medium transition-colors',
           selectedNode
             ? 'bg-cta text-cta-foreground hover:bg-cta/90'
             : 'cursor-not-allowed bg-muted text-muted-foreground/50',

@@ -397,7 +397,7 @@ export function TaskDetailDialog({
                         type="button"
                         disabled={!isLegal}
                         onClick={() => setTransitionTo(status)}
-                        className={cn('inline-flex items-center rounded-md px-2 py-1 text-label font-medium transition-colors',
+                        className={cn('items-center rounded-md px-2 py-1 text-label font-medium transition-colors',
                           isSelected
                             ? STATUS_BADGE_CLASS[status]
                             : isLegal

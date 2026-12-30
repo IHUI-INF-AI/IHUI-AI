@@ -340,7 +340,7 @@ export function PathNav({
                         type="button"
                         onClick={() => onNavigate(bc.path)}
                         className={cn(
-                          'inline-flex h-6 max-w-[12rem] shrink-0 items-center truncate rounded-md px-1.5 text-label transition-colors',
+                          'h-6 max-w-[12rem] shrink-0 items-center truncate rounded-md px-1.5 text-label transition-colors',
                           isLast
                             ? 'font-medium text-foreground'
                             : 'text-muted-foreground hover:bg-muted hover:text-foreground',

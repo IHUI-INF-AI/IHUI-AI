@@ -210,7 +210,7 @@ export function AiInputBar({
               disabled={disabled || models.length === 0}
               className={cn(
                 '',
-                'ml-auto inline-flex max-w-[180px] items-center gap-1 rounded-md px-2 text-label',
+                'ml-auto max-w-[180px] items-center gap-1 rounded-md px-2 text-label',
                 'text-foreground transition-colors hover:bg-muted',
                 'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               )}

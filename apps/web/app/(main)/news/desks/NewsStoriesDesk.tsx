@@ -152,7 +152,7 @@ export function NewsStoriesDesk() {
                 aria-pressed={active}
                 onClick={() => changeStatus(item.key)}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
+                  'items-center gap-1 rounded-md px-2.5 py-1 text-caption font-medium transition-colors',
                   active
                     ? 'bg-foreground text-background'
                     : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
@@ -207,7 +207,7 @@ export function NewsStoriesDesk() {
                   aria-pressed={active}
                   onClick={() => changeTopic(item.slug)}
                   className={cn(
-                    'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-caption transition-colors',
+                    'items-center gap-1 rounded-md px-2 py-0.5 text-caption transition-colors',
                     active
                       ? 'bg-foreground text-background'
                       : 'bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground',
@@ -294,7 +294,7 @@ export function NewsStoriesDesk() {
               type="button"
               disabled={shownPage <= 1 || archive.isFetching}
               onClick={() => setPage(Math.max(1, shownPage - 1))}
-              className="inline-flex items-center gap-1 rounded-md bg-muted px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+              className="items-center gap-1 rounded-md bg-muted px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
               {t('newsStories.prev')}
@@ -304,7 +304,7 @@ export function NewsStoriesDesk() {
               type="button"
               disabled={shownPage >= pageCount || archive.isFetching}
               onClick={() => setPage(Math.min(pageCount, shownPage + 1))}
-              className="inline-flex items-center gap-1 rounded-md bg-muted px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+              className="items-center gap-1 rounded-md bg-muted px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               {t('newsStories.next')}
               <ChevronRight className="h-3.5 w-3.5" aria-hidden />

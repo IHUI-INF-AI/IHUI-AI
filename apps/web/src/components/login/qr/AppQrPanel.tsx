@@ -254,7 +254,7 @@ export function AppQrPanel({ refreshKey, agreementAccepted, onSuccess }: AppQrPa
           variant="outline"
           type="button"
           onClick={handleRetry}
-          className="mt-1 inline-flex items-center rounded-md border border-line-container bg-background text-label text-foreground transition-colors hover:bg-muted"
+          className="mt-1 items-center rounded-md border border-line-container bg-background text-label text-foreground transition-colors hover:bg-muted"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           {t('appQrRetry')}
@@ -280,7 +280,7 @@ export function AppQrPanel({ refreshKey, agreementAccepted, onSuccess }: AppQrPa
           variant="outline"
           type="button"
           onClick={handleRetry}
-          className="inline-flex items-center rounded-md border border-line-container bg-background text-label text-foreground transition-colors hover:bg-muted"
+          className="items-center rounded-md border border-line-container bg-background text-label text-foreground transition-colors hover:bg-muted"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           {t('appQrExpired')}

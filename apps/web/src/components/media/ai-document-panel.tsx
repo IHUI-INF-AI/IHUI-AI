@@ -438,7 +438,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
               <Button
                 variant="outline"
                 type="button"
-                className="ml-auto inline-flex items-center rounded border border-line-divider hover:bg-muted"
+                className="ml-auto items-center rounded border border-line-divider hover:bg-muted"
                 onClick={() => void copy()}
               >
                 {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -454,7 +454,7 @@ export function AiDocumentPanel({ file, name, className, autoRun = true, onClose
             <Button
               variant="brand-ai"
               type="button"
-              className="inline-flex items-center rounded text-size-caption"
+              className="items-center rounded text-size-caption"
               onClick={() => void run('summary')}
             >
               <Sparkles className="h-3 w-3" />

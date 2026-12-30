@@ -43,7 +43,7 @@ export default function SubagentDispatchPage() {
         size="auto"
         type="button"
         onClick={() => router.push('/subagents')}
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+        className="items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
         返回列表
