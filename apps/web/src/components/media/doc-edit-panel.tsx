@@ -2680,7 +2680,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                   />
                 </label>
                 {pageLayout.backgroundColor ? (
-                  <Button size="auto"
+                  <Button
+                    size="auto"
                     type="button"
                     variant="bare"
                     onClick={() =>
@@ -3386,7 +3387,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 {(['left', 'center', 'right'] as const).map((align) => {
                                   const active = activeStyle?.align === align
                                   return (
-                                    <Button size="auto"
+                                    <Button
+                                      size="auto"
                                       key={align}
                                       type="button"
                                       variant="bare"
@@ -3415,7 +3417,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   )
                                 })}
                               </span>
-                              <Button size="auto"
+                              <Button
+                                size="auto"
                                 type="button"
                                 variant="bare"
                                 onClick={() =>
@@ -3442,7 +3445,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   ['strike', 'strike', 'doc-edit-table-cell-strike'],
                                 ] as const
                               ).map(([key, labelKey, testId]) => (
-                                <Button size="auto"
+                                <Button
+                                  size="auto"
                                   key={key}
                                   type="button"
                                   variant="bare"
@@ -3629,7 +3633,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                     className="border border-line-container bg-muted/30 p-1 align-middle"
                                   >
                                     <div className="flex items-center justify-center gap-1 whitespace-nowrap">
-                                      <Button size="auto"
+                                      <Button
+                                        size="auto"
                                         type="button"
                                         variant="bare"
                                         onClick={() => insertTableColumn(table, colIndex, 'left')}
@@ -3643,7 +3648,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                       >
                                         {t('insertLeft')}
                                       </Button>
-                                      <Button size="auto"
+                                      <Button
+                                        size="auto"
                                         type="button"
                                         variant="bare"
                                         onClick={() => insertTableColumn(table, colIndex, 'right')}
@@ -3659,7 +3665,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                       >
                                         {t('insertRight')}
                                       </Button>
-                                      <Button size="auto"
+                                      <Button
+                                        size="auto"
                                         type="button"
                                         variant="bare"
                                         onClick={() => removeTableColumnAt(table, colIndex)}
@@ -3798,7 +3805,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                   })}
                                   <td className="border border-line-container bg-muted/20 p-1 align-middle">
                                     <div className="flex items-center gap-1 whitespace-nowrap">
-                                      <Button size="auto"
+                                      <Button
+                                        size="auto"
                                         type="button"
                                         variant="bare"
                                         onClick={() => insertTableRow(table, rowIndex, 'above')}
@@ -3814,7 +3822,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                       >
                                         {t('insertAbove')}
                                       </Button>
-                                      <Button size="auto"
+                                      <Button
+                                        size="auto"
                                         type="button"
                                         variant="bare"
                                         onClick={() => insertTableRow(table, rowIndex, 'below')}
@@ -3830,7 +3839,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                       >
                                         {t('insertBelow')}
                                       </Button>
-                                      <Button size="auto"
+                                      <Button
+                                        size="auto"
                                         type="button"
                                         variant="bare"
                                         onClick={() => removeTableRowAt(table, rowIndex)}
@@ -3913,7 +3923,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               ) : null}
                             </span>
                             {comment.paragraphIndex !== null ? (
-                              <Button size="auto"
+                              <Button
+                                size="auto"
                                 type="button"
                                 variant="bare"
                                 onClick={() =>
@@ -3925,7 +3936,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                                 {t('commentAnchorJump')}
                               </Button>
                             ) : null}
-                            <Button size="auto"
+                            <Button
+                              size="auto"
                               type="button"
                               variant="bare"
                               onClick={() =>
@@ -3983,7 +3995,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                       {t('commentMentionHint')}
                     </span>
                     {commentMentionNames.map((peerName, index) => (
-                      <Button size="auto"
+                      <Button
+                        size="auto"
                         variant="bare"
                         key={peerName}
                         type="button"
@@ -4029,7 +4042,8 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
                               data-testid={`doc-edit-footnote-edit-${footnote.id}`}
                               className="h-6 min-w-0 flex-1 rounded-md border border-line-container bg-background px-1 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
                             />
-                            <Button size="auto"
+                            <Button
+                              size="auto"
                               type="button"
                               variant="bare"
                               onClick={() =>
@@ -4103,169 +4117,179 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
               </div>
             </details>
 
-            <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-controls">
-              <div className="mb-2 flex flex-wrap items-center gap-2 text-label">
+            <details
+              className="group mb-4 rounded-lg bg-muted/20 p-3"
+              data-testid="doc-edit-controls"
+            >
+              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 text-label [&::-webkit-details-marker]:hidden">
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
+                  aria-hidden
+                />
                 <span className="font-medium text-foreground">{t('contentControlsSection')}</span>
                 <span className="text-size-badge text-muted-foreground">
                   {t('controlCount', { count: contentControls.length + pendingControls.length })}
                 </span>
-              </div>
-              {contentControls.length === 0 ? (
-                <p className="text-size-badge text-muted-foreground">{t('noContentControls')}</p>
-              ) : (
-                <ul className="space-y-2 text-size-badge">
-                  {contentControls.map((control) => {
-                    const label = control.title || controlKindLabel(control.kind)
-                    return (
-                      <li
-                        key={control.index}
-                        data-testid={`doc-edit-control-${control.index}`}
-                        className="flex flex-wrap items-center gap-2 rounded border border-line-container px-2 py-1.5"
-                      >
-                        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
-                          {controlKindLabel(control.kind)}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate font-medium text-foreground">
-                          {label}
-                        </span>
-                        {control.kind === 'checkbox' ? (
-                          <Checkbox
-                            checked={controlCheckedOf(control)}
-                            onChange={(checked) => setControlChecked(control, checked)}
-                            data-testid={`doc-edit-control-check-${control.index}`}
-                            aria-label={label}
-                          />
-                        ) : control.kind === 'dropdown' ? (
-                          <NativeSelect
-                            value={controlValueOf(control)}
-                            onChange={(event) => setControlValue(control, event.target.value)}
-                            data-testid={`doc-edit-control-select-${control.index}`}
-                            className="h-7 min-w-28 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
-                          >
-                            {(control.options ?? []).map((option) => (
-                              <option key={option} value={option}>
-                                {option}
-                              </option>
-                            ))}
-                          </NativeSelect>
-                        ) : (
-                          <Input
-                            type={control.kind === 'date' ? 'date' : 'text'}
-                            value={controlValueOf(control)}
-                            onChange={(event) => setControlValue(control, event.target.value)}
-                            data-testid={`doc-edit-control-input-${control.index}`}
-                            className="h-7 min-w-36 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-                          />
-                        )}
-                      </li>
-                    )
-                  })}
-                </ul>
-              )}
-              <div className="mt-3 flex flex-wrap items-end gap-2 pt-2 text-size-badge">
-                <label className="flex flex-col gap-1 text-muted-foreground">
-                  {t('controlType')}
-                  <NativeSelect
-                    value={newControlKind}
-                    onChange={(event) => {
-                      setNewControlKind(event.target.value as DocxContentControlKind)
-                      setNewControlValue('')
-                    }}
-                    data-testid="doc-edit-control-kind"
-                    className="h-7 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
-                  >
-                    <option value="checkbox">{t('controlCheckbox')}</option>
-                    <option value="dropdown">{t('controlDropdown')}</option>
-                    <option value="text">{t('controlText')}</option>
-                    <option value="date">{t('controlDate')}</option>
-                  </NativeSelect>
-                </label>
-                <label className="flex min-w-32 flex-1 flex-col gap-1 text-muted-foreground">
-                  {t('controlTitle')}
-                  <Input
-                    value={newControlTitle}
-                    onChange={(event) => setNewControlTitle(event.target.value)}
-                    data-testid="doc-edit-control-title"
-                    className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-                  />
-                </label>
-                {newControlKind === 'checkbox' ? (
-                  <Checkbox
-                    checked={newControlValue === '1'}
-                    onChange={(checked) => setNewControlValue(checked ? '1' : '0')}
-                    data-testid="doc-edit-control-checked-new"
-                    label={t('controlDefaultChecked')}
-                    className="h-7"
-                  />
-                ) : null}
-                {newControlKind === 'dropdown' ? (
-                  <label className="flex min-w-32 flex-1 flex-col gap-1 text-muted-foreground">
-                    {t('controlOptions')}
-                    <Input
-                      value={newControlOptions}
-                      onChange={(event) => setNewControlOptions(event.target.value)}
-                      placeholder={t('controlOptionsPlaceholder')}
-                      data-testid="doc-edit-control-options"
-                      className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-                    />
-                  </label>
-                ) : null}
-                {newControlKind !== 'checkbox' ? (
-                  <label className="flex min-w-28 flex-col gap-1 text-muted-foreground">
-                    {t('controlValue')}
-                    <Input
-                      type={newControlKind === 'date' ? 'date' : 'text'}
-                      value={newControlValue}
-                      onChange={(event) => setNewControlValue(event.target.value)}
-                      data-testid="doc-edit-control-value"
-                      className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
-                    />
-                  </label>
-                ) : null}
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={addPendingControl}
-                  disabled={newControlKind === 'dropdown' && !newControlOptions.trim()}
-                  data-testid="doc-edit-control-add"
-                >
-                  {t('insertControl')}
-                </Button>
-              </div>
-              {pendingControls.length > 0 ? (
-                <ul className="mt-2 space-y-1 text-size-badge">
-                  {pendingControls.map((control, index) => (
-                    <li
-                      key={`${control.kind}-${index}`}
-                      data-testid={`doc-edit-control-pending-${index}`}
-                      className="flex items-center justify-between gap-2 rounded border border-dashed border-line-container px-2 py-1"
+              </summary>
+              <div className="mt-3">
+                {contentControls.length === 0 ? (
+                  <p className="text-size-badge text-muted-foreground">{t('noContentControls')}</p>
+                ) : (
+                  <ul className="space-y-2 text-size-badge">
+                    {contentControls.map((control) => {
+                      const label = control.title || controlKindLabel(control.kind)
+                      return (
+                        <li
+                          key={control.index}
+                          data-testid={`doc-edit-control-${control.index}`}
+                          className="flex flex-wrap items-center gap-2 rounded border border-line-container px-2 py-1.5"
+                        >
+                          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-muted-foreground">
+                            {controlKindLabel(control.kind)}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                            {label}
+                          </span>
+                          {control.kind === 'checkbox' ? (
+                            <Checkbox
+                              checked={controlCheckedOf(control)}
+                              onChange={(checked) => setControlChecked(control, checked)}
+                              data-testid={`doc-edit-control-check-${control.index}`}
+                              aria-label={label}
+                            />
+                          ) : control.kind === 'dropdown' ? (
+                            <NativeSelect
+                              value={controlValueOf(control)}
+                              onChange={(event) => setControlValue(control, event.target.value)}
+                              data-testid={`doc-edit-control-select-${control.index}`}
+                              className="h-7 min-w-28 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
+                            >
+                              {(control.options ?? []).map((option) => (
+                                <option key={option} value={option}>
+                                  {option}
+                                </option>
+                              ))}
+                            </NativeSelect>
+                          ) : (
+                            <Input
+                              type={control.kind === 'date' ? 'date' : 'text'}
+                              value={controlValueOf(control)}
+                              onChange={(event) => setControlValue(control, event.target.value)}
+                              data-testid={`doc-edit-control-input-${control.index}`}
+                              className="h-7 min-w-36 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                            />
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+                <div className="mt-3 flex flex-wrap items-end gap-2 pt-2 text-size-badge">
+                  <label className="flex flex-col gap-1 text-muted-foreground">
+                    {t('controlType')}
+                    <NativeSelect
+                      value={newControlKind}
+                      onChange={(event) => {
+                        setNewControlKind(event.target.value as DocxContentControlKind)
+                        setNewControlValue('')
+                      }}
+                      data-testid="doc-edit-control-kind"
+                      className="h-7 rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground"
                     >
-                      <span className="min-w-0 flex-1 truncate">
-                        {controlKindLabel(control.kind)} · {control.title || t('untitled')}
-                        {control.kind === 'checkbox'
-                          ? control.checked
-                            ? ` · ${t('controlChecked')}`
-                            : ''
-                          : control.value
-                            ? ` · ${control.value}`
-                            : ''}
-                      </span>
-                      <Button size="auto"
-                        type="button"
-                        variant="bare"
-                        onClick={() =>
-                          setPendingControls((prev) => prev.filter((_, i) => i !== index))
-                        }
-                        data-testid={`doc-edit-control-remove-${index}`}
-                        className="shrink-0 rounded-md border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                      <option value="checkbox">{t('controlCheckbox')}</option>
+                      <option value="dropdown">{t('controlDropdown')}</option>
+                      <option value="text">{t('controlText')}</option>
+                      <option value="date">{t('controlDate')}</option>
+                    </NativeSelect>
+                  </label>
+                  <label className="flex min-w-32 flex-1 flex-col gap-1 text-muted-foreground">
+                    {t('controlTitle')}
+                    <Input
+                      value={newControlTitle}
+                      onChange={(event) => setNewControlTitle(event.target.value)}
+                      data-testid="doc-edit-control-title"
+                      className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                    />
+                  </label>
+                  {newControlKind === 'checkbox' ? (
+                    <Checkbox
+                      checked={newControlValue === '1'}
+                      onChange={(checked) => setNewControlValue(checked ? '1' : '0')}
+                      data-testid="doc-edit-control-checked-new"
+                      label={t('controlDefaultChecked')}
+                      className="h-7"
+                    />
+                  ) : null}
+                  {newControlKind === 'dropdown' ? (
+                    <label className="flex min-w-32 flex-1 flex-col gap-1 text-muted-foreground">
+                      {t('controlOptions')}
+                      <Input
+                        value={newControlOptions}
+                        onChange={(event) => setNewControlOptions(event.target.value)}
+                        placeholder={t('controlOptionsPlaceholder')}
+                        data-testid="doc-edit-control-options"
+                        className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                      />
+                    </label>
+                  ) : null}
+                  {newControlKind !== 'checkbox' ? (
+                    <label className="flex min-w-28 flex-col gap-1 text-muted-foreground">
+                      {t('controlValue')}
+                      <Input
+                        type={newControlKind === 'date' ? 'date' : 'text'}
+                        value={newControlValue}
+                        onChange={(event) => setNewControlValue(event.target.value)}
+                        data-testid="doc-edit-control-value"
+                        className="h-7 w-full rounded-md border border-line-container bg-background px-2 text-size-badge text-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+                      />
+                    </label>
+                  ) : null}
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={addPendingControl}
+                    disabled={newControlKind === 'dropdown' && !newControlOptions.trim()}
+                    data-testid="doc-edit-control-add"
+                  >
+                    {t('insertControl')}
+                  </Button>
+                </div>
+                {pendingControls.length > 0 ? (
+                  <ul className="mt-2 space-y-1 text-size-badge">
+                    {pendingControls.map((control, index) => (
+                      <li
+                        key={`${control.kind}-${index}`}
+                        data-testid={`doc-edit-control-pending-${index}`}
+                        className="flex items-center justify-between gap-2 rounded border border-dashed border-line-container px-2 py-1"
                       >
-                        {t('removeControl')}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
+                        <span className="min-w-0 flex-1 truncate">
+                          {controlKindLabel(control.kind)} · {control.title || t('untitled')}
+                          {control.kind === 'checkbox'
+                            ? control.checked
+                              ? ` · ${t('controlChecked')}`
+                              : ''
+                            : control.value
+                              ? ` · ${control.value}`
+                              : ''}
+                        </span>
+                        <Button
+                          size="auto"
+                          type="button"
+                          variant="bare"
+                          onClick={() =>
+                            setPendingControls((prev) => prev.filter((_, i) => i !== index))
+                          }
+                          data-testid={`doc-edit-control-remove-${index}`}
+                          className="shrink-0 rounded-md border border-line-container px-2 py-0.5 text-muted-foreground hover:bg-muted hover:text-destructive"
+                        >
+                          {t('removeControl')}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            </details>
 
             <div className="mb-4 rounded-lg bg-muted/20 p-3" data-testid="doc-edit-images">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

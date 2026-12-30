@@ -838,10 +838,10 @@ async function runSelfTest() {
       ).length === 0,
     )
     ck(
-      '抵消冲突对照:文本按钮 h-auto px-0 py-0 gap-0 justify-start(无固定尺寸/无图标档/无常量)仍放行',
+      '抵消冲突对照:显式 auto 档文本按钮(无固定尺寸/无图标档/无常量)仍放行',
       collectViolationsInSource(
-        `<Button variant="bare" className="h-auto px-0 py-0 gap-0 justify-start text-primary" />`,
-        new Set(['icon-sm']),
+        `<Button variant="bare" size="auto" className="px-0 py-0 gap-0 justify-start text-primary" />`,
+        new Set(['icon-sm', 'auto']),
       ).length === 0,
     )
 
