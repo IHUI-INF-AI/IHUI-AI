@@ -733,9 +733,20 @@ export default function FiatAccountView() {
                   </ol>
                 </details>
                 {usdtOrderStatus === 'expired' ? (
-                  <p className="text-label text-destructive">
-                    订单已过期。如您已完成转账，请保留交易哈希并联系客服人工核对。
-                  </p>
+                  <div className="space-y-2">
+                    <p className="text-label text-destructive">
+                      订单已过期。如您已完成转账，请保留交易哈希并联系客服人工核对。
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      disabled={busy === 'recharge'}
+                      onClick={() => void onRecharge()}
+                    >
+                      {busy === 'recharge' ? '正在重新创建订单…' : '重新生成订单'}
+                    </Button>
+                  </div>
                 ) : (
                   <Button
                     type="button"
