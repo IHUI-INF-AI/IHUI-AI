@@ -101,7 +101,7 @@ const DEFAULT_SHORTCUTS: DefaultShortcut[] = [
     action: 'new-chat',
   },
 
-  // 2026-12-04 立:Ctrl+U 唤起 AI 总管(同类产品常驻助手同款位)。
+  // 2026-12-04 立:Ctrl+U 唤起 AI 总管(常驻助手常用快捷键位)。
   // 语义 = "随叫随到"而不是"跳转":处理器在 ai-side-panel 里就地展开面板并切总管形态,
   // **不进** providers/global-hooks-provider.tsx 的 SHORTCUT_ROUTES —— 那张表是路由跳转表,
   // 进去会把用户从正在看的页面带走,与"叫个人过来问一句"的心智相反。

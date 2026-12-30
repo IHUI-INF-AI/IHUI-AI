@@ -4941,7 +4941,7 @@ fn frame_cache() -> &'static Mutex<HashMap<String, Vec<u8>>> {
 }
 
 /// 把任意分辨率截图按点采样成 256×160 灰度签名(纯 CPU,无额外分配纹理),
-/// 用于 DeskDive FrameGate 式「只有画面变了才把截图交给模型」。
+/// 用于变化门控:只有画面变了才把截图交给模型。
 fn frame_signature_from_rgba(rgba: &[u8], width: u32, height: u32) -> Vec<u8> {
     if width == 0 || height == 0 || rgba.len() < (width as usize) * (height as usize) * 4 {
         return vec![0u8; FRAME_SIG_W * FRAME_SIG_H];

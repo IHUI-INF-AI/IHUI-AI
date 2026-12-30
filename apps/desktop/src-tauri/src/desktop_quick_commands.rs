@@ -3171,7 +3171,7 @@ fn parse_snap_corner_chain(s: &str) -> Option<Vec<QuickCommand>> {
     ])
 }
 
-/// 解析多步本地口令链(Freefall 式「一行一动作、每步过安全门」的本地确定层)。
+/// 解析多步本地口令链(本地确定层:一行一动作、每步过安全门)。
 /// 只有全部分段都能解析成同一个安全捷径时才返回链;任一步不合法、含停止或超过 5 步
 /// 一律退回单句解析/交回模型,绝不半截执行。危险关键词在读入时已整句拒绝。
 pub fn parse_chain(raw: &str) -> Option<Vec<QuickCommand>> {

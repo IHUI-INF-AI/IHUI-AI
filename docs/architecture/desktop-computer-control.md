@@ -156,7 +156,7 @@ desktop_computer 安全内核
 
 ### 7.5 变化帧门控与缩略截图(screenshot_screen)
 
-抓屏不再每次把整张 PNG 原样塞给模型,改走 DeskDive FrameGate 式思路:
+抓屏不再每次把整张 PNG 原样塞给模型,改走 变化门控思路:
 
 - **缩略输出**:`screenshot_screen` 新增 `maxWidth`(160–2560,默认原尺寸),按最大宽度等比缩小后仍输出 PNG,返回体附带 `width`/`height`;不传 `maxWidth` 且 `changedOnly=false` 时仍只返回 `{screenshot}`,兼容旧调用。
 - **画面签名**:`frame_signature_from_rgba` 把画面采样为 256×160 灰度点阵,`compare_frame_signatures` 按 16×16 小格比对(单像素差阈值 14、每格至少 6 个像素变化),算出变化比例和源像素脏矩形(`dirtyRegion: [x, y, w, h]`)。
@@ -189,7 +189,7 @@ desktop_computer 安全内核
 
 ### 8.2 多步口令链(平台独占:Windows 桌面端)
 
-`desktop_quick_commands::parse_chain` 让一句本地口令按 Freefall 式「一行一动作、每步过闸门」顺序执行,最多 5 步,全程零模型调用。
+`desktop_quick_commands::parse_chain` 让一句本地口令按 本地口令链式「一行一动作、每步过闸门」顺序执行,最多 5 步,全程零模型调用。
 
 - **切分**:按「然后 / 接着 / 并且 / 再 / 并 / 分号 / 逗号」切段;只有全部分段都能解析成安全捷径才成立,否则退回单句解析(如「输入你好，世界」仍按一整段文本输入)。
 - **安全**:整句先过危险关键词拒绝;任一分段含「停止」、无法解析、超过 5 步或包含未知动作时整条链不成立,绝不半截执行。每个分段执行时都重新走 `execute_action` 全量安全门(总开关/模式/急停/接管/危险确认/重复守卫/时间线)。
@@ -232,7 +232,7 @@ desktop_computer 安全内核
 - **重置**:执行任一不同的变更动作、滚动/移动鼠标动作、或 `resume()` 恢复会话都会清空连续计数;窗口过期后重新从 1 计数。摘要只在内存中保留,不落盘、不外传参数原文(避免输入文本/剪贴板内容泄漏)。
 - **可观测**:`status_json().loopGuard` 暴露 `limit`、`windowMs` 与当前 `repeatCount`,HUD/排障页可现读;`?preview=loop` 供真实浏览器验收拦截态外观。
 
-### 8.7 桌面小计划 steps(Freefall 流式执行,平台独占:Windows 桌面端)
+### 8.7 桌面小计划 steps(流式执行,平台独占:Windows 桌面端)
 
 `desktop_act` 在单步 `action` 之外支持 `steps` 数组:模型一次提交最多 8 步连续桌面动作,由 MCP 层逐条转发给现有 `agent_control` → 原生桌面内核,不新增工具名、不扩工具面、不绕过任何安全门。
 
@@ -653,7 +653,7 @@ HUD 本地口令与语音本地口令共用的 `desktop_quick_commands.rs` 解�
 
 ### 8.52 桌面操控能力迭代第一批:操作速度、静音、清除标注、HUD 全局快捷键(平台独占:Windows 桌面端)
 
-按同类产品公开交互说明逐项梳理(完整对照与剩余差距见 `docs/architecture/xiaofang-desktop-control-capabilities.md`),本批原地补齐四项已有界面的缺口,不引入 Electron、不整包 fork、不新增桌面动作契约(网页十动作不变),统一复用现有 HUD、语音流与标注层:
+按参考体验公开交互说明逐项梳理(完整对照与剩余差距见 `docs/architecture/xiaofang-desktop-control-capabilities.md`),本批原地补齐四项已有界面的缺口,不引入 Electron、不整包 fork、不新增桌面动作契约(网页十动作不变),统一复用现有 HUD、语音流与标注层:
 
 - **操作速度三档**:新增 `desktop_xiaofang_settings.rs`,持久化 `action_speed`(默认 `balanced`)到 `<app_config_dir>/xiaofang-settings.json`,启动 `init` 读盘、热路径只读内存;`deliberate`/`balanced`/`fast` 分别控制连点间隔 40/18/8ms、打字逐字延迟 18/4/0ms、分段粘贴间隔 12/4/0ms、拖拽默认时长 600/350/200ms。HUD 标题旁速度徽章点击循环三档(或 `fireAction('speed:<值>')` 直设),回执即时刷新;`overlay_clear` 与只读观察不受速度影响。
 - **麦克风静音**:HUD 语音活跃时显示麦克风按钮,点击翻转静音并经 `desktop-hud-toggle-mute` 事件同步主窗;Web `useRealtimeVoice` 新增 `muted`/`toggleMute`,静音时采集回调直接丢弃上行帧并清零音量,不关闭语音连接、不打断 AI 当前任务;对话胶囊同批补静音按钮;语音会话结束或切换活跃态自动解除静音;`desktop-hud-voice.ts` 新增 `onDesktopHudToggleMute` 统一订阅,供 HUD 与胶囊共用一份状态出口。
@@ -845,7 +845,7 @@ cargo test --lib desktop_background_watch
 
 ### 8.70 桌面操控能力迭代第十九批:实时语音直接驱动桌面操作(平台独占:Windows 桌面端 + ai-service)
 
-同类产品的公开交互说明描述“一边看屏幕一边说话动手”;本批先补最小可用的一步:语音回合不再是纯文本聊天,在命中桌面口令或询问当前屏幕时,先读一次前台窗口标题、应用名与可见控件摘要,桌面指令直接交给既有 `desktop_act(goal=...)` 快判规划、原生安全门与本机确认执行。本批不新建动作通道、工具名或 Tauri 命令,也不把截图 base64 塞给文本语音模型:
+参考体验的公开交互说明描述“一边看屏幕一边说话动手”;本批先补最小可用的一步:语音回合不再是纯文本聊天,在命中桌面口令或询问当前屏幕时,先读一次前台窗口标题、应用名与可见控件摘要,桌面指令直接交给既有 `desktop_act(goal=...)` 快判规划、原生安全门与本机确认执行。本批不新建动作通道、工具名或 Tauri 命令,也不把截图 base64 塞给文本语音模型:
 
 - **单一前台窗口读取出口**:`apps/ai-service/app/services/mcp_server.py` 新增 `_tool_desktop_active_window_snapshot(include_controls, include_windows, timeout)`,内部仍调既有 `_tool_agent_control("computer", "active_window", ...)` 并解析 `result.data`;`_tool_desktop_observe` 改为调用该 helper,参数透传与原回执字段 `activeWindow`/`activeWindowError` 保持不变。实时语音只读 `active_window`,刻意不调 `_tool_desktop_observe` 的截屏链路,避免与主智能体争抢有界图片暂存并多花截屏开销。
 - **语音桌面桥**:新增 `apps/ai-service/app/services/voice_desktop_actions.py`,提供四段纯函数与两个绑定主体的调用:① `looks_like_desktop_command` 用口语桌面动词与显式提问词做保守启发式,过滤“怎么/如何/为什么/步骤是什么/？”等知识问答,但保留“能帮我打开记事本吗”这类客气祈使句;② `needs_screen_context` 只在桌面指令或明确指代当前屏幕/窗口/按钮/控件时触发读屏,普通闲聊不多付延迟;③ `summarize_active_window` 输出有界摘要(标题、应用名、最多 12 个去重可见控件及 `click_index` 序号,总长 700 字),遇到含“隐私/拦截/密码”的 `controlsError` 只回“当前窗口受隐私保护,不能读取窗口内容和控件”,不泄露标题、应用名或控件;④ `speak_desktop_result` 把成功回执的 `steps` 折成口语播报(最多念前 3 步、超出加“等共 N 步”),`keyboard_type` 只说“输入了文字”,不朗读输入内容;`desktop_failure_reply` 把错误码映射成人话并隐藏英文技术报错。`read_screen_context(user_id)` 在 `security_principal_scope` 内 2.6 秒总超时读取前台窗口,离线/超时/异常返回空串;`run_desktop_goal(goal, user_id, observation)` 绑定主体调用既有 `_tool_desktop_act({"goal": ..., "observation": ...})`,得到 `NOT_DESKTOP_GOAL` 返回 `None` 回落普通聊天,其它失败播报人话原因,取消信号原样抛出。
@@ -856,7 +856,7 @@ cargo test --lib desktop_background_watch
 
 ### 8.71 桌面操控能力迭代第二十批:语音会话复用屏幕摘要与连续桌面口令(平台独占:Windows 桌面端 + ai-service)
 
-同类产品“一边看屏一边连续说”体验中会反复追问或改口令;第十九批每轮语音都要重新读一次前台窗口,而且“点确定/点它”这类没有桌面动词的短口令进不了旧启发式。本批只做**会话级按需复用**与**连续短口令**,不新增后台轮询、截屏或视频流:
+参考体验“一边看屏一边连续说”体验中会反复追问或改口令;第十九批每轮语音都要重新读一次前台窗口,而且“点确定/点它”这类没有桌面动词的短口令进不了旧启发式。本批只做**会话级按需复用**与**连续短口令**,不新增后台轮询、截屏或视频流:
 
 - **4 秒会话级短缓存**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `ScreenContextCache(ttl_s=4.0, clock=time.monotonic)`,只在内存保存最近一次前台窗口摘要与时间戳,`get()` 过期或空串自动返回空,`set("")`/`clear()` 立即清空;新增 `resolve_screen_context(text, user_id, cache=None, force=False)`,仍先经 `needs_screen_context` 判断,缓存新鲜时直接返回摘要不调 UIA 读取,过期、被清空或 `force=True` 时才走既有 `read_screen_context`;读取失败返回空串时同步清掉旧摘要,避免拿过期控件乱点。缓存不落盘、不跨连接共享。
 - **语音连接局部生命周期**:`apps/ai-service/app/routers/voice_stream.py` 在 `voice_stream_ws` 建连接时新建一个 `ScreenContextCache`,传给 `_voice_turn_stream(..., screen_cache=None)`,连接关闭随局部变量释放,不引入全局字典、不改 VoiceStream 帧协议、TTS 分句、打断或 `turn_end`。同一连接内先说“我屏幕上现在是什么窗口”再看下一轮“点确定”,4 秒内复用上一轮摘要少读一次 UIA;一旦桌面动作返回非空结果(成功或失败)立即清空缓存,下一轮重新读取最新窗口状态;普通闲聊不读屏也不动缓存。
@@ -867,7 +867,7 @@ cargo test --lib desktop_background_watch
 
 ### 8.72 桌面操控能力迭代第二十一批:语音急停/继续与执行中打断自动急停(平台独占:Windows 桌面端 + ai-service)
 
-同类产品支持执行中打断、停止后继续;前二十批语音回合虽能被新话取消,但取消时不会给桌面安全内核补发急停,语音/文字路径也没有“停/继续”短口令。本批复用既有 `session_status` / `session_stop` / `session_resume` 三个桌面会话工具补上这两处缺口:
+参考体验支持执行中打断、停止后继续;前二十批语音回合虽能被新话取消,但取消时不会给桌面安全内核补发急停,语音/文字路径也没有“停/继续”短口令。本批复用既有 `session_status` / `session_stop` / `session_resume` 三个桌面会话工具补上这两处缺口:
 
 - **短口令单一出口**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `desktop_control_command`,只认短句式“停/停下/停一下/停止/停止操作/停手/别动/别动了/急停/暂停/stop”等急停词与“继续/恢复/继续操作/继续执行/恢复操作/恢复桌面操控/接着来/resume/continue”等恢复词,先剥礼貌前缀与句末标点,长度上限 24 字;“点停止”“停止播放”“继续写文章”等仍走点按钮或普通聊天,不抢语义。
 - **语音直接急停/恢复**:`run_desktop_control` 在 `security_principal_scope` 内调用既有 `_TOOL_HANDLERS` 的 `session_status`(1.2 秒短门控):命中“停”时,已急停/接管回“已经停手了”,当前没在操作电脑回“现在没有在操作电脑，不用停”,确有 `active/inFlight/awaiting` 才调用既有 `session_stop` 并回“好了，已经停手了；弄完说“继续””;命中“继续”时只在 `stopped` 或 `userTaken` 为真才调用既有 `session_resume`(原生本机确认仍保留,不能由模型自行清掉急停或接管态),确认成功回“好了，继续操作电脑”,拒绝/超时走既有 `USER_DECLINED`/`CONFIRM_TIMEOUT` 人话;电脑没暂停时“继续”原样回落普通聊天,不劫持日常对话。
@@ -878,7 +878,7 @@ cargo test --lib desktop_background_watch
 
 ### 8.73 桌面操控能力迭代第二十二批:语音会话持续看屏模式(平台独占:Windows 桌面端 + ai-service)
 
-同类产品会持续看着屏幕;前二十一批只在语音口令/问屏时按需读一次前台窗口摘要。本批补上“语音会话内显式开启的持续看屏”:用户说“开始看屏/看着屏幕/持续看屏/盯着屏幕”后,同一语音连接约每 2 秒自动刷新一次当前前台窗口与可见控件摘要,开启期间每轮对话都带当前摘要,不再只靠关键词触发。
+参考体验会持续看着屏幕;前二十一批只在语音口令/问屏时按需读一次前台窗口摘要。本批补上“语音会话内显式开启的持续看屏”:用户说“开始看屏/看着屏幕/持续看屏/盯着屏幕”后,同一语音连接约每 2 秒自动刷新一次当前前台窗口与可见控件摘要,开启期间每轮对话都带当前摘要,不再只靠关键词触发。
 
 - **开启/停止口令单一出口**:`voice_desktop_actions.py` 新增 `desktop_watch_command`,只认短句式“看着屏幕/看着我的屏幕/开始看屏/开始看屏幕/持续看屏/持续看屏幕/盯着屏幕/一直看着屏幕/实时看屏/看住屏幕/watch screen/keep watching”与“别看了/不用看了/停止看屏/不要看屏幕/别看屏幕/不用看屏了/别盯着了/关掉看屏/stop watching”等,最多 24 字并先剥礼貌前缀和句末标点;“帮我看看屏幕上是什么”“看着屏幕点确定”等一次性问屏或带动作句不抢。未开启看屏时用户说“别看了”原样回落普通聊天,不劫持日常对话。
 - **持续看屏器复用既有链路**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `ScreenWatcher`,复用既有 `read_screen_context`(既有 `active_window` 原生桥、`security_principal_scope`、隐私屏蔽、2.2 秒读取超时与 2.6 秒外层超时)和同一 `ScreenContextCache`;开启时同步完成首次读取并立即回话,之后按 `SCREEN_WATCH_INTERVAL_S = 2.0` 固定节拍轮询,读到摘要写入同一缓存、读不到或异常就清空旧摘要;只读前台窗口标题、应用名与最多 12 个可见控件文字,不截屏、不录像、不读键鼠。首次读不到(桌面端离线/电脑控制未开等)会停表并明确播报“现在读不到你的屏幕，先不看了；确认桌面端连着、电脑控制开着再跟我说“开始看屏”。”,不假装在看。
@@ -889,7 +889,7 @@ cargo test --lib desktop_background_watch
 
 ### 8.74 桌面操控能力迭代第二十三批:急停后直接说新桌面指令,本机确认恢复并自动重试一次(平台独占:Windows 桌面端 + ai-service)
 
-同类产品在执行中能随时改方向;前二十二批打断后会先急停,语音里说新指令必须先说“继续”并本机确认恢复,再重新说一遍目标。本批补上“急停后直接说新桌面目标”:确认恢复后自动接上这句新指令,不必重复说两遍;仍是本机确认恢复,不是不经确认的无缝改道。
+参考体验在执行中能随时改方向;前二十二批打断后会先急停,语音里说新指令必须先说“继续”并本机确认恢复,再重新说一遍目标。本批补上“急停后直接说新桌面目标”:确认恢复后自动接上这句新指令,不必重复说两遍;仍是本机确认恢复,不是不经确认的无缝改道。
 
 - **新口令自动接恢复**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `_has_executed_desktop_steps` 与 `_retry_desktop_goal_after_resume`;`run_desktop_goal` 收到既有 `desktop_act(goal)` 返回 `USER_TAKEOVER` 且回执没有任何已完成步骤时,在 `security_principal_scope` 内先读既有 `session_status`,仅当 `stopped` 或 `userTaken` 为真才调用既有 `session_resume`(原生本机确认保留,不会由模型自行清急停/接管态);确认成功后把同一句新目标只重试一次,成功照既有 `speak_desktop_result` 口语播报。拒绝/超时分别走既有 `USER_DECLINED`/`CONFIRM_TIMEOUT` 人话;状态并非暂停/接管、状态读取失败、或回执里已有动作步骤时不自动弹恢复确认,保留原失败话术,避免重复点击或输入。
 - **HUD 文案**:`apps/desktop/src-tauri/shell/desktop-hud.js` 只改既有急停/接管语音提示为“已停 · 说“继续”或新指令”/“已暂停 · 说“继续”或新指令”,复用 580 宽协作条;不新增预览参数、状态字段或协议帧。
@@ -898,7 +898,7 @@ cargo test --lib desktop_background_watch
 
 ### 8.75 桌面操控能力迭代第二十四批:一次同时观察多块屏幕并随本轮送达多图(平台独占:Windows 桌面端 + ai-service)
 
-同类产品能跨应用、多屏理解屏幕;此前只能一次看一块屏(默认跟随前台窗口所在屏,或显式指定 `displayIndex`)。本批在既有 `desktop_observe` 上原地扩展“一次调用看多块屏”,把每块屏截图按请求顺序作为独立图片随本轮送达模型,不新增工具名、桌面动作或 Tauri 命令,也不是持续视频流:
+参考体验能跨应用、多屏理解屏幕;此前只能一次看一块屏(默认跟随前台窗口所在屏,或显式指定 `displayIndex`)。本批在既有 `desktop_observe` 上原地扩展“一次调用看多块屏”,把每块屏截图按请求顺序作为独立图片随本轮送达模型,不新增工具名、桌面动作或 Tauri 命令,也不是持续视频流:
 
 - **多屏参数与边界**:`apps/ai-service/app/services/mcp_server.py` 的 `desktop_observe` 新增 `displayIndices`(非空整数数组,1–4 项,取值 0–15,不可重复,与 `displayIndex`/`allDisplays` 互斥)与 `allDisplays`(布尔,默认 false,与 `displayIndex`/`displayIndices` 互斥)。`displayIndices` 按给定顺序逐块复用既有 `_tool_agent_control("computer", "screenshot_screen", {...,"displayIndex": idx})`;`allDisplays` 先拍主屏并从回执 `displays` 布局元数据发现屏幕总数,按 0–3 顺序最多截前 4 块,超过 4 块回执 `displaysTruncated=true`;端侧未返回 `displays` 布局时原样保留单图并带 `multiDisplay=false` 与 `multiDisplayUnavailable` 说明,不假装看过所有屏幕。默认不传这两个参数时保持原单屏行为与 `includeWindow`/`includeControls`/`includeWindows` 透传不变。
 - **回执与按序多图**:多屏回执返回 `multiDisplay=true`、`displayIndices`、`screens`(每块含 `displayIndex`/`ok`,失败带 `error`/`errorCode`,成功带 `width`/`height`/`display`/`displaySelection`/`origin`/`coordinateSpace`/`image` 或 `imageError`)、`partial`(有成功也有失败)、`images`(成功屏图片元数据,严格按请求顺序)、兼容保留顶层 `image` 为第一张成功图,并附 `multiDisplayNote` 说明 screens 与 images 一一对应、动作需按各屏 `displayIndex`/坐标执行;`includeWindow` 仍只读一次前台窗口挂 `activeWindow`。全部屏失败时 `ok=false` 但仍保留 `displayIndices`/`screens` 方便排障。
@@ -910,7 +910,7 @@ cargo test --lib desktop_background_watch
 
 ### 8.76 桌面操控能力迭代第二十五批:语音里一次看多块屏并口语概括每块内容(平台独占:Windows 桌面端 + ai-service)
 
-同类产品能跨应用、多屏理解屏幕;第二十四批已让 `desktop_observe` 一次观察最多 4 块屏并把多张截图随本轮送达主模型,但语音回合此前只读前台窗口文字摘要,用户说“看看所有屏幕/同时看两块屏”仍只得到当前窗口的信息。本批复用`desktop_observe(allDisplays)`与`vision_analyze`,把多屏截图转成逐屏口语概括,不新增工具名、桌面动作、Tauri 命令或第二套图片通道,也不是持续视频流:
+参考体验能跨应用、多屏理解屏幕;第二十四批已让 `desktop_observe` 一次观察最多 4 块屏并把多张截图随本轮送达主模型,但语音回合此前只读前台窗口文字摘要,用户说“看看所有屏幕/同时看两块屏”仍只得到当前窗口的信息。本批复用`desktop_observe(allDisplays)`与`vision_analyze`,把多屏截图转成逐屏口语概括,不新增工具名、桌面动作、Tauri 命令或第二套图片通道,也不是持续视频流:
 
 - **多屏口令识别**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `desktop_screen_view_command`:只认同时包含多屏范围词(所有/全部/每个/两块/多块/多屏等)、屏幕名词与查看动词的短句,例如“看看所有屏幕”“同时看两块屏”“把所有屏幕都看一遍”;含点击/打开/输入/拖动/截屏等动作动词的句子不抢,单屏问句(如“我屏幕上现在是什么窗口”)仍走原读屏上下文流程,急停/继续口令仍优先处理。
 - **复用多屏观察与看图链路**:`apps/ai-service/app/routers/voice_stream.py` 的 `_voice_turn_stream` 在急停/继续判断之后、普通看屏缓存之前识别该口令,调用 `voice_desktop_actions.run_desktop_screen_view`;该函数在既有 `security_principal_scope(user_id)` 内调用既有 `mcp_server._tool_desktop_observe({"allDisplays": True, "includeWindow": False, "timeout": 4000})`,复用第二十四批 `_desktop_observe_multi` 的最多 4 块屏发现/截屏/暂存结果;再按屏用既有 `take_images_with_report` 取出暂存图片,把 data URL 交给既有 `mcp_server._tool_vision_analyze(image_url=..., task=...)` 生成中文口语摘要。视觉摘要只以文字回传语音回合,不把截图 base64 送进文本语音模型。
@@ -921,7 +921,7 @@ cargo test --lib desktop_background_watch
 
 ### 8.77 桌面操控能力迭代第二十六批:模型速度两档(默认/最快)接入设置页与实时语音链路(平台独占:Windows 桌面端 + ai-service)
 
-同类产品在操作速度三档之外还提供更高付费的模型速度档;本批只补零付费的默认 / 最快两档,不照搬任何付费档,也不宣称网页文字对话同步切换:
+参考体验在操作速度三档之外还提供更高付费的模型速度档;本批只补零付费的默认 / 最快两档,不照搬任何付费档,也不宣称网页文字对话同步切换:
 
 - **设置与持久化**:`apps/desktop/src-tauri/src/desktop_xiaofang_settings.rs` 新增 `ModelSpeed` 枚举(default/fastest,默认 default,兼容旧设置文件缺字段回落默认)、`set_model_speed`,并在 `desktop_xiaofang_settings_get` 回执增加 `modelSpeed/modelSpeedLabel`;`desktop_hud_window.rs` 的 `desktop_hud_action` 新增 `model-speed:<值>` 分派,复用既有 HUD 动作通道,未新增 Tauri 命令或权限。
 - **设置页**:`apps/desktop/src-tauri/shell/desktop-settings.html/js` 在鼠标速度下新增「模型速度」两档卡(默认/最快),保存时经 `desktop_hud_action` 写入 `model-speed:<值>`;页面说明写明只作用于实时语音回答(含语音回落引擎),不改网页文字对话里已有的总管模型档位,最快档走现有免费快档模型,不提供订阅付费档。
@@ -932,7 +932,7 @@ cargo test --lib desktop_background_watch
 
 ### 8.78 桌面操控能力迭代第二十七批:持续看屏变化感知与“刚才变了什么”上下文(平台独占:Windows 桌面端 + ai-service)
 
-同类产品能持续看屏理解变化;第二十二批的 `ScreenWatcher` 已按约 2 秒轮询前台窗口文字摘要,但只保存最新摘要,不告诉模型前后发生了什么变化。本批在既有 `ScreenContextCache` 和语音回合注入链路上原地扩展变化感知,不新增后台任务、协议帧、Tauri 命令或第二套看屏通道:
+参考体验能持续看屏理解变化;第二十二批的 `ScreenWatcher` 已按约 2 秒轮询前台窗口文字摘要,但只保存最新摘要,不告诉模型前后发生了什么变化。本批在既有 `ScreenContextCache` 和语音回合注入链路上原地扩展变化感知,不新增后台任务、协议帧、Tauri 命令或第二套看屏通道:
 
 - **变化对比**:`apps/ai-service/app/services/voice_desktop_actions.py` 新增 `describe_screen_change`:比较相邻两次只读摘要,前台窗口标题/应用切换时生成“前台窗口从「旧」切到「新」”,同一窗口里可见控件增删时生成“同一窗口里新增控件…，少了控件…”,其它摘要差异回落“屏幕里的内容有更新”,单句上限 120 字;只使用已经允许回传的摘要字段,不读额外屏幕内容。
 - **短时记忆**:`ScreenContextCache` 新增 `get_change()`/`get_with_change()` 与 12 秒 `SCREEN_CHANGE_TTL_S`;`set()` 发现摘要变化时记录最近变化,同一摘要重复轮询不复位也不清掉变化提示,`clear()` 同时清空摘要与变化说明;`get()` 仍只返回纯摘要,不破坏连续短口令与既有调用。
@@ -1140,7 +1140,7 @@ cargo test --lib desktop_background_watch
 
 ### 9.05 桌面操控能力迭代第五十四批:语音断线有界自动重连 + 保留看屏意图(平台独占:Windows 桌面端语音前端 + 共享 api-client + ai-service)
 
-- **真实缺陷**:上一批遇到网络掉线/对端异常断开时只清理并报错,用户必须手动重新点开始;即使原本正在持续看屏,也要重新说“开始看屏”。这与同类产品的网络容错连续体验仍有真实差距。
+- **真实缺陷**:上一批遇到网络掉线/对端异常断开时只清理并报错,用户必须手动重新点开始;即使原本正在持续看屏,也要重新说“开始看屏”。这与参考体验的网络容错连续体验仍有真实差距。
 - **实现**:① `useRealtimeVoice` 增加有界自动重连:异常断开后保留用户看屏意图与当前对话文本,按 `500/1500/3000ms` 退避最多重连三次,期间状态为 `connecting` 并提示“网络波动，正在重连语音（n/3）…”;成功即恢复聆听并清掉重连提示,三次均失败才走既有统一收尾并提示“语音连接已断开，请重新开始语音”。用户主动 `stop()` 或手动重新 `start()` 会取消待执行重连,不偷偷建连。② `VoiceStreamClient` 新增幂等 `startScreenWatch()` 发送 `watch_start`;服务端收到后复用 `run_desktop_watch("start")` 恢复持续看屏,失败回报 `screen_watch(enabled:false)`,不产生额外聊天回复;复用既有 `ScreenWatcher` 与状态同步,未新增界面布局或第二套清理逻辑。
 - **测试**:Web 隔离切片两文件 → **28 passed**(新增断线自动重连并恢复看屏/保留对话文本、三次重连失败后可手动重开、等待重连期间 stop 取消不再建连);共享 api-client 隔离 → **9 passed**(新增 `watch_start` 仅在 open 连接发送);AI 服务隔离 `pytest --noconftest -o addopts="" -q -p no:cacheprovider tests/test_voice_desktop_actions.py` → **85 passed, 1 warning**(新增 `watch_start` 恢复看屏且不触发聊天、屏幕不可读时回报禁用),2 个相关 Python 文件 `py_compile` 通过。
 - **边界(如实说明)**:重连由 FakeSocket 与短退避单测覆盖,未做真实浏览器断网/代理黑洞 E2E;重连会建立服务端新会话(对话上下文由新会话重建,不恢复未完成音频缓冲);无界面布局变更、无新截图。

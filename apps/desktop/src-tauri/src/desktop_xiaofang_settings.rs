@@ -4,8 +4,8 @@
 
 //! 小方桌面操控的用户设置(2026-12-24 立)。
 //!
-//! 只存跨会话设置:操作速度三档(Deliberate/Balanced/Fast)、鼠标速度三档(PointerSpeed)、
-//! 模型速度两档(Default/Fastest,零付费,作用于实时语音与总管文字/单聊选模型)、
+//! 只存跨会话设置:操作速度三档(慢速/均衡/快速)、鼠标速度三档(PointerSpeed)、
+//! 模型速度两档(默认/最快,零付费,作用于实时语音与总管文字/单聊选模型)、
 //! HUD 贴角位置(Center/Left/Right)、全局快捷键与自定义长期指令(每次语音操控/文字对话
 //! 都会作为偏好补充带给模型)。
 //! 设置落 `<app_config_dir>/xiaofang-settings.json`,在 `setup` 里由 `init` 读一次;
