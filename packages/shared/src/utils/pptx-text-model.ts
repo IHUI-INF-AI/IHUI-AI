@@ -4016,6 +4016,108 @@ export async function patchPptxImageTransform(
   }
 }
 
+export type PptxImageGeometryReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'image-missing'
+  | 'invalid-geometry'
+
+export interface PptxImageGeometryEdit {
+  readonly slideIndex: number
+  readonly imageIndex: number
+  readonly x?: number
+  readonly y?: number
+  readonly width?: number
+  readonly height?: number
+}
+
+export interface PptxImageGeometryPatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxImageGeometryReason
+  readonly changedImages?: number
+}
+
+function rewritePictureGeometry(block: string, edit: PptxImageGeometryEdit): string | null {
+  if (
+    (edit.width !== undefined && (!Number.isFinite(edit.width) || edit.width <= 0 || edit.width > 100000000)) ||
+    (edit.height !== undefined && (!Number.isFinite(edit.height) || edit.height <= 0 || edit.height > 100000000)) ||
+    (edit.x !== undefined && (!Number.isFinite(edit.x) || Math.abs(edit.x) > 100000000)) ||
+    (edit.y !== undefined && (!Number.isFinite(edit.y) || Math.abs(edit.y) > 100000000))
+  ) {
+    return null
+  }
+  const xfrmMatch = new RegExp(`<${P}xfrm\\b[^>]*>[\\s\\S]*?<\\/${P}xfrm>`).exec(block)?.[0]
+  if (!xfrmMatch) return null
+  const offTag = new RegExp(`<${P}off\\b[^>]*\\/>`).exec(xfrmMatch)?.[0]
+  const extTag = new RegExp(`<${P}ext\\b[^>]*\\/>`).exec(xfrmMatch)?.[0]
+  if (!offTag || !extTag) return null
+  let nextXfrm = xfrmMatch
+  if (edit.x !== undefined || edit.y !== undefined) {
+    let updated = offTag
+    if (edit.x !== undefined) updated = setPptxAttrValue(updated, 'x', String(Math.round(edit.x)))
+    if (edit.y !== undefined) updated = setPptxAttrValue(updated, 'y', String(Math.round(edit.y)))
+    nextXfrm = nextXfrm.replace(offTag, updated)
+  }
+  if (edit.width !== undefined || edit.height !== undefined) {
+    let updated = extTag
+    if (edit.width !== undefined) updated = setPptxAttrValue(updated, 'cx', String(Math.round(edit.width)))
+    if (edit.height !== undefined) updated = setPptxAttrValue(updated, 'cy', String(Math.round(edit.height)))
+    nextXfrm = nextXfrm.replace(extTag, updated)
+  }
+  return nextXfrm === xfrmMatch ? block : block.replace(xfrmMatch, nextXfrm)
+}
+
+/** 改写指定图片的位置与尺寸（EMU），保留旋转角度与裁剪。 */
+export async function patchPptxImageGeometry(
+  data: Uint8Array,
+  edits: readonly PptxImageGeometryEdit[],
+): Promise<PptxImageGeometryPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedImages: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  try {
+    let changedImages = 0
+    for (const edit of edits) {
+      if (
+        !Number.isInteger(edit.slideIndex) ||
+        edit.slideIndex < 0 ||
+        edit.slideIndex >= slidePaths.length
+      ) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      const path = slidePaths[edit.slideIndex]!
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'slide-missing' }
+      const xml = await entry.async('string')
+      const spans = listPictureSpans(xml)
+      const span = Number.isInteger(edit.imageIndex) && edit.imageIndex >= 0 ? spans[edit.imageIndex] : undefined
+      if (!span) return { bytes: null, reason: 'image-missing' }
+      const replaced = rewritePictureGeometry(span.block, edit)
+      if (replaced === null) return { bytes: null, reason: 'invalid-geometry' }
+      if (replaced !== span.block) {
+        zip.file(path, xml.slice(0, span.start) + replaced + xml.slice(span.end))
+        changedImages += 1
+      }
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedImages }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
+
 export type PptxShapeGroupReason =
   | PptxTextSeedReason
   | 'slide-missing'
