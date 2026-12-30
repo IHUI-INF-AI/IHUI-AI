@@ -64,8 +64,9 @@ MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
     "minimax-m4",
     "hy4flash",
     "glm-5.4",
-    "step-5",
 )
+# 2026-12-30：step-5 属平台付费模型，零付费口径下必定被 PaidChannelNotAuthorizedError
+# 拦截；留在降级链尾部只会把最后一条错误覆盖成「付费未授权」，掩盖前面真正的冷却原因。
 # 实测在总管真实交付任务上随机漏调工具/输出畸形标记的旧默认弱模型。
 # 即使生产 .env 还没改，auto 档也不再落到它（显式 model 仍尊重用户输入）。
 LEGACY_WEAK_MASTER_MODELS: Final[frozenset[str]] = frozenset(
