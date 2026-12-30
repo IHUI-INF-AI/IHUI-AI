@@ -20,9 +20,13 @@
  *   - 无限画布工作台外框与画布视口底色必须与工作区底卡同源, 唯一使用 bg-shell-panel,
  *     禁止 bg-card / bg-background / bg-master-canvas / bg-muted-soft 或内联背景色覆盖;
  *   - 右下角画布概览图由 canvas-minimap.tsx 唯一承载并复用 React Flow MiniMap, 默认隐藏为
- *     右下角淡色小圆点, 鼠标靠近/键盘聚焦淡入无标题栏磨砂小窗、移开延迟收起, 点击可固定;
+ *     右下角淡色小圆点, 鼠标靠近/键盘聚焦淡入无标题栏实色悬浮小窗(禁液态玻璃)、移开延迟收起, 点击可固定;
  *     必须保留触发点/悬浮小窗/悬停与延迟收起控制; 缩略节点只用中性灰弱对比令牌,
  *     禁止 foreground/primary 变量填充; 工作台禁止回退裸 MiniMap;
+ *   - Web 画布生产组件禁止 backdrop-blur* / backdrop-filter / backdropFilter / BlurView / expo-blur:
+ *     Chromium 对 backdrop-filter 按方形边界建立合成层, 写在圆角元素同层会让四个圆角漏出方形灰块
+ *     并被容器直边裁切; 2026-12-14 李总定案液态玻璃零残留, 悬浮条/概览窗/选区栏统一用实色
+ *     bg-card / bg-shell-panel / bg-background, 由 canvas-backdrop-glass 判红;
  *   - RN 画布预览的 toneHex 必须传中性文字令牌 tk.text.tertiary, 不得传 tk.text.primary;
  *   - 预览占位文件禁止 Tailwind 彩色名调色板、任意色值类、硬编码 #hex / rgb()/hsl()。
  *
@@ -93,6 +97,7 @@ const RAW_COLOR_RE = /(?:#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|hwb|la
 const FOREGROUND_FILL_RE = /\b(?:bg|text|fill|stroke|border|ring)-(?:foreground|primary)\b/
 const FULL_MUTED_FOREGROUND_RE = /\b(?:bg|text)-muted-foreground(?![/\w-])/
 const MINIMAP_FOREGROUND_VAR_RE = /var\(--color-(?:foreground|primary)\)/
+const CANVAS_BACKDROP_GLASS_RE = /backdrop-blur|backdropFilter\s*:|backdrop-filter\s*:|<BlurView\b|from\s+['"]expo-blur['"]/
 const RN_PRIMARY_TONE_RE = /toneHex=\{\s*tk\.text\.(?:primary|secondary)\b/
 
 function isCommentLine(line) {
@@ -172,6 +177,13 @@ export function findViolationsInLine(line, file = '') {
       })
     }
   } else if (isWebCanvasUiFile(file)) {
+    if (CANVAS_BACKDROP_GLASS_RE.test(line)) {
+      violations.push({
+        id: 'canvas-backdrop-glass',
+        label:
+          '画布组件禁止液态玻璃/backdrop 背景模糊(2026-12-14 李总定案一律纯色);Chromium 按方形边界裁剪背景模糊,圆角四角会漏出方形灰块被容器直边裁切,请改用实色 bg-card / bg-shell-panel / bg-background',
+      })
+    }
     if (CHROMATIC_CLASS_RE.test(line)) {
       violations.push({
         id: 'canvas-chromatic-palette',
@@ -483,6 +495,18 @@ function runSelfTest() {
     [nodeCard, '<span className="bg-foreground" />', []],
     [nodeCard, '<span className="bg-sky-500" />', ['canvas-chromatic-palette']],
     [toolbar, "tone: 'text-amber-600 dark:text-amber-400'", ['canvas-chromatic-palette']],
+    [
+      `${WEB_CANVAS_DIR}/canvas-view-dock.tsx`,
+      '<div className="rounded-lg bg-card/90 backdrop-blur-md" />',
+      ['canvas-backdrop-glass'],
+    ],
+    [
+      `${WEB_CANVAS_DIR}/canvas-minimap.tsx`,
+      "<div style={{ backdropFilter: 'blur(12px)' }} />",
+      ['canvas-backdrop-glass'],
+    ],
+    [`${WEB_CANVAS_DIR}/canvas-view-dock.tsx`, '// backdrop-blur 说明注释不算违规', []],
+    [`${WEB_CANVAS_DIR}/canvas-view-dock.tsx`, '<div className="rounded-lg bg-card shadow-elevation-md" />', []],
     [nodeCard, '<span className="bg-info text-warning-text" />', []],
     [nodeCard, '<div style={{ color: "#7c3aed" }} />', ['canvas-raw-color']],
     [
