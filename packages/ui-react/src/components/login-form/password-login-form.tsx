@@ -498,7 +498,7 @@ export function PasswordLoginForm({
                 type="button"
                 onClick={() => void refreshCaptcha()}
                 aria-label={t('auth.captchaRefresh')}
-                className="shrink-0 items-center rounded-md border border-line-container bg-background px-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="shrink-0 rounded-md border border-line-container bg-background px-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 tabIndex={-1}
               >
                 <span

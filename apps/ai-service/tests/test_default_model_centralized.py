@@ -30,6 +30,12 @@ def test_stepfun_prefix_is_retired() -> None:
     assert "stepfun/" in RETIRED_MODEL_PREFIXES
 
 
+def test_aihorde_prefix_is_retired() -> None:
+    """AI Horde 非 OpenAI 兼容且 /v1/models 常驻 404，必须纳入退役名单避免模型同步误报 unhealthy。"""
+    assert "aihorde/" in RETIRED_MODEL_PREFIXES
+    assert is_retired_model("aihorde/auto") is True
+
+
 @pytest.mark.parametrize(
     "model",
     ["stepfun/step-3.7-flash", "stepfun/step-3.5-flash", "STEPFUN/Step-3.7-Flash"],

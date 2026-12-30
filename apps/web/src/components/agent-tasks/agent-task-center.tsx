@@ -435,7 +435,7 @@ export function AgentTaskCenter({
                     type="button"
                     onClick={() => changeMode('current')}
                     data-testid="agent-task-mode-current"
-                    className={cn('items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium transition-colors',
+                    className={cn('gap-1.5 rounded-md px-3 py-1.5 text-label font-medium transition-colors',
                       !historyMode
                         ? 'bg-background text-foreground shadow-elevation-sm'
                         : 'text-muted-foreground hover:text-foreground',
@@ -453,7 +453,7 @@ export function AgentTaskCenter({
                     type="button"
                     onClick={() => changeMode('history')}
                     data-testid="agent-task-mode-history"
-                    className={cn('items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium transition-colors',
+                    className={cn('gap-1.5 rounded-md px-3 py-1.5 text-label font-medium transition-colors',
                       historyMode
                         ? 'bg-background text-foreground shadow-elevation-sm'
                         : 'text-muted-foreground hover:text-foreground',

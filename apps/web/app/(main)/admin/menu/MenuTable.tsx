@@ -92,7 +92,7 @@ export function MenuTable({
           variant="bare"
           size="auto"
           onClick={() => onToggleVisible(m)}
-          className="items-center gap-1"
+          className="gap-1"
         >
           {m.visible ? (
             <Eye className="h-4 w-4 text-emerald-500" />

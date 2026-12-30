@@ -244,7 +244,7 @@ export function NewsEngineClusterDialog({
               type="button"
               disabled={busy === 'triage' || !classifyModel.trim()}
               onClick={() => void handleTriage()}
-              className="items-center rounded-md bg-foreground text-caption font-medium text-background disabled:opacity-50"
+              className="rounded-md bg-foreground text-caption font-medium text-background disabled:opacity-50"
             >
               {busy === 'triage' ? (
                 <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -439,7 +439,7 @@ export function NewsEngineClusterDialog({
                     type="button"
                     disabled={busy === o.articleId}
                     onClick={() => void removeOverride(o.articleId)}
-                    className="items-center gap-1 rounded-md bg-muted px-2 py-1 text-caption text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
+                    className="gap-1 rounded-md bg-muted px-2 py-1 text-caption text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden />
                     {t('unlock')}

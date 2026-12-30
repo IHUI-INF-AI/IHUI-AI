@@ -152,7 +152,7 @@ export function MasterOperationLogDialog({
                 disabled={loading}
                 aria-label={t('auditRefreshAria')}
                 className={cn(
-                  'flex items-center rounded-md text-master-ink-muted hover:bg-master-soft disabled:opacity-50',
+                  'flex rounded-md text-master-ink-muted hover:bg-master-soft disabled:opacity-50',
                   MASTER_FOCUS_RING,
                 )}
               >
@@ -166,7 +166,7 @@ export function MasterOperationLogDialog({
               onClick={onClose}
               aria-label={t('auditCloseAria')}
               className={cn(
-                'flex items-center rounded-md text-master-ink-muted hover:bg-master-soft',
+                'flex rounded-md text-master-ink-muted hover:bg-master-soft',
                 MASTER_FOCUS_RING,
               )}
             >

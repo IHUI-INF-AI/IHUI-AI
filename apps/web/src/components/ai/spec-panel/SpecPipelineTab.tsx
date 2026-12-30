@@ -56,7 +56,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
           variant="outline"
           type="button"
           onClick={p.handleRefreshPipelineStatus}
-          className="flex shrink-0 items-center rounded-md border border-line-container bg-background text-foreground hover:bg-muted/60"
+          className="flex shrink-0 rounded-md border border-line-container bg-background text-foreground hover:bg-muted/60"
           size="xs"
         >
           <History className="h-3 w-3" />
@@ -68,7 +68,7 @@ export function SpecPipelineTab({ p }: { p: SpecPanelApi }) {
             type="button"
             onClick={p.handleRollback}
             disabled={p.pipelineLoading}
-            className="flex shrink-0 items-center rounded-md border border-line-container bg-background text-red-600 hover:bg-red-500/10 disabled:opacity-60"
+            className="flex shrink-0 rounded-md border border-line-container bg-background text-red-600 hover:bg-red-500/10 disabled:opacity-60"
             size="xs"
           >
             <RotateCcw className="h-3 w-3" />

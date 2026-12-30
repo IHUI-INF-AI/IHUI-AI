@@ -123,7 +123,7 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
               variant="bare"
               size="auto"
               type="button"
-              className="items-center gap-1 text-label text-primary hover:underline"
+              className="gap-1 text-label text-primary hover:underline"
               onClick={() => onLoadTranscript(video.itemId)}
               disabled={transcript?.loading}
             >
@@ -163,7 +163,7 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
                     variant="bare"
                     size="auto"
                     type="button"
-                    className="items-center gap-1 text-label text-primary hover:underline"
+                    className="gap-1 text-label text-primary hover:underline"
                     onClick={() => void copy()}
                   >
                     <Copy className="h-3.5 w-3.5" />
@@ -173,7 +173,7 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
                     variant="bare"
                     size="auto"
                     type="button"
-                    className="items-center gap-1 text-label text-primary hover:underline disabled:opacity-50"
+                    className="gap-1 text-label text-primary hover:underline disabled:opacity-50"
                     onClick={() => void saveToKnowledge()}
                     disabled={saving || saved}
                   >

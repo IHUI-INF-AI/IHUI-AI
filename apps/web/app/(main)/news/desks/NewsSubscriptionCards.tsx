@@ -96,7 +96,7 @@ export function NewsFeedsOpmlHero({
             variant="bare"
             type="button"
             onClick={() => onCopy(absoluteOpml, 'opml')}
-            className="items-center gap-1.5 rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+            className="gap-1.5 rounded-md bg-muted px-3 text-caption font-medium text-foreground transition-colors hover:bg-accent"
           >
             <SubscriptionCopyIcon active={copiedKey === 'opml'} />
             {copiedKey === 'opml' ? t('opmlHero.copied') : t('opmlHero.copy')}
@@ -109,7 +109,7 @@ export function NewsFeedsOpmlHero({
           variant="bare"
           type="button"
           onClick={() => onCopy(allLinks, 'all-links')}
-          className="items-center rounded-md bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent"
+          className="rounded-md bg-muted px-2.5 text-caption font-medium text-foreground transition-colors hover:bg-accent"
         >
           <SubscriptionCopyIcon active={copiedKey === 'all-links'} />
           {copiedKey === 'all-links'

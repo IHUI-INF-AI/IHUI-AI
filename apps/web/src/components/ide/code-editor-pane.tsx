@@ -378,7 +378,7 @@ export function CodeEditorPane() {
                   <Button size="auto"
                     variant="bare"
                     onClick={() => setAttributionEnabled((v) => !v)}
-                    className={cn('flex items-center gap-0.5 rounded-md px-1 py-0.5 text-label',
+                    className={cn('flex gap-0.5 rounded-md px-1 py-0.5 text-label',
                       attributionEnabled
                         ? 'text-foreground hover:bg-muted'
                         : 'text-muted-foreground hover:bg-muted',

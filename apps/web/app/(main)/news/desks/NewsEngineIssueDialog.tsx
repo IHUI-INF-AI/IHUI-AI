@@ -240,7 +240,7 @@ export function NewsEngineIssueDialog({
             type="button"
             onClick={handleGenerate}
             disabled={busy !== ''}
-            className="items-center rounded-md bg-cta text-caption font-medium text-cta-foreground disabled:opacity-60"
+            className="rounded-md bg-cta text-caption font-medium text-cta-foreground disabled:opacity-60"
           >
             <MagicIcon className="h-3.5 w-3.5" aria-hidden />
             {busy === 'generate' ? t('generating') : t('generate')}
@@ -251,7 +251,7 @@ export function NewsEngineIssueDialog({
             type="button"
             onClick={handleScheduled}
             disabled={busy !== ''}
-            className="items-center rounded-md bg-background text-caption font-medium text-foreground disabled:opacity-60"
+            className="rounded-md bg-background text-caption font-medium text-foreground disabled:opacity-60"
           >
             <RefreshCw
               className={cn('h-3.5 w-3.5', busy === 'scheduled' && 'animate-spin')}
@@ -326,7 +326,7 @@ export function NewsEngineIssueDialog({
                     variant="bare"
                     type="button"
                     onClick={handleCopy}
-                    className="shrink-0 items-center rounded-md bg-background text-caption font-medium"
+                    className="shrink-0 rounded-md bg-background text-caption font-medium"
                   >
                     <Copy className="h-3.5 w-3.5" aria-hidden />
                     {t('copyMarkdown')}

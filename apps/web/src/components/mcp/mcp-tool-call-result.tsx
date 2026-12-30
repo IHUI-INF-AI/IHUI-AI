@@ -77,7 +77,7 @@ export function McpToolCallResult({
               size="auto"
               type="button"
               onClick={() => setExpanded((p) => !p)}
-              className="mb-2 flex items-center gap-1 text-label text-muted-foreground hover:text-foreground"
+              className="mb-2 flex gap-1 text-label text-muted-foreground hover:text-foreground"
             >
               {expanded ? (
                 <ChevronDown className="h-3.5 w-3.5" />

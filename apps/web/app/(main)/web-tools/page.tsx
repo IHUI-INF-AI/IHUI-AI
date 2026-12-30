@@ -153,7 +153,7 @@ export default function WebToolsPage() {
                   setTool(k)
                   setError(null)
                 }}
-                className={cn('items-center gap-1.5 rounded-md px-3 py-1.5 text-body font-medium',
+                className={cn('gap-1.5 rounded-md px-3 py-1.5 text-body font-medium',
                   tool === k
                     ? 'bg-cta text-cta-foreground'
                     : 'bg-muted text-muted-foreground hover:bg-accent',

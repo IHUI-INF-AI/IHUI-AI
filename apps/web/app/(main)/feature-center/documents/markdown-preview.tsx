@@ -91,7 +91,7 @@ export function CodeBlock({ children, ...props }: React.ComponentProps<'pre'>) {
           variant="bare"
           type="button"
           onClick={handleCopy}
-          className="items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+          className="gap-1 rounded px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
           aria-label="复制代码"
         >
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}

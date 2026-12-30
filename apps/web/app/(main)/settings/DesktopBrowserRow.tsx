@@ -81,7 +81,7 @@ export function DesktopBrowserRow({ disabled }: { disabled: boolean }) {
         onClick={() => {
           void handleClick()
         }}
-        className="flex shrink-0 flex-nowrap items-center"
+        className="flex shrink-0 flex-nowrap"
       >
         <Globe className="h-3.5 w-3.5 shrink-0" />
         <span className="whitespace-nowrap text-label">

@@ -253,7 +253,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
                   setConnectionError(null)
                   setRetryKey((k) => k + 1)
                 }}
-                className="ml-2 items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-primary hover:bg-accent/40"
+                className="ml-2 gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-primary hover:bg-accent/40"
               >
                 <RotateCw className="h-2.5 w-2.5" aria-hidden /> {t('retry')}
               </Button>
@@ -296,7 +296,7 @@ export function AgentRuntimeLog({ agentId, running }: Props) {
                 variant="outline"
                 type="button"
                 onClick={() => setRetryKey((k) => k + 1)}
-                className="mt-3 items-center rounded-md border border-line-container text-size-caption hover:bg-accent/40"
+                className="mt-3 rounded-md border border-line-container text-size-caption hover:bg-accent/40"
               >
                 <RotateCw className="h-3 w-3" aria-hidden /> {t('retry')}
               </Button>

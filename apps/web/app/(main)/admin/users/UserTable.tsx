@@ -121,7 +121,7 @@ function SortableUserRow({
         <Button
           variant="bare"
           size="auto"
-          className="flex items-center gap-2"
+          className="flex gap-2"
           onClick={() => onQuickView(user)}
         >
           <Avatar src={user.avatar ?? undefined} name={name} size="sm" />

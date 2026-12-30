@@ -857,8 +857,7 @@ export const WorkPanel = React.forwardRef<HTMLDivElement, WorkPanelProps>(
                         variant="bare"
                         size="auto"
                         onClick={() => onTabChange(tab.id)}
-                        className="items-center"
-                      >
+                        >
                         <span className="max-w-[120px] truncate">{tab.title}</span>
                       </Button>
                       {onTabClose && (

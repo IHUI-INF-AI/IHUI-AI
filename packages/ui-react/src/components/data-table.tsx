@@ -298,7 +298,7 @@ function DataTable<TData>({
                                       ? labels.sortDirections.desc
                                       : labels.sortDirections.none,
                               })}
-                              className="items-center gap-1 text-left font-medium transition-colors hover:text-foreground"
+                              className="gap-1 text-left font-medium transition-colors hover:text-foreground"
                             >
                               <span>
                                 {flexRender(header.column.columnDef.header, header.getContext())}
@@ -446,7 +446,7 @@ function DataTable<TData>({
               onClick={() => handlePageChange(Math.max(0, currentPageIndex - 1))}
               disabled={currentPageIndex <= 0}
               aria-label={labels.prevPageAriaLabel}
-              className="items-center rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              className="rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -465,7 +465,7 @@ function DataTable<TData>({
                   aria-current={p === currentPageIndex ? 'page' : undefined}
                   aria-label={fillTemplate(labels.pageAriaLabel, { page: p + 1 })}
                   className={cn(
-                    'min-w-8 items-center rounded-md border border-line-container px-2 text-xs transition-colors',
+                    'min-w-8 rounded-md border border-line-container px-2 text-xs transition-colors',
                     p === currentPageIndex
                       ? 'border-line-selected bg-cta text-cta-foreground'
                       : 'border-line-container text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -482,7 +482,7 @@ function DataTable<TData>({
               onClick={() => handlePageChange(Math.min(currentPageCount - 1, currentPageIndex + 1))}
               disabled={currentPageIndex >= currentPageCount - 1}
               aria-label={labels.nextPageAriaLabel}
-              className="items-center rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+              className="rounded-md border border-line-container text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <ChevronRight className="h-4 w-4" />
             </Button>

@@ -389,7 +389,7 @@ export const WebViewFrame = React.forwardRef<HTMLDivElement, WebViewFrameProps>(
                   size="sm"
                   type="button"
                   onClick={() => onOpenExternal(url)}
-                  className="items-center rounded-md bg-cta py-1.5 text-xs text-cta-foreground hover:bg-cta/90"
+                  className="rounded-md bg-cta py-1.5 text-xs text-cta-foreground hover:bg-cta/90"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>{labels.openExternal}</span>

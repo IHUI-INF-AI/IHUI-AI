@@ -159,14 +159,14 @@ export function InlineEditDialog() {
             <Button
               variant="outline"
               onClick={rejectPatch}
-              className="flex items-center rounded-md border border-line-container bg-background text-label text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="flex rounded-md border border-line-container bg-background text-label text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X className="h-3 w-3" />
               <span>{t('reject')}</span>
             </Button>
             <Button
               onClick={acceptPatch}
-              className="flex items-center rounded-md bg-cta text-label text-cta-foreground hover:bg-cta/90"
+              className="flex rounded-md bg-cta text-label text-cta-foreground hover:bg-cta/90"
             >
               <Check className="h-3 w-3" />
               <span>{t('accept')}</span>

@@ -170,7 +170,7 @@ export function RunDetailDialog({
             size="xs"
             type="button"
             onClick={() => onControl(run.id)}
-            className="items-center rounded-md bg-master-gold px-3 text-size-caption font-medium text-master-gold-foreground hover:bg-master-gold"
+            className="rounded-md bg-master-gold px-3 text-size-caption font-medium text-master-gold-foreground hover:bg-master-gold"
           >
             {t('control')}
           </Button>

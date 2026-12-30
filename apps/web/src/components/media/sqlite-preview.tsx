@@ -144,7 +144,7 @@ export function SqlitePreview({ src, name, ext, className }: SqlitePreviewProps)
               type="button"
               variant="bare"
               className={cn(
-                'flex w-full items-center rounded-md px-2 py-1.5 text-left text-body hover:bg-muted',
+                'flex w-full rounded-md px-2 py-1.5 text-left text-body hover:bg-muted',
                 selected === table.name && 'bg-muted text-primary',
               )}
               onClick={() => setSelected(table.name)}

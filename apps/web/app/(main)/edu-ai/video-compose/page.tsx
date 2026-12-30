@@ -457,7 +457,7 @@ export default function EduAiVideoComposePage() {
                           size="auto"
                           type="button"
                           onClick={() => toggleExpand(viewTask.id, stepKey)}
-                          className="mt-1 flex items-center gap-0.5 text-label text-primary hover:underline"
+                          className="mt-1 flex gap-0.5 text-label text-primary hover:underline"
                         >
                           {isExpanded ? (
                             <ChevronDown className="h-3.5 w-3.5" />

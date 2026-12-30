@@ -99,7 +99,7 @@ export function MasterReportInbox({
         aria-expanded={open && !guest}
         aria-controls={open && !guest ? 'master-report-inbox-panel' : undefined}
         aria-label={`${t('title')}${v.unread > 0 ? t('unreadSuffix', { count: v.unread }) : ''}${v.pendingCount > 0 ? t('pendingSuffix', { count: v.pendingCount }) : ''}`}
-        className="relative z-popover items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+        className="relative z-popover gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
       >
         <Inbox className="h-3.5 w-3.5" aria-hidden />
         <span>{t('title')}</span>
@@ -163,7 +163,7 @@ export function MasterReportInbox({
                 type="button"
                 onClick={() => void v.reportsQuery.refetch()}
                 aria-label={t('refreshAria')}
-                className="flex items-center rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
+                className="flex rounded-md text-master-ink-faint transition-colors hover:bg-master-soft hover:text-master-ink"
               >
                 <RefreshCw
                   className={`h-3 w-3 ${v.reportsQuery.isFetching ? 'animate-spin' : ''}`}
@@ -180,7 +180,7 @@ export function MasterReportInbox({
                 variant="bare"
                 type="button"
                 onClick={() => openLoginDialogOnce('/master')}
-                className="mt-2 items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink transition-colors hover:bg-master-soft"
+                className="mt-2 gap-1 rounded-md border border-line-container px-2.5 py-1 text-label text-master-ink transition-colors hover:bg-master-soft"
               >
                 <LogIn className="h-3.5 w-3.5" aria-hidden />
                 {t('guestLogin')}

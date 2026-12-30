@@ -153,7 +153,7 @@ export function SelectionAnnotationBar({ conversationId, messageId }: SelectionA
                       data-testid={`selection-annotation-remove-${messageId}-${index}`}
                       className={cn(
                         '',
-                        'items-center border border-line-container bg-card text-muted-foreground',
+                        'border border-line-container bg-card text-muted-foreground',
                         'shadow-elevation-sm transition-colors hover:text-destructive',
                         'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                       )}

@@ -270,7 +270,7 @@ export function GenAppWorkspaceHost() {
             size="auto"
             type="button"
             onClick={() => void load()}
-            className="font-[weight:inherit] items-center gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body text-slate-700"
+            className="font-[weight:inherit] gap-2 rounded-xl border border-line-container bg-white px-4 py-2 text-body text-slate-700"
           >
             <RefreshCw className="h-4 w-4" />
             {t('retry')}
@@ -327,7 +327,7 @@ export function GenAppWorkspaceHost() {
           type="button"
           aria-label={t('exitFullscreen')}
           onClick={() => activeTab && setFullscreen(activeTab.key, false)}
-          className="font-[weight:inherit] text-inherit group fixed inset-x-0 top-0 z-sticky flex h-2 items-center rounded-none bg-transparent hover:h-9 hover:bg-slate-950/85 [&_svg]:size-3"
+          className="font-[weight:inherit] text-inherit group fixed inset-x-0 top-0 z-sticky flex h-2 rounded-none bg-transparent hover:h-9 hover:bg-slate-950/85 [&_svg]:size-3"
         >
           <span
             className={cn(
@@ -362,7 +362,7 @@ export function GenAppWorkspaceHost() {
                   size="auto"
                   type="button"
                   onClick={() => router.push(tabHref(tab))}
-                  className="text-inherit min-w-0 items-center gap-1.5 [&_svg]:size-3.5"
+                  className="text-inherit min-w-0 gap-1.5 [&_svg]:size-3.5"
                 >
                   {tab.mode === 'public' ? (
                     <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -406,7 +406,7 @@ export function GenAppWorkspaceHost() {
           size="auto"
           type="button"
           onClick={() => router.push('/app-square')}
-          className="font-[weight:inherit] shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:size-3.5"
+          className="font-[weight:inherit] shrink-0 gap-1 rounded-lg px-2 py-1 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:size-3.5"
         >
           <Plus className="h-3.5 w-3.5" />
           {t('square')}
@@ -473,7 +473,7 @@ export function GenAppWorkspaceHost() {
                 size="auto"
                 type="button"
                 onClick={() => router.push(`/apps/${app.id}/settings`)}
-                className="font-[weight:inherit] items-center gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:size-3.5"
+                className="font-[weight:inherit] gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:size-3.5"
               >
                 <Settings2 className="h-3.5 w-3.5" />
                 {t('settings')}
@@ -485,7 +485,7 @@ export function GenAppWorkspaceHost() {
                 onClick={() =>
                   router.push(`/apps/${app.id}/data/${app.spec.collections[0]?.key ?? ''}`)
                 }
-                className="font-[weight:inherit] items-center gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:size-3.5"
+                className="font-[weight:inherit] gap-1 rounded-lg px-2 py-1.5 text-label text-slate-500 hover:bg-slate-50 hover:text-slate-900 [&_svg]:size-3.5"
               >
                 <Database className="h-3.5 w-3.5" />
                 {t('data')}
@@ -495,7 +495,7 @@ export function GenAppWorkspaceHost() {
                 size="auto"
                 type="button"
                 onClick={() => router.push(`/apps/${app.id}/settings`)}
-                className="items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-label font-medium text-white hover:bg-slate-800 [&_svg]:size-3.5"
+                className="gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-label font-medium text-white hover:bg-slate-800 [&_svg]:size-3.5"
               >
                 <Rocket className="h-3.5 w-3.5" />
                 {t('publish')}
@@ -508,7 +508,7 @@ export function GenAppWorkspaceHost() {
             size="auto"
             iconClassName="h-3.5 w-3.5"
             onClick={() => void shareApp()}
-            className="font-[weight:inherit] items-center rounded-lg border-line-container text-label text-slate-600 hover:bg-slate-50"
+            className="font-[weight:inherit] rounded-lg border-line-container text-label text-slate-600 hover:bg-slate-50"
           />
           <Tooltip content={isFullscreen ? t('exitFullscreen') : t('fullscreen')}>
             <Button

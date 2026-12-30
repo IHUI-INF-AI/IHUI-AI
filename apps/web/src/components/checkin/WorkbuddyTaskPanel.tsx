@@ -55,7 +55,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
         variant="bare"
         size="auto"
         type="button"
-        className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
+        className="flex w-full justify-between gap-2 px-4 py-3 text-left"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >

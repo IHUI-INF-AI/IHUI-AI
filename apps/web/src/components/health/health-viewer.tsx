@@ -147,7 +147,7 @@ export function HealthViewer({
                 data-tooltip={layer.hint}
                 onClick={() => onToggleLayer(layer.id)}
                 className={cn(
-                  'font-[weight:inherit] items-center gap-1.5 rounded-md border px-2.5 py-1 text-label transition-colors',
+                  'font-[weight:inherit] gap-1.5 rounded-md border px-2.5 py-1 text-label transition-colors',
                   active
                     ? 'border-line-selected bg-primary/10 text-foreground'
                     : 'border-line-container bg-background text-muted-foreground hover:bg-muted/60',

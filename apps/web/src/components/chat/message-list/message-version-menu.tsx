@@ -64,7 +64,7 @@ export function MessageVersionMenu({ versions, activeId, onSelect }: MessageVers
           aria-label={t('canvasVersions')}
           aria-expanded={open}
           data-testid="message-version-menu"
-          className="h-6 items-center gap-1 rounded-md px-1.5 text-size-caption tabular-nums text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+          className="h-6 gap-1 rounded-md px-1.5 text-size-caption tabular-nums text-muted-foreground hover:bg-muted/60 hover:text-foreground"
         >
           <History className="h-3.5 w-3.5" aria-hidden />
           <span>{`${activeIndex + 1}/${versions.length}`}</span>

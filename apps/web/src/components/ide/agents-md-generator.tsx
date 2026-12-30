@@ -113,7 +113,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
           type="button"
           onClick={handleGenerate}
           disabled={busy !== null}
-          className={cn('mt-2 flex items-center gap-1.5 rounded-md border border-line-container bg-background px-3 py-1.5 text-label text-foreground transition-colors hover:bg-muted/40',
+          className={cn('mt-2 flex gap-1.5 rounded-md border border-line-container bg-background px-3 py-1.5 text-label text-foreground transition-colors hover:bg-muted/40',
             busy !== null && 'cursor-not-allowed opacity-60',
           )}
         >
@@ -148,7 +148,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
               onClick={handleWrite}
               disabled={busy !== null || !draft.trim()}
               className={cn(
-                'flex items-center gap-1.5 rounded-md bg-cta px-3 py-1.5 text-label text-cta-foreground transition-colors hover:bg-cta/90',
+                'flex gap-1.5 rounded-md bg-cta px-3 py-1.5 text-label text-cta-foreground transition-colors hover:bg-cta/90',
                 (busy !== null || !draft.trim()) && 'cursor-not-allowed opacity-60',
               )}
             >

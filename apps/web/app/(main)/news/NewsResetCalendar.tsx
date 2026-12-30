@@ -76,7 +76,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
             type="button"
             aria-label={t('resetMonitor.prevMonth')}
             onClick={() => shiftMonth(-1)}
-            className="flex items-center rounded-md bg-muted text-muted-foreground transition-colors hover:text-foreground"
+            className="flex rounded-md bg-muted text-muted-foreground transition-colors hover:text-foreground"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
           </Button>
@@ -89,7 +89,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
             type="button"
             aria-label={t('resetMonitor.nextMonth')}
             onClick={() => shiftMonth(1)}
-            className="flex items-center rounded-md bg-muted text-muted-foreground transition-colors hover:text-foreground"
+            className="flex rounded-md bg-muted text-muted-foreground transition-colors hover:text-foreground"
           >
             <ChevronRight className="h-4 w-4" aria-hidden />
           </Button>
@@ -131,7 +131,7 @@ export function NewsResetCalendar({ events, selectedDay, onSelectDay, locale: lo
                       : cell.date
                   }
                   className={cn(
-                    'relative flex flex-col items-center rounded-md text-body-sm tabular-nums transition-colors',
+                    'relative flex flex-col rounded-md text-body-sm tabular-nums transition-colors',
                     cell.inMonth ? 'text-foreground' : 'text-muted-foreground/45',
                     clickable ? 'bg-muted/60 hover:bg-muted' : 'bg-transparent',
                     cell.isToday ? 'ring-2 ring-line-focus' : '',

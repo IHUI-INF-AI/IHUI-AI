@@ -247,7 +247,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                   variant="outline"
                   type="button"
                   onClick={() => handleFeedback('thumbs_up')}
-                  className="flex items-center rounded-md border border-line-container text-size-badge transition-colors hover:bg-accent"
+                  className="flex rounded-md border border-line-container text-size-badge transition-colors hover:bg-accent"
                 >
                   <ThumbsUp className="h-3 w-3" />
                   {t('useful')}
@@ -256,7 +256,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                   variant="outline"
                   type="button"
                   onClick={() => handleFeedback('thumbs_down')}
-                  className="flex items-center rounded-md border border-line-container text-size-badge transition-colors hover:bg-accent"
+                  className="flex rounded-md border border-line-container text-size-badge transition-colors hover:bg-accent"
                 >
                   <ThumbsDown className="h-3 w-3" />
                   {t('useless')}
@@ -410,7 +410,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     variant="outline"
                     type="button"
                     onClick={() => handleLearnFeedback('helpful')}
-                    className="flex items-center rounded-md border border-line-container text-size-badge transition-colors hover:bg-accent"
+                    className="flex rounded-md border border-line-container text-size-badge transition-colors hover:bg-accent"
                   >
                     <ThumbsUp className="h-3 w-3" />
                     {t('helpful')}
@@ -419,7 +419,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     variant="outline"
                     type="button"
                     onClick={() => handleLearnFeedback('unhelpful')}
-                    className="flex items-center rounded-md border border-line-container text-size-badge transition-colors hover:bg-accent"
+                    className="flex rounded-md border border-line-container text-size-badge transition-colors hover:bg-accent"
                   >
                     <ThumbsDown className="h-3 w-3" />
                     {t('unhelpful')}
@@ -428,7 +428,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
                     variant="bare"
                     type="button"
                     onClick={() => handleLearnFeedback('harmful')}
-                    className="flex items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-destructive transition-colors hover:bg-destructive/10"
+                    className="flex gap-1 rounded-md px-2 py-0.5 text-size-badge text-destructive transition-colors hover:bg-destructive/10"
                   >
                     {t('harmful')}
                   </Button>

@@ -88,7 +88,7 @@ export function CustomSkillItem({
           type="button"
           onClick={() => onToggleEnabled(!skill.enabled)}
           aria-label={skill.enabled ? t('disable') : t('enable')}
-          className="flex items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           {skill.enabled ? <X className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
         </Button>
@@ -98,7 +98,7 @@ export function CustomSkillItem({
           type="button"
           onClick={onEdit}
           aria-label={t('edit')}
-          className="flex items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <Pencil className="h-3 w-3" />
         </Button>

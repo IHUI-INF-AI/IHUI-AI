@@ -198,7 +198,7 @@ export function ReviewStatsBar({ steps }: { steps: readonly AgentPlanStepEvent[]
         aria-expanded={expanded}
         aria-controls="review-stats-history"
         aria-label={t('reviewStats.expandAria')}
-        className="flex w-full items-center gap-1.5 rounded-md text-left transition-colors hover:bg-accent/30"
+        className="flex w-full gap-1.5 rounded-md text-left transition-colors hover:bg-accent/30"
         data-testid="review-stats-toggle"
       >
         <span className="font-medium text-foreground/80">{t('reviewStats.title')}</span>

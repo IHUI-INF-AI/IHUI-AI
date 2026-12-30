@@ -344,7 +344,7 @@ export function NewsEngineEventDialog({
             variant="bare"
             type="button"
             onClick={handleCopy}
-            className="items-center rounded-md bg-foreground text-caption font-medium text-background transition-opacity hover:opacity-90"
+            className="rounded-md bg-foreground text-caption font-medium text-background transition-opacity hover:opacity-90"
           >
             {copyState === 'copied' ? (
               <Check className="h-3.5 w-3.5" aria-hidden />

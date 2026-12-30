@@ -8315,7 +8315,7 @@ const INACTIVE_TARGET_WARM_INTERVAL_MS = 2000
 // 切流前留给目标色预热的窗口实测只有 14~20 秒；4 路只能暖 84~141 条，排在后面的对比/用例/社区页
 // 切流后首访还要新进程现编译路由，实测 1.7~2.7 秒。20 核机器上提高到 8 路并优先公开内容页，
 // 让切流前把公开导航真的会点到的内容路由全部编译好。
-const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 16) || 16)
+const INACTIVE_TARGET_WARM_CONCURRENCY = Math.max(1, Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_WARM_CONCURRENCY || 32) || 32)
 // 注意:/dl/desktop 及其查询参数是安装包 302 分流入口(上游探测可达秒级/超时),由 DESKTOP_LEG_PREWARM_PATHS 单独预热，绝不并入页面渲染预热队列。
 const INACTIVE_TARGET_CORE_PUBLIC_ROUTES = [
   '/', '/login', '/pricing', '/news', '/models', '/docs', '/use-cases', '/compare', '/community',
@@ -8453,9 +8453,14 @@ function inactiveStagedPublicVariantPlans(route, plan) {
     seen.add(key)
     plans.push({ kind: 'public', key, headers: prewarmHeadersForKey(key) })
   }
-  // 5 种界面语言 × 中英文浏览器语言头全部 10 个 auto 桶都进切流快照，重启/切流瞬间任何语言组合都直接命中。
+  // 切流速度优化：顶部常用页/核心页保留全部语言桶，长尾静态页只保底中文默认桶 + 英文桶，
+  // 其余语种桶交给切流后的活跃色增量预热；任务量约减半，切流等待从数分钟压到分钟级。
+  const isPriorityRoute = route === '/' || route === '/login' || PREWARM_TOP_ROUTES.has(route) || INACTIVE_TARGET_PRIORITY_ROUTES.includes(route)
   for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
-    for (const lang of ['zh', 'en']) add(`${locale}|auto|${lang}`)
+    for (const lang of ['zh', 'en']) {
+      if (!isPriorityRoute && !(locale === 'en' && lang === 'en')) continue
+      add(`${locale}|auto|${lang}`)
+    }
   }
   return plans
 }
@@ -9523,13 +9528,11 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
     console.log(`${new Date().toISOString()} staged prehydrate skipped: prebuild manifests missing/invalid for ${targetColor}:${sha.slice(0, 10)}`)
     return { publicPrepared: 0, dynamicPrepared: 0, skipped: true }
   }
-  // 切流前只预水合高频优先页（预热顺序前部即全部默认中文公开页，含首页/定价/下载页/文档），
-  // 其余暂存原始 HTML 保留给切流后活跃色预热按需水合并补齐：此前对 3300+ 条目逐条重压缩要 20 分钟以上，
-  // 必然拖穿切流等待门并让部署轮反复超时。
+  // 切流速度优化：默认只预水合高频优先页（热公开页/下载/首页/定价/资讯优先，其次按序），
+  // 其余暂存原始 HTML 保留给切流后活跃色增量水合，避免切流等待门被数千页重压缩拖到分钟级。
   const allPublicStaged = [...bucket.entries.values()].filter((staged) => staged && staged.key)
-  // 默认全量预水合所有公开语言桶（单次构建约 1440 桶，实测约 1~2 分钟），避免外语长尾页在切流后首访才做整页变换与压缩而出现数百毫秒到秒级延迟。
   const publicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_PUBLIC_MAX || 0)
-  const publicPrehydrateMax = publicPrehydrateMaxRaw > 0 ? Math.floor(publicPrehydrateMaxRaw) : allPublicStaged.length
+  const publicPrehydrateMax = publicPrehydrateMaxRaw > 0 ? Math.floor(publicPrehydrateMaxRaw) : Math.min(allPublicStaged.length, 600)
   // 下载页与首页/定价/资讯全语言桶置顶：无论路由排序如何，切流瞬间这些高频页在所有语言下都已就绪，
   // 不会出现下载页某种语言首访退回按需水合而慢几百毫秒。
   const hotPublicStaged = allPublicStaged.filter((staged) => /\/download\//.test(String(staged.key)) || /\/\||\/(faq|pricing|news)(\/|\||$)/.test(String(staged.key)))
@@ -9545,10 +9548,9 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   const defaultDynamicItems = allDynamicStaged.filter((item) => !coreDynamicSet.has(item[0]) && isDefaultDynamic(item))
   const preferredDynamicSet = new Set([...coreDynamicItems, ...defaultDynamicItems].map(([descriptor]) => descriptor))
   const dynamicPriorityOrdered = [...coreDynamicItems, ...defaultDynamicItems, ...allDynamicStaged.filter(([descriptor]) => !preferredDynamicSet.has(descriptor))]
-  // 不设默认上限：全部动态应用外壳语言/币种桶都随切流前预水合一起生成，
-  // 避免外语或显式币种桶首访时在现场做整页变换再次出现秒级延迟。
+  // 切流速度优化：默认只预水合核心动态外壳 + 默认中文桶等优先桶，其余桶切流后增量水合。
   const dynamicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_DYNAMIC_MAX || 0)
-  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : allDynamicStaged.length
+  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : Math.min(dynamicPriorityOrdered.length, 400)
   const dynamicItems = dynamicPriorityOrdered.slice(0, dynamicPrehydrateMax)
   const preparedPublic = new Map()
   const preparedDynamic = new Map()
@@ -9631,7 +9633,9 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
     }
   }
   const publicCursor = { i: 0 }
-  const publicWorkers = Array.from({ length: Math.min(2, Math.max(1, publicItems.length)) }, () => publicWorker(publicCursor))
+  const publicWorkerRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_PUBLIC_WORKERS || 0)
+  const publicWorkerCount = publicWorkerRaw > 0 ? Math.max(1, Math.min(12, Math.floor(publicWorkerRaw))) : 6
+  const publicWorkers = Array.from({ length: Math.min(publicWorkerCount, Math.max(1, publicItems.length)) }, () => publicWorker(publicCursor))
   await Promise.all(publicWorkers)
   if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
 
@@ -9893,9 +9897,10 @@ function prewarmInactiveWebTarget() {
         tasks.push({ route, kind: 'dynamic', key: descriptor, headers })
       }
       addDynamicTask(stagePlan.key, stagePlan.headers)
-      // 全部 11 个语言/币种桶都进切流暂存：默认中文先铺，再按英文/日文/韩文/繁体与显式币种补齐；
-      // 与活跃色的应用外壳全量预热共用同一张桶表，避免切流后外语桶首访现场 SSR。
-      for (const bucketIndex of [0, 1, 4, 8, 9, 10, 2, 3, 6, 5, 7]) {
+      // 顶部/核心路由保留全部 11 个语言/币种桶；长尾外壳只切流前铺默认中文与英文桶，其余切流后增量预热。
+      const isPriorityShell = route === '/' || route === '/login' || PREWARM_TOP_ROUTES.has(route) || INACTIVE_TARGET_PRIORITY_ROUTES.includes(route)
+      const shellBucketIndexes = isPriorityShell ? [0, 1, 4, 8, 9, 10, 2, 3, 6, 5, 7] : [0, 1]
+      for (const bucketIndex of shellBucketIndexes) {
         const bucket = APP_SHELL_PREWARM_BUCKETS[bucketIndex]
         if (!bucket) continue
         const descriptor = dynamicStagedDescriptor(HOST, route, bucket.lang, bucket.cookie || '')

@@ -191,7 +191,7 @@ export function BrowserCheckpointNotice() {
         variant="bare"
         type="button"
         onClick={onHandle}
-        className="mt-0.5 flex-none items-center gap-1 rounded-lg bg-amber-500/15 px-2 py-1 text-size-caption font-medium text-amber-900 transition-colors hover:bg-amber-500/25 dark:text-amber-50"
+        className="mt-0.5 flex-none gap-1 rounded-lg bg-amber-500/15 px-2 py-1 text-size-caption font-medium text-amber-900 transition-colors hover:bg-amber-500/25 dark:text-amber-50"
       >
         {t('checkpointChatAction')}
         <ArrowUpRight className="h-3 w-3" />

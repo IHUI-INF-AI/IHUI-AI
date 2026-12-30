@@ -124,7 +124,7 @@ function InlineHtmlPreview({ code }: { code: string }) {
           variant="bare"
           type="button"
           onClick={() => openCanvas(code)}
-          className="items-center gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+          className="gap-1 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground hover:bg-muted/60 hover:text-foreground"
         >
           <Maximize2 className="h-3 w-3" />
           {t('canvasOpenInCanvas')}
@@ -178,7 +178,7 @@ function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => 
           type="button"
           onClick={onClose}
           data-testid="code-run-close"
-          className="items-center rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+          className="rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
           aria-label={t('codeRun.close')}
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -530,7 +530,7 @@ const CodeBlockImpl = function CodeBlock({
           aria-label={effectiveCollapsed ? tA11y('expandCode') : tA11y('collapseCode')}
           data-testid="code-block-toggle"
           // 2026-11-16:悬停反馈由头行常量统一提供(与思考/过程叙述头行同档),开关本身不再单独变色
-          className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+          className="flex h-full min-w-0 flex-1 gap-1.5 rounded-md text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         >
           <CodeBlockIcon className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />
           <span className="min-w-0 truncate font-mono">{resolveCodeFileName(language)}</span>

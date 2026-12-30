@@ -278,7 +278,7 @@ export default function NotificationsPage() {
                 aria-pressed={partition === p}
                 onClick={() => setPartition(p)}
                 className={cn(
-                  'shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium transition-colors',
+                  'shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium transition-colors',
                   partition === p
                     ? 'bg-background text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -298,7 +298,7 @@ export default function NotificationsPage() {
                 aria-pressed={tab === tabItem.value}
                 onClick={() => setTab(tabItem.value)}
                 className={cn(
-                  'shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium transition-colors',
+                  'shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium transition-colors',
                   tab === tabItem.value
                     ? 'bg-background text-foreground shadow-elevation-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -315,7 +315,7 @@ export default function NotificationsPage() {
               aria-pressed={view === 'list'}
               onClick={() => setView('list')}
               className={cn(
-                'items-center rounded-md px-2.5 py-1 text-body font-medium transition-colors',
+                'rounded-md px-2.5 py-1 text-body font-medium transition-colors',
                 view === 'list'
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
@@ -329,7 +329,7 @@ export default function NotificationsPage() {
               aria-pressed={view === 'timeline'}
               onClick={() => setView('timeline')}
               className={cn(
-                'items-center rounded-md px-2.5 py-1 text-body font-medium transition-colors',
+                'rounded-md px-2.5 py-1 text-body font-medium transition-colors',
                 view === 'timeline'
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',

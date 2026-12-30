@@ -557,7 +557,7 @@ export function PermissionModePopover({
                     window.open('/docs/SECURITY', '_blank', 'noopener,noreferrer')
                   }
                 }}
-                className="items-center gap-0.5 text-label text-muted-foreground transition-colors hover:text-foreground"
+                className="gap-0.5 text-label text-muted-foreground transition-colors hover:text-foreground"
               >
                 <span className="underline-offset-2 hover:underline">{t('learnMore')}</span>
                 <ExternalLink className="h-3 w-3" />

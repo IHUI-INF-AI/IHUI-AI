@@ -114,7 +114,7 @@ function MasterScheduleDialogBody({
               }}
               aria-label={s.composing && !s.editing ? t('collapseComposeAria') : t('newTaskAria')}
               aria-expanded={s.composing}
-              className="items-center gap-1 rounded-md px-1.5 text-size-badge text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
+              className="gap-1 rounded-md px-1.5 text-size-badge text-master-ink-muted hover:bg-master-soft hover:text-master-ink"
             >
               <Plus className="h-3 w-3" aria-hidden />
               {t('newBtn')}
@@ -145,7 +145,7 @@ function MasterScheduleDialogBody({
               size="auto"
               type="button"
               onClick={onOpenApprovals}
-              className="items-center gap-0.5 text-size-badge text-master-ink-muted transition hover:text-master-ink"
+              className="gap-0.5 text-size-badge text-master-ink-muted transition hover:text-master-ink"
             >
               {t('goHandle')}
               <ChevronRight className="h-3 w-3" aria-hidden />

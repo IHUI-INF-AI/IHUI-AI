@@ -79,7 +79,7 @@ export function RegistryApprovalList({ ctx }: { ctx: RegistryConsoleData }) {
             type="button"
             onClick={() => void ctx.reload()}
             disabled={ctx.loading}
-            className="items-center gap-1.5 rounded-md border border-line-container bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="gap-1.5 rounded-md border border-line-container bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${ctx.loading ? 'animate-spin' : ''}`} />
             {t('refresh')}

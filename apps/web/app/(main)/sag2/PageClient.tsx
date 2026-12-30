@@ -310,7 +310,7 @@ export default function PageClient({
               size="auto"
               type="button"
               onClick={() => setFoldersOpen((value) => !value)}
-              className="flex items-center justify-between section-title-sm text-foreground transition-colors hover:text-foreground/80"
+              className="flex justify-between section-title-sm text-foreground transition-colors hover:text-foreground/80"
             >
               <span>{t('foldersTitle')}</span>
               <span className="rounded bg-muted px-1.5 py-0.5 text-label font-normal text-muted-foreground">

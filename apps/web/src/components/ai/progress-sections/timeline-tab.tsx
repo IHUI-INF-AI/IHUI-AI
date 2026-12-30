@@ -293,7 +293,7 @@ export const TimelineTab = React.memo(function TimelineTab({
               aria-selected={active}
               aria-controls={`tab-panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
-              className={cn('shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-size-badge font-medium transition-colors',
+              className={cn('shrink-0 gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-size-badge font-medium transition-colors',
                 active
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground/70 hover:bg-accent/40 hover:text-foreground',
@@ -331,7 +331,7 @@ export const TimelineTab = React.memo(function TimelineTab({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilterType(f.id)}
-                className={cn('shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md border border-line-container px-1.5 py-0.5 text-size-badge tabular-nums transition-colors',
+                className={cn('shrink-0 gap-0.5 whitespace-nowrap rounded-md border border-line-container px-1.5 py-0.5 text-size-badge tabular-nums transition-colors',
                   active
                     ? 'border-line-container bg-accent/30 text-foreground'
                     : 'border-transparent text-muted-foreground/70 hover:border-line-divider hover:bg-accent/20 hover:text-foreground',

@@ -119,7 +119,7 @@ export default function QueueBar({
     >
       <Button size="auto" variant="bare"
         type="button"
-        className="gap-0 flex w-full items-center gap-2 px-3 py-2 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/40"
+        className="gap-0 flex w-full gap-2 px-3 py-2 text-left text-size-caption text-muted-foreground transition-colors hover:bg-muted/40"
         aria-expanded={expanded}
         aria-label={t(`${OPS_NS}.${expanded ? 'collapseQueue' : 'expandQueue'}`)}
         data-testid="ext-queue-toggle"
@@ -195,7 +195,7 @@ export default function QueueBar({
                         type="button"
                         variant="ghost"
                         size="icon-xs"
-                        className="items-center rounded-md text-muted-foreground"
+                        className="rounded-md text-muted-foreground"
                         aria-disabled={!reorderAllowed || idx === 0}
                         data-testid={`ext-queue-up-${item.id}`}
                         onClick={() => dispatch('reorder', () => onReorder(idx, idx - 1))}
@@ -207,7 +207,7 @@ export default function QueueBar({
                         type="button"
                         variant="ghost"
                         size="icon-xs"
-                        className="items-center rounded-md text-muted-foreground"
+                        className="rounded-md text-muted-foreground"
                         aria-disabled={!reorderAllowed || idx === items.length - 1}
                         data-testid={`ext-queue-down-${item.id}`}
                         onClick={() => dispatch('reorder', () => onReorder(idx, idx + 1))}
@@ -221,7 +221,7 @@ export default function QueueBar({
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    className="items-center rounded-md text-muted-foreground"
+                    className="rounded-md text-muted-foreground"
                     aria-disabled={!undoAllowed}
                     data-testid={`ext-queue-undo-${item.id}`}
                     onClick={() => dispatch('undo', () => onUndo(item.id))}
@@ -233,7 +233,7 @@ export default function QueueBar({
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    className="items-center rounded-md text-muted-foreground"
+                    className="rounded-md text-muted-foreground"
                     aria-disabled={!editAllowed}
                     data-testid={`ext-queue-edit-${item.id}`}
                     onClick={() => startEdit(item)}

@@ -352,7 +352,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                 type="button"
                 onClick={handlePause}
                 disabled={pausePending}
-                className="items-center rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
+                className="rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
               >
                 {pausePending ? (
                   <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -366,7 +366,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                 type="button"
                 onClick={handleResume}
                 disabled={pausePending}
-                className="items-center rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
+                className="rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
               >
                 {pausePending ? (
                   <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -380,7 +380,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
                 type="button"
                 onClick={handleSend}
                 disabled={!input.trim()}
-                className="items-center rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
+                className="rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90 disabled:opacity-40"
               >
                 <Play className="h-3.5 w-3.5" />
                 <span>{t('execute')}</span>

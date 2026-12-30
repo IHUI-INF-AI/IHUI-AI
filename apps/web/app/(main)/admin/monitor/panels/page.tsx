@@ -638,7 +638,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
               onClick={() => setAutoRefresh((v) => !v)}
               className={cn(
                 '',
-                'flex items-center gap-1 rounded-md border border-line-container px-2 text-size-caption tabular-nums transition-colors',
+                'flex gap-1 rounded-md border border-line-container px-2 text-size-caption tabular-nums transition-colors',
                 autoRefresh
                   ? 'text-info-text'
                   : 'border-line-container text-muted-foreground hover:text-foreground',

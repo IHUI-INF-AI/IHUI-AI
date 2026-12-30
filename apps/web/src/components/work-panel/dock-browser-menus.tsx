@@ -848,7 +848,7 @@ export function DockContainersMenu({
                       variant="bare"
                       size="auto"
                       type="button"
-                      className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                      className="flex min-w-0 flex-1 gap-1.5 text-left"
                       disabled={busy}
                       onClick={() => void handleSelect(c.id)}
                     >

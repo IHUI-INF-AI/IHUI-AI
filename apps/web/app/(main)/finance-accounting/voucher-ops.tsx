@@ -195,7 +195,7 @@ export function VoucherOpsTab({
               <Button
                 variant="bare"
                 size="auto"
-                className="items-center gap-0.5 text-size-caption underline"
+                className="gap-0.5 text-size-caption underline"
                 onClick={() => setActing({ kind: 'reverse', id: v.id })}
               >
                 <RotateCcw className="h-3 w-3" />

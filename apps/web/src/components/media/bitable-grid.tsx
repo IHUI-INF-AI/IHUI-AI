@@ -4956,7 +4956,7 @@ export function BitableGrid({
                             data-testid="bitable-group-toggle"
                             aria-expanded={!collapsed}
                             onClick={() => toggleGridGroupValue(groupKey)}
-                            className="flex w-full items-center gap-1.5 text-left text-body font-medium"
+                            className="flex w-full gap-1.5 text-left text-body font-medium"
                           >
                             <span className="text-label text-muted-foreground">
                               {collapsed ? (

@@ -236,7 +236,7 @@ export function TaskStatusBar() {
           onClick={() => setUserOpen(!open)}
           aria-expanded={open}
           aria-label={open ? t('collapseDetail') : t('expandDetail')}
-          className="flex w-full items-center gap-2 px-3 py-2 text-left"
+          className="flex w-full gap-2 px-3 py-2 text-left"
         >
           <Glyph className={cn('h-3.5 w-3.5 shrink-0', glyphCls)} aria-hidden />
           <span className="min-w-0 flex-1 truncate text-label font-medium" aria-live="polite">

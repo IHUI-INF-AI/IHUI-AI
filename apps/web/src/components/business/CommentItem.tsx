@@ -78,7 +78,7 @@ function CommentItemImpl({
             size="auto"
             onClick={handleLike}
             className={cn(
-              'flex items-center gap-1 hover:text-foreground',
+              'flex gap-1 hover:text-foreground',
               isLiked && 'text-primary',
             )}
           >
@@ -89,7 +89,7 @@ function CommentItemImpl({
             variant="bare"
             size="auto"
             onClick={onReply}
-            className="flex items-center gap-1 hover:text-foreground"
+            className="flex gap-1 hover:text-foreground"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             {t('reply')}

@@ -217,7 +217,7 @@ export default function GenUiDriftPage() {
           type="button"
           onClick={() => void patrolQuery.refetch()}
           disabled={patrolQuery.isFetching}
-          className="font-[weight:inherit] items-center rounded-md border border-line-container text-muted-foreground hover:bg-muted disabled:opacity-50"
+          className="font-[weight:inherit] rounded-md border border-line-container text-muted-foreground hover:bg-muted disabled:opacity-50"
         >
           {patrolQuery.isFetching ? (
             <Loading iconOnly size="md" className="h-4 w-4" />
@@ -264,7 +264,7 @@ export default function GenUiDriftPage() {
             data-testid="gen-ui-drift-patrol-run"
             onClick={() => runPatrol.mutate()}
             disabled={runPatrol.isPending}
-            className="font-[weight:inherit] items-center rounded-md border border-line-container text-muted-foreground hover:bg-muted disabled:opacity-50"
+            className="font-[weight:inherit] rounded-md border border-line-container text-muted-foreground hover:bg-muted disabled:opacity-50"
           >
             {runPatrol.isPending ? (
               <Loading iconOnly size="md" className="h-4 w-4" />

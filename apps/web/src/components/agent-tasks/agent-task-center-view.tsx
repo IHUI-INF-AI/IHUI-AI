@@ -282,7 +282,7 @@ export function WorkspaceCard({ compact = false }: { compact?: boolean }) {
           size="auto"
           type="button"
           onClick={() => setPickerOpen(true)}
-          className="shrink-0 items-center gap-0.5 text-caption font-medium text-primary hover:underline"
+          className="shrink-0 gap-0.5 text-caption font-medium text-primary hover:underline"
         >
           {workspace?.path ? t('changeWorkspace') : t('bindWorkspace')}
           <ExternalLink className="h-3 w-3" />

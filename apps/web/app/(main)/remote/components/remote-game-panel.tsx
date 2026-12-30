@@ -51,7 +51,7 @@ export function RemoteGamePanel({
         onClick={onTogglePad}
         aria-pressed={padOn}
         className={
-          'flex w-full items-center justify-between gap-0 rounded-md border border-line-container px-2 py-1.5 ' +
+          'flex w-full justify-between gap-0 rounded-md border border-line-container px-2 py-1.5' +
           (padOn
             ? 'border-transparent bg-cta text-cta-foreground'
             : 'border-line-inverse dark:border-line-container text-white/85 hover:bg-white/10')
@@ -73,7 +73,7 @@ export function RemoteGamePanel({
         onClick={onToggleGameKeys}
         aria-pressed={gameKeys}
         className={
-          'mt-2 flex w-full items-center justify-between gap-0 rounded-md border border-line-container px-2 py-1.5 ' +
+          'mt-2 flex w-full justify-between gap-0 rounded-md border border-line-container px-2 py-1.5' +
           (gameKeys
             ? 'border-transparent bg-cta text-cta-foreground'
             : 'border-line-inverse dark:border-line-container text-white/85 hover:bg-white/10')

@@ -857,7 +857,7 @@ export default function SmsReceivePage() {
               size="auto"
               onClick={() => setToolsOpen((o) => !o)}
               aria-expanded={toolsOpen}
-              className="flex w-full items-center justify-between gap-2 text-left"
+              className="flex w-full justify-between gap-2 text-left"
             >
               <div className="space-y-1.5">
                 <CardTitle className="flex items-center gap-2">

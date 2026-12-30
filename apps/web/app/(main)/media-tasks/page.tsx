@@ -351,7 +351,7 @@ export default function MediaTasksPage() {
                   key={kind}
                   type="button"
                   onClick={() => switchFilter(setKindFilter)(kind)}
-                  className={cn('items-center gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-caption transition-colors',
+                  className={cn('gap-1 rounded-md border border-line-container px-2 py-0.5 text-size-caption transition-colors',
                     kindFilter === kind
                       ? 'border-line-selected bg-primary/10 text-primary'
                       : 'border-line-divider text-muted-foreground hover:bg-muted/40',

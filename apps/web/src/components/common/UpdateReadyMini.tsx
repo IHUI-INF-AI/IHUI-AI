@@ -72,7 +72,7 @@ export function UpdateReadyMini({
         data-compact={compact ? 'true' : undefined}
         onClick={onRestart}
         aria-label={t('readyRestart')}
-        className="update-mini-restart shrink-0 items-center align-middle focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+        className="update-mini-restart shrink-0 align-middle focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
         style={buttonStyle}
       >
         <span className="update-mini-content inline-flex items-center justify-center">

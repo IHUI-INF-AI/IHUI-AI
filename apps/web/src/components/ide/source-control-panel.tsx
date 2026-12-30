@@ -245,7 +245,7 @@ export function SourceControlPanel() {
             variant="bare"
             onClick={() => setBranchOpen(!branchOpen)}
             disabled={switchingBranch}
-            className="flex items-center gap-1 rounded-md px-1 py-0.5 text-label font-medium hover:bg-muted/50 disabled:opacity-50"
+            className="flex gap-1 rounded-md px-1 py-0.5 text-label font-medium hover:bg-muted/50 disabled:opacity-50"
           >
             <GitBranch
               className={cn('h-3.5 w-3.5 text-muted-foreground', switchingBranch && 'animate-spin')}
@@ -351,7 +351,7 @@ export function SourceControlPanel() {
           disabled={committing || !commitMessage.trim()}
           aria-busy={committing}
           aria-label={t('sourceControl.commit')}
-          className="mt-1 flex w-full items-center gap-1 rounded-md bg-foreground py-1 text-label text-background hover:bg-foreground/90 disabled:opacity-50"
+          className="mt-1 flex w-full gap-1 rounded-md bg-foreground py-1 text-label text-background hover:bg-foreground/90 disabled:opacity-50"
         >
           {committing ? (
             <Loading iconOnly size="md" className="h-3.5 w-3.5" />

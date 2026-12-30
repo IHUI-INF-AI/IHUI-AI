@@ -230,7 +230,7 @@ export function TableFilterChip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'items-center gap-1 rounded-md border px-2 py-0.5 text-size-badge transition-colors',
+        'gap-1 rounded-md border px-2 py-0.5 text-size-badge transition-colors',
         active
           ? 'border-line-selected bg-primary/10 text-foreground'
           : 'border-line-container text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -745,7 +745,7 @@ export function InsightsPanel({
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="ml-auto shrink-0 items-center gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="ml-auto shrink-0 gap-0.5 rounded-md px-1.5 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             {open ? t('insightsCollapse') : t('insightsExpand', { count: insights.length })}
             <ChevronDown className={cn('h-3 w-3 transition-transform', open && 'rotate-180')} />
@@ -809,7 +809,7 @@ export function InsightsPanel({
                         variant="bare"
                         type="button"
                         onClick={() => onSelect(item)}
-                        className="items-center gap-0.5 rounded bg-info/10 px-1.5 py-0.5 font-medium text-info-text hover:bg-info/20"
+                        className="gap-0.5 rounded bg-info/10 px-1.5 py-0.5 font-medium text-info-text hover:bg-info/20"
                       >
                         {item.actionLabel ?? t('locateBelow')} <ChevronDown className="h-3 w-3" />
                       </Button>
@@ -1037,7 +1037,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             aria-expanded={!collapsed}
-            className="items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             {collapsed ? t('expandModule') : t('collapseModule')}
             <ChevronDown
@@ -1417,7 +1417,7 @@ export function MultiplierAnalysisPanel({ analysis }: { analysis: LiveMultiplier
                       variant="bare"
                       type="button"
                       onClick={() => setShowAll((v) => !v)}
-                      className="items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      className="gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
                       {showAll
                         ? t('commonCollapseList')
@@ -2002,7 +2002,7 @@ export function ConnectivityAnalysisPanel({
             type="button"
             onClick={() => setCollapsed((v) => !v)}
             aria-expanded={!collapsed}
-            className="items-center gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="gap-1 rounded-md border border-line-container px-1.5 py-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             {collapsed ? t('expandModule') : t('collapseModule')}
             <ChevronDown
@@ -2367,7 +2367,7 @@ export function ConnectivityAnalysisPanel({
               type="button"
               onClick={() => setTrendOpen((v) => !v)}
               aria-expanded={trendOpen}
-              className="flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left transition-colors hover:bg-muted/40"
+              className="flex min-w-0 flex-1 gap-1.5 rounded px-1 py-0.5 text-left transition-colors hover:bg-muted/40"
             >
               <ChevronDown
                 className={cn(
@@ -2795,7 +2795,7 @@ export function ConnectivityAnalysisPanel({
                       variant="bare"
                       type="button"
                       onClick={() => setShowAll((v) => !v)}
-                      className="items-center gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      className="gap-1 rounded-md px-2 py-0.5 text-size-badge text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
                       {showAll
                         ? t('commonCollapseList')

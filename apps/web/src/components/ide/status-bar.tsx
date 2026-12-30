@@ -45,7 +45,7 @@ export function StatusBar() {
 
   return (
     <div className="flex h-6 shrink-0 items-center gap-3 bg-foreground px-3 text-label text-background">
-      <Button variant="bare" size="auto" className="flex items-center gap-1 hover:opacity-80">
+      <Button variant="bare" size="auto" className="flex gap-1 hover:opacity-80">
         <GitBranch className="h-3 w-3" />
         <span>{gitCurrentBranch}</span>
         <Tooltip content={syncTip}>
@@ -61,17 +61,17 @@ export function StatusBar() {
         size="auto"
         type="button"
         onClick={() => void fetchDiffFiles()}
-        className="flex items-center gap-1 hover:opacity-80"
+        className="flex gap-1 hover:opacity-80"
       >
         <RefreshCw className="h-3 w-3" />
         <span>{t('sourceControl.refresh')}</span>
       </Button>
       <div className="flex items-center gap-2">
-        <Button variant="bare" size="auto" className="flex items-center gap-0.5 hover:opacity-80">
+        <Button variant="bare" size="auto" className="flex gap-0.5 hover:opacity-80">
           <AlertCircle className="h-3 w-3" />
           <span>{errors}</span>
         </Button>
-        <Button variant="bare" size="auto" className="flex items-center gap-0.5 hover:opacity-80">
+        <Button variant="bare" size="auto" className="flex gap-0.5 hover:opacity-80">
           <AlertTriangle className="h-3 w-3" />
           <span>{warnings}</span>
         </Button>
@@ -98,14 +98,14 @@ export function StatusBar() {
           variant="bare"
           size="auto"
           aria-label={t('statusCheckPassed')}
-          className="flex items-center gap-0.5 hover:opacity-80"
+          className="flex gap-0.5 hover:opacity-80"
         >
           <Check className="h-3 w-3" />
         </Button>
         <Button
           variant="bare"
           size="auto"
-          className="relative flex items-center gap-0.5 hover:opacity-80"
+          className="relative flex gap-0.5 hover:opacity-80"
         >
           <Bell className="h-3 w-3" />
           {notifications > 0 && (
@@ -118,7 +118,7 @@ export function StatusBar() {
           variant="bare"
           size="auto"
           onClick={switchTheme}
-          className="flex items-center gap-0.5 hover:opacity-80"
+          className="flex gap-0.5 hover:opacity-80"
           aria-label={t('statusBar.toggleTheme')}
         >
           <span className={cn('transition-transform duration-300', themeAnim && 'rotate-180')}>

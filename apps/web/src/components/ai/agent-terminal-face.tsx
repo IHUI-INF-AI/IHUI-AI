@@ -75,7 +75,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
                 onClick={() => select(term.terminal_id)}
                 aria-pressed={on}
                 className={cn(
-                  'h-6 items-center gap-1 rounded-md px-1.5 text-label transition-colors',
+                  'h-6 gap-1 rounded-md px-1.5 text-label transition-colors',
                   on
                     ? 'bg-card text-foreground'
                     : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
@@ -98,7 +98,7 @@ export function AgentTerminalFace({ conversationId }: { conversationId: string |
           type="button"
           onClick={refresh}
           aria-label={t('agentTerminal.refresh')}
-          className="ml-auto items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+          className="ml-auto rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
         </Button>
