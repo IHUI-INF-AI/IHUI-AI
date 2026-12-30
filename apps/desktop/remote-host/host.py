@@ -2982,10 +2982,11 @@ class P2PSession:
                         pass
                 continue
             # 背压节流：aiortc 通道里还压着较多数据就先别继续灌，避免发送队列堆成
-            # 几百毫秒的长队；16KB 约为 30Mbps 下 4ms 视频量。秒级大关键帧已由
-            # NVENC 帧内刷新摊平，这里保持最紧的排队上限，把往返延迟压在个位数。
+            # 几百毫秒的长队；8KB 在 8Mbps 安全档也只占约 8ms 发送时间，控制在途
+            # 数据量可保证控制面 pong 插队后不被 16KB 以上的旧分片压出两位数延迟。
+            # 秒级大关键帧已由 NVENC 帧内刷新摊平，这里保持最紧的排队上限。
             try:
-                if int(getattr(ch, "bufferedAmount", 0) or 0) > 16 * 1024:
+                if int(getattr(ch, "bufferedAmount", 0) or 0) > 8 * 1024:
                     await asyncio.sleep(0.001)
                     continue
             except Exception:  # noqa: BLE001
