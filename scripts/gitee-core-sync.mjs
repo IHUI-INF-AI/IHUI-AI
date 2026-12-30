@@ -164,6 +164,52 @@ function readState(statePath = STATE_PATH) {
   try { return JSON.parse(readFileSync(statePath, 'utf8')) } catch { return null }
 }
 
+function sleepSync(ms) {
+  try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms) } catch { /* fall through */ }
+}
+
+function pidAlive(pid) {
+  if (!Number.isFinite(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (e) {
+    return e && e.code === 'EPERM'
+  }
+}
+
+function acquireSyncLock(lockPath, waitMs) {
+  const deadline = Date.now() + Math.max(0, Number(waitMs) || 0)
+  for (;;) {
+    try {
+      const fd = openSync(lockPath, 'wx')
+      writeFileSync(fd, String(process.pid))
+      return fd
+    } catch (e) {
+      if (!e || e.code !== 'EEXIST') throw e
+      let pid = 0
+      try { pid = Number(readFileSync(lockPath, 'utf8').trim()) } catch {}
+      // 持锁进程已退出（崩溃/被杀/系统重启）时立即回收陈旧锁，不再让后续同步永久被门禁挡住。
+      if (pid > 0 && !pidAlive(pid)) {
+        try { unlinkSync(lockPath); continue } catch {}
+      }
+      if (Date.now() >= deadline) {
+        throw new Error(`同步锁等待超时（单写入者门禁，${waitMs}ms）: ${lockPath}`)
+      }
+      sleepSync(500)
+    }
+  }
+}
+
+function isAncestor(older, newer) {
+  try {
+    runGit(['merge-base', '--is-ancestor', older, newer])
+    return true
+  } catch {
+    return false
+  }
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2))
   if (args.help) {
@@ -188,19 +234,19 @@ function main() {
   }
   const lockPath = `${args.state}.lock`
   mkdirSync(dirname(args.state), { recursive: true })
+  const lockWaitMs = Math.max(0, Number(process.env.GITEE_CORE_SYNC_LOCK_WAIT_MS ?? 120000) || 0)
   let lockFd = null
   try {
-    lockFd = openSync(lockPath, 'wx')
-    writeFileSync(lockFd, String(process.pid))
-  } catch (e) {
-    if (e && e.code === 'EEXIST') throw new Error(`同步锁已存在（单写入者门禁）: ${lockPath}`)
-    throw e
-  }
-  try {
+    lockFd = acquireSyncLock(lockPath, lockWaitMs)
+    const prev = readState(args.state)
+    if (prev && prev.source && prev.source !== commit && isAncestor(commit, prev.source)) {
+      console.log(JSON.stringify({ ok: true, skipped: 'superseded-by-newer-source', ...summary, currentSource: prev.source }, null, 2))
+      return 0
+    }
     return applySnapshot(args, commit, snap, summary)
   } finally {
     try { if (lockFd !== null) closeSync(lockFd) } catch {}
-    try { unlinkSync(lockPath) } catch {}
+    if (lockFd !== null) { try { unlinkSync(lockPath) } catch {} }
   }
 }
 
