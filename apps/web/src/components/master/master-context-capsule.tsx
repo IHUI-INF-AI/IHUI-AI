@@ -55,13 +55,15 @@ export function MasterContextCapsule({
         )}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-1.5 text-size-caption leading-none text-master-ink-muted">
+          <span className="flex min-w-0 items-center gap-1.5 text-size-caption text-master-ink-muted">
             {off ? (
               <EyeOff className="h-3 w-3 shrink-0 text-master-ink-faint" aria-hidden />
             ) : (
               <Eye className="h-3 w-3 shrink-0 text-master-gold" aria-hidden />
             )}
-            <span className="shrink-0 pt-[calc(var(--spacing-2xs)_-_1px)]">{off ? t('labelOff') : t('labelOn')}</span>
+            <span className="shrink-0 pt-[calc(var(--spacing-2xs)_-_1px)]">
+              {off ? t('labelOff') : t('labelOn')}
+            </span>
             {off ? null : (
               <TooltipProvider>
                 <Tooltip content={context.heading ?? context.pageName}>

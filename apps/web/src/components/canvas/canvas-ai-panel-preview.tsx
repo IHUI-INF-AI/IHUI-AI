@@ -14,7 +14,8 @@ import { cn } from '@/lib/utils'
 
 type CheckState = 'done' | 'active' | 'idle'
 
-const TITLE_CLASS = 'min-w-0 truncate text-size-badge font-medium leading-tight text-muted-foreground/95'
+const TITLE_CLASS =
+  'min-w-0 truncate text-size-badge font-medium leading-tight text-muted-foreground/95'
 const META_CLASS = 'min-w-0 truncate text-size-badge leading-tight text-muted-foreground/95'
 const BODY_CLASS = 'truncate text-size-badge leading-tight text-muted-foreground/95'
 
@@ -31,21 +32,13 @@ function PreviewShell({ children, className }: { children: ReactNode; className?
   )
 }
 
-function PreviewHeader({
-  title,
-  meta,
-  badge,
-}: {
-  title: string
-  meta?: string
-  badge?: string
-}) {
+function PreviewHeader({ title, meta, badge }: { title: string; meta?: string; badge?: string }) {
   return (
     <div className="flex shrink-0 items-center gap-1.5">
       <span className={TITLE_CLASS}>{title}</span>
       {meta ? <span className={META_CLASS}>{meta}</span> : null}
       {badge ? (
-        <span className="ml-auto max-w-[48%] shrink-0 truncate rounded-xs border border-line-divider bg-muted-soft px-1.5 py-0.5 text-size-badge leading-none text-muted-foreground/95">
+        <span className="ml-auto max-w-[48%] shrink-0 truncate rounded-xs border border-line-divider bg-muted-soft px-1.5 py-0.5 text-size-badge text-muted-foreground/95">
           {badge}
         </span>
       ) : null}
@@ -132,9 +125,7 @@ function ChatPreview() {
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1.5 rounded-md border border-line-divider bg-card px-2 py-1.5">
-        <span className="truncate text-size-badge leading-none text-muted-foreground/95">
-          继续补充要求…
-        </span>
+        <span className="truncate text-size-badge text-muted-foreground/95">继续补充要求…</span>
         <span className="ml-auto inline-flex h-4 shrink-0 items-center rounded-xs bg-muted-soft px-1.5 text-size-badge leading-none text-muted-foreground/95">
           发送
         </span>
@@ -385,7 +376,7 @@ function DocsPreview({ tab }: { tab: string }) {
     return (
       <PreviewShell>
         <PreviewHeader title="项目知识库" badge="24 篇" />
-        <div className="truncate text-size-badge leading-none text-muted-foreground/95">
+        <div className="truncate text-size-badge text-muted-foreground/95">
           仓库 / 文档 / 发布流程
         </div>
         <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 rounded-md border border-line-divider bg-card p-1.5">
@@ -437,12 +428,10 @@ function DocsPreview({ tab }: { tab: string }) {
               key={row.name}
               className={cn(
                 'flex min-h-0 min-w-0 flex-col justify-between rounded-md border p-1.5',
-                row.linked
-                  ? 'border-line-divider bg-card'
-                  : 'border-line-divider bg-muted-soft/35',
+                row.linked ? 'border-line-divider bg-card' : 'border-line-divider bg-muted-soft/35',
               )}
             >
-              <span className="truncate text-size-badge font-medium leading-none text-muted-foreground/95">
+              <span className="truncate text-size-badge font-medium text-muted-foreground/95">
                 {row.name}
               </span>
               <span className="flex items-center gap-1 text-size-badge leading-none text-muted-foreground/95">
@@ -629,9 +618,7 @@ function TeamPreview({ tab }: { tab: string }) {
               )}
             >
               <div className={cn('min-w-0', TITLE_CLASS)}>{agent.name}</div>
-              <div className="truncate text-size-badge leading-none text-muted-foreground/95">
-                {agent.desc}
-              </div>
+              <div className="truncate text-size-badge text-muted-foreground/95">{agent.desc}</div>
               <div className="flex items-center gap-1 text-size-badge leading-none text-muted-foreground/95">
                 <span
                   className={cn(
@@ -702,7 +689,9 @@ function TeamPreview({ tab }: { tab: string }) {
                   fill="var(--color-card)"
                   stroke="currentColor"
                   strokeWidth="1"
-                  className={node.id === 'main' ? 'text-muted-foreground/45' : 'text-muted-foreground/30'}
+                  className={
+                    node.id === 'main' ? 'text-muted-foreground/45' : 'text-muted-foreground/30'
+                  }
                 />
                 <text
                   x={node.x + node.w / 2}
@@ -747,7 +736,7 @@ function TeamPreview({ tab }: { tab: string }) {
                 <span className="truncate text-size-badge font-medium leading-tight text-muted-foreground/95">
                   {step.title}
                 </span>
-                <span className="truncate text-size-badge leading-none text-muted-foreground/95">
+                <span className="truncate text-size-badge text-muted-foreground/95">
                   {step.state}
                 </span>
               </div>
@@ -849,9 +838,7 @@ function TimelinePreview({ tab }: { tab: string }) {
               key={row.label}
               className="flex min-h-0 min-w-0 flex-col justify-center rounded-md border border-line-divider bg-card px-1.5 py-1"
             >
-              <span className="truncate text-size-badge leading-none text-muted-foreground/95">
-                {row.label}
-              </span>
+              <span className="truncate text-size-badge text-muted-foreground/95">{row.label}</span>
               <span className="mt-1 truncate text-size-badge font-medium leading-tight text-muted-foreground/95">
                 {row.value}
               </span>
@@ -871,10 +858,10 @@ function TimelinePreview({ tab }: { tab: string }) {
         <div className="flex min-h-0 flex-1 flex-col justify-center gap-1 rounded-md border border-line-divider bg-card p-1.5">
           {INSPECTOR_ROWS.map((row) => (
             <div key={row.key} className="flex min-w-0 items-center gap-2">
-              <span className="w-12 shrink-0 truncate font-mono text-size-badge leading-none text-muted-foreground/95">
+              <span className="w-12 shrink-0 truncate font-mono text-size-badge text-muted-foreground/95">
                 {row.key}
               </span>
-              <span className="min-w-0 flex-1 truncate font-mono text-size-badge leading-none text-muted-foreground/95">
+              <span className="min-w-0 flex-1 truncate font-mono text-size-badge text-muted-foreground/95">
                 {row.value}
               </span>
             </div>
@@ -937,18 +924,14 @@ function StackPreview({ tab }: { tab: string }) {
           </div>
           <div className="flex gap-1.5">
             <div className="min-w-0 flex-1 rounded-xs border border-line-divider bg-card px-1.5 py-1">
-              <div className="truncate text-size-badge leading-none text-muted-foreground/95">
-                代码变更
-              </div>
-              <div className="mt-1 truncate text-size-badge font-medium leading-none text-muted-foreground/95">
+              <div className="truncate text-size-badge text-muted-foreground/95">代码变更</div>
+              <div className="mt-1 truncate text-size-badge font-medium text-muted-foreground/95">
                 2 个文件
               </div>
             </div>
             <div className="min-w-0 flex-1 rounded-xs border border-line-divider bg-card px-1.5 py-1">
-              <div className="truncate text-size-badge leading-none text-muted-foreground/95">
-                配置变更
-              </div>
-              <div className="mt-1 truncate text-size-badge font-medium leading-none text-muted-foreground/95">
+              <div className="truncate text-size-badge text-muted-foreground/95">配置变更</div>
+              <div className="mt-1 truncate text-size-badge font-medium text-muted-foreground/95">
                 3 项
               </div>
             </div>
@@ -983,12 +966,8 @@ function StackPreview({ tab }: { tab: string }) {
               <span className="truncate text-size-badge font-medium leading-tight text-muted-foreground/95">
                 {row.name}
               </span>
-              <span className="truncate text-size-badge leading-none text-muted-foreground/95">
-                {row.score}
-              </span>
-              <span className="truncate text-size-badge leading-none text-muted-foreground/95">
-                {row.note}
-              </span>
+              <span className="truncate text-size-badge text-muted-foreground/95">{row.score}</span>
+              <span className="truncate text-size-badge text-muted-foreground/95">{row.note}</span>
             </div>
           ))}
         </div>
@@ -1014,16 +993,14 @@ function StackPreview({ tab }: { tab: string }) {
               )}
             >
               <div className="flex min-w-0 items-center gap-1">
-                <span className="truncate text-size-badge font-medium leading-none text-muted-foreground/95">
+                <span className="truncate text-size-badge font-medium text-muted-foreground/95">
                   {row.name}
                 </span>
                 <span className="ml-auto shrink-0 text-size-badge leading-none text-muted-foreground/95">
                   {row.score}
                 </span>
               </div>
-              <span className="truncate text-size-badge leading-none text-muted-foreground/95">
-                {row.note}
-              </span>
+              <span className="truncate text-size-badge text-muted-foreground/95">{row.note}</span>
             </div>
           ))}
         </div>
@@ -1079,7 +1056,7 @@ function BoardPreview() {
             className="flex min-h-0 min-w-0 flex-col gap-1 rounded-md border border-line-divider bg-muted-soft/25 p-1"
           >
             <div className="flex shrink-0 items-center gap-1">
-              <span className="truncate text-size-badge font-medium leading-none text-muted-foreground/95">
+              <span className="truncate text-size-badge font-medium text-muted-foreground/95">
                 {column.title}
               </span>
               <span className="ml-auto shrink-0 text-size-badge leading-none text-muted-foreground/95">
@@ -1123,9 +1100,7 @@ function BarsPreview() {
         <span className="text-size-caption font-medium leading-none text-muted-foreground/95">
           1.28M
         </span>
-        <span className="truncate text-size-badge leading-none text-muted-foreground/95">
-          tokens · ¥12.60
-        </span>
+        <span className="truncate text-size-badge text-muted-foreground/95">tokens · ¥12.60</span>
       </div>
       <div className="flex min-h-0 flex-1 items-stretch gap-1 pt-1">
         {TOKEN_BARS.map((bar) => (

@@ -55,7 +55,7 @@ export function MasterUndoBar({
     >
       <div className="flex items-center gap-1.5 rounded-lg bg-master-canvas px-2.5 py-1.5">
         <Undo2 className="h-3 w-3 shrink-0 text-master-ink-muted" aria-hidden />
-        <span className="min-w-0 flex-1 truncate text-size-caption leading-none text-master-ink-muted">
+        <span className="min-w-0 flex-1 truncate text-size-caption text-master-ink-muted">
           {t('undo.latest', { summary })}
         </span>
         {changes.length > 1 ? (

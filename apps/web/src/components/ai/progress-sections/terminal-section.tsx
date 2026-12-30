@@ -177,7 +177,7 @@ const TerminalInputRow = React.memo(function TerminalInputRow({
         </span>
         {promptTail ? (
           <span
-            className="truncate font-mono text-label leading-none text-muted-foreground/80"
+            className="truncate font-mono text-label text-muted-foreground/80"
             data-testid={`terminal-interaction-prompt-${termId}`}
           >
             {tTerminal('promptLabel', { prompt: promptTail })}

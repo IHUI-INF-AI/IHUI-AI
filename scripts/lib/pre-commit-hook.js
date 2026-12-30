@@ -2713,6 +2713,25 @@ if (process.env.HUSKY_SKIP_BADGE_VERTICAL_CENTER !== '1') {
   console.log(`⏭  徽章文字垂直居中守门(${skipCause('HUSKY_SKIP_BADGE_VERTICAL_CENTER')}, 跳过)`)
 }
 
+// ✂️ 中文截断文字顶部裁切守门(2026-12-31 李总定规,blocking,无应急跳过变量)
+// 背景:侧栏「全部功能/我的公司/AI应用/社区」文字顶部被裁平。根因是 leading-none 把行高
+//      压成 1(小于中文字形自然行盒),再叠加 truncate/overflow-hidden/line-clamp 后,
+//      overflow 隐藏直接裁掉字顶。不是单组件问题,因此做全产品面源码硬门:
+//      R1 同元素、R2 祖先继承、R3 类名常量(含跨文件)一律拦截;固定高度且无截断文字的
+//      徽章/图标仍允许 leading-none。判据与回归测试共用 scripts/lib/text-glyph-clip-scan.mjs。
+// 索引面判(与本次提交内容一致);全量由默认 HEAD 档与 web-prebuild 承担。
+if (
+  !run(
+    '✂️ 中文截断文字顶部裁切守门(截断链路禁 leading-none, 2026-12-31 立)...',
+    'node scripts/check-text-glyph-clip.mjs --staged',
+  )
+) {
+  console.error('❌ 中文截断文字顶部裁切守门失败,提交已阻止')
+  console.error('   修复:移除截断元素及其祖先/共享基类上的 leading-none,让 text-* 自带行高生效')
+  console.error('   自检:node scripts/check-text-glyph-clip.mjs --self-test')
+  process.exit(1)
+}
+
 // 🔲 面板族网格列数守门(2026-12-15 立,blocking)
 // 背景:模型中心族常驻右侧工作区面板(实测 ≈320–480px),但网格列数长期按视口断点写。
 //      视口 1280 被断点判成「很宽」⇒ 440px 面板里排 3~4 列 ⇒ 每列 130px,

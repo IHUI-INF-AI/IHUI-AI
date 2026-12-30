@@ -266,6 +266,18 @@ import { CenteredText } from '@/components/common/CenteredText'
 不得再出现"查看更多 / 查看全部 / 完整榜单"。但 `accessibilityLabel` **刻意保留更长口径**
 (如"查看更多模型")—— 可见文案求短,无障碍名称必须脱离上下文也能成立。
 
+### 4.7 中文截断文字禁止 leading-none(强制,2026-12-31 李总定规)
+
+**立因(真实事故)**:侧栏菜单「全部功能 / 我的公司 / AI应用 / 社区」等中文文字顶部被裁成平头。根因不是字体或字号,而是 `leading-none` 把行高压到 `line-height: 1`(小于中文字形自然行盒),同时文字节点带 `truncate`(`overflow: hidden`),浏览器按行盒边界裁剪,中文字形顶部直接被裁掉。只修侧栏一处必然在其他页面回潮,因此升级为全产品面红线。
+
+- **红线**:任何会截断文字的元素自身(含 `truncate` / `overflow-hidden` / `overflow-x-hidden` / `overflow-clip` / `line-clamp-*` / `text-ellipsis` / `ihui-ellipsis`)以及它的祖先,禁止出现 `leading-none`(含 `hover:leading-none` 等变体、类名常量与跨文件共享基类);让 `text-*` / `text-size-*` / `text-label` 等 token 自带行高生效。
+- **允许**:固定高度且不含任何截断文字的徽章、图标、纯数字可以使用 `leading-none`;不要把 `leading-none` 挂在包含 `truncate` 子元素的容器/按钮基类上。
+- **双保险**:
+  - 源码门禁:`scripts/lib/text-glyph-clip-scan.mjs` 为唯一判据(TS AST 判 R1 同元素、R2 祖先继承、R3 类名常量);`scripts/check-text-glyph-clip.mjs` 为 CLI 守门(支持 `HEAD` / `--staged` / `--worktree` / `--self-test`,退出码 0/1/2,无跳过变量),已接入 `scripts/lib/pre-commit-hook.js`(staged 面 blocking,无跳过变量)与 `scripts/web-prebuild.mjs`(Web 构建前置硬门,`--worktree` 面,无跳过变量)。
+  - CSS 安全网:`apps/web/app/globals.css` 与 `apps/extension/entrypoints/sidepanel/globals.css` 对「截断类 + leading-none」组合直接声明 `line-height: 1.4`(直接声明恒胜祖先继承,保留子级显式 `leading-*`),仅兜底截断文字,不影响固定高度徽章的几何。
+  - 回归测试:`apps/web/src/app-tests/text-glyph-clip-guard.test.ts` 直接 import 同一扫描模块扫工作区源码,与构建守门共用判据不复制规则。
+- **自检**:`node scripts/check-text-glyph-clip.mjs --self-test`;扫描当前 HEAD:`node scripts/check-text-glyph-clip.mjs`。
+
 ---
 
 ## 5. 禁止分割线

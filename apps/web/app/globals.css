@@ -98,6 +98,37 @@
   line-height: 1;
 }
 
+/* 2026-12-31 中文截断文字顶部裁切根治(李总定规,守门 scripts/check-text-glyph-clip.mjs):
+   中文自然行盒高于 line-height:1,元素一旦同时有 truncate / overflow-hidden / line-clamp,
+   overflow:hidden 会裁掉中文字形顶部(侧栏「全部功能/我的公司/AI应用/社区」事故根因)。
+   源码侧禁止截断链路使用 leading-none;这里做最后一道 CSS 安全网:命中组合时直接声明
+   line-height:1.4(直接声明恒胜祖先继承,不受选择器优先级影响),子级显式写了其它
+   leading-* 工具类时让行(:not 排除),固定高度且无截断文字的徽章不受影响。 */
+.truncate[class*='leading-none'],
+.overflow-hidden[class*='leading-none'],
+.overflow-x-hidden[class*='leading-none'],
+.overflow-clip[class*='leading-none'],
+.overflow-x-clip[class*='leading-none'],
+.text-ellipsis[class*='leading-none'],
+.ihui-ellipsis[class*='leading-none'],
+[class*='line-clamp-'][class*='leading-none'] {
+  line-height: 1.4;
+}
+
+:where([class*='leading-none'])
+  :where(
+    .truncate,
+    .overflow-hidden,
+    .overflow-x-hidden,
+    .overflow-clip,
+    .overflow-x-clip,
+    .text-ellipsis,
+    .ihui-ellipsis,
+    [class*='line-clamp-']
+  ):not([class*='leading-']) {
+  line-height: 1.4;
+}
+
 /* 2026-10-31:max-w-* / max-h-none 因 --spacing-<name> 撞名被改写(web 端 800+ 处 max-w-*),
    用普通规则钉回 Tailwind 默认 container 刻度。**生效机制如实写**:实测 v4 的 utilities 输出
    **不带 @layer 包裹**,所以真正起作用的是"同优先级、后写胜" —— 本块在文件里位于

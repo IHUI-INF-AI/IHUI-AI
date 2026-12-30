@@ -1341,7 +1341,7 @@ const TagLabel = React.memo(function TagLabel({
   }
   return (
     <Tooltip content={suffix ? `${label} · ${suffix}` : label}>
-      <span className="flex min-w-0 flex-1 items-center gap-0.5 text-body leading-none">
+      <span className="flex min-w-0 flex-1 items-center gap-0.5 text-body">
         <span className="min-w-0 flex-1 truncate" data-testid="tag-label-base">
           {label}
         </span>
