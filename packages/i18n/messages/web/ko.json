@@ -8672,7 +8672,18 @@
       "reasonLabel": "조정 사유",
       "reasonPlaceholder": "활동 증정 / 수수료 보완 / 오류 정정",
       "adjusting": "조정 중…",
-      "confirmAdjustBtn": "조정 확인"
+      "confirmAdjustBtn": "조정 확인",
+      "tabUsdtChannels": "온체인 결제",
+      "usdtChannelsTitle": "USDT 온체인 결제 스위치",
+      "usdtChannelsDesc": "비활성화하면 사용자 화면에서 해당 채널이 자동으로 숨겨지고, 주문 API를 직접 호출해도 거부됩니다.",
+      "usdtChannelOn": "활성화",
+      "usdtChannelOff": "비활성화",
+      "usdtAddressReady": "수취 주소 설정됨",
+      "usdtAddressMissing": "수취 주소 미설정(이 채널로 수취 불가)",
+      "usdtRateLine": "현재 환율: 1 USDT = {{rate}} 위안",
+      "usdtSaveSuccess": "온체인 결제 스위치를 업데이트했습니다",
+      "usdtSaveFailed": "온체인 결제 업데이트에 실패했습니다. 다시 시도하세요",
+      "usdtLoadFailed": "온체인 결제 설정을 불러오지 못했습니다"
     },
     "backupJobs": {
       "statusPending": "대기 중",

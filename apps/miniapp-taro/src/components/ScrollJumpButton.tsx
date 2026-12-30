@@ -30,7 +30,7 @@ import { Button } from '@ihui/ui-native'
  *
  * 与 RN 端 `packages/app/src/components/ScrollJumpButton.tsx` 吃同一份
  * `@ihui/shared/ui/scroll-jump-spec`,基准是 web 端
- * `chat/message-list/scroll-jump-buttons.tsx` 的 `Button size="icon-sm" variant="outline"`。
+ * `chat/message-list/scroll-jump-buttons.tsx` 的 `Button size="icon" variant="outline"`。
  *
  * 为什么不用端内 CSS 类定外观:改判前两页各写一份 —— `share/index.css` 的 `.share-toodown`
  * 是灰蓝方盒 + `↑` 字形(守门 102 GA1 字形集不含 `↑`,结构上失明所以一路活到今天),

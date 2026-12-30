@@ -23,7 +23,7 @@ import {
 } from '@/lib/fiat-labels'
 import { FiatWithdrawalsTab } from '../orders/FiatWithdrawalsTab'
 
-type TabKey = 'overview' | 'accounts' | 'recharges' | 'transactions' | 'withdrawals' | 'adjust'
+type TabKey = 'overview' | 'accounts' | 'recharges' | 'transactions' | 'withdrawals' | 'adjust' | 'usdt'
 
 const TABS: Array<{ key: TabKey; labelKey: string }> = [
   { key: 'overview', labelKey: 'tabOverview' },
@@ -32,6 +32,7 @@ const TABS: Array<{ key: TabKey; labelKey: string }> = [
   { key: 'recharges', labelKey: 'tabRecharges' },
   { key: 'transactions', labelKey: 'tabTransactions' },
   { key: 'adjust', labelKey: 'tabAdjust' },
+  { key: 'usdt', labelKey: 'tabUsdtChannels' },
 ]
 
 const fmt = (cents: number | undefined) => `¥${((cents ?? 0) / 100).toFixed(2)}`
@@ -99,6 +100,13 @@ interface TxRow {
   createdAt: string
 }
 
+interface UsdtConfig {
+  rate: number
+  supportedNetworks: string[]
+  trc20Address: string | null
+  erc20Address: string | null
+}
+
 export default function AdminFiatAccountPage() {
   const translate = useTranslations('admin.fiatAccount')
   const bucketLabel = (b: string) => translate(BUCKET_LABEL_KEY[b] ?? 'bucketGift')
@@ -118,6 +126,8 @@ export default function AdminFiatAccountPage() {
   const [adjustYuan, setAdjustYuan] = React.useState('')
   const [adjustReason, setAdjustReason] = React.useState('')
   const [adjustBusy, setAdjustBusy] = React.useState(false)
+  const [usdtConfig, setUsdtConfig] = React.useState<UsdtConfig | null>(null)
+  const [usdtBusy, setUsdtBusy] = React.useState<'' | 'TRC20' | 'ERC20'>('')
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => setAppliedKeyword(keyword), 300)
@@ -134,6 +144,12 @@ export default function AdminFiatAccountPage() {
     setLoading(true)
     const run = async () => {
       if (tab === 'overview') return loadOverview()
+      if (tab === 'usdt') {
+        const r = await fetchApi<UsdtConfig>('/api/admin/payment/usdt/config')
+        if (!r.success) throw new Error(r.error || translate('usdtLoadFailed'))
+        setUsdtConfig(r.data)
+        return
+      }
       const qs = new URLSearchParams({ page: '1', pageSize: '50' })
       if (appliedKeyword.trim()) qs.set('keyword', appliedKeyword.trim())
       if (tab === 'accounts') {
@@ -156,6 +172,31 @@ export default function AdminFiatAccountPage() {
       .catch((e) => toast.error(toFriendlyOr(e, translate('loadFailed'))))
       .finally(() => setLoading(false))
   }, [tab, appliedKeyword, refreshToken, loadOverview, toast, translate])
+
+  const toggleUsdtNetwork = async (network: 'TRC20' | 'ERC20') => {
+    if (!usdtConfig || usdtBusy) return
+    const enabled = usdtConfig.supportedNetworks.includes(network)
+    const supportedNetworks = enabled
+      ? usdtConfig.supportedNetworks.filter((n) => n !== network)
+      : [...usdtConfig.supportedNetworks, network]
+    setUsdtBusy(network)
+    try {
+      const r = await fetchApi<UsdtConfig>('/api/admin/payment/usdt/config', {
+        method: 'PATCH',
+        body: JSON.stringify({ supportedNetworks }),
+      })
+      if (!r.success) {
+        toast.error(r.error || translate('usdtSaveFailed'))
+        return
+      }
+      setUsdtConfig(r.data)
+      toast.success(translate('usdtSaveSuccess'))
+    } catch (e) {
+      toast.error(toFriendlyOr(e, translate('usdtSaveFailed')))
+    } finally {
+      setUsdtBusy('')
+    }
+  }
 
   const onAdjust = async () => {
     const yuan = Number(adjustYuan)
@@ -252,7 +293,7 @@ export default function AdminFiatAccountPage() {
         ) : (
           <Card>
             <CardContent className="space-y-3 p-4">
-              {tab !== 'overview' && tab !== 'adjust' ? (
+              {tab !== 'overview' && tab !== 'adjust' && tab !== 'usdt' ? (
                 <SearchInput
                   value={keyword}
                   onChange={(e) => setKeyword(e.target.value)}
@@ -381,6 +422,51 @@ export default function AdminFiatAccountPage() {
                     ))}
                   </div>
                 )
+              ) : null}
+
+              {tab === 'usdt' && usdtConfig ? (
+                <div className="grid max-w-2xl gap-3">
+                  <div>
+                    <div className="font-semibold">{translate('usdtChannelsTitle')}</div>
+                    <p className="text-label text-muted-foreground">
+                      {translate('usdtChannelsDesc')}
+                    </p>
+                  </div>
+                  {(['TRC20', 'ERC20'] as const).map((network) => {
+                    const enabled = usdtConfig.supportedNetworks.includes(network)
+                    const address =
+                      network === 'TRC20' ? usdtConfig.trc20Address : usdtConfig.erc20Address
+                    return (
+                      <div
+                        key={network}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-divider px-3 py-2 text-label"
+                      >
+                        <div>
+                          <div className="font-medium">
+                            USDT（{network}） ·{' '}
+                            {enabled ? translate('usdtChannelOn') : translate('usdtChannelOff')}
+                          </div>
+                          <div className="text-muted-foreground">
+                            {address
+                              ? translate('usdtAddressReady')
+                              : translate('usdtAddressMissing')}
+                          </div>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant={enabled ? 'outline' : 'default'}
+                          disabled={usdtBusy === network}
+                          onClick={() => void toggleUsdtNetwork(network)}
+                        >
+                          {enabled ? translate('usdtChannelOff') : translate('usdtChannelOn')}
+                        </Button>
+                      </div>
+                    )
+                  })}
+                  <p className="text-label text-muted-foreground">
+                    {translate('usdtRateLine', { rate: usdtConfig.rate })}
+                  </p>
+                </div>
               ) : null}
 
               {tab === 'adjust' ? (

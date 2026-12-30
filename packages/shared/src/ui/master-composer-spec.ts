@@ -63,7 +63,7 @@ export const MASTER_COMPOSER_SPEC = {
     wrapperPadTop: rnSpacing.sm,
     /**
      * RN 原生输入无自带横距：左侧取 `xs-loose`(6dp)，外层 `wrapperPadX`(4)+6+字形边距约 1=11dp，
-     * 对齐 RN 首个 `icon-sm` 工具钮实际可见左缘（该钮实宽 16dp，加号左缘距输入卡内左约 11dp）；
+     * 对齐 RN 首个 `icon` 工具钮实际可见左缘（该钮实宽 16dp，加号左缘距输入卡内左约 11dp）；
      * 右侧仍取 `md`(12dp)，与外层合 16dp，与右侧清除钮/字符计数/发送钮同线（Web 仍为外层 4+Textarea 12=16px）。
      */
     padLeft: rnSpacing['xs-loose'],

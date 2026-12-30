@@ -6,7 +6,7 @@
 // tailwind-merge 让 h-auto 吃掉了图标常量的 h-8、justify-start 盖掉 justify-center,
 // 发送按钮塌成 32×16 黑色扁条、箭头左偏。本测试用真实的 buttonVariants + cn 合并结果钉死几何。
 // 同日按用户「按钮太大」反馈对标主流 IDE:发送/停止主操作收为 icon-xs(28×28 + 16px 图标),
-// 引用当前页面等普通工具仍走 icon-sm(32×32)。
+// 引用当前页面等普通工具仍走 icon(32×32)。
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'

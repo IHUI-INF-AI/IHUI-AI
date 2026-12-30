@@ -9,7 +9,7 @@ import type { ButtonBaseSize, ButtonBaseVariant } from './component-props.js'
  *
  * 立因(跨端 UI 双份维护的直接来源之一):
  * `packages/ui-react/src/components/button.tsx` 与 `packages/ui-native/src/button.tsx`
- * 各自维护一份 cva 变体表 —— 共享档位(default/destructive/outline/ghost + sm/lg)的键名
+ * 各自维护一份 cva 变体表 —— 共享档位(default/destructive/outline/ghost 与 xs/sm/default/lg 四档)的键名
  * 与 class string 在两处各写一遍。设计规范一变(如主 CTA 色档),就得两处同改;漏改一端
  * 不报错、只在某端渲染成旧样式 —— 正是 AGENTS §4「跨端样式同步铁律」要治的那一型。
  *

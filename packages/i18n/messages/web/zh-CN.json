@@ -8672,7 +8672,18 @@
       "reasonLabel": "调整原因",
       "reasonPlaceholder": "活动赠金 / 佣金补发 / 差错更正",
       "adjusting": "正在调账…",
-      "confirmAdjustBtn": "确认调账"
+      "confirmAdjustBtn": "确认调账",
+      "tabUsdtChannels": "链上渠道",
+      "usdtChannelsTitle": "USDT 链上渠道开关",
+      "usdtChannelsDesc": "关闭后用户端该渠道自动隐藏，直接调用下单接口也会被拒绝。",
+      "usdtChannelOn": "已开启",
+      "usdtChannelOff": "已关闭",
+      "usdtAddressReady": "收款地址已配置",
+      "usdtAddressMissing": "收款地址未配置（该渠道无法收款）",
+      "usdtRateLine": "当前汇率：1 USDT = {{rate}} 元",
+      "usdtSaveSuccess": "已更新链上渠道开关",
+      "usdtSaveFailed": "更新链上渠道失败，请重试",
+      "usdtLoadFailed": "加载链上渠道配置失败"
     },
     "backupJobs": {
       "statusPending": "排队中",

@@ -16,16 +16,11 @@ import { cn } from '../lib/utils'
 // 共享 variant/size 档位唯一源:@ihui/design-tokens 的 button-variants.ts(ui-native 同源)。
 // 本端形态 = 共享基座 + web 追加平台修饰(shadow / hover / rounded),**不得整档重写共享键**
 // (那会让共享值只约束没重写的那一端,已由 scripts/tests/shared-button-tier-base.test.mjs 按 HEAD 面钉死)。
-// 逐档如实说明,免得"改一处两端都跟"读过头:
-//   default / destructive —— 基座即两端共同原子,改它两端同步;
-//   outline / ghost —— 2026-10-10 机主拍板统一后,底与字色已进基座,本端只追加 shadow / hover;
-//   size lg —— 基座给 h-10 px-8,本端只追加 rounded-md;
-//     **仍未跨端绑定的只有圆角**(web lg=rounded-md 4px,RN 基座=rounded-md 6px)与字号,
-//     前者归"圆角角色档统一批"(守门 150/77),不在本票顺手改。
+// 共享四档高度与水平内边距由 SHARED_BUTTON_SIZE_CLASSES 统一提供(xs 28 / sm 32 / default 36 / lg 40),
+// 本端只追加圆角/字号/间距等平台修饰;图标按钮同源四档 icon-xs / icon / icon-lg / icon-xl(28/32/36/40)。
 // 故不继承 ButtonBaseProps(限制为共同子集会丢失 web 侧类型支持)。
 
-// 图标尺寸档(2026-09-17 用户指令:全项目图标按钮唯一尺寸 32×32,单一来源 @ihui/design-tokens icon-button.ts)
-// icon-xs/icon-sm/icon 三档全部同值,仅保留名称兼容既有调用
+// 图标尺寸档(2026-12-30 四档统一):28 / 32 / 36 / 40,单一来源 @ihui/design-tokens icon-button.ts
 const buttonVariants = cva(
   `inline-flex ${SHARED_BUTTON_BASE_CLASS} gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0`,
   {
@@ -60,8 +55,7 @@ const buttonVariants = cva(
           'border border-line-inverse bg-transparent text-white font-[weight:inherit] whitespace-normal hover:bg-white/10 dark:border-line-container-strong',
         // 2026-12-13 立档:图标钮「弱化字色」档 —— 收编 IconButton 基座的视觉。
         // 背景:全项目图标按钮长期有两条出口 —— <Button size="icon-*">(181 处) 与
-        // <IconButton>(85 处)。两族的**档位刻度还是错位的**(本档配套的 icon-3xs 就是为补
-        // 24px 那一段),但视觉差异只有「字色降一档 + hover accent」。
+        // 历史双出口(本档与 IconButton),视觉差异只有「字色降一档 + hover accent」。
         // 本条把那个视觉差异立成变体,于是两条出口能共用同一个基座,而语义分层留在变体上。
         // 逐字取自 ICON_BUTTON_BASE_CLASS 的视觉部分(不含尺寸,尺寸归 size 档)。
         // 只配 icon-* 尺寸档使用;配 default(不带内边距)会得到一个没有内边距的空壳,故不行。
@@ -108,25 +102,12 @@ const buttonVariants = cva(
         // 2026-12-27 立档:44 / 48 / 56px 大触控档(移动端远程控制等「可点区域至少 44px」场景)。
         // 这三档只给高度与圆角,不加水平内边距 —— 消费方多是整宽/宫格控件,内边距由 className 决定。
         // web 独占档位
-        // 2026-12-13 立档:24px 紧凑档。全项目 68 处"小标签按钮"此前只能写
-        // `h-6 px-2 text-label` 这类 className 拼装(门 361 靠 h-5/h-6 豁免口径放行),
-        // 没有档位可落 —— 这不是"已统一",是"没有家"。立档后它们有了唯一归属。
-        // font-normal 必写:基座带 font-medium(500),而 text-label 令牌是 400 ——
-        // 补上才与"小标签"语义一致,否则谁用这档都会比原先粗一号(视觉保真要求)。
-        // 高度由 h-6 定,故不写 py(与 xs 档形态对齐,避免同族两套写法)。
+        // xs 档:28px 紧凑档(高度与水平内边距来自共享表),小标签/密集工具条统一归属。
+        // 删除高度类覆盖后由本档承接原微标签按钮的统一尺寸与字号。
         xs: `${SHARED_BUTTON_SIZE_CLASSES.xs} gap-1.5 rounded-md text-xs`,
         default: `${SHARED_BUTTON_SIZE_CLASSES.default} py-2`,
-        // 2026-09-21 立档:28px 紧凑图标档(表格行内操作钮 / 密集工具条)。
-        // 背景:此前 28px 需求只能靠 className="h-7 w-7" 覆盖既有档位满足 —— 这既违反
-        // AGENTS.md §4「禁止 className 覆盖高度」,又因 check-button-height 是全仓扫描,
-        // 使全仓存在此类违规时**所有会话都提交不了**(实测 UnifiedTaskDashboard 3 处)。
-        // 按 §4「需要新高度先在 size 表立档」立档,禁止继续逐处打补丁。
-        // 2026-12-13 全量归一到「一份表」:下面五档的容器/图标值全部引用
-        // @ihui/design-tokens icon-button.ts 的 ICON_BUTTON_SIZES,不再在处内各写一份。
-        // 此前 24/32/40 在 IconButton 与 Button 两处重复声明、28/36 只在 Button 有。
-        // 2026-12-13 立档:24px 图标档,补「IconButton compact」那一段刻度。
-        // 图标随档缩到 14px(58% 填充率),比 32px 档的 50% 略大 —— 小按钮里图标要更醒目。
         // 2026-12-30 高度收编:全站图标按钮只保留四档 28/32/36/40(icon-xs/icon/icon-lg/icon-xl)。
+        // 容器与图标尺寸全部引用 @ihui/design-tokens icon-button.ts 的 ICON_BUTTON_SIZES,禁止各处重写。
         'icon-xs': `${ICON_BUTTON_SIZES.xs.box} ${ICON_BUTTON_SIZES.xs.svg}`,
         icon: ICON_BUTTON_SIZES.sm.box,
         'icon-lg': ICON_BUTTON_SIZES.lg.box,

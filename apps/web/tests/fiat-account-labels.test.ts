@@ -63,6 +63,13 @@ describe('真钱账户界面业务中文标签', () => {
     expect(withdrawTab).not.toContain('const STATUS_LABELS')
   })
 
+  it('后台真钱账户页提供 USDT 链上渠道开关，走管理端配置接口', () => {
+    const adminPage = read('app/(main)/admin/fiat-account/page.tsx')
+    expect(adminPage).toContain('/api/admin/payment/usdt/config')
+    expect(adminPage).toContain('toggleUsdtNetwork')
+    expect(adminPage).toContain('tabUsdtChannels')
+  })
+
   it('默认微信不可用时自动切到已开通渠道，无可用渠道时不伪装成微信支付', () => {
     const channels = [
       { code: 'wechat', name: '微信支付', available: false },
@@ -186,6 +193,9 @@ describe('真钱账户界面业务中文标签', () => {
     expect(userPage).toContain('buildUsdtOrdersCsv')
     expect(userPage).toContain('导出记录')
     expect(userPage).toContain('USDT充值记录-')
+    // 页面只展示最近 10 条，导出时按 100 条重新拉全量，不能只导出屏上这 10 条
+    expect(userPage).toContain('onExportUsdt')
+    expect(userPage).toContain('pageSize=100')
   })
 
   it('USDT 充值记录用链上交易哈希挂区块浏览器凭证，不再只有一串待支付文字', () => {

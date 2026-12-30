@@ -348,8 +348,7 @@ function scanTaptarget(rel, text, sink) {
  * <IconButton> 消费面判据(2026-12-13 新增第四组)。
  *
  * 2026-12-13 起全项目图标按钮只有一条写法:`<Button size="icon-*" variant="icon-muted">`。
- * `IconButton` 组件本身已收编成 Button 的薄壳(size 别名 default→icon-sm / compact→icon-3xs /
- * large→icon-xl),保留它只为「换名入口」;web 端 73 处消费者已全部迁走,实测消费量 0。
+ * `IconButton` 组件本身已收编成 Button 的薄壳(直接接收规范四档 xs/sm/lg/xl),保留它只为「换名入口」;web 端 73 处消费者已全部迁走,实测消费量 0。
  * 本组存在的意义是**拦住回潮**:有人凭旧记忆写 `<IconButton>` 时当场报红并给出正解,
  * 而不是又攒出第三套外观再回头拆(那一轮拆解动过 44 个文件)。
  *
@@ -1223,7 +1222,7 @@ function main() {
       if (listMode)
         for (const v of iconButtonUses) console.error(`  ${v.file}:${v.line}  ${v.value}`)
       console.error(
-        '  正解:default(32px)→ size="icon" / compact(24px)→ size="icon-3xs" / large(40px)→ size="icon-xl",一律加 variant="icon-muted";图标尺寸要偏离档位默认时用 [&_svg]:size-* 补偿。',
+        '  正解:xs(28px)→ size="icon-xs" / sm(32px)→ size="icon" / lg(36px)→ size="icon-lg" / xl(40px)→ size="icon-xl",一律加 variant="icon-muted";图标尺寸要偏离档位默认时用 [&_svg]:size-* 补偿。',
       )
     }
     if (judged.length) {
@@ -1367,7 +1366,7 @@ function main() {
     )
     for (const v of iconButtonUses) console.error(`  ${v.file}:${v.line}  ${v.value}`)
     console.error(
-      '  正解:default(32px)→ size="icon" / compact(24px)→ size="icon-3xs" / large(40px)→ size="icon-xl",一律加 variant="icon-muted";图标尺寸要偏离档位默认时用 [&_svg]:size-* 补偿。',
+      '  正解:xs(28px)→ size="icon-xs" / sm(32px)→ size="icon" / lg(36px)→ size="icon-lg" / xl(40px)→ size="icon-xl",一律加 variant="icon-muted";图标尺寸要偏离档位默认时用 [&_svg]:size-* 补偿。',
     )
   }
   process.exit(1)

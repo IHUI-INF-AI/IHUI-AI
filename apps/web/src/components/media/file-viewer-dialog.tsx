@@ -443,7 +443,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
             data-file-viewer-header=""
             className={isWorkspace ? '  px-4 py-2 pr-12' : 'pr-8'}
           >
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 space-y-1">
                 <DialogTitle className="break-words">{target?.name ?? ''}</DialogTitle>
                 {target ? (
@@ -460,7 +460,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                   </div>
                 ) : null}
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1">
                 {aiAvailable ? (
                   <Tooltip content={t('aiAnalyze')}>
                     <span className="inline-flex">
