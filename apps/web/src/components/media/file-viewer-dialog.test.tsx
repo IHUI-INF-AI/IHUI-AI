@@ -23,7 +23,14 @@ vi.mock('@/lib/api', () => ({
 
 vi.mock('./universal-file-preview', () => ({
   UniversalFilePreview: ({ name }: { name: string }) => (
-    <div data-testid="universal-preview">{name}</div>
+    <div data-testid="universal-preview">
+      {name}
+      {name.endsWith('.docx') ? (
+        <div data-testid="docx-body">
+          <section className="docx">正文</section>
+        </div>
+      ) : null}
+    </div>
   ),
 }))
 
@@ -344,6 +351,34 @@ describe('FileViewerDialog', () => {
     await screen.findByTestId('universal-preview')
     fireEvent.click(screen.getByTestId('file-viewer-print'))
     expect(await screen.findByTestId('spreadsheet-print-dialog')).toBeTruthy()
+  })
+
+  it('编辑面板开着时点「打印」：先切回预览并等文档渲染就位，再开打印弹窗', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+    vi.mocked(fetchApi).mockResolvedValue({
+      success: true,
+      data: { supported: false, printers: [] },
+    })
+
+    render(
+      <FileViewerDialog
+        target={{ name: '季度报告.docx', src: '/api/files/docx-print-edit' }}
+        onClose={() => {}}
+      />,
+    )
+
+    await screen.findByTestId('universal-preview')
+    expect(screen.getByTestId('docx-body')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('editDocument'))
+    await waitFor(() => expect(screen.queryByTestId('docx-body')).toBeNull())
+
+    fireEvent.click(screen.getByTestId('file-viewer-print'))
+    expect(await screen.findByTestId('office-print-dialog')).toBeTruthy()
+    expect(await screen.findByTestId('docx-body')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
