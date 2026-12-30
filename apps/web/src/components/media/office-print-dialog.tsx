@@ -941,12 +941,12 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
               {previewPages.length > 1 ? (
                 <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-lg bg-black/55 p-1">
                   <Button
-                    variant="bare"
-                    size="auto"
+                    variant="immersive"
+                    size="sm"
                     type="button"
                     disabled={previewIndex <= 0}
                     onClick={() => setPreviewIndex((index) => Math.max(0, index - 1))}
-                    className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-caption text-white/90 hover:bg-white/15 disabled:opacity-35"
+                    className="gap-1 text-caption"
                   >
                     <ChevronLeft className="h-4 w-4" />
                     {t('prevPage')}
@@ -955,14 +955,14 @@ export function OfficePrintDialog({ open, onClose, source }: OfficePrintDialogPr
                     {previewIndex + 1} / {previewPages.length}
                   </span>
                   <Button
-                    variant="bare"
-                    size="auto"
+                    variant="immersive"
+                    size="sm"
                     type="button"
                     disabled={previewIndex >= previewPages.length - 1}
                     onClick={() =>
                       setPreviewIndex((index) => Math.min(previewPages.length - 1, index + 1))
                     }
-                    className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-caption text-white/90 hover:bg-white/15 disabled:opacity-35"
+                    className="gap-1 text-caption"
                   >
                     {t('nextPage')}
                     <ChevronRight className="h-4 w-4" />
