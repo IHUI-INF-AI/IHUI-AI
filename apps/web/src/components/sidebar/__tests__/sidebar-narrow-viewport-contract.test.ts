@@ -319,5 +319,18 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
       "'left var(--sidebar-transition-duration, 0s) cubic-bezier(0.4,0,0.2,1)'",
     )
   })
+
+  it('⑱ 折叠态导航列与头/底同用对称水平内边距（三处中心都在 30px），杜绝半像素偏左', () => {
+    // 2026-12-30 生产实测:折叠态 nav 曾用非对称 pl-[calc(var(--spacing-sm)_+_1px)] pr-2(左 9 / 右 8px),
+    // 注释说是在补偿 aside 的 1px 右边框——但 aside 早已没有右边框(实测 computed border-right-width=0px),
+    // 那 1px 成了纯偏移:中段 19 枚按钮中心 30.5px,头/尾 30px,150% 缩放下墨迹中心差≈1px =「有的居中有的偏左」。
+    expect(SIDEBAR).not.toContain('pl-[calc(var(--spacing-sm)_+_1px)]')
+    expect(SIDEBAR).toMatch(
+      /'hover-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-1 pb-0',[\s\S]{0,600}?'px-2',/,
+    )
+    // 头/尾本来就靠对称 padding + items-center/justify-center 居中(head px-1 / footer px-2);nav 用回同档 px-2
+    expect(HEADER).toContain("'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-1 mx-0'")
+    expect(USER_ROW).toContain("SIDEBAR_MENU_LIST_CLASS, 'px-2 pt-1 pb-2 bg-background'")
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -866,8 +866,12 @@ const Sidebar = React.memo(function Sidebar({
           // 避免 header/列表/footer 边界叠出 8~16px 的第二套间距。
           'hover-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-1 pb-0',
           // 滚动条已完全隐藏(globals.css .hover-scroll),不占布局空间。
-          // px-2 左右各 8px 对称,折叠态 aside border-r(1px)用 pl-[calc(var(--spacing-sm)_+_1px)] pr-2 补偿图标视觉中心。
-          collapsedState ? 'pl-[calc(var(--spacing-sm)_+_1px)] pr-2' : 'px-2',
+          // 2026-12-30 根治「折叠态有的图标居中、有的偏左」:折叠态与展开态统一 px-2(左右各 8px 对称)。
+          // 旧折叠态给左内边距额外 +1px 去补「aside 的 1px 右边框」,但 aside 早已没有右边框
+          // (实测 computed border-right-width=0px),那 1px 成了纯偏移:导航列按钮中心落在 30.5px,
+          // 而头部/底部(items-center / justify-center)中心在 30px,差 0.5px(150% 缩放看成约 1px)。
+          // 统一回 px-2 后三处基准同在 30px,折叠态不再单独写一套水平内边距。
+          'px-2',
         )}
       >
         {/* 顶部快捷操作区:新建任务 / 插件市场 / 自动化任务 */}
