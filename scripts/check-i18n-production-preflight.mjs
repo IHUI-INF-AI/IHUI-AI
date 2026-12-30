@@ -26,7 +26,7 @@
  * 用法:node scripts/check-i18n-production-preflight.mjs [--self-test]
  * 退出码:0 全绿 / 1 有必过项失败 / 2 未判定(缺目录/缺脚本/参数不识别)
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -122,7 +122,47 @@ function runStep(step) {
   return 0;
 }
 
-function main() {
+function runStepCaptured(step) {
+  const scriptPath = path.join(ROOT, 'scripts', step.script)
+  if (!existsSync(scriptPath)) {
+    return Promise.resolve({
+      step,
+      rc: 2,
+      elapsed: 0,
+      output: `❌ 未判定:预检脚本缺失 ${step.script}`,
+    })
+  }
+  return new Promise((resolve) => {
+    const startedAt = Date.now()
+    const child = spawn(process.execPath, [scriptPath, ...step.args], {
+      cwd: ROOT,
+      env: { ...process.env, IHUI_I18N_PREFLIGHT: '1' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    })
+    let output = ''
+    child.stdout.on('data', (d) => { output += d })
+    child.stderr.on('data', (d) => { output += d })
+    child.on('error', (err) => {
+      resolve({
+        step,
+        rc: 2,
+        elapsed: ((Date.now() - startedAt) / 1000).toFixed(2),
+        output: `${output}❌ 未判定:${step.label} 启动失败 ${err.message}`,
+      })
+    })
+    child.on('close', (code) => {
+      resolve({
+        step,
+        rc: code === null ? 1 : code,
+        elapsed: ((Date.now() - startedAt) / 1000).toFixed(2),
+        output,
+      })
+    })
+  })
+}
+
+async function main() {
   const argv = process.argv.slice(2);
   if (!argv.every((a) => a === '--self-test')) {
     console.error(`[i18n-preflight] ❌ 未识别的参数: ${JSON.stringify(argv)}`);
@@ -165,9 +205,18 @@ function main() {
 
   const steps = buildSteps(KEYS_TARGETS);
   const failed = [];
-  for (const step of steps) {
-    const rc = runStep(step);
-    if (rc !== 0) failed.push({ step, rc });
+  // 12 项预检彼此只读且互不依赖：并行跑把串行 47s 压到最慢一项的墙钟，输出仍按固定顺序回放。
+  const results = await Promise.all(steps.map((step) => runStepCaptured(step)));
+  for (const res of results) {
+    const { step, rc, elapsed, output } = res;
+    console.log(`\n[i18n-preflight] ▶ ${step.label} (${step.script} ${step.args.join(' ')})`.trim());
+    if (output) process.stdout.write(output.endsWith('\n') ? output : `${output}\n`);
+    if (rc !== 0) {
+      console.error(`❌ 失败:${step.label} rc=${rc} 耗时=${elapsed}s`);
+      failed.push({ step, rc });
+    } else {
+      console.log(`[i18n-preflight] ✓ ${step.label} 通过 耗时=${elapsed}s`);
+    }
   }
   if (failed.length) {
     console.error('\n[i18n-preflight] ❌ 预检未通过,已中止生产构建:');
