@@ -20,6 +20,7 @@ const SCRIPT_PATH = join(__dirname, '..', 'check-sidebar-width-consistency.mjs')
 // 本文件的用例除"合规基线"外,每条都对应一个真实可绕过路径(见门脚本头注 A/B/C 三个缺陷)。
 const GEOMETRY_OK = `export const GEOMETRY_PX = {
   drawerWidth: 160,
+  sidebarMinWidth: 130,
   sidebarMaxWidth: 180,
   sidebarCollapsedWidth: 60,
 }
@@ -36,7 +37,7 @@ const TOKENS_OK = `:root {
 const TSX_OK = `import { rnGeometry } from '@ihui/design-tokens'
 
 const SIDEBAR_WIDTH = rnGeometry.drawerWidth
-const SIDEBAR_MIN_WIDTH = rnGeometry.drawerWidth
+const SIDEBAR_MIN_WIDTH = rnGeometry.sidebarMinWidth
 const SIDEBAR_MAX_WIDTH = rnGeometry.sidebarMaxWidth
 const SIDEBAR_COLLAPSED_WIDTH = rnGeometry.sidebarCollapsedWidth
 
@@ -62,7 +63,7 @@ const REGISTRY_OK = `export const tokens = [
 ]
 `
 
-const LAYOUT_OK = `const bootstrap = \`(function(){try{var sw=localStorage.getItem('sidebar-width');if(sw){var sn=parseInt(sw,10);if(sn>=\${rnGeometry.drawerWidth}&&sn<=\${rnGeometry.sidebarMaxWidth}){d.style.setProperty('--sidebar-width',sn+'px');}else{d.style.setProperty('--sidebar-width','\${rnGeometry.drawerWidth}px');}}else{d.style.setProperty('--sidebar-width','\${rnGeometry.drawerWidth}px');}}catch(e){d.style.setProperty('--sidebar-width','\${rnGeometry.drawerWidth}px');}try{if(localStorage.getItem('sidebar-collapsed')==='true'){d.style.setProperty('--sidebar-width','\${rnGeometry.sidebarCollapsedWidth}px');}}catch(e){}})();\`
+const LAYOUT_OK = `const bootstrap = \`(function(){try{var sw=localStorage.getItem('sidebar-width');if(sw){var sn=parseInt(sw,10);if(sn>=\${rnGeometry.sidebarMinWidth}&&sn<=\${rnGeometry.sidebarMaxWidth}){d.style.setProperty('--sidebar-width',sn+'px');}else{d.style.setProperty('--sidebar-width','\${rnGeometry.drawerWidth}px');}}else{d.style.setProperty('--sidebar-width','\${rnGeometry.drawerWidth}px');}}catch(e){d.style.setProperty('--sidebar-width','\${rnGeometry.drawerWidth}px');}try{if(localStorage.getItem('sidebar-collapsed')==='true'){d.style.setProperty('--sidebar-width','\${rnGeometry.sidebarCollapsedWidth}px');}}catch(e){}})();\`
 `
 
 const GLOBALS_CSS_OK = `@media (min-width: 640px) and (max-width: 1023px) {
@@ -368,13 +369,13 @@ test('B3 违规: 常量被改名(SIDEBAR_WIDTH 消失)→ exit 1', () => {
 // 6. B5/B6:两种「合规写法」不得误报
 // ============================================================
 
-test('B5 不误报: 解构 const { drawerWidth, sidebarMaxWidth, sidebarCollapsedWidth } = rnGeometry', () => {
+test('B5 不误报: 解构 const { drawerWidth, sidebarMinWidth, sidebarMaxWidth, sidebarCollapsedWidth } = rnGeometry', () => {
   const dir = createTempProject({
     [BARREL_PATH]: `import { rnGeometry } from '@ihui/design-tokens'
 
-const { drawerWidth, sidebarMaxWidth, sidebarCollapsedWidth } = rnGeometry
+const { drawerWidth, sidebarMinWidth, sidebarMaxWidth, sidebarCollapsedWidth } = rnGeometry
 const SIDEBAR_WIDTH = drawerWidth
-const SIDEBAR_MIN_WIDTH = drawerWidth
+const SIDEBAR_MIN_WIDTH = sidebarMinWidth
 const SIDEBAR_MAX_WIDTH = sidebarMaxWidth
 const SIDEBAR_COLLAPSED_WIDTH = sidebarCollapsedWidth
 `,
@@ -397,7 +398,7 @@ const SIDEBAR_WIDTH = 160
 */
 
 const SIDEBAR_WIDTH = rnGeometry.drawerWidth
-const SIDEBAR_MIN_WIDTH = rnGeometry.drawerWidth
+const SIDEBAR_MIN_WIDTH = rnGeometry.sidebarMinWidth
 const SIDEBAR_MAX_WIDTH = rnGeometry.sidebarMaxWidth
 const SIDEBAR_COLLAPSED_WIDTH = rnGeometry.sidebarCollapsedWidth
 `,
@@ -733,7 +734,7 @@ test('staged 面判**索引** blob:索引是字面量、工作树是档引用 �
     execSync('git commit -m init --allow-empty', { cwd: dir, encoding: 'utf8', stdio: 'ignore' })
     writeFileSync(
       join(dir, BARREL_PATH),
-      TSX_OK.replace(/rnGeometry\.(drawerWidth|sidebarMaxWidth|sidebarCollapsedWidth)/g, '160'),
+      TSX_OK.replace(/rnGeometry\.(drawerWidth|sidebarMinWidth|sidebarMaxWidth|sidebarCollapsedWidth)/g, '160'),
     )
     execSync('git add -A', { cwd: dir, encoding: 'utf8', stdio: 'ignore' })
     // 工作树改成合规版本(索引仍是字面量)⇒ 判索引必须红

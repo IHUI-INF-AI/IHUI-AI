@@ -22,6 +22,7 @@ function extractBootScript(): string {
   if (!raw) throw new Error('bootstrap script not found in layout.tsx')
   return raw
     .replace(/\$\{rnGeometry\.drawerWidth\}/g, String(rnGeometry.drawerWidth))
+    .replace(/\$\{rnGeometry\.sidebarMinWidth\}/g, String(rnGeometry.sidebarMinWidth))
     .replace(/\$\{rnGeometry\.sidebarMaxWidth\}/g, String(rnGeometry.sidebarMaxWidth))
     .replace(/\$\{rnGeometry\.sidebarCollapsedWidth\}/g, String(rnGeometry.sidebarCollapsedWidth))
 }
@@ -140,42 +141,46 @@ describe('首屏 boot 偏好快照完整性', () => {
   })
 
   it('存过折叠偏好(sidebar-collapsed=true):压窄 --sidebar-width 并打预水合折叠标记', () => {
-    runBoot({ sidebarCollapsed: true, sidebarWidth: 180 })
+    runBoot({ sidebarCollapsed: true, sidebarWidth: 132 })
     expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('60px')
     expect(document.documentElement.getAttribute('data-sidebar-prehydrate-collapsed')).toBe('true')
   })
 
   it('展开偏好(sidebar-collapsed=false)/无偏好:不打预水合折叠标记,宽度按存储值', () => {
-    runBoot({ sidebarCollapsed: false, sidebarWidth: 172 })
+    runBoot({ sidebarCollapsed: false, sidebarWidth: 132 })
     expect(document.documentElement.hasAttribute('data-sidebar-prehydrate-collapsed')).toBe(false)
-    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('172px')
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('132px')
 
     runBoot()
     expect(document.documentElement.hasAttribute('data-sidebar-prehydrate-collapsed')).toBe(false)
-    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('160px')
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('140px')
   })
 
   it('窄视口(<1024)即使未折叠：内联脚本也把 --sidebar-width 压成折叠宽，AI 面板/浮层与 60px 侧栏同源', () => {
-    runBoot({ sidebarCollapsed: false, sidebarWidth: 175, narrow: true })
+    runBoot({ sidebarCollapsed: false, sidebarWidth: 130, narrow: true })
     expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('60px')
     expect(document.documentElement.hasAttribute('data-sidebar-prehydrate-collapsed')).toBe(false)
   })
 
   it('宽视口下未折叠仍保留存储宽度，不会被窄视口分支误压窄', () => {
-    runBoot({ sidebarCollapsed: false, sidebarWidth: 175, narrow: false })
-    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('175px')
+    runBoot({ sidebarCollapsed: false, sidebarWidth: 130, narrow: false })
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('130px')
   })
 
   it('首屏宽度解析与 parseSidebarWidth 同口径:小数四舍五入,带单位等非法值回落默认', () => {
-    runBoot({ sidebarWidth: '175.5' })
-    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('176px')
+    runBoot({ sidebarWidth: '132.5' })
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('133px')
 
     runBoot({ sidebarWidth: '170px' })
-    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('160px')
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('140px')
+
+    // 旧版 160/220 存档已超出新上限 140,首屏与客户端统一回落到默认 140。
+    runBoot({ sidebarWidth: '160' })
+    expect(document.documentElement.style.getPropertyValue('--sidebar-width')).toBe('140px')
   })
 
   it('只有 localStorage 的老用户:内联脚本把折叠偏好回写为 cookie(下一次请求 SSR 直接出折叠态)', () => {
-    runBoot({ sidebarCollapsed: true, sidebarWidth: 180 })
+    runBoot({ sidebarCollapsed: true, sidebarWidth: 132 })
     expect(document.cookie).toContain('sidebar-collapsed=true')
   })
 

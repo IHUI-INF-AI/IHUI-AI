@@ -528,7 +528,7 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
   // 与 customNav 互不覆盖。2026-12-31 起写入边界直接引用设计令牌（160..220），
   // 客户端用 PATCH 只提交变化字段，服务端合并后回传完整布局，避免两台设备整包互相覆盖。
   const SIDEBAR_LAYOUT_KEY = 'layout'
-  const SIDEBAR_LAYOUT_WIDTH_MIN = rnGeometry.drawerWidth
+  const SIDEBAR_LAYOUT_WIDTH_MIN = rnGeometry.sidebarMinWidth
   const SIDEBAR_LAYOUT_WIDTH_MAX = rnGeometry.sidebarMaxWidth
   // 读取侧兼容历史脏值（旧安全边界 100..400），交给前端按当前 UI 档位归一后回写修复。
   const SIDEBAR_LAYOUT_LEGACY_WIDTH_MIN = 100

@@ -91,7 +91,7 @@ describe('侧栏布局偏好(宽度 + 折叠态)跨设备同步路由', () => {
 
   it('schema 写入边界统一引用设计令牌，读取兼容旧档位，PATCH 至少带一个字段', () => {
     const schema = layoutSchema()
-    expect(src).toContain('const SIDEBAR_LAYOUT_WIDTH_MIN = rnGeometry.drawerWidth')
+    expect(src).toContain('const SIDEBAR_LAYOUT_WIDTH_MIN = rnGeometry.sidebarMinWidth')
     expect(src).toContain('const SIDEBAR_LAYOUT_WIDTH_MAX = rnGeometry.sidebarMaxWidth')
     expect(schema).toContain('SIDEBAR_LAYOUT_WIDTH_MIN')
     expect(schema).toContain('SIDEBAR_LAYOUT_WIDTH_MAX')

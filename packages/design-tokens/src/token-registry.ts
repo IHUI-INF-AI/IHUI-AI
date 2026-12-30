@@ -541,7 +541,7 @@ const VCENTER_ENTRIES: ReadonlyArray<TokenEntry> = [
 const LAYOUT_ENTRIES: ReadonlyArray<TokenEntry> = [
   { name: '--global-border-radius', type: 'layout', defaultValue: '8px' },
   { name: '--global-header-height', type: 'layout', defaultValue: '60px' },
-  { name: '--sidebar-width', type: 'layout', defaultValue: '160px' },
+  { name: '--sidebar-width', type: 'layout', defaultValue: '140px' },
   { name: '--sidebar-collapsed-width', type: 'layout', defaultValue: '60px' },
   { name: '--sidebar-menu-height', type: 'layout', defaultValue: '24px' },
   { name: '--sidebar-indent-1', type: 'layout', defaultValue: '20px' },

@@ -102,7 +102,7 @@ export function SidebarQuickActions({
           不新开页面,点击把现有 AI 面板切成总管形态,并落到 `/master` 工作台。 */}
       <div className={cn(collapsed && 'flex justify-center')}>
         {collapsed ? (
-          <Tooltip content={`${tchat('masterTitle')} · Ctrl+U`} side="right">
+          <Tooltip content={tchat('masterTitle')} side="right">
             <SidebarMenuItem
               collapsed
               type="button"
@@ -129,42 +129,33 @@ export function SidebarQuickActions({
             </SidebarMenuItem>
           </Tooltip>
         ) : (
-          <SidebarMenuItem
-            type="button"
-            onClick={() => {
-              openMaster()
-              navigate('/master')
-              onCloseMobile()
-            }}
-            aria-pressed={masterActive}
-            data-testid="quick-master"
-            active={masterActive}
-          >
-            <Bot className="h-5 w-5 shrink-0" />
-            <span className="min-w-0 truncate text-left">{tchat('masterTitle')}</span>
-            {/* 快捷键可发现性(2026-12-07):Ctrl+U 原先只活在注册表里,用户不知道;
-                角标常驻展示,不弹窗不打扰。
-                2026-12-30 实测修复:160px 最小侧栏里「图标 20 + gap 10 + 中文标签 39.5 +
-                gap 10 + 快捷键 46」比内容宽 124 多 1.5px,标签又没做截断(只写了 nowrap),
-                文字整段溢出压在 Ctrl+U 上(英文 AI Steward 直接重叠 17px)。
-                这里把快捷键左右内边距收到 px-0.5(省 4px,中文标签 42px 盒能完整放下),
-                标签统一走 truncate:放不下时出省略号,绝不覆盖兄弟元素。 */}
-            <kbd
-              data-sidebar-expanded-only
-              className="ml-auto shrink-0 rounded-md border border-line-divider px-0.5 py-0.5 font-mono text-badge leading-none text-muted-foreground"
+          <Tooltip content={tchat('masterTitle')} side="right">
+            <SidebarMenuItem
+              type="button"
+              onClick={() => {
+                openMaster()
+                navigate('/master')
+                onCloseMobile()
+              }}
+              aria-pressed={masterActive}
+              data-testid="quick-master"
+              active={masterActive}
             >
-              Ctrl+U
-            </kbd>
-            {masterPending !== null && masterPending > 0 && (
-              <CountBadge
-                aria-label={t('pendingCountAria', { count: masterPending })}
-                toneClassName="bg-master-red-soft text-master-red"
-                className="ml-1 shrink-0"
-              >
-                {formatUnreadBadgeText(masterPending)}
-              </CountBadge>
-            )}
-          </SidebarMenuItem>
+              <Bot className="h-5 w-5 shrink-0" />
+              <span data-sidebar-expanded-only className="min-w-0 truncate text-left">
+                {tchat('masterTitle')}
+              </span>
+              {masterPending !== null && masterPending > 0 && (
+                <CountBadge
+                  aria-label={t('pendingCountAria', { count: masterPending })}
+                  toneClassName="bg-master-red-soft text-master-red"
+                  className="ml-1 shrink-0"
+                >
+                  {formatUnreadBadgeText(masterPending)}
+                </CountBadge>
+              )}
+            </SidebarMenuItem>
+          </Tooltip>
         )}
       </div>
 

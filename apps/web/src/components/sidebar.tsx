@@ -37,17 +37,18 @@ import { rnGeometry } from '@ihui/design-tokens'
  * 现在四个端都从 `GEOMETRY_PX` 取同一个数:改 `packages/design-tokens/src/geometry.js`
  * 一处,三端同时生效。
  *
- * - `drawerWidth`           160:展开态默认宽度(下限恒等于它,不另列档)
- * - `sidebarMaxWidth`       220:桌面拖拽上限
+ * - `drawerWidth`           140:展开态默认宽度
+ * - `sidebarMinWidth`       120:桌面拖拽下限(可拖窄空间)
+ * - `sidebarMaxWidth`       140:桌面拖拽上限(2026-12-31 李总收窄到 140)
  * - `sidebarCollapsedWidth`  60:折叠态宽度(只显图标)
  *
  * ⚠️ 仍保留在 barrel 原位置:scripts/check-sidebar-width-consistency.mjs 守门脚本
  * 会解析本文件,校验「四枚常量确实引用 rnGeometry.* 且不含数字字面量」,并拿几何档
  * 与 tokens.css 的 --sidebar-width / --sidebar-collapsed-width 对账。请勿移到子模块,
- * 也勿改回 `const SIDEBAR_WIDTH = 160` 这种写法,否则该门直接判红。
+ * 也勿改回 `const SIDEBAR_WIDTH = 140` 这种写法,否则该门直接判红。
  */
 const SIDEBAR_WIDTH = rnGeometry.drawerWidth
-const SIDEBAR_MIN_WIDTH = rnGeometry.drawerWidth
+const SIDEBAR_MIN_WIDTH = rnGeometry.sidebarMinWidth
 const SIDEBAR_MAX_WIDTH = rnGeometry.sidebarMaxWidth
 const SIDEBAR_COLLAPSED_WIDTH = rnGeometry.sidebarCollapsedWidth
 const SIDEBAR_WIDTH_STORAGE_KEY = 'sidebar-width'

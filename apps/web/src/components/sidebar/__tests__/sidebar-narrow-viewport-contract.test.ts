@@ -116,8 +116,15 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
   })
 
   it('⑦ 所有展开态专属区域/文字/角标都挂 data-sidebar-expanded-only', () => {
-    // 快捷键、历史记录卡片、分组头、更多开关、自定义栏头、header logo/按钮、底部用户行文字
-    expect(QUICK_ACTIONS).toMatch(/<kbd\s+data-sidebar-expanded-only/)
+    // 2026-12-31 李总定规:去掉 AI总管 Ctrl+U 常驻角标,改为左侧按钮 hover 提示窗(展开/折叠都挂 Tooltip)。
+    expect(QUICK_ACTIONS).not.toContain('<kbd')
+    expect(QUICK_ACTIONS.match(/data-sidebar-expanded-only/g)?.length ?? 0).toBeGreaterThanOrEqual(
+      1,
+    )
+    expect(
+      QUICK_ACTIONS.match(/<Tooltip content=\{tchat\('masterTitle'\)\} side="right">/g)?.length ??
+        0,
+    ).toBe(2)
     expect(
       CHAT_HISTORY.match(/role="region"[\s\S]{0,120}?data-sidebar-expanded-only/g),
     ).toHaveLength(3)
@@ -342,16 +349,14 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
       /'hover-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-1 pb-0',[\s\S]{0,600}?'px-2',/,
     )
     // 头/尾本来就靠对称 padding + items-center/justify-center 居中(head px-1 / footer px-2);nav 用回同档 px-2
-    expect(HEADER).toContain("'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-0 mx-0'")
+    expect(HEADER).toContain("'flex shrink-0 flex-col items-center gap-1 px-1 pt-2 pb-1 mx-0'")
     expect(USER_ROW).toContain("SIDEBAR_MENU_LIST_CLASS, 'px-2 pt-1 pb-2 bg-background'")
   })
 
-  it('⑲ 展开态菜单标签统一 truncate：长文案出省略号，不再溢出压到 Ctrl+U/箭头/按钮外', () => {
+  it('⑲ 展开态菜单标签统一 truncate：长文案出省略号，不再溢出压到箭头/按钮外', () => {
     // 2026-12-30 生产实测(160px 默认宽):
-    // - AI总管行内容宽 124px,图标20 + gap10 + 中文标签39.5 + gap10 + 快捷键46 = 125.5px 超 1.5px;
-    //   标签只写 whitespace-nowrap 没截断 ⇒ 整段溢出;英文 AI Steward(65px)直接压在 Ctrl+U 上(重叠 17px)。
-    // - 「更多」里的 Finance Assistant / Accounting Books(108px)也溢出到按钮外(btnRight 152 → 画到 156)。
-    // 根因=flex 子项只禁折行不裁切;统一 truncate 后放不下出省略号,绝不覆盖兄弟元素。
+    // - 英文 AI Steward 等长文案放不下会溢出到按钮外;统一 truncate 后出省略号,绝不覆盖兄弟元素。
+    // 2026-12-31 起默认宽再收窄到 140,并去掉 Ctrl+U 常驻角标(改 hover Tooltip),截断规则保持不变。
     const NAVLINK = readFileSync(join(HERE, '..', 'NavLink.tsx'), 'utf8')
     const EXPANDABLE = readFileSync(join(HERE, '..', 'ExpandableNavItem.tsx'), 'utf8')
     expect(QUICK_ACTIONS).not.toContain('min-w-0 whitespace-nowrap text-left')
@@ -365,8 +370,9 @@ describe('侧栏窄视口契约(手机不得整条消失)', () => {
     // ExpandableNavItem:外层还有 absolute 底部指示符(-bottom-1),overflow:hidden 只能放内层,否则裁掉指示符
     expect(EXPANDABLE).toContain('<span className="min-w-0 truncate">{label}</span>')
     expect(EXPANDABLE).not.toContain('self-stretch whitespace-nowrap')
-    // 快捷键左右内边距 px-1 → px-0.5(省 4px):中文「AI总管」在 160px 也有 42px 盒(实测字宽 39.5px)完整显示
-    expect(QUICK_ACTIONS).toContain('border border-line-divider px-0.5 py-0.5 font-mono text-badge')
+    // Ctrl+U 常驻提示不再显示,只在悬停左侧 AI总管 按钮时由 Tooltip 弹出名称提示。
+    expect(QUICK_ACTIONS).not.toContain('Ctrl+U')
+    expect(QUICK_ACTIONS).not.toContain('<kbd')
   })
 
   it('⑳ 英文侧栏任务卡标题补空格(HistoryChat → Chat History)', () => {

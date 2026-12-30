@@ -15,6 +15,7 @@
  *
  * 期望值唯一来源 = `packages/design-tokens/src/geometry.js` 的 GEOMETRY_PX:
  *  · drawerWidth            展开默认宽(web 常驻侧栏 / RN 抽屉 / 小程序抽屉)
+ *  · sidebarMinWidth        桌面拖拽下限
  *  · sidebarMaxWidth        桌面拖拽上限
  *  · sidebarCollapsedWidth  折叠态宽度
  *
@@ -80,21 +81,26 @@ const SIDEBAR_DIR_REL = 'apps/web/src/components/sidebar'
 const SIDEBAR_BARREL = join(ROOT, SIDEBAR_BARREL_REL)
 const SIDEBAR_DIR = join(ROOT, SIDEBAR_DIR_REL)
 
-/** 常量名 → 期望档。`SIDEBAR_MIN_WIDTH` 与 `SIDEBAR_WIDTH` 同取 drawerWidth(下限恒等于默认) */
+/** 常量名 → 期望档。`SIDEBAR_MIN_WIDTH` 从 2026-12-31 起单独落 `sidebarMinWidth` 档 */
 const RULES = [
   { constName: 'SIDEBAR_WIDTH', step: 'drawerWidth' },
-  { constName: 'SIDEBAR_MIN_WIDTH', step: 'drawerWidth' },
+  { constName: 'SIDEBAR_MIN_WIDTH', step: 'sidebarMinWidth' },
   { constName: 'SIDEBAR_MAX_WIDTH', step: 'sidebarMaxWidth' },
   { constName: 'SIDEBAR_COLLAPSED_WIDTH', step: 'sidebarCollapsedWidth' },
 ]
-const REQUIRED_STEPS = ['drawerWidth', 'sidebarMaxWidth', 'sidebarCollapsedWidth']
+const REQUIRED_STEPS = [
+  'drawerWidth',
+  'sidebarMinWidth',
+  'sidebarMaxWidth',
+  'sidebarCollapsedWidth',
+]
 const STORAGE_KEY_CONST = 'SIDEBAR_WIDTH_STORAGE_KEY'
 /**
  * 侧栏目录里"类名写死宽度"的可疑数值档族。
  * 取值来自历年真实档位(250 → 200 → 160,折叠 54/60,上限 130/180):
  * 命中这些数说明有人把档抄回了组件;其它像素宽(徽标 36、logo 上限 80)不在此列。
  */
-const WIDTH_CLASS_SUSPECTS = new Set([54, 60, 130, 160, 180, 200, 250])
+const WIDTH_CLASS_SUSPECTS = new Set([54, 60, 120, 130, 140, 160, 180, 200, 220, 250])
 
 function pickTokensPath() {
   for (const rel of TOKENS_CANDIDATES) {
@@ -664,6 +670,7 @@ function checkOtherCarrier(relPath, { require = [], forbid = [] } = {}) {
 checkOtherCarrier('apps/web/app/layout.tsx', {
   require: [
     'rnGeometry.drawerWidth',
+    'rnGeometry.sidebarMinWidth',
     'rnGeometry.sidebarMaxWidth',
     'rnGeometry.sidebarCollapsedWidth',
   ],
