@@ -97,6 +97,7 @@ import {
 } from '@ihui/shared/utils/docx-revision'
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
 import {
+  appendPptxTextBoxes,
   extractPptxTextSeed,
   patchPptxTableCells,
   patchPptxTextBlocks,
@@ -140,6 +141,7 @@ export function OfficeFilePreviewScreen() {
   const share = useShare()
   const dragStartRef = useRef<{ id: string; x: number; y: number } | null>(null)
   const pinchRef = useRef<number | null>(null)
+  const pptxBoxKeyRef = useRef(1)
   const { resolvedTheme } = useTheme()
   const tk = getTokens(resolvedTheme)
   const [status, setStatus] = useState<'loading' | 'error' | 'done'>('loading')
@@ -172,6 +174,9 @@ export function OfficeFilePreviewScreen() {
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
+  const [pptxNewBoxes, setPptxNewBoxes] = useState<
+    { key: number; slideIndex: number; text: string }[]
+  >([])
   const [tableIndex, setTableIndex] = useState(0)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
@@ -206,6 +211,7 @@ export function OfficeFilePreviewScreen() {
     setPptxSeed(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
+    setPptxNewBoxes([])
     setTableIndex(0)
     setLinkFromId(null)
     setViewIndex(0)
@@ -884,7 +890,7 @@ export function OfficeFilePreviewScreen() {
 
   const savePptx = useCallback(async () => {
     if (!pptxSeed || !officeBytes) return
-    if (pptxEdits.size === 0 && pptxCellEdits.size === 0) return
+    if (pptxEdits.size === 0 && pptxCellEdits.size === 0 && pptxNewBoxes.length === 0) return
     let nextBytes: Uint8Array = officeBytes
     if (pptxEdits.size > 0) {
       const patched = await patchPptxTextBlocks(nextBytes, Array.from(pptxEdits.values()))
@@ -902,6 +908,17 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    if (pptxNewBoxes.length > 0) {
+      const patched = await appendPptxTextBoxes(
+        nextBytes,
+        pptxNewBoxes.map((box) => ({ slideIndex: box.slideIndex, text: box.text })),
+      )
+      if (!patched.bytes) {
+        setSaveError('演示文稿新增文本框失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
     if (
       await saveBytes(
         nextBytes,
@@ -912,8 +929,13 @@ export function OfficeFilePreviewScreen() {
       setOfficeBytes(nextBytes)
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
+      if (pptxNewBoxes.length > 0) {
+        setPptxNewBoxes([])
+        const refreshed = await extractPptxTextSeed(nextBytes)
+        if (refreshed.slides.length > 0) setPptxSeed(refreshed)
+      }
     }
-  }, [pptxSeed, officeBytes, pptxEdits, pptxCellEdits, saveBytes])
+  }, [pptxSeed, officeBytes, pptxEdits, pptxCellEdits, pptxNewBoxes, saveBytes])
 
   const updatePptxBlock = (slideIndex: number, sourceIndex: number, text: string): void => {
     setDirty(true)
@@ -988,6 +1010,31 @@ export function OfficeFilePreviewScreen() {
     })
   }
 
+  const addPptxTextBox = (slideIndex: number): void => {
+    const key = pptxBoxKeyRef.current
+    pptxBoxKeyRef.current += 1
+    setPptxNewBoxes((current) => [...current, { key, slideIndex, text: '' }])
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const updatePptxNewBoxText = (key: number, text: string): void => {
+    setPptxNewBoxes((current) =>
+      current.map((box) => (box.key === key ? { ...box, text } : box)),
+    )
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const removePptxNewBox = (key: number): void => {
+    setPptxNewBoxes((current) => current.filter((box) => box.key !== key))
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
   useEffect(() => {
     void load()
   }, [load])
@@ -1028,6 +1075,9 @@ export function OfficeFilePreviewScreen() {
       ? (xlsxSeed.sheets[xlsxSheetIndex]!.styles?.[xlsxActiveCell.row]?.[xlsxActiveCell.col] ??
         null)
       : null
+
+  const pptxCanSave =
+    pptxEdits.size > 0 || pptxCellEdits.size > 0 || pptxNewBoxes.length > 0
 
   const bitableViewType = activeView?.type ?? 'grid'
   const kanbanGroups =
@@ -2137,13 +2187,12 @@ export function OfficeFilePreviewScreen() {
               variant="bare"
               size="auto"
               onPress={() => {
-                if (dirty && !saving && (pptxEdits.size > 0 || pptxCellEdits.size > 0))
-                  void savePptx()
+                if (dirty && !saving && pptxCanSave) void savePptx()
               }}
             >
               <Text
                 className={
-                  dirty && !saving && (pptxEdits.size > 0 || pptxCellEdits.size > 0)
+                  dirty && !saving && pptxCanSave
                     ? 'text-sm font-medium text-primary'
                     : 'text-sm text-muted-foreground'
                 }
@@ -2155,53 +2204,83 @@ export function OfficeFilePreviewScreen() {
           {pptxSeed.slides.length === 0 ? (
             <Text className="text-sm text-muted-foreground">该演示文稿没有可编辑文本</Text>
           ) : (
-            pptxSeed.slides.map((slide) => (
-              <View key={slide.slideIndex} className="gap-1">
-                <Text className="text-xs font-medium text-muted-foreground">
-                  第 {slide.slideIndex + 1} 页
-                </Text>
-                {slide.blocks.length === 0 && slide.tables.length === 0 ? (
-                  <Text className="text-sm text-muted-foreground">该页没有可编辑文本</Text>
-                ) : null}
-                {slide.blocks.map((block) => (
-                  <Input
-                    key={`${slide.slideIndex}-${block.sourceIndex}`}
-                    plain
-                    className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
-                    value={block.text}
-                    placeholder={`文本 ${block.sourceIndex + 1}`}
-                    onChangeText={(next) =>
-                      updatePptxBlock(slide.slideIndex, block.sourceIndex, next)
-                    }
-                  />
-                ))}
-                {slide.tables.map((table) => (
-                  <View key={`t-${table.sourceIndex}`} className="gap-1">
-                    <Text className="text-xs font-medium text-muted-foreground">
-                      表格 {table.sourceIndex + 1}
-                    </Text>
-                    {table.cells.map((cell) => (
+            pptxSeed.slides.map((slide) => {
+              const pendingBoxes = pptxNewBoxes.filter((box) => box.slideIndex === slide.slideIndex)
+              return (
+                <View key={slide.slideIndex} className="gap-1">
+                  <Text className="text-xs font-medium text-muted-foreground">
+                    第 {slide.slideIndex + 1} 页
+                  </Text>
+                  {slide.blocks.length === 0 &&
+                  slide.tables.length === 0 &&
+                  pendingBoxes.length === 0 ? (
+                    <Text className="text-sm text-muted-foreground">该页没有可编辑文本</Text>
+                  ) : null}
+                  {slide.blocks.map((block) => (
+                    <Input
+                      key={`${slide.slideIndex}-${block.sourceIndex}`}
+                      plain
+                      className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                      value={block.text}
+                      placeholder={`文本 ${block.sourceIndex + 1}`}
+                      onChangeText={(next) =>
+                        updatePptxBlock(slide.slideIndex, block.sourceIndex, next)
+                      }
+                    />
+                  ))}
+                  {slide.tables.map((table) => (
+                    <View key={`t-${table.sourceIndex}`} className="gap-1">
+                      <Text className="text-xs font-medium text-muted-foreground">
+                        表格 {table.sourceIndex + 1}
+                      </Text>
+                      {table.cells.map((cell) => (
+                        <Input
+                          key={`${table.sourceIndex}-${cell.row}-${cell.col}`}
+                          plain
+                          className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                          value={cell.text}
+                          placeholder={`第 ${cell.row + 1} 行第 ${cell.col + 1} 列`}
+                          onChangeText={(next) =>
+                            updatePptxCell(
+                              slide.slideIndex,
+                              table.sourceIndex,
+                              cell.row,
+                              cell.col,
+                              next,
+                            )
+                          }
+                        />
+                      ))}
+                    </View>
+                  ))}
+                  {pendingBoxes.map((box, boxIndex) => (
+                    <View key={box.key} className="flex-row items-center gap-1">
                       <Input
-                        key={`${table.sourceIndex}-${cell.row}-${cell.col}`}
                         plain
-                        className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
-                        value={cell.text}
-                        placeholder={`第 ${cell.row + 1} 行第 ${cell.col + 1} 列`}
-                        onChangeText={(next) =>
-                          updatePptxCell(
-                            slide.slideIndex,
-                            table.sourceIndex,
-                            cell.row,
-                            cell.col,
-                            next,
-                          )
-                        }
+                        className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                        value={box.text}
+                        placeholder={`新文本框 ${boxIndex + 1}`}
+                        onChangeText={(next) => updatePptxNewBoxText(box.key, next)}
                       />
-                    ))}
-                  </View>
-                ))}
-              </View>
-            ))
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() => removePptxNewBox(box.key)}
+                      >
+                        <Text className="text-xs text-destructive">移除</Text>
+                      </Button>
+                    </View>
+                  ))}
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => addPptxTextBox(slide.slideIndex)}
+                  >
+                    <Text className="text-sm text-primary">＋ 添加文本框</Text>
+                  </Button>
+                </View>
+              )
+            })
           )}
         </ScrollView>
       ) : bitable ? (

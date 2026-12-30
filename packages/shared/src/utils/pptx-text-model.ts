@@ -474,3 +474,119 @@ export async function patchPptxTableCells(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
+
+export interface PptxTextBoxAppend {
+  readonly slideIndex: number
+  readonly text: string
+  /** 文本框位置与尺寸（单位 EMU，1 英寸 = 914400）；不传时默认距左/上各 1 英寸、宽 4 英寸、高 1 英寸。 */
+  readonly x?: number
+  readonly y?: number
+  readonly width?: number
+  readonly height?: number
+  /** 字号（磅），默认 18。 */
+  readonly fontSizePt?: number
+}
+
+export type PptxTextBoxAppendReason = PptxTextSeedReason | 'slide-missing' | 'no-sp-tree'
+
+export interface PptxTextBoxAppendResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxTextBoxAppendReason
+  readonly addedBoxes?: number
+}
+
+function buildTextBoxShape(
+  id: number,
+  text: string,
+  position: { x: number; y: number; width: number; height: number },
+  fontSizePt: number,
+): string {
+  const size = Math.max(6, Math.min(96, Math.round(fontSizePt))) * 100
+  const runs = text
+    .split('\n')
+    .map((line) => {
+      const preserve = /^\s|\s$/.test(line) ? ' xml:space="preserve"' : ''
+      const run =
+        line.length > 0
+          ? `<a:r><a:rPr lang="zh-CN" sz="${size}"/><a:t${preserve}>${escapeXmlText(line)}</a:t></a:r>`
+          : ''
+      return `<a:p>${run}</a:p>`
+    })
+    .join('')
+  return (
+    '<p:sp><p:nvSpPr>' +
+    `<p:cNvPr id="${id}" name="文本框 ${id}"/>` +
+    '<p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>' +
+    '<p:spPr><a:xfrm>' +
+    `<a:off x="${Math.round(position.x)}" y="${Math.round(position.y)}"/>` +
+    `<a:ext cx="${Math.round(position.width)}" cy="${Math.round(position.height)}"/>` +
+    '</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>' +
+    `<p:txBody><a:bodyPr wrap="square"/><a:lstStyle/>${runs}</p:txBody></p:sp>`
+  )
+}
+
+/** 在指定页追加文本框（纯字符串插入 `<p:sp>`，不改动既有内容）。 */
+export async function appendPptxTextBoxes(
+  data: Uint8Array,
+  boxes: readonly PptxTextBoxAppend[],
+): Promise<PptxTextBoxAppendResult> {
+  if (boxes.length === 0) return { bytes: data, addedBoxes: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  let added = 0
+  try {
+    const closeSpTree = new RegExp(`</${P}spTree>`)
+    for (const box of boxes) {
+      if (
+        !Number.isInteger(box.slideIndex) ||
+        box.slideIndex < 0 ||
+        box.slideIndex >= slidePaths.length
+      ) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      const path = slidePaths[box.slideIndex]!
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'slide-missing' }
+      const xml = await entry.async('string')
+      const closeMatch = closeSpTree.exec(xml)
+      if (!closeMatch || closeMatch.index === undefined) {
+        return { bytes: null, reason: 'no-sp-tree' }
+      }
+      let maxId = 0
+      for (const match of xml.matchAll(/\bid="(\d+)"/g)) {
+        const value = Number(match[1])
+        if (Number.isFinite(value) && value > maxId) maxId = value
+      }
+      const id = maxId + 1
+      const shape = buildTextBoxShape(
+        id,
+        box.text,
+        {
+          x: box.x ?? 914400,
+          y: box.y ?? 914400,
+          width: box.width ?? 3657600,
+          height: box.height ?? 914400,
+        },
+        box.fontSizePt ?? 18,
+      )
+      zip.file(path, xml.slice(0, closeMatch.index) + shape + xml.slice(closeMatch.index))
+      added += 1
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, addedBoxes: added }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
