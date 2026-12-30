@@ -620,8 +620,9 @@ const Sidebar = React.memo(function Sidebar({
       })
     }
     // effectiveCollapsed/moreExpanded 变化会让当前项位置移动（折叠展开展开「更多」），
-    // 移动抽屉开合/窄视口切换同样要按当前可见的 nav 重新定位，也要重新计算。
-  }, [activeHref, effectiveCollapsed, moreExpanded, mobileOpen, isNarrowViewport])
+    // 移动抽屉开合/窄视口切换同样要按当前可见的 nav 重新定位，也要重新计算；
+    // mobileMounted 首次打开时从 false→true 才挂载 mobile nav，也必须再触发一次。
+  }, [activeHref, effectiveCollapsed, moreExpanded, mobileOpen, isNarrowViewport, mobileMounted])
 
   // collapsedState 参数:桌面 nav 传 effectiveCollapsed(视口强制折叠 + 用户偏好);
   // 移动抽屉恒传 false(2026-09-09 修复折叠偏好泄漏:抽屉 160px+ 宽,必须展开布局。
