@@ -16,6 +16,7 @@
  */
 
 import { fetchApi } from './api'
+import { clearDesktopRecoveryCredential } from './desktop-token-vault'
 import { saveAutoLogin } from '@ihui/ui-react'
 
 export interface LoginPreferences {
@@ -52,7 +53,11 @@ export function saveLocalLoginPrefs(p: Partial<LoginPreferences>): void {
     localStorage.setItem(CACHE_KEY, JSON.stringify(merged))
     // 登录表单读取的是 ui-react 的 ihui-auto-login；设置页开关 / 服务端偏好落本地时
     // 必须同步写过去，否则两处状态各说各话（设置页显示开着，登录页仍是未勾选）。
-    if (typeof p.autoLogin === 'boolean') saveAutoLogin(p.autoLogin)
+    if (typeof p.autoLogin === 'boolean') {
+      saveAutoLogin(p.autoLogin)
+      // 关闭自动登录时顺手清掉桌面端跨重装恢复凭据，避免旧 refresh token 留在磁盘上。
+      if (!p.autoLogin) void clearDesktopRecoveryCredential()
+    }
   } catch {
     // 静默失败
   }

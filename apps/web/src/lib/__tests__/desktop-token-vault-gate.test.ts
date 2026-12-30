@@ -59,6 +59,7 @@ import {
 describe('桌面 vault 启用判据 + 跨重装恢复凭据', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    localStorage.clear()
     __resetRecoveryIpcAvailabilityForTest()
     mocks.isDesktopAuthVaultEnabled.mockReturnValue(true)
     mocks.isRemoteWindow.mockReturnValue(true)
@@ -149,6 +150,21 @@ describe('桌面 vault 启用判据 + 跨重装恢复凭据', () => {
     mocks.invoke.mockRejectedValue(new Error('Command auth_recovery_write not found'))
     await setDesktopRefreshToken('rt-old-shell')
     expect(mocks.invoke).toHaveBeenCalledTimes(1)
+  })
+
+  it('关闭自动登录后不读恢复凭据，轮转令牌只清不写，显式清除仍生效', async () => {
+    localStorage.setItem('ihui-auto-login', '0')
+    await expect(getDesktopRefreshToken()).resolves.toBeNull()
+    await expect(getDesktopRecoveryCredential()).resolves.toBeNull()
+    expect(mocks.invoke).not.toHaveBeenCalledWith('auth_recovery_read', undefined)
+
+    await setDesktopRefreshToken('rt-new-after-disabled')
+    expect(mocks.invoke).toHaveBeenCalledWith('auth_recovery_clear', undefined)
+    expect(mocks.invoke).not.toHaveBeenCalledWith('auth_recovery_write', expect.anything())
+
+    mocks.invoke.mockClear()
+    await clearDesktopRecoveryCredential()
+    expect(mocks.invoke).toHaveBeenCalledWith('auth_recovery_clear', undefined)
   })
 
   it('旧版桌面壳无恢复命令:静默降级为 null 且不再反复调 IPC', async () => {

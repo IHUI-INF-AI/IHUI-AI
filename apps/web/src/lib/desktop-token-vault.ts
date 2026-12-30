@@ -73,6 +73,13 @@ function enqueueRecoveryWrite(run: () => Promise<void>): Promise<void> {
 
 function writeRecoveryToken(token: string | null): Promise<void> {
   return enqueueRecoveryWrite(async () => {
+    if (!isRemoteDesktopWindow()) return
+    // 关闭自动登录后：清掉历史恢复文件；后续非空轮转令牌也不再落盘，
+    // 否则重装/清数据后仍会被恢复凭据登回，违背用户显式关闭的选择。
+    if (!shouldUseRecoveryCredential()) {
+      await invokeRecovery('auth_recovery_clear')
+      return
+    }
     if (token === null) {
       await invokeRecovery('auth_recovery_clear')
       return
@@ -86,14 +93,28 @@ function writeRecoveryToken(token: string | null): Promise<void> {
   })
 }
 
-/** 仅生产桌面薄壳(同源远端窗口)启用跨重装恢复凭据。 */
+/** 用户是否在设置页/登录页明确关闭了「自动登录」；未选择过按默认保持登录处理。 */
+function isAutoLoginExplicitlyDisabled(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem('ihui-auto-login') === '0'
+  } catch {
+    return false
+  }
+}
+
+/** 仅生产桌面薄壳(同源远端窗口)启用跨重装恢复凭据；用户显式关闭自动登录后不再使用。 */
 function shouldUseRecoveryCredential(): boolean {
+  return isDesktopAuthVaultEnabled() && isRemoteWindow() && !isAutoLoginExplicitlyDisabled()
+}
+
+function isRemoteDesktopWindow(): boolean {
   return isDesktopAuthVaultEnabled() && isRemoteWindow()
 }
 
-/** 清除跨重装恢复凭据(显式登出/会话被服务端否定时调用;其他端为空操作)。 */
+/** 清除跨重装恢复凭据(显式登出/会话被服务端否定/关闭自动登录时调用;其他端为空操作)。 */
 export function clearDesktopRecoveryCredential(): Promise<void> {
-  if (!shouldUseRecoveryCredential()) return Promise.resolve()
+  // 即使用户已关闭自动登录也要清掉历史遗留的恢复文件，避免旧凭据继续留在磁盘上。
+  if (!isRemoteDesktopWindow()) return Promise.resolve()
   return writeRecoveryToken(null)
 }
 
@@ -205,7 +226,8 @@ export function setDesktopRefreshToken(token: string | null): Promise<void> {
   if (!shouldUseDesktopVault()) {
     // 远端同源窗口:不写 auth.json 双副本;改同步跨重装恢复凭据(每次登录/轮转都覆盖,
     // null = 显式登出/会话失效清除),让删数据重装后仍能自动接回会话。
-    if (shouldUseRecoveryCredential()) return writeRecoveryToken(token)
+    // 是否真的落盘由 writeRecoveryToken 按「自动登录」偏好裁决：关闭时只清不写。
+    if (isRemoteDesktopWindow()) return writeRecoveryToken(token)
     return Promise.resolve()
   }
   return enqueueVaultWrite(async () => {
