@@ -209,6 +209,41 @@ describe('FileViewerDialog', () => {
     expect(fetchRaw).toHaveBeenCalledWith('/api/files/1')
   })
 
+  it('标题栏是单行工具栏：标题与元信息可截断，动作区不换行，按钮按容器宽度露字/收图标', async () => {
+    vi.mocked(fetchRaw).mockResolvedValue(
+      new Blob(['docx'], {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      }),
+    )
+
+    render(
+      <FileViewerDialog
+        variant="workspace"
+        target={{
+          name: 'verify-print-ui.docx',
+          src: '/api/files/header-row',
+          subtitle: '项目A · 12 KB',
+        }}
+        onClose={() => {}}
+      />,
+    )
+
+    await screen.findByTestId('universal-preview')
+    const header = document.querySelector<HTMLElement>('[data-file-viewer-header]')
+    expect(header).toBeTruthy()
+    // 2026-12-31 回归：标题栏曾被长路径撑宽，动作按钮 flex-wrap 叠成三层。
+    expect(header?.className).toContain('flex-row')
+    expect(header?.className).toContain('@container')
+    expect(header?.className).not.toContain('flex-wrap')
+    expect(header?.textContent).toContain('项目A · 12 KB')
+    expect(screen.getByTestId('file-viewer-print').querySelector('span')?.className).toContain(
+      '@[560px]:inline',
+    )
+    expect(screen.getByLabelText('aiAnalyze').querySelector('span')?.className).toContain(
+      '@[860px]:inline',
+    )
+  })
+
   it('取件失败给出重试,重试后再次取件', async () => {
     vi.mocked(fetchRaw)
       .mockRejectedValueOnce(new Error('401'))
