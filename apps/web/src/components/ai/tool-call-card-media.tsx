@@ -493,9 +493,6 @@ export function ImageResultBlock({
     )
   }, [imageUrl, fileName, ts])
 
-  const actionBtn =
-    'inline-flex items-center gap-1 rounded-md border border-line-divider bg-background px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
-
   // D64 ②:画廊只在「多图 ∧ 当前图确在画廊内」时启用 —— 轮询取件的图片可能不在
   // 宿主画廊里(宿主只收集 tc.image_url),那时退回单图模式,绝不显示成别张图。
   const activeGallery = React.useMemo<readonly ImagePreviewItem[] | undefined>(() => {
@@ -548,12 +545,11 @@ export function ImageResultBlock({
       )}
       <div className="flex flex-wrap items-center gap-2" data-testid="tool-media-image-actions">
         <Button
-          variant="bare"
-          size="auto"
+          variant="outline"
+          size="xs"
           type="button"
           onClick={() => void copy(imageUrl)}
           data-testid="tool-media-image-copy"
-          className={actionBtn}
         >
           {copied ? (
             <Check className="h-3.5 w-3.5 text-green-600" />
@@ -563,13 +559,12 @@ export function ImageResultBlock({
           <span>{copied ? t('imageLinkCopied') : t('copyImageLink')}</span>
         </Button>
         <Button
-          variant="bare"
-          size="auto"
+          variant="outline"
+          size="xs"
           type="button"
           onClick={() => void handleDownload()}
           disabled={saving}
           data-testid="tool-media-image-download"
-          className={actionBtn}
         >
           {saving ? (
             <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -587,9 +582,8 @@ export function ImageResultBlock({
           data-testid="tool-media-image-share"
           label={t('shareImage')}
           variant="outline"
-          size="auto"
+          size="xs"
           iconClassName="h-3.5 w-3.5"
-          className={actionBtn}
         />
         <a
           href={imageUrl}
@@ -703,9 +697,6 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
     )
   }, [videoUrl, fileName, ts])
 
-  const actionBtn =
-    'inline-flex items-center gap-1 rounded-md border border-line-divider bg-background px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
-
   return (
     <div className="space-y-2">
       {prompt && <p className="mb-1 font-medium text-muted-foreground">{t('prompt')}</p>}
@@ -722,12 +713,11 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
       </video>
       <div className="flex flex-wrap items-center gap-2" data-testid="tool-media-video-actions">
         <Button
-          variant="bare"
-          size="auto"
+          variant="outline"
+          size="xs"
           type="button"
           onClick={() => void copy(videoUrl)}
           data-testid="tool-media-video-copy"
-          className={actionBtn}
         >
           {copied ? (
             <Check className="h-3.5 w-3.5 text-green-600" />
@@ -737,13 +727,12 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
           <span>{copied ? t('videoLinkCopied') : t('copyVideoLink')}</span>
         </Button>
         <Button
-          variant="bare"
-          size="auto"
+          variant="outline"
+          size="xs"
           type="button"
           onClick={() => void handleDownload()}
           disabled={saving}
           data-testid="tool-media-video-download"
-          className={actionBtn}
         >
           {saving ? (
             <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -761,9 +750,8 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
           data-testid="tool-media-video-share"
           label={t('shareVideo')}
           variant="outline"
-          size="auto"
+          size="xs"
           iconClassName="h-3.5 w-3.5"
-          className={actionBtn}
         />
         <a
           href={videoUrl}
