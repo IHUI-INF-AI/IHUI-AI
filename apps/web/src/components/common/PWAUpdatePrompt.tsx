@@ -16,6 +16,8 @@ export const PWA_UPDATE_AVAILABLE_EVENT = 'pwa-update-available'
 const PWA_UPDATE_SUPPRESS_KEY = 'ihui:pwa-update-suppressed'
 /** 用户没点也自动收起,避免顶部横幅长期遮挡导航和页面按钮。 */
 const PWA_UPDATE_AUTO_DISMISS_MS = 10_000
+/** 退场动画兜底时长：后台页/减弱动效下 animationend 可能永不触发，不能卡在顶部遮挡页面。 */
+const PWA_UPDATE_LEAVE_FALLBACK_MS = 320
 
 function suppressPwaUpdateForSession(): void {
   try {
@@ -65,6 +67,17 @@ export function PWAUpdatePrompt({ onUpdate, className }: PWAUpdatePromptProps) {
     window.addEventListener(PWA_UPDATE_AVAILABLE_EVENT, handler)
     return () => window.removeEventListener(PWA_UPDATE_AVAILABLE_EVENT, handler)
   }, [])
+
+  React.useEffect(() => {
+    if (!leaving) return
+    // 兜底卸载：实测右侧工作区页面可见但合成器暂停 CSS 动画时，class 已切到退场、
+    // onAnimationEnd 却永不触发，横幅一直盖住顶部工具条；320ms 后必须强制收尾。
+    const timer = window.setTimeout(() => {
+      setVisible(false)
+      setLeaving(false)
+    }, PWA_UPDATE_LEAVE_FALLBACK_MS)
+    return () => window.clearTimeout(timer)
+  }, [leaving])
 
   React.useEffect(() => {
     if (!visible || leaving) return

@@ -1421,6 +1421,32 @@ class CursorOverlay:
         self._scaled_key = key
         return self._scaled
 
+    def state_key(self, monitor: int = 0):
+        """光标可见位置与形状的缓存键：静屏且光标不动时可复用上一帧 I420。
+
+        hCursor 切换后异步解析尚未完成时，用 _h_cursor/_scaled_key 区分，解析完成
+        缓存键随之变化，下一帧会重新转换并叠上新光标，不会把旧光标定格。
+        """
+        ci = _CursorInfo()
+        ci.cbSize = ctypes.sizeof(_CursorInfo)
+        if not self.user32.GetCursorInfo(ctypes.byref(ci)):
+            return None
+        if not (ci.flags & _CURSOR_SHOWING) or not ci.hCursor:
+            return None
+        left, top, mw, mh = monitor_bounds(monitor)
+        local_x = ci.ptScreenPos.x - left
+        local_y = ci.ptScreenPos.y - top
+        if mw > 0 and mh > 0 and not (0 <= local_x < mw and 0 <= local_y < mh):
+            return None
+        with self._lock:
+            return (
+                int(ci.hCursor),
+                int(local_x),
+                int(local_y),
+                int(self._h_cursor or 0),
+                self._scaled_key,
+            )
+
     def draw(
         self,
         frame: np.ndarray,
@@ -1482,6 +1508,19 @@ class CursorOverlay:
 
 
 _cursor_overlay = None
+
+
+def cursor_overlay_state(monitor: int = 0):
+    """全局出口：读取当前光标缓存键；任何异常都返回 None 让调用方照常重算。"""
+    global _cursor_overlay
+    if os.environ.get("IHUI_HIDE_CURSOR") == "1":
+        return None
+    try:
+        if _cursor_overlay is None:
+            _cursor_overlay = CursorOverlay()
+        return _cursor_overlay.state_key(monitor)
+    except Exception:  # noqa: BLE001 - 画不出光标不能把推流搞挂
+        return None
 
 
 def draw_cursor(
@@ -1791,9 +1830,10 @@ class CapturePipeline:
 
         enc_q: queue.Queue = queue.Queue(maxsize=3)
         avcc_state = {"tick": 0, "since": time.time(), "dropped": 0}
-        # 触屏控制端不在被控端画面里画系统光标，桌面未变化时可直接复用上一份 I420，
-        # 省掉每帧 cv2 缩放+转色（约 4ms），把 60 帧余量留给编码与系统负载波动。
-        avcc_yuv_cache: dict = {"frame": None, "yuv": None}
+        # 静屏复用：桌面帧对象未变，且光标位置/形状也未变（触屏端由客户端自己画光标，
+        # 无需看系统光标），直接复用上一份 I420，省掉每帧缩放+转色约 6ms；普通桌面端
+        # 光标一移动缓存键变化会立即重算，不会定格旧光标。
+        avcc_yuv_cache: dict = {"frame": None, "yuv": None, "cursor": None}
         worker_thread: threading.Thread | None = None
 
         def avcc_worker() -> None:
@@ -1854,10 +1894,14 @@ class CapturePipeline:
         def encode(frame):
             nonlocal pts
             if _has_cv2:
+                cursor_key = None if self.client_cursor else cursor_overlay_state(self.monitor)
                 if (
-                    self.client_cursor
-                    and frame is avcc_yuv_cache["frame"]
+                    frame is avcc_yuv_cache["frame"]
                     and avcc_yuv_cache["yuv"] is not None
+                    and (
+                        self.client_cursor
+                        or cursor_key == avcc_yuv_cache["cursor"]
+                    )
                 ):
                     yuv = avcc_yuv_cache["yuv"]
                 else:
@@ -1871,9 +1915,9 @@ class CapturePipeline:
                     else:
                         small = frame
                     yuv = cv2.cvtColor(small, cv2.COLOR_RGB2YUV_I420)
-                    if self.client_cursor:
-                        avcc_yuv_cache["frame"] = frame
-                        avcc_yuv_cache["yuv"] = yuv
+                    avcc_yuv_cache["frame"] = frame
+                    avcc_yuv_cache["yuv"] = yuv
+                    avcc_yuv_cache["cursor"] = cursor_key
                 item = (pts, yuv)
                 pts += 1
                 if enc_q.full():
@@ -1937,6 +1981,7 @@ class CapturePipeline:
         # 用固定 deadline 推进可把平均周期拉回 16.67ms 真 60fps。
         next_tick = time.perf_counter()
         empty_grabs = 0
+        waiter = HighResWaiter()
         try:
             while self.running:
                 # DXGI 只在桌面有变化时返回新帧；静屏时必须继续用上一帧按 60fps 节拍补发，
@@ -1987,11 +2032,12 @@ class CapturePipeline:
                     )
                 rest = next_tick - now
                 if rest > 0:
-                    time.sleep(rest)
+                    waiter.wait(rest)
                 elif now - next_tick > interval * 2:
                     # 严重落后（例如系统卡顿超过两帧）时重新对齐，避免连追造成雪崩
                     next_tick = now
         finally:
+            waiter.close()
             if worker_thread is not None:
                 try:
                     while True:
@@ -3384,6 +3430,10 @@ async def _connect_host_lane(url: str, timeout: float = 6.0):
     # 其余入口保持默认 TLS 版本，证书校验照常。
     connect_kwargs: dict = {
         "max_size": None,
+        # 视频帧本身已是编码后的二进制，开 deflate 只会让主事件循环每帧在纯 Python
+        # zlib 压缩上烧掉近一个 CPU 核，拖住采集/编码 GIL 并把中继帧率从 60 压到 25–45；
+        # 协商关闭压缩，文字控制帧体积也可忽略。
+        "compression": None,
         "ping_interval": 20,
         "ping_timeout": 45,
         "open_timeout": 4,
@@ -5355,6 +5405,75 @@ def enable_high_resolution_timer() -> None:
         print("[host] 定时器精度已提升为 1ms", flush=True)
     except Exception as exc:  # noqa: BLE001
         print(f"[host] 提升定时器精度失败：{exc}", flush=True)
+
+
+class HighResWaiter:
+    """Windows 高精度可等待定时器：替代 time.sleep 的毫秒向上取整。
+
+    time.sleep(1ms) 实测常睡 2.5ms、p95 接近 5ms；采集节拍用绝对 deadline 虽能
+    补回平均帧率，单帧仍会被向上取整推晚几毫秒，形成 21–26ms 帧间隔尾刺。
+    CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 定时器实测超时中位 0.37ms、p95 0.75ms；
+    非 Windows 或创建失败时自动回落到 time.sleep，不影响其它平台。
+    """
+
+    def __init__(self) -> None:
+        self._handle = None
+        self._k32 = None
+        if os.name != "nt":
+            return
+        try:
+            k32 = ctypes.windll.kernel32
+            k32.CreateWaitableTimerExW.restype = wintypes.HANDLE
+            k32.CreateWaitableTimerExW.argtypes = [
+                wintypes.LPVOID,
+                wintypes.LPCWSTR,
+                wintypes.DWORD,
+                wintypes.DWORD,
+            ]
+            handle = k32.CreateWaitableTimerExW(None, None, 0x00000002, 0x001F0003)
+            if handle:
+                k32.SetWaitableTimer.argtypes = [
+                    wintypes.HANDLE,
+                    ctypes.POINTER(ctypes.c_int64),
+                    wintypes.LONG,
+                    wintypes.LPVOID,
+                    wintypes.LPVOID,
+                    wintypes.BOOL,
+                ]
+                k32.SetWaitableTimer.restype = wintypes.BOOL
+                k32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+                k32.WaitForSingleObject.restype = wintypes.DWORD
+                k32.CloseHandle.argtypes = [wintypes.HANDLE]
+                self._handle = handle
+                self._k32 = k32
+        except Exception:  # noqa: BLE001
+            self._handle = None
+            self._k32 = None
+
+    def wait(self, seconds: float) -> None:
+        if seconds <= 0:
+            return
+        if self._handle is not None and self._k32 is not None:
+            try:
+                # 负值表示相对时间，单位 100 纳秒；至少 1 tick 避免 0 变成取消定时。
+                due = ctypes.c_int64(-max(1, int(seconds * 10_000_000)))
+                if self._k32.SetWaitableTimer(
+                    self._handle, ctypes.byref(due), 0, None, None, False
+                ):
+                    self._k32.WaitForSingleObject(self._handle, 0xFFFFFFFF)
+                    return
+            except Exception:  # noqa: BLE001
+                pass
+        time.sleep(seconds)
+
+    def close(self) -> None:
+        if self._handle is not None and self._k32 is not None:
+            try:
+                self._k32.CloseHandle(self._handle)
+            except Exception:  # noqa: BLE001
+                pass
+        self._handle = None
+        self._k32 = None
 
 
 def main() -> int:
