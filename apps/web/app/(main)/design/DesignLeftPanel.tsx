@@ -5,7 +5,6 @@
 'use client'
 
 import { Button } from '@ihui/ui-react'
-import { rnRadius } from '@ihui/design-tokens'
 
 import { useTranslations } from 'next-intl'
 import type { DesignPreview } from '@ihui/shared/design/element'
@@ -87,24 +86,11 @@ export function DesignLeftPanel({
         {previews.map((p) => (
           <Tooltip key={p.id} content={t('design.loadPreview')}>
             <Button
-              variant="bare"
+              variant={currentPreviewId === p.id ? 'secondary' : 'outline'}
               size="auto"
               type="button"
               onClick={() => onLoadPreview(p)}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 4,
-                textAlign: 'left',
-                padding: '6px 8px',
-                border: '1px solid var(--border)',
-                borderRadius: rnRadius.md,
-                background:
-                  currentPreviewId === p.id
-                    ? 'var(--accent-soft, rgba(0,0,0,0.04))'
-                    : 'var(--card)',
-                cursor: 'pointer',
-              }}
+              className="w-full flex-col items-start gap-1 p-2 text-left"
             >
               <span
                 style={{ fontSize: 'var(--text-label)', fontWeight: 'var(--font-weight-medium)' }}

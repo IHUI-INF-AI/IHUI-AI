@@ -117,25 +117,11 @@ export function CssGroupSection({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <Button
-        variant="bare"
-        size="auto"
+        variant="ghost"
+        size="xs"
         type="button"
         onClick={() => setCollapsed((v) => !v)}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 4,
-          width: '100%',
-          padding: '4px 6px',
-          border: 'none',
-          background: 'transparent',
-          borderRadius: rnRadius.md,
-          textAlign: 'left',
-          fontSize: 'var(--text-label)',
-          fontWeight: 'var(--font-weight-semibold)',
-          cursor: 'pointer',
-          color: 'var(--text, inherit)',
-        }}
+        className="w-full justify-start gap-1 font-semibold"
       >
         <span style={{ width: 10, fontSize: 'var(--text-badge)', color: 'var(--muted)' }}>
           {collapsed ? <ChevronRight size={10} /> : <ChevronDown size={10} />}

@@ -68,14 +68,6 @@ export function TemplateDialog({ open, onClose, onApplyTemplate }: TemplateDialo
             size="icon-xs"
             type="button"
             onClick={onClose}
-            style={{
-              border: 'none',
-              background: 'transparent',
-              cursor: 'pointer',
-              fontSize: 'var(--text-subtitle)',
-              color: 'var(--muted)',
-              lineHeight: 1,
-            }}
             aria-label={t('common.close')}
           >
             <X size={18} aria-hidden="true" />
@@ -90,31 +82,12 @@ export function TemplateDialog({ open, onClose, onApplyTemplate }: TemplateDialo
         >
           {DESIGN_TEMPLATES.map((tpl) => (
             <Button
-              variant="bare"
+              variant="outline"
               size="auto"
               key={tpl.id}
               type="button"
               onClick={() => onApplyTemplate(tpl.html)}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 4,
-                padding: 10,
-                textAlign: 'left',
-                border: '1px solid var(--border)',
-                borderRadius: rnRadius.md,
-                background: 'var(--card)',
-                cursor: 'pointer',
-                color: 'var(--text, inherit)',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'var(--accent-soft, rgba(0,0,0,0.04))'
-                e.currentTarget.style.borderColor = 'var(--accent, hsl(142 71% 45%))'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'var(--card)'
-                e.currentTarget.style.borderColor = 'var(--border)'
-              }}
+              className="w-full flex-col items-start gap-1 p-2.5 text-left hover:border-line-focus hover:bg-muted"
             >
               <span
                 style={{ fontSize: 'var(--text-label)', fontWeight: 'var(--font-weight-semibold)' }}
