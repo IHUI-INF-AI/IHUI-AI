@@ -18315,3 +18315,4 @@
 {"path":"apps/web/src/components/layout/__tests__/SkydiveLauncher.test.tsx","reason":"旧名称退场：程序统一改名自有名称小方，路径迁移为 apps/web/src/components/layout/__tests__/XiaofangLauncher.test.tsx"}
 {"path":"apps/web/src/components/sidebar/__tests__/sidebar-desktop-skydive.test.ts","reason":"旧名称退场：程序统一改名自有名称小方，路径迁移为 apps/web/src/components/sidebar/__tests__/sidebar-desktop-xiaofang.test.ts"}
 {"path":"apps/web/src/components/sidebar/sidebar-desktop-skydive.ts","reason":"旧名称退场：程序统一改名自有名称小方，路径迁移为 apps/web/src/components/sidebar/sidebar-desktop-xiaofang.ts"}
+{"path": "apps/web/src/lib/fiat-recharge-channel.ts", "reason": "充值渠道推荐逻辑已沉淀到 shared 并新增充值推荐 API 取代，旧前端通道实现随重构删除"}
