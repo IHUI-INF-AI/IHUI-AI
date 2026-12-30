@@ -162,10 +162,9 @@ export default function RankingIndex() {
             {tt('ranking.listTitle', 'AI榜单')}
           </Text>
           <Button
-            size="auto"
+            size="xs"
             variant="ghost"
-
-            className="inline-flex items-center justify-center py-[10rpx] px-[20rpx] ui-chip rounded-md bg-card"
+            className="bg-card"
             onClick={() => {
               const title = tt('aiWorld.title', 'AI 世界')
               Taro.navigateTo({
@@ -197,13 +196,10 @@ export default function RankingIndex() {
         <View className="whitespace-nowrap flex flex-row py-[16rpx] px-[20rpx]">
           {FILE_TABS(tt).map((tab) => (
             <Button
-              size="auto"
+              size="sm"
               variant="ghost"
-
               key={tab.key}
-              className={`inline-flex items-center justify-center py-[12rpx] px-[24rpx] mr-[12rpx] ui-chip rounded-md ${
-                fileType === tab.key ? 'bg-primary' : 'bg-card'
-              }`}
+              className={`mr-[12rpx] ${fileType === tab.key ? 'bg-primary' : 'bg-card'}`}
               onClick={() => onTabChange(tab.key)}
               hoverClass="opacity-60"
             >

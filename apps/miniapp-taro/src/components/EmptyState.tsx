@@ -38,10 +38,9 @@ export default function EmptyState({
       <Text className="text-body text-muted-foreground">{text}</Text>
       {prompt ? (
         <Button
-          size="auto"
-          variant="ghost"
-          className="mt-md rounded-md border border-line-container px-lg py-xs-loose"
-
+          size="xs"
+          variant="outline"
+          className="mt-md"
           onClick={handleAskAi}
           hoverClass="opacity-60"
         >

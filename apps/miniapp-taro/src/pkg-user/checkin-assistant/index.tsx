@@ -200,20 +200,18 @@ export default function CheckinAssistant() {
                 ) : null}
                 <View className="mt-[16rpx] flex flex-wrap gap-[12rpx]">
                   <Button
-                    size="auto"
-                    variant="ghost"
-
-                    className={`rounded-md bg-muted px-[20rpx] py-[10rpx] text-label text-foreground${busyId === acc.id ? ' opacity-60' : ''}`}
+                    size="xs"
+                    variant="tertiary"
+                    className={`text-label${busyId === acc.id ? ' opacity-60' : ''}`}
                     hoverClass={busyId === acc.id ? 'none' : 'opacity-60'}
                     onClick={() => void checkin(acc)}
                   >
                     <Text>{t('checkinAssistant.checkin')}</Text>
                   </Button>
                   <Button
-                    size="auto"
-                    variant="ghost"
-
-                    className={`rounded-md bg-muted px-[20rpx] py-[10rpx] text-label text-foreground${busyId === acc.id ? ' opacity-60' : ''}`}
+                    size="xs"
+                    variant="tertiary"
+                    className={`text-label${busyId === acc.id ? ' opacity-60' : ''}`}
                     hoverClass={busyId === acc.id ? 'none' : 'opacity-60'}
                     onClick={() => void toggle(acc)}
                   >
@@ -222,10 +220,9 @@ export default function CheckinAssistant() {
                     </Text>
                   </Button>
                   <Button
-                    size="auto"
-                    variant="ghost"
-
-                    className="rounded-md bg-muted px-[20rpx] py-[10rpx] text-label text-muted-foreground"
+                    size="xs"
+                    variant="tertiary"
+                    className="text-label text-muted-foreground"
                     hoverClass="opacity-60"
                     onClick={() => remove(acc)}
                   >
@@ -245,15 +242,10 @@ export default function CheckinAssistant() {
             <View className="mt-[16rpx] flex flex-wrap gap-[12rpx]">
               {PLATFORMS.map((p) => (
                 <Button
-                  size="auto"
-                  variant="ghost"
-
+                  size="xs"
+                  variant={platform === p ? 'default' : 'tertiary'}
                   key={p}
-                  className={`rounded-md px-[20rpx] py-[10rpx] text-label ${
-                    platform === p
-                      ? 'bg-[var(--color-cta)] text-[var(--color-cta-foreground)]'
-                      : 'bg-muted text-muted-foreground'
-                  }`}
+                  className={platform === p ? 'text-label' : 'text-label text-muted-foreground'}
                   hoverClass="opacity-60"
                   onClick={() => setPlatform(p)}
                 >
@@ -282,10 +274,8 @@ export default function CheckinAssistant() {
             />
             <Button
               size="lg"
-              variant="ghost"
-              className={`mt-[24rpx] flex  items-center justify-center rounded-md bg-[var(--color-cta)] ${
-                busy ? 'opacity-60' : ''
-              }`}
+              variant="default"
+              className={`mt-[24rpx]${busy ? ' opacity-60' : ''}`}
               hoverClass="opacity-60"
               onClick={() => void submit()}
             >
