@@ -62,6 +62,7 @@ import { ModelListSkeleton } from '@ihui/rn-app/features/model-list/ModelListSke
 import {
   MODEL_LIST_AGENT_GLYPH_PX,
   MODEL_LIST_BADGE_MARGIN_LEFT_PX,
+  MODEL_LIST_BADGE_PADDING_X_PX,
   MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
   MODEL_LIST_NAME_FONT_PX,
   MODEL_LIST_POPUP_PAD_TOP_PX,
@@ -791,14 +792,14 @@ const styles = StyleSheet.create({
   },
   sectionHeaderTitle: {
     flex: 1,
-    fontSize: rnType.body.size,
+    fontSize: MODEL_LIST_NAME_FONT_PX,
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
   sectionCount: {
     minWidth: rnSpacing.xl,
-    paddingHorizontal: rnSpacing.xs,
+    paddingHorizontal: MODEL_LIST_BADGE_PADDING_X_PX,
     paddingVertical: rnSpacing['2xs'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.muted,
@@ -931,11 +932,11 @@ const styles = StyleSheet.create({
     gap: rnSpacing['2xs'],
     paddingHorizontal: rnSpacing.sm,
     paddingTop: rnSpacing.sm,
-    paddingBottom: rnSpacing.xs,
+    paddingBottom: rnSpacing['xs-loose'],
   },
   platformHeaderText: {
-    fontSize: rnType.strong.size,
-    lineHeight: rnType.strong.lineHeight,
+    fontSize: MODEL_LIST_NAME_FONT_PX,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
   },
@@ -947,7 +948,7 @@ const styles = StyleSheet.create({
   pickerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: rnSpacing['5xl'],
+    minHeight: rnSpacing['4xl'],
   },
   pickerMain: {
     flex: 1,
@@ -955,7 +956,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing['sm-loose'],
     paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing.xs,
+    paddingVertical: rnSpacing['xs-loose'],
   },
   pickerNameWrap: {
     flex: 1,
@@ -1011,8 +1012,8 @@ const styles = StyleSheet.create({
     gap: rnSpacing['xs-loose'],
   },
   pickerPriceBase: {
-    fontSize: rnType.strong.size,
-    lineHeight: rnType.strong.lineHeight,
+    fontSize: MODEL_LIST_NAME_FONT_PX,
+    lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.regular,
     color: tokens.text.secondary,
     textDecorationLine: 'line-through',
@@ -1031,10 +1032,10 @@ const styles = StyleSheet.create({
     marginHorizontal: rnSpacing.sm,
     marginBottom: rnSpacingFor.cardGap,
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
+    paddingVertical: rnSpacing['xs-loose'],
     borderRadius: rnRadiusFor.card,
     backgroundColor: tokens.surface.card,
-    gap: rnSpacing.xs,
+    gap: rnSpacing['xs-loose'],
   },
   detailCapsRow: {
     flexDirection: 'row',

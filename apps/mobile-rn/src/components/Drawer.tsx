@@ -67,6 +67,7 @@ import { resolveContentCoverUrl } from '../lib/api-asset-url'
 import { drawerActionKey, drawerActionSpec } from '@ihui/shared'
 import {
   DRAWER_HEADER_LOGO_HEIGHT_PX,
+  DRAWER_HEADER_LOGO_ASPECT_RATIO,
   DRAWER_HEADER_PADDING_TOP_PX,
   DRAWER_HEADER_PADDING_X_PX,
 } from '@ihui/shared/ui/drawer-layout-spec'
@@ -208,8 +209,10 @@ const DRAWER_COVER_RATIO = 0.66
 const ANIM_DURATION_MS = 250
 // 遮罩不透明度对齐 --color-black-40(0.4):此前 RN 写 0.5、小程序走 token 0.4,两端反极。
 const OVERLAY_OPACITY = 0.4
-const DELETE_WIDTH = 50 // 左滑露出的删除按钮宽度(对齐 Uniapp 101rpx ≈ 50dp)
-const FAVORITE_WIDTH = 50 // 左滑露出的收藏按钮宽度
+// 左滑操作按钮宽 48 = 2×xl(20) + sm(8)，与 Web h-12 同值；走现有间距档组合，不再写裸 50。
+const SWIPE_ACTION_WIDTH = rnSpacing.xl * 2 + rnSpacing.sm
+const DELETE_WIDTH = SWIPE_ACTION_WIDTH
+const FAVORITE_WIDTH = SWIPE_ACTION_WIDTH
 const SWIPE_WIDTH = DELETE_WIDTH + FAVORITE_WIDTH // 左滑总露出宽度(收藏 + 删除)
 const SWIPE_THRESHOLD = 28 // 触发展开删除的位移阈值
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -221,8 +224,8 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const TAP_ROW_HEIGHT = rnSpacing.xl + rnSpacing.lg
 const USER_MENU_BOTTOM_OFFSET = TAP_ROW_HEIGHT + 12
 
-/** 横版品牌字标:web ThemeLogo mobile 变体 80×26(h-[26px]),同源 logo.svg 导出；高度与小程序共用单一源 */
-const HEADER_LOGO_WIDTH = 80
+/** 横版品牌字标:web ThemeLogo mobile 变体 80×26(h-[26px]),同源 logo.svg 导出；高度与小程序共用单一源,宽度由高度×共享宽高比算出 */
+const HEADER_LOGO_WIDTH = Math.round(DRAWER_HEADER_LOGO_HEIGHT_PX * DRAWER_HEADER_LOGO_ASPECT_RATIO)
 /** UserRow 头像 28:web SidebarUserRow 头像 h-7 w-7 同源 */
 const USER_AVATAR_SIZE = TAP_ROW_HEIGHT - rnSpacing.sm
 
@@ -455,10 +458,9 @@ function SwipeableConversationItem({
             // 圆角必须与容器同值:NativeWind 的 rounded-md 在 RN 端是 5.25dp,
             // 比容器 6dp 小,底层红/粉删除键的底色就会从四个角漏出来(1.31.0 实拍可见粉边)
             borderRadius: rnRadiusFor.control,
-            paddingLeft: rnSpacing['sm-loose'],
-            paddingRight: rnSpacing['3xl'],
+            paddingHorizontal: rnSpacing.md,
             paddingVertical: rnSpacing['xs-loose'],
-            minHeight: rnSpacing['2xs'] * 25,
+            minHeight: TAP_ROW_HEIGHT,
           }}
           onPress={handleSelect}
           onLongPress={onLongPress ? () => onLongPress(item) : undefined}
@@ -485,7 +487,7 @@ function SwipeableConversationItem({
             <Text
               numberOfLines={1}
               style={{
-                marginTop: rnSpacing['2xs'],
+                marginTop: rnSpacing.xs,
                 color: tokens.text.medium,
                 fontSize: rnType.badge.size,
                 includeFontPadding: false,
@@ -1249,7 +1251,7 @@ export function Drawer(props: DrawerProps) {
             {/* 1. Header:横版品牌字标(点击回首页)+ PanelLeftRounded 收拢钮(web SidebarHeader mobile 同构) */}
             <View
               style={{
-                height: rnSpacing['2xs'] * 22,
+                height: TAP_ROW_HEIGHT + rnSpacing.sm,
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -1416,7 +1418,7 @@ export function Drawer(props: DrawerProps) {
                                 paddingHorizontal: rnSpacing.sm,
                                 paddingVertical: rnSpacing.xs,
                                 justifyContent: 'center',
-                                minHeight: rnSpacing['2xs'] * 9,
+                                minHeight: rnSpacing.xl,
                               }}
                             >
                               <Text
@@ -1724,7 +1726,7 @@ export function Drawer(props: DrawerProps) {
                       <View
                         className="flex-row items-center"
                         style={{
-                          height: rnSpacing['2xs'] * 18,
+                          height: TAP_ROW_HEIGHT,
                           paddingHorizontal: rnSpacing['sm-loose'],
                           columnGap: rnSpacing['xs-loose'],
                         }}
@@ -1741,8 +1743,8 @@ export function Drawer(props: DrawerProps) {
                             numberOfLines={1}
                             style={{
                               color: tokens.text.secondary,
-                              fontSize: rnType.bodySm.size,
-                              lineHeight: rnType.bodySm.lineHeight,
+                              fontSize: rnType.label.size,
+                              lineHeight: rnType.label.lineHeight,
                               fontWeight: FONT_WEIGHTS.semibold,
                               opacity: 0.6,
                             }}
@@ -2027,7 +2029,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   historyList: {
-    maxHeight: rnSpacing['2xs'] * 88,
+    maxHeight: TAP_ROW_HEIGHT * 5,
     flexGrow: 0,
   },
   // web 历史卡标题行右侧三枚 20×20 图标钮(h-5 w-5,12px 图标)
@@ -2109,7 +2111,7 @@ const styles = StyleSheet.create({
   },
   renameLabel: {
     marginTop: rnSpacing.sm,
-    marginBottom: rnSpacing['2xs'],
+    marginBottom: rnSpacing.xs,
     color: tokens.text.secondary,
     fontSize: rnType.caption.size,
     lineHeight: rnType.caption.lineHeight,

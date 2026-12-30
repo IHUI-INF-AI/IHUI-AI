@@ -1,20 +1,15 @@
 {
   "counts": {
-    "DrawerComponent": 9,
     "InputArea": 19,
-    "ModelConfigDialog": 6,
-    "ModelList": 4
+    "ModelConfigDialog": 6
   },
   "radiusCounts": {
-    "DrawerComponent": 2,
     "InputArea": 3,
     "ModelConfigDialog": 3
   },
   "elementRadiusCounts": {
-    "DrawerComponent": 0,
     "InputArea": 0,
-    "ModelConfigDialog": 0,
-    "ModelList": 0
+    "ModelConfigDialog": 0
   },
   "webCounts": {
     "BusinessFormCard": 1,

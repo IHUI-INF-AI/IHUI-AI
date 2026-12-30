@@ -13,6 +13,8 @@ import { rnSpacing } from '@ihui/design-tokens'
  * 头部内衬对齐 RN/Web 抽屉头部:左右与顶各取 rnSpacing.sm(8),底部 0(不再额外垫 12.5)。
  */
 export const DRAWER_HEADER_LOGO_HEIGHT_PX = 26
+/** 横版字标宽高比(80×26，与 RN LogoWordmark / 小程序旧品牌横图同源)；RN 以高度求宽度，不在端内写死 80。 */
+export const DRAWER_HEADER_LOGO_ASPECT_RATIO = 80 / 26
 export const DRAWER_HEADER_PADDING_X_PX = rnSpacing.sm
 export const DRAWER_HEADER_PADDING_TOP_PX = rnSpacing.sm
 export const DRAWER_HEADER_PADDING_BOTTOM_PX = 0
