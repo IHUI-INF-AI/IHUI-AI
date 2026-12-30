@@ -3637,16 +3637,20 @@ export function XlsxEditPanel({ file, name, onClose, onSaved, collabFileId }: Xl
       onKeyDown={handleSaveShortcut}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
-        <div className="min-w-0 text-label text-muted-foreground">
-          <span className="font-medium text-foreground">{t('titleEdit')}</span>
-          <span className="mx-1.5">·</span>
-          <span>{formatHintText(ext, t)}</span>
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 text-label text-muted-foreground">
+          <span className="shrink-0 font-medium text-foreground">{t('titleEdit')}</span>
+          <span aria-hidden className="shrink-0">
+            ·
+          </span>
+          <span className="min-w-0 flex-1 truncate" title={formatHintText(ext, t)}>
+            {formatHintText(ext, t)}
+          </span>
           {modifiedCount > 0 ||
           sizeChangeCount > 0 ||
           featureChangeCount > 0 ||
           chartChangeCount > 0 ? (
             <span
-              className="ml-2 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
+              className="ml-2 shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground"
               data-testid="xlsx-edit-changed"
             >
               {[

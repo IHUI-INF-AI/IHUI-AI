@@ -3824,12 +3824,16 @@ export function PptxEditPanel({ file, name, onClose, onSaved, collabFileId }: Pp
         onChange={(event) => void handleImageInputChange(event)}
       />
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
-        <div className="min-w-0 text-label text-muted-foreground">
-          <span className="font-medium text-foreground">{t('headerTitle')}</span>
-          <span className="mx-1.5">·</span>
-          <span>{t('supportText')}</span>
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 text-label text-muted-foreground">
+          <span className="shrink-0 font-medium text-foreground">{t('headerTitle')}</span>
+          <span aria-hidden className="shrink-0">
+            ·
+          </span>
+          <span className="min-w-0 flex-1 truncate" title={t('supportText')}>
+            {t('supportText')}
+          </span>
           {changedCount > 0 ? (
-            <span className="ml-2 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
+            <span className="ml-2 shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-size-badge text-foreground">
               {t('changedCount', { count: changedCount })}
             </span>
           ) : null}

@@ -2327,11 +2327,15 @@ export function DocEditPanel({ file, name, onClose, onSaved, collabFileId }: Doc
       onKeyDown={handleSaveShortcut}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
-        <div className="min-w-0 text-label text-muted-foreground">
-          <span className="font-medium text-foreground">{t('headerTitle')}</span>
-          <span className="mx-1.5">·</span>
-          <span>{t('supportText')}</span>
-          <span className="ml-2 tabular-nums text-foreground" data-testid="doc-edit-word-count">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 text-label text-muted-foreground">
+          <span className="shrink-0 font-medium text-foreground">{t('headerTitle')}</span>
+          <span aria-hidden className="shrink-0">
+            ·
+          </span>
+          <span className="min-w-0 flex-1 truncate" title={t('supportText')}>
+            {t('supportText')}
+          </span>
+          <span className="shrink-0 tabular-nums text-foreground" data-testid="doc-edit-word-count">
             {t('wordCount', { words: stats.words, chars: stats.chars })}
           </span>
         </div>
