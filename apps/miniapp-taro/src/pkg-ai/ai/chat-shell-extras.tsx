@@ -760,14 +760,19 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               }}
             >{o.label}</Button>
           ))}
-                                  <Button
-                size="icon-xs"
-                variant="ghost"
-                ariaLabel={t('a11y.close')}
-                ariaRole="button"
-                hoverClass="opacity-60"
-                onClick={() => setReasoningPopupVisible(false)}
-              ><LineIcon name="x" size={32} color="var(--color-muted-foreground)" /></Button>
+                    <Button
+            size="xs"
+            variant="ghost"
+            className="mt-[10px] self-start"
+            hoverClass="opacity-60"
+            onClick={() => {
+              onWithdrawQuestion()
+            }}
+          >{pendingQuestion.allowCustom
+  ? pendingQuestion.allowMultiple
+    ? '可多选 / 自行输入,也可关闭'
+    : '可自行输入,也可关闭'
+  : '关闭'}</Button>
         </View>
       ) : null}
       {reasoningPopupVisible ? (
@@ -816,15 +821,14 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
               >
                 {t('ai.chatMessageItem.thinkingProcess')}
               </Text>
-              <Button
-                variant="bare"
+                            <Button
+                size="icon-xs"
+                variant="ghost"
                 ariaLabel={t('a11y.close')}
                 ariaRole="button"
                 hoverClass="opacity-60"
                 onClick={() => setReasoningPopupVisible(false)}
-              >
-                <LineIcon name="x" size={32} color="var(--color-muted-foreground)" />
-              </Button>
+              ><LineIcon name="x" size={32} color="var(--color-muted-foreground)" /></Button>
             </View>
             <Text
               style={{
