@@ -9886,7 +9886,11 @@ function prewarmInactiveWebTarget() {
   const warmRoutesRaw = Number(process.env.IHUI_LOCAL_EDGE_INACTIVE_PREWARM_MAX_ROUTES || 0)
   const warmRoutesMax = warmRoutesRaw > 0 ? Math.floor(warmRoutesRaw) : 0
   const allWarmRoutes = inactiveTargetWarmRoutes()
-  const prewarmScopeRaw = String(process.env.IHUI_LOCAL_EDGE_PREWARM_SCOPE || 'critical').trim().toLowerCase()
+  // 2026-12-30 极致提速：默认只预热超核心入口(约 20 条路由)，其余页面切流后按需现场渲染/水合。
+  // 实测 223 条预热任务在单实例 Next 上串行 CPU 约 45~60s，是切流前置闸的最大关键路径；
+  // 收敛到超核心后预热约 15~20s，同时减少与边缘预构建抢 CPU 的并发请求。
+  // 需要旧行为时可用 IHUI_LOCAL_EDGE_PREWARM_SCOPE=critical 或 full 恢复。
+  const prewarmScopeRaw = String(process.env.IHUI_LOCAL_EDGE_PREWARM_SCOPE || 'minimal').trim().toLowerCase()
   const criticalRouteSet = new Set([
     ...INACTIVE_TARGET_CORE_PUBLIC_ROUTES,
     ...INACTIVE_TARGET_APP_SHELL_CORE_ROUTES,
@@ -9894,7 +9898,17 @@ function prewarmInactiveWebTarget() {
     ...PREWARM_TOP_ROUTES,
     '/', '/login',
   ])
-  const scopedWarmRoutes = prewarmScopeRaw === 'full' ? allWarmRoutes : allWarmRoutes.filter((route) => criticalRouteSet.has(route))
+  const minimalRouteSet = new Set([
+    '/', '/login', '/pricing', '/news', '/models', '/docs', '/vip',
+    '/download/desktop', '/download/android-apk', '/models/pricing', '/status',
+    '/sso/login', '/dashboard', '/workspace', '/assets', '/settings', '/apps',
+    '/en', '/en/pricing', '/chat',
+  ])
+  const scopedWarmRoutes = prewarmScopeRaw === 'full'
+    ? allWarmRoutes
+    : prewarmScopeRaw === 'critical'
+      ? allWarmRoutes.filter((route) => criticalRouteSet.has(route))
+      : allWarmRoutes.filter((route) => minimalRouteSet.has(route))
   const routes = warmRoutesMax > 0 ? scopedWarmRoutes.slice(0, warmRoutesMax) : scopedWarmRoutes
   const routeTasks = []
   for (const route of routes) {
