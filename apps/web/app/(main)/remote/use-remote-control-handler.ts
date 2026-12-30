@@ -138,6 +138,11 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
     }, 500)
   }, [cancelRelayStart, linkRef, sendStart, startP2P])
   React.useEffect(() => cancelRelayStart, [cancelRelayStart])
+  // 被控端对重复 start 会补发同一份解码参数（ready）。旧逻辑每收到一次 ready 都关掉
+  // 旧解码器重建，冻屏看门狗补发 start 时就会变成「重建解码器→等关键帧→4 秒无帧→
+  // 再补发 start」的自锁死循环，HUD 只剩 0~1 帧。这里记住当前解码器配置，同一配置的
+  // 重复 ready 只刷新状态、不重建解码器，让已建立的解码器继续吃后续帧。
+  const decoderConfigRef = React.useRef('')
   // 被控端掉线/重连时旧 P2P 通道已经不可用：必须主动销毁并回到中继态，
   // 否则 host_online 里的 startP2P 会因 linkRef 还是 p2p 直接返回，页面卡在
   // 「等待被控端」而画面其实已经在中继上恢复。
@@ -174,7 +179,20 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
           return
         }
         const description = base64ToBytes(String(msg.description ?? ''))
-        // 重复 ready（主机重建管线/重连）时先关掉旧解码器，避免残留硬解实例吃显存与解码队列
+        const decoderConfig = `${codec}|${String(msg.description ?? '')}`
+        const existingDecoder = decoderRef.current
+        if (
+          existingDecoder &&
+          existingDecoder.state === 'configured' &&
+          decoderConfigRef.current === decoderConfig
+        ) {
+          // 主机会在收到重复 start 时原样补发 ready；同一配置不重建解码器，避免把
+          // 正在解码的队列清空后一直卡在等关键帧。
+          setPhase('streaming')
+          setMessage('')
+          return
+        }
+        // 重复 ready（主机重建管线/重连）且配置变化时先关掉旧解码器，避免残留硬解实例吃显存与解码队列
         try {
           decoderRef.current?.close()
         } catch {
@@ -197,6 +215,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
           // 这是偏好项：浏览器没有可用硬解时会自动回退软解，不会配置失败。
           hardwareAcceleration: 'prefer-hardware',
         })
+        decoderConfigRef.current = decoderConfig
         decoderRef.current = decoder
         setPhase('streaming')
         setMessage('')

@@ -102,6 +102,27 @@ describe('远程控制 P2P 直连真实延迟接线锁', () => {
     expect(src).toContain('startP2PRef.current()')
   })
 
+  it('重复 ready 同配置不重建解码器，冻屏补发 start 有节流，避免自锁等关键帧', () => {
+    const handler = read('use-remote-control-handler.ts')
+    expect(handler).toContain('decoderConfigRef')
+    expect(handler).toContain("existingDecoder.state === 'configured'")
+    expect(handler).toContain('decoderConfigRef.current === decoderConfig')
+    const page = read('page.tsx')
+    expect(page).toContain('lastFrozenRestartAtRef')
+    expect(page).toContain('now - lastFrozenRestartAtRef.current > 4000')
+    expect(page).toContain("linkRef.current !== 'p2p'")
+    // 解码追帧突发可能超过 60 帧，HUD 按目标帧率封顶显示。
+    expect(page).toContain('Math.min(targetFps, Math.round(medianFps))')
+  })
+
+  it('公网打洞长时间停在 connecting 有超时回落，link 状态不会永久卡在 trying', () => {
+    const src = read('use-remote-p2p-signaling.ts')
+    expect(src).toContain('connectTimer')
+    expect(src).toContain('clearConnectTimer()')
+    expect(src).toContain('}, 6000)')
+    expect(src).toContain('if (!settled && !everConnected) fallback()')
+  })
+
   it('fMP4 MSE 实时播放目标缓冲压到 60 毫秒，降低手机端显示延迟', () => {
     const mse = read('use-remote-mse-decoder.ts')
     expect(mse).toContain('> 0.14')

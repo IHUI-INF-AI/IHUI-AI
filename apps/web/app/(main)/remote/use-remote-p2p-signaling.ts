@@ -124,6 +124,7 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
       let settled = false
       let everConnected = false
       let lanTimer = 0
+      let connectTimer = 0
       let directQualityAsked = false
       let rttTimer = 0
       let disconnectTimer = 0
@@ -131,6 +132,12 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         if (lanTimer) {
           window.clearTimeout(lanTimer)
           lanTimer = 0
+        }
+      }
+      const clearConnectTimer = () => {
+        if (connectTimer) {
+          window.clearTimeout(connectTimer)
+          connectTimer = 0
         }
       }
       const stopRttProbe = () => {
@@ -148,6 +155,7 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
       const teardown = () => {
         settled = true
         clearLanTimer()
+        clearConnectTimer()
         clearDisconnectTimer()
         stopRttProbe()
         if (p2pRef.current?.pc === pc) p2pRef.current = null
@@ -191,6 +199,7 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
         everConnected = true
         noteDirectConnected()
         clearLanTimer()
+        clearConnectTimer()
         directQualityAsked = true
         setLinkState('p2p')
         sendStartRef.current(true, true)
@@ -228,6 +237,7 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
           everConnected = true
           noteDirectConnected()
           clearLanTimer()
+          clearConnectTimer()
           clearDisconnectTimer()
           stopRttProbe()
           // 从连上这一刻重新计时：第一帧还在等关键帧，别让看门狗一上来就判死
@@ -267,6 +277,13 @@ export function useRemoteP2PSignaling(ctx: RemoteP2PSignalingContext) {
           lanTimer = 0
           if (!settled && !everConnected) upgradeToWan()
         }, 1200)
+      } else {
+        // 公网打洞 ICE 可能一直停在 connecting（既连不上也不报 failed），没有超时
+        // 就会让 linkRef 永远停在 trying，后台重试也不再调度。6 秒未连通按失败回落。
+        connectTimer = window.setTimeout(() => {
+          connectTimer = 0
+          if (!settled && !everConnected) fallback()
+        }, 6000)
       }
       void (async () => {
         try {
