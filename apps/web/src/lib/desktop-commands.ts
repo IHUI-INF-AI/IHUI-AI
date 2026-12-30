@@ -99,6 +99,8 @@ export const DESKTOP_COMMANDS = {
   defaultBrowserOpenSettings: 'default_browser_open_settings',
   /** 读取用户通过「打开方式」交来的本地文件(owner: tauri-bridge) */
   readOpenedLocalFile: 'read_opened_local_file',
+  /** 把号池账号写入本机安装的客户端登录态(owner: desktop-relay-pool-login;壳侧强制原生确认) */
+  relayPoolLoginLocal: 'relay_pool_login_local',
 } as const
 
 export type DesktopCommand = (typeof DESKTOP_COMMANDS)[keyof typeof DESKTOP_COMMANDS]

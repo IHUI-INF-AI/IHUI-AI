@@ -86,6 +86,13 @@ test('⑥ 指纹不得回显令牌本体', () => {
 })
 
 test('⑦ 编排器参数面:两入口互斥 / 登记与未装车分档 / 缺输入一律未判定', () => {
+  assert.deepEqual(C.parseArgs(['--from', 'workbuddy', '--plugin-login']).error, null)
+  assert.equal(C.parseArgs(['--from', 'workbuddy', '--plugin-login']).options.pluginLogin, true)
+  assert.match(
+    C.parseArgs(['--from', 'trae', '--plugin-login']).error ?? '',
+    /--plugin-login 仅支持 --from workbuddy/,
+  )
+  assert.equal(C.parseArgs(['--from', 'workbuddy']).options.pluginLogin, false)
   assert.deepEqual(C.parseArgs(['--from', 'workbuddy']).error, null)
   assert.deepEqual(C.parseArgs(['--file', 'a.json', '--provider', 'trae']).error, null)
   assert.match(C.parseArgs(['--from', 'workbuddy', '--file', 'a.json']).error ?? '', /只能二选一/)

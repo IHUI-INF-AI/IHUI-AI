@@ -698,6 +698,8 @@ node scripts/workbuddy-growth-oauth.mjs --watch                                 
 
 ### 13.1 号池与保活(已实证)
 
+> 号池重登唯一正确路径见 [`docs/WORKBUDDY_RELOGIN.md`](./WORKBUDDY_RELOGIN.md)：只走插件授权登录，一账号一次短信验证码；网页控制台 Cookie 已在导入入口硬拒收。
+
 - **永久保活登记 13 枚,13/13 `healthy`、`启用=是`、`摘除=否`、`refreshFailed=0`、`alerts=0`。**
 - 当前号 `workbuddy/14f939c3-889b-4ea2-88b7-ca4582f3b435`(手机 18643389808,admin 池 owner `30763d9f-…`)在册:`is_enabled=true`、`health_status=healthy`、`consecutive_failures=0`、`refresh_failure_count=0`、`cred_version=2`、token 到期 2026-12-09;`extraMetadata.keepAliveForever = true`(**DB 现读,非推断**)。
 - 现读命令(本轮实测可跑通):`node scripts/relay-account-keepalive.mjs --status`。

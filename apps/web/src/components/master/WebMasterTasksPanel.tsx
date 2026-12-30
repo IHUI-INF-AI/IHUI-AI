@@ -9,6 +9,7 @@ import { RefreshCw } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { cn } from '@/lib/utils'
 import { ErrorState } from '@/components/common/ErrorState'
 import type {
   MasterHierarchyView,
@@ -18,6 +19,7 @@ import type {
 } from '@ihui/shared'
 import { openAiAsk } from '@ihui/shared/utils/ai-ask-bridge'
 
+import { MASTER_FOCUS_RING } from './master-form-fields'
 import { useWebMasterTasks } from './use-web-master-tasks'
 import { WebMasterTaskCard } from './web-master-task-card'
 import { WebMasterTasksHierarchy } from './web-master-tasks-hierarchy'
@@ -43,6 +45,8 @@ interface WebMasterTasksPanelProps {
   showAllLabel?: string
   /** 按状态组筛选为空时直接清掉筛选；不传则只显示提示文字。 */
   onClearStatusGroup?: () => void
+  /** 点击统计条直接切换状态筛选；不传则统计条只展示不可点。 */
+  onSelectStatusGroup?: (group: WebMasterTaskStatusGroup | null) => void
   onRefresh?: () => void
   onInspect?: (run: MasterRunView) => void
   onSelectRun?: (run: MasterRunView) => void
@@ -71,6 +75,7 @@ export function WebMasterTasksPanel({
   grouped = false,
   showAllLabel,
   onClearStatusGroup,
+  onSelectStatusGroup,
   onRefresh,
   onInspect,
   onSelectRun,
@@ -179,21 +184,79 @@ export function WebMasterTasksPanel({
                         ['failed', 'statsFailed'],
                         ['endedOther', 'statsEndedOther'],
                       ] as const
-                    ).map(([key, labelKey]) => (
-                      <span
-                        key={key}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1"
-                      >
-                        <span className="text-muted-foreground">
-                          {t(`masterTasks.${labelKey}`)}
+                    ).map(([key, labelKey]) => {
+                      const active = statusGroup === key
+                      const content = (
+                        <>
+                          <span
+                            className={
+                              onSelectStatusGroup && active
+                                ? 'text-master-ink-foreground/75'
+                                : 'text-muted-foreground'
+                            }
+                          >
+                            {t(`masterTasks.${labelKey}`)}
+                          </span>
+                          <span className="font-medium">{model.stats[key]}</span>
+                        </>
+                      )
+                      return onSelectStatusGroup ? (
+                        <Button
+                          key={key}
+                          variant="bare"
+                          size="auto"
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => onSelectStatusGroup(active ? null : key)}
+                          className={cn(
+                            'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-label transition',
+                            active
+                              ? 'bg-master-ink text-master-ink-foreground'
+                              : 'bg-muted hover:bg-master-soft',
+                            MASTER_FOCUS_RING,
+                          )}
+                        >
+                          {content}
+                        </Button>
+                      ) : (
+                        <span
+                          key={key}
+                          className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1"
+                        >
+                          {content}
                         </span>
-                        <span className="font-medium">{model.stats[key]}</span>
+                      )
+                    })}
+                    {onSelectStatusGroup ? (
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        type="button"
+                        aria-pressed={!statusGroup}
+                        onClick={() => onSelectStatusGroup(null)}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-label transition',
+                          !statusGroup
+                            ? 'bg-master-ink text-master-ink-foreground'
+                            : 'bg-muted hover:bg-master-soft',
+                          MASTER_FOCUS_RING,
+                        )}
+                      >
+                        <span
+                          className={
+                            !statusGroup ? 'text-master-ink-foreground/75' : 'text-muted-foreground'
+                          }
+                        >
+                          {t('masterTasks.statsTotal')}
+                        </span>
+                        <span className="font-medium">{model.stats.total}</span>
+                      </Button>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1">
+                        <span className="text-muted-foreground">{t('masterTasks.statsTotal')}</span>
+                        <span className="font-medium">{model.stats.total}</span>
                       </span>
-                    ))}
-                    <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1">
-                      <span className="text-muted-foreground">{t('masterTasks.statsTotal')}</span>
-                      <span className="font-medium">{model.stats.total}</span>
-                    </span>
+                    )}
                   </div>
                 ) : null}
               </div>

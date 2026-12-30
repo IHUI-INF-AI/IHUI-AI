@@ -4877,7 +4877,9 @@ export function BitableGrid({
                       </div>
                     ) : (
                       <div className="flex items-center gap-1.5">
-                        <span title={field.description || undefined}>{field.name}</span>
+                        <Tooltip content={field.description}>
+                          <span>{field.name}</span>
+                        </Tooltip>
                         <span className="rounded bg-background px-1.5 py-0.5 text-label font-normal text-muted-foreground">
                           {fieldTypeLabel(field.type)}
                         </span>

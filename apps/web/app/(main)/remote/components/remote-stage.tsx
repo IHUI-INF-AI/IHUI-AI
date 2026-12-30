@@ -18,6 +18,8 @@ interface RemoteStageProps {
   immersive: boolean
   isPhoneUi: boolean
   pan: { x: number; y: number }
+  setPan: React.Dispatch<React.SetStateAction<{ x: number; y: number }>>
+  panMode: boolean
   zoom: number
   transport: 'avcc' | 'fmp4'
   stats: RemoteStats
@@ -37,6 +39,8 @@ export function RemoteStage(props: RemoteStageProps) {
     immersive,
     isPhoneUi,
     pan,
+    setPan,
+    panMode,
     zoom,
     transport,
     stats,
@@ -53,6 +57,12 @@ export function RemoteStage(props: RemoteStageProps) {
 
   const pressedButtonsRef = React.useRef<Set<string>>(new Set())
   const pressedKeysRef = React.useRef<Set<string>>(new Set())
+  const panDragRef = React.useRef<{
+    pointerId: number
+    lastX: number
+    lastY: number
+  } | null>(null)
+  const [panning, setPanning] = React.useState(false)
 
   const activeMediaSize = () => {
     const video = videoRef.current
@@ -98,6 +108,18 @@ export function RemoteStage(props: RemoteStageProps) {
     pressedKeysRef.current.clear()
   }
 
+  // 放大后画面会以中心为原点溢出容器，把平移量限制在画面边缘内，
+  // 避免鼠标拖动把远端画面整个甩出视口只剩黑底。
+  const clampPan = (x: number, y: number) => {
+    const el = surfaceRef.current
+    const maxX = el ? Math.max(0, (el.offsetWidth * (zoom - 1)) / 2) : 0
+    const maxY = el ? Math.max(0, (el.offsetHeight * (zoom - 1)) / 2) : 0
+    return {
+      x: Math.max(-maxX, Math.min(maxX, x)),
+      y: Math.max(-maxY, Math.min(maxY, y)),
+    }
+  }
+
   return (
           <div
             className={
@@ -119,13 +141,32 @@ export function RemoteStage(props: RemoteStageProps) {
                     (isPhoneUi ? 'inset-y-0' : 'top-[53px] bottom-[57px]')
                   : 'relative origin-center') + ' touch-none select-none outline-none'
               }
-              style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+              style={{
+                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                cursor: panning ? 'grabbing' : panMode && zoom > 1 ? 'grab' : undefined,
+              }}
               onPointerEnter={(e) => {
                 // 指针进入画面时只重置基准位置，避免「移出再移入」产生一次大跳
                 if (e.pointerType === 'mouse') lastMouseRef.current = { x: e.clientX, y: e.clientY }
               }}
               onPointerMove={(e) => {
                 if (e.pointerType !== 'mouse') return
+                const drag = panDragRef.current
+                if (drag && drag.pointerId === e.pointerId) {
+                  const dx = e.clientX - drag.lastX
+                  const dy = e.clientY - drag.lastY
+                  drag.lastX = e.clientX
+                  drag.lastY = e.clientY
+                  lastMouseRef.current = { x: e.clientX, y: e.clientY }
+                  if (dx !== 0 || dy !== 0) {
+                    setPan((prev) => clampPan(prev.x + dx, prev.y + dy))
+                  }
+                  return
+                }
+                if (panMode && zoom > 1) {
+                  lastMouseRef.current = { x: e.clientX, y: e.clientY }
+                  return
+                }
                 if (touchModeRef.current === 'vpointer') {
                   const { width, height } = activeMediaSize()
                   const box = fitRemoteContentRect(
@@ -148,6 +189,21 @@ export function RemoteStage(props: RemoteStageProps) {
                 if (e.pointerType !== 'mouse') return
                 const button = buttonName(e.button)
                 e.currentTarget.focus({ preventScroll: true })
+                if (zoom > 1 && (panMode || e.button === 1)) {
+                  e.preventDefault()
+                  panDragRef.current = {
+                    pointerId: e.pointerId,
+                    lastX: e.clientX,
+                    lastY: e.clientY,
+                  }
+                  setPanning(true)
+                  try {
+                    e.currentTarget.setPointerCapture(e.pointerId)
+                  } catch {
+                    // 某些旧 WebView 不支持指针捕获，仍可正常拖动
+                  }
+                  return
+                }
                 try {
                   e.currentTarget.setPointerCapture(e.pointerId)
                 } catch {
@@ -166,6 +222,19 @@ export function RemoteStage(props: RemoteStageProps) {
               }}
               onPointerUp={(e) => {
                 if (e.pointerType !== 'mouse') return
+                const drag = panDragRef.current
+                if (drag && drag.pointerId === e.pointerId) {
+                  panDragRef.current = null
+                  setPanning(false)
+                  try {
+                    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                      e.currentTarget.releasePointerCapture(e.pointerId)
+                    }
+                  } catch {
+                    // 已自动释放
+                  }
+                  return
+                }
                 const button = buttonName(e.button)
                 if (pressedButtonsRef.current.delete(button)) {
                   sendInput({ type: 'mouse_button', button, down: false })
@@ -180,6 +249,8 @@ export function RemoteStage(props: RemoteStageProps) {
               }}
               onPointerCancel={(e) => {
                 if (e.pointerType !== 'mouse') return
+                panDragRef.current = null
+                setPanning(false)
                 for (const button of pressedButtonsRef.current) {
                   sendInput({ type: 'mouse_button', button, down: false })
                 }
@@ -187,11 +258,14 @@ export function RemoteStage(props: RemoteStageProps) {
               }}
               onLostPointerCapture={() => {
                 // 拖拽中切窗/失焦时指针捕获会丢，必须把按下的键补发抬起，避免远端卡键
+                panDragRef.current = null
+                setPanning(false)
                 for (const button of pressedButtonsRef.current) {
                   sendInput({ type: 'mouse_button', button, down: false })
                 }
                 pressedButtonsRef.current.clear()
               }}
+              onAuxClick={(e) => e.preventDefault()}
               onContextMenu={(e) => e.preventDefault()}
               onBlur={releasePressed}
               onKeyDown={(e) => {

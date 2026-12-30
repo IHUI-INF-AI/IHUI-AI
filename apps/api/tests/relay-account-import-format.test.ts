@@ -15,6 +15,7 @@ import {
   extractTokenExpiry,
   extractUid,
   foreignPassthroughMetadata,
+  isWorkBuddyWebConsoleCookieCredential,
   normalizeForeignAccountShape,
   parseJwtClaims,
   recognizeImportShape,
@@ -539,6 +540,29 @@ describe('导入形状闸门 recognizeImportShape:Web 路由 / CLI 预检 / 服�
       validateAccountExport({ accounts: [row] }, { providerCode: 'workbuddy', now: NOW }).ok,
     ).toBe(true)
     expect(recognizeImportShape('workbuddy', row).importable).toBe(true)
+  })
+
+  it('WorkBuddy 网页控制台 Cookie 一律拒绝入池,并点名插件授权登录(2026-12-30 定规)', () => {
+    const webCookie = 'session=abc; session_2=def; _pre_auth_session=ghi; pgv_pvid=1'
+    expect(isWorkBuddyWebConsoleCookieCredential(webCookie)).toBe(true)
+    const shape = recognizeImportShape('workbuddy', { token: webCookie })
+    expect(shape.recognized).toBe(true)
+    expect(shape.importable).toBe(false)
+    expect(shape.credential).toBeNull()
+    expect(shape.reason).toContain('插件授权')
+    // 预检与落库同一判据:网页 Cookie 预检同样判不通过
+    const report = validateAccountExport(
+      { accounts: [{ token: webCookie }] },
+      { providerCode: 'workbuddy', now: NOW },
+    )
+    expect(report.ok).toBe(false)
+    expect(report.accounts[0]?.issues.map((i) => i.message).join(' ')).toContain('插件授权')
+    // 合法插件令牌不受误伤:JWT / token=..; refresh_token=.. 串仍放行
+    expect(isWorkBuddyWebConsoleCookieCredential(jwt({ sub: 'u-1', exp: FUTURE }))).toBe(false)
+    expect(isWorkBuddyWebConsoleCookieCredential('token=eyJ.a.b; refresh_token=rt')).toBe(false)
+    expect(recognizeImportShape('workbuddy', { token: jwt({ sub: 'u-1', exp: FUTURE }) }).importable).toBe(
+      true,
+    )
   })
 
   it('形状与平台不匹配(codex 载荷拖进 trae)→ 预检与闸门都判不通过', () => {

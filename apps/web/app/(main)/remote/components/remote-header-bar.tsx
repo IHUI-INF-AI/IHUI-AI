@@ -331,7 +331,7 @@ export function RemoteHeaderBar({
         className={
           'font-[weight:inherit] inline-flex min-w-0 items-center gap-1.5 text-body ' +
           (immersive
-            ? 'shrink-0 whitespace-nowrap text-white/75 max-md:ml-auto max-md:text-label max-md:text-white/75'
+            ? 'ml-auto shrink-0 whitespace-nowrap text-white/75 max-md:text-label max-md:text-white/75'
             : 'text-black/60 dark:text-white/60')
         }
       >

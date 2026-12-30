@@ -9,6 +9,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
 import {
+  Check,
   Clipboard,
   FolderUp,
   Gamepad2,
@@ -106,13 +107,16 @@ export function RemoteSessionPanel({
                   onClick={() => onApplyQuality(key)}
                   aria-pressed={active}
                   className={
-                    'flex flex-col items-start justify-start gap-0.5 rounded-md border border-line-container px-2.5 py-2 text-left text-body hover:bg-white/10 ' +
+                    'flex flex-col items-start justify-start gap-0.5 rounded-md border px-2.5 py-2 text-left text-body transition-colors ' +
                     (active
-                      ? 'border-line-inverse dark:border-line-container bg-white/20'
-                      : 'border-line-inverse dark:border-line-container')
+                      ? 'border-white/60 bg-white/20 text-white'
+                      : 'border-white/10 bg-white/[0.03] text-white/85 hover:bg-white/10')
                   }
                 >
-                  <span className="font-medium">{t(preset.labelKey)}</span>
+                  <span className="flex w-full items-center justify-between gap-2">
+                    <span className="font-medium">{t(preset.labelKey)}</span>
+                    {active ? <Check className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+                  </span>
                   <span className="text-label text-white/65">
                     {t('fpsBitrate', { fps: preset.fps, bitrate: preset.bitrateMbps })}
                   </span>

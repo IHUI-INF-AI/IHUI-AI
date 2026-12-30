@@ -42,7 +42,9 @@ const NATIVE_MANIFEST = 'apps/desktop/src-tauri/src/native_bridge.rs'
 // 查状态/一键开/一键关并还原系统代理),预算 36→39;同属一件事(开关+状态),只动 127.0.0.1 固定端口。
 // 2026-12-26:增 read_opened_local_file(桌面「打开方式」读取本地文件,壳侧白名单校验),预算 39→40。
 // 2026-12-27:增 net_accel_watch_8k(「网络加速 · 8K」一键看 8K 在线视频),预算 40→41;同属网络加速模块。
-const BRIDGE_BUDGET = 41
+// 2026-12-30:增 relay_pool_login_local(预设提示词弹窗按号池账号登录/切换本机客户端),
+// 预算 41→42;壳侧强制平台白名单+uid 校验+原生确认窗,不收任意命令/路径。
+const BRIDGE_BUDGET = 42
 
 function gitGrepLines(pattern, paths) {
   try {
