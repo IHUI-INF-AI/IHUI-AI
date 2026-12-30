@@ -508,6 +508,49 @@ describe('useSidebarLayoutSync', () => {
     expect(onApplyRemote).not.toHaveBeenCalled()
   })
 
+  it('侧栏卸载后在途的可见性拉取响应作废，不再回写布局', async () => {
+    mocks.get.mockResolvedValueOnce({
+      success: true,
+      data: { layout: { width: 160, collapsed: false }, exists: true },
+    })
+    let resolvePull: ((value: unknown) => void) | undefined
+    mocks.get.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolvePull = resolve
+      }),
+    )
+    const onApplyRemote = vi.fn()
+    const { unmount } = renderHook(() =>
+      useSidebarLayoutSync({
+        userId: 'u1',
+        width: 160,
+        collapsed: false,
+        ...BASE_OPTIONS,
+        onApplyRemote,
+      }),
+    )
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(1))
+    await flush(20)
+    onApplyRemote.mockClear()
+    act(() => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        value: 'visible',
+      })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2))
+    unmount()
+    await act(async () => {
+      resolvePull?.({
+        success: true,
+        data: { layout: { width: 178, collapsed: true }, exists: true },
+      })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(onApplyRemote).not.toHaveBeenCalled()
+  })
+
   it('退出登录后上一账号在途的可见性拉取响应作废，不把旧账号布局写回本机', async () => {
     mocks.get.mockResolvedValueOnce({
       success: true,

@@ -242,6 +242,9 @@ export function useSidebarLayoutSync({
   // 若已有旧 PUT 在途，会等它结束后再发最新快照，避免并发乱序用旧值覆盖新值。
   React.useEffect(() => {
     return () => {
+      // 侧栏卸载后不再接受在途的可见性拉取：响应回来若继续 onApplyRemote，会把旧远端值写进
+      // localStorage/cookie，甚至覆盖新挂载侧栏里用户刚做的布局。
+      pullSeqRef.current += 1
       const dirty = dirtyRef.current
       if (!dirty) return
       dirtyRef.current = null
