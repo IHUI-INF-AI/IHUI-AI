@@ -11,9 +11,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Clock, LogIn, Plus, Star } from 'lucide-react'
+import { Archive, Clock, LogIn, Plus, Star } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
+import { buildConversationsListUrl } from '@/components/sidebar-chat-history-model'
 import { sortPinnedFirst } from '@ihui/shared'
 import { Loading, Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
@@ -36,21 +37,35 @@ interface ConversationsResponse {
 
 const PAGE_SIZE = 20
 
-async function fetchConversations(search: string, page: number): Promise<ConversationsResponse> {
-  // search 走服务端(GET /chat/conversations 的 querystring 支持按 title 搜索)。
+async function fetchConversations(
+  search: string,
+  page: number,
+  archivedOnly: boolean,
+): Promise<ConversationsResponse> {
+  // search / archivedOnly 走服务端(GET /chat/conversations 的 querystring 支持按 title 搜索与归档过滤)。
   // 按页拉取,超过 100 条的早期会话也能翻到;搜索命中总数与分页均由服务端返回。
-  const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
-  if (search) qs.set('search', search)
-  const res = await fetchApi<ConversationsResponse>(`/api/chat/conversations?${qs.toString()}`)
+  const res = await fetchApi<ConversationsResponse>(
+    buildConversationsListUrl(page, search, archivedOnly, PAGE_SIZE),
+  )
   return unwrapApiResult(res)
 }
 
 export default function ChatHistoryPage() {
   const t = useTranslations('chatHistory')
+  const tChat = useTranslations('chat')
   const tdt = useTranslations('dataTable')
   const router = useRouter()
   const [q, setQ] = useState('')
   const [page, setPage] = useState(1)
+  const [archivedOnly, setArchivedOnly] = useState(false)
+  const [viewReady, setViewReady] = useState(false)
+
+  // 2026-12-31:归档视图由 ?archived=1 承载,与侧栏「查看全部」当前视图保持一致。
+  // 用 effect 读取 query,避免静态导出页触发 useSearchParams 的 Suspense 边界要求。
+  useEffect(() => {
+    setArchivedOnly(new URLSearchParams(window.location.search).get('archived') === '1')
+    setViewReady(true)
+  }, [])
 
   // 2026-09-30:登录态门。此前 useQuery 无 enabled 门,未登录/会话过期时照样发请求:
   // 401 → TanStack 重试三轮(「加载中...」空转约 8s)→ 落到「操作失败,请稍后重试」,
@@ -62,19 +77,25 @@ export default function ChatHistoryPage() {
 
   const keyword = q.trim().toLowerCase()
   const debouncedSearch = useDebounce(q.trim(), 300)
+  const viewMode = archivedOnly ? 'archived' : 'active'
 
   useEffect(() => {
     setPage(1)
-  }, [debouncedSearch])
+  }, [debouncedSearch, archivedOnly])
 
   const { data, isLoading, error, refetch } = useQuery({
     // 前两段 ['chat','conversations'] 是全仓共享的失效契约(行级动作/侧栏同键),
     // invalidateQueries 按前缀匹配 ⇒ 追加后两段仍能被打中。
-    queryKey: ['chat', 'conversations', debouncedSearch, page],
-    queryFn: () => fetchConversations(debouncedSearch, page),
-    enabled: ready && isAuthenticated,
-    placeholderData: (prev) => prev,
+    queryKey: ['chat', 'conversations', viewMode, debouncedSearch, page],
+    queryFn: () => fetchConversations(debouncedSearch, page, archivedOnly),
+    enabled: ready && isAuthenticated && viewReady,
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[2] === viewMode ? prev : undefined),
   })
+
+  const setArchivedView = (next: boolean) => {
+    setArchivedOnly(next)
+    router.replace(next ? '/chat/history?archived=1' : '/chat/history', { scroll: false })
+  }
 
   // 列表渲染序必须过唯一排序出口:ConversationList 的置顶乐观更新只翻标记,
   // 不在这里排的话,"取消置顶"那一行会原地停到下次 refetch 才落位。
@@ -91,8 +112,12 @@ export default function ChatHistoryPage() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 page-title">
-            <Clock className="h-6 w-6 text-primary" />
-            {t('title')}
+            {archivedOnly ? (
+              <Archive className="h-6 w-6 text-primary" />
+            ) : (
+              <Clock className="h-6 w-6 text-primary" />
+            )}
+            {archivedOnly ? tChat('archiveTitle') : t('title')}
             {total > 0 && (
               <span className="rounded-md bg-muted px-1.5 py-0.5 text-label font-medium tabular-nums leading-none text-muted-foreground">
                 {total}
@@ -102,6 +127,20 @@ export default function ChatHistoryPage() {
           <p className="page-subtitle">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
+          <Tooltip content={tChat('viewArchived')}>
+            <Button
+              variant="outline"
+              size="icon"
+              type="button"
+              aria-label={tChat('viewArchived')}
+              aria-pressed={archivedOnly}
+              data-testid="chat-history-archive-toggle"
+              onClick={() => setArchivedView(!archivedOnly)}
+              className={archivedOnly ? 'bg-muted text-primary' : undefined}
+            >
+              <Archive className="h-4 w-4" />
+            </Button>
+          </Tooltip>
           <Tooltip content={t('viewFavorites')}>
             <Button variant="outline" size="icon" asChild>
               <Link href="/favorites?tab=chat">
@@ -135,11 +174,16 @@ export default function ChatHistoryPage() {
         <div className="flex flex-col items-center justify-center gap-3 py-10 text-center text-muted-foreground">
           <LogIn className="h-8 w-8 opacity-40" />
           <p className="text-body">{t('loginRequired')}</p>
-          <Button size="sm" onClick={() => openLoginDialogOnce('/chat/history')}>
+          <Button
+            size="sm"
+            onClick={() =>
+              openLoginDialogOnce(archivedOnly ? '/chat/history?archived=1' : '/chat/history')
+            }
+          >
             {t('loginRequired')}
           </Button>
         </div>
-      ) : isLoading ? (
+      ) : !viewReady || isLoading ? (
         <div className="py-10 text-center text-muted-foreground">
           <Loading iconOnly size="md" className="mr-2 inline h-4 w-4" />
           {t('loading')}
@@ -152,8 +196,14 @@ export default function ChatHistoryPage() {
         />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
-          <Clock className="h-8 w-8 opacity-40" />
-          <p className="text-body">{keyword ? t('noResults') : t('empty')}</p>
+          {archivedOnly ? (
+            <Archive className="h-8 w-8 opacity-40" />
+          ) : (
+            <Clock className="h-8 w-8 opacity-40" />
+          )}
+          <p className="text-body">
+            {keyword ? t('noResults') : archivedOnly ? tChat('archiveEmpty') : t('empty')}
+          </p>
         </div>
       ) : (
         <>

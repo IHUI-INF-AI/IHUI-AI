@@ -142,9 +142,8 @@ export const DRAWER_ACTION_SOURCE: readonly DrawerActionSpec[] = [
     webKey: 'batchUnarchive',
     mobileKey: 'drawer.batchUnarchive',
     label: '批量取消归档',
-    platforms: ['web'],
+    platforms: ['web', 'rn'],
     absent: {
-      rn: 'RN 端未实现归档后的批量恢复入口（归档入口已存在，恢复态留待后续接后端批量接口）',
       miniapp: '小程序无归档态（同 archive 的缺席理由）',
     },
   },

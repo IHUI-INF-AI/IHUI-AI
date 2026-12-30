@@ -1764,7 +1764,8 @@ function SidebarChatHistoryContent({
               ) : null}
             </div>
             <Link
-              href="/chat/history"
+              href={showArchived ? '/chat/history?archived=1' : '/chat/history'}
+              data-testid="conversation-view-all-link"
               className="mt-1 flex items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 py-1 text-size-caption text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <span>{t('viewAll')}</span>

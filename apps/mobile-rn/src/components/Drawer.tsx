@@ -1537,7 +1537,7 @@ export function Drawer(props: DrawerProps) {
                             onPress={handleBatchArchive}
                           />
                           <BatchAction
-                            label={t('drawer.unarchive')}
+                            label={t(drawerActionKey('unarchive'))}
                             onPress={handleBatchUnarchive}
                           />
                           <BatchAction

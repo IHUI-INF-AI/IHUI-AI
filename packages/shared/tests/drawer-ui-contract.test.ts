@@ -69,11 +69,11 @@ describe('A. 动作表完整性', () => {
     ])
   })
 
-  it('每端动作数：web 11 / rn 10 / miniapp 9（差集必须逐条登记理由）', () => {
+  it('每端动作数：web 11 / rn 11 / miniapp 9（差集必须逐条登记理由）', () => {
     const count = (p: 'web' | 'rn' | 'miniapp') =>
       DRAWER_ACTION_SOURCE.filter((s) => s.platforms.includes(p)).length
     expect(count('web')).toBe(11)
-    expect(count('rn')).toBe(10)
+    expect(count('rn')).toBe(11)
     expect(count('miniapp')).toBe(9)
   })
 

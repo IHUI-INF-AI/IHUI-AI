@@ -134,9 +134,7 @@ vi.mock('@/lib/api', () => ({
     const search = (query.get('search') ?? '').toLowerCase()
     const archivedOnly = query.get('archivedOnly') === '1'
     const pool = archivedOnly ? [ARCHIVED_CONVERSATION] : CONVERSATIONS
-    const list = search
-      ? pool.filter((c) => c.title.toLowerCase().includes(search))
-      : pool
+    const list = search ? pool.filter((c) => c.title.toLowerCase().includes(search)) : pool
     return {
       success: true,
       data: { conversations: list, total: list.length, page: 1, pageSize: 20 },
@@ -345,11 +343,17 @@ describe('判据 1:侧栏搜索栏出现在界面上且可用', () => {
     await screen.findByText(ARCHIVED_TITLE)
     expect(screen.queryByText(TITLE_A)).toBeNull()
     expect(screen.getByTestId('conversation-list-title').textContent).toBe(msg('chat.archiveTitle'))
+    expect(screen.getByTestId('conversation-view-all-link').getAttribute('href')).toBe(
+      '/chat/history?archived=1',
+    )
 
     fireEvent.click(toggle)
     await screen.findByText(TITLE_A)
     expect(screen.queryByText(ARCHIVED_TITLE)).toBeNull()
     expect(screen.getByTestId('conversation-list-title').textContent).toBe(msg('aiChat.history'))
+    expect(screen.getByTestId('conversation-view-all-link').getAttribute('href')).toBe(
+      '/chat/history',
+    )
   })
 
   it('折叠态完全不渲染:collapsed=true 时既没有搜索开关也没有多选开关', () => {

@@ -15,7 +15,7 @@ const DRAWER = resolve(__dirname, '../src/components/Drawer.tsx')
 const source = readFileSync(DRAWER, 'utf8')
 
 describe('RN 抽屉 · 批量动作面(与 web ConversationBatchBar 对齐)', () => {
-  it('包含全选 / 已选 N / 反选 / 移动到文件夹 / 归档 / 删除 / 取消选择', () => {
+  it('包含全选 / 已选 N / 反选 / 移动到文件夹 / 归档 / 取消归档 / 删除 / 取消选择', () => {
     // 2026-11-24 抽屉重构把动作文案收进 `drawerActionKey('<id>')` 单源(键名不再逐字写死);
     // 锁仍按"动作存在"判:静态键或单源键调用任一命中即算,不允许静默少一个能力。
     for (const [key, viaSingleSource] of [
@@ -24,6 +24,7 @@ describe('RN 抽屉 · 批量动作面(与 web ConversationBatchBar 对齐)', ()
       ['drawer.invertSelection', "drawerActionKey('invertSelection')"],
       ['drawer.moveToFolder', "drawerActionKey('moveToFolder')"],
       ['drawer.batchArchive', "drawerActionKey('archive')"],
+      ['drawer.batchUnarchive', "drawerActionKey('unarchive')"],
       ['drawer.batchDelete', "drawerActionKey('delete')"],
       ['drawer.cancelSelection', "drawerActionKey('cancelSelection')"],
     ] as const) {
