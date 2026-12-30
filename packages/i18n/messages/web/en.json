@@ -8681,6 +8681,10 @@
       "usdtAddressReady": "Collection address configured",
       "usdtAddressMissing": "Collection address missing (this channel cannot receive payments)",
       "usdtRateLine": "Current rate: 1 USDT / USDC = {rate} CNY",
+      "usdtRateEditorLabel": "On-chain channel rate (CNY per 1 USDT / USDC)",
+      "usdtRateSave": "Save rate",
+      "usdtRateSaved": "Rate saved",
+      "usdtRateInvalid": "Enter a valid rate greater than 0",
       "usdtSaveSuccess": "On-chain channel switches updated",
       "usdtSaveFailed": "Failed to update on-chain channels, please retry",
       "usdtLoadFailed": "Failed to load on-chain channel configuration"

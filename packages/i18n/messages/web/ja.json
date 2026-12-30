@@ -8681,6 +8681,10 @@
       "usdtAddressReady": "受取アドレス設定済み",
       "usdtAddressMissing": "受取アドレス未設定（このチャネルは受取不可）",
       "usdtRateLine": "現在のレート：1 USDT / USDC = {rate} 元",
+      "usdtRateEditorLabel": "オンチェーン決済レート（1 USDT / USDC あたり人民元）",
+      "usdtRateSave": "レートを保存",
+      "usdtRateSaved": "レートを保存しました",
+      "usdtRateInvalid": "0 より大きい有効なレートを入力してください",
       "usdtSaveSuccess": "オンチェーン決済スイッチを更新しました",
       "usdtSaveFailed": "オンチェーン決済の更新に失敗しました。再試行してください",
       "usdtLoadFailed": "オンチェーン決済設定の読み込みに失敗しました"

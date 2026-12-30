@@ -8681,6 +8681,10 @@
       "usdtAddressReady": "수취 주소 설정됨",
       "usdtAddressMissing": "수취 주소 미설정(이 채널로 수취 불가)",
       "usdtRateLine": "현재 환율: 1 USDT / USDC = {rate} 위안",
+      "usdtRateEditorLabel": "온체인 결제 환율(1 USDT / USDC당 위안)",
+      "usdtRateSave": "환율 저장",
+      "usdtRateSaved": "환율이 저장되었습니다",
+      "usdtRateInvalid": "0보다 큰 유효한 환율을 입력하세요",
       "usdtSaveSuccess": "온체인 결제 스위치를 업데이트했습니다",
       "usdtSaveFailed": "온체인 결제 업데이트에 실패했습니다. 다시 시도하세요",
       "usdtLoadFailed": "온체인 결제 설정을 불러오지 못했습니다"
