@@ -237,7 +237,7 @@ const STEPS_CONTENT: Record<string, StepsContent> = {
 }
 
 function StepsPreview({ tab }: { tab: string }) {
-  const content = STEPS_CONTENT[tab] ?? STEPS_CONTENT.tasks
+  const content = STEPS_CONTENT[tab] ?? STEPS_CONTENT.tasks!
   return (
     <PreviewShell>
       <PreviewHeader title={content.title} badge={content.badge} />

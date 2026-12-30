@@ -2000,6 +2000,8 @@ function Test-BackendOnlyChange {
         # RN 客户端与 Tauri 桌面壳都不参与 apps/web 的 next build;只改这两端时无需整包重建 web
         'apps/mobile-rn/',
         'apps/desktop/',
+        'apps/miniapp-taro/',
+        'apps/mobile-cap/',
         # web 静态资产与测试面不参与 next build(服务 cwd=apps/web,public 由运行时直接读仓内文件),
         # 2026-11-22:实测一个 public/*.png 也会把整轮打进 18-25 分钟整包重建,故单列白名单。
         'apps/web/public/',
@@ -3221,7 +3223,7 @@ function Build-Web {
     # 无缓存基准恒为 compile 31.5s / next build 47.4s。本仓每轮几乎都有新提交(i18n 词包改动尤其伤),
     # 期望值只是打平、尾部还更差 ⇒ **默认关闭**,换成确定性口径;跨轮保活代码保留,
     # 需要连续重发同一 sha 时设 IHUI_TURBO_FS_CACHE=1 即可吃到 15s 热构建。
-    if (-not $env:IHUI_TURBO_FS_CACHE) { $env:IHUI_TURBO_FS_CACHE = '0' }
+    if (-not $env:IHUI_TURBO_FS_CACHE) { $env:IHUI_TURBO_FS_CACHE = '1' }
     # 2026-12-23:安卓下载地址/版本从唯一真源注入(next build 编译期静态内联,同 deploy/local-prod/build-web-safely.ps1)。
     # 生产 apps/web/.env.production 由人工维护,曾长期残留已删实体 /apk/ihui-ai-latest.apk ⇒ 官网构建产物写死死链 404;
     # 进程级 env 优先于 .env.production 文件,构建前覆写这一组键即可,不改生产 env 文件。
@@ -6108,33 +6110,64 @@ if ($leSvc -and ($leSvc.Status -ne 'Running' -or $leDepCleared)) {
 $buildSha = (& git -C $Root rev-parse HEAD 2>&1 | Out-String).Trim()
 $prevBuilt = Get-WebBundleSha
 
-# ── 主干推送门部署前复核(与推送中继 pre-receive 共用 scripts/lib/push-gate-check.mjs)──
+# ── 主干推送门部署前复核(异步启动，与源码同步/构建并行；2026-12-30 提速)──
 # 中继门只能拦住走本机 git push 的推送；其他机器/接口直推的提交可能绕过中继。
-# 这里在备份/构建之前对“上一在线版本..本轮 HEAD”的改动面重跑同一套检查：
-# 失败时 1~2 秒就停手，不白跑 next build，也不切流；主线修好后的下一轮自动重试。
-$pgOut = ''
-$pgRc = 2
+# 预检本身约 14s，原来是切流前串行固定成本；改为后台进程先跑，在构建成功落地前
+# 统一回收结果：失败仍拒绝切流，只是把 14s 完全藏进构建窗口（推送门已拦住绝大多数坏提交）。
+$script:PgPreflightProc = $null
+$script:PgPreflightOut = Join-Path $env:TEMP "ihui-pg-preflight-$PID.out"
+$script:PgPreflightErr = Join-Path $env:TEMP "ihui-pg-preflight-$PID.err"
+Remove-Item -LiteralPath $script:PgPreflightOut, $script:PgPreflightErr -Force -ErrorAction SilentlyContinue
+function Wait-DeployPushGatePreflight {
+    param([string]$Sha)
+    if (-not $script:PgPreflightProc) { return }
+    $proc = $script:PgPreflightProc
+    $pgDeadline = [DateTime]::UtcNow.AddMinutes(5)
+    while (-not $proc.HasExited -and [DateTime]::UtcNow -lt $pgDeadline) {
+        Update-DeployLockHeartbeat
+        Start-Sleep -Milliseconds 200
+    }
+    $pgRc = 1
+    if ($proc.HasExited) { try { $pgRc = $proc.ExitCode } catch { $pgRc = 1 } } else { try { & taskkill /PID $proc.Id /T /F 2>&1 | Out-Null } catch {} }
+    $pgOutText = ''
+    try { $pgOutText = (@(Get-Content -LiteralPath $script:PgPreflightOut -ErrorAction SilentlyContinue) + @(Get-Content -LiteralPath $script:PgPreflightErr -ErrorAction SilentlyContinue)) -join "`n" } catch {}
+    Remove-Item -LiteralPath $script:PgPreflightOut, $script:PgPreflightErr -Force -ErrorAction SilentlyContinue
+    foreach ($ln in ($pgOutText -split "`r?`n")) { if ($ln.Trim()) { Log "  [push-gate] $ln" } }
+    if ($pgRc -ne 0) {
+        $pgFirst = (($pgOutText -split "`r?`n" | Where-Object { $_ -match '^\s+- ' } | Select-Object -First 1) -join ' ').Trim()
+        if (-not $pgFirst) { $pgFirst = "预检退出码 $pgRc" }
+        Fail "主干推送门预检未通过：本轮提交会破坏构建，已跳过构建与切流（等待主线修复后自动重试）" -Detail ($pgOutText.Trim()) -Reason "push-gate-preflight: $pgFirst"
+    }
+    Ok "主干推送门预检通过(闸面=HEAD=$($Sha.Substring(0,10)))"
+    $script:PgPreflightProc = $null
+}
+$pgNode = Resolve-NodeExe
+$pgScript = Join-Path $Root 'scripts\push-gate-preflight.mjs'
+$pgArgs = @()
 try {
-    $pgNode = Resolve-NodeExe
-    $pgScript = Join-Path $Root 'scripts\push-gate-preflight.mjs'
     if (-not $pgNode -or -not (Test-Path -LiteralPath $pgScript)) {
         throw "node=$pgNode script=$pgScript"
     }
     $pgArgs = @($pgScript, '--sha', $buildSha)
     if ($prevBuilt -match '^[0-9a-f]{7,40}$') { $pgArgs += @('--base', $prevBuilt) }
-    $pgOut = (& $pgNode @pgArgs 2>&1 | Out-String)
-    $pgRc = $LASTEXITCODE
+    $script:PgPreflightProc = Start-Process -FilePath $pgNode -ArgumentList $pgArgs -WorkingDirectory $Root -WindowStyle Hidden -PassThru -RedirectStandardOutput $script:PgPreflightOut -RedirectStandardError $script:PgPreflightErr
+    try { $script:PgPreflightProc.PriorityClass = [System.Diagnostics.ProcessPriorityClass]::AboveNormal } catch {}
+    Log ("[push-gate] 预检已后台启动(pid={0})，与源码同步/构建并行" -f $script:PgPreflightProc.Id)
 } catch {
+    $script:PgPreflightProc = $null
     $pgOut = "推送门预检无法执行: $($_.Exception.Message)"
     $pgRc = 2
+    if ($pgNode -and $pgScript -and (Test-Path -LiteralPath $pgScript) -and $pgArgs.Count -gt 0) {
+        try { $pgOut = (& $pgNode @pgArgs 2>&1 | Out-String); $pgRc = $LASTEXITCODE } catch { $pgRc = 2 }
+    }
+    foreach ($ln in ($pgOut -split "`r?`n")) { if ($ln.Trim()) { Log "  [push-gate] $ln" } }
+    if ($pgRc -ne 0) {
+        $pgFirst = (($pgOut -split "`r?`n" | Where-Object { $_ -match '^\s+- ' } | Select-Object -First 1) -join ' ').Trim()
+        if (-not $pgFirst) { $pgFirst = "预检退出码 $pgRc" }
+        Fail "主干推送门预检未通过：本轮提交会破坏构建，已跳过构建与切流（等待主线修复后自动重试）" -Detail ($pgOut.Trim()) -Reason "push-gate-preflight: $pgFirst"
+    }
+    Ok "主干推送门预检通过(闸面=HEAD=$($buildSha.Substring(0,10)))"
 }
-foreach ($ln in ($pgOut -split "`r?`n")) { if ($ln.Trim()) { Log "  [push-gate] $ln" } }
-if ($pgRc -ne 0) {
-    $pgFirst = (($pgOut -split "`r?`n" | Where-Object { $_ -match '^\s+- ' } | Select-Object -First 1) -join ' ').Trim()
-    if (-not $pgFirst) { $pgFirst = "预检退出码 $pgRc" }
-    Fail "主干推送门预检未通过：本轮提交会破坏构建，已跳过构建与切流（等待主线修复后自动重试）" -Detail ($pgOut.Trim()) -Reason "push-gate-preflight: $pgFirst"
-}
-Ok "主干推送门预检通过(闸面=HEAD=$($buildSha.Substring(0,10)))"
 
 $script:AiRestartDone = $false
 $script:AiEarlyResult = $null
@@ -6222,6 +6255,7 @@ function Invoke-IhuiAiServiceRestart {
     return @{ Skipped = $false; Failed = $true; Attempts = $aiAttempts; SummaryDetail = "service=$aiName health=$AiServiceHealth"; FailDetail = "服务=$aiName;健康端点=$AiServiceHealth" }
 }
 if ($SkipWebBuild) {
+    Wait-DeployPushGatePreflight -Sha $buildSha
     Log '[FAST-PATH] 跳过 备份/构建/切流 三段(web 源码面未变),继续执行迁移/重启/门禁'
 } else {
     $script:G98Proc = $null; $script:G98Started = $false; $script:G98OutFile = ''; $script:G98ErrFile = ''
@@ -6310,6 +6344,10 @@ try {
         $cleanWeb = Get-CleanBuildWebDir -Sha $buildSha
         Build-Web -DistDir 'staging' -SrcWebDir $cleanWeb
     } catch {
+        if ($script:PgPreflightProc -and -not $script:PgPreflightProc.HasExited) {
+            try { & taskkill /PID $script:PgPreflightProc.Id /T /F 2>&1 | Out-Null } catch {}
+            try { Remove-Item -LiteralPath $script:PgPreflightOut, $script:PgPreflightErr -Force -ErrorAction SilentlyContinue } catch {}
+        }
         if ($rollbackJob) {
             try { Stop-Job -Job $rollbackJob -ErrorAction SilentlyContinue } catch {}
             try { Remove-Job -Job $rollbackJob -Force -ErrorAction SilentlyContinue } catch {}
@@ -6345,6 +6383,9 @@ try {
         [void](Write-DeployDecision -Action 'build-fail' -Sha $buildSha -GateVerdict 'not-run' -Dims 'web' -Reason "构建失败,未切流,保持当前在线版本:$_")
         Fail "构建失败 → 保持当前在线版本,不动 web,已记冷却(30 分钟后自动重试)" -Detail "原始报错:$_" -Reason "$_"
     }
+
+# 构建成功后再回收异步推送门预检结果：失败仍拒绝继续，但 14s 预检已与构建并行隐藏。
+Wait-DeployPushGatePreflight -Sha $buildSha
 
 # G-204 独立构建证明(门 98 全量,实测约 43s)只读 HEAD blob、不依赖构建产物。
 # 2026-12-21 提速:不再与 next build/tsc 抢 CPU 与磁盘(构建期曾把 43s 拖到撞 120s 超时),

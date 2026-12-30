@@ -9534,7 +9534,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   // 其余暂存原始 HTML 保留给切流后活跃色增量水合，避免切流等待门被数千页重压缩拖到分钟级。
   const allPublicStaged = [...bucket.entries.values()].filter((staged) => staged && staged.key)
   const publicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_PUBLIC_MAX || 0)
-  const publicPrehydrateMax = publicPrehydrateMaxRaw > 0 ? Math.floor(publicPrehydrateMaxRaw) : Math.min(allPublicStaged.length, 64)
+  const publicPrehydrateMax = publicPrehydrateMaxRaw > 0 ? Math.floor(publicPrehydrateMaxRaw) : Math.min(allPublicStaged.length, 40)
   // 下载页与首页/定价/资讯全语言桶置顶：无论路由排序如何，切流瞬间这些高频页在所有语言下都已就绪，
   // 不会出现下载页某种语言首访退回按需水合而慢几百毫秒。
   const hotPublicStaged = allPublicStaged.filter((staged) => {
@@ -9558,7 +9558,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   const dynamicPriorityOrdered = [...coreDefaultDynamicItems, ...defaultDynamicItems, ...coreOtherDynamicItems, ...allDynamicStaged.filter(([descriptor]) => !preferredDynamicSet.has(descriptor))]
   // 切流速度优化：默认只预水合核心动态外壳 + 默认中文桶等优先桶，其余桶切流后增量水合。
   const dynamicPrehydrateMaxRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_DYNAMIC_MAX || 0)
-  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : Math.min(dynamicPriorityOrdered.length, 40)
+  const dynamicPrehydrateMax = dynamicPrehydrateMaxRaw > 0 ? Math.floor(dynamicPrehydrateMaxRaw) : Math.min(dynamicPriorityOrdered.length, 24)
   const dynamicItems = dynamicPriorityOrdered.slice(0, dynamicPrehydrateMax)
   const preparedPublic = new Map()
   const preparedDynamic = new Map()

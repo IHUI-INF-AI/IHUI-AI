@@ -3,11 +3,12 @@
 // 的 dist 重建交给本文件后台执行(与 next build / tsc 并行),但仓库里一直没有这个文件 ⇒ 每轮都
 // 静默回退到同步重建,实测白占 44s 关键路径(04:52:47→04:53:31)。语义与 deploy 脚本的同步回退逐条对齐:
 //   stamp 命中 ∧ 主仓 dist 在位 ⇒ 直接镜像复用(免重建)
-//   否则 pnpm --filter <pkg> run build ⇒ 成功后在净面 dist 落 stamp
-// 退出码:0 全部完成;1 任一包失败(调用方据此拒绝交换);2 用法/配置错误。
+//   否则 pnpm --filter <pkg> run build ⇒ 成功后写净面+主仓 stamp 并镜像主仓(2026-12-30 修复)
+// 2026-12-30 二次提速:shared 构建完成后,auth 与 ui-react 互不依赖,并行构建(省约 11s)。
+// 退出码:0 全部完成;1 任一包失败;2 用法/配置错误。
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 
 const STAMP_NAME = '.ihui-dist-stamp';
 const args = process.argv.slice(2);
@@ -56,39 +57,52 @@ function mirrorDist(from, to) {
     return false;
   }
 }
+function runBuild(pkg) {
+  return new Promise((resolve) => {
+    const child = spawn(`"${cfg.pnpm}" --filter "${pkg}" run build`, {
+      cwd: cfg.wt,
+      shell: true,
+      windowsHide: true,
+      maxBuffer: 32 * 1024 * 1024,
+    });
+    let out = '';
+    let err = '';
+    child.stdout?.on('data', (d) => { if (out.length < 8 * 1024 * 1024) out += d.toString('utf8'); });
+    child.stderr?.on('data', (d) => { if (err.length < 8 * 1024 * 1024) err += d.toString('utf8'); });
+    child.on('error', (e) => resolve({ ok: false, detail: `${e?.message || e}` }));
+    child.on('close', (code) => {
+      if (code === 0) return resolve({ ok: true });
+      const tail = `${out}\n${err}`.trim().split(/\r?\n/).slice(-8).join(' | ');
+      resolve({ ok: false, detail: `exit=${code} ${tail}` });
+    });
+  });
+}
 
-for (const item of cfg.packages) {
+async function processItem(item) {
   const pkg = String(item?.pkg || '');
   const rel = String(item?.rel || '');
   const stamp = item?.stamp ? String(item.stamp) : '';
-  if (!pkg || !rel) { log(`配置项非法:${JSON.stringify(item)}`); process.exit(2); }
+  if (!pkg || !rel) { log(`配置项非法:${JSON.stringify(item)}`); return false; }
   const mainDist = path.join(cfg.root, rel, 'dist');
   const cleanDist = path.join(cfg.wt, rel, 'dist');
   if (stamp && fs.existsSync(mainDist) && readStamp(mainDist) === stamp && mirrorDist(mainDist, cleanDist)) {
     log(`复用主仓 dist:${pkg}(免重建)`);
-    continue;
+    return true;
   }
   log(`重建 dist:${pkg}`);
-  const r = spawnSync(`"${cfg.pnpm}" --filter "${pkg}" run build`, {
-    cwd: cfg.wt,
-    shell: true,
-    encoding: 'utf8',
-    windowsHide: true,
-    maxBuffer: 32 * 1024 * 1024,
-  });
-  if (r.error || r.status !== 0) {
-    const tail = `${r.stdout || ''}\n${r.stderr || ''}`.trim().split(/\r?\n/).slice(-8).join(' | ');
-    log(`重建失败:${pkg}(exit=${r.status ?? 'error'} ${r.error?.message || ''}) ${tail}`);
-    process.exit(1);
+  const r = await runBuild(pkg);
+  if (!r.ok) {
+    log(`重建失败:${pkg}(${r.detail})`);
+    return false;
   }
   if (!fs.existsSync(cleanDist)) {
     log(`重建后 dist 不在位:${pkg}(${cleanDist})`);
-    process.exit(1);
+    return false;
   }
   writeStamp(cleanDist, stamp);
   // 2026-12-30 修复：此前只写净面 dist 的 stamp，主仓 dist 既没同步也没 stamp ⇒
-  // 下一轮清源码层后主仓永远判不中缓存、三个包每轮重编（实测 shared 77s + ui-react 27s）；
-  // 同时主仓（API 直跑源码时读它）可能滞留旧 dist。这里顺手镜像回主仓并落同一指纹。
+  // 下一轮清源码层后主仓永远判不中缓存、三个包每轮重编；同时主仓（API 读它）可能滞留旧 dist。
+  // 这里顺手镜像回主仓并落同一指纹。
   if (stamp) {
     if (mirrorDist(cleanDist, mainDist)) {
       writeStamp(mainDist, stamp);
@@ -97,6 +111,29 @@ for (const item of cfg.packages) {
     }
   }
   log(`完成 dist:${pkg}`);
+  return true;
 }
-log(`全部完成(${cfg.packages.length} 个包)`);
+
+const items = cfg.packages;
+let ok = true;
+const sharedIdx = items.findIndex((it) => it?.pkg === '@ihui/shared');
+if (sharedIdx >= 0) {
+  // shared 是所有异步包的前置依赖，先串行处理到 shared（通常只有它自己）
+  for (let i = 0; i <= sharedIdx; i++) {
+    if (!(await processItem(items[i]))) { ok = false; break; }
+  }
+  if (ok) {
+    // auth / ui-react 只依赖 shared 与同步完成的 types/design-tokens，可并行构建
+    const rest = items.slice(sharedIdx + 1);
+    if (rest.length) {
+      const results = await Promise.all(rest.map((it) => processItem(it)));
+      if (results.some((r) => !r)) ok = false;
+    }
+  }
+} else {
+  const results = await Promise.all(items.map((it) => processItem(it)));
+  if (results.some((r) => !r)) ok = false;
+}
+if (!ok) process.exit(1);
+log(`全部完成(${items.length} 个包)`);
 process.exit(0);
