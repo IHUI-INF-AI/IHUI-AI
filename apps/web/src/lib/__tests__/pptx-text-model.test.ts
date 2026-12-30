@@ -9,8 +9,10 @@ import {
   appendPptxTextBoxes,
   duplicatePptxSlide,
   extractPptxTextSeed,
+  extractPptxTextStyleSeed,
   patchPptxTableCells,
   patchPptxTextBlocks,
+  patchPptxTextStyles,
   removePptxShapes,
   removePptxSlide,
   reorderPptxSlides,
@@ -408,5 +410,44 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     const next = await JSZip.loadAsync(added.bytes!)
     const rels = await next.file('ppt/slides/_rels/slide3.xml.rels')?.async('string')
     expect(rels).toContain('slideLayout1.xml')
+  })
+
+  it('读取并改写文本块字号/加粗/颜色，保留文字与其他段落', async () => {
+    const original = await makePptx()
+    const styleSeed = await extractPptxTextStyleSeed(original)
+    expect(styleSeed.slides[0]!.shapes).toEqual([
+      { sourceIndex: 1, fontSizePt: 36, bold: true },
+      { sourceIndex: 2, fontSizePt: 20, bold: true },
+    ])
+    expect(styleSeed.slides[1]!.shapes).toEqual([{ sourceIndex: 0, fontSizePt: 20, bold: true }])
+    const patched = await patchPptxTextStyles(original, [
+      { slideIndex: 0, sourceIndex: 1, fontSizePt: 24, bold: false, color: 'FF0000' },
+      { slideIndex: 1, sourceIndex: 0, color: '2563EB' },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedShapes).toBe(2)
+    const round = await extractPptxTextStyleSeed(patched.bytes!)
+    expect(round.slides[0]!.shapes).toEqual([
+      { sourceIndex: 1, fontSizePt: 24, bold: false, color: 'FF0000' },
+      { sourceIndex: 2, fontSizePt: 20, bold: true },
+    ])
+    expect(round.slides[1]!.shapes).toEqual([
+      { sourceIndex: 0, fontSizePt: 20, bold: true, color: '2563EB' },
+    ])
+    const textSeed = await extractPptxTextSeed(patched.bytes!)
+    expect(textSeed.slides[0]!.blocks[0]!.text).toBe('旧标题')
+    const cleared = await patchPptxTextStyles(patched.bytes!, [
+      { slideIndex: 0, sourceIndex: 1, color: null, bold: null, fontSizePt: null },
+    ])
+    const round2 = await extractPptxTextStyleSeed(cleared.bytes!)
+    expect(round2.slides[0]!.shapes[0]).toEqual({ sourceIndex: 1 })
+    const bad = await patchPptxTextStyles(original, [{ slideIndex: 0, sourceIndex: 9, bold: true }])
+    expect(bad.bytes).toBeNull()
+    expect(bad.reason).toBe('shape-missing')
+    const badColor = await patchPptxTextStyles(original, [
+      { slideIndex: 0, sourceIndex: 1, color: 'zzz' },
+    ])
+    expect(badColor.bytes).toBeNull()
+    expect(badColor.reason).toBe('invalid-style')
   })
 })

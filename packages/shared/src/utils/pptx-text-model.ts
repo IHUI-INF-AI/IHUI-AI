@@ -1060,3 +1060,255 @@ export async function addPptxBlankSlide(data: Uint8Array): Promise<PptxSlideAddR
     return { bytes: null, reason: 'zip-failed' }
   }
 }
+
+export type PptxTextStylePatchReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'shape-missing'
+  | 'invalid-style'
+
+/** 单个文本形状首个文字 run 的文字格式摘要。 */
+export interface PptxTextStyleInfo {
+  readonly sourceIndex: number
+  /** 字号（磅）。 */
+  readonly fontSizePt?: number
+  /** 是否加粗（仅读取到显式 b 属性时给出）。 */
+  readonly bold?: boolean
+  /** 文字颜色 RGB 十六进制（不含 #，如 "FF0000"）。 */
+  readonly color?: string
+}
+
+export interface PptxTextStyleSeedSlide {
+  readonly slideIndex: number
+  readonly shapes: readonly PptxTextStyleInfo[]
+}
+
+export interface PptxTextStyleSeed {
+  readonly slides: readonly PptxTextStyleSeedSlide[]
+  readonly reason?: PptxTextSeedReason
+}
+
+export interface PptxTextStyleEdit {
+  readonly slideIndex: number
+  readonly sourceIndex: number
+  /** 字号（磅，1~400）；传 null 清除显式字号 */
+  readonly fontSizePt?: number | null
+  /** 是否加粗；传 null 清除加粗属性 */
+  readonly bold?: boolean | null
+  /** 文字颜色 RGB 十六进制（6 位）；传 null 清除颜色 */
+  readonly color?: string | null
+}
+
+export interface PptxTextStylePatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxTextStylePatchReason
+  readonly changedShapes?: number
+}
+
+function runRPrStyleOf(rPrXml: string): Omit<PptxTextStyleInfo, 'sourceIndex'> {
+  const szRaw = /\bsz="([0-9]+)"/.exec(rPrXml)?.[1]
+  const fontSizePt = szRaw ? Number(szRaw) / 100 : undefined
+  const boldRaw = /\bb="([^"]*)"/.exec(rPrXml)?.[1]
+  const bold = boldRaw === undefined ? undefined : boldRaw === '1' || boldRaw === 'true'
+  const colorRaw = new RegExp(`<${P}srgbClr\\b[^>]*\\bval="([0-9A-Fa-f]{6})"`).exec(rPrXml)?.[1]
+  return {
+    ...(fontSizePt && Number.isFinite(fontSizePt) ? { fontSizePt } : {}),
+    ...(bold !== undefined ? { bold } : {}),
+    ...(colorRaw ? { color: colorRaw.toUpperCase() } : {}),
+  }
+}
+
+function shapeTextStyleOf(block: string): Omit<PptxTextStyleInfo, 'sourceIndex'> | null {
+  const tx = findTxBody(block)
+  if (!tx) return null
+  for (const paragraph of listParagraphs(tx.body)) {
+    for (const run of paragraph.matchAll(new RegExp(`<${P}r\\b[^>]*>[\\s\\S]*?<\\/${P}r>`, 'g'))) {
+      if (!/<[A-Za-z0-9_]+:t\b/.test(run[0])) continue
+      const rPr =
+        new RegExp(`<${P}rPr\\b[^>]*\\/>|<${P}rPr\\b[^>]*>[\\s\\S]*?<\\/${P}rPr>`).exec(run[0])?.[0] ?? ''
+      return runRPrStyleOf(rPr)
+    }
+  }
+  return null
+}
+
+/** 读取每页文本块的文字格式摘要（字号/加粗/颜色，取首个文字 run，无 DOM 环境）。 */
+export async function extractPptxTextStyleSeed(data: Uint8Array): Promise<PptxTextStyleSeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { slides: [], reason: 'not-pptx' }
+  }
+  try {
+    const slidePaths = await resolveSlidePaths(zip)
+    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxTextStyleSeedSlide[] = []
+    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
+      const entry = zip.file(slidePaths[slideIndex]!)
+      if (!entry) continue
+      const xml = await entry.async('string')
+      const spans = listShapeSpans(xml)
+      const shapes: PptxTextStyleInfo[] = []
+      for (let sourceIndex = 0; sourceIndex < spans.length; sourceIndex += 1) {
+        const style = shapeTextStyleOf(spans[sourceIndex]!.block)
+        if (!style) continue
+        shapes.push({ sourceIndex, ...style })
+      }
+      slides.push({ slideIndex, shapes })
+    }
+    return { slides }
+  } catch {
+    return { slides: [], reason: 'zip-failed' }
+  }
+}
+
+function setPptxXmlAttr(openTagWithoutEnd: string, name: string, value: string | null): string {
+  const cleaned = openTagWithoutEnd.replace(new RegExp(`\\s${name}="[^"]*"`), '')
+  if (value === null) return cleaned
+  return `${cleaned} ${name}="${value}"`
+}
+
+function rewritePptxRPr(rPrXml: string | null, edit: PptxTextStyleEdit): string | null {
+  if (rPrXml) {
+    const openMatch = /^<[^>]+>/.exec(rPrXml)
+    const openTag = openMatch?.[0] ?? ''
+    const selfClosing = openTag.endsWith('/>')
+    let inner = ''
+    if (!selfClosing) {
+      const closeStart = rPrXml.lastIndexOf('</')
+      if (closeStart > openTag.length) inner = rPrXml.slice(openTag.length, closeStart)
+    }
+    let baseOpen = openTag.replace(/\s*\/?>$/, '')
+    if (edit.fontSizePt !== undefined) {
+      baseOpen = setPptxXmlAttr(
+        baseOpen,
+        'sz',
+        edit.fontSizePt === null ? null : String(Math.round(edit.fontSizePt * 100)),
+      )
+    }
+    if (edit.bold !== undefined) {
+      baseOpen = setPptxXmlAttr(baseOpen, 'b', edit.bold === null ? null : edit.bold ? '1' : '0')
+    }
+    if (edit.color !== undefined) {
+      inner = inner.replace(
+        new RegExp(`<${P}solidFill\\b[^>]*>[\\s\\S]*?<\\/${P}solidFill>|<${P}solidFill\\b[^>]*\\/>`, 'g'),
+        '',
+      )
+      if (edit.color) inner += `<a:solidFill><a:srgbClr val="${edit.color}"/></a:solidFill>`
+    }
+    if (!inner) return `${baseOpen}/>`
+    return `${baseOpen}>${inner}</a:rPr>`
+  }
+  const attrs: string[] = []
+  if (edit.fontSizePt !== undefined && edit.fontSizePt !== null) {
+    attrs.push(`sz="${Math.round(edit.fontSizePt * 100)}"`)
+  }
+  if (edit.bold !== undefined && edit.bold !== null) {
+    attrs.push(`b="${edit.bold ? '1' : '0'}"`)
+  }
+  let inner = ''
+  if (edit.color !== undefined && edit.color) {
+    inner = `<a:solidFill><a:srgbClr val="${edit.color}"/></a:solidFill>`
+  }
+  if (attrs.length === 0 && !inner) return null
+  const open = `<a:rPr${attrs.length > 0 ? ` ${attrs.join(' ')}` : ''}`
+  return inner ? `${open}>${inner}</a:rPr>` : `${open}/>`
+}
+
+function rewriteShapeTextStyles(block: string, edit: PptxTextStyleEdit): string | null {
+  const tx = findTxBody(block)
+  if (!tx) return null
+  const nextBody = tx.body.replace(
+    new RegExp(`<${P}r\\b[^>]*>[\\s\\S]*?<\\/${P}r>`, 'g'),
+    (run) => {
+      if (!/<[A-Za-z0-9_]+:t\b/.test(run)) return run
+      const rPrMatch = new RegExp(
+        `<${P}rPr\\b[^>]*\\/>|<${P}rPr\\b[^>]*>[\\s\\S]*?<\\/${P}rPr>`,
+      ).exec(run)
+      if (rPrMatch) {
+        const nextRPr = rewritePptxRPr(rPrMatch[0], edit)
+        return run.replace(rPrMatch[0], nextRPr ?? '')
+      }
+      const nextRPr = rewritePptxRPr(null, edit)
+      if (!nextRPr) return run
+      return run.replace(/^<[^>]+>/, (tag) => `${tag}${nextRPr}`)
+    },
+  )
+  return block.slice(0, tx.index) + tx.openTag + nextBody + tx.closeTag + block.slice(tx.index + tx.length)
+}
+
+/** 改写指定文本形状内全部文字 run 的字号、加粗与颜色（无 DOM 环境）。 */
+export async function patchPptxTextStyles(
+  data: Uint8Array,
+  edits: readonly PptxTextStyleEdit[],
+): Promise<PptxTextStylePatchResult> {
+  if (edits.length === 0) return { bytes: data, changedShapes: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  const normalized: PptxTextStyleEdit[] = []
+  for (const edit of edits) {
+    if (
+      !Number.isInteger(edit.slideIndex) ||
+      edit.slideIndex < 0 ||
+      edit.slideIndex >= slidePaths.length
+    ) {
+      return { bytes: null, reason: 'slide-missing' }
+    }
+    if (
+      edit.fontSizePt !== undefined &&
+      edit.fontSizePt !== null &&
+      (!Number.isFinite(edit.fontSizePt) || edit.fontSizePt < 1 || edit.fontSizePt > 400)
+    ) {
+      return { bytes: null, reason: 'invalid-style' }
+    }
+    let color = edit.color
+    if (color !== undefined && color !== null) {
+      if (!/^[0-9A-Fa-f]{6}$/.test(color)) return { bytes: null, reason: 'invalid-style' }
+      color = color.toUpperCase()
+    }
+    normalized.push({ ...edit, ...(color !== undefined ? { color } : {}) })
+  }
+  try {
+    const xmlBySlide = new Map<number, string>()
+    let changedShapes = 0
+    for (const edit of normalized) {
+      let xml = xmlBySlide.get(edit.slideIndex)
+      if (xml === undefined) {
+        const entry = zip.file(slidePaths[edit.slideIndex]!)
+        if (!entry) return { bytes: null, reason: 'slide-missing' }
+        xml = await entry.async('string')
+      }
+      const spans = listShapeSpans(xml)
+      const span = spans[edit.sourceIndex]
+      if (!span) return { bytes: null, reason: 'shape-missing' }
+      const nextBlock = rewriteShapeTextStyles(span.block, edit)
+      if (nextBlock === null) return { bytes: null, reason: 'shape-missing' }
+      if (nextBlock !== span.block) {
+        changedShapes += 1
+        xml = xml.slice(0, span.start) + nextBlock + xml.slice(span.end)
+      }
+      xmlBySlide.set(edit.slideIndex, xml)
+    }
+    for (const [slideIndex, xml] of xmlBySlide) {
+      zip.file(slidePaths[slideIndex]!, xml)
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedShapes }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}

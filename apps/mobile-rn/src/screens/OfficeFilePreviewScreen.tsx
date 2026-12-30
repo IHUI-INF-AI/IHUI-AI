@@ -123,14 +123,19 @@ import {
   appendPptxTextBoxes,
   duplicatePptxSlide,
   extractPptxTextSeed,
+  extractPptxTextStyleSeed,
   patchPptxTableCells,
   patchPptxTextBlocks,
+  patchPptxTextStyles,
   removePptxShapes,
   removePptxSlide,
   reorderPptxSlides,
   type PptxTableCellEdit,
   type PptxTextBlockEdit,
   type PptxTextSeed,
+  type PptxTextStyleEdit,
+  type PptxTextStyleInfo,
+  type PptxTextStyleSeed,
 } from '@ihui/shared/utils/pptx-text-model'
 
 function formatBitableCell(value: unknown): string {
@@ -164,6 +169,23 @@ function docxColorLabel(color: string | undefined): string {
   if (color === 'F97316') return '橙字'
   if (color === '7C3AED') return '紫字'
   return '默认字色'
+}
+
+function pptxColorLabel(color: string | null | undefined): string {
+  if (color === 'FF0000') return '红字'
+  if (color === '2563EB') return '蓝字'
+  if (color === '16A34A') return '绿字'
+  return '默认字色'
+}
+
+function pptxStyleMapOf(seed: PptxTextStyleSeed): Map<string, PptxTextStyleInfo> {
+  const map = new Map<string, PptxTextStyleInfo>()
+  for (const slide of seed.slides) {
+    for (const shape of slide.shapes) {
+      map.set(`${slide.slideIndex}:${shape.sourceIndex}`, shape)
+    }
+  }
+  return map
 }
 
 function xlsxSparklineColorLabel(color: string): string {
@@ -314,6 +336,10 @@ export function OfficeFilePreviewScreen() {
   const [xlsxSparklineDraft, setXlsxSparklineDraft] = useState('')
   const [xlsxSparklineColor, setXlsxSparklineColor] = useState('2563EB')
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
+  const [pptxStyleSeed, setPptxStyleSeed] = useState<Map<string, PptxTextStyleInfo>>(new Map())
+  const [pptxStyleEdits, setPptxStyleEdits] = useState<
+    Map<string, { fontSizePt?: number | null; bold?: boolean | null; color?: string | null }>
+  >(new Map())
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
   const [pptxNewBoxes, setPptxNewBoxes] = useState<
@@ -373,6 +399,8 @@ export function OfficeFilePreviewScreen() {
     setXlsxHyperlinkDraft('')
     setXlsxSparklineDraft('')
     setPptxSeed(null)
+    setPptxStyleSeed(new Map())
+    setPptxStyleEdits(new Map())
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
     setPptxNewBoxes([])
@@ -430,6 +458,9 @@ export function OfficeFilePreviewScreen() {
         if (seed.reason) throw new Error('暂不支持解析该演示文稿')
         setOfficeBytes(bytes)
         setPptxSeed(seed)
+        const styleSeed = await extractPptxTextStyleSeed(bytes)
+        setPptxStyleSeed(pptxStyleMapOf(styleSeed))
+        setPptxStyleEdits(new Map())
       } else {
         const text = await response.text()
         if (lower.endsWith('.imind')) {
@@ -2180,6 +2211,7 @@ export function OfficeFilePreviewScreen() {
     if (!pptxSeed || !officeBytes) return
     if (
       pptxEdits.size === 0 &&
+      pptxStyleEdits.size === 0 &&
       pptxCellEdits.size === 0 &&
       pptxNewBoxes.length === 0 &&
       pptxDeletedBlocks.size === 0 &&
@@ -2214,6 +2246,21 @@ export function OfficeFilePreviewScreen() {
       const patched = await patchPptxTableCells(nextBytes, Array.from(pptxCellEdits.values()))
       if (!patched.bytes) {
         setSaveError('演示文稿表格写回失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
+    const liveStyleEdits: PptxTextStyleEdit[] = []
+    for (const [key, style] of pptxStyleEdits) {
+      if (pptxDeletedBlocks.has(key)) continue
+      const [slideIndex, sourceIndex] = key.split(':').map(Number)
+      if (slideIndex === undefined || sourceIndex === undefined) continue
+      liveStyleEdits.push({ slideIndex, sourceIndex, ...style })
+    }
+    if (liveStyleEdits.length > 0) {
+      const patched = await patchPptxTextStyles(nextBytes, liveStyleEdits)
+      if (!patched.bytes) {
+        setSaveError('演示文稿文字格式写回失败')
         return
       }
       nextBytes = patched.bytes
@@ -2283,6 +2330,7 @@ export function OfficeFilePreviewScreen() {
       setOfficeBytes(nextBytes)
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
+      setPptxStyleEdits(new Map())
       setPptxNewBoxes([])
       setPptxDeletedBlocks(new Map())
       setPptxSlideOrder(null)
@@ -2293,11 +2341,16 @@ export function OfficeFilePreviewScreen() {
         const refreshed = await extractPptxTextSeed(nextBytes)
         if (refreshed.slides.length > 0) setPptxSeed(refreshed)
       }
+      if (needsRefresh || liveStyleEdits.length > 0) {
+        const refreshedStyles = await extractPptxTextStyleSeed(nextBytes)
+        setPptxStyleSeed(pptxStyleMapOf(refreshedStyles))
+      }
     }
   }, [
     pptxSeed,
     officeBytes,
     pptxEdits,
+    pptxStyleEdits,
     pptxCellEdits,
     pptxNewBoxes,
     pptxDeletedBlocks,
@@ -2333,6 +2386,33 @@ export function OfficeFilePreviewScreen() {
       next.set(`${slideIndex}:${sourceIndex}`, { slideIndex, sourceIndex, text })
       return next
     })
+  }
+
+  const updatePptxBlockStyle = (
+    slideIndex: number,
+    sourceIndex: number,
+    patch: { fontSizePt?: number | null; bold?: boolean | null; color?: string | null },
+  ): void => {
+    const key = `${slideIndex}:${sourceIndex}`
+    setPptxStyleEdits((current) => {
+      const next = new Map(current)
+      next.set(key, { ...(current.get(key) ?? {}), ...patch })
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const cyclePptxBlockColor = (
+    slideIndex: number,
+    sourceIndex: number,
+    currentColor?: string | null,
+  ): void => {
+    const order: (string | null)[] = [null, 'FF0000', '2563EB', '16A34A']
+    const index = order.indexOf(currentColor ?? null)
+    const next = order[(index + 1) % order.length] ?? null
+    updatePptxBlockStyle(slideIndex, sourceIndex, { color: next })
   }
 
   const updatePptxCell = (
@@ -2545,6 +2625,33 @@ export function OfficeFilePreviewScreen() {
     setPptxRemovedSlides((current) =>
       current.map((index) => oldToNew.get(index) ?? index),
     )
+    setPptxStyleSeed((current) => {
+      if (current.size === 0) return current
+      const next = new Map<string, PptxTextStyleInfo>()
+      for (const [key, info] of current) {
+        const [slideIndex, sourceIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${sourceIndex}`, info)
+      }
+      return next
+    })
+    setPptxStyleEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<
+        string,
+        { fontSizePt?: number | null; bold?: boolean | null; color?: string | null }
+      >()
+      for (const [key, style] of current) {
+        const [slideIndex, sourceIndex] = key.split(':').map(Number)
+        if (slideIndex === undefined) continue
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(`${mapped}:${sourceIndex}`, style)
+      }
+      return next
+    })
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -2626,6 +2733,7 @@ export function OfficeFilePreviewScreen() {
 
   const pptxCanSave =
     pptxEdits.size > 0 ||
+    pptxStyleEdits.size > 0 ||
     pptxCellEdits.size > 0 ||
     pptxNewBoxes.length > 0 ||
     pptxDeletedBlocks.size > 0 ||
@@ -4546,6 +4654,10 @@ export function OfficeFilePreviewScreen() {
                   ) : null}
                   {slide.blocks.map((block) => {
                     const blockKey = `${slide.slideIndex}:${block.sourceIndex}`
+                    const styleInfo = {
+                      ...(pptxStyleSeed.get(blockKey) ?? {}),
+                      ...(pptxStyleEdits.get(blockKey) ?? {}),
+                    }
                     if (pptxDeletedBlocks.has(blockKey)) {
                       return (
                         <View
@@ -4568,25 +4680,80 @@ export function OfficeFilePreviewScreen() {
                       )
                     }
                     return (
-                      <View key={blockKey} className="flex-row items-center gap-1">
-                        <Input
-                          plain
-                          className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
-                          value={block.text}
-                          placeholder={`文本 ${block.sourceIndex + 1}`}
-                          onChangeText={(next) =>
-                            updatePptxBlock(slide.slideIndex, block.sourceIndex, next)
-                          }
-                        />
-                        <Button
-                          variant="bare"
-                          size="auto"
-                          onPress={() =>
-                            togglePptxBlockDelete(slide.slideIndex, block.sourceIndex)
-                          }
-                        >
-                          <Text className="text-xs text-destructive">删除</Text>
-                        </Button>
+                      <View key={blockKey} className="gap-1">
+                        <View className="flex-row items-center gap-1">
+                          <Input
+                            plain
+                            className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                            value={block.text}
+                            placeholder={`文本 ${block.sourceIndex + 1}`}
+                            onChangeText={(next) =>
+                              updatePptxBlock(slide.slideIndex, block.sourceIndex, next)
+                            }
+                          />
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              togglePptxBlockDelete(slide.slideIndex, block.sourceIndex)
+                            }
+                          >
+                            <Text className="text-xs text-destructive">删除</Text>
+                          </Button>
+                        </View>
+                        <View className="flex-row flex-wrap items-center gap-1">
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              updatePptxBlockStyle(slide.slideIndex, block.sourceIndex, {
+                                bold: !(styleInfo.bold === true),
+                              })
+                            }
+                          >
+                            <Text className="text-xs text-primary">
+                              {styleInfo.bold ? '取消加粗' : '加粗'}
+                            </Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() => {
+                              const base = styleInfo.fontSizePt ?? 18
+                              updatePptxBlockStyle(slide.slideIndex, block.sourceIndex, {
+                                fontSizePt: Math.min(96, Math.max(6, base - 2)),
+                              })
+                            }}
+                          >
+                            <Text className="text-xs text-primary">字号-</Text>
+                          </Button>
+                          <Text className="text-xs text-muted-foreground">
+                            {`字号 ${styleInfo.fontSizePt ?? 18}`}
+                          </Text>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() => {
+                              const base = styleInfo.fontSizePt ?? 18
+                              updatePptxBlockStyle(slide.slideIndex, block.sourceIndex, {
+                                fontSizePt: Math.min(96, Math.max(6, base + 2)),
+                              })
+                            }}
+                          >
+                            <Text className="text-xs text-primary">字号+</Text>
+                          </Button>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              cyclePptxBlockColor(slide.slideIndex, block.sourceIndex, styleInfo.color)
+                            }
+                          >
+                            <Text className="text-xs text-primary">
+                              {pptxColorLabel(styleInfo.color)}
+                            </Text>
+                          </Button>
+                        </View>
                       </View>
                     )
                   })}
