@@ -185,7 +185,7 @@ export const CanvasNodeCard = React.memo(function CanvasNodeCard({
                   {node.title}
                 </div>
                 {!isAiPanel && liveZoom && (
-                  <div className="mt-0.5 truncate text-size-badge leading-tight text-muted-foreground/80">
+                  <div className="mt-0.5 truncate text-size-badge leading-tight text-muted-foreground/95">
                     {spec.group}
                   </div>
                 )}

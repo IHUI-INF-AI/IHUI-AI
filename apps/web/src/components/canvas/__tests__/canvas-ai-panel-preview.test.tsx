@@ -104,4 +104,17 @@ describe('CanvasAiPanelPreview · 画布总览内容缩略预览', () => {
     })
     expect(low).toEqual([])
   })
+
+  it('节点卡片副标题文字对比度不低于 90% 灰阶', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), 'src/components/canvas/canvas-node-card.tsx'),
+      'utf8',
+    )
+    const low = source.split('\n').filter((line) => {
+      if (!/text-size-(?:badge|caption|label)/.test(line)) return false
+      const match = line.match(/text-muted-foreground\/(\d+)/)
+      return match ? Number(match[1]) < 90 : false
+    })
+    expect(low).toEqual([])
+  })
 })
