@@ -9,7 +9,7 @@ import { Button } from '@ihui/ui-native'
 /**
  * 认证按钮 —— 委托全项目唯一按钮基座 @ihui/ui-native 的 Button(与 RN/Web 同源),
  * 保留 login/register 两个历史变体与页面 CSS 钩子(login-btn / btn-login / btn-register)。
- * 外层 login-btn 控制宽度、高度与上边距;内层 Button 撑满并由共享基座统一交互与按压反馈。
+ * 高度由 Button lg 档(40)提供;外层 login-btn 只控制宽度与上边距,Button 撑满宽度并统一交互与按压反馈。
  */
 
 interface AuthButtonProps {
@@ -33,9 +33,8 @@ export default function AuthButton({
   return (
     <View className="login-btn">
       <Button
-        size="auto"
+        size="lg"
         className={`btn ${variantClass}`}
-        style={{ width: '100%', height: '100%', padding: 0, borderRadius: 'var(--radius-md)' }}
         disabled={disabled}
         onClick={onClick}
         hoverClass="opacity-60"
