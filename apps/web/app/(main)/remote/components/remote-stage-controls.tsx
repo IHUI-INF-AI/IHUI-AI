@@ -59,7 +59,7 @@ export function RemoteStageControls({
     for (const mod of [...mods].reverse()) sendInput({ type: 'key', code: mod, down: false })
   }
   const pressCtrl = (code: string) => pressCombo(['ControlLeft'], code)
-  const specialKeys: Array<{ label: string; run: () => void }> = [
+  const navKeys: Array<{ label: string; run: () => void }> = [
     { label: tr('keyEnter'), run: () => pressKey('Enter') },
     { label: tr('keyBackspace'), run: () => pressKey('Backspace') },
     { label: 'Tab', run: () => pressKey('Tab') },
@@ -68,15 +68,30 @@ export function RemoteStageControls({
     { label: '↓', run: () => pressKey('ArrowDown') },
     { label: '←', run: () => pressKey('ArrowLeft') },
     { label: '→', run: () => pressKey('ArrowRight') },
+  ]
+  const modKeys: Array<{ label: string; run: () => void }> = [
     { label: 'Ctrl+C', run: () => pressCtrl('KeyC') },
     { label: 'Ctrl+V', run: () => pressCtrl('KeyV') },
     { label: 'Ctrl+Z', run: () => pressCtrl('KeyZ') },
     { label: 'Alt+Tab', run: () => pressCombo(['AltLeft'], 'Tab') },
     { label: 'Alt+F4', run: () => pressCombo(['AltLeft'], 'F4') },
     { label: 'Ctrl+Alt+Del', run: () => pressCombo(['ControlLeft', 'AltLeft'], 'Delete') },
-    { label: '⊞ Win', run: () => pressKey('MetaLeft') },
+    { label: 'Win', run: () => pressKey('MetaLeft') },
   ]
+  const specialKeys = [...navKeys, ...modKeys]
   const phoneDeck = isPhoneUi && immersive
+  const renderSpecialKey = (key: { label: string; run: () => void }) => (
+    <Button
+      size="sm"
+      variant="bare"
+      key={key.label}
+      type="button"
+      onClick={key.run}
+      className="flex min-w-10 shrink-0 items-center justify-center rounded-md bg-white/[0.07] px-2.5 text-label font-medium text-white/85 transition-colors hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
+    >
+      {key.label}
+    </Button>
+  )
   const composeRef = React.useRef<HTMLTextAreaElement>(null)
   React.useEffect(() => {
     if (!keyboardOpen || isPhoneUi) return
@@ -202,7 +217,7 @@ export function RemoteStageControls({
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
           className={
-            'flex flex-col gap-2 rounded-2xl bg-[#171b24] p-2.5 text-white shadow-elevation-xl ring-1 ring-line-inverse dark:ring-line-container-strong ' +
+            'flex flex-col gap-1.5 rounded-2xl bg-[#171b24] p-2 text-white shadow-elevation-xl ring-1 ring-line-inverse dark:ring-line-container-strong ' +
             (phoneDeck
               ? 'absolute bottom-2 left-2 right-2 z-30'
               : immersive
@@ -241,26 +256,14 @@ export function RemoteStageControls({
               <X className="h-4 w-4" />
             </Button>
           </div>
-          <div
-            className={
-              phoneDeck
-                ? 'flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-                : 'flex flex-wrap gap-1.5'
-            }
-          >
-            {specialKeys.map((key) => (
-              <Button
-                size="sm"
-                variant="bare"
-                key={key.label}
-                type="button"
-                onClick={key.run}
-                className="flex min-w-10 shrink-0 items-center justify-center rounded-md bg-white/[0.07] px-2.5 text-label font-medium text-white/85 transition-colors hover:bg-white/[0.14] active:scale-95 active:bg-white/25"
-              >
-                {key.label}
-              </Button>
-            ))}
-          </div>
+          {phoneDeck ? (
+            <div className="flex flex-col gap-1.5" data-testid="remote-keyboard-deck-rows">
+              <div className="flex flex-wrap gap-1.5">{navKeys.map(renderSpecialKey)}</div>
+              <div className="flex flex-wrap gap-1.5">{modKeys.map(renderSpecialKey)}</div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">{specialKeys.map(renderSpecialKey)}</div>
+          )}
         </div>
       )}
     </>
