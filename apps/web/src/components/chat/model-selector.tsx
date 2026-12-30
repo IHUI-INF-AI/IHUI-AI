@@ -819,7 +819,7 @@ export function ModelSelector({
           <DropdownMenuItem
             onSelect={() => onChange(AUTO_OPTION.value)}
             disabled={poolScope === 'personal'}
-            title={poolScope === 'personal' ? t('modelScopeAutoDisabled') : undefined}
+            data-tooltip={poolScope === 'personal' ? t('modelScopeAutoDisabled') : undefined}
             className={cn(
               'flex cursor-pointer select-none items-center gap-2 rounded-md px-2.5 py-1.5 text-title outline-none',
               'focus:bg-accent focus:text-accent-foreground',

@@ -18,7 +18,8 @@
  *   - <td title="..."> / <div title="..."> / <span title="..."> / <p title="..."> / <a title="...">
  *   - <img title="..."> / <svg title="...">
  *   - 会把 title 透传成浏览器原生提示的封装:TapTarget / Button(含 asChild) / MasterButton /
- *     CloseButton / Badge / Link(next/link) / QRCodeSVG(SVG <title>)
+ *     CloseButton / Badge / Link(next/link) / QRCodeSVG(SVG <title>) / Input / Textarea /
+ *     NativeSelect / SelectableChip / DropdownMenuItem(均把 title 透传到原生 DOM)
  *
  * 豁免(不视为违规):
  *   1. component 自己的 prop(非 HTML title):<Modal title=...> / <Alert title=...> /
@@ -149,7 +150,7 @@ const COMPONENT_TITLE_EXEMPT = new Set([
 
 /** HTML 原生元素 + 会把 title 透传到 DOM 的项目组件,凡是 title= 都视为违规 */
 const HTML_ELEMENTS_WITH_TITLE =
-  /^(button|Button|TapTarget|MasterButton|CloseButton|Badge|Link|QRCodeSVG|CardTitle|CardDescription|CardHeader|CardContent|CardFooter|TableCell|TableRow|TableHead|TableHeader|TableBody|td|div|span|p|a|img|svg|label|input|textarea|select|option|li|h[1-6]|form|fieldset|legend|table|thead|tbody|tfoot|tr|th|caption|dl|dt|dd|nav|header|footer|main|section|article|aside|figure|figcaption|video|audio|source|track|canvas|iframe|embed|object|param|map|area|details|summary|dialog|progress|meter|time|mark|abbr|address|cite|blockquote|q|pre|code|kbd|samp|var|wbr|bdi|bdo|dfn|ruby|rt|rp|b|strong|i|em|u|s|strike|del|ins|sub|sup|small|big|font|basefont|center|tt|marquee|blink|nobr|spacer|multicol|layer|ilayer|nolayer|bgsound)$/
+  /^(button|Button|TapTarget|MasterButton|CloseButton|Badge|Link|QRCodeSVG|Input|Textarea|NativeSelect|SelectableChip|DropdownMenuItem|CardTitle|CardDescription|CardHeader|CardContent|CardFooter|TableCell|TableRow|TableHead|TableHeader|TableBody|td|div|span|p|a|img|svg|label|input|textarea|select|option|li|h[1-6]|form|fieldset|legend|table|thead|tbody|tfoot|tr|th|caption|dl|dt|dd|nav|header|footer|main|section|article|aside|figure|figcaption|video|audio|source|track|canvas|iframe|embed|object|param|map|area|details|summary|dialog|progress|meter|time|mark|abbr|address|cite|blockquote|q|pre|code|kbd|samp|var|wbr|bdi|bdo|dfn|ruby|rt|rp|b|strong|i|em|u|s|strike|del|ins|sub|sup|small|big|font|basefont|center|tt|marquee|blink|nobr|spacer|multicol|layer|ilayer|nolayer|bgsound)$/
 
 /**
  * 违规判定 — 返回 true 表示该行违规(应使用 Tooltip 替代)。
