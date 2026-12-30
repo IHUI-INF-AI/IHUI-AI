@@ -8,9 +8,11 @@ import * as XLSX from 'xlsx'
 import {
   classifyCellInput,
   createXlsxPivotSummary,
+  createXlsxPivotTable,
   evaluateXlsxFormula,
   extractXlsxChartSeed,
   extractXlsxEditorSeed,
+  extractXlsxPivotSeed,
   patchXlsxCells,
   patchXlsxChartObjects,
   patchXlsxCellStyles,
@@ -1346,6 +1348,42 @@ describe('xlsx 公式重算引擎', () => {
       targetSheet: '透视汇总',
     })
     expect(counted.targetSheet).toBe('透视汇总')
+  })
+
+  it('创建真实数据透视表对象并写入缓存定义、记录、工作表关系与内容类型', async () => {
+    const original = makeWorkbook()
+    const created = await createXlsxPivotTable(original, {
+      sourceSheet: '成绩',
+      rowField: 0,
+      valueField: 1,
+      targetSheet: '透视分析',
+      name: '成绩透视表',
+    })
+    expect(created.reason).toBeUndefined()
+    expect(created.targetSheet).toBe('透视分析')
+    expect(created.pivotName).toBe('成绩透视表')
+    expect(created.groups).toBe(2)
+    const seed = await extractXlsxPivotSeed(created.bytes!)
+    expect(seed.tables).toEqual([
+      { name: '成绩透视表', cacheId: 1, pivotTablePath: 'xl/pivotTables/pivotTable1.xml' },
+    ])
+    const zip = await JSZip.loadAsync(created.bytes!)
+    const cacheDef = await zip.file('xl/pivotCache/pivotCacheDefinition1.xml')!.async('string')
+    expect(cacheDef).toContain('worksheetSource ref="A1:C3" sheet="成绩"')
+    expect(cacheDef).toContain('cacheFields count="3"')
+    expect(cacheDef).toContain('recordCount="2"')
+    const records = await zip.file('xl/pivotCache/pivotCacheRecords1.xml')!.async('string')
+    expect(records).toContain('pivotCacheRecords')
+    const workbook = await zip.file('xl/workbook.xml')!.async('string')
+    expect(workbook).toContain('<pivotCache cacheId="1"')
+    const wbRels = await zip.file('xl/_rels/workbook.xml.rels')!.async('string')
+    expect(wbRels).toContain('pivotCacheDefinition1.xml')
+    const sheet = await readSheetXml(created.bytes!, 'xl/worksheets/sheet3.xml')
+    expect(sheet).toContain('<pivotTableParts count="1">')
+    const types = await zip.file('[Content_Types].xml')!.async('string')
+    expect(types).toContain('pivotTable+xml')
+    expect(types).toContain('pivotCacheDefinition+xml')
+    expect(types).toContain('pivotCacheRecords+xml')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -2526,20 +2526,17 @@ function listDirectChildren(inner: string, offset: number): PptxDirectChild[] {
   return children
 }
 
-function reshuffleSpTree(xml: string, edits: readonly PptxShapeLayerEdit[]): string | null {
-  const openMatch = new RegExp(`<${P}spTree\\b[^>]*>`).exec(xml)
-  if (!openMatch || openMatch.index === undefined) return null
-  const openEnd = openMatch.index + openMatch[0].length
-  const closeStart = xml.lastIndexOf('</')
-  const closeTagMatch = new RegExp(`<\\/${P}spTree>`).exec(xml.slice(openEnd))
-  if (!closeTagMatch || closeTagMatch.index === undefined) return null
-  const closeIndex = openEnd + closeTagMatch.index
-  if (closeIndex > closeStart) return null
+function reshuffleContainer(
+  xml: string,
+  openEnd: number,
+  closeIndex: number,
+  shapeSpans: readonly ShapeSpan[],
+  edits: readonly PptxShapeLayerEdit[],
+): string | null {
   const inner = xml.slice(openEnd, closeIndex)
   const children = listDirectChildren(inner, openEnd)
   const drawableSlots: number[] = []
   const drawableItems: { childIndex: number; sourceIndex?: number; xmlBlock: string }[] = []
-  const shapeSpans = listShapeSpans(xml)
   for (let index = 0; index < children.length; index += 1) {
     const child = children[index]!
     if (!PPTX_DRAWABLE_TAGS.has(localXmlName(child.name))) continue
@@ -2557,8 +2554,6 @@ function reshuffleSpTree(xml: string, edits: readonly PptxShapeLayerEdit[]): str
   let changed = false
   for (const edit of edits) {
     if (!Number.isFinite(edit.delta) || edit.delta === 0) continue
-    const targetSpan = shapeSpans[edit.sourceIndex]
-    if (!targetSpan) return null
     const itemIndex = drawableItems.findIndex((item) => item.sourceIndex === edit.sourceIndex)
     if (itemIndex < 0) return null
     const currentPos = order.indexOf(itemIndex)
@@ -2590,6 +2585,58 @@ function reshuffleSpTree(xml: string, edits: readonly PptxShapeLayerEdit[]): str
   }
   rebuilt += inner.slice(cursor)
   return xml.slice(0, openEnd) + rebuilt + xml.slice(closeIndex)
+}
+
+function reshuffleSpTree(xml: string, edits: readonly PptxShapeLayerEdit[]): string | null {
+  const openMatch = new RegExp(`<${P}spTree\\b[^>]*>`).exec(xml)
+  if (!openMatch || openMatch.index === undefined) return null
+  const openEnd = openMatch.index + openMatch[0].length
+  const closeStart = xml.lastIndexOf('</')
+  const closeTagMatch = new RegExp(`<\\/${P}spTree>`).exec(xml.slice(openEnd))
+  if (!closeTagMatch || closeTagMatch.index === undefined) return null
+  const closeIndex = openEnd + closeTagMatch.index
+  if (closeIndex > closeStart) return null
+  return reshuffleContainer(xml, openEnd, closeIndex, listShapeSpans(xml), edits)
+}
+
+function parentGroupSpanOf(
+  xml: string,
+  shapeStart: number,
+  shapeEnd: number,
+): ShapeSpan | null {
+  const groups = listTagSpans(xml, 'grpSp')
+    .filter((group) => group.start <= shapeStart && group.end >= shapeEnd)
+    .sort((a, b) => a.block.length - b.block.length)
+  for (const group of groups) {
+    const openEnd = group.block.indexOf('>') + 1
+    const closeStart = group.block.lastIndexOf('</')
+    if (openEnd <= 0 || closeStart <= openEnd) continue
+    const inner = group.block.slice(openEnd, closeStart)
+    const children = listDirectChildren(inner, group.start + openEnd)
+    if (children.some((child) => child.start === shapeStart && child.end === shapeEnd)) {
+      return group
+    }
+  }
+  return null
+}
+
+function reshuffleNestedGroup(
+  xml: string,
+  group: ShapeSpan,
+  edits: readonly PptxShapeLayerEdit[],
+): string | null {
+  const openEnd = group.start + group.block.indexOf('>') + 1
+  const closeStart = group.start + group.block.lastIndexOf('</')
+  if (closeStart <= openEnd) return null
+  return reshuffleContainer(xml, openEnd, closeStart, listShapeSpans(xml), edits)
+}
+
+function isTopLevelShapeSpan(xml: string, shape: ShapeSpan): boolean {
+  const info = spTreeInfoOf(xml)
+  if (!info) return false
+  return info.children.some(
+    (child) => localXmlName(child.name) === 'sp' && child.start === shape.start && child.end === shape.end,
+  )
 }
 
 /** 调整形状层级顺序：重排幻灯片 spTree 第一层绘图元素（含普通形状、图片、表格等）。 */
@@ -2632,16 +2679,44 @@ export async function patchPptxShapeLayer(
       const entry = zip.file(slidePath)
       if (!entry) return { bytes: null, reason: 'slide-missing' }
       const xml = await entry.async('string')
-      const spans = listShapeSpans(xml)
+      let nextXml = xml
+      const initialSpans = listShapeSpans(nextXml)
+      const topEdits: PptxShapeLayerEdit[] = []
+      const nestedGroups = new Map<
+        number,
+        { group: ShapeSpan; edits: PptxShapeLayerEdit[] }
+      >()
       for (const edit of slideEdits) {
-        if (!spans[edit.sourceIndex]) return { bytes: null, reason: 'shape-missing' }
-        const childCheck = reshuffleSpTree(xml, [
-          { slideIndex, sourceIndex: edit.sourceIndex, delta: 1 },
-        ])
-        if (childCheck === null) return { bytes: null, reason: 'shape-not-movable' }
+        const span = initialSpans[edit.sourceIndex]
+        if (!span) return { bytes: null, reason: 'shape-missing' }
+        if (isTopLevelShapeSpan(nextXml, span)) {
+          topEdits.push(edit)
+          continue
+        }
+        const group = parentGroupSpanOf(nextXml, span.start, span.end)
+        if (!group) return { bytes: null, reason: 'shape-not-movable' }
+        const bucket = nestedGroups.get(group.start) ?? { group, edits: [] }
+        bucket.edits.push(edit)
+        nestedGroups.set(group.start, bucket)
       }
-      const nextXml = reshuffleSpTree(xml, slideEdits)
-      if (nextXml === null) return { bytes: null, reason: 'shape-not-movable' }
+      for (const { group, edits: groupEdits } of nestedGroups.values()) {
+        const updated = reshuffleNestedGroup(nextXml, group, groupEdits)
+        if (updated === null) return { bytes: null, reason: 'shape-not-movable' }
+        nextXml = updated
+      }
+      if (topEdits.length > 0) {
+        for (const edit of topEdits) {
+          const spans = listShapeSpans(nextXml)
+          if (!spans[edit.sourceIndex]) return { bytes: null, reason: 'shape-missing' }
+          const check = reshuffleSpTree(nextXml, [
+            { slideIndex, sourceIndex: edit.sourceIndex, delta: 1 },
+          ])
+          if (check === null) return { bytes: null, reason: 'shape-not-movable' }
+        }
+        const topUpdated = reshuffleSpTree(nextXml, topEdits)
+        if (topUpdated === null) return { bytes: null, reason: 'shape-not-movable' }
+        nextXml = topUpdated
+      }
       if (nextXml !== xml) {
         changedShapes += new Set(slideEdits.map((edit) => edit.sourceIndex)).size
         zip.file(slidePath, nextXml)
@@ -4815,11 +4890,22 @@ export async function extractPptxSlideHiddenSeed(data: Uint8Array): Promise<Pptx
   }
 }
 
+export interface PptxLayoutPlaceholderInfo {
+  readonly type: string
+  readonly name: string
+  readonly x?: number
+  readonly y?: number
+  readonly width?: number
+  readonly height?: number
+}
+
 export interface PptxLayoutInfo {
   readonly layoutPath: string
   readonly name: string
   /** 版式内占位符数量（p:ph），用于界面展示版式结构概览。 */
   readonly placeholderCount: number
+  /** 占位符类型、名称与几何位置（EMU），供界面绘制版式结构概览。 */
+  readonly placeholders: readonly PptxLayoutPlaceholderInfo[]
   readonly masterPath?: string
 }
 
@@ -4889,10 +4975,25 @@ export async function extractPptxLayoutSeed(data: Uint8Array): Promise<PptxLayou
           break
         }
       }
+      const layoutShapes = listShapeSpans(xml)
+      const placeholders: PptxLayoutPlaceholderInfo[] = []
+      for (const span of layoutShapes) {
+        const ph = new RegExp(`<${P}ph\\b[^>]*>`).exec(span.block)?.[0]
+        if (!ph) continue
+        const cNvPr = /<[A-Za-z0-9_:]*cNvPr\b[^>]*>/.exec(span.block)?.[0] ?? ''
+        const rawPhName = xmlAttrValue(cNvPr, 'name') ?? ''
+        const geometry = readShapeGeometry(span.block)
+        placeholders.push({
+          type: xmlAttrValue(ph, 'type') ?? 'body',
+          name: rawPhName ? decodeXmlText(rawPhName) : `占位符 ${placeholders.length + 1}`,
+          ...(geometry ?? {}),
+        })
+      }
       layouts.push({
         layoutPath,
         name: name || `版式 ${index + 1}`,
-        placeholderCount: (xml.match(new RegExp(`<${P}ph\\b`, 'g')) ?? []).length,
+        placeholderCount: placeholders.length,
+        placeholders,
         ...(masterPath ? { masterPath } : {}),
       })
     }
