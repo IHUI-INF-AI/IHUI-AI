@@ -212,6 +212,28 @@ describe('D186:归档二次确认(挂载级,语言包真值)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('2026-12-30:归档失败 → 报错后确认弹层保留可重试,且不提前写入「不再提示」偏好', async () => {
+    h.archiveSpy.mockResolvedValueOnce({ success: false, error: 'boom' })
+    renderSidebar()
+    await openArchiveMenu(0)
+    await screen.findByRole('dialog')
+
+    fireEvent.click(screen.getByTestId('archive-confirm-no-ask-checkbox'))
+    fireEvent.click(screen.getByTestId('confirm-button'))
+
+    await waitFor(() => expect(h.errorSpy).toHaveBeenCalledWith(msg('aiChat.toast.archiveFailed')))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(screen.getByTestId('confirm-button').hasAttribute('disabled')).toBe(false)
+    expect(useArchivePrefsStore.getState().skipArchiveConfirm).toBe(false)
+
+    // 直接在同一弹层重试成功 → 此时才关弹层并落「不再提示」偏好
+    h.archiveSpy.mockResolvedValueOnce({ success: true, data: {} })
+    fireEvent.click(screen.getByTestId('confirm-button'))
+    await waitFor(() => expect(h.successSpy).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(useArchivePrefsStore.getState().skipArchiveConfirm).toBe(true)
+  })
+
   it('取消不发请求,弹层关闭', async () => {
     renderSidebar()
     await openArchiveMenu(0)

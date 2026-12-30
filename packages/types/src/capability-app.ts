@@ -64,6 +64,7 @@ export const CAPABILITY_APP_CALL_NAMES = [
   'conversations.recent',
   'notifications.recent',
   'usage.daily',
+  'payments.rechargeRecommendation',
 ] as const
 export type CapabilityAppCallName = (typeof CAPABILITY_APP_CALL_NAMES)[number]
 
@@ -105,6 +106,11 @@ export const CAPABILITY_APP_CALLS: Record<CapabilityAppCallName, CapabilityAppCa
     name: 'usage.daily',
     summary: '当前用户按日智汇值消耗与新建会话数(上海业务日)',
     params: [{ key: 'days', kind: 'number', min: 1, max: 90, description: '回溯天数,默认 30' }],
+  },
+  'payments.rechargeRecommendation': {
+    name: 'payments.rechargeRecommendation',
+    summary: '当前可用的真钱账户充值渠道与智能推荐(只读,不下单不碰资金)',
+    params: [],
   },
 }
 

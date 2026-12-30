@@ -14,9 +14,8 @@ vi.mock('../src/db/user-preferences-queries.js', () => ({
   upsertUserPreference,
 }))
 
-const { resolveLoginRemember, readLoginPreferences } = await import(
-  '../src/services/login-remember.js'
-)
+const { resolveLoginRemember, readLoginPreferences } =
+  await import('../src/services/login-remember.js')
 
 describe('登录偏好解析 resolveLoginRemember', () => {
   beforeEach(() => {
@@ -53,8 +52,10 @@ describe('登录偏好解析 resolveLoginRemember', () => {
     await expect(resolveLoginRemember('u1')).resolves.toBe(true)
   })
 
-  it('设置页读取仍默认 autoLogin=false（仅在显式存 1 时为 true）', async () => {
+  it('设置页读取与签发默认一致：未保存过时 autoLogin 返回 true，仅显式存 0 才为 false', async () => {
     findUserPreferences.mockResolvedValue({ list: [] })
+    await expect(readLoginPreferences('u1')).resolves.toEqual({ autoLogin: true, autoRenew: true })
+    findUserPreferences.mockResolvedValue({ list: [{ key: 'autoLogin', value: '0' }] })
     await expect(readLoginPreferences('u1')).resolves.toEqual({ autoLogin: false, autoRenew: true })
   })
 })

@@ -187,7 +187,17 @@ describe('真钱账户界面业务中文标签', () => {
     expect(userPage).toContain('自动恢复未过期的待支付 USDT 订单')
   })
 
-  it('USDT 充值记录接口异常不拖垮真钱账户主数据加载', () => {
+  it('公开收款地址：API 端点只回合法地址，充值说明页展示可核验地址', () => {
+    const apiRoute = read('../../apps/api/src/routes/payment-usdt.ts')
+    const billing = read('app/(main)/docs/manual/billing/page.tsx')
+    const comp = read('app/(main)/docs/manual/billing/PublicUsdtAddresses.tsx')
+    expect(apiRoute).toContain('/payment/usdt/public-addresses')
+    expect(apiRoute).toContain('isTronAddress(config.trc20Address)')
+    expect(billing).toContain('PublicUsdtAddresses')
+    expect(comp).toContain('/api/payment/usdt/public-addresses')
+  })
+
+  it('USDT 充值记录等附加面板接口异常不拖垮真钱账户主数据加载', () => {
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain("'/api/payment/usdt/orders?page=1&pageSize=10'")
     expect(userPage).toContain('.catch(() => null)')

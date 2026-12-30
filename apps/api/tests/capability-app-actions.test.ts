@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   countUnread: vi.fn(),
   findNotificationsByUser: vi.fn(),
   getDailyCreditsUsage: vi.fn(),
+  listFiatRechargeChannels: vi.fn(),
 }))
 
 vi.mock('../src/db/chat-queries.js', () => ({
@@ -31,6 +32,9 @@ vi.mock('../src/db/notification-queries.js', () => ({
 vi.mock('../src/services/credits-usage-service.js', () => ({
   getDailyCreditsUsage: mocks.getDailyCreditsUsage,
 }))
+vi.mock('../src/services/payment-channels.js', () => ({
+  listFiatRechargeChannels: mocks.listFiatRechargeChannels,
+}))
 
 import { coerceCallArgs, invokeCapabilityAppCall } from '../src/services/capability-app-actions.js'
 import type { CapabilityAppCallName } from '@ihui/types'
@@ -39,6 +43,7 @@ const declaration = new Set<CapabilityAppCallName>([
   'conversations.recent',
   'notifications.recent',
   'usage.daily',
+  'payments.rechargeRecommendation',
 ])
 
 beforeEach(() => {
@@ -138,6 +143,35 @@ describe('invokeCapabilityAppCall', () => {
     if (outcome.ok) {
       const result = outcome.result as { buckets: Array<Record<string, unknown>> }
       expect(result.buckets[0]).toEqual({ date: '2026-11-12', count: 1, points: 10, sessions: 2 })
+    }
+  })
+
+  it('payments.rechargeRecommendation 返回推荐与渠道摘要（只读，不下单）', async () => {
+    mocks.listFiatRechargeChannels.mockResolvedValue([
+      { code: 'alipay', name: '支付宝', kind: 'fiat', available: false, note: '未就绪' },
+      { code: 'usdt_trc20', name: 'USDT（TRC20）', kind: 'crypto', available: true, note: '' },
+    ])
+
+    const outcome = await invokeCapabilityAppCall({
+      userId: 'u1',
+      call: 'payments.rechargeRecommendation',
+      args: {},
+      declaration,
+    })
+
+    expect(outcome.ok, JSON.stringify(outcome)).toBe(true)
+    if (outcome.ok) {
+      const result = outcome.result as {
+        recommendation: { code: string; name: string; reason: string } | null
+        channels: Array<Record<string, unknown>>
+      }
+      expect(result.recommendation?.code).toBe('usdt_trc20')
+      expect(result.channels).toHaveLength(2)
+      expect(result.channels[1]).toMatchObject({
+        code: 'usdt_trc20',
+        kind: 'crypto',
+        available: true,
+      })
     }
   })
 })

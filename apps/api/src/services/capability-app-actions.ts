@@ -28,6 +28,8 @@ import { parseCapabilityAppCallArgs, CAPABILITY_APP_CALLS } from '@ihui/types'
 import { findConversationsByUser } from '../db/chat-queries.js'
 import { countUnread, findNotificationsByUser } from '../db/notification-queries.js'
 import { getDailyCreditsUsage } from './credits-usage-service.js'
+import { listFiatRechargeChannels } from './payment-channels.js'
+import { recommendFiatPayMethod } from '@ihui/shared/utils/fiat-recharge-channel'
 
 /** 已强转好的参数(数值 / 布尔已不是字符串) */
 interface ResolvedCallArgs {
@@ -133,6 +135,22 @@ const CAPABILITY_APP_ACTION_HANDLERS: Record<
           count: bucket.count,
           points: bucket.points,
           sessions: bucket.sessions,
+        })),
+      }
+    },
+  },
+
+  'payments.rechargeRecommendation': {
+    readOnly: true,
+    async run() {
+      const channels = await listFiatRechargeChannels()
+      return {
+        recommendation: recommendFiatPayMethod(channels),
+        channels: channels.map((channel) => ({
+          code: channel.code,
+          name: channel.name,
+          kind: channel.kind,
+          available: channel.available,
         })),
       }
     },
