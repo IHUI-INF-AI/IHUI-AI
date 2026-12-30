@@ -28,7 +28,7 @@ interface HomeHighlightItem {
   id: string
   kind: HomeHighlightKind
   text: string
-  /** 点击去向(应用更新 → /download;能力上新无独立详情页不出箭头) */
+  /** 点击去向(应用更新 → 下载中心该端详情页 /download/[platform];能力上新无独立详情页不出箭头) */
   href?: string
   publishedAt: string
   isNew: boolean
@@ -72,6 +72,17 @@ function isWithin(value: string | Date | undefined, now: number, windowMs: numbe
 const MOBILE_PLATFORMS = new Set(['ios', 'android', 'harmony'])
 
 /**
+ * app-version 的平台枚举 → 下载中心详情页 slug(两根轴不同名:android → android-apk)。
+ * 2026-12-31 根治:旧实现 href 写死 '/download',站点只有 /download/[platform] 没有索引页,
+ * 首页播报条「手机端 x.y.z 已上线」点进去必 404(实测 2026-12-30 ver-ios-1.45.6 → 404)。
+ */
+const APP_UPDATE_DOWNLOAD_HREF: Record<string, string> = {
+  ios: '/download/ios',
+  android: '/download/android-apk',
+  harmony: '/download/harmony',
+}
+
+/**
  * 应用更新:手机端(iOS/Android/鸿蒙)近 30 天发布的最新版本 → 一条「手机端 x.y.z 已上线」。
  * 多渠道同平台取发布时间最新的一条;网页端/CLI 不在此口播(网页端随时是最新)。
  */
@@ -98,12 +109,13 @@ export function buildAppVersionHighlights(
   const latest = candidates[0]
   if (!latest) return []
   const published = toTime(latest.createdAt)
+  const platformKey = latest.platform.toLowerCase()
   return [
     {
-      id: `ver-${latest.platform.toLowerCase()}-${latest.version}`,
+      id: `ver-${platformKey}-${latest.version}`,
       kind: 'app-update',
       text: `手机端 ${latest.version} 已上线`,
-      href: '/download',
+      href: APP_UPDATE_DOWNLOAD_HREF[platformKey] ?? '/download/mobile',
       publishedAt: new Date(published).toISOString(),
       isNew: now - published <= HIGHLIGHT_NEW_WINDOW_MS,
     },
