@@ -824,6 +824,19 @@ describe('extractXlsxEditorSeed', () => {
     expect(seed.reason).toBe('not-xlsx')
   })
 
+  it('RN 底座链路：新建工作表写入单元格后重新提取，种子包含新表与内容', async () => {
+    const bytes = makeWorkbook()
+    const added = await patchXlsxSheetStructure(bytes, { add: ['工作表3'] })
+    expect(added.reason).toBeUndefined()
+    const withCell = await patchXlsxCells(added.bytes!, [
+      { sheet: '工作表3', ref: 'A1', kind: 'string', value: '新建表内容' },
+    ])
+    expect(withCell.bytes).toBeTruthy()
+    const round = await extractXlsxEditorSeed(withCell.bytes!)
+    expect(round.sheets.map((sheet) => sheet.name)).toEqual(['成绩', '说明', '工作表3'])
+    expect(round.sheets[2]!.rows[0]![0]).toBe('新建表内容')
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')
