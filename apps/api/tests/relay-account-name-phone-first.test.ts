@@ -84,6 +84,7 @@ vi.mock('../src/services/relay-account-pool-checkin-sync.js', () => ({
 
 import {
   RELAY_PROVIDERS,
+  durableFullPhoneOf,
   resolveRelayAccountName,
   validateAccountExport,
   type RelayProviderCode,
@@ -473,6 +474,66 @@ describe('importAccounts:入库名 = 统一名(手机号优先)', () => {
     const token = fakeJwt({ data: { id: 'u-personal' }, exp: 4e9 })
     await importAccounts('trae', [{ name: '我自己的号', token } as ImportAccountInput], 'user-1')
     expect(lastInsert()['name']).toBe('我自己的号')
+  })
+})
+
+// =============================================================================
+// 5. 全号持久字段(2026-12-31 根治:名字被改/同步只带掩码时全号不能丢)
+// =============================================================================
+
+describe('全号持久字段 durableFullPhoneOf + 导入写读', () => {
+  it('读位优先级:metadata.phone 优先于 name;都没有返回 null,脱敏号绝不当全号', () => {
+    expect(durableFullPhoneOf({ name: '#1', extraMetadata: { phone: FULL } })).toBe(FULL)
+    expect(durableFullPhoneOf({ name: FULL, extraMetadata: {} })).toBe(FULL)
+    expect(durableFullPhoneOf({ name: MASK, extraMetadata: { phoneMask: { mask: MASK } } })).toBe(
+      null,
+    )
+    expect(durableFullPhoneOf({ name: '#1', extraMetadata: null })).toBeNull()
+  })
+
+  it('导入全号 → extraMetadata.phone 落持久全号', async () => {
+    await importAccounts('trae', [{ name: FULL, token: 'tok-persist-1', uid: 'uid-p1' }])
+    const extra = lastInsert()['extraMetadata'] as Record<string, unknown>
+    expect(extra['phone']).toBe(FULL)
+  })
+
+  it('既有行 metadata.phone 有全号,重导只带掩码 → name 不回退成掩码,extraMetadata 仍带全号', async () => {
+    hoisted.mockSelectRows = [
+      {
+        id: 'row-existing',
+        name: '#1',
+        extraMetadata: { phone: FULL },
+        hasRefreshToken: true,
+        secretsEnc: null,
+      },
+    ]
+    await importAccounts(
+      'trae',
+      [{ name: MASK, token: 'trae-opaque-token-mask', uid: 'uid-mask-1' }],
+      null,
+      { preserveMissingRefresh: true },
+    )
+    const patch = hoisted.mockUpdateSet.at(-1)!
+    expect(patch['name']).toBe(FULL)
+    expect(JSON.stringify(patch['extraMetadata'])).toContain(FULL)
+  })
+
+  it('既有行 name 就是全号(历史行无 metadata.phone),重导带 #序号 → 统一名与持久全号都保住', async () => {
+    hoisted.mockSelectRows = [
+      {
+        id: 'row-existing',
+        name: FULL,
+        extraMetadata: {},
+        hasRefreshToken: true,
+        secretsEnc: null,
+      },
+    ]
+    await importAccounts('trae', [{ token: 'trae-opaque-token-x', uid: 'uid-name-1' }], null, {
+      preserveMissingRefresh: true,
+    })
+    const patch = hoisted.mockUpdateSet.at(-1)!
+    expect(patch['name']).toBe(FULL)
+    expect(JSON.stringify(patch['extraMetadata'])).toContain(FULL)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

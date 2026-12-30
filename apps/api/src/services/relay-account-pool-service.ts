@@ -54,6 +54,7 @@ import {
 import {
   credentialShapeIssue,
   detectPhoneMask,
+  durableFullPhoneOf,
   earliestCookieExpiry,
   extractTenantId,
   extractTokenExpiry,
@@ -1176,6 +1177,7 @@ export async function importAccounts(
       const existing = await db
         .select({
           id: aiRelayAccountPool.id,
+          name: aiRelayAccountPool.name,
           hasRefreshToken: sql<boolean>`${aiRelayAccountPool.refreshTokenEnc} is not null`,
           secretsEnc: aiRelayAccountPool.secretsEnc,
           refreshExpiresAt: aiRelayAccountPool.refreshExpiresAt,
@@ -1242,6 +1244,34 @@ export async function importAccounts(
           continue
         }
       }
+      // 全号持久读位(2026-12-31 根治):既有行里的全号(metadata.phone 或历史全号名)
+      // 重导/同步时绝不能被本次的脱敏号/#序号覆盖 —— 脱敏号与既有全号前后位吻合时,
+      // 直接用既有全号重算统一名,让「客户端只下发 189******62」的同步继续保留
+      // 18966279062,并把全号继续写入 metadata.phone。
+      const existingFullPhone = existing[0]
+        ? durableFullPhoneOf({
+            name: existing[0].name,
+            extraMetadata: existing[0].extraMetadata,
+          })
+        : null
+      const incomingNameMask = detectPhoneMask(displayName)
+      if (
+        existingFullPhone &&
+        !isFullPhone(displayName) &&
+        (incomingNameMask === null || phoneMatchesMask(existingFullPhone, incomingNameMask))
+      ) {
+        naming = resolveRelayAccountName({
+          providerCode,
+          payload: acc,
+          index: i,
+          platformName: mapped?.name ?? null,
+          extraPhoneCandidates: [
+            typeof prefClaim === 'string' ? prefClaim : null,
+            existingFullPhone,
+          ],
+        })
+        displayName = naming.name
+      }
       // 既有 secrets 解出(模板三键保留判据用;坏密文/密钥轮换 ⇒ 当作无既有 secrets,本次提供的照写)
       let existingSecrets: Record<string, unknown> | null = null
       if (existing[0]?.secretsEnc) {
@@ -1305,6 +1335,11 @@ export async function importAccounts(
       // {original, completedAt, via};以全号重导入则整键消失(待补全态自然解除)。
       const nameMask = detectPhoneMask(displayName)
       if (nameMask) extra.phoneMask = { ...nameMask, detectedAt: new Date().toISOString() }
+      // 全号独立持久字段(2026-12-31):统一名将来可能被运营改成 #1/备注名,或同步只带
+      // 脱敏号 —— 全号只要落过 extraMetadata.phone 就永不随 name 改写而丢,重登要号时
+      // 一律从这里读,不再出现「只显示 189******62 却说没存全号」。
+      if (isFullPhone(displayName)) extra.phone = displayName
+      else if (existingFullPhone) extra.phone = existingFullPhone
 
       // 平台映射(目前仅 qoder)优先;其余平台认账号对象上的 refreshTokenExpiresAt
       // (Trae 提取器已写入,2026-10-24:此前只有 qoder 分支会落这一列 ⇒ trae 恒 NULL)
@@ -1408,10 +1443,12 @@ export async function importAccounts(
           ...valuesWithoutRefresh
         } = values
         void _keptRefreshTokenEnc
-        // 只有「本批确实带来权威名」才覆盖 name 列:手机号(O66 统一名)或载荷自带名。
-        // 退化成平台映射名/#序号 的那一批不写,免得网页重登把库里已有的统一名抹成 `#1`
-        // (2026-10-27 真机实证:展示名退成 uid)。
-        const nameIsAuthoritative = naming.source === 'phone' || naming.source === 'payload-name'
+        // 只有「本批确实带来权威名」才覆盖 name 列:全号手机(O66 统一名)或载荷自带名。
+        // 掩码手机号不算权威名:它会把库里已有全号/人工备注抹成 189******62;退化成平台
+        // 映射名/#序号 的批次同样不写(2026-10-27 真机实证展示名退成 uid)。
+        const nameIsAuthoritative =
+          (naming.source === 'phone' && isFullPhone(displayName)) ||
+          naming.source === 'payload-name'
         const overwriteValues = overwriteRefresh.preserve
           ? {
               ...valuesWithoutRefresh,
@@ -1786,6 +1823,7 @@ async function applyPhoneCompletion(
       name: newName,
       credVersion: sql`${aiRelayAccountPool.credVersion} + 1`,
       extraMetadata: sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object(
+        'phone', ${phone}::text,
         'phoneMask', jsonb_build_object(
           'original', ${maskShape ? maskShape.mask : null}::text,
           'completedAt', ${new Date().toISOString()}::text,
@@ -2280,7 +2318,11 @@ function exportRouteStructureIssue(payload: Record<string, unknown>): string | n
  */
 function applyExportNameFidelity(base: Record<string, unknown>, row: AiRelayAccountPool): void {
   const name = row.name ?? ''
-  if (isFullPhone(name) || detectPhoneMask(name) !== null) base['phone'] = name
+  // 全号优先从持久字段取(metadata.phone):名字被改成 #1/备注名后,导出仍要带全号,
+  // 否则跨环境同步回导时名字退化成 #1 且手机号丢失(2026-12-31 根治)。
+  const durablePhone = durableFullPhoneOf({ name, extraMetadata: row.extraMetadata })
+  if (durablePhone) base['phone'] = durablePhone
+  else if (detectPhoneMask(name) !== null) base['phone'] = name
   else if (name) base['name'] = name
 }
 
