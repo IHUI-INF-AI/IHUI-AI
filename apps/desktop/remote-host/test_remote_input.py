@@ -192,6 +192,16 @@ class CaptureZeroCopyTests(unittest.TestCase):
         source = inspect.getsource(host.Fmp4Pipeline._make_writer)
         self.assertIn('nvenc_opts["g"] = str(max(1, self.fps))', source)
 
+    def test_avcc_low_bitrate_uses_p4_and_origin_keeps_p1(self) -> None:
+        # 8Mbps 及以下 p4 更小关键帧压低 P2P 到达尖峰；原画 30Mbps 若用 p4 实测会排队丢帧，
+        # 必须保留 p1 的编码吞吐余量，不能一刀切全换 p4。
+        for mbps in (1.2, 3.0, 8.0, 12.0):
+            self.assertEqual(host.avcc_nvenc_preset(mbps), "p4")
+        for mbps in (12.1, 30.0):
+            self.assertEqual(host.avcc_nvenc_preset(mbps), "p1")
+        source = inspect.getsource(host.make_encoder)
+        self.assertIn('"preset": avcc_nvenc_preset(bitrate_mbps)', source)
+
 
 class FastLaneFailoverTests(unittest.TestCase):
     def test_normal_uses_lane0_even_when_backups_empty(self) -> None:
