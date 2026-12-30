@@ -86,7 +86,7 @@ async function gh(token, path, init = {}) {
       ...(init.body ? { 'Content-Type': 'application/json' } : {}),
       ...(init.headers || {}),
     },
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(12_000),
   })
   if (!res.ok) {
     const text = await res.text().catch(() => '')
