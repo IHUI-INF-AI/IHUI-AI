@@ -450,6 +450,30 @@ test('B4 合规: 子模块引用 barrel 常量 / 直接读档 → exit 0', () =>
   }
 })
 
+test('B5 违规: 子模块给 var(--sidebar-width) 写字面量兜底 160px → exit 1', () => {
+  const dir = createTempProject({
+    [SUBMODULE_PATH]: `export const s = { width: 'var(--sidebar-width, 160px)' }\n`,
+  })
+  try {
+    const r = runScript(dir)
+    assertFail(r, /字面量兜底/)
+  } finally {
+    rmScratch(dir)
+  }
+})
+
+test('B6 违规: globals.css 给 var(--sidebar-width) 写字面量兜底 → exit 1', () => {
+  const dir = createTempProject({
+    [GLOBALS_CSS_PATH]: `${GLOBALS_CSS_OK}\n.x { left: calc(var(--sidebar-width, 160px) + 16px); }\n`,
+  })
+  try {
+    const r = runScript(dir)
+    assertFail(r, /globals\.css.*字面量兜底/)
+  } finally {
+    rmScratch(dir)
+  }
+})
+
 // ============================================================
 // 8. 几何档缺失 / 缺档 → exit 2
 // ============================================================

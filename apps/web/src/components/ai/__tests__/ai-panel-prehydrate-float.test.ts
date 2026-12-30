@@ -48,7 +48,7 @@ describe('浮窗档 AI 面板预水合直出', () => {
 
   it('预水合浮窗左缘跟随侧栏实际档位（≥1024 展开档 / <1024 强制 60px 折叠档）', () => {
     expect(CSS).toMatch(
-      /@media \(min-width: 1024px\) and \(max-width: 1279px\) \{[^}]*\.ai-panel-root\[data-viewport-tablet-collapsed='true'\]:not\(\.ai-float-glow\)\s*\{\s*left: calc\(var\(--sidebar-width, 160px\) \+ 16px\);/,
+      /@media \(min-width: 1024px\) and \(max-width: 1279px\) \{[^}]*\.ai-panel-root\[data-viewport-tablet-collapsed='true'\]:not\(\.ai-float-glow\)\s*\{\s*left: calc\(var\(--sidebar-width\) \+ 16px\);/,
     )
     expect(CSS).toMatch(
       /@media \(max-width: 1023px\) \{\s*\.ai-panel-root\[data-viewport-tablet-collapsed='true'\]:not\(\.ai-float-glow\)\s*\{\s*left: calc\(var\(--sidebar-collapsed-width\) \+ 16px\);/,

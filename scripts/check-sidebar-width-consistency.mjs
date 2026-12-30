@@ -565,6 +565,16 @@ if (sidebarFiles.length === 0) {
           hasError = true
         }
       }
+      // 2026-12-30 补:var(--sidebar-width, 160px) 这类数字兜底字面量是第二份真相 ——
+      // :root 的 --sidebar-width 已由 tokens.css 与首屏内联脚本双保险预设,兜底永远走不到,
+      // 写死数字只会在改档后误导维护者(本单已清掉三处 160px 兜底)。
+      for (const m of line.matchAll(/var\(\s*--sidebar-width\s*,\s*(\d+)px\s*\)/g)) {
+        console.log(
+          `${C.red}  ❌ ${rel(file)} 给 --sidebar-width 写了字面量兜底 ${m[0]}(第二份真相)${C.reset}`,
+        )
+        console.log(`${C.dim}     修复:去掉 ", ${m[1]}px" 兜底,直接写 var(--sidebar-width)${C.reset}`)
+        hasError = true
+      }
     }
   }
 }
@@ -672,6 +682,10 @@ checkOtherCarrier('apps/web/app/globals.css', {
     {
       re: /aside\[data-viewport-collapsed='true'\][\s\S]{0,300}?:\s*(\d{2,3})px;/,
       why: '折叠态宽度写死 px,改档不会跟随',
+    },
+    {
+      re: /var\(\s*--sidebar-width\s*,\s*\d+px\s*\)/,
+      why: '给了 --sidebar-width 字面量兜底,改档后是第二份真相;直接写 var(--sidebar-width)',
     },
   ],
 })
