@@ -9,7 +9,7 @@
 import { describe, it, expect } from 'vitest'
 import { __test__ } from '../scripts/relay-trae-session-sync.js'
 
-const { decideSync, parseIso, parseArgs, buildTraeAutoImportInput } = __test__
+const { decideSync, parseIso, parseArgs, buildTraeAutoImportInput, expiryBackfillOf } = __test__
 
 const base = {
   poolToken: 'pool-jwt',
@@ -68,6 +68,44 @@ describe('decideSync · 客户端为主回灌判据', () => {
     const d = decideSync({ ...base, clientRefreshToken: null })
     expect(d.apply).toBe(true)
     expect(d.next.refreshToken).toBeNull()
+  })
+})
+
+describe('expiryBackfillOf · 同票只补缺失/延长到期时间', () => {
+  const poolExp = new Date('2026-12-30T17:35:12.497Z')
+  const clientExp = new Date('2027-01-09T14:14:49.747Z')
+  it('同票且客户端到期更晚 ⇒ 回填 tokenExpiresAt', () => {
+    expect(
+      expiryBackfillOf({
+        ticketIdentical: true,
+        poolTokenExpiresAt: poolExp,
+        poolRefreshExpiresAt: null,
+        clientExpiresAt: clientExp,
+        clientRefreshExpiresAt: null,
+      }),
+    ).toEqual({ tokenExpiresAt: clientExp })
+  })
+  it('同票且池内到期更晚 ⇒ 不改短', () => {
+    expect(
+      expiryBackfillOf({
+        ticketIdentical: true,
+        poolTokenExpiresAt: clientExp,
+        poolRefreshExpiresAt: null,
+        clientExpiresAt: poolExp,
+        clientRefreshExpiresAt: null,
+      }),
+    ).toEqual({})
+  })
+  it('不同票或非同一凭据 ⇒ 不回填', () => {
+    expect(
+      expiryBackfillOf({
+        ticketIdentical: false,
+        poolTokenExpiresAt: poolExp,
+        poolRefreshExpiresAt: null,
+        clientExpiresAt: clientExp,
+        clientRefreshExpiresAt: null,
+      }),
+    ).toEqual({})
   })
 })
 
