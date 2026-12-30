@@ -12,11 +12,12 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronRight, CircleHelp, MessageSquare, Pause, Square } from 'lucide-react'
+import { ChevronRight, CircleHelp, MessageSquare, Pause, Play, Square } from 'lucide-react'
 
 import type { useMasterRunPulse } from '@/hooks/use-master-run-pulse'
 import { Loading, Button, Input, TapTarget } from '@ihui/ui-react'
 import { elapsedText, runAgentLabel } from './master-pulse-helpers'
+import { masterStatusLabelKey } from './master-run-label-keys'
 import type { MasterPulseRailProps } from './use-master-pulse-rail'
 
 export function MasterPulseActiveRuns({
@@ -33,7 +34,7 @@ export function MasterPulseActiveRuns({
 }: {
   activeRuns: ReturnType<typeof useMasterRunPulse>['items']
   controllingRunId: string
-  controlRun: (runId: string, action: 'pause' | 'stop') => void
+  controlRun: (runId: string, action: 'pause' | 'resume' | 'stop') => void
   talkRunId: string
   talkText: string
   onTalkTextChange: (value: string) => void
@@ -43,6 +44,7 @@ export function MasterPulseActiveRuns({
   onOpen: MasterPulseRailProps['onOpen']
 }) {
   const t = useTranslations('masterPulse')
+  const statusT = useTranslations('masterRunLabels')
   const talkTriggerRefs = React.useRef(new Map<string, HTMLButtonElement>())
   const talkInputRef = React.useRef<HTMLInputElement>(null)
   const prevTalkRunIdRef = React.useRef(talkRunId)
@@ -70,31 +72,49 @@ export function MasterPulseActiveRuns({
           const elapsed = elapsedText(run.startedAt ?? run.createdAt, t)
           const agentName = runAgentLabel(run, t)
           const busyThis = controllingRunId === run.id
+          const canResume = run.status === 'paused'
+          const statusLabel =
+            run.status === 'running' ? '' : statusT(masterStatusLabelKey(run.status))
+          const rowTone = canResume ? 'bg-master-gold-soft' : 'bg-master-green-soft'
+          const dotTone = canResume ? 'bg-master-gold' : 'bg-master-green'
           return (
             <li
               key={run.id}
-              className="rounded-md bg-master-green-soft transition hover:opacity-95"
+              className={`rounded-md ${rowTone} transition hover:opacity-95`}
             >
               <div className="flex items-center gap-0.5 pr-1">
                 {/* 主区仍是一整块可点：点了去任务页看这条的详情；
-                    旁边四枚小图标是就地动作（补一句话 / 暂停 / 停止 / 查原因），兄弟节点不嵌套。 */}
+                    旁边四枚小图标是就地动作（补一句话 / 暂停或继续 / 停止 / 查原因），兄弟节点不嵌套。 */}
                 <TapTarget
                   type="button"
                   onClick={() => onOpen?.('tasks', { runId: run.id })}
-                  aria-label={[t('viewRunningAria', { name: agentName }), elapsed]
+                  aria-label={[t('viewRunningAria', { name: agentName }), statusLabel, elapsed]
                     .filter(Boolean)
                     .join('：')}
                   className="min-w-0 flex-1 rounded-md px-2 py-1.5 text-left transition hover:opacity-85"
                 >
                   <span className="flex items-center gap-1.5">
                     <span
-                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-master-green"
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotTone}`}
                       aria-hidden
                     />
                     <span className="min-w-0 flex-1 truncate text-size-label text-master-ink">
                       {agentName}
                     </span>
-                    <span className="shrink-0 text-size-badge tabular-nums text-master-green">
+                    {statusLabel ? (
+                      <span
+                        className={`shrink-0 text-size-badge ${
+                          canResume ? 'text-master-gold' : 'text-master-ink-subtle'
+                        }`}
+                      >
+                        {statusLabel}
+                      </span>
+                    ) : null}
+                    <span
+                      className={`shrink-0 text-size-badge tabular-nums ${
+                        canResume ? 'text-master-gold' : 'text-master-green'
+                      }`}
+                    >
                       {elapsed}
                     </span>
                   </span>
@@ -120,12 +140,20 @@ export function MasterPulseActiveRuns({
                   size="icon-xs"
                   type="button"
                   disabled={busyThis}
-                  onClick={() => controlRun(run.id, 'pause')}
-                  aria-label={t('pauseAria', { name: agentName })}
-                  className="flex shrink-0 items-center justify-center rounded-md text-master-ink-subtle transition hover:bg-master-surface hover:text-master-ink disabled:opacity-40"
+                  onClick={() => controlRun(run.id, canResume ? 'resume' : 'pause')}
+                  aria-label={
+                    canResume
+                      ? t('resumeAria', { name: agentName })
+                      : t('pauseAria', { name: agentName })
+                  }
+                  className={`flex shrink-0 items-center justify-center rounded-md transition hover:bg-master-surface disabled:opacity-40 ${
+                    canResume ? 'text-master-green' : 'text-master-ink-subtle hover:text-master-ink'
+                  }`}
                 >
                   {busyThis ? (
                     <Loading iconOnly size="md" className="h-3 w-3" />
+                  ) : canResume ? (
+                    <Play className="h-3 w-3" aria-hidden />
                   ) : (
                     <Pause className="h-3 w-3" aria-hidden />
                   )}
