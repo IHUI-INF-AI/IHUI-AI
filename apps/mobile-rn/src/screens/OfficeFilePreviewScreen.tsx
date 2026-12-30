@@ -136,6 +136,7 @@ import {
   extractPptxShapeGeometrySeed,
   extractPptxShapeGroupSeed,
   extractPptxSlideSizeSeed,
+  extractPptxSlideTransitionSeed,
   extractPptxSpeakerNotesSeed,
   extractPptxTableCellStyleSeed,
   extractPptxTextSeed,
@@ -147,6 +148,7 @@ import {
   patchPptxShapeGroup,
   patchPptxShapeLayer,
   patchPptxSlideSize,
+  patchPptxSlideTransitions,
   patchPptxSpeakerNotes,
   patchPptxTableCellStyles,
   patchPptxTableStructure,
@@ -176,6 +178,11 @@ import {
   type PptxShapeGroupSeed,
   type PptxShapeLayerEdit,
   type PptxSlideSize,
+  type PptxSlideTransition,
+  type PptxSlideTransitionEdit,
+  type PptxSlideTransitionEffect,
+  type PptxSlideTransitionSeed,
+  type PptxSlideTransitionSpeed,
   type PptxSpeakerNotesEdit,
   type PptxSpeakerNotesSeed,
   type PptxTableCellAlign,
@@ -336,6 +343,28 @@ function pptxShapeGroupMapOf(seed: PptxShapeGroupSeed): Map<number, PptxShapeGro
   const map = new Map<number, PptxShapeGroupInfo[]>()
   for (const slide of seed.slides) map.set(slide.slideIndex, [...slide.groups])
   return map
+}
+
+function pptxTransitionMapOf(
+  seed: PptxSlideTransitionSeed,
+): Map<number, PptxSlideTransition | null> {
+  const map = new Map<number, PptxSlideTransition | null>()
+  for (const slide of seed.slides) map.set(slide.slideIndex, slide.transition)
+  return map
+}
+
+function pptxTransitionLabel(effect: PptxSlideTransitionEffect | null): string {
+  if (effect === 'fade') return '淡出'
+  if (effect === 'push') return '推进'
+  if (effect === 'wipe') return '擦除'
+  if (effect === 'cut') return '直切'
+  return '无'
+}
+
+function pptxTransitionSpeedLabel(speed: PptxSlideTransitionSpeed | undefined): string {
+  if (speed === 'slow') return '慢'
+  if (speed === 'fast') return '快'
+  return '中'
 }
 
 async function pickPptxImageDataUrl(): Promise<string | null> {
@@ -540,6 +569,12 @@ export function OfficeFilePreviewScreen() {
   >(new Map())
   const [pptxGroupSelection, setPptxGroupSelection] = useState<Map<number, number[]>>(new Map())
   const [pptxGroupOps, setPptxGroupOps] = useState<Map<number, PptxShapeGroupOp[]>>(new Map())
+  const [pptxTransitionSeed, setPptxTransitionSeed] = useState<
+    Map<number, PptxSlideTransition | null>
+  >(new Map())
+  const [pptxTransitionEdits, setPptxTransitionEdits] = useState<
+    Map<number, PptxSlideTransition | null>
+  >(new Map())
   const [pptxSlideSizeSeed, setPptxSlideSizeSeed] = useState<PptxSlideSize | null>(null)
   const [pptxSlideSizeEdit, setPptxSlideSizeEdit] = useState<{ cx: number; cy: number } | null>(
     null,
@@ -639,6 +674,8 @@ export function OfficeFilePreviewScreen() {
     setPptxShapeGroupSeed(new Map())
     setPptxGroupSelection(new Map())
     setPptxGroupOps(new Map())
+    setPptxTransitionSeed(new Map())
+    setPptxTransitionEdits(new Map())
     setPptxSlideSizeSeed(null)
     setPptxSlideSizeEdit(null)
     setPptxChartSeed(new Map())
@@ -726,6 +763,9 @@ export function OfficeFilePreviewScreen() {
         setPptxShapeGroupSeed(pptxShapeGroupMapOf(groupSeed))
         setPptxGroupSelection(new Map())
         setPptxGroupOps(new Map())
+        const transitionSeed = await extractPptxSlideTransitionSeed(bytes)
+        setPptxTransitionSeed(pptxTransitionMapOf(transitionSeed))
+        setPptxTransitionEdits(new Map())
         const sizeSeed = await extractPptxSlideSizeSeed(bytes)
         setPptxSlideSizeSeed(sizeSeed.size)
         setPptxSlideSizeEdit(null)
@@ -2700,6 +2740,7 @@ export function OfficeFilePreviewScreen() {
       pptxImageTransformEdits.size === 0 &&
       pptxLayerEdits.size === 0 &&
       pptxGroupOps.size === 0 &&
+      pptxTransitionEdits.size === 0 &&
       pptxSlideSizeEdit === null &&
       pptxChartEdits.size === 0 &&
       pptxNotesEdits.size === 0 &&
@@ -2992,6 +3033,23 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    const liveTransitionEdits: PptxSlideTransitionEdit[] = []
+    for (const [slideIndex, transition] of pptxTransitionEdits) {
+      if (pptxRemovedSlides.includes(slideIndex)) continue
+      liveTransitionEdits.push({ slideIndex, transition })
+    }
+    if (liveTransitionEdits.length > 0) {
+      const patched = await patchPptxSlideTransitions(nextBytes, liveTransitionEdits)
+      if (!patched.bytes) {
+        setSaveError(
+          patched.reason === 'invalid-transition'
+            ? '幻灯片切换效果无效'
+            : '演示文稿幻灯片切换效果写回失败',
+        )
+        return
+      }
+      nextBytes = patched.bytes
+    }
     for (const item of pptxDuplicates) {
       const patched = await duplicatePptxSlide(nextBytes, item.slideIndex)
       if (!patched.bytes) {
@@ -3050,6 +3108,7 @@ export function OfficeFilePreviewScreen() {
       setPptxLayerEdits(new Map())
       setPptxGroupSelection(new Map())
       setPptxGroupOps(new Map())
+      setPptxTransitionEdits(new Map())
       setPptxSlideSizeEdit(null)
       setPptxChartEdits(new Map())
       setPptxChartDraft(null)
@@ -3078,6 +3137,7 @@ export function OfficeFilePreviewScreen() {
         liveGroupEdits.length > 0 ||
         liveChartEdits.length > 0 ||
         liveNotesEdits.length > 0 ||
+        liveTransitionEdits.length > 0 ||
         liveCellStyleEdits.length > 0 ||
         liveStructureEdits.length > 0
       ) {
@@ -3097,6 +3157,8 @@ export function OfficeFilePreviewScreen() {
         setPptxTableCellStyleSeed(pptxTableCellStyleMapOf(refreshedCellStyles))
         const refreshedGroups = await extractPptxShapeGroupSeed(nextBytes)
         setPptxShapeGroupSeed(pptxShapeGroupMapOf(refreshedGroups))
+        const refreshedTransitions = await extractPptxSlideTransitionSeed(nextBytes)
+        setPptxTransitionSeed(pptxTransitionMapOf(refreshedTransitions))
       }
       if (pptxSlideSizeEdit) {
         const refreshedSize = await extractPptxSlideSizeSeed(nextBytes)
@@ -3118,6 +3180,7 @@ export function OfficeFilePreviewScreen() {
     pptxChartSeed,
     pptxChartEdits,
     pptxNotesEdits,
+    pptxTransitionEdits,
     pptxCellStyleEdits,
     pptxTableStructureEdits,
     pptxCellEdits,
@@ -3355,6 +3418,47 @@ export function OfficeFilePreviewScreen() {
     setDirty(true)
     setSaveHint('')
     setSaveError('')
+  }
+
+  const pptxTransitionOf = (slideIndex: number): PptxSlideTransition | null =>
+    pptxTransitionEdits.has(slideIndex)
+      ? (pptxTransitionEdits.get(slideIndex) ?? null)
+      : (pptxTransitionSeed.get(slideIndex) ?? null)
+
+  const setPptxTransition = (slideIndex: number, transition: PptxSlideTransition | null): void => {
+    setPptxTransitionEdits((current) => {
+      const next = new Map(current)
+      next.set(slideIndex, transition)
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const cyclePptxTransitionEffect = (slideIndex: number): void => {
+    const current = pptxTransitionOf(slideIndex)
+    const order: (PptxSlideTransitionEffect | null)[] = [null, 'fade', 'push', 'wipe', 'cut']
+    const index = order.indexOf(current?.effect ?? null)
+    const next = order[(index + 1) % order.length] ?? null
+    if (next === null) {
+      setPptxTransition(slideIndex, null)
+      return
+    }
+    setPptxTransition(slideIndex, {
+      effect: next,
+      speed: current?.speed ?? 'med',
+      ...(current?.advanceMs !== undefined ? { advanceMs: current.advanceMs } : {}),
+    })
+  }
+
+  const cyclePptxTransitionSpeed = (slideIndex: number): void => {
+    const current = pptxTransitionOf(slideIndex)
+    if (!current) return
+    const order: PptxSlideTransitionSpeed[] = ['slow', 'med', 'fast']
+    const index = order.indexOf(current.speed ?? 'med')
+    const next = order[(index + 1) % order.length] ?? 'med'
+    setPptxTransition(slideIndex, { ...current, speed: next })
   }
 
   const updatePptxSlideSize = (patch: { cx?: number; cy?: number }): void => {
@@ -3917,6 +4021,26 @@ export function OfficeFilePreviewScreen() {
       }
       return next
     })
+    setPptxTransitionSeed((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, PptxSlideTransition | null>()
+      for (const [slideIndex, transition] of current) {
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(mapped, transition)
+      }
+      return next
+    })
+    setPptxTransitionEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, PptxSlideTransition | null>()
+      for (const [slideIndex, transition] of current) {
+        const mapped = oldToNew.get(slideIndex)
+        if (mapped === undefined) continue
+        next.set(mapped, transition)
+      }
+      return next
+    })
     setPptxChartSeed((current) => {
       if (current.size === 0) return current
       const next = new Map<string, PptxChartInfo>()
@@ -4087,6 +4211,7 @@ export function OfficeFilePreviewScreen() {
     pptxImageTransformEdits.size > 0 ||
     pptxLayerEdits.size > 0 ||
     pptxGroupOps.size > 0 ||
+    pptxTransitionEdits.size > 0 ||
     pptxSlideSizeEdit !== null ||
     pptxChartEdits.size > 0 ||
     pptxNotesEdits.size > 0 ||
@@ -6199,6 +6324,7 @@ export function OfficeFilePreviewScreen() {
           ) : (
             pptxSeed.slides.map((slide) => {
               const pendingBoxes = pptxNewBoxes.filter((box) => box.slideIndex === slide.slideIndex)
+              const slideTransition = pptxTransitionOf(slide.slideIndex)
               const slideShapeKeys = Array.from(pptxGeometrySeed.keys())
                 .filter((key) => key.startsWith(`${slide.slideIndex}:`))
                 .sort((a, b) => Number(a.split(':')[1]) - Number(b.split(':')[1]))
@@ -6253,6 +6379,29 @@ export function OfficeFilePreviewScreen() {
                         </Text>
                       </Button>
                     </View>
+                  </View>
+                  <View className="flex-row flex-wrap items-center gap-1">
+                    <Text className="text-xs text-muted-foreground">
+                      {`切换效果：${pptxTransitionLabel(slideTransition?.effect ?? null)}`}
+                    </Text>
+                    <Button
+                      variant="bare"
+                      size="auto"
+                      onPress={() => cyclePptxTransitionEffect(slide.slideIndex)}
+                    >
+                      <Text className="text-xs text-primary">切换效果</Text>
+                    </Button>
+                    {slideTransition ? (
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() => cyclePptxTransitionSpeed(slide.slideIndex)}
+                      >
+                        <Text className="text-xs text-primary">
+                          {`速度 ${pptxTransitionSpeedLabel(slideTransition.speed)}`}
+                        </Text>
+                      </Button>
+                    ) : null}
                   </View>
                   <View className="gap-1">
                     <Text className="text-xs text-muted-foreground">演讲者备注</Text>

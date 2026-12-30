@@ -14,6 +14,7 @@ import {
   extractPptxShapeGeometrySeed,
   extractPptxShapeGroupSeed,
   extractPptxSlideSizeSeed,
+  extractPptxSlideTransitionSeed,
   extractPptxSpeakerNotesSeed,
   extractPptxTableCellStyleSeed,
   extractPptxTextSeed,
@@ -25,6 +26,7 @@ import {
   patchPptxShapeGroup,
   patchPptxShapeLayer,
   patchPptxSlideSize,
+  patchPptxSlideTransitions,
   patchPptxSpeakerNotes,
   patchPptxTableCellStyles,
   patchPptxTableStructure,
@@ -1023,5 +1025,46 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     ])
     expect(noGroup.bytes).toBeNull()
     expect(noGroup.reason).toBe('invalid-group')
+  })
+
+  it('设置、读取并移除幻灯片切换效果', async () => {
+    const original = await makePptx()
+    const initial = await extractPptxSlideTransitionSeed(original)
+    expect(initial.slides).toEqual([
+      { slideIndex: 0, transition: null },
+      { slideIndex: 1, transition: null },
+    ])
+    const patched = await patchPptxSlideTransitions(original, [
+      { slideIndex: 0, transition: { effect: 'fade', speed: 'slow', advanceMs: 3000 } },
+      { slideIndex: 1, transition: { effect: 'push', speed: 'med' } },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedSlides).toBe(2)
+    const round = await extractPptxSlideTransitionSeed(patched.bytes!)
+    expect(round.slides).toEqual([
+      { slideIndex: 0, transition: { effect: 'fade', speed: 'slow', advanceMs: 3000 } },
+      { slideIndex: 1, transition: { effect: 'push', speed: 'med' } },
+    ])
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const xml0 = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    const xml1 = await zip.file('ppt/slides/slide2.xml')!.async('string')
+    expect(xml0).toContain('<p:transition spd="slow" advTm="3000"><p:fade/></p:transition>')
+    expect(xml1).toContain('<p:transition spd="med"><p:push dir="l"/></p:transition>')
+    const cleared = await patchPptxSlideTransitions(patched.bytes!, [
+      { slideIndex: 0, transition: null },
+    ])
+    const round2 = await extractPptxSlideTransitionSeed(cleared.bytes!)
+    expect(round2.slides[0]!.transition).toBeNull()
+    expect(round2.slides[1]!.transition?.effect).toBe('push')
+    const bad = await patchPptxSlideTransitions(original, [
+      { slideIndex: 0, transition: { effect: 'zoom' as never } },
+    ])
+    expect(bad.bytes).toBeNull()
+    expect(bad.reason).toBe('invalid-transition')
+    const badSlide = await patchPptxSlideTransitions(original, [
+      { slideIndex: 9, transition: null },
+    ])
+    expect(badSlide.bytes).toBeNull()
+    expect(badSlide.reason).toBe('slide-missing')
   })
 })

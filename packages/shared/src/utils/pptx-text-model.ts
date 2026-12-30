@@ -3672,3 +3672,187 @@ export async function patchPptxShapeGroup(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
+
+export type PptxSlideTransitionEffect = 'fade' | 'push' | 'wipe' | 'cut'
+export type PptxSlideTransitionSpeed = 'slow' | 'med' | 'fast'
+
+export interface PptxSlideTransition {
+  readonly effect: PptxSlideTransitionEffect
+  readonly speed?: PptxSlideTransitionSpeed
+  /** 自动换片时间（毫秒）；不传为手动换片 */
+  readonly advanceMs?: number
+}
+
+export interface PptxSlideTransitionSeedSlide {
+  readonly slideIndex: number
+  readonly transition: PptxSlideTransition | null
+}
+
+export interface PptxSlideTransitionSeed {
+  readonly slides: readonly PptxSlideTransitionSeedSlide[]
+  readonly reason?: PptxTextSeedReason
+}
+
+export interface PptxSlideTransitionEdit {
+  readonly slideIndex: number
+  /** null 表示移除该页切换效果 */
+  readonly transition: PptxSlideTransition | null
+}
+
+export type PptxSlideTransitionPatchReason =
+  | PptxTextSeedReason
+  | 'slide-missing'
+  | 'invalid-transition'
+
+export interface PptxSlideTransitionPatchResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxSlideTransitionPatchReason
+  readonly changedSlides?: number
+}
+
+const PPTX_TRANSITION_EFFECTS: readonly PptxSlideTransitionEffect[] = [
+  'fade',
+  'push',
+  'wipe',
+  'cut',
+]
+
+function readSlideTransition(xml: string): PptxSlideTransition | null {
+  const tag = new RegExp(
+    `<${P}transition\\b[^>]*>[\\s\\S]*?<\\/${P}transition>|<${P}transition\\b[^>]*\\/>`,
+  ).exec(xml)?.[0]
+  if (!tag) return null
+  const effectMatch = new RegExp(
+    `<${P}(fade|push|wipe|cut)\\b[^>]*\\/?>`,
+  ).exec(tag)?.[1] as PptxSlideTransitionEffect | undefined
+  if (!effectMatch) return null
+  const rawSpeed = /\bspd="([^"]+)"/.exec(tag)?.[1]
+  const speed: PptxSlideTransitionSpeed =
+    rawSpeed === 'slow' || rawSpeed === 'fast' ? rawSpeed : 'med'
+  const rawAdvance = /\badvTm="([^"]+)"/.exec(tag)?.[1]
+  const advance = rawAdvance !== undefined ? Number(rawAdvance) : undefined
+  return {
+    effect: effectMatch,
+    speed,
+    ...(advance !== undefined && Number.isFinite(advance) && advance > 0
+      ? { advanceMs: Math.round(advance) }
+      : {}),
+  }
+}
+
+function buildSlideTransitionXml(transition: PptxSlideTransition): string {
+  const speed: PptxSlideTransitionSpeed =
+    transition.speed === 'slow' || transition.speed === 'fast' ? transition.speed : 'med'
+  const dir = transition.effect === 'push' || transition.effect === 'wipe' ? ' dir="l"' : ''
+  const advance =
+    typeof transition.advanceMs === 'number' &&
+    Number.isFinite(transition.advanceMs) &&
+    transition.advanceMs > 0
+      ? ` advTm="${Math.round(transition.advanceMs)}"`
+      : ''
+  return `<p:transition spd="${speed}"${advance}><p:${transition.effect}${dir}/></p:transition>`
+}
+
+/** 读取每页幻灯片切换效果（无 DOM 环境）。 */
+export async function extractPptxSlideTransitionSeed(
+  data: Uint8Array,
+): Promise<PptxSlideTransitionSeed> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { slides: [], reason: 'not-pptx' }
+  }
+  try {
+    const slidePaths = await resolveSlidePaths(zip)
+    if (slidePaths.length === 0) return { slides: [], reason: 'no-slides' }
+    const slides: PptxSlideTransitionSeedSlide[] = []
+    for (let slideIndex = 0; slideIndex < slidePaths.length; slideIndex += 1) {
+      const entry = zip.file(slidePaths[slideIndex]!)
+      if (!entry) continue
+      const xml = await entry.async('string')
+      slides.push({ slideIndex, transition: readSlideTransition(xml) })
+    }
+    return { slides }
+  } catch {
+    return { slides: [], reason: 'zip-failed' }
+  }
+}
+
+/** 写回或移除幻灯片切换效果（无 DOM 环境，与 Web 端 slideTransitionXml 口径一致）。 */
+export async function patchPptxSlideTransitions(
+  data: Uint8Array,
+  edits: readonly PptxSlideTransitionEdit[],
+): Promise<PptxSlideTransitionPatchResult> {
+  if (edits.length === 0) return { bytes: data, changedSlides: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  try {
+    let changedSlides = 0
+    for (const edit of edits) {
+      if (
+        !Number.isInteger(edit.slideIndex) ||
+        edit.slideIndex < 0 ||
+        edit.slideIndex >= slidePaths.length
+      ) {
+        return { bytes: null, reason: 'slide-missing' }
+      }
+      if (
+        edit.transition !== null &&
+        (!edit.transition || !PPTX_TRANSITION_EFFECTS.includes(edit.transition.effect))
+      ) {
+        return { bytes: null, reason: 'invalid-transition' }
+      }
+      const path = slidePaths[edit.slideIndex]!
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'slide-missing' }
+      const xml = await entry.async('string')
+      const existing = new RegExp(
+        `<${P}transition\\b[^>]*>[\\s\\S]*?<\\/${P}transition>|<${P}transition\\b[^>]*\\/>`,
+      ).exec(xml)?.[0]
+      let next: string
+      if (edit.transition === null) {
+        next = existing ? xml.replace(existing, '') : xml
+      } else {
+        const tag = buildSlideTransitionXml(edit.transition)
+        if (existing) {
+          next = xml.replace(existing, tag)
+        } else {
+          const clrMap = new RegExp(`<\\/${P}clrMapOvr>`).exec(xml)
+          if (clrMap && clrMap.index !== undefined) {
+            const at = clrMap.index + clrMap[0].length
+            next = `${xml.slice(0, at)}${tag}${xml.slice(at)}`
+          } else {
+            const closeRe = new RegExp(`<\\/${P}sld>`, 'g')
+            let closeIndex = -1
+            let match: RegExpExecArray | null
+            while ((match = closeRe.exec(xml)) !== null) closeIndex = match.index
+            if (closeIndex < 0) return { bytes: null, reason: 'slide-missing' }
+            next = `${xml.slice(0, closeIndex)}${tag}${xml.slice(closeIndex)}`
+          }
+        }
+      }
+      if (next !== xml) {
+        zip.file(path, next)
+        changedSlides += 1
+      }
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, changedSlides }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}
