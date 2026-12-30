@@ -6755,10 +6755,17 @@ if ($webBg) {
     # 换位前把现有各色/主目录 static 中 staging 缺失的文件补齐(不覆盖新产物),让历史资源随构建向前携带。
     $stagingStatic = Join-Path $WebDir '.next-staging\static'
     if (Test-Path -LiteralPath $stagingStatic) {
+        # 2026-12-31 提速:活跃色目录每轮换位前都会把历史 chunk 带入新构建 ⇒ 它自身已含完整历史池;
+        # 只从当前活跃色携带即可,不再重复扫另一备色/`.next` 两份重复历史(3 份扫描是 20~38s 的主因)。
         $carrySources = @()
-        foreach ($carryRoot in @("$WebDir\.next-blue", "$WebDir\.next-green", "$WebDir\.next")) {
-            $cs = Join-Path $carryRoot 'static'
-            if (Test-Path -LiteralPath $cs) { $carrySources += $cs }
+        $activeCarryDir = Join-Path (Join-Path $WebDir ".next-$webActive") 'static'
+        if (Test-Path -LiteralPath $activeCarryDir) {
+            $carrySources += $activeCarryDir
+        } else {
+            foreach ($carryRoot in @("$WebDir\.next-blue", "$WebDir\.next-green", "$WebDir\.next")) {
+                $cs = Join-Path $carryRoot 'static'
+                if (Test-Path -LiteralPath $cs) { $carrySources += $cs }
+            }
         }
         if ($carrySources.Count -gt 0) {
             try {
