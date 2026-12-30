@@ -861,6 +861,144 @@ def _should_preserve_airline_basic_economy_confirmation(
     return False
 
 
+def _should_preserve_airline_upgrade_fee_confirmation(
+    self: object, state: object, draft: str
+) -> bool:
+    """升舱报价问句必须等用户明确答复，不能由确认规划器直接下单。"""
+    tool_names = {
+        str(getattr(tool, "name", "") or "") for tool in getattr(self, "tools", ()) or ()
+    }
+    if "update_reservation_flights" not in tool_names:
+        return False
+    text = draft or ""
+    if "?" not in text:
+        return False
+    if not re.search(
+        r"(?is)confirm|proceed|shall\s+i|would\s+you\s+like|go\s+ahead|okay\s+to|"
+        r"want\s+me\s+to",
+        text,
+    ):
+        return False
+    if not re.search(r"(?is)\bupgrade|\bbusiness\b|\bcabin\b", text):
+        return False
+    for details in _latest_reservation_details(state).values():
+        if (
+            str(details.get("cabin") or "").lower() in {"basic_economy", "economy"}
+            and str(details.get("status") or "").lower() != "cancelled"
+        ):
+            return True
+    return False
+
+
+def _unconfirmed_airline_cabin_upgrade(
+    state: object, message: object
+) -> tuple[str, str] | None:
+    """改舱升到 business 前若未向用户展示费用并获确认，先返回确认问句。"""
+    calls = getattr(message, "tool_calls", None) or []
+    update_args: dict | None = None
+    for call in calls:
+        name = getattr(call, "name", None) or (
+            call.get("name") if isinstance(call, dict) else None
+        )
+        if str(name) != "update_reservation_flights":
+            continue
+        args = _tool_call_arguments(call) or {}
+        if str(args.get("cabin") or "").lower() == "business":
+            update_args = args
+            break
+    if not update_args:
+        return None
+    rid = str(update_args.get("reservation_id") or "").upper()
+    details = _latest_reservation_details(state).get(rid)
+    if not details or str(details.get("cabin") or "").lower() not in {
+        "basic_economy",
+        "economy",
+    }:
+        return None
+    history = list(getattr(state, "messages", []) or [])
+    last_user_idx = max(
+        (i for i, item in enumerate(history) if getattr(item, "role", None) == "user"),
+        default=-1,
+    )
+    if last_user_idx < 0:
+        return None
+    last_user = str(getattr(history[last_user_idx], "content", None) or "")
+    asked = False
+    for item in history[:last_user_idx]:
+        if getattr(item, "role", None) != "assistant":
+            continue
+        text = str(getattr(item, "content", None) or "")
+        if "?" in text and re.search(
+            r"(?is)confirm|proceed|would\s+you\s+like|shall\s+i|charge|fee|cost|price|"
+            r"upgrade|change|basic\s+economy|\$",
+            text,
+        ):
+            asked = True
+    confirmed = asked and bool(
+        re.search(
+            r"(?is)\b(?:yes|yeah|yep|go\s+ahead|proceed|confirm(?:ed)?|do\s+it|"
+            r"make\s+the\s+change|please\s+do)\b",
+            last_user,
+        )
+    )
+    if confirmed:
+        return None
+    search_prices: dict[str, float] = {}
+    for item in history:
+        raw = getattr(item, "content", None)
+        if not isinstance(raw, str) or '"prices"' not in raw:
+            continue
+        try:
+            obj = json.loads(raw[raw.find("[") :])
+        except Exception:  # noqa: BLE001
+            continue
+        for flight in obj if isinstance(obj, list) else []:
+            if not isinstance(flight, dict):
+                continue
+            fn = str(flight.get("flight_number") or "")
+            prices = flight.get("prices") or {}
+            try:
+                business_price = float(prices.get("business"))
+            except Exception:  # noqa: BLE001
+                continue
+            if fn and business_price > 0:
+                search_prices[fn] = business_price
+    requested = [
+        str(f.get("flight_number") or "")
+        for f in update_args.get("flights") or []
+        if isinstance(f, dict) and f.get("flight_number")
+    ]
+    old_flights = [f for f in details.get("flights") or [] if isinstance(f, dict)]
+    old_total = 0.0
+    new_total = 0.0
+    priced = bool(requested)
+    for flight in old_flights:
+        fn = str(flight.get("flight_number") or "")
+        try:
+            old_price = float(flight.get("price") or 0)
+        except Exception:  # noqa: BLE001
+            old_price = 0.0
+        old_total += old_price
+        new_price = search_prices.get(fn)
+        if new_price is None:
+            priced = False
+            break
+        new_total += new_price
+    passengers = max(len(details.get("passengers") or []), 1)
+    fee = (new_total - old_total) * passengers if priced and old_flights else 0.0
+    if fee > 0:
+        fee_text = f" ${fee:,.0f}" if abs(fee - round(fee)) < 0.01 else f" ${fee:,.2f}"
+        charge = f"The additional charge will be{fee_text}."
+    else:
+        charge = "This upgrade will incur an additional charge."
+    prompt = (
+        f"Updating reservation {rid} to business class will change the fare for all "
+        f"passengers. {charge} Please confirm whether you want me to proceed with "
+        "this cabin upgrade."
+    )
+    return rid, prompt
+
+
 def _original_upcoming_flights_total(state: object) -> tuple[int, list[tuple[str, int]]]:
     """汇总本会话中所有原定未来航班（含刚取消）的原始已付票价。"""
     history = list(getattr(state, "messages", []) or [])
@@ -1319,6 +1457,17 @@ def _apply_transfer_retry() -> None:
                     break
             else:
                 _log_retry("policy", False, detail)
+        if confirm_enabled:
+            pending_upgrade = _unconfirmed_airline_cabin_upgrade(state, reply)
+            if pending_upgrade:
+                from tau2.data_model.message import AssistantMessage
+
+                rid, prompt = pending_upgrade
+                reply = AssistantMessage(
+                    role="assistant", content=prompt, tool_calls=None
+                )
+                _log_retry("policy", True, {"confirm_cabin_upgrade_fee": rid})
+                return reply
         if confirm_enabled and _is_confirmation_ask(reply):
             if _should_preserve_retail_confirmation(
                 self, state, getattr(reply, "content", "") or ""
@@ -1335,6 +1484,14 @@ def _apply_transfer_retry() -> None:
                     "confirm",
                     False,
                     {"skipped": "airline_basic_economy_wait_user"},
+                )
+            elif _should_preserve_airline_upgrade_fee_confirmation(
+                self, state, getattr(reply, "content", "") or ""
+            ):
+                _log_retry(
+                    "confirm",
+                    False,
+                    {"skipped": "airline_upgrade_fee_wait_user"},
                 )
             elif getattr(self, "_ihui_confirm_attempts", 0) < 12:
                 attempts = getattr(self, "_ihui_confirm_attempts", 0)
@@ -1369,6 +1526,17 @@ def _apply_transfer_retry() -> None:
                     _log_retry("confirm", True, detail)
                 else:
                     _log_retry("confirm", False, detail)
+        if confirm_enabled:
+            pending_upgrade = _unconfirmed_airline_cabin_upgrade(state, reply)
+            if pending_upgrade:
+                from tau2.data_model.message import AssistantMessage
+
+                rid, prompt = pending_upgrade
+                reply = AssistantMessage(
+                    role="assistant", content=prompt, tool_calls=None
+                )
+                _log_retry("policy", True, {"confirm_cabin_upgrade_fee": rid})
+                return reply
         violation = _book_payment_violation(reply)
         if violation:
             for _ in range(2):
