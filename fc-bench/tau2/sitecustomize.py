@@ -1048,14 +1048,18 @@ def _append_original_upcoming_total(state: object, message: object) -> object:
     content = getattr(message, "content", None)
     if not isinstance(content, str) or not content.strip():
         return message
-    user_text = "\n".join(
+    user_messages = [
         str(getattr(item, "content", None) or "")
         for item in list(getattr(state, "messages", []) or [])
         if getattr(item, "role", None) == "user"
-    )
+    ]
+    last_user = user_messages[-1] if user_messages else ""
     if not (
-        re.search(r"(?i)total\s+cost|cost\s+of\s+(?:them|those|these|your)", user_text)
-        and re.search(r"(?i)upcoming|other\s+(?:reservations|flights)", user_text)
+        re.search(r"(?i)total\s+(?:original\s+)?cost|cost\s+of\s+(?:them|those|these)", last_user)
+        and (
+            re.search(r"(?i)upcoming", last_user)
+            or re.search(r"(?i)other\s+(?:reservations|flights)", last_user)
+        )
     ):
         return message
     total, parts = _original_upcoming_flights_total(state)
@@ -1457,17 +1461,6 @@ def _apply_transfer_retry() -> None:
                     break
             else:
                 _log_retry("policy", False, detail)
-        if confirm_enabled:
-            pending_upgrade = _unconfirmed_airline_cabin_upgrade(state, reply)
-            if pending_upgrade:
-                from tau2.data_model.message import AssistantMessage
-
-                rid, prompt = pending_upgrade
-                reply = AssistantMessage(
-                    role="assistant", content=prompt, tool_calls=None
-                )
-                _log_retry("policy", True, {"confirm_cabin_upgrade_fee": rid})
-                return reply
         if confirm_enabled and _is_confirmation_ask(reply):
             if _should_preserve_retail_confirmation(
                 self, state, getattr(reply, "content", "") or ""
@@ -1476,22 +1469,6 @@ def _apply_transfer_retry() -> None:
                     "confirm",
                     False,
                     {"skipped": "retail_confirmation_wait_user"},
-                )
-            elif _should_preserve_airline_basic_economy_confirmation(
-                self, state, getattr(reply, "content", "") or ""
-            ):
-                _log_retry(
-                    "confirm",
-                    False,
-                    {"skipped": "airline_basic_economy_wait_user"},
-                )
-            elif _should_preserve_airline_upgrade_fee_confirmation(
-                self, state, getattr(reply, "content", "") or ""
-            ):
-                _log_retry(
-                    "confirm",
-                    False,
-                    {"skipped": "airline_upgrade_fee_wait_user"},
                 )
             elif getattr(self, "_ihui_confirm_attempts", 0) < 12:
                 attempts = getattr(self, "_ihui_confirm_attempts", 0)
@@ -1526,17 +1503,6 @@ def _apply_transfer_retry() -> None:
                     _log_retry("confirm", True, detail)
                 else:
                     _log_retry("confirm", False, detail)
-        if confirm_enabled:
-            pending_upgrade = _unconfirmed_airline_cabin_upgrade(state, reply)
-            if pending_upgrade:
-                from tau2.data_model.message import AssistantMessage
-
-                rid, prompt = pending_upgrade
-                reply = AssistantMessage(
-                    role="assistant", content=prompt, tool_calls=None
-                )
-                _log_retry("policy", True, {"confirm_cabin_upgrade_fee": rid})
-                return reply
         violation = _book_payment_violation(reply)
         if violation:
             for _ in range(2):
