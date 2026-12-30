@@ -581,6 +581,27 @@ def test_premature_basic_economy_cancel_detector() -> None:
         state,
         "Before I cancel, please confirm: XEHM4B is basic economy and non-refundable.",
     ) is True
+    assert ns["_should_preserve_airline_basic_economy_confirmation"](
+        airline_agent,
+        state,
+        "Please confirm you want to update M05KNL to the cheapest Economy, not Basic Economy.",
+    ) is False
+    insured_state = M(
+        messages=[
+            M(
+                role="assistant",
+                content=(
+                    '{"reservation_id": "XEHM4B", "cabin": "basic_economy",'
+                    ' "insurance": "yes", "flights": [{"date": "2024-05-20"}]}'
+                ),
+            )
+        ]
+    )
+    assert ns["_should_preserve_airline_basic_economy_confirmation"](
+        airline_agent,
+        insured_state,
+        "Please confirm if you want to cancel this insured reservation.",
+    ) is False
     assert ns["_unannounced_basic_economy_cancel_ids"](state, cancel) == ["XEHM4B"]
 
 

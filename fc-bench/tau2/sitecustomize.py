@@ -849,12 +849,13 @@ def _should_preserve_airline_basic_economy_confirmation(
     }
     if "cancel_reservation" not in tool_names:
         return False
-    if not re.search(r"(?is)cancel|basic\s+economy", draft or ""):
+    if not re.search(r"(?is)\bcancel(?:ing|lation)?\b", draft or ""):
         return False
     for details in _latest_reservation_details(state).values():
         if (
             str(details.get("cabin") or "").lower() == "basic_economy"
             and str(details.get("status") or "").lower() != "cancelled"
+            and str(details.get("insurance") or "").lower() not in {"yes", "true"}
         ):
             return True
     return False
