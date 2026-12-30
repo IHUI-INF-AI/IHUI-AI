@@ -6,22 +6,19 @@ import { test, expect, type Page } from '@playwright/test'
 import path from 'node:path'
 
 /**
- * Tooltip 箭头裁剪回归守卫 (2026-10-30 立)
+ * Tooltip 去箭头浮签回归守卫 (2026-12-31 李总定调:去掉“太卡哇伊”的气泡小尾巴)
  *
- * 根因:
+ * 历史:
  *   `apps/web/src/components/feedback/Tooltip.tsx` 的 Radix TooltipPrimitive.Content 曾带
  *   `overflow-hidden`,而 Radix 把 Arrow 包在 translateY(100%) 的外溢 wrapper 里(箭头顶在气泡盒
- *   之外)。overflow-hidden 会把箭头整枚切掉 ⇒ 气泡与目标之间留一段空白、相邻图标看不出指哪一个。
- *   这是 batch-7 在 `packages/ui-react/src/components/tooltip.tsx` 修掉的同源 bug 的孪生体,
- *   app 级这份当时漏改,本次(2026-10-30)已移除 overflow-hidden 修复。
- *   实证见 batch-7 探针:8801 现网 7/7 悬停样本箭头落在内容盒外被判裁(bottom 6 / right 1)。
+ *   之外)。overflow-hidden 会把箭头整枚切掉 ⇒ 气泡与目标之间留一段空白。
+ *   2026-12-31 起全站提示气泡统一为白色细描边浮签,不再渲染任何箭头(DOM 里不应出现
+ *   Radix Arrow / 箭头 svg / data-ihui-tooltip-arrow)。
  *
  * 守卫点:
- *   1. 悬停侧边栏导航项触发 feedback Tooltip 后,Content 的 computed overflow 不得为 hidden
- *      (回归守卫:overflow-hidden 一旦被加回,箭头会被裁)。
- *   2. Arrow([data-radix-tooltip-arrow]) 必须存在且尺寸 > 0(未被裁成 0)。
- *   3. Arrow 应位于内容盒之外(translateY(100%) 顶出)——被裁时虽 DOM 仍在,但 overflow=hidden
- *      已由第 1 条兜住;此条作为辅助,确认箭头确实"探出"气泡而不是缩在里面。
+ *   1. 悬停侧边栏导航项触发 feedback Tooltip 后,Content 的 computed overflow 不得为 hidden。
+ *   2. 气泡内不得渲染任何箭头元素(svg / Arrow / 箭头标记)。
+ *   3. 气泡仍保留 1px 描边与圆角,背景不透明。
  *
  * 复用 sidebar-height-verify.spec.ts 的公开首页入口(无需登录即可渲染侧边栏 + feedback Tooltip)。
  */
@@ -70,7 +67,7 @@ async function prepareHome(page: Page, theme: 'light' | 'dark') {
   }
 }
 
-async function assertTooltipArrowNotClipped(page: Page, tag: string, theme: 'light' | 'dark') {
+async function assertTooltipNoArrow(page: Page, tag: string, theme: 'light' | 'dark') {
   const consoleErrors: string[] = []
   page.on('console', (msg) => {
     if (msg.type() === 'error') consoleErrors.push(msg.text())
@@ -114,61 +111,18 @@ async function assertTooltipArrowNotClipped(page: Page, tag: string, theme: 'lig
   const data = await tip.evaluate((el) => {
     const content = el as HTMLElement
     const cs = getComputedStyle(content)
-    const cRect = content.getBoundingClientRect()
-    // Arrow 可能以多种形态存在:Radix Tooltip 用 data-radix-tooltip-arrow,
-    // 不同版本也可能落在 data-radix-popper-arrow 或直接是个 svg。逐个兜底。
-    const arrowEl =
-      (content.querySelector('[data-radix-tooltip-arrow]') as HTMLElement | null) ??
-      (content.querySelector('[data-radix-popper-arrow]') as HTMLElement | null) ??
-      (content.querySelector('[data-ihui-tooltip-arrow]') as HTMLElement | null) ??
-      (content.querySelector('svg') as HTMLElement | null)
-    const pathStyles = arrowEl
-      ? [...arrowEl.querySelectorAll('path')].map((p) => {
-          const ps = getComputedStyle(p)
-          return { fill: ps.fill, stroke: ps.stroke, strokeWidth: ps.strokeWidth }
-        })
-      : []
-    const debugHtml = content.outerHTML.slice(0, 400)
-    let arrowInfo: null | {
-      w: number
-      h: number
-      outsideLeft: boolean
-      outsideRight: boolean
-      outsideTop: boolean
-      outsideBottom: boolean
-      fullyInside: boolean
-    } = null
-    if (arrowEl) {
-      const r = arrowEl.getBoundingClientRect()
-      arrowInfo = {
-        w: Math.round(r.width),
-        h: Math.round(r.height),
-        outsideLeft: r.right < cRect.left + 1,
-        outsideRight: r.left > cRect.right - 1,
-        outsideTop: r.bottom < cRect.top + 1,
-        outsideBottom: r.top > cRect.bottom - 1,
-        fullyInside:
-          r.top >= cRect.top &&
-          r.bottom <= cRect.bottom &&
-          r.left >= cRect.left &&
-          r.right <= cRect.right,
-      }
-    }
+    const arrowElements = content.querySelectorAll(
+      '[data-radix-tooltip-arrow], [data-radix-popper-arrow], [data-ihui-tooltip-arrow], svg',
+    )
     return {
       overflow: cs.overflow,
       overflowY: cs.overflowY,
       borderColor: cs.borderColor,
-      arrow: arrowInfo,
-      pathStyles,
-      arrowTag: arrowEl
-        ? arrowEl.tagName +
-          (arrowEl.getAttribute('data-radix-tooltip-arrow') !== null
-            ? '[arrow]'
-            : arrowEl.getAttribute('data-radix-popper-arrow') !== null
-              ? '[popper]'
-              : '')
-        : null,
-      debugHtml,
+      borderTopWidth: cs.borderTopWidth,
+      borderTopLeftRadius: cs.borderTopLeftRadius,
+      backgroundColor: cs.backgroundColor,
+      arrowCount: arrowElements.length,
+      debugHtml: content.outerHTML.slice(0, 400),
     }
   })
 
@@ -177,35 +131,20 @@ async function assertTooltipArrowNotClipped(page: Page, tag: string, theme: 'lig
   console.info(`=== ${tag} console errors ===`)
   console.info(consoleErrors.length === 0 ? '(无)' : consoleErrors.join('\n'))
 
-  // 守卫 1:Content 不得裁剪箭头
+  // 守卫 1:Content 不靠裁剪藏内容
   expect(
     `${data.overflow} ${data.overflowY}`,
-    `${tag}: tooltip 内容盒不得裁剪箭头(回归守卫:feedback/Tooltip overflow-hidden 裁 Arrow)`,
+    `${tag}: tooltip 内容盒不得挂 overflow-hidden(气泡应完整可见)`,
   ).not.toContain('hidden')
 
-  // 守卫 2:Arrow 必须存在且尺寸 > 0
-  expect(data.arrow, `${tag}: tooltip 必须渲染 Arrow`).not.toBeNull()
-  expect(data.arrow!.w, `${tag}: Arrow 宽度应 > 0(未被裁掉)`).toBeGreaterThan(0)
-  expect(data.arrow!.h, `${tag}: Arrow 高度应 > 0(未被裁掉)`).toBeGreaterThan(0)
+  // 守卫 2:气泡内不得渲染任何箭头(2026-12-31 全站去小尾巴)
+  expect(data.arrowCount, `${tag}: tooltip 不应再渲染箭头(svg/Arrow/箭头标记)`).toBe(0)
 
-  // 守卫 3:Arrow 应探出内容盒(被 overflow 裁掉时虽 DOM 仍在,但守卫 1 已兜住;此处确认其外溢形态)
-  const a = data.arrow!
-  const sticksOut = a.outsideLeft || a.outsideRight || a.outsideTop || a.outsideBottom
-  expect(
-    sticksOut && !a.fullyInside,
-    `${tag}: Arrow 应顶在内容盒之外(若 overflow-hidden 被裁则不可见/尺寸异常)`,
-  ).toBeTruthy()
-
-  // 守卫 4:箭头描边与气泡描边同色同源,填充/描边两段 path 都在(2026-12-31 带描边无缝箭头回归锁)
-  expect(data.pathStyles.length, `${tag}: 箭头应包含填充与描边两段 path`).toBeGreaterThanOrEqual(2)
-  expect(
-    data.pathStyles.some((p) => p.fill !== 'none'),
-    `${tag}: 箭头应有填充 path(fill-popover)`,
-  ).toBeTruthy()
-  const strokePath = data.pathStyles.find((p) => p.stroke !== 'none')
-  expect(strokePath, `${tag}: 箭头应有描边 path(stroke-line-container-strong)`).toBeTruthy()
-  expect(strokePath!.stroke, `${tag}: 箭头描边色应与气泡描边一致`).toBe(data.borderColor)
-  expect(parseFloat(strokePath!.strokeWidth), `${tag}: 箭头描边宽度应 > 0`).toBeGreaterThan(0)
+  // 守卫 3:仍保留白底 + 1px 描边 + 圆角(浮签形态不可退化成裸文字)
+  expect(data.borderTopWidth, `${tag}: tooltip 应保留 1px 描边`).not.toBe('0px')
+  expect(parseFloat(data.borderTopLeftRadius), `${tag}: tooltip 应保留圆角`).toBeGreaterThan(0)
+  expect(data.backgroundColor, `${tag}: tooltip 应保留不透明底色`).not.toBe('rgba(0, 0, 0, 0)')
+  expect(data.borderColor, `${tag}: tooltip 应保留可见描边色`).not.toBe('rgba(0, 0, 0, 0)')
 
   // 收尾:确保无 hydration / 运行时报错
   expect(
@@ -214,7 +153,7 @@ async function assertTooltipArrowNotClipped(page: Page, tag: string, theme: 'lig
   ).toHaveLength(0)
 }
 
-test.describe('Tooltip 箭头裁剪回归守卫', () => {
+test.describe('Tooltip 去箭头浮签回归守卫', () => {
   // dev 模式首屏路由现编译,30s 默认预算不够(实测首次 goto+reload 就吃掉大半);
   // 串行跑避免两个 worker 同时压 dev server 造成编译争抢。
   test.describe.configure({ mode: 'serial', timeout: 120_000 })
@@ -224,12 +163,12 @@ test.describe('Tooltip 箭头裁剪回归守卫', () => {
     await context.clearPermissions()
   })
 
-  test('light mode: 侧边栏 Tooltip 箭头可见且未被裁', async ({ page }) => {
-    await assertTooltipArrowNotClipped(page, 'light', 'light')
+  test('light mode: 侧边栏 Tooltip 为无箭头白底描边浮签', async ({ page }) => {
+    await assertTooltipNoArrow(page, 'light', 'light')
   })
 
-  test('dark mode: 侧边栏 Tooltip 箭头可见且未被裁', async ({ page }) => {
-    await assertTooltipArrowNotClipped(page, 'dark', 'dark')
+  test('dark mode: 侧边栏 Tooltip 为无箭头白底描边浮签', async ({ page }) => {
+    await assertTooltipNoArrow(page, 'dark', 'dark')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

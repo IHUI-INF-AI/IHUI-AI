@@ -9,8 +9,8 @@ import { MOTION_STEPS, rnSpacing } from '@ihui/design-tokens'
  *
  * 两端真实实现坐标:
  *  - web 端 = packages/ui-react/src/components/tooltip.tsx(Radix 四件套
- *    Provider / Root / Trigger / Content(:11-13,:15-34),`TooltipContent` 是 forwardRef 薄壳,
- *    Tailwind 类 + Radix `Arrow` 承载,hover/focus 触发,38 行);
+ *    Provider / Root / Trigger / Content,`TooltipContent` 是 forwardRef 薄壳,
+ *    Tailwind 类承载,hover/focus 触发;2026-12-31 起全站去箭头);
  *  - RN 端  = packages/ui-native/src/tooltip.tsx(单体 `children + content + side`(:9-13),
  *    `Pressable` 长按触发 + `Modal` + `Animated` 自绘定位(:79-105),nativewind 类承载,
  *    无 Arrow,107 行)。
@@ -34,16 +34,13 @@ import { MOTION_STEPS, rnSpacing } from '@ihui/design-tokens'
  *  - **定位机制**:web 由 Radix Popper 计算(`sideOffset` 是个 prop);RN 由 `measureInWindow`
  *    手算(:63-77 的 computePosition)。同一档的量在两个坐标系里落点形态不同,但**取值同源**。
  *  - `z-popover` + `Portal`(web:19,:24):仅 web。RN 用 `Modal` 全屏层(RN:84),没有 z-index 通道。
- *  - `Arrow`(web:31 `TooltipPrimitive.Arrow` + 统一 `TooltipArrowGlyph` 带描边字形):仅 web。
- *    RN 端无箭头件 —— 这正是 RN 原先把 gap 抬到 8 的来历(无箭头时用距离代替视觉补位),裁定见 GAP_PX。
+ *  - **去箭头**(2026-12-31 李总定调):小圆角白气泡 + 描边小箭头被嫌“太卡哇伊”，
+ *    web 与 RN 两端都不渲染箭头(无箭头即无箭头描边与气泡边框的接缝问题)；间距继续按下述 GAP 档，不用箭头补位。
  *  - `animate-in` / `data-[state=closed]:animate-out` / `data-[side=…]:slide-in-*`(web:25):仅 web,
  *    依赖 CSS 动画 + Radix 的 data-attr 通道;RN 进出场走 `Animated.timing`(JS 通道)。
  *    2026-12-19 起两端的**进出场时长、位移与缩放**已收敛到本表 `TOOLTIP_MOTION_*`,机制不同但观感同源。
- *  - 裁剪:两端**都不裁**。web 原先挂 `overflow-hidden`,而 Radix 的 Arrow 住在内容盒之外
- *    (`position:absolute` + `translateY(100%)` 的 wrapper)⇒ 箭头整枚被切掉,气泡与目标之间
- *    留一段空白、一排相邻图标看不出提示的是哪个。本机无头实测现网构建:7/7 悬停样本的箭头
- *    落在内容盒外被裁(bottom 6 / right 1)。RN 气泡在 Modal 内绝对定位,不经父容器裁剪 ⇒
- *    这一项已由"平台专属差异"收敛为两端同形。
+ *  - 裁剪:两端**都不裁**。web 原先挂 overflow-hidden 是为裁剪外溢的 Arrow；2026-12-31 去箭头后
+ *    两端统一保持不裁剪,内容靠 break-words 换行,描边/圆角/投影完整可见。
  *  - `border-line-container`(RN:96)vs 裸 `border`(web:24):nativewind 不继承 web tokens 的边框默认色。
  *  - 字色落点:web 落在 Content 根(`text-popover-foreground`,web:24);RN 落在内层 `Text`(RN:97)。
  *  - 类名字面量:两端都写 Tailwind 风格类,但**字面量必须留在两端壳里** —— spec 文件不在
@@ -72,10 +69,9 @@ import { MOTION_STEPS, rnSpacing } from '@ihui/design-tokens'
 /**
  * 气泡与触发点的间距 4(规则2:同义不同值取 compact 较小档)。
  * 分歧现场:web:18 `sideOffset = 4` vs RN:15 `TOOLTIP_GAP = 8`。
- * 取 4 的理由:
- *  - web 的 4 是 Radix + `Arrow` 组合下已被验收的现值,再加到 8 会让箭头与气泡视觉脱开、显得悬空;
- *  - 取小**不裁切**:RN 气泡在 `Modal` 内绝对定位(RN:94),不进父容器裁剪通道,4pt 不产生截断;
- *  - RN 的 8 是端内自设常量(TOOLTIP_GAP),无对外契约;8 → 4 只动气泡落点,不动触发与进出场机制。
+ * 取 4 的理由:web 端现状即 4,且 2026-12-31 两端都去掉箭头后不需要再为箭头/补位单独加档;
+ * 取小**不裁切**:RN 气泡在 `Modal` 内绝对定位(RN:94),不进父容器裁剪通道,4pt 不产生截断;
+ * RN 的 8 是端内自设常量(TOOLTIP_GAP),无对外契约;8 → 4 只动气泡落点,不动触发与进出场机制。
  * ⇒ RN 端由 8 收敛到 4,web 端保持 4。两端各把这同一个数送进自己的定位实现(Radix `sideOffset`
  *   prop / RN `computePosition` 的 ±偏移)。
  */

@@ -6,7 +6,6 @@
 
 import * as React from 'react'
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
-import { STROKE_WIDTH } from '@ihui/design-tokens'
 import { cn } from '../lib/utils'
 import { useWorkspacePopperBoundary } from '../lib/workspace-portal'
 import {
@@ -25,12 +24,10 @@ import { FLOATING_VIEWPORT_PADDING_PX } from '@ihui/shared/ui/floating-layer-spe
 /**
  * 平台专属项(不下沉 tooltip-spec,两端允许不同形,逐条登记):
  *  - `z-popover` / Portal:web 的层叠与传送通道,RN 走 Modal 全屏层,没有 z-index;
- *  - `Arrow`(Radix TooltipPrimitive.Arrow + 统一带描边箭头字形):仅 web,RN 端无箭头件 ——
- *    这也是 RN 原先把 gap 抬到 8 的来历(无箭头时用距离代替视觉补位),裁定见 spec 的 GAP_PX;
  *  - `animate-in` / `data-[state=closed]:` / `data-[side=…]:`:仅 web,RN 进出场走 Animated(JS 通道);
  *    2026-12-19 起时长/位移/缩放统一取自 tooltip-spec 的 TOOLTIP_MOTION_*,两端观感同源;
  *  - hover/focus 触发:web 通道,RN 是长按 300ms(触发机制按规则6 不下沉);
- *  - `overflow-hidden` / 裸 `border`:web 的裁剪与边框承载(RN 需显式 `border-line-container` 给边框色);
+ *  - 裸 `border`:web 的边框承载(RN 需显式 `border-line-container` 给边框色);
  *  - 类名字面量:必须留在本文件 —— Tailwind 只扫本仓 ui-react 源,spec 文件不在扫描面内,
  *    拼串产不出规则;且必须是标准类,调用方的 className 覆盖才能经 cn 正常生效。
  *  ⇒ 取值档一律取自 tooltip-spec,本文件只做"档 → 本端承载类"的映射。
@@ -72,44 +69,9 @@ const TOOLTIP_SURFACE_CLASS = cn(
 )
 
 /**
- * 提示气泡箭头:全站唯一字形(2026-12-31 李总定规「箭头的描边要和气泡一致、衔接无缝」)。
- * 旧实现只有 fill-popover 没有描边,气泡却有 border-line-container-strong,箭头和气泡接缝处
- * 轮廓断开、投影/描边不一致。这里统一成两段 path:
- *  - fill:把三角形根部向气泡内多铺 1.5px,盖掉根部那一段气泡描边,避免接缝出现一道竖线;
- *  - stroke:只描两条斜边(不描底边),线宽/颜色与气泡边框同源,底边端点落在气泡描边中心线上,
- *    所以在上下左右四个方向都天然接成一条连续轮廓。
- * 外框固定 10×5(viewBox 30×10),Radix Arrow 与 AutoTooltipLayer 自绘气泡共用这一枚组件。
+ * 2026-12-31 李总定调:提示气泡去掉“卡通小尾巴”，全站统一为白色细描边浮签。
+ * 普通 Radix Tooltip 与 AutoTooltipLayer 自绘气泡都不再渲染箭头(无箭头即无描边接缝问题)。
  */
-const TOOLTIP_ARROW_FILL_PATH = 'M0 -3 H30 V0 L15 10 L0 0 Z'
-const TOOLTIP_ARROW_STROKE_PATH = 'M0 -1 L15 10 L30 -1'
-
-const TooltipArrowGlyph = React.forwardRef<SVGSVGElement, React.SVGProps<SVGSVGElement>>(
-  function TooltipArrowGlyph({ className, ...props }, ref) {
-    return (
-      <svg
-        ref={ref}
-        aria-hidden="true"
-        data-ihui-tooltip-arrow=""
-        width={10}
-        height={5}
-        viewBox="0 0 30 10"
-        preserveAspectRatio="none"
-        {...props}
-        className={cn('overflow-visible', className)}
-      >
-        <path className="fill-popover" d={TOOLTIP_ARROW_FILL_PATH} />
-        <path
-          className="fill-none stroke-line-container-strong"
-          d={TOOLTIP_ARROW_STROKE_PATH}
-          strokeWidth={STROKE_WIDTH.base}
-          vectorEffect="non-scaling-stroke"
-          strokeLinejoin="round"
-        />
-      </svg>
-    )
-  },
-)
-TooltipArrowGlyph.displayName = 'TooltipArrowGlyph'
 
 /**
  * 提示气泡统一动效(2026-12-19 李总要求「有动画效果、项目统一」):
@@ -237,9 +199,7 @@ const TooltipContent = React.forwardRef<
         // 2026-11-16 立:与视口边缘留统一安全间距(单一源),否则贴左/贴右边缘时 left 直接为 0
         collisionPadding={FLOATING_VIEWPORT_PADDING_PX}
         className={cn(
-          // 不带 overflow-hidden:Radix 把 Arrow 包在 translateY(100%) 的外溢 wrapper 里,
-          // 裁剪会把箭头整枚切掉。本机无头实测 8801 现网构建:7/7 个悬停样本箭头落在
-          // 气泡盒外被判裁(bottom 6 / right 1),气泡与目标之间留一段空白。
+          // 不挂裁剪类:气泡去掉了外溢箭头后仍保持内容完整可见(长文用 break-words 换行,不靠裁剪)。
           // pointer-events-none(2026-11-04):提示气泡纯展示、不承载交互;缺省 pointer-events
           // 会让悬停出现的 tooltip 盖住被指向的按钮,吞掉用户的真实点击。
           'pointer-events-none z-popover',
@@ -255,9 +215,6 @@ const TooltipContent = React.forwardRef<
         style={workspaceMaxWidth ? { ...style, maxWidth: workspaceMaxWidth } : style}
       >
         {props.children}
-        <TooltipPrimitive.Arrow asChild>
-          <TooltipArrowGlyph />
-        </TooltipPrimitive.Arrow>
       </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>
   )
@@ -1051,12 +1008,6 @@ function AutoTooltipLayer() {
       }}
     >
       {tip.label}
-      <TooltipArrowGlyph
-        className={cn(
-          'absolute left-1/2 -translate-x-1/2',
-          position.side === 'top' ? 'top-full' : 'bottom-full rotate-180',
-        )}
-      />
     </div>
   )
 }

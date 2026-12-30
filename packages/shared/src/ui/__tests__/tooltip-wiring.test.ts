@@ -12,9 +12,9 @@
  *  ③ 两端壳接线 —— **每个**导出常量都要被两端壳 import **且在正文中被消费**;
  *     只 import 不用 = 「造好没装车」,而这正是本票唯一真正要防的事(视觉照旧分叉,
  *     账上却写着已收口);
- *  ④ 平台专属项保留 —— web 的 z-popover / Arrow / animate-in / overflow-hidden、
- *     RN 的 Modal 自绘定位 / 长按 300ms / border-line-container / MAX_WIDTH 是"承载机制差异,允许不同形",
- *     下沉时误删即属越界收口;反向混入同样要拦(不该下沉却下沉了);
+ *  ④ 平台专属项保留 —— web 的 z-popover / animate-in、RN 的 Modal 自绘定位 / 长按 300ms /
+ *     border-line-container / MAX_WIDTH 是"承载机制差异,允许不同形",下沉时误删即属越界收口;
+ *     2026-12-31 起两端统一去气泡箭头,web 壳回潮 Arrow/箭头 svg/overflow-hidden 一律判红;
  *  ⑤ 导出面不回退 —— Tooltip 四件套两端壳与两端桶都在位,防调用点断供;
  *  ⑥ 核心档裁定 + 单端档留痕 ——
  *     (a) GAP 是本族唯一的分叉档,裁定值 4(规则2 取 compact 较小档),两端都按它落点;
@@ -199,14 +199,11 @@ function platformOnlyProblems(src: string, side: string): string[] {
   const out: string[] = []
   if (side === 'web') {
     if (!/z-popover/.test(code)) out.push('web 壳丢了平台专属 z-popover(层叠通道)')
-    if (!/<TooltipPrimitive\.Arrow\b/.test(code))
-      out.push('web 壳丢了平台专属 TooltipPrimitive.Arrow(气泡箭头)')
     if (!/animate-in/.test(code)) out.push('web 壳丢了平台专属 animate-in(进出场动画)')
-    // 2026-10-31 反转(1c771ee4fd 有意移除,取证:无头实测 8801 现网构建 7/7 悬停样本
-    // 箭头落在气泡盒外被裁 —— Radix 把 Arrow 包在 translateY(100%) 的外溢 wrapper 里,
-    // overflow-hidden 会把箭头整枚切掉):从"必备"反转为"禁止回潮",语义仍是锁这一类名。
+    if (/<TooltipPrimitive\.Arrow\b/.test(code))
+      out.push('web 壳禁止回潮气泡箭头(2026-12-31 李总定调:去掉卡通小尾巴)')
     if (/overflow-hidden/.test(code))
-      out.push('web 壳混入了 overflow-hidden(2026-10-30 已有意移除以免裁掉气泡箭头,回写即回归)')
+      out.push('web 壳混入了 overflow-hidden(气泡保持完整可见,不靠裁剪)')
     if (/delayLongPress/.test(code)) out.push('web 壳混入了 RN 专属 delayLongPress(长按通道)')
   }
   if (side === 'RN') {
@@ -224,28 +221,18 @@ function platformOnlyProblems(src: string, side: string): string[] {
 }
 
 /**
- * ④b 气泡箭头描边与气泡同源(2026-12-31 李总定规:箭头不能只有填充、气泡却有描边):
- * 箭头与气泡都走同一个 1px line-container-strong 轮廓,底边不描线、填充向气泡内多铺 1.5px
- * 盖住根部那段气泡边框 ⇒ 上下左右四个方向轮廓连续无缝;Radix 与 AutoTooltipLayer 必须共用
- * 同一个 TooltipArrowGlyph,防止只在某一处修好、另一处仍割裂。
+ * ④b 气泡去箭头(2026-12-31 李总定调「白色小圆角 + 小箭头太卡哇伊」):
+ * 全站提示气泡统一为白色细描边浮签,普通 Radix 气泡与 AutoTooltipLayer 自绘气泡
+ * 都不允许再渲染箭头(Radix Arrow / 自绘 svg / 带描边字形回潮一律判红)。
  */
-function tooltipArrowBorderProblems(src: string): string[] {
+function tooltipNoArrowProblems(src: string): string[] {
   const code = stripComments(src)
   const out: string[] = []
-  if (!/data-ihui-tooltip-arrow/.test(code))
-    out.push('web 箭头缺少 data-ihui-tooltip-arrow 标记(视觉/单测无法稳定定位箭头)')
-  if (!/TOOLTIP_ARROW_FILL_PATH\s*=\s*'M0 -3 H30 V0 L15 10 L0 0 Z'/.test(code))
-    out.push('web 箭头填充路径缺少向气泡内多铺的根部(-3),接缝会露出气泡描边')
-  if (!/TOOLTIP_ARROW_STROKE_PATH\s*=\s*'M0 -1 L15 10 L30 -1'/.test(code))
-    out.push('web 箭头描边路径必须只描两条斜边(不描底边),底边端点落在气泡描边中心线上')
-  if (!/className="fill-none stroke-line-container-strong"/.test(code))
-    out.push('web 箭头描边必须与气泡同为 stroke-line-container-strong 线型')
-  if (!/strokeWidth=\{STROKE_WIDTH\.base\}/.test(code))
-    out.push('web 箭头描边宽度必须取 STROKE_WIDTH.base,与气泡 1px 描边同源')
-  if (!/vectorEffect="non-scaling-stroke"/.test(code))
-    out.push('web 箭头描边必须 non-scaling-stroke,避免 viewBox 非等比缩放把线宽拉粗拉细')
-  if ((code.match(/<TooltipArrowGlyph\b/g) ?? []).length < 2)
-    out.push('web Radix 气泡与 AutoTooltipLayer 必须同时消费 TooltipArrowGlyph(防单点修复)')
+  if (/<TooltipPrimitive\.Arrow\b/.test(code))
+    out.push('web Radix 气泡禁止回潮 TooltipPrimitive.Arrow(全站去箭头)')
+  if (/TooltipArrowGlyph|TOOLTIP_ARROW_|data-ihui-tooltip-arrow/.test(code))
+    out.push('web 壳残留箭头字形/标记(全站去箭头后不得保留第二套箭头实现)')
+  if (/<svg\b/i.test(code)) out.push('web 提示气泡壳内禁止渲染箭头 svg(去小尾巴)')
   return out
 }
 
@@ -387,47 +374,44 @@ describe('③ 两端壳接线(每个导出常量都要 import 且真消费)', ()
 })
 
 describe('④ 平台专属项:允许不同形,但不许下沉时误删,也不许反向混入', () => {
-  it('现态:web 保留 z-popover / Arrow / animate-in / overflow-hidden', () => {
+  it('现态:web 保留 z-popover / animate-in,且无气泡箭头、无 overflow-hidden', () => {
     expect(platformOnlyProblems(WEB_SRC, 'web')).toEqual([])
+    expect(tooltipNoArrowProblems(WEB_SRC)).toEqual([])
   })
 
   it('现态:RN 保留 Modal / 长按 / border-line-container / MAX_WIDTH,且不混入 web 通道', () => {
     expect(platformOnlyProblems(RN_SRC, 'RN')).toEqual([])
   })
 
-  it('本锁有牙:web 壳删掉 Arrow ⇒ 平台专属判据必须红', () => {
-    const dirty = WEB_SRC.replace('<TooltipPrimitive.Arrow', '')
+  it('本锁有牙:web 壳回潮 Arrow ⇒ 平台专属判据必须红', () => {
+    const dirty = WEB_SRC.replace('{props.children}', '{props.children}<TooltipPrimitive.Arrow />')
     expect(dirty).not.toBe(WEB_SRC)
     expect(platformOnlyProblems(dirty, 'web').length).toBeGreaterThan(0)
+    expect(tooltipNoArrowProblems(dirty).length).toBeGreaterThan(0)
   })
 
-  it('④b 现态:箭头描边与气泡同源,Radix 与自动提示层共用同一字形', () => {
-    expect(tooltipArrowBorderProblems(WEB_SRC)).toEqual([])
-  })
-
-  it('④b 本锁有牙:箭头描边类改掉 ⇒ 必须红', () => {
-    const dirty = WEB_SRC.replace('stroke-line-container-strong', 'stroke-current')
-    expect(dirty).not.toBe(WEB_SRC)
-    expect(tooltipArrowBorderProblems(dirty).length).toBeGreaterThan(0)
-  })
-
-  it('④b 本锁有牙:箭头填充不再向气泡内多铺 ⇒ 必须红', () => {
+  it('④b 本锁有牙:Radix 气泡回潮箭头 svg ⇒ 必须红', () => {
     const dirty = WEB_SRC.replace(
-      "TOOLTIP_ARROW_FILL_PATH = 'M0 -3 H30 V0 L15 10 L0 0 Z'",
-      "TOOLTIP_ARROW_FILL_PATH = 'M0 0 H30 L15 10 Z'",
+      '{props.children}',
+      '{props.children}<svg data-ihui-tooltip-arrow="" />',
     )
     expect(dirty).not.toBe(WEB_SRC)
-    expect(tooltipArrowBorderProblems(dirty).length).toBeGreaterThan(0)
+    expect(tooltipNoArrowProblems(dirty).length).toBeGreaterThan(0)
   })
 
-  it('④b 本锁有牙:自动提示层改回第二套箭头 ⇒ 必须红', () => {
-    const first = WEB_SRC.indexOf('<TooltipArrowGlyph')
-    const second = WEB_SRC.indexOf('<TooltipArrowGlyph', first + 1)
-    expect(first).toBeGreaterThan(-1)
-    expect(second).toBeGreaterThan(-1)
-    const dirty = `${WEB_SRC.slice(0, second)}<svg${WEB_SRC.slice(second + '<TooltipArrowGlyph'.length)}`
+  it('④b 本锁有牙:自动提示层回潮自绘箭头 svg ⇒ 必须红', () => {
+    const dirty = WEB_SRC.replace('{tip.label}', '{tip.label}<svg className="fill-popover" />')
     expect(dirty).not.toBe(WEB_SRC)
-    expect(tooltipArrowBorderProblems(dirty).length).toBeGreaterThan(0)
+    expect(tooltipNoArrowProblems(dirty).length).toBeGreaterThan(0)
+  })
+
+  it('本锁有牙:web 壳回潮 overflow-hidden ⇒ 平台专属判据必须红', () => {
+    const dirty = WEB_SRC.replace(
+      "'pointer-events-none z-popover'",
+      "'overflow-hidden pointer-events-none z-popover'",
+    )
+    expect(dirty).not.toBe(WEB_SRC)
+    expect(platformOnlyProblems(dirty, 'web').length).toBeGreaterThan(0)
   })
 
   it('本锁有牙:RN 壳删掉长按触发 ⇒ 平台专属判据必须红', () => {
