@@ -225,9 +225,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
   },
-  textInputBtn: {
-    width: rpx(72),
-  },
   // ── 底部取消 / 保存 ──
   footer: {
     flexDirection: 'row',
@@ -663,7 +660,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
               />
               <Button
                 variant="tertiary"
-                size="default"
+                size="icon-lg"
                 style={styles.textInputBtn}
                 onPress={confirmPendingText}
                 accessibilityRole="button"
@@ -673,7 +670,7 @@ export function ImageAnnotator({ visible, imageUri, onCancel, onSave }: ImageAnn
               </Button>
               <Button
                 variant="tertiary"
-                size="default"
+                size="icon-lg"
                 style={styles.textInputBtn}
                 onPress={cancelPendingText}
                 accessibilityRole="button"

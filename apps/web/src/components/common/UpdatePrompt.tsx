@@ -8,8 +8,6 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Download, RefreshCw, Sparkles } from 'lucide-react'
 import {
-  FONT_WEIGHTS,
-  STROKE_WIDTH,
   UPDATE_PROMPT,
   formatUpdateBytes,
   formatUpdateEta,
@@ -130,28 +128,6 @@ export function UpdatePrompt() {
     borderRadius: UPDATE_PROMPT.notes.radius,
     padding: `${UPDATE_PROMPT.notes.paddingY}px ${UPDATE_PROMPT.notes.paddingX}px`,
   }
-  const actionClass =
-    'flex shrink-0 items-center justify-center bg-cta text-cta-foreground transition-colors hover:bg-cta/90 disabled:cursor-default disabled:opacity-70'
-  const actionStyle: React.CSSProperties = {
-    height: UPDATE_PROMPT.action.height,
-    borderRadius: UPDATE_PROMPT.action.radius,
-    paddingInline: UPDATE_PROMPT.action.paddingX,
-    gap: UPDATE_PROMPT.action.gap,
-    fontSize: UPDATE_PROMPT.action.fontSize,
-    fontWeight: FONT_WEIGHTS.medium,
-  }
-  const laterStyle: React.CSSProperties = {
-    height: UPDATE_PROMPT.later.height,
-    borderRadius: UPDATE_PROMPT.later.radius,
-    paddingInline: UPDATE_PROMPT.later.paddingX,
-    fontSize: UPDATE_PROMPT.later.fontSize,
-    fontWeight: FONT_WEIGHTS.medium,
-    borderWidth: STROKE_WIDTH.base,
-    borderStyle: 'solid',
-    borderColor: 'var(--color-line-container)',
-    backgroundColor: 'rgba(127, 127, 127, 0.06)',
-  }
-
   if (showProgress && !visible && !bootstrap && !rollbackNotice) {
     const totalBytes = Math.max(
       0,
@@ -239,12 +215,11 @@ export function UpdatePrompt() {
               <p className={`mt-0.5 ${bodyClass}`}>{t('bootstrapBody')}</p>
             </div>
             <Button
-              variant="bare"
-              size="auto"
+              variant="default"
+              size="default"
               type="button"
               onClick={() => void openExternalUrl('https://www.aizhs.top/')}
-              className={actionClass}
-              style={actionStyle}
+              className="shrink-0 gap-1.5"
             >
               {t('bootstrapAction')}
             </Button>
@@ -280,12 +255,11 @@ export function UpdatePrompt() {
               </p>
             </div>
             <Button
-              variant="bare"
-              size="auto"
+              variant="outline"
+              size="default"
               type="button"
               onClick={dismissRollbackNotice}
-              className="flex shrink-0 items-center justify-center border border-line-container text-foreground transition-colors hover:bg-muted"
-              style={actionStyle}
+              className="shrink-0"
             >
               {t('rollbackNoticeDismiss')}
             </Button>
@@ -342,25 +316,23 @@ export function UpdatePrompt() {
         <div className="flex items-center justify-end gap-2">
           {status.mandatory ? null : (
             <Button
-              variant="bare"
-              size="auto"
+              variant="outline"
+              size="default"
               type="button"
               onClick={handleLater}
               aria-label={t('later')}
-              className="flex shrink-0 items-center justify-center transition-colors hover:bg-muted/60"
-              style={laterStyle}
+              className="shrink-0"
             >
               {t('later')}
             </Button>
           )}
           <Button
-            variant="bare"
-            size="auto"
+            variant="default"
+            size="default"
             type="button"
             onClick={() => void restart()}
             disabled={restarting}
-            className={actionClass}
-            style={actionStyle}
+            className="shrink-0 gap-1.5"
           >
             {restarting && (
               <RefreshCw className="animate-spin" style={{ width: 14, height: 14 }} aria-hidden />

@@ -1030,7 +1030,7 @@ export function InputArea({
         loading && onStop ? (
           <Button
             variant="destructive"
-            size="lg"
+            size="icon"
             style={styles.sendButton}
             onPress={onStop}
             accessibilityRole="button"
@@ -1041,7 +1041,7 @@ export function InputArea({
         ) : (
           <Button
             variant="default"
-            size="lg"
+            size="icon"
             style={styles.sendButton}
             onPressIn={sendPlaneMotion.pressIn}
             onPressOut={sendPlaneMotion.pressOut}
@@ -1416,10 +1416,7 @@ const styles = StyleSheet.create({
   },
   // 发送按钮(默认变体,框外)
   sendButton: {
-    // 与框内发送钮 / 小程序发送块统一读 INPUT_AREA_IN_SHELL_BTN_PX(32 控制盒档),方形实底。
-    width: INPUT_AREA_IN_SHELL_BTN_PX,
-    height: INPUT_AREA_IN_SHELL_BTN_PX,
-    // 同 sendInShell:主 CTA 实底走 brand.cta,不得取端内自造的 gray[900]
+    // 尺寸走标准 icon 档(32);这里只保留与输入框的间距。
     marginLeft: INPUT_AREA_STACK_GAP_PX,
   },
 })

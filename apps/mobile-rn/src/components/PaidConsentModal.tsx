@@ -347,9 +347,8 @@ export function PaidConsentModal(): React.JSX.Element | null {
       {allChannels.length > requiredKeys.length ? (
         <Button
           variant="ghost"
-          size="auto"
+          size="xs"
           onPress={() => setShowAll((prev) => !prev)}
-          style={styles.expandBtn}
           accessibilityLabel={showAll ? '只看本次需要的模型' : '展开全部付费模型'}
         >
           <Text style={styles.linkText}>{showAll ? '只看本次需要的模型' : '展开全部付费模型'}</Text>
@@ -415,9 +414,6 @@ const styles = StyleSheet.create({
   warningText: {
     color: tokens.warning.amberText,
     fontSize: rnType.caption.size,
-  },
-  expandBtn: {
-    paddingVertical: rnSpacing.xs,
   },
   linkText: {
     color: tokens.text.secondary,
