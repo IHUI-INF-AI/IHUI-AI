@@ -36,10 +36,17 @@ $ErrorActionPreference = 'Continue'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $Svc = 'IHUI-DEPLOYLOOP'
-$Jobs = 'D:\DevEnv\ihui-jobs'
-$LogPath = Join-Path $Jobs 'deployloop-watch.log'
-$LoopLog = Join-Path $Jobs 'auto-deploy-loop.log'
-$LockFile = Join-Path $Jobs '.auto-deploy.lock'
+# 2026-12-30 根治:旧版把路径写死到 D:\DevEnv\ihui-jobs（本机已无 D 盘）,
+# 日志写不进去、构建锁/心跳永远判不到,看门狗等于失明。按脚本位置推导仓库根,
+# 与 deploy\win\ihui-deploy-loop.ps1 现在真实使用的日志/锁路径同源。
+$Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$RunDir = Join-Path $Root 'deploy\run'
+$LogPath = Join-Path $RunDir 'deployloop-watch.log'
+$LoopLog = Join-Path $Root 'deploy\win\deploy-loop.log'
+$LockFiles = @(
+    (Join-Path $RunDir 'deploy-locks\.deploy.lock'),
+    (Join-Path $RunDir 'deploy-locks\.deploy-loop.lock')
+)
 
 function W([string]$m) {
     $line = '[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] ' + $m
@@ -65,8 +72,9 @@ while ($true) {
         elseif (Test-Path -LiteralPath $LoopLog) {
             $ageMin = ((Get-Date) - (Get-Item -LiteralPath $LoopLog).LastWriteTime).TotalMinutes
             if ($ageMin -gt $StaleMinutes) {
-                if (Test-Path -LiteralPath $LockFile) {
-                    W ("日志 {0:N1} 分钟未更新,但存在构建锁 ⇒ 本轮不动" -f $ageMin)
+                $inBuild = @($LockFiles | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0
+                if ($inBuild) {
+                    W ("日志 {0:N1} 分钟未更新,但存在部署锁(正在构建/部署) ⇒ 本轮不动" -f $ageMin)
                 } else {
                     W ("日志 {0:N1} 分钟未更新(阈值 {1}m)且无构建锁 ⇒ 判定挂死,重启服务" -f $ageMin, $StaleMinutes)
                     try {
