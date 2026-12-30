@@ -2107,6 +2107,8 @@ export interface XlsxEditorSeedSheet {
   readonly dataValidations?: readonly XlsxDataValidationRule[]
   /** 工作表已有的条件格式规则；没有时不返回该字段。 */
   readonly conditionalFormats?: readonly XlsxConditionalRule[]
+  /** 工作表已有的单元格超链接（键为 A1 引用，值为目标地址或以 # 开头的内部位置）；没有时不返回该字段。 */
+  readonly hyperlinks?: Readonly<Record<string, string>>
   /** 工作表是否被隐藏（workbook.xml 中 state 为 hidden / veryHidden）。 */
   readonly hidden?: boolean
 }
@@ -2422,6 +2424,31 @@ function readSeedSheetConditionalFormats(
   return rules
 }
 
+function readSeedSheetHyperlinks(xml: string, relsXml: string): Record<string, string> {
+  const relTargets = new Map<string, string>()
+  for (const match of relsXml.matchAll(/<Relationship\b[^>]*>/g)) {
+    const tag = match[0]
+    const id = /\bId="([^"]+)"/.exec(tag)?.[1]
+    const target = /\bTarget="([^"]*)"/.exec(tag)?.[1]
+    const type = /\bType="([^"]*)"/.exec(tag)?.[1] ?? ''
+    if (id && target && type.endsWith('/hyperlink')) {
+      relTargets.set(id, decodeXmlEntities(target))
+    }
+  }
+  const block = /<hyperlinks\b[^>]*>([\s\S]*?)<\/hyperlinks>/.exec(xml)?.[1] ?? ''
+  const result: Record<string, string> = {}
+  for (const match of block.matchAll(/<hyperlink\b([^>]*?)(?:\/>|>[\s\S]*?<\/hyperlink>)/g)) {
+    const attrs = match[1] ?? ''
+    const ref = (/\bref="([^"]+)"/.exec(attrs)?.[1] ?? '').trim().toUpperCase()
+    if (!/^[A-Z]{1,3}\d+$/.test(ref)) continue
+    const rid = /\br:id="([^"]+)"/.exec(attrs)?.[1]
+    const location = /\blocation="([^"]*)"/.exec(attrs)?.[1]
+    if (rid && relTargets.has(rid)) result[ref] = relTargets.get(rid)!
+    else if (location) result[ref] = `#${decodeXmlEntities(location)}`
+  }
+  return result
+}
+
 function readSeedSheetCells(
   xml: string,
   sharedStrings: readonly string[],
@@ -2551,6 +2578,9 @@ export async function extractXlsxEditorSeed(
       sheetXml,
       stylesState?.dxfs ?? [],
     )
+    const relsEntry = zip.file(path.replace(/([^/]+)$/, '_rels/$1.rels'))
+    const relsXml = relsEntry ? await relsEntry.async('string') : ''
+    const hyperlinks = readSeedSheetHyperlinks(sheetXml, relsXml)
     sheets.push({
       name,
       rows,
@@ -2562,6 +2592,7 @@ export async function extractXlsxEditorSeed(
       ...(tabColor ? { tabColor } : {}),
       ...(dataValidations.length > 0 ? { dataValidations } : {}),
       ...(conditionalFormats.length > 0 ? { conditionalFormats } : {}),
+      ...(Object.keys(hyperlinks).length > 0 ? { hyperlinks } : {}),
       ...(hiddenSheetNames.has(name) ? { hidden: true } : {}),
     })
   }

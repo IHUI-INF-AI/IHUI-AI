@@ -251,6 +251,7 @@ export function OfficeFilePreviewScreen() {
   )
   const [xlsxValidationDraft, setXlsxValidationDraft] = useState('')
   const [xlsxConditionDraft, setXlsxConditionDraft] = useState('')
+  const [xlsxHyperlinkDraft, setXlsxHyperlinkDraft] = useState('')
   const [pptxSeed, setPptxSeed] = useState<PptxTextSeed | null>(null)
   const [pptxEdits, setPptxEdits] = useState<Map<string, PptxTextBlockEdit>>(new Map())
   const [pptxCellEdits, setPptxCellEdits] = useState<Map<string, PptxTableCellEdit>>(new Map())
@@ -300,6 +301,7 @@ export function OfficeFilePreviewScreen() {
     setXlsxFeatureEdits(new Map())
     setXlsxValidationDraft('')
     setXlsxConditionDraft('')
+    setXlsxHyperlinkDraft('')
     setPptxSeed(null)
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
@@ -789,6 +791,7 @@ export function OfficeFilePreviewScreen() {
       setXlsxFeatureEdits(new Map())
       setXlsxValidationDraft('')
       setXlsxConditionDraft('')
+      setXlsxHyperlinkDraft('')
     }
   }, [
     xlsxSeed,
@@ -1277,6 +1280,7 @@ export function OfficeFilePreviewScreen() {
     tabColor?: string | null
     dataValidations?: XlsxDataValidationRule[]
     conditionalFormats?: XlsxConditionalRule[]
+    hyperlinks?: Readonly<Record<string, string>>
   }): void => {
     const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
     if (!sheet) return
@@ -1287,6 +1291,7 @@ export function OfficeFilePreviewScreen() {
       tabColor: next.tabColor === undefined ? (sheet.tabColor ?? null) : next.tabColor,
       dataValidations: next.dataValidations ?? [...(sheet.dataValidations ?? [])],
       conditionalFormats: next.conditionalFormats ?? [...(sheet.conditionalFormats ?? [])],
+      hyperlinks: next.hyperlinks ?? { ...(sheet.hyperlinks ?? {}) },
     }
     const edit: XlsxSheetFeatureEdit = {
       sheet: sheet.name,
@@ -1296,6 +1301,7 @@ export function OfficeFilePreviewScreen() {
       tabColor: merged.tabColor,
       dataValidations: merged.dataValidations,
       conditionalFormats: merged.conditionalFormats,
+      hyperlinks: merged.hyperlinks,
     }
     setXlsxSeed({
       ...xlsxSeed,
@@ -1309,6 +1315,7 @@ export function OfficeFilePreviewScreen() {
               tabColor: merged.tabColor ?? undefined,
               dataValidations: merged.dataValidations,
               conditionalFormats: merged.conditionalFormats,
+              hyperlinks: merged.hyperlinks,
             }
           : item,
       ),
@@ -1402,6 +1409,39 @@ export function OfficeFilePreviewScreen() {
         (item) => !(item.range === range && item.kind === kind),
       ),
     })
+  }
+
+  const addXlsxHyperlink = (): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet || !xlsxActiveCell) {
+      setSaveError('请先选中一个单元格')
+      return
+    }
+    const raw = xlsxHyperlinkDraft.trim()
+    const target = raw.startsWith('#') ? `#${raw.slice(1).trim()}` : raw
+    if (target.length === 0 || target === '#') {
+      setSaveError('请填写链接地址')
+      return
+    }
+    if (
+      !target.startsWith('#') &&
+      !/^https?:\/\//i.test(target) &&
+      !/^mailto:/i.test(target)
+    ) {
+      setSaveError('链接地址需以 http://、https://、mailto: 或 # 开头')
+      return
+    }
+    const ref = xlsxCellRef(xlsxActiveCell.row, xlsxActiveCell.col)
+    applyXlsxSheetFeature({ hyperlinks: { ...(sheet.hyperlinks ?? {}), [ref]: target } })
+    setXlsxHyperlinkDraft('')
+  }
+
+  const removeXlsxHyperlink = (ref: string): void => {
+    const sheet = xlsxSeed?.sheets[xlsxSheetIndex]
+    if (!sheet) return
+    const next = { ...(sheet.hyperlinks ?? {}) }
+    delete next[ref]
+    applyXlsxSheetFeature({ hyperlinks: next })
   }
 
   const toggleXlsxProtected = (): void => {
@@ -3035,6 +3075,36 @@ export function OfficeFilePreviewScreen() {
                   </Button>
                 </View>
               ))}
+            </View>
+          ) : null}
+          {xlsxSeed.sheets[xlsxSheetIndex] ? (
+            <View className="gap-1">
+              <View className="flex-row items-center gap-1">
+                <Input
+                  plain
+                  className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                  value={xlsxHyperlinkDraft}
+                  placeholder="链接地址（http/https/mailto 或 # 开头）"
+                  onChangeText={setXlsxHyperlinkDraft}
+                />
+                <Button variant="bare" size="auto" onPress={addXlsxHyperlink}>
+                  <Text className="text-sm text-primary">设为链接</Text>
+                </Button>
+              </View>
+              {Object.entries(xlsxSeed.sheets[xlsxSheetIndex]!.hyperlinks ?? {}).map(
+                ([ref, target]) => (
+                  <View key={ref} className="flex-row items-center justify-between">
+                    <Text className="text-xs text-muted-foreground">{`链接 ${ref}：${target}`}</Text>
+                    <Button
+                      variant="bare"
+                      size="auto"
+                      onPress={() => removeXlsxHyperlink(ref)}
+                    >
+                      <Text className="text-xs text-destructive">清除</Text>
+                    </Button>
+                  </View>
+                ),
+              )}
             </View>
           ) : null}
           {xlsxRenameDraft !== null && xlsxSeed.sheets[xlsxSheetIndex] ? (

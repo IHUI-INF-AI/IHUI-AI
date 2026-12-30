@@ -1081,6 +1081,25 @@ describe('extractXlsxEditorSeed', () => {
     expect(round.sheets[0]!.conditionalFormats).toBeUndefined()
   })
 
+  it('RN 底座链路：单元格超链接写入后种子读回，清除后字段消失', async () => {
+    const bytes = makeWorkbook()
+    const linked = await patchXlsxSheetFeatures(bytes, [
+      { sheet: '成绩', hyperlinks: { A1: 'https://aizhs.top/doc', B2: '#说明!A1' } },
+    ])
+    expect(linked.bytes).toBeTruthy()
+    const seed = await extractXlsxEditorSeed(linked.bytes!)
+    expect(seed.sheets[0]!.hyperlinks).toEqual({
+      A1: 'https://aizhs.top/doc',
+      B2: '#说明!A1',
+    })
+    expect(seed.sheets[1]!.hyperlinks).toBeUndefined()
+    const cleared = await patchXlsxSheetFeatures(linked.bytes!, [
+      { sheet: '成绩', hyperlinks: {} },
+    ])
+    const round = await extractXlsxEditorSeed(cleared.bytes!)
+    expect(round.sheets[0]!.hyperlinks).toBeUndefined()
+  })
+
   it('xlsxCellRef 把 0 基行列转成 A1 引用', () => {
     expect(xlsxCellRef(0, 0)).toBe('A1')
     expect(xlsxCellRef(1, 2)).toBe('C2')
