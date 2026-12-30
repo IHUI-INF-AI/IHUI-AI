@@ -40,7 +40,6 @@ import {
   navbarTitleSwitchWidth,
 } from '@ihui/shared/ui/navbar-spec'
 
-import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
 
 import { NavBarCore, type NavBarCoreBoxProps, type NavBarCoreTextProps } from '@ihui/shared/ui'
 
@@ -261,14 +260,13 @@ export default function NavBar({
   const { menuButton } = getTopBarMetrics()
   const barSurface = dockSurface(resolved)
   /// 2026-11-24 顶栏与 RN `NavChrome` 全量同形:外框只做定位,不铺色;玻璃面只铺导航行,
-  /// 左右留边取底栏同一枚(TAB_BAR_MARGIN_H = RN marginHorizontal),顶部留 6px 呼吸
-  /// (TAB_BAR_GAP_TOP_PX = RN marginTop),行高取共享 spec 的 44 档(与 RN NAVBAR_ROW_HEIGHT_PX 同值)。
+  /// 左右留边取底栏同一枚(TAB_BAR_MARGIN_H = RN marginHorizontal),顶部与 RN `NavChrome`
+  /// 同顶线不留顶隙(marginTop:0),行高取共享 spec 的 44 档(与 RN NAVBAR_ROW_HEIGHT_PX 同值)。
   /// 状态栏占位区单独铺页面底色,滚动时挡住从 y=0 起渲染的内容。
   const dockRowStyle = {
     ...barSurface,
     marginLeft: px(TAB_BAR_MARGIN_H),
     marginRight: px(TAB_BAR_MARGIN_H),
-    marginTop: px(TAB_BAR_GAP_TOP_PX),
   }
   const chromeStyle =
     variant === 'ai-home'

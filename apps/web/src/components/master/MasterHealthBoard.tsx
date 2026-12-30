@@ -213,7 +213,7 @@ export function MasterHealthBoard({
           </div>
 
           {/* 底部动作条用一层浅底跟列表分开，不画单边分割线（本仓禁纯分隔线）。 */}
-          <div className="shrink-0 bg-master-soft px-2 py-2">
+          <div className="shrink-0 bg-master-soft py-2 pl-16 pr-2 max-[639px]:pl-2">
             <Button
               variant="ghost"
               size="xs"

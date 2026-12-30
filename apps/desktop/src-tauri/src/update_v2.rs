@@ -7,9 +7,11 @@
 //! 原则：运行中的版本一个字节都不碰。
 //! 1. 读 feed v2（兼容旧 Tauri feed）→ 灰度/撤版/回退/minSupported 判定
 //! 2. 后台下载 zip 到 `updates/`，流式 sha256；minisign 验签（签名覆盖整包）
-//! 3. 解压到 `versions/<ver>.tmp-*`，逐文件比对 manifest sha256/大小 → 原子改名
+//!    解压校验后暂存到 `updates/staged/<ver>/`，不提前写进 `versions/`（单版本铁律：
+//!    磁盘稳定态只保留当前已安装版本，重启交接瞬间才把暂存载荷搬进 `versions/<ver>`）
+//! 3. 解压到 `updates/staged/<ver>.tmp-*`，逐文件比对 manifest sha256/大小 → 原子改名
 //! 4. 只写 `state.pending` + `update-ready.json`，发 `update-v2` 事件，并把主窗口带到前台显示胶囊
-//! 5. 前端常驻胶囊点“立即重启” → 壳 flush 后退出码 42 → Launcher 切指针并重启
+//! 5. 前端常驻胶囊点“立即重启” → 壳先把暂存载荷搬入 `versions/<ver>` 再退出码 42 → Launcher 切指针并重启
 //!
 //! 这里不弹进度窗、不调安装器；后台检查/下载/暂存绝不逼用户退出。
 //! 只有用户明确点击“立即重启”后才用退出码 42 交棒给 Launcher。
@@ -18,7 +20,10 @@
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use fs2::FileExt;
 use ihui_launcher::feed::{self, Evaluation, Feed, Verdict};
-use ihui_launcher::state::{app_exe, now_secs, version_dir, State};
+use ihui_launcher::state::{
+    app_exe, cleanup_versions, now_secs, promote_staged_payload, staged_app_exe,
+    staged_version_dir, State, STAGED_DIR, UPDATES_DIR,
+};
 use minisign_verify::{PublicKey, Signature};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -403,13 +408,50 @@ pub fn update_v2_ready(app: AppHandle) -> Result<UpdateStatus, String> {
 pub fn update_v2_restart(app: AppHandle) -> Result<(), String> {
     let _ = crate::save_window_state(Some("main".to_string()), app.clone());
     let _ = crate::save_window_state(Some("admin".to_string()), app.clone());
-    if let Some(root) = install_root() {
-        append_log(&root, "restart: handoff exit=42");
-        telemetry(&root, "restart", "", "handoff");
+    let launcher_alive = launcher_parent_alive();
+    if launcher_alive {
+        if let Some(root) = install_root() {
+            // 单版本铁律：暂存载荷在 updates/staged/<ver>，交棒前才搬入 versions/<ver>，
+            // 让仍在用的旧 Launcher（只认 versions/<pending>）也能直接切到新版本。
+            if let Ok(state) = State::load(&root) {
+                if let Some(pending) = state.pending.clone() {
+                    if pending != state.current {
+                        match promote_staged_payload(&root, &pending) {
+                            Ok(true) => append_log(
+                                &root,
+                                &format!("restart: promoted staged payload {pending}"),
+                            ),
+                            Ok(false) => {}
+                            Err(err) => {
+                                append_log(
+                                    &root,
+                                    &format!("restart: promote staged {pending} failed: {err}"),
+                                );
+                                telemetry(&root, "restart-promote", &pending, "failed");
+                                return Err(format!("pending payload missing: {err}"));
+                            }
+                        }
+                        if !app_exe(&root, &pending)
+                            .map(|p| p.is_file())
+                            .unwrap_or(false)
+                        {
+                            append_log(
+                                &root,
+                                &format!("restart: pending payload {pending} missing; abort"),
+                            );
+                            telemetry(&root, "restart-promote", &pending, "missing");
+                            return Err("pending payload missing".into());
+                        }
+                    }
+                }
+            }
+            append_log(&root, "restart: handoff exit=42");
+            telemetry(&root, "restart", "", "handoff");
+        }
     }
     // 只有父 Launcher 还活着，42 才有人接。父进程已退出（用户关掉启动器、
     // 任务管理器结束、首启失败）时再 exit(42) 就是静默关窗，没人会拉起新版本。
-    if launcher_parent_alive() {
+    if launcher_alive {
         // Tauri 的 app.exit(code) 只是向事件循环投递 ExitRequested，事件循环退出后
         // 进程以常规路径结束（Windows 实测退出码恒为 0）——Launcher 会把 0 当作用户关窗
         // 直接退出，导致点“立即重启”后窗口消失却没有切换版本。交棒必须直接给真实退出码 42。
@@ -774,12 +816,17 @@ async fn stage_offer(
         return Err(("manifest".into(), "zip 缺少根目录 ihui-app.exe".into()));
     }
 
-    let final_dir = version_dir(&ctx.root, &target)
+    // 单版本铁律：解压校验完成后放进 updates/staged/<ver>，不再提前塞进 versions/。
+    // 否则用户点重启前 versions/ 里就已经同时挂着当前版与待装版，磁盘上等于装了两份。
+    let final_dir = staged_version_dir(&ctx.root, &target)
         .ok_or_else(|| ("manifest".into(), "非法版本目录".to_string()))?;
+    if let Some(parent) = final_dir.parent() {
+        fs::create_dir_all(parent).map_err(|e| ("disk".into(), e.to_string()))?;
+    }
     if final_dir.exists() {
         let manifest = final_dir.join("manifest.json");
         if !manifest.is_file()
-            || !app_exe(&ctx.root, &target)
+            || !staged_app_exe(&ctx.root, &target)
                 .map(|p| p.is_file())
                 .unwrap_or(false)
         {
@@ -802,6 +849,7 @@ async fn stage_offer(
         fs::rename(&tmp, &final_dir).map_err(|e| ("disk".into(), e.to_string()))?;
         tree.keep();
     }
+    cleanup_staged_dirs(&ctx.root, Some(&target));
 
     let mut state = State::load(&ctx.root).map_err(|e| ("state".into(), e.to_string()))?;
     if state.current == target {
@@ -952,6 +1000,109 @@ pub(crate) fn install_root() -> Option<PathBuf> {
     None
 }
 
+/// 旧 Launcher（升级前 1.45.x）启动时只认 `versions/<pending>`，会在开机自启时把
+/// 暂存在 `updates/staged/<ver>` 的 pending 当成缺失而丢掉；新载荷启动后这里按
+/// `update-ready.json` 重新挂回 pending，让更新胶囊再次出现，点重启即可交接。
+pub fn resume_staged_on_startup(app: &AppHandle) {
+    let Some(root) = install_root() else {
+        return;
+    };
+    let Some(mark) = read_ready(&root) else {
+        return;
+    };
+    let target = mark.version.trim_start_matches('v').to_string();
+    if target.is_empty() {
+        return;
+    }
+    if !staged_app_exe(&root, &target)
+        .map(|p| p.is_file())
+        .unwrap_or(false)
+    {
+        return;
+    }
+    let Ok(mut state) = State::load(&root) else {
+        return;
+    };
+    if state.current == target {
+        return;
+    }
+    if state.pending.as_deref() != Some(target.as_str()) {
+        state.pending = Some(target.clone());
+        if let Err(err) = state.save(&root) {
+            append_log(&root, &format!("resume-staged: save failed: {err}"));
+            return;
+        }
+        append_log(&root, &format!("resume-staged: pending={target}"));
+    }
+    telemetry(&root, "resume-staged", &target, "staged");
+    let _ = app;
+}
+
+/// 单版本铁律的启动后兜底清理：旧 Launcher（1.45.x）健康确认后不会清 previous，
+/// 会在 versions/ 永久留两代。新载荷跑过 10s 健康观察窗后由这里清空 previous、
+/// 删除旧版本目录并清掉非 pending 的暂存，保证磁盘最终只剩当前版本。
+pub fn spawn_single_version_gc(app: &AppHandle) {
+    let Some(root) = install_root() else {
+        return;
+    };
+    let _ = app;
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(12));
+        run_single_version_gc(&root);
+    });
+}
+
+fn run_single_version_gc(root: &Path) {
+    let Ok(mut state) = State::load(root) else {
+        return;
+    };
+    let mut changed = false;
+    if state.previous.is_some() {
+        state.previous = None;
+        changed = true;
+    }
+    // pending 仍有效（已装进 versions 或仍暂存在 updates/staged）就保留，
+    // 不能把刚下载好、等用户点重启的更新清掉。
+    if let Some(pending) = state.pending.clone() {
+        let installed = app_exe(root, &pending)
+            .map(|p| p.is_file())
+            .unwrap_or(false);
+        let staged = staged_app_exe(root, &pending)
+            .map(|p| p.is_file())
+            .unwrap_or(false);
+        if pending == state.current || (!installed && !staged) {
+            state.pending = None;
+            changed = true;
+        }
+    }
+    if changed {
+        match state.save(root) {
+            Ok(()) => append_log(
+                root,
+                &format!(
+                    "single-version-gc: normalized state current={} previous=- pending={}",
+                    state.current,
+                    state.pending.as_deref().unwrap_or("-")
+                ),
+            ),
+            Err(err) => {
+                append_log(root, &format!("single-version-gc: state save failed: {err}"));
+                return;
+            }
+        }
+    }
+    match cleanup_versions(root, &state) {
+        Ok(removed) if !removed.is_empty() => append_log(
+            root,
+            &format!("single-version-gc: removed {}", removed.join(",")),
+        ),
+        Ok(_) => {}
+        Err(err) => append_log(root, &format!("single-version-gc: cleanup failed: {err}")),
+    }
+    cleanup_staged_dirs(root, state.pending.as_deref());
+    cleanup_parts(root);
+}
+
 /// 已 stage 的版本被服务端撤版/被更强的回退目标取代：清 pending + ready，
 /// 让胶囊消失；下一次 check 会按 feed 重新决定。
 fn cancel_staged(ctx: &Context, reason: &str) {
@@ -961,6 +1112,7 @@ fn cancel_staged(ctx: &Context, reason: &str) {
     }
     let _ = fs::remove_file(ctx.root.join(READY_FILE));
     cleanup_parts(&ctx.root);
+    cleanup_staged_dirs(&ctx.root, None);
     append_log(&ctx.root, &format!("cancel-staged: {reason}"));
 }
 
@@ -992,10 +1144,13 @@ fn local_status(ctx: &Context) -> UpdateStatus {
         let _ = state.save(&ctx.root);
         return UpdateStatus::none(ctx.current.clone(), "current");
     }
-    if !app_exe(&ctx.root, &pending)
+    let pending_installed = app_exe(&ctx.root, &pending)
         .map(|p| p.is_file())
-        .unwrap_or(false)
-    {
+        .unwrap_or(false);
+    let pending_staged = staged_app_exe(&ctx.root, &pending)
+        .map(|p| p.is_file())
+        .unwrap_or(false);
+    if !pending_installed && !pending_staged {
         return UpdateStatus::none(ctx.current.clone(), "pending-missing");
     }
     // ready 文件与 pending 不一致（旧版残留/手动改指针）时不拿旧 kind/notes 误导用户。
@@ -1519,6 +1674,27 @@ fn cleanup_parts(root: &Path) {
     }
 }
 
+/// 只清理 `updates/staged/` 下的旧暂存版本，保留 `keep` 指定版本（当前待交接的）。
+fn cleanup_staged_dirs(root: &Path, keep: Option<&str>) {
+    let base = root.join(UPDATES_DIR).join(STAGED_DIR);
+    let Ok(entries) = fs::read_dir(&base) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if keep == Some(name.as_str()) {
+            continue;
+        }
+        if entry
+            .file_type()
+            .map(|t| t.is_dir())
+            .unwrap_or(false)
+        {
+            let _ = fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
 fn telemetry(root: &Path, event: &str, version: &str, code: &str) {
     let line = serde_json::json!({
         "schema": 1,
@@ -1949,6 +2125,65 @@ mod tests {
                 "UPDATE_PUBKEYS_B64[{i}] 必须可解析"
             );
         }
+    }
+
+    #[test]
+    fn single_version_gc_clears_previous_and_removes_old_dir() {
+        let root = std::env::temp_dir().join(format!(
+            "ihui-single-version-gc-{}-{}",
+            std::process::id(),
+            now_secs()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        for v in ["1.0.0", "1.0.1"] {
+            let dir = root.join("versions").join(v);
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("ihui-app.exe"), b"fake").unwrap();
+        }
+        let mut state = State::new("1.0.1");
+        state.previous = Some("1.0.0".into());
+        state.save(&root).unwrap();
+
+        run_single_version_gc(&root);
+
+        let after = State::load(&root).unwrap();
+        assert!(after.previous.is_none());
+        assert_eq!(after.current, "1.0.1");
+        assert!(!root.join("versions").join("1.0.0").exists());
+        assert!(root.join("versions").join("1.0.1").join("ihui-app.exe").is_file());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn single_version_gc_keeps_staged_pending_without_touching_versions() {
+        let root = std::env::temp_dir().join(format!(
+            "ihui-single-version-staged-{}-{}",
+            std::process::id(),
+            now_secs()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let cur = root.join("versions").join("1.0.1");
+        fs::create_dir_all(&cur).unwrap();
+        fs::write(cur.join("ihui-app.exe"), b"fake").unwrap();
+        let staged = staged_version_dir(&root, "1.0.2").unwrap();
+        fs::create_dir_all(&staged).unwrap();
+        fs::write(staged.join("ihui-app.exe"), b"fake").unwrap();
+        let mut state = State::new("1.0.1");
+        state.pending = Some("1.0.2".into());
+        state.save(&root).unwrap();
+
+        run_single_version_gc(&root);
+
+        let after = State::load(&root).unwrap();
+        assert_eq!(after.pending.as_deref(), Some("1.0.2"));
+        assert!(staged.join("ihui-app.exe").is_file());
+        let entries: Vec<String> = fs::read_dir(root.join("versions"))
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().to_string())
+            .collect();
+        assert_eq!(entries, vec!["1.0.1".to_string()]);
+        let _ = fs::remove_dir_all(&root);
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

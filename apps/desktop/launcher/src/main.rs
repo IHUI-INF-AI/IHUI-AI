@@ -7,8 +7,10 @@
 //! IHUI AI 桌面端稳定启动器。
 //!
 //! 职责只有一个：让磁盘上永远有一个确定能启动的版本。
-//! - 正常启动：读 state.json → 有 pending 且目录存在就切指针 → 起 `versions/<current>/ihui-app.exe`
-//! - 健康窗口：子进程活过 10s 记为健康；启动即崩连续两次 → 自动切回 previous
+//! - 单版本铁律：稳定态 `versions/` 只留 `state.current` 一个目录；
+//!   更新载荷先暂存 `updates/staged/<ver>`，交接前才搬入 `versions/<ver>`。
+//! - 正常启动：读 state.json → 有 pending 就先把暂存载荷搬入 versions → 切指针 → 起 `versions/<current>/ihui-app.exe`
+//! - 健康窗口：子进程活过 10s 记为健康、清空 previous 并删除旧版本；启动即崩连续两次 → 自动切回 previous
 //! - 不碰运行中的文件：更新只新增版本目录 + 写 pending，切换只改 state.json 指针
 //! - 第二个快捷方式：只拉起 current 让壳的单实例插件聚焦，绝不切 pending
 //!
@@ -261,13 +263,12 @@ fn run() -> i32 {
         }
     };
 
-    // pending 目录不存在（下载没写完/被清理）→ 丢弃，绝不让用户切到空指针。
+    // pending 载荷可能在 updates/staged/<ver>（新版本下载暂存区）或已在 versions/<ver>
+    // （旧版更新器/安装器留下）。先尝试把暂存载荷搬进 versions；两者都没有才丢弃
+    // pending，绝不让用户切到空指针。
     let mut state_dirty = false;
     if let Some(pending) = state.pending.clone() {
-        let exists = app_exe(&root, &pending)
-            .map(|p| p.exists())
-            .unwrap_or(false);
-        if !exists {
+        if !promote_pending_from_staging(&root, &pending) {
             log::line(&root, &format!("pending {pending} has no payload; dropped"));
             state.pending = None;
             state_dirty = true;
@@ -444,6 +445,16 @@ fn watch(root: &Path, mut state: State, passthrough: &[String]) -> i32 {
                     state
                 }
             };
+            if let Some(pending) = fresh.pending.clone() {
+                if !promote_pending_from_staging(root, &pending) {
+                    log::line(
+                        root,
+                        &format!("restart: pending {pending} has no payload; dropped"),
+                    );
+                    fresh.pending = None;
+                    let _ = fresh.save(root);
+                }
+            }
             let switched = fresh.begin_launch();
             if let Err(err) = fresh.save(root) {
                 log::line(root, &format!("restart: state save failed: {err}"));
@@ -517,6 +528,28 @@ fn watch(root: &Path, mut state: State, passthrough: &[String]) -> i32 {
 /// 起进程失败：有 previous 就立刻回滚，没有就返回 None。
 fn force_spawn_failure(state: &mut State) -> Option<Rollback> {
     state.rollback_now()
+}
+
+/// 确保 pending 的载荷在 `versions/<ver>` 中就绪：优先把 `updates/staged/<ver>`
+/// 搬进来（单版本铁律下暂存区不算安装版本），兼容已在 versions 里的旧载荷。
+fn promote_pending_from_staging(root: &Path, version: &str) -> bool {
+    if app_exe(root, version)
+        .map(|p| p.is_file())
+        .unwrap_or(false)
+    {
+        return true;
+    }
+    match state::promote_staged_payload(root, version) {
+        Ok(true) => {
+            log::line(root, &format!("promote: staged {version} -> versions/{version}"));
+            true
+        }
+        Ok(false) => false,
+        Err(err) => {
+            log::line(root, &format!("promote: {version} failed: {err}"));
+            false
+        }
+    }
 }
 
 fn spawn_app(root: &Path, version: &str, passthrough: &[String], focus: bool) -> io::Result<Child> {

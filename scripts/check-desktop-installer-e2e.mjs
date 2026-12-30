@@ -223,22 +223,37 @@ try {
   const state = JSON.parse(installed)
   if (typeof state.current !== 'string' || !state.current) fail('state.json current 非法', root)
 
-  // 同版本原地重装：previous 必须保留旧的上一代，不能被写成 current 自己。
-  const previous = state.current === '0.1.91' ? '0.1.90' : '0.1.91'
+  // 单版本铁律：同版本重装后 versions/ 只能剩当前版本，previous 必须为 null，
+  // 旧版本目录（含历史 previous/bad）必须被清理；state.json.bak 与新主文件一致。
+  const staleVersion = state.current === '0.1.90' ? '0.1.89' : '0.1.90'
+  mkdirSync(join(installDir, 'versions', staleVersion), { recursive: true })
+  writeFileSync(join(installDir, 'versions', staleVersion, 'ihui-app.exe'), 'stale', 'utf8')
   writeFileSync(
     stateFile,
-    `${JSON.stringify({ ...state, previous, pending: null, fail_count: 0, bad: null }, null, 2)}\n`,
+    `${JSON.stringify(
+      { ...state, previous: staleVersion, pending: '0.1.99', fail_count: 0, bad: staleVersion },
+      null,
+      2,
+    )}\n`,
     'utf8',
   )
   run('同版本重装', setup, ['/S', `/D=${installDir}`], TIMEOUT_INSTALL_MS, 0)
   const afterReinstall = JSON.parse(readFileSync(stateFile, 'utf8'))
   if (afterReinstall.current !== state.current) fail('同版本重装后 current 变了', root)
-  if (afterReinstall.previous !== previous)
-    fail(`同版本重装丢了 previous：${afterReinstall.previous} != ${previous}`, root)
+  if (afterReinstall.previous !== null)
+    fail(`单版本策略下重装后 previous 必须为 null：${afterReinstall.previous}`, root)
+  if (afterReinstall.pending !== null) fail('重装后 pending 必须重置为 null', root)
+  if (existsSync(join(installDir, 'versions', staleVersion)))
+    fail(`重装没有清理旧版本目录 versions/${staleVersion}`, root)
+  const versionDirs = readdirSync(join(installDir, 'versions'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+  if (versionDirs.length !== 1 || versionDirs[0] !== state.current)
+    fail(`重装后 versions/ 必须只留当前版本：${versionDirs.join(', ') || '(空)'}`, root)
   if (!existsSync(`${stateFile}.bak`)) fail('同版本重装没有保留 state.json.bak', root)
   const bak = JSON.parse(readFileSync(`${stateFile}.bak`, 'utf8'))
-  if (bak.current !== state.current || bak.previous !== previous)
-    fail('state.json.bak 不是重装前的真实状态', root)
+  if (bak.current !== state.current || bak.previous !== null)
+    fail('state.json.bak 必须与新 state.json 一致且 previous=null', root)
   if (existsSync(`${stateFile}.tmp`)) fail('同版本重装残留 state.json.tmp', root)
 
   const before = readFileSync(stateFile, 'utf8')
