@@ -124,6 +124,7 @@ export function MessageInput({
               ) : (
                 <Button
                   variant={v.value ? 'tertiary' : 'secondary'}
+                  size="auto"
                   style={styles.agentVarImageBtn}
                   onPress={() => onAgentVariableImageChange?.(i)}
                 >
@@ -197,7 +198,12 @@ export function MessageInput({
             isVoiceMode ? t('messageInput.switchToKeyboard') : t('messageInput.switchToVoice')
           }
           onPress={onVoiceToggle}
-          hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+          hitSlop={{
+            top: rnSpacing.xs,
+            bottom: rnSpacing.xs,
+            left: rnSpacing.xs,
+            right: rnSpacing.xs,
+          }}
         >
           {isVoiceMode ? (
             <Keyboard size={ICON_SIZES.md} color={tk.text.secondary} />
@@ -264,7 +270,12 @@ export function MessageInput({
                 isFullscreen ? t('messageInput.exitFullscreen') : t('messageInput.fullscreen')
               }
               onPress={onFullscreenToggle}
-              hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+              hitSlop={{
+                top: rnSpacing.xs,
+                bottom: rnSpacing.xs,
+                left: rnSpacing.xs,
+                right: rnSpacing.xs,
+              }}
             >
               {isFullscreen ? (
                 <Minimize size={ICON_SIZES.md} color={tk.text.secondary} />
@@ -280,7 +291,12 @@ export function MessageInput({
 
               accessibilityLabel={t('messageInput.addImage')}
               onPress={onAddImage}
-              hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+              hitSlop={{
+                top: rnSpacing.xs,
+                bottom: rnSpacing.xs,
+                left: rnSpacing.xs,
+                right: rnSpacing.xs,
+              }}
             >
               <Plus size={ICON_SIZES.md} color={tk.text.secondary} />
             </Button>
@@ -292,7 +308,12 @@ export function MessageInput({
 
               accessibilityLabel={t('messageInput.addFile')}
               onPress={onAddFile}
-              hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+              hitSlop={{
+                top: rnSpacing.xs,
+                bottom: rnSpacing.xs,
+                left: rnSpacing.xs,
+                right: rnSpacing.xs,
+              }}
             >
               <Paperclip size={ICON_SIZES.md} color={tk.text.secondary} />
             </Button>
@@ -304,7 +325,12 @@ export function MessageInput({
 
               accessibilityLabel={t('common.clear')}
               onPress={onClear}
-              hitSlop={{ top: rnSpacing.xs, bottom: rnSpacing.xs, left: rnSpacing.xs, right: rnSpacing.xs}}
+              hitSlop={{
+                top: rnSpacing.xs,
+                bottom: rnSpacing.xs,
+                left: rnSpacing.xs,
+                right: rnSpacing.xs,
+              }}
             >
               <X size={ICON_SIZES.md} color={tk.text.secondary} />
             </Button>

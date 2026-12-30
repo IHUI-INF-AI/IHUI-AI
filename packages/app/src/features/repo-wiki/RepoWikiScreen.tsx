@@ -299,7 +299,7 @@ export function RepoWikiScreen({
                     <View style={styles.actions}>
                       <Button
                         variant="default"
-                        style={[styles.primaryBtn, styles.iconSquare]}
+                        size="icon-xl"
                         disabled={loadingDetail}
                         onPress={() => {
                           void handleView(doc)
@@ -310,8 +310,7 @@ export function RepoWikiScreen({
                       </Button>
                       <Button
                         variant="outline"
-                        size="default"
-                        style={styles.iconSquare}
+                        size="icon-xl"
                         disabled={busyId === doc.id}
                         onPress={() => {
                           void handleDelete(doc)
@@ -373,13 +372,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       color: buttonForeground(tk, 'outline'),
-    },
-    /** 纯图标按钮:沿用所在按钮族的实底/描边,收成 40×40 方形(2026-11-23 用户定档) */
-    iconSquare: {
-      width: rnSpacing['4xl'],
-      height: rnSpacing['4xl'],
-      paddingHorizontal: rnSpacing.none,
-      justifyContent: 'center',
     },
     listTitle: {
       fontSize: rnType.strong.size,

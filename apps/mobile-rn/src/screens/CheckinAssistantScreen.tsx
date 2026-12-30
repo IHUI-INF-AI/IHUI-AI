@@ -5,12 +5,7 @@
 import BlockLoading from '../components/common/Loading'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import {
-  badgeBox,
-  cardSurface,
-  Button,
-  Refreshable,
-} from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarCheck, Check, Plus, Trash2, X } from 'lucide-react-native'
@@ -223,7 +218,7 @@ export default function CheckinAssistantScreen() {
               <View style={styles.actions}>
                 <Button
                   variant="tertiary"
-                  size="default"
+                  size="icon-xl"
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void checkin(acc)}
@@ -233,7 +228,7 @@ export default function CheckinAssistantScreen() {
                 </Button>
                 <Button
                   variant="tertiary"
-                  size="default"
+                  size="icon-xl"
                   style={styles.action}
                   disabled={busyId === acc.id}
                   onPress={() => void toggle(acc)}
@@ -249,7 +244,7 @@ export default function CheckinAssistantScreen() {
                 </Button>
                 <Button
                   variant="tertiary"
-                  size="default"
+                  size="icon-xl"
                   style={styles.action}
                   onPress={() => remove(acc)}
                   accessibilityLabel={t('checkinAssistant.delete')}
@@ -362,10 +357,8 @@ const styles = StyleSheet.create({
   badgeOn: { color: tokens.brand.DEFAULT ?? tokens.text.primary },
   badgeOff: { color: tokens.text.secondary },
   badgePool: { color: tokens.text.primary },
-  actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
+  actions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] }, // 图标钮统一 icon-xl(40×40)档
   action: {
-    width: rnSpacing['4xl'],
-    height: rnSpacing['4xl'],
     alignItems: 'center',
     justifyContent: 'center',
   },

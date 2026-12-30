@@ -450,7 +450,7 @@ export function StudyIndexScreen({
       {onPublish ? (
         <Button
           variant="default"
-          size="icon-xl"
+          size="auto"
           onPress={onPublish}
           // 悬浮发布钮是全屏最显眼的单一动作,按下必须立刻有回执(2026-11-13)。
           style={styles.fab}
@@ -467,7 +467,7 @@ export function StudyIndexScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
-    // button-exempt: 悬浮发布主按钮保留 56 品牌圆钮几何
+    // button-exempt: 悬浮发布主按钮显式 auto 保留 56 品牌圆钮几何
     fab: {
       position: 'absolute',
       right: rnSpacing['2xl'],

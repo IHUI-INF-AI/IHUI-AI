@@ -302,7 +302,11 @@ export default function DevEnterScreen() {
         onEndReached={list.loadMore}
         ListEmptyComponent={
           list.loading ? null : (
-            <EmptyState icon={PackageOpen} title={keyword ? t('devEnter.emptyNoMatch') : t('devEnter.emptyAgents')} colorScheme={resolvedTheme} />
+            <EmptyState
+              icon={PackageOpen}
+              title={keyword ? t('devEnter.emptyNoMatch') : t('devEnter.emptyAgents')}
+              colorScheme={resolvedTheme}
+            />
           )
         }
         ListFooterComponent={
@@ -477,7 +481,6 @@ const styles = StyleSheet.create({
   } as ViewStyle,
   promptBtn: {
     width: rpx(143) / 2,
-    height: rpx(54) / 2,
   } as ViewStyle,
 })
 

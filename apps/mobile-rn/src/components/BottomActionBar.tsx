@@ -126,7 +126,6 @@ const ROW_GAP = rnSpacing.md
 
 /** 旧模式文字按钮字号:与输入框同一档,取共享源(原 15 不在 design-tokens 字号档上)。 */
 const ACTION_BUTTON_FONT_SIZE = BOTTOM_ACTION_BAR_TEXT_FONT_PX
-const ICON_BUTTON_SIZE = 44
 const ICON_BUTTON_EMOJI_SIZE = ICON_SIZES.lg
 /** 字距统一取设计令牌 TYPE_TRACKING.field(0.2，小字号底栏提示字轻外放)。 */
 
@@ -191,7 +190,7 @@ function LabelButton({ action }: BottomActionBarItemProps) {
     }
   }
 
-    const labelStyle: TextStyle = isPrimary ? styles.primaryButtonLabel : styles.secondaryButtonLabel
+  const labelStyle: TextStyle = isPrimary ? styles.primaryButtonLabel : styles.secondaryButtonLabel
   const content = isLoading ? (
     <Loading size={ICON_SIZES.xl} color={isPrimary ? tokens.surface.light : tokens.text.primary} />
   ) : (
@@ -245,11 +244,10 @@ function IconButton({ action }: BottomActionBarItemProps) {
   return (
     <Button
       variant="secondary"
-      size="default"
+      size="icon-xl"
       onPress={handlePress}
       disabled={isDisabled || isLoading}
       accessibilityLabel={action.label}
-      style={styles.iconButton}
     >
       {isLoading ? (
         <Loading size={ICON_SIZES.md} color={tokens.text.primary} />
@@ -284,7 +282,7 @@ const styles = StyleSheet.create({
 
   // ── 旧模式:按钮样式 ──
   primaryButton: {
-    // 外观收编 R26:主按钮走 primary / touch(44)档,仅保留布局伸展。
+    // 外观收编 R26:主按钮走 default / lg(40)档,仅保留布局伸展。
     flex: 1,
   } as ViewStyle,
   primaryButtonLabel: {
@@ -296,7 +294,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   } as TextStyle,
   secondaryButton: {
-    // 外观收编 R26:次按钮走 secondary / touch(44)档,仅保留布局伸展。
+    // 外观收编 R26:次按钮走 secondary / lg(40)档,仅保留布局伸展。
     flex: 1,
   } as ViewStyle,
   secondaryButtonLabel: {
@@ -307,18 +305,12 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
     textAlign: 'center',
   } as TextStyle,
-  iconButton: {
-    width: ICON_BUTTON_SIZE,
-    height: ICON_BUTTON_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  } as ViewStyle,
   iconButtonEmoji: {
     fontSize: ICON_BUTTON_EMOJI_SIZE,
     lineHeight: ICON_BUTTON_EMOJI_SIZE + 2,
     textAlign: 'center',
   } as TextStyle,
-  })
+})
 
 export default BottomActionBar
 

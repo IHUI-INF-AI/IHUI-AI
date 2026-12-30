@@ -347,10 +347,9 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    // VIP 弹层主钮:金底走共享 Button vip 变体,这里只留上距与定高
+    // VIP 弹层主钮:金底走共享 Button vip 变体,高度走 lg 40 档,这里只留上距
     popupAction: {
       marginTop: rnSpacing.md,
-      height: rnSpacing['5xl'],
     },
     popupActionText: {
       fontSize: rnType.title.size,
@@ -370,7 +369,12 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.xs,
       color: tk.text.primary,
     },
-    cardIconImage: { width: rnSpacing['5xl'], height: rnSpacing['5xl'], alignSelf: 'center', marginBottom: rnSpacing.xs },
+    cardIconImage: {
+      width: rnSpacing['5xl'],
+      height: rnSpacing['5xl'],
+      alignSelf: 'center',
+      marginBottom: rnSpacing.xs,
+    },
     cardTitle: {
       flex: 1,
       fontSize: rnType.title.size,

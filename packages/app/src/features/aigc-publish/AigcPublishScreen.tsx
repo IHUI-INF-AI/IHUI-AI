@@ -228,6 +228,7 @@ export function AigcPublishScreen({
               ))}
               {files.length < 5 ? (
                 <Button
+                  size="auto"
                   className="flex-col bg-transparent"
                   style={styles.fileAdd}
                   onPress={onPickImage}
@@ -289,7 +290,7 @@ export function AigcPublishScreen({
             <Text style={styles.submitText}>{t('aigcPublish.submitBtn')}</Text>
           )}
         </Button>
-        <View style={{ height: rnSpacing['3xl']}} />
+        <View style={{ height: rnSpacing['3xl'] }} />
       </ScrollView>
     </PageShell>
   )
@@ -349,7 +350,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     typeChipDescActive: { color: tk.surface.light },
     input: { fontSize: rnType.title.size, color: tk.text.primary },
-    textarea: { minHeight: rnSpacing['2xs'] * 44, maxHeight: rnSpacing['2xs'] * 90, textAlignVertical: 'top' },
+    textarea: {
+      minHeight: rnSpacing['2xs'] * 44,
+      maxHeight: rnSpacing['2xs'] * 90,
+      textAlignVertical: 'top',
+    },
     urlRow: {
       flexDirection: 'row',
       alignItems: 'center',

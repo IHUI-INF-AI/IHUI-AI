@@ -459,7 +459,6 @@ function ThirdPartyLoginArea({
                   key={opt.platform}
                   variant="ghost"
                   size="icon-xl"
-                  style={styles.thirdPartyBtn}
                   onPress={() => !disabled && onLogin?.(opt.platform)}
                   disabled={disabled}
                   accessibilityLabel={opt.label}
@@ -475,7 +474,7 @@ function ThirdPartyLoginArea({
   )
 }
 
-/** 微信主推登录按钮 — 规格对齐主登录按钮(高 50 / 圆角 15 / 微信品牌绿 #07C160),
+/** 微信主推登录按钮 — 规格对齐主登录按钮(高 40 / 圆角 15 / 微信品牌绿 #07C160),
  *  图标 + 登录文案(取 auth.wechatLoginBtn),让用户明确微信为主要登录方式(2026-09-04 用户需求) */
 function WeChatLoginButton({
   t,
@@ -495,6 +494,7 @@ function WeChatLoginButton({
   const disabled = !opt.enabled || opt.forceDisabled === true
   return (
     <Button
+      size="lg"
       style={styles.wechatLoginBtn}
       onPress={() => !disabled && onPress?.('wechat')}
       disabled={disabled}
@@ -568,7 +568,12 @@ function HistoryDropdown({
                 onRemove(acc)
                 if (items.length <= 1) onClose()
               }}
-              hitSlop={{ top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm}}
+              hitSlop={{
+                top: rnSpacing.sm,
+                bottom: rnSpacing.sm,
+                left: rnSpacing.sm,
+                right: rnSpacing.sm,
+              }}
 
               accessibilityLabel={t('auth.removeAccount')}
             >
@@ -1865,7 +1870,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     // 共享 Button 变体里没有也不该有品牌位;高度已走 rnControlHeight.medium(40)。
     wechatLoginBtn: {
       flexDirection: 'row',
-      height: rnControlHeight.medium,
       borderRadius: rnRadius.md,
       backgroundColor: OAUTH_BRAND_COLORS.wechat,
       alignItems: 'center',
@@ -1936,13 +1940,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       flexWrap: 'wrap',
       justifyContent: 'center',
       gap: rnSpacing.sm,
-    },
-    // 按钮容器:最小 48(适配 36×36 大图标),200% 字号下随内容长高
-    thirdPartyBtn: {
-      minWidth: rnControlHeight.touch,
-      minHeight: rnControlHeight.touch,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     // ===== QR tab =====
     qrContainer: {

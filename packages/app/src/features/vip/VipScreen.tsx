@@ -362,7 +362,12 @@ export function VipScreen({
                 ))}
               </View>
             ) : null}
-            <Button variant="vip" style={styles.overlayPrimary} onPress={overlay.onPrimary}>
+            <Button
+              variant="vip"
+              size="lg"
+              style={styles.overlayPrimary}
+              onPress={overlay.onPrimary}
+            >
               {overlay.primaryLabel}
             </Button>
           </View>
@@ -624,10 +629,9 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
-    // VIP 弹层主钮:金底走共享 Button vip 变体,这里只留上距与定高
+    // VIP 弹层主钮:金底走共享 Button vip 变体,高度走 lg 40 档,这里只留上距
     overlayPrimary: {
       marginTop: rnSpacing.md,
-      height: rnSpacing['2xs'] * 23,
     },
     body: { paddingBottom: rnSpacingFor.pageBottom },
     title: {

@@ -4,14 +4,7 @@
 
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { t as tStatic } from '../i18n'
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnType,
-  rnControlHeight,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { STROKE_WIDTH, ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 /**
  * ShareScreen 分享页(mobile-rn 端)
@@ -215,7 +208,7 @@ export function ShareScreen() {
               {imageUri ? (
                 <View style={styles.previewWrap}>
                   <AppImage source={{ uri: imageUri }} style={styles.preview} resizeMode="cover" />
-                  {/* 守门 131 改型:absolute 定位盒(position/top/right/24×24)是外层槽位,
+                  {/* 守门 131 改型:absolute 定位盒(position/top/right)是外层槽位,尺寸走 icon-xs(28×28),
                       底色圆角等可视档进满尺寸内层 face,pressed 淡出仍覆盖整颗圆钮。 */}
                   <Button
                     variant="overlay"
@@ -351,8 +344,6 @@ function createStyles(tk: RnThemeTokens) {
       position: 'absolute',
       top: rnSpacing.xs,
       right: rnSpacing.xs,
-      width: rnSpacing['2xl'],
-      height: rnControlHeight.mini,
     } as ViewStyle,
     bottomBar: {
       paddingHorizontal: rnSpacingFor.pagePadX,

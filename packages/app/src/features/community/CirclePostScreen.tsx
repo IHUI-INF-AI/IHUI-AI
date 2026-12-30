@@ -152,7 +152,12 @@ export function CirclePostScreen({
                   style={styles.thumbRemove}
                   accessibilityLabel={t('circlePostPage.removeImage')}
                   onPress={() => onRemoveImage(img.key)}
-                  hitSlop={{ top: rnSpacing.md, bottom: rnSpacing.md, left: rnSpacing.md, right: rnSpacing.md}}
+                  hitSlop={{
+                    top: rnSpacing.md,
+                    bottom: rnSpacing.md,
+                    left: rnSpacing.md,
+                    right: rnSpacing.md,
+                  }}
                 >
                   <X size={ICON_SIZES.md} color={tk.surface.light} />
                 </Button>
@@ -161,7 +166,7 @@ export function CirclePostScreen({
             {images.length < MAX_IMAGES ? (
               <Button
                 variant="secondary"
-                size="lg"
+                size="auto"
                 style={styles.thumbAdd}
                 accessibilityLabel={t('circlePostPage.addImage')}
                 onPress={onPickImage}

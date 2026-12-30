@@ -197,7 +197,7 @@ export function HomeDashboardScreen({
           ) : progress.items.length === 0 ? (
             <Button
               variant="ghost"
-              size="xs"
+              size="auto"
               onPress={progress.onPressMore}
               accessibilityLabel={progress.emptyText}
               style={styles.placeholder}

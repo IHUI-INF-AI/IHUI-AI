@@ -351,7 +351,7 @@ export function ElectricSliderRail<T extends string | number>({
             <Button
               key={String(tier)}
               variant="ghost"
-              size="xs"
+              size="sm"
               accessibilityRole="radio"
               accessibilityLabel={labelOf(tier)}
               accessibilityState={{ checked: active, disabled }}
@@ -473,7 +473,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: rnSpacing.none,
     width: HIT_AREA_WIDTH,
-    height: ELECTRIC_TRACK_HEIGHT,
     marginLeft: -HIT_AREA_INSET,
   },
 })

@@ -166,9 +166,24 @@ const PANEL_FLOATING_WIDTH = 520
 // 面板内比常驻条更从容一档:高度 44、字号 17、放大镜 20,输入区是这张卡片唯一的主角
 // (2026-12-19 第 12 轮:去掉灰底输入井,改成无框大字号输入行 —— 见 panelInputArea 注释)
 const PANEL_ROW_HEIGHT = 44
-const CLEAR_BUTTON_HIT_SLOP = { top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm} as const
-const VOICE_TOGGLE_HIT_SLOP = { top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.sm, right: rnSpacing.sm} as const
-const SEARCH_ICON_HIT_SLOP = { top: rnSpacing.sm, bottom: rnSpacing.sm, left: rnSpacing.xs, right: rnSpacing.sm} as const
+const CLEAR_BUTTON_HIT_SLOP = {
+  top: rnSpacing.sm,
+  bottom: rnSpacing.sm,
+  left: rnSpacing.sm,
+  right: rnSpacing.sm,
+} as const
+const VOICE_TOGGLE_HIT_SLOP = {
+  top: rnSpacing.sm,
+  bottom: rnSpacing.sm,
+  left: rnSpacing.sm,
+  right: rnSpacing.sm,
+} as const
+const SEARCH_ICON_HIT_SLOP = {
+  top: rnSpacing.sm,
+  bottom: rnSpacing.sm,
+  left: rnSpacing.xs,
+  right: rnSpacing.sm,
+} as const
 const VOICE_LONG_PRESS_DELAY = 500
 const VOICE_IDLE_TEXT = '按住说话'
 const VOICE_RECORDING_TEXT = '松开结束'
@@ -868,7 +883,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.titleLg.size,
   },
   panelClose: {
-    height: rnControlHeight.compact,
     minWidth: rnControlHeight.compact,
     alignItems: 'center',
     justifyContent: 'center',
@@ -882,8 +896,6 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.medium,
   },
   iconButton: {
-    width: rnControlHeight.mini,
-    height: rnControlHeight.mini,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -891,8 +903,6 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   voiceToggleButton: {
-    width: rnControlHeight.compact,
-    height: rnControlHeight.compact,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -56,10 +56,7 @@ const PLACEHOLDER_AVATAR = User
 /** 双列瀑布流:FlatList 只渲染一「行」(内含左右两列),用占位数据驱动滚动/分页/刷新 */
 const COLUMN_ROW_DATA: readonly number[] = [0]
 
-function formatPrice(
-  price: string | number | undefined,
-  t: PlazaScreenProps['t'],
-): string {
+function formatPrice(price: string | number | undefined, t: PlazaScreenProps['t']): string {
   const n = Number(price)
   if (!Number.isFinite(n)) return '0'
   if (n >= 10000) return t('plazaScreen.tenThousandShort', { n: (n / 10000).toFixed(0) })
@@ -328,10 +325,10 @@ export function PlazaScreen({
       )}
       {/* 悬浮发布按钮:全宽 wrapper 居中(flex 居中,不用百分比/负 margin,各 Yoga 版本一致) + 内层 50dp 圆;wrapper pointerEvents 透传,触区仅圆钮 */}
       <View style={styles.fabWrap} pointerEvents="box-none">
-        {/* button-exempt: 广场悬浮发布主钮保留 50×50 品牌圆钮几何，共享按钮尺寸档最大 40 */}
+        {/* button-exempt: 广场悬浮发布主钮显式 auto 保留 50×50 品牌圆钮几何 */}
         <Button
           variant="default"
-          size="icon-lg"
+          size="auto"
           onPress={onPublish}
           accessibilityLabel={t('plazaScreen.publish')}
           style={styles.fabCircle}

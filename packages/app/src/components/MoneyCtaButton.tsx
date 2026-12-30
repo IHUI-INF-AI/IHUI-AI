@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   shell: {
     minWidth: rnSpacing.none,
     borderRadius: RADIUS,
-    shadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] * 1.5},
+    shadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] * 1.5 },
     // 豁免类别：品牌黑金按钮立体效果光,不是层级投影
     shadowRadius: 8,
     shadowOpacity: 0.2,
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     shadowColor: GOLD_END,
   },
   shellCompact: {
-    shadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs']},
+    shadowOffset: { width: rnSpacing.none, height: rnSpacing['2xs'] },
     // 豁免类别：品牌紧凑按钮效果光,不是层级投影
     shadowRadius: 6,
     shadowOpacity: 0.2,
@@ -287,10 +287,10 @@ export function MoneyCtaButton({
       ]}
       testID={testID}
     >
-      {/* button-exempt: 资金主钮专用黑金/金色渐变底板与圆角裁切,共享 Button 变体无此渐变外观(李总 2026-12-18 定调) */}
+      {/* button-exempt: 资金主钮专用黑金/金色渐变底板与圆角裁切,共享 Button 变体无此渐变外观(李总 2026-12-18 定调);显式 auto 保留品牌档几何 */}
       <Button
         variant="ghost"
-        size={compact ? 'xs' : 'default'}
+        size="auto"
         style={[
           styles.button,
           gold ? styles.buttonGold : styles.buttonObsidian,

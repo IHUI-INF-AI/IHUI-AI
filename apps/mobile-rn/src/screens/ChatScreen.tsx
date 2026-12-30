@@ -5069,7 +5069,7 @@ export function ChatScreen() {
           />
           <Button
             variant="secondary"
-            size="icon-xl"
+            size="icon-lg"
             hitSlop={10}
             onPress={() => {
               if (previewImageUrl) setAnnotatorUri(previewImageUrl)
@@ -5300,13 +5300,11 @@ const styles = StyleSheet.create({
     top: rnSpacing['2xs'] * 26,
     right: rnSpacing.xl,
   },
-  // D124 标注入口:与关闭钮同一行,左移一个按钮位(right 20 + tapBox + 8 间距)
+  // D124 标注入口:与关闭钮同一行,左移一个按钮位(right 20 + tapBox + 8 间距);高度走 icon-lg 36 档
   imagePreviewAnnotate: {
     position: 'absolute',
     top: rnSpacing['2xs'] * 26,
     right: 20 + rnGeometry.tapBox + 8,
-    width: rnGeometry.tapBox,
-    height: rnGeometry.tapBox,
     alignItems: 'center',
     justifyContent: 'center',
   },

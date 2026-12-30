@@ -401,8 +401,7 @@ export function WorkflowDetailScreen({
               </Button>
               <Button
                 variant="destructive-soft"
-                size="sm"
-                style={styles.iconSquare}
+                size="icon-xl"
                 accessibilityLabel={t('workflowsPage.deleteWorkflow')}
                 disabled={busy}
                 onPress={() => {
@@ -696,12 +695,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       color: tk.text.medium,
     },
     dangerBtn: { gap: rnSpacing['xs-loose'] },
-    /** 纯图标按钮:收成 40×40 方形(2026-11-23 用户定档) */
-    iconSquare: {
-      width: rnSpacing['4xl'],
-      height: rnSpacing['4xl'],
-      paddingHorizontal: rnSpacing.none,
-    },
     btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     confirmBox: {
       gap: rnSpacing.sm,

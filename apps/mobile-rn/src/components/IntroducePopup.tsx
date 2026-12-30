@@ -131,7 +131,6 @@ const MORE_FONT_SIZE = rnType.label.size
 
 const BENEFIT_GAP = rnSpacing.sm
 
-const BUTTON_HEIGHT = 40
 const BUTTON_RADIUS = rnRadiusFor.panel
 const BUTTON_FONT_SIZE = rnType.strong.size
 
@@ -197,7 +196,7 @@ export function IntroducePopup({
               <Button
                 key={btn.key}
                 variant={btn.primary ? 'default' : 'tertiary'}
-                size="default"
+                size="lg"
                 style={btn.primary ? styles.primaryButton : styles.secondaryButton}
                 onPress={() => handleButton(btn.action)}
                 accessibilityLabel={btnText}
@@ -343,7 +342,6 @@ const styles = StyleSheet.create({
   // button-exempt: 推广弹窗主钮沿用 panel 圆角(xl,守门 150 旧锚点)+ 1px 描边 + 投影 md,共享 Button 变体无此外观
   primaryButton: {
     flex: 1,
-    height: BUTTON_HEIGHT,
     borderRadius: BUTTON_RADIUS,
     backgroundColor: tokens.brand.cta,
     borderWidth: STROKE_WIDTH.base,
@@ -354,7 +352,6 @@ const styles = StyleSheet.create({
   // button-exempt: 推广弹窗副钮为 gray800 深色底 + panel 圆角(xl)且无描边,共享 Button 变体无此行
   secondaryButton: {
     flex: 1,
-    height: BUTTON_HEIGHT,
     borderRadius: BUTTON_RADIUS,
     backgroundColor: tokens.gray[800],
     alignItems: 'center',

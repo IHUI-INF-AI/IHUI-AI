@@ -211,6 +211,7 @@ export function StudyPlanScreen({
       ) : footerAction ? (
         <View style={styles.footer}>
           <Button
+            size="lg"
             style={styles.footerAction}
             onPress={footerAction.onPress}
             loading={footerAction.loading}
@@ -368,7 +369,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     footerAction: {
       alignSelf: 'stretch',
-      height: rnControlHeight.touch,
       justifyContent: 'center',
       alignItems: 'center',
     },

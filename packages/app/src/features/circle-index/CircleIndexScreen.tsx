@@ -187,7 +187,7 @@ export function CircleIndexScreen({
       {hideFab ? null : (
         <Button
           variant="default"
-          size="icon-xl"
+          size="icon"
           onPress={onCreatePost}
 
           accessibilityLabel={t('circle.index.goPublish')}
@@ -305,18 +305,11 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    // button-exempt: 悬浮发布主按钮保留 56 品牌圆钮几何
+    // 悬浮发布主按钮:尺寸走 icon 32 档,样式仅保留定位(视觉走 Button default 变体)
     fab: {
       position: 'absolute',
       right: rnSpacing.lg,
       bottom: rnSpacing['2xl'],
-      width: rnSpacing['3xl'],
-      height: rnSpacing['3xl'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.brand.cta,
-      color: tk.brand.ctaForeground,
-      alignItems: 'center',
-      justifyContent: 'center',
     },
     fabPressed: {
       opacity: 0.6,
