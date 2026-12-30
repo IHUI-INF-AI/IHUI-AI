@@ -804,6 +804,107 @@ async function renewHuaweiSnapshot(
 }
 
 /**
+ * 支付宝开放平台真正的登录态接口是 developerportal 的 getOpenAccount.json：
+ * 带 Referer 才返回 stat=ok，未登录或会话失效返回 stat=fail；页面 /develop/manage
+ * 只是前端壳，CDN/跳转不能作为可靠判据。该接口同时承担会话活跃与 Cookie 轮换。
+ */
+const ALIPAY_OPEN_ACCOUNT_URL = 'https://developerportal.alipay.com/account/getOpenAccount.json'
+
+interface AlipayAccountCall {
+  state: 'alive' | 'expired' | 'transient'
+  status: number
+  message: string
+  cookies: StoreCookie[]
+  changed: boolean
+}
+
+async function callAlipayOpenAccount(
+  snapshot: StoreSessionSnapshot,
+  deps: StoreProbeDeps,
+): Promise<AlipayAccountCall> {
+  const host = 'developerportal.alipay.com'
+  const path = '/account/getOpenAccount.json'
+  const nowSec = deps.nowSec ?? Math.floor(Date.now() / 1000)
+  const fetchImpl = deps.fetchImpl ?? fetch
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_PROBE_TIMEOUT_MS
+  try {
+    const res = await fetchImpl(ALIPAY_OPEN_ACCOUNT_URL, {
+      method: 'GET',
+      headers: {
+        Cookie: buildStoreCookieHeader(snapshot.cookies ?? [], host, path, nowSec),
+        'User-Agent': BROWSER_UA,
+        Accept: 'application/json, text/plain, */*',
+        'Accept-Language': 'zh-CN,zh;q=0.9',
+        Referer: 'https://open.alipay.com/develop/manage',
+        Origin: 'https://open.alipay.com',
+      },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    const text = await res.text()
+    const merged = mergeStoreCookies(
+      snapshot.cookies ?? [],
+      readSetCookieHeaders(res.headers),
+      host,
+      path,
+      nowSec,
+    )
+    const base = { status: res.status, cookies: merged.cookies, changed: merged.changed }
+    if (res.status >= 300 && res.status < 400) {
+      return {
+        ...base,
+        state: res.status === 301 || res.status === 302 || res.status === 303 || res.status === 307 || res.status === 308 ? 'expired' : 'transient',
+        message: `HTTP ${res.status}`,
+      }
+    }
+    if (res.status === 401 || res.status === 403) {
+      return { ...base, state: 'expired', message: `HTTP ${res.status}` }
+    }
+    if (res.status < 200 || res.status >= 300) {
+      return { ...base, state: 'transient', message: `HTTP ${res.status}` }
+    }
+    let body: Record<string, unknown> = {}
+    try {
+      body = JSON.parse(text) as Record<string, unknown>
+    } catch {
+      return { ...base, state: 'transient', message: '返回非 JSON' }
+    }
+    const stat = String(body.stat ?? '')
+    const data = (body.data ?? {}) as Record<string, unknown>
+    if (stat === 'ok' && typeof data.oid === 'string' && data.oid.length > 0) {
+      return { ...base, state: 'alive', message: 'stat=ok' }
+    }
+    if (stat === 'fail') {
+      return {
+        ...base,
+        state: 'expired',
+        message: `stat=fail ${String(body.msg ?? '')}`.trim().slice(0, 200),
+      }
+    }
+    return { ...base, state: 'transient', message: '账号接口返回无法判定' }
+  } catch (error) {
+    return {
+      state: 'transient',
+      status: 0,
+      message: `请求失败：${(error as Error).message.slice(0, 120)}`,
+      cookies: snapshot.cookies ?? [],
+      changed: false,
+    }
+  }
+}
+
+async function renewAlipaySnapshot(
+  snapshot: StoreSessionSnapshot,
+  deps: StoreProbeDeps,
+): Promise<StoreRenewResult> {
+  const call = await callAlipayOpenAccount(snapshot, deps)
+  if (call.state !== 'alive') {
+    return { ok: false, changed: call.changed, cookies: call.cookies, detail: call.message }
+  }
+  return { ok: true, changed: call.changed, cookies: call.cookies, detail: call.message }
+}
+
+/**
  * OPPO 开放平台真正的登录态与活跃心跳是 POST /account/index/basic：带当前 Cookie 返回
  * code=0 且 data.info 才算有效（未登录为 code=300005）；旧 check-login.json 在会话空闲后
  * 会误报 800029，不能作为唯一判据。该请求还会刷新服务端活跃时间，成功时合并轮换 Cookie。
@@ -1006,6 +1107,9 @@ export async function renewStoreSnapshotTokens(
   if (platform.providerCode === 'yyb-store') {
     return renewYybSnapshot(platform, snapshot, deps)
   }
+  if (platform.providerCode === 'alipay-open') {
+    return renewAlipaySnapshot(snapshot, deps)
+  }
   return { ok: true, changed: false, cookies: snapshot.cookies ?? [], detail: '' }
 }
 
@@ -1018,6 +1122,23 @@ export async function probeStoreSnapshot(
   // APKPure 前面是 Cloudflare 人机墙：纯 HTTP 必吃 403 挑战页，改由 Chrome 指纹的 TLS/HTTP2 请求过墙后取登录态
   const viaChrome = await probeStoreViaChromeFingerprint(platform, snapshot, deps)
   if (viaChrome) return viaChrome
+  if (platform.providerCode === 'alipay-open') {
+    const call = await callAlipayOpenAccount(snapshot, deps)
+    return {
+      state: call.state,
+      status: call.status,
+      url: ALIPAY_OPEN_ACCOUNT_URL,
+      host: 'developerportal.alipay.com',
+      message:
+        call.state === 'alive'
+          ? `HTTP ${call.status}`
+          : call.state === 'expired'
+            ? `会话已失效（${call.message}）`
+            : `保活接口暂时不可用（${call.message}）`,
+      cookiesChanged: call.changed,
+      cookies: call.cookies,
+    }
+  }
   const target = resolveStoreKeepaliveTarget(platform, snapshot)
   if (!target) {
     return {
