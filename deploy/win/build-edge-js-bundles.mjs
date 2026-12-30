@@ -648,23 +648,18 @@ async function main() {
 
   // 动态模板样例不参与核心包交集计算（避免样例缺块导致全站 head/tail 重新拆分），
   // 只要求它完整包含现有 85 个核心脚本；缺少核心脚本的模板直接跳过，边缘仍回退原始 HTML。
-  // 2026-12-30 提速：35 条模板样例原来逐条串行 HTTP 抓取耗时 4.7s，改为并发 12 路抓取后
-  // 仍按原顺序落表/打日志（结果数组由 mapLimit 按输入序返回），结果与串行完全一致。
+  // 注意：这里保持串行请求。实测 35 条样例串行约 4.7s；并发 12 路时目标 Next 实例
+  // 正与备色预热抢 CPU，并发请求互相排队反而涨到 14.8s，串行更稳也更快。
   const patternMeta = []
   const coreUrlSet = new Set(core)
-  const patternFetchConcurrency = Math.max(
-    1,
-    Number(process.env.IHUI_EDGE_PATTERN_FETCH_CONCURRENCY || 12) || 12,
-  )
-  const patternResults = await mapLimit(PATTERN_SPECS, patternFetchConcurrency, async (spec) => {
+  for (const spec of PATTERN_SPECS) {
     if (
       !spec ||
       typeof spec.key !== 'string' ||
       typeof spec.regex !== 'string' ||
       typeof spec.sample !== 'string'
-    ) {
-      return { kind: 'invalid' }
-    }
+    )
+      continue
     try {
       new RegExp(spec.regex)
       // 模板样例必须以真实 HTML 的脚本集合为准：同一条 [platform] 模板下不同参数页
@@ -672,38 +667,27 @@ async function main() {
       // 离线 page_client-reference-manifest 只给合并后的并集，用来建包会被边缘集合校验拒绝并回退原始 55+ 分片。
       const res = await request(null, spec.sample, routeFetchHeaders)
       if (res.status !== 200) {
-        return { kind: 'skip', msg: `SKIP pattern ${spec.key} (sample status ${res.status})` }
+        console.log(`SKIP pattern ${spec.key} (sample status ${res.status})`)
+        continue
       }
       const scripts = externalChunkScripts(res.body.toString('utf8'))
       const set = new Set(scripts)
       const missing = core.filter((u) => !set.has(u))
       if (scripts.length === 0 || missing.length > 0) {
-        return {
-          kind: 'skip',
-          msg: `SKIP pattern ${spec.key} (scripts ${scripts.length}, missing core ${missing.length})`,
-        }
+        console.log(
+          `SKIP pattern ${spec.key} (scripts ${scripts.length}, missing core ${missing.length})`,
+        )
+        continue
       }
-      return {
-        kind: 'ok',
-        spec,
-        scripts,
-        msg: `PATTERN ${spec.key} sample=${spec.sample} scripts=${scripts.length} extra=${scripts.filter((u) => !coreUrlSet.has(u)).length}`,
-      }
+      scriptsByRoute.set(spec.key, scripts)
+      builtRoutes.push(spec.key)
+      patternMeta.push({ key: spec.key, regex: spec.regex })
+      console.log(
+        `PATTERN ${spec.key} sample=${spec.sample} scripts=${scripts.length} extra=${scripts.filter((u) => !coreUrlSet.has(u)).length}`,
+      )
     } catch (err) {
-      return { kind: 'skip', msg: `SKIP pattern ${spec.key} (${err.message})` }
+      console.log(`SKIP pattern ${spec.key} (${err.message})`)
     }
-  })
-  for (const item of patternResults) {
-    if (!item || item.kind === 'invalid') continue
-    if (item.kind !== 'ok') {
-      console.log(item.msg)
-      continue
-    }
-    const { spec, scripts } = item
-    scriptsByRoute.set(spec.key, scripts)
-    builtRoutes.push(spec.key)
-    patternMeta.push({ key: spec.key, regex: spec.regex })
-    console.log(item.msg)
   }
   mark(`patterns done count=${patternMeta.length}/${PATTERN_SPECS.length}`)
 

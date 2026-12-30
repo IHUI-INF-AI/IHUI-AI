@@ -21,6 +21,9 @@ import {
   readdirSync,
   unlinkSync,
   statSync,
+  openSync,
+  readSync,
+  closeSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -167,8 +170,34 @@ function stripLegacyFontFaces(css) {
 // 读取 entryCSSFiles，不再逐条 HTTP 抓页面（切流后 /all 等重页偶发 10s+ 会拖慢整轮 CSS 重建，
 // 导致边缘 20 多秒用不上 CSS 合并包）。每份 CSS 同样直接读磁盘。
 function entryCssFilesOf(file) {
-  const s = readFileSync(file, 'utf8')
-  const idx = s.indexOf('"entryCSSFiles":')
+  // 2026-12-30 提速：与 JS 构建器同因同解——页面清单平均 787KB，entryCSSFiles 固定在文件尾部
+  // （实测 744/744 全部落在最后 96KB 内）；只读尾部 96KB，读不到才回落整文件读取。
+  let s = ''
+  try {
+    const st = statSync(file)
+    const len = Math.min(st.size, 96 * 1024)
+    if (len > 0) {
+      const buf = Buffer.allocUnsafe(len)
+      const fd = openSync(file, 'r')
+      try {
+        readSync(fd, buf, 0, len, st.size - len)
+      } finally {
+        closeSync(fd)
+      }
+      s = buf.toString('utf8')
+    }
+  } catch {
+    s = ''
+  }
+  let idx = s.indexOf('"entryCSSFiles":')
+  if (idx < 0) {
+    try {
+      s = readFileSync(file, 'utf8')
+      idx = s.indexOf('"entryCSSFiles":')
+    } catch {
+      return null
+    }
+  }
   if (idx < 0) return null
   const start = s.indexOf('{', idx + 15)
   if (start < 0) return null

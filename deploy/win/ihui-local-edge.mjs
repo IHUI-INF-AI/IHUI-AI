@@ -9642,7 +9642,7 @@ async function prepareStagedInactiveEntriesForCutover(bucket, targetColor, sha, 
   }
   const publicCursor = { i: 0 }
   const publicWorkerRaw = Number(process.env.IHUI_LOCAL_EDGE_PREHYDRATE_PUBLIC_WORKERS || 0)
-  const publicWorkerCount = publicWorkerRaw > 0 ? Math.max(1, Math.min(12, Math.floor(publicWorkerRaw))) : 6
+  const publicWorkerCount = publicWorkerRaw > 0 ? Math.max(1, Math.min(12, Math.floor(publicWorkerRaw))) : 8
   const publicWorkers = Array.from({ length: Math.min(publicWorkerCount, Math.max(1, publicItems.length)) }, () => publicWorker(publicCursor))
   await Promise.all(publicWorkers)
   if (isCancelled()) return { publicPrepared: 0, dynamicPrepared: 0, cancelled: true }
