@@ -76,6 +76,10 @@ const origBaseUsdc = process.env.USDC_BASE_ADDRESS
 const origBaseRpc = process.env.BASE_RPC_URL
 const origArbUsdc = process.env.USDC_ARBITRUM_ADDRESS
 const origArbRpc = process.env.ARBITRUM_RPC_URL
+const origOpUsdc = process.env.USDC_OPTIMISM_ADDRESS
+const origOpRpc = process.env.OPTIMISM_RPC_URL
+const origAvaxUsdc = process.env.USDC_AVALANCHE_ADDRESS
+const origAvaxRpc = process.env.AVALANCHE_RPC_URL
 
 beforeEach(() => {
   mockConfigRows.length = 0
@@ -114,6 +118,14 @@ afterEach(() => {
   else process.env.USDC_ARBITRUM_ADDRESS = origArbUsdc
   if (origArbRpc === undefined) delete process.env.ARBITRUM_RPC_URL
   else process.env.ARBITRUM_RPC_URL = origArbRpc
+  if (origOpUsdc === undefined) delete process.env.USDC_OPTIMISM_ADDRESS
+  else process.env.USDC_OPTIMISM_ADDRESS = origOpUsdc
+  if (origOpRpc === undefined) delete process.env.OPTIMISM_RPC_URL
+  else process.env.OPTIMISM_RPC_URL = origOpRpc
+  if (origAvaxUsdc === undefined) delete process.env.USDC_AVALANCHE_ADDRESS
+  else process.env.USDC_AVALANCHE_ADDRESS = origAvaxUsdc
+  if (origAvaxRpc === undefined) delete process.env.AVALANCHE_RPC_URL
+  else process.env.AVALANCHE_RPC_URL = origAvaxRpc
 })
 
 let server: FastifyInstance
@@ -142,7 +154,9 @@ async function getPublicConfig() {
         | 'BSC_USDT'
         | 'BSC_USDC'
         | 'BASE_USDC'
-        | 'ARBITRUM_USDC',
+        | 'ARBITRUM_USDC'
+        | 'OPTIMISM_USDC'
+        | 'AVALANCHE_USDC',
         { available: boolean }
       >
     }
@@ -297,6 +311,30 @@ describe('GET /payment/usdt/public-config — 两臂钉桩(有值可用 / 空值
     body = await getPublicConfig()
     expect(body.data.networks.BASE_USDC.available).toBe(true)
     expect(body.data.networks.ARBITRUM_USDC.available).toBe(true)
+  })
+
+  it('OPTIMISM_USDC / AVALANCHE_USDC:地址合法且公共节点就绪才 true;缺节点或坏地址均 false', async () => {
+    const sample = '0x26e359a5c69cf903d8709a286f5fd2d7554579dd'
+    delete process.env.USDC_OPTIMISM_ADDRESS
+    delete process.env.USDC_AVALANCHE_ADDRESS
+    process.env.OPTIMISM_RPC_URL = 'https://op-rpc.example'
+    process.env.AVALANCHE_RPC_URL = 'https://avax-rpc.example'
+    let body = await getPublicConfig()
+    expect(body.data.networks.OPTIMISM_USDC.available).toBe(false)
+    expect(body.data.networks.AVALANCHE_USDC.available).toBe(false)
+
+    process.env.USDC_OPTIMISM_ADDRESS = sample
+    process.env.USDC_AVALANCHE_ADDRESS = '0xbad'
+    delete process.env.OPTIMISM_RPC_URL
+    body = await getPublicConfig()
+    expect(body.data.networks.OPTIMISM_USDC.available).toBe(false)
+    expect(body.data.networks.AVALANCHE_USDC.available).toBe(false)
+
+    process.env.OPTIMISM_RPC_URL = 'https://op-rpc.example'
+    process.env.USDC_AVALANCHE_ADDRESS = sample
+    body = await getPublicConfig()
+    expect(body.data.networks.OPTIMISM_USDC.available).toBe(true)
+    expect(body.data.networks.AVALANCHE_USDC.available).toBe(true)
   })
 
   it('后台关闭某渠道（supported_networks 移除）后，公开可用性端点同步 available=false', async () => {
