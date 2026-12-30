@@ -85,11 +85,7 @@ export default function MemoryPage() {
     <div className="p-3 md:p-4 flex flex-col gap-2.5">
       <div className="flex items-center justify-between pb-2">
         <h3 className="m-0 text-sm font-semibold">{t('apps.memory')}</h3>
-        <Button size="auto" variant="bare"
-          type="button"
-          onClick={openNew}
-          className="gap-0 px-2 py-1 text-xs border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
-        >
+        <Button size="xs" variant="outline" type="button" onClick={openNew}>
           + {t('apps.memory')}
         </Button>
       </div>

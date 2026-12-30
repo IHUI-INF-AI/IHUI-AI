@@ -48,10 +48,12 @@ export default function DashboardPage() {
     return (
       <div className="m-2 bg-destructive/10 text-destructive px-2.5 py-2 ui-card rounded-lg border border-line-danger text-xs">
         <div className="mb-2">{error}</div>
-        <Button size="auto" variant="bare"
+        <Button
+          size="xs"
+          variant="ghost"
           type="button"
           onClick={load}
-          className="gap-0 px-2 py-1 border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
+          className="border border-line-danger text-destructive hover:bg-destructive/10"
         >
           {t('common.retry')}
         </Button>

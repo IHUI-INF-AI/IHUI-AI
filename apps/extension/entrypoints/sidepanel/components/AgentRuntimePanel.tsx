@@ -342,10 +342,11 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
             </div>
             {/* W6:审批按钮。缺 approvalId 时降级只读并给出提示 */}
             <div className="flex items-center gap-1.5 mt-2">
-              <Button size="auto"
-                variant="bare"
+              <Button
+                size="xs"
+                variant="default"
                 type="button"
-                className="gap-0 bg-cta text-cta-foreground border-none px-2.5 py-1 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="disabled:opacity-50 disabled:cursor-not-allowed"
                 onClick={() => void handleApproval('approve')}
                 disabled={
                   !permission.approvalId ||
@@ -356,10 +357,11 @@ export function AgentRuntimePanel({ agentId }: AgentRuntimePanelProps) {
               >
                 {t('agent.approve')}
               </Button>
-              <Button size="auto"
-                variant="bare"
+              <Button
+                size="xs"
+                variant="destructive"
                 type="button"
-                className="gap-0 bg-destructive text-white border-none px-2.5 py-1 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="disabled:opacity-50 disabled:cursor-not-allowed"
                 onClick={() => void handleApproval('reject')}
                 disabled={
                   !permission.approvalId ||

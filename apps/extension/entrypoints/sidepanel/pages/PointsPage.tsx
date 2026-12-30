@@ -67,10 +67,12 @@ export default function PointsPage() {
     return (
       <div className="m-2 bg-destructive/10 text-destructive px-2.5 py-2 ui-card rounded-lg border border-line-danger text-xs">
         <div className="mb-2">{error}</div>
-        <Button size="auto" variant="bare"
+        <Button
+          size="xs"
+          variant="ghost"
           type="button"
           onClick={load}
-          className="gap-0 px-2 py-1 border border-line-danger bg-transparent text-destructive text-xs cursor-pointer hover:bg-destructive/10"
+          className="border border-line-danger text-destructive hover:bg-destructive/10"
         >
           {t('common.retry')}
         </Button>
@@ -93,19 +95,23 @@ export default function PointsPage() {
                 {fmt(data.balanceCents)}
               </div>
               {data.todaySignedIn ? (
-                <Button size="auto" variant="bare"
+                <Button
+                  size="xs"
+                  variant="outline"
                   type="button"
                   disabled
-                  className="gap-0 mt-1 px-3 py-1 text-xs border border-line-container bg-muted/50 text-muted-foreground cursor-not-allowed"
+                  className="mt-1 bg-muted/50 text-muted-foreground"
                 >
                   <Check className="h-3.5 w-3.5 inline-block -mt-0.5" aria-hidden />{' '}
                   {t('page.points.todaySigned')}
                 </Button>
               ) : (
-                <Button size="auto" variant="bare"
+                <Button
+                  size="xs"
+                  variant="outline"
                   type="button"
                   onClick={onSignIn}
-                  className="gap-0 mt-1 px-3 py-1 text-xs border border-line-container bg-card text-foreground cursor-pointer hover:bg-muted/50"
+                  className="mt-1 bg-card hover:bg-muted/50 hover:text-foreground"
                 >
                   {t('page.points.signIn')}
                 </Button>
