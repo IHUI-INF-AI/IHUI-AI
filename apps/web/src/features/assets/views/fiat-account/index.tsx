@@ -42,7 +42,11 @@ import { buildErc20UsdtPayUri } from '@/lib/wallet-pay-uri'
 import { usdtTxExplorerUrl } from '@ihui/shared/utils/usdt-explorer'
 import type { PaymentChannelKind } from '@ihui/shared/constants/payment'
 import { buildUsdtOrdersCsv } from '@/lib/usdt-orders-csv'
-import { findResumableUsdtOrder } from '@/lib/usdt-pending-order'
+import {
+  findResumableUsdtOrder,
+  formatCountdown,
+  usdtOrderRemainingSeconds,
+} from '@/lib/usdt-pending-order'
 
 interface FiatSummary {
   account: {
@@ -296,6 +300,21 @@ export default function FiatAccountView() {
   }
 
   const usdtOrderId = usdtOrder?.orderId
+  const [usdtNowMs, setUsdtNowMs] = React.useState(() => Date.now())
+  React.useEffect(() => {
+    if (!usdtOrder || usdtOrderStatus === 'expired') return
+    setUsdtNowMs(Date.now())
+    const tick = window.setInterval(() => setUsdtNowMs(Date.now()), 1000)
+    return () => window.clearInterval(tick)
+  }, [usdtOrder, usdtOrderStatus])
+  const usdtRemainingSec = usdtOrder
+    ? usdtOrderRemainingSeconds(usdtOrder.expiresAt, usdtNowMs)
+    : 0
+  React.useEffect(() => {
+    if (usdtOrder && usdtOrderStatus !== 'expired' && usdtRemainingSec <= 0) {
+      setUsdtOrderStatus('expired')
+    }
+  }, [usdtOrder, usdtOrderStatus, usdtRemainingSec])
   React.useEffect(() => {
     if (!usdtOrderId) return
     let cancelled = false
@@ -616,7 +635,11 @@ export default function FiatAccountView() {
                 <div className="flex items-center justify-between gap-2">
                   <div className="font-semibold">支付 USDT（{usdtOrder.network}）</div>
                   <span className="text-label text-muted-foreground">
-                    {usdtOrderStatus === 'expired' ? '已过期' : '等待链上到账'}
+                    {usdtOrderStatus === 'expired'
+                      ? '已过期'
+                      : usdtRemainingSec > 0
+                        ? `等待链上到账 · 剩余 ${formatCountdown(usdtRemainingSec)}`
+                        : '等待链上到账'}
                   </span>
                 </div>
                 <div className="flex justify-center rounded-md bg-white p-2">
@@ -798,6 +821,9 @@ export default function FiatAccountView() {
                   <div className="min-w-0 space-y-0.5">
                     <div className="font-medium">
                       {Number(o.amount).toFixed(6)} USDT（{o.network}）
+                      {Number(o.amountPaid) > 0
+                        ? ` · 实付 ${Number(o.amountPaid).toFixed(6)}`
+                        : ''}
                     </div>
                     <div className="text-muted-foreground">
                       {o.createdAt.slice(0, 19).replace('T', ' ')} · 订单 {o.orderId}

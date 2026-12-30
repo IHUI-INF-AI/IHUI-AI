@@ -166,6 +166,14 @@ describe('真钱账户界面业务中文标签', () => {
     expect(userPage).toContain('自动恢复未过期的待支付 USDT 订单')
   })
 
+  it('USDT 付款面板显示剩余有效期倒计时，记录展示实付金额', () => {
+    const userPage = read('src/features/assets/views/fiat-account/index.tsx')
+    expect(userPage).toContain('usdtOrderRemainingSeconds')
+    expect(userPage).toContain('formatCountdown')
+    expect(userPage).toContain('等待链上到账 · 剩余')
+    expect(userPage).toContain('实付 ')
+  })
+
   it('USDT 充值记录可导出 CSV（含链上交易哈希与区块浏览器链接）', () => {
     const userPage = read('src/features/assets/views/fiat-account/index.tsx')
     expect(userPage).toContain('buildUsdtOrdersCsv')
