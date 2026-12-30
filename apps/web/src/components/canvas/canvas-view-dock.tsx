@@ -41,7 +41,7 @@ export function CanvasViewDock({
       data-testid="canvas-view-dock"
       role="toolbar"
       aria-label={t('viewDockAria')}
-      className="absolute bottom-3 left-3 z-20 flex items-center gap-0.5 rounded-full border border-line-container/90 bg-card/90 p-1 text-foreground shadow-elevation-md backdrop-blur-md"
+      className="absolute bottom-3 left-3 z-20 flex items-center gap-0.5 rounded-full border border-line-container bg-card/90 p-1 text-foreground shadow-elevation-md backdrop-blur-md"
     >
       <Tooltip content={t('undo')}>
         <Button

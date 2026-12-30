@@ -154,7 +154,16 @@ function CanvasChatNodeBody() {
  *  - ai-panel:<tab> → 内嵌 AI 侧面板同名组件(AiSidePanelTools embeddedTab)
  */
 export const CanvasAiPanelNodeBody = React.memo(
-  function CanvasAiPanelNodeBody({ node, live = true }: { node: CanvasNode; live?: boolean }) {
+  function CanvasAiPanelNodeBody({
+    node,
+    live = true,
+    detail = true,
+  }: {
+    node: CanvasNode
+    live?: boolean
+    /** 画布缩放达到可读阈值后才显示分组与说明文字,默认缩放下只留干净的内容预览 */
+    detail?: boolean
+  }) {
     const t = useTranslations('canvasUi')
     const tab = aiPanelTabOfNodeType(node.type)
     if (!tab) return <CanvasChatNodeBody />
@@ -171,29 +180,44 @@ export const CanvasAiPanelNodeBody = React.memo(
     }
     if (!live) {
       const spec = getCanvasNodeSpec(node.type)
+      const runSummary =
+        typeof node.data.runSummary === 'string' && node.data.runSummary.trim()
+          ? node.data.runSummary.trim()
+          : null
+      const runSummaryNode = runSummary ? (
+        <p
+          data-testid={`canvas-panel-run-summary-${node.id}`}
+          className="line-clamp-1 shrink-0 border-t border-line-divider/70 px-3 py-1.5 text-size-badge text-muted-foreground"
+        >
+          {runSummary}
+        </p>
+      ) : null
+      if (!detail) {
+        return (
+          <div className="flex h-full min-h-0 flex-col bg-card text-left">
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <CanvasAiPanelPreview tab={tab} framed={false} />
+            </div>
+            {runSummaryNode}
+          </div>
+        )
+      }
       return (
-        <div className="flex h-full flex-col bg-card px-3 pb-3 pt-2 text-left">
-          <div className="flex items-center justify-between gap-2 text-size-badge font-medium text-muted-foreground">
+        <div className="flex h-full flex-col bg-card px-3 pb-2.5 pt-1.5 text-left">
+          <div className="flex items-center justify-between gap-2 text-size-badge font-medium text-muted-foreground/80">
             <span className="truncate">{spec.group}</span>
             <Maximize2
               aria-hidden="true"
               className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
             />
           </div>
-          <div className="mt-1.5 min-h-0 flex-1 overflow-hidden rounded-lg border border-line-divider/70 bg-card">
-            <CanvasAiPanelPreview tab={tab} />
+          <div className="mt-1 min-h-0 flex-1 overflow-hidden">
+            <CanvasAiPanelPreview tab={tab} framed={false} />
           </div>
-          <p className="mt-2 line-clamp-2 text-size-caption leading-relaxed text-muted-foreground">
+          <p className="mt-1.5 line-clamp-2 shrink-0 text-size-caption leading-snug text-muted-foreground/90">
             {spec.description}
           </p>
-          {typeof node.data.runSummary === 'string' && node.data.runSummary.trim() ? (
-            <p
-              data-testid={`canvas-panel-run-summary-${node.id}`}
-              className="mt-1 line-clamp-1 text-size-badge text-muted-foreground"
-            >
-              {node.data.runSummary.trim()}
-            </p>
-          ) : null}
+          {runSummaryNode}
         </div>
       )
     }
@@ -207,6 +231,7 @@ export const CanvasAiPanelNodeBody = React.memo(
     prev.node.id === next.node.id &&
     prev.node.type === next.node.type &&
     prev.node.accent === next.node.accent &&
-    prev.live === next.live,
+    prev.live === next.live &&
+    prev.detail === next.detail,
 )
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
