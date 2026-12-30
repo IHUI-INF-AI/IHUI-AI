@@ -115,6 +115,7 @@ import {
   patchPptxTableCells,
   patchPptxTextBlocks,
   removePptxShapes,
+  removePptxSlide,
   reorderPptxSlides,
   type PptxTableCellEdit,
   type PptxTextBlockEdit,
@@ -267,6 +268,7 @@ export function OfficeFilePreviewScreen() {
   >(new Map())
   const [pptxSlideOrder, setPptxSlideOrder] = useState<number[] | null>(null)
   const [pptxDuplicates, setPptxDuplicates] = useState<{ key: number; slideIndex: number }[]>([])
+  const [pptxRemovedSlides, setPptxRemovedSlides] = useState<number[]>([])
   const [tableIndex, setTableIndex] = useState(0)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
@@ -314,6 +316,7 @@ export function OfficeFilePreviewScreen() {
     setPptxDeletedBlocks(new Map())
     setPptxSlideOrder(null)
     setPptxDuplicates([])
+    setPptxRemovedSlides([])
     setTableIndex(0)
     setLinkFromId(null)
     setViewIndex(0)
@@ -1669,7 +1672,8 @@ export function OfficeFilePreviewScreen() {
       pptxNewBoxes.length === 0 &&
       pptxDeletedBlocks.size === 0 &&
       pptxSlideOrder === null &&
-      pptxDuplicates.length === 0
+      pptxDuplicates.length === 0 &&
+      pptxRemovedSlides.length === 0
     ) {
       return
     }
@@ -1728,6 +1732,19 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    if (pptxRemovedSlides.length > 0) {
+      const sorted = [...new Set(pptxRemovedSlides)].sort((a, b) => b - a)
+      for (const index of sorted) {
+        const patched = await removePptxSlide(nextBytes, index)
+        if (!patched.bytes) {
+          setSaveError(
+            patched.reason === 'last-slide' ? '至少保留一页幻灯片' : '演示文稿删除幻灯片失败',
+          )
+          return
+        }
+        nextBytes = patched.bytes
+      }
+    }
     if (
       await saveBytes(
         nextBytes,
@@ -1739,7 +1756,8 @@ export function OfficeFilePreviewScreen() {
         pptxNewBoxes.length > 0 ||
         pptxDeletedBlocks.size > 0 ||
         pptxSlideOrder !== null ||
-        pptxDuplicates.length > 0
+        pptxDuplicates.length > 0 ||
+        pptxRemovedSlides.length > 0
       setOfficeBytes(nextBytes)
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
@@ -1747,6 +1765,7 @@ export function OfficeFilePreviewScreen() {
       setPptxDeletedBlocks(new Map())
       setPptxSlideOrder(null)
       setPptxDuplicates([])
+      setPptxRemovedSlides([])
       if (needsRefresh) {
         const refreshed = await extractPptxTextSeed(nextBytes)
         if (refreshed.slides.length > 0) setPptxSeed(refreshed)
@@ -1761,6 +1780,7 @@ export function OfficeFilePreviewScreen() {
     pptxDeletedBlocks,
     pptxSlideOrder,
     pptxDuplicates,
+    pptxRemovedSlides,
     saveBytes,
   ])
 
@@ -1878,6 +1898,22 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }
 
+  const markPptxSlideRemoved = (slideIndex: number): void => {
+    if (!pptxSeed) return
+    if (pptxRemovedSlides.includes(slideIndex)) {
+      setPptxRemovedSlides((current) => current.filter((index) => index !== slideIndex))
+    } else {
+      if (pptxRemovedSlides.length + 1 >= pptxSeed.slides.length) {
+        setSaveError('至少保留一页幻灯片')
+        return
+      }
+      setPptxRemovedSlides((current) => [...current, slideIndex])
+    }
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
   const togglePptxBlockDelete = (slideIndex: number, sourceIndex: number): void => {
     const key = `${slideIndex}:${sourceIndex}`
     setPptxDeletedBlocks((current) => {
@@ -1968,6 +2004,9 @@ export function OfficeFilePreviewScreen() {
         slideIndex: oldToNew.get(item.slideIndex) ?? item.slideIndex,
       })),
     )
+    setPptxRemovedSlides((current) =>
+      current.map((index) => oldToNew.get(index) ?? index),
+    )
     setDirty(true)
     setSaveHint('')
     setSaveError('')
@@ -2041,7 +2080,8 @@ export function OfficeFilePreviewScreen() {
     pptxNewBoxes.length > 0 ||
     pptxDeletedBlocks.size > 0 ||
     pptxSlideOrder !== null ||
-    pptxDuplicates.length > 0
+    pptxDuplicates.length > 0 ||
+    pptxRemovedSlides.length > 0
 
   const bitableViewType = activeView?.type ?? 'grid'
   const kanbanGroups =
@@ -3523,6 +3563,24 @@ export function OfficeFilePreviewScreen() {
               ))}
             </View>
           ) : null}
+          {pptxRemovedSlides.length > 0 ? (
+            <View className="gap-1">
+              {pptxRemovedSlides.map((slideIndex) => (
+                <View key={slideIndex} className="flex-row items-center justify-between">
+                  <Text className="text-xs text-destructive">
+                    {`已标记删除第 ${slideIndex + 1} 页（保存后生效）`}
+                  </Text>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => markPptxSlideRemoved(slideIndex)}
+                  >
+                    <Text className="text-xs text-primary">撤销</Text>
+                  </Button>
+                </View>
+              ))}
+            </View>
+          ) : null}
           {pptxSeed.slides.length === 0 ? (
             <Text className="text-sm text-muted-foreground">该演示文稿没有可编辑文本</Text>
           ) : (
@@ -3559,6 +3617,15 @@ export function OfficeFilePreviewScreen() {
                         onPress={() => addPptxDuplicate(slide.slideIndex)}
                       >
                         <Text className="text-xs text-primary">复制此页</Text>
+                      </Button>
+                      <Button
+                        variant="bare"
+                        size="auto"
+                        onPress={() => markPptxSlideRemoved(slide.slideIndex)}
+                      >
+                        <Text className="text-xs text-destructive">
+                          {pptxRemovedSlides.includes(slide.slideIndex) ? '取消删除' : '删除此页'}
+                        </Text>
                       </Button>
                     </View>
                   </View>

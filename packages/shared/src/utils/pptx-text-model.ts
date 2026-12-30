@@ -876,3 +876,94 @@ export async function duplicatePptxSlide(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
+
+export type PptxSlideRemoveReason = PptxTextSeedReason | 'slide-missing' | 'last-slide'
+
+export interface PptxSlideRemoveResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxSlideRemoveReason
+  readonly removedSlideIndex?: number
+}
+
+/**
+ * 删除指定页：从 presentation.xml 的 sldIdLst 摘掉该页条目、删除对应关系与
+ * 幻灯片文件（含其 rels 与 content-types 覆盖项）。至少保留一页，否则返回 last-slide。
+ */
+export async function removePptxSlide(
+  data: Uint8Array,
+  slideIndex: number,
+): Promise<PptxSlideRemoveResult> {
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  if (!Number.isInteger(slideIndex) || slideIndex < 0 || slideIndex >= slidePaths.length) {
+    return { bytes: null, reason: 'slide-missing' }
+  }
+  if (slidePaths.length <= 1) return { bytes: null, reason: 'last-slide' }
+  try {
+    const relsEntry = zip.file('ppt/_rels/presentation.xml.rels')
+    const presentationEntry = zip.file('ppt/presentation.xml')
+    if (!relsEntry || !presentationEntry) return { bytes: null, reason: 'no-slides' }
+    const relsXml = await relsEntry.async('string')
+    const presentationXml = await presentationEntry.async('string')
+    const tagPattern = /<(?:(?:[A-Za-z0-9_]+):)?sldId\b[^>]*\/?>/g
+    let removeStart = -1
+    let removeEnd = -1
+    let targetRelId = ''
+    let count = 0
+    for (const match of presentationXml.matchAll(tagPattern)) {
+      if (count !== slideIndex) {
+        count += 1
+        continue
+      }
+      const tag = match[0]
+      const ridMatch = /\b[A-Za-z0-9_]+:id="(rId\d+)"/.exec(tag)
+      if (ridMatch?.[1]) {
+        targetRelId = ridMatch[1]
+        removeStart = match.index
+        removeEnd = match.index + tag.length
+      }
+      break
+    }
+    if (removeStart < 0 || removeEnd < 0 || !targetRelId) {
+      return { bytes: null, reason: 'slide-missing' }
+    }
+    const nextPresentationXml =
+      presentationXml.slice(0, removeStart) + presentationXml.slice(removeEnd)
+    const relPattern = new RegExp(`<Relationship\\b[^>]*\\bId="${targetRelId}"[^>]*/>`)
+    if (!relPattern.test(relsXml)) return { bytes: null, reason: 'slide-missing' }
+    const nextRelsXml = relsXml.replace(relPattern, '')
+    const slidePath = slidePaths[slideIndex]!
+    zip.remove(slidePath)
+    const relsMatch = /^(.*\/)([^/]+\.xml)$/.exec(slidePath)
+    if (relsMatch) {
+      const slideRelsPath = `${relsMatch[1]}_rels/${relsMatch[2]}.rels`
+      if (zip.file(slideRelsPath)) zip.remove(slideRelsPath)
+    }
+    const ctEntry = zip.file('[Content_Types].xml')
+    if (ctEntry) {
+      const ctXml = await ctEntry.async('string')
+      const partName = `/${slidePath}`.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const overridePattern = new RegExp(`<Override\\b[^>]*PartName="${partName}"[^>]*/>`)
+      const nextCtXml = ctXml.replace(overridePattern, '')
+      if (nextCtXml !== ctXml) zip.file('[Content_Types].xml', nextCtXml)
+    }
+    zip.file('ppt/_rels/presentation.xml.rels', nextRelsXml)
+    zip.file('ppt/presentation.xml', nextPresentationXml)
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, removedSlideIndex: slideIndex }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}

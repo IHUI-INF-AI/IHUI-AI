@@ -11,6 +11,7 @@ import {
   patchPptxTableCells,
   patchPptxTextBlocks,
   removePptxShapes,
+  removePptxSlide,
   reorderPptxSlides,
 } from '@ihui/shared/utils/pptx-text-model'
 
@@ -335,6 +336,38 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
   it('复制幻灯片的非法页索引返回明确原因', async () => {
     const original = await makePptx()
     const bad = await duplicatePptxSlide(original, 9)
+    expect(bad.bytes).toBeNull()
+    expect(bad.reason).toBe('slide-missing')
+  })
+
+  it('删除幻灯片后剩余页顺序不变，条目、关系与文件一并移除', async () => {
+    const original = await makePptx()
+    const removed = await removePptxSlide(original, 0)
+    expect(removed.reason).toBeUndefined()
+    expect(removed.removedSlideIndex).toBe(0)
+    expect(removed.bytes).toBeTruthy()
+    const seed = await extractPptxTextSeed(removed.bytes!)
+    expect(seed.slides).toHaveLength(1)
+    expect(seed.slides[0]!.blocks).toEqual([{ sourceIndex: 0, text: '第二页内容' }])
+    const zip = await JSZip.loadAsync(removed.bytes!)
+    expect(zip.file('ppt/slides/slide1.xml')).toBeNull()
+    expect(zip.file('ppt/slides/slide2.xml')).toBeTruthy()
+    const pres = await zip.file('ppt/presentation.xml')!.async('string')
+    expect(pres).not.toContain('r:id="rId1"')
+    expect(pres).toContain('r:id="rId2"')
+    const rels = await zip.file('ppt/_rels/presentation.xml.rels')!.async('string')
+    expect(rels).not.toContain('Id="rId1"')
+    expect(rels).toContain('Id="rId2"')
+  })
+
+  it('删除最后一页与非法页索引返回明确原因', async () => {
+    const original = await makePptx()
+    const oneLeft = await removePptxSlide(original, 0)
+    expect(oneLeft.bytes).toBeTruthy()
+    const last = await removePptxSlide(oneLeft.bytes!, 0)
+    expect(last.bytes).toBeNull()
+    expect(last.reason).toBe('last-slide')
+    const bad = await removePptxSlide(original, 9)
     expect(bad.bytes).toBeNull()
     expect(bad.reason).toBe('slide-missing')
   })
