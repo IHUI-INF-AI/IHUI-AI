@@ -590,3 +590,82 @@ export async function appendPptxTextBoxes(
     return { bytes: null, reason: 'zip-failed' }
   }
 }
+
+export interface PptxShapeRemoveEdit {
+  readonly slideIndex: number
+  readonly sourceIndex: number
+}
+
+export type PptxShapeRemoveReason = PptxTextSeedReason | 'slide-missing' | 'shape-missing'
+
+export interface PptxShapeRemoveResult {
+  readonly bytes: Uint8Array | null
+  readonly reason?: PptxShapeRemoveReason
+  readonly removedShapes?: number
+}
+
+/** 按 slideIndex + sourceIndex 删除形状（`<p:sp>`，通常是文本块）；同页多个索引按种子里的原索引一起生效。 */
+export async function removePptxShapes(
+  data: Uint8Array,
+  edits: readonly PptxShapeRemoveEdit[],
+): Promise<PptxShapeRemoveResult> {
+  if (edits.length === 0) return { bytes: data, removedShapes: 0 }
+  let zip: JSZip
+  try {
+    const { default: JSZipImpl } = await import('jszip')
+    zip = await JSZipImpl.loadAsync(data)
+  } catch {
+    return { bytes: null, reason: 'not-pptx' }
+  }
+  let slidePaths: string[]
+  try {
+    slidePaths = await resolveSlidePaths(zip)
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+  if (slidePaths.length === 0) return { bytes: null, reason: 'no-slides' }
+  const byPath = new Map<string, Set<number>>()
+  for (const edit of edits) {
+    if (
+      !Number.isInteger(edit.slideIndex) ||
+      edit.slideIndex < 0 ||
+      edit.slideIndex >= slidePaths.length
+    ) {
+      return { bytes: null, reason: 'slide-missing' }
+    }
+    if (!Number.isInteger(edit.sourceIndex) || edit.sourceIndex < 0) {
+      return { bytes: null, reason: 'shape-missing' }
+    }
+    const path = slidePaths[edit.slideIndex]!
+    const set = byPath.get(path) ?? new Set<number>()
+    set.add(edit.sourceIndex)
+    byPath.set(path, set)
+  }
+  let removed = 0
+  try {
+    for (const [path, indexes] of Array.from(byPath.entries())) {
+      const entry = zip.file(path)
+      if (!entry) return { bytes: null, reason: 'slide-missing' }
+      const xml = await entry.async('string')
+      const spans = listShapeSpans(xml)
+      for (const index of Array.from(indexes)) {
+        if (!spans[index]) return { bytes: null, reason: 'shape-missing' }
+      }
+      let nextXml = ''
+      let cursor = 0
+      for (let i = 0; i < spans.length; i += 1) {
+        if (!indexes.has(i)) continue
+        const span = spans[i]!
+        nextXml += xml.slice(cursor, span.start)
+        cursor = span.end
+        removed += 1
+      }
+      nextXml += xml.slice(cursor)
+      zip.file(path, nextXml)
+    }
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
+    return { bytes, removedShapes: removed }
+  } catch {
+    return { bytes: null, reason: 'zip-failed' }
+  }
+}

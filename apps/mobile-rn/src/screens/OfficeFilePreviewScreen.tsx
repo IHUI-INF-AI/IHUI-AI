@@ -101,6 +101,7 @@ import {
   extractPptxTextSeed,
   patchPptxTableCells,
   patchPptxTextBlocks,
+  removePptxShapes,
   type PptxTableCellEdit,
   type PptxTextBlockEdit,
   type PptxTextSeed,
@@ -177,6 +178,9 @@ export function OfficeFilePreviewScreen() {
   const [pptxNewBoxes, setPptxNewBoxes] = useState<
     { key: number; slideIndex: number; text: string }[]
   >([])
+  const [pptxDeletedBlocks, setPptxDeletedBlocks] = useState<
+    Map<string, { slideIndex: number; sourceIndex: number }>
+  >(new Map())
   const [tableIndex, setTableIndex] = useState(0)
   const [linkFromId, setLinkFromId] = useState<string | null>(null)
   const [viewIndex, setViewIndex] = useState(0)
@@ -212,6 +216,7 @@ export function OfficeFilePreviewScreen() {
     setPptxEdits(new Map())
     setPptxCellEdits(new Map())
     setPptxNewBoxes([])
+    setPptxDeletedBlocks(new Map())
     setTableIndex(0)
     setLinkFromId(null)
     setViewIndex(0)
@@ -890,10 +895,20 @@ export function OfficeFilePreviewScreen() {
 
   const savePptx = useCallback(async () => {
     if (!pptxSeed || !officeBytes) return
-    if (pptxEdits.size === 0 && pptxCellEdits.size === 0 && pptxNewBoxes.length === 0) return
+    if (
+      pptxEdits.size === 0 &&
+      pptxCellEdits.size === 0 &&
+      pptxNewBoxes.length === 0 &&
+      pptxDeletedBlocks.size === 0
+    ) {
+      return
+    }
     let nextBytes: Uint8Array = officeBytes
-    if (pptxEdits.size > 0) {
-      const patched = await patchPptxTextBlocks(nextBytes, Array.from(pptxEdits.values()))
+    const liveBlockEdits = Array.from(pptxEdits.values()).filter(
+      (edit) => !pptxDeletedBlocks.has(`${edit.slideIndex}:${edit.sourceIndex}`),
+    )
+    if (liveBlockEdits.length > 0) {
+      const patched = await patchPptxTextBlocks(nextBytes, liveBlockEdits)
       if (!patched.bytes) {
         setSaveError('演示文稿文本写回失败')
         return
@@ -919,6 +934,14 @@ export function OfficeFilePreviewScreen() {
       }
       nextBytes = patched.bytes
     }
+    if (pptxDeletedBlocks.size > 0) {
+      const patched = await removePptxShapes(nextBytes, Array.from(pptxDeletedBlocks.values()))
+      if (!patched.bytes) {
+        setSaveError('演示文稿删除文本框失败')
+        return
+      }
+      nextBytes = patched.bytes
+    }
     if (
       await saveBytes(
         nextBytes,
@@ -926,16 +949,26 @@ export function OfficeFilePreviewScreen() {
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
       )
     ) {
+      const needsRefresh = pptxNewBoxes.length > 0 || pptxDeletedBlocks.size > 0
       setOfficeBytes(nextBytes)
       setPptxEdits(new Map())
       setPptxCellEdits(new Map())
-      if (pptxNewBoxes.length > 0) {
-        setPptxNewBoxes([])
+      setPptxNewBoxes([])
+      setPptxDeletedBlocks(new Map())
+      if (needsRefresh) {
         const refreshed = await extractPptxTextSeed(nextBytes)
         if (refreshed.slides.length > 0) setPptxSeed(refreshed)
       }
     }
-  }, [pptxSeed, officeBytes, pptxEdits, pptxCellEdits, pptxNewBoxes, saveBytes])
+  }, [
+    pptxSeed,
+    officeBytes,
+    pptxEdits,
+    pptxCellEdits,
+    pptxNewBoxes,
+    pptxDeletedBlocks,
+    saveBytes,
+  ])
 
   const updatePptxBlock = (slideIndex: number, sourceIndex: number, text: string): void => {
     setDirty(true)
@@ -1035,6 +1068,25 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }
 
+  const togglePptxBlockDelete = (slideIndex: number, sourceIndex: number): void => {
+    const key = `${slideIndex}:${sourceIndex}`
+    setPptxDeletedBlocks((current) => {
+      const next = new Map(current)
+      if (next.has(key)) next.delete(key)
+      else next.set(key, { slideIndex, sourceIndex })
+      return next
+    })
+    setPptxEdits((current) => {
+      if (!current.has(key)) return current
+      const next = new Map(current)
+      next.delete(key)
+      return next
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
   useEffect(() => {
     void load()
   }, [load])
@@ -1077,7 +1129,10 @@ export function OfficeFilePreviewScreen() {
       : null
 
   const pptxCanSave =
-    pptxEdits.size > 0 || pptxCellEdits.size > 0 || pptxNewBoxes.length > 0
+    pptxEdits.size > 0 ||
+    pptxCellEdits.size > 0 ||
+    pptxNewBoxes.length > 0 ||
+    pptxDeletedBlocks.size > 0
 
   const bitableViewType = activeView?.type ?? 'grid'
   const kanbanGroups =
@@ -2216,18 +2271,52 @@ export function OfficeFilePreviewScreen() {
                   pendingBoxes.length === 0 ? (
                     <Text className="text-sm text-muted-foreground">该页没有可编辑文本</Text>
                   ) : null}
-                  {slide.blocks.map((block) => (
-                    <Input
-                      key={`${slide.slideIndex}-${block.sourceIndex}`}
-                      plain
-                      className="rounded-md border border-border px-2 py-1 text-sm text-foreground"
-                      value={block.text}
-                      placeholder={`文本 ${block.sourceIndex + 1}`}
-                      onChangeText={(next) =>
-                        updatePptxBlock(slide.slideIndex, block.sourceIndex, next)
-                      }
-                    />
-                  ))}
+                  {slide.blocks.map((block) => {
+                    const blockKey = `${slide.slideIndex}:${block.sourceIndex}`
+                    if (pptxDeletedBlocks.has(blockKey)) {
+                      return (
+                        <View
+                          key={`deleted-${blockKey}`}
+                          className="flex-row items-center justify-between"
+                        >
+                          <Text className="text-sm text-muted-foreground">
+                            {`文本 ${block.sourceIndex + 1} 已标记删除（保存后生效）`}
+                          </Text>
+                          <Button
+                            variant="bare"
+                            size="auto"
+                            onPress={() =>
+                              togglePptxBlockDelete(slide.slideIndex, block.sourceIndex)
+                            }
+                          >
+                            <Text className="text-sm text-primary">撤销</Text>
+                          </Button>
+                        </View>
+                      )
+                    }
+                    return (
+                      <View key={blockKey} className="flex-row items-center gap-1">
+                        <Input
+                          plain
+                          className="flex-1 rounded-md border border-border px-2 py-1 text-sm text-foreground"
+                          value={block.text}
+                          placeholder={`文本 ${block.sourceIndex + 1}`}
+                          onChangeText={(next) =>
+                            updatePptxBlock(slide.slideIndex, block.sourceIndex, next)
+                          }
+                        />
+                        <Button
+                          variant="bare"
+                          size="auto"
+                          onPress={() =>
+                            togglePptxBlockDelete(slide.slideIndex, block.sourceIndex)
+                          }
+                        >
+                          <Text className="text-xs text-destructive">删除</Text>
+                        </Button>
+                      </View>
+                    )
+                  })}
                   {slide.tables.map((table) => (
                     <View key={`t-${table.sourceIndex}`} className="gap-1">
                       <Text className="text-xs font-medium text-muted-foreground">

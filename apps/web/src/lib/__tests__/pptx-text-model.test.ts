@@ -9,6 +9,7 @@ import {
   extractPptxTextSeed,
   patchPptxTableCells,
   patchPptxTextBlocks,
+  removePptxShapes,
 } from '@ihui/shared/utils/pptx-text-model'
 
 function textShapeXml(id: number, name: string, paragraphs: readonly string[], size = 2000): string {
@@ -250,5 +251,37 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     ])
     expect(notPptx.bytes).toBeNull()
     expect(notPptx.reason).toBe('not-pptx')
+  })
+
+  it('删除文本块后重新提取种子不再包含该块，其他块与表格保留', async () => {
+    const original = await makePptx()
+    const removed = await removePptxShapes(original, [{ slideIndex: 0, sourceIndex: 1 }])
+    expect(removed.reason).toBeUndefined()
+    expect(removed.removedShapes).toBe(1)
+    expect(removed.bytes).toBeTruthy()
+    const seed = await extractPptxTextSeed(removed.bytes!)
+    expect(seed.slides[0]!.blocks).toEqual([{ sourceIndex: 1, text: '第一段\n第二段' }])
+    expect(seed.slides[0]!.tables[0]!.cells).toHaveLength(4)
+    expect(seed.slides[1]!.blocks).toEqual([{ sourceIndex: 0, text: '第二页内容' }])
+  })
+
+  it('删除多个文本块按原索引一起生效，非法索引返回原因，空列表原样返回', async () => {
+    const original = await makePptx()
+    const removed = await removePptxShapes(original, [
+      { slideIndex: 0, sourceIndex: 1 },
+      { slideIndex: 0, sourceIndex: 2 },
+    ])
+    expect(removed.reason).toBeUndefined()
+    expect(removed.removedShapes).toBe(2)
+    const seed = await extractPptxTextSeed(removed.bytes!)
+    expect(seed.slides[0]!.blocks).toEqual([])
+    expect(seed.slides[0]!.tables[0]!.cells).toHaveLength(4)
+    expect(seed.slides[1]!.blocks).toEqual([{ sourceIndex: 0, text: '第二页内容' }])
+    const bad = await removePptxShapes(original, [{ slideIndex: 0, sourceIndex: 9 }])
+    expect(bad.bytes).toBeNull()
+    expect(bad.reason).toBe('shape-missing')
+    const noop = await removePptxShapes(original, [])
+    expect(noop.bytes).toBe(original)
+    expect(noop.removedShapes).toBe(0)
   })
 })
