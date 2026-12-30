@@ -164,7 +164,7 @@ export default function CachePage() {
             className="flex min-items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
             onClick={onClearImage}
             hoverClass="opacity-60"
-            style={{ height: rpx(80), minHeight: rpx(120) }}
+            style={{ minHeight: rpx(120) }}
           >
             <Text className="text-title text-muted-foreground">
               {t('setting.cache.clearImage')}
@@ -179,7 +179,7 @@ export default function CachePage() {
             className="flex min-items-center justify-between bg-card px-[24rpx] py-[28rpx] dark:bg-muted"
             onClick={onClearFile}
             hoverClass="opacity-60"
-            style={{ height: rpx(80), minHeight: rpx(120) }}
+            style={{ minHeight: rpx(120) }}
           >
             <Text className="text-title text-muted-foreground">{t('setting.cache.clearFile')}</Text>
             <LineIcon name="chevron-right" size={24} color="var(--color-text-tertiary)" />

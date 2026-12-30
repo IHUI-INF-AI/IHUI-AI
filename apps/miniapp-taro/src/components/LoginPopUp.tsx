@@ -324,11 +324,10 @@ export default function LoginPopUp({
           {/* 授权卡主/次按钮(RN 授权卡模式;缺省不渲染) */}
           {onPrimary ? (
             <SharedButton
-              size="auto"
+              size="lg"
               variant="ghost"
               className="w-full bg-primary rounded-md flex items-center justify-center"
               style={{
-                height: rpx(80),
                 marginBottom: toUnit(LOGIN_POPUP_SECTION_GAP_PX),
               }}
               onClick={onPrimary}
@@ -344,11 +343,10 @@ export default function LoginPopUp({
           ) : null}
           {onSecondary ? (
             <SharedButton
-              size="auto"
+              size="lg"
               variant="ghost"
               className="w-full rounded-md border border-line-container flex items-center justify-center"
               style={{
-                height: rpx(80),
                 marginBottom: toUnit(LOGIN_POPUP_SECONDARY_BUTTON_MARGIN_BOTTOM_PX),
               }}
               onClick={onSecondary}
