@@ -75,6 +75,9 @@ export function useSidebarLayoutSync({
       pendingUploadRef.current = null
       dirtyRef.current = null
       uploadGenerationRef.current += 1
+      // 初次拉取还在途时收到另一标签的存储同步：这份值比在途的旧云端响应更新，
+      // 必须当成本地最新基线，别让随后返回的旧远端把它盖回去。
+      if (!readyRef.current) localChangedBeforeSyncRef.current = true
     },
     [],
   )

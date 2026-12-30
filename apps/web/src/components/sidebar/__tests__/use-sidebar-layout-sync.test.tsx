@@ -354,6 +354,41 @@ describe('useSidebarLayoutSync', () => {
     expect(mocks.update).not.toHaveBeenCalled()
   })
 
+  it('初次拉取在途时收到另一标签布局：不被随后返回的旧远端盖回去', async () => {
+    let resolveGet: ((value: unknown) => void) | undefined
+    mocks.get.mockReturnValue(
+      new Promise((resolve) => {
+        resolveGet = resolve
+      }),
+    )
+    mocks.update.mockResolvedValue({ success: true, data: { exists: true } })
+    const onApplyRemote = vi.fn()
+    const { result, rerender } = renderHook(
+      ({ width, collapsed }: { width: number; collapsed: boolean }) =>
+        useSidebarLayoutSync({
+          userId: 'u1',
+          width,
+          collapsed,
+          ...BASE_OPTIONS,
+          onApplyRemote,
+        }),
+      { initialProps: { width: 160, collapsed: false } },
+    )
+    act(() => {
+      result.current.adoptExternalLayout({ width: 172 })
+    })
+    rerender({ width: 172, collapsed: false })
+    await act(async () => {
+      resolveGet?.({
+        success: true,
+        data: { layout: { width: 160, collapsed: false }, exists: true },
+      })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith({ width: 172, collapsed: false }))
+    expect(onApplyRemote).not.toHaveBeenCalled()
+  })
+
   it('初次拉取失败但期间用户已改布局：不吞掉本地改动，联网后自动补传', async () => {
     let rejectGet: ((reason?: unknown) => void) | undefined
     mocks.get.mockReturnValue(
