@@ -71,25 +71,37 @@ function enqueueRecoveryWrite(run: () => Promise<void>): Promise<void> {
   return next
 }
 
+const RECOVERY_WRITE_LOCK_NAME = 'ihui-auth-recovery-write'
+
+/** 跨窗口串行化恢复凭据写入：各 webview 的 JS 队列互不相知，靠同源 Web Locks 保证
+ *  旧窗口的迟到写入不会覆盖新窗口刚轮转落盘的新令牌（否则重装恢复会拿到已吊销旧 rt）。 */
+async function withRecoveryWriteLock<T>(run: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
+  if (!locks || typeof locks.request !== 'function') return run()
+  return locks.request(RECOVERY_WRITE_LOCK_NAME, () => run())
+}
+
 function writeRecoveryToken(token: string | null): Promise<void> {
   return enqueueRecoveryWrite(async () => {
-    if (!isRemoteDesktopWindow()) return
-    // 关闭自动登录后：清掉历史恢复文件；后续非空轮转令牌也不再落盘，
-    // 否则重装/清数据后仍会被恢复凭据登回，违背用户显式关闭的选择。
-    if (!shouldUseRecoveryCredential()) {
-      await invokeRecovery('auth_recovery_clear')
-      return
-    }
-    if (token === null) {
-      await invokeRecovery('auth_recovery_clear')
-      return
-    }
-    // 本机瞬时 I/O 占用(杀软扫描/系统更新/备份)会让单次写入失败;恢复凭据是
-    // "重装/更新后还能自动登录"的唯一副本,失败必须重试一次再放弃。
-    // 旧壳无该命令时 invokeRecovery 已标记 IPC 不可用,不再重复调用。
-    const first = await invokeRecovery<boolean>('auth_recovery_write', { token })
-    if (first === true || recoveryIpcUnavailable) return
-    await invokeRecovery('auth_recovery_write', { token })
+    await withRecoveryWriteLock(async () => {
+      if (!isRemoteDesktopWindow()) return
+      // 关闭自动登录后：清掉历史恢复文件；后续非空轮转令牌也不再落盘，
+      // 否则重装/清数据后仍会被恢复凭据登回，违背用户显式关闭的选择。
+      if (!shouldUseRecoveryCredential()) {
+        await invokeRecovery('auth_recovery_clear')
+        return
+      }
+      if (token === null) {
+        await invokeRecovery('auth_recovery_clear')
+        return
+      }
+      // 本机瞬时 I/O 占用(杀软扫描/系统更新/备份)会让单次写入失败;恢复凭据是
+      // "重装/更新后还能自动登录"的唯一副本,失败必须重试一次再放弃。
+      // 旧壳无该命令时 invokeRecovery 已标记 IPC 不可用,不再重复调用。
+      const first = await invokeRecovery<boolean>('auth_recovery_write', { token })
+      if (first === true || recoveryIpcUnavailable) return
+      await invokeRecovery('auth_recovery_write', { token })
+    })
   })
 }
 
