@@ -298,9 +298,9 @@ export function WallboardGridSecondary() {
                 <div className="mb-0.5 text-size-badge tracking-[0.12em] text-muted-foreground">
                   {t('paymentMethodsToday')}
                 </div>
-                {biz && (biz.paymentMethodsToday?.length ?? 0) > 0 ? (
+                {biz && biz.paymentMethodsToday && biz.paymentMethodsToday.length > 0 ? (
                   <div className="space-y-0.5">
-                    {biz.paymentMethodsToday!.map((row) => (
+                    {biz.paymentMethodsToday.map((row) => (
                       <div
                         key={row.channel}
                         className="flex items-center justify-between gap-2 text-size-label"
@@ -315,7 +315,11 @@ export function WallboardGridSecondary() {
                   </div>
                 ) : (
                   <div className="text-size-label text-muted-foreground">
-                    {ov !== undefined && !biz ? t('sourceUnreachable') : t('noOrdersToday')}
+                    {ov !== undefined && !biz
+                      ? t('sourceUnreachable')
+                      : biz && biz.paymentMethodsToday === null
+                        ? t('sourceUnreachable')
+                        : t('noOrdersToday')}
                   </div>
                 )}
               </div>

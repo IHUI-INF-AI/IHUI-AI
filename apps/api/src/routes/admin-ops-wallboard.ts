@@ -1080,13 +1080,13 @@ interface BusinessSnapshot {
   ordersTodayPaid: number
   ordersTodayAmountCents: number
   ordersYesterdayPaid: number
-  /** 今日已支付订单按充值渠道/币种汇总（含链上 USDT/USDC 各链，金额分） */
+  /** 今日已支付订单按充值渠道/币种汇总（含链上 USDT/USDC 各链，金额分）；null = 该查询失败（未判定） */
   paymentMethodsToday: Array<{
     channel: string
     label: string
     orders: number
     amountCents: number
-  }>
+  }> | null
   apiCallsToday: number
   apiErrRate: number | null
   apiAvgLatencyMs: number | null
@@ -1179,7 +1179,8 @@ async function buildBusiness(): Promise<BusinessSnapshot | null> {
           ),
         )
         .groupBy(orders.paymentMethod)
-        .orderBy(desc(sql`sum(${orders.amount})`)),
+        .orderBy(desc(sql`sum(${orders.amount})`))
+        .catch(() => null),
       dbRead
         .select({ paid: sql<number>`count(*)::bigint` })
         .from(orders)
@@ -1345,16 +1346,18 @@ async function buildBusiness(): Promise<BusinessSnapshot | null> {
       ordersTodayPaid: aggNum(o?.paid),
       ordersTodayAmountCents: aggNum(o?.amountCents),
       ordersYesterdayPaid: aggNum(oy?.paid),
-      paymentMethodsToday: orderPaymentMethods.map((r) => {
-        const channel = r.paymentMethod ?? 'unknown'
-        return {
-          channel,
-          label:
-            PAYMENT_METHOD_LABELS[channel] ?? (channel === 'unknown' ? '未标记' : channel),
-          orders: aggNum(r.orders),
-          amountCents: aggNum(r.amountCents),
-        }
-      }),
+      paymentMethodsToday: orderPaymentMethods
+        ? orderPaymentMethods.map((r) => {
+            const channel = r.paymentMethod ?? 'unknown'
+            return {
+              channel,
+              label:
+                PAYMENT_METHOD_LABELS[channel] ?? (channel === 'unknown' ? '未标记' : channel),
+              orders: aggNum(r.orders),
+              amountCents: aggNum(r.amountCents),
+            }
+          })
+        : null,
       apiCallsToday: aggNum(a?.calls),
       apiErrRate: pct2(a?.errRate),
       apiAvgLatencyMs: aggNumOrNull(a?.avgLatency),
