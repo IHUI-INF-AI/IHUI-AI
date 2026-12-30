@@ -182,7 +182,7 @@
       "ctrl5": "Switch to ask mode",
       "ctrlAltV": "Voice: start/stop recording",
       "ctrlAltB": "Voice: auto-playback toggle",
-      "ctrlAltH": "Xiaofang: open / hide desktop control"
+      "ctrlAltH": "Xiaofang desktop control: open / hide"
     }
   },
   "teamMemory": {
@@ -30998,13 +30998,13 @@
     "benefitsCenter": "Member Benefits",
     "inviteFriends": "Invite friends",
     "moreAppearanceSettings": "More appearance settings",
-    "desktopXiaofangShow": "Open desktop HUD",
+    "desktopXiaofangShow": "Open Xiaofang desktop control",
     "desktopXiaofangOpen": "Open Xiaofang",
     "desktopXiaofangHide": "Hide Xiaofang",
     "desktopXiaofangLauncherStop": "Stop Xiaofang",
-    "desktopXiaofangSettings": "Desktop control settings",
-    "desktopXiaofangStop": "Stop desktop control",
-    "desktopXiaofangResume": "Resume desktop control",
+    "desktopXiaofangSettings": "Xiaofang desktop control settings",
+    "desktopXiaofangStop": "Stop Xiaofang desktop control",
+    "desktopXiaofangResume": "Resume Xiaofang desktop control",
     "desktopXiaofangUnavailable": "Desktop app did not respond. Make sure you are on the latest desktop version.",
     "workbench": "Workbench",
     "market": "Agent Market",
