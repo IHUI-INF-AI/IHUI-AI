@@ -55,6 +55,8 @@ export const STEP_DECISIONS = [
   'hook_ask_require_approval',
   // 评测影子请求:无真实副作用,人工审批视为已授权(agent_loop_v2 写 _decision_hints)
   'eval_shadow_skip_approval',
+  // 工具相关性闸拦下(与任务无关的工具调用)(agent_loop_v2 写 _decision_hints)
+  'relevance_blocked',
 ] as const
 
 type StepDecision = (typeof STEP_DECISIONS)[number]
@@ -94,6 +96,7 @@ const DECISION_WORD_KEY: Record<StepDecision, string> = {
   hook_allow_skip_approval: 'decision.hookAllowSkipApproval',
   hook_ask_require_approval: 'decision.hookAskRequireApproval',
   eval_shadow_skip_approval: 'decision.evalShadowSkipApproval',
+  relevance_blocked: 'decision.relevanceBlocked',
 }
 
 const DECISION_STATE: Record<StepDecision, StepDecisionState> = {
@@ -139,6 +142,8 @@ const DECISION_STATE: Record<StepDecision, StepDecisionState> = {
   hook_ask_require_approval: 'needsUser',
   // 评测影子请求无真实副作用,后端直接放行 ⇒ approved
   eval_shadow_skip_approval: 'approved',
+  // 工具相关性闸拦下(与当前任务无关)⇒ 工具未执行,同拒绝面
+  relevance_blocked: 'rejected',
 }
 
 export function isStepDecision(value: unknown): value is StepDecision {

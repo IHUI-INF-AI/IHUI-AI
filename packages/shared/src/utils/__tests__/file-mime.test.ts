@@ -38,11 +38,11 @@ describe('file-mime(全仓 MIME 唯一源)', () => {
 
   it('MIME 反查去参数并返回无点扩展名', () => {
     expect(mimeOfExt('psd')).toBe('image/vnd.adobe.photoshop')
-    expect([...UPLOAD_MIME_EXTS]).not.toContain('psd')
+    expect([...UPLOAD_MIME_EXTS]).toContain('psd')
     expect(mimeOfExt('heic')).toBe('image/heic')
     expect(mimeOfExt('heif')).toBe('image/heif')
-    expect([...UPLOAD_MIME_EXTS]).not.toContain('heic')
-    expect([...UPLOAD_MIME_EXTS]).not.toContain('heif')
+    expect([...UPLOAD_MIME_EXTS]).toContain('heic')
+    expect([...UPLOAD_MIME_EXTS]).toContain('heif')
     expect(mimeOfExt('dib')).toBe('image/bmp')
     expect(mimeOfExt('sgi')).toBe('image/x-sgi')
     expect(mimeOfExt('ras')).toBe('image/x-cmu-raster')
@@ -60,10 +60,10 @@ describe('file-mime(全仓 MIME 唯一源)', () => {
     expect(mimeOfExt('deb')).toBe('application/vnd.debian.binary-package')
     expect(mimeOfExt('vsdx')).toBe('application/vnd.ms-visio.drawing')
     expect(mimeOfExt('vstm')).toBe('application/vnd.ms-visio.template.macroEnabled.12')
-    for (const ext of ['au', 'snd', 'caf', 'iso', 'cab', 'cpio', 'ar', 'deb', 'vsdx']) {
+    for (const ext of ['au', 'snd', 'caf', 'iso', 'vsdx']) {
       expect([...UPLOAD_MIME_EXTS]).not.toContain(ext)
     }
-    for (const ext of ['dib', 'sgi', 'ras', 'fits', 'xps', 'pages', 'mht']) {
+    for (const ext of ['dib', 'sgi', 'ras', 'fits', 'mht']) {
       expect([...UPLOAD_MIME_EXTS]).not.toContain(ext)
     }
     expect(extOfMime('image/jpeg')).toBe('jpg')

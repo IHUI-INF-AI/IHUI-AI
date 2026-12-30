@@ -533,8 +533,8 @@ const KNOWN_MODEL_ALIAS_LABELS: Readonly<Record<string, string>> = {
   hy4std: 'Hunyuan 4',
   hy4flash: 'Hunyuan 4 Flash',
   'hy4-flash': 'Hunyuan 4 Flash',
-  'hy4-flash-free': 'Hunyuan 4 Flash Free',
-  'hy4flash-free': 'Hunyuan 4 Flash Free',
+  'hy4-flash-free': 'Hunyuan 4 Flash',
+  'hy4flash-free': 'Hunyuan 4 Flash',
   'hy4-preview': 'Hunyuan 4 Preview',
   'hy4-preview-x': 'Hunyuan 4 Preview',
   'qmodel-38max': 'Qoder · Qwen3.8 Max',
@@ -625,9 +625,10 @@ export function publicModelLabel(label: string): string {
   if (cleaned === '智能路由' || cleaned === '自动' || cleaned.toLowerCase() === 'auto') {
     return AUTO_MODEL_LABEL
   }
-  const knownAlias = KNOWN_MODEL_ALIAS_LABELS[canonicalModelAliasKey(cleaned)]
+  const displayBase = cleaned.replace(/\s+Free$/i, '').trim() || cleaned
+  const knownAlias = KNOWN_MODEL_ALIAS_LABELS[canonicalModelAliasKey(displayBase)]
   if (knownAlias) return knownAlias
-  return tidyPublicModelLabel(cleaned)
+  return tidyPublicModelLabel(displayBase)
 }
 
 /** 判断一个模型展示名是否其实是「自动路由」而不是用户显式选中的具体模型。 */

@@ -33,14 +33,25 @@ describe('upload-policy(上传准入与分型唯一源)', () => {
     expect(uploadKindOfName('README')).toBe('other')
     expect([...UPLOAD_AUDIO_EXTS].sort()).toEqual([
       'aac',
+      'amr',
+      'ape',
+      'dff',
+      'dsf',
       'flac',
+      'gsm',
       'm4a',
+      'mka',
       'mp3',
+      'mpc',
       'oga',
       'ogg',
       'opus',
+      'qoa',
+      'tta',
       'wav',
       'weba',
+      'wma',
+      'wv',
     ])
   })
 

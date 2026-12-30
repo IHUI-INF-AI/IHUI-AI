@@ -3685,7 +3685,8 @@
       "policySkipsApproval": "策略免審批",
       "guardianReviewSuggested": "複核建議改用更安全路徑",
       "guardianReviewAlternativeApplied": "已改用複核建議的路徑",
-      "evalShadowSkipApproval": "評測影子放行(免審批)"
+      "evalShadowSkipApproval": "評測影子放行(免審批)",
+      "relevanceBlocked": "工具與當前任務無關，已攔截"
     },
     "perm": {
       "allow": "已放行",

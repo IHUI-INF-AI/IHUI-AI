@@ -3685,7 +3685,8 @@
       "policySkipsApproval": "Policy skips approval",
       "guardianReviewSuggested": "Review suggests a safer alternative",
       "guardianReviewAlternativeApplied": "Safer alternative applied",
-      "evalShadowSkipApproval": "Evaluation shadow run allowed (no approval needed)"
+      "evalShadowSkipApproval": "Evaluation shadow run allowed (no approval needed)",
+      "relevanceBlocked": "Tool blocked: not relevant to the current task"
     },
     "perm": {
       "allow": "Allowed",
