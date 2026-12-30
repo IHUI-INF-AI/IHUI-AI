@@ -153,7 +153,7 @@ export function RemoteTuneupPanel({
             type="button"
             onClick={onApply}
             disabled={applying || !hasFixable}
-            className="flex-1 rounded-md bg-cta px-3 py-1.5 text-label font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="flex-1 rounded-md bg-cta px-3 py-1.5 text-label text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {applying ? t('applying') : t('optimize')}
           </Button>

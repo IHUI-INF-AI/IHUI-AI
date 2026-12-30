@@ -469,7 +469,7 @@ export function FreeTokenRadar({ embedded = false }: { embedded?: boolean } = {}
             <Button
               type="submit"
               disabled={reportBusy || !reportUrl.trim()}
-              className="inline-flex items-center gap-1 rounded-md bg-cta px-2.5 py-1.5 text-size-badge font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md bg-cta px-2.5 py-1.5 text-size-badge text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {reportBusy ? (
                 <Loading iconOnly size="md" className="h-3 w-3" />

@@ -147,7 +147,7 @@ export default function DeepResearchPage() {
           <Button
             onClick={start}
             disabled={loading || !query.trim()}
-            className="inline-flex items-center rounded-md bg-cta text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+            className="inline-flex items-center rounded-md bg-cta text-body text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
           >
             {loading ? <Loading iconOnly size="md" className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             {t('start')}

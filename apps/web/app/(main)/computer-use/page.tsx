@@ -208,7 +208,7 @@ export default function ComputerUsePage() {
           <Button
             onClick={openPage}
             disabled={busy || !url.trim()}
-            className="inline-flex items-center rounded-md bg-cta text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+            className="inline-flex items-center rounded-md bg-cta text-body text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
           >
             {busy ? (
               <Loading iconOnly size="md" className="h-4 w-4" />
@@ -236,7 +236,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={takeScreenshot}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label transition hover:bg-accent disabled:opacity-40"
             >
               <Camera className="h-3.5 w-3.5" /> {t('screenshot')}
             </Button>
@@ -245,7 +245,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={extractText}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label transition hover:bg-accent disabled:opacity-40"
             >
               <FileText className="h-3.5 w-3.5" /> {t('extractText')}
             </Button>
@@ -253,7 +253,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={() => refreshSnapshot()}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label font-medium transition hover:bg-accent disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-label transition hover:bg-accent disabled:opacity-40"
             >
               <ScanSearch className="h-3.5 w-3.5" /> {t('refreshSnapshot')}
             </Button>
@@ -261,7 +261,7 @@ export default function ComputerUsePage() {
               variant="outline"
               onClick={closeBrowser}
               disabled={busy || !openInfo}
-              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
             >
               <CircleX className="h-3.5 w-3.5" /> {t('close')}
             </Button>
@@ -326,7 +326,7 @@ export default function ComputerUsePage() {
             <Button
               onClick={typeIntoSelected}
               disabled={busy || !openInfo || !typeText.trim()}
-              className="ml-auto inline-flex items-center rounded-md bg-cta text-body font-medium text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
+              className="ml-auto inline-flex items-center rounded-md bg-cta text-body text-cta-foreground transition hover:opacity-90 disabled:opacity-40"
             >
               <Keyboard className="h-4 w-4" /> {t('type')}
             </Button>

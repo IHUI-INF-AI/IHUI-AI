@@ -537,7 +537,7 @@ export function AiRevisionPanel({
             type="button"
             onClick={() => void run()}
             disabled={running}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-size-caption font-medium transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-size-caption transition-colors disabled:opacity-50"
           >
             {running ? (
               <Loading iconOnly size="md" className="h-3 w-3" />
@@ -922,7 +922,7 @@ export function AiRevisionPanel({
                     type="button"
                     onClick={() => void saveToDocs(pickerProjectId)}
                     disabled={!pickerProjectId || saving}
-                    className="px-2.5 py-1 font-medium disabled:opacity-50"
+                    className="px-2.5 py-1 disabled:opacity-50"
                   >
                     {t('reviseSaveConfirm')}
                   </Button>

@@ -87,7 +87,7 @@ export function QrCodeLogin({
               type="button"
               data-testid="qr-agreement-agree"
               onClick={() => setAppAgreed(true)}
-              className="rounded-md bg-cta text-label font-medium text-cta-foreground transition-colors hover:bg-cta/90"
+              className="rounded-md bg-cta text-label text-cta-foreground transition-colors hover:bg-cta/90"
             >
               {t('auth.agreementNoticeAgree')}
             </Button>

@@ -214,7 +214,7 @@ export function AppVersionGatePrompt(): React.JSX.Element | null {
             type="button"
             onClick={handleUpdate}
             disabled={state === 'installing'}
-            className="rounded-md bg-cta py-1.5 text-body font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
+            className="rounded-md bg-cta py-1.5 text-body text-cta-foreground hover:bg-cta/90 disabled:opacity-60"
           >
             {state === 'installing' ? t('installing') : t('gateUpdateNow')}
           </Button>

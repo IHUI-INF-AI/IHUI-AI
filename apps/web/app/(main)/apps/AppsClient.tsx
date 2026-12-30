@@ -202,7 +202,7 @@ export function AppsClient() {
           <Button
             type="button"
             onClick={() => setCreating((value) => !value)}
-            className="rounded-md bg-cta px-3 py-1.5 text-body font-medium text-cta-foreground hover:bg-cta/90"
+            className="rounded-md bg-cta px-3 py-1.5 text-body text-cta-foreground hover:bg-cta/90"
           >
             {creating ? t('collapse') : t('newApp')}
           </Button>
@@ -274,7 +274,7 @@ export function AppsClient() {
               type="button"
               disabled={saving}
               onClick={() => void handleCreate()}
-              className="rounded-md bg-cta px-3 py-1.5 text-body font-medium text-cta-foreground hover:bg-cta/90 disabled:opacity-50"
+              className="rounded-md bg-cta px-3 py-1.5 text-body text-cta-foreground hover:bg-cta/90 disabled:opacity-50"
             >
               {saving ? t('saving') : t('save')}
             </Button>

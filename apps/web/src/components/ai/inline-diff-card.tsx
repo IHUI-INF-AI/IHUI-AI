@@ -528,7 +528,7 @@ export function InlineDiffCard({
               type="button"
               onClick={onApply}
               disabled={isApplying}
-              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isApplying ? (
                 <Loading iconOnly size="md" className="h-3.5 w-3.5" />
@@ -542,7 +542,7 @@ export function InlineDiffCard({
               type="button"
               onClick={onReject}
               disabled={isApplying}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-background px-3 py-1.5 text-label font-medium text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-background px-3 py-1.5 text-label text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
             >
               <X className="h-3.5 w-3.5" />
               <span>{t('diffHunk.reject')}</span>
@@ -571,7 +571,7 @@ export function InlineDiffCard({
             type="button"
             onClick={handleCopyGitApply}
             disabled={!filePatch}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-background px-3 py-1.5 text-label font-medium text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-container bg-background px-3 py-1.5 text-label text-muted-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60"
             data-testid="inline-diff-copy-apply"
           >
             <Copy className="h-3.5 w-3.5" />

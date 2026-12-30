@@ -412,7 +412,7 @@ export function PDFViewer({
                   onClick={() => void runAiReview()}
                   disabled={aiReviewBusy || aiFullReviewBusy || !pageState.pdfPage}
                   aria-label={tv('aiReviewPageTooltip')}
-                  className="flex items-center gap-1 rounded-md px-2 py-1 text-size-caption font-medium transition-colors disabled:opacity-60"
+                  className="flex items-center gap-1 rounded-md px-2 py-1 text-size-caption transition-colors disabled:opacity-60"
                 >
                   {aiReviewBusy ? (
                     <Loading iconOnly size="md" className="h-3.5 w-3.5" />
