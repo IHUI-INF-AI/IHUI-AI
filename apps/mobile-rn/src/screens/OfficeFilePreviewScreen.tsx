@@ -103,6 +103,7 @@ import {
   extractDocxEditorSeed,
   patchDocxParagraphAlignments,
   patchDocxParagraphMarks,
+  patchDocxParagraphTextStyles,
   patchDocxParagraphTexts,
   patchDocxTables,
   type DocxEditableTable,
@@ -110,6 +111,8 @@ import {
   type DocxParagraphAlignEdit,
   type DocxParagraphMarkEdit,
   type DocxParagraphMarks,
+  type DocxParagraphTextStyle,
+  type DocxParagraphTextStyleEdit,
   type DocxTableEdit,
 } from '@ihui/shared/utils/docx-revision'
 import { arrayBufferToBase64 } from '@ihui/shared/utils/base64'
@@ -245,12 +248,16 @@ export function OfficeFilePreviewScreen() {
     bodyParagraphIndexes: number[]
     paragraphAligns: DocxParagraphAlign[]
     paragraphMarks: DocxParagraphMarks[]
+    paragraphTextStyles: DocxParagraphTextStyle[]
     tables: DocxEditableTable[]
   } | null>(null)
   const [docxTableEdits, setDocxTableEdits] = useState<Map<number, DocxTableEdit>>(new Map())
   const [docxAlignEdits, setDocxAlignEdits] = useState<Map<number, DocxParagraphAlign>>(new Map())
   const [docxMarkEdits, setDocxMarkEdits] = useState<
     Map<number, { bold?: boolean; italic?: boolean; underline?: boolean }>
+  >(new Map())
+  const [docxTextStyleEdits, setDocxTextStyleEdits] = useState<
+    Map<number, { fontSize?: number | null; color?: string | null }>
   >(new Map())
   const [xlsxSeed, setXlsxSeed] = useState<XlsxEditorSeed | null>(null)
   const [xlsxSheetIndex, setXlsxSheetIndex] = useState(0)
@@ -309,6 +316,7 @@ export function OfficeFilePreviewScreen() {
     setDocxTableEdits(new Map())
     setDocxAlignEdits(new Map())
     setDocxMarkEdits(new Map())
+    setDocxTextStyleEdits(new Map())
     setXlsxSeed(null)
     setXlsxSheetIndex(0)
     setXlsxEdits(new Map())
@@ -369,6 +377,7 @@ export function OfficeFilePreviewScreen() {
           bodyParagraphIndexes: [...seed.bodyParagraphIndexes],
           paragraphAligns: [...seed.paragraphAligns],
           paragraphMarks: seed.paragraphMarks.map((marks) => ({ ...marks })),
+          paragraphTextStyles: seed.paragraphTextStyles.map((style) => ({ ...style })),
           tables: seed.tables.map((table) => ({
             ...table,
             rows: table.rows.map((row) => [...row]),
@@ -545,11 +554,20 @@ export function OfficeFilePreviewScreen() {
     paragraphAligns.splice(insertAt, 0, 'left')
     const paragraphMarks = [...docxSeed.paragraphMarks]
     paragraphMarks.splice(insertAt, 0, { bold: false, italic: false, underline: false })
+    const paragraphTextStyles = [...docxSeed.paragraphTextStyles]
+    paragraphTextStyles.splice(insertAt, 0, {})
     const bodyParagraphIndexes = bodyIndexes
       .map((index) => (index >= insertAt ? index + 1 : index))
       .concat(insertAt)
       .sort((a, b) => a - b)
-    setDocxSeed({ ...docxSeed, paragraphs, bodyParagraphIndexes, paragraphAligns, paragraphMarks })
+    setDocxSeed({
+      ...docxSeed,
+      paragraphs,
+      bodyParagraphIndexes,
+      paragraphAligns,
+      paragraphMarks,
+      paragraphTextStyles,
+    })
     setDocxAlignEdits((current) => {
       if (current.size === 0) return current
       const next = new Map<number, DocxParagraphAlign>()
@@ -560,6 +578,12 @@ export function OfficeFilePreviewScreen() {
       if (current.size === 0) return current
       const next = new Map<number, { bold?: boolean; italic?: boolean; underline?: boolean }>()
       for (const [index, marks] of current) next.set(index >= insertAt ? index + 1 : index, marks)
+      return next
+    })
+    setDocxTextStyleEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, { fontSize?: number | null; color?: string | null }>()
+      for (const [index, style] of current) next.set(index >= insertAt ? index + 1 : index, style)
       return next
     })
     setDirty(true)
@@ -579,10 +603,20 @@ export function OfficeFilePreviewScreen() {
     const paragraphs = docxSeed.paragraphs.filter((_, index) => index !== paragraphIndex)
     const paragraphAligns = docxSeed.paragraphAligns.filter((_, index) => index !== paragraphIndex)
     const paragraphMarks = docxSeed.paragraphMarks.filter((_, index) => index !== paragraphIndex)
+    const paragraphTextStyles = docxSeed.paragraphTextStyles.filter(
+      (_, index) => index !== paragraphIndex,
+    )
     const bodyParagraphIndexes = docxSeed.bodyParagraphIndexes
       .filter((index) => index !== paragraphIndex)
       .map((index) => (index > paragraphIndex ? index - 1 : index))
-    setDocxSeed({ ...docxSeed, paragraphs, bodyParagraphIndexes, paragraphAligns, paragraphMarks })
+    setDocxSeed({
+      ...docxSeed,
+      paragraphs,
+      bodyParagraphIndexes,
+      paragraphAligns,
+      paragraphMarks,
+      paragraphTextStyles,
+    })
     setDocxAlignEdits((current) => {
       if (current.size === 0) return current
       const next = new Map<number, DocxParagraphAlign>()
@@ -598,6 +632,15 @@ export function OfficeFilePreviewScreen() {
       for (const [index, marks] of current) {
         if (index === paragraphIndex) continue
         next.set(index > paragraphIndex ? index - 1 : index, marks)
+      }
+      return next
+    })
+    setDocxTextStyleEdits((current) => {
+      if (current.size === 0) return current
+      const next = new Map<number, { fontSize?: number | null; color?: string | null }>()
+      for (const [index, style] of current) {
+        if (index === paragraphIndex) continue
+        next.set(index > paragraphIndex ? index - 1 : index, style)
       }
       return next
     })
@@ -654,6 +697,49 @@ export function OfficeFilePreviewScreen() {
     setSaveError('')
   }
 
+  const updateDocxParagraphTextStyle = (
+    paragraphIndex: number,
+    patch: { fontSize?: number | null; color?: string | null },
+  ): void => {
+    if (!docxSeed) return
+    const current = docxSeed.paragraphTextStyles[paragraphIndex] ?? {}
+    const nextStyle: { fontSize?: number; color?: string } = { ...current }
+    if (patch.fontSize !== undefined) {
+      if (patch.fontSize === null) delete nextStyle.fontSize
+      else nextStyle.fontSize = patch.fontSize
+    }
+    if (patch.color !== undefined) {
+      if (patch.color === null) delete nextStyle.color
+      else nextStyle.color = patch.color
+    }
+    const paragraphTextStyles = [...docxSeed.paragraphTextStyles]
+    paragraphTextStyles[paragraphIndex] = nextStyle
+    setDocxSeed({ ...docxSeed, paragraphTextStyles })
+    setDocxTextStyleEdits((edits) => {
+      const map = new Map(edits)
+      map.set(paragraphIndex, { ...(map.get(paragraphIndex) ?? {}), ...patch })
+      return map
+    })
+    setDirty(true)
+    setSaveHint('')
+    setSaveError('')
+  }
+
+  const adjustDocxParagraphFontSize = (paragraphIndex: number, delta: number): void => {
+    if (!docxSeed) return
+    const base = docxSeed.paragraphTextStyles[paragraphIndex]?.fontSize ?? 12
+    const next = Math.min(72, Math.max(6, base + delta))
+    updateDocxParagraphTextStyle(paragraphIndex, { fontSize: next })
+  }
+
+  const toggleDocxParagraphRed = (paragraphIndex: number): void => {
+    if (!docxSeed) return
+    const currentColor = docxSeed.paragraphTextStyles[paragraphIndex]?.color
+    updateDocxParagraphTextStyle(paragraphIndex, {
+      color: currentColor === 'FF0000' ? null : 'FF0000',
+    })
+  }
+
   const saveDocx = useCallback(async () => {
     if (!docxSeed || !officeBytes) return
     const merged = docxSeed.paragraphs.join('\n')
@@ -661,7 +747,8 @@ export function OfficeFilePreviewScreen() {
       merged === docxSeed.original &&
       docxTableEdits.size === 0 &&
       docxAlignEdits.size === 0 &&
-      docxMarkEdits.size === 0
+      docxMarkEdits.size === 0 &&
+      docxTextStyleEdits.size === 0
     ) {
       setDirty(false)
       return
@@ -723,6 +810,25 @@ export function OfficeFilePreviewScreen() {
         nextBytes = patched.bytes
       }
     }
+    if (docxTextStyleEdits.size > 0) {
+      const styleEdits: DocxParagraphTextStyleEdit[] = []
+      let ordinal = -1
+      for (let index = 0; index < docxSeed.paragraphs.length; index += 1) {
+        if ((docxSeed.paragraphs[index] ?? '').trim().length === 0) continue
+        ordinal += 1
+        const style = docxTextStyleEdits.get(index)
+        if (!style) continue
+        styleEdits.push({ paragraphIndex: ordinal, ...style })
+      }
+      if (styleEdits.length > 0) {
+        const patched = await patchDocxParagraphTextStyles(nextBytes, styleEdits)
+        if (!patched.bytes) {
+          setSaveError('文档字号字体写回失败')
+          return
+        }
+        nextBytes = patched.bytes
+      }
+    }
     if (
       await saveBytes(
         nextBytes,
@@ -737,13 +843,23 @@ export function OfficeFilePreviewScreen() {
         bodyParagraphIndexes: [...docxSeed.bodyParagraphIndexes],
         paragraphAligns: [...docxSeed.paragraphAligns],
         paragraphMarks: docxSeed.paragraphMarks.map((marks) => ({ ...marks })),
+        paragraphTextStyles: docxSeed.paragraphTextStyles.map((style) => ({ ...style })),
         tables: docxSeed.tables,
       })
       setDocxTableEdits(new Map())
       setDocxAlignEdits(new Map())
       setDocxMarkEdits(new Map())
+      setDocxTextStyleEdits(new Map())
     }
-  }, [docxSeed, officeBytes, docxTableEdits, docxAlignEdits, docxMarkEdits, saveBytes])
+  }, [
+    docxSeed,
+    officeBytes,
+    docxTableEdits,
+    docxAlignEdits,
+    docxMarkEdits,
+    docxTextStyleEdits,
+    saveBytes,
+  ])
 
   const updateDocxTableCell = (
     sourceIndex: number,
@@ -3055,6 +3171,34 @@ export function OfficeFilePreviewScreen() {
                       {(docxSeed.paragraphMarks[paragraphIndex]?.underline ?? false)
                         ? '取消下划线'
                         : '下划线'}
+                    </Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => adjustDocxParagraphFontSize(paragraphIndex, -2)}
+                  >
+                    <Text className="text-xs text-primary">字号-</Text>
+                  </Button>
+                  <Text className="text-xs text-muted-foreground">
+                    {`字号 ${docxSeed.paragraphTextStyles[paragraphIndex]?.fontSize ?? 12}`}
+                  </Text>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => adjustDocxParagraphFontSize(paragraphIndex, 2)}
+                  >
+                    <Text className="text-xs text-primary">字号+</Text>
+                  </Button>
+                  <Button
+                    variant="bare"
+                    size="auto"
+                    onPress={() => toggleDocxParagraphRed(paragraphIndex)}
+                  >
+                    <Text className="text-xs text-primary">
+                      {docxSeed.paragraphTextStyles[paragraphIndex]?.color === 'FF0000'
+                        ? '取消红字'
+                        : '红字'}
                     </Text>
                   </Button>
                   <Button

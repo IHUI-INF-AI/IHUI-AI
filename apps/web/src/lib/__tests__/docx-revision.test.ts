@@ -9,6 +9,7 @@ import {
   parseEditorHtmlToParagraphs,
   patchDocxParagraphAlignments,
   patchDocxParagraphMarks,
+  patchDocxParagraphTextStyles,
   patchDocxParagraphTexts,
   patchDocxRichParagraphs,
   patchDocxTables,
@@ -2631,6 +2632,44 @@ describe('RN 办公编辑底座：docx 段落读取→改写→写回', () => {
     const bad = await patchDocxParagraphMarks(bytes, [{ paragraphIndex: 9, bold: true }])
     expect(bad.bytes).toBeNull()
     expect(bad.reason).toBe('layout-mismatch')
+  })
+
+  it('RN 办公编辑底座：整段字号与文字颜色写回与读回', async () => {
+    const bytes = await makeDocx(['第一段', '第二段'])
+    const seed0 = await extractDocxEditorSeed(bytes)
+    expect(seed0.paragraphTextStyles).toEqual([{}, {}])
+    const patched = await patchDocxParagraphTextStyles(bytes, [
+      { paragraphIndex: 0, fontSize: 18, color: 'FF0000' },
+      { paragraphIndex: 1, fontSize: 14 },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedParagraphs).toBe(2)
+    const seed = await extractDocxEditorSeed(patched.bytes!)
+    expect(seed.paragraphTextStyles).toEqual([
+      { fontSize: 18, color: 'FF0000' },
+      { fontSize: 14 },
+    ])
+    expect(seed.paragraphMarks[0]).toEqual({ bold: true, italic: false, underline: false })
+    const clearedColor = await patchDocxParagraphTextStyles(patched.bytes!, [
+      { paragraphIndex: 0, color: null },
+    ])
+    const seed2 = await extractDocxEditorSeed(clearedColor.bytes!)
+    expect(seed2.paragraphTextStyles).toEqual([{ fontSize: 18 }, { fontSize: 14 }])
+    const clearedSize = await patchDocxParagraphTextStyles(clearedColor.bytes!, [
+      { paragraphIndex: 0, fontSize: null },
+    ])
+    const seed3 = await extractDocxEditorSeed(clearedSize.bytes!)
+    expect(seed3.paragraphTextStyles).toEqual([{}, { fontSize: 14 }])
+    const badIndex = await patchDocxParagraphTextStyles(bytes, [
+      { paragraphIndex: 9, fontSize: 12 },
+    ])
+    expect(badIndex.bytes).toBeNull()
+    expect(badIndex.reason).toBe('layout-mismatch')
+    const badColor = await patchDocxParagraphTextStyles(bytes, [
+      { paragraphIndex: 0, color: 'zzz' },
+    ])
+    expect(badColor.bytes).toBeNull()
+    expect(badColor.reason).toBe('layout-mismatch')
   })
 })
 
