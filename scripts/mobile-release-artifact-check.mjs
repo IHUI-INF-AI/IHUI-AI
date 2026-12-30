@@ -180,9 +180,17 @@ export function apkCert(apk) {
       verifyFailed: true,
     }
   }
-  const digest = /Signer #1 certificate SHA-256 digest:\s*([0-9a-f]+)/i.exec(out)?.[1] ?? null
-  const dn = /Signer #1 certificate DN:\s*(.+)/.exec(out)?.[1]?.trim() ?? null
-  if (!digest) return { error: 'apksigner 输出里没有 Signer #1 SHA-256(形态变了?拒绝猜)', verifyFailed: true }
+  // Build Tools 37 起 apksigner 输出标题改为「V3.0 Signer: certificate SHA-256 digest: …」
+  // （旧版是「Signer #1 certificate SHA-256 digest: …」）；两种标签都认，取值仍是同一枚证书指纹。
+  const digest =
+    /Signer #1 certificate SHA-256 digest:\s*([0-9a-f]+)/i.exec(out)?.[1] ??
+    /certificate SHA-256 digest:\s*([0-9a-f]+)/i.exec(out)?.[1] ??
+    null
+  const dn =
+    /Signer #1 certificate DN:\s*(.+)/.exec(out)?.[1]?.trim() ??
+    /Signer(?: #\d+)?: certificate DN:\s*(.+)/.exec(out)?.[1]?.trim() ??
+    null
+  if (!digest) return { error: 'apksigner 输出里没有证书 SHA-256 指纹(形态变了?拒绝猜)', verifyFailed: true }
   return { digest: norm(digest), dn }
 }
 
