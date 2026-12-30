@@ -115,6 +115,8 @@ interface UsdtConfig {
   bscUsdcAddress: string | null
   baseUsdcAddress: string | null
   arbitrumUsdcAddress: string | null
+  optimismUsdcAddress: string | null
+  avalancheUsdcAddress: string | null
   chainQueryReady?: {
     trc20: boolean
     erc20: boolean
@@ -124,6 +126,8 @@ interface UsdtConfig {
     bsc: boolean
     base: boolean
     arbitrum: boolean
+    optimism: boolean
+    avalanche: boolean
   }
 }
 
@@ -139,6 +143,8 @@ const CHANNEL_ENV_HINT: Record<string, { addressEnv: string; rpcEnv?: string }> 
   BSC_USDC: { addressEnv: 'USDC_BSC_ADDRESS', rpcEnv: 'BSC_RPC_URL' },
   BASE_USDC: { addressEnv: 'USDC_BASE_ADDRESS', rpcEnv: 'BASE_RPC_URL' },
   ARBITRUM_USDC: { addressEnv: 'USDC_ARBITRUM_ADDRESS', rpcEnv: 'ARBITRUM_RPC_URL' },
+  OPTIMISM_USDC: { addressEnv: 'USDC_OPTIMISM_ADDRESS', rpcEnv: 'OPTIMISM_RPC_URL' },
+  AVALANCHE_USDC: { addressEnv: 'USDC_AVALANCHE_ADDRESS', rpcEnv: 'AVALANCHE_RPC_URL' },
 }
 
 const USDT_NETWORK_LABEL: Record<string, string> = {
@@ -152,6 +158,8 @@ const USDT_NETWORK_LABEL: Record<string, string> = {
   BSC_USDC: 'USDC（BNB Chain）',
   BASE_USDC: 'USDC（Base）',
   ARBITRUM_USDC: 'USDC（Arbitrum）',
+  OPTIMISM_USDC: 'USDC（Optimism）',
+  AVALANCHE_USDC: 'USDC（Avalanche）',
 }
 const usdtNetworkLabel = (network: string) => USDT_NETWORK_LABEL[network] ?? network
 
@@ -188,7 +196,7 @@ export default function AdminFiatAccountPage() {
   const [adjustBusy, setAdjustBusy] = React.useState(false)
   const [usdtConfig, setUsdtConfig] = React.useState<UsdtConfig | null>(null)
   const [usdtBusy, setUsdtBusy] = React.useState<
-    '' | 'TRC20' | 'ERC20' | 'ERC20_USDC' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC' | 'BASE_USDC' | 'ARBITRUM_USDC'
+    '' | 'TRC20' | 'ERC20' | 'ERC20_USDC' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC' | 'BASE_USDC' | 'ARBITRUM_USDC' | 'OPTIMISM_USDC' | 'AVALANCHE_USDC'
   >('')
   const [usdtRateInput, setUsdtRateInput] = React.useState('')
   const [usdtRateBusy, setUsdtRateBusy] = React.useState(false)
@@ -256,7 +264,7 @@ export default function AdminFiatAccountPage() {
   }, [tab, appliedKeyword, refreshToken, loadOverview, toast, translate])
 
   const toggleUsdtNetwork = async (
-    network: 'TRC20' | 'ERC20' | 'ERC20_USDC' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC' | 'BASE_USDC' | 'ARBITRUM_USDC',
+    network: 'TRC20' | 'ERC20' | 'ERC20_USDC' | 'POLYGON_USDC' | 'XLAYER_USDT' | 'XLAYER_USDC' | 'BSC_USDT' | 'BSC_USDC' | 'BASE_USDC' | 'ARBITRUM_USDC' | 'OPTIMISM_USDC' | 'AVALANCHE_USDC',
   ) => {
     if (!usdtConfig || usdtBusy) return
     const enabled = usdtConfig.supportedNetworks.includes(network)
@@ -610,7 +618,7 @@ export default function AdminFiatAccountPage() {
                         : translate('usdtHealthCheck')}
                     </Button>
                   </div>
-                  {(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC', 'BASE_USDC', 'ARBITRUM_USDC'] as const).map((network) => {
+                  {(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC', 'BASE_USDC', 'ARBITRUM_USDC', 'OPTIMISM_USDC', 'AVALANCHE_USDC'] as const).map((network) => {
                     const enabled = usdtConfig.supportedNetworks.includes(network)
                     const address =
                       network === 'TRC20'
@@ -631,7 +639,11 @@ export default function AdminFiatAccountPage() {
                                       ? usdtConfig.bscUsdcAddress
                                       : network === 'BASE_USDC'
                                         ? usdtConfig.baseUsdcAddress
-                                        : usdtConfig.arbitrumUsdcAddress
+                                        : network === 'ARBITRUM_USDC'
+                                          ? usdtConfig.arbitrumUsdcAddress
+                                          : network === 'OPTIMISM_USDC'
+                                            ? usdtConfig.optimismUsdcAddress
+                                            : usdtConfig.avalancheUsdcAddress
                     const networkLabel = usdtNetworkLabel(network)
                     const nodeReady = usdtConfig.chainQueryReady
                       ? network === 'ERC20'
@@ -648,7 +660,11 @@ export default function AdminFiatAccountPage() {
                                   ? usdtConfig.chainQueryReady.base
                                   : network === 'ARBITRUM_USDC'
                                     ? usdtConfig.chainQueryReady.arbitrum
-                                    : true
+                                    : network === 'OPTIMISM_USDC'
+                                      ? usdtConfig.chainQueryReady.optimism
+                                      : network === 'AVALANCHE_USDC'
+                                        ? usdtConfig.chainQueryReady.avalanche
+                                        : true
                       : true
                     const envHint = CHANNEL_ENV_HINT[network]
                     return (

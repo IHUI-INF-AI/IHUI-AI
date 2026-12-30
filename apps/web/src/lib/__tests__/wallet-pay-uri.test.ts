@@ -5,20 +5,24 @@
 import { describe, expect, it } from 'vitest'
 import {
   ARBITRUM_USDC_CONTRACT,
+  AVALANCHE_USDC_CONTRACT,
   BASE_USDC_CONTRACT,
   BSC_USDC_CONTRACT,
   BSC_USDT_CONTRACT,
   ERC20_USDC_CONTRACT,
   ETHEREUM_USDT_CONTRACT,
+  OPTIMISM_USDC_CONTRACT,
   POLYGON_USDC_CONTRACT,
   XLAYER_USDC_CONTRACT,
   XLAYER_USDT_CONTRACT,
   buildArbitrumUsdcPayUri,
+  buildAvalancheUsdcPayUri,
   buildBaseUsdcPayUri,
   buildBscUsdcPayUri,
   buildBscUsdtPayUri,
   buildErc20UsdcPayUri,
   buildErc20UsdtPayUri,
+  buildOptimismUsdcPayUri,
   buildPolygonUsdcPayUri,
   buildXLayerUsdcPayUri,
   buildXLayerUsdtPayUri,
@@ -132,6 +136,17 @@ describe('Base / Arbitrum One 原生 USDC 非托管钱包直付链接（EIP-681�
     expect(uri).toBe(
       `ethereum:${ARBITRUM_USDC_CONTRACT}@42161/transfer?address=0x26e359a5c69cf903d8709a286f5fd2d7554579dd&uint256=1000000`,
     )
+  })
+
+  it('Optimism / Avalanche USDC 链接带各自 chainId 与 6 位精度', () => {
+    const op = buildOptimismUsdcPayUri('0x26e359a5c69cf903d8709a286f5fd2d7554579dd', 1)
+    expect(OPTIMISM_USDC_CONTRACT).toBe('0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85')
+    expect(op).toContain('@10/transfer?')
+    expect(op).toContain('uint256=1000000')
+    const avax = buildAvalancheUsdcPayUri('0x26e359a5c69cf903d8709a286f5fd2d7554579dd', '12.34')
+    expect(AVALANCHE_USDC_CONTRACT).toBe('0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E')
+    expect(avax).toContain('@43114/transfer?')
+    expect(avax).toContain('uint256=12340000')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

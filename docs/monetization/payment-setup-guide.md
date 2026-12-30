@@ -212,8 +212,10 @@ Binance 主要用于加密货币提现，不需要项目环境变量。地址分
 | USDC-BNB Chain | 服务端 env `USDC_BSC_ADDRESS` + `BSC_RPC_URL`（同上；BEP20 合约 `0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d`，18 位小数） | 创建 BNB Smart Chain USDC 充值订单 |
 | USDC-Base | 服务端 env `USDC_BASE_ADDRESS` + `BASE_RPC_URL`（公共节点，如 `https://base-rpc.publicnode.com`；原生 USDC 合约 `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`，6 位小数） | 创建 Base USDC 充值订单 |
 | USDC-Arbitrum | 服务端 env `USDC_ARBITRUM_ADDRESS` + `ARBITRUM_RPC_URL`（公共节点，如 `https://arbitrum-one-rpc.publicnode.com`；原生 USDC 合约 `0xaf88d065e77c8cC2239327C5EDb3A432268e5831`，6 位小数） | 创建 Arbitrum One USDC 充值订单 |
+| USDC-Optimism | 服务端 env `USDC_OPTIMISM_ADDRESS` + `OPTIMISM_RPC_URL`（公共节点，如 `https://optimism-rpc.publicnode.com`；原生 USDC 合约 `0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85`，6 位小数） | 创建 Optimism USDC 充值订单 |
+| USDC-Avalanche | 服务端 env `USDC_AVALANCHE_ADDRESS` + `AVALANCHE_RPC_URL`（公共节点，如 `https://avalanche-c-chain-rpc.publicnode.com`；原生 USDC 合约 `0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E`，6 位小数） | 创建 Avalanche C-Chain USDC 充值订单 |
 
-> 公开收款地址不从 `wallet-secrets.json` 读取——该文件只存私钥（gitignored）。各链收款地址由服务端 env 注入，**禁止加 `NEXT_PUBLIC_` 前缀**（会被内联进前端 bundle）。同一把 EVM 地址可同时用于 ERC20 / Polygon / X Layer / BNB Chain / Base / Arbitrum 收款（各链通用 `0x` 地址）。
+> 公开收款地址不从 `wallet-secrets.json` 读取——该文件只存私钥（gitignored）。各链收款地址由服务端 env 注入，**禁止加 `NEXT_PUBLIC_` 前缀**（会被内联进前端 bundle）。同一把 EVM 地址可同时用于 ERC20 / Polygon / X Layer / BNB Chain / Base / Arbitrum / Optimism / Avalanche 收款（各链通用 `0x` 地址）。
 > 链上渠道为 fail-closed：对应地址或节点未配置时，用户端自动隐藏该渠道且下单接口拒单；确认数阈值可用 `USDT_CONFIRM_TRC20_MIN` / `USDT_CONFIRM_ERC20_MIN` / `USDC_ERC20_CONFIRM_MIN` / `POLYGON_CONFIRM_MIN` / `XLAYER_CONFIRM_MIN` / `BSC_CONFIRM_MIN` 调整。后台真钱账户优化台「链上渠道」页会显示节点是否就绪。
 
 ### 4.9 支付宝个人环境变量

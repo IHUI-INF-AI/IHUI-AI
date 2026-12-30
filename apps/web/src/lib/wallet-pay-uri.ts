@@ -12,10 +12,14 @@
 import {
   ARBITRUM_CHAIN_ID,
   ARBITRUM_CONTRACT_ADDRESSES,
+  AVALANCHE_CHAIN_ID,
+  AVALANCHE_CONTRACT_ADDRESSES,
   BASE_CHAIN_ID,
   BASE_CONTRACT_ADDRESSES,
   BSC_CHAIN_ID,
   BSC_CONTRACT_ADDRESSES,
+  OPTIMISM_CHAIN_ID,
+  OPTIMISM_CONTRACT_ADDRESSES,
   USDC_CONTRACT_ADDRESSES,
   USDT_CONTRACT_ADDRESSES,
   XLAYER_CHAIN_ID,
@@ -42,6 +46,8 @@ export const BSC_USDC_CONTRACT = BSC_CONTRACT_ADDRESSES.USDC
 /** Base（chainId 8453）与 Arbitrum One（chainId 42161）上原生 USDC（6 位小数）。 */
 export const BASE_USDC_CONTRACT = BASE_CONTRACT_ADDRESSES.USDC
 export const ARBITRUM_USDC_CONTRACT = ARBITRUM_CONTRACT_ADDRESSES.USDC
+export const OPTIMISM_USDC_CONTRACT = OPTIMISM_CONTRACT_ADDRESSES.USDC
+export const AVALANCHE_USDC_CONTRACT = AVALANCHE_CONTRACT_ADDRESSES.USDC
 
 /**
  * 代币数量 → 指定精度最小单位整数字符串（纯字符串换算，避免浮点尾差）。
@@ -113,5 +119,15 @@ export function buildBaseUsdcPayUri(to: string, amountUsdc: string | number): st
 /** Arbitrum One 链原生 USDC（chainId=42161，6 位小数）的 EIP-681 `transfer` 链接。 */
 export function buildArbitrumUsdcPayUri(to: string, amountUsdc: string | number): string {
   return `ethereum:${ARBITRUM_USDC_CONTRACT}@${ARBITRUM_CHAIN_ID}/transfer?address=${to}&uint256=${usdtAmountToMicroUnits(amountUsdc)}`
+}
+
+/** Optimism 链原生 USDC（chainId=10，6 位小数）的 EIP-681 `transfer` 链接。 */
+export function buildOptimismUsdcPayUri(to: string, amountUsdc: string | number): string {
+  return `ethereum:${OPTIMISM_USDC_CONTRACT}@${OPTIMISM_CHAIN_ID}/transfer?address=${to}&uint256=${usdtAmountToMicroUnits(amountUsdc)}`
+}
+
+/** Avalanche C-Chain 原生 USDC（chainId=43114，6 位小数）的 EIP-681 `transfer` 链接。 */
+export function buildAvalancheUsdcPayUri(to: string, amountUsdc: string | number): string {
+  return `ethereum:${AVALANCHE_USDC_CONTRACT}@${AVALANCHE_CHAIN_ID}/transfer?address=${to}&uint256=${usdtAmountToMicroUnits(amountUsdc)}`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

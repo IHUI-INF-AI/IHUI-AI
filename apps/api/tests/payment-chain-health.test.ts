@@ -15,6 +15,8 @@ const ENV_KEYS = [
   'BSC_RPC_URL',
   'BASE_RPC_URL',
   'ARBITRUM_RPC_URL',
+  'OPTIMISM_RPC_URL',
+  'AVALANCHE_RPC_URL',
 ] as const
 
 const originals = new Map<string, string | undefined>()

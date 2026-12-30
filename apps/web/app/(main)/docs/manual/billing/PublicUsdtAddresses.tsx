@@ -21,6 +21,8 @@ interface PublicUsdtAddressesData {
     BSC_USDC?: { address: string | null; contract: string; explorer: string }
     BASE_USDC?: { address: string | null; contract: string; explorer: string }
     ARBITRUM_USDC?: { address: string | null; contract: string; explorer: string }
+    OPTIMISM_USDC?: { address: string | null; contract: string; explorer: string }
+    AVALANCHE_USDC?: { address: string | null; contract: string; explorer: string }
   }
 }
 
@@ -71,6 +73,12 @@ export function PublicUsdtAddresses() {
       : []),
     ...(data.networks.ARBITRUM_USDC
       ? [{ label: 'USDC（Arbitrum）', info: data.networks.ARBITRUM_USDC }]
+      : []),
+    ...(data.networks.OPTIMISM_USDC
+      ? [{ label: 'USDC（Optimism）', info: data.networks.OPTIMISM_USDC }]
+      : []),
+    ...(data.networks.AVALANCHE_USDC
+      ? [{ label: 'USDC（Avalanche）', info: data.networks.AVALANCHE_USDC }]
       : []),
   ].filter((row) => Boolean(row.info.address))
   if (rows.length === 0) return null

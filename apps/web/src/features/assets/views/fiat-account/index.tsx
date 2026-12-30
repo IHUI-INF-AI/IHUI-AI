@@ -44,7 +44,9 @@ import {
   buildBscUsdtPayUri,
   buildErc20UsdcPayUri,
   buildArbitrumUsdcPayUri,
+  buildAvalancheUsdcPayUri,
   buildBaseUsdcPayUri,
+  buildOptimismUsdcPayUri,
   buildPolygonUsdcPayUri,
   buildXLayerUsdcPayUri,
   buildXLayerUsdtPayUri,
@@ -145,6 +147,8 @@ interface UsdtCreateData {
     | 'BSC_USDC'
     | 'BASE_USDC'
     | 'ARBITRUM_USDC'
+    | 'OPTIMISM_USDC'
+    | 'AVALANCHE_USDC'
   amount: number
   expiresAt: string
   rate?: number
@@ -165,6 +169,8 @@ interface UsdtPaymentRecord {
     | 'BSC_USDC'
     | 'BASE_USDC'
     | 'ARBITRUM_USDC'
+    | 'OPTIMISM_USDC'
+    | 'AVALANCHE_USDC'
   amount: string
   amountPaid: string
   txHash: string | null
@@ -193,7 +199,9 @@ function isUsdcNetwork(network: string): boolean {
     network === 'XLAYER_USDC' ||
     network === 'BSC_USDC' ||
     network === 'BASE_USDC' ||
-    network === 'ARBITRUM_USDC'
+    network === 'ARBITRUM_USDC' ||
+    network === 'OPTIMISM_USDC' ||
+    network === 'AVALANCHE_USDC'
   )
 }
 
@@ -205,6 +213,8 @@ function onchainNetworkLabel(network: string): string {
   if (network === 'BSC_USDT' || network === 'BSC_USDC') return 'BNB Chain'
   if (network === 'BASE_USDC') return 'Base'
   if (network === 'ARBITRUM_USDC') return 'Arbitrum'
+  if (network === 'OPTIMISM_USDC') return 'Optimism'
+  if (network === 'AVALANCHE_USDC') return 'Avalanche'
   return network
 }
 
@@ -218,6 +228,8 @@ function onchainNetworkStepLabel(network: string): string {
   if (network === 'BSC_USDT' || network === 'BSC_USDC') return 'BNB Smart Chain（币安链）'
   if (network === 'BASE_USDC') return 'Base'
   if (network === 'ARBITRUM_USDC') return 'Arbitrum One'
+  if (network === 'OPTIMISM_USDC') return 'Optimism（OP Mainnet）'
+  if (network === 'AVALANCHE_USDC') return 'Avalanche C-Chain'
   return network
 }
 
@@ -471,7 +483,9 @@ export default function FiatAccountView() {
         payMethod === 'usdt_bsc' ||
         payMethod === 'usdc_bsc' ||
         payMethod === 'usdc_base' ||
-        payMethod === 'usdc_arbitrum'
+        payMethod === 'usdc_arbitrum' ||
+        payMethod === 'usdc_optimism' ||
+        payMethod === 'usdc_avalanche'
       ) {
         const network =
           payMethod === 'usdt_trc20'
@@ -492,7 +506,11 @@ export default function FiatAccountView() {
                         ? 'BSC_USDC'
                         : payMethod === 'usdc_base'
                           ? 'BASE_USDC'
-                          : 'ARBITRUM_USDC'
+                          : payMethod === 'usdc_arbitrum'
+                            ? 'ARBITRUM_USDC'
+                            : payMethod === 'usdc_optimism'
+                              ? 'OPTIMISM_USDC'
+                              : 'AVALANCHE_USDC'
         const r = await fetchApi<UsdtCreateData>('/api/fiat-account/usdt/create', {
           method: 'POST',
           body: JSON.stringify({ amountCents, network }),
@@ -883,7 +901,9 @@ export default function FiatAccountView() {
                 usdtOrder.network === 'BSC_USDT' ||
                 usdtOrder.network === 'BSC_USDC' ||
                 usdtOrder.network === 'BASE_USDC' ||
-                usdtOrder.network === 'ARBITRUM_USDC' ? (
+                usdtOrder.network === 'ARBITRUM_USDC' ||
+                usdtOrder.network === 'OPTIMISM_USDC' ||
+                usdtOrder.network === 'AVALANCHE_USDC' ? (
                   <div className="space-y-1">
                     <a
                       className="text-label text-primary underline-offset-2 hover:underline"
@@ -928,10 +948,20 @@ export default function FiatAccountView() {
                                           usdtOrder.address,
                                           Number(usdtOrder.amount).toFixed(6),
                                         )
-                                      : buildErc20UsdtPayUri(
-                                          usdtOrder.address,
-                                          Number(usdtOrder.amount).toFixed(6),
-                                        )
+                                      : usdtOrder.network === 'OPTIMISM_USDC'
+                                        ? buildOptimismUsdcPayUri(
+                                            usdtOrder.address,
+                                            Number(usdtOrder.amount).toFixed(6),
+                                          )
+                                        : usdtOrder.network === 'AVALANCHE_USDC'
+                                          ? buildAvalancheUsdcPayUri(
+                                              usdtOrder.address,
+                                              Number(usdtOrder.amount).toFixed(6),
+                                            )
+                                          : buildErc20UsdtPayUri(
+                                              usdtOrder.address,
+                                              Number(usdtOrder.amount).toFixed(6),
+                                            )
                       }
                     >
                       在 EVM 钱包中打开付款（自动带入金额）

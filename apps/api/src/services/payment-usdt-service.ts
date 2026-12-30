@@ -37,8 +37,10 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep as defaultSleep } from '@ihui/shared/utils/async'
 import {
   ARBITRUM_CONTRACT_ADDRESSES,
+  AVALANCHE_CONTRACT_ADDRESSES,
   BASE_CONTRACT_ADDRESSES,
   BSC_CONTRACT_ADDRESSES,
+  OPTIMISM_CONTRACT_ADDRESSES,
   USDC_CONTRACT_ADDRESSES,
   USDT_CONTRACT_ADDRESSES,
   XLAYER_CONTRACT_ADDRESSES,
@@ -100,9 +102,11 @@ const XLAYER_USDC_CONTRACT = XLAYER_CONTRACT_ADDRESSES.USDC
 const BSC_USDT_CONTRACT = BSC_CONTRACT_ADDRESSES.USDT
 const BSC_USDC_CONTRACT = BSC_CONTRACT_ADDRESSES.USDC
 
-/** Base / Arbitrum One 上的原生 USDC 合约(均为 6 位小数) */
+/** Base / Arbitrum One / Optimism / Avalanche C-Chain 上的原生 USDC 合约(均为 6 位小数) */
 const BASE_USDC_CONTRACT = BASE_CONTRACT_ADDRESSES.USDC
 const ARBITRUM_USDC_CONTRACT = ARBITRUM_CONTRACT_ADDRESSES.USDC
+const OPTIMISM_USDC_CONTRACT = OPTIMISM_CONTRACT_ADDRESSES.USDC
+const AVALANCHE_USDC_CONTRACT = AVALANCHE_CONTRACT_ADDRESSES.USDC
 
 /** 支持的网络列表(多链多币种:TRC20/ERC20 收 USDT,POLYGON_USDC 收 USDC,XLAYER 与 BSC 系列收 USDT/USDC,Base/Arbitrum 收原生 USDC) */
 const SUPPORTED_NETWORKS = [
@@ -116,6 +120,8 @@ const SUPPORTED_NETWORKS = [
   'BSC_USDC',
   'BASE_USDC',
   'ARBITRUM_USDC',
+  'OPTIMISM_USDC',
+  'AVALANCHE_USDC',
 ] as const
 
 /** 收 USDC 币种的链上网络集合（单一判据，避免各分支各写一份列表）。 */
@@ -126,6 +132,8 @@ const USDC_NETWORKS: ReadonlySet<string> = new Set([
   'BSC_USDC',
   'BASE_USDC',
   'ARBITRUM_USDC',
+  'OPTIMISM_USDC',
+  'AVALANCHE_USDC',
 ])
 
 /** 每个 EVM 网络的链上配置(USDT-ERC20、USDC-ERC20、USDC-Polygon、X Layer、BNB Chain、Base 与 Arbitrum One 复用同一套 JSON-RPC 取证逻辑) */
@@ -139,6 +147,8 @@ type EvmUsdtNetwork =
   | 'BSC_USDC'
   | 'BASE_USDC'
   | 'ARBITRUM_USDC'
+  | 'OPTIMISM_USDC'
+  | 'AVALANCHE_USDC'
 interface EvmNetworkSpec {
   network: EvmUsdtNetwork
   coin: 'USDT' | 'USDC'
@@ -236,6 +246,24 @@ const EVM_NETWORK_SPECS: Record<EvmUsdtNetwork, EvmNetworkSpec> = {
     logBlockSpan: 2_000,
     maxLogChunks: 40,
   },
+  OPTIMISM_USDC: {
+    network: 'OPTIMISM_USDC',
+    coin: 'USDC',
+    decimals: 6,
+    contracts: [OPTIMISM_USDC_CONTRACT],
+    rpcEnv: 'OPTIMISM_RPC_URL',
+    logBlockSpan: 2_000,
+    maxLogChunks: 40,
+  },
+  AVALANCHE_USDC: {
+    network: 'AVALANCHE_USDC',
+    coin: 'USDC',
+    decimals: 6,
+    contracts: [AVALANCHE_USDC_CONTRACT],
+    rpcEnv: 'AVALANCHE_RPC_URL',
+    logBlockSpan: 2_000,
+    maxLogChunks: 40,
+  },
 }
 
 /**
@@ -254,6 +282,8 @@ export function usdtPaymentChannelCode(network: string): string {
     BSC_USDC: 'usdc_bsc',
     BASE_USDC: 'usdc_base',
     ARBITRUM_USDC: 'usdc_arbitrum',
+    OPTIMISM_USDC: 'usdc_optimism',
+    AVALANCHE_USDC: 'usdc_avalanche',
   }
   return map[(network || '').toUpperCase()] ?? 'usdt'
 }
@@ -335,6 +365,14 @@ export function isBaseChainQueryConfigured(): boolean {
 /** Arbitrum One 链上确认能力是否已配置:配了公共节点 ARBITRUM_RPC_URL 即可(零成本)。 */
 export function isArbitrumChainQueryConfigured(): boolean {
   return getEvmRpcUrls(EVM_NETWORK_SPECS.ARBITRUM_USDC).length > 0
+}
+
+export function isOptimismChainQueryConfigured(): boolean {
+  return getEvmRpcUrls(EVM_NETWORK_SPECS.OPTIMISM_USDC).length > 0
+}
+
+export function isAvalancheChainQueryConfigured(): boolean {
+  return getEvmRpcUrls(EVM_NETWORK_SPECS.AVALANCHE_USDC).length > 0
 }
 
 /**
@@ -556,6 +594,8 @@ export function assertUsdtAddressFormat(network: string, address: string): void 
     BSC_USDC: 'USDC_BSC_ADDRESS',
     BASE_USDC: 'USDC_BASE_ADDRESS',
     ARBITRUM_USDC: 'USDC_ARBITRUM_ADDRESS',
+    OPTIMISM_USDC: 'USDC_OPTIMISM_ADDRESS',
+    AVALANCHE_USDC: 'USDC_AVALANCHE_ADDRESS',
   }
   if (net in EVM_FORMAT_NETWORKS) {
     if (isErc20Address(address)) return
@@ -603,6 +643,10 @@ interface UsdtPaymentConfig {
   baseUsdcAddress: string | null
   /** Arbitrum One USDC 固定充值地址(从 env 读取) */
   arbitrumUsdcAddress: string | null
+  /** Optimism USDC 固定充值地址(从 env 读取) */
+  optimismUsdcAddress: string | null
+  /** Avalanche C-Chain USDC 固定充值地址(从 env 读取) */
+  avalancheUsdcAddress: string | null
 }
 
 /** 链上网络 → 配置字段 / 环境变量名（下单解析地址与错误提示共用，避免长三元链漏分支）。 */
@@ -617,6 +661,8 @@ type UsdtAddressConfigKey =
   | 'bscUsdcAddress'
   | 'baseUsdcAddress'
   | 'arbitrumUsdcAddress'
+  | 'optimismUsdcAddress'
+  | 'avalancheUsdcAddress'
 const USDT_ADDRESS_CONFIG_KEY: Record<string, UsdtAddressConfigKey> = {
   TRC20: 'trc20Address',
   ERC20: 'erc20Address',
@@ -628,6 +674,8 @@ const USDT_ADDRESS_CONFIG_KEY: Record<string, UsdtAddressConfigKey> = {
   BSC_USDC: 'bscUsdcAddress',
   BASE_USDC: 'baseUsdcAddress',
   ARBITRUM_USDC: 'arbitrumUsdcAddress',
+  OPTIMISM_USDC: 'optimismUsdcAddress',
+  AVALANCHE_USDC: 'avalancheUsdcAddress',
 }
 const USDT_ADDRESS_ENV: Record<string, string> = {
   TRC20: 'USDT_TRC20_ADDRESS',
@@ -640,6 +688,8 @@ const USDT_ADDRESS_ENV: Record<string, string> = {
   BSC_USDC: 'USDC_BSC_ADDRESS',
   BASE_USDC: 'USDC_BASE_ADDRESS',
   ARBITRUM_USDC: 'USDC_ARBITRUM_ADDRESS',
+  OPTIMISM_USDC: 'USDC_OPTIMISM_ADDRESS',
+  AVALANCHE_USDC: 'USDC_AVALANCHE_ADDRESS',
 }
 
 interface CreateUsdtPaymentResult {
@@ -837,6 +887,8 @@ export async function getUsdtPaymentConfig(): Promise<UsdtPaymentConfig> {
     bscUsdcAddress: process.env.USDC_BSC_ADDRESS ?? null,
     baseUsdcAddress: process.env.USDC_BASE_ADDRESS ?? null,
     arbitrumUsdcAddress: process.env.USDC_ARBITRUM_ADDRESS ?? null,
+    optimismUsdcAddress: process.env.USDC_OPTIMISM_ADDRESS ?? null,
+    avalancheUsdcAddress: process.env.USDC_AVALANCHE_ADDRESS ?? null,
   }
 }
 

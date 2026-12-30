@@ -172,7 +172,7 @@ const CAPABILITY_APP_ACTION_HANDLERS: Record<
         items: records.map((row) => ({
           orderId: row.orderId,
           network: row.network,
-          coin: ['POLYGON_USDC', 'ERC20_USDC', 'XLAYER_USDC', 'BSC_USDC', 'BASE_USDC', 'ARBITRUM_USDC'].includes(
+          coin: ['POLYGON_USDC', 'ERC20_USDC', 'XLAYER_USDC', 'BSC_USDC', 'BASE_USDC', 'ARBITRUM_USDC', 'OPTIMISM_USDC', 'AVALANCHE_USDC'].includes(
             row.network,
           )
             ? 'USDC'

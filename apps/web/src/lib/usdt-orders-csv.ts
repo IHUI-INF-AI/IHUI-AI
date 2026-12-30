@@ -52,6 +52,8 @@ export function buildUsdtOrdersCsv(records: ReadonlyArray<UsdtOrderCsvInput>): s
       'BSC_USDC',
       'BASE_USDC',
       'ARBITRUM_USDC',
+      'OPTIMISM_USDC',
+      'AVALANCHE_USDC',
     ].includes(order.network)
       ? 'USDC'
       : 'USDT'

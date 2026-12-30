@@ -76,7 +76,9 @@ export async function createFiatUsdtRecharge(
     | 'BSC_USDT'
     | 'BSC_USDC'
     | 'BASE_USDC'
-    | 'ARBITRUM_USDC',
+    | 'ARBITRUM_USDC'
+    | 'OPTIMISM_USDC'
+    | 'AVALANCHE_USDC',
 ) {
   if (!Number.isInteger(amountCents) || amountCents < 100) {
     throw new FiatAccountError('充值金额至少 1 元')
@@ -113,7 +115,11 @@ export async function createFiatUsdtRecharge(
                         ? 'usdc_bsc'
                         : network === 'BASE_USDC'
                           ? 'usdc_base'
-                          : 'usdc_arbitrum',
+                          : network === 'ARBITRUM_USDC'
+                            ? 'usdc_arbitrum'
+                            : network === 'OPTIMISM_USDC'
+                              ? 'usdc_optimism'
+                              : 'usdc_avalanche',
       orderType: FIAT_RECHARGE_ORDER_TYPE,
       targetTitle:
         network === 'ERC20_USDC'
@@ -130,9 +136,13 @@ export async function createFiatUsdtRecharge(
                     ? '真钱账户充值（USDC BNB Chain）'
                     : network === 'BASE_USDC'
                       ? '真钱账户充值（USDC Base）'
-                      : network === 'ARBITRUM_USDC'
+                    : network === 'ARBITRUM_USDC'
                         ? '真钱账户充值（USDC Arbitrum）'
-                        : `真钱账户充值（USDT ${network}）`,
+                        : network === 'OPTIMISM_USDC'
+                          ? '真钱账户充值（USDC Optimism）'
+                          : network === 'AVALANCHE_USDC'
+                            ? '真钱账户充值（USDC Avalanche）'
+                            : `真钱账户充值（USDT ${network}）`,
     })
   } catch (e) {
     // 订单凭证落库失败则撤销刚创建的待支付 USDT 单，避免无凭证悬空单。

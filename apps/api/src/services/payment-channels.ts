@@ -76,6 +76,8 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       isBscChainQueryConfigured,
       isBaseChainQueryConfigured,
       isArbitrumChainQueryConfigured,
+      isOptimismChainQueryConfigured,
+      isAvalancheChainQueryConfigured,
     } = await import('./payment-usdt-service.js')
     const cfg = await getUsdtPaymentConfig()
     const trcAvailable =
@@ -127,6 +129,16 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       Boolean(cfg.arbitrumUsdcAddress) &&
       isErc20Address(cfg.arbitrumUsdcAddress as string) &&
       isArbitrumChainQueryConfigured()
+    const optimismUsdcAvailable =
+      cfg.supportedNetworks.includes('OPTIMISM_USDC') &&
+      Boolean(cfg.optimismUsdcAddress) &&
+      isErc20Address(cfg.optimismUsdcAddress as string) &&
+      isOptimismChainQueryConfigured()
+    const avalancheUsdcAvailable =
+      cfg.supportedNetworks.includes('AVALANCHE_USDC') &&
+      Boolean(cfg.avalancheUsdcAddress) &&
+      isErc20Address(cfg.avalancheUsdcAddress as string) &&
+      isAvalancheChainQueryConfigured()
     const rate = Number.isFinite(cfg.rate) ? cfg.rate.toFixed(2) : String(cfg.rate)
     const note = `按当前 1 USDT = ${rate} 元折算，链上确认到账后进入真钱账户本金`
     const usdcNote = `按当前 1 USDC = ${rate} 元折算（与美元 1:1 锚定），链上确认到账后进入真钱账户本金`
@@ -204,6 +216,20 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
       available: arbitrumUsdcAvailable,
       note: arbitrumUsdcAvailable ? usdcNote : 'USDC（Arbitrum）收款地址或公共节点未配置',
     })
+    channels.push({
+      code: 'usdc_optimism',
+      name: 'USDC（Optimism）',
+      kind: 'crypto',
+      available: optimismUsdcAvailable,
+      note: optimismUsdcAvailable ? usdcNote : 'USDC（Optimism）收款地址或公共节点未配置',
+    })
+    channels.push({
+      code: 'usdc_avalanche',
+      name: 'USDC（Avalanche）',
+      kind: 'crypto',
+      available: avalancheUsdcAvailable,
+      note: avalancheUsdcAvailable ? usdcNote : 'USDC（Avalanche）收款地址或公共节点未配置',
+    })
   } catch {
     channels.push({
       code: 'usdt_trc20',
@@ -271,6 +297,20 @@ export async function listFiatRechargeChannels(): Promise<PaymentChannelDescript
     channels.push({
       code: 'usdc_arbitrum',
       name: 'USDC（Arbitrum）',
+      kind: 'crypto',
+      available: false,
+      note: 'USDC 收款配置读取失败，请稍后重试',
+    })
+    channels.push({
+      code: 'usdc_optimism',
+      name: 'USDC（Optimism）',
+      kind: 'crypto',
+      available: false,
+      note: 'USDC 收款配置读取失败，请稍后重试',
+    })
+    channels.push({
+      code: 'usdc_avalanche',
+      name: 'USDC（Avalanche）',
       kind: 'crypto',
       available: false,
       note: 'USDC 收款配置读取失败，请稍后重试',

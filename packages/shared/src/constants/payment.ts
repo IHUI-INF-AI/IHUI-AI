@@ -49,6 +49,14 @@ export const ARBITRUM_CONTRACT_ADDRESSES = {
   USDC: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831',
 } as const
 
+/** Optimism（OP Mainnet，chainId 10）与 Avalanche C-Chain（chainId 43114）上的原生 USDC 合约（6 位小数）。 */
+export const OPTIMISM_CONTRACT_ADDRESSES = {
+  USDC: '0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85',
+} as const
+export const AVALANCHE_CONTRACT_ADDRESSES = {
+  USDC: '0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E',
+} as const
+
 /** BNB Smart Chain 主网 chainId（EIP-681 钱包付款链接使用）。 */
 export const BSC_CHAIN_ID = 56
 
@@ -57,6 +65,10 @@ export const BASE_CHAIN_ID = 8453
 
 /** Arbitrum One 主网 chainId（EIP-681 钱包付款链接使用）。 */
 export const ARBITRUM_CHAIN_ID = 42161
+
+/** Optimism 与 Avalanche C-Chain 主网 chainId（EIP-681 钱包付款链接使用）。 */
+export const OPTIMISM_CHAIN_ID = 10
+export const AVALANCHE_CHAIN_ID = 43114
 
 /** X Layer 主网 chainId（EIP-681 钱包付款链接使用）。 */
 export const XLAYER_CHAIN_ID = 196
@@ -78,6 +90,8 @@ export const PAYMENT_METHOD_LABELS: Readonly<Record<string, string>> = {
   usdc_bsc: 'USDC（BNB Chain）',
   usdc_base: 'USDC（Base）',
   usdc_arbitrum: 'USDC（Arbitrum）',
+  usdc_optimism: 'USDC（Optimism）',
+  usdc_avalanche: 'USDC（Avalanche）',
   bank_card: '银行卡',
   paypal: 'PayPal',
 }

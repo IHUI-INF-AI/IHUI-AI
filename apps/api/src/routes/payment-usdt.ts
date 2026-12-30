@@ -22,8 +22,10 @@ import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import {
   ARBITRUM_CONTRACT_ADDRESSES,
+  AVALANCHE_CONTRACT_ADDRESSES,
   BASE_CONTRACT_ADDRESSES,
   BSC_CONTRACT_ADDRESSES,
+  OPTIMISM_CONTRACT_ADDRESSES,
   USDC_CONTRACT_ADDRESSES,
   USDT_CONTRACT_ADDRESSES,
   XLAYER_CONTRACT_ADDRESSES,
@@ -48,6 +50,8 @@ import {
   isBscChainQueryConfigured,
   isBaseChainQueryConfigured,
   isArbitrumChainQueryConfigured,
+  isOptimismChainQueryConfigured,
+  isAvalancheChainQueryConfigured,
   isUsdtTxHashFormat,
   probeUsdtChainHealth,
 } from '../services/payment-usdt-service.js'
@@ -60,7 +64,7 @@ const createBodySchema = z.object({
   /** 充值金额(分,1 元 = 100 分) */
   amountCents: z.number().int().min(1, '充值金额必须大于 0'),
   /** 链网络 */
-  network: z.enum(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC', 'BASE_USDC', 'ARBITRUM_USDC']),
+  network: z.enum(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC', 'BASE_USDC', 'ARBITRUM_USDC', 'OPTIMISM_USDC', 'AVALANCHE_USDC']),
 })
 
 const ordersQuerySchema = z.object({
@@ -73,7 +77,7 @@ const orderIdParamSchema = z.object({
 })
 
 const callbackParamSchema = z.object({
-  network: z.enum(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC', 'BASE_USDC', 'ARBITRUM_USDC']),
+  network: z.enum(['TRC20', 'ERC20', 'ERC20_USDC', 'POLYGON_USDC', 'XLAYER_USDT', 'XLAYER_USDC', 'BSC_USDT', 'BSC_USDC', 'BASE_USDC', 'ARBITRUM_USDC', 'OPTIMISM_USDC', 'AVALANCHE_USDC']),
 })
 
 const callbackBodySchema = z.object({
@@ -124,6 +128,8 @@ function withChainQueryReady<T extends object>(config: T) {
       bsc: isBscChainQueryConfigured(),
       base: isBaseChainQueryConfigured(),
       arbitrum: isArbitrumChainQueryConfigured(),
+      optimism: isOptimismChainQueryConfigured(),
+      avalanche: isAvalancheChainQueryConfigured(),
     },
   }
 }
@@ -541,6 +547,20 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
                   isErc20Address(config.arbitrumUsdcAddress) &&
                   isArbitrumChainQueryConfigured(),
               },
+              OPTIMISM_USDC: {
+                available:
+                  enabled('OPTIMISM_USDC') &&
+                  !!config.optimismUsdcAddress &&
+                  isErc20Address(config.optimismUsdcAddress) &&
+                  isOptimismChainQueryConfigured(),
+              },
+              AVALANCHE_USDC: {
+                available:
+                  enabled('AVALANCHE_USDC') &&
+                  !!config.avalancheUsdcAddress &&
+                  isErc20Address(config.avalancheUsdcAddress) &&
+                  isAvalancheChainQueryConfigured(),
+              },
             },
           }),
         )
@@ -596,6 +616,14 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
           config.arbitrumUsdcAddress && isErc20Address(config.arbitrumUsdcAddress)
             ? config.arbitrumUsdcAddress
             : null
+        const optimismUsdcAddress =
+          config.optimismUsdcAddress && isErc20Address(config.optimismUsdcAddress)
+            ? config.optimismUsdcAddress
+            : null
+        const avalancheUsdcAddress =
+          config.avalancheUsdcAddress && isErc20Address(config.avalancheUsdcAddress)
+            ? config.avalancheUsdcAddress
+            : null
         return reply.send(
           success({
             networks: {
@@ -648,6 +676,16 @@ const paymentUsdtRoutes: FastifyPluginAsync = async (server) => {
                 address: arbitrumUsdcAddress,
                 contract: ARBITRUM_CONTRACT_ADDRESSES.USDC,
                 explorer: 'https://arbiscan.io/address/',
+              },
+              OPTIMISM_USDC: {
+                address: optimismUsdcAddress,
+                contract: OPTIMISM_CONTRACT_ADDRESSES.USDC,
+                explorer: 'https://optimistic.etherscan.io/address/',
+              },
+              AVALANCHE_USDC: {
+                address: avalancheUsdcAddress,
+                contract: AVALANCHE_CONTRACT_ADDRESSES.USDC,
+                explorer: 'https://snowtrace.io/address/',
               },
             },
           }),

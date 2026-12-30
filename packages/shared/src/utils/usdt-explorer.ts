@@ -18,6 +18,8 @@ export function usdtTxExplorerUrl(network: string, txHash: string): string {
   }
   if (network === 'BASE_USDC') return `https://basescan.org/tx/${txHash}`
   if (network === 'ARBITRUM_USDC') return `https://arbiscan.io/tx/${txHash}`
+  if (network === 'OPTIMISM_USDC') return `https://optimistic.etherscan.io/tx/${txHash}`
+  if (network === 'AVALANCHE_USDC') return `https://snowtrace.io/tx/${txHash}`
   return `https://etherscan.io/tx/${txHash}`
 }
 
@@ -33,6 +35,8 @@ export function usdtAddressExplorerUrl(network: string, address: string): string
   }
   if (network === 'BASE_USDC') return `https://basescan.org/address/${address}`
   if (network === 'ARBITRUM_USDC') return `https://arbiscan.io/address/${address}`
+  if (network === 'OPTIMISM_USDC') return `https://optimistic.etherscan.io/address/${address}`
+  if (network === 'AVALANCHE_USDC') return `https://snowtrace.io/address/${address}`
   return `https://etherscan.io/address/${address}`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

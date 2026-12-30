@@ -31,6 +31,8 @@ vi.mock('../src/services/payment-usdt-service.js', () => ({
       'BSC_USDC',
       'BASE_USDC',
       'ARBITRUM_USDC',
+      'OPTIMISM_USDC',
+      'AVALANCHE_USDC',
     ],
     trc20Address: 'TMtTpPEMduWurHLi6Fe8XjfcP5Y5AMMnbG',
     erc20Address: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
@@ -42,6 +44,8 @@ vi.mock('../src/services/payment-usdt-service.js', () => ({
     bscUsdcAddress: '0x26e359a5c69cf903d8709a286f5fd2d7554579dd',
     baseUsdcAddress: '0x26e359a5c69cf903d8709a286f5fd2d7554579dd',
     arbitrumUsdcAddress: '0x26e359a5c69cf903d8709a286f5fd2d7554579dd',
+    optimismUsdcAddress: '0x26e359a5c69cf903d8709a286f5fd2d7554579dd',
+    avalancheUsdcAddress: '0x26e359a5c69cf903d8709a286f5fd2d7554579dd',
     rate: 7,
   }),
   isTronAddress: (a: string) => /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a),
@@ -53,6 +57,8 @@ vi.mock('../src/services/payment-usdt-service.js', () => ({
   isBscChainQueryConfigured: () => true,
   isBaseChainQueryConfigured: () => true,
   isArbitrumChainQueryConfigured: () => true,
+  isOptimismChainQueryConfigured: () => true,
+  isAvalancheChainQueryConfigured: () => true,
 }))
 
 const { listFiatRechargeChannels } = await import('../src/services/payment-channels.js')
@@ -109,6 +115,16 @@ describe('支付渠道统一清单 listFiatRechargeChannels', () => {
       kind: 'crypto',
       available: true,
       name: 'USDC（Arbitrum）',
+    })
+    expect(byCode.usdc_optimism).toMatchObject({
+      kind: 'crypto',
+      available: true,
+      name: 'USDC（Optimism）',
+    })
+    expect(byCode.usdc_avalanche).toMatchObject({
+      kind: 'crypto',
+      available: true,
+      name: 'USDC（Avalanche）',
     })
 
     // 每条渠道都有可读中文说明，未开通渠道说明原因
