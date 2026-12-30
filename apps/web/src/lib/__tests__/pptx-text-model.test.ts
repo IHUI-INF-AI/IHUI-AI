@@ -14,6 +14,7 @@ import {
   extractPptxShapeGeometrySeed,
   extractPptxSlideSizeSeed,
   extractPptxSpeakerNotesSeed,
+  extractPptxTableCellStyleSeed,
   extractPptxTextSeed,
   extractPptxTextStyleSeed,
   patchPptxImages,
@@ -22,6 +23,8 @@ import {
   patchPptxShapeLayer,
   patchPptxSlideSize,
   patchPptxSpeakerNotes,
+  patchPptxTableCellStyles,
+  patchPptxTableStructure,
   patchPptxTableCells,
   patchPptxTextBlocks,
   patchPptxTextStyles,
@@ -839,5 +842,101 @@ describe('pptx-text-model 无 DOM 文本读写', () => {
     const bad = await patchPptxSpeakerNotes(original, [{ slideIndex: 9, text: 'x' }])
     expect(bad.bytes).toBeNull()
     expect(bad.reason).toBe('slide-missing')
+  })
+
+  it('增删表格行列并保留模板样式与清空新单元格文字', async () => {
+    const original = await makePptx()
+    const insertedRow = await patchPptxTableStructure(original, [
+      { slideIndex: 0, sourceIndex: 0, ops: [{ kind: 'insertRow', index: 1 }] },
+    ])
+    expect(insertedRow.bytes).toBeTruthy()
+    expect(insertedRow.changedTables).toBe(1)
+    const rowSeed = await extractPptxTextSeed(insertedRow.bytes!)
+    expect(rowSeed.slides[0]!.tables![0]!.cells).toEqual([
+      { row: 0, col: 0, text: '季度' },
+      { row: 0, col: 1, text: '销售额' },
+      { row: 1, col: 0, text: '' },
+      { row: 1, col: 1, text: '' },
+      { row: 2, col: 0, text: '一季度' },
+      { row: 2, col: 1, text: '100' },
+    ])
+    const insertedCol = await patchPptxTableStructure(original, [
+      { slideIndex: 0, sourceIndex: 0, ops: [{ kind: 'insertCol', index: 1 }] },
+    ])
+    expect(insertedCol.bytes).toBeTruthy()
+    const colSeed = await extractPptxTextSeed(insertedCol.bytes!)
+    expect(colSeed.slides[0]!.tables![0]!.cells).toEqual([
+      { row: 0, col: 0, text: '季度' },
+      { row: 0, col: 1, text: '' },
+      { row: 0, col: 2, text: '销售额' },
+      { row: 1, col: 0, text: '一季度' },
+      { row: 1, col: 1, text: '' },
+      { row: 1, col: 2, text: '100' },
+    ])
+    const zipCol = await JSZip.loadAsync(insertedCol.bytes!)
+    const slideCol = await zipCol.file('ppt/slides/slide1.xml')!.async('string')
+    expect((slideCol.match(/<a:gridCol\b/g) ?? []).length).toBe(3)
+    const deleted = await patchPptxTableStructure(original, [
+      {
+        slideIndex: 0,
+        sourceIndex: 0,
+        ops: [
+          { kind: 'deleteRow', index: 0 },
+          { kind: 'deleteCol', index: 0 },
+        ],
+      },
+    ])
+    expect(deleted.bytes).toBeTruthy()
+    const delSeed = await extractPptxTextSeed(deleted.bytes!)
+    expect(delSeed.slides[0]!.tables![0]!.cells).toEqual([{ row: 0, col: 0, text: '100' }])
+    const lastRow = await patchPptxTableStructure(deleted.bytes!, [
+      { slideIndex: 0, sourceIndex: 0, ops: [{ kind: 'deleteRow', index: 0 }] },
+    ])
+    expect(lastRow.bytes).toBeNull()
+    expect(lastRow.reason).toBe('invalid-structure')
+    const badTable = await patchPptxTableStructure(original, [
+      { slideIndex: 0, sourceIndex: 9, ops: [{ kind: 'insertRow', index: 0 }] },
+    ])
+    expect(badTable.reason).toBe('table-missing')
+  })
+
+  it('改写表格单元格填充色与水平对齐并可清除', async () => {
+    const original = await makePptx()
+    const initial = await extractPptxTableCellStyleSeed(original)
+    expect(initial.slides[0]!.tables![0]!.cells).toEqual([])
+    const patched = await patchPptxTableCellStyles(original, [
+      { slideIndex: 0, sourceIndex: 0, row: 0, col: 0, fill: 'FFD966', align: 'center' },
+      { slideIndex: 0, sourceIndex: 0, row: 1, col: 1, fill: '2563eb', align: 'right' },
+    ])
+    expect(patched.bytes).toBeTruthy()
+    expect(patched.changedCells).toBe(2)
+    const seed = await extractPptxTableCellStyleSeed(patched.bytes!)
+    expect(seed.slides[0]!.tables![0]!.cells).toEqual([
+      { row: 0, col: 0, fill: 'FFD966', align: 'center' },
+      { row: 1, col: 1, fill: '2563EB', align: 'right' },
+    ])
+    const zip = await JSZip.loadAsync(patched.bytes!)
+    const slideXml = await zip.file('ppt/slides/slide1.xml')!.async('string')
+    expect(slideXml).toContain('<a:srgbClr val="FFD966"/>')
+    expect(slideXml).toContain('algn="ctr"')
+    const textSeed = await extractPptxTextSeed(patched.bytes!)
+    expect(textSeed.slides[0]!.tables![0]!.cells[1]).toEqual({ row: 0, col: 1, text: '销售额' })
+    const cleared = await patchPptxTableCellStyles(patched.bytes!, [
+      { slideIndex: 0, sourceIndex: 0, row: 0, col: 0, fill: null, align: null },
+    ])
+    const round = await extractPptxTableCellStyleSeed(cleared.bytes!)
+    expect(round.slides[0]!.tables![0]!.cells).toEqual([
+      { row: 1, col: 1, fill: '2563EB', align: 'right' },
+    ])
+    const badColor = await patchPptxTableCellStyles(original, [
+      { slideIndex: 0, sourceIndex: 0, row: 0, col: 0, fill: 'red' },
+    ])
+    expect(badColor.bytes).toBeNull()
+    expect(badColor.reason).toBe('invalid-color')
+    const badCell = await patchPptxTableCellStyles(original, [
+      { slideIndex: 0, sourceIndex: 0, row: 9, col: 0, fill: 'FFD966' },
+    ])
+    expect(badCell.bytes).toBeNull()
+    expect(badCell.reason).toBe('cell-missing')
   })
 })

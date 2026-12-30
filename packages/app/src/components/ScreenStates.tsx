@@ -20,7 +20,6 @@ import {
   SCREEN_STATES_STATE_MIN_HEIGHT_PX,
 } from '@ihui/shared/ui/screen-states-spec'
 import {
-  EMPTY_ASK_GAP_PX,
   EMPTY_DESC_TIER,
   EMPTY_GAP_PX,
   EMPTY_DENSE_GLYPH_PX,
@@ -299,9 +298,6 @@ export function EmptyState({
   // (明暗两档走 masterSoft / masterGoldLine / masterGold 三槽,暗档自动提亮)
   const master = colorScheme === 'dark' ? rnCssDark : rnCssLight
   const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.masterGoldLine }
-  // 「问 AI」入口统一成品牌浅纸底 + 金图标（2026-12-18 统一组件样式）：
-  // 与空态图标砖同一套暖纸语言，不再是一枚各屏各色的描边按钮。
-  const askTone = { backgroundColor: master.masterSoft, gap: EMPTY_ASK_GAP_PX }
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, title)
   // 进场淡入(2026-12-12 全链路动效):列表由加载切到空态是"整块替换",硬闪一下像卡了;
   // 240ms 渐显把这一跳抹平。bare 档(列表内的极简空文案)不参与 —— 它常随列表重排,淡入反而抖。
@@ -383,14 +379,14 @@ export function EmptyState({
       ) : null}
       {askSlot ? (
         <Button
-          variant="ghost"
-          size="lg"
-          style={[styles.stateAskBtn, askTone]}
+          variant="secondary"
+          size="xs"
+          style={styles.stateAskBtn}
           accessibilityLabel={askSlot.label}
           onPress={askSlot.handler}
         >
           <Sparkles size={ICON_SIZES.md} color={master.masterGold} />
-          <Text style={[styles.stateAskText, { color: master.masterInk }]}>{askSlot.label}</Text>
+          {askSlot.label}
         </Button>
       ) : null}
     </Animated.View>
@@ -435,8 +431,6 @@ export function ErrorState({
   // 2026-12-17 美化细化:错误态图标砖与空态同壳(暖纸底 + 细金线),图标用错误语义红,不再借蓝灰强调色
   const master = colorScheme === 'dark' ? rnCssDark : rnCssLight
   const glyphTone = { backgroundColor: master.masterSoft, borderColor: master.masterGoldLine }
-  // 「问 AI」入口与空态同款品牌浅纸底 + 金图标（2026-12-18 统一组件样式）
-  const askTone = { backgroundColor: master.masterSoft, gap: EMPTY_ASK_GAP_PX }
   const askSlot = useAskAiSlot(askAiLabel, onAskAi, aiPrompt, message)
   // 进场淡入(2026-12-12 全链路动效):请求失败整块替换成错误态时不再硬闪,与空态同一档 240ms。
   const enter = useRef(new Animated.Value(0)).current
@@ -474,14 +468,14 @@ export function ErrorState({
       ) : null}
       {askSlot ? (
         <Button
-          variant="ghost"
-          size="lg"
-          style={[styles.stateAskBtn, askTone]}
+          variant="secondary"
+          size="xs"
+          style={styles.stateAskBtn}
           accessibilityLabel={askSlot.label}
           onPress={askSlot.handler}
         >
           <Sparkles size={ICON_SIZES.md} color={master.masterGold} />
-          <Text style={[styles.stateAskText, { color: master.masterInk }]}>{askSlot.label}</Text>
+          {askSlot.label}
         </Button>
       ) : null}
     </Animated.View>
@@ -646,16 +640,9 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
-    // 「问 AI」按钮:外观走共享 Button(ghost/touch)+ 品牌暖纸底(askTone,见组件内),
-    // 这里只留布局(上间距与图标-文字 gap),不写描边/内衬。
+    // 「问 AI」按钮:外观与小程序同走共享 Button 标准 secondary/xs 档,这里只补上间距。
     stateAskBtn: {
       marginTop: rnSpacing['xs-loose'],
-    },
-    stateAskText: {
-      fontSize: rnType.strong.size,
-      lineHeight: rnType.strong.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
     },
     // 按压卡片
     pressCard: {
