@@ -272,7 +272,8 @@ export function validateStaticGenerator(file, text) {
 export function validateStaticHtml(file, text, source) {
   const f = String(file).replace(/\\/g, '/')
   if (!isScannedStaticHtml(f)) return []
-  if (!containsRawStaticControl(text)) return []
+  const dynamicInline = DYNAMIC_CONTROL_CREATE_RE.test(stripJsComments(text))
+  if (!containsRawStaticControl(text) && !dynamicInline) return []
   const block = readStaticControlsBlock(text)
   if (!block || block.duplicate || !block.css) return [{ id: 'S2' }]
   if (block.version !== source.version) return [{ id: 'S2' }]
@@ -465,6 +466,24 @@ function selfTest() {
       got: validateStaticHtml(
         'deploy/oneclick/start.html',
         `<head>${block}<style>.x{}</style></head><button>ok</button>`,
+        fixture,
+      ).length,
+      want: 0,
+    },
+    {
+      name: '静态 HTML 无静态标签但内联脚本动态创建按钮且无基座 → S2',
+      got: validateStaticHtml(
+        'deploy/oneclick/start.html',
+        "<script>document.createElement('button')</script>",
+        fixture,
+      )[0]?.id,
+      want: 'S2',
+    },
+    {
+      name: '静态 HTML 内联动态控件已带基座 → 通过',
+      got: validateStaticHtml(
+        'deploy/oneclick/start.html',
+        `<head>${block}</head><script>document.createElement('button')</script>`,
         fixture,
       ).length,
       want: 0,

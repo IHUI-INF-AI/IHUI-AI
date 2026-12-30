@@ -79,6 +79,7 @@ const SCRIPT_FILE_RE = /^apps\/desktop\/src-tauri\/shell\/[^/]+\.js$/
 const CONTROL_TAG_RE = /<(button|input|textarea|select)\b/i
 const CONTROL_CREATE_RE =
   /createElement\(\s*['"](?:button|input|textarea|select)['"]\s*\)/
+const CONTROL_LITERAL_RE = /<(?:button|input|textarea|select)\b/i
 
 export function isShellHtmlFile(file) {
   return HTML_FILE_RE.test(String(file).replace(/\\/g, '/'))
@@ -98,7 +99,10 @@ function referencedScripts(html) {
 }
 
 function scriptCreatesControls(text) {
-  return CONTROL_CREATE_RE.test(String(text).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1'))
+  const body = String(text)
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1')
+  return CONTROL_CREATE_RE.test(body) || CONTROL_LITERAL_RE.test(body)
 }
 
 function linkBeforeStyles(html) {
@@ -133,9 +137,11 @@ function parseCssRules(text) {
 export function validateShellHtml(text, options = {}) {
   const body = stripHtmlComments(text)
   const scriptTexts = options.scriptTexts || {}
-  const hasDynamicControls = referencedScripts(body).some((name) =>
-    scriptCreatesControls(scriptTexts[name] || scriptTexts[`${SHELL_DIR}/${name}`] || ''),
-  )
+  const hasDynamicControls =
+    scriptCreatesControls(body) ||
+    referencedScripts(body).some((name) =>
+      scriptCreatesControls(scriptTexts[name] || scriptTexts[`${SHELL_DIR}/${name}`] || ''),
+    )
   if (!CONTROL_TAG_RE.test(body) && !hasDynamicControls) return []
   const { link, beforeStyle } = linkBeforeStyles(body)
   if (!link) return [{ id: 'D1' }]
@@ -297,6 +303,18 @@ function selfTest() {
         { scriptTexts: { 'desktop-annotation.js': "document.createElement('button')" } },
       ).length,
       want: 0,
+    },
+    {
+      name: '内联脚本动态创建按钮但页面没加载基座 → D1',
+      got: validateShellHtml("<script>document.createElement('button')</script>")[0]?.id,
+      want: 'D1',
+    },
+    {
+      name: '外部脚本用 innerHTML 注入按钮但页面没加载基座 → D1',
+      got: validateShellHtml('<script src="desktop-annotation.js"></script>', {
+        scriptTexts: { 'desktop-annotation.js': "el.innerHTML = '<button>ok</button>'" },
+      })[0]?.id,
+      want: 'D1',
     },
     {
       name: 'CSS 有按钮与表单共用基座、禁用态和聚焦环 → 通过',
