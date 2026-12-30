@@ -445,7 +445,8 @@ describe('侧边栏菜单按钮:单一实现与单一真相源', () => {
   it('⑱ 侧栏收起/展开按钮 hover 底色与菜单行同源:不得在同一列残留顶栏 accent 底', () => {
     const toggleTokens = tokens(readConstSource('SIDEBAR_TOGGLE_BTN_CLASS'))
     expect(toggleTokens).toContain('hover:bg-sidebar-item-hover-bg')
-    expect(toggleTokens).toContain('focus-visible:bg-sidebar-item-hover-bg')
+    expect(toggleTokens).toContain('focus-visible:bg-transparent')
+    expect(toggleTokens).not.toContain('focus-visible:bg-accent')
     expect(toggleTokens).toContain('active:bg-sidebar-item-hover-bg')
     expect(tokens(readConstSource('SIDEBAR_ICON_ACTION_CLASS'))).toContain(
       'hover:bg-sidebar-item-hover-bg',
