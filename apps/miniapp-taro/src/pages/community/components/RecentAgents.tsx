@@ -80,7 +80,8 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
           {tt('communityRecentAgents.text1', '最近使用')}
         </Text>
         <Button
-          variant="bare"
+          size="xs"
+          variant="ghost"
           hoverClass="opacity-60"
           onClick={() =>
             Taro.navigateTo({
@@ -88,7 +89,6 @@ export default function RecentAgents({ recentAgents }: RecentAgentsProps) {
               fail: () => onToast(tt('community.detail16', '分类详情页未配置'), { kind: 'error' }),
             })
           }
-          style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: rpx(8) }}
         >
           <Text
             style={{

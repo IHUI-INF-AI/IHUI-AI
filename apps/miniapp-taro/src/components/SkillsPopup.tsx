@@ -11,8 +11,6 @@ import { useState, useMemo, useCallback } from 'react'
 import DrawerComponent from './DrawerComponent'
 import EmptyState from './EmptyState'
 import { CategoryMenu } from '@ihui/rn-app/components/category/CategoryMenu'
-import { Button } from '@ihui/ui-native'
-
 type SkillCategory = 'all' | 'text' | 'image' | 'video' | 'audio'
 
 /** 本地视图模型:契约主键是 Agent.agentId,本端沿用 id 承载(对齐 mobile-rn AgentShopItem.id) */
@@ -105,8 +103,7 @@ export default function SkillsPopup({
         ) : filtered.length ? (
           <View className="px-md py-sm">
             {filtered.map((agent) => (
-              <Button
-                variant="bare"
+              <View
                 key={agent.id}
                 className={`flex items-center p-md mb-sm rounded-md ${selectedId === agent.id ? 'bg-primary/10 border border-line-selected' : 'bg-muted'}`}
                 onClick={() => handleSelect(agent)}
@@ -148,7 +145,7 @@ export default function SkillsPopup({
                     <Text>{t('ai.skillsPopup.uses', { n: agent.useCount })}</Text>
                   </View>
                 ) : null}
-              </Button>
+              </View>
             ))}
           </View>
         ) : (
